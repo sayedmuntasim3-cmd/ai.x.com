@@ -143,6 +143,7 @@ const S: Record<string, Pair> = {
   "film.left.h": ["about {h} h left (estimate)", "আরও প্রায় {h} ঘণ্টা (আন্দাজ)"],
   "film.longer": ["taking longer than usual", "স্বাভাবিকের চেয়ে বেশি সময় লাগছে"],
   "film.wait": ["Waiting to start", "শুরুর অপেক্ষায়"],
+  "film.estimating": ["time left not known yet", "কত সময় বাকি তা এখনো জানা যায়নি"],
   "film.almost": ["almost there", "প্রায় শেষ"],
   "film.waiting": ["Waiting for a film machine", "ফিল্ম মেশিনের অপেক্ষায়"],
   "film.play": ["Play", "চালান"],
