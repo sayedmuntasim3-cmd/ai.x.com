@@ -201,8 +201,9 @@ jobs:
           node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$PART/$PARTS" --work .render --out "parts/part-$PART.mp4"
           # The drawn shots travel with the part when a fix round may follow: it then draws only what it changed.
           if [ "${{ inputs.autofix }}" != 0 ] && [ -d .render/segments ]; then
-            mkdir -p parts/segments parts/exposure
-            find .render/segments -regex '.*/[0-9]+-[0-9a-f]+\.mp4\(\.note\.json\)?' -exec cp {} parts/segments/ \;
+            mkdir -p parts/segments parts/notes parts/exposure
+            find .render/segments -regex '.*/[0-9]+-[0-9a-f]+\.mp4' -exec cp {} parts/segments/ \;
+            cp .render/notes/*.json parts/notes/ 2>/dev/null || true
             cp .render/exposure/*.json parts/exposure/ 2>/dev/null || true
           fi
       - uses: actions/upload-artifact@v4
@@ -295,7 +296,8 @@ jobs:
           gate() { node render/release-gate.mjs --report out/film.report.json --file out/film.mp4 2>&1 | tee gate.log; }
           passed=0
           gate && passed=1
-          mkdir -p .render/segments .render/exposure
+          mkdir -p .render/segments .render/notes .render/exposure
+          mv parts/notes/* .render/notes/ 2>/dev/null || true
           mv parts/segments/* .render/segments/ 2>/dev/null || true
           mv parts/exposure/* .render/exposure/ 2>/dev/null || true
           for round in $(seq 1 "$AUTOFIX"); do

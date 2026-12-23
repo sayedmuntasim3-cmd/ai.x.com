@@ -10,8 +10,8 @@ test("a fix round keeps the drawn shots it did not change, and drops changed and
   const after = video.map((v, i) => (i === 1 ? { ...v, url: "new" } : v));
   assert.deepEqual([...changedShots({ video }, { video: after }, ["S3"])].sort(), [1, 2, 3, 4]);
   const dir = mkdtempSync(join(tmpdir(), "seg-"));
-  for (const n of ["00000-aa.mp4", "00001-bb.mp4", "00001-bb.mp4.note.json", "00003-cc.mp4"]) writeFileSync(join(dir, n), "x");
-  assert.equal(dropSegments(dir, new Set([1, 2])), 2);
+  for (const n of ["00000-aa.mp4", "00001-bb.mp4", "00003-cc.mp4"]) writeFileSync(join(dir, n), "x");
+  assert.equal(dropSegments(dir, new Set([1, 2])), 1);
   assert.deepEqual(readdirSync(dir).sort(), ["00000-aa.mp4", "00003-cc.mp4"]);
   assert.equal(changedShots({ video }, { video: video.slice(1) }).size > 4, true);
 });

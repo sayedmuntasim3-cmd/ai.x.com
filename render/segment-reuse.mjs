@@ -19,7 +19,7 @@ export function changedShots(before, after, ids = []) {
   return out;
 }
 
-/** Remove the segments (and their notes) of these shots. @returns {number} files removed */
+/** Remove the segments of these shots. @returns {number} files removed */
 export function dropSegments(dir, shots) {
   if (!existsSync(dir)) return 0;
   let n = 0;

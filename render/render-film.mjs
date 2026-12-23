@@ -866,6 +866,9 @@ export async function guardTimeline(t, o) {
   const bad = new Set();
   /** @type {Map<string, string>} */
   const why = new Map();
+  // The plan's own minutes, so a slow one says where they went (run 51131939625: 11.5 silent minutes here).
+  let since = Date.now();
+  const minutes = () => { const m = ((Date.now() - since) / 60_000).toFixed(1); since = Date.now(); return m; };
   await pool(urls, 4, async (url) => {
     try {
       const f = await dlPre(url);
@@ -881,12 +884,14 @@ export async function guardTimeline(t, o) {
       why.set(url, String(error instanceof Error ? error.message : error).slice(0, 120));
     }
   });
+  log(`Plan time: ${urls.length} picture(s) downloaded and opened in ${minutes()} min (${bad.size} unusable).`);
   // Stage 3: every picture on screen is measured for real detail; a blurred clip or a still too small to save gives way to a sharp
   // spare of its own shot (a tiny still with none is refused like a broken one). Soft stills are sharpened later by the upscaler.
   if (String(process.env.ZUPONA_SHARP_SWAP ?? "on").toLowerCase() !== "off") {
     try {
       /** @type {any} */ (t).sharpness = await sharpSwap(t.video, { fps: Number(t.fps) || 30, bank: o.bank ?? [], fetch: dlPre, measure: (f, at) => detailOf(f, { ffmpeg, at }), bad, why, log });
     } catch (error) { log(`Sharpness: not measured (${error instanceof Error ? error.message.slice(0, 160) : error}).`); }
+    log(`Plan time: sharpness measured in ${minutes()} min.`);
   }
   // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
   const lockOff = [];
@@ -999,7 +1004,7 @@ export async function renderFilm(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const ffprobe = o.ffprobe ?? "ffprobe";
   const log = o.log ?? (() => {});
-  const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards"), exposure: join(o.workDir, "exposure") };
+  const dirs = { clips: join(o.workDir, "clips"), segments: join(o.workDir, "segments"), audio: join(o.workDir, "audio"), cards: join(o.workDir, "cards"), exposure: join(o.workDir, "exposure"), notes: join(o.workDir, "notes") };
   for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
@@ -1695,7 +1700,7 @@ export async function renderFilm(o) {
     const said = [];
     await drawShot(v, i, own, said);
     if (!segments[i] || !existsSync(segments[i])) return;
-    const noteFile = segments[i] + ".note.json";
+    const noteFile = join(dirs.notes, basename(segments[i]) + ".json");
     if (own.segmentsRendered) {
       const { segmentsRendered, segmentsCached, exposure, ...counts } = /** @type {any} */ (own);
       try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said })); } catch { /* a reused segment then says nothing, as before */ }
