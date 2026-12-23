@@ -2,6 +2,15 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+
+## 2026-12-23: Teton film 684 (run 51286365009, main b13106a6: has #617, not #621)
+
+- Average 8 again, not Ready. Against run 51247132161: hook 8.6 = 8.6, thumbnail 8.7 = 8.7, pictures 3.7 -> 4.9, grade 7 -> 6 (one more warning:
+  an impact without a shake), animation 1.9 = 1.9, safety 6 = 6. 141 of 318 shots were left unjudged, so the picture score is not a fair measure.
+- The 6 "empty" stretches, each looked at: 326, 613 and 1069 s are the old zoom and 294 and 699 s a dark aerial (both fixed in #621, after this film);
+  387 s is real, small words on black for 4.8 s because the graphic hid its clip (fixed on #595, not merged).
+- Third thumbnail still "A CRACK", now on a blurred 480-line film frame: its outline earned the "one clear thing" bonus. Small old film no longer gets it.
+
 ## 23 Dec 2026, #585 merged (122f98cb)
 
 - Batch 6 is on main: pictures chosen for their own line, the hook, animation 1-5, eight dam cutaways, white balance, held footage, clean on-screen names.

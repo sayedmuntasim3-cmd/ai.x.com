@@ -38,6 +38,8 @@ test("words: the film's claims first; pictures: colour photographs before black 
   assert.ok(thumbRank({ ...m, width: 350 }) > thumbRank({ ...m, width: 640, kind: "video" }));
   // The two real Teton photographs: the 350 px one gave a grey smear.
   assert.ok(thumbRank({"title": "Teton Dam failure", "score": 1, "match": 0.313, "width": 350, "colour": 34, "contrast": 67.2}) < thumbRank({"title": "Teton Dam Break", "score": 0.998, "match": 0.322, "width": 3995, "colour": 4.4, "contrast": 77.1}), "a tiny photograph is a smear at thumbnail size");
+  // The next Teton film: a blurred 480-line film frame with a sure outline must not beat a sharp photograph.
+  assert.ok(thumbRank({"kind": "video", "title": "One Saturday Morning (1976 Teton Dam Disaster documentary)", "score": 0.999, "match": 0.3181, "width": 640, "colour": 37.8, "contrast": 35.7, "people": 0.02, "cutout": {"sure": 0.849, "share": 0.018}}) < thumbRank({"kind": "image", "title": "Teton Dam Break", "score": 0.998, "match": 0.3215, "width": 3995, "colour": 4.4, "contrast": 77.1, "people": 0, "cutout": {"sure": 0.416, "share": 0.314}}), "old film comes after a large photograph, outline or not");
   assert.equal(thumbRank({ ...m, title: "Teton Dam 3D rendering" }), -1);
 });
 
