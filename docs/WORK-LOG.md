@@ -37,6 +37,16 @@ average is not ours alone. No separate film was run: it would have repeated this
 
 Post-render replacement now requires a measured score for the selected ID. It checks file windows, archive copies and the four-picture news limit, and clears verdicts belonging to discarded footage. Three regression cases failed before the fix. All 14 autofix tests pass. Pending full film verification.
 
+## 2026-12-23: thumbnails, the subject stands out (follow-up of PR #568)
+
+- Outline of the one clear thing per moment (`render/moments/cutout.py`, IS-Net, free, CPU); crop and words chosen together.
+- Pictures with one clear thing rank higher; pictures full of people rank lower; blaming claims never sit on people.
+- Looked at on Teton Dam and I-35W run data. Not yet seen in a whole film run.
+- **The cold open of #568 never ran in a real film** (run 51131939625: "cold open: not used"; hook 8.3 -> 6): `renderFilm` did not hand
+  `moments` to `guardTimeline`. Our local check had called the cold open directly. Fixed, with a test through `renderFilm` that fails without it.
+  That film opened on the archive film's dedication page. Its missing title card by 40 s was already fixed in `hook-pace.mjs` on main.
+- The thumbnails of that film were the real breach; its third one showed a grey box behind the words, now a smooth shade.
+
 ## 2026-12-22 · BOSS 12 · claude/motion-no-freeze (job: retention and motion)
 - Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): motion 6, 5.5, 6, 6, capped by frozen cards.
 - **The opening line.** Three of the four films opened on "In December of 1971, a construction contract worth about $39 million was awarded." and only one on

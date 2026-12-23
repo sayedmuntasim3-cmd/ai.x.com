@@ -329,4 +329,9 @@ views each), our six test pictures (Teton Dam; the I-35W bridge, whose three lin
 - **Behind:** isolation. The best ones hold ONE cut-out object on a plain ground (a red tower on black, a torn-out dam);
   ours are whole photographs, so at phone size the eye finds the words before the failure. Teton's TH-C comes from a 350 px
   photograph and shows it.
-- **Next step:** separate the subject from its background with a local mask, without adding or removing anything real.
+- **Done 23 Dec:** a free local outline (IS-Net, `render/moments/cutout.py`) keeps the one clear thing lit and sharp while the
+  world behind it goes a little darker, colder and softer; crop and words are now chosen together, so the failure stands
+  beside the words. On the I-35W pictures the red car under the fallen bridge became the first choice. A wide scene (Teton's
+  breach) has no single outline and is lit by heat, so it still stands apart less than the best of the ten.
+- **Fairness rule, 23 Dec:** a claim that blames someone (THEY KNEW, NOBODY CHECKED ...) never goes on a picture with real
+  people in it (`fairWords`): beside a rescuer it would accuse the rescuer.

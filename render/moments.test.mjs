@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
-import { popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { fairWords, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -72,8 +72,8 @@ test("a drawn thumbnail is 1280x720, its words big and off the failure", { skip:
   /** @type {string[]} */ const log = [];
   const heat = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0.6, 1, 1]);
   const moments = ["#3a5a80", "#805a3a", "#4a803a"].map((c, i) => {
-    paint(join(run, `moments/m0${i}.jpg`), `color=${c}:s=1600x900,drawbox=x=1000:y=250:w=450:h=420:color=orange:t=fill,noise=alls=12`);
-    return { id: `m${i}`, kind: "image", file: `moments/m0${i}.jpg`, title: `Breach of Teton Dam ${i}`, page: `https://c/${i}`, width: 1600, score: 0.95, match: 0.31, colour: 40, contrast: 50, focus: { x: 0.8, y: 0.5, rx: 0.2, ry: 0.3 }, heat };
+    paint(join(run, `moments/m0${i}.jpg`), `color=${c}:s=2400x1350,drawbox=x=1500:y=375:w=675:h=630:color=orange:t=fill,noise=alls=12`);
+    return { id: `m${i}`, kind: "image", file: `moments/m0${i}.jpg`, title: `Breach of Teton Dam ${i}`, page: `https://c/${i}`, width: 2400, score: 0.95, match: 0.31, colour: 40, contrast: 50, focus: { x: 0.8, y: 0.5, rx: 0.2, ry: 0.3 }, heat };
   });
   writeFileSync(join(run, "moments.json"), JSON.stringify({ moments }));
   const r = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: SAID, title: "How It Failed", model: null, log: (l) => log.push(l) });
@@ -85,4 +85,29 @@ test("a drawn thumbnail is 1280x720, its words big and off the failure", { skip:
     assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.wordsProof);
   }
   assert.match(fileURLToPath(new URL("./thumb-pop.py", import.meta.url)), /thumb-pop/);
+});
+
+test("a blaming claim never stands beside a real person, and one clear thing ranks a picture up", () => {
+  assert.equal(fairWords({ device: "knew" }, { people: 0.2 }), false);
+  assert.equal(fairWords({ device: "nobody" }, { people: 0.02, title: "Bridge Collapse Rescuers" }), false);
+  assert.equal(fairWords({ device: "gone" }, { people: 0.2 }), true);
+  assert.equal(fairWords({ device: "knew" }, { people: 0 }), true);
+  const m = { title: "Bridge collapse", score: 0.9, match: 0.33, width: 1600, colour: 40, contrast: 60, kind: "image" };
+  assert.ok(thumbRank({ ...m, cutout: { sure: 0.8, share: 0.03 } }) > thumbRank(m));
+  assert.ok(thumbRank({ ...m, people: 0.3 }) < thumbRank(m));
+});
+
+test("the render's own plan opens on the moments: they reach the cold open through renderFilm (lost there on 22 Dec)", { skip: !FFMPEG }, async () => {
+  const { renderFilm } = await import("./render-film.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "open-")), still = join(dir, "a.jpg"), planFile = join(dir, "plan", "timeline.json");
+  paint(still, "testsrc2=s=1280x720");
+  const shot = (/** @type {number} */ i) => ({ id: `SC000${i + 1}-1`, scene: `SC000${i + 1}`, shot: 1, start: i * 4, end: (i + 1) * 4, frames: 120, type: "clip", still: true, url: `https://upload.wikimedia.org/${i}.jpg`, sourceTitle: "Teton Dam", sourcePageUrl: "https://commons.wikimedia.org/x", licence: "CC0", text: "", brief: "the dam", motion: "push", move: { kind: "push" } });
+  const timeline = /** @type {any} */ ({ video: [0, 1, 2, 3].map(shot), durationSeconds: 16, fps: 30, width: 640, height: 360, narration: [], captions: [], music: [], sfx: [], notes: [], look: "documentary", stats: { clips: 4, cards: 0, black: 0, scenes: 4 } });
+  const url = "https://archive.org/download/teton/teton.mp4";
+  const moments = { moments: [{ id: "m0", kind: "video", url, at: 200, seconds: 900, width: 640, score: 1, title: "Teton Dam failure", page: "https://archive.org/details/teton", license: "CC0" }] };
+  await renderFilm(/** @type {any} */ ({ timeline, planFile, guard: true, moments, workDir: join(dir, "work"), outFile: join(dir, "o.mp4"), fetchClip: async () => still, concurrency: 1 }));
+  const first = JSON.parse(readFileSync(planFile, "utf8")).video[0];
+  assert.equal(first.url, url);
+  assert.equal(first.coldOpen, true);
+  assert.ok(first.sourceIn > 190, "from the failure itself, not the old film's title page");
 });
