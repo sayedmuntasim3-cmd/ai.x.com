@@ -48,6 +48,21 @@ export function isDisaster(topic, narration = "") {
   return n >= 3;
 }
 
+/** A thing that broke, or people it killed: what a film where nothing failed does not say. */
+const HARM = /\b(collaps\w*|fail(?:ure|ed|s)?|disaster|explo\w*|blow-?out|burst|breach\w*|sank|sink(?:ing|s)?|capsiz\w*|wreck(?:ed|age)?|derail\w*|meltdown|gave way|tragedy|destroyed|died|killed)\b/gi;
+
+/**
+ * A megaproject where nothing failed (a viaduct that opened, a tunnel that holds): no disaster word in the topic, and the
+ * narration says fewer than two words of harm, or (a long film) under one in 500 words. Unsure is false, so a disaster
+ * film never loses its wording. A death during building is not a failure of the thing. Pure.
+ * @param {string} topic @param {string} [narration]
+ */
+export function nothingFailed(topic, narration = "") {
+  const text = String(narration ?? "");
+  if (!text.trim() || (String(topic ?? "").match(DISASTER) ?? []).length) return false;
+  return (text.match(HARM) ?? []).length < Math.max(2, text.split(/\s+/).length / 500);
+}
+
 /**
  * What the eyes are asked: pictures of the moment itself against the dull pictures an archive is full of. Pure.
  * @param {string} noun @param {boolean} disaster

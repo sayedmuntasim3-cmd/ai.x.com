@@ -90,6 +90,51 @@ function knownSubject(t) {
   return "";
 }
 
+/** A month or a day is a date, never what a film is about ("January tank", "February dam"). */
+const CALENDAR = /^(?:January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/;
+
+/** The most repeated name: a name of two or more words ("Ocean Ranger") before a lone word ("BP"), never a date. @param {[string, { n: number }][]} runs */
+function topName(runs) {
+  const said = runs.filter(([name, r]) => r.n >= 2 && !CALENDAR.test(name));
+  return (said.find(([name]) => name.includes(" ")) ?? said[0])?.[0] ?? "";
+}
+
+/** The word that makes a capitalised name the name of a built thing or of its event ("Teton Dam", "Johnstown Flood"). */
+const STRUCTURE_WORD = "Dam|Bridge|Tunnel|Towers|Tower|Viaduct|Canal|Aqueduct|Levee|Lighthouse|Skyscraper|Flood|Disaster";
+
+/**
+ * The structure the film is about, by its own name: a capitalised name with its kind ("Silver Bridge", "Millau Viaduct",
+ * "St. Francis Dam", "I-35W bridge"). Counting lone names called a Teton film "Bureau dam", a Silver Bridge film "Ohio
+ * bridge" and a St. Francis film "Mulholland dam" (a person, then blamed in the title). The name the film says most, with
+ * the opening weighted, wins, so a structure it only compares with ("Golden Gate", "Hoover Dam") does not. "" when none.
+ * @param {string} t
+ */
+export function namedStructure(t) {
+  const text = String(t ?? "").replace(/\bSt\.\s+/g, "St§ ");
+  const re = new RegExp(`(\\p{Lu}[\\p{L}\\p{N}'’§-]*(?:[ \\t]+\\p{Lu}[\\p{L}\\p{N}'’§-]*){0,3}?)[ \\t]+(${STRUCTURE_WORD}|${STRUCTURE_WORD.toLowerCase()})\\b`, "gu");
+  /** @type {Map<string, { stem: string, kind: string, capital: number, n: number, at: number }>} */
+  const found = new Map();
+  for (const m of text.matchAll(re)) {
+    const words = m[1].split(/\s+/);
+    while (words.length && (small(words[0].replace(/§/g, "")) || CALENDAR.test(words[0]) || /^(?:New|Old|Great|Each|Every|Another)$/.test(words[0]))) words.shift();
+    if (!words.length) continue;
+    const stem = words.join(" ");
+    const id = `${stem} ${m[2].toLowerCase()}`.toLowerCase();
+    const e = found.get(id) ?? { stem, kind: m[2], capital: 0, n: 0, at: m.index };
+    e.n += 1;
+    if (/^\p{Lu}/u.test(m[2])) { e.capital += 1; e.kind = m[2]; }
+    found.set(id, e);
+  }
+  const opening = text.slice(0, 900);
+  // The whole name counts most; its name words alone ("Teton", "Johnstown") help, capped, so "Los Angeles" cannot carry
+  // the "Los Angeles Aqueduct" past the dam the film is about.
+  const score = (/** @type {{ stem: string, n: number }} */ e) => e.n * 3 + Math.min(6, text.split(e.stem).length - 1) + (opening.includes(e.stem) ? 6 : 0);
+  // Said once, in lower case, after one capitalised word ("Ohio bridge") is a description, not a name.
+  const named = [...found.values()].filter((e) => e.capital > 0 || e.n >= 2);
+  const best = named.sort((a, b) => score(b) - score(a) || a.at - b.at)[0];
+  return best ? `${best.stem} ${best.kind}`.replace(/§/g, ".") : "";
+}
+
 /**
  * The names in what is said (capitalised runs that are not small words or grammar's sentence capitals), most said first.
  * @param {string} t @returns {[string, { n: number, at: number, mid: boolean }][]}
@@ -130,7 +175,9 @@ export function focusSubject(text) {
   if (!t) return "";
   const known = knownSubject(t);
   if (known) return known;
-  const top = nameRuns(t).find(([, r]) => r.n >= 2)?.[0] ?? "";
+  const built = namedStructure(t);
+  if (built) return built;
+  const top = topName(nameRuns(t));
   const thing = filmThing(top, t);
   if (top && thing && !top.toLowerCase().split(/\s+/).map(singular).includes(thing)) return `${top} ${thing}`;
   return top || thing;
@@ -147,7 +194,9 @@ export function subjectFromTranscript(text) {
   if (!t) return "";
   const known = knownSubject(t);
   if (known) return known;
-  const ranked = nameRuns(t);
+  const built = namedStructure(t);
+  if (built) return built;
+  const ranked = nameRuns(t).filter(([name]) => !CALENDAR.test(name));
   /** @type {string[]} */
   const out = [];
   let count = 0;
