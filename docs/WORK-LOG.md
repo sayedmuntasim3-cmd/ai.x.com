@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+
+## 2026-12-23: thumbnails, the subject stands out (PR #568)
+
+- Outline of the one clear thing per moment (`render/moments/cutout.py`, IS-Net, free, CPU); crop and words chosen together.
+- Pictures with one clear thing rank higher; pictures full of people rank lower; blaming claims never sit on people.
+- Looked at on Teton Dam and I-35W run data. Not yet seen in a whole film run.
+
 ## 2026-12-22 · BOSS 12 · claude/motion-no-freeze (job: retention and motion)
 - Measured on four real 23-minute Teton films (runs 50648004699, 50845485678, 50848271300, 50856029460): motion 6, 5.5, 6, 6, capped by frozen cards.
 - **The opening line.** Three of the four films opened on "In December of 1971, a construction contract worth about $39 million was awarded." and only one on

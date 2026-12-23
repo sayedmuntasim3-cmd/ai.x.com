@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
-import { popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { fairWords, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -72,8 +72,8 @@ test("a drawn thumbnail is 1280x720, its words big and off the failure", { skip:
   /** @type {string[]} */ const log = [];
   const heat = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0.6, 1, 1]);
   const moments = ["#3a5a80", "#805a3a", "#4a803a"].map((c, i) => {
-    paint(join(run, `moments/m0${i}.jpg`), `color=${c}:s=1600x900,drawbox=x=1000:y=250:w=450:h=420:color=orange:t=fill,noise=alls=12`);
-    return { id: `m${i}`, kind: "image", file: `moments/m0${i}.jpg`, title: `Breach of Teton Dam ${i}`, page: `https://c/${i}`, width: 1600, score: 0.95, match: 0.31, colour: 40, contrast: 50, focus: { x: 0.8, y: 0.5, rx: 0.2, ry: 0.3 }, heat };
+    paint(join(run, `moments/m0${i}.jpg`), `color=${c}:s=2400x1350,drawbox=x=1500:y=375:w=675:h=630:color=orange:t=fill,noise=alls=12`);
+    return { id: `m${i}`, kind: "image", file: `moments/m0${i}.jpg`, title: `Breach of Teton Dam ${i}`, page: `https://c/${i}`, width: 2400, score: 0.95, match: 0.31, colour: 40, contrast: 50, focus: { x: 0.8, y: 0.5, rx: 0.2, ry: 0.3 }, heat };
   });
   writeFileSync(join(run, "moments.json"), JSON.stringify({ moments }));
   const r = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: SAID, title: "How It Failed", model: null, log: (l) => log.push(l) });
@@ -85,4 +85,14 @@ test("a drawn thumbnail is 1280x720, its words big and off the failure", { skip:
     assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.wordsProof);
   }
   assert.match(fileURLToPath(new URL("./thumb-pop.py", import.meta.url)), /thumb-pop/);
+});
+
+test("a blaming claim never stands beside a real person, and one clear thing ranks a picture up", () => {
+  assert.equal(fairWords({ device: "knew" }, { people: 0.2 }), false);
+  assert.equal(fairWords({ device: "nobody" }, { people: 0.02, title: "Bridge Collapse Rescuers" }), false);
+  assert.equal(fairWords({ device: "gone" }, { people: 0.2 }), true);
+  assert.equal(fairWords({ device: "knew" }, { people: 0 }), true);
+  const m = { title: "Bridge collapse", score: 0.9, match: 0.33, width: 1600, colour: 40, contrast: 60, kind: "image" };
+  assert.ok(thumbRank({ ...m, cutout: { sure: 0.8, share: 0.03 } }) > thumbRank(m));
+  assert.ok(thumbRank({ ...m, people: 0.3 }) < thumbRank(m));
 });
