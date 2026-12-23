@@ -8,7 +8,7 @@ test("a draft is told in plain words: good, weak, one next step, in both languag
   assert.match(v.en[0], /^Good: .*sound/);
   assert.match(v.en[1], /^Weak: pictures, the screen/);
   assert.match(v.en[2], /Swap a shot/);
-  assert.match(v.bn[1], /^দুর্বল: ছবি/);
+  assert.match(v.bn[1], /^দুর্বল: ছবিগুলো/);
 });
 
 test("with only the three shown reasons nothing is called good; unknown codes say nothing", () => {

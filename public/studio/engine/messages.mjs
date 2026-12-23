@@ -179,10 +179,10 @@ export const MESSAGES = Object.freeze({
   "critique.rewrite": { en: (p) => `The story critic sent ${p.count} part(s) back for rewriting (round ${p.round} of ${p.max}): ${p.codes}.`, bn: (p) => `গল্প-সমালোচক ${p.count}টি অংশ আবার লেখার জন্য ফেরত পাঠিয়েছে (রাউন্ড ${p.round}/${p.max}): ${p.codes}।` },
   "critique.stopped": { en: (p) => `The script still fails the story critic after ${p.max} rewrite(s), so it is not narrated: ${p.codes}.`, bn: (p) => `${p.max} বার আবার লেখার পরও স্ক্রিপ্ট গল্প-সমালোচকের পরীক্ষায় ফেল, তাই এটি ন্যারেট করা হবে না: ${p.codes}।` },
   // A delivered draft in plain words (engine/src/draft-verdict.mjs): what is good, what is weak, the one next step.
-  "draft.area.pictures": { en: () => "pictures", bn: () => "ছবি" },
+  "draft.area.pictures": { en: () => "pictures", bn: () => "ছবিগুলো" },
   "draft.area.editing": { en: () => "editing and pace", bn: () => "এডিটিং ও গতি" },
   "draft.area.screen": { en: () => "the screen (black or flickering frames)", bn: () => "পর্দা (কালো ফ্রেম বা ঝিলিক)" },
-  "draft.area.sound": { en: () => "sound", bn: () => "শব্দ" },
+  "draft.area.sound": { en: () => "sound", bn: () => "শব্দ (সাউন্ড)" },
   "draft.area.voice": { en: () => "your recording", bn: () => "আপনার রেকর্ডিং" },
   "draft.area.text": { en: () => "on-screen text", bn: () => "পর্দার লেখা" },
   "draft.good": { en: (p) => `Good: the check found no serious fault in ${p.list}.`, bn: (p) => `ভালো: ${p.list} নিয়ে যাচাইয়ে বড় কোনো সমস্যা ধরা পড়েনি।` },
