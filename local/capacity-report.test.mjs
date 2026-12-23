@@ -1,5 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { capacityRow, cleanLog, sameAsAlone, spearman, starved, table } from "./capacity-report.mjs";
 
 const T = "2026-12-21T17:00:00.0000000Z ";
@@ -59,4 +64,20 @@ test("films made together are the same as one alone only inside 0.3 on both scor
   assert.deepEqual(v.films.map((x) => x.same), [false, null]);
   assert.equal(v.proven, false);
   assert.equal(sameAsAlone(alone, []).proven, false);
+});
+
+test("a film made alone that was not read stops the comparison loudly", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "capacity-"));
+  try {
+    await writeFile(join(dir, "1-film.log"), "");
+    await writeFile(join(dir, "2-film.log"), "");
+    const run = (/** @type {string} */ id) => spawnSync(process.execPath, [fileURLToPath(new URL("./capacity-report.mjs", import.meta.url)), "--logs", dir, "--alone", id], { encoding: "utf8" });
+    const missing = run("9");
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /nothing was compared/);
+    const read = run("2");
+    assert.equal(read.status, 0);
+    assert.match(read.stdout, /1 beside 2 \(alone\).*no score, unknown/);
+    assert.match(read.stdout, /Not proven/);
+  } finally { await rm(dir, { recursive: true, force: true }); }
 });

@@ -148,13 +148,14 @@ async function main() {
     }
   } else if (arg("--runs")) {
     const repo = arg("--repo") || process.env.GITHUB_REPOSITORY || "sayedmuntasim3-cmd/ai.x.com";
-    const ids = arg("--runs").split(",").map((s) => s.trim()).filter(Boolean);
+    const ids = [...new Set([...arg("--runs").split(","), arg("--alone")].map((s) => s.trim()).filter(Boolean))];
     const logs = await Promise.all(ids.map((id) => fromGithub(id, repo)));
     ids.forEach((id, i) => rows.push({ run: id, row: capacityRow(logs[i].film, logs[i].finish) }));
   } else { console.error("Give --logs <folder> or --runs <id,id>."); process.exitCode = 2; return; }
   if (process.argv.includes("--json")) { console.log(JSON.stringify(rows.map((r) => ({ run: r.run, ...r.row, ...starved(r.row) })), null, 1)); return; }
   console.log(table(rows));
   const alone = rows.find((r) => r.run === arg("--alone"));
+  if (process.argv.includes("--alone") && !alone) { console.error(`No log of the film made alone (${arg("--alone") || "no run id given"}): nothing was compared.`); process.exitCode = 2; }
   if (alone) {
     const v = sameAsAlone(alone, rows.filter((r) => r !== alone));
     for (const f of v.films) console.log(`- ${f.run} beside ${v.alone} (alone): pictures ${f.pictures ?? "?"}, average ${f.average ?? "?"}: ${f.same === null ? "no score, unknown" : f.same ? `within ${SAME}` : `more than ${SAME} apart`}`);
