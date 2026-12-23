@@ -4,6 +4,9 @@
   "audience": "People in the USA who watch English engineering-disaster and megaproject documentaries on YouTube",
   "evidenceKinds": { "measured": "counted by this platform (file named)", "published": "a public source (link)", "opinion": "our judgement from the evidence" },
   "points": [
+    { "id": "us-english", "claim": "The films are for viewers in the USA, and the captions take the script's own words, so a British spelling is seen on screen.", "kind": "opinion", "scope": "this platform's scripts",
+      "sources": ["engine/src/subtitles.mjs"],
+      "rule": "Write narration in American English: spelling, words and units." },
     { "id": "tv-first", "claim": "In the US the television is now the main screen for YouTube by watch time; YouTube was 15.8% of all US TV viewing in August 2026.", "kind": "published", "scope": "all of YouTube, not this niche",
       "sources": ["https://blog.google/intl/en-mena/company-news/inside-google/from-the-youtube-ceo-our-big-bets-for-2025/", "https://ppc.land/youtube-gains-record-15-8-of-us-tv-time-in-nielsens-august-gauge/"],
       "rule": "Every word, number and label on screen must read from a sofa; the film must work for someone who cannot click a link; the next film is offered on screen at the end." },
