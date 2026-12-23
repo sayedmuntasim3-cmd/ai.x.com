@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -560,4 +560,25 @@ test("a black-and-white picture reads as grey by its chroma, a colour one does n
   assert.equal(isGrey([0, 0.01, 0.5]), true);
   assert.equal(isGrey([200, 0.18, 0.5]), false);
   assert.equal(isGrey(null), false);
+});
+
+test("chooseSequence: a bank copy of a picture already on screen is not picked again (engine/src/picture-identity.mjs)", () => {
+  const commons = { id: "wikimedia:1", title: "2176 Teton Dam Flood 1976 (7006616533)", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:2176_Teton_Dam_Flood_1976_(7006616533).jpg" };
+  const bank = { id: "topic-bank:teton-dam:d087", title: "2176 Teton Dam Flood 1976", sourcePageUrl: "https://www.flickr.com/photos/idahofalls/7006616533/" };
+  const other = { id: "nara:2", title: "Rexburg under water, June 1976", sourcePageUrl: "https://catalog.archives.gov/id/2" };
+  const picks = chooseSequence([
+    { start: 0, ranked: [{ c: commons, total: 0.9 }] },
+    { start: 900, ranked: [{ c: bank, total: 0.95 }, { c: other, total: 0.5 }] },
+  ]);
+  assert.deepEqual(picks.map((p) => p?.c.id), ["wikimedia:1", "nara:2"]);
+});
+
+test("chooseSequence: borrowed pictures stop at BORROWED.max a film; free ones go on", () => {
+  const shots = Array.from({ length: 7 }, (_, i) => ({ start: i * 700, ranked: [
+    { c: { id: `news:${i}`, source: "news-photo", title: `news ${i}` }, total: 2 },
+    { c: { id: `free:${i}`, source: "wikimedia", title: `free ${i}` }, total: 1 },
+  ] }));
+  const picks = chooseSequence(shots);
+  assert.equal(picks.filter((p) => isBorrowed(p?.c)).length, BORROWED.max);
+  assert.deepEqual(picks.slice(BORROWED.max).map((p) => p?.c.source), ["wikimedia", "wikimedia", "wikimedia"]);
 });

@@ -4898,6 +4898,500 @@
       },
       "labels": [],
       "proportions": "schematic"
+    },
+    "pier-scour": {
+      "title": "Flow around a pier",
+      "ground": false,
+      "source": "FHWA HEC-18, Evaluating Scour at Bridges",
+      "steps": [
+        "Bridge pier",
+        "Current meets pier",
+        "Downflow",
+        "Sediment moves away"
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          5,
+          -12,
+          6
+        ],
+        "target": [
+          0,
+          0,
+          1.8
+        ],
+        "orbitDeg": 24
+      },
+      "parts": [
+        {
+          "id": "bed",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            -0.42
+          ],
+          "size": [
+            10,
+            5,
+            0.4
+          ],
+          "material": "rock",
+          "step": 0
+        },
+        {
+          "id": "bank-1",
+          "shape": "box",
+          "center": [
+            -3.4,
+            0,
+            0.15
+          ],
+          "size": [
+            3.2,
+            5,
+            0.75
+          ],
+          "material": "rock",
+          "step": 0
+        },
+        {
+          "id": "bank1",
+          "shape": "box",
+          "center": [
+            3.4,
+            0,
+            0.15
+          ],
+          "size": [
+            3.2,
+            5,
+            0.75
+          ],
+          "material": "rock",
+          "step": 0
+        },
+        {
+          "id": "pier",
+          "shape": "rod",
+          "from": [
+            0,
+            0,
+            -0.25
+          ],
+          "to": [
+            0,
+            0,
+            4
+          ],
+          "radius": 0.62,
+          "material": "concrete"
+        },
+        {
+          "id": "cap",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            4
+          ],
+          "size": [
+            2,
+            3,
+            0.4
+          ],
+          "material": "concrete",
+          "step": 0
+        },
+        {
+          "id": "deck",
+          "shape": "box",
+          "center": [
+            0,
+            0,
+            4.4
+          ],
+          "size": [
+            3,
+            8,
+            0.4
+          ],
+          "material": "steel",
+          "step": 0
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            -5,
+            0,
+            2
+          ],
+          "to": [
+            -0.72,
+            0,
+            2
+          ],
+          "material": "cyan",
+          "step": 1,
+          "count": 18,
+          "radius": 0.065
+        },
+        {
+          "from": [
+            -0.72,
+            0,
+            2
+          ],
+          "to": [
+            -0.72,
+            0,
+            0
+          ],
+          "material": "cyan",
+          "step": 2,
+          "count": 10,
+          "radius": 0.065
+        },
+        {
+          "from": [
+            -0.75,
+            0,
+            0
+          ],
+          "to": [
+            0.7,
+            -1.6,
+            0.6
+          ],
+          "material": "orange",
+          "step": 3,
+          "count": 10,
+          "radius": 0.065
+        },
+        {
+          "from": [
+            -0.75,
+            0,
+            0
+          ],
+          "to": [
+            0.7,
+            1.6,
+            0.6
+          ],
+          "material": "orange",
+          "step": 3,
+          "count": 10,
+          "radius": 0.065
+        }
+      ]
+    },
+    "shield-tbm": {
+      "title": "Shield and lining",
+      "ground": false,
+      "source": "HS2 Euston Tunnels, October 2023",
+      "steps": [
+        "Steel shield",
+        "Cutterhead",
+        "Spoil conveyor",
+        "Tunnel lining"
+      ],
+      "camera": {
+        "move": "orbit",
+        "from": [
+          10,
+          -11,
+          6
+        ],
+        "target": [
+          0,
+          0,
+          2
+        ],
+        "orbitDeg": 18
+      },
+      "parts": [
+        {
+          "id": "shield",
+          "shape": "pipe",
+          "from": [
+            0.4,
+            0,
+            2
+          ],
+          "to": [
+            3.8,
+            0,
+            2
+          ],
+          "radius": 2,
+          "wall": 0.14,
+          "material": "steel",
+          "step": 0
+        },
+        {
+          "id": "face",
+          "shape": "pipe",
+          "from": [
+            3.8,
+            0,
+            2
+          ],
+          "to": [
+            4,
+            0,
+            2
+          ],
+          "radius": 2,
+          "wall": 0.18,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "spoke0",
+          "shape": "rod",
+          "from": [
+            3.95,
+            0,
+            2
+          ],
+          "to": [
+            3.95,
+            0,
+            3.9
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "spoke1",
+          "shape": "rod",
+          "from": [
+            3.95,
+            0,
+            2
+          ],
+          "to": [
+            3.95,
+            1.34350288425444,
+            3.3435028842544403
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "spoke2",
+          "shape": "rod",
+          "from": [
+            3.95,
+            0,
+            2
+          ],
+          "to": [
+            3.95,
+            1.9,
+            2
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "spoke3",
+          "shape": "rod",
+          "from": [
+            3.95,
+            0,
+            2
+          ],
+          "to": [
+            3.95,
+            1.3435028842544403,
+            0.6564971157455599
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "spoke4",
+          "shape": "rod",
+          "from": [
+            3.95,
+            0,
+            2
+          ],
+          "to": [
+            3.95,
+            2.326828918379971e-16,
+            0.10000000000000009
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "spoke5",
+          "shape": "rod",
+          "from": [
+            3.95,
+            0,
+            2
+          ],
+          "to": [
+            3.95,
+            -1.34350288425444,
+            0.6564971157455595
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "spoke6",
+          "shape": "rod",
+          "from": [
+            3.95,
+            0,
+            2
+          ],
+          "to": [
+            3.95,
+            -1.9,
+            1.9999999999999996
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "spoke7",
+          "shape": "rod",
+          "from": [
+            3.95,
+            0,
+            2
+          ],
+          "to": [
+            3.95,
+            -1.3435028842544405,
+            3.34350288425444
+          ],
+          "radius": 0.12,
+          "material": "orange",
+          "step": 1
+        },
+        {
+          "id": "belt",
+          "shape": "box",
+          "center": [
+            -1,
+            0,
+            1.46
+          ],
+          "size": [
+            8,
+            0.78,
+            0.16
+          ],
+          "material": "steel",
+          "step": 2
+        },
+        {
+          "id": "ring0",
+          "shape": "pipe",
+          "from": [
+            -0.63,
+            0,
+            2
+          ],
+          "to": [
+            0.35,
+            0,
+            2
+          ],
+          "radius": 1.9,
+          "wall": 0.24,
+          "material": "concrete",
+          "step": 3
+        },
+        {
+          "id": "ring1",
+          "shape": "pipe",
+          "from": [
+            -1.63,
+            0,
+            2
+          ],
+          "to": [
+            -0.65,
+            0,
+            2
+          ],
+          "radius": 1.9,
+          "wall": 0.24,
+          "material": "concrete",
+          "step": 3
+        },
+        {
+          "id": "ring2",
+          "shape": "pipe",
+          "from": [
+            -2.63,
+            0,
+            2
+          ],
+          "to": [
+            -1.65,
+            0,
+            2
+          ],
+          "radius": 1.9,
+          "wall": 0.24,
+          "material": "concrete",
+          "step": 3
+        },
+        {
+          "id": "ring3",
+          "shape": "pipe",
+          "from": [
+            -3.63,
+            0,
+            2
+          ],
+          "to": [
+            -2.65,
+            0,
+            2
+          ],
+          "radius": 1.9,
+          "wall": 0.24,
+          "material": "concrete",
+          "step": 3
+        }
+      ],
+      "flows": [
+        {
+          "from": [
+            3.5,
+            0,
+            1.7
+          ],
+          "to": [
+            -5,
+            0,
+            1.7
+          ],
+          "material": "orange",
+          "step": 2,
+          "count": 24,
+          "radius": 0.065
+        }
+      ]
     }
   }
 }

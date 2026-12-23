@@ -14,9 +14,9 @@ import { FREEZE_TOLERANCE, MIN_RED_SHARE, meanDiff, redShare, threeDVerdict } fr
 test("every motion-kit preset has a 3D reconstruction, and no other preset exists", () => {
   const specs = threeDSpecs();
   const ids = Object.keys(MECH_PRESETS);
-  assert.equal(ids.length, 32, "the eleven films' 25 curated drawings and 7 for megaprojects");
+  assert.equal(ids.length, 34, "including pier scour and the shield TBM");
   for (const id of ids) assert.ok(specs.has(id), `${id}: has a 3D spec`);
-  assert.equal(specs.size, 32, "the 3D specs are the same 32 presets, never a second list");
+  assert.equal(specs.size, ids.length, "all 3D specs correspond to motion-kit presets");
 });
 
 test("every 3D spec is buildable: shapes, materials, camera, failure part and timing", () => {

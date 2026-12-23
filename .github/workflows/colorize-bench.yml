@@ -1,0 +1,77 @@
+name: Colorize bench
+
+# Stage "colour archive": finds and checks a free, open colorization model the render runners can run themselves
+# (no outside AI service), and colorizes real black-and-white Teton archive stills side by side. Changes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/colorize]
+    paths:
+      - ".github/workflows/colorize-bench.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: The official DDColor code (Apache-2.0), pinned
+        run: |
+          git clone https://github.com/piddnad/DDColor ddc
+          git -C ddc checkout -q 2adb63f2656ac41cbdf7b894cddd94121a3faf13
+          head -3 ddc/LICENSE
+      - name: CPU torch and the few libraries DDColor's inference needs
+        run: |
+          pip install -q torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q opencv-python-headless "numpy<2" huggingface-hub onnx onnxruntime
+          python -c "import torch, onnxruntime; print('torch', torch.__version__, 'ort', onnxruntime.__version__, 'cpus', __import__('os').cpu_count())"
+      - name: Pin the weights (Hugging Face commit, files, sizes)
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          api = HfApi()
+          for n in ("ddcolor_paper_tiny", "ddcolor_modelscope", "ddcolor_artistic"):
+              i = api.model_info(f"piddnad/{n}", files_metadata=True)
+              print(n, i.sha, [(f.rfilename, f.size, getattr(getattr(f, "lfs", None), "sha256", None) or (f.lfs or {}).get("sha256") if isinstance(f.lfs, dict) else getattr(f.lfs, "sha256", None)) for f in i.siblings])
+          PY
+      - name: The production colouriser on real pack pictures (grey, colour, a page)
+        run: |
+          python - <<'PY'
+          import json, urllib.request, os
+          pack = json.load(open("engine/data/topic-packs/teton-dam.json"))["pictures"]
+          want = ["d087d49d3289c873", "a37a1ac3b5450d96", "f75eda005a228366", "4cc91a29eefd1adc", "b00cf1bcaeccd7fd", "11378b41833621c9", "8b1d918c84d62413", "ac7f60d68a67e44c"]
+          os.makedirs("src", exist_ok=True); jobs = []
+          for p in pack:
+              if p["id"] in want:
+                  f = f"src/{p['id']}.jpg"
+                  open(f, "wb").write(urllib.request.urlopen(urllib.request.Request(p["url"], headers={"User-Agent": "zupona-bench"}), timeout=40).read())
+                  jobs.append({"src": f, "dst": f"col/{p['id']}.jpg"})
+          json.dump(jobs, open("jobs.json", "w"))
+          PY
+          time python render/colorize/colourise.py --jobs jobs.json --out result.json
+          python -c "import json; r=json.load(open('result.json')); print({k: v for k, v in r.items() if k != 'results'}); [print(x) for x in r['results']]"
+          time python render/colorize/colourise.py --jobs jobs.json --out result2.json
+          python -c "import json; r=json.load(open('result2.json')); print('second run (model cached):', r['seconds'], 's')"
+          python - <<'PY'
+          import cv2, base64
+          for i in ["ac7f60d68a67e44c", "4cc91a29eefd1adc"]:
+              a = cv2.imread(f"src/{i}.jpg"); b = cv2.imread(f"col/{i}.jpg")
+              w = 560; h = int(w * a.shape[0] / a.shape[1])
+              s = cv2.hconcat([cv2.resize(a, (w, h)), cv2.resize(b, (w, h))])
+              ok, e = cv2.imencode(".jpg", s, [cv2.IMWRITE_JPEG_QUALITY, 70]); print("SIDE", i, base64.b64encode(e.tobytes()).decode())
+          PY
+      - name: Colorize the black-and-white Teton pack pictures with each model
+        if: false
+        run: python render/colorize/bench.py ddc engine/data/topic-packs/teton-dam.json out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colorize-bench
+          path: out
+          retention-days: 7

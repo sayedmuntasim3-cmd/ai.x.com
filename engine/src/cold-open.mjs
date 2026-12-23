@@ -5,7 +5,9 @@
  * window that shot plays, so the moment is teased, not repeated. Only real archive footage (an archive host, a moving clip)
  * may open the film this way; with none, nothing changes. Pure (browser + Node).
  */
+import { wearRecord } from "./credit-chips.mjs";
 import { ARCHIVE_HOSTS } from "./frame-judge.mjs";
+import { MOMENT } from "./moments.mjs";
 
 export const COLD_OPEN = Object.freeze({ withinSeconds: 8, minClimaxAt: 60, leadSeconds: 3, minLeadIn: 20 });
 
@@ -19,12 +21,17 @@ export function realFootage(v) {
 
 /**
  * @param {any[]} video the timeline's shots
- * @param {{ narrationAt?: (a: number, b: number) => string, withinSeconds?: number, minClimaxAt?: number }} [o]
- * @returns {{ video: any[], change: { id: string, from: string | null, climax: string, at: number, sourceIn: number } | null, why: string }}
+ * With the event's own moments (run/moments.json, 22 Dec 2026) the film opens on them: the surest moving one in the very
+ * first second, even over a card (the captions keep its words), and the next ones over the weak pictures of the
+ * first 12 s. Without them the older rule below runs.
+ * @param {{ moments?: any, narrationAt?: (a: number, b: number) => string, withinSeconds?: number, minClimaxAt?: number }} [o]
+ * @returns {{ video: any[], change: { id: string, from: string | null, climax: string, at: number, sourceIn: number, moments?: any[] } | null, why: string }}
  */
 export function coldOpen(video, o = {}) {
   const within = o.withinSeconds ?? COLD_OPEN.withinSeconds, after = o.minClimaxAt ?? COLD_OPEN.minClimaxAt;
   const out = (video ?? []).map((v) => ({ ...v }));
+  const opened = openOnMoments(out, o.moments);
+  if (opened.length) return { video: out, change: { id: opened[0].id, from: opened[0].from, climax: opened[0].moment, at: opened[0].at ?? 0, sourceIn: opened[0].sourceIn, moments: opened }, why: "" };
   const said = (/** @type {any} */ v) => (o.narrationAt ? o.narrationAt(Number(v.start), Number(v.end)) : "") || String(v.brief ?? "");
   const climaxes = out.filter((v) => realFootage(v) && Number(v.start) >= after)
     .map((v) => ({ v, hits: (said(v).match(CLIMAX) ?? []).length }))
@@ -45,4 +52,45 @@ export function coldOpen(video, o = {}) {
   for (const k of ["still", "move", "focus", "frame", "highlight", "shotType", "relevance", "held"]) delete opener[k];
   Object.assign(opener, { url: c.url, sourcePageUrl: c.sourcePageUrl, licence: c.licence, sourceTitle: c.sourceTitle ?? "", sourceIn, motion: "none", coldOpen: true });
   return { video: out, change: { id: String(opener.id), from, climax: String(c.id), at: Number(c.start), sourceIn }, why: "" };
+}
+
+/** How the film opens on its moments: how far in they may stand, how many, and how far apart two shots of one film are. */
+export const MOMENT_OPEN = Object.freeze({ firstBy: 3.5, untilSeconds: 12, max: 4, apartSeconds: 6, minWidth: 600 });
+
+/** What a card or a still leaves on a shot that becomes a clip. */
+const CARD_KEYS = ["still", "move", "focus", "frame", "highlight", "shotType", "relevance", "held", "kinetic", "counter", "graphic", "map", "chart", "split", "style", "punchIns", "crop", "docMoment", "framing", "detail", "spares", "illustration", "ai", "backdrop", "speed"];
+
+/**
+ * Put the moments into the opening shots, in place. @param {any[]} video @param {any} moments run/moments.json
+ * @returns {{ id: string, start: number, from: string | null, moment: string, at?: number, sourceIn: number }[]}
+ */
+function openOnMoments(video, moments) {
+  const all = (moments?.moments ?? []).filter((/** @type {any} */ m) => Number(m.score) >= MOMENT.sure && m.url && Number(m.width) >= MOMENT_OPEN.minWidth);
+  const byScore = (/** @type {any} */ a, /** @type {any} */ b) => Number(b.rank ?? b.score) - Number(a.rank ?? a.score);
+  /** @type {any[]} */
+  const films = [];
+  for (const m of all.filter((/** @type {any} */ x) => x.kind === "video" && Number.isFinite(Number(x.at))).sort(byScore)) if (!films.some((f) => f.url === m.url && Math.abs(f.at - m.at) < MOMENT_OPEN.apartSeconds)) films.push(m);
+  // Moving footage first, in the order it happened after the surest one; then the photographs, colour before black and white.
+  const queue = [...films.slice(0, 1), ...films.slice(1, MOMENT_OPEN.max), ...all.filter((/** @type {any} */ x) => x.kind !== "video").sort((/** @type {any} */ a, /** @type {any} */ b) => Number(Number(b.colour) >= 9) - Number(Number(a.colour) >= 9) || byScore(a, b))];
+  if (!queue.length) return [];
+  /** @type {any[]} */
+  const done = [];
+  const first = video.find((v) => Number(v.start) < MOMENT_OPEN.firstBy && ["clip", "card"].includes(v.type) && !v.chapterTitle && v.shotType !== "title");
+  const others = video.filter((v) => v !== first && v.type === "clip" && Number(v.start) > Number(first?.start ?? 0) && Number(v.start) < MOMENT_OPEN.untilSeconds);
+  for (const v of [first, ...others]) {
+    if (!v || !queue.length || done.length >= MOMENT_OPEN.max) continue;
+    const m = /** @type {any} */ (queue.shift());
+    const need = Number(v.end) - Number(v.start), moving = m.kind === "video";
+    const end = Number(m.seconds) || Infinity;
+    const sourceIn = moving ? Math.max(0, Math.min(end - need - 0.5, Math.round((Number(m.at) - Math.min(1, need / 3)) * 100) / 100)) : 0;
+    const from = v.url ?? null;
+    for (const k of CARD_KEYS) delete v[k];
+    Object.assign(v, { type: "clip", url: m.url, text: "", title: "", sourceIn, motion: moving ? "none" : "push", coldOpen: true, ...(moving ? {} : { still: true }) });
+    wearRecord(v, { url: m.url, sourcePageUrl: m.page, licence: m.license, title: m.title, creator: m.creator });
+    done.push({ id: String(v.id), start: Number(v.start), from, moment: String(m.id), ...(moving ? { at: Number(m.at) } : {}), sourceIn });
+  }
+  // A number card in the opening keeps its number, over the event itself: black behind it is the moment a viewer leaves.
+  const behind = films[0];
+  if (behind) for (const v of video) if (v.type === "card" && Number(v.start) < MOMENT_OPEN.untilSeconds && !v.graphic && !v.map && !v.chart) Object.assign(v, { backdrop: behind.url, backdropIn: Math.max(0, Number(behind.at) - 1), coldOpen: true });
+  return done;
 }

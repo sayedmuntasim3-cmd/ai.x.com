@@ -70,7 +70,15 @@ export async function renderGraphic(o) {
       const shot = await bounded(p.screenshot(alpha ? { type: "png", omitBackground: true } : png ? { type: "png" } : { type: "jpeg", quality: 94 }), `frame ${i}`);
       if (exited) break;
       // Wait for the pipe to drain, or for ffmpeg to end: a drain that never comes must not hang.
-      if (!ff.stdin.write(shot)) await bounded(new Promise((r) => { ff.stdin.once("drain", r); ff.once("close", r); }), `frame ${i} to ffmpeg`);
+      if (!ff.stdin.write(shot)) await bounded(new Promise((resolve) => {
+        const resume = () => {
+          ff.stdin.off("drain", resume);
+          ff.off("close", resume);
+          resolve(null);
+        };
+        ff.stdin.once("drain", resume);
+        ff.once("close", resume);
+      }), `frame ${i} to ffmpeg`);
     }
   } catch (error) {
     if (!exited) ff.kill("SIGKILL");
@@ -110,7 +118,7 @@ export function renderGraphicFile(o, deps = {}) {
   if (running) return running;
   const job = (async () => {
     const tmp = `${o.file}.${process.pid}-${randomBytes(4).toString("hex")}.part${extname(o.file) || ".mp4"}`; // the container follows the file name: a ProRes alpha graphic is a .mov
-    const probe = deps.probe ?? ((/** @type {string} */ f) => playable(f, o.ffprobe));
+    const probe = deps.probe ?? ((/** @type {string} */ f) => playable(f, o.ffprobe, o.frames));
     // Two tries: the second sends PNG frames (lossless, no JPEG decoder in the way) and says what the first one left.
     // Every CI part of the Hyatt film (477c6f27) lost its first callout this way and, with it, every designed card.
     /** @type {string[]} */
@@ -141,14 +149,14 @@ export function renderGraphicFile(o, deps = {}) {
   return job;
 }
 
-/** ffprobe finds a video stream with at least one frame. @param {string} file @param {string} [ffprobe] @returns {Promise<boolean>} */
-function playable(file, ffprobe = "ffprobe") {
+/** A partial graphic can be playable but still cut off the last step. @param {string} file @param {string} [ffprobe] @param {number} [frames] @returns {Promise<boolean>} */
+function playable(file, ffprobe = "ffprobe", frames) {
   return new Promise((res) => {
     const p = spawn(ffprobe, ["-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", file], { stdio: ["ignore", "pipe", "ignore"] });
     let out = "";
     p.stdout.on("data", (b) => { out += b; });
     const timer = setTimeout(() => p.kill("SIGKILL"), 30_000);
     p.on("error", () => { clearTimeout(timer); res(false); });
-    p.on("close", (c) => { clearTimeout(timer); res(c === 0 && Number(out.trim()) > 0); });
+    p.on("close", (c) => { clearTimeout(timer); res(c === 0 && Number(out.trim()) > 0 && (frames === undefined || Number(out.trim()) === frames)); });
   });
 }

@@ -1,0 +1,95 @@
+/**
+ * The film's thumbnails from its own MOMENTS (22 Dec 2026, docs/research/THUMBNAIL-STYLE.md section 9): three different
+ * real pictures of the failure itself (run/moments.json, render/moments.mjs), each with a claim the film makes
+ * (engine/src/thumb-claims.mjs), drawn by render/thumb-pop.py and measured against the channel's style. What cannot be
+ * made here is left to the older hero path (render/voice-thumbnails.mjs), which is unchanged.
+ */
+import { execFile } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { thumbClaims } from "../engine/src/thumb-claims.mjs";
+import { checkThumbnailPlan, checkThumbnailWords } from "../engine/src/thumbnail-style.mjs";
+import { filmThumbWords } from "../engine/src/packaging.mjs";
+import { pictureKind } from "../engine/src/thumb-variants.mjs";
+import { sharpenModel } from "./sharpen/sharpen.mjs";
+import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
+
+const exec = promisify(execFile);
+const DRAW = fileURLToPath(new URL("./thumb-pop.py", import.meta.url));
+const FONT = fileURLToPath(new URL("./assets/fonts/InterDisplay-Black.otf", import.meta.url));
+
+/**
+ * How good a moment is as a thumbnail's picture: sure to be the failure, in colour, large and with real contrast.
+ * Black and white is worn by 1-3 % of the niche's thumbnails, so it is a last choice. Pure.
+ * A frame of a small old film turns to paint when it is enlarged, so it comes after every photograph.
+ * @param {any} m a moment of run/moments.json
+ */
+export function thumbRank(m) {
+  const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
+  const kind = pictureKind({ title: m.title });
+  if (kind !== "photo") return -1;
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) - (Number(m.colour) < 9 ? 0.8 : 0) - (m.kind === "video" && Number(m.width) < 1000 ? 0.6 : 0)) * 1000) / 1000;
+}
+
+/**
+ * The words the three thumbnails may wear, strongest first: the film's claims, then its own short lines. Pure.
+ * @param {{ narration: string, topic: string, title?: string }} o
+ * @returns {{ words: string, device: string, proof: string }[]}
+ */
+export function popWords(o) {
+  const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof }));
+  const lines = o.narration ? filmThumbWords(o.narration, o.topic).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
+  const seen = new Set();
+  return [...claims, ...lines].filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
+}
+
+/**
+ * @param {{ run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null }} o
+ * @returns {Promise<any[]>} up to 3 finished thumbnails (film.TH-A.jpg ...), never throws
+ */
+export async function popThumbnails(o) {
+  const log = o.log ?? (() => {});
+  /** @type {any} */
+  let moments = null;
+  try { moments = JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
+  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: join(o.run ?? "", m.file), thumb: thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
+  const words = popWords(o);
+  if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
+  const model = o.model !== undefined ? o.model : ranked.slice(0, 5).some((/** @type {any} */ m) => m.width < 1400) ? await sharpenModel({ python: o.python, log }).catch(() => null) : null;
+  /** @type {any[]} */
+  const made = [];
+  const taken = new Set();
+  for (const m of ranked.slice(0, 7)) {
+    if (made.length >= (o.count ?? 3)) break;
+    const id = `TH-${String.fromCharCode(65 + made.length)}`;
+    const file = join(o.out, `film.${id}.jpg`);
+    for (const w of words.filter((x) => !taken.has(x.words)).slice(0, 3)) {
+      const req = join(o.out, `.pop-${id}.json`);
+      writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, font: FONT, model }));
+      /** @type {any} */
+      let r;
+      try { r = JSON.parse(String((await exec(o.python ?? "python3", [DRAW, req], { timeout: 150e3 })).stdout).trim().split("\n").pop() ?? "{}"); } catch (e) { r = { ok: false, why: String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160) }; }
+      if (!r.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id}: ${r.why}`); continue; }
+      const box = (/** @type {number[]} */ b) => ({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
+      const plan = {
+        layout: /** @type {const} */ ("pop"), words: r.words, wordHeightPct: Math.round((r.size / 720) * 1000) / 10, subjectPct: r.subjectPct, focalPoints: 1, ringCount: 0,
+        textPairs: [{ fg: "#FFFFFF", bg: "#080C14" }, { fg: "#FF6A1A", bg: "#080C14" }], title: o.title ?? "", topic: o.topic, phone: { words: r.phonePx >= 12 && r.contrast >= 2.2, seam: false, ring: false },
+        frame: { w: 1280, h: 720 }, subjectBox: box(r.subjectBox), wordsBox: box(r.wordsBox), coversPct: r.coversPct, capHeightPct: r.capHeightPct, edgeDrawing: false, sourcePx: r.sourcePx, upscaled: r.upscaled,
+        picture: m.page || m.title, pictureKind: /** @type {const} */ (m.kind === "video" ? "film-frame" : "photo"), wordsProof: w.proof,
+      };
+      const gate = checkThumbnailPlan(plan, THUMBNAIL_STYLE);
+      if (!gate.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id} refused: ${gate.broken.map((b) => b.why).join("; ")}`); continue; }
+      taken.add(w.words);
+      made.push({
+        id, file, words: r.words, source: "hero", layout: "pop", device: w.device, wordsProof: w.proof, picture: m.title || m.page, moment: m.id, momentScore: m.score, quality: Math.round((m.thumb - 0.12 * words.indexOf(w)) * 1000) / 1000,
+        heroFrom: m.kind === "video" ? `event film at ${m.at} s` : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
+        colour: r.colour, plan, style: { score: gate.score }, frameFrom: `${m.page || m.title}${m.at !== undefined ? `@${m.at}` : ""}`, credit: { title: m.title, page: m.page, license: m.license, creator: m.creator }, path: m.path,
+      });
+      log(`thumbnail ${id}: "${r.words}" (${w.device}) on ${m.id} ${m.title.slice(0, 60)}, the failure ${r.subjectPct}% of the frame, words over ${r.coversPct}% of it, letters ${r.capHeightPct}%, contrast ${r.contrast}:1`);
+      break;
+    }
+  }
+  return made;
+}

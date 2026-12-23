@@ -244,7 +244,9 @@ def reset_scene(o):
     sc.cycles.device = "CPU"
     sc.cycles.samples = max(1, o["samples"])
     sc.cycles.use_adaptive_sampling = True
-    sc.cycles.use_denoising = True
+    # Some distro Cycles builds accept the setting but abort at the first frame.
+    import _cycles
+    sc.cycles.use_denoising = getattr(_cycles, "with_openimagedenoise", True)
     try:
         sc.cycles.denoiser = "OPENIMAGEDENOISE"
     except (AttributeError, TypeError):

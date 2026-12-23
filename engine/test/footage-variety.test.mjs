@@ -321,3 +321,13 @@ test("two separate windows of one long clip are different footage; a still, an o
   assert.deepEqual(footageReturns(video).shots, ["SC9-1"], "only the overlap returns (1-5 s against 0-4 s); 20-24 s is fresh");
   assert.deepEqual(footageReturns([clip("SC2-1", 0, 0, { still: true }), clip("SC2-1.2", 4, 0, { still: true })]).shots, [], "a beat of one shot is one take");
 });
+
+test("repeatsWithin: a held picture (contiguous, the shot beside it shows the same file) is that shot going on, not a return", () => {
+  const u = "https://x/a.jpg";
+  const held = [{ start: 0, url: u }, { start: 4, url: u, contiguous: true }, { start: 8, url: "https://x/b.jpg" }];
+  assert.equal(repeatsWithin(held), 0);
+  // a hold before its donor (a card that takes the picture after it) is the same
+  assert.equal(repeatsWithin([{ start: 0, url: u, contiguous: true }, { start: 4, url: u }]), 0);
+  // a real return inside the floor still counts
+  assert.equal(repeatsWithin([...held, { start: 30, url: u }]), 1);
+});

@@ -43,3 +43,29 @@ test("teaser line: the voice cold open picks the collapse, not the contract's nu
   for (const line of [...lines, ...Array(40).fill("Closing words fill the last part of the film now.")]) for (const w of line.split(" ")) { words.push({ text: w, start: t, end: t + 0.36 }); t += 0.4 + (/[.]$/.test(w) ? 0.3 : 0); }
   assert.match(pickTeaser(words)?.text ?? "", /collapsed/);
 });
+
+test("moments: the film opens on the breach in its first second, even over a card, and the next stills become other moments", () => {
+  const film = { kind: "video", url: "https://archive.org/download/x/x.mp4", page: "https://archive.org/details/x", title: "One Saturday Morning", license: "CC0", width: 640, seconds: 1268 };
+  const moments = { moments: [{ id: "m0", ...film, at: 211, score: 1, rank: 0.83 }, { id: "m1", ...film, at: 213, score: 1, rank: 0.82 }, { id: "m2", ...film, at: 989, score: 0.99, rank: 0.8 }, { id: "m3", kind: "image", url: "https://c/b.jpg", page: "https://commons.wikimedia.org/wiki/File:Breach", title: "Breach of Teton Dam", score: 0.99, rank: 0.82, width: 1920, colour: 43 }, { id: "m4", kind: "image", url: "https://c/tiny.jpg", score: 0.99, rank: 0.9, width: 350 }] };
+  const video = [{ id: "T", start: 0, end: 3, type: "card", text: "At 11.55", kinetic: true, counter: false }, shot("P", 3, 6, { sourceTitle: "Hoover Dam", credit: "Pixabay", chip: "Pixabay" }), { id: "N", start: 6, end: 9, type: "card", text: "2 minutes" }, shot("S", 9, 14, { still: true }), shot("L", 14, 18)];
+  const r = coldOpen(video, { moments });
+  assert.deepEqual(r.change?.moments?.map((m) => [m.id, m.moment]), [["T", "m0"], ["P", "m2"], ["S", "m3"]]);
+  assert.equal(r.video[0].type, "clip");
+  assert.equal(r.video[0].sourceIn, 210);
+  assert.equal(r.video[0].kinetic, undefined);
+  assert.equal(r.video[1].sourceTitle, "One Saturday Morning", "the picture's own record comes with it");
+  assert.notEqual(r.video[1].chip, "Pixabay");
+  assert.equal(r.video[2].text, "2 minutes", "the number card stays");
+  assert.equal(r.video[2].backdrop, film.url, "over the event, never over black");
+  assert.equal(r.video[3].still, true);
+  assert.equal(r.video[4].url, video[4].url);
+  assert.equal(video[0].type, "card", "the plan given is not changed");
+});
+
+test("a clock time is not the opening's hard number; the map's label is only the place", async () => {
+  const { numberLine } = await import("../src/shot-plan.mjs");
+  assert.equal(numberLine("At 11.55 in the morning, the crest of the dam sagged, and collapsed into the hole."), "");
+  assert.match(numberLine("At 7:05 p.m. the walkways fell and 114 people died."), /114 people died/);
+  const { mapPlaces } = await import("../src/timeline.mjs");
+  assert.equal(mapPlaces('R1 diagram card map "Teton Dam" (43.9141, -111.5352) FX-MAP')[0].label, "Teton Dam");
+});

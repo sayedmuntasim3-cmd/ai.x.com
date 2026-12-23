@@ -1948,8 +1948,8 @@
     "lat": 0,
     "lon": 0
   },
-  "mechPreset": "rebar-corrosion",
-  "threeDPreset": "rebar-corrosion",
+  "mechPreset": "gusset-plate",
+  "threeDPreset": "gusset-plate",
   "shotScript": {
     "topic": "i-35w-bridge",
     "title": "The I-35W bridge",

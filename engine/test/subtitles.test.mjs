@@ -55,3 +55,13 @@ test("subtitlesFor: the whole .srt and its checks, for the upload", () => {
   assert.equal(r.ok, true, r.checks.filter((c) => !c.ok).map((c) => `${c.code}: ${c.detail}`).join("; "));
   assert.equal(subtitlesFor([{ text: "a", start: 0, end: 1 }]).cues.length, 1);
 });
+
+test("srtCues: no word is dropped, and a full line never ends on a weak word (Teton v2: 39 words lost, 63 weak ends)", () => {
+  const text = "promise. The Teton River flows out of the mountains near the border of Wyoming, and the dam that was built across it in the canyon was meant to hold back the spring floods of the valley below it for a hundred years. The soil chosen for the core and the key trenches was a fine, wind-blown silt.";
+  let t = 0;
+  const words = text.split(" ").map((w) => { const s = t; t += 0.2 + w.length * 0.04; return { text: w, start: s, end: t - 0.02 }; });
+  const cues = srtCues(words).cues;
+  assert.equal(cues.reduce((n, c) => n + c.text.split(/\s+/).filter(Boolean).length, 0), words.length);
+  for (const c of cues) for (const l of c.lines.slice(0, -1)) assert.ok(!WEAK_END.test(l.split(" ").at(-1) ?? ""), l);
+  for (const c of cues) assert.ok(c.lines.length <= SUB.maxLines && c.lines.every((l) => l.length <= SUB.maxChars), c.text);
+});

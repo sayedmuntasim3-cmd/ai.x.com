@@ -51,3 +51,18 @@ test("an unsafe or unknown picture licence is flagged in the kit, the credits an
   assert.match(readFileSync(join(out, "credits.txt"), "utf8"), /UNSAFE OR UNKNOWN LICENCE/);
   assert.match(readFileSync(join(out, "upload-kit.md"), "utf8"), /licences-safe: FAIL/);
 });
+
+test("sourceLog: every borrowed picture by its time, own and drawn pictures left out", async () => {
+  const { sourceLog } = await import("./kit-finish.mjs");
+  const log = sourceLog({ video: [
+    { id: "SC0001-1", type: "clip", start: 0, end: 5.5, url: "https://a/x.mp4", sourcePageUrl: "https://a/page", licence: "CC BY 4.0" },
+    { id: "SC0002-1", type: "card", start: 5.5, end: 9 },
+    { id: "SC0003-1", type: "clip", start: 751.2, end: 756, url: "https://news/clip.mp4", sourcePageUrl: "https://news/story", licence: null },
+    { id: "SC0004-1", type: "clip", start: 760, end: 765, url: "file:///run/own/proof-SC0004-1.jpg", licence: "Public domain" },
+    { id: "SC0005-1", type: "clip", start: 765, end: 770, url: "https://w/ai.jpg", illustration: true },
+  ] });
+  const lines = log.trim().split("\n");
+  assert.equal(lines.length, 3);
+  assert.equal(lines[1], "00:00:00\t00:00:05\tSC0001-1\tCC BY 4.0\thttps://a/page\thttps://a/x.mp4");
+  assert.equal(lines[2].split("\t").slice(0, 4).join(" "), "00:12:31 00:12:36 SC0003-1 unknown");
+});

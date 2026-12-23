@@ -1,0 +1,116 @@
+// Run once on the complete voice timeline, before it is split for rendering.
+// All times are seconds on the original track. No external calls or project IDs.
+import { composeMechanism } from "./compose-mechanism.mjs";
+import { graphicFor } from "./from-shot.mjs";
+import { mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
+
+const duration = v => Math.max(0, Number(v.end)-Number(v.start)) || 0;
+const protectedShot = v => v.moment || v.map || v.chart || v.counter || v.highlight ||
+  v.chapterTitle || v.split?.length || v.style==="paper" || v.frame==="print" ||
+  (v.timed && !v.held && v.shotType!=="kinetic-type") || v.owner || v.locked || v.illustration || v.graphic || v.kit ||
+  /^(title|quote|document|stat|timeline|datestamp|map|chart|photo-designed|mechanism)$/.test(v.shotType);
+const diagram = v => v?.type==="card" && (v.graphic?.template==="mechanism" || v.shotType==="diagram");
+const graphic = v => v && (v.map || v.chart || v.graphic || diagram(v));
+const engineering = /\b(buckl\w*|shear\w*|fractur\w*|ruptur\w*|corrod\w*|weld\w*|overload\w*|vibrat\w*|resonance|liquefaction|cavitation|delaminat\w*|settlement|erosion|scour\w*|overtopp\w*|deflect\w*|pressuri[sz]\w*|torsion\w*|excavat\w*|reinforc\w*|tension\w*|torque|cutterhead|load path|crack\w*|seepage)\b/i;
+// A short list of distinctive phrases, not broad keyword-only rules. A generic
+// mention of water, wind, a spillway or a foundation does not explain a process.
+const distinctive = /\b(pier scour|scour(?:ed|ing)? (?:around|at|under)|torsional flutter|punching shear|internal erosion|overtopped the (?:dam|crest|embankment)|rebar corrosion|gusset plates? (?:buckled|failed|bent)|eyebar crack|climbing formwork|tunnel boring machine|cutterhead|spillway headcut)\b/i;
+const negative = /\b(no|not|never|without|if|may|might|could|would|prevent\w*|ruled out|risk of|failed to|recommend\w*|planned|alleged|rumou?r(?:s|ed)?|suspected|believed|designed to)\b|n['’]t\b|\?/i;
+
+function speech(v, captions) {
+  const chunks=[], words=[];
+  for (const c of captions) {
+    if (!(c.end>v.start && c.start<v.end)) continue;
+    if (c.words?.length) {
+      for (const w of c.words) if (w.start>=v.start && w.start<v.end) {
+        words.push(w);
+        chunks.push(w.text);
+      }
+    } else if ((c.start+c.end)/2>=v.start && (c.start+c.end)/2<v.end) chunks.push(c.text);
+  }
+  return {words,text:chunks.join(" ").trim() || v.said || (v.type==="card"?v.text:"") || ""};
+}
+
+function candidate(v,captions) {
+  const {words,text}=speech(v,captions);
+  // Do not lose a preceding denial when a word-level caption straddles a cut.
+  const context=captions.filter(c=>c.start<v.start && c.end>v.start-.8).map(c=>c.text).join(" ").split(/[.!?]/).pop();
+  if (negative.test(context+" "+text)) return null;
+  if (/\b(court|lawsuit|settlement agreement|heard|testimony|allegations?)\b/i.test(text)) return null;
+  const composed=composeMechanism(text);
+  if (composed) {
+    const word=words.find(w=>String(w.text).toLowerCase().replace(/[^a-z]/g,"")===composed.verb);
+    if (word) composed.data.actionAt=word.start-v.start;
+    return composed;
+  }
+  if (distinctive.test(text)) {
+    const preset=mechanismPresetFor(text,{topic:v.filmTopic});
+    if (preset) return {template:"mechanism",preset,data:presetSpec(preset),signature:preset,evidence:text.slice(0,160)};
+  }
+  return engineering.test(text) || v.shotType==="diagram" ? {evidence:text.slice(0,160)} : null;
+}
+
+export function planAnimations(t) {
+  const video=t.video??[], captions=t.captions??[];
+  const total=video.reduce((n,v)=>n+duration(v),0);
+  let occupied=video.filter(graphic).reduce((n,v)=>n+duration(v),0);
+  const decisions=[];
+  const uses = new Map();
+  for(const v of video) {
+    const key=v.graphic?.signature || v.graphic?.preset;
+    if (key) uses.set(key,[...(uses.get(key)??[]),v.start]);
+  }
+  for (const [i,v] of video.entries()) {
+    if (v.type==="black" || v.graphic?.template==="mechanism") continue;
+    const g=candidate(v,captions);
+    if (!g) continue;
+    const row={id:v.id,start:v.start,end:v.end,evidence:g.evidence};
+    const skip=reason=>decisions.push({...row,reason});
+    if (!g.data) { skip("unresolved"); continue; }
+    if (protectedShot(v) || (v.type==="card" && v.shotType==="diagram" && graphicFor(v)?.template!=="kinetic") || !(v.type==="card" || (v.type==="clip" && v.still && !v.title && !v.chip))) {
+      skip("protected"); continue;
+    }
+    const seconds=duration(v);
+    if (seconds<Math.max(2.6,g.data.steps.length*.95)) { skip("short"); continue; }
+    if (diagram(video[i-1]) || diagram(video[i+1]) || (video[i-1]?.type==="card" && video[i+1]?.type==="card")) { skip("adjacent"); continue; }
+    if ((uses.get(g.signature)??[]).some(at=>Math.abs(v.start-at)<45)) { skip("repeat"); continue; }
+    // Budget by seconds, not shot count. A single standalone graphic can fill
+    // its slot. An already requested diagram is part of the existing budget.
+    if (video.length>1 && !graphic(v) && occupied+seconds>total*.55) { skip("budget"); continue; }
+    if (!graphic(v)) occupied+=seconds;
+    uses.set(g.signature,[...(uses.get(g.signature)??[]),v.start]);
+    // Preserve shot identity, editorial timing, source narration and transition.
+    // Image-specific attribution and motion must not leak into the drawing.
+    const next={...v,type:"card",shotType:"diagram",motion:"none",url:null,sourcePageUrl:null,
+      licence:null,still:false,held:false,text:g.data.title,said:v.said||speech(v,captions).text,
+      graphic:g,animationPlanned:true};
+    for (const k of ["move","frame","focus","fileHash","sourceTitle","sourceIn","spares","relevance","backdrop","kinetic","speed","contiguous"]) delete next[k];
+    video[i]=next;
+    decisions.push({...row,reason:"added",signature:g.signature,actionAt:g.data.actionAt});
+  }
+  if (t.stats && decisions.some(d=>d.reason==="added")) {
+    t.stats.clips=video.filter(v=>v.type==="clip").length;
+    t.stats.cards=video.filter(v=>v.type==="card").length;
+  }
+  return decisions;
+}
+
+// Called after all repair and card passes. A requested diagram that really
+// resolves to kinetic text remains visible as a gap, never counted as animation.
+export function animationAudit(t, decisions, resolve) {
+  const gaps=[], shots=[];
+  for (const v of t.video) {
+    if (!diagram(v)) continue;
+    const g=resolve(v);
+    if (g?.template==="mechanism" && g.data?.parts?.length && g.data.steps?.length>=2) {
+      shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.title});
+    } else if (!g || g.template==="kinetic") gaps.push({id:v.id,start:v.start,reason:"no drawing"});
+  }
+  const ids=new Set(shots.map(v=>v.id));
+  for (const d of decisions) {
+    if (ids.has(d.id)) continue;
+    if (d.reason==="added" || d.reason==="unresolved" || d.reason==="short" || d.reason==="budget")
+      if (!gaps.some(g=>g.id===d.id)) gaps.push({...d,reason:d.reason==="added"?"replaced":d.reason});
+  }
+  return {plannedSeconds:+shots.reduce((n,v)=>n+v.seconds,0).toFixed(3),shots,decisions,gaps};
+}
