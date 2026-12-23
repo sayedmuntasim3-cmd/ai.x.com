@@ -22,6 +22,7 @@ import { titleFormulas } from "./reference-prior.mjs";
 import { headingFallback, validHeading } from "./chapter-headings.mjs";
 import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
 import { PLAN, planChapterSections } from "./chapter-plan.mjs";
+import { nothingFailed } from "./moments.mjs";
 
 /** Squad 10's numbers, once. */
 export const KIT = Object.freeze({
@@ -273,17 +274,24 @@ export function tagsFor(topic, entities, narration, o = {}) {
   return { tags, hashtags: hashtags.length ? hashtags : ["#documentary"] };
 }
 
+/** The niche's tags for a film where nothing failed: megaprojects, never "disaster" or "what went wrong". @param {any} market */
+function builtTags(market) {
+  const harm = /disaster|fail|went ?wrong|collapse/i;
+  const keep = (/** @type {string[] | undefined} */ list) => (list ?? []).filter((t) => !harm.test(t));
+  return { extra: ["megaprojects", "engineering documentary", "how it was built", ...keep(market?.kitTags)], hashtags: ["#Megaprojects", ...keep(market?.kitHashtags)] };
+}
+
 /**
  * The pinned comment: one honest question about the film's own event (the topic before its first comma, so "Kansas City, 1981" is
  * not read out as the event), never rage bait.
- * @param {string} topic @param {{ name?: string }[]} entities
+ * @param {string} topic @param {{ name?: string }[]} entities @param {{ built?: boolean }} [o] built: nothing failed in this film
  */
-export function pinnedComment(topic, entities) {
+export function pinnedComment(topic, entities, o = {}) {
   const event = String(topic ?? "").split(",")[0].trim();
   const subject = event.length >= 6 ? event : String((entities ?? [])[0]?.name ?? "this story").trim() || "this story";
-  const ask = `Which warning in the ${subject} would you have acted on first, and what would it have cost?`;
+  const ask = o.built ? `Which part of building the ${subject} surprised you most, and why?` : `Which warning in the ${subject} would you have acted on first, and what would it have cost?`;
   const bait = RAGE_BAIT.test(ask);
-  return { text: bait ? `What should have happened instead in the ${subject}?` : ask, honest: !bait };
+  return { text: bait ? (o.built ? `What would you have built differently at the ${subject}?` : `What should have happened instead in the ${subject}?`) : ask, honest: !bait };
 }
 
 /**
@@ -445,15 +453,19 @@ export function uploadKit(o) {
   // A title is a promise: one with a year or a verb the narration does not prove never reaches the owner (engine/src/story-packaging.mjs).
   const truth = eventTruth(topic, said, o.eventDate ?? null);
   const told = storyTitles({ topic, narration: said, dated: o.eventDate ?? null });
-  const lifts = new Map(told.map((t) => [t.title.toLowerCase(), t.rank]));
-  const allTitles = [...told.map((t) => t.title), ...(o.candidates ?? []), ...factTitles({ topic, narration: said })].filter((t) => titleIsTrue(String(t), truth));
+  // A megaproject where nothing failed is titled by how it was built, never by what went wrong.
+  const built = nothingFailed(topic, said);
+  const builtTitles = built && truth.name ? [`How the ${truth.name} Was Built`, `The ${truth.name}: How It Was Built`, `How Engineers Built the ${truth.name}`].filter((t) => t.length <= KIT.titleMaxChars) : [];
+  const lifts = new Map([...(built ? [] : told.map((t) => /** @type {[string, number]} */ ([t.title.toLowerCase(), t.rank]))), ...builtTitles.map((t, i) => /** @type {[string, number]} */ ([t.toLowerCase(), 1 - i / 10]))]);
+  const harmTitle = /\b(?:really happened|what caused|died|dead|killed|kill|fail\w*|collaps\w*|disaster)\b/i;
+  const allTitles = [...builtTitles, ...told.map((t) => t.title), ...(o.candidates ?? []), ...factTitles({ topic, narration: said })].filter((t) => titleIsTrue(String(t), truth) && !(built && harmTitle.test(String(t))));
   const ranked = rankedTitles({ candidates: allTitles, paid: lifts, topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
   const dense = o.denseChapters !== false && total >= PLAN.longSeconds ? storyChapters(scenes, total, { headings: o.headings, valid: validHeading }) : [];
   const { chapters: planned, usable: plannedUsable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
   const chapters = dense.length >= KIT.chapterMin ? dense : planned;
   const usable = dense.length >= KIT.chapterMin || plannedUsable;
-  const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "), { extra: o.market?.kitTags, hashtags: o.market?.kitHashtags });
-  const pinned = pinnedComment(topic, o.structure?.entities ?? []);
+  const { tags, hashtags } = tagsFor(topic, o.structure?.entities ?? [], scenes.map((s) => s.narration).join(" "), built ? builtTags(o.market) : { extra: o.market?.kitTags, hashtags: o.market?.kitHashtags });
+  const pinned = pinnedComment(topic, o.structure?.entities ?? [], { built });
   const rehook = midFilmRehook(scenes, total);
   const hook = {
     line1: clip(String(scenes[0]?.narration ?? "").split(/(?<=[.!?])\s+/)[0] ?? "", 150),
@@ -471,7 +483,7 @@ export function uploadKit(o) {
   // The title that repeats the fewest thumbnail words wins among the passing five (the ledger's order breaks ties).
   const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: pairCheck(t.title, thumbnails).rows.filter((r) => !r.ok).length })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
   const title = cleanest?.t.title ?? ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
-  const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market }) : null;
+  const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market, narration: said }) : null;
   const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, aiIllustrationsUpTo: o.aiIllustrationsUpTo, cta: o.cta, advice });
   const description = ending?.descriptionLine ? `${description0}\n\n${ending.descriptionLine}` : description0;
   const contract = titleContract(title, opening);

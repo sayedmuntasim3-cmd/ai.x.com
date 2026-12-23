@@ -512,3 +512,25 @@ test("the adhan is recognised as not Quran (the owner's sample, as heard), and n
   const whole = bySurah.size ? [...bySurah.values()] : [texts.join(" ")];
   for (const t of whole) assert.equal(isAdhan(t.trim().split(/\s+/).map((text) => ({ text }))), false);
 });
+
+test("word times of the aligned text reach the film's words, and only where they belong (from PR #95)", async () => {
+  const { attachWordTimes } = await import("../src/quran-locate.mjs");
+  const { planLocated } = await import("../src/voice-understand.mjs");
+  const { filmText, FORMATS } = await import("../../render/quran-render.mjs");
+  const uthmani = readFileSync(new URL("../data/quran/tanzil-quran-uthmani-1.1.txt", import.meta.url), "utf8").split("\n").filter((l) => /^\d+\|/.test(l)).map((l) => l.split("|")[2]);
+  const entry = (/** @type {number} */ ayah) => /** @type {any} */ (index.ayat.find((e) => e.surah === 93 && e.ayah === ayah));
+  const timed = (/** @type {number} */ ayah, /** @type {number} */ from) => Array.from({ length: entry(ayah).wordCount }, (_, i) => ({ start: from + i * 0.5, end: from + i * 0.5 + 0.4, score: 0.9 }));
+  const place = (/** @type {number} */ ayah, /** @type {number} */ start, repeat = false) => /** @type {any} */ ({ surah: 93, ayah, start, end: start + entry(ayah).wordCount * 0.5, timing: "aligned", onPause: true, joined: false, confidence: 1, sure: true, repeat, heardShare: null });
+  const al = (/** @type {number} */ ayah, /** @type {number} */ from) => /** @type {any} */ ({ surah: 93, ayah, start: from, end: from + 3, score: 0.9, words: timed(ayah, from) });
+
+  const ayat = [place(1, 5), place(2, 8), place(3, 14), place(3, 20, true), place(4, 26)];
+  attachWordTimes(ayat, [al(1, 5), al(2, 11), al(3, 14), { ...al(4, 26), words: timed(4, 26).slice(1) }], index);
+  assert.equal(ayat[0].words?.length, entry(1).wordCount);
+  assert.equal(ayat[1].words, undefined, "words outside the ayah's own time are not used");
+  assert.equal(ayat[2].words ?? ayat[3].words, undefined, "a repeated ayah is shown whole both times");
+  assert.equal(ayat[4].words, undefined, "a word without a time leaves the ayah whole");
+
+  const { plan } = planLocated(/** @type {any} */ ({ ok: true, ayat: ayat.slice(0, 2), markers: [], timing: "aligned", source: "given" }), index, 20, surahNames);
+  const ass = filmText(/** @type {any} */ (plan), uthmani, surahNames, { format: FORMATS["1080p"], total: 20, translation: "none", highlight: "word" }, { uthmani, simple: [], pickthall: [] });
+  assert.equal(ass.split("\\k").length - 1, entry(1).wordCount, "each word of the first ayah is swept once, the second is shown whole");
+});

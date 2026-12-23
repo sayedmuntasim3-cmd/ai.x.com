@@ -62,3 +62,9 @@ test("a re-make leaves the revision orders in the run folder, and the planner's 
   const r = executeOrders({ orders: [{ action: "add-move", dimension: "motion", shots: [], from: 0, to: 0 }], timeline: f.timeline, words: wordsOf(f.timeline.narration) });
   assert.ok(r.timeline.video.some((s) => (s.punchIns ?? []).length), "a punch-in sits on a shot, as seconds from its start");
 });
+
+test("a photograph given a move stays a photograph (ffmpeg cannot seek into a .jpg as if it were footage)", () => {
+  const video = [{ id: "a", type: "clip", still: true, url: "x.jpg", start: 0, end: 4, frames: 120 }];
+  const r = executeOrders({ orders: [{ action: "add-move", dimension: "motion", shots: [], from: 0, to: 0 }], timeline: { video, captions: [], narration: [] }, words: [] });
+  for (const v of r.timeline.video) { assert.equal(v.still, true); assert.ok(v.move, "it has a move"); }
+});

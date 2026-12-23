@@ -136,6 +136,8 @@ export function planLocated(location, index, totalSeconds, surahNames) {
   const ayahScenes = plan.scenes.filter((s) => s.kind === "ayah");
   location.ayat.forEach((a, k) => {
     const scene = ayahScenes[k];
+    // By place, not by number: a repeated ayah never takes the first one's word times.
+    if (scene && a.words?.length) scene.words = a.words;
     if (!scene || k === location.ayat.length - 1) return;
     scene.endSure = a.sure;
     if (!a.sure) { const note = a.joined ? "No pause at the end of this ayah: the cut point is approximate." : "The end of this ayah is not sure: confirm it before cutting here."; scene.needsReview.push(note); plan.review.push(`${scene.id} (${a.surah}:${a.ayah}): ${note}`); }

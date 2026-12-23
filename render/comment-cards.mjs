@@ -187,7 +187,7 @@ export async function commentCards(o) {
   for (const c of chosen) {
     const file = `comment-${c.shot.id}.png`;
     try { await drawCard({ out: join(o.dir, file), comment: c.comment, dir: o.dir, id: `comment-${c.shot.id}` }); } catch (e) { log(`comment cards: ${c.shot.id} not drawn (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); continue; }
-    placed.push({ shotId: c.shot.id, file, kind: "image", score: c.shared, licence: `Quoted for commentary: a viewer's YouTube comment (name and picture hidden) under "${c.comment.video?.title ?? ""}", https://www.youtube.com/watch?v=${c.comment.video?.id ?? ""}` });
+    placed.push({ shotId: c.shot.id, file, kind: "image", score: c.shared, sourcePageUrl: `https://www.youtube.com/watch?v=${c.comment.video?.id ?? ""}`, licence: `Quoted for commentary: a viewer's YouTube comment (name and picture hidden) under "${c.comment.video?.title ?? ""}", https://www.youtube.com/watch?v=${c.comment.video?.id ?? ""}` });
     log(`comment cards: ${c.shot.id} quotes a comment (${likesLabel(c.comment.likes)} likes) over "${c.shot.text.slice(0, 70)}"`);
   }
   if (placed.length) writeFileSync(placementFile, JSON.stringify({ ...placement, placed: [...(placement.placed ?? []), ...placed] }, null, 1));

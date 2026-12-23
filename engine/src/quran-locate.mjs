@@ -26,7 +26,7 @@ import { msg } from "./messages.mjs";
  * @typedef {"istiadha" | "basmala" | "closing" | "takbir"} FixedKind
  * @typedef {{ kind: "ayah" | FixedKind, surah: number | null, ayah: number | null, weight: number }} Unit
  * @typedef {{ start: number, end: number, from: number, to: number, speechSeconds: number, expectedSeconds: number, joined: boolean, onPause: boolean, pauseAfter: number | null, confidence: number }} Placed
- * @typedef {{ surah: number, ayah: number, start: number, end: number, timing: "recognized" | "estimated" | "aligned", onPause: boolean, joined: boolean, confidence: number, sure: boolean, repeat: boolean, heardShare: number | null }} LocatedAyah
+ * @typedef {{ surah: number, ayah: number, start: number, end: number, timing: "recognized" | "estimated" | "aligned", onPause: boolean, joined: boolean, confidence: number, sure: boolean, repeat: boolean, heardShare: number | null, words?: { start: number, end: number, score: number }[] }} LocatedAyah
  * @typedef {{ type: FixedKind, start: number, end: number, timing: "recognized" | "estimated" }} LocatedMarker
  * @typedef {import("./messages.mjs").Message} Message
  */
@@ -933,6 +933,7 @@ export function locateRecitation(o) {
   } else {
     return ask(msg("quran.ask.passage"), { recognition });
   }
+  attachWordTimes(out.ayat, o.aligned, o.index);
   for (const m of out.markers) messages.push(msg("quran.fixed", { phrase: m.type, start: m.start, end: m.end }));
   for (const r of out.repeats) messages.push(msg("quran.repeat", { surah: r.surah, ayah: r.ayah, start: r.start }));
   const stray = out.other.filter((x) => x.type === "other");
@@ -940,6 +941,24 @@ export function locateRecitation(o) {
   const joined = out.ayat.slice(0, -1).filter((a) => a.joined).length;
   if (joined) messages.push(msg("quran.joined", { count: joined }));
   return out;
+}
+
+/**
+ * Per-word times of the aligned text, for the word-by-word highlight (render/quran-render.mjs filmText). Given only when
+ * they belong to this very recitation of the ayah: one time per word, in order, inside the ayah's own final bounds. A
+ * repeated ayah or a word outside gets none, and the ayah is shown whole.
+ * @param {LocatedAyah[]} ayat (changed in place) @param {AlignedAyah[] | null | undefined} aligned @param {import("./quran.mjs").QuranIndex} index
+ */
+export function attachWordTimes(ayat, aligned, index) {
+  if (!aligned?.length) return;
+  const twice = new Set(ayat.filter((a) => a.repeat).map((a) => a.surah + ":" + a.ayah));
+  for (const a of ayat) {
+    if (twice.has(a.surah + ":" + a.ayah)) continue;
+    const ws = aligned.find((x) => x.surah === a.surah && x.ayah === a.ayah)?.words ?? [];
+    const count = index.ayat.find((e) => e.surah === a.surah && e.ayah === a.ayah)?.wordCount;
+    if (!ws.length || ws.length !== count) continue;
+    if (ws.every((w, i) => w.end >= w.start && w.start >= a.start - AGREE.seconds && w.end <= a.end + AGREE.seconds && (!i || w.start >= ws[i - 1].start))) a.words = ws;
+  }
 }
 
 /**

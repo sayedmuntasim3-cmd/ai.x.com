@@ -102,7 +102,11 @@ test("a calm modern shot breathes, and reduced motion never does", () => {
   assert.equal(handheldMove({ seconds: 5, level: "reduced", live: true }), null);
   assert.equal(handheldMove({ seconds: 5, level: "calm", live: false }), null);
   const filter = handheldFilter(handheldMove({ seconds: 5, level: "calm", live: true }), { width: 1920, height: 1080, fps: 30 });
-  assert.match(filter, /^crop=/);
+  assert.match(filter, /,crop=iw\/1\.\d+:ih\/1\.\d+:/);
+  // The float uses the spare edge the zoom leaves (a share of in_w-out_w). It was a share of `amount` again, so it
+  // moved the crop a few hundredths of a pixel and every frame of a "breathing" shot came out the same.
+  const swing = Number(/\(0\.5\+([\d.]+)\*sin/.exec(filter)?.[1]);
+  assert.ok(swing >= 0.3 && swing <= 0.5, `swing ${swing}`);
   assert.match(filter, /scale=1920:1080/);
 });
 
