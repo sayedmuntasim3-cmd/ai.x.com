@@ -11,7 +11,7 @@
 |---|---|---|---|
 | daily film's script (free brain day used up, story critic) | 30 | 27 Nov – 16 Dec | platform's own daily films, not the owner's uploads; code fallbacks since 19 Dec; none since 16 Dec (unproven) |
 | resumed run read teaser words ("scenes end at") | 11 | 20 Nov – 12 Dec | fixed earlier (`withoutTeaser`) |
-| `design-gap` stops a brain-planned film | 4 | 29 Nov – 14 Dec | **not fixed**: a plan finding still stops the film; none since 14 Dec |
+| `design-gap` stops a brain-planned film | 4 | 29 Nov – 14 Dec | fixed here: a quality note in en + bn, the film is made (release gate unchanged) |
 | re-make: saved words on another cut | 3 | 13 – 14 Dec | fixed earlier (`inferTeaser`) |
 | watchdog cancelled a long render | 3 | 15 – 17 Dec | fixed earlier (02e59928) |
 | brains out, film still failed | 3 | 14 – 16 Dec | fixed earlier (7959f4b1) |
@@ -20,20 +20,15 @@
 | daily narrate log tail | 1 | 28 Nov | cause not readable; no repeat |
 | **GitHub token expired** | 2 | 19, 23 Dec | **live: the owner renews the token** |
 
-3. **Clip window picker.** Run 51181647116: 105 clips, every one "No module named open_clip". Measured here
-   (4 cores, 60 s 720p clip): about 18 s a clip, 26 s the first; model 578 MB; venv 841 MB. So a part spends
-   about 2 min on average, and 4 min at most (`BEST_WINDOW_BUDGET_SECONDS` 240), plus the install. Parts now install
-   torch CPU + OpenCLIP (cached; a failed install only warns). Without it one log line, not 105.
+3. **Clip window picker**: split out to `claude/r5-clip-picker` (PR #603).
+4. **Text → Voice** with a dead token shows the same plain en + bn words.
 
 ## Proof
-`node --test worker/voice-api.test.mjs render/clip-probe.test.mjs`; a real `windowPicker` run with and without
-open_clip.
+`node --test worker/voice-api.test.mjs worker/tts-api.test.mjs local/voice-film.test.mjs`.
 
 ## Unproven
-The install step on a GitHub runner; whether the picked windows make a better film; the health probe on the live
-Worker (GitHub's answer to a read does not prove the Actions write permission). A part redrawn by the autofix round
-on the join machine has no open_clip and keeps the old in-point. `narrate-text` (Text → Voice) still shows GitHub's
-raw answer for a dead token.
+The token probe on the live Worker (a read cannot prove the Actions write permission). A real film with a design gap
+has not been run after the fix.
 
 ## Next
 Owner renews `GITHUB_TOKEN`, then taps Try again on the two recordings.
