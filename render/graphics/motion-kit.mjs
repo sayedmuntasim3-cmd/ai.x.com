@@ -1,3 +1,4 @@
+import { light } from "./direction.mjs";
 // Zupona motion kit: the animated graphics the engineering-disaster films were missing, in the SAME renderer
 // as every other graphic (templates.mjs page(), render-graphic.mjs, from-shot.mjs). Four templates, each a
 // pure function of time (window.__seek), each labelled and honest (a schematic says "not to scale"; a chart
@@ -12,6 +13,8 @@
 //   datachart  bars that grow with counting numbers, or a line that draws left to right with its points
 //   callout    one key number counting up with its words rising in, never more than 4 words a line
 // Palette: navy ground, paper ink, cyan (fluid, data), orange (the one accent), red (failure only).
+import { machine, machineKinds } from "./machines.mjs";
+import { reconstruction, breach } from "./reconstruction.mjs";
 import { sectionFrame } from "./sections.mjs";
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
@@ -118,7 +121,7 @@ export function normMechanism(d) {
   if (reveal !== null && !MECH_REVEALS.includes(reveal)) throw new Error(`mechanism: reveal must be one of ${MECH_REVEALS.join(", ")}`);
   const failStep = parts.find((p) => p.failAt !== undefined)?.failAt;
   const beat = d.beat ? { at: at(d.beat.at ?? failStep ?? n - 1), hold: lim(ne(d.beat.hold), 0, 4), label: cap4(d.beat.label ?? "") } : null;
-  return { actionAt: d.actionAt, section: d.section, dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
+  return { look:d.look, actionAt: d.actionAt, section: d.section, dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
 }
 
 /** @param {ReturnType<typeof normMechanism>["parts"][number]} p */
@@ -469,6 +472,17 @@ export const MECHANISM = {
   /** @param {MechSpec} d @param {Frame} f @param {boolean} [alpha] */
   html(d, f, alpha = false) {
     if (d && d.split) return splitHtml(d, f, alpha);
+    if (d.simulation) {
+      const body=chrome({kicker:d.title,foot:["Illustrative reconstruction","Not to scale"]},
+        `<canvas width="${f.width}" height="${f.height}" style="position:absolute;width:100%;height:100%"></canvas>
+        <div class="phase">${esc(cap4(d.steps[1]))}</div>`);
+      return kitPage({frame:f,alpha,data:d,body,ground:"night",css:`${CHROME_CSS}
+        .phase{position:absolute;bottom:8%;left:7%;font:800 3.5em var(--display);color:#f4ecdb;text-shadow:0 2px 6px #07121f}`,
+        seek:`${KICK_JS}
+          (${machineKinds.includes(d.simulation)?machine.toString():reconstruction.toString()})($('canvas'),D.simulation,t,T,D.eventAt,${breach.toString()},D.look);
+          (${light.toString()})($('canvas'),D.look,t,T);
+          $('.phase').style.opacity=String(seg(t,D.eventAt,D.eventAt+.16));`});
+    }
     const m = normMechanism(d);
     const caps = m.steps.map((s, i) => `<div class="cap" data-i="${i}">${esc(s)}</div>`).join("");
     const pips = m.steps.map((_, i) => `<b data-i="${i}"></b>`).join("");
@@ -485,6 +499,7 @@ export const MECHANISM = {
       // even when speech begins or ends right on a cut. Only composed specs
       // carry actionAt. No timers: reverse seeks reproduce the same state.
       seek: `${KICK_JS}
+(${light.toString()})($('.dg'),D.look,t,T);
 if(Number.isFinite(D.actionAt) && T>2){
  const cue=Math.max(.65,Math.min(T-.85,D.actionAt)), step=.5+(T-1.3)/D.n;
  t=t<cue?t*step/cue:step+(t-cue)*(T-step)/(T-cue);
