@@ -10,6 +10,9 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - **Wave 2 (#616, 1fbbaee2, CI green):** Reliability is asked to add #614, fact-tables, #615 at 6b6ce397, #617 (soft colour, read by the lead,
   only if its CI is green), v5 scripts in the `script-<name>` self-test, and `render/design-fill.test.mjs` in `npm test`.
 - **Old River bank:** run 51281594826 still going at 08:18.
+- **Credits (08:32):** done by the lead on `claude/r5-true-credits`, draft PR #620 (based on wave 2). Teton timeline: wrong credits 80 -> 0, CC BY
+  without author 98 -> 7. Goes into wave 2 when its CI is green. The credits worker could not get a container; its job is closed.
+- **Motion-sound:** ddfaca42 is approved for wave 2 (not only 6b6ce397); it now works on `claude/r5-explain-data`. #595 and #598 are fully in main.
 - All six active workers were given the new lead's session id. Next: wave 2 + bank ready, then the real Old River film on wave 2.
 
 ## Earlier (23 Dec, 04:35 UTC)
