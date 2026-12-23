@@ -47,7 +47,7 @@ test("a words card gets the neighbouring picture as its backdrop, else the next 
   assert.equal(backdropCards([{ id: "x", type: "card", text: "alone" }], {}).bare, 1);
 });
 test("a date stamp and a number set as type also get a picture behind them; a drawing keeps its own ground", () => {
-  // Run 51286365009: SC0051-1 and SC0154-2 (date stamps) and ten number cards stood as a few small words on black.
+  // Run 51286365009: SC0051-1 and SC0154-2 (date stamps) and twelve number cards stood as a few small words on black.
   const pic = (id, url, start) => ({ id, type: "clip", url, start, end: start + 4 });
   const v = [
     pic("a", "u1", 0), { id: "SC0051-1", type: "card", shotType: "datestamp", text: "Then, in 1973, the rock showed its hand.", start: 4, end: 9, graphic: { template: "datestamp", data: { date: "1973", label: "the rock showed its hand" } } },
