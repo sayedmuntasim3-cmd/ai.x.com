@@ -2,6 +2,11 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 2026-12-23: a failure is shown in pictures of its own time
+
+- St. Francis (run 51416961984) got three thumbnails of one 2006 rock. Later pictures and other works of the story now come last (`offTheHour`),
+  and a mere size is no line for a failure. Redrawn from that film's own pictures: three different photographs of the broken dam. Not yet seen in a new film.
+
 ## 23 Dec 2026, motion: no cut sentences on cards
 Film 705's timeline held cards like "Not know how deep the hole was" and "Thing that was protecting everybody else."
 (the 7-word cap cut inside clauses). A card is now cut only at a clause edge; with no such phrase the picture behind it
