@@ -117,3 +117,27 @@ test("a dead GitHub token: Text → Voice says it plainly in both languages, nev
   assert.match(r.data.message.bn, /লেখা নিরাপদে/);
   assert.doesNotMatch(JSON.stringify(r.data), /Bad credentials/);
 });
+
+test("new all-rounders are separate IDs; their selected styles reach the runner, originals keep the old request", async () => {
+  for (const narrator of ["zupona-narrator-jisan", "zupona-narrator-rim"]) {
+    for (const style of ["conversation", "explain", "news", "story", "promotion"]) {
+      const f = okFetch();
+      const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator, style }, fetch: f });
+      assert.equal(r.status, 202);
+      assert.equal(r.data.style, style);
+      assert.equal(f.calls[0].body.inputs.narrator, narrator);
+      assert.equal(f.calls[0].body.inputs.style, style);
+    }
+    const f = okFetch();
+    await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator }, fetch: f });
+    assert.equal(f.calls[0].body.inputs.style, "conversation");
+    assert.equal(checkTtsRequest({ text: "Hello", narrator, style: "arbitrary" }).ok, false);
+  }
+  for (const narrator of ["zupona-narrator-2", "zupona-narrator-f2"]) {
+    const f = okFetch();
+    const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator }, fetch: f });
+    assert.equal(r.status, 202);
+    assert.equal(Object.hasOwn(f.calls[0].body.inputs, "style"), false);
+    assert.equal(checkTtsRequest({ text: "Hello", narrator, style: "conversation" }).ok, false);
+  }
+});
