@@ -38,6 +38,9 @@ were read as an unfilled frame on every shot of a cinematic or ember film: fixed
 **#596 MERGED and live, 23 Dec 08:04 UTC (921ff2ab).** Its Teton film 51247132161: **8.0**, or 7.1 without the four counted tens: the best so far (was 7.9 / 7.0).
 Thumbnail 8.7, hook 8.6, motion 8.8, sound 9.6, sync 10, grade 7, safety 6, pictures 3.7, animation 1.9. Still blocks: repeated pictures (87 pairs),
 3 empty stretches, relevance 65 %. Found by looking: CC BY photographers are not named and swapped pictures keep the old credit: `claude/r5-true-credits` (R4-W3).
+**Why pictures never move (measured on five films, docs/missions/round5/PICTURE-CEILING.md on claude/r5-motion-sound):** 80 % of the weak shots have no
+better picture left (78-119 different true pictures for 319-513 shots), 14 % search, 6 % choice. So: fewer and longer shots (weak-joins, in wave 2) and
+an explanation (map, comparison, cutaway) in place of a repeated photo (Motion-sound session, next). More searching alone cannot fix it.
 **Second wave:** built by the Reliability session on `claude/r5-wave2`: #613 (a repair redraws only re-picked shots: 4 re-picks had redrawn 381,
 36 minutes), #607, #604, #609, `claude/r5-script-gate` (check a script before its voice), new commits of #577-#581 and #585; later #608, `claude/r5-grade` and
 the Old River bank. Its test film is the real Old River film. #610 and #611: their authors ask to keep them open, ask first.
