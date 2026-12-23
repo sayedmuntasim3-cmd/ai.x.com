@@ -13,6 +13,9 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - **Credits (08:32):** done by the lead on `claude/r5-true-credits`, draft PR #620 (based on wave 2). Teton timeline: wrong credits 80 -> 0, CC BY
   without author 98 -> 7. Goes into wave 2 when its CI is green. The credits worker could not get a container; its job is closed.
 - **Motion-sound:** ddfaca42 is approved for wave 2 (not only 6b6ce397); it now works on `claude/r5-explain-data`. #595 and #598 are fully in main.
+- **Grade #619 (08:35):** reviewed, goes into wave 2 without its judge change (`render/film-agents.mjs`, flash reading), which waits on
+  `claude/r5-flash-reading` until the next film is compared on the same ruler. Stills: cuts of 40+ levels 8 -> 4, crushed shadows 30 -> 0.
+- **Bank upload works only from main (401 on a branch):** first a seed-only PR to main, then the bank run from main, then the Old River film.
 - All six active workers were given the new lead's session id. Next: wave 2 + bank ready, then the real Old River film on wave 2.
 
 ## Earlier (23 Dec, 04:35 UTC)
