@@ -7,7 +7,7 @@ GitHub (a line may have moved on), and finish what is open before starting anyth
 
 | PR | State when saved | Next step |
 |---|---|---|
-| #637 market-look (thumbnails, titles) | The owner said yes to the merge. engine, platform, build green; preview opened (lock page, no errors). Only `film` (Quran film check, run 51350881241) still running | When `film` is green: merge, then check `/`, `/studio/`, `/api/health` on the live site and CI on main. Lead session বস টপ 1 may merge it first: look before merging |
+| #637 market-look (thumbnails, titles) | MERGED (5f81ee54), all checks green, live site answers 200 | Nothing; see it in the next film |
 | #638 Old River pictures under their own lines | Lead's; checks running | Lead merges when green |
 | #611 animation, #610, #587 | Lead's (বস টপ 1) | Port what is useful; #611 matters most (animation is the largest gap) |
 | #612 audience scripts | Stays out, by agreement with the lead | Ask the lead before touching it |
