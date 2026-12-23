@@ -153,7 +153,7 @@ test("counter cards run up to quantities, never to years, ranges or decimals", {
   const { counterParts } = await import("./render-film.mjs");
   assert.deepEqual(counterParts("$20,000 a year"), { before: "$", value: 20000, after: " a year" });
   assert.deepEqual(counterParts("400 cars"), { before: "", value: 400, after: " cars" });
-  for (const t of ["Year 2011", "500–750 haircuts", "1.5 million", "no number", "50% off"].slice(0, 4)) assert.equal(counterParts(t), null, t);
+  for (const t of ["Year 2011", "500–750 haircuts", "1.5 million", "no number", "June 5th, 1976", "50% off"].slice(0, 5)) assert.equal(counterParts(t), null, t);
   assert.deepEqual(counterParts("50% more"), { before: "", value: 50, after: "\\% more" }, "a literal % is escaped for drawtext (a backslash; %% is not an escape there)");
   const md = `**SC0001** | 0:00:00-0:00:03 | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R1 card | FX: FX-COUNTER | OST: "$20,000 a year" | LOOK: L`;
   const timeline = buildTimeline({ chapters: [{ id: "C1", markdown: md }], width: 320, height: 180, fps: 10 });

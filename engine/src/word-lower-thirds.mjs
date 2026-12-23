@@ -78,41 +78,99 @@ export function snapShotsToWords(video, words, fps = 30) {
   return { video: out, moved };
 }
 
+const bare = (/** @type {any} */ w) => String(w?.text ?? "").replace(/^[^\p{L}\p{N}$]+|[^\p{L}\p{N}%]+$/gu, "").replace(/['’]s$/i, "");
+/** The word closes its sentence, or its phrase. */
+const stops = (/** @type {any} */ w) => /[.!?]["”’)]*$/.test(String(w?.text ?? "").trim());
+const pauses = (/** @type {any} */ w) => /[.!?,;:]["”’)]*$/.test(String(w?.text ?? "").trim());
+const MONTH = /^(January|February|March|April|May|June|July|August|September|October|November|December)$/;
+const DAY = /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day$/;
+/** Capitalised, yet no name to put on screen alone: the speaker, a nationality, a bare office. */
+const NO_NAME = /^(I|I'm|I'd|I'll|I've|It|American|British|Canadian|German|French|English|Congress|House|Senate|Bureau|Government|State|States|Interior|God)$/;
+/** Words that never belong inside a name, so a capitalised run ends before them ("Geology The"). */
+const NOT_IN_NAME = /^(The|A|An|It|In|At|On|Of|To|And|But|So|By|For|From|Near|That|This|They|Their|He|She|We|I|What|When|Where|Why|How|If|As|Then|There|These|Those|His|Her|Its|Our|You|Your|Not|No|Or)$/;
+/** What a number counts, when the words say it: "80 billion gallons", "114 died". */
+const COUNT_END = new Set("and or but of to in on at by for from with that this the a an is are was were be been had has have would could which who after before than then as into over under it they".split(" "));
+
+/** The words a film writes with a small letter, and those it capitalises inside a sentence (so they are names). @param {any[]} words */
+export function filmCapitals(words) {
+  const small = new Set(), names = new Set();
+  (words ?? []).forEach((w, i) => {
+    const t = bare(w);
+    if (/^\p{Ll}/u.test(t)) small.add(t.toLowerCase());
+    else if (/^\p{Lu}/u.test(t) && i > 0 && !stops(words[i - 1])) names.add(t.toLowerCase());
+  });
+  return { small, names };
+}
+
 /**
- * The named things a stretch of words says: Capitalised phrases, years, and numbers with a unit. A single
- * capitalised word at the start of a sentence is not a name ("The lobby…"), so the first word is skipped.
- * @param {{ start: number, end: number, text: string }[]} words
+ * The named things a stretch of words says, each one readable on its own: a name ("Hyatt Regency"), a full date ("June 5, 1976"), a
+ * clock time, or a number with what it counts ("70 miles"). The Teton film (run 51227907365) put "So", "And", "By", "It" and a lone
+ * "11" on screen: the first word of every sentence is capitalised, and only the shot's own first word was skipped.
+ * @param {any[]} words the shot's words @param {{ before?: any, capitals?: { small: Set<string>, names: Set<string> } }} [o] before: the word said just before the shot
  * @returns {{ at: number, end: number, text: string, kind: "person" | "place" | "date" | "number" }[]}
  */
-export function namedMoments(words) {
+export function namedMoments(words, o = {}) {
   const list = (words ?? []).filter((w) => String(w.text ?? "").trim());
+  const caps = o.capitals ?? filmCapitals(list);
   /** @type {{ at: number, end: number, text: string, kind: any }[]} */
   const out = [];
+  const add = (/** @type {number} */ i, /** @type {number} */ j, /** @type {string} */ text, /** @type {any} */ kind) => out.push({ at: Number(list[i].start), end: Number(list[j].end), text, kind });
+  const yearOf = (/** @type {any} */ w) => /^(1[5-9]\d\d|20[0-2]\d)$/.exec(bare(w))?.[0] ?? "";
   for (let i = 0; i < list.length; i += 1) {
-    const text = String(list[i].text).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    const text = bare(list[i]);
     if (!text) continue;
-    const year = /^(1[5-9]\d\d|20[0-2]\d)$/.exec(text);
-    if (year) { out.push({ at: Number(list[i].start), end: Number(list[i].end), text, kind: "date" }); continue; }
-    // "000" out of "1,000" is half a number, not one: a run of zeros is never a figure to show.
-    if (/^\d[\d,.]*(?:st|nd|rd|th|s)?$/.test(text) && text.replace(/[^\d]/g, "").length >= 2 && !/^0+$/.test(text.replace(/[^\d]/g, ""))) {
-      out.push({ at: Number(list[i].start), end: Number(list[i].end), text, kind: "number" });
+    const prev = i ? list[i - 1] : o.before;
+    const opens = !prev || stops(prev);
+    if (MONTH.test(text)) {
+      const day = stops(list[i]) ? "" : /^([12]?\d|3[01])(?:st|nd|rd|th)?$/i.exec(bare(list[i + 1]))?.[1] ?? "";
+      const last = day ? i + 1 : i;
+      const year = stops(list[last]) ? "" : yearOf(list[last + 1]);
+      if (day || year) { add(i, last + (year ? 1 : 0), `${text}${day ? ` ${day}` : ""}${year ? `${day ? "," : ""} ${year}` : ""}`, "date"); i = last + (year ? 1 : 0); }
       continue;
     }
-    if (!/^\p{Lu}/u.test(text)) continue;
-    // "In Kansas City" starts with a preposition that only the sentence capitalised: the name is "Kansas City".
-    // A sentence-capitalised preposition is not a name; the words after it may be.
-    if (/^(In|At|Near|From|Of|To|The|A|An|On)$/.test(text)) continue;
-    // A capitalised run ("Hyatt Regency", "Kansas City") is a name; a lone capital that opens the sentence is not.
+    if (DAY.test(text)) continue;
+    if (yearOf(list[i])) { add(i, i, text, "date"); continue; }
+    const clock = /^(1[0-2]|[1-9])[.:]([0-5]\d)$/.exec(text);
+    if (clock && /^(at|by|around|about|until|before|after)$/i.test(bare(prev))) {
+      const later = list.slice(i + 1, i + 4).map((w) => bare(w).toLowerCase()).join(" ");
+      const half = /^in the morning|^a\.?m\b/.test(later) ? " a.m." : /^in the (afternoon|evening)|^p\.?m\b/.test(later) ? " p.m." : "";
+      add(i, i, `${clock[1]}:${clock[2]}${half}`, "date"); continue;
+    }
+    if (/^\$?\d[\d,.]*%?$/.test(text)) {
+      // A number says nothing without what it counts, and "000" out of "1,000" is half a number.
+      const digits = text.replace(/[^\d]/g, "");
+      const unit = [];
+      for (let j = i; j < list.length - 1 && unit.length < (/^(hundred|thousand|million|billion|trillion|cubic|square)$/i.test(unit[0] ?? "") ? 2 : 1) && !pauses(list[j]); j += 1) {
+        const w = bare(list[j + 1]);
+        if (!/^\p{Ll}[\p{L}-]+$/u.test(w) || COUNT_END.has(w)) break;
+        unit.push(w);
+      }
+      if (digits.length >= 2 && !/^0+$/.test(digits) && (unit.length || /[$%]/.test(text))) { add(i, i + unit.length, [text, ...unit].join(" "), "number"); i += unit.length; }
+      continue;
+    }
+    if (!/^\p{Lu}/u.test(text) || NOT_IN_NAME.test(text)) continue;
+    // The word that opens a sentence is a name only when the film also writes it as one inside a sentence, and never small.
+    const real = (/** @type {string} */ t) => caps.names.has(t.toLowerCase()) && !caps.small.has(t.toLowerCase());
+    if (opens && !real(text) && caps.small.has(text.toLowerCase())) continue;
+    // A capitalised run is one name; it ends where the voice pauses, or at a word no name holds.
     let j = i;
-    const parts = [];
-    while (j < list.length && /^\p{Lu}/u.test(String(list[j].text).replace(/^[^\p{L}]+/u, ""))) { parts.push(String(list[j].text).replace(/[^\p{L}\p{N}'’-]+$/gu, "")); j += 1; }
-    if (!parts.length) continue;
-    if (parts.length === 1 && i === 0) continue;
+    const parts = [text];
+    while (j + 1 < list.length && !pauses(list[j]) && !/['’]s$/i.test(String(list[j].text)) && /^\p{Lu}/u.test(bare(list[j + 1])) && !NOT_IN_NAME.test(bare(list[j + 1])) && !MONTH.test(bare(list[j + 1])) && !DAY.test(bare(list[j + 1]))) { j += 1; parts.push(bare(list[j])); }
+    // An office is said with what it is of: "Bureau of Reclamation", "Department of the Interior".
+    if (!pauses(list[j]) && bare(list[j + 1]) === "of") {
+      const k = bare(list[j + 2]) === "the" ? j + 3 : j + 2;
+      const of = bare(list[k]);
+      if (/^\p{Lu}/u.test(of) && !NOT_IN_NAME.test(of) && !MONTH.test(of)) { parts.push(...list.slice(j + 1, k + 1).map(bare)); j = k; }
+    }
+    // One word that only owns the next ("Rick's Burg", "the Bureau's own") is not a name to show, nor is the word it owns.
+    const owns = (/** @type {any} */ w) => /^\p{Lu}.*['’]s$/u.test(String(w?.text ?? ""));
+    if (parts.length === 1 && (owns(list[i]) || owns(prev))) continue;
+    if (parts.length === 1 && (NO_NAME.test(text) || (opens && !real(text)))) continue;
     // A place is a name after "in/at/near/from/of"; anything else is a person or an institution.
-    const before = String(list[i - 1]?.text ?? "").toLowerCase().replace(/[^\p{L}]/gu, "");
-    const kind = /^(in|at|near|from|of|to|across|outside|inside|downtown)$/.test(before) ? "place" : "person";
-    out.push({ at: Number(list[i].start), end: Number(list[j - 1].end), text: parts.join(" "), kind });
-    i = j - 1;
+    const before = bare(prev).toLowerCase();
+    const kind = !opens && /^(in|at|near|from|of|to|across|outside|inside|downtown)$/.test(before) ? "place" : "person";
+    add(i, j, parts.join(" "), kind);
+    i = j;
   }
   // One lower-third per name: the first time it is said.
   const seen = new Set();
@@ -126,20 +184,29 @@ export function namedMoments(words) {
 
 /**
  * The lower-thirds a film's shots get: the first named thing said in each shot becomes its `title` (the
- * renderer's lower-left box) at that word, unless the shot already carries one. Pure.
+ * renderer's lower-left box) at that word, unless the shot already carries one. A name or date is shown once in the
+ * film, the first time it is said ("Teton" stood on six shots of one film). Pure.
  * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words
  * @returns {{ video: any[], thirds: { id: string, at: number, text: string, kind: string }[] }}
  */
 export function wordLowerThirds(video, words) {
   const under = wordsUnderShots(video, words);
+  const all = [...(words ?? [])].filter((w) => Number.isFinite(Number(w.start))).sort((a, b) => a.start - b.start);
+  const capitals = filmCapitals(all);
   /** @type {{ id: string, at: number, text: string, kind: string }[]} */
   const thirds = [];
+  /** @type {string[]} */
+  const shown = [];
+  const fresh = (/** @type {{ text: string, kind: string }} */ m) => m.kind === "number" || !shown.some((s) => ` ${s} `.includes(` ${m.text.toLowerCase()} `));
   const out = (video ?? []).map((v, i) => {
     const shot = { ...v };
     if (shot.type !== "clip" || shot.title || shot.graphic || shot.counter || shot.chart) return shot;
-    const moment = namedMoments(under[i]).find((m) => m.kind !== "number") ?? namedMoments(under[i])[0];
+    const first = under[i][0];
+    const moments = namedMoments(under[i], { capitals, before: first ? all[all.indexOf(first) - 1] : undefined }).filter(fresh);
+    const moment = moments.find((m) => m.kind !== "number") ?? moments[0];
     if (!moment) return shot;
-    shot.title = moment.kind === "date" ? moment.text : moment.text;
+    shot.title = moment.text;
+    shown.push(moment.text.toLowerCase());
     thirds.push({ id: String(shot.id ?? `shot-${i}`), at: moment.at, text: moment.text, kind: moment.kind });
     return shot;
   });
