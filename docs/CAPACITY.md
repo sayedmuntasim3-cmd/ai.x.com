@@ -1,0 +1,125 @@
+# Capacity: which outside models a film depends on, and what it loses without them
+
+Written 22 Dec 2026 (task "own-model capacity", milestone 1). Every number below is read from the job logs of real
+runs by `local/capacity-report.mjs`; anything else is marked **estimate** or **opinion**.
+
+## The short answer
+
+1. **No film gets full strength today, alone or not.** All 18 finished films checked (19-21 Dec) had at least one stage
+   that got no answer from its model. So "run fewer tests" cannot fix quality by itself.
+2. **The 21 Dec drop was not mainly the quota.** Seven Teton tests did overlap, but three scored 23, 23.8 and 28% and
+   the other four 41.5, 46.1, 46.9 and 49.1%. In the three low ones the director brain answered every batch (3 of 3); in
+   the four better ones it answered 0, 0, 0 and 2 of 3. What the three share, and the four do not have, is commit
+   `0bb2b417` (now on main through #552). See "The 21 Dec drop".
+3. **Archive searches are a capacity limit too.** Among the 14 Teton films without that commit, the more Wikimedia
+   searches were skipped, the lower the picture match: rank correlation -0.84. This is a correlation across different
+   branches, not a proof.
+
+## Stage by stage
+
+| Stage (file) | Model it asks | When the free day is gone | What the film loses (evidence) |
+|---|---|---|---|
+| Director beats, V3 (`engine/src/shot-plan.mjs`) | Groq, then Gemini | the words of the scene are used | 0 of 3 batches in 9 of 18 films |
+| Scene pictures, V4 (`engine/src/voice-visuals.mjs`) | same | the scene's own words | no brain in 12 of 18 films |
+| Edit Director, V5 (`directEdit`) | same | code cues only, "0 transitions" | silent in 14 of 18 films; it runs last, after the day is spent |
+| Plan audit, viewer panel, V6-V8 | same | code checks only | silent in 14 of 18 films |
+| Searches for each shot (`rerank.mjs` `writeQueries`) | same | the shot's own words | 50578359205: 161 of 310 by a brain; 50668592374: 0 of 318 |
+| Choosing by titles (`chooseByWords`) | same | shots stay unjudged | 36-114 silent batches in every Teton film |
+| Local eyes on candidates (`render/asset-rank/eyes.mjs`) | **our own** SmolVLM on the runner | no quota, but a fixed 25-minute budget | 134-274 looks left unread in 10 of 18 films |
+| Second look, final look at the cut (`rerank.mjs`) | Groq, Gemini, others | OpenCLIP's order stands | stops after 0-4 looks when the day is gone |
+| The owner's 347 AI pictures (`local/voice-film.mjs`, `ai-pool.mjs`) | Groq only | another topic's pictures are not used | 0-3 of 347 used in 17 of 18 films, 12 in one |
+| Self-check of the finished film (`render/shot-check.mjs`) | Groq, then the pool | shots stay unread | 10-18 of about 18 unread in 9 of 18 films |
+| Reference judge (`render/film-judge.mjs`) | Gemini watches the film | frame judge in code scores instead | scorecard still complete (13 of 13) |
+| Speech to text, narrator voice, picture ranking, captions | **our own** faster-whisper, Kokoro, OpenCLIP | never gone | nothing |
+
+GitHub Models answers "OK" instead of a reply, and OpenRouter and Mistral list no model our name filter calls a vision
+model, so in every self-test the six-provider "pool" of eyes was really Groq and Gemini (an owner's film also has the
+Worker's Workers AI eyes, at most 90 looks).
+
+## The runs
+
+| Run | Match % | Pictures | Average | Brain: director | Brain: edit | Searches by brain / by words | Local eyes read / unread | Wikimedia asked / skipped | Search cache | Owner AI pictures used | Final check read / unread |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 50524753032 | 51.4 | 3.3 | 7.5 | 0/3 | 0 | 55 / 264 | 120 / 0 | 390 / 0 | restored | 0 of 347 | 2 / 17 |
+| 50536700611 | 48.9 | 4.5 | 7.8 | 2/3 | 0 | 37 / 282 | 73 / 25 | 674 / 0 | restored | 0 of 347 | 2 / 17 |
+| 50556828702 | 55.8 | 4.8 | 7.1 | 2/2 | 1 | 58 / 96 | 91 / 62 | 233 / 69 | restored | 3 of 347 | 3 / 13 |
+| 50578359205 | 59 | 3.1 | 6.7 | 3/3 | 1 | 161 / 149 | 88 / 66 | 624 / 0 | restored | 0 of 347 | 0 / 18 |
+| 50648004699 | 43.1 | 3.2 | 7.4 | 3/3 | 0 | 58 / 253 | 67 / 0 | 193 / 295 | restored | 2 of 347 | 11 / 4 |
+| 50652310380 | 48.9 | 3.2 | 7.7 | 0/3 | 0 | 52 / 267 | 124 / 195 | 521 / 45 | none | 2 of 347 | 2 / 17 |
+| 50664901166 | 49.2 | 3.4 | 7.8 | 0/3 | 0 | 131 / 192 | 35 / 0 | 629 / 0 | restored | 0 of 347 | 18 / 0 |
+| 50668592374 | 39.6 | 3.4 | 7.7 | 1/3 | 0 | 0 / 318 | 100 / 218 | 381 / 300 | none | 0 of 347 | 3 / 15 |
+| 50668837745 | 46.9 | 4.2 | 7.8 | 0/3 | 0 | 91 / 227 | 168 / 150 | 594 / 40 | none | 2 of 347 | 18 / 0 |
+| 50669752386 | 43.3 | 2.9 | 7.4 | 0/3 | 0 | 39 / 284 | 29 / 0 | 196 / 248 | restored | 1 of 347 | 17 / 0 |
+| 50670119660 | 56.4 | 3.9 | 7.9 | 0/3 | 0 | 40 / 279 | 84 / 235 | 567 / 43 | none | 0 of 347 | 7 / 11 |
+| 50845485678 | 23.8 | 2.8 | 7.3 | 3/3 | 2 | 205 / 114 | 24 / 0 | 280 / 221 | none | 12 of 347 | 4 / 15 |
+| 50848013391 | 23 | 2.7 | 7.7 | 3/3 | 5 | 56 / 266 | 188 / 134 | 300 / 294 | none | 0 of 347 | 1 / 16 |
+| 50848271300 | 28 | 3.3 | 7.5 | 3/3 | 0 | 0 / 318 | 76 / 242 | 459 / 64 | none | 0 of 347 | 17 / 0 |
+| 50852836161 | 46.1 | 4.3 | 7.7 | 0/3 | 0 | 35 / 284 | 80 / 239 | 598 / 190 | none | 0 of 347 | 12 / 1 |
+| 50853344445 | 41.5 | 3.4 | 7.8 | 2/3 | 0 | 40 / 278 | 120 / 274 | 232 / 354 | none | 0 of 347 | 17 / 0 |
+| 50856029460 | 46.9 | 3.6 | 8 | 0/3 | 0 | 20 / 300 | 100 / 213 | 338 / 96 | none | 0 of 347 | 18 / 0 |
+| 50856527170 | 49.1 | 3.9 | 7.9 | 0/3 | 0 | 19 / 299 | 180 / 138 | 485 / 126 | none | 0 of 347 | 17 / 0 |
+
+"?" = the log does not say. "Final check" = `shot-check` on the finished film. 50556828702 is the owner's own film; the
+rest are the 23-minute Teton self-test.
+
+## The 21 Dec drop
+
+Facts:
+- Runs 50848013391 (23%), 50845485678 (23.8%) and 50848271300 (28%) contain `0bb2b417`. The four overlapping runs
+  without it scored 41.5-49.1%. Run 50668837745, on the same branch one commit earlier (`1c80b58e`), scored 46.9%.
+- `0bb2b417` removed the "second choice" step. In the 14 Teton films that still had it, it filled 50-87 shots a film
+  with the shot's own best-ranked picture. Those shots now go to the film-pool step (`Held-ladder (b2)`).
+- The film-pool step picks by words shared with the title and writes the pick with an empty score (`score: {}`), so the
+  match test sees no OpenCLIP similarity for it and it can pass only by its title.
+
+Estimate: 50-87 of about 319 shots is 16-27 points of match, the size of the drop. Part of it is therefore the
+measurement and part the pictures: the separate judge of the finished film also gave these three 2.7-3.3 against
+3.4-4.3 for the other four.
+
+Not proven: no run has been made with only that commit changed. The step belongs to the pictures sessions, so it is
+reported here and not changed. Opinion: OpenCLIP has already compared every picture with every line by then, so the
+film-pool step could pick by that similarity and record it, at no extra model time.
+
+## What parallel films really share
+
+- **Groq and Gemini days**: one key for all films, so one film's use starves the next.
+- **Search answers kept between runs**: all seven 21 Dec films and four on 20 Dec started with "Cache not found".
+  Every run on every branch saves its own copy and GitHub keeps 10 GB in all. Likely cause (**estimate**; the cache list
+  cannot be read from this session): the copies pushed main's out, and a branch can read only its own and main's.
+- **Picture embeddings**: the cache key never changes (`asset-rank-v3`), and GitHub never overwrites a key, so nothing
+  learned after its first save is kept ("Cache hit occurred on the primary key asset-rank-v3, not saving cache").
+- **Not shared**: the runner's CPU. Each film has its own, so a model that runs there cannot be starved by other films.
+
+## How to repeat this
+
+    node local/capacity-report.mjs --runs 50848013391,50856527170
+
+## Milestone 2: our own eyes answer first (22 Dec)
+
+`scripts/own-models.sh` starts a small open vision model (Qwen3-VL-2B, Apache-2.0, llama.cpp server) on the film's own
+runner. No key, no quota, one copy a film. Fetching and starting it took 6-7 s on GitHub, so it is not cached. If it
+cannot start, the film uses the eyes it had before.
+
+| Question, on the 50 labelled pairs | Right | Wrong pictures accepted | Time a look |
+|---|---|---|---|
+| Candidate check, SmolVLM before (runs 50137008775, 50137004746) | 78% | 4% | about 7x its 500M version |
+| Candidate check, own eyes, GitHub runner (51139876088) | 86% | 0% | 1.7 s |
+| Critic's question, own eyes asked for JSON (51137402430) | 50% | 84% | 8.2 s |
+| Critic's question, own eyes read by probability (51139876088) | 86% | 16% | 2.4 s |
+| Self-check's question, by probability (51139876088) | 78% | 40% as "yes" or "partly" | 2.0 s |
+
+What this taught: a model this small must not write its reasons. Asked for JSON it says "fits" to almost everything; asked
+the same question for one word, its probability of "Yes" is a good judge. `ownLook` therefore rewrites each stage's question
+and gives the answer back in the stage's own format, so no stage's code or decision changed.
+
+Limits: 50 pairs of 25 pictures is a small test, and the 0.3 threshold of the candidate check was chosen on the same pairs.
+Both runners that ran the bench were Intel Xeon 6975P; GitHub also hands out AMD EPYC 7763, which may be slower.
+
+Also in this milestone:
+- The second opinion on the opening minute never comes from our own eyes (it would only repeat itself).
+- The owner's AI pictures were looked at once and the answers kept (`engine/data/ai-pool-looks.json`: 347 pictures, 263 of
+  them accepted, run 51139876088); no film waits for Groq. The answers were read for sense, not checked one by one.
+- The pictures step's clock and the eyes' budget grow with the film (they were fixed at 50 and 25 minutes).
+- Embeddings, looks and archive answers are kept for the next film. Only films on main save them, so branches no longer
+  fill the 10 GB store.
+- OpenRouter's picture models are no longer refused by their names.

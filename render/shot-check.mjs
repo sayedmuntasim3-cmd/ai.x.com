@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { spokenOver } from "../engine/src/blank-shots.mjs";
-import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
+import { eyesPool } from "./eyes-pool.mjs";
 
 const run = promisify(execFile);
 
@@ -76,7 +76,7 @@ async function main() {
   if (!film || !tl || !existsSync(film) || !existsSync(tl)) { console.log("shot-check: needs --film and --timeline; skipped"); return; }
   mkdirSync(out, { recursive: true });
   const timeline = JSON.parse(readFileSync(tl, "utf8"));
-  const pool = visionPoolFromEnv(process.env, { log: (l) => console.log("- " + l) });
+  const pool = eyesPool(process.env, { log: (l) => console.log("- " + l) });
   const frame = async (/** @type {number} */ at) => {
     const f = join(out, ".shot-check.jpg");
     await run("ffmpeg", ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", film, "-frames:v", "1", "-vf", "scale=448:-1", "-q:v", "4", f]);
@@ -99,6 +99,8 @@ async function main() {
     throw new Error("groq rate limit");
   };
   const look = async (/** @type {string} */ q, /** @type {string} */ img) => {
+    // Our own eyes, when this job has them, are the pool's first: no shot waits for, or loses, a free day.
+    if (process.env.ZUPONA_OWN_VISION_URL) return pool.look(q, img);
     try { return await groq(q, img); } catch { const x = await pool.look(q, img); return typeof x === "string" ? x : String(x?.text ?? x?.answer ?? JSON.stringify(x)); }
   };
   const r = await checkShots({ timeline, topic: get("--topic"), max: Number(get("--max")) || 60, frame, look, log: (l) => console.log(l) });

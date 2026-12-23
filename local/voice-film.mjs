@@ -82,8 +82,9 @@ import { eventProfile, researchReport, reportLine } from "../engine/src/archive-
 import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
-import { aiCandidates, isAiAsset, vetPool } from "../engine/src/ai-pool.mjs";
-import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
+import { aiCandidates, isAiAsset, knownLook, vetPool } from "../engine/src/ai-pool.mjs";
+import { eyesPool } from "../render/eyes-pool.mjs";
+import { ownVisionUrl } from "../render/asset-rank/own-eyes.mjs";
 import { drawFromEnv, rerankRun } from "../render/asset-rank/rerank.mjs";
 // drawFromEnv lives with the picture ranker, so the workflow's own rerank step draws too; re-exported for its tests.
 export { drawFromEnv };
@@ -948,11 +949,16 @@ export async function pictures(o) {
             }
           }
           const cands = aiCandidates(manifests);
+          // Our own eyes already looked at every picture of the owner's library once (engine/data/ai-pool-looks.json, made by
+          // local/ai-pool-looks.mjs): no film waits for a free day to use them. A picture added since is looked at now.
+          const known = await readFile(new URL("../engine/data/ai-pool-looks.json", import.meta.url), "utf8").then((t) => JSON.parse(t).looks, () => ({}));
           const key = process.env.GROQ_API_KEY;
+          const eyesNow = ownVisionUrl() ? eyesPool(process.env, { log: (line) => console.log("- " + line) }).look : key ? groqLook({ apiKey: key }) : null;
           let looked = 0;
-          if (cands.length && key) {
+          if (cands.length && (eyesNow || cands.some((/** @type {any} */ c) => known[c.asset.id]))) {
             const urlOf = (/** @type {any} */ c) => String(bankMediaResult(c.asset, { topic: c.from }).mediaUrl ?? "");
-            const v = await vetPool(cands, groqLook({ apiKey: key }), { url: urlOf });
+            const idOf = new Map(cands.map((/** @type {any} */ c) => [urlOf(c), String(c.asset.id)]));
+            const v = await vetPool(cands, knownLook(known, (u) => idOf.get(u) ?? "", eyesNow), { url: urlOf });
             looked = v.looked;
             for (const k of v.kept) { const e = bankFillList([k.asset], k.from)[0]; if (e) aiList.push({ ...e, aiGenerated: true, title: k.what || e.title }); }
             console.log(`topic bank: ${cands.length} AI illustrations in the niche pool (${cands[0].from}); the eyes looked at ${v.looked} and kept ${aiList.length} (${v.failed} looks failed)`);
@@ -962,7 +968,7 @@ export async function pictures(o) {
           if (!looked) {
             const own = cands.filter((/** @type {any} */ c) => c.from === bt.id).slice(0, 36);
             for (const c of own) { const e = bankFillList([c.asset], c.from)[0]; if (e) aiList.push({ ...e, aiGenerated: true }); }
-            console.log(`topic bank: ${cands.length} AI illustrations in the niche pool; no eyes could look (${key ? "the free day is used up" : "no Groq key"}), so the ${aiList.length} made for ${bt.id} itself are used unseen`);
+            console.log(`topic bank: ${cands.length} AI illustrations in the niche pool; no eyes could look (${eyesNow ? "the free day is used up" : "no eyes in this job"}), so the ${aiList.length} made for ${bt.id} itself are used unseen`);
           }
         } catch (e) { console.log("- AI illustration pool skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
         await writeFile(join(o.out, "topic-bank-ai.json"), JSON.stringify(aiList, null, 1));
@@ -1543,7 +1549,7 @@ async function main() {
       // They are the whole free pool (Groq -> Gemini -> GitHub Models -> Workers AI -> OpenRouter ->
       // Mistral), each model id read from its provider's own list at run time, so one used-up free day or
       // one retired model name cannot leave a film unseen. ZUPONA_VISION=off turns them off.
-      const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? visionPoolFromEnv(process.env, { log: (line) => console.log("- " + line) }) : null;
+      const eyes = String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" ? eyesPool(process.env, { log: (line) => console.log("- " + line) }) : null;
       const t = Date.now();
       if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
       try {

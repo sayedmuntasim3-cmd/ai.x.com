@@ -22,7 +22,7 @@ import { swapsFromOrders } from "../engine/src/judge-revise.mjs";
 import { packFromRun } from "./edit-pack.mjs";
 import { eyeFrames } from "./frame-eyes.mjs";
 import { EXECUTABLE_ACTIONS, executeOrders } from "./judge-execute.mjs";
-import { visionPoolFromEnv } from "../worker/vision-pool.mjs";
+import { eyesPool } from "./eyes-pool.mjs";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
 const run = promisify(execFile);
@@ -71,7 +71,7 @@ export async function runFrameJudge(o) {
   // The eyes (free vision pool, cached): some frames are read against the words said over them. Never stops the judge.
   if (String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" && !o.noEyes) {
     try {
-      const pool = visionPoolFromEnv(process.env, { log: (l) => log("- " + l) });
+      const pool = eyesPool(process.env, { log: (l) => log("- " + l) });
       const tmp = join(dir, ".frame-eyes.jpg");
       const seen = await eyeFrames({
         frames, timeline, key: `${statSync(o.film).size}`, cacheFile: `${base}.eyes.json`, max: 40, log,
