@@ -328,6 +328,7 @@ export const MESSAGES = Object.freeze({
   "voice.layer.sounds": { en: () => "the sound effects", bn: () => "সাউন্ড ইফেক্ট" },
   "voice.layer.soundCheck": { en: () => "the sound check", bn: () => "সাউন্ড যাচাই" },
   "voice.layer.clips": { en: (p) => `${p.count} picture clip(s)`, bn: (p) => `${p.count}টি ছবির ক্লিপ` },
+  "voice.layer.assets": { en: (p) => `${p.count} broken sound(s) or transition(s) left out`, bn: (p) => `${p.count}টি নষ্ট শব্দ বা ট্রানজিশন বাদ পড়েছে` },
   // W11: the voice coach (engine/src/voice-coach.mjs): what the recorded words will do to a viewer. His words are never rewritten.
   "voice.coach.title": { en: () => "Voice coach: how your recording will hold a viewer", bn: () => "ভয়েস কোচ: আপনার রেকর্ডিং দর্শককে কীভাবে ধরে রাখবে" },
   "voice.coach.intro": { en: (p) => `Read from the real recording (${p.minutes} min, ${p.sentences} sentences). Your words are not changed; these are notes for your next recording.`, bn: (p) => `আসল রেকর্ডিং থেকে পড়া (${p.minutes} মিনিট, ${p.sentences}টি বাক্য)। আপনার কথা বদলানো হয়নি; এগুলো আপনার পরের রেকর্ডিংয়ের জন্য নোট।` },

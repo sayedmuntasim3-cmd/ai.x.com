@@ -26,6 +26,8 @@ export function degradedLayers(report) {
   }
   const failed = Number(report.stats?.clipsFailed);
   if (Number.isFinite(failed) && failed > 0) out.push({ code: "clips", params: { count: failed } });
+  const dropped = Number(report.stats?.assetsDropped);
+  if (Number.isFinite(dropped) && dropped > 0) out.push({ code: "assets", params: { count: dropped } });
   return out;
 }
 

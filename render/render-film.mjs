@@ -71,6 +71,7 @@ import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
+import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, topicLocked } from "../engine/src/topic-lock.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
@@ -1066,7 +1067,7 @@ export async function renderFilm(o) {
     log(`The one plan: ${o.planFile} — ${t.video.length} shots, ${Number(t.durationSeconds).toFixed(1)} s${blank ? `, empty shots ${blank.emptyBefore} -> ${blank.emptyAfter}, plain cards ${blank.plainCards?.plain ?? 0}/${blank.plainCards?.total ?? t.video.length}` : ""}`);
     return { plan: o.planFile, shots: t.video.length, durationSeconds: t.durationSeconds, blankShots: blank ?? null, warnings };
   }
-  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
   // A card is a designed graphic (M4), drawn by a real browser. When that browser is missing the render
   // used to fall back to the plain ffmpeg card without saying so, which is how a whole film came out as
   // text on a dark screen with no motion design at all. Say it in the report, and stop when asked.
@@ -1785,11 +1786,29 @@ export async function renderFilm(o) {
   };
   // What drawing a shot counted and warned about is kept beside its segment and told again when the segment is
   // reused, so a part drawn from the cache reports the same film as a part drawn afresh (the release gate reads it).
+  /** A shot that failed whole: its spoken words on a card, and if even that fails, the dark ground. @param {any} v @param {number} i @param {any} own @param {string[]} said */
+  const standInShot = async (v, i, own, said) => {
+    Object.assign(v, { type: "card", url: null, still: undefined, spares: undefined, split: undefined, chart: undefined, highlight: undefined, moment: undefined, punchIns: undefined, shakes: undefined, chapterTitle: undefined, dateStamp: undefined, transition: undefined, motion: "none", shotType: "kinetic-type", graphic: undefined, style: "plain", text: spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters") });
+    try { await drawShot(v, i, own, said); } catch (error) {
+      if (machineFault(error)) throw error;
+      const file = join(dirs.segments, `${String(i).padStart(5, "0")}-ground-${v.frames}.mp4`);
+      await run(ffmpeg, ["-v", "error", "-y", ...color("0x0B1220"), "-frames:v", String(v.frames), "-threads", "2", ...enc, file + ".part.mp4"]);
+      renameSync(file + ".part.mp4", file);
+      segments[i] = file;
+      own.segmentsRendered += 1;
+    }
+  };
   await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
-    const own = { segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+    const own = { segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
     /** @type {string[]} */
     const said = [];
-    await drawShot(v, i, own, said);
+    try { await drawShot(v, i, own, said); } catch (error) {
+      // Anything the shot's own nets did not catch (its card, chart, camera move): a stand-in, never a lost film.
+      if (machineFault(error) || (o.requireGraphics && /required animation/.test(String(error)))) throw error;
+      own.clipsFailed += 1;
+      said.push(`${v.id}: the shot could not be drawn (${error instanceof Error ? error.message.slice(0, 200) : error}); a card stands in.`);
+      await standInShot(v, i, own, said);
+    }
     if (!segments[i] || !existsSync(segments[i])) return;
     const noteFile = join(dirs.notes, basename(segments[i]) + ".json");
     if (own.segmentsRendered) {
@@ -1858,12 +1877,19 @@ export async function renderFilm(o) {
     const [name, wanted] = kind;
     const duration = Math.min(Number(wanted), v.frames / t.fps / 3);
     const out = segments[i].replace(/\.mp4$/, `-${v.transition}-${hash({ from: segments[i - 1], d: duration })}.mp4`);
-    if (!existsSync(out)) {
-      const last = out.replace(/\.mp4$/, "-from.png");
-      await run(ffmpeg, ["-v", "error", "-y", "-sseof", "-0.12", "-i", segments[i - 1], "-frames:v", "1", "-update", "1", last]);
-      await run(ffmpeg, ["-v", "error", "-y", "-loop", "1", "-framerate", String(t.fps), "-t", duration.toFixed(3), "-i", last, "-i", segments[i], "-filter_complex", `[0]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[a];[1]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[b];[a][b]xfade=transition=${name}:duration=${duration.toFixed(3)}:offset=0${v.transition === "whip" ? `,gblur=sigma=18:sigmaV=0.01:enable='lt(t,${duration.toFixed(3)})'` : ""}[v]`, "-map", "[v]", "-frames:v", String(v.frames), "-threads", "2", ...enc, out + ".part.mp4"]);
-      renameSync(out + ".part.mp4", out);
-      stats.transitions += 1;
+    try {
+      if (!existsSync(out)) {
+        const last = out.replace(/\.mp4$/, "-from.png");
+        await run(ffmpeg, ["-v", "error", "-y", "-sseof", "-0.12", "-i", segments[i - 1], "-frames:v", "1", "-update", "1", last]);
+        await run(ffmpeg, ["-v", "error", "-y", "-loop", "1", "-framerate", String(t.fps), "-t", duration.toFixed(3), "-i", last, "-i", segments[i], "-filter_complex", `[0]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[a];[1]fps=${t.fps},format=yuv420p,setsar=1,settb=AVTB[b];[a][b]xfade=transition=${name}:duration=${duration.toFixed(3)}:offset=0${v.transition === "whip" ? `,gblur=sigma=18:sigmaV=0.01:enable='lt(t,${duration.toFixed(3)})'` : ""}[v]`, "-map", "[v]", "-frames:v", String(v.frames), "-threads", "2", ...enc, out + ".part.mp4"]);
+        renameSync(out + ".part.mp4", out);
+        stats.transitions += 1;
+      }
+    } catch (error) {
+      if (machineFault(error)) throw error;
+      stats.assetsDropped += 1;
+      warnings.push(`${v.id}: the ${v.transition} could not be made (${error instanceof Error ? error.message.slice(-200) : error}); a straight cut stands in.`);
+      continue;
     }
     segments[i] = out;
   }
@@ -1926,6 +1952,12 @@ export async function renderFilm(o) {
     samplesSoFar = endSample;
     if (samples <= 0) continue;
     let tempo = 1;
+    const broken = p.file ? await soundFault(p.file, ffmpeg) : null;
+    if (broken !== null) {
+      stats.assetsDropped += 1;
+      warnings.push(`${p.scene}: its voice file cannot be read (${broken}); the scene is silent.`);
+      p.file = null;
+    }
     if (p.file) {
       const spoken = await mediaDuration(p.file, ffprobe);
       const slot = samples / SAMPLE_RATE;
@@ -1958,17 +1990,20 @@ export async function renderFilm(o) {
   // 3. Music: each cue looped to its segment, faded in and out, silence between cues.
   /** @type {string | null} */
   let musicFile = null;
+  // A music or effect file that cannot be decoded is left out, as if it had never been given.
+  const music = await readableSounds(o.music, ffmpeg, (cue, why) => { stats.assetsDropped += 1; warnings.push(`${cue}: the music file cannot be read (${why}); the film plays without it.`); });
+  const effects = await readableSounds(o.sfx, ffmpeg, (token, why) => { stats.assetsDropped += 1; warnings.push(`${token}: the sound effect file cannot be read (${why}); it is left out.`); });
   // W2 (B11): music in every act. A cue the script names but no file backs, or one cue for the whole film, left acts bare
   // (3 of 4 once); each thin act now gets a loaded cue, a different one from the act before when the folder has more than one.
-  const loadedCues = Object.keys(o.music ?? {}).filter((id) => o.music?.[id]);
-  const beforeFill = (t.music ?? []).filter((m) => o.music?.[m.cue]);
+  const loadedCues = Object.keys(music);
+  const beforeFill = (t.music ?? []).filter((m) => music[m.cue]);
   // Only real acts (20 s+): a short film's explicit silences (a black, a drop-out) stay silences. The timeline keeps the script's own cues.
   const longActs = filmActs(t).map((a) => (a.end - a.start >= 20 ? a : { ...a, end: a.start }));
   const filled = fillActBeds(t.music ?? [], longActs, loadedCues);
   const filledChanged = loadedCues.length > 0 && JSON.stringify(filled) !== JSON.stringify(beforeFill);
   if (filledChanged) warnings.push(`Music bed filled into the acts that had none (${filled.length} segment(s), ${new Set(filled.map((m) => m.cue)).size} cue(s)).`);
   const cues = filledChanged ? filled : beforeFill;
-  for (const m of t.music ?? []) if (!o.music?.[m.cue]) warnings.push(`${m.cue}: no music file, ${(m.end - m.start).toFixed(0)} s from ${m.start.toFixed(1)} s play without music.`);
+  for (const m of t.music ?? []) if (!music[m.cue]) warnings.push(`${m.cue}: no music file, ${(m.end - m.start).toFixed(0)} s from ${m.start.toFixed(1)} s play without music.`);
   if (cues.length) {
     const musicFiles = [];
     let at = 0;
@@ -1976,7 +2011,7 @@ export async function renderFilm(o) {
       const start = Math.max(m.start, at);
       if (start > at + 1e-6) musicFiles.push(await audioPiece(null, Math.round(start * SAMPLE_RATE) - Math.round(at * SAMPLE_RATE)));
       const samples = Math.round(m.end * SAMPLE_RATE) - Math.round(start * SAMPLE_RATE);
-      if (samples > 0) musicFiles.push(await audioPiece(/** @type {string} */ (o.music?.[m.cue]), samples, true));
+      if (samples > 0) musicFiles.push(await audioPiece(music[m.cue], samples, true));
       at = Math.max(at, m.end);
     }
     const tail = Math.round(t.durationSeconds * SAMPLE_RATE) - Math.round(at * SAMPLE_RATE);
@@ -2019,11 +2054,11 @@ export async function renderFilm(o) {
     warnings.push(`The collapse at ${story.impactAt.toFixed(1)} s had no hit: an impact was added there.`);
   }
   // The edit's own sound design is synthesised here (free, nobody's copyright); a file the owner gives wins.
-  const needsSynth = (t.sfx ?? []).some((e) => e.token.startsWith("AUTO-") || (e.kind === "bed" && !o.sfx?.[e.token]));
+  const needsSynth = (t.sfx ?? []).some((e) => e.token.startsWith("AUTO-") || (e.kind === "bed" && !effects[e.token]));
   const synth = needsSynth ? await synthSounds(join(dirs.audio, "synth"), ffmpeg) : {};
-  const sfxFiles = { ...synth, ...(o.sfx ?? {}) };
+  const sfxFiles = { ...synth, ...effects };
   // An ambience the script asks for without a recording becomes synthesised room tone, never dead silence.
-  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !o.sfx?.[e.token]).map((e) => e.token))];
+  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !effects[e.token]).map((e) => e.token))];
   for (const token of roomTone) sfxFiles[token] = synth["AUTO-ROOM"];
   if (roomTone.length) warnings.push(`Ambience without a recording, played as synthesised room tone: ${roomTone.sort().join(", ")}.`);
   const sounds = (t.sfx ?? []).filter((e) => sfxFiles[e.token]);
@@ -2171,7 +2206,16 @@ export async function renderFilm(o) {
       const args = extra.length
         ? ["-filter_complex", parts.join(";"), "-map", "[a0]"]
         : ["-filter_complex", "[0:a]aformat=channel_layouts=stereo[a0]", "-map", "[a0]"];
-      await run(ffmpeg, ["-v", "error", "-y", "-i", voiceFile, ...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), ...args, "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
+      try {
+        await run(ffmpeg, ["-v", "error", "-y", "-i", voiceFile, ...extra.flatMap((f) => ["-i", /** @type {string} */ (f)]), ...args, "-ar", String(SAMPLE_RATE), "-ac", "2", "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
+      } catch (error) {
+        if (machineFault(error) || !extra.length) throw error;
+        stats.assetsDropped += 1;
+        warnings.push(`The music and effects could not be mixed (${error instanceof Error ? error.message.slice(-200) : error}); the voice plays alone.`);
+        musicFile = null;
+        sfxFile = null;
+        await run(ffmpeg, ["-v", "error", "-y", "-i", voiceFile, "-ac", "2", "-ar", String(SAMPLE_RATE), "-c:a", "pcm_s16le", soundtrack + ".part.wav"]);
+      }
       renameSync(soundtrack + ".part.wav", soundtrack);
       // Counted only when it was actually rendered: a re-render reuses the soundtrack (and its measured master).
       stats.audioRendered += 1;
