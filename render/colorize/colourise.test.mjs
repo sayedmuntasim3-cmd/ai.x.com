@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { colourisePlan, colourFetch, colourFile, LABEL } from "./colourise.mjs";
-import { lookForShot } from "../look.mjs";
+import { SOFT_COLOUR, lookForShot } from "../look.mjs";
 
 const still = (id, url, extra = {}) => ({ id, type: "clip", still: true, url, ...extra });
 
@@ -67,6 +67,7 @@ test("a colourised archive photograph keeps its colour: no faded or sepia era gr
   const plain = lookForShot(v, "documentary");
   const coloured = lookForShot({ ...v, colourised: true }, "documentary");
   assert.equal(coloured.era, "house");
+  assert.ok(coloured.filter.startsWith(SOFT_COLOUR), "softened before the film look");
   assert.doesNotMatch(coloured.filter, /saturation=0\.62|hue=s=0\.12/);
   assert.ok(plain.era !== undefined);
 });

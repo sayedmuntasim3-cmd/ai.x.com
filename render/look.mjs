@@ -96,6 +96,12 @@ export function unifiedFinish(filter) {
 /** The one vignette and grain of every graded picture (a fixed grain pattern compresses; see LOOKS). */
 export const FINISH = "vignette=PI/5.5,noise=alls=3:allf=u";
 
+/**
+ * Before the house grade on a colourised photograph: an old black-and-white print is already hard, and its colour is a model's
+ * guess. The film look on top crushed its shadows and made it loud (Teton film 704: a yellow and navy flood at 0:25).
+ */
+export const SOFT_COLOUR = "eq=saturation=0.8,curves=all='0/0.05 0.25/0.29 0.75/0.73 1/0.95'";
+
 /** @param {any} v @param {string | null | undefined} filmLook */
 function lookForShotRaw(v, filmLook) {
   const house = houseLook(filmLook);
@@ -108,7 +114,7 @@ function lookForShotRaw(v, filmLook) {
     return { filter: house, era: "house", look: String(filmLook ?? "documentary"), year: null, why: "a report figure or drawing is not a photograph: the film's house grade, no film-stock look" };
   }
   // A colourised archive photograph (render/colorize/colourise.mjs) keeps its new colour: no faded or sepia era grade.
-  if (v.colourised) return { filter: house, era: "house", look: String(filmLook ?? "documentary"), year: yearOfShot(v), why: "a colourised archive photograph: the film's house grade, so the colour stays" };
+  if (v.colourised) return { filter: [SOFT_COLOUR, house].filter(Boolean).join(","), era: "house", look: String(filmLook ?? "documentary"), year: yearOfShot(v), why: "a colourised archive photograph: the film's house grade, so the colour stays" };
   const year = yearOfShot(v);
   const era = year === null ? null : eraOfYear(year);
   if (!era || era === "clean") {
