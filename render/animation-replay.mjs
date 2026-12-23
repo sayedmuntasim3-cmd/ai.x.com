@@ -3,7 +3,7 @@
 import { readFileSync,mkdirSync,writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { judgeFrames } from "../engine/src/frame-judge.mjs";
-import { planAnimations } from "./graphics/animation-plan.mjs";
+import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { stage } from "./graphics/voice-scenes.mjs";
 import { graphicFor } from "./graphics/from-shot.mjs";
 import { loadPlaywright,renderGraphicFile } from "./graphics/render-graphic.mjs";
@@ -14,6 +14,8 @@ const original=JSON.parse(readFileSync(dir+"/film.timeline.json","utf8"));
 const score=timeline=>judgeFrames({timeline}).dimensions.find(x=>x.id==="mechanism").score;
 const timeline=structuredClone(original);
 const decisions=planAnimations(timeline);
+const audit=animationAudit(timeline,decisions,graphicFor);
+console.log("REPLAY AUDIT",JSON.stringify({gaps:audit.gaps,protected:decisions.filter(x=>x.reason==="protected").map(x=>[x.id,x.signature])}));
 const shots=timeline.video.filter(v=>v.animationPlanned);
 const report={stage,seconds:timeline.durationSeconds,baseline:score(original),
   cuts:shots.map(v=>[v.id,v.graphic.signature,v.start,v.graphic.data.eventAt??v.graphic.data.actionAt]),planned:score(timeline)};

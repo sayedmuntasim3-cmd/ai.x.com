@@ -1,7 +1,7 @@
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
 import { layerEvents,layers } from "./layers.mjs";
-export const stage = 2;
+export const stage = 3;
 const events = [
   ...layerEvents,
   ["dam", /\b(?:dam|embankment|crest of the dam)\b.{0,35}?\b(gave way|breached|broke apart|sagged|collapsed|failed)\b/, "Dam breach", "Breach opens"],
@@ -10,6 +10,7 @@ const events = [
   ["bridge", /\b(?:bridge|viaduct|bridge deck|bridge span)\b.{0,24}?\b(collapsed|fell|gave way|broke apart)\b/, "Span collapse", "Deck falls"],
   ["building", /\b(?:tower|building|floors|apartment block|parking garage)\b.{0,24}?\b(collapsed|fell|pancaked|gave way)\b/, "Structural collapse", "Floors fall"],
 ];
+export const hasSimulation=kind=>events.some(e=>e[0]===kind && e[4]!==2);
 function sentences(captions) {
   const all=[], words=[];
   const flush=()=>{if(words.length)all.push(words.splice(0));};

@@ -1,6 +1,7 @@
+import { relation } from "./relations.mjs";
 // Run once on the complete voice timeline, before it is split for rendering.
 // All times are seconds on the original track. No external calls or project IDs.
-import { directScenes } from "./voice-scenes.mjs";
+import { directScenes, hasSimulation } from "./voice-scenes.mjs";
 import { composeMechanism } from "./compose-mechanism.mjs";
 import { graphicFor } from "./from-shot.mjs";
 import { mechanismPresetFor, presetSpec } from "./motion-kit.mjs";
@@ -37,8 +38,8 @@ function candidate(v,captions) {
   // Do not lose a preceding denial when a word-level caption straddles a cut.
   const context=captions.filter(c=>c.start<v.start && c.end>v.start-.8).map(c=>c.text).join(" ").split(/[.!?]/).pop();
   if (negative.test(context+" "+text)) return null;
-  if (/\b(court|lawsuit|settlement agreement|heard|testimony|allegations?)\b/i.test(text)) return null;
-  const composed=composeMechanism(text);
+  if (/\b(courts\b.*settlement|court|lawsuit|settlement agreement|heard|testimony|allegations?)\b/i.test(text)) return null;
+  const composed=relation(text) || composeMechanism(text);
   if (composed) {
     const word=words.find(w=>String(w.text).toLowerCase().replace(/[^a-z]/g,"")===composed.verb);
     if (word) composed.data.actionAt=word.start-v.start;
@@ -64,9 +65,28 @@ export function planAnimations(t,level) {
   }
   for (const [i,v] of video.entries()) {
     if (v.type==="black" || v.graphic?.template==="mechanism") continue;
+    // Some canonical map cards arrive tagged as diagrams. Use their
+    // existing coordinates instead of interpreting place names as mechanisms.
+    if(v.type==="card" && v.shotType==="diagram" && v.map && !v.graphic &&
+       !v.owner && !v.locked && !v.chapterTitle && !v.split?.length &&
+       Math.abs(v.map.lat)<=90 && Math.abs(v.map.lon)<=180){
+      const map=graphicFor({...v,shotType:"map",map:{...v.map,label:v.text||v.map.label}});
+      if(map?.template==="geomap" && duration(v)>=2.5){
+        video[i]={...v,graphic:{...map,signature:"geomap"},animationPlanned:true,animationPhase:3};
+        decisions.push({id:v.id,start:v.start,end:v.end,reason:"added",signature:"geomap"});
+        continue;
+      }
+    }
+    if(diagram(v)){
+      const existing=graphicFor(v);
+      if(existing && existing.template!=="kinetic"){
+        decisions.push({id:v.id,start:v.start,end:v.end,reason:"existing",signature:existing.template});
+        continue;
+      }
+    }
     const g=candidate(v,captions);
     if (!g) continue;
-    const row={id:v.id,start:v.start,end:v.end,evidence:g.evidence};
+    const row={id:v.id,start:v.start,end:v.end,evidence:g.evidence,...(g.signature?{signature:g.signature}:{})};
     const skip=reason=>decisions.push({...row,reason});
     if (!g.data) { skip("unresolved"); continue; }
     if (protectedShot(v) || (v.type==="card" && v.shotType==="diagram" && graphicFor(v)?.template!=="kinetic") || !(v.type==="card" || (v.type==="clip" && v.still && !v.title && !v.chip))) {
@@ -104,7 +124,9 @@ export function animationAudit(t, decisions, resolve) {
   for (const v of t.video) {
     if (!diagram(v)) continue;
     const g=resolve(v);
-    if (g?.template==="mechanism" && g.data?.parts?.length && g.data.steps?.length>=2) {
+    if(g?.template==="geomap" && v.animationPlanned){
+      shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.label,template:"geomap"});
+    } else if (g?.template==="mechanism" && (g.data?.parts?.length || hasSimulation(g.data?.simulation)) && g.data.steps?.length>=2) {
       shots.push({id:v.id,start:v.start,seconds:duration(v),title:g.data.title});
     } else if (!g || g.template==="kinetic") gaps.push({id:v.id,start:v.start,reason:"no drawing"});
   }
