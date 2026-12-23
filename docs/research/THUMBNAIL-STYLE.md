@@ -390,6 +390,10 @@ structures and works). "Pairs right": of a strong and a weak film of the same ch
 Single looks on disaster titles, strong third against weak third: cracked concrete x1.16, collapsed bridge x1.15, collapsing building
 x1.15, shocked face x1.18. No clear difference: big words, black and white, fire. Red arrows and circles x0.93 (not clear).
 
+**Does one style for every film hurt? [measured] No.** Each thumbnail was compared with the 16 around it on its own channel (2,720 films,
+33 channels). The film that looks MORE like its channel was the stronger one in 56 of 100 pairs (53-60), 25 of 33 channels. Across
+channels, sameness and usual views show no link (rho -0.10). So the style stays the same and the picture and the fact change every film.
+
 **Limits.** Small signals. About 40 looks were tried, and the structure-against-mud reading was written after seeing the best and worst
 thumbnails, so some of it may be luck. The topic itself moves views too. Views, not clicks. No view count is promised.
 
