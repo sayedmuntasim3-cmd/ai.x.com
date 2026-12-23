@@ -26,6 +26,8 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
   wave 2 -> `voice-film.yml` on claude/r5-wave2, selftest script-22-old-river-control-v5, voice_id ...705.
 - **Pictures:** 42 true ones for 153 paragraphs (30 exact, 23 same place, 44 need a drawing, 56 none). Second search asked of the any-topic session.
 - **Planned drawings:** 20 placed for Old River (0 -> 5.5 %, simulated); 4 maps weak, more moments asked; comes on claude/r5-motion-sound.
+- **09:03:** #622 (6a87df52) is green, mergeable and its preview opened, but the merge to main was not allowed for the lead session: it waits for the
+  owner. Until then no bank run from main and no real Old River film. Reliability merges #618 and #621 into wave 2 meanwhile.
 - The lead pushes only to `claude/modest-johnson-fh6ou8`; merges into other branches are done by the session that owns them.
 - All six active workers were given the new lead's session id. Next: wave 2 + bank ready, then the real Old River film on wave 2.
 
