@@ -572,3 +572,14 @@ test("every seed's picks are unique, pass its own wall and carry a free licence 
     }
   }
 });
+
+test("a file whose title says what happened to the topic comes before its clean-up", async () => {
+  const { pickAssets, showsEvent } = await import("./build-bank.mjs");
+  const { BANK_TOPICS } = await import("../engine/src/topic-banks.mjs");
+  const rig = BANK_TOPICS.find((t) => t.id === "deepwater-horizon");
+  assert.equal(showsEvent({ title: "Deepwater_Horizon_offshore_drilling_unit_on_fire_2010" }, rig), true);
+  assert.equal(showsEvent({ title: "Deepwater Horizon Boom Decon (8743618599)" }, rig), false);
+  assert.equal(showsEvent({ title: "House on fire" }, rig), false);
+  const picks = pickAssets(rig);
+  assert.ok(picks.length >= 9 && picks.every((p) => p.source === "wikimedia" && /Wikimedia Commons$/.test(p.credit)));
+});

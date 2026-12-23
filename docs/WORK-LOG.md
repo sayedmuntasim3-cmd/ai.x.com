@@ -469,3 +469,10 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   did). A sentence dated in another year gives no toll. "More than 400" keeps its "more than".
 - New shapes for a structure that held: "A Hole the Size of a Football Field Under the Dam", "Why the Old River Control Structure Almost Failed".
 - Not proven: that these bring more views; no full film has been made with them yet.
+
+## 23 Dec 2026: the Deepwater picture bank (run 51406435463) had no picture of the burning rig
+- 400 files: cooking oil, spacecraft, old poems, 64 deep sea animals, beach clean-up; not one of the rig on fire. The limit was filled in the category's own order.
+- Seed: a `mustSay` wall (246 of the 400 pass), `refuse`, and nine hand-picked U.S. government pictures (rig on fire, rescue, top kill, relief rig, hearing, capping gear).
+  One file on Commons titled "rig on fire" (15010938489) shows oil burnt on open water: refused.
+- For every topic: inside a source, clips come first, then picks, then files whose own title names the event and what happened (`showsEvent`), then the rest.
+- Not proven: the bank must be built again after this is on main; no film has used it.
