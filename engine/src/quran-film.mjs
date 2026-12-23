@@ -132,7 +132,11 @@ export function planQuranFilm({ match, index, totalSeconds, surahNames = [] }) {
       // has none). The card only ever takes time in which nothing is recited, so
       // the ayah's picture still holds its whole recitation.
       const spoken = a.start ?? sceneStart;
-      const card = Math.min(Math.max(0, spoken - sceneStart), TITLE_MAX_SECONDS);
+      let card = Math.min(Math.max(0, spoken - sceneStart), TITLE_MAX_SECONDS);
+      // The cap never cuts into the opening the reciter says on the card (his isti'adha or basmala): when that
+      // runs longer, the card holds to the middle of the quiet before the ayah.
+      const openingEnd = Math.max(0, ...match.markers.filter((m) => (m.type === "basmala" || m.type === "istiadha") && m.start !== null && m.end !== null && m.start >= sceneStart - 0.05 && m.end <= spoken + 0.05).map((m) => /** @type {number} */ (m.end)));
+      if (openingEnd > sceneStart + card) card = Math.min(spoken, (openingEnd + spoken) / 2) - sceneStart;
       const basmala = a.ayah === 1 && a.surah !== 1 && a.surah !== 9
         ? basmalas.find((m) => m.start !== null && m.start >= sceneStart - 0.05 && m.start <= spoken + 0.05)
         : undefined;
