@@ -1,0 +1,89 @@
+# Research-only workflow on this branch; never deploys or changes production.
+name: Jisan 1.7B premium voice experiment
+on:
+  push:
+    branches: [dot/jisan-qwen-premium-experiment]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona/qwen-jisan/base
+          key: qwen-jisan-5d839924-v1
+      - name: Prepare existing pinned CPU engine
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev
+          bash render/qwen-jisan-setup.sh
+          python -m pip install 'faster-whisper==1.2.1' numpy
+      - name: Get pinned official 1.7B Base checkpoint
+        run: |
+          set -euo pipefail
+          model="$HOME/.cache/zupona/qwen-1.7b-experiment"
+          mkdir -p "$model"
+          for f in generation_config.json tokenizer_config.json preprocessor_config.json vocab.json merges.txt; do
+            cp "$QWEN_JISAN_MODEL/$f" "$model/$f"
+          done
+          ln -s "$QWEN_JISAN_MODEL/speech_tokenizer" "$model/speech_tokenizer"
+          rev=fd4b254389122332181a7c3db7f27e918eec64e3
+          for f in config.json model.safetensors; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 900 "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base/resolve/$rev/$f" -o "$model/$f"
+          done
+          echo "b4f01752d15a488abde3e1ab44723ae4f4b9e68a4037257b098b3737893cc1f9  $model/config.json" | sha256sum -c
+          echo "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c  $model/model.safetensors" | sha256sum -c
+          echo "QWEN_PREMIUM_MODEL=$model" >> "$GITHUB_ENV"
+      - name: Matched multi-genre render and measurements
+        run: |
+          set -euo pipefail
+          mkdir proof
+          cat > proof/text.txt <<'TEXT'
+          The bakery was still open. Inside, an old man taught his granddaughter how to make bread. She asked why he waited so long. He smiled. Some things simply cannot be rushed.
+
+          Today, researchers announced a discovery about the ocean. The results are promising, but the next stage of research still matters.
+
+          Why does the moon seem larger near the horizon? The answer is not distance. It is an illusion created by the way our brains interpret familiar objects.
+
+          If you have ever tried something new and felt lost, you are not alone. Pick one small thing. Do it well. Tomorrow, try again.
+          TEXT
+          /usr/bin/time -v node render/qwen-jisan.mjs proof/text.txt proof/A-raw.mp3 2>proof/A-compute.txt
+          QWEN_JISAN_MODEL="$QWEN_PREMIUM_MODEL" /usr/bin/time -v node render/qwen-jisan.mjs proof/text.txt proof/C-raw.mp3 2>proof/C-compute.txt
+          for tag in A C; do
+            ffmpeg -v error -y -i "proof/$tag-raw.mp3" -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k "proof/Jisan-$tag.mp3"
+            python render/qwen-jisan-proof.py proof/text.txt "proof/Jisan-$tag.mp3" | tee "proof/$tag-asr.json"
+            ffmpeg -v error -y -i "proof/Jisan-$tag.mp3" -ar 24000 -ac 1 -c:a pcm_s16le "proof/$tag.wav"
+            "$QWEN_JISAN_BIN" -d "$QWEN_JISAN_MODEL" -l English --ref-audio "proof/$tag.wav" --xvector-only --save-voice "proof/$tag.bin" --int8 -j 4
+          done
+          ffmpeg -v error -y -i public/voices/zupona-qwen-jisan.mp3 -ar 24000 -ac 1 -c:a pcm_s16le proof/approved.wav
+          "$QWEN_JISAN_BIN" -d "$QWEN_JISAN_MODEL" -l English --ref-audio proof/approved.wav --xvector-only --save-voice proof/approved.bin --int8 -j 4
+          python - <<'PY'
+          import numpy as n,json
+          a=n.fromfile("proof/approved.bin",dtype="<f4")
+          scores={}
+          for tag in ["A","C"]:
+              b=n.fromfile("proof/"+tag+".bin",dtype="<f4")
+              scores[tag]=float(a@b/(n.linalg.norm(a)*n.linalg.norm(b)))
+          print(json.dumps(scores))
+          json.dump(scores,open("proof/speaker-similarity.json","w"))
+          assert min(scores.values())>=.95
+          PY
+          cat proof/A-compute.txt proof/C-compute.txt | grep -E 'Elapsed|Maximum resident'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jisan-premium-comparison
+          path: |
+            proof/*.mp3
+            proof/*.json
+            proof/*.txt
+          retention-days: 7
