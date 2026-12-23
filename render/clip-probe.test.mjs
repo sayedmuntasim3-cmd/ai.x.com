@@ -2,7 +2,7 @@
 // before the shot is cut. A probe that cannot run is reported, never treated as clean.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow, heldWindow } from "./clip-probe.mjs";
 
 test("the probe walks the clip in its own clock and moves a dirty in-point", async () => {
   const seen = [];
@@ -125,4 +125,13 @@ test("stage 4: an archive film's thin dark film edge (6 px left and right, 1976 
   const { archiveFilmFix } = await import("./clip-probe.mjs");
   const fix = await archiveFilmFix({ file: "x.mp4", at: 700, exec: async () => ({ stdout: "", stderr: "Stream #0:0: Video: h264, yuv420p, 640x480\ncrop=624:478:4:2\ncrop=624:478:4:2" }) });
   assert.deepEqual(fix, ["crop=624:478:4:2"]);
+});
+
+test("footage that stands still is called held; moving or unmeasured footage is not", () => {
+  const frames = (/** @type {number} */ dif) => Array.from({ length: 30 }, (_, i) => ({ t: i * 0.1, dif: i ? dif : 0 }));
+  assert.equal(heldWindow(frames(0.02), 0, 3), true);
+  assert.equal(heldWindow(frames(3), 0, 3), false);
+  assert.equal(heldWindow(frames(0.02).map((f) => (f.t > 1.5 ? { ...f, dif: 4 } : f)), 0, 3), false);
+  assert.equal(heldWindow([], 0, 3), false);
+  assert.equal(heldWindow(frames(0.02).map(({ t }) => ({ t })), 0, 3), false);
 });
