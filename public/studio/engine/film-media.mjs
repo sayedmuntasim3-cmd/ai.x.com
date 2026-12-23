@@ -541,7 +541,18 @@ export async function chapterMedia(o) {
     const real = { done: 0 };
     state.pass = "film-order"; state.done = 0;
     const one = makeOne({ history, shots, pools, cache: workers > 1 ? cache : undefined, maxWaitMs: o.maxWaitMs, cacheOnly: () => clock() - t0 > budgetMs, reachable: workers > 1 ? reachable : o.reachable });
-    await runPool(list, 1, async (shot, at) => { await one(shot, at); progress("film-order", real); state.done = real.done; });
+    // One shot's search that breaks leaves that shot without a picture (a diagram or card covers it), never a lost film.
+    // Many breaking is not one bad asset but a broken step, and that still stops; so does a full disk or no memory.
+    let broke = 0;
+    await runPool(list, 1, async (shot, at) => {
+      try { await one(shot, at); } catch (e) {
+        broke += 1;
+        if (/No space left|ENOSPC|ENOMEM|Cannot allocate/i.test(String(e)) || broke > Math.max(3, list.length / 10)) throw e;
+        shots[at] = /** @type {ShotMedia} */ ({ ...shot, status: "missing", query: null, pick: null, alternates: [], trace: [] });
+        say("media.shotFailed", { shot: `${shot.scene}-${shot.shot}`, reason: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) });
+      }
+      progress("film-order", real); state.done = real.done;
+    });
   } finally {
     if (beat) clearInterval(beat);
   }
