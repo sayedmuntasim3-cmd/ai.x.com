@@ -85,6 +85,18 @@ def slot(url):
         return _SLOTS[host]
 
 
+def in_turn(urls):
+    """The URLs taken one host after another, so when the time runs out every host has been heard, not only the first in the alphabet."""
+    by = {}
+    for u in urls:
+        by.setdefault(host_of(u), []).append(u)
+    out = []
+    rows = list(by.values())
+    for i in range(max((len(r) for r in rows), default=0)):
+        out.extend(r[i] for r in rows if i < len(r))
+    return out
+
+
 def other_way(url, code):
     """The same picture by another address after a refusal, or None.
     Commons thumbnails: thumb.wikimedia.org answers 429 to a crowd; the same path on upload.wikimedia.org is the classic
@@ -255,6 +267,7 @@ def score(req_path, out_path):
                 pass
         missing.append(u)
     t_fetch = time.time()
+    missing = in_turn(missing)
     if missing:
         with ThreadPoolExecutor(max_workers=workers) as pool:
             files = dict(zip(missing, pool.map(lambda u: fetch(u, thumbs), missing)))
