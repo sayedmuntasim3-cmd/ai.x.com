@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtemp, readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import test from "node:test";
+import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
+import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
+import { isVideoUrl } from "../engine/src/split-shots.mjs";
+import { SEEN_QUESTION, THINGS, filmThings, isLossLine, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
+import { libraryNearFilm, pickForLines, withoutRecords } from "./library-lines.mjs";
+
+const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
+const dam = THINGS.findIndex((t) => t.name === "a dam");
+const file = (/** @type {string} */ id, /** @type {number} */ k, /** @type {any} */ o = {}) => ({ id, folder: "F", video: false, ai: true, width: 448, height: 299, phash: id.repeat(8), vector: axis(k), thing: dam, ...o });
+const line = (/** @type {string} */ id, /** @type {number} */ k, /** @type {number} */ at, text = "Water runs down the face of a dam.") => ({ id, start: at, end: at + 4, line: text, vector: axis(k) });
+const yes = (/** @type {string} */ sees) => `Yes, ${sees}`, no = "No, a hotel";
+
+test("each empty line gets the nearest library file our eyes accept, a clip with its own address, and no file twice", async () => {
+  const rows = [file("a", 1), file("b", 1), file("c", 2), file("d", 3, { video: true }), file("e", 3, { ai: false, name: "real.jpg" })];
+  /** @type {string[]} */ const asked = [];
+  const look = async (/** @type {string} */ q, /** @type {string} */ url) => { if (q === SEEN_QUESTION) return "A concrete dam and a river."; if (/^(Are there mountains|Does this picture show pollution)/.test(q)) return "No, a dam"; asked.push(url); return url.includes("id=a&") ? no : yes("a wet dam"); };
+  const { list, stats } = await pickForLines([line("S1", 1, 0), line("S2", 1, 10, "A dam again."), line("S3", 2, 20, "A dam stands."), line("S4", 3, 30, "Behind a dam."), line("S6", 1, 35), line("S5", 2, 40, "Eleven people died at a dam.")], rows, { look, max: 10 });
+  assert.deepEqual(list.map((p) => [p.for.id, /id=(\w)/.exec(p.url)?.[1], p.still]), [["S1", "b", true], ["S3", "c", true], ["S4", "d", false]], "S2 finds only the refused one left; the unlicensed file is never offered; S5 states a loss");
+  assert.ok(isVideoUrl(list[2].url), "the renderer must know the clip is a clip");
+  assert.ok(list.every((p) => p.aiGenerated === true && p.origin === "owner-library"));
+  assert.deepEqual([stats.none, stats.loss, stats.clips], [2, 1, 1], "S6 is the same sentence as S1: one picture a sentence");
+  const late = await pickForLines([line("S1", 1, 0)], rows, { look, max: 10, over: () => true });
+  assert.deepEqual([late.list.length, late.stats.notReached], [0, 1]);
+});
+
+test("a picture stands only under a line that names what it shows: the two false pictures of 23 Dec cannot return", () => {
+  const thing = (/** @type {string} */ name) => THINGS.findIndex((t) => t.name === name);
+  assert.equal(thingFits(thing("a bridge"), "The earth dam began to leak on its right side.", "Teton Dam failure"), false);
+  assert.equal(thingFits(thing("a bridge"), "600,000 people were driven from their homes.", "Old River"), false);
+  assert.ok(isLossLine("600,000 people were driven from their homes."));
+  assert.equal(thingFits(thing("a collapsed building"), "The hotel opened its doors.", "Hyatt walkway"), false, "no destruction before the line speaks of it");
+  assert.equal(thingFits(thing("a dam"), "Water pressed on the dam all night.", "Teton Dam"), true);
+  assert.equal(thingFits(thing("an oil drilling rig at sea"), "It burned for two days.", "Deepwater Horizon oil rig"), true);
+  assert.equal(thingFits(-1, "Water pressed on the dam.", "Teton Dam"), false, "no clear subject, no picture");
+  const things = [axis(1), axis(2), axis(3)];
+  assert.deepEqual([thingOf(axis(2), things), thingOf(axis(7), things)], [1, 0 - 1]);
+});
+
+test("on a word card, the picture checked for its line comes before a photo picked by least use, and stands nowhere else", () => {
+  const card = (/** @type {string} */ id, /** @type {number} */ at) => ({ id, type: "card", start: at, end: at + 4, text: "the water" });
+  const photos = [{ url: "p1" }, { url: "p2" }], ai = [{ url: "lib", title: "a wet dam", for: { id: "S2", start: 10, end: 14 } }];
+  const r = applyStrategy([card("S1", 0), card("S2", 10)], { photos, ai, aiShareMax: 0.5 });
+  assert.deepEqual(r.video.map((v) => [v.url, v.ai === true, v.chip]), [["p1", false, undefined], ["lib", true, "Illustration"]]);
+  const without = applyStrategy([card("S1", 0)], { ai, aiShareMax: 1 });
+  assert.deepEqual(without.changes, [], "a picture made for another line never fills this one");
+  const loss = applyStrategy([card("S2", 10)], { ai, aiShareMax: 1, narrationAt: () => "Eleven people died." });
+  assert.deepEqual(loss.changes, []);
+});
+
+test("only the part of the library near the film's own lines is searched", () => {
+  const rows = [file("a", 1), file("b", 2), file("r", 9)];
+  assert.deepEqual(libraryNearFilm(rows, [axis(1), axis(1), axis(2)], 0.6).map((x) => x.id), ["a", "b"]);
+  assert.equal(libraryNearFilm(rows, []).length, 3);
+  assert.deepEqual(withoutRecords(rows, [axis(9)], axis(1)).map((x) => x.id), ["a"], "nearer to a newspaper than to a scene, or no nearer to a scene: out");
+});
+
+test("what else the eyes see in the picture must belong under the line: the replay's bridge, skyscraper and spill", () => {
+  const old = "Old River Control Structure 1973 flood";
+  assert.equal(seenFits("A river with a stone pier and rocks.", "So why had the river not taken it already?", old), true, "a pier alone is not a bridge; a bridge pier is");
+  assert.equal(seenFits("A river under a concrete bridge.", "So why had the river not taken it already?", old), false);
+  assert.equal(seenFits("Skyscrapers in a city.", "A building as heavy as this one is not supposed to tremble.", old), false);
+  assert.equal(seenFits("A pipeline with an oil spill.", "Pipelines that carry natural gas and oil toward the east.", old), false);
+  assert.equal(seenFits("A mountain river with trees.", "The winter that led into 1973 was wet.", old), false);
+  assert.equal(seenFits("A dam and a river.", "It began to rain.", old), false, "a dam is the film's own only if the topic or line names it");
+  assert.equal(seenFits("A flooded field.", "The river rose out of its banks.", old), true);
+  assert.equal(seenFits("A river. There are no bridges, buildings or signs of damage.", "It began to rain.", old), true, "what is denied is not there");
+  assert.equal(seenFits("", "The river rose.", old), false);
+  assert.equal(seenFits("A construction site with cranes.", "Engineers opened the spillway.", old), false);
+  assert.deepEqual(settingQuestions(old, ["The river rose."], 0, "The flood broke the wall.").map((q) => q.pass), ["no"], "no mountains in a film that never speaks of them");
+  const pipes = THINGS.findIndex((t) => t.name === "machinery and pipes close up");
+  assert.deepEqual(settingQuestions("Deepwater Horizon", ["The rig shook.", "The rig burned.", "The rig sank."], pipes, "The rig burned.").map((q) => q.pass), ["no", "yes"], "a film at sea takes no pump on land");
+  assert.equal(settingQuestions(old, ["The river rose."], 0, "Scientists lie awake.").length, 2, "a calm line asks about pollution and ruin too");
+  const tall = THINGS.findIndex((t) => t.name === "a tall building");
+  assert.equal(filmThings(old, ["A building as heavy as this one is not supposed to tremble.", "The river rose."]).has(tall), false);
+  assert.equal(filmThings("Citicorp skyscraper", []).has(tall), true);
+});
+
+test("a library clip is seated as film that plays, not as a still", () => {
+  const video = [{ id: "S1", type: "card", start: 0, end: 4, text: "the dam" }];
+  const [seat] = seatForLines(video, [{ url: videoUrl("x"), for: { start: 0, end: 4 } }], { aiShareMax: 1 });
+  assert.equal(seat.id, "S1");
+  assert.deepEqual([video[0].still, video[0].motion, video[0].chip], [false, "none", "Illustration"]);
+});
+
+test("with ZUPONA_LIBRARY_PICTURES unset a GitHub film gets no library pick, so its plan is the one without the library", async () => {
+  const run = await mkdtemp(join(tmpdir(), "library-off-"));
+  const env = { ...process.env };
+  delete env.ZUPONA_LIBRARY_PICTURES;
+  const { stdout } = await promisify(execFile)(process.execPath, ["local/library-lines.mjs", "--run", run], { env });
+  assert.match(stdout, /switched off/);
+  assert.deepEqual(await readdir(run), []);
+});
