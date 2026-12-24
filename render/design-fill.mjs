@@ -4,7 +4,7 @@
 // Never invents a fact: every word and number comes from what is said over the shot. A line that supports nothing stays a card.
 import { fillGraphicFor } from "./graphics/from-shot.mjs";
 import { dateLabel } from "./graphics/date-label.mjs";
-import { mechanismPresetFor } from "./graphics/motion-kit.mjs";
+import { mechanismPresetFor, presetSpec } from "./graphics/motion-kit.mjs";
 import { spokenOver } from "../engine/src/blank-shots.mjs";
 
 const YEAR = /\b(1[5-9]\d\d|20[0-4]\d)\b/g;
@@ -18,8 +18,57 @@ export function isPlainCard(v) {
   return !["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "map", "chart"].includes(String(v.shotType));
 }
 
-/** @param {string} said @returns {{ template: string, data: any } | null} */
-export function designFor(said, topic) {
+/**
+ * What the narration says the dam is made of, when it says so often enough: "earth-dam", "concrete", or "" (unknown). A film's own
+ * visual plan names it (visualPlan.structure); a voice the owner uploads has no plan.
+ * @param {string} narration
+ */
+export function damMaterial(narration) {
+  const t = String(narration ?? ""), count = (/** @type {RegExp} */ re) => (t.match(re) ?? []).length;
+  const earth = count(/\b(?:earth(?:en|[- ]?fill)?|embankment|rock[- ]?fill) (?:dams?|embankments?)\b|\bclay core\b/gi);
+  const concrete = count(/\bconcrete (?:gravity |arch |curved )*(?:dams?|walls?)\b|\b(?:gravity|arch) dams?\b/gi);
+  return earth >= 2 && earth > concrete ? "earth-dam" : concrete >= 2 && concrete > earth ? "concrete" : "";
+}
+
+/**
+ * A mechanism that is false for this structure. Every drawing with a `section` cuts through an earth dam (core, filter, key trench, pipe in
+ * the fill): the St. Francis film, a concrete dam, showed three of them (run 51416961984). `never` is the visual plan's own list.
+ * @param {any} graphic @param {{ structure?: string, never?: string[] }} [film]
+ */
+export function untrueDrawing(graphic, film = {}) {
+  if (graphic?.template !== "mechanism") return false;
+  if (film.never?.includes(String(graphic.preset ?? ""))) return true;
+  const data = graphic.data ?? (graphic.preset ? presetSpec(graphic.preset) : null);
+  return Boolean(film.structure && film.structure !== "earth-dam" && data?.section);
+}
+
+/**
+ * Take the untrue drawings off the plan: the shot becomes an empty slot, as a repeat does (capMechanisms). A drawing planned with the script stays.
+ * @param {any[]} video changed in place @param {{ structure?: string, never?: string[] }} film @returns {string[]} ids
+ */
+export function dropUntrueDrawings(video, film) {
+  /** @type {string[]} */ const off = [];
+  for (const v of video ?? []) {
+    if (!v || v.type !== "card" || v.visualPlan) continue;
+    const preset = !v.graphic && String(v.shotType) === "diagram" ? mechanismPresetFor(String(v.text ?? ""), { topic: typeof v.filmTopic === "string" ? v.filmTopic : undefined }) : null;
+    if (preset && untrueDrawing({ template: "mechanism", preset }, film)) { v.shotType = "kinetic-type"; off.push(String(v.id)); continue; }
+    if (!untrueDrawing(v.graphic, film)) continue;
+    for (const k of ["graphic", "designFill", "mechFill", "varied"]) delete v[k];
+    Object.assign(v, { shotType: "live-video", text: "", url: null });
+    off.push(String(v.id));
+  }
+  return off;
+}
+
+/** The whole sentence that cites the report, or "": a line cut at an initial or before the sentence read "closely, J" and "bomb" on a page. @param {string} t */
+function citedSentence(t) {
+  const sentence = t.replace(/\b([A-Z]|St|Dr|Mr|Mrs|Gov|Gen|No)\./g, "$1\u0001").split(/(?<=[.!?;])\s+/).find((x) => REPORT.test(x)) ?? "";
+  const out = sentence.replace(/\u0001/g, ".").replace(/[.;]+$/, "").trim();
+  return out.split(" ").length >= 4 ? out.slice(0, 140) : "";
+}
+
+/** @param {string} said @param {string} [topic] @param {{ structure?: string, never?: string[] }} [film] @returns {{ template: string, data: any, preset?: string } | null} */
+export function designFor(said, topic, film = {}) {
   const t = String(said ?? "").replace(/\s+/g, " ").trim();
   if (t.length < 12) return null;
   const years = [...new Set([...t.matchAll(YEAR)].map((m) => m[1]))];
@@ -32,16 +81,17 @@ export function designFor(said, topic) {
     if (items.length >= 2) return { template: "timeline", data: { items, active: items.length - 1 } };
   }
   const mech = fillGraphicFor(t, topic);
-  if (mech) return mech;
+  if (mech && !untrueDrawing(mech, film)) return /** @type {any} */ (mech);
   const full = DATE.exec(t)?.[0] ?? (years.length === 1 ? years[0] : null);
   if (full) return { template: "datestamp", data: { date: full, label: dateLabel(t, full) } };
-  if (REPORT.test(t)) return { template: "document", data: { kind: "document", text: t.split(/[.;]/)[0].slice(0, 140), highlight: REPORT.exec(t)?.[0] ?? "", masthead: "" } };
+  const cited = REPORT.test(t) ? citedSentence(t) : "";
+  if (cited) return { template: "document", data: { kind: "document", text: cited, highlight: REPORT.exec(cited)?.[0] ?? "", masthead: "" } };
   return null;
 }
 
 /**
  * Turn plain text cards into designed graphics, in place.
- * @param {any[]} video @param {{ captions?: any[] }} [o]
+ * @param {any[]} video @param {{ captions?: any[], film?: { structure?: string, never?: string[] } }} [o]
  * @returns {{ before: number, after: number, designed: { id: string, template: string }[] }}
  */
 export function designFill(video, o = {}) {
@@ -50,7 +100,7 @@ export function designFill(video, o = {}) {
   const designed = [];
   for (const v of plain) {
     const said = spokenOver(o.captions ?? [], Number(v.start), Number(v.end)) || String(v.text ?? "");
-    const g = designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined);
+    const g = designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined, o.film);
     if (!g) continue;
     // A caption line can start in one sentence and end in the next: the shot's own sentence names what the date is about.
     if (g.template === "datestamp") for (const own of [v.said, v.text]) { const label = dateLabel(String(own ?? ""), String(g.data.date)); if (label) { g.data = { ...g.data, label }; break; } }

@@ -10,7 +10,7 @@
 import { bareWordsCard, cleanCardText, shortCardText } from "../engine/src/card-text.mjs";
 import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
-import { heldFootage } from "../engine/src/split-shots.mjs";
+import { heldFootage, quotedComment } from "../engine/src/split-shots.mjs";
 import { topicWords } from "../engine/src/blank-shots.mjs";
 import { LAW, cardText, isStill, overPicture, templateOf, wordCount } from "./film-laws.mjs";
 
@@ -48,7 +48,7 @@ export function wordsOnly(v, plainDiagram = false) {
 }
 
 /** @param {any} v */
-const pictured = (v) => Boolean(v && v.type === "clip" && v.url && overPicture(v));
+const pictured = (v) => Boolean(v && v.type === "clip" && v.url && overPicture(v) && !quotedComment(v));
 
 /**
  * @param {any[]} video shots in time order @param {{ maxRun?: number }} [o]

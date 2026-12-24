@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
-import { fairWords, namesIt, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -185,4 +185,17 @@ test("the days after the event are not the event", () => {
   assert.ok(thumbRank(rig) > thumbRank({ ...rig, title: "Deepwater Horizon Flaring Operation", width: 2743, match: 0.336, colour: 44 }));
   assert.deepEqual(failureAsks("Deepwater Horizon", "oil rig"), ["deepwater horizon fire", "deepwater horizon explosion"]);
   assert.deepEqual(failureAsks("Teton Dam", "dam").map((a) => a.split(" ").pop()), ["breach", "failure"]);
+});
+
+test("a film about a failure wears pictures of its own time, and of the thing itself, first (St. Francis, 23 Dec)", () => {
+  const o = { topic: "St. Francis Dam failure 1928", year: 1928, disaster: true };
+  assert.ok(offTheHour({ title: "Saint Francis Dam Ruins Looking Southwest 2006" }, o) >= 2);
+  assert.ok(offTheHour({ title: "Standing section", date: "2009-04-23", colour: 40 }, o) >= 2);
+  // The day a grey print was scanned is not the day it was taken.
+  assert.equal(offTheHour({ title: "Standing section", date: "2009-04-23", colour: 1 }, o), 0);
+  assert.ok(offTheHour({ title: "First water into the aqueduct" }, o) > 1);
+  assert.equal(offTheHour({ title: "Remains of the St. Francis Dam" }, o), 0);
+  // A megaproject's own fresh colour pictures are its best ones.
+  assert.equal(offTheHour({ title: "Hoover Dam 2015" }, { topic: "Hoover Dam", year: 1935, disaster: false }), 0);
+  assert.equal(namesIt({ title: "Saint Francis Dam ruins" }, "St. Francis Dam failure 1928"), true);
 });

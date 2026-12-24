@@ -155,6 +155,9 @@ export function heldFootage(donor, v) {
   return { sourceIn: Math.round((Number.isFinite(at) ? at : from) * 100) / 100 };
 }
 
+/** A viewer's comment drawn as a card (render/comment-cards.mjs): its own words over its own line, never held under another one. The St. Francis film kept a joke on screen for 30 s, over the families asleep below the dam. @param {any} v */
+export const quotedComment = (v) => /^Quoted for commentary:/.test(String(v?.licence ?? "")) || /\/comment-[^/]*\.png$/.test(String(v?.url ?? ""));
+
 /**
  * A beat with no picture of its own holds the picture that was just on screen, in a new framing (the visual editor sets it) and with a different
  * move, instead of a plain text card. Only straight after a still picture (the same scene's picture), and a held run never passes `maxRun`
@@ -170,7 +173,7 @@ export function holdPictureOverCards(video, o = {}) {
   let runStart = 0;
   for (const v of video ?? []) {
     if (!v) continue;
-    if (v.type === "clip" && v.url && v.still === true) {
+    if (v.type === "clip" && v.url && v.still === true && !quotedComment(v)) {
       if (!(tail && String(tail.url) === String(v.url) && Math.abs(Number(tail.end) - Number(v.start)) < 0.05)) runStart = Number(v.start);
       tail = v; continue;
     }
