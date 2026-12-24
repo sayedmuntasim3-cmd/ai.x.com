@@ -32,7 +32,10 @@ export const net = {
 /** Least gap between two requests to one host, in ms (jitter is added on top). */
 const HOST_GAP = [
   [/(^|\.)wikimedia\.org$/, 1000],
-  [/(^|\.)loc\.gov$/, 900],
+  // loc.gov's own published limits (loc.gov/apis/json-and-yaml/working-within-limits): the JSON API 20 a minute, images and media
+  // 150 a minute; going over blocks the address for an hour, which is why the runners got 0 from it (900 ms was 66 a minute).
+  [/^(tile|cdn)\.loc\.gov$/, 450],
+  [/(^|\.)loc\.gov$/, 3200],
   [/(^|\.)archive\.org$/, 500],
   [/(^|\.)archives\.gov$/, 500],
   [/(^|\.)nypl\.org$/, 500],
@@ -271,6 +274,7 @@ export function parseLocResults(data, topic, stats, isLogo = () => false) {
       licence: "PUBLIC-DOMAIN", licenceUrl: PD_URL, source: "loc", sourceUrl: String(item.id ?? ""),
       fileUrl: files[0], fileCandidates: files.slice(1), width: null, height: null, year,
       place: stripTags(first(item.location)).slice(0, 80),
+      categories: [].concat(item.subject ?? []).map((x) => stripTags(x)).filter(Boolean).slice(0, 12),
     }));
   }
   return found;
@@ -361,6 +365,8 @@ export function parseSmithsonian(data, topic, stats) {
   const found = [];
   for (const row of data?.response?.rows ?? []) {
     const dnr = row?.content?.descriptiveNonRepeating ?? {};
+    // Natural history (pressed plants, shells, animals) is never the event: a place word matched 89 of them into the St. Francis bank.
+    if (/^NMNH/i.test(String(row?.unitCode ?? dnr?.unit_code ?? ""))) { stats.refusedUnrelated = (stats.refusedUnrelated ?? 0) + 1; continue; }
     const media = [].concat(dnr?.online_media?.media ?? []);
     const pic = media.find((m) => /image/i.test(String(m?.type)) && String(m?.usage?.access ?? "").toUpperCase() === "CC0" && m?.content);
     if (!pic) { if (media.length) stats.refusedLicence += 1; continue; }

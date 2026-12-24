@@ -215,6 +215,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["francis scott key bridge", "key bridge", "baltimore bridge", "dali container ship"],
     year: "2024",
     place: "Baltimore",
+    mustSay: ["key bridge", "francis scott key", "container ship dali", "baltimore bridge"],
     things: ["bridge collapse", "container ship", "truss bridge", "harbor", "salvage"],
     commonsCategories: ["Category:Francis Scott Key Bridge collapse", "Category:Francis Scott Key Bridge (Baltimore)"],
     commonsQueries: ["Francis Scott Key Bridge collapse", "Key Bridge Baltimore", "Dali container ship Baltimore", "Francis Scott Key Bridge", "Baltimore harbor bridge wreckage", "Fort McHenry Baltimore"],
@@ -228,6 +229,8 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["challenger", "space shuttle challenger", "sts-51-l", "rogers commission"],
     year: "1986",
     place: "Cape Canaveral",
+    mustSay: ["challenger", "sts-51-l", "sts-51l", "51-l", "rogers commission"],
+    refuse: ["challenger tank", "bombardier"],
     things: ["space shuttle", "solid rocket booster", "launch", "orbiter", "crew"],
     commonsCategories: ["Category:Space Shuttle Challenger disaster", "Category:STS-51-L"],
     commonsQueries: ["Space Shuttle Challenger disaster", "STS-51-L", "Challenger launch", "Challenger crew", "Rogers Commission", "solid rocket booster field joint"],
@@ -241,6 +244,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["tacoma narrows", "galloping gertie", "tacoma bridge"],
     year: "1940",
     place: "Washington",
+    mustSay: ["tacoma narrows", "galloping gertie", "tacoma bridge"],
     things: ["suspension bridge", "bridge collapse", "wind", "torsion"],
     commonsCategories: ["Category:Tacoma Narrows Bridge (1940)", "Category:Galloping Gertie"],
     commonsQueries: ["Tacoma Narrows Bridge collapse", "Galloping Gertie", "Tacoma Narrows Bridge 1940"],
@@ -254,6 +258,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["i-35w", "i35w", "minneapolis bridge", "i-35w bridge collapse"],
     year: "2007",
     place: "Minneapolis",
+    mustSay: ["i-35w", "i35w", "35w bridge", "interstate 35w", "i-35 bridge", "i35 bridge", "i-35 collapse", "bridge 9340", "minneapolis bridge", "bridge collapse in minneapolis", "minnesota bridge collapse", "mdsu", "diving and salvage unit"],
     things: ["steel truss", "gusset plate", "bridge collapse", "river"],
     commonsCategories: ["Category:I-35W Mississippi River bridge", "Category:I-35W Mississippi River bridge collapse"],
     commonsQueries: ["I-35W Mississippi River bridge", "I-35W bridge collapse", "Minneapolis bridge collapse"],
@@ -300,6 +305,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["apollo 11", "apollo", "armstrong", "aldrin", "saturn v"],
     year: "1969",
     place: "Moon",
+    mustSay: ["apollo", "aldrin", "saturn v", "neil armstrong"],
     things: ["lunar module", "command module", "saturn v", "launch", "moonwalk"],
     commonsCategories: ["Category:Apollo 11", "Category:Apollo 11 (mission)"],
     commonsQueries: ["Apollo 11", "Apollo 11 lunar module", "Buzz Aldrin moon", "Saturn V launch Apollo 11"],
@@ -313,6 +319,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["sl-1", "stationary low-power reactor", "idaho falls reactor"],
     year: "1961",
     place: "Idaho",
+    mustSay: ["sl-1", "reactor testing station", "stationary low"],
     things: ["nuclear reactor", "control rod", "steam explosion", "army reactor"],
     commonsCategories: ["Category:SL-1", "Category:National Reactor Testing Station"],
     commonsQueries: ["SL-1 reactor", "Stationary Low-Power Reactor Number One", "SL-1 accident", "Idaho Falls reactor accident 1961", "Army Reactors Idaho"],
@@ -326,6 +333,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["big dig", "central artery tunnel", "boston tunnel"],
     year: "2006",
     place: "Boston",
+    mustSay: ["big dig", "central artery", "ted williams tunnel", "zakim", "boston tunnel"],
     things: ["tunnel", "ceiling panel", "epoxy", "highway"],
     commonsCategories: ["Category:Big Dig", "Category:Central Artery/Tunnel Project"],
     commonsQueries: ["Big Dig Boston", "Central Artery Tunnel", "Big Dig ceiling collapse"],
@@ -339,6 +347,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["champlain towers", "surfside", "surfside collapse"],
     year: "2021",
     place: "Surfside, Florida",
+    mustSay: ["champlain towers", "surfside"],
     things: ["condominium", "collapse", "concrete", "rescue"],
     commonsCategories: ["Category:Champlain Towers South collapse"],
     commonsQueries: ["Champlain Towers South collapse", "Surfside building collapse"],
@@ -400,6 +409,8 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["teton dam", "teton river", "rexburg flood"],
     year: "1976",
     place: "Teton River, Idaho",
+    mustSay: ["teton dam", "teton river", "teton flood", "rexburg", "sugar city, id", "wilford, id"],
+    refuse: ["grand teton"],
     things: ["earthen dam", "piping", "reservoir", "breach", "loess core"],
     commonsCategories: ["Category:Teton Dam", "Category:Teton Dam failure"],
     commonsQueries: ["Teton Dam", "Teton Dam failure 1976", "Teton Dam breach", "Rexburg Idaho flood 1976", "Teton River Idaho", "Bureau of Reclamation Teton Dam", "Teton Dam construction 1975", "Teton Dam reservoir"],
@@ -413,6 +424,8 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["silver bridge", "point pleasant bridge", "gallipolis bridge", "eyebar bridge"],
     year: "1967",
     place: "Point Pleasant, West Virginia",
+    mustSay: ["silver bridge", "point pleasant", "gallipolis", "kanauga", "eyebar", "silver memorial"],
+    refuse: ["point pleasant beach", "point pleasant, n.j", "point pleasant, new jersey"],
     things: ["suspension bridge", "eyebar", "chain", "rocker tower", "Ohio River"],
     commonsCategories: ["Category:Silver Bridge", "Category:Point Pleasant, West Virginia"],
     commonsQueries: ["Silver Bridge Point Pleasant", "Silver Bridge collapse 1967", "Point Pleasant West Virginia bridge", "eyebar chain suspension bridge", "Silver Memorial Bridge", "Gallipolis Ohio bridge", "Ohio River Point Pleasant"],
@@ -426,6 +439,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["boston molasses", "molasses flood", "purity distilling", "great molasses"],
     year: "1919",
     place: "North End, Boston",
+    mustSay: ["molasses flood", "molasses disaster", "molasses tank", "molasses explosion", "great molasses", "purity distilling", "commercial street", "north end"],
     things: ["steel tank", "molasses", "North End", "elevated railway", "harbor"],
     commonsCategories: ["Category:Great Molasses Flood", "Category:North End, Boston"],
     commonsQueries: ["Great Molasses Flood", "Boston molasses flood 1919", "Purity Distilling Company", "molasses tank Commercial Street", "North End Boston 1919", "molasses flood damage", "Boston elevated railway 1919"],
@@ -439,12 +453,58 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["oroville", "oroville dam", "feather river spillway"],
     year: "2017",
     place: "Oroville, California",
+    mustSay: ["oroville", "feather river", "hyatt power"],
     things: ["spillway", "weir", "reservoir", "erosion", "Feather River"],
     commonsCategories: ["Category:Oroville Dam", "Category:Lake Oroville"],
     commonsQueries: ["Oroville Dam", "Oroville Dam spillway damage 2017", "Lake Oroville", "Oroville emergency spillway", "Feather River Oroville", "Oroville evacuation 2017", "Oroville spillway repair 2018"],
     nasaQueries: ["Lake Oroville", "Feather River California"],
     locQueries: ["Oroville Dam California", "Feather River canyon", "Lake Oroville"],
     footageQueries: ["concrete spillway chute", "helicopter dropping rocks", "reservoir at a dam", "river below a dam"],
+  },
+  {
+    id: "hoover-dam",
+    title: "Hoover Dam",
+    aliases: ["hoover dam", "boulder dam", "black canyon dam"],
+    year: "1936",
+    place: "Black Canyon, Nevada and Arizona",
+    mustSay: ["hoover dam", "boulder dam", "black canyon", "boulder city", "six companies", "lake mead", "frank crowe"],
+    refuse: ["herbert hoover dike"],
+    things: ["arch dam", "diversion tunnel", "cofferdam", "high scaler", "Lake Mead"],
+    commonsCategories: ["Category:Hoover Dam", "Category:Construction of Hoover Dam", "Category:Boulder City, Nevada"],
+    commonsQueries: ["Hoover Dam construction", "Boulder Dam construction", "Hoover Dam high scalers", "Hoover Dam diversion tunnel", "Six Companies Boulder Dam", "Black Canyon Colorado River 1931", "Boulder City 1932", "Frank Crowe"],
+    nasaQueries: [],
+    locQueries: ["Boulder Dam construction", "Hoover Dam", "Boulder City Nevada"],
+    footageQueries: [],
+  },
+  {
+    id: "golden-gate-bridge",
+    title: "Golden Gate Bridge",
+    aliases: ["golden gate bridge", "golden gate strait bridge"],
+    year: "1937",
+    place: "San Francisco, California",
+    mustSay: ["golden gate bridge", "joseph strauss", "joseph b. strauss", "golden gate strait", "fort point", "bridging the golden gate"],
+    refuse: ["golden gate park", "golden gate quartet"],
+    things: ["suspension bridge", "tower", "main cable", "anchorage", "safety net"],
+    commonsCategories: ["Category:Golden Gate Bridge", "Category:Construction of the Golden Gate Bridge"],
+    commonsQueries: ["Golden Gate Bridge construction", "Golden Gate Bridge 1937 opening", "Golden Gate Bridge cable spinning", "Joseph Strauss engineer", "Golden Gate Bridge tower 1934", "Golden Gate strait before bridge", "Fort Point San Francisco bridge construction", "Charles Ellis bridge engineer"],
+    nasaQueries: [],
+    locQueries: ["Golden Gate Bridge construction", "Golden Gate Bridge"],
+    footageQueries: [],
+  },
+  {
+    id: "panama-canal",
+    title: "Panama Canal",
+    aliases: ["panama canal", "culebra cut", "gatun dam", "gatun locks"],
+    year: "1914",
+    place: "Panama",
+    mustSay: ["panama canal", "culebra", "gatun", "canal zone", "goethals", "gaillard cut", "pedro miguel", "miraflores"],
+    refuse: [],
+    things: ["locks", "excavation", "steam shovel", "Gatun Lake", "lock gates"],
+    commonsCategories: ["Category:Construction of the Panama Canal", "Category:Culebra Cut", "Category:Gatun Locks"],
+    commonsQueries: ["Panama Canal construction", "Culebra Cut steam shovel", "Gatun Locks construction", "Gatun Dam", "French Panama canal works", "George Goethals canal", "Panama Canal 1914 first transit", "Panama Canal Zone yellow fever"],
+    nasaQueries: [],
+    locQueries: ["Panama Canal construction", "Culebra Cut", "Gatun locks"],
+    footageQueries: [],
   },
   {
     id: "johnstown-flood",
@@ -497,6 +557,8 @@ export function topicSeed(id) {
 }
 
 /** The words a bank's assets carry, lower case. @param {any} asset */
+const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype|isotype|lectotype|syntype)\b|\b(?:herd|stud)[ -]?book\b|\b(?:account|animal|cattle) ledger\b/i;
+
 /**
  * Whether a bank asset is this topic's own picture. A topic whose name is shared by other things (a hotel chain, a
  * common word) lists `mustSay`: the asset's OWN record (title, caption, description, source page, categories; never
@@ -507,6 +569,8 @@ export function assetOnTopic(asset, topic) {
   // The owner's library is niche-level: a picture of "a collapsed walkway" is not an event's own photo, and it does not claim to be.
   // It passes the mustSay wall, and never earns bankTrusted (it is never "the event by provenance").
   if (asset?.library === "owner") return true;
+  // A specimen sheet or a breeder's ledger that carries the place's name is never the event.
+  if (NOT_A_SCENE.test(`${asset?.title ?? ""} ${asset?.caption ?? ""} ${(asset?.categories ?? []).join(" ")}`)) return false;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   const must = /** @type {string[]} */ (seed?.mustSay ?? []);
   // Files a person looked at and refused for this topic (another river's lock, a painting, a fair): words in their record.
@@ -516,7 +580,8 @@ export function assetOnTopic(asset, topic) {
   try { page = decodeURIComponent(page); } catch { /* a broken escape keeps the raw text */ }
   const own = [asset?.title, asset?.caption, asset?.description, page, ...(asset?.categories ?? [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
   if (refused.some((r) => own.includes(String(r).toLowerCase()))) return false;
-  return !must.length || must.some((m) => own.includes(String(m).toLowerCase()));
+  // A picture the event's own encyclopedia article shows (scripts/bank-wiki.mjs) need not repeat the name in its file record.
+  return !must.length || asset?.fromArticle === true || must.some((m) => own.includes(String(m).toLowerCase()));
 }
 
 export function assetText(asset) {
