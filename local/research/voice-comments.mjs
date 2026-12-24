@@ -17,9 +17,9 @@ const COMPLAINT = { ai: /\b(ai|a\.i\.|robot\w*|text.to.speech|tts|synthetic)\b/i
 const videos = JSON.parse(readFileSync("docs/research/data/engineering-reference-videos.json", "utf8"));
 /** @param {string} id @param {string} term */
 async function comments(id, term) {
-  const u = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&order=relevance&textFormat=plainText&maxResults=100&videoId=${id}&searchTerms=${encodeURIComponent(term)}&key=${KEY}`;
+  const u = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet&textFormat=plainText&maxResults=100&videoId=${id}&searchTerms=${encodeURIComponent(term)}&key=${KEY}`;
   const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
-  if (!r.ok) return { error: r.status, items: [] };
+  if (!r.ok) return { error: `${r.status} ${(await r.json().catch(() => null))?.error?.errors?.[0]?.reason ?? ""} ${id}`, items: [] };
   const j = await r.json();
   return { items: (j.items ?? []).map((/** @type {any} */ i) => ({ id: i.id, text: i.snippet.topLevelComment.snippet.textDisplay.replace(/\s+/g, " "), likes: i.snippet.topLevelComment.snippet.likeCount })) };
 }
