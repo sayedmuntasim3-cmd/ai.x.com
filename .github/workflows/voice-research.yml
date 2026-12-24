@@ -1,0 +1,22 @@
+# Which narrator voice do viewers of the big documentary channels praise? Public comments, read only, counts and short
+# quotes in the log (local/research/voice-comments.mjs). About 130 units of the free daily YouTube quota a run.
+name: Voice research
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/clever-allen-jr5bwu]
+    paths: [local/research/voice-comments.mjs, .github/workflows/voice-research.yml]
+permissions:
+  contents: read
+jobs:
+  comments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node local/research/voice-comments.mjs
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
