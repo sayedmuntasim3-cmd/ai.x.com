@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { bankOptions } from "../engine/src/bank-lines.mjs";
+import { bankOptions, offeredTo } from "../engine/src/bank-lines.mjs";
 
 const json = async (/** @type {string} */ f, /** @type {any} */ none) => readFile(f, "utf8").then(JSON.parse, (e) => { if (none === undefined) throw e; return none; });
 
@@ -42,7 +42,7 @@ export async function bankLinesRun(o) {
   const seen = shown.filter(Boolean).length;
   if (!seen) throw new Error(`none of the ${bank.length} bank pictures could be opened`);
   const options = bankOptions({ line: a.textVectors.slice(0, said.length), shown, told: a.textVectors.slice(said.length) });
-  const out = lines.map((l) => ({ ...l, options: options[said.indexOf(l.line)].map((x) => ({ url: bank[x.picture].url, score: x.score })) })).filter((l) => l.options.length);
+  const out = lines.map((l) => ({ ...l, options: options[said.indexOf(l.line)].filter((x) => offeredTo(bank[x.picture], l.line)).map((x) => ({ url: bank[x.picture].url, score: x.score })) })).filter((l) => l.options.length);
   await writeFile(join(o.run, "topic-bank-lines.json"), JSON.stringify(out, null, 1));
   log(`Bank by line: ${out.length} of ${lines.length} line(s) of the film have a real bank picture that fits (${seen} of ${bank.length} pictures looked at).`);
   return out;

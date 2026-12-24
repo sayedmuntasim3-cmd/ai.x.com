@@ -15,6 +15,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
+import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
@@ -74,7 +75,7 @@ const words = (/** @type {string} */ t) => new Set(String(t ?? "").toLowerCase()
 export function fromBank(bank, line, used) {
   const want = words(line);
   return (bank ?? [])
-    .filter((b) => b.still && b.url && !used.has(b.url))
+    .filter((b) => b.still && b.url && !used.has(b.url) && offeredTo(b, line))
     .map((b) => ({ b, n: [...words(`${b.title} ${b.caption}`)].filter((w) => want.has(w)).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n)
