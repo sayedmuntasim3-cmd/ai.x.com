@@ -175,7 +175,7 @@ function repairOnce(video, o) {
         // No shared word: with a topic lock every picture here is on-topic, so a figure of the topic's own bank still beats a card (least used first).
         if (overlap < minOverlap && !o.accept) continue;
         // A real photograph of the event beats a scanned report page when both fit, and the film opens on one.
-        const score = overlap * 10 + (c.bank ? 3 : 0) + (c.photo ? 8 + (Number(v.start) < 30 ? 20 : 0) : 0) - (c.document ? 15 : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - (given.get(c.url) ?? 0) * 4;
+        const score = overlap * 10 + (c.bank ? 3 : 0) + (c.photo ? 8 + (Number(v.start) < 30 ? 20 : 0) : 0) - (c.document ? 15 : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - ((held.get(c.url) ?? 0) + (given.get(c.url) ?? 0)) * 12;
         if (score > bestScore) { best = c; bestScore = score; }
       }
       if (best) {

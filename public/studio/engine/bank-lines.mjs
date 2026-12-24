@@ -14,7 +14,7 @@ import { strategyKind } from "./photo-poor.mjs";
 /** A pair under this score is left to the repair (in standard deviations over the picture's own mean). */
 export const BANK_LINE_FLOOR = 0.8;
 /** How many pictures are kept for a line: the best may be broken, off the lock or on screen nearby. */
-export const OPTIONS_A_LINE = 6;
+export const OPTIONS_A_LINE = 16;
 
 const dot = (/** @type {ArrayLike<number>} */ a, /** @type {ArrayLike<number>} */ b) => { let n = 0; for (let k = 0; k < a.length; k += 1) n += a[k] * b[k]; return n; };
 
