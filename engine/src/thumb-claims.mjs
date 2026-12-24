@@ -65,12 +65,12 @@ function afterTheEvent(s, at, previous = "", bodies = true) {
 }
 
 /**
- * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "size", proof: string }} Claim
+ * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size", proof: string }} Claim
  */
 
 /** The devices in the order the niche's strongest thumbnails use them (from the by-eye look at 96 thumbnails, THUMBNAIL-STYLE.md
  * section 10: a fact only this event has beats a line any disaster could wear; not a measured ranking). */
-export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "ahead", "force", "age", "only", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll", "size"]);
+export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "ahead", "force", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll", "size"]);
 
 /**
  * The claims a narration really makes, strongest device first, one per device. Pure.
@@ -118,6 +118,9 @@ export function thumbClaims(narration) {
     if (stood && sure && !DENY.test(s)) add("age", `STOOD ${figure(stood[1])} YEARS`, s);
     const few = new RegExp(`\\bonly (${NUM}) ([a-z]{4,11}s)\\b`, "i").exec(s);
     if (few && sure && !DENY.test(s) && figure(few[1]) !== "1" && !PERSONS.test(few[2]) && !/^(?:years|months|weeks|days|hours|minutes|seconds|miles|inches|metres|meters|times|percent|yards|things|lanes)$/i.test(few[2])) add("only", `ONLY ${figure(few[1])} ${few[2]}`, s);
+    // 24 Dec 2026: the Deepwater film had two lines for three pictures while it said "The rig burned for two days".
+    const burned = new RegExp(`\\b(?:rig|ship|platform|building|tower|tunnel|plant|refinery|bridge|fires?|it|she)\\b(?:, [\\w ]{3,40},)? (?:had )?burned for(?: about| nearly| almost| more than| over)? (${NUM}) (hours|days|weeks|months|years)\\b`, "i").exec(s);
+    if (burned && sure && !DENY.test(s) && figure(burned[1]) !== "1") add("burned", `BURNED ${figure(burned[1])} ${burned[2]}`, s);
     const apart = new RegExp(`\\b(${NUM}) (inches|feet) apart\\b`, "i").exec(s);
     if (apart && sure && /\bmet\b/i.test(`${sentences[i - 1] ?? ""} ${s}`)) add("left", `${figure(apart[1])} ${apart[2]} APART`, s);
     const big = new RegExp(`\\b${THING} (?:is|was|stands|stood|rises|rose|runs|ran|cuts)(?: about| nearly| almost| more than)? (\\d[\\d,]*) (feet|miles|stories|metres|meters) ?(high|tall|deep|long|wide)?\\b`, "i").exec(s);
