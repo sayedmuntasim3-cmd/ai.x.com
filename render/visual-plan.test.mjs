@@ -107,3 +107,10 @@ test("a drawing with three steps stays to the end of its explanation, never past
   assert.equal(planSeconds({ seconds: 6, graphic: { template: "geomap", data: {} } }, 0, words), 6);
   assert.equal(planSeconds(three, 0, say("no stop anywhere in these words")), 6);
 });
+
+test("a drawing never covers the film's title card (Deepwater 51599706635 lost its title to \"eleven people\")", () => {
+  const video = [{ id: "A", type: "clip", url: "u", start: 0, end: 24.4 }, { id: "B", type: "card", shotType: "title", text: "Deepwater Horizon", start: 24.4, end: 28 }, { id: "C", type: "clip", url: "u", start: 28, end: 40 }];
+  const { video: out, placed } = applyVisualPlan(video, { moments: [{ at: 24.4, quote: "eleven people", seconds: 5, graphic: { template: "people", data: { value: 11 } } }] }, { captions: [] });
+  assert.equal(placed.length, 0);
+  assert.equal(out.some((v) => v.shotType === "title"), true);
+});
