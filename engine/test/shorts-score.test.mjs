@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { captionWordEvidence, readShortCaptionEvents, scoreShort, SHORTS_DIMENSIONS } from "../src/shorts-score.mjs";
+
+const raw = { estimated: false, words: [
+  { text: "At", start: 4, end: 4.3 },
+  { text: "noon,", start: 4.4, end: 4.8 },
+  { text: "noon,", start: 4.9, end: 5.3 },
+] };
+const span = { start: 4, end: 5.3 };
+const event = (start, end, word, before = "", after = "") =>
+  `Dialogue: 0,${start},${end},Cap,,0,0,0,,${before}{\\c&H0000D7FF&}${word}{\\c&H00FFFFFF&}${after}`;
+const ass = [
+  event("0:00:00.00", "0:00:00.40", "At", "", " noon, noon,"),
+  event("0:00:00.40", "0:00:00.90", "noon,", "At ", " noon,"),
+  event("0:00:00.90", "0:00:01.30", "noon,", "At noon, "),
+].join("\n");
+
+test("reads Cap events including literal punctuation, rejecting malformed or non-Cap cues", () => {
+  const r = readShortCaptionEvents(ass + "\nDialogue: broken");
+  assert.equal(r.events.length, 3);
+  assert.equal(r.events[0].text, "At noon, noon,");
+  assert.equal(r.events[1].word, "noon,");
+  assert.equal(r.malformed, 1);
+});
+
+test("exact source-ASR events: repeated occurrences are matched one-for-one", () => {
+  const e = captionWordEvidence(raw, ass, span);
+  assert.equal(e.expected, 3);
+  assert.equal(e.matched, 3);
+  assert.equal(e.missing, 0);
+  assert.equal(e.extra, 0);
+  assert.equal(e.share, 1);
+  assert.deepEqual(e, captionWordEvidence(raw, ass, span));
+});
+
+test("omission, wrong token, premature end and duplicate events cannot pass", () => {
+  const omitted = captionWordEvidence(raw, ass.split("\n").slice(0, 2).join("\n"), span);
+  assert.equal(omitted.missing, 1);
+  // A real changed highlighted token is required; replace exact highlight.
+  const altered = captionWordEvidence(raw, ass.replace("noon,{\\c&H00FFFFFF&}", "night,{\\c&H00FFFFFF&}"), span);
+  assert.ok(altered.missing > 0);
+  assert.ok(altered.extra > 0);
+  const phrase = captionWordEvidence(raw, ass.replace(" noon, noon,", " extra noon, noon,"), span);
+  assert.equal(phrase.missing, 1);
+  const early = captionWordEvidence(raw, ass.replace("0:00:01.30", "0:00:01.00"), span);
+  assert.equal(early.missing, 1);
+  const dup = captionWordEvidence(raw, ass + "\n" + ass.split("\n").at(-1), span);
+  assert.equal(dup.extra, 1);
+  for (const c of [omitted, altered, phrase, early, dup]) {
+    assert.ok(scoreShort({ captionWords: c }).failedChecks.includes("reference-word-events"));
+  }
+});
+
+test("missing, estimated or empty reference is unknown, never 100 percent", () => {
+  assert.equal(captionWordEvidence(null, ass, span), null);
+  assert.equal(captionWordEvidence({ ...raw, estimated: true }, ass, span), null);
+  assert.equal(captionWordEvidence({ estimated: false, words: [] }, ass, span), null);
+  assert.equal(captionWordEvidence(raw, null, span), null);
+  assert.equal(captionWordEvidence(raw, ass, { start: 8, end: 4 }), null);
+});
+
+test("all required dimensions appear, no fabricated overall score or release", () => {
+  const e = {
+    probe: { seconds: 52, width: 1080, height: 1920 },
+    master: { integratedLufs: -14, truePeakDbtp: -1.5, black: [], freezes: [], empty: [] },
+    captionWords: captionWordEvidence(raw, ass, span), loopProxy: true, reframe: "crop", hook: "At noon the dam failed",
+  };
+  const r = scoreShort(e);
+  assert.deepEqual(r.dimensions.map(d => d.id), SHORTS_DIMENSIONS);
+  assert.equal(r.dimensions.find(d => d.id === "length").score, 10);
+  assert.equal(r.dimensions.find(d => d.id === "sound").score, null);
+  assert.equal(r.dimensions.find(d => d.id === "captions").score, null);
+  assert.equal(r.dimensions.find(d => d.id === "ending").status, "unknown");
+  assert.equal(r.score, null);
+  assert.equal(r.ready, false);
+  assert.deepEqual(r, scoreShort(e));
+  assert.deepEqual(r.failedChecks, []);
+});
+
+test("failed facts survive good numbers; absent or invalid measurements remain unknown", () => {
+  const r = scoreShort({ probe: { seconds: 39, width: 1920, height: 1080 },
+    master: { integratedLufs: -18, truePeakDbtp: 0, black: [{ start: 1 }], freezes: [{ start: 2 }] },
+    hook: "Too many words for the hook for this short" });
+  for (const id of ["duration", "portrait-format", "integrated-lufs", "true-peak", "black-intervals", "freeze-intervals", "hook-words"]) {
+    assert.ok(r.failedChecks.includes(id), id);
+  }
+  const unknown = scoreShort({ probe: { seconds: NaN, width: 0, height: 1920 }, master: { integratedLufs: NaN } });
+  assert.equal(unknown.measuredDimensions, 0);
+  assert.equal(unknown.ready, false);
+  assert.ok(unknown.unknownChecks.includes("duration") && unknown.unknownChecks.includes("integrated-lufs"));
+});
+
+test("zero-duration source ASR token does not consume the next highlight or imply absent pixels", () => {
+  const words = {estimated:false,words:[
+    {text:"Many",start:4,end:4},{text:"homes",start:4,end:4.5},
+  ]};
+  const line = event("0:00:00.00","0:00:00.50","homes","Many ");
+  const r = captionWordEvidence(words, line, {start:3.9,end:4.5});
+  // Render the relative event at the source token time.
+  const e = captionWordEvidence(words, line.replace("0:00:00.00","0:00:00.10").replace("0:00:00.50","0:00:00.60"), {start:3.9,end:4.5});
+  assert.equal(e.expected,2);
+  assert.equal(e.matched,1);
+  assert.equal(e.unresolved,1);
+  assert.equal(e.missing,0);
+  assert.equal(e.extra,0);
+  assert.ok(scoreShort({captionWords:e}).unknownChecks.includes("reference-word-events"));
+  assert.equal(r.matched,0);
+});
