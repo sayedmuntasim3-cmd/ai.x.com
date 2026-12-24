@@ -786,92 +786,6 @@
    }
   },
   {
-   "quote": "A second leak had appeared higher up",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "A second leak",
-     "steps": [
-      "Higher up",
-      "Near the wall",
-      "This one clear"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,18 L22,18 L44,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Right wall",
-        "x": 20,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M152,18 L138,18 L116,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Left wall",
-        "x": 140,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M24,24 L136,24 L116,70 L44,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "circle",
-       "cx": 39,
-       "cy": 60,
-       "r": 3,
-       "tone": "red",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 34,
-       "cy": 44,
-       "r": 3.5,
-       "tone": "cyan",
-       "step": 1,
-       "fill": 0.7,
-       "label": {
-        "text": "130 ft below top",
-        "x": 66,
-        "y": 45,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M34,44 C40,52 42,60 46,68",
-       "tone": "cyan",
-       "step": 2,
-       "w": 1.4
-      }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
    "quote": "a wet spot appeared on the face of the dam",
    "source": "S1",
    "seconds": 6,
@@ -957,6 +871,92 @@
         "y": 52,
         "anchor": "middle"
        }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A second leak had appeared higher up",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A second leak",
+     "steps": [
+      "Higher up",
+      "Near the wall",
+      "This one clear"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,18 L22,18 L44,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "Right wall",
+        "x": 20,
+        "y": 13,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,18 L138,18 L116,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "Left wall",
+        "x": 140,
+        "y": 13,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M24,24 L136,24 L116,70 L44,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "circle",
+       "cx": 39,
+       "cy": 60,
+       "r": 3,
+       "tone": "red",
+       "step": 0,
+       "fill": 0.7
+      },
+      {
+       "kind": "circle",
+       "cx": 34,
+       "cy": 44,
+       "r": 3.5,
+       "tone": "cyan",
+       "step": 1,
+       "fill": 0.7,
+       "label": {
+        "text": "130 ft below top",
+        "x": 66,
+        "y": 45,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M34,44 C40,52 42,60 46,68",
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.4
       }
      ],
      "flows": []
@@ -1605,6 +1605,275 @@
        "text": "over 6,000"
       }
      ]
+    }
+   }
+  },
+  {
+   "quote": "In September of nineteen seventy-one, a group of plaintiffs",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1964",
+       "label": "Approved"
+      },
+      {
+       "year": "1971",
+       "label": "Lawsuit"
+      },
+      {
+       "year": "1973",
+       "label": "Trial"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "Clearing started in February of nineteen seventy-two",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1972",
+       "label": "Clearing"
+      },
+      {
+       "year": "1973",
+       "label": "River diverted"
+      }
+     ],
+     "active": 0
+    }
+   }
+  },
+  {
+   "quote": "Another was nine feet wide in places",
+   "source": "S6",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Caves, in length",
+     "items": [
+      {
+       "label": "First cave",
+       "value": 100,
+       "text": "100 ft"
+      },
+      {
+       "label": "Second cave",
+       "value": 190,
+       "text": "190 ft"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "By nine o'clock, when Robison arrived",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "7:30",
+       "label": "Muddy water"
+      },
+      {
+       "year": "9:00",
+       "label": "Flow doubles"
+      },
+      {
+       "year": "9:30",
+       "label": "Wet spot"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "At its peak, more than a million cubic feet",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Cubic feet a second",
+     "items": [
+      {
+       "label": "Planned outlet",
+       "value": 3400,
+       "text": "3,400"
+      },
+      {
+       "label": "The flood",
+       "value": 1000000,
+       "text": "over 1 million"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "a wall of water fifteen feet high",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 43.873,
+     "lon": -111.748,
+     "label": "Sugar City",
+     "context": "About one o'clock",
+     "span": 0.45,
+     "rivers": [
+      [
+       {
+        "lat": 43.909,
+        "lon": -111.541
+       },
+       {
+        "lat": 43.915,
+        "lon": -111.672
+       },
+       {
+        "lat": 43.873,
+        "lon": -111.748
+       },
+       {
+        "lat": 43.75,
+        "lon": -111.98
+       },
+       {
+        "lat": 43.72,
+        "lon": -112.126
+       },
+       {
+        "lat": 43.492,
+        "lon": -112.034
+       },
+       {
+        "lat": 43.19,
+        "lon": -112.345
+       },
+       {
+        "lat": 42.78,
+        "lon": -112.858
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 43.909,
+       "lon": -111.541,
+       "name": "Teton Dam"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "about three hundred and twenty-two million dollars",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Federal money for victims",
+     "items": [
+      {
+       "label": "Asked for first",
+       "value": 200,
+       "text": "$200 million"
+      },
+      {
+       "label": "Paid by 1987",
+       "value": 322,
+       "text": "$322 million"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "within days there were more than five thousand a day",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Volunteers in Rexburg",
+     "items": [
+      {
+       "label": "June 9",
+       "value": 1500,
+       "text": "1,500"
+      },
+      {
+       "label": "Days later",
+       "value": 5000,
+       "text": "over 5,000"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Some estimates ran as high as two billion",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Damage, two estimates",
+     "items": [
+      {
+       "label": "Official count",
+       "value": 400,
+       "text": "$400 million"
+      },
+      {
+       "label": "Highest estimate",
+       "value": 2000,
+       "text": "$2 billion"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "In nineteen seventy-eight, Congress passed the Reclamation",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1977",
+       "label": "Review ordered"
+      },
+      {
+       "year": "1978",
+       "label": "Safety act"
+      },
+      {
+       "year": "1979",
+       "label": "Guidelines"
+      }
+     ],
+     "active": 1
     }
    }
   }
