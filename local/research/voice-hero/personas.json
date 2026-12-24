@@ -25,6 +25,30 @@
   "m09": "A man of about fifty, a seasoned narrator of history films. Warm gravity and tenderness, unhurried, every sentence lands.",
   "m10": "A man of about thirty with quiet intensity. Low volume, close, tension under the calm; he slows down before the important word.",
   "m11": "A man in his mid thirties with a smooth, velvety, medium-low voice, gently smiling, conversational, a natural storyteller by a campfire.",
-  "m12": "A man in his forties, low, warm, slightly textured voice. Calm, simple and clear, like telling a true story to one person across a table; his pitch falls at the end of a thought and lifts gently when something changes."
- }
+  "m12": "A man in his forties, low, warm, slightly textured voice. Calm, simple and clear, like telling a true story to one person across a table; his pitch falls at the end of a thought and lifts gently when something changes.",
+  "f13": "A mature American woman in her forties narrating a serious documentary. Low, warm, slightly textured voice, close to a studio microphone. Quiet and unhurried but emotionally present: curiosity in the set-up, a held breath before the turn, real weight on the last words. Expressive, natural, conversational intonation, never monotone, never theatrical.",
+  "f14": "An American woman in her thirties narrating a serious documentary. Warm, clear, medium-low voice with a soft edge, close to a studio microphone. Quiet and unhurried but emotionally present: curiosity in the set-up, a held breath before the turn, real weight on the last words. Expressive, natural, conversational intonation, never monotone, never theatrical.",
+  "f15": "An American woman in her late twenties narrating a serious documentary. Clear, warm, gentle voice, intimate and close, close to a studio microphone. Quiet and unhurried but emotionally present: curiosity in the set-up, a held breath before the turn, real weight on the last words. Expressive, natural, conversational intonation, never monotone, never theatrical.",
+  "f16": "An American woman in her thirties, a gifted audiobook reader, telling a true story to one person. Smooth, velvety, low voice, close to a studio microphone. Quiet and unhurried but emotionally present: curiosity in the set-up, a held breath before the turn, real weight on the last words. Expressive, natural, conversational intonation, never monotone, never theatrical.",
+  "f17": "An American woman in her late thirties narrating a serious documentary. Rich, tender, slightly husky voice, close to a studio microphone. She sounds fascinated by the story and lets the listener feel it; her pitch rises with a question and settles softly at the end of a thought. Human, never monotone, never theatrical.",
+  "f18": "An American woman of about thirty telling a true story to a close friend. Warm, luminous, natural voice with a hint of a smile, close to a studio microphone. Real curiosity, small natural changes of speed, she slows down for the words that matter and almost whispers the last line. Human, never an announcer.",
+  "m13": "An American man in his thirties narrating a serious documentary. Warm, clear, medium-low voice, light and easy, not heavy, close to a studio microphone. Quiet and unhurried but emotionally present: curiosity in the set-up, a held breath before the turn, real weight on the last words. Expressive, natural, conversational intonation, never monotone, never theatrical.",
+  "m14": "An American man in his late thirties narrating a serious documentary. Warm, slightly textured baritone, open and clear, close to a studio microphone. Quiet and unhurried but emotionally present: curiosity in the set-up, a held breath before the turn, real weight on the last words. Expressive, natural, conversational intonation, never monotone, never theatrical.",
+  "m15": "An American man in his thirties, a natural storyteller. Smooth, velvety, medium-low voice, gently smiling, close to a studio microphone. Quiet and unhurried but emotionally present: curiosity in the set-up, a held breath before the turn, real weight on the last words. Expressive, natural, conversational intonation, never monotone, never theatrical.",
+  "m16": "A mature American man in his forties narrating a serious documentary. Warm, clear, slightly textured voice, not deep, close to a studio microphone. Quiet and unhurried but emotionally present: curiosity in the set-up, a held breath before the turn, real weight on the last words. Expressive, natural, conversational intonation, never monotone, never theatrical.",
+  "m17": "An American man of about thirty-five narrating a serious documentary. Clear, warm, youthful voice, close to a studio microphone. He sounds fascinated by the story and lets the listener feel it; his pitch rises with a question and settles at the end of a thought. Human, never monotone, never theatrical."
+ },
+ "whole": [
+  "f13",
+  "f14",
+  "f15",
+  "f16",
+  "f17",
+  "f18",
+  "m13",
+  "m14",
+  "m15",
+  "m16",
+  "m17"
+ ]
 }

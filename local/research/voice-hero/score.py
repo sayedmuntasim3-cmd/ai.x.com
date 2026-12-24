@@ -26,7 +26,7 @@ for f in sys.argv[2:]:
         heard = words(" ".join(x.text for x in stt.transcribe(y, language="en", beam_size=5)[0]))
         f0, v, _ = librosa.pyin(y[:16000 * 40], fmin=60, fmax=400, sr=16000, frame_length=1024); g = f0[v & ~np.isnan(f0)]; p = np.percentile(g, [10, 50, 90])
         a = abx.forward([{"path": torch.from_numpy(y[:16000 * 60])[None], "sample_rate": 16000}])[0]
-        n, starts = 160000, np.linspace(0, max(0, len(y) - 160000), 3).astype(int)
+        n, starts = 160000, np.linspace(0, max(0, len(y) - 160000), 3 if s < 25 else 6).astype(int)
         m = [float(np.ravel(mos.predict(data=y[k:k + n], sr=16000, num_repetitions=2, verbose=False, num_workers=0, device="cpu"))[0]) for k in starts]
         print(json.dumps(dict(id=f.split("/")[-1].rsplit(".", 1)[0], ce=round(a["CE"], 3), pq=round(a["PQ"], 3), mos=round(float(np.mean(m)), 2), wer=round(wer(text, heard), 3), wpm=round(len(text) * 60 / s), pitch=round(12 * math.log2(p[2] / p[0]), 1), hz=round(float(p[1])), sec=round(s, 1))), flush=True)
     except Exception as e:

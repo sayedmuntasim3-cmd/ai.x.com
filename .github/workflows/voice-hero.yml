@@ -6,6 +6,7 @@ on:
     paths: [local/research/voice-hero/round.json]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: voice-hero
 jobs:
@@ -14,11 +15,13 @@ jobs:
     outputs:
       jobs: ${{ steps.p.outputs.jobs }}
       seeds: ${{ steps.p.outputs.seeds }}
+      from: ${{ steps.p.outputs.from }}
     steps:
       - uses: actions/checkout@v4
       - id: p
         run: |
           echo "jobs=$(jq -c .jobs local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
+          echo "from=$(jq -r .from local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
           echo "seeds=$(jq -r .seeds local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
   design:
     needs: plan
@@ -28,7 +31,7 @@ jobs:
       fail-fast: false
       max-parallel: 12   # leaves machines for the films
       matrix:
-        job: ${{ fromJSON(needs.plan.outputs.jobs) }}   # "qwen-f05" or "moss-f05"
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}   # "qwen-f05", "moss-f05", or "read-f05-203": that voice of run `from` reads passage.txt with the live engine
     env:
       SEEDS: ${{ needs.plan.outputs.seeds }}
       JOB: ${{ matrix.job }}
@@ -37,10 +40,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        if: startsWith(matrix.job, 'read-')
+        with:
+          node-version: 22
+      - name: The voice to read with
+        if: startsWith(matrix.job, 'read-') && matrix.job != 'read-doc'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ needs.plan.outputs.from }}
+        run: |
+          id="${JOB#read-}"
+          gh run download "$FROM" -n "hero-qwen-${id%-*}" -D made
+          cp "made/$id.flac" render/voices/documentary-reference.flac   # same words as the live reference; this checkout only
       - name: Engine and model
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
-          if [[ "$JOB" == moss-* ]]; then
+          if [[ "$JOB" == read-* ]]; then
+            bash render/documentary-voice-setup.sh
+            python -m pip install -q faster-whisper==1.2.1 soundfile
+          elif [[ "$JOB" == moss-* ]]; then
             sudo rm -rf /usr/local/lib/android /usr/share/dotnet   # room for 11 GB of models on this throwaway machine
             pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
             pip install -q transformers==5.0.0 accelerate safetensors==0.6.2 numpy==2.1.0 orjson==3.11.4 einops==0.8.1 scipy==1.16.2 librosa==0.11.0 tiktoken==0.12.0 soundfile
@@ -49,14 +68,16 @@ jobs:
           fi
       - name: Design
         run: |
-          if [[ "$JOB" == moss-* ]]; then python local/research/voice-hero/moss.py "${JOB#*-}" "$SEEDS" out
+          if [[ "$JOB" == read-* ]]; then mkdir -p out && node render/documentary-voice.mjs local/research/voice-hero/passage.txt "out/$JOB.mp3"
+          elif [[ "$JOB" == moss-* ]]; then python local/research/voice-hero/moss.py "${JOB#*-}" "$SEEDS" out
           else python local/research/voice-hero/design.py "$RUNNER_TEMP/v/engine" "$RUNNER_TEMP/v/vd" "${JOB#*-}" "$SEEDS" out; fi
       - name: Score
         run: |
-          rm -rf "$RUNNER_TEMP/v/vd" ~/.cache/huggingface/hub/models--OpenMOSS-Team*
+          rm -rf "$RUNNER_TEMP/v/vd" ~/.cache/zupona ~/.cache/huggingface/hub/models--OpenMOSS-Team*
           pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -q faster-whisper==1.2.1 librosa==0.11.0 audiobox_aesthetics==0.0.4 'git+https://github.com/sarulab-speech/UTMOSv2.git@cc2700db57bb83ee13dc31ebe1b868c254e15d09'
           jq -r .text local/research/voice-hero/personas.json > text.txt
+          if [[ "$JOB" == read-* ]]; then python local/research/voice-hero/score.py local/research/voice-hero/passage.txt out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
           python local/research/voice-hero/score.py text.txt out/*.wav | tee "out/$JOB.jsonl"
           for f in out/*.wav; do ffmpeg -v error -y -i "$f" -c:a flac "${f%.wav}.flac" && rm "$f"; done
       - uses: actions/upload-artifact@v4
