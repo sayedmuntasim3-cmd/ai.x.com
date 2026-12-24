@@ -119,6 +119,8 @@ async function lineVectors(texts, dir) {
 /** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, topic?: string, log?: (s: string) => void, minutes?: number, people?: string[], refresh?: boolean }} o */
 export async function libraryForLines(o) {
   const log = o.log ?? (() => {});
+  // Off until it wins its blind test on two topics (docs/missions/pictures10/d2.md): no pick, so neither film path shows one.
+  if (process.env.ZUPONA_LIBRARY_PICTURES !== "on") { log("Owner library: switched off until it proves better than the film's own pictures (ZUPONA_LIBRARY_PICTURES=on turns it on)."); return null; }
   if (!o.look) { log("Owner library: no eyes in this job to check a picture against its line, so none is offered."); return null; }
   const media = JSON.parse(await readFile(join(o.run, "media-C1.json"), "utf8"));
   const shots = media.shots ?? [];
@@ -148,8 +150,6 @@ export async function libraryForLines(o) {
 /** The GitHub films' pictures step runs rerank.mjs, not local/voice-film.mjs: it calls this after it. Never stops the film. */
 async function main() {
   const { values: a } = parseArgs({ options: { run: { type: "string", default: "run" }, topic: { type: "string" }, minutes: { type: "string" } } });
-  // Off until it wins its blind test on two topics (docs/missions/pictures10/d2.md): no pick, so the render shows none.
-  if (process.env.ZUPONA_LIBRARY_PICTURES !== "on") { console.log("- Owner library: switched off until it proves better than the film's own pictures (ZUPONA_LIBRARY_PICTURES=on turns it on)."); return; }
   const eyes = eyesPool(process.env, { log: (/** @type {string} */ s) => console.log("- " + s) });
   await libraryForLines({ run: /** @type {string} */ (a.run), topic: a.topic, look: eyes.look, ...(a.minutes ? { minutes: Number(a.minutes) } : {}), log: (s) => console.log("- " + s) });
 }

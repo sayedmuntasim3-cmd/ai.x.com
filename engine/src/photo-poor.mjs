@@ -140,7 +140,8 @@ export function applyStrategy(video, o = {}) {
       if (want === k || makesRun(kinds, i, want)) continue;
       const cand = want === "photo" ? pick(o.photos ?? [], Number(v.start)) : want === "figure" ? pick(o.figures ?? [], Number(v.start)) : (aiUsed < aiMax && !claimsFact(said, o.people) ? matched ?? pick(anyLine, Number(v.start)) : null);
       if (!cand) continue;
-      const moving = isVideoUrl(cand.url);
+      // Only a clip picked for this line plays as one: everything else is chosen exactly as before the library.
+      const moving = cand === matched && isVideoUrl(cand.url);
       const base = { type: "clip", url: cand.url, sourcePageUrl: cand.sourcePageUrl ?? null, licence: cand.licence ?? null, sourceTitle: cand.title ?? "", still: !moving, motion: moving ? "none" : "push", held: false, ...(moving ? { sourceIn: 0 } : {}) };
       for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill"]) delete v[f];
       Object.assign(v, base, want === "photo" ? { shotType: "archival-photo" } : want === "figure" ? { shotType: "document", frame: "print", style: "paper" } : { shotType: "reconstruction", ai: true, chip: STRATEGY_RULE.aiChip, aiGenerated: true });

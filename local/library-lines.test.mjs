@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtemp, readdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import test from "node:test";
 import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
 import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
@@ -82,4 +87,13 @@ test("a library clip is seated as film that plays, not as a still", () => {
   const [seat] = seatForLines(video, [{ url: videoUrl("x"), for: { start: 0, end: 4 } }], { aiShareMax: 1 });
   assert.equal(seat.id, "S1");
   assert.deepEqual([video[0].still, video[0].motion, video[0].chip], [false, "none", "Illustration"]);
+});
+
+test("with ZUPONA_LIBRARY_PICTURES unset a GitHub film gets no library pick, so its plan is the one without the library", async () => {
+  const run = await mkdtemp(join(tmpdir(), "library-off-"));
+  const env = { ...process.env };
+  delete env.ZUPONA_LIBRARY_PICTURES;
+  const { stdout } = await promisify(execFile)(process.execPath, ["local/library-lines.mjs", "--run", run], { env });
+  assert.match(stdout, /switched off/);
+  assert.deepEqual(await readdir(run), []);
 });

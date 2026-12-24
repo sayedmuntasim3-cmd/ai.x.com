@@ -1009,7 +1009,7 @@ export async function guardTimeline(t, o) {
   // The owner's library pictures chosen for a line (local/library-lines.mjs) sit down after the bank's real ones (a real record beats an illustration) and before the repair, which leaves no shot empty.
   const mine = (o.libraryPicks ?? o.bankAi ?? []).filter((/** @type {any} */ e) => e?.for);
   { if (mine.length) {
-    const seated = seatForLines(t.video, mine, { empty: emptyShots(t.video, bad), bad, people: o.people ?? [], narrationAt: (a, b) => spokenOver(t.captions, a, b) });
+    const seated = seatForLines(t.video, mine, { empty: emptyShots(t.video, bad), bad, narrationAt: (a, b) => spokenOver(t.captions, a, b) });
     log(`Owner library: ${seated.length} of ${mine.length} picture(s) chosen for a line sit on it (${seated.slice(0, 4).map((x) => x.id).join(", ")}).`); } }
   const fixed = repairEmptyShots(t.video, repairOpts);
   const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
@@ -1092,7 +1092,7 @@ export async function guardTimeline(t, o) {
     /** @type {any} */ (sum).freshPictures = { repeats: fp.repeats, left: fp.left, changed: fp.changed }; }
   // After it, only for the third and later showings the bank could not replace: the owner's library picture made for that line.
   if (mine.length) { const said = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
-    const r = replaceRepeats(t.video, mine, { bad, people: o.people ?? [], names: filmNames((t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? ""))), narrationAt: said, keep: repicked });
+    const r = replaceRepeats(t.video, mine, { bad, names: filmNames((t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? ""))), narrationAt: said, keep: repicked });
     log(`Owner library repeats: ${r.over} showing(s) past the second within 600 s; ${r.changed.length} shot(s) took a library picture made for their line.`); /** @type {any} */ (sum).libraryRepeats = { over: r.over, changed: r.changed.length }; }
   // Which shots show a thing of the kind and not the film's own: whoever watches the film checks that none can be read as this event.
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
