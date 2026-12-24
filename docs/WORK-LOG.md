@@ -7,6 +7,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Deepwater's plan has 77 drawings (was 19). Five new kinds in `render/graphics/engineer-kit.mjs` for every film: `gauges`, `trace`, `barriers`, `depth` (painted section through sea and rock), `links`. A row of 2 or 3 steps now stands whole in the frame (`timeline`).
 - A number card or a place map the film drew by itself gives its place to the script's drawing (never the title map). No film law was changed. Replayed on film 711's own files: 10 drawings placed before, 77 now.
 - A joined still stops at 6 s (motion 6/10 came from 7 s ones). A company's own guilty plea counts as the finding behind the word (safety 6/10). A film of a recent event is no longer told it lost its old pictures (grade 7/10).
+- `docs/voices/v3/30-length-8-minutes` and `31-length-60-minutes` test the length range (task 7): parts of the checked Johnstown and St. Francis scripts, no new fact.
 - Where a film may draw AI pictures, up to 12% of its shots may change a real picture of something else for a labelled drawing of the line, worst first, never for a stated fact. A self-test draws none, so this is unproven.
 
 ## 24 Dec 2026, AI drawings carry their licence, no topic borrows another's, short voices are warned about

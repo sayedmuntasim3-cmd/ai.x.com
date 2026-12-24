@@ -1,0 +1,910 @@
+{
+ "structure": "earth-dam",
+ "never": [
+  "spill",
+  "storage",
+  "dam"
+ ],
+ "script": "30-length-8-minutes.txt",
+ "moments": [
+  {
+   "quote": "An earth embankment about seventy-two feet high",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "South Fork Dam",
+     "steps": [
+      "An earth bank",
+      "Puddled clay layers",
+      "Rock on face"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M8,34 L71,34 L46,70 L8,70 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.25,
+       "label": {
+        "text": "Lake",
+        "x": 20,
+        "y": 30,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M46,70 L76,28 L90,28 L126,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.4
+      },
+      {
+       "kind": "path",
+       "d": "M90,28 L126,70",
+       "tone": "paper",
+       "step": 1,
+       "w": 2.6,
+       "label": {
+        "text": "Heavy rock",
+        "x": 116,
+        "y": 24,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,40 L96,40 M62,50 L104,50 M54,60 L112,60",
+       "tone": "paper",
+       "step": 2,
+       "w": 0.5
+      },
+      {
+       "kind": "path",
+       "d": "M132,28 L132,70",
+       "tone": "steel",
+       "step": 1,
+       "w": 0.6,
+       "label": {
+        "text": "72 ft",
+        "x": 138,
+        "y": 38,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "five iron pipes, worked from a tower",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Five outlet pipes",
+     "steps": [
+      "Pipes under dam",
+      "Worked from tower",
+      "Lake can drop"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M8,34 L71,34 L46,70 L8,70 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.25,
+       "label": {
+        "text": "Lake",
+        "x": 20,
+        "y": 30,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M46,70 L76,28 L90,28 L126,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.4
+      },
+      {
+       "kind": "rect",
+       "x": 42,
+       "y": 20,
+       "width": 5,
+       "height": 48,
+       "tone": "steel",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "Valve tower",
+        "x": 40,
+        "y": 16,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M46,66 L126,66",
+       "tone": "paper",
+       "step": 1,
+       "w": 2.4,
+       "label": {
+        "text": "Five pipes",
+        "x": 136,
+        "y": 62,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M46,66 L140,66",
+       "step": 2,
+       "tone": "cyan",
+       "speed": 0.5,
+       "w": 1.4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "he pulled out the five iron pipes",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Pipes pulled out",
+     "steps": [
+      "Sold to Reilly",
+      "Pipes removed",
+      "No way down"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M8,34 L71,34 L46,70 L8,70 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.25,
+       "label": {
+        "text": "Lake",
+        "x": 20,
+        "y": 30,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M46,70 L76,28 L90,28 L126,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.4
+      },
+      {
+       "kind": "path",
+       "d": "M46,66 L126,66",
+       "tone": "red",
+       "step": 1,
+       "w": 2.4,
+       "failAt": 1,
+       "label": {
+        "text": "Removed for scrap",
+        "x": 128,
+        "y": 54,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M80,61 L92,71 M92,61 L80,71",
+       "tone": "red",
+       "step": 2,
+       "w": 1.6
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The top of the dam was cut down",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Crest cut lower",
+     "steps": [
+      "Road made wider",
+      "Top cut down",
+      "Less margin left"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 L138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M22,28 L138,28",
+       "tone": "paper",
+       "step": 0,
+       "w": 0.6,
+       "label": {
+        "text": "Old crest",
+        "x": 80,
+        "y": 22,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 52,
+       "y1": 29,
+       "x2": 52,
+       "y2": 33,
+       "tone": "red",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "2-3 ft lower",
+        "x": 52,
+        "y": 45,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 108,
+       "y1": 29,
+       "x2": 108,
+       "y2": 33,
+       "tone": "red",
+       "step": 1,
+       "w": 1.0
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "the repaired middle of the dam settled",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A sag",
+     "steps": [
+      "Middle refilled",
+      "It settles",
+      "Water goes here"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 Q80,34 80,34 Q80,34 138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 Q80,50 138,34",
+       "tone": "red",
+       "step": 1,
+       "w": 2.0,
+       "label": {
+        "text": "Lowest point",
+        "x": 80,
+        "y": 28,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 12,
+       "x2": 80,
+       "y2": 22,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M50,56 L110,56",
+       "tone": "paper",
+       "step": 2,
+       "w": 0.5,
+       "label": {
+        "text": "Weakest fill",
+        "x": 80,
+        "y": 64,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A bridge was built over the mouth",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Spillway blocked",
+     "steps": [
+      "Bridge over spillway",
+      "Screens hang below",
+      "Keeps fish in"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 56,
+       "width": 144,
+       "height": 14,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.25,
+       "label": {
+        "text": "Spillway floor",
+        "x": 124,
+        "y": 80,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 42,
+       "width": 144,
+       "height": 14,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.2
+      },
+      {
+       "kind": "rect",
+       "x": 20,
+       "y": 24,
+       "width": 120,
+       "height": 6,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "Bridge",
+        "x": 80,
+        "y": 19,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M34,30 L34,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M42,30 L42,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M50,30 L50,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M58,30 L58,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M66,30 L66,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M74,30 L74,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M82,30 L82,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M90,30 L90,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M98,30 L98,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M106,30 L106,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M114,30 L114,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M122,30 L122,56",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.9
+      },
+      {
+       "kind": "path",
+       "d": "M34,44 L122,44",
+       "tone": "orange",
+       "step": 2,
+       "w": 0.5,
+       "label": {
+        "text": "Fish screens",
+        "x": 30,
+        "y": 40,
+        "anchor": "end"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M10,50 L150,50",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.4,
+       "w": 1.2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The club's repairs did not put back",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The repair",
+     "steps": [
+      "Old breach",
+      "No puddled clay",
+      "Mine waste used"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 L138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M62,34 L98,34 L90,70 L70,70 Z",
+       "tone": "red",
+       "step": 1,
+       "w": 0.9,
+       "fill": 0.4,
+       "label": {
+        "text": "Weak patch",
+        "x": 80,
+        "y": 28,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 73,
+       "cy": 44,
+       "r": 2.4,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 86,
+       "cy": 48,
+       "r": 2.4,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 78,
+       "cy": 58,
+       "r": 2.4,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 84,
+       "cy": 64,
+       "r": 2.4,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 70,
+       "cy": 38,
+       "r": 2.4,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.6
+      },
+      {
+       "kind": "circle",
+       "cx": 90,
+       "cy": 40,
+       "r": 2.4,
+       "tone": "paper",
+       "step": 2,
+       "fill": 0.6
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "fourteen miles up the valley",
+   "source": "N4",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A lake above",
+     "steps": [
+      "Lake in hills",
+      "Town far below",
+      "Water wants down"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,26 L46,26 C70,30 96,62 120,68 L152,68",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.2
+      },
+      {
+       "kind": "path",
+       "d": "M8,18 L36,18 L46,26 L8,26 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.4,
+       "label": {
+        "text": "The lake",
+        "x": 24,
+        "y": 13,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 126,
+       "y": 58,
+       "width": 6,
+       "height": 10,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6
+      },
+      {
+       "kind": "rect",
+       "x": 136,
+       "y": 54,
+       "width": 6,
+       "height": 14,
+       "tone": "paper",
+       "step": 1,
+       "fill": 0.6,
+       "label": {
+        "text": "Johnstown",
+        "x": 134,
+        "y": 48,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 20,
+       "y1": 30,
+       "x2": 20,
+       "y2": 66,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "450 ft higher",
+        "x": 22,
+        "y": 76,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 46,
+       "y1": 76,
+       "x2": 120,
+       "y2": 76,
+       "tone": "paper",
+       "step": 2,
+       "w": 1.0,
+       "label": {
+        "text": "14 miles",
+        "x": 84,
+        "y": 72,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "the dam gave way. It was a slow breach",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The 1862 breach",
+     "steps": [
+      "Slow breach",
+      "Half a day",
+      "A few feet"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M8,38 L52,38 L46,70 L8,70 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "to": {
+        "d": "M8,64 L47,64 L46,70 L8,70 Z",
+        "step": 2
+       },
+       "fill": 0.3,
+       "label": {
+        "text": "Lake drains",
+        "x": 22,
+        "y": 32,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M46,70 L76,28 L90,28 L126,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.4
+      }
+     ],
+     "flows": [
+      {
+       "d": "M46,68 L140,68",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.35,
+       "w": 1.2
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the state planned a reservoir in the hills",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 40.349,
+     "lon": -78.773,
+     "label": "South Fork Dam",
+     "context": "Above Johnstown",
+     "span": 0.3,
+     "rivers": [
+      [
+       {
+        "lat": 40.349,
+        "lon": -78.773
+       },
+       {
+        "lat": 40.365,
+        "lon": -78.795
+       },
+       {
+        "lat": 40.369,
+        "lon": -78.815
+       },
+       {
+        "lat": 40.377,
+        "lon": -78.835
+       },
+       {
+        "lat": 40.348,
+        "lon": -78.884
+       },
+       {
+        "lat": 40.338,
+        "lon": -78.9
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       },
+       {
+        "lat": 40.352,
+        "lon": -78.95
+       }
+      ],
+      [
+       {
+        "lat": 40.3,
+        "lon": -78.918
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 40.328,
+       "lon": -78.922,
+       "name": "Johnstown"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
