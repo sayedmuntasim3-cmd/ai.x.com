@@ -13,8 +13,8 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 3. [x] Round 2 (started 16:10Z): the 8 best men and 8 best women of round 1 read `passage.txt` with the live engine (`read-<voice>`), and 11 new personas built
    on the description that made New Documentary x 24 seeds = 264 voices; the approved New Documentary reference is the bar (same text, same marks).
 3b. [x] Round 3 (started 17:00Z): the best new voices read `passage.txt`; the best nine also from a reference slowed to 86 %, because every voice reads too fast.
-4. [ ] Round 4 (started 20:15Z): three women, two men and New Documentary read `passage-long.txt` (Silver Bridge opening). Was: the best 4 women and 4 men each read a longer unseen script with the production engine (`render/documentary-voice.mjs`): words, pace, same voice to the end.
-5. [ ] One woman and one man go to the owner's ear. His yes -> platform (Text -> Voice), then a speed plan for long scripts.
+4. [x] Round 4 (started 20:15Z): three women, two men and New Documentary read `passage-long.txt` (Silver Bridge opening). Was: the best 4 women and 4 men each read a longer unseen script with the production engine (`render/documentary-voice.mjs`): words, pace, same voice to the end.
+5. [ ] SENT 24 Dec ~20:35Z, waiting for his ear: `docs/voices/hero-2026-12-24/finalist-woman-f04-200.mp3` and `finalist-man-m03-203.mp3`. His yes -> platform (Text -> Voice), then a speed plan for long scripts.
 
 ## Numbers to beat (same text, `score.py`)
 | Clip | ce | pq | mos | wpm | pitch | Hz |
@@ -24,6 +24,8 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 24 Dec, round 4 (run 51658280621) done, marks in `round4.jsonl`, choice and reasons in `docs/voices/hero-2026-12-24/README.md`: woman f04-200, man m03-203, both from
+  the slowed reference. If he says no to one: next woman f10-201, then f13-323; next man m13-319; or new personas from what he says about the sound.
 - 24 Dec, round 3 (run 51628713427) done, marks in `round3.jsonl` (m13-322 was not scored: the scorer failed silently, now it fails the job).
   A reference slowed to 86 % makes the voice itself read 7-15 % slower and costs about 0.1 mos, inside the noise. Leaders: woman f13-323 (4.15, but only 4.6 st of pitch
   movement) and f04-200 (slow: 4.04, ce 6.67, 163 wpm, 6.5 st); man m13-319 (4.16, 159 Hz) and m03-203 (4.14, 129 Hz).
