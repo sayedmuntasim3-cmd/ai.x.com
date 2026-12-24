@@ -24,6 +24,9 @@ export function topicPackBySlug(slugOrName) {
   return null;
 }
 
+/** A query without its years and the words for a kind of event: what is left names the subject. @param {string} t lower case */
+const subjectOnly = (t) => t.replace(/\b(?:1[5-9]|20)\d\d\b|\b(?:the|disaster|accident|explosion|collapse|failure|fire|flood|crash|story|documentary|of)\b/g, " ").replace(/[^\p{L}\p{N}-]+/gu, " ").trim();
+
 /** @param {string} text */
 export function topicPackForQuery(text) {
   const t = String(text ?? "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -33,7 +36,9 @@ export function topicPackForQuery(text) {
     const names = [topic?.slug, topic?.name, ...(topic?.aliases ?? [])].filter(Boolean).map((n) => String(n).toLowerCase());
     let score = 0;
     for (const name of names) {
-      if (name && t.includes(name)) score = Math.max(score, name.length);
+      // A one-word pack ("Flood", "BP", "Baltimore") is the topic only when the query is that word, give or take the year and the kind of
+      // event ("Chernobyl disaster 1986"): "Old River Control Structure 1973 flood" took the pack "Flood", and the film was locked to any flood.
+      if (name && (name.includes(" ") || name.includes("-") ? t.includes(name) : name === t || name === subjectOnly(t))) score = Math.max(score, name.length);
     }
     if (score > bestScore) { best = topic; bestScore = score; }
   }

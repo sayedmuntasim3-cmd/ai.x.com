@@ -15,7 +15,7 @@ import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { heldFootage, quotedComment } from "../engine/src/split-shots.mjs";
 import { spawn } from "node:child_process";
 import { LETTERBOX_LOOKS } from "./look.mjs";
-import { logoSource } from "../engine/src/logo-source.mjs";
+import { logoSource, unmarkedStock } from "../engine/src/logo-source.mjs";
 import { WINDOW_GAP, sourceWindow } from "../engine/src/footage-variety.mjs";
 import { pictureKeys } from "../engine/src/picture-identity.mjs";
 
@@ -500,7 +500,7 @@ export function tasteOfFrames(video, count, frame, fps) {
     for (let i = 0; i < f.gray.length; i += 1) { sum += f.gray[i]; sq += f.gray[i] * f.gray[i]; }
     const mean = sum / f.gray.length, sd = Math.sqrt(Math.max(0, sq / f.gray.length - mean * mean));
     hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused || v.contiguous), url: v.url ?? null, window: sourceWindow(v), keys: pictureKeys({ sourcePageUrl: v.sourcePageUrl, title: v.sourceTitle, mediaUrl: v.url }) });
-    if (!v.still && idx.length >= 3) {
+    if (!v.still && idx.length >= 3 && !unmarkedStock(v.url)) {
       const picks = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]].map(frame);
       const also = Array.from({ length: Math.min(LOGO_FRAMES, idx.length) }, (_, k) => frame(idx[Math.round((k * (idx.length - 1)) / (Math.min(LOGO_FRAMES, idx.length) - 1))]));
       const logo = cornerLogo(picks, { skip: ownOverlayCorners(v), also });

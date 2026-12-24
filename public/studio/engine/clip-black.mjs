@@ -132,6 +132,29 @@ export function colourBesidesTint(rgb) {
   return px.reduce((n, _, i) => n + Math.hypot(off[0][i], off[1][i]), 0) / px.length;
 }
 
+/** A print's colour is weak (under this, 95 % of its pixels) or warm. Measured 24 Dec 2026: scans up to 9.8, blue and green photographs 10 and up. */
+export const PRINT_CHROMA = 10;
+
+/**
+ * Whether the picture's colour can be a print's at all: faint, or warm like sepia. A sea seen from the air is blue all over and
+ * follows its light like a tint does, so `colourBesidesTint` alone took it for a print (Deepwater film 711: 14 colour
+ * photographs counted as prints).
+ * @param {Uint8Array | Buffer} rgb a small copy of the picture, 3 bytes a pixel
+ */
+export function printTint(rgb) {
+  const chroma = [];
+  let cb = 0, cr = 0;
+  for (let i = 0; i + 2 < (rgb?.length ?? 0); i += 3) {
+    const y = 0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2];
+    const u = (rgb[i + 2] - y) * 0.564, v = (rgb[i] - y) * 0.713;
+    cb += u;
+    cr += v;
+    chroma.push(Math.hypot(u, v));
+  }
+  chroma.sort((a, b) => a - b);
+  return (chroma[Math.floor(chroma.length * 0.95)] ?? 0) < PRINT_CHROMA || (cr > 0 && cb < 0);
+}
+
 /** What is left of `c` after the best curve a + by + dy² through it. @param {number[]} y @param {number[]} c @returns {number[]} */
 function besidesCurve(y, c) {
   const rows = [0, 1, 2].map((i) => [...[0, 1, 2].map((j) => y.reduce((n, v) => n + v ** (i + j), 0) + (i === j ? 1e-9 : 0)), y.reduce((n, v, k) => n + v ** i * c[k], 0)]);
