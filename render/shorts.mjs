@@ -29,7 +29,7 @@ import { measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 import { shortStreamCoverage } from "../engine/src/shorts-score.mjs";
 import { planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
 import { inspectSourceOpening } from "./shorts-opening-audit.mjs";
-import { auditReusableShortSources, validateShortsFirstNarration, validateShortsFirstVisualSpan, validateEditorialEntry, renderEditorialPicture, compileReviewedEditorial } from "./shorts-editorial.mjs";
+import { auditReusableShortSources, validateShortsFirstNarration, validateShortsFirstVisualSpan, validateStandaloneVoiceReceipt, validateEditorialEntry, renderEditorialPicture, compileReviewedEditorial } from "./shorts-editorial.mjs";
 import { materializeNativeBeat } from "./shorts-native-graphics.mjs";
 import { loudnessFix, measureMaster, mediaDuration, run } from "./render-film.mjs";
 import { msg } from "../engine/src/messages.mjs";
@@ -350,7 +350,7 @@ export async function renderShort(o) {
     const picture=await renderEditorialPicture(o.editorialPlan,{workDir:join(workDir,id+"-editorial"),fontFile:o.fontFile,ffmpeg});
     const subs=(hookAss? ",subtitles='"+esc(hookAss)+"'":"")+(o.ass? ",subtitles='"+esc(o.ass)+"'":"");
     await run(ffmpeg,["-v","error","-y","-i",picture,"-ss",o.start.toFixed(3),"-i",o.film,
-      "-map","0:v:0","-map","1:a?","-t",seconds.toFixed(3),"-vf","setsar=1"+subs+",format=yuv420p",
+      "-map","0:v:0","-map",o.requireAudio?"1:a:0":"1:a?","-t",seconds.toFixed(3),"-vf","setsar=1"+subs+",format=yuv420p",
       "-c:v","libx264","-preset","veryfast","-crf","20","-r","30","-c:a","aac","-b:a","192k","-movflags","+faststart",o.out+".part.mp4"]);
   } else try {
     await run(ffmpeg, shortArgs({ film: o.film, start: o.start, end: o.end, out: o.out + ".part.mp4", filter, ffmpeg }));
@@ -460,7 +460,7 @@ export async function shortsFromRun(o) {
   const mediaEvidence = kind === "narration" ? (await readJson(join(runDir, "media-evidence.json")))?.shots ?? [] : [];
   // Inspect this actual final video, never use dimensions of the uncut asset.
   const source = kind === "narration" ? await probeNarrationSource(film) : undefined;
-  const total = kind === "narration" && source?.videoSeconds ? r3(Math.min(containerDuration || source.videoSeconds,source.videoSeconds)) : containerDuration;
+  let total = kind === "narration" && source?.videoSeconds ? r3(Math.min(containerDuration || source.videoSeconds,source.videoSeconds)) : containerDuration;
   if(kind==="narration"&&source?.videoSeconds&&containerDuration-source.videoSeconds>.15) log(`source picture ends at ${source.videoSeconds.toFixed(3)}s, container ${containerDuration.toFixed(3)}s; selection capped to existing picture`);
 
   /** @type {{ id: string, start: number, end: number, hook?: string, surah?: number, fromAyah?: number, toAyah?: number }[]} */
@@ -482,6 +482,9 @@ export async function shortsFromRun(o) {
     try{
       standaloneProof=validateShortsFirstNarration(await readJson(standaloneFile),rawWords);
       if(!hasReviewedTimeline&&!explicitEditorial)throw Error("standalone Shorts-first requires exact reviewed portrait visual coverage");
+      const voice=await validateStandaloneVoiceReceipt(await readJson(join(runDir,"shorts-first-voice-receipt.json")),{audioFile:film,wordsFile:join(runDir,"words.json")});
+      if(voice.audioSeconds<standaloneProof.end-.04)throw Error("standalone existing voice ends before the measured narration");
+      standaloneProof={...standaloneProof,voice};total=voice.audioSeconds;
     }catch(error){
       mkdirSync(outDir,{recursive:true});const r={film,kind,count:0,shorts:[],ready:false,standalone:true,reason:error instanceof Error?error.message:"standalone narration review needed"};writeFileSync(join(outDir,"shorts.json"),JSON.stringify(r,null,2));return r;
     }
@@ -559,14 +562,14 @@ export async function shortsFromRun(o) {
       made.push({id, start, end, seconds, failed: "invalid Short span"});
       continue;
     }
-    if(kind==="narration" && source?.videoSeconds && end>source.videoSeconds+.15) {
+    if(kind==="narration" && !standalone && source?.videoSeconds && end>source.videoSeconds+.15) {
       made.push({id,start,end,seconds,failed:"requested span extends beyond source video"});
       continue;
     }
     const covered = shots.filter((/** @type {any} */ s) => s.end > start && s.start < end);
     // A filmed subject: the upright crop follows it (BIG-11 Part 4), never a blind centre crop. A card (words, a
     // map) still keeps its whole frame over the blurred fill, because its information is spread across the frame.
-    const framePlan = kind === "narration" ? planNarrationFraming({
+    const framePlan = kind === "narration" && !p.editorial ? planNarrationFraming({
       span: { start, end }, shots: covered, matchRows, source, forceFull: p.mode === "blurred",
     }) : null;
     const asked = p.mode ?? reframeMode(covered);
@@ -617,7 +620,7 @@ export async function shortsFromRun(o) {
       }
       const { masterEvidence, ...r } = await renderShort({
         film, start, end, out: join(outDir, `${id}.mp4`), id, hook, mode, ass,
-        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots, framePlan, editorialPlan, requireAudio:source?.hasAudio===true, includeMasterEvidence: kind === "narration",
+        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots, framePlan, editorialPlan, requireAudio:standalone||source?.hasAudio===true, includeMasterEvidence: kind === "narration",
       });
       const loop = loopReport(p, shots);
       // Evidence must never turn an otherwise delivered Short (or film) into a failure.
@@ -654,7 +657,7 @@ export async function shortsFromRun(o) {
     height: SHORTS.height,
     limits: kind === "narration" ? { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max } : { min: SHORTS.min, max: SHORTS.max },
     count: made.filter((s) => !s.failed).length,
-    ...(standaloneProof?{standalone:{ready:false,hookEnd:standaloneProof.hookEnd,measuredWords:standaloneProof.measuredWords,basis:standaloneProof.basis}}:{}),
+    ...(standaloneProof?{standalone:{ready:false,hookEnd:standaloneProof.hookEnd,measuredWords:standaloneProof.measuredWords,voice:standaloneProof.voice,basis:standaloneProof.basis}}:{}),
     shorts: made,
   };
   mkdirSync(outDir, { recursive: true });

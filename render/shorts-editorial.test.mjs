@@ -176,6 +176,7 @@ test("archive hook uses two digest-bound, uncropped-to-matte photographs and a s
   await assert.rejects(renderReviewedArchiveHook(invalid,opts),/preserve reviewed source geometry/);
   const wrong=structuredClone(spec);wrong.before.sha256="0".repeat(64);
   await assert.rejects(renderReviewedArchiveHook(wrong,opts),/digest mismatch/);
+  await assert.rejects(renderReviewedArchiveHook({...spec,frameCounts:[1,30,30]},opts),/frame counts/);
   const actual=await renderReviewedArchiveHook(spec,opts);
   assert.equal(actual.frames,90);assert.equal(actual.seconds,3);assert.equal(actual.ready,false);assert.equal(actual.movingSourceShare,0);
   assert.deepEqual([actual.width,actual.height],[1080,1920]);
@@ -210,4 +211,33 @@ test("explicit standalone brief blocks the legacy clip picker when voice or port
   const missing=await shortsFromRun(opts);assert.equal(missing.count,0);assert.match(missing.reason,/reviewed portrait visual coverage/);
   assert.equal(existsSync(join(dir,"output","short-1.mp4")),false);
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("standalone existing audio is digest-bound to its measured ASR sidecar; a technical silent fixture is never ready",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");
+ const {validateStandaloneVoiceReceipt}=await import("./shorts-editorial.mjs");
+ const dir=mkdtempSync(join(tmpdir(),"short-voice-receipt-"));
+ try{
+  const audioFile=join(dir,"technical-silence.wav"),wordsFile=join(dir,"words.json");
+  // Internal stream fixture only, never speech or deliverable audio.
+  execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","anullsrc=r=16000:cl=mono","-t","1","-c:a","pcm_s16le",audioFile]);
+  writeFileSync(wordsFile,JSON.stringify({estimated:false,words:[]}));
+  const digest=f=>createHash("sha256").update(readFileSync(f)).digest("hex");
+  const receipt={version:1,basis:"measured-voice-asr",estimated:false,audioSha256:digest(audioFile),wordsSha256:digest(wordsFile)};
+  const opts={audioFile,wordsFile};const p=await validateStandaloneVoiceReceipt(receipt,opts);assert.equal(p.audioSeconds,1);assert.equal(p.ready,false);
+  await assert.rejects(validateStandaloneVoiceReceipt(null,opts),/receipt required/);
+  writeFileSync(wordsFile,JSON.stringify({estimated:true,words:[]}));
+  await assert.rejects(validateStandaloneVoiceReceipt(receipt,opts),/digest mismatch/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("archival route annotation requires a reviewed approximate trace with exact endpoints",async()=>{
+ const {validateArchiveRoute,archiveRouteFrame}=await import("./graphics/archive-route-short.mjs");
+ const spec={version:1,reviewed:true,approximate:true,north:"left",asset:"map.png",sha256:"a".repeat(64),sourceTitle:"Technical map fixture",sourcePage:"https://example.org/map",licence:"Fixture",sourceCredit:"Source fixture",routeReview:"Test coordinate trace; not flood extent",distanceLabel:"50+ MILES",heading:"ROUTE",insetLabel:"River to ocean",crop:{x:0,y:0,w:90,h:160},points:[[100,500],[350,850],[700,1400]],labels:[{text:"DAM",pin:[100,500],label:[150,525]},{text:"OCEAN",pin:[700,1400],label:[715,1350]}]};
+ assert.equal(validateArchiveRoute(spec),spec);
+ const first=archiveRouteFrame(spec,0,6),last=archiveRouteFrame(spec,5.99,6);
+ assert.ok(first.includes("Approximate route"));assert.ok(last.includes("700.0,1400.0"));assert.notEqual(first,last);
+ assert.throws(()=>validateArchiveRoute({...spec,approximate:false}),/approximate trace/);
+ assert.throws(()=>validateArchiveRoute({...spec,crop:{x:0,y:0,w:100,h:160}}),/9:16/);
+ assert.throws(()=>validateArchiveRoute({...spec,labels:[spec.labels[0],{...spec.labels[1],pin:[90,90]}]}),/endpoints/);
 });

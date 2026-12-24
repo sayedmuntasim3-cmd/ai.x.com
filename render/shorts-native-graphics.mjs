@@ -2,11 +2,12 @@
  * Original visual comparison, NOT historical reconstruction or simulation.
  * No external media, no sound, no model or paid API. Units are explicit.
  */
-import { mkdirSync, writeFileSync, createReadStream, existsSync, readFileSync, lstatSync } from "node:fs";
+import { mkdirSync, writeFileSync, createReadStream, existsSync, readFileSync, lstatSync, copyFileSync } from "node:fs";
 import {createHash} from "node:crypto";
 import { join,resolve } from "node:path";
 import { renderNativeSvgSequence } from "./graphics/native-sequence.mjs";
 import {mechanismFrame} from "./graphics/native-story-scenes.mjs";
+import {validateArchiveRoute,assertArchiveRouteSource,renderReviewedArchiveRoute} from "./graphics/archive-route-short.mjs";
 
 export const US_GALLON_M3=0.003785411784;
 export function waterVolumeReference(usGallons){
@@ -127,6 +128,21 @@ export async function renderMechanismScene({seconds,out,workDir,ffmpeg="ffmpeg",
  const r=await renderNativeSvgSequence({seconds,out,workDir,ffmpeg,frameAt:(at,dur)=>mechanismFrame(at,{kind:sceneKind,phase,start:0,end:dur},ctx)});
  return {...r,width:1080,height:1920,basis:"original conceptual mechanism animation, not surveyed historical reconstruction",ready:false};
 }
+/** A lower-bound distance label may only use a matching exact spoken phrase
+ * and a reviewed source relation with explicit source mile segments. */
+export function reviewedArchiveRouteSpec(spec,spokenText){
+ if(!spec||spec.template!=="archive-route"||spec.reviewed!==true||typeof spec.claimText!=="string"||typeof spec.sourceExcerpt!=="string"||spec.sourceExcerpt.length>300||!Array.isArray(spec.sourceDistanceParts)||!spec.sourceDistanceParts.length||spec.sourceDistanceParts.length>5||spec.sourceDistanceParts.some(n=>typeof n!=="number"||!Number.isFinite(n)||n<=0))throw Error("reviewed archive route source and distance relation required");
+ const route=validateArchiveRoute(spec.route);
+ if(spec.sourcePage!==route.sourcePage||spec.sourceLabel!==route.sourceCredit)throw Error("archive route credit does not bind source map");
+ const clean=t=>String(t).toLowerCase().replace(/[^a-z0-9. ]+/g," ").replace(/\.(?!\d)/g," ").replace(/\s+/g," ").trim();
+ const claim=clean(spec.claimText),spoken=clean(spokenText),quote=clean(spec.sourceExcerpt);
+ if(!(" "+spoken+" ").includes(" "+claim+" ")||/\b(?:not|never|less than|no more than)\b/.test(spoken)||/\b(?:not|never|less than|no more than)\b/.test(quote))throw Error("archive route affirmative claim is not in this exact spoken beat/source");
+ const m=/^(?:more than|over) ([0-9]+(?:\.[0-9]+)?|[a-z]+) miles$/.exec(claim);
+ const lower=m?(/^[0-9]/.test(m[1])?Number(m[1]):SMALL[m[1]]):NaN;
+ const sum=spec.sourceDistanceParts.reduce((a,b)=>a+b,0);
+ if(!Number.isFinite(lower)||lower<=0||sum<=lower||new Set(spec.sourceDistanceParts).size!==spec.sourceDistanceParts.length||route.distanceLabel!==lower+"+ MILES"||spec.sourceDistanceParts.some(n=>!(" "+quote+" ").includes(" "+n+" miles "))||!/(?:river|creek|route|flood|traveled|followed)/.test(quote))throw Error("archive route lower-bound label not grounded in reviewed spoken distance and source relation");
+ return {route,sourceLabel:spec.sourceLabel,heading:route.heading,lowerBoundMiles:lower,reportedMiles:sum,sourceDistanceParts:spec.sourceDistanceParts};
+}
 /**
  * Materialize an explicitly reviewed native graphic beat before normal asset
  * validation. No network source is contacted. The output is an original silent
@@ -136,21 +152,24 @@ export async function materializeNativeBeat(beat,{spokenText,assetRoot,workDir,f
  if(!beat.nativeGraphic)return beat;
  if(beat.kind!=="graphic"||!/^short-[123]$/.test(id)||!Number.isInteger(index)||index<0||index>29)throw Error("invalid native graphic beat identity");
  const template=beat.nativeGraphic.template;
- const spec=template==="volume-comparison"?reviewedVolumeSpec(beat.nativeGraphic,spokenText):reviewedMechanismSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
+ const spec=template==="volume-comparison"?reviewedVolumeSpec(beat.nativeGraphic,spokenText):template==="archive-route"?reviewedArchiveRouteSpec(beat.nativeGraphic,spokenText):reviewedMechanismSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
  mkdirSync(assetRoot,{recursive:true});if(lstatSync(assetRoot).isSymbolicLink())throw Error("native media root may not be a symlink");
- const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:3})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
+ if(template==="archive-route")await assertArchiveRouteSource(spec.route,{assetRoot});
+ const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:template==="archive-route"?4:3})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":template==="archive-route"?"archive-route":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
  // Never bless an arbitrary pre-existing file as our original graphic. An
  // exact sidecar+digest must survive, otherwise stop rather than overwrite.
  const had=existsSync(out);
  if(had){
    if(!existsSync(receipt)||lstatSync(out).isSymbolicLink()||lstatSync(receipt).isSymbolicLink())throw Error("unverified native graphic cache");
+ }else if(template==="archive-route"){
+   const proof=await renderReviewedArchiveRoute(spec.route,{assetRoot,workDir:join(workDir,"native-"+key),seconds,ffmpeg});copyFileSync(proof.file,out);
  }else await (template==="volume-comparison"?renderVolumeComparison:renderMechanismScene)({...spec,seconds,out,workDir:join(workDir,"native-"+key),ffmpeg});
  const hash=createHash("sha256");for await(const chunk of createReadStream(out))hash.update(chunk);
  const digest=hash.digest("hex");
  if(had){
   const old=JSON.parse(readFileSync(receipt,"utf8"));if(old.key!==key||old.sha256!==digest)throw Error("native graphic cache digest mismatch");
  }else writeFileSync(receipt,JSON.stringify({key,sha256:digest}));
- return {...beat,generatedNative:{template,key,heading:spec.heading??null},asset:name,sha256:digest,sourceIn:0,sourceTitle:template==="volume-comparison"?"Original native volume comparison":"Original native mechanism schematic",
-  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:"Original graphic / cited data",label:template==="volume-comparison"?"ILLUSTRATIVE VOLUME":"ILLUSTRATIVE MECHANISM",
-  graphicFact:beat.nativeGraphic.claimText,graphicBasis:template==="volume-comparison"?"Mathematical US gallon volume comparison, not historical footage":"Conceptual reviewed mechanism schematic, not historical footage",review:"Explicit reviewed source fact and exact spoken claim; release not established"};
+ return {...beat,generatedNative:{template,key,heading:spec.heading??null},asset:name,sha256:digest,sourceIn:0,sourceTitle:template==="volume-comparison"?"Original native volume comparison":template==="archive-route"?spec.route.sourceTitle:"Original native mechanism schematic",
+  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:template==="archive-route"?spec.route.licence:"Original graphic / cited data",label:template==="volume-comparison"?"ILLUSTRATIVE VOLUME":template==="archive-route"?"ARCHIVAL ROUTE":"ILLUSTRATIVE MECHANISM",
+  graphicFact:beat.nativeGraphic.claimText,graphicBasis:template==="volume-comparison"?"Mathematical US gallon volume comparison, not historical footage":template==="archive-route"?"Approximate reviewed historic-map route annotation, not a flood simulation":"Conceptual reviewed mechanism schematic, not historical footage",review:"Explicit reviewed source fact and exact spoken claim; release not established"};
 }

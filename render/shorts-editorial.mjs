@@ -207,6 +207,19 @@ export function validateShortsFirstNarration(brief,rawWords){
  if(!number(start)||!number(end)||!number(hookEnd)||start<0||start>.35||hookEnd>3||end-start<VOICE_SHORT_LIMITS.min||end-start>VOICE_SHORT_LIMITS.max)throw Error("actual standalone voice timing needs revision: hook within 3 seconds and complete 45–58s story");
  return {plan,start,end,hookEnd,measuredWords:actual.length,ready:false,basis:"exact measured script/voice and initial timing prerequisites only, not independently verified pronunciation or audience response"};
 }
+/** Bind measured ASR sidecar to the exact existing standalone audio file.
+ * The producer must record both hashes when measuring the voice. This does
+ * not independently verify ASR accuracy or listening quality. */
+export async function validateStandaloneVoiceReceipt(receipt,{audioFile,wordsFile,ffprobe="ffprobe"}={}){
+ if(!receipt||receipt.version!==1||receipt.basis!=="measured-voice-asr"||receipt.estimated!==false||!sha(receipt.audioSha256)||!sha(receipt.wordsSha256)||!audioFile||!wordsFile)throw Error("standalone measured voice receipt required");
+ if(lstatSync(audioFile).isSymbolicLink()||lstatSync(wordsFile).isSymbolicLink()||!statSync(audioFile).isFile()||!statSync(wordsFile).isFile())throw Error("standalone voice and measured words must be actual local source files");
+ if(await digest(audioFile)!==receipt.audioSha256||await digest(wordsFile)!==receipt.wordsSha256)throw Error("standalone voice/word receipt digest mismatch");
+ const info=JSON.parse(await run(ffprobe,["-v","error","-show_entries","stream=codec_type,duration:format=duration","-of","json",audioFile]));
+ const audio=info.streams?.filter(s=>s.codec_type==="audio")??[];
+ const d=Number(audio[0]?.duration??info.format?.duration);
+ if(audio.length!==1||!Number.isFinite(d)||d<=0||d>65)throw Error("standalone source must contain one measurable existing narration stream");
+ return {audioSeconds:d,audioSha256:receipt.audioSha256,wordsSha256:receipt.wordsSha256,ready:false,basis:"exact existing audio and measured ASR sidecar identity; independent voice review still required"};
+}
 /** A standalone Short is the whole reviewed voice. The hook cannot be
  * replaced by a later phrase merely because it sounds exciting. */
 export function validateShortsFirstVisualSpan(proof,entries){
@@ -311,6 +324,8 @@ export function auditReusableShortSources({start,end,shots,matchRows,mediaEviden
  * Uses existing source bytes only; captions are text, never generated audio. */
 export async function renderReviewedArchiveHook(spec,{assetRoot,workDir,fontFile,ffmpeg="ffmpeg",ffprobe="ffprobe"}={}){
  if(!spec||spec.reviewed!==true||!clean(spec.openingTitle,28)||!clean(spec.stakesTitle,28)||!clean(spec.questionTitle,32)||!fontFile||!existsSync(fontFile)||!assetRoot||!workDir)throw Error("reviewed before/after hook and font required");
+ const frameCounts=spec.frameCounts??[24,36,30],totalFrames=Array.isArray(frameCounts)?frameCounts.reduce((n,x)=>n+x,0):0;
+ if(!Array.isArray(frameCounts)||frameCounts.length!==3||frameCounts.some(n=>!Number.isInteger(n)||n<9||n>60)||totalFrames<75||totalFrames>96)throw Error("archive hook measured part frame counts invalid");
  const dir=resolve(workDir);mkdirSync(dir,{recursive:true});
  const validate=async (b)=>{
   if(!b||!safeAsset(b.asset)||!sha(b.sha256)||!clean(b.sourceTitle,180)||!sourcePage(b.sourcePage)||!clean(b.licence,50)||!clean(b.credit,36)||!clean(b.dateLabel,32)||!clean(b.cropReview,180)||b.reviewed!==true||!/(?:png|jpe?g|webp)$/i.test(b.asset))throw Error("reviewed archival photo source required");
@@ -329,17 +344,17 @@ export async function renderReviewedArchiveHook(spec,{assetRoot,workDir,fontFile
  const caption=(name,text,size,y)=>"drawtext="+font+":textfile='"+esc(textPath(name,text))+"':expansion=none:fontsize="+size+":fontcolor=white:x=(w-tw)/2:y="+y+":borderw=4:bordercolor=black";
  const crop=(c,w,h)=>"crop="+[c.w,c.h,c.x,c.y].join(":")+",scale="+w+":"+h+":flags=lanczos,setsar=1";
  const enc=["-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p","-threads","2"];
- for(const [i,b,head,count] of [[0,before,spec.openingTitle,24],[1,after,spec.stakesTitle,36]]){
+ for(const [i,b,head,count] of [[0,before,spec.openingTitle,frameCounts[0]],[1,after,spec.stakesTitle,frameCounts[1]]]){
   const filter=[crop(b.portraitCrop,1080,1920),caption(i+"-header",head,76,160),caption(i+"-date",b.dateLabel,34,1425),caption(i+"-credit",b.credit,28,1500)].join(",");
   await run(ffmpeg,["-v","error","-y","-loop","1","-framerate","30","-i",b.file,"-vf",filter,"-frames:v",String(count),...enc,join(dir,"hook-"+i+".mp4")]);
  }
  const pair="[0:v]"+crop(before.comparisonCrop,1080,960)+","+caption("pair-before",before.dateLabel,44,70)+"[b];[1:v]"+crop(after.comparisonCrop,1080,960)+","+caption("pair-after",after.dateLabel,44,38)+"[a];[b][a]vstack,"+caption("pair-question",spec.questionTitle,61,1450)+","+caption("pair-credit","ARCHIVAL PHOTOS",28,1540)+"[v]";
- await run(ffmpeg,["-v","error","-y","-loop","1","-framerate","30","-i",before.file,"-loop","1","-framerate","30","-i",after.file,"-filter_complex_threads","1","-filter_complex",pair,"-map","[v]","-frames:v","30",...enc,join(dir,"hook-2.mp4")]);
+ await run(ffmpeg,["-v","error","-y","-loop","1","-framerate","30","-i",before.file,"-loop","1","-framerate","30","-i",after.file,"-filter_complex_threads","1","-filter_complex",pair,"-map","[v]","-frames:v",String(frameCounts[2]),...enc,join(dir,"hook-2.mp4")]);
  const list=join(dir,"archive-hook-parts.txt"),out=join(dir,"archive-hook-review.mp4");
  writeFileSync(list,"file 'hook-0.mp4'\nfile 'hook-1.mp4'\nfile 'hook-2.mp4'\n");
  await run(ffmpeg,["-v","error","-y","-f","concat","-safe","1","-i",list,"-an","-c","copy","-movflags","+faststart",out]);
  const info=JSON.parse(await run(ffprobe,["-v","error","-show_entries","stream=codec_type,width,height,nb_frames,avg_frame_rate:format=duration","-of","json",out]));
  const v=info.streams?.[0];
- if(info.streams?.length!==1||v?.codec_type!=="video"||v.width!==1080||v.height!==1920||Number(v.nb_frames)!==90||v.avg_frame_rate!=="30/1"||Math.abs(Number(info.format?.duration)-3)>.01)throw Error("archive hook frame or audio verification failed");
- return {file:out,width:1080,height:1920,frames:90,seconds:3,kind:"archive-photo-comparison",movingSourceShare:0,ready:false,source:[before,after].map(({file,...b})=>b),basis:"actual archival photos with reviewed independent crops; visual-only review, not a recording of the collapse"};
+ if(info.streams?.length!==1||v?.codec_type!=="video"||v.width!==1080||v.height!==1920||Number(v.nb_frames)!==totalFrames||v.avg_frame_rate!=="30/1"||Math.abs(Number(info.format?.duration)-totalFrames/30)>.01)throw Error("archive hook frame or audio verification failed");
+ return {file:out,width:1080,height:1920,frames:totalFrames,seconds:totalFrames/30,kind:"archive-photo-comparison",movingSourceShare:0,ready:false,source:[before,after].map(({file,...b})=>b),basis:"actual archival photos with reviewed independent crops; visual-only review, not a recording of the collapse"};
 }

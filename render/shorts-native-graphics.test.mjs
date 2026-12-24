@@ -45,3 +45,14 @@ test("shared mechanism scenes require reviewed exact claim, no unsupported numbe
  assert.throws(()=>reviewedMechanismSpec({...tunnel,sourceExcerpt:"erosion to a depth of 30 feet below the original foundation"},tunnel.claimText),/source relation/);
  assert.throws(()=>reviewedMechanismSpec({...tunnel,sourceExcerpt:undefined},tunnel.claimText),/source relation/);
 });
+
+test("archive route lower bound agrees with exact measured narration and source route segments",async()=>{
+ const {reviewedArchiveRouteSpec}=await import("./shorts-native-graphics.mjs");
+ const route={version:1,reviewed:true,approximate:true,north:"left",asset:"map.png",sha256:"c".repeat(64),sourceTitle:"Commission route fixture",sourcePage:"https://example.org/map",licence:"Fixture",sourceCredit:"Commission fixture",routeReview:"Approximate route fixture",distanceLabel:"50+ MILES",heading:"DAM",insetLabel:"To the ocean",crop:{x:0,y:0,w:90,h:160},points:[[100,500],[350,850],[700,1400]],labels:[{text:"DAM",pin:[100,500],label:[150,525]},{text:"OCEAN",pin:[700,1400],label:[715,1350]}]};
+ const spec={template:"archive-route",reviewed:true,sourcePage:route.sourcePage,sourceLabel:route.sourceCredit,claimText:"more than fifty miles",sourceExcerpt:"The flood followed down the creek 9 miles and then down the river 43.5 miles to the ocean.",sourceDistanceParts:[9,43.5],route};
+ const p=reviewedArchiveRouteSpec(spec,"It traveled more than fifty miles.");
+ assert.equal(p.reportedMiles,52.5);assert.equal(p.lowerBoundMiles,50);
+ assert.throws(()=>reviewedArchiveRouteSpec(spec,"It traveled not more than fifty miles."),/affirmative/);
+ assert.throws(()=>reviewedArchiveRouteSpec({...spec,sourceDistanceParts:[9,35]},spec.claimText),/lower-bound/);
+ assert.throws(()=>reviewedArchiveRouteSpec({...spec,route:{...route,distanceLabel:"60+ MILES"}},spec.claimText),/lower-bound/);
+});
