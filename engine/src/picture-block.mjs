@@ -5,10 +5,23 @@
  * A number no file holds is "n/m" (not measured), never a guess.
  */
 import { proofNumbers } from "./proof-numbers.mjs";
-import { REPEAT_RULE, footageReturns } from "./footage-variety.mjs";
+import { REPEAT_RULE, footageReturns, sameFootage } from "./footage-variety.mjs";
 
 /** A shot that shows a picture file (a card draws itself). */
 export const PICTURED = new Set(["clip", "live-video", "archival-video", "photo-designed", "photo-2.5D"]);
+
+/**
+ * Both counts of "the same footage came back", so films before and after stay comparable: `every` counts each showing (the
+ * rule of the films up to 24 Dec), `noHolds` leaves out a picture that simply stays on over the next shot (`held`, `contiguous`).
+ * @param {any[]} video @param {number} [seconds]
+ */
+export function returnsBoth(video, seconds = REPEAT_RULE.windowSeconds) {
+  // Without the hold marks footageReturns counts every showing, whichever of its two rules this checkout has.
+  const every = footageReturns((video ?? []).map(({ held, contiguous, ...v }) => v), seconds).shots;
+  const clips = (video ?? []).filter((v) => v.type !== "black" && v.url);
+  const stays = new Set(clips.filter((v, i) => i > 0 && (v.held || v.contiguous) && sameFootage(clips[i - 1], v) && !(Number(v.start) - Number(clips[i - 1].end) > 0.1)).map((v) => String(v.id ?? v.scene ?? "")));
+  return { every: every.length, noHolds: every.filter((id) => !stays.has(id)).length };
+}
 
 /** The frame judge's relevance floor and mean (T3). */
 export const RELEVANCE = Object.freeze({ floor: 0.25, mean: 0.3, weakShare: 0.1 });
@@ -82,8 +95,8 @@ export function pictureBlock(f) {
   add("T3", "pictures under the 0.25 relevance floor %", weak, "<= 10, mean >= 0.30", weak !== null && weak <= 100 * RELEVANCE.weakShare && /** @type {number} */ (mean) >= RELEVANCE.mean, mean === null ? "" : `mean ${mean.toFixed(3)} of ${rel.length} scored`);
   const t4 = /** @type {number | null} */ (proofOf("distinctPictures"));
   add("T4", "distinct pictures", t4, ">= 0.90", t4 !== null && t4 >= 0.9);
-  const t5 = footageReturns(video, REPEAT_RULE.windowSeconds).count;
-  add("T5", "same footage within 600 s", t5, "0", t5 === 0);
+  const t5 = returnsBoth(video);
+  add("T5", "same footage within 600 s", t5.every, "0", t5.every === 0, `${t5.noHolds} when a picture that stays on is not a return`);
   const taste = f.taste ?? f.report?.taste ?? null;
   const same = taste?.repeats ?? null;
   const t6 = same ? same.length : null;

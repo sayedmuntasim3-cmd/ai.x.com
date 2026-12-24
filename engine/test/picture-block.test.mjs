@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blockText, judged, looksOfMedia, pictureBlock } from "../src/picture-block.mjs";
+import { blockText, judged, looksOfMedia, pictureBlock, returnsBoth } from "../src/picture-block.mjs";
 
 const shot = (id, url, o = {}) => ({ id, type: "clip", url, start: 0, end: 5, sourcePageUrl: "p", ...o });
 const media = { shots: [{ scene: "SC0001", shot: 1, pick: { mediaUrl: "a.jpg" }, why: { critic: { fits: true, sees: "rig" } } }, { scene: "SC0001", shot: 2, pick: { mediaUrl: "b.jpg" }, why: { critic: { fits: false } } }, { scene: "SC0002", shot: 1, pick: { mediaUrl: "c.jpg" }, why: {} }] };
@@ -24,4 +24,9 @@ test("the block has every target T1-T21; what no file holds is not measured, nev
     assert.equal(r.ok, null, id);
   }
   assert.match(blockText(b), /=== PICTURES T1-T21 ===[\s\S]*T21 +n\/m/);
+});
+
+test("repeats are counted both ways: a picture that stays on is a return by the old rule only", () => {
+  const at = (id, url, start, o = {}) => ({ id, type: "clip", url, start, end: start + 5, ...o });
+  assert.deepEqual(returnsBoth([at("a", "x.jpg", 0), at("b", "x.jpg", 5, { held: true }), at("c", "y.jpg", 10), at("d", "x.jpg", 15)]), { every: 2, noHolds: 1 });
 });
