@@ -276,7 +276,7 @@ const S: Record<string, Pair> = {
   "tts.top": ["Top {n}", "টপ {n}"],
   "tts.rankTip": ["Library position {n}; legacy measured ranking", "লাইব্রেরিতে অবস্থান {n}; পুরোনো পরীক্ষার র‍্যাঙ্ক"],
   "tts.recommendedTip": ["Recommended all-rounder; tested on a separate set of samples", "সুপারিশকৃত অলরাউন্ডার; আলাদা নমুনায় পরীক্ষা করা হয়েছে"],
-  "tts.rankNote": ["Top 1 is our recommended all-rounder. Other voices retain their previous measured order; the new voices were tested on different samples, so the positions are not comparable quality scores.", "টপ ১ আমাদের সুপারিশকৃত অলরাউন্ডার। বাকি কণ্ঠের পুরোনো পরীক্ষার ক্রম আগের মতোই আছে; নতুন কণ্ঠ আলাদা নমুনায় পরীক্ষিত, তাই এই অবস্থানগুলো তুলনাযোগ্য মানের স্কোর নয়।"],
+  "tts.rankNote": ["Top 1 is our recommended all-rounder. Emon replaces Finn in the Text → Voice selection; the other voices keep their order. These positions are not comparable quality scores.", "টপ ১ আমাদের সুপারিশকৃত অলরাউন্ডার। লেখা থেকে ভয়েসে Finn-এর জায়গায় Emon; অন্য কণ্ঠের ক্রম আগের মতোই আছে। এই অবস্থানগুলো তুলনাযোগ্য মানের স্কোর নয়।"],
   "tts.style": ["Delivery style", "বলার ধরন"],
   "tts.style.conversation": ["Conversation", "কথোপকথন"],
   "tts.style.explain": ["Education and explanation", "শিক্ষা ও ব্যাখ্যা"],
