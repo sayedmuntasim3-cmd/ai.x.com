@@ -149,3 +149,15 @@ test("Qwen Jisan reaches its dedicated workflow, existing male and female paths 
   assert.equal(f.calls[0].body.inputs.narrator, "zupona-qwen-jisan");
   assert.equal(checkTtsRequest({text:"Hello",narrator:"zupona-qwen-jisan",style:"story"}).ok,false);
 });
+
+test("Emon uses the original Easton renderer ID; Finn remains compatible and unrequested styles fail", async () => {
+  const narrator = "zupona-phonon-easton";
+  const f = okFetch();
+  const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator }, fetch: f });
+  assert.equal(r.status, 202);
+  assert.equal(f.calls[0].body.inputs.narrator, narrator);
+  assert.equal(Object.hasOwn(f.calls[0].body.inputs, "style"), false);
+  assert.equal(checkTtsRequest({text:"Hello",narrator,style:"story"}).ok,false);
+  assert.equal(checkTtsRequest({text:"Hello",narrator:"zupona-narrator-2"}).ok,true);
+  assert.equal(checkTtsRequest({text:"Hello",narrator:"zupona-phonon-zoey"}).ok,false);
+});

@@ -1,0 +1,38 @@
+name: Emon Text Voice check
+on:
+  pull_request:
+    paths:
+      - "render/phonon-text.py"
+      - ".github/workflows/narrate-text.yml"
+      - ".github/workflows/emon-text-check.yml"
+      - "engine/src/voice-library.mjs"
+      - "worker/tts-api.mjs"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203
+          key: phonon-31m-en-q8-a924866d-6eb68203-ptts-0.10.1
+      - name: Install pinned synthesis and MP3 encoder
+        run: python -m pip install --timeout 30 --retries 2 ptts==0.10.1 imageio-ffmpeg==0.6.0
+      - name: Render the selected voice, then master to MP3
+        run: |
+          set -euo pipefail
+          echo 'There is a story behind every great discovery. Let us take a closer look, together.' > text.txt
+          python render/phonon-text.py --narrator zupona-phonon-easton --in text.txt --out narration.wav --models ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203
+          python render/phonon-text.py --narrator zupona-phonon-easton --in text.txt --out offline.wav --models ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203 --offline
+          cmp narration.wav offline.wav
+          ffmpeg_bin=$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
+          "$ffmpeg_bin" -hide_banner -loglevel error -y -i narration.wav -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k voice.mp3
+          "$ffmpeg_bin" -v error -i voice.mp3 -f null -
+          python -c 'import wave,array; f=wave.open("narration.wav"); assert f.getframerate()==24000 and f.getnchannels()==1; seconds=f.getnframes()/f.getframerate(); assert 3<seconds<12; a=array.array("h",f.readframes(f.getnframes())); assert 100<max(abs(v) for v in a)<32768; print("Rendered",seconds,"seconds")'
