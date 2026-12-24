@@ -6,13 +6,16 @@ Session ids are not written here (public repository). Goal, targets: `PLAN.md`. 
 The live account's deploy succeeded, `/api/health` 200, key page loads without errors. The red "Workers Builds" on main is the second Cloudflare
 account (254c...), red on every merge for days; it is not the live site. The live version itself cannot be read (behind the key).
 Next, in this order:
-1. Bank build of `deepwater-horizon` from main (`bank-build.yml`), but only once the `film` job of the other session's Deepwater film 51599706635
-   is done: it is still choosing pictures from that bank.
-2. ONE proof film, Deepwater. Tell "বস 2" before the start. Baseline 51534959760: pictures 4.5, film 7.9. Read `Clips:` and `Last look:` in its log.
+1. PR #693 (`claude/pictures-joint-2`, head 3a218920): d6 b and c, d7 complete. Checks green, preview opened. The merge needs the owner's click.
+2. Bank build of `deepwater-horizon` from main: run 51621741374 (started 16:09 UTC; the other Deepwater film was past its plan).
+3. ONE proof film, Deepwater, after 1 and 2. Tell "বস 2" before the start. Baseline 51534959760: pictures 4.5, film 7.9.
+   Read `Clips:`, `Last look:`, `Fresh pictures:` in its log, then look.py + bench.mjs, and watch it by eye.
 
-## Next PR
-d6 b and c (4ab18b46, accepted: Deepwater distinct 79 -> 81 %, blind pairs 2 better 2 worse 6 same), d3 banks, then d5, d8, d2 when reported.
-From d3: bank entries with `elsewhere` go only to lines that name that place; `bankFillList` at `local/voice-film.mjs:983` needs the script text (Down 6).
+## The next join after that
+d2 (labelAiShots: AI pictures keep "Illustration" 34 of 34, was 12 of 34; the library itself stays OFF, 8 better 4 worse of 14), being merged with
+joint-2 by Down 2; d4 c906a179 (nightly bank build) once its CI trial 51619150991 is read; d3 banks; d5 only after its regression is explained; d8.
+From d3: bank entries with `elsewhere` go only to lines that name that place; `bankFillList` at `local/voice-film.mjs:983` needs the script text (fresh Down 6).
+Standard (owner, 24 Dec): world class. No part counts as proven on plan numbers alone: hidden pairs, then a rendered film watched by eye.
 
 ## Found today
 - #686 is live but does nothing in a film: `guardTimeline` never got `bankLines`. Fixed in #692. So Teton run 51591905593 (started 13:10 UTC, about 4 h)
@@ -31,12 +34,12 @@ From d3: bank entries with `elsewhere` go only to lines that name that place; `b
 | Down | Doing | Next |
 |---|---|---|
 | 1 | fresh session opened: a free local judge that agrees with the eye (`tools/eye-verdicts.json`, then 40 Teton pictures) | decide on `ZUPONA_LAST_LOOK_ACTS` |
-| 2 | St. Francis replay with wider library use, 20+ hidden pairs; T19 | second topic |
+| 2 | library fails the blind bar, stays off; Engineering 5, 6, 7 added (15,436 files in the index, 7 file names, none private) | merge joint-2, prove "off" changes nothing but labels |
 | 3 | fresh session opened: St. Francis supply (49 true pictures, 500+ shots), Johnstown, Molasses. Trial banks are smaller but truer: Oroville 400 -> 87 (40 of 48 real), Vajont 0 -> 102 (48 of 48); none uploaded | I decide on the upload |
 | 4 | nightly bank build repaired in code (c906a179), CI trial running | wait for the first film with its clips |
 | 5 | own session again (15:50 UTC handover). c6092a87 must NOT be joined: Old River replay got worse (cards 274 -> 297, shown 105 -> 90 of 392, distinct 60 -> 35), suspect `recordRefusal` in capCandidates; explain or switch off first | time guard: prove its effect |
 | 6 | archived at 222k tokens, b and c accepted, all pushed | open a fresh session when a place is free: the `elsewhere` rule above, measured on the saved Old River plan, no shot may become empty |
-| 7 | Teton: 22 real shots, sharp 5 -> 12; 0 real logos in 15 flagged; stand-in pictures kept old colouring, fixed (1f476267) | mounts and handwriting, tilted swaths, casts |
+| 7 | all four steps done and joined (#693); session archived at 324k | after the proof film: thin scan edges, casts measured |
 | 8 | shot length 4.1-5.7 s, reasons for moves, then-and-now | keep off #691's lines in weak-joins.mjs |
 
 ## Traps
