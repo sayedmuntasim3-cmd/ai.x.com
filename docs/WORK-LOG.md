@@ -2,6 +2,11 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, the hand-picked clips of the event stay on screen
+
+- `sharpSwap` sends every clip under 960 px of detail away. Measured on the live bank: all eight Deepwater clips read 384 to 576 px, so each one with a sharp spare would have become a still. A bank clip under 720 lines (only hand-picked ones can be) now stays and is counted in the log; every other blurred clip still goes.
+- Checked with the real `guardTimeline` on the live bank files: 8 of 8 still move when they sit among stills. Put back to back, the "two of a kind in a row" rule still turns some into stills, as it should. They are soft (640x480 and 960x540). Not seen in a finished film yet.
+
 ## 24 Dec 2026, real moving footage of the Deepwater Horizon for its bank
 
 - The Deepwater film had 2 moving shots; its bank held no video. A seed may now carry `clips`: hand-picked moments of real footage, cut by the bank's own `fetchExcerpt`. Eight moments of 5 seconds from four U.S. Coast Guard films (DVIDS, each page says PUBLIC DOMAIN): the rig burning at night and by day, fireboats, a survivor hoisted.
