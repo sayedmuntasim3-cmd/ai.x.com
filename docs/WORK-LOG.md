@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, picture team (#692, #693 and the third join)
+
+- **#692, #693 merged and live.** Bank clips can be opened by the eyes (Deepwater 0 -> 11 of 11), the bank's line pairs reach the plan (#686 did nothing without it), no lock on a one-word topic ("Flood"), real colour photographs are not recoloured, stills lightly sharpened, no 2.39 bars by default, archive cards cut to the photograph, tilted satellite strips refused. The last look only marks and warns.
+- **Third join:** every AI picture says "Illustration", also after a swap while drawing (St. Francis plan 12 -> 34 of 34 shots). The nightly bank build ends in time and stores each topic when it is built (it had failed since 13 Dec; trial of two topics passed on a branch). The owner's library index holds 15,436 Drive files, but the library stays OFF in films: 14 hidden pairs, 8 better, 4 worse, 2 neither.
+- Baseline before all this, Teton 51591905593: film 7.9, pictures 4.3; words shown 75 %, distinct 67 %, returns within 600 s 62.
+- New Deepwater bank stored (run 51621741374): 342 photographs, 34 clips.
+- **Not proven:** no finished film has run with this code. Left: a proof film (Deepwater), truer banks per topic (`claude/pic-d3-banks`), shot length and camera moves (`claude/pic-d8-presentation`), the choice's time guard (`claude/pic-d5-subject-lock`: replay got worse, not to be joined until explained). State: `docs/missions/pictures10/BOSS.md` on `claude/pic-boss-notes`.
+
 ## 24 Dec 2026, Shorts handoff — stopped at the owner's request (draft PR #683)
 
 - **Status: HOLD / NOT READY.** [PR #683](https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/683) is open, draft, unmerged and conflicts with `main`. The owner rejected the actual Shorts reviews and directed the session to stop and leave the PR as a draft. Do not merge, deploy or treat it as completed without a new owner decision and a passing end-to-end quality review.
