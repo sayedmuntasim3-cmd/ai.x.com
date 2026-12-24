@@ -23,7 +23,7 @@ or imitated. `reference.flac` is that take. `read.py` reads any text in it with 
 Every word of the sample was heard correctly; speaker similarity of its three parts to the reference is 0.91-0.95 (Cedar: 0.72).
 
 ## In the platform
-The owner approved it on 24 Dec 2026 and keeps only three voices (New Documentary, Jisan (original), Rim). Text -> Voice id `zupona-documentary`:
+The owner approved it on 24 Dec 2026 and keeps only four voices (New Documentary, Jisan (original), Emon, Rim). Text -> Voice id `zupona-documentary`:
 `render/documentary-voice-setup.sh` (pinned engine and model), `render/documentary-voice.mjs` (takes of at most 40 words, each heard back and made again if
 a word is wrong), `.github/workflows/narrate-text.yml`. The C engine with int8 weights gives the same speaker as the approved sample
 (similarity 0.96) and scored 4.23 on one 13 s take. `.github/workflows/documentary-voice-check.yml` proves it on GitHub's machine.

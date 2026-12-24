@@ -40,7 +40,7 @@ export const RETIRED_VOICES = Object.freeze({
   ]),
 });
 
-/** Emon is the original Phonon Easton voice; an independent Text → Voice-only ID. Out of the picker since 24 Dec 2026. */
+/** Emon is the original Phonon Easton voice; an independent Text → Voice-only ID. */
 export const EMON_VOICE_ID = "zupona-phonon-easton";
 /** @type {LibraryVoice} */
 export const EMON_VOICE = Object.freeze({
@@ -57,11 +57,11 @@ const documentary = Object.freeze({
 /** @param {readonly LibraryVoice[]} list @param {string} id */
 const kept = (list, id) => /** @type {LibraryVoice} */ (list.find((v) => v.id === id));
 /**
- * The Voice page's visible list: exactly these three (the owner, 24 Dec 2026: "no voice but these three", two male and one
- * female, kept as they sound). Every other voice keeps its recipe, preview and id for old jobs and films, but is not
+ * The Voice page's visible list: exactly these four in the owner's order (24 Dec 2026: "no voice but these"), three male and one
+ * female, kept as they sound. Every other voice keeps its recipe, preview and id for old jobs and films, but is not
  * offered and not accepted for a new voice. A new voice joins only with the owner's yes.
  */
 export const TEXT_VOICE_LIBRARY = Object.freeze({
   female: Object.freeze([Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-rim"), rank: 1 })]),
-  male: Object.freeze([documentary, Object.freeze({ ...kept(VOICE_LIBRARY.male, "zupona-narrator-jisan"), rank: 2 })]),
+  male: Object.freeze([documentary, Object.freeze({ ...kept(VOICE_LIBRARY.male, "zupona-narrator-jisan"), rank: 2 }), Object.freeze({ ...EMON_VOICE, rank: 3 })]),
 });

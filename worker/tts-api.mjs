@@ -5,7 +5,7 @@
  * and sends the MP3 back. Free only: the narrator is Kokoro-82M on a GitHub runner.
  *
  * Routes (all under /api/tts; the owner calls them with the same studio key as /api/voice):
- *   POST /api/tts            { text, narrator, style? } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: an id of TEXT_VOICE_LIBRARY (engine/src/voice-library.mjs), the three voices the page offers
+ *   POST /api/tts            { text, narrator, style? } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: an id of TEXT_VOICE_LIBRARY (engine/src/voice-library.mjs), the four voices the page offers
  *   GET  /api/tts/:id        state: { status: queued|running|done|failed, message, seconds, words }   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/audio  the finished MP3   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/text   the text, for the runner   (ticket)
@@ -18,12 +18,12 @@
 import { msg } from "../engine/src/messages.mjs";
 import { DEFAULT_ALLROUNDER_STYLE, isAllrounder, isAllrounderStyle } from "../engine/src/allrounder-voice.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
-import { DOCUMENTARY_VOICE_ID, QWEN_JISAN_ID, TEXT_VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { DOCUMENTARY_VOICE_ID, EMON_VOICE_ID, QWEN_JISAN_ID, TEXT_VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
 
 /** Most words one voice takes (a 40-minute read; 3,500 words is the longest the owner asked for). */
 export const TTS_MAX_WORDS = 6000;
-/** The three voices the Voice page offers (owner, 24 Dec 2026). A page opened before the change that still sends another id is told to pick a voice again. */
+/** The four voices the Voice page offers (owner, 24 Dec 2026). A page opened before the change that still sends another id is told to pick a voice again. */
 const VOICE_LIBRARY_IDS = new Set([...TEXT_VOICE_LIBRARY.female, ...TEXT_VOICE_LIBRARY.male].map((v) => v.id));
 /** A text is read at 2.4 words a second (the page's estimate). */
 export const WORDS_PER_SECOND = 2.4;
@@ -63,7 +63,7 @@ export function checkTtsRequest(body) {
   if (!words) return { ok: false, error: msg("tts.noText") };
   if (words > TTS_MAX_WORDS) return { ok: false, error: msg("tts.tooLong", { words: String(words), max: String(TTS_MAX_WORDS) }) };
   const narrator = String(body?.narrator ?? "");
-  if (!VOICE_LIBRARY_IDS.has(narrator) || (narrator !== DOCUMENTARY_VOICE_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
+  if (!VOICE_LIBRARY_IDS.has(narrator) || (narrator !== DOCUMENTARY_VOICE_ID && narrator !== EMON_VOICE_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
   const variant = isAllrounder(narrator);
   const style = variant ? (body?.style ?? DEFAULT_ALLROUNDER_STYLE) : undefined;
   if ((variant && !isAllrounderStyle(style)) || (!variant && body?.style !== undefined)) {

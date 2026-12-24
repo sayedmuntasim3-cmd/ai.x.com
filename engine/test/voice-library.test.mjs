@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { NARRATORS } from "../src/narrator.mjs";
-import { DOCUMENTARY_VOICE_ID, EMON_VOICE, EMON_VOICE_ID, QWEN_JISAN_ID, RETIRED_VOICES, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../src/voice-library.mjs";
+import { DOCUMENTARY_VOICE_ID, EMON_VOICE_ID, QWEN_JISAN_ID, RETIRED_VOICES, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../src/voice-library.mjs";
 
 const all = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 
@@ -50,11 +50,11 @@ test("every voice is a designed split blend (more than one style in each half), 
   assert.ok(Object.hasOwn(NARRATORS,"zupona-narrator-rim"));
 });
 
-test("the Voice page offers exactly the owner's three voices; the rest keep their ids for old jobs", () => {
-  assert.deepEqual(TEXT_VOICE_LIBRARY.male.map((v) => [v.rank, v.id, v.name]), [[1, DOCUMENTARY_VOICE_ID, "New Documentary"], [2, "zupona-narrator-jisan", "Jisan (original)"]]);
+test("the Voice page offers exactly the owner's four voices, in the owner's order; the rest keep their ids for old jobs", () => {
+  assert.deepEqual(TEXT_VOICE_LIBRARY.male.map((v) => [v.rank, v.id, v.name]), [[1, DOCUMENTARY_VOICE_ID, "New Documentary"], [2, "zupona-narrator-jisan", "Jisan (original)"], [3, EMON_VOICE_ID, "Emon"]]);
   assert.deepEqual(TEXT_VOICE_LIBRARY.female.map((v) => [v.rank, v.id, v.name]), [[1, "zupona-narrator-rim", "Rim"]]);
   for (const v of [...TEXT_VOICE_LIBRARY.male, ...TEXT_VOICE_LIBRARY.female]) assert.ok(existsSync(new URL(`../../public/voices/${v.id}.mp3`, import.meta.url)), `${v.id} preview`);
   assert.ok(!Object.hasOwn(NARRATORS, DOCUMENTARY_VOICE_ID), "Text to Voice only");
   for (const id of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f2"]) assert.ok(Object.hasOwn(NARRATORS, id), `${id} is not deleted`);
-  assert.equal(EMON_VOICE.id, EMON_VOICE_ID);
+  assert.ok(!Object.hasOwn(NARRATORS, EMON_VOICE_ID), "Text to Voice only");
 });

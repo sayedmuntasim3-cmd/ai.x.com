@@ -29,7 +29,7 @@ async function call(env, method, path, o = {}) {
 const env = () => ({ FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" });
 const okFetch = () => { /** @type {any[]} */ const calls = []; const f = async (/** @type {string} */ u, /** @type {any} */ i) => { calls.push({ u, body: JSON.parse(i.body) }); return new Response(null, { status: 204 }); }; return Object.assign(f, { calls }); };
 
-test("the request is checked: text, a length limit, one of the three voices (messages in en and bn)", () => {
+test("the request is checked: text, a length limit, one of the four voices (messages in en and bn)", () => {
   assert.equal(checkTtsRequest({ text: "Hello there", narrator: "zupona-narrator-rim" }).ok, true);
   assert.equal(checkTtsRequest({ text: "Hello there", narrator: "zupona-narrator-jisan" }).ok, true);
   const empty = /** @type {any} */ (checkTtsRequest({ text: "  ", narrator: "zupona-narrator-jisan" }));
@@ -152,7 +152,8 @@ test("the documentary voice reaches the runner with a ticket and a wait long eno
   assert.equal((await call(e, "GET", `/api/tts/${id}`, { headers: OWNER, now: () => t })).data.status, "failed");
 });
 
-test("only the owner's three voices are accepted for a new voice", () => {
-  for (const narrator of ["zupona-documentary", "zupona-narrator-jisan", "zupona-narrator-rim"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, true, narrator);
-  for (const narrator of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f1", "zupona-narrator-f2", "zupona-qwen-jisan", "zupona-phonon-easton"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, false, narrator);
+test("only the owner's four voices are accepted for a new voice", () => {
+  for (const narrator of ["zupona-documentary", "zupona-narrator-jisan", "zupona-phonon-easton", "zupona-narrator-rim"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, true, narrator);
+  for (const narrator of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f1", "zupona-narrator-f2", "zupona-qwen-jisan"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, false, narrator);
+  assert.equal(checkTtsRequest({ text: "Hello", narrator: "zupona-phonon-easton", style: "story" }).ok, false, "Emon has no styles");
 });
