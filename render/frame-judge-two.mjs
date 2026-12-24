@@ -41,7 +41,8 @@ async function share(base, content, fetcher) {
 }
 
 /**
- * The same answer shape as critic.judgePicture. `why` says the higher of the two shares, so a refusal reads as sure.
+ * The same answer shape as critic.judgePicture. `why` says the higher of the two shares, so a refusal reads as sure; a refusal
+ * also says each judge's own share.
  * A picture with no record title, or a judge that fails, is unread and never refused.
  * @param {{ line: string, title: string, about?: string, place?: string, era?: string }} shot
  * @param {string} image address, file or data URL
@@ -57,7 +58,8 @@ export async function twoJudges(shot, image, o) {
     if (r >= JUDGE_UNDER) return { fits: true, sees: "", why: `record judge, ${Math.round(r * 100)}% sure of yes` };
     const small = await (o.picture ?? smallPicture)(image);
     const s = await share(o.see, [{ type: "image_url", image_url: { url: small } }, { type: "text", text: q.see }], fetcher);
-    return { fits: s >= JUDGE_UNDER, sees: "", why: `two judges, ${Math.round(Math.max(r, s) * 100)}% sure of yes` };
+    const pct = (/** @type {number} */ p) => `${Math.round(p * 1000) / 10}%`;
+    return { fits: s >= JUDGE_UNDER, sees: "", why: `two judges, ${Math.round(Math.max(r, s) * 100)}% sure of yes (title ${pct(r)}, picture ${pct(s)})` };
   } catch (e) {
     return { fits: null, sees: "", why: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) };
   }

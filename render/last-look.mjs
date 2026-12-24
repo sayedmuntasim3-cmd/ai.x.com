@@ -16,6 +16,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { moveAiLabel } from "../engine/src/owner-library.mjs";
+import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { judgeUrls, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
@@ -76,11 +78,11 @@ const words = (/** @type {string} */ t) => new Set(String(t ?? "").toLowerCase()
 export function fromBank(bank, line, used) {
   const want = words(line);
   return (bank ?? [])
-    .filter((b) => b.still && b.url && !used.has(b.url))
+    .filter((b) => b.still && b.url && !used.has(b.url) && offeredTo(b, line))
     .map((b) => ({ b, n: [...words(`${b.title} ${b.caption}`)].filter((w) => want.has(w)).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n)
-    .map(({ b }) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true }));
+    .map(({ b }) => ({ url: b.url, ai: b.ai === true || b.aiGenerated === true, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true }));
 }
 
 /** Put another picture on a shot, with its own credit and licence and none of the old picture's marks. @param {any} v @param {any} c */
@@ -92,6 +94,7 @@ export function swap(v, c) {
   v.sourceTitle = c.sourceTitle ?? "";
   v.credit = c.credit ?? "";
   if (v.chip) v.chip = c.credit ?? v.chip;
+  moveAiLabel(v, c);
   if (c.author) v.author = typeof c.author === "string" ? { name: c.author, of: c.url } : c.author;
   if (Number.isFinite(c.relevance)) v.relevance = c.relevance; else delete v.relevance;
   v.sourceIn = Number(c.sourceIn) || 0;
@@ -137,7 +140,7 @@ export async function lastLook(timeline, o) {
     const said = await ask(v, v.url, line);
     if (!said) { stats.notReached += 1; continue; }
     if (said.fits === null) { stats.unread += 1; continue; }
-    const record = (/** @type {any} */ s) => { v.eyes = { fits: s.fits, sure: yesSure(s.why), sees: s.sees }; looks.push({ shot: String(v.id), url: v.url, fits: s.fits, sees: s.sees, why: s.why }); };
+    const record = (/** @type {any} */ s) => { v.eyes = { fits: s.fits, sure: yesSure(s.why), sees: s.sees }; looks.push({ shot: String(v.id), url: v.url, fits: s.fits, sees: s.sees, why: s.why, line: line.heard, title: String(v.sourceTitle ?? "") }); };
     if (said.fits) { record(said); continue; }
     stats.refused += 1;
     const sure = yesSure(said.why);
@@ -178,6 +181,12 @@ export function applyLooks(timeline, saved) {
 }
 
 export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
+
+/** Every refused picture with what it was judged against, one line each, to be checked by eye. @param {any[]} looks */
+export function refusedLines(looks) {
+  const flat = (/** @type {unknown} */ t, /** @type {number} */ n) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  return looks.filter((l) => l.fits === false).map((l) => `  Refused ${l.shot}: line "${flat(l.line, 200)}" | title "${flat(l.title, 100)}" | ${flat(l.why, 100)}`);
+}
 
 /** One frame of a clip (or the picture itself) as a small JPEG data URL; a still's own address goes as it is. @param {any} v */
 export async function frameOf(v) {
@@ -222,6 +231,7 @@ async function main() {
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
   console.log(statsLine(r.stats));
+  for (const l of refusedLines(r.looks)) console.log(l);
   for (const s of r.swaps.slice(0, 12)) console.log(`  ${s.shot}: now "${String(s.to.sourceTitle ?? "").slice(0, 60)}"`);
 }
 

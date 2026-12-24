@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
+import {normMechanism} from "./motion-kit.mjs";
 import {planAnimations} from "./animation-plan.mjs";
 const examples=[
   "A rockslide entered the reservoir.",
@@ -59,4 +60,37 @@ test("seepage and slumping are distinguished from protected fracture description
   assert.equal(rock.reason,"protected");
   assert.equal(rock.signature,"Rock discontinuities");
   assert.equal(plan("The rock was not fractured."),undefined);
+});
+
+test("lock and tank levels move with the spoken direction and keep the same bottom",()=>{
+  for(const [text,verb,rising] of [
+    ["The water level in the lock chamber rose.","rose",true],
+    ["The water level in the tank fell.","fell",false],
+    ["Water in the lock chamber rises.","rises",true],
+    ["The water level in the tank had fallen.","fallen",false],
+    ["The tank's water level dropped.","dropped",false]
+  ]){
+    const video=[{type:"clip",still:true,start:8,end:14,said:text}];
+    const words=text.split(" ").map((text,i)=>({text,start:8+i*.4,end:8+i*.4+.3}));
+    const [d]=planAnimations({video,captions:[{text,start:8,end:13,words}]});
+    assert.equal(d?.reason,"added",text);
+    const data=normMechanism(video[0].graphic.data);
+    assert.equal(data.actionAt,words.find(w=>w.text===verb+".").start-8);
+    const water=data.parts.find(p=>p.to);
+    const coords=d=>d.match(/\d+/g).map(Number);
+    const a=coords(water.d),b=coords(water.to.d);
+    assert.equal(b[1]<a[1],rising);
+    assert.notEqual(a[1],b[1]);
+    assert.deepEqual(a.slice(2),b.slice(2));
+    assert.equal(data.steps[1],rising?"Level rises":"Level falls");
+  }
+});
+test("do not infer a level change from pressure, a prediction or a disputed account",()=>{
+  for(const said of ["The water pressure in the tank rose.","The water level in the tank never rose.",
+    "The water level in the tank rose?","The water level in the tank rose and fell.",
+    "Reports wrongly claimed that the water level in the lock chamber rose.",
+    "The water level in the lock chamber might rise.","The water level in the tank rose by ten feet."]){
+    const video=[{type:"clip",still:true,start:8,end:14,said}];
+    assert.equal(planAnimations({video}).some(d=>d.reason==="added"),false,said);
+  }
 });

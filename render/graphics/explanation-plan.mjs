@@ -84,7 +84,7 @@ function sentences(captions){
 }
 const hasGraphic=v=>v.graphic||v.map||v.counter||v.chart||["diagram","map","timeline"].includes(v.shotType);
 function eligible(v){
-  return v.type==="clip" && v.still && v.end-v.start>=2.45 && !hasGraphic(v) &&
+  return v.type==="clip" && v.still && v.end-v.start>=2.45 && !hasGraphic(v) && !v.coldOpen && !/owner/i.test(String(v.licence??"")) &&
     (!v.title||v.timed&&v.brief)&&!v.moment&&!v.kit&&!v.locked&&!v.owner&&!v.chapterTitle&&!v.highlight&&!v.split?.length&&
     !v.illustration&&!v.chip&&v.style!=="paper"&&v.frame!=="print"&&
     !/^(title|quote|document|stat|datestamp|photo-designed|mechanism)$/.test(v.shotType);
@@ -93,7 +93,7 @@ function count(word){
   if(/^[1-9]$/.test(word))return Number(word);
   return "zero one two three four five six seven eight nine".split(" ").indexOf(word.toLowerCase());
 }
-function choose(v,groups,last,seen,allowed){
+function optionsFor(v,groups,allowed){
   const candidates=[];
   for(const group of groups){
     const {text,words}=group;
@@ -104,7 +104,7 @@ function choose(v,groups,last,seen,allowed){
     const local=here.map(w=>w.text).join(" ");
     for(const [kind,title,re] of rules){
       const match=re.exec(text);
-      if(!allowed(kind)||!match||seen.has(text)||v.start-(last.get(kind)??-Infinity)<14)continue;
+      if(!allowed(kind)||!match)continue;
       if(kind==="rock" && /not cracks|steel|gusset|girder|beam|truss/i.test(text))continue;
       if(kind==="rise"&&/above (?:the )?(?:valley|ground|canyon floor)|structure|tower/i.test(text))continue;
       if(kind==="quakes"&&/not an? earthquake|no earthquake|in case of|city would|protection against/i.test(text))continue;
@@ -134,7 +134,7 @@ function choose(v,groups,last,seen,allowed){
       candidates.push({kind,title,values,year:kind==="calendar"?match[0]:undefined,mode,evidence:text,at:trigger.start,weight:(direct?20:0)+here.length+(kind==="calendar"?2:0)});
     }
   }
-  return candidates.sort((a,b)=>b.weight-a.weight)[0];
+  return candidates;
 }
 export function planExplanations(t){
   const video=t.video??[],groups=sentences(t.captions??[]);
@@ -163,20 +163,20 @@ export function planExplanations(t){
   // Reserve the rest of the edit for real photography and other departments.
   const total=video.reduce((s,v)=>s+length(v),0);
   let available=total*filmRecipe().graphics.median-video.filter(hasGraphic).reduce((s,v)=>s+length(v),0);
-  const picks=[],last=new Map(),seen=new Set();
+  const picks=[];
   for(const [i,v] of video.entries()){
     if(inOpening(v,video)||!eligible(v)||reserved(v,i)){continue}
-    const cue=choose(v,free,last,seen,allowed);
-    if(!cue){continue}
-    last.set(cue.kind,v.start);seen.add(cue.evidence);
-    picks.push({v,cue,i});
+    for(const cue of optionsFor(v,free,allowed))picks.push({v,cue,i});
   }
   const cuts=[];
   for(const {v,cue,i} of picks.sort((a,b)=>b.cue.weight-a.cue.weight)){
+    // Only a drawing that survives scheduling can reserve a line or a view.
+    // Priority order is not chronological, so check both directions.
+    const signature="section/"+cue.kind;
+    if(video[i]!==v || cuts.some(c=>c.evidence===cue.evidence||(c.signature===signature&&Math.abs(c.start-v.start)<14)))continue;
     if(length(v)>available||often(v.start))continue;
     // Never beside another card: the drawing is one card between two pictures.
     if([video[i-1],video[i+1]].some(n=>n?.type==="card"))continue;
-    const signature="section/"+cue.kind;
     const actionAt=Math.max(0,Math.min(length(v)-.7,cue.at-v.start));
     const detail=["edge","loss","impact","capacity","calendar","tilt","speed","route","time"].includes(cue.kind)?undefined:cue.evidence.match(/\b(?:about |more than |nearly |around )?(?:\d+(?:,\d{3})*|one|two|three|four|five|half a|a hundred and fifty)(?: to \d+| billion| million)? (?:cubic yards|cubic feet|feet|foot|miles|gallons|years)(?: a day| every second)?\b/i)?.[0];
     const data={title:cue.title,values:cue.values,detail,missing:cue.kind==="screen"&&/\b(?:no proper|no adequate|without|not have)\b/i.test(cue.evidence),year:cue.year,sectionView:cue.kind,mode:cue.mode,actionAt,steps:["Section",cue.title]};

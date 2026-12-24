@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       topic:
-        description: "Topic id (or all)"
+        description: "Topic id, several with commas, all, or a new subject by name ('Vajont Dam disaster')"
         required: true
         default: "deepwater-horizon"
       limit:
@@ -62,7 +62,8 @@ jobs:
           node-version: "22"
 
       # The owner's Drive library (engine/data/owner-library.json): downloaded pictures and their local tags are kept between runs.
-      - uses: actions/cache@v4
+      # Restore here, save after the harvest even when it failed: a killed run used to save nothing, so it was never found.
+      - uses: actions/cache/restore@v4
         with:
           path: banks/.owner-library
           key: owner-library-v1-${{ github.run_id }}
@@ -122,12 +123,19 @@ jobs:
           set -o pipefail
           node scripts/build-bank.mjs --topic "$TOPIC" --limit "$LIMIT" --base "$BASE" --out banks $EXTRA 2>&1 | tee bank.log
 
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: banks/.owner-library
+          key: owner-library-v1-${{ github.run_id }}
+
       - name: Keep the manifests and the log (the pictures stay in R2)
         if: always()
         run: |
           mkdir -p proof
           find banks -name manifest.json -exec cp --parents {} proof/ \; 2>/dev/null || true
           cp bank.log proof/ 2>/dev/null || true
+          node scripts/bank-sheet.mjs banks proof || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

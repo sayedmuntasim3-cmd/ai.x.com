@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyLooks, lastLook, lineOf, others } from "./last-look.mjs";
+import { applyLooks, refusedLines, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { critique } from "./critic.mjs";
 import { failingShots, SHOT_CODES } from "./autofix.mjs";
 
@@ -86,4 +87,22 @@ test("a second judge, when given, judges with the shot's record title instead of
   assert.deepEqual(titles, ["Teton breach"]);
   assert.equal(r.stats.refused, 1);
   assert.equal(timeline.video[0].eyes.fits, false);
+  assert.match(refusedLines(r.looks)[0], /Refused SC0001-1: line "The dam broke." \| title "Teton breach" \| two judges/);
+});
+
+test("T19: a swapped picture carries or drops the Illustration label with it", () => {
+  const v = { id: "1-1", url: "https://x/owner-ai-1.jpg", ai: true, aiGenerated: true, chip: "Illustration" };
+  swap(v, { url: "https://x/real.jpg", credit: "USGS" });
+  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [undefined, undefined, "USGS"]);
+  swap(v, fromBank([{ still: true, url: "https://x/gen.jpg", title: "broken levee", ai: true }], "the levee broke", new Set())[0]);
+  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [true, true, "Illustration"]);
+  // By address (a spare carries no flag), by the file's name, and off again when the shot turns into a card.
+  const s = { id: "1-2", url: "u" };
+  moveAiLabel(s, { url: "u" }, [{ url: "u", aiGenerated: true }]);
+  assert.equal(s.chip, "Illustration");
+  moveAiLabel(s, null);
+  assert.equal("ai" in s || "chip" in s, false);
+  const dated = { chip: "1928" };
+  moveAiLabel(dated, { url: "https://x/real.jpg" });
+  assert.equal(dated.chip, "1928");
 });

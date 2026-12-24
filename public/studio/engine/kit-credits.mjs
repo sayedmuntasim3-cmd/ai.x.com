@@ -9,6 +9,7 @@
 
 import { checkLicense } from "./license-check.mjs";
 import { creditFaults } from "./credit-chips.mjs";
+import { drawnRecord } from "./illustration.mjs";
 
 export const CREDITS = Object.freeze({ descriptionBudget: 2200, maxLine: 200 });
 
@@ -37,6 +38,19 @@ function licenceLine(licence) {
 }
 
 /**
+ * A picture the studio drew itself, with the model's page as its source. The page is added here and not on the pick, because the
+ * repeat rules read two shots with one source page as one picture. A film rendered before 24 Dec 2026 wrote its drawings as
+ * "Illustration (Workers AI <model>)": read as the same record.
+ * @template {{ licence?: string | null, sourcePageUrl?: string | null }} T @param {T} l @returns {T}
+ */
+function withDrawnRecord(l) {
+  const model = /^(?:Illustration \(Workers AI (.+)\)|AI-generated illustration made by the studio with (.+) \(.+)$/.exec(String(l?.licence ?? "").trim());
+  if (!model) return l;
+  const r = drawnRecord(model[1] ?? model[2]);
+  return { ...l, licence: r.licence.name, sourcePageUrl: l.sourcePageUrl || r.sourcePageUrl };
+}
+
+/**
  * The distinct pictures of a film with the licence each one carries; a picture with no licence is listed apart.
  * @param {{ url?: string, sourcePageUrl?: string | null, licence?: string | null, creator?: string | null }[]} licences film.report.json `licences`
  */
@@ -49,14 +63,14 @@ export function pictureSources(licences) {
     const page = String(l?.sourcePageUrl ?? "").trim();
     const licence = String(l?.licence ?? "").trim();
     if (!page || !licence) { unlicensed.push(String(l?.url ?? page ?? "?")); continue; }
-    if (!seen.has(page)) seen.set(page, { title: pictureTitle(page), url: page, domain: domainOf(page), licence, creator: String(l?.creator ?? "").trim() });
+    if (!seen.has(page)) seen.set(page, { title: /^AI-generated illustration/.test(licence) ? "AI illustrations (not photographs)" : pictureTitle(page), url: page, domain: domainOf(page), licence, creator: String(l?.creator ?? "").trim() });
   }
   return { sources: [...seen.values()], unlicensed };
 }
 
-/** Pictures on screen that an owner's AI illustration made (their ids or urls carry "owner-ai-"). @param {any[]} video timeline.video */
+/** Pictures on screen that an owner's AI illustration made (their ids or urls carry "owner-ai-") or the studio drew itself. @param {any[]} video timeline.video */
 export function aiPictures(video) {
-  return (video ?? []).filter((v) => v && (v.ai === true || v.aiGenerated === true || /owner-ai-/.test(`${v.id ?? ""} ${v.url ?? ""} ${v.sourcePageUrl ?? ""}`))).length;
+  return (video ?? []).filter((v) => v && (v.ai === true || v.aiGenerated === true || v.illustration === true || /owner-ai-/.test(`${v.id ?? ""} ${v.url ?? ""} ${v.sourcePageUrl ?? ""}`))).length;
 }
 
 /**
@@ -135,11 +149,12 @@ export function withCredits(description, block) {
  * @param {{ report: any, timeline: any, music?: { title?: string, creator?: string, licence?: string, attribution?: string }[], musicAttribution: (r: any[]) => string[] }} o
  */
 export function finishCredits(o) {
-  const pictures = pictureSources(o.report?.licences ?? []);
+  const used = (o.report?.licences ?? []).map(withDrawnRecord);
+  const pictures = pictureSources(used);
   const musicLines = o.musicAttribution(o.music ?? []);
   const ai = aiPictures(o.timeline?.video ?? []);
   const cues = (o.report?.musicCues?.played ?? 0);
-  const lic = licenceSafety(o.report?.licences ?? []);
+  const lic = licenceSafety(used);
   const faults = creditFaults(o.timeline?.video ?? []);
   const wrong = faults.filter((f) => f.why === "wrong-credit"), nameless = new Set(faults.filter((f) => f.why === "no-author").map((f) => f.page));
   const checks = [
