@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, Shorts handoff — stopped at the owner's request (draft PR #683)
+
+- **Status: HOLD / NOT READY.** [PR #683](https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/683) is open, draft, unmerged and conflicts with `main`. The owner rejected the actual Shorts reviews and directed the session to stop and leave the PR as a draft. Do not merge, deploy or treat it as completed without a new owner decision and a passing end-to-end quality review.
+- Proof: the separate local follow-up patch passed 120 targeted software tests, but is not the remote PR head or an integrated main-branch CI result. The 32.91-second narration recut and 9.2-second 1080×1920 opening review were rendered; the owner rejected the visual/animation quality. The complete Short, voice quality and audience response remain unproven. No viral score or production-readiness claim.
+- The draft and review artifacts are retained; no runtime code, other teams' work or production was changed by this handoff note.
+
 ## 24 Dec 2026, an engineering film explains with its own kinds of drawing (NEXT-3-STEPS task 5)
 
 - Deepwater's plan has 77 drawings (was 19). Five new kinds in `render/graphics/engineer-kit.mjs` for every film: `gauges`, `trace`, `barriers`, `depth` (painted section through sea and rock), `links`. A row of 2 or 3 steps now stands whole in the frame (`timeline`).
@@ -620,3 +626,21 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Second Deepwater bank (run 51426428498, 386 files): the wall worked (530 refused), but none of the nine picks was in it and the log did not say so. Here the same
   originals came down (8 of 9; the diagram was refused as small), so the runner's crowd of downloads is the likely cause; the status was not logged, so it is not proven.
 - Now a Commons pick asks for the 1920 px copy first and the original last, is asked for again alone when missing, and its loss is printed with the reason (`picks kept: n of n`).
+
+## 24 Dec 2026: rules file every worker reads first
+- Added `AGENTS.md` at the repo root (English and Bangla): the owner's working rules for every person and AI (max 2 sessions, one owner per area,
+  check before building, prove one film first, work counts only when merged, merge when tested together, fix or revert breakage, always report,
+  measure on a real film, keep this log). Linked from the top of `CLAUDE.md` and `README.md`. No runtime code or landing page change.
+- 24 Dec 2026 · codex/animation-audit-24 · Spoken tank/lock levels, slab impacts, sampled text margins and section scheduling. 51 local passes, three browser launches blocked, static layouts 42/42. No new film score.
+
+## 24 Dec 2026: stuck PRs and branches sorted (rules in `AGENTS.md`)
+- Merged after testing together with main (engine 1761 tests, render/worker tests, layout, build): #694 (AGENTS.md), #687, #691, #690 (work-log conflict
+  resolved, both entries kept), #695 (stranded branches: `claude/r5-flash-reading` critic fix and notes from 9 branches). Live build on main failed twice
+  (also once at 15:48 on #692) with the same tree building as a preview; it passed again on #695, so production now runs all of these.
+- Not merged, with the reason: #693 and the `claude/pic-d*` branches (picture team, working now); `claude/modest-johnson-fh6ou8` (drawings, working now);
+  #611 and #674 (animation; conflict with the newer animation code, need their author); #683 and #675-#682 (Shorts test: drafts marked partial, #683
+  conflicts); #665 (author: needs a film first; conflicts); #646 (new voice: owner's yes needed); #612 (duplicate: already in main, merging would undo
+  newer edits); #610, #587 (old picture drafts, picture team's area); #95 (CI fails); #4, #6 (unmerged on the owner's order).
+- Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
+  voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
+  fails its own test on main). Nothing was closed or deleted.
