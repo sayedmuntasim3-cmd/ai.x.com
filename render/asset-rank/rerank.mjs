@@ -1709,9 +1709,9 @@ export async function rerankRun(o) {
   const crowd = new Map();
   for (const s of shots) {
     const all = candidatesOf.get(s) ?? [];
-    // The record's own refusals first: the places under the cap are for pictures that can stand. In the Old River replay
-    // every shot's 40 places held the same 481 pictures, 204 of them dams and locks of other places.
-    const kept = capCandidates(all, s, world, cap, why, crowd, (/** @type {any} */ c) => recordRefusal(c, s));
+    // ZUPONA_CAP_RECORD=on asks the record's own refusals before the cap, so a refused record takes no place. Off: the Old
+    // River replay with it on showed fewer lines and more cards than without it (d5.md).
+    const kept = capCandidates(all, s, world, cap, why, crowd, env.ZUPONA_CAP_RECORD === "on" ? (/** @type {any} */ c) => recordRefusal(c, s) : null);
     for (const c of kept) crowd.set(String(c.id), (crowd.get(String(c.id)) ?? 0) + 1);
     const ref = referenceFor(all, s, world);
     if (ref) refOf.set(s, ref);
