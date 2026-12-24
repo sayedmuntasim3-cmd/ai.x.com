@@ -2,11 +2,13 @@
 
 Session ids are not written here (public repository). Goal, targets: `PLAN.md`. Jobs and files: `TEAM.md`. Each part's state: `dN.md` on its branch.
 
-## PR #692 (branch `claude/pictures-joint-1`): joins d1, d4 (logo proof in), d5, d6 (step a) and d7
-Head 1991c071: all four checks green, preview opened (key page and /studio/ load, no console errors), no conflict. 11 local render tests fail as before.
-1. NOT merged: the permission system stopped the merge at about 16:00 UTC. It waits for the owner; no other route.
-2. After the merge: `/api/health` 200, then a bank build (`bank-build.yml`) before the new clips reach a film.
-3. Then ONE proof film. Tell "বস 2" before the start. Baseline for Deepwater: 51534959760, pictures 4.5, film 7.9.
+## PR #692: MERGED as fa2183ef (15:49 UTC), live
+The live account's deploy succeeded, `/api/health` 200, key page loads without errors. The red "Workers Builds" on main is the second Cloudflare
+account (254c...), red on every merge for days; it is not the live site. The live version itself cannot be read (behind the key).
+Next, in this order:
+1. Bank build of `deepwater-horizon` from main (`bank-build.yml`), but only once the `film` job of the other session's Deepwater film 51599706635
+   is done: it is still choosing pictures from that bank.
+2. ONE proof film, Deepwater. Tell "বস 2" before the start. Baseline 51534959760: pictures 4.5, film 7.9. Read `Clips:` and `Last look:` in its log.
 
 ## Next PR
 d6 b and c (4ab18b46, accepted: Deepwater distinct 79 -> 81 %, blind pairs 2 better 2 worse 6 same), d3 banks, then d5, d8, d2 when reported.
