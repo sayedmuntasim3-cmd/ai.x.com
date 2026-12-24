@@ -20,7 +20,9 @@ export const EVENT_CLIP_SECONDS = 5;
  * Whether an id is one of the moments a person picked and named in a seed's `clips` below. Only the list decides, never a flag a
  * search result could carry. @param {unknown} id a bank asset's id, or a candidate's ("topic-bank:<topic>:<id>")
  */
-export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop(); return BANK_TOPICS.some((t) => clipRows(t).some((c) => c[0] === own)); };
+/** A moment cut from a found video after our eyes looked at it (scripts/bank-moments.mjs): treated as a hand clip is. */
+export const MOMENT_PREFIX = "mom-";
+export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop() ?? ""; return own.startsWith(MOMENT_PREFIX) || BANK_TOPICS.some((t) => clipRows(t).some((c) => c[0] === own)); };
 
 /** A topic's hand-picked moments: the seed's own `clips` and engine/src/topic-clips.mjs. @param {any} topic @returns {any[][]} */
 export const clipRows = (topic) => [...(topic?.clips ?? []), ...(TOPIC_CLIPS[topic?.id] ?? [])];

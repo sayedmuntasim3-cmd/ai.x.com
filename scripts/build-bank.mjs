@@ -30,11 +30,13 @@ import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankM
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
+  footageCandidate, footageDocs, footageFiles, titleNamesEvent,
   MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, categoriesNameEvent, commonsThumbUrl, creditOf, cropImage, fitImage, http, net, parseDvids, parseDvidsAsset,
   parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries, topicRelevant,
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
-import { harvestOwnerLibrary } from "./owner-library-harvest.mjs";
+import { eyeSims, harvestOwnerLibrary } from "./owner-library-harvest.mjs";
+import { momentsFromVideos } from "./bank-moments.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
 import { detectSceneCuts, firstSceneAfter } from "../render/clip-probe.mjs";
 
@@ -610,6 +612,22 @@ export async function harvestEuropeana(topic, o, stats) {
 export async function harvestInternetArchive(topic, o, stats) {
   /** @type {any[]} */
   const found = [];
+  // No hand-picked clip for this topic: every video whose title names the event, licence stated or not (bank-moments.mjs looks at them).
+  if (!clipRows(topic).length) {
+    const names = [...new Set([topic.title, ...(topic.aliases ?? []).filter((/** @type {string} */ a) => a.length >= 5)])].slice(0, 5);
+    try {
+      const fl = ["identifier", "title", "description", "subject", "creator", "licenseurl", "collection", "year"].map((f) => `fl%5B%5D=${f}`).join("&");
+      const query = `title:(${names.map((n) => `"${String(n).replace(/"/g, "")}"`).join(" OR ")}) AND mediatype:movies`;
+      const res = await http(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&${fl}&rows=80&sort%5B%5D=downloads+desc&output=json`);
+      if (!res.ok) stats.errors.push(`internet archive footage: ${res.status}`);
+      else for (const d of footageDocs((await res.json())?.response?.docs ?? [], topic).slice(0, 10)) {
+        const meta = await http(`https://archive.org/metadata/${encodeURIComponent(d.identifier)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        const files = meta ? footageFiles(meta) : [];
+        if (files.length) found.push({ ...footageCandidate(topic, d), fileUrl: files[0], fileCandidates: files.slice(1, 3), excerptSeconds: EXCERPT_SECONDS, excerptAt: 0 });
+        await sleep(o.delayMs);
+      }
+    } catch (error) { stats.errors.push(`internet archive footage: ${error.message}`); }
+  }
   for (const q of [...new Set([...(topic.iaQueries ?? []), ...topicQueries(topic, 3)])].slice(0, 8)) {
     try {
       const query = `(${q.replace(/[()"]/g, " ")}) AND mediatype:(movies OR image) AND (licenseurl:*publicdomain*)`;
@@ -1071,6 +1089,53 @@ const SOURCES = new Map();
 const FAILED_SOURCES = new Set();
 
 /**
+ * A long film several cuts are taken from: downloaded once a build, kept until the build's folder goes. A film that failed
+ * is asked once more, then not again.
+ * @param {string} source @param {string} dir @param {any} stats
+ */
+export async function fetchSource(source, dir, stats) {
+  const kept = join(dir, `source-${createHash("sha1").update(source).digest("hex").slice(0, 16)}.mp4`);
+  SOURCES.has(kept) || SOURCES.set(kept, (async () => {
+    const r = await http(source, {}, { timeoutMs: 420_000, attempts: 2 });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (Number(r.headers.get("content-length") ?? "0") > 250 * 1024 * 1024) { stats.refusedSize += 1; throw new Error("too big"); }
+    await writeFile(kept, Buffer.from(await r.arrayBuffer()));
+  })());
+  try { await SOURCES.get(kept); } catch (error) { if (!FAILED_SOURCES.has(kept)) { FAILED_SOURCES.add(kept); SOURCES.delete(kept); } throw error; }
+  return kept;
+}
+
+/**
+ * The footage step (scripts/bank-moments.mjs): for a topic with no hand clip, the archive videos found by the steps above are
+ * looked at and replaced by the moments that show the event. When the eyes cannot run, a licensed video is cut as before and an
+ * unlicensed one is left out.
+ * @param {any} topic @param {any} o @param {any} stats @param {any[]} harvested changed in place @param {string} dir
+ */
+async function footageMoments(topic, o, stats, harvested, dir) {
+  if (clipRows(topic).length || !o.download || !(await hasFfmpeg())) { harvested.splice(0, harvested.length, ...harvested.filter((a) => !a?.needsEyes)); return; }
+  const isArchiveFilm = (/** @type {any} */ a) => a?.kind === "footage" && a.excerptSeconds && ["archive-org", "dvids", "nasa", "wikimedia"].includes(a.source);
+  // From the Internet Archive only the footage search's rows, which were checked as records (no drama, model or channel copy);
+  // from the public agencies, a film whose title names the event.
+  const named = harvested.filter(isArchiveFilm).filter((a) => a.needsEyes || (a.source !== "archive-org" && titleNamesEvent(a.title, topic)));
+  // One film uploaded twice is looked at once.
+  const videos = [...new Map(named.map((a) => [String(a.title).toLowerCase().replace(/[^a-z0-9]+/g, ""), a])).values()];
+  const cache = join(dir, "..", "eyes-cache");
+  let seen = null;
+  try {
+    // The library's own call to the eyes; a film that is not in time for the build's search share is left out.
+    if (videos.length) seen = await momentsFromVideos(topic, videos, dir, {
+      until: o.searchDeadline,
+      source: (url) => fetchSource(url, dir, stats),
+      size: clipSize,
+      sims: (items, texts) => eyeSims(items, texts, { cache, name: `moments-${topic.id}` }),
+    });
+  } catch (error) { stats.errors.push(`footage moments: ${error instanceof Error ? error.message.slice(0, 200) : error}`); }
+  const rest = harvested.filter((a) => (seen ? !isArchiveFilm(a) : !a?.needsEyes));
+  harvested.splice(0, harvested.length, ...rest, ...(seen ?? []));
+  if (videos.length) console.log(`  footage moments: ${seen ? `${seen.length} kept from ${videos.length} videos` : "the eyes could not run"}`);
+}
+
+/**
  * A federal archive's clip is minutes long and hundreds of megabytes; a film's shot is five seconds and
  * the bank's own file limit is 12 MB. So the bank stores a short cut of it (at least 720p, silent, under
  * 10 MB) taken from the archive's own file, with the archive's page and credit line kept beside it.
@@ -1086,19 +1151,9 @@ export async function fetchExcerpt(asset, dir, stats) {
   const candidates = [asset.fileUrl, ...(asset.fileCandidates ?? [])].filter(Boolean).sort((a, b) => CLIP_RANK(String(a)) - CLIP_RANK(String(b)));
   for (const source of candidates) {
     try {
-      // Many hand-picked moments share one long archive film (20 of St. Francis, 21 of Teton): it is asked for once a build and
-      // kept until the build's folder goes. A film that failed is asked once more, then not again.
-      const kept = hand ? join(dir, `source-${createHash("sha1").update(String(source)).digest("hex").slice(0, 16)}.mp4`) : "";
-      if (kept) {
-        SOURCES.has(kept) || SOURCES.set(kept, (async () => {
-          const r = await http(String(source), {}, { timeoutMs: 420_000, attempts: 2 });
-          if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          if (Number(r.headers.get("content-length") ?? "0") > 250 * 1024 * 1024) { stats.refusedSize += 1; throw new Error("too big"); }
-          await writeFile(kept, Buffer.from(await r.arrayBuffer()));
-        })());
-        try { await SOURCES.get(kept); } catch (error) { if (!FAILED_SOURCES.has(kept)) { FAILED_SOURCES.add(kept); SOURCES.delete(kept); } throw error; }
-        raw = kept;
-      }
+      // Many hand-picked moments share one long archive film (20 of St. Francis, 21 of Teton): it is asked for once a build.
+      const kept = hand ? await fetchSource(String(source), dir, stats) : "";
+      if (kept) raw = kept;
       if (!kept) {
         const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
         if (!res.ok) { stats.errors.push(`clip ${source}: HTTP ${res.status}`); continue; }
@@ -1346,6 +1401,8 @@ async function buildOne(o, topic) {
   if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
   await step("picks", () => Promise.resolve([...pickAssets(topic), ...clipAssets(topic)]));
+  // Moving footage without hands: a topic with no hand clip gets moments our own eyes accepted from the videos found above.
+  await footageMoments(topic, o, stats, harvested, dir);
 
   // A topic whose name others share (engine/src/topic-banks.mjs mustSay): only its own pictures are kept.
   const before = harvested.length;
