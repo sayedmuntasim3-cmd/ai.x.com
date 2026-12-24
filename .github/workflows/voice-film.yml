@@ -236,7 +236,7 @@ jobs:
           mkdir -p .narrate
           node render/text-voice.mjs --in "$src.txt" --out .narrate/script.json
           cp "$src.txt" script.txt
-          node render/daily-voice.mjs --run .narrate --script .narrate/script.json --out .narrate/n.mp3 --narrator zupona-narrator-f2 --python ~/.venv-narrator/bin/python
+          node render/daily-voice.mjs --run .narrate --script .narrate/script.json --out .narrate/n.mp3 --narrator zupona-narrator-rim --style story --python ~/.venv-narrator/bin/python
           ffmpeg -hide_banner -loglevel error -y -i .narrate/n.mp3 -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 "in.$EXT"
           ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT"
       - name: Fetch the recording (private, with this run's ticket)
