@@ -1078,7 +1078,7 @@ export async function guardTimeline(t, o) {
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }
   applySettledEffects(t, log);
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
-  { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
+  { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked, captions: t.captions }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
   { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
   { const nd = drawNumbers(t.video, { fps: t.fps, keep: repicked }); if (nd.drawn.length) { t.video.splice(0, t.video.length, ...nd.video); log(`Numbers drawn as what they count: ${nd.drawn.length} (${nd.drawn.slice(0, 5).map((d) => d.text).join(", ")}).`); } }
   // After every pass that holds a picture: one picture never stays on for minutes (St. Francis run 51416961984: one house for 107 s).
