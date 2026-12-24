@@ -29,6 +29,9 @@ a word is wrong), `.github/workflows/narrate-text.yml`. The C engine with int8 w
 (similarity 0.96) and scored 4.23 on one 13 s take. `.github/workflows/documentary-voice-check.yml` proves it on GitHub's machine.
 Direct film narration (daily and Idea films) uses Jisan: this engine gives no sentence timings.
 
+Pace depends on the script: the approved sample is 156 words a minute, a script with fewer pauses came out at 175. The voice itself speaks at
+4.5 to 5.0 syllables a second in both, and nothing speeds it up or slows it down.
+
 ## Limits
 Machine scores on different texts; the lead is about the size of the noise, so the owner's ear decides. Speed: 76 s for 38 s of audio on 4 cores with AMX;
 GitHub's runner is not measured. Not tested: a 20-40 minute read. Caramel-2 (Apache-2.0) was found but not run.

@@ -16,7 +16,8 @@ import { paragraphsOf } from "./text-voice.mjs";
 
 /** The words of the reference recording; the engine needs them to continue it. */
 export const REFERENCE_TEXT = "At four in the morning, the water reached the top of the wall. The night watchman saw it first. He picked up the telephone, and then... he waited. Because nobody had ever told him who to call.";
-// Short takes on purpose: the approved sample was read in takes of 27-38 words at 156 words a minute; in takes of 55 the voice hurries (185).
+// The approved sample was read in takes of 27-38 words, so takes stay near that. A wrong word also costs less to read again.
+// Take length does not change the pace (measured: 177 words a minute in takes of 55, 175 in takes of 40, same text).
 const MAX_WORDS = 40, ROUNDS = 3, SEED = 42, MAX_TEXT_WORDS = 6000;
 /** Silence after a take, seconds: a new paragraph, and a cut inside one long paragraph. */
 const PARAGRAPH_GAP = 0.7, INNER_GAP = 0.5;
