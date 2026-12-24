@@ -66,7 +66,7 @@ export function joinWeakShots(video, o = {}) {
 import { wordsOf } from "./card-text.mjs";
 
 /** `shareOut`'s own numbers: `early` is where the first three minutes' 6 s law ends, `average` where it stops. */
-export const SHARE_OUT = Object.freeze({ still: SPLIT_OVER, early: 180, average: 4.8, returnSeconds: 600 });
+export const SHARE_OUT = Object.freeze({ still: SPLIT_OVER, early: 180, average: 4.8, returnSeconds: 600, lead: 3 });
 
 /**
  * A weak or repeated shot between two good ones gives its first seconds to the picture before (which keeps moving) and the rest to
@@ -82,12 +82,16 @@ function shareOut(out, joined, o) {
   if (!out.length) return;
   const base = (/** @type {any} */ id) => String(id).replace(/\..*$/, "");
   const total = out[out.length - 1].end - out[0].start;
-  const good = (/** @type {any} */ v) => picture(v) && !under(v) && !ownWork(v) && !v.dateStamp && !v.moment && !quotedComment(v);
+  // A picture that may hold longer: a plain one, and not a worse one than the shot it takes over.
+  const good = (/** @type {any} */ x, /** @type {any} */ v) => picture(x) && (!under(x) || x.relevance > v.relevance) && !ownWork(x) && !x.dateStamp && !x.moment && !quotedComment(x);
   /** @type {Map<any, number>} */
   const last = new Map();
+  // A card that only types the narrator's words (no number, no quotation, no drawing, no sound of its own) is no picture at all.
+  const words = (/** @type {any} */ v) => v?.type === "card" && Boolean(v.text) && !v.graphic && !v.map && !v.chart && !v.split?.length && !v.counter && !v.highlight && !v.chapterTitle && !v.kinetic && !/[\d"“”]/.test(String(v.text));
   /** @type {{ v: any, rank: number, why: "weak" | "repeat" }[]} */
   const spare = [];
   for (const v of out) {
+    if (words(v)) spare.push({ v, why: "weak", rank: 1 });
     if (!picture(v)) continue;
     const seen = last.get(v.url);
     last.set(v.url, v.start);
@@ -100,32 +104,35 @@ function shareOut(out, joined, o) {
   for (const { v, why } of spare) {
     if (out.length * SHARE_OUT.average <= total) break;
     const i = out.indexOf(v);
-    const p = out[i - 1], n = out[i + 1];
-    if (!p || v.start < WEAK_JOIN.after || keep.has(base(v.id)) || ownWork(v) || v.moment || quotedComment(v) || v.transition || (v.still && !p.still) || !good(p) || p.coldOpen || Math.abs(v.start - p.end) > 0.05) continue;
-    const next = n && good(n) && Math.abs(n.start - v.end) < 0.05 && n.url !== p.url && !n.transition && !(n.still && !v.still) ? n : null;
-    // The new cut: the picture before may run to `most`, the picture after may start no earlier than `least`.
-    let from = p.start;
-    for (let j = i - 2; j >= 0 && out[j].url === p.url; j -= 1) from = out[j].start;
-    const most = Math.min(v.end, p.start + cap(p), from + WEAK_JOIN.runSeconds);
-    const least = next ? Math.max(v.start, next.end - cap(next), next.still || !next.url ? v.start : v.end - (Number(next.sourceIn) || 0)) : v.end;
+    const before = out[i - 1], after = out[i + 1];
+    if (!before || v.start < WEAK_JOIN.after || keep.has(base(v.id)) || (!words(v) && ownWork(v)) || v.moment || quotedComment(v) || v.transition) continue;
+    const p = good(before, v) && !before.coldOpen && !(v.still && !before.still) && Math.abs(v.start - before.end) < 0.05 ? before : null;
+    const next = after && good(after, v) && Math.abs(after.start - v.end) < 0.05 && after.url !== before.url && !after.transition && !(after.still && !v.still) ? after : null;
+    if (!p && !next) continue;
+    // The new cut: the picture before may run to `most`; the picture after may start no earlier than `least`, never so early that it
+    // runs ahead of its own words by more than `lead` seconds.
+    let from = p?.start ?? v.start;
+    for (let j = i - 2; p && j >= 0 && out[j].url === p.url; j -= 1) from = out[j].start;
+    const most = p ? Math.max(v.start, Math.min(v.end, p.start + cap(p), from + WEAK_JOIN.runSeconds)) : v.start;
+    const least = next ? Math.max(v.start, v.end - SHARE_OUT.lead, next.end - cap(next), next.still ? v.start : v.end - (Number(next.sourceIn) || 0)) : v.end;
     if (least > most + 0.001) continue;
     // Even lengths for the two that stay, on a spoken word when one is near.
-    const ideal = Math.min(most, Math.max(least, next ? (p.start + next.end) / 2 : v.end));
+    const ideal = Math.min(most, Math.max(least, p && next ? (p.start + next.end) / 2 : v.end));
     const word = o.words.map((w) => w.start).filter((t) => t >= least && t <= most && Math.abs(t - ideal) <= 1).sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))[0];
     let cut = word ?? ideal;
     if (cut - v.start < 0.5 && least <= v.start) cut = v.start;
     if (v.end - cut < 0.5 && most >= v.end) cut = v.end;
     const frames = Math.round((cut - v.start) * fps);
     const all = v.frames ?? Math.round((v.end - v.start) * fps);
-    if (frames > 0) { p.frames += frames; p.end = cut; }
+    if (frames > 0 && p) { p.frames += frames; p.end = cut; }
     if (next && all - frames > 0) {
       const lead = v.end - cut;
       shift(next, lead);
       if (!next.still && Number(next.sourceIn) > 0) next.sourceIn = Math.round(Math.max(0, next.sourceIn - lead) * 100) / 100;
       next.frames += all - frames; next.start = cut;
     } else if (all - frames > 0) continue;
-    if (v.fadeOut) p.fadeOut = v.fadeOut;
+    if (v.fadeOut && p) p.fadeOut = v.fadeOut;
     out.splice(i, 1);
-    joined.push({ id: String(v.id), into: String(p.id), why });
+    joined.push({ id: String(v.id), into: String((p ?? next).id), why });
   }
 }
