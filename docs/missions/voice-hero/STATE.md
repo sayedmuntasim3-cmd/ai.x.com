@@ -8,8 +8,8 @@ for documentaries. New sessions and tokens are allowed; when a limit stops the w
 copied (not Claude's, not a YouTuber's). Free machines and licences only. He hears the result before it joins the platform.
 
 ## Plan
-1. [ ] Pilot: round 0, two personas x two seeds, proves the machine (`.github/workflows/voice-hero.yml`; a push that changes `round.json` starts it).
-2. [ ] Round 1: 24 personas (12 women, 12 men) x 10 seeds = 240 new voices, same text, scored by `score.py`.
+1. [x] Pilot (run 51612305889, works; about 40 s a voice): round 0, two personas x two seeds, proves the machine (`.github/workflows/voice-hero.yml`; a push that changes `round.json` starts it).
+2. [ ] Round 1: 24 personas (12 women, 12 men) x 12 seeds (200-211) = 288 new voices, started 15:20Z, same text, scored by `score.py`.
 3. [ ] Round 2: the best personas again with new seeds; the approved New Documentary reference is the bar (same text, same marks).
 4. [ ] The best 4 women and 4 men each read a longer unseen script with the production engine (`render/documentary-voice.mjs`): words, pace, same voice to the end.
 5. [ ] One woman and one man go to the owner's ear. His yes -> platform (Text -> Voice), then a speed plan for long scripts.
@@ -22,6 +22,8 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 24 Dec, pilot marks (Qwen): f05 mos 3.27/3.11, m02 mos 3.65 and one broken take (1.91). Single takes vary a lot, so many seeds are needed.
+- Results: `gh api repos/<repo>/actions/runs/<run>/artifacts`, one `hero-<job>` each (flac + jsonl, kept 30 days).
 - 24 Dec: pilot of the second designer, MOSS-VoiceGenerator (Apache-2.0), is round "0b"; `round.json` jobs are `qwen-<persona>` or `moss-<persona>`.
 - 24 Dec: contest built. Best open models checked (licence): Qwen3-TTS VoiceDesign (Apache-2.0, in use), MOSS-VoiceGenerator (Apache-2.0, second designer),
   Maya1 (Apache-2.0, not tried). Breeze TTS 2 and Fish S2 rank higher in blind tests but their licences are reported non-commercial or research only: not used.

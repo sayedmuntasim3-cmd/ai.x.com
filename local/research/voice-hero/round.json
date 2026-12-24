@@ -1,1 +1,1 @@
-{ "round": "0b", "jobs": ["moss-f05", "moss-m02"], "seeds": "100-102" }
+{"round": "1", "jobs": ["qwen-f01", "qwen-f02", "qwen-f03", "qwen-f04", "qwen-f05", "qwen-f06", "qwen-f07", "qwen-f08", "qwen-f09", "qwen-f10", "qwen-f11", "qwen-f12", "qwen-m01", "qwen-m02", "qwen-m03", "qwen-m04", "qwen-m05", "qwen-m06", "qwen-m07", "qwen-m08", "qwen-m09", "qwen-m10", "qwen-m11", "qwen-m12"], "seeds": "200-211"}
