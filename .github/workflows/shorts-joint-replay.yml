@@ -9,6 +9,9 @@ on:
       - "engine/src/shorts-*.mjs"
       - ".github/workflows/shorts-joint-replay.yml"
       - "scripts/shorts-joint-replay.py"
+      - "scripts/shorts-native-story-replay.mjs"
+      - "render/graphics/native-sequence.mjs"
+      - "render/graphics/native-story-scenes.mjs"
 
 permissions:
   contents: read
@@ -22,7 +25,7 @@ jobs:
   replay:
     if: github.event.pull_request.head.ref == 'dot/shorts-joint-integration' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -61,6 +64,17 @@ jobs:
             node render/shorts-pixel-evidence.mjs replay/input/baseline > replay/result/baseline-pixels.json || printf '{"status":"unavailable"}\n' > replay/result/baseline-pixels.json
           fi
           python3 scripts/shorts-joint-replay.py summarize ${{ matrix.film }}
+      - name: Render one auto-compiled native portrait story from the same existing narration
+        if: matrix.film == 'stfrancis'
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          mkdir -p replay/result/native-story
+          node scripts/shorts-native-story-replay.mjs replay/input/run replay/native-input
+          node render/shorts.mjs --run replay/native-input --film replay/input/film.mp4 --kind narration --count 1 --out replay/result/native-story 2>&1 | tee replay/result/native-story-render.log
+          node render/shorts-evidence.mjs replay/native-input replay/result/native-story > replay/result/native-story-evidence.json
+          cp replay/native-input/compiled-preview.json replay/result/native-story-plan.json
+          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("./replay/result/native-story/shorts.json","utf8")); if(r.count!==1||r.shorts[0]?.editorial?.presentation!=="full-screen") process.exit(1); if(r.shorts[0]?.quality?.ready!==false) process.exit(2)'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -76,5 +90,8 @@ jobs:
             replay/result/new/short-3.mp4
             replay/result/new/*.ass
             replay/result/new/*.hook.txt
+            replay/result/native-story/shorts.json
+            replay/result/native-story/short-1.mp4
+            replay/result/native-story/short-1.ass
           retention-days: 3
           if-no-files-found: warn

@@ -152,3 +152,11 @@ test("owner-rejected blurred/matte and mostly-still montage fail premium checks,
  assert.ok(plan.unknownChecks.includes("premium-motion-floor"));
  assert.equal(plan.score,null);assert.equal(plan.ready,false);
 });
+
+test("actual long low-motion spans and repeated brightness jumps are premium failures; absence is not a visual pass",()=>{
+ const p={centerMotion:{complete:true,spans:[{start:4,end:8}],openingChangedFrames:0},flash:{complete:true,repeatReviewWindows:[{start:1,end:1.4}]}};
+ const bad=scoreShort({pixel:p});
+ assert.ok(bad.failedChecks.includes("source-holds"));assert.ok(bad.failedChecks.includes("opening-motion-proxy"));assert.ok(bad.failedChecks.includes("flash"));
+ const clean=scoreShort({pixel:{centerMotion:{complete:true,spans:[],openingChangedFrames:15},flash:{complete:true,repeatReviewWindows:[]}}});
+ assert.ok(clean.unknownChecks.includes("source-holds"));assert.ok(clean.unknownChecks.includes("flash"));assert.equal(clean.ready,false);
+});

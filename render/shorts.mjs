@@ -29,7 +29,7 @@ import { measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 import { shortStreamCoverage } from "../engine/src/shorts-score.mjs";
 import { planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
 import { inspectSourceOpening } from "./shorts-opening-audit.mjs";
-import { validateEditorialEntry, renderEditorialPicture } from "./shorts-editorial.mjs";
+import { validateEditorialEntry, renderEditorialPicture, compileReviewedEditorial } from "./shorts-editorial.mjs";
 import { materializeNativeBeat } from "./shorts-native-graphics.mjs";
 import { loudnessFix, measureMaster, mediaDuration, run } from "./render-film.mjs";
 import { msg } from "../engine/src/messages.mjs";
@@ -328,7 +328,7 @@ export async function renderShort(o) {
   mkdirSync(dirname(o.out), { recursive: true });
   const hookFile = join(workDir, `${id}.hook.txt`);
   if (o.hook && (o.fontFile || o.framePlan)) writeFileSync(hookFile, wrap(o.hook, 18).join("\n"));
-  const hookAss = o.hook && (o.framePlan || o.editorialPlan) ? join(workDir, `${id}.hook.ass`) : null;
+  const hookAss = o.hook && !o.editorialPlan?.embeddedHook && (o.framePlan || o.editorialPlan) ? join(workDir, `${id}.hook.ass`) : null;
   if (hookAss) writeFileSync(hookAss, narrationHookAss(o.hook ?? "", { font: o.fontFile && /Inter/i.test(o.fontFile) ? "Inter" : "DejaVu Sans", seconds }));
   // The upright crop follows the subject of each shot inside the Short (BIG-11 Part 4).
   const track = o.framePlan ? null : o.track ?? (o.shots?.length ? subjectTrack(o.shots, { start: o.start, end: o.end }) : null);
@@ -397,9 +397,9 @@ export async function renderShort(o) {
     lufs: master?.integratedLufs ?? null,
     peak: master?.truePeakDbtp ?? null,
     hook: o.hook ?? "",
-    mode: o.mode ?? "crop",
+    mode: o.editorialPlan?"editorial-reviewed":o.mode ?? "crop",
     ...(track ? { track } : {}),
-    ...(o.editorialPlan ? { editorial:{basis:o.editorialPlan.basis,presentation:o.editorialPlan.presentation,sourceMotionShare:o.editorialPlan.sourceMotionShare,ready:false,beats:o.editorialPlan.beats.map(({file,...b})=>b)} } : o.framePlan ? { framingPlan: o.framePlan } : {}),
+    ...(o.editorialPlan ? { editorial:{basis:o.editorialPlan.basis,presentation:o.editorialPlan.presentation,sourceMotionShare:o.editorialPlan.sourceMotionShare,embeddedHook:o.editorialPlan.embeddedHook,ready:false,beats:o.editorialPlan.beats.map(({file,...b})=>b)} } : o.framePlan ? { framingPlan: o.framePlan } : {}),
     warnings,
     ...(o.includeMasterEvidence ? { masterEvidence: meterFailed ? null : master } : {}),
   };
@@ -471,11 +471,19 @@ export async function shortsFromRun(o) {
   const rawWords = kind === "narration" ? await readJson(join(runDir, "words.json")) : null;
   if (kind === "narration") filmWords = wordsOf(rawWords ?? []);
   const editorialFile=join(runDir,"shorts-editorial.json");
-  const editorialManifest=kind==="narration"&&existsSync(editorialFile)?await readJson(editorialFile):undefined;
+  const reviewedTimelineFile=join(runDir,"shorts-reviewed-visuals.json");
+  const explicitEditorial=kind==="narration"&&existsSync(editorialFile);
+  const hasReviewedTimeline=kind==="narration"&&existsSync(reviewedTimelineFile);
+  const editorialManifest=explicitEditorial?await readJson(editorialFile):hasReviewedTimeline?compileReviewedEditorial(await readJson(reviewedTimelineFile),rawWords,{count:o.count,duration:total||Infinity}):undefined;
   const hasEditorial=editorialManifest!==undefined;
+  if(hasReviewedTimeline&&!explicitEditorial&&editorialManifest?.entries?.length===0){
+    mkdirSync(outDir,{recursive:true});const report={film,kind,count:0,shorts:[],out:outDir,reason:"No complete premium candidate in reviewed full-screen source timeline"};
+    writeFileSync(join(outDir,"shorts.json"),JSON.stringify(report,null,1));return report;
+  }
   if(hasEditorial){
     if(!editorialManifest||editorialManifest.version!==1||!Array.isArray(editorialManifest.entries)||editorialManifest.entries.length<1||editorialManifest.entries.length>3)throw Error("invalid reviewed Shorts editorial manifest");
     const entries=editorialManifest.entries;
+    if(entries.some(p=>!p||!/^short-[123]$/.test(p.id)||!Number.isFinite(p.start)||!Number.isFinite(p.end)||p.start<0||p.end<=p.start||!Array.isArray(p.beats)))throw Error("invalid reviewed Shorts editorial entry");
     if(new Set(entries.map(p=>p.id)).size!==entries.length||entries.some((p,i)=>entries.slice(0,i).some(q=>p.start<q.end&&q.start<p.end)))throw Error("reviewed Shorts editorial spans overlap or repeat");
     picks=entries.map(p=>({id:p.id,start:p.start,end:p.end,hook:p.hook,editorial:p}));
   } else if (o.shorts?.length) picks = o.shorts.map((s) => ({ ...s }));

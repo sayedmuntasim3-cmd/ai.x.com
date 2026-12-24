@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, realpathSync, statSync, lstatSync, writeFileSync } from "node:fs";
 import { basename, join, resolve, extname, relative, isAbsolute } from "node:path";
 import { run } from "./render-film.mjs";
-import { wordsOf, sentences, VOICE_SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
+import {shortStoryAnalysis} from "../engine/src/story-packaging.mjs";
+import { wordsOf, sentences, shortHook, VOICE_SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
 
 const FPS = 30, W = 1080, H = 1920;
 const F = 1/FPS;
@@ -68,7 +69,7 @@ export async function validateEditorialEntry(entry, {words,assetRoot,ffprobe="ff
   if(!safeAsset(b.asset)||!sha(b.sha256)||!clean(b.sourceTitle,260)||!sourcePage(b.sourcePage)||!clean(b.credit,45)||!clean(b.licence,36)||!clean(b.label,43)||!clean(b.review,220))throw Error("editorial source provenance/review required");
   const file=assetPath(assetRoot,b.asset);
   if(await digest(file)!==b.sha256)throw Error("editorial asset digest mismatch");
-  const info=JSON.parse(await run(ffprobe,["-v","error","-select_streams","v:0","-show_entries","stream=width,height,duration,nb_frames,avg_frame_rate,sample_aspect_ratio:format=duration","-of","json",file]));
+  const info=JSON.parse(await run(ffprobe,["-v","error","-select_streams","v:0","-show_entries","stream=codec_name,pix_fmt,width,height,duration,nb_frames,avg_frame_rate,sample_aspect_ratio:format=duration","-of","json",file]));
   const s=info.streams?.[0],width=Number(s?.width),height=Number(s?.height);
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<2||height<2||width*height>60_000_000)throw Error("editorial asset picture geometry unavailable");
   const still=/\.(?:jpe?g|png|webp)$/i.test(extname(file));
@@ -87,7 +88,8 @@ export async function validateEditorialEntry(entry, {words,assetRoot,ffprobe="ff
    if(b.kind==="graphic"&&crop)throw Error("native explanatory animation must be composed in 9:16, not cropped");
    if(crop&&!still&&(!number(b.cropSourceStart)||!number(b.cropSourceEnd)||b.cropSourceStart>sourceIn||b.cropSourceEnd<sourceIn+(to-from)/FPS))throw Error("moving crop must be reviewed across the entire selected source interval");
   }
-  normalized.push({...b,file,still,crop,sourceIn,from,to,frames:to-from,width,height});
+  const directNative=presentation==="full-screen"&&b.kind==="graphic"&&!crop&&sourceIn===0&&width===W&&height===H&&String(s.avg_frame_rate)==="30/1"&&Number(s.nb_frames)===to-from&&s.codec_name==="h264"&&s.pix_fmt==="yuv420p"&&(s.sample_aspect_ratio==="1:1"||s.sample_aspect_ratio==="N/A"||s.sample_aspect_ratio===undefined)&&b.generatedNative;
+  normalized.push({...b,file,still,crop,sourceIn,from,to,frames:to-from,width,height,directNative:Boolean(directNative)});
   last=to;
  }
  if(last!==total)throw Error("editorial beats do not cover entire requested picture");
@@ -95,7 +97,9 @@ export async function validateEditorialEntry(entry, {words,assetRoot,ffprobe="ff
  const purpose=entry.purpose??"review";
  if(!["review","premium-candidate"].includes(purpose))throw Error("unknown editorial purpose");
  if(purpose==="premium-candidate"&&(presentation!=="full-screen"||sourceMotionFrames/total<.80))throw Error("premium candidate requires full-screen and at least 80% moving source or native animation; not a release verdict");
- return {id:entry.id,start:entry.start,end:entry.end,seconds,totalFrames:total,presentation,purpose,sourceMotionFrames,sourceMotionShare:sourceMotionFrames/total,topic:entry.topic,hook:entry.hook,beats:normalized,basis:"reviewed existing source assets; human relevance/rights still need release verification",ready:false};
+ const first=normalized[0];
+ const embeddedHook=Boolean(first?.kind==="graphic"&&first.generatedNative?.heading&&first.nativeGraphic?.heading===first.generatedNative.heading&&asWords(first.generatedNative.heading).join(" ")===asWords(entry.hook).join(" "));
+ return {id:entry.id,start:entry.start,end:entry.end,seconds,totalFrames:total,presentation,purpose,sourceMotionFrames,sourceMotionShare:sourceMotionFrames/total,topic:entry.topic,hook:entry.hook,embeddedHook,beats:normalized,basis:"reviewed existing source assets; human relevance/rights still need release verification",ready:false};
 }
 
 /**
@@ -135,7 +139,8 @@ export async function renderEditorialPicture(plan,{workDir,fontFile,ffmpeg="ffmp
   }
   filter+=",format=yuv420p";
   const input=b.still?["-i",b.file]:["-ss",b.sourceIn.toFixed(3),"-i",b.file];
-  await run(ffmpeg,["-v","error","-y",...input,"-an","-vf",filter,"-frames:v",String(b.frames),"-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-r",String(FPS),p]);
+  if(b.directNative)await run(ffmpeg,["-v","error","-y","-i",b.file,"-map","0:v:0","-an","-c:v","copy",p]);
+  else await run(ffmpeg,["-v","error","-y",...input,"-an","-vf",filter,"-frames:v",String(b.frames),"-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-r",String(FPS),p]);
   const info=JSON.parse(await run(ffprobe,["-v","error","-select_streams","v:0","-show_entries","stream=nb_frames,width,height","-of","json",p]));
   if(Number(info.streams?.[0]?.nb_frames)!==b.frames||info.streams[0].width!==W||info.streams[0].height!==H)throw Error("editorial picture beat has incomplete actual frame coverage");
   names.push(basename(p));
@@ -146,4 +151,58 @@ export async function renderEditorialPicture(plan,{workDir,fontFile,ffmpeg="ffmp
  const info=JSON.parse(await run(ffprobe,["-v","error","-select_streams","v:0","-show_entries","stream=nb_frames,width,height","-of","json",out]));
  if(Number(info.streams?.[0]?.nb_frames)!==plan.totalFrames)throw Error("editorial picture coverage failed after assembly");
  return out;
+}
+
+/**
+ * Compile complete premium-candidate spans from a reviewed visual timeline.
+ * This is deliberately separate from the animation engine: a long-form
+ * producer can record the same assets and reviewed semantics once, and the
+ * Shorts planner consumes the eligible portrait beat windows. No asset
+ * retrieval, inference from stock tags, or fabrication of missing coverage.
+ */
+export function compileReviewedEditorial(manifest,rawWords,{count=3,duration=Infinity}={}){
+ if(!manifest||manifest.version!==1||manifest.basis!=="reviewed-visual-timeline"||!clean(manifest.topic,32)||!Array.isArray(manifest.beats)||!rawWords||rawWords.estimated!==false)
+   throw Error("reviewed visual timeline and measured narration required");
+ const beats=manifest.beats;
+ if(beats.length>1000||beats.some((b,i)=>!number(b.start)||!number(b.end)||b.start<0||b.end<=b.start||b.reviewed!==true||b.presentation!=="full-screen"||!["photo","video","graphic"].includes(b.kind)||!clean(b.review,220)||(i>0&&b.start<beats[i-1].end-F/2)))
+   throw Error("reviewed visual timeline has invalid or overlapping beats");
+ const words=wordsOf(rawWords),sents=sentences(words),candidates=[];
+ for(let i=0;i<sents.length;i++){
+  const start=sents[i].start;
+  const first=beats.findIndex(b=>within(b.start,start));
+  if(first<0)continue;
+  for(let j=i;j<sents.length;j++){
+   const end=sents[j].end,seconds=end-start;
+   if(seconds>VOICE_SHORT_LIMITS.max||end>duration+.001)break;
+   if(seconds<VOICE_SHORT_LIMITS.min)continue;
+   const last=beats.findIndex((b,k)=>k>=first&&within(b.end,end));
+   if(last<first)continue;
+   let lastFrame=0,moving=0;
+   const slice=beats.slice(first,last+1),mapped=[];
+   for(const b of slice){
+    const f=mapped.length?frame(b.start-start):0,g=b===slice.at(-1)?frame(seconds):frame(b.end-start);
+    if(f!==lastFrame||g<=f)break;
+    const relative={...b,start:Math.round(f/FPS*1000)/1000,end:Math.round(g/FPS*1000)/1000};
+    if(b.kind!=="photo")moving+=g-f;
+    mapped.push(relative);lastFrame=g;
+   }
+   if(mapped.length!==slice.length||lastFrame!==frame(seconds)||moving/lastFrame<.8)continue;
+   const firstText=sents.slice(i,Math.min(j+1,i+3)).map(s=>s.text);
+   const chosenHook=shortHook(firstText).text;
+   const approved=beats[first].reviewedHook;
+   const hook=clean(approved,64)&&asWords(approved).length>=3&&asWords(approved).length<=7&&contiguous(asWords(approved),asWords(firstText.join(" ")))?approved:chosenHook;
+   if(!hook)continue;
+   const story=shortStoryAnalysis(sents.slice(i,j+1).map(s=>s.text));
+   if(!story.complete)continue; // minimum ordered cues, not a semantic or viewer verdict
+   candidates.push({start,end,hook,story,movingShare:moving/lastFrame,score:story.score+(story.complete?3:0)+moving/lastFrame,beats:mapped});
+  }
+ }
+ candidates.sort((a,b)=>b.score-a.score||a.start-b.start);
+ const picked=[];
+ for(const c of candidates){
+  if(picked.length>=Math.max(1,Math.min(3,Math.floor(count)||3)))break;
+  if(picked.some(p=>c.start<p.end&&p.start<c.end||c.hook.toLowerCase()===p.hook.toLowerCase()))continue;
+  picked.push(c);
+ }
+ return {version:1,entries:picked.sort((a,b)=>a.start-b.start).map((c,i)=>({id:"short-"+(i+1),basis:"reviewed-existing-source",presentation:"full-screen",purpose:"premium-candidate",topic:manifest.topic,...c})),basis:"auto-compiled from reviewed visual timeline and measured narration; semantic and release review still required",ready:false,candidateCount:candidates.length};
 }

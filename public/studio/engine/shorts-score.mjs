@@ -152,7 +152,7 @@ export function shortStreamCoverage(probe,requested=null) {
  * @param {{probe?:ShortProbe|null, expectedSeconds?:number|null,
  * master?:{integratedLufs?:number|null,truePeakDbtp?:number|null,loudnessRangeLu?:number|null,black?:unknown[],freezes?:unknown[],empty?:unknown[]}|null,
  * hook?:string|null, captionWords?:ReturnType<typeof captionWordEvidence>, loopProxy?:boolean|null,
- * reframe?:string|null,editorial?:{presentation?:string,sourceMotionShare?:number}|null}} [e]
+ * reframe?:string|null,editorial?:{presentation?:string,sourceMotionShare?:number}|null, pixel?:{centerMotion?:{complete?:boolean,spans?:unknown[],openingChangedFrames?:number|null},edges?:{nearBlackFrames?:number|null},flash?:{complete?:boolean,repeatReviewWindows?:unknown[]}}|null}} [e]
  */
 export function scoreShort(e = {}) {
   const p = e.probe ?? {}, m = e.master ?? {};
@@ -166,7 +166,8 @@ export function scoreShort(e = {}) {
   const streams = shortStreamCoverage(p, e.expectedSeconds ?? null);
   /** @type {Record<string,Check[]>} */
   const checks = {
-    grab: [check("opening-pixels", null, null, "opening event, motion and text-card exclusion not measured")],
+    grab: [check("opening-pixels", null, null, "opening event relevance and text-card exclusion not independently verified"),
+      check("opening-motion-proxy", e.pixel?.centerMotion?.complete===true&&finite(e.pixel.centerMotion.openingChangedFrames)?Number(e.pixel.centerMotion.openingChangedFrames)>0?null:false:null,e.pixel?.centerMotion?.openingChangedFrames??null,"decoded central band: zero changed frames fails; nonzero change does not prove an engaging event")],
     hook: [check("hook-words", hook === null ? null : hook >= 3 && hook <= 7, hook, "planned hook words, 3–7"),
       check("hook-pixels", null, null, "actual first-second glyphs and source-word fidelity not measured")],
     story: [check("setup-turn-payoff", null, null, "no independently reviewed meaning or self-contained payoff")],
@@ -180,7 +181,7 @@ export function scoreShort(e = {}) {
       check("black-intervals", Array.isArray(m.black) ? m.black.length === 0 : null, m.black ?? null, "existing master blackdetect ≥1.5 s, not every frame"),
       check("freeze-intervals", Array.isArray(m.freezes) ? m.freezes.length === 0 : null, m.freezes ?? null, "existing master freezedetect ≥2 s; captions can mask freezes"),
       check("dark-flat-flags", null, m.empty ?? null, "existing meter flags for review, not a black-frame verdict"),
-      check("source-holds", null, null, "source motion excluding overlays and holds >2.5 s not measured"),
+      check("source-holds", e.pixel?.centerMotion?.complete===true&&Array.isArray(e.pixel.centerMotion.spans)?e.pixel.centerMotion.spans.length===0?null:false:null,e.pixel?.centerMotion?.spans??null,"actual central-band low-motion intervals >2.5s fail premium review; no flags does not certify motion or semantic fit"),
       check("premium-motion-floor", e.editorial && finite(e.editorial.sourceMotionShare) && Number(e.editorial.sourceMotionShare) < .80 ? false : null,
         e.editorial?.sourceMotionShare ?? null, "provisional product gate: at least 80% moving source/native animation; declared source type is not measured pixel motion or a viral predictor")],
     captions: [check("reference-word-events", c == null ? null : (c.missing > 0 || c.extra > 0 || c.malformed > 0 ? false : c.unresolved > 0 || c.expected <= 0 ? null : true),
@@ -192,7 +193,8 @@ export function scoreShort(e = {}) {
       check("voice-clarity", null, null, "actual rendered speech clarity not independently measured")],
     ending: [check("loop-proxy", null, e.loopProxy ?? null, "punctuation/type proxy only; payoff or pixel continuity unmeasured")],
     length: [check("duration", seconds === null ? null : seconds >= VOICE_SHORT_LIMITS.min && seconds <= VOICE_SHORT_LIMITS.max, seconds, "ffprobe 45–58 s"), check("container-span", streams.containerOk, streams, "container agrees with requested cut") ],
-    flash: [check("flash", null, null, "no all-frame flash analysis; no safety certification")],
+    flash: [check("flash", e.pixel?.flash?.complete===true&&Array.isArray(e.pixel.flash.repeatReviewWindows)&&e.pixel.flash.repeatReviewWindows.length>0?false:null,
+      e.pixel?.flash?.repeatReviewWindows??null,"repeated decoded brightness jumps require review; no flash safety certification")],
   };
   const dimensions = SHORTS_DIMENSIONS.map(id => {
     const list = checks[id];

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync,readFileSync,rmSync,symlinkSync } from "node:fs";
+import { mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync,existsSync } from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
 import {validateEditorialEntry,renderEditorialPicture} from "./shorts-editorial.mjs";
-import {findFont} from "./shorts.mjs";
+import {findFont,shortsFromRun} from "./shorts.mjs";
 
 const hasFfmpeg=()=>{try{execFileSync("ffmpeg",["-version"]);return true;}catch{return false;}};
 function fixture(dir){
@@ -98,5 +98,34 @@ test("actual full-screen picture rejects the old matte: all corner pixels come f
    const b=execFileSync("ffmpeg",["-v","error","-ss",String(at),"-i",out,"-frames:v","1","-an","-vf","scale=12:20","-pix_fmt","rgb24","-f","rawvideo","-threads","1","pipe:1"]);
    for(const [x,y] of [[0,0],[11,0],[0,19],[11,19]])assert.ok(b[(y*12+x)*3+channel]>170,"full-screen crop corner shows the actual source, not matte");
   }
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("shared reviewed visual timeline auto-compiles a complete portrait candidate; missing, still-only or unreviewed evidence does not become a premium cut",async()=>{
+ const {compileReviewedEditorial}=await import("./shorts-editorial.mjs");
+ // One measured word per second, twelve four-word sentences, 48 s.
+ const lines=["The river rose quickly.","The old dam cracked.","Engineers saw the warning.","A hidden gate failed.","The river changed direction.","Water rushed through cracks.","The flood threatened homes.","Crews opened emergency gates.","The spillway redirected water.","The pressure slowly dropped.","The flood finally stopped.","Exactly 100 homes survived."];
+ const words={estimated:false,words:lines.join(" ").split(" ").map((text,i)=>({text,start:i,end:i+1}))};
+ const beats=Array.from({length:12},(_,i)=>({start:i*4,end:(i+1)*4,reviewed:true,presentation:"full-screen",kind:"graphic",review:"reviewed fixture",anchor:lines[i],reviewedHook:i===0?"The river rose":undefined}));
+ const manifest={version:1,basis:"reviewed-visual-timeline",topic:"TEST ONLY",beats};
+ const plan=compileReviewedEditorial(manifest,words,{count:3,duration:48});
+ assert.equal(plan.entries.length,1);assert.equal(plan.entries[0].start,0);assert.equal(plan.entries[0].end,48);
+ assert.equal(plan.entries[0].beats.length,12);assert.equal(plan.entries[0].purpose,"premium-candidate");assert.equal(plan.ready,false);
+ const gap=structuredClone(manifest);gap.beats.splice(6,1);assert.equal(compileReviewedEditorial(gap,words).entries.length,0);
+ const still=structuredClone(manifest);still.beats.forEach(b=>b.kind="photo");assert.equal(compileReviewedEditorial(still,words).entries.length,0);
+ const unknown=structuredClone(manifest);unknown.beats[0].reviewed=false;assert.throws(()=>compileReviewedEditorial(unknown,words),/invalid/);
+ assert.equal(compileReviewedEditorial(manifest,words,{duration:40}).entries.length,0);
+ const repetitive={estimated:false,words:Array.from({length:48},(_,i)=>({text:["The","river","rose","quickly."][i%4],start:i,end:i+1}))};
+ assert.equal(compileReviewedEditorial(manifest,repetitive).entries.length,0);
+});
+
+ test("invalid reviewed editorial ID is rejected before any caption filename is written",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");
+ const dir=mkdtempSync(join(tmpdir(),"short-editorial-id-"));
+ try{
+  const {words,entry}=fixture(dir);writeFileSync(join(dir,"words.json"),JSON.stringify(words));
+  writeFileSync(join(dir,"shorts-editorial.json"),JSON.stringify({version:1,entries:[{...entry,id:"../escaped"}]}));
+  await assert.rejects(shortsFromRun({run:dir,film:join(dir,"a.jpg"),kind:"narration",out:join(dir,"output")}),/invalid reviewed Shorts editorial entry/);
+  assert.equal(existsSync(join(dir,"escaped.ass")),false);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

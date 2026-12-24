@@ -5,7 +5,8 @@
 import { mkdirSync, writeFileSync, createReadStream, existsSync, readFileSync, lstatSync } from "node:fs";
 import {createHash} from "node:crypto";
 import { join,resolve } from "node:path";
-import { run } from "./render-film.mjs";
+import { renderNativeSvgSequence } from "./graphics/native-sequence.mjs";
+import {mechanismFrame} from "./graphics/native-story-scenes.mjs";
 
 export const US_GALLON_M3=0.003785411784;
 export function waterVolumeReference(usGallons){
@@ -70,11 +71,8 @@ export function volumeComparisonFrame({usGallons,sourceLabel,heading="WATER VOLU
  </g></svg>`;
 }
 export async function renderVolumeComparison({usGallons,sourceLabel,heading,lowerBound=false,seconds=3,out,workDir,ffmpeg="ffmpeg"}){
- if(!Number.isFinite(seconds)||seconds<1||seconds>8)throw Error("volume graphic duration 1–8s");
- const dir=resolve(workDir);mkdirSync(dir,{recursive:true});const frames=Math.round(seconds*30);
- for(let i=0;i<frames;i++)writeFileSync(join(dir,String(i).padStart(4,"0")+".svg"),volumeComparisonFrame({usGallons,sourceLabel,heading,lowerBound,seconds,at:i/30}));
- await run(ffmpeg,["-v","error","-y","-framerate","30","-start_number","0","-i",join(dir,"%04d.svg"),"-frames:v",String(frames),"-an","-c:v","libx264","-preset","fast","-crf","19","-pix_fmt","yuv420p","-movflags","+faststart",out]);
- return {out,frames,width:1080,height:1920,reference:waterVolumeReference(usGallons),basis:"mathematically scaled illustrative graphics, not actual event footage",ready:false};
+ const r=await renderNativeSvgSequence({seconds,out,workDir,ffmpeg,frameAt:(at)=>volumeComparisonFrame({usGallons,sourceLabel,heading,lowerBound,seconds,at})});
+ return {...r,width:1080,height:1920,reference:waterVolumeReference(usGallons),basis:"mathematically scaled illustrative graphics, not actual event footage",ready:false};
 }
 
 const SMALL=Object.freeze({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90});
@@ -99,6 +97,25 @@ export function reviewedVolumeSpec(spec,spokenText){
  return {usGallons:quantity,lowerBound:Boolean(m[1]),sourceLabel:spec.sourceLabel,heading:spec.heading,reference:waterVolumeReference(quantity)};
 }
 
+const SCENES={rock:[0,1],geology:[0,1,2],macro:[0,1,2],entrance:[0],tunnel:[0,1,2,3],exposure:[0]};
+export function reviewedMechanismSpec(spec,spokenText){
+ if(!spec||spec.template!=="mechanism-scene"||spec.reviewed!==true||typeof spec.claimText!=="string"||typeof spec.sourcePage!=="string"||!SCENES[spec.sceneKind]?.includes(spec.phase))throw Error("reviewed mechanism source and supported scene required");
+ const u=new URL(spec.sourcePage);if(!/^https?:$/.test(u.protocol)||u.username||u.password||typeof spec.sourceLabel!=="string"||!spec.sourceLabel.trim()||spec.sourceLabel.length>45||typeof spec.topic!=="string"||!spec.topic.trim())throw Error("invalid reviewed mechanism source or topic");
+ const norm=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+ const claim=norm(spec.claimText),spoken=norm(spokenText);
+ if(!claim||!(" "+spoken+" ").includes(" "+claim+" "))throw Error("native mechanism claim is not in this exact spoken beat");
+ if(/\b(?:not|never|no evidence|ruled out)\b/i.test(claim))throw Error("negated mechanism illustration is not an affirmative fact");
+ const anchors={rock:/\b(?:rock|piece|orange|fell apart|water|sample)\b/i,geology:/\b(?:rock|schist|landslide|hill|dam|engineer)\b/i,macro:/\b(?:rock|landslide|hill|surface|ground)\b/i,entrance:/\b(?:tunnel|exploratory|east side|workers)\b/i,tunnel:/\b(?:tunnel|schist|feet|left open|construction|concrete|exposed)\b/i,exposure:/\b(?:rock|fracture|damage|air|blasting)\b/i};
+ if(!anchors[spec.sceneKind].test(claim))throw Error("mechanism scene does not match reviewed claim type");
+ if(spec.reportedDuration&&(!/\bfifteen minutes to an hour\b/.test(spoken)||spec.reportedDuration!=="Reported duration: 15–60 minutes"))throw Error("rock-test duration label not supported by spoken facts");
+ if(spec.reportedLength&&(!/\b(?:thirty|30) feet\b/.test(spoken)||spec.reportedLength!=="Reported ~30 feet"))throw Error("tunnel length label not supported by spoken facts");
+ for(const [v,max] of [[spec.topic,32],[spec.sourceLabel,48],[spec.heading,35],[spec.subheading,60],[spec.foot,64]])if(v!==undefined&&(typeof v!=="string"||v.length>max||/[\u0000-\u001f]/.test(v)))throw Error("invalid reviewed mechanism display field");
+ return {topic:spec.topic,sourceLabel:spec.sourceLabel,heading:spec.heading,subheading:spec.subheading,foot:spec.foot,reportedDuration:spec.reportedDuration,reportedLength:spec.reportedLength,sceneKind:spec.sceneKind,phase:spec.phase};
+}
+export async function renderMechanismScene({seconds,out,workDir,ffmpeg="ffmpeg",sceneKind,phase,...ctx}){
+ const r=await renderNativeSvgSequence({seconds,out,workDir,ffmpeg,frameAt:(at,dur)=>mechanismFrame(at,{kind:sceneKind,phase,start:0,end:dur},ctx)});
+ return {...r,width:1080,height:1920,basis:"original conceptual mechanism animation, not surveyed historical reconstruction",ready:false};
+}
 /**
  * Materialize an explicitly reviewed native graphic beat before normal asset
  * validation. No network source is contacted. The output is an original silent
@@ -107,21 +124,22 @@ export function reviewedVolumeSpec(spec,spokenText){
 export async function materializeNativeBeat(beat,{spokenText,assetRoot,workDir,ffmpeg="ffmpeg",id,index}){
  if(!beat.nativeGraphic)return beat;
  if(beat.kind!=="graphic"||!/^short-[123]$/.test(id)||!Number.isInteger(index)||index<0||index>29)throw Error("invalid native graphic beat identity");
- const spec=reviewedVolumeSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
+ const template=beat.nativeGraphic.template;
+ const spec=template==="volume-comparison"?reviewedVolumeSpec(beat.nativeGraphic,spokenText):reviewedMechanismSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
  mkdirSync(assetRoot,{recursive:true});if(lstatSync(assetRoot).isSymbolicLink())throw Error("native media root may not be a symlink");
- const key=createHash("sha256").update(JSON.stringify({...spec,seconds,version:1})).digest("hex").slice(0,20),name="native-volume-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
+ const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:2})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
  // Never bless an arbitrary pre-existing file as our original graphic. An
  // exact sidecar+digest must survive, otherwise stop rather than overwrite.
  const had=existsSync(out);
  if(had){
    if(!existsSync(receipt)||lstatSync(out).isSymbolicLink()||lstatSync(receipt).isSymbolicLink())throw Error("unverified native graphic cache");
- }else await renderVolumeComparison({...spec,seconds,out,workDir:join(workDir,"native-"+key),ffmpeg});
+ }else await (template==="volume-comparison"?renderVolumeComparison:renderMechanismScene)({...spec,seconds,out,workDir:join(workDir,"native-"+key),ffmpeg});
  const hash=createHash("sha256");for await(const chunk of createReadStream(out))hash.update(chunk);
  const digest=hash.digest("hex");
  if(had){
   const old=JSON.parse(readFileSync(receipt,"utf8"));if(old.key!==key||old.sha256!==digest)throw Error("native graphic cache digest mismatch");
  }else writeFileSync(receipt,JSON.stringify({key,sha256:digest}));
- return {...beat,asset:name,sha256:digest,sourceIn:0,sourceTitle:"Original native volume comparison",
-  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:"Original graphic / cited data",label:"ILLUSTRATIVE VOLUME",
-  graphicFact:beat.nativeGraphic.claimText,graphicBasis:"Mathematical US gallon volume comparison, not historical footage",review:"Explicit reviewed source quantity and exact spoken claim; release not established"};
+ return {...beat,generatedNative:{template,key,heading:spec.heading??null},asset:name,sha256:digest,sourceIn:0,sourceTitle:template==="volume-comparison"?"Original native volume comparison":"Original native mechanism schematic",
+  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:"Original graphic / cited data",label:template==="volume-comparison"?"ILLUSTRATIVE VOLUME":"ILLUSTRATIVE MECHANISM",
+  graphicFact:beat.nativeGraphic.claimText,graphicBasis:template==="volume-comparison"?"Mathematical US gallon volume comparison, not historical footage":"Conceptual reviewed mechanism schematic, not historical footage",review:"Explicit reviewed source fact and exact spoken claim; release not established"};
 }
