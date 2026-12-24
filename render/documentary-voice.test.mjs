@@ -4,11 +4,11 @@ import { existsSync } from "node:fs";
 import { documentaryTakes, takeCap, takeFault } from "./documentary-voice.mjs";
 
 test("documentary takes keep every word, stay short and pause longer between paragraphs", () => {
-  const input = `The dam held. Then it did not.\n\n${Array(9).fill("One more sentence of exactly eight words here.").join(" ")}\n\n${Array(130).fill("word").join(" ")}, ${Array(30).fill("end").join(" ")}.`;
+  const input = `The dam held. Then it did not.\n\n${Array(9).fill("One more sentence of exactly eight words here.").join(" ")}\n\n${Array(130).fill("word").join(" ")}, ${Array(20).fill("end").join(" ")}.`;
   const takes = documentaryTakes(input);
   assert.equal(takes.map((t) => t.text).join(" "), input.replace(/\s+/g, " "));
-  assert.ok(takes.every((t) => t.text.split(" ").length <= 60));
-  assert.deepEqual(takes.slice(0, 3).map((t) => t.gap), [0.65, 0.35, 0.65]);
+  assert.ok(takes.every((t) => t.text.split(" ").length <= 40));
+  assert.deepEqual(takes.slice(0, 3).map((t) => t.gap), [0.7, 0.5, 0.7]);
   assert.deepEqual(documentaryTakes(" \n\n "), []);
 });
 

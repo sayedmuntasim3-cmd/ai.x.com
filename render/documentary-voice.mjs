@@ -16,9 +16,10 @@ import { paragraphsOf } from "./text-voice.mjs";
 
 /** The words of the reference recording; the engine needs them to continue it. */
 export const REFERENCE_TEXT = "At four in the morning, the water reached the top of the wall. The night watchman saw it first. He picked up the telephone, and then... he waited. Because nobody had ever told him who to call.";
-const MAX_WORDS = 60, ROUNDS = 3, SEED = 42, MAX_TEXT_WORDS = 6000;
+// Short takes on purpose: the approved sample was read in takes of 27-38 words at 156 words a minute; in takes of 55 the voice hurries (185).
+const MAX_WORDS = 40, ROUNDS = 3, SEED = 42, MAX_TEXT_WORDS = 6000;
 /** Silence after a take, seconds: a new paragraph, and a cut inside one long paragraph. */
-const PARAGRAPH_GAP = 0.65, INNER_GAP = 0.35;
+const PARAGRAPH_GAP = 0.7, INNER_GAP = 0.5;
 /** A take above RETRY is made again; the best take above BLOCK stops the voice. */
 const RETRY = 0.08, BLOCK = 0.3;
 
@@ -34,7 +35,7 @@ export function documentaryTakes(text) {
       const out = []; let w = words(s);
       while (w.length > MAX_WORDS) {
         let cut = MAX_WORDS;
-        for (let i = MAX_WORDS; i > 20; i -= 1) if (/[,;:]$/.test(w[i - 1])) { cut = i; break; }
+        for (let i = MAX_WORDS; i > 15; i -= 1) if (/[,;:]$/.test(w[i - 1])) { cut = i; break; }
         out.push(w.slice(0, cut).join(" ")); w = w.slice(cut);
       }
       return [...out, w.join(" ")];
