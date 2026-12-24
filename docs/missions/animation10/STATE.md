@@ -11,3 +11,5 @@ Corpus check: Tacoma Narrows had only "bridge broke apart" in voiceScenes. Exten
 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 
 Only the 11 checked-in shot script files were used for corpus tests. Six-second synthetic beats are for parser regression only. The browser executable was absent locally. Review Cloudflare preview and GitHub checks before merging. Keep A2 at 35–55% pending held-out genre calibration. Do not count the 42 existing label layouts as review of the new mesh.
+
+PR #668, run 51497347163: all four new cases ran, but every-test-runs requires the path directly in package.json. Register it alongside reconstruction; preserve both test lists if #667 updates the same npm script. Cloudflare preview reached the private beta gate. Full film acceptance pending.
