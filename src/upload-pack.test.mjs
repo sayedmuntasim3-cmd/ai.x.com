@@ -51,3 +51,13 @@ test("narration slots show quality and actual signed files, not stale links or a
   assert.equal(packShortRows(l,d,"bn")[0].statusText,"তৈরি নয়");
   assert.equal(packShortRows(l,{},"en"),null);
 });
+
+
+test("premium motion and audience checks are not hidden as merely an unknown score",async()=>{
+  const {packShortRows}=await import("./upload-pack.mjs");
+  const delivery={shortDetails:[{id:"short-1",state:"delivered",quality:{score:null,ready:false,failedChecks:["premium-motion-floor","general-audience-review","premium-portrait","standalone-voice-hook","audio-stream-coverage","container-span"]}}]};
+  const row=packShortRows(packLinks(EXTRAS),delivery,"en")[0];
+  assert.equal(row.ready,false);assert.equal(row.reason,"Required quality checks failed");
+  for(const label of ["Opening and hook","Story and ending","Pictures and framing","Motion and flash review","Sound","Length"])assert.ok(row.issues.includes(label),label);
+  assert.match(packShortRows(packLinks(EXTRAS),delivery,"bn")[0].reason,/মান যাচাই পাস করেনি/);
+});

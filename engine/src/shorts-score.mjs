@@ -151,7 +151,7 @@ export function shortStreamCoverage(probe,requested=null) {
  * Hard check failure remains visible even when its dimension is unscored.
  * @param {{probe?:ShortProbe|null, expectedSeconds?:number|null,
  * master?:{integratedLufs?:number|null,truePeakDbtp?:number|null,loudnessRangeLu?:number|null,black?:unknown[],freezes?:unknown[],empty?:unknown[]}|null,
- * hook?:string|null, captionWords?:ReturnType<typeof captionWordEvidence>, loopProxy?:boolean|null,
+ * hook?:string|null, captionWords?:ReturnType<typeof captionWordEvidence>, captionRaster?:{complete?:boolean,unsafe?:number}|null, loopProxy?:boolean|null,
  * reframe?:string|null,editorial?:{presentation?:string,sourceMotionShare?:number}|null,audience?:{status?:string}|null,standalone?:{hookEnd?:number}|null, pixel?:{centerMotion?:{complete?:boolean,spans?:unknown[],openingChangedFrames?:number|null},edges?:{nearBlackFrames?:number|null},flash?:{complete?:boolean,repeatReviewWindows?:unknown[]}}|null}} [e]
  */
 export function scoreShort(e = {}) {
@@ -187,7 +187,7 @@ export function scoreShort(e = {}) {
         e.editorial?.sourceMotionShare ?? null, "provisional product gate: at least 80% moving source/native animation; declared source type is not measured pixel motion or a viral predictor")],
     captions: [check("reference-word-events", c == null ? null : (c.missing > 0 || c.extra > 0 || c.malformed > 0 ? false : c.unresolved > 0 || c.expected <= 0 ? null : true),
       c ?? null, "timed source ASR versus ASS word events, not final pixels"),
-      check("phone-safe-pixels", null, null, "actual rendered words and 360x640 UI-safe glyph bounds not measured")],
+      check("phone-safe-pixels", e.captionRaster?.complete===true&&finite(e.captionRaster.unsafe)&&Number(e.captionRaster.unsafe)>0?false:null, e.captionRaster??null, "Unsafe timed glyph raster blocks; safe layer alone is not final-video contrast, reading speed or UI clearance")],
     sound: [check("audio-stream-coverage", streams.audioOk, streams.audioSeconds, "narration stream must span the cut"),
       check("integrated-lufs", lufs === null ? null : Math.abs(lufs + 14) <= 1, lufs, "ebur128 -14 ±1 LUFS"),
       check("true-peak", peak === null ? null : peak <= -1, peak, "ebur128 true peak ≤-1 dBTP"),

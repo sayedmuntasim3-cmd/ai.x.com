@@ -74,9 +74,10 @@ export async function validateEditorialEntry(entry, {words,assetRoot,ffprobe="ff
   const s=info.streams?.[0],width=Number(s?.width),height=Number(s?.height);
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<2||height<2||width*height>60_000_000)throw Error("editorial asset picture geometry unavailable");
   const still=/\.(?:jpe?g|png|webp)$/i.test(extname(file));
-  if(still?!["photo","illustration"].includes(b.kind):!["video","graphic"].includes(b.kind))throw Error("editorial asset type mismatch");
+  if(still?!["photo","illustration","document"].includes(b.kind):!["video","graphic"].includes(b.kind))throw Error("editorial asset type mismatch");
   if(b.kind==="illustration"&&(!["original-illustration","generated-illustration"].includes(b.assetOrigin)||!clean(b.illustrationFact,160)||!contiguous(asWords(b.illustrationFact),asWords(inside.filter(w=>w.start>=entry.start+from/FPS-2*F&&w.start<entry.start+to/FPS+2*F).map(w=>w.text).join(" ")))||!clean(b.illustrationBasis,200)))throw Error("illustration must be identified as original, source-grounded and explicitly reviewed");
-  if(b.kind==="photo"&&b.assetOrigin&&b.assetOrigin!=="archival-photo")throw Error("illustration cannot be labeled archival photo");
+  if(b.kind==="photo"&&b.assetOrigin&&b.assetOrigin!=="archival-photo")throw Error("non-photographic asset cannot be labeled archival photo");
+  if(b.kind==="document"&&(b.assetOrigin!=="archival-document"||!clean(b.documentFact,160)||!contiguous(asWords(b.documentFact),asWords(inside.filter(w=>w.start>=entry.start+from/FPS-2*F&&w.start<entry.start+to/FPS+2*F).map(w=>w.text).join(" ")))||!clean(b.documentExcerpt,300)||!clean(b.documentBasis,200)))throw Error("archival document requires reviewed excerpt, spoken fact and scan provenance");
   if(b.cameraReview&&(!still||!clean(b.cameraReview.note,180)||!number(b.cameraReview.zoom)||b.cameraReview.zoom<.02||b.cameraReview.zoom>.12))throw Error("reviewed camera move on still asset invalid");
   if(b.kind==="graphic"&&(!clean(b.graphicFact,160)||!contiguous(asWords(b.graphicFact),asWords(inside.map(w=>w.text).join(" ")))||!clean(b.graphicBasis,200)))throw Error("native graphic fact must be grounded in this narration");
   const crop=b.crop??null;
@@ -135,7 +136,7 @@ export async function renderEditorialPicture(plan,{workDir,fontFile,ffmpeg="ffmp
   const cropped=b.crop?"crop="+[b.crop.w,b.crop.h,b.crop.x,b.crop.y].join(":")+",":"";
   const portrait=(b.crop?b.crop.w/b.crop.h:b.width/b.height)<.9;
   const stillSize=portrait?[1740,2055]:[1950,1575]; // doubled canvas for subpixel motion
-  const label=textPath(i+"-label",b.label),credit=textPath(i+"-credit",b.credit+"\n"+b.licence),type=textPath(i+"-kind",b.kind==="illustration"?"ILLUSTRATION / NOT HISTORICAL PHOTO":b.still?"ARCHIVE PHOTO / NOT LIVE FOOTAGE":b.kind==="graphic"?"ILLUSTRATION / NOT ACTUAL FOOTAGE":"EXISTING SOURCE VIDEO / SEE CREDIT");
+  const label=textPath(i+"-label",b.label),credit=textPath(i+"-credit",b.credit+"\n"+b.licence),type=textPath(i+"-kind",b.kind==="illustration"?"ILLUSTRATION / NOT HISTORICAL PHOTO":b.kind==="document"?"ARCHIVAL DOCUMENT / SCAN":b.still?"ARCHIVE PHOTO / NOT LIVE FOOTAGE":b.kind==="graphic"?"ILLUSTRATION / NOT ACTUAL FOOTAGE":"EXISTING SOURCE VIDEO / SEE CREDIT");
   const matte="0x101317";
   let filter;
   if(plan.presentation==="full-screen"){
@@ -148,6 +149,7 @@ export async function renderEditorialPicture(plan,{workDir,fontFile,ffmpeg="ffmp
     else filter+=",fps="+FPS;
     // Bottom credit and classification are deliberately separate from Cap and hook.
     if(b.kind==="illustration")filter+=","+caption(type,30,92,"white")+","+caption(credit,23,1560,"0xE6E8EA");
+    else if(b.kind==="document")filter+=",drawbox=x=0:y=1500:w=1080:h=220:color=0x101317@0.94:t=fill,"+caption(label,29,1528,"white")+","+caption(type,25,1569,"0xE6E8EA")+","+caption(credit,23,1610,"0xE6E8EA");
     else if(b.kind!=="graphic")filter+=","+caption(label,29,1458,"white")+","+caption(type,25,1512,"0xE6E8EA")+","+caption(credit,23,1560,"0xE6E8EA");
   }else{
    if(b.still)filter=cropped+"scale="+stillSize.join(":")+":force_original_aspect_ratio=decrease:flags=lanczos,pad=2160:3840:(ow-iw)/2:1620-ih/2:color="+matte+",setsar=1,zoompan=z='1+0.035*on/"+Math.max(1,b.frames-1)+"':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d="+b.frames+":s="+W+"x"+H+":fps="+FPS;
@@ -266,7 +268,7 @@ export function compileReviewedEditorial(manifest,rawWords,{count=3,duration=Inf
  if(!manifest||manifest.version!==1||manifest.basis!=="reviewed-visual-timeline"||!clean(manifest.topic,32)||!Array.isArray(manifest.beats)||!rawWords||rawWords.estimated!==false)
    throw Error("reviewed visual timeline and measured narration required");
  const beats=manifest.beats;
- if(beats.length>1000||beats.some((b,i)=>!number(b.start)||!number(b.end)||b.start<0||b.end<=b.start||b.reviewed!==true||b.presentation!=="full-screen"||!["photo","illustration","video","graphic"].includes(b.kind)||!clean(b.review,220)||(i>0&&b.start<beats[i-1].end-F/2)))
+ if(beats.length>1000||beats.some((b,i)=>!number(b.start)||!number(b.end)||b.start<0||b.end<=b.start||b.reviewed!==true||b.presentation!=="full-screen"||!["photo","illustration","document","video","graphic"].includes(b.kind)||!clean(b.review,220)||(i>0&&b.start<beats[i-1].end-F/2)))
    throw Error("reviewed visual timeline has invalid or overlapping beats");
  const words=wordsOf(rawWords),sents=sentences(words),candidates=[];
  for(let i=0;i<sents.length;i++){
@@ -285,7 +287,7 @@ export function compileReviewedEditorial(manifest,rawWords,{count=3,duration=Inf
     const f=mapped.length?frame(b.start-start):0,g=b===slice.at(-1)?frame(seconds):frame(b.end-start);
     if(f!==lastFrame||g<=f)break;
     const relative={...b,start:Math.round(f/FPS*1000)/1000,end:Math.round(g/FPS*1000)/1000};
-    if(!["photo","illustration"].includes(b.kind))moving+=g-f;
+    if(!["photo","illustration","document"].includes(b.kind))moving+=g-f;
     mapped.push(relative);lastFrame=g;
    }
    if(mapped.length!==slice.length||lastFrame!==frame(seconds)||moving/lastFrame<.8)continue;

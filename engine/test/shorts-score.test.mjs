@@ -167,3 +167,9 @@ test("negative general-audience review and slow actual hook are explicit failure
  const ok=scoreShort({audience:{status:"declared-review"},standalone:{hookEnd:2}});
  assert.ok(ok.unknownChecks.includes("general-audience-review"));assert.equal(ok.ready,false);assert.equal(ok.score,null);
 });
+
+test("unsafe measured caption raster blocks without treating safe layout as delivery proof",()=>{
+ const rejection=scoreShort({captionRaster:{complete:true,unsafe:1}});assert.ok(rejection.failedChecks.includes("phone-safe-pixels"));
+ const safe=scoreShort({captionRaster:{complete:true,unsafe:0}});assert.ok(safe.unknownChecks.includes("phone-safe-pixels"));assert.equal(safe.ready,false);
+ const missing=scoreShort({captionRaster:{complete:false,unsafe:1}});assert.ok(missing.unknownChecks.includes("phone-safe-pixels"));
+});

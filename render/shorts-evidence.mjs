@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { run, measureMaster } from "./render-film.mjs";
 import { captionWordEvidence, scoreShort } from "../engine/src/shorts-score.mjs";
 import {probeShortPixels} from "./shorts-pixel-evidence.mjs";
+import {probeCaptionRaster} from "./shorts-caption-raster.mjs";
 
 /** @param {string} file @param {string} [ffprobe] */
 export async function probeShort(file, ffprobe = "ffprobe") {
@@ -34,7 +35,8 @@ export async function measureShortEvidence(o) {
   const master = o.master === undefined
     ? await measureMaster(o.file, o.ffmpeg).catch(() => null) : o.master;
   const pixel=o.editorial?.presentation==="full-screen"?(await probeShortPixels({file:o.file,ffmpeg:o.ffmpeg,ffprobe:o.ffprobe})).measurements:null;
-  return scoreShort({ probe, expectedSeconds:o.span.end-o.span.start, master, hook: o.hook, reframe: o.reframe, editorial:o.editorial, audience:o.audience, standalone:o.standalone, pixel, loopProxy: o.loopProxy,
+  const captionRaster=o.editorial?.presentation==="full-screen"&&probe?.videoFps===30&&probe.width===1080&&probe.height===1920?await probeCaptionRaster({ass:o.ass,seconds:probe.videoSeconds??probe.seconds,ffmpeg:o.ffmpeg}):null;
+  return scoreShort({ probe, expectedSeconds:o.span.end-o.span.start, master, hook: o.hook, reframe: o.reframe, editorial:o.editorial, audience:o.audience, standalone:o.standalone, pixel, captionRaster, loopProxy: o.loopProxy,
     captionWords: captionWordEvidence(o.rawWords, o.ass, o.span) });
 }
 

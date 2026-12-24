@@ -25,3 +25,14 @@ test("quality requires actual calibrated complete scores; preserves slots and st
   assert.equal(b[0].quality.reason,"below-minimum");
   assert.equal(b[0].quality.ready,false);
 });
+
+
+test("real newer premium blockers survive delivery sanitization, even with no calibrated score",()=>{
+  const q={score:null,ready:false,dimensions:[],failedChecks:["premium-motion-floor","general-audience-review","premium-motion-floor","/workspace/private"],unknownChecks:["opening-motion-proxy","standalone-voice-hook","premium-portrait","video-stream-coverage","audio-stream-coverage","container-span","unknown secret"]};
+  const rows=cleanShortDetails([{id:"short-1",state:"delivered",quality:q}]);
+  assert.deepEqual(rows[0].quality.failedChecks,["premium-motion-floor","general-audience-review"]);
+  assert.deepEqual(rows[0].quality.unknownChecks,q.unknownChecks.slice(0,6));
+  assert.equal(rows[0].quality.reason,"quality-check-failed");
+  assert.equal(rows[0].quality.ready,false);
+  assert.deepEqual(cleanShortDetails(rows),rows);
+});

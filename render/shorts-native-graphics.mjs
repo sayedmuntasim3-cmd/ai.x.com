@@ -7,6 +7,7 @@ import {createHash} from "node:crypto";
 import { join,resolve } from "node:path";
 import { renderNativeSvgSequence } from "./graphics/native-sequence.mjs";
 import {mechanismFrame} from "./graphics/native-story-scenes.mjs";
+import {earthfillErosionFrame} from "./graphics/earthfill-erosion-short.mjs";
 import {validateArchiveRoute,assertArchiveRouteSource,renderReviewedArchiveRoute} from "./graphics/archive-route-short.mjs";
 import {validateLayeredIllustration,assertLayeredIllustrationSources,renderReviewedLayeredIllustration} from "./graphics/layered-illustration-short.mjs";
 import {validateIllustratedEvent,assertIllustratedEventSource,renderReviewedIllustratedEvent} from "./graphics/illustrated-event-short.mjs";
@@ -179,6 +180,20 @@ export function reviewedIllustratedEventSpec(spec,spokenText){
  if(event.sceneKind==="warning-call"&&(!/\b(?:first alarm|telephoned the sheriff|called the sheriff)\b/.test(claim)||!/\b(?:first person to sound the alarm|first alarm|call to)\b/.test(quote)||!/\bsheriff\b/.test(quote)))throw Error("warning illustration requires exact alarm-call relation");
  return {event,sourceLabel:spec.sourceLabel,heading:null};
 }
+/** A separate earthfill mechanism cannot inherit the St. Francis geology.
+ * A reviewed source must support internal core erosion and transported soil. */
+export function reviewedEarthfillErosionSpec(spec,spokenText){
+ if(!spec||spec.template!=="earthfill-erosion"||spec.reviewed!==true||typeof spec.claimText!=="string"||typeof spec.sourceExcerpt!=="string"||spec.sourceExcerpt.length>300||typeof spec.sourceLabel!=="string"||!spec.sourceLabel.trim()||spec.sourceLabel.length>45||typeof spec.sourcePage!=="string")throw Error("reviewed earthfill erosion fact required");
+ const u=new URL(spec.sourcePage);if(u.protocol!=="https:"||u.username||u.password)throw Error("earthfill source URL invalid");
+ const norm=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+ const claim=norm(spec.claimText),spoken=norm(spokenText),quote=norm(spec.sourceExcerpt);
+ if(!claim||!(" "+spoken+" ").includes(" "+claim+" ")||! /\binternal erosion\b/.test(claim)||! /\bcore\b/.test(claim)||(/\b(?:not|never)\b/.test(claim)&&claim!=="the core had not been protected well enough against internal erosion")||! /\binternal erosion\b/.test(quote)||! /\bcore of the dam\b/.test(quote)||! /\beroded soil particles\b/.test(quote)||! /\b(?:finding exits|carried away|transported)\b/.test(quote))throw Error("earthfill internal-erosion source relation does not support the exact spoken core claim");
+ return {sourceLabel:spec.sourceLabel,heading:null};
+}
+export async function renderEarthfillErosion({sourceLabel,seconds,out,workDir,ffmpeg="ffmpeg"}){
+ const r=await renderNativeSvgSequence({seconds,out,workDir,ffmpeg,frameAt:at=>earthfillErosionFrame({sourceLabel,seconds,at})});
+ return {...r,width:1080,height:1920,ready:false,basis:"Conceptual earthfill erosion and transported soil, not exact failure path, simulation, or surveyed geometry"};
+}
 /**
  * Materialize an explicitly reviewed native graphic beat before normal asset
  * validation. No network source is contacted. The output is an original silent
@@ -190,6 +205,7 @@ export function reviewedIllustratedEventSpec(spec,spokenText){
 export function nativeMeaningfulMotionShare(template,spec,seconds){
  if(!Number.isFinite(seconds)||seconds<=0)return 0;
  if(template==="archive-route")return Math.max(0,Math.min(1,(seconds-.65)/seconds));
+ if(template==="earthfill-erosion")return .60;
  if(template==="illustrated-event")return spec?.event?.sceneKind==="power-outage"?.36:spec?.event?.sceneKind==="warning-call"?.45:0;
  if(["volume-comparison","mechanism-scene","layered-illustration"].includes(template))return 1;
  return 0;
@@ -201,13 +217,13 @@ export async function materializeNativeBeat(beat,{spokenText,assetRoot,workDir,f
  if(!beat.nativeGraphic)return beat;
  if(beat.kind!=="graphic"||!/^short-[123]$/.test(id)||!Number.isInteger(index)||index<0||index>29)throw Error("invalid native graphic beat identity");
  const template=beat.nativeGraphic.template;
- const spec=template==="volume-comparison"?reviewedVolumeSpec(beat.nativeGraphic,spokenText):template==="archive-route"?reviewedArchiveRouteSpec(beat.nativeGraphic,spokenText):template==="layered-illustration"?reviewedLayeredIllustrationSpec(beat.nativeGraphic,spokenText):template==="illustrated-event"?reviewedIllustratedEventSpec(beat.nativeGraphic,spokenText):reviewedMechanismSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
+ const spec=template==="volume-comparison"?reviewedVolumeSpec(beat.nativeGraphic,spokenText):template==="archive-route"?reviewedArchiveRouteSpec(beat.nativeGraphic,spokenText):template==="layered-illustration"?reviewedLayeredIllustrationSpec(beat.nativeGraphic,spokenText):template==="illustrated-event"?reviewedIllustratedEventSpec(beat.nativeGraphic,spokenText):template==="earthfill-erosion"?reviewedEarthfillErosionSpec(beat.nativeGraphic,spokenText):reviewedMechanismSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
  mkdirSync(assetRoot,{recursive:true});if(lstatSync(assetRoot).isSymbolicLink())throw Error("native media root may not be a symlink");
  if(template==="archive-route")await assertArchiveRouteSource(spec.route,{assetRoot});
  if(template==="layered-illustration")await assertLayeredIllustrationSources(spec.layer,{assetRoot,ffmpeg});
  if(template==="illustrated-event")await assertIllustratedEventSource(spec.event,{assetRoot});
  const meaningfulMotionShare=nativeMeaningfulMotionShare(template,spec,seconds);
- const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:5})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":template==="archive-route"?"archive-route":template==="layered-illustration"?"layered-illustration":template==="illustrated-event"?"illustrated-event":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
+ const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:5})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":template==="archive-route"?"archive-route":template==="layered-illustration"?"layered-illustration":template==="illustrated-event"?"illustrated-event":template==="earthfill-erosion"?"earthfill-erosion":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
  // Never bless an arbitrary pre-existing file as our original graphic. An
  // exact sidecar+digest must survive, otherwise stop rather than overwrite.
  const had=existsSync(out);
@@ -219,15 +235,15 @@ export async function materializeNativeBeat(beat,{spokenText,assetRoot,workDir,f
    const proof=await renderReviewedLayeredIllustration(spec.layer,{assetRoot,workDir:join(workDir,"native-"+key),seconds,ffmpeg});copyFileSync(proof.file,out);
  }else if(template==="illustrated-event"){
    const proof=await renderReviewedIllustratedEvent(spec.event,{assetRoot,workDir:join(workDir,"native-"+key),seconds,ffmpeg});copyFileSync(proof.file,out);
- }else await (template==="volume-comparison"?renderVolumeComparison:renderMechanismScene)({...spec,seconds,out,workDir:join(workDir,"native-"+key),ffmpeg});
+ }else await (template==="volume-comparison"?renderVolumeComparison:template==="earthfill-erosion"?renderEarthfillErosion:renderMechanismScene)({...spec,seconds,out,workDir:join(workDir,"native-"+key),ffmpeg});
  const hash=createHash("sha256");for await(const chunk of createReadStream(out))hash.update(chunk);
  const digest=hash.digest("hex");
  if(had){
   const old=JSON.parse(readFileSync(receipt,"utf8"));if(old.key!==key||old.sha256!==digest||old.meaningfulMotionShare!==meaningfulMotionShare)throw Error("native graphic cache digest or motion receipt mismatch");
  }else writeFileSync(receipt,JSON.stringify({key,sha256:digest,meaningfulMotionShare}));
- const materialized={...beat,generatedNative:{template,key,heading:spec.heading??null,meaningfulMotionShare},asset:name,sha256:digest,sourceIn:0,sourceTitle:template==="volume-comparison"?"Original native volume comparison":template==="archive-route"?spec.route.sourceTitle:template==="layered-illustration"?"Original layered illustration":template==="illustrated-event"?"Original illustrated event annotation":"Original native mechanism schematic",
-  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:template==="archive-route"?spec.route.licence:["layered-illustration","illustrated-event"].includes(template)?"Original illustration review":"Original graphic / cited data",label:template==="volume-comparison"?"ILLUSTRATIVE VOLUME":template==="archive-route"?"ARCHIVAL ROUTE":template==="layered-illustration"?"LAYERED ILLUSTRATION":template==="illustrated-event"?"ILLUSTRATED EVENT":"ILLUSTRATIVE MECHANISM",
-  graphicFact:beat.nativeGraphic.claimText,graphicBasis:template==="volume-comparison"?"Mathematical US gallon volume comparison, not historical footage":template==="archive-route"?"Approximate reviewed historic-map route annotation, not a flood simulation":template==="layered-illustration"?"Independent illustrative foreground and water motion; not actual footage or physical simulation":template==="illustrated-event"?"Symbolic animated event relation over original illustration, not actual footage or surveyed utility network":"Conceptual reviewed mechanism schematic, not historical footage",review:"Explicit reviewed source fact and exact spoken claim; release not established"};
+ const materialized={...beat,generatedNative:{template,key,heading:spec.heading??null,meaningfulMotionShare},asset:name,sha256:digest,sourceIn:0,sourceTitle:template==="volume-comparison"?"Original native volume comparison":template==="archive-route"?spec.route.sourceTitle:template==="layered-illustration"?"Original layered illustration":template==="illustrated-event"?"Original illustrated event annotation":template==="earthfill-erosion"?"Original earthfill erosion cutaway":"Original native mechanism schematic",
+  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:template==="archive-route"?spec.route.licence:["layered-illustration","illustrated-event"].includes(template)?"Original illustration review":"Original graphic / cited data",label:template==="volume-comparison"?"ILLUSTRATIVE VOLUME":template==="archive-route"?"ARCHIVAL ROUTE":template==="layered-illustration"?"LAYERED ILLUSTRATION":template==="illustrated-event"?"ILLUSTRATED EVENT":template==="earthfill-erosion"?"ILLUSTRATIVE CUTAWAY":"ILLUSTRATIVE MECHANISM",
+  graphicFact:beat.nativeGraphic.claimText,graphicBasis:template==="volume-comparison"?"Mathematical US gallon volume comparison, not historical footage":template==="archive-route"?"Approximate reviewed historic-map route annotation, not a flood simulation":template==="layered-illustration"?"Independent illustrative foreground and water motion; not actual footage or physical simulation":template==="illustrated-event"?"Symbolic animated event relation over original illustration, not actual footage or surveyed utility network":template==="earthfill-erosion"?"Conceptual earthfill core erosion and transported soil, not exact historical geometry or flow":"Conceptual reviewed mechanism schematic, not historical footage",review:"Explicit reviewed source fact and exact spoken claim; release not established"};
  materializedMotion.set(materialized,{sha256:digest,key,motionShare:meaningfulMotionShare});
  return materialized;
 }

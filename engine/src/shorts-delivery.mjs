@@ -6,7 +6,7 @@ import { titleCheck, ACCUSATION, VIEW_PROMISE, CLICKBAIT } from "./upload-kit.mj
 
 export const SHORT_IDS = Object.freeze(["short-1","short-2","short-3"]);
 const DIMENSIONS = Object.freeze(["grab","hook","story","pictures","framing","motion","captions","sound","ending","length","flash"]);
-const CHECKS = new Set(["opening-pixels","hook-words","hook-pixels","setup-turn-payoff","picture-fit-variety","portrait-format","crop-fallback","subject-bars","black-intervals","freeze-intervals","dark-flat-flags","source-holds","reference-word-events","phone-safe-pixels","integrated-lufs","true-peak","voice-clarity","loop-proxy","duration","flash"]);
+const CHECKS = new Set(["opening-pixels","opening-motion-proxy","hook-words","hook-pixels","standalone-voice-hook","setup-turn-payoff","general-audience-review","picture-fit-variety","portrait-format","premium-portrait","crop-fallback","subject-bars","video-stream-coverage","black-intervals","freeze-intervals","dark-flat-flags","source-holds","premium-motion-floor","reference-word-events","phone-safe-pixels","audio-stream-coverage","integrated-lufs","true-peak","voice-clarity","loop-proxy","duration","container-span","flash"]);
 
 /** @param {unknown} v @param {number} max */
 function safeText(v,max){
@@ -56,14 +56,14 @@ export function makeShortKit(row,rawWords,filmKit){
 function cleanQuality(q){
   const source=Array.isArray(q?.dimensions)?q.dimensions:[];
   const dimensions=DIMENSIONS.map(id=>{const hits=source.filter((/** @type {any} */ d)=>d?.id===id);return{id,score:hits.length===1?scoreValue(hits[0].score):null};});
-  const failures=(Array.isArray(q?.failedChecks)?q.failedChecks:[]).filter((/** @type {any} */ k)=>typeof k==="string"&&CHECKS.has(k)).slice(0,20);
-  const unknown=(Array.isArray(q?.unknownChecks)?q.unknownChecks:[]).filter((/** @type {any} */ k)=>typeof k==="string"&&CHECKS.has(k)).slice(0,20);
+  const failures=[...new Set((Array.isArray(q?.failedChecks)?q.failedChecks:[]).filter((/** @type {any} */ k)=>typeof k==="string"&&CHECKS.has(k)))];
+  const unknown=[...new Set((Array.isArray(q?.unknownChecks)?q.unknownChecks:[]).filter((/** @type {any} */ k)=>typeof k==="string"&&CHECKS.has(k)))];
   const score=scoreValue(q?.score);
   const calibrated=q?.calibration==="passed"||q?.calibration?.status==="passed"||q?.calibrated===true;
   // An absent check list, score or dimension never becomes a release pass.
   const ready=q?.ready===true&&calibrated&&score!==null&&score>=8&&source.length===DIMENSIONS.length&&dimensions.every(d=>d.score!==null&&d.score>=7)&&Array.isArray(q?.failedChecks)&&q.failedChecks.length===0&&Array.isArray(q?.unknownChecks)&&q.unknownChecks.length===0;
   return {score,calibrated,ready,dimensions,failedChecks:failures,unknownChecks:unknown,
-    reason:ready?"quality-pass":(score!==null&&score<7)||dimensions.some(d=>d.score!==null&&d.score<7)?"below-minimum":score===null?"quality-unmeasured":!calibrated?"calibration-pending":"quality-incomplete"};
+    reason:ready?"quality-pass":failures.length?"quality-check-failed":(score!==null&&score<7)||dimensions.some(d=>d.score!==null&&d.score<7)?"below-minimum":score===null?"quality-unmeasured":!calibrated?"calibration-pending":"quality-incomplete"};
 }
 
 /**

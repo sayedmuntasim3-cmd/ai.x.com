@@ -276,3 +276,15 @@ test("manually encoded graphics earn no native action credit even with forged ma
   assert.equal((await validateEditorialEntry(entry,opts)).sourceMotionShare,0);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+
+test("archival document scans are source-grounded still evidence, not photos or moving source",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");
+ const dir=mkdtempSync(join(tmpdir(),"short-doc-proof-"));
+ try{
+  const {words,entry}=fixture(dir),b=entry.beats[0];Object.assign(b,{kind:"document",assetOrigin:"archival-document",documentFact:b.anchor,documentExcerpt:"Reviewed report excerpt",documentBasis:"Original scanned report page, source evidence only"});
+  const opts={words,assetRoot:dir,allowShortFixture:true};const p=await validateEditorialEntry(entry,opts);assert.equal(p.sourceMotionShare,0);assert.equal(p.beats[0].kind,"document");
+  await assert.rejects(validateEditorialEntry({...entry,beats:[{...b,documentExcerpt:""},...entry.beats.slice(1)]},opts),/archival document/);
+  await assert.rejects(validateEditorialEntry({...entry,beats:[{...b,kind:"photo"},...entry.beats.slice(1)]},opts),/cannot be labeled archival photo/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});

@@ -108,3 +108,13 @@ test("native event motion share excludes the quiet hold after the symbolic event
  assert.ok(nativeMeaningfulMotionShare("archive-route",{},6)<1);
  assert.equal(nativeMeaningfulMotionShare("unknown",{},5),0);
 });
+
+
+test("earthfill erosion is a distinct source-bound mechanism, not a borrowed rock illustration",async()=>{
+ const {reviewedEarthfillErosionSpec,nativeMeaningfulMotionShare}=await import("./shorts-native-graphics.mjs");const {earthfillErosionFrame}=await import("./graphics/earthfill-erosion-short.mjs");
+ const spec={template:"earthfill-erosion",reviewed:true,sourcePage:"https://example.org/report",sourceLabel:"Independent report",claimText:"The core had not been protected well enough against internal erosion",sourceExcerpt:"The dam failed by internal erosion (piping) of the core of the dam, with the eroded soil particles finding exits through channels."};
+ assert.equal(reviewedEarthfillErosionSpec(spec,spec.claimText).sourceLabel,"Independent report");
+ assert.throws(()=>reviewedEarthfillErosionSpec({...spec,sourceExcerpt:"The rock disintegrated in water."},spec.claimText),/source relation/);
+ assert.throws(()=>reviewedEarthfillErosionSpec({...spec,claimText:"the core did not fail by internal erosion"},"the core did not fail by internal erosion"),/source relation/);
+ const a=earthfillErosionFrame({sourceLabel:spec.sourceLabel,seconds:4,at:0}),b=earthfillErosionFrame({sourceLabel:spec.sourceLabel,seconds:4,at:3});assert.notEqual(a,b);assert.match(a,/Conceptual path, not exact site geometry/);assert.equal(nativeMeaningfulMotionShare("earthfill-erosion",spec,4),.6);
+});

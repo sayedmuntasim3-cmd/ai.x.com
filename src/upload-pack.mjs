@@ -95,19 +95,20 @@ export function packShortRows(links,delivery,lang){
       reason=r.state==="render-failed"?say("Short render failed","শর্ট রেন্ডার ব্যর্থ"):
         r.state==="upload-refused"?say("Short upload failed","শর্ট আপলোড ব্যর্থ"):
         say("No current Short file available","এই শর্টের বর্তমান ফাইল নেই");
-    }else if(r.quality.reason==="below-minimum")reason=say("Score or dimension below the required minimum","স্কোর বা কোনো মান ন্যূনতম সীমার নিচে");
+    }else if(r.quality.reason==="quality-check-failed")reason=say("Required quality checks failed","প্রয়োজনীয় মান যাচাই পাস করেনি");
+    else if(r.quality.reason==="below-minimum")reason=say("Score or dimension below the required minimum","স্কোর বা কোনো মান ন্যূনতম সীমার নিচে");
     else if(r.quality.reason==="quality-unmeasured")reason=say("Full quality evidence is missing","সম্পূর্ণ মান যাচাই বাকি");
     else if(r.quality.reason==="calibration-pending")reason=say("Benchmark validation pending","তুলনামূলক মান যাচাই বাকি");
     else if(!r.quality.ready)reason=say("Quality checks have not passed","মান যাচাই পাস করেনি");
     else if(!hasKit)reason=say("Upload title, description or tags missing","আপলোডের শিরোনাম, বিবরণ বা ট্যাগ বাকি");
     const checkGroups=[
-      {ids:["opening-pixels","hook-words","hook-pixels"],label:say("Opening and hook","শুরু ও হুক")},
-      {ids:["setup-turn-payoff","loop-proxy"],label:say("Story and ending","গল্প ও সমাপ্তি")},
-      {ids:["picture-fit-variety","portrait-format","crop-fallback","subject-bars"],label:say("Pictures and framing","ছবি ও ফ্রেমিং")},
-      {ids:["black-intervals","freeze-intervals","dark-flat-flags","source-holds","flash"],label:say("Motion and flash review","মোশন ও আলো যাচাই")},
+      {ids:["opening-pixels","opening-motion-proxy","hook-words","hook-pixels","standalone-voice-hook"],label:say("Opening and hook","শুরু ও হুক")},
+      {ids:["setup-turn-payoff","general-audience-review","loop-proxy"],label:say("Story and ending","গল্প ও সমাপ্তি")},
+      {ids:["picture-fit-variety","portrait-format","premium-portrait","crop-fallback","subject-bars"],label:say("Pictures and framing","ছবি ও ফ্রেমিং")},
+      {ids:["video-stream-coverage","black-intervals","freeze-intervals","dark-flat-flags","source-holds","premium-motion-floor","flash"],label:say("Motion and flash review","মোশন ও আলো যাচাই")},
       {ids:["reference-word-events","phone-safe-pixels"],label:say("Captions","ক্যাপশন")},
-      {ids:["integrated-lufs","true-peak","voice-clarity"],label:say("Sound","সাউন্ড")},
-      {ids:["duration"],label:say("Length","দৈর্ঘ্য")},
+      {ids:["audio-stream-coverage","integrated-lufs","true-peak","voice-clarity"],label:say("Sound","সাউন্ড")},
+      {ids:["duration","container-span"],label:say("Length","দৈর্ঘ্য")},
     ];
     const issues=checkGroups.filter(g=>g.ids.some(id=>r.quality.failedChecks.includes(id))).map(g=>g.label);
     return {...r,n:i+1,url,ready,scoreText:score,reason,issues,

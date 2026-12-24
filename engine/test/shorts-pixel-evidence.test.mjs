@@ -75,3 +75,22 @@ test("caption declaration flags right margin without pretending to prove rendere
   assert.match(r.basis,/glyph geometry/);
   assert.equal(captionStyleEvidence(null),null);
 });
+
+test("timed caption raster requires a distinct actual frame and balanced selection",async()=>{
+  const {captionRasterFrames,captionSelectExpression,captionRasterBox}=await import("../../render/shorts-caption-raster.mjs");
+  const ass="[Script Info]\nPlayResX: 1080\nPlayResY: 1920\n[Events]\nDialogue: 0,0:00:00.00,0:00:00.20,Cap,,0,0,0,,Hello\nDialogue: 0,0:00:00.20,0:00:00.40,Cap,,0,0,0,,world";
+  assert.deepEqual(captionRasterFrames(ass,.4).map(x=>x.frame),[3,9]);
+  assert.equal(captionSelectExpression([3,9]),"(eq(n,3)+eq(n,9))");
+  assert.throws(()=>captionRasterFrames(ass.replace("0:00:00.20,0:00:00.40","0:00:00.10,0:00:00.40"),.4),/ambiguous/);
+  assert.throws(()=>captionRasterFrames(ass.replaceAll("Cap","Other"),.4),/ambiguous/);
+  const pixels=new Uint8Array(360*640).fill(128);pixels[450*360+100]=255;pixels[470*360+200]=0;
+  assert.deepEqual(captionRasterBox(pixels),{visible:true,safe:true,bbox:[100,450,200,470],height:21});pixels[520*360+330]=255;assert.equal(captionRasterBox(pixels).safe,false);
+  assert.equal(captionRasterBox(new Uint8Array(360*640).fill(128)).visible,false);
+});
+test("real libass phone-size caption layer detects a safe event and an unsafe override",async t=>{
+  const {spawnSync}=await import("node:child_process");const f=spawnSync("ffmpeg",["-v","error","-filters"],{encoding:"utf8"});if(f.status!==0||!f.stdout.includes("subtitles"))return t.skip("local libass unavailable");
+  const {probeCaptionRaster}=await import("../../render/shorts-caption-raster.mjs");
+  const base="[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Cap,DejaVu Sans,78,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,6,2,2,86,140,499,1\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n";
+  const a=await probeCaptionRaster({ass:base+"Dialogue: 0,0:00:00.00,0:00:00.20,Cap,,0,0,0,,Hello\nDialogue: 0,0:00:00.20,0:00:00.40,Cap,,0,0,0,,{\\an2\\pos(540,1880)}Unsafe",seconds:.4});
+  assert.equal(a.complete,true);assert.equal(a.events,2);assert.equal(a.visible,2);assert.equal(a.unsafe,1);assert.equal(a.ready,false);assert.equal(a.unsafeExamples[0].frame,9);
+});
