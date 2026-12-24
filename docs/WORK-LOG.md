@@ -6,6 +6,18 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 Deepwater (51461947355): the long-shot split cut 3 of its 9 planned mechanism drawings in two (first half a photograph, three steps in 3 s). A drawing planned with the script is no longer split, and a three-step
 one stays to the end of its sentence (6 to 8.5 s, `render/visual-plan.mjs` planSeconds); on that film's words planned time 114 -> 124 s. Oil-well lines may now draw the kit's cement, well and mud-window drawings
 (`render/explain-shots.mjs`); on Deepwater itself still 0, its planned drawings already fill the 3-per-300-s law. Unit tests; not seen in a film.
+## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
+
+- A tall picture of a person was cropped to the frame's width and panned down: three times the eyes were out of frame. Its upper two thirds now stand whole between the bars over a blurred copy (`showsPerson`, `prepareStill`). Looked at on that film's four portraits.
+- Whole newspaper pages (theatre notices, shoe adverts) stood under lines on the leak and the inquest. A page now stays only where the voice speaks of the news (`render/press-pages.mjs`); the repair fills the other shots.
+- The step titles of the drawings lay under the film's lower black bar. Drawings are told how high the bars are and keep drawing and words between them; the drawing is somewhat smaller. Looked at on that film's four drawings. None of this seen in a new render yet.
+
+## 23 Dec 2026, one picture no longer stays on for minutes
+
+- St. Francis (run 51416961984, 7.5, not Ready): picture 1805.48 s, sound 1805.50 s, cards on their words to the end, so #655 holds in a whole film. But one house stayed from 3:23 to 5:10 and one canyon photo from 14:39 to 17:15: a card of plain words took the picture beside it, and that shot was the next card's "picture beside", with no limit (208 held shots, 827 s of 1805).
+- `render/hold-limit.mjs`: a held still ends after 9 s (the critic's own limit); the next held shot takes another still of the film or its topic bank, by its words, then the least used. A viewer's comment is never lent to other lines.
+- Measured on that film's own final plan, not on a new render: longest time on one still 106.5 -> 11.5 s, most used still 33 -> 10 shots. The number of different pictures stays about 57: more pictures of the event are the next need.
+
 ## 24 Dec 2026, maps of a place at sea
 Deepwater film (run 51461947355, 7.9; 7.0 without the four counted scores; best is Teton 8.0 / 7.1): the zoom from space ended at a street's scale, so its maps of places at sea were a flat blue plate. The zoom now stops while a coast is
 in view (`render/space-zoom.mjs` seaLevel). Seen on real tiles for the rig and the gulf; not in a film. Same film: runs of one picture over 9 s are down to one (9.4 s).
