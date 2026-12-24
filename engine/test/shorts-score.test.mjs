@@ -173,3 +173,8 @@ test("unsafe measured caption raster blocks without treating safe layout as deli
  const safe=scoreShort({captionRaster:{complete:true,unsafe:0}});assert.ok(safe.unknownChecks.includes("phone-safe-pixels"));assert.equal(safe.ready,false);
  const missing=scoreShort({captionRaster:{complete:false,unsafe:1}});assert.ok(missing.unknownChecks.includes("phone-safe-pixels"));
 });
+
+test("restricted or pending visual rights block, while declared rights never certify publication",()=>{
+ const r=scoreShort({editorial:{presentation:"full-screen",rights:{total:4,blocked:1,unreviewed:3,declaredCommercial:0}}});assert.ok(r.failedChecks.includes("source-rights-review"));assert.equal(r.ready,false);
+ const q=scoreShort({editorial:{presentation:"full-screen",rights:{total:4,blocked:0,unreviewed:0,declaredCommercial:4}}});assert.ok(q.unknownChecks.includes("source-rights-review"));assert.equal(q.ready,false);
+});

@@ -152,7 +152,7 @@ export function shortStreamCoverage(probe,requested=null) {
  * @param {{probe?:ShortProbe|null, expectedSeconds?:number|null,
  * master?:{integratedLufs?:number|null,truePeakDbtp?:number|null,loudnessRangeLu?:number|null,black?:unknown[],freezes?:unknown[],empty?:unknown[]}|null,
  * hook?:string|null, captionWords?:ReturnType<typeof captionWordEvidence>, captionRaster?:{complete?:boolean,unsafe?:number}|null, loopProxy?:boolean|null,
- * reframe?:string|null,editorial?:{presentation?:string,sourceMotionShare?:number}|null,audience?:{status?:string}|null,standalone?:{hookEnd?:number}|null, pixel?:{centerMotion?:{complete?:boolean,spans?:unknown[],openingChangedFrames?:number|null},edges?:{nearBlackFrames?:number|null},flash?:{complete?:boolean,repeatReviewWindows?:unknown[]}}|null}} [e]
+ * reframe?:string|null,editorial?:{presentation?:string,sourceMotionShare?:number,rights?:{blocked?:number,unreviewed?:number,declaredCommercial?:number,total?:number}|null}|null,audience?:{status?:string}|null,standalone?:{hookEnd?:number}|null, pixel?:{centerMotion?:{complete?:boolean,spans?:unknown[],openingChangedFrames?:number|null},edges?:{nearBlackFrames?:number|null},flash?:{complete?:boolean,repeatReviewWindows?:unknown[]}}|null}} [e]
  */
 export function scoreShort(e = {}) {
   const p = e.probe ?? {}, m = e.master ?? {};
@@ -172,7 +172,7 @@ export function scoreShort(e = {}) {
       check("hook-pixels", null, null, "actual first-second glyphs and source-word fidelity not measured"),
       check("standalone-voice-hook", finite(e.standalone?.hookEnd) ? Number(e.standalone?.hookEnd)<=3 : null,e.standalone?.hookEnd??null,"actual measured source narration reaches its reviewed opening line within three seconds; timing alone is not audience interest")],
     story: [check("setup-turn-payoff", null, null, "no independently reviewed meaning or self-contained payoff"),check("general-audience-review",e.audience?.status==="needs-work"||e.audience?.status==="invalid"?false:null,e.audience?.status??null,"negative or invalid audience review blocks premium; declared positive review alone is not measured retention")],
-    pictures: [check("picture-fit-variety", null, null, "actual matched-pixel relevance and distinct sources not measured")],
+    pictures: [check("picture-fit-variety", null, null, "actual matched-pixel relevance and distinct sources not measured"),check("source-rights-review",finite(e.editorial?.rights?.blocked)&&Number(e.editorial?.rights?.blocked)>0?false:null,e.editorial?.rights??null,"Pending, restricted or invalid source rights block premium; declared rights are not independent clearance")],
     framing: [check("portrait-format", format === null ? null : format.width === 1080 && format.height === 1920, format, "ffprobe raster size"),
       check("premium-portrait", e.reframe === "blurred" || e.editorial?.presentation === "diagnostic-matte" ? false : null,
         e.editorial?.presentation ?? e.reframe ?? null, "product rejects visible matte/blurred layouts; full-bleed plan alone does not verify actual subject or UI fit"),

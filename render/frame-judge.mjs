@@ -86,9 +86,10 @@ export async function runFrameJudge(o) {
   const thumbs = readJson(join(dir, "thumbnails.json"));
   const kit = readJson(join(dir, "upload-kit.json"));
   const list = Array.isArray(thumbs) ? thumbs : Array.isArray(thumbs?.thumbnails) ? thumbs.thumbnails : null;
+  // Where each picture came from, not its file name: two crops of one photograph were counted as two pictures (run 51495794150).
   const packaging = {
     title: typeof kit?.title === "string" ? kit.title : typeof kit?.titles?.[0] === "string" ? kit.titles[0] : typeof kit?.titles?.[0]?.title === "string" ? kit.titles[0].title : undefined,
-    thumbnails: list ? { count: list.length, distinctPictures: new Set(list.map((/** @type {any} */ t) => t?.picture ?? t?.frame ?? t?.file)).size, styleOk: thumbs?.ok !== false && list.every((/** @type {any} */ t) => t?.ok !== false) } : null,
+    thumbnails: list ? { count: list.length, distinctPictures: new Set(list.map((/** @type {any} */ t) => t?.frameFrom || t?.picture || t?.frame || t?.file)).size, styleOk: thumbs?.ok !== false && list.every((/** @type {any} */ t) => t?.ok !== false) } : null,
   };
   const plan = judgeFrames({ timeline, frames, sound, packaging });
   // W19: the measured floor. What the renderer really drew (text cards, picture seconds, repeats, freezes, the gates) holds the

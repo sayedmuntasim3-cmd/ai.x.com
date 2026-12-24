@@ -31,6 +31,17 @@ export function packLinks(extras) {
   return { thumbs, shorts, srt: url("film.srt"), kit: url("upload-kit.json"), files };
 }
 
+/**
+ * Whether a finished film may still be sent something: the thumbnails and the kit follow the film, and the delivery
+ * checklist comes last. A film whose last word is over three hours old gets nothing more.
+ * @param {{ status?: string, delivery?: unknown, progress?: { at?: string }[] } | null | undefined} view @param {number} [now]
+ */
+export function stillArriving(view, now = Date.now()) {
+  if (!view || !["done", "awaiting-review", "draft"].includes(String(view.status)) || view.delivery) return false;
+  const last = Date.parse(String(view.progress?.at(-1)?.at ?? ""));
+  return Number.isFinite(last) && now - last < 3 * 3600_000;
+}
+
 /** A safety finding as one plain line: a string, or the text of an object. @param {any} f */
 function lineOf(f) {
   if (typeof f === "string") return f;
@@ -106,12 +117,14 @@ export function packShortRows(links,delivery,lang){
       {ids:["setup-turn-payoff","general-audience-review","loop-proxy"],label:say("Story and ending","গল্প ও সমাপ্তি")},
       {ids:["picture-fit-variety","portrait-format","premium-portrait","crop-fallback","subject-bars"],label:say("Pictures and framing","ছবি ও ফ্রেমিং")},
       {ids:["video-stream-coverage","black-intervals","freeze-intervals","dark-flat-flags","source-holds","premium-motion-floor","flash"],label:say("Motion and flash review","মোশন ও আলো যাচাই")},
+      {ids:["source-rights-review"],label:say("Source rights review","উৎসের অধিকার যাচাই")},
       {ids:["reference-word-events","phone-safe-pixels"],label:say("Captions","ক্যাপশন")},
       {ids:["audio-stream-coverage","integrated-lufs","true-peak","voice-clarity"],label:say("Sound","সাউন্ড")},
       {ids:["duration","container-span"],label:say("Length","দৈর্ঘ্য")},
     ];
     const issues=checkGroups.filter(g=>g.ids.some(id=>r.quality.failedChecks.includes(id))).map(g=>g.label);
-    return {...r,n:i+1,url,ready,scoreText:score,reason,issues,
+    const coverText=r.kit.coverFrame===null?null:say(`Review video frame at ${(r.kit.coverFrame/30).toFixed(2)}s for the cover`,`কভারের জন্য ভিডিওর ${(r.kit.coverFrame/30).toFixed(2)} সেকেন্ডের ফ্রেম যাচাই করুন`);
+    return {...r,n:i+1,url,ready,scoreText:score,reason,issues,coverText,
       statusText:ready?say("Ready","তৈরি"):say("Not ready","তৈরি নয়"),
       reviewText:say("Draft upload text — verify before publishing.","খসড়া আপলোড লেখা — প্রকাশের আগে যাচাই করুন।"),
       missingKitText:say("Upload text incomplete","আপলোডের লেখা অসম্পূর্ণ")};

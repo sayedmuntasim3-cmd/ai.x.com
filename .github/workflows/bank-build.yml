@@ -83,7 +83,7 @@ jobs:
       # shrinkClip). The runner has none: bank run 50648555328 refused all 441 clips as "not a picture"/"oversized" (20 Dec).
       - name: Install ffmpeg (the owner's clips)
         timeout-minutes: 10
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null || echo "::warning::ffmpeg could not be installed; the owner's clips are skipped."
+        run: bash .github/scripts/install.sh ffmpeg || echo "::warning::ffmpeg could not be installed; the owner's clips are skipped."
 
       - name: Sign in with GitHub's own identity (no stored studio key)
         id: oidc
@@ -96,6 +96,8 @@ jobs:
           echo "token=$token" >> "$GITHUB_OUTPUT"
 
       - name: Harvest, filter and upload the bank
+        # Under the job's 90, so a harvest that is stopped still leaves its log and manifest (run 51509051409 left nothing).
+        timeout-minutes: 80
         env:
           # The bank API accepts this job's own identity token (worker/banks-api.mjs), never a stored key.
           STUDIO_TOKEN: ${{ steps.oidc.outputs.token }}

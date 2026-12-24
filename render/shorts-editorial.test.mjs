@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync,existsSync } from "node:fs";
+import { mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync,existsSync } from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {test} from "node:test";
@@ -205,11 +205,17 @@ test("explicit standalone brief blocks the legacy clip picker when voice or port
   const example=JSON.parse(readFileSync(new URL("../docs/missions/SHORTS-STFRANCIS-STANDALONE-BRIEF.json",import.meta.url),"utf8"));
   const {words}=fixture(dir);writeFileSync(join(dir,"shorts-first-brief.json"),JSON.stringify(example));writeFileSync(join(dir,"words.json"),JSON.stringify(words));
   const opts={run:dir,film:join(dir,"a.jpg"),kind:"narration",out:join(dir,"output")};
+  mkdirSync(opts.out,{recursive:true});
+  writeFileSync(join(opts.out,"short-1.mp4"),"obsolete prior output");
+  writeFileSync(join(opts.out,"standalone-delivery.json"),JSON.stringify({ready:true,downloads:[{name:"short-1.mp4"}]}));
   const wrong=await shortsFromRun(opts);assert.equal(wrong.count,0);assert.match(wrong.reason,/differs/);
+  const delivery=JSON.parse(readFileSync(join(opts.out,"standalone-delivery.json"),"utf8"));
+  assert.equal(delivery.state,"render-failed");assert.equal(delivery.ready,false);assert.deepEqual(delivery.downloads,[]);
+  assert.equal(readFileSync(join(opts.out,"short-1.mp4"),"utf8"),"obsolete prior output","never deletes old review media");
   const terms=compileShortsFirstBrief(example).narration.split(/\s+/);
   writeFileSync(join(dir,"words.json"),JSON.stringify({estimated:false,words:terms.map((text,i)=>({text,start:i*.4,end:(i+1)*.4}))}));
   const missing=await shortsFromRun(opts);assert.equal(missing.count,0);assert.match(missing.reason,/reviewed portrait visual coverage/);
-  assert.equal(existsSync(join(dir,"output","short-1.mp4")),false);
+  assert.equal(JSON.parse(readFileSync(join(opts.out,"standalone-delivery.json"),"utf8")).state,"render-failed");
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 
@@ -286,5 +292,116 @@ test("archival document scans are source-grounded still evidence, not photos or 
   const opts={words,assetRoot:dir,allowShortFixture:true};const p=await validateEditorialEntry(entry,opts);assert.equal(p.sourceMotionShare,0);assert.equal(p.beats[0].kind,"document");
   await assert.rejects(validateEditorialEntry({...entry,beats:[{...b,documentExcerpt:""},...entry.beats.slice(1)]},opts),/archival document/);
   await assert.rejects(validateEditorialEntry({...entry,beats:[{...b,kind:"photo"},...entry.beats.slice(1)]},opts),/cannot be labeled archival photo/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("standalone visual catalog compiles real word boundaries and refuses ambiguous, mistimed or unrelated reviewed assets",async()=>{
+ const {compileShortsFirstBrief,validateShortsFirstNarration,compileStandaloneVisualCatalog}=await import("./shorts-editorial.mjs");
+ const brief=JSON.parse(readFileSync(new URL("../docs/missions/SHORTS-STFRANCIS-STANDALONE-BRIEF.json",import.meta.url),"utf8"));const b=compileShortsFirstBrief(brief),raw={estimated:false,words:b.narration.split(/\s+/).map((text,i)=>({text,start:i*.4,end:(i+1)*.4}))};const proof=validateShortsFirstNarration(brief,raw);
+ const entries=brief.beats.map((beat,i)=>{const f=brief.facts.find(f=>beat.factIds.includes(f.id));return {reviewed:true,startAnchor:beat.spoken.split(/\s+/).slice(0,4).join(" "),factIds:f?[f.id]:[],questionReview:!f&&beat.kind==="question",visual:{kind:"photo",anchor:f?.anchor??beat.spoken.split(/\s+/).slice(0,4).join(" "),asset:`source-${i}.jpg`}};});
+ const catalog={version:1,basis:"reviewed-shorts-first-visual-catalog",reviewed:true,topic:brief.topic,hook:brief.beats[0].spoken,entries};
+ const compiled=compileStandaloneVisualCatalog(catalog,proof,raw);assert.equal(compiled.ready,false);assert.equal(compiled.entries[0].beats[0].start,0);assert.equal(compiled.entries[0].beats.at(-1).end,proof.end);assert.equal(compiled.entries[0].beats.length,entries.length);
+ for(let i=1;i<compiled.entries[0].beats.length;i++)assert.equal(compiled.entries[0].beats[i-1].end,compiled.entries[0].beats[i].start);
+ const fake=structuredClone(catalog);fake.entries[1].visual.start=0;assert.throws(()=>compileStandaloneVisualCatalog(fake,proof,raw),/invented time/);
+ const unrelated=structuredClone(catalog);unrelated.entries[1].factIds=entries[0].factIds;assert.throws(()=>compileStandaloneVisualCatalog(unrelated,proof,raw),/cited reviewed story fact/);
+ const wrong=structuredClone(catalog);wrong.entries[1].startAnchor="this quote does not occur";assert.throws(()=>compileStandaloneVisualCatalog(wrong,proof,raw),/missing or ambiguous/);
+ const overlap=structuredClone(catalog);overlap.entries[1].startAnchor=overlap.entries[0].startAnchor;assert.throws(()=>compileStandaloneVisualCatalog(overlap,proof,raw),/strictly ordered/);
+ const spoof=structuredClone(catalog);spoof.entries[1].visual.generatedNative={};assert.throws(()=>compileStandaloneVisualCatalog(spoof,proof,raw),/render receipts/);
+});
+
+test("standalone catalog cannot fall back to legacy picker without a measured brief",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");const dir=mkdtempSync(join(tmpdir(),"short-catalog-without-brief-"));
+ try{const {words}=fixture(dir);writeFileSync(join(dir,"words.json"),JSON.stringify(words));writeFileSync(join(dir,"shorts-first-visual-catalog.json"),JSON.stringify({version:1}));const r=await shortsFromRun({run:dir,film:join(dir,"a.jpg"),kind:"narration",out:join(dir,"output")});assert.equal(r.count,0);assert.match(r.reason,/requires a measured standalone brief/);assert.equal(existsSync(join(dir,"output","short-1.mp4")),false);}finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("free-form source licence is never worldwide commercial clearance; explicit restriction blocks",async()=>{
+ const {assessShortVisualRights}=await import("./shorts-editorial.mjs");const b={sha256:"a".repeat(64),sourcePage:"https://example.org/source",licence:"Public domain US"};
+ const r=assessShortVisualRights([b,{...b,licence:"Archival rights pending review"}]);assert.equal(r.total,2);assert.equal(r.unreviewed,1);assert.equal(r.blocked,1);assert.equal(r.ready,false);
+ const review={status:"declared-commercial",reviewed:true,territory:"worldwide",basis:"commercial-license",sourcePage:b.sourcePage,assetSha256:b.sha256,evidence:"Reviewed rights record for this source asset"};
+ assert.equal(assessShortVisualRights([{...b,rightsReview:review}]).declaredCommercial,1);assert.equal(assessShortVisualRights([{...b,rightsReview:{...review,territory:"US"}}]).blocked,1);assert.equal(assessShortVisualRights([{...b,rightsReview:{...review,assetSha256:"b".repeat(64)}}]).blocked,1);assert.equal(assessShortVisualRights([{...b,licence:"Review only; rights pending",rightsReview:review}]).blocked,1);
+});
+
+test("an encoded still or unreviewed video cannot earn moving-source action credit",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");const dir=mkdtempSync(join(tmpdir(),"short-source-action-"));
+ try{const {words,entry}=fixture(dir);const b=entry.beats[0],o=join(dir,"encoded.mp4");
+ const create=(source)=>execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i",source,"-t","1","-c:v","libx264","-threads","1","-pix_fmt","yuv420p",o]);
+ create("color=c=red:s=320x180:r=30");Object.assign(b,{kind:"video",asset:"encoded.mp4",sha256:createHash("sha256").update(readFileSync(o)).digest("hex"),sourceIn:0});
+ const opts={words,assetRoot:dir,allowShortFixture:true};assert.equal((await validateEditorialEntry(entry,opts)).sourceMotionShare,0);
+ b.motionReview={status:"independent-action-reviewed",reviewed:true,sourcePage:b.sourcePage,assetSha256:b.sha256,review:"Test declaration; encoded static raster must not gain credit",intervals:[{start:0,end:1,action:"fixture"}]};
+ assert.equal((await validateEditorialEntry(entry,opts)).sourceMotionShare,0);
+ create("testsrc2=size=320x180:rate=30");b.sha256=createHash("sha256").update(readFileSync(o)).digest("hex");b.motionReview.assetSha256=b.sha256;
+ const actual=await validateEditorialEntry(entry,opts);assert.equal(actual.sourceMotionShare,.5);assert.equal(actual.beats[0].sourceMotion.intervals[0].credited,true);assert.equal(actual.ready,false);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("standalone download manifest binds exact current files, keeps rights/motion blockers, and never marks review as ready",async()=>{
+ const {writeStandaloneDelivery,standaloneDeliveryState}=await import("./shorts-standalone-delivery.mjs");
+ const dir=mkdtempSync(join(tmpdir(),"short-delivery-review-"));
+ try{
+  const voice=[..."The dam gave way. Eleven people died.".split(" ").map((text,i)=>({text,start:i*.3,end:i*.3+.24})),..."The first alarm was credited to a patrolman.".split(" ").map((text,i)=>({text,start:34+i*.4,end:34+i*.4+.36})),..."That gave people downstream time to escape.".split(" ").map((text,i)=>({text,start:46+i*.4,end:46+i*.4+.36}))];
+  const words={estimated:false,words:voice};
+  const topic="Example Dam 1928",beats=[{kind:"photo",start:0,end:1.4,anchor:"the dam gave way",sourcePage:"https://example.org/after"},{start:34,end:38,anchor:"first alarm",sourcePage:"https://example.org/alarm"}];
+  const packaging={version:1,reviewed:true,subject:"Example Dam",phrase:"The First Alarm",phraseKind:"named-event",openingAnchor:"The dam gave way",answerAnchor:"people downstream time to escape",topicSourcePage:beats[0].sourcePage,phraseSourcePage:beats[1].sourcePage,coverFrame:10};
+  // These are serialization fixtures only, not media or evidence of rendering.
+  const file=join(dir,"short-1.mp4"),cover=join(dir,"short-1.cover.jpg");
+  writeFileSync(file,"test MP4 placeholder");writeFileSync(cover,"test JPEG placeholder");
+  const sha=f=>createHash("sha256").update(readFileSync(f)).digest("hex");
+  const row={id:"short-1",file,width:1080,height:1920,start:0,end:49,seconds:49,editorial:{topic,beats,packaging,coverProof:{frame:10,width:1080,height:1920,sha256:sha(cover)},rights:{total:2,blocked:1,unreviewed:1,ready:false},sourceMotionShare:.53},quality:{ready:false,score:null,failedChecks:["source-rights-review","premium-motion-floor"],unknownChecks:["general-audience-review","/workspace/private"]}};
+  const report={count:1,shorts:[row]},read=()=>JSON.parse(readFileSync(join(dir,"standalone-delivery.json"),"utf8"));
+  standaloneDeliveryState(dir,"rendering");assert.deepEqual(read().downloads,[]);
+  await writeStandaloneDelivery(dir,report,words);
+  let d=read();assert.equal(d.state,"review-only");assert.equal(d.ready,false);assert.equal(d.quality.ready,false);assert.equal(d.quality.score,null);assert.equal(d.kit.title,"Example Dam: The First Alarm");assert.equal(d.kit.coverFrame,10);
+  assert.deepEqual(d.downloads.map(x=>x.sha256),[sha(file),sha(cover)]);assert.equal(d.evidence.sourceRights,"blocked");assert.equal(d.evidence.independentMotionShare,.53);assert.deepEqual(d.quality.failedChecks,["source-rights-review","premium-motion-floor"]);assert.deepEqual(d.quality.unknownChecks,["general-audience-review"]);assert.doesNotMatch(JSON.stringify(d),/\/workspace\/|\/tmp\/|example\.org/);
+  writeFileSync(cover,"wrong prior frame");await writeStandaloneDelivery(dir,report,words);d=read();assert.equal(d.downloads.length,1);assert.equal(d.kit.coverFrame,null);
+  await writeStandaloneDelivery(dir,{count:0,shorts:[{...row,failed:"/workspace/private"}]},words);assert.equal(read().state,"render-failed");assert.deepEqual(read().downloads,[]);
+  const other=join(dir,"other.mp4");writeFileSync(other,"outside fixed slot");await writeStandaloneDelivery(dir,{count:1,shorts:[{...row,file:other}]},words);assert.deepEqual(read().downloads,[]);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("actual decoded cover extraction rejects a zero-frame success instead of certifying stale JPEG",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");
+ const {extractShortCover}=await import("./shorts.mjs");
+ const dir=mkdtempSync(join(tmpdir(),"short-cover-current-"));
+ try{
+  const video=join(dir,"two-frames.mp4"),coverFile=join(dir,"short-1.cover.jpg");
+  execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","color=c=blue:s=1080x1920:r=30","-frames:v","2","-an","-c:v","libx264","-threads","1","-pix_fmt","yuv420p",video]);
+  const proof=await extractShortCover({video,coverFile,frame:1});
+  assert.equal(proof.frame,1);assert.equal(proof.width,1080);assert.equal(proof.height,1920);
+  const old=readFileSync(coverFile);
+  assert.equal(proof.sha256,createHash("sha256").update(old).digest("hex"));
+  // ffmpeg exits 0 when no selected frame exists; old code then probed
+  // the old cover at the fixed path and incorrectly reported frame 10.
+  await assert.rejects(extractShortCover({video,coverFile,frame:10}));
+  assert.deepEqual(readFileSync(coverFile),old);
+  await assert.rejects(extractShortCover({video,coverFile,frame:30}),/outside first second/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("standalone alternates require exact reviewed anchors, actual local digest and 9:16, never stock fallback",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");
+ const {compileShortsFirstBrief,validateShortsFirstNarration,compileStandaloneVisualCatalog,selectStandaloneVisualCandidates}=await import("./shorts-editorial.mjs");
+ const dir=mkdtempSync(join(tmpdir(),"short-reviewed-alternates-"));
+ try{
+  const brief=JSON.parse(readFileSync(new URL("../docs/missions/SHORTS-STFRANCIS-STANDALONE-BRIEF.json",import.meta.url),"utf8")),b=compileShortsFirstBrief(brief);
+  const raw={estimated:false,words:b.narration.split(/\s+/).map((text,i)=>({text,start:i*.4,end:(i+1)*.4}))},proof=validateShortsFirstNarration(brief,raw);
+  for(const [name,color,size] of [["good","blue","90x160"],["other","red","90x160"],["wide","green","160x90"]]){
+   execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i",`color=c=${color}:s=${size}`,"-frames:v","1","-threads","1",join(dir,name+".jpg")]);
+  }
+  const digest=name=>createHash("sha256").update(readFileSync(join(dir,name+".jpg"))).digest("hex");
+  const entries=brief.beats.map((beat,i)=>{
+   const f=brief.facts.find(f=>beat.factIds.includes(f.id)),anchor=f?.anchor??beat.spoken.split(/\s+/).slice(0,4).join(" ");
+   const visual={kind:"photo",anchor,asset:"good.jpg",sha256:digest("good"),sourcePage:"https://example.org/photo",review:"Test review fixture"};
+   const candidates=[{id:"wrong-digest",reviewed:true,visual:{...visual,sha256:"0".repeat(64)}},{id:"not-portrait",reviewed:true,visual:{...visual,asset:"wide.jpg",sha256:digest("wide")}},{id:"good",reviewed:true,visual},{id:"other",reviewed:true,visual:{...visual,asset:"other.jpg",sha256:digest("other")}}];
+   return {reviewed:true,startAnchor:beat.spoken.split(/\s+/).slice(0,4).join(" "),factIds:f?[f.id]:[],questionReview:!f&&beat.kind==="question",candidates};
+  });
+  const input={version:1,basis:"reviewed-shorts-first-visual-candidates",reviewed:true,topic:brief.topic,hook:brief.beats[0].spoken,entries};
+  const opts={assetRoot:dir},selected=await selectStandaloneVisualCandidates(input,proof,raw,opts);
+  assert.equal(selected.ready,false);assert.equal(selected.selection[0].selected,"good");assert.equal(selected.selection[1].selected,"other");assert.ok(selected.selection.every(r=>r.eligible===2));
+  assert.equal(compileStandaloneVisualCatalog(selected.catalog,proof,raw).entries[0].beats.length,entries.length);
+  const missing=structuredClone(input);missing.entries[0].candidates=missing.entries[0].candidates.slice(0,2);
+  await assert.rejects(selectStandaloneVisualCandidates(missing,proof,raw,opts),/no reviewed local visual candidate for slot 1/);
+  const bad=structuredClone(input);bad.entries[0].candidates[0].reviewed=false;await assert.rejects(selectStandaloneVisualCandidates(bad,proof,raw,opts),/individually reviewed alternatives/);
+  const unrelated=structuredClone(input);unrelated.entries[1].candidates[3].visual.anchor="unrelated fabricated anchor";
+  await assert.rejects(selectStandaloneVisualCandidates(unrelated,proof,raw,opts),/anchor not uniquely present/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

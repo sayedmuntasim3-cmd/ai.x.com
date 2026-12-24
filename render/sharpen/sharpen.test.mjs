@@ -70,6 +70,25 @@ test("sharpSwap: a blurred clip takes its sharp spare, a tiny still with no spar
   assert.deepEqual(bank.map((e) => e.url), ["https://x/ok.jpg"], "and leaves the bank list, so no later pass brings it back");
 });
 
+test("sharpSwap: shots measured side by side do not all take the same spare", async () => {
+  const video = ["a", "b", "c", "d"].map((id) => ({ id, type: "clip", url: `https://x/${id}.mp4`, frames: 90, spares: [{ url: "https://x/one.jpg", still: true }] }));
+  const measure = async (/** @type {string} */ f) => { await new Promise((r) => setTimeout(r, 5)); return { w: 1920, h: 1080, enlarge: 1, eff: /one/.test(f) ? 1900 : 480 }; };
+  await sharpSwap(/** @type {any} */ (video), { fps: 30, bank: [], fetch: async (/** @type {string} */ u) => u, measure: /** @type {any} */ (measure), bad: new Set(), why: new Map() });
+  assert.equal(video.filter((v) => v.url === "https://x/one.jpg").length, 2);
+});
+
+test("sharpSwap: a bank's small clip of the event stays on screen, any other blurred clip still goes", async () => {
+  const bank = "https://site.test/api/banks/deepwater-horizon/files/";
+  const sizes = /** @type {any} */ ({ [`${bank}event.mp4`]: { w: 640, h: 480, enlarge: 3, eff: 384 }, [`${bank}big.mp4`]: { w: 1280, h: 720, enlarge: 1.5, eff: 600 },
+    "https://archive.org/download/a/a.mp4": { w: 640, h: 480, enlarge: 3, eff: 384 }, "https://x/sharp.jpg": { w: 2400, h: 1600, enlarge: 1, eff: 1900 }, "https://x/sharp2.jpg": { w: 2400, h: 1600, enlarge: 1, eff: 1900 } });
+  const spares = () => [{ url: "https://x/sharp.jpg", still: true }, { url: "https://x/sharp2.jpg", still: true }];
+  const video = [`${bank}event.mp4`, `${bank}big.mp4`, "https://archive.org/download/a/a.mp4"].map((url, i) => ({ id: `S${i}`, type: "clip", url, frames: 90, spares: spares() }));
+  const r = await sharpSwap(video, { fps: 30, fetch: async (u) => u, measure: async (f) => sizes[f], bad: new Set(), why: new Map() });
+  assert.equal(video[0].url, `${bank}event.mp4`);
+  assert.ok(video.slice(1).every((v) => /** @type {any} */ (v).still));
+  assert.equal(r.eventClips, 1);
+});
+
 test("detailOf: a picture blown up 2x reads about 1056 px; the original reads 1920 (needs ffmpeg)", { skip: (() => { try { execFileSync("ffmpeg", ["-version"]); return false; } catch { return "no ffmpeg"; } })() }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "sharp-"));
   const sharp = join(dir, "sharp.png"), small = join(dir, "small.png");

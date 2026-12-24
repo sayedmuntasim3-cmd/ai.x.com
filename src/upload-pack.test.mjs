@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chaptersText, packFromKit, packLinks, packMissing } from "./upload-pack.mjs";
+import { chaptersText, packFromKit, packLinks, packMissing, stillArriving } from "./upload-pack.mjs";
 
 const EXTRAS = {
   "thumb-A.jpg": "/api/voice/x/extra/thumb-A.jpg?ticket=t",
@@ -60,4 +60,22 @@ test("premium motion and audience checks are not hidden as merely an unknown sco
   assert.equal(row.ready,false);assert.equal(row.reason,"Required quality checks failed");
   for(const label of ["Opening and hook","Story and ending","Pictures and framing","Motion and flash review","Sound","Length"])assert.ok(row.issues.includes(label),label);
   assert.match(packShortRows(packLinks(EXTRAS),delivery,"bn")[0].reason,/মান যাচাই পাস করেনি/);
+});
+
+
+test("source-bound actual cover frame is shown as a review suggestion, never published",async()=>{
+ const {packShortRows}=await import("./upload-pack.mjs");const r=packShortRows(packLinks(EXTRAS),{shortDetails:[{id:"short-1",state:"delivered",quality:{ready:false},kit:{title:"Example Dam: The First Alarm",description:"A draft",hashtags:["#Shorts"],basis:"source-bound title and cover draft, requires audience review",coverFrame:10}}]},"en")[0];
+ assert.match(r.coverText,/Review video frame at 0.33s/);assert.equal(r.ready,false);
+ const absent=packShortRows(packLinks(EXTRAS),{shortDetails:[{id:"short-1",state:"delivered",kit:{basis:"source-bound title and cover draft, requires audience review",coverFrame:99}}]},"en")[0];assert.equal(absent.coverText,null);
+});
+
+test("a finished film is followed until its delivery checklist is there, never for ever", () => {
+  const now = Date.parse("2026-12-24T07:00:00Z");
+  const film = (more) => ({ status: "draft", progress: [{ at: "2026-12-24T06:16:00Z" }], ...more });
+  assert.equal(stillArriving(film({}), now), true, "a draft without its checklist");
+  assert.equal(stillArriving(film({ status: "done" }), now), true);
+  assert.equal(stillArriving(film({ delivery: { ok: true } }), now), false, "everything has come");
+  assert.equal(stillArriving(film({ status: "failed" }), now), false);
+  assert.equal(stillArriving(film({ progress: [{ at: "2026-12-10T06:16:00Z" }] }), now), false, "an old film gets nothing more");
+  assert.equal(stillArriving(film({ progress: [] }), now), false);
 });

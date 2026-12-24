@@ -764,6 +764,12 @@ test("a film comes with its thumbnails, upload kit, Shorts and delivery checklis
   assert.equal(thumb.headers.get("content-type"), "image/jpeg");
   assert.match(String(thumb.headers.get("content-disposition")), /^inline/);
   assert.deepEqual([...thumb.data], [...jpg]);
+  // The film wears it: on its page and in the list, by a link that opens and stays the same while a page keeps looking.
+  const listed = async () => (await call(env, "GET", "/api/voice", { headers: OWNER })).data.films[0].cover;
+  assert.equal(await listed(), view.data.cover);
+  assert.equal((await call(env, "GET", view.data.cover)).headers.get("content-type"), "image/jpeg");
+  assert.equal((await call(env, "PUT", `/api/voice/${ID}/extra/thumb-chosen.jpg?ticket=${rt}`, { body: jpg })).status, 201);
+  assert.match(await listed(), /extra\/thumb-chosen\.jpg\?ticket=.+&inline=1$/);
   const kitGot = await call(env, "GET", view.data.extras["upload-kit.json"]);
   assert.equal(kitGot.data.titles[1], "The 87 minutes");
   const short = await call(env, "GET", view.data.extras["short-1.mp4"]);

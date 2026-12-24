@@ -186,6 +186,7 @@ export function UploadPack({ extras, delivery }: { extras?: Record<string, strin
                 {(s.kit.title || s.kit.description || s.kit.hashtags.length > 0) && (
                   <div className="mt-3 space-y-2 text-[13px] text-ink-2">
                     <p className="text-[12px] text-muted">{s.reviewText}</p>
+                    {s.coverText && <p className="text-[12px] text-muted">{s.coverText}</p>}
                     {s.kit.title && <div className="flex items-center justify-between gap-2"><span className="break-words">{s.kit.title}</span><Copy text={s.kit.title} lang={lang} /></div>}
                     {s.kit.description && <div className="flex items-start justify-between gap-2"><span className="whitespace-pre-wrap break-words">{s.kit.description}</span><Copy text={s.kit.description} lang={lang} /></div>}
                     {s.kit.hashtags.length > 0 && <div className="flex items-center justify-between gap-2"><span className="break-words">{s.kit.hashtags.join(" ")}</span><Copy text={s.kit.hashtags.join(" ")} lang={lang} /></div>}

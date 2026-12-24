@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { gatherDelivery, sendExtras, writeDelivery } from "./voice-delivery.mjs";
-import { deliverExtras } from "./voice-runner.mjs";
+import { deliverExtras, sendThumbs } from "./voice-runner.mjs";
 
 /** A finished voiceover film's three folders: run (prep), out (film artifact), shorts. */
 function folders({ thumbs = 3, shorts = 3, kit = true, judge = "ran" } = {}) {
@@ -129,4 +129,19 @@ test("narration delivery keeps exact slots across render failure and upload refu
     assert.equal(done.record.shortDetails[1].quality.ready,false);
     assert.doesNotMatch(JSON.stringify(done.record.shortDetails),/workspace|outside/);
   }finally{rmSync(f.dir,{recursive:true,force:true});}
+});
+
+test("the thumbnails go to the studio before the film, alone and without the checklist", async () => {
+  const out = mkdtempSync(join(tmpdir(), "thumbs-first-"));
+  for (const n of ["thumb-A.jpg", "thumb-C.jpg", "thumb-chosen.jpg", "thumbnails.json", "delivery.json", "upload-kit.json"]) writeFileSync(join(out, n), "x");
+  /** @type {string[]} */
+  const put = [];
+  const r = await sendThumbs({ site: "https://s", id: "i", ticket: "t", fetch: async (/** @type {any} */ u) => { put.push(String(u).split("/extra/")[1].split("?")[0]); return new Response("{}", { status: 201 }); } }, { out });
+  assert.deepEqual(put, ["thumb-A.jpg", "thumb-C.jpg", "thumb-chosen.jpg", "thumbnails.json"]);
+  assert.equal(r.failed.length, 0);
+  rmSync(out, { recursive: true });
+  // The order in the film machine itself: drawn and sent, then the film, then the second look that never draws them again.
+  const yml = readFileSync(new URL("../.github/workflows/voice-film.yml", import.meta.url), "utf8");
+  const [gate, sent, film, again] = ["- name: Check the finished film", "voice-runner.mjs thumbs", "- name: Send the film to the studio (private)", "thumb-guarantee.mjs --keep"].map((x) => yml.indexOf(x));
+  assert.ok(gate > 0 && gate < sent && sent < film && film < again, `${gate} ${sent} ${film} ${again}`);
 });

@@ -25,7 +25,7 @@ export async function probeShort(file, ffprobe = "ffprobe") {
  * The renderer supplies the same already-read master when possible, so this
  * doesn't decode the MP4 twice. Standalone runs measure the existing file.
  * @param {{file:string, span:{start:number,end:number}, rawWords:any, ass:string|null,
- * hook?:string, reframe?:string, editorial?:{presentation?:string,sourceMotionShare?:number}|null,audience?:{status?:string}|null,standalone?:{hookEnd?:number}|null, loopProxy?:boolean, master?:Awaited<ReturnType<typeof measureMaster>>|null,
+ * hook?:string, reframe?:string, editorial?:{presentation?:string,sourceMotionShare?:number,rights?:{blocked?:number,unreviewed?:number,declaredCommercial?:number,total?:number}|null}|null,audience?:{status?:string}|null,standalone?:{hookEnd?:number}|null, loopProxy?:boolean, master?:Awaited<ReturnType<typeof measureMaster>>|null,
  * ffmpeg?:string, ffprobe?:string}} o
  */
 export async function measureShortEvidence(o) {

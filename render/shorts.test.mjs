@@ -387,3 +387,9 @@ test("early rhythm and coarse hashes report planned held picture repetition, not
  assert.match(openingFingerprint(f),/^[0-9a-f]{16}$/);
  assert.equal(openingFingerprint(f),openingFingerprint(f));
 });
+
+
+test("reviewed opening topic is a separate bounded ASS event, legacy hook remains unchanged",()=>{
+ const legacy=narrationHookAss("The dam gave way",{seconds:3});assert.doesNotMatch(legacy,/Style: Topic/);
+ const reviewed=narrationHookAss("The dam gave way",{seconds:3,topic:"Teton Dam 1976"});assert.match(reviewed,/Style: Topic/);assert.match(reviewed,/Topic,,0,0,0,,.*Teton Dam 1976/);assert.match(reviewed,/Hook,,0,0,0,,.*The dam gave way/);
+});

@@ -9,6 +9,7 @@ import { voiceFilm } from "./film-data";
 import { humanReason } from "./film-human";
 import { t, useLang } from "./i18n";
 import { DeliveryNote, UploadPack } from "./upload-pack";
+import { stillArriving } from "./upload-pack.mjs";
 
 /**
  * Voiceover mode's "Make my film": the creator's own recording goes up in
@@ -384,6 +385,7 @@ export function VoiceFilm({ fileName, voiceUrl, ttsId, seconds, topic }: { fileN
     if (!film?.id) return;
     let stop = false;
     let timer = 0;
+    let listed = false;
     const poll = async () => {
       const studioKey = readStore(KEY_STORE);
       if (!studioKey) return;
@@ -393,7 +395,11 @@ export function VoiceFilm({ fileName, voiceUrl, ttsId, seconds, topic }: { fileN
           const data = (await res.json()) as VoiceView;
           if (!stop) setFilm(data);
           if (["done", "awaiting-review", "draft", "failed", "needs-surah"].includes(data.status)) {
-            loadList(false);
+            if (!listed) loadList(false);
+            listed = true;
+            // The thumbnails and the kit follow the film: keep looking until its delivery checklist is there.
+            if (!stillArriving(data)) return;
+            if (!stop) timer = window.setTimeout(poll, 20000);
             return;
           }
         } else if (res.status === 401) {

@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { countedDrawing, drawNumbers } from "./number-drawings.mjs";
+import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
+import { graphicFor, isKitShot } from "./graphics/from-shot.mjs";
+
+const card = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ s, /** @type {string} */ text, more = {}) => ({ id, type: "card", shotType: "kinetic-type", kinetic: true, counter: true, text, start, end: start + s, frames: Math.round(s * 30), ...more });
+const clip = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ s, more = {}) => ({ id, type: "clip", url: id, start, end: start + s, frames: Math.round(s * 30), ...more });
+
+test("only a whole count the card says is drawn: people, a stretch of time, a percentage", () => {
+  assert.deepEqual(countedDrawing("11 men"), { template: "people", data: { value: 11, text: "men" } });
+  assert.deepEqual(countedDrawing("87 days"), { template: "span", data: { value: 87, text: "days" } });
+  assert.deepEqual(countedDrawing("37 percent"), { template: "share", data: { value: 37, text: "" } });
+  for (const no of ["1 million dollars", "4.9 million barrels", "2 miles", "128,000 dollars", "1,517 people", "1 day", "60 families", "April 20", "2010", "", "0.5 percent", "140 percent"]) assert.equal(countedDrawing(no), null, no);
+});
+
+test("every counted drawing holds exactly as many marks as the number", () => {
+  const f = { width: 1280, height: 720, fps: 30, seconds: 4 };
+  const marks = (/** @type {"people" | "span"} */ t, /** @type {number} */ n) => (/** @type {any} */ (MOTION_TEMPLATES[t]).html({ value: n, text: "x" }, f).match(/class="u"/g) ?? []).length;
+  for (const n of [2, 3, 11, 20, 21, 87, 115, 126, 200]) assert.equal(marks("people", n), n);
+  for (const n of [2, 12, 40, 87, 120]) assert.equal(marks("span", n), n);
+  assert.equal((/** @type {any} */ (MOTION_TEMPLATES.share).html({ value: 37 }, f).match(/class="u"/g) ?? []).length, 100);
+  assert.throws(() => /** @type {any} */ (MOTION_TEMPLATES.people).html({ value: 11.5 }, f));
+});
+
+test("a flash of a card takes its time from the picture after it, no frame is lost and the footage keeps its place", () => {
+  const video = [clip("a", 0, 5), card("n", 5, 1.5, "15 workers"), clip("b", 6.5, 6, { sourceIn: 10 }), clip("c", 12.5, 4)];
+  const { video: out, drawn } = drawNumbers(video);
+  assert.equal(drawn.length, 1);
+  assert.equal(out[1].end, 9); assert.equal(out[2].start, 9); assert.equal(out[2].sourceIn, 12.5);
+  assert.equal(out.reduce((n, v) => n + v.frames, 0), video.reduce((n, v) => n + v.frames, 0));
+  assert.equal(video[1].end, 6.5, "the input is not changed");
+  assert.equal(graphicFor(out[1])?.template, "people"); assert.equal(isKitShot(out[1]), true);
+});
+
+test("too short, too often or already drawn: the card stays as it was", () => {
+  assert.equal(drawNumbers([clip("a", 0, 5), card("n", 5, 1, "11 men"), clip("b", 6, 3)]).drawn.length, 0);
+  const many = Array.from({ length: 6 }, (_, k) => [card(`n${k}`, k * 20, 4, `${k + 3} days`), clip(`p${k}`, k * 20 + 4, 16)]).flat();
+  assert.equal(drawNumbers(many).drawn.length, 3);
+  const same = Array.from({ length: 4 }, (_, k) => [card(`s${k}`, k * 400, 4, "11 men"), clip(`q${k}`, k * 400 + 4, 396)]).flat();
+  assert.equal(drawNumbers(same).drawn.length, 2);
+  assert.equal(drawNumbers([card("n", 5, 4, "11 men")], { keep: ["n"] }).drawn.length, 0);
+});

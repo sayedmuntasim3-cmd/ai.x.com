@@ -36,3 +36,16 @@ test("real newer premium blockers survive delivery sanitization, even with no ca
   assert.equal(rows[0].quality.ready,false);
   assert.deepEqual(cleanShortDetails(rows),rows);
 });
+
+test("reviewed subject plus exact source-bound turn yields draft title and actual first-frame selection",async()=>{
+ const {validateShortPackaging,genericTollTitle}=await import("../src/shorts-packaging.mjs");
+ const voice=[..."The dam gave way. Eleven people died.".split(" ").map((text,i)=>({text,start:i*.3,end:i*.3+.24})),..."The first alarm was credited to a patrolman.".split(" ").map((text,i)=>({text,start:34+i*.4,end:34+i*.4+.36})),..."That gave people downstream time to escape.".split(" ").map((text,i)=>({text,start:46+i*.4,end:46+i*.4+.36}))];const raw={estimated:false,words:voice};
+ const topic="Example Dam 1928",beats=[{kind:"photo",start:0,end:1.4,anchor:"the dam gave way",sourcePage:"https://example.org/after"},{start:34,end:38,anchor:"first alarm",sourcePage:"https://example.org/alarm"}];
+ const rec={version:1,reviewed:true,subject:"Example Dam",phrase:"The First Alarm",phraseKind:"named-event",openingAnchor:"The dam gave way",answerAnchor:"people downstream time to escape",topicSourcePage:beats[0].sourcePage,phraseSourcePage:beats[1].sourcePage,coverFrame:10};
+ const opts={topic,start:0,end:49,rawWords:raw,beats};const v=validateShortPackaging(rec,opts);assert.equal(v.status,"source-bound-review");assert.equal(v.title,"Example Dam: The First Alarm");assert.equal(v.ready,false);
+ const kit=makeShortKit({start:0,end:49,editorial:{topic,packaging:v,coverProof:{frame:10,width:1080,height:1920,sha256:"a".repeat(64)},beats}},raw,{});assert.equal(kit.title,"Example Dam: The First Alarm");assert.equal(kit.coverFrame,10);assert.equal(makeShortKit({start:0,end:49,editorial:{topic,packaging:v,beats}},raw,{}).coverFrame,null);assert.match(kit.description,/people downstream time to escape/);
+ assert.equal(validateShortPackaging({...rec,coverFrame:40},opts).status,"unreviewed");assert.equal(validateShortPackaging({...rec,answerAnchor:"a fabricated answer"},opts).status,"unreviewed");assert.equal(validateShortPackaging({...rec,openingAnchor:"The"},opts).status,"unreviewed");assert.equal(validateShortPackaging({...rec,phraseSourcePage:"https://example.org/irrelevant"},opts).status,"unreviewed");assert.equal(validateShortPackaging({...rec,subject:"Different Dam"},opts).status,"unreviewed");
+ const bad={...raw,words:[...voice.slice(0,7),..."He did not raise the first alarm.".split(" ").map((text,i)=>({text,start:34+i*.4,end:34+i*.4+.36})),...voice.slice(-7)]};assert.equal(validateShortPackaging(rec,{...opts,rawWords:bad}).status,"unreviewed");
+ const denied=makeShortKit({start:0,end:49,editorial:{topic,packaging:{...rec,phrase:"An invented rescue"},beats}},raw,{});assert.equal(denied.title,"");assert.equal(denied.coverFrame,null);
+ assert.equal(genericTollTitle("More than four hundred people died"),true);assert.equal(genericTollTitle("The Teton dam failed in 1976"),false);
+});

@@ -72,6 +72,9 @@ export async function clipDuration(o) {
   return d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null;
 }
 
+/** The same rule from numbers already measured. Pure. @param {unknown} url @param {number} height the clip's own height */
+export const isSmallEventClip = (url, height) => /\/api\/banks\//.test(String(url ?? "")) && height > 0 && height < 720;
+
 /**
  * Whether a clip is a bank's hand-picked footage of the event: the only bank video under 720 lines (topic-banks.mjs qualityOk).
  * It has no room for a closer frame, so the renderer leaves out every cut and move that would enlarge it. A person looked at each
@@ -79,10 +82,10 @@ export async function clipDuration(o) {
  * @param {{ url: unknown, file: string, ffmpeg?: string, exec?: Exec }} o
  */
 export async function smallEventClip(o) {
-  if (!/\/api\/banks\//.test(String(o.url ?? ""))) return false;
+  if (!isSmallEventClip(o.url, 1)) return false;
   const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-i", o.file, "-t", "0", "-f", "null", "-"]).catch(() => ({ stderr: "" }));
   const size = /Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(String(stderr));
-  return Boolean(size) && Number(size?.[2]) < 720;
+  return isSmallEventClip(o.url, Number(size?.[2]) || 0);
 }
 
 /**

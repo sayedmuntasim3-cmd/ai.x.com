@@ -118,3 +118,19 @@ test("earthfill erosion is a distinct source-bound mechanism, not a borrowed roc
  assert.throws(()=>reviewedEarthfillErosionSpec({...spec,claimText:"the core did not fail by internal erosion"},"the core did not fail by internal erosion"),/source relation/);
  const a=earthfillErosionFrame({sourceLabel:spec.sourceLabel,seconds:4,at:0}),b=earthfillErosionFrame({sourceLabel:spec.sourceLabel,seconds:4,at:3});assert.notEqual(a,b);assert.match(a,/Conceptual path, not exact site geometry/);assert.equal(nativeMeaningfulMotionShare("earthfill-erosion",spec,4),.6);
 });
+
+
+test("earthfill first fill preserves the exact height relation and does not fabricate a filling rate",async()=>{
+ const {reviewedEarthfillFirstFillSpec,nativeMeaningfulMotionShare}=await import("./shorts-native-graphics.mjs");const {earthfillFirstFillFrame}=await import("./graphics/earthfill-first-fill-short.mjs");
+ const spec={template:"earthfill-first-fill",reviewed:true,sourcePage:"https://example.org/panel",fillingPage:"https://example.org/facts",sourceLabel:"Independent report",heightFeet:305,claimText:"The Teton Dam was 305 feet tall. It was being filled for the very first time.",sourceExcerpt:"The dam was a central-core zoned earthfill structure, with a height of 305 ft above the riverbed",fillingExcerpt:"Teton Dam in southeastern Idaho catastrophically failed during its first fill."};
+ assert.equal(reviewedEarthfillFirstFillSpec(spec,spec.claimText).heightFeet,305);assert.throws(()=>reviewedEarthfillFirstFillSpec({...spec,heightFeet:350},spec.claimText),/source relation/);assert.throws(()=>reviewedEarthfillFirstFillSpec({...spec,sourceExcerpt:"The dam was an earthfill structure with a height of 305 ft above the lowest point in the foundation"},spec.claimText),/source relation/);assert.throws(()=>reviewedEarthfillFirstFillSpec({...spec,fillingExcerpt:"The dam failed on its second fill"},spec.claimText),/source relation/);
+ const a=earthfillFirstFillFrame({heightFeet:305,sourceLabel:spec.sourceLabel,seconds:6,at:0}),b=earthfillFirstFillFrame({heightFeet:305,sourceLabel:spec.sourceLabel,seconds:6,at:5});assert.notEqual(a,b);assert.match(a,/Conceptual geometry, water level and rate/);assert.equal(nativeMeaningfulMotionShare("earthfill-first-fill",spec,6),.72);
+});
+
+
+test("warning opportunity depicts a supported downstream alert, not an invented speed or count",async()=>{
+ const {reviewedWarningOpportunitySpec,nativeMeaningfulMotionShare}=await import("./shorts-native-graphics.mjs");const {warningOpportunityFrame}=await import("./graphics/warning-opportunity-short.mjs");
+ const spec={template:"warning-opportunity",reviewed:true,sourcePage:"https://example.org/testimony",sourceLabel:"Historical testimony",claimText:"That gave the people downstream something the canyon never had. Time.",sourceExcerpt:"calling residents in the low-lying areas of Santa Paula to warn them about the impending flood"};
+ assert.equal(reviewedWarningOpportunitySpec(spec,spec.claimText).sourceLabel,"Historical testimony");assert.throws(()=>reviewedWarningOpportunitySpec({...spec,sourceExcerpt:"residents heard nothing"},spec.claimText),/source does not support/);assert.throws(()=>reviewedWarningOpportunitySpec({...spec,claimText:"People downstream had no time"},"People downstream had no time"),/source does not support/);
+ const a=warningOpportunityFrame({sourceLabel:spec.sourceLabel,seconds:4.733,at:0}),b=warningOpportunityFrame({sourceLabel:spec.sourceLabel,seconds:4.733,at:4.6});assert.notEqual(a,b);assert.match(b,/Symbolic sequence, not measured travel time/);assert.equal(nativeMeaningfulMotionShare("warning-opportunity",spec,4.733),.7);
+});
