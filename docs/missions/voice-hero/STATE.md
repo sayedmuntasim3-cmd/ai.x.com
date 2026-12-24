@@ -10,8 +10,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 ## Plan
 1. [x] Pilot (run 51612305889, works; about 40 s a voice): round 0, two personas x two seeds, proves the machine (`.github/workflows/voice-hero.yml`; a push that changes `round.json` starts it).
 2. [x] Round 1: 24 personas (12 women, 12 men) x 12 seeds (200-211) = 288 new voices, started 15:20Z, same text, scored by `score.py`.
-3. [ ] Round 2 (started 16:10Z): the 8 best men and 8 best women of round 1 read `passage.txt` with the live engine (`read-<voice>`), and 11 new personas built
+3. [x] Round 2 (started 16:10Z): the 8 best men and 8 best women of round 1 read `passage.txt` with the live engine (`read-<voice>`), and 11 new personas built
    on the description that made New Documentary x 24 seeds = 264 voices; the approved New Documentary reference is the bar (same text, same marks).
+3b. [ ] Round 3 (started 17:00Z): the best new voices read `passage.txt`; the best nine also from a reference slowed to 86 %, because every voice reads too fast.
 4. [ ] The best 4 women and 4 men each read a longer unseen script with the production engine (`render/documentary-voice.mjs`): words, pace, same voice to the end.
 5. [ ] One woman and one man go to the owner's ear. His yes -> platform (Text -> Voice), then a speed plan for long scripts.
 
@@ -23,6 +24,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 24 Dec, round 2 done, marks in `round2.jsonl`. One-minute reads: **New Documentary still leads the men** (mos 4.17, ce 6.73, 89 Hz); next m03-203 (4.14, 6.58, 129 Hz, so much
+  lighter, which is what he asked for), m07-207 (4.08). **Women: f04-200 4.09, f10-201 4.01, f12-208 3.99 against Rim 3.51.** Every read is 172-197 words a minute; real
+  narrators in our niche do 121-149. The best references are kept in `docs/voices/hero-2026-12-24/`.
 - 24 Dec, round 2 is run 51620692191. Marks of today's voices on `passage.txt` (one minute, `score.py`; wer 0.089 is only how the recogniser writes numbers):
   Jisan ce 6.569 pq 8.15 mos 3.77; Rim ce 6.407 pq 7.89 mos 3.51; New Documentary comes from job `read-doc`. A woman must beat Rim, a man New Documentary.
 - 24 Dec, round 1 done: 288 voices, all marks in `local/research/voice-hero/round1.jsonl`. **None beats New Documentary's reference** (best men mos 4.02, women 4.00;
