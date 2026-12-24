@@ -22,13 +22,21 @@ const SMALL = ["zero", "one", "two", "three", "four", "five", "six", "seven", "e
 const say = (/** @type {number} */ n) => (n <= 12 && Number.isInteger(n) ? SMALL[n] : n.toLocaleString("en-US"));
 
 /** The event's name for a title: "The Johnstown Flood and the South Fork Dam" -> "Johnstown Flood". @param {string} topic */
-export const eventName = (topic) => tc(String(topic ?? "").split(",")[0].split(/\s+and\s+/i)[0].replace(/^the\s+/i, "").trim());
+export const eventName = (topic) => tc(dropYear(String(topic ?? "").split(",")[0].split(/\s+and\s+/i)[0]).replace(/^the\s+/i, "").trim());
+/**
+ * The year typed beside the name is not part of it: "Teton Dam collapse 1976" -> "Teton Dam collapse". Left in, it hid the event
+ * word, and every title read "at the Teton Dam Collapse 1976 in 1976"; Old River, 23 Dec, had one title in all. @param {string} name
+ */
+export const dropYear = (name) => String(name ?? "").replace(/\s*\(?\b(?:(?:of|in)\s+)?(?:1[89]\d\d|20\d\d)\b\)?/gi, "").replace(/\s+/g, " ").trim() || String(name ?? "").trim();
 const EVENT = /\b(?:collapse|disaster|explosion|failure|fire|spill|meltdown|sinking|flood|crash|blowout)$/i;
 /** The thing that failed, when the topic names one ("Teton Dam", "Silver Bridge collapse" -> "Silver Bridge"). @param {string} name */
 const structureOf = (name) => name.replace(EVENT, "").trim();
 
 const VERBS = /** @type {[RegExp, string][]} */ ([[/\bexploded\b/i, "Exploded"], [/\bcollapsed\b/i, "Collapsed"], [/\b(?:gave way|failed)\b/i, "Failed"], [/\bburst\b/i, "Burst"], [/\bsank\b/i, "Sank"], [/\bfell\b/i, "Fell"], [/\btore (?:itself )?apart\b/i, "Tore Itself Apart"]]);
 const UNREAL = /\b(?:if|could|would|might|may|nearly|almost|never|not|had it|feared|test|model|earlier|another|other)\b/i;
+
+/** A sentence that dates itself in another year tells another story (Texas City, 2005, in the Deepwater film). @param {string} s @param {number | null} year */
+const otherYear = (s, year) => { const said = measuresIn(s).flatMap((m) => (m.year ? [m.year] : [])); return Boolean(year) && said.length > 0 && !said.includes(Number(year)); };
 
 /**
  * What the narration proves about its event: the year, and what the structure did.
@@ -64,7 +72,7 @@ export function eventTruth(topic, narration, dated = null) {
     });
     if (line) { did = { verb, line }; break; }
   }
-  const near = did ? null : sents.find((s) => /\b(?:nearly|almost|came close to|close to) (?:fail|collaps|los|giv|break)\w*/i.test(s)) ?? null;
+  const near = did ? null : sents.find((s) => /\b(?:nearly|almost|came close to|close to) (?:fail|collaps|los|giv|break|wash)\w*/i.test(s) && !otherYear(s, year)) ?? null;
   return { name, thing, noun, year, did, near, isEvent: EVENT.test(name), last };
 }
 
@@ -74,6 +82,8 @@ export function titleIsTrue(title, truth) {
   if (y && (!truth.year || Number(y) !== truth.year)) return false;
   if (/\b(?:collapse|disaster|flood|failure|explosion|sinking|fire|crash|spill) (?:failed|collapsed|burst|sank|exploded|fell|gave way)\b/i.test(title)) return false;
   const v = /\b(collapsed|exploded|failed|burst|sank|gave way|melted down|caught fire|fell)\b/i.exec(title)?.[1].toLowerCase();
+  // "Almost Failed" is true of the one that held, when the film says so.
+  if (v && truth.near && /\b(?:almost|nearly) (?:failed|collapsed|washed)\b/i.test(title)) return true;
   if (v && truth.name && title.toLowerCase().includes(truth.name.toLowerCase())) { if (!truth.did) return false; const ok = truth.did.verb.toLowerCase(); return v === ok || ((v === "failed" || v === "gave way") && ok !== "sank"); }
   // A name cut in half ("The Silver Collapse", "The Teton") is nobody's name.
   const words = truth.thing.split(" ");
@@ -101,7 +111,9 @@ export function storyTitles(o) {
   /** @type {{ title: string, lift: number, rank: number, pays: string }[]} */
   const out = [];
   const add = (/** @type {string} */ title, /** @type {number} */ lift, /** @type {string | undefined | null} */ pays) => { const x = title.replace(/\s+/g, " ").trim(); if (pays && x.length <= STORY_PACK.titleChars && !out.some((y) => y.title.toLowerCase() === x.toLowerCase())) out.push({ title: x, lift, rank: lift + (/^What Really Happened/.test(x) || /^Why the [^:]+ Really /.test(x) ? 0 : 0.25), pays }); };
-  const Kind = tc(t.noun), known = /^(?:dam|bridge|tower|towers|plant|tunnel|hotel|walkway|levee|building|ship|rig|tank|canal|stadium|spillway)$/.test(t.noun);
+  const Kind = tc(t.noun), known = /^(?:dam|bridge|tower|towers|plant|tunnel|hotel|walkway|levee|building|ship|rig|tank|canal|stadium|spillway|structure)$/.test(t.noun);
+  // "Structure" is the owner's word; the viewer's is the one the film says most ("dam").
+  const Plain = t.noun !== "structure" ? Kind : tc([...String(o.narration).matchAll(/\b(dam|bridge|tower|tunnel|canal|levee|spillway|building)\b/gi)].map((m) => m[1].toLowerCase()).reduce((/** @type {{ n: Record<string, number>, top: string }} */ a, w) => { a.n[w] = (a.n[w] ?? 0) + 1; if (a.n[w] > (a.n[a.top] ?? 0)) a.top = w; return a; }, { n: {}, top: "structure" }).top);
   const head = sents.find((s) => t.thing && s.toLowerCase().includes(t.thing.toLowerCase())) ?? sents[0];
 
   // It failed the first time it was used.
@@ -110,7 +122,9 @@ export function storyTitles(o) {
   // It stood for only so long.
   for (const s of sents) {
     const m = /\b(?:only |just |barely |less than )?((?:\w+|\d+)) (days?|weeks?|months?) (?:old|after (?:it|the \w+) (?:had )?(?:opened|was (?:finished|completed)))\b|\b(?:open|stood|lasted|in service)(?: for)? (?:only |just |barely |less than )?(\w+) (days?|weeks?|months?)\b/i.exec(s);
-    if (m && known && t.did) { add(`The ${Kind} That Lasted Only ${tc(m[1] ?? m[3])} ${tc(m[2] ?? m[4])}`, TITLE_LIFT.theThat + 0.16, s); break; }
+    // The dam lasted two weeks, not the inquest into it (St. Francis script).
+    const its = m && new RegExp(`\\b(?:the|this|that|new|whole) ${t.noun}\\b${m[3] ? "(?: (?:had|has|was|been|only|just|barely))*\\s*$" : ""}`, "i").test(m[3] ? s.slice(0, m.index) : s);
+    if (m && its && known && t.did) { add(`The ${Kind} That Lasted Only ${tc(m[1] ?? m[3])} ${tc(m[2] ?? m[4])}`, TITLE_LIFT.theThat + 0.16, s); break; }
   }
   // Something nobody saw, asked or stopped, in the narration's own sentence.
   for (const s of sents) {
@@ -141,9 +155,10 @@ export function storyTitles(o) {
   }
   // The toll, when the narration states it as the event's own.
   const own = (/** @type {string} */ s) => { const at = String(o.narration).indexOf(s); return at < 0 || !olderEventsLine(String(o.narration), at); };
-  const tolls = sents.filter(own).flatMap((s) => measuresIn(s).filter((m) => m.dim === "count" && m.value > 1 && conceptOf(s, m) === "dead" && !/\b(?:of them|among|children|crew|family|test|earlier|another)\b/i.test(s)).map((m) => ({ n: m.value, s })));
+  const tolls = sents.filter((s) => own(s) && !otherYear(s, t.year)).flatMap((s) => measuresIn(s).filter((m) => m.dim === "count" && m.value > 1 && conceptOf(s, m) === "dead" && !/\b(?:of them|among|children|crew|family|test|earlier|another)\b/i.test(s)).map((m) => ({ n: m.value, s, over: /\b(?:more than|over|at least)\s*$/i.test(s.slice(0, m.index)) })));
   const toll = tolls.sort((a, b) => b.n - a.n)[0];
-  if (toll) { add(`Why ${say(toll.n)[0].toUpperCase()}${say(toll.n).slice(1)} People Died ${t.isEvent && !known ? "in" : "at"} the ${t.isEvent && !known ? t.name : t.thing}`, TITLE_LIFT.why + 0.04, toll.s); if (known && t.did) add(`The ${Kind} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"} That Killed ${toll.n.toLocaleString("en-US")} People`, TITLE_LIFT.theThat, toll.s); }
+  const many = toll?.over ? "More Than " : "";
+  if (toll) { add(`Why ${many}${say(toll.n)[0].toUpperCase()}${say(toll.n).slice(1)} People Died ${t.isEvent && !known ? "in" : "at"} the ${t.isEvent && !known ? t.name : t.thing}`, TITLE_LIFT.why + 0.04, toll.s); if (known && t.did) add(`The ${Kind} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"} That Killed ${many}${toll.n.toLocaleString("en-US")} People`, TITLE_LIFT.theThat, toll.s); }
   // The question the film itself sets out to answer.
   const asked = readLines(o.narration).find((l) => l.question && l.at < 100 && l.words >= 5 && !/\b(?:it|its|this|that|these|they|them|their|he|she|his|her|we|you|there|here)\b/i.test(l.text));
   if (asked) { const q = tc(readable(asked.text).replace(/^(?:so|and|but),?\s+/i, "")); add(q.toLowerCase().includes(t.thing.toLowerCase()) ? q : `${t.name}: ${q}`, TITLE_LIFT.question + 0.02, asked.text); }
@@ -153,7 +168,15 @@ export function storyTitles(o) {
   // The tested shapes, with what is proven.
   if (t.did && !t.isEvent) add(`Why the ${t.thing} Really ${t.did.verb}`, TITLE_LIFT.why, t.did.line);
   else if (t.did && t.thing && t.thing !== t.name) add(`Why the ${t.thing} Really ${t.did.verb}`, TITLE_LIFT.why, t.did.line);
-  if (t.near) add(`How Close Did the ${t.thing} Come to Failing?`, TITLE_LIFT.question + 0.05, t.near);
+  if (t.near) {
+    add(`How Close Did the ${t.thing} Come to Failing?`, TITLE_LIFT.question + 0.05, t.near);
+    if (known) add(`Why the ${t.thing} Almost Failed`, TITLE_LIFT.why, t.near);
+    if (known && /\bwash\w* away\b/i.test(t.near)) add(`The ${Plain} That Nearly Washed Away`, TITLE_LIFT.theThat, t.near);
+    if (known && /flood$/i.test(t.name) && t.isEvent) add(`The Flood That Nearly Broke the ${t.thing}`, TITLE_LIFT.theThat + 0.05, t.near);
+  }
+  // A hole as big as a thing everyone knows, under the structure: said within two lines of each other.
+  const hole = known ? sents.findIndex((s, i) => /\bhole\b[^.]{0,40}\bsize of a (?:football field|house|city block)\b/i.test(s) && new RegExp(`\\b(?:under|beneath)\\b[^.]{0,30}\\b(?:${t.noun}|${Plain})\\b`, "i").test(sents.slice(Math.max(0, i - 3), i + 3).join(" ")) && !otherYear(s, t.year)) : -1;
+  if (hole >= 0) add(`A Hole the Size of a ${tc(/size of a (football field|house|city block)/i.exec(sents[hole])?.[1] ?? "")} Under the ${Plain}`, TITLE_LIFT.nobody, sents[hole]);
   const on = !known && !t.isEvent && /\b(?:rig|ship|vessel|platform|ferry)\b/i.test(o.narration) ? "on" : "at";
   add(`What Really Happened ${t.isEvent && !known ? "in" : on} the ${t.isEvent ? t.thing && known ? t.thing : t.name : t.thing}?`, TITLE_LIFT.really, head);
   if (t.year) add(`What Really Happened ${t.isEvent ? `in the ${t.name}` : `${on} the ${t.thing}`} in ${t.year}`, TITLE_LIFT.really - 0.05, head);

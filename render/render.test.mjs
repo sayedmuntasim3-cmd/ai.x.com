@@ -730,6 +730,34 @@ test("the plan job writes the one plan (the repaired timeline) and draws no fram
   }
 });
 
+test("a shot of 0 frames in a plan never moves the picture away from the voice", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  // Run 51360071052 (Old River): one 0-frame shot, and from 0:40 on every picture ran 97 s ahead of its line.
+  const dir = mkdtempSync(join(tmpdir(), "zupona-clock-"));
+  try {
+    const clip = join(dir, "clip.mp4");
+    await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x180:r=30:d=3", "-pix_fmt", "yuv420p", clip]);
+    const voice = join(dir, "voice.wav");
+    await run("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "sine=f=330:d=6", voice]);
+    const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ frames) => ({ id, scene: "S1", shot: 1, start, end: start + frames / 30, frames, type: "clip", url: `https://pictures.example/${id}.mp4`, sourcePageUrl: "https://archive.example/a", licence: "Public domain", motion: "none", text: "", title: "", chip: "", brief: "the mill" });
+    const plan = () => /** @type {any} */ ({
+      width: 160, height: 90, fps: 30, durationSeconds: 6, frames: 180,
+      video: [shot("A", 0, 60), { ...shot("B", 1.9933, 0), end: 2 }, shot("C", 2, 60), shot("D", 4, 60)],
+      narration: [], captions: [], music: [], sfx: [], look: "documentary", notes: [], stats: { clips: 4, cards: 0, black: 0, scenes: 1 },
+    });
+    for (const canonical of [true, false]) {
+      const timeline = plan();
+      const out = join(dir, `${canonical}.mp4`);
+      await renderFilm({ timeline, canonical, oneTrack: { file: voice }, workDir: join(dir, `w-${canonical}`), outFile: out, fetchClip: async () => clip, concurrency: 2 });
+      const at = (await run("ffprobe", ["-v", "error", "-select_streams", "v", "-show_entries", "packet=pts_time", "-of", "csv=p=0", out])).split("\n").map((l) => parseFloat(l)).filter(Number.isFinite).sort((a, b) => a - b);
+      assert.equal(at.length, 180);
+      assert.ok(at.every((x, i) => Math.abs(x - i / 30) < 0.02), "every frame is shown at its own time");
+      if (!canonical) assert.deepEqual(timeline.video.map((/** @type {any} */ v) => v.id), ["A", "C", "D"], "the plan itself loses the empty shot");
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a canonical plan is not repaired a second time: a part and the join render the timeline the plan wrote", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "zupona-canonical-"));
   try {

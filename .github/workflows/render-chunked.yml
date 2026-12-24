@@ -100,7 +100,7 @@ jobs:
         with:
           node-version: 22
       - name: Install ffmpeg and fonts
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null
+        run: bash .github/scripts/again.sh 3 6 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null'
       # The colour model (render/colorize/colourise.py): our own copy of DDColor (Apache-2.0), pinned code and weights, on the CPU.
       # It colours the black-and-white archive photographs once, here, beside the plan; the parts draw the coloured files.
       - name: Keep the colour model between runs
@@ -143,7 +143,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
-      fail-fast: true
+      # Off (23 Dec): one lost part used to cancel the fifteen others. Now they finish, and "Re-run failed jobs" draws only the lost one.
+      fail-fast: false
       max-parallel: ${{ inputs.max_parallel }}
       matrix:
         part: ${{ fromJSON(needs.plan.outputs.parts) }}
@@ -169,7 +170,7 @@ jobs:
           restore-keys: |
             render-part-tools-
       - name: Install ffmpeg and fonts
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null
+        run: bash .github/scripts/again.sh 3 6 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null'
       # The depth camera (render/depth/depth.py): a still photo becomes a real 2.5D move. It needs numpy and
       # onnxruntime; without them every photo keeps the flat still move, which is what the owner's films showed.
       - name: Install the depth camera (Python)
@@ -196,7 +197,7 @@ jobs:
       # The designed graphics (M4) are drawn by a real browser; without it every card falls back to plain
       # ffmpeg text and the film loses its motion design, so the browser is part of the render machine.
       - name: Install the graphics engine (Playwright Chromium)
-        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        run: bash .github/scripts/again.sh 3 8 'npm ci --no-audit --no-fund && npx playwright install --with-deps chromium'
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.artifact }}
@@ -212,7 +213,15 @@ jobs:
           mkdir -p parts
           read -r -a argv <<< "$ARGS"
           plan=(); [ -s plan/timeline.json ] && plan=(--timeline plan/timeline.json)
-          node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$PART/$PARTS" --work .render --out "parts/part-$PART.mp4"
+          # Two tries: a hung or killed program costs this part minutes, not the film. The second try keeps every shot already
+          # drawn; a file the first one left half written (no readable length) is drawn again.
+          drawn=
+          for try in 1 2; do
+            if timeout -k 30 "${PART_MINUTES:-48}m" node render/render-film.mjs "${argv[@]}" "${plan[@]}" --part "$PART/$PARTS" --work .render --out "parts/part-$PART.mp4"; then drawn=yes; break; fi
+            echo "::warning::Part $PART stopped on try $try of 2."
+            for f in .render/segments/*.mp4; do [ -e "$f" ] || continue; ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" > /dev/null 2>&1 || rm -f "$f"; done
+          done
+          [ -n "$drawn" ] || { echo "::error::Part $PART could not be drawn in two tries."; exit 1; }
           # The drawn shots travel with the part when a fix round may follow: it then draws only what it changed.
           if [ "${{ inputs.autofix }}" != 0 ] && [ -d .render/segments ]; then
             mkdir -p parts/segments parts/notes parts/exposure
@@ -246,11 +255,11 @@ jobs:
         with:
           node-version: 22
       - name: Install ffmpeg and fonts
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null
+        run: bash .github/scripts/again.sh 3 6 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null'
       # A part drawn again needs the same browsers the parts were drawn with (the designed graphics).
       - name: Install the graphics engine (only when a part may be drawn again)
         if: inputs.autofix > 0
-        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        run: bash .github/scripts/again.sh 3 8 'npm ci --no-audit --no-fund && npx playwright install --with-deps chromium'
       # A part drawn again also needs the depth camera, or its photos would come back flat beside the others.
       - name: Install the depth camera (only when a part may be drawn again)
         if: inputs.autofix > 0
@@ -299,7 +308,12 @@ jobs:
           read -r -a argv <<< "$ARGS"
           began=$(date +%s)
           plan=(); [ -s plan/timeline.json ] && plan=(--timeline plan/timeline.json)
-          node render/render-film.mjs "${argv[@]}" "${plan[@]}" --join "${list%,}" --work .render --out out/film.mp4
+          joined=
+          for try in 1 2; do
+            if timeout -k 30 "${JOIN_MINUTES:-35}m" node render/render-film.mjs "${argv[@]}" "${plan[@]}" --join "${list%,}" --work .render --out out/film.mp4; then joined=yes; break; fi
+            echo "::warning::The join stopped on try $try of 2."
+          done
+          [ -n "$joined" ] || { echo "::error::The parts could not be joined in two tries."; exit 1; }
           echo "JOIN_SECONDS=$(( $(date +%s) - began ))" >> "$GITHUB_ENV"
       # Before the film is blocked: re-pick only the shots the gate points at from the candidates the eyes
       # already found, draw only the parts holding them, and check again. At most two rounds (render/autofix.mjs).

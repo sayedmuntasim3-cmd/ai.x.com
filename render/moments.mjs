@@ -20,7 +20,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
-import { isDisaster, MOMENT, momentPrompts, momentSources, subjectNoun } from "../engine/src/moments.mjs";
+import { elsewhere, isDisaster, MOMENT, momentPrompts, momentSources, subjectNoun } from "../engine/src/moments.mjs";
 import { findThumbPictures } from "./thumb-pictures.mjs";
 import { filmTopic, topicSeed } from "./voice-thumbnails.mjs";
 
@@ -106,11 +106,12 @@ export async function findMoments(o) {
     const { stills, films } = momentSources(found, { topic, seed });
     if (o.commons !== false) {
       // Commons by the event's own name and category (thumb-pictures.mjs), so a film with few searched pictures still has its event's.
-      const c = await findThumbPictures({ topic, out: join(work, "commons"), limit: 16, log }).catch(() => ({ pictures: [] }));
+      const c = await findThumbPictures({ topic, out: join(work, "commons"), limit: 16, nameFirst: true, log, ...(disaster ? { failed: noun } : {}) }).catch(() => ({ pictures: [] }));
       const more = momentSources(c.pictures.map((p) => ({ ...p, sourcePageUrl: p.page, kind: "image" })), { topic, seed }).stills;
       const have = new Set(stills.map((s) => s.page));
       for (const s of more) if (!have.has(s.page)) stills.push({ ...s, file: c.pictures.find((p) => p.url === s.url)?.file });
     }
+    for (let k = stills.length - 1; k >= 0; k -= 1) if (elsewhere(stills[k].title ?? "", topic, said)) stills.splice(k, 1);
     log(`moments: "${topic}" (${disaster ? `a ${noun} that failed` : `a great ${noun}`}): ${stills.length} picture(s) and ${films.length} film(s) whose own record names it`);
     /** @type {Map<string, any>} file -> its source */
     const from = new Map();

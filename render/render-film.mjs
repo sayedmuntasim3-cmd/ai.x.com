@@ -17,7 +17,7 @@
 import { creditFaults, creditRecord, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
-import { SPACE_ZOOM, spaceZoom, stateLevel } from "./space-zoom.mjs";
+import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
@@ -31,6 +31,7 @@ import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
+import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
@@ -73,6 +74,7 @@ import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { applyPictureChanges, mergePartStats, pictureChanges, pictureOf, wearPicture } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
+import { exactShots, keepClock } from "./picture-clock.mjs";
 import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, topicLocked } from "../engine/src/topic-lock.mjs";
@@ -80,17 +82,18 @@ import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../eng
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { applyVisualPlan } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
-import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
+import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
-import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
-import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
+import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures } from "./card-laws.mjs";
+import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
-import { darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
+import { ONE_TINT, colourBesidesTint, darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 import { colourisePlan, colourFetch } from "./colorize/colourise.mjs";
 
 const SAMPLE_RATE = 48000;
@@ -712,6 +715,13 @@ export function loudnessFix(master) {
   return { gain, af: peak > -1.2 ? `volume=${gain}dB,alimiter=limit=${Math.pow(10, -1.5 / 20).toFixed(4)}:level=disabled` : `volume=${gain}dB` };
 }
 
+/** Whether a still carries one tint only (a toned black-and-white print). Not readable: yes, as before this was measured. @param {string} file @param {string} ffmpeg */
+export async function oneTint(file, ffmpeg = "ffmpeg") {
+  const rgb = await new Promise((ok) => execFile(ffmpeg, ["-v", "error", "-i", file, "-vf", "scale=64:64:flags=area,format=rgb24", "-frames:v", "1", "-f", "rawvideo", "-"], { encoding: "buffer", maxBuffer: 1 << 20 }, (e, out) => ok(e ? new Uint8Array(0) : out)));
+  const rest = colourBesidesTint(/** @type {Uint8Array} */ (rgb));
+  return !Number.isFinite(rest) || rest <= ONE_TINT;
+}
+
 /**
  * Whether a still has enough in it to be shown: a scanned report page with a line or two of text on grey paper is not a picture.
  * Measured on a 64x64 grey thumbnail: the spread of brightness and the share of dark ink. (The Hyatt bank: 27 of 42 report pages are
@@ -958,6 +968,9 @@ export async function guardTimeline(t, o) {
   const emptyNow = emptyShots(t.video, bad).length;
   const slots = Math.max(0, usable.size * 2 + new Set(t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && !bad.has(String(v.url))).map((/** @type {any} */ v) => String(v.url))).size * 2 - shownNow - emptyNow);
   { const sp = splitLongShots(t.video, { fps: t.fps, captions: t.captions, budget: slots }); if (sp.split.length) { t.video.splice(0, t.video.length, ...sp.video); log(`Shot split: ${sp.split.length} long shot(s) cut into ${sp.split.reduce((n, x) => n + x.parts, 0)} parts (${sp.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
+  // What the film is about decides which drawings are true: an earth dam's cutaway never explains a concrete one.
+  const film = { structure: String(/** @type {any} */ (t).visualPlan?.structure ?? "") || damMaterial((t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? "")).join(" ")), never: /** @type {any} */ (t).visualPlan?.never ?? [] };
+  { const off = dropUntrueDrawings(t.video, film); if (off.length) log(`Drawings: ${off.length} taken off, not true for this structure (${film.structure}): ${off.slice(0, 5).join(", ")}.`); }
   const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
   const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
   const bankFile = o.bank ?? [];
@@ -971,7 +984,7 @@ export async function guardTimeline(t, o) {
   // never knew the subject: a tower film got no tower drawing).
   { const topicText = drawingSubject(o.lock, (t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? "")).join(" "));
     for (const v of t.video) if (typeof v.filmTopic !== "string" || !v.filmTopic) /** @type {any} */ (v).filmTopic = topicText; }
-  const drawn = designFill(t.video, { captions: t.captions });
+  const drawn = designFill(t.video, { captions: t.captions, film });
   // The repeat cap holds the stand-ins (a fill's drawing at most twice, 60 s apart); the plan's designed mechanism cards are the explanation and
   // stay, unless the same drawing ran under 20 s before. A dropped shot becomes an empty slot and gets another picture or a card of its words.
   { const cap = capMechanisms(t.video); /** @type {any} */ (sum).mechanismCards = cap.kept; if (cap.demoted.length) { repairEmptyShots(t.video, repairOpts); log(`Mechanisms: ${cap.demoted.length} repeat(s) of a drawing given another picture (${[...new Set(cap.demoted.map((d) => d.preset))].join(", ")}); ${cap.kept.designed} designed + ${cap.kept.fill} fill card(s) kept, uses now ${JSON.stringify(cap.uses)}.`); /** @type {any} */ (sum).mechanismRepeatsReplaced = cap.demoted.length; } }
@@ -995,7 +1008,9 @@ export async function guardTimeline(t, o) {
   await applyHookFloor(t, o, log);
   await applyColdOpen(t, o, log);
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
-  { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
+  { const pool = [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])].filter((/** @type {any} */ e) => !bad.has(e.url) && (!o.lock || topicLocked(e, o.lock ?? null).ok));
+    const bk = backdropCards(t.video, { pool }); const pictured = unphrasedToPictures(t.video, { pool });
+    if (pictured.length) log(`Card text: ${pictured.length} card(s) with no whole phrase of 7 words or fewer play their picture instead of a cut sentence.`); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
   // Phase 4: every number on screen lands on the word that says it, after every pass above has added or moved its graphics.
   /** @type {any} */ (sum).numbersLanded = applyLandNumbers(t, log);
@@ -1004,6 +1019,11 @@ export async function guardTimeline(t, o) {
   { const cw = capCardWords(t.video); if (cw.shortened.length) log(`Card laws: ${cw.shortened.length} card(s) over 7 words cut to their strongest run (${cw.shortened.slice(0, 3).map((x) => x.id).join(", ")}).`); /** @type {any} */ (sum).cardsCapped = cw.shortened.length;
     const br = breakCardRuns(t.video); if (br.held.length) log(`Card laws: ${br.held.length} card(s) in a run now hold the picture beside them (${br.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardRunsBroken = br.held.length;
     const hp2 = holdPlainCards(t.video); if (hp2.held.length) log(`Card laws: ${hp2.held.length} sentence(s) alone on black now hold the picture beside them (${hp2.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).plainHeld = hp2.held.length; }
+  // One picture never carries a run of held beats: past 9 s the next one takes another picture (render/card-laws.mjs spreadHolds).
+  { const pool = (o.bank ?? []).filter((/** @type {any} */ e) => e?.url && !bad.has(e.url) && (!o.lock || topicLocked(e, o.lock ?? null).ok));
+    const sh = spreadHolds(t.video, { pool, bad, captions: t.captions });
+    if (sh.spread.length || sh.stuck.length) log(`Held runs: ${sh.spread.length} beat(s) past 9 s of one picture took another (${sh.spread.slice(0, 4).map((x) => x.id).join(", ")}); ${sh.stuck.length} found none free.`);
+    /** @type {any} */ (sum).holdsSpread = sh.spread.length; /** @type {any} */ (sum).holdsStuck = sh.stuck.length; }
   // The opening keeps the winners' pace: at most 8 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
   // A held film clip plays on; it is never frozen on the file's first frame (engine/src/held-footage.mjs). Before the opening merges shots.
   { const on = playHeldFootage(t.video); if (on.length) log(`Held footage: ${on.length} clip(s) play on instead of freezing (${on.slice(0, 4).map((x) => `${x.id} from ${x.sourceIn} s`).join(", ")}).`); }
@@ -1020,7 +1040,8 @@ export async function guardTimeline(t, o) {
   applySettledEffects(t, log);
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
   { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
-  { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
+  { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
+  { const off = dropFalseThirds(t.video); if (off.length) log(`Labels: ${off.length} name(s) taken off a picture that does not show them (${off.slice(0, 4).join("; ")}).`); }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
@@ -1030,7 +1051,7 @@ export async function guardTimeline(t, o) {
 }
 
 /** The picture shot nearest to shot `i` whose picture was not already tried. @param {any[]} video @param {number} i @param {Set<string>} tried */
-const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !tried.has(String(d.url)));
+const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !quotedComment(d) && !tried.has(String(d.url)));
 
 /** Give a shot its neighbour's picture, moving (engine/src/split-shots.mjs heldFootage). @param {any} v @param {any} donor @param {string} why */
 function holdPicture(v, donor, why) {
@@ -1076,6 +1097,11 @@ export async function renderFilm(o) {
   if (!o.canonical) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
     if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
+  }
+  // After the last step that cuts or joins: no shot of 0 frames reaches a machine (engine/src/picture-clock.mjs).
+  if (!o.canonical && !o.joinParts) {
+    const ds = dropSlivers(t.video);
+    if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
   }
   playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
   {
@@ -1235,6 +1261,7 @@ export async function renderFilm(o) {
   const drawShot = async (v, i, stats, warnings) => {
     if (i < first || i >= range.end) return;
     if (only && !only.has(i)) return;
+    if (!(Number(v.frames) > 0)) return; // a shot of no frames is never drawn or joined (render/picture-clock.mjs)
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
     // The Edit Director's moves join the key only when a shot has them, so every other cached shot stays valid.
     const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), 2] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
@@ -1329,7 +1356,7 @@ export async function renderFilm(o) {
         // SC0047-2, SC0056-1 = 11 "black or empty" stretches) gives way to the next ranked picture, like a night clip does. A dark photograph with a real bright part stays.
         if (look && spares.length && darkStill(look.frames?.[0])) throw Object.assign(new Error(`the picture is almost black (median brightness ${look.frames?.[0]?.luma})`), { black: true });
         // Its colour cast, taken back to the film's one white (render/white-balance.mjs); a picture the owner supplied keeps its own colours; a toned print is shown grey below and needs none.
-        const grey = gradeAsArchive(v) && isToned(look?.frames?.[0]) && !v.colourised;
+        const grey = gradeAsArchive(v) && !v.colourised && isToned(look?.frames?.[0]) && (await oneTint(src, ffmpeg));
         const white = grey || ownColour(v) ? "" : whiteFilter(await measureCast({ file: src, still: true, ffmpeg }));
         if (white) stats.whiteBalanced = (stats.whiteBalanced ?? 0) + 1;
         const n = v.frames;
@@ -1379,7 +1406,7 @@ export async function renderFilm(o) {
           // of a small still); a modern stock picture or a video clip is never graded as archive
           // (engine/src/picture-craft.mjs). The grade sits first in the chain, under the film's own look.
           // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
-          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(isToned(look?.frames?.[0]) && !v.colourised ? ["hue=s=0"] : [])].join(",") : "";
+          const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(grey ? ["hue=s=0"] : [])].join(",") : "";
           // The exposure fix is inside stillLook.filter (gradeForShot): added here as well, it was applied twice.
           if (shot.filter) chain.push([grade, white, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
           else chain.push(`${[grade, white].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
@@ -1509,7 +1536,7 @@ export async function renderFilm(o) {
       } catch (error) {
         warnings.push(`${v.id}: the route map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
-    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg, ...(stateLevel(v.map.label) ? { from: 3, to: Number(stateLevel(v.map.label)) } : {}) }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
+    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg, ...zoomLevels(v.map) }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
       // From space to the place (render/space-zoom.mjs): real satellite pictures, level by level, then its name.
       input = ["-i", spaceClip];
       chain.push("setsar=1");
@@ -1885,7 +1912,7 @@ export async function renderFilm(o) {
   if (o.joinParts || !o.guard) break;
   /** @type {number[]} */
   const blank = [];
-  await pool(t.video.map((_, i) => i).filter((i) => i >= first && i < range.end && t.video[i].type !== "black" && (!only || only.has(i))), 3, async (i) => {
+  await pool(t.video.map((_, i) => i).filter((i) => i >= first && i < range.end && Number(t.video[i].frames) > 0 && t.video[i].type !== "black" && (!only || only.has(i))), 3, async (i) => {
     const m = await isBlankSegment({ file: segments[i], seconds: Number(t.video[i].frames) / t.fps, ffmpeg }).catch(() => ({ blank: false, detail: -1 }));
     if (m.blank) blank.push(i);
   });
@@ -1931,7 +1958,7 @@ export async function renderFilm(o) {
   for (let i = Math.max(1, first); i < (o.joinParts ? 0 : range.end); i += 1) {
     const v = t.video[i];
     const kind = v.transition && v.transition !== "flash" ? XFADE[/** @type {keyof typeof XFADE} */ (v.transition)] : null;
-    if (!kind || t.video[i - 1].type === "black") continue;
+    if (!kind || t.video[i - 1].type === "black" || !segments[i] || !segments[i - 1]) continue;
     const [name, wanted] = kind;
     const duration = Math.min(Number(wanted), v.frames / t.fps / 3);
     const out = segments[i].replace(/\.mp4$/, `-${v.transition}-${hash({ from: segments[i - 1], d: duration, ...(name === "push" ? { by: name } : {}) })}.mp4`);
@@ -1961,10 +1988,24 @@ export async function renderFilm(o) {
   }
   if (!o.joinParts) { const changes = pictureChanges(t.video, planned, range); if (changes.length) /** @type {any} */ (stats).pictureChanges = changes; }
   const videoList = join(o.workDir, "video.txt");
-  const pictures = o.joinParts ?? segments.slice(range.start, range.end);
+  // Every shot is counted, every joined picture measured: the picture never leaves the voice's clock (render/picture-clock.mjs).
+  const exact = o.joinParts ? null : await exactShots({ files: segments.slice(range.start, range.end), frames: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => Number(v.frames)), ids: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => String(v.id)), enc, ffmpeg, ffprobe });
+  if (exact) warnings.push(...exact.notes);
+  const pictures = exact?.files ?? /** @type {string[]} */ (o.joinParts);
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
+  {
+    const shots = o.part ? t.video.slice(range.start, range.end) : t.video;
+    const mended = await keepClock({ file: videoFile, frames: shots.reduce((/** @type {number} */ n, /** @type {any} */ v) => n + Math.max(0, Number(v.frames) || 0), 0), fps: t.fps, enc, ffmpeg, ffprobe });
+    if (mended) { warnings.push(`Clock: ${mended}`); log(`Clock: ${mended}`); }
+  }
+  // The join is checked against the plan before anything is mixed or uploaded: a picture that runs early or late sits under the wrong lines to the end.
+  {
+    const planned = (o.part ? t.video.slice(range.start, range.end) : t.video).reduce((n, v) => n + Number(v.frames), 0);
+    const clock = clockCheck(await mediaDuration(videoFile, ffprobe), planned, t.fps);
+    if (!clock.ok) throw new Error(`PICTURE CLOCK${o.part ? ` (part ${o.part.index + 1})` : ""}: ${clock.why}.`);
+  }
   if (o.part) {
     // A part is picture only: the join mixes the sound once over the whole film.
     const report = { part: o.part.index + 1, of: o.part.count, shots: [range.start, range.end], frames: range.frames, stats, warnings };

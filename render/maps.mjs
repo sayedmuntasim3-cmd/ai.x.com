@@ -99,6 +99,26 @@ export function countryNear(lon, lat) {
 }
 
 /**
+ * How far off the nearest coast a point at sea is, or null on land: the smallest half-frame that still shows the coast,
+ * in degrees of latitude, for a frame `wide` times as wide as it is high.
+ * @param {number} lon @param {number} lat @param {number} [wide] @returns {number | null}
+ */
+export function coastReach(lon, lat, wide = 2.39) {
+  if (countryAt(lon, lat)) return null;
+  const cos = Math.cos((lat * Math.PI) / 180);
+  let best = Infinity;
+  for (const c of countries()) for (const r of c.rings) for (let i = 1; i < r.length; i += 1) {
+    const [ax, ay] = r[i - 1], [bx, by] = r[i];
+    for (let k = 0; k < 6; k += 1) {
+      const dx = Math.abs((((ax + ((bx - ax) * k) / 6 - lon) % 360) + 540) % 360 - 180) * cos;
+      const d = Math.max(dx / wide, Math.abs(ay + ((by - ay) * k) / 6 - lat));
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+/**
  * One point on a map layer, in that layer's own pixels: the same equirectangular projection `mapSvg` draws
  * with, so a route or a flow line lands exactly on the place the map was drawn around (BIG-9 Part 3).
  * @param {{ lat: number, lon: number, width: number, height: number, spanDeg: number }} layer @param {number} lat @param {number} lon

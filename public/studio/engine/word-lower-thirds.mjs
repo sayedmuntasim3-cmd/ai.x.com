@@ -79,9 +79,12 @@ export function snapShotsToWords(video, words, fps = 30) {
 }
 
 const bare = (/** @type {any} */ w) => String(w?.text ?? "").replace(/^[^\p{L}\p{N}$]+|[^\p{L}\p{N}%]+$/gu, "").replace(/['’]s$/i, "");
+/** "St. Francis", "J. David Rogers", "Dr. Smith": the dot belongs to the name, not to the sentence (St. Francis film: "St" and "J" stood alone on screen). */
+const SHORT = /^(?:St|Mt|Ft|Mr|Mrs|Ms|Dr|Prof|Gen|Col|Capt|Lt|Sgt|[A-HJ-Z])\.$/;
+const short = (/** @type {any} */ w) => SHORT.test(String(w?.text ?? "").trim());
 /** The word closes its sentence, or its phrase. */
-const stops = (/** @type {any} */ w) => /[.!?]["”’)]*$/.test(String(w?.text ?? "").trim());
-const pauses = (/** @type {any} */ w) => /[.!?,;:]["”’)]*$/.test(String(w?.text ?? "").trim());
+const stops = (/** @type {any} */ w) => !short(w) && /[.!?]["”’)]*$/.test(String(w?.text ?? "").trim());
+const pauses = (/** @type {any} */ w) => !short(w) && /[.!?,;:]["”’)]*$/.test(String(w?.text ?? "").trim());
 const MONTH = /^(January|February|March|April|May|June|July|August|September|October|November|December)$/;
 const DAY = /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day$/;
 /** Capitalised, yet no name to put on screen alone: the speaker, a nationality, a bare office. */
@@ -154,8 +157,9 @@ export function namedMoments(words, o = {}) {
     if (opens && !real(text) && caps.small.has(text.toLowerCase())) continue;
     // A capitalised run is one name; it ends where the voice pauses, or at a word no name holds.
     let j = i;
-    const parts = [text];
-    while (j + 1 < list.length && !pauses(list[j]) && !/['’]s$/i.test(String(list[j].text)) && /^\p{Lu}/u.test(bare(list[j + 1])) && !NOT_IN_NAME.test(bare(list[j + 1])) && !MONTH.test(bare(list[j + 1])) && !DAY.test(bare(list[j + 1]))) { j += 1; parts.push(bare(list[j])); }
+    const part = (/** @type {any} */ w) => (short(w) ? String(w.text).trim() : bare(w));
+    const parts = [part(list[i])];
+    while (j + 1 < list.length && !pauses(list[j]) && !/['’]s$/i.test(String(list[j].text)) && /^\p{Lu}/u.test(bare(list[j + 1])) && !NOT_IN_NAME.test(bare(list[j + 1])) && !MONTH.test(bare(list[j + 1])) && !DAY.test(bare(list[j + 1]))) { j += 1; parts.push(part(list[j])); }
     // An office is said with what it is of: "Bureau of Reclamation", "Department of the Interior".
     if (!pauses(list[j]) && bare(list[j + 1]) === "of") {
       const k = bare(list[j + 2]) === "the" ? j + 3 : j + 2;
@@ -166,6 +170,8 @@ export function namedMoments(words, o = {}) {
     const owns = (/** @type {any} */ w) => /^\p{Lu}.*['’]s$/u.test(String(w?.text ?? ""));
     if (parts.length === 1 && (owns(list[i]) || owns(prev))) continue;
     if (parts.length === 1 && (NO_NAME.test(text) || (opens && !real(text)))) continue;
+    // An initial or a "St." with no name after it names nobody.
+    if (short(list[j]) || parts.join("").length < 3) continue;
     // A place is a name after "in/at/near/from/of"; anything else is a person or an institution.
     const before = bare(prev).toLowerCase();
     const kind = !opens && /^(in|at|near|from|of|to|across|outside|inside|downtown)$/.test(before) ? "place" : "person";
@@ -180,6 +186,40 @@ export function namedMoments(words, o = {}) {
     seen.add(k);
     return true;
   });
+}
+
+/** What a name is of, not whose: "Dam" alone does not say which dam. */
+const KIND_WORD = /^(dam|river|valley|canyon|creek|lake|ocean|sea|gulf|bay|city|town|county|street|road|bridge|tunnel|tower|building|house|station|plant|school|college|university|company|commission|department|bureau|committee|court|state|states|united|north|south|east|west|new|aqueduct|reservoir|structure|the|and|for)$/;
+
+/**
+ * Does the picture's own record name what the label says? A label stands for what is on screen: the St. Francis film (run 51416961984)
+ * wrote "Hoover Dam" over the St. Francis Dam and "Pacific Ocean" over a street in Santa Paula, because the voice said the names there.
+ * A person needs the family name in the record, anything else every word of its name. A date or a number is no claim about the picture.
+ * @param {{ text: string, kind?: string }} label @param {any} shot
+ */
+export function pictureNames(label, shot) {
+  if (label.kind === "date" || label.kind === "number") return true;
+  const split = (/** @type {any} */ t) => String(t ?? "").toLowerCase().replace(/_/g, " ").replace(/\bsaint\b/g, "st").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const record = new Set(split(shot?.sourceTitle));
+  const name = split(label.text).filter((w) => w.length > 1);
+  if (!name.length) return false;
+  if (name.every((w) => record.has(w))) return true;
+  const last = name[name.length - 1];
+  return label.kind === "person" && name.length > 1 && !name.some((w) => KIND_WORD.test(w)) && record.has(last);
+}
+
+/**
+ * The same check on the finished plan: the renderer may have given a labelled shot another picture since. Only labels this module wrote
+ * (`third`) are taken off. @param {any[]} video changed in place @returns {string[]} the labels removed
+ */
+export function dropFalseThirds(video) {
+  /** @type {string[]} */ const off = [];
+  for (const v of video ?? []) {
+    if (!v?.third) continue;
+    if (v.title === v.third.text && !pictureNames(v.third, v)) { off.push(`${v.id}: ${v.title}`); v.title = ""; }
+    if (v.title !== v.third.text) delete v.third;
+  }
+  return off;
 }
 
 /**
@@ -202,10 +242,11 @@ export function wordLowerThirds(video, words) {
     const shot = { ...v };
     if (shot.type !== "clip" || shot.title || shot.graphic || shot.counter || shot.chart) return shot;
     const first = under[i][0];
-    const moments = namedMoments(under[i], { capitals, before: first ? all[all.indexOf(first) - 1] : undefined }).filter(fresh);
+    const moments = namedMoments(under[i], { capitals, before: first ? all[all.indexOf(first) - 1] : undefined }).filter(fresh).filter((m) => pictureNames(m, shot));
     const moment = moments.find((m) => m.kind !== "number") ?? moments[0];
     if (!moment) return shot;
     shot.title = moment.text;
+    shot.third = { text: moment.text, kind: moment.kind };
     shown.push(moment.text.toLowerCase());
     thirds.push({ id: String(shot.id ?? `shot-${i}`), at: moment.at, text: moment.text, kind: moment.kind });
     return shot;
@@ -213,28 +254,33 @@ export function wordLowerThirds(video, words) {
   return { video: out, thirds };
 }
 
+/** The film's own map: this many times at most, this far apart. */
+export const FILM_MAP = Object.freeze({ max: 3, gap: 60 });
+
+/** A map point's label without the event and the year: it is a search's words ("Old River Control Structure 1973 flood"). @param {string} label */
+export const placeName = (label) => label.replace(/\b(1[5-9]\d\d|20\d\d)\b|\b(flood|disaster|collapse|failure|explosion|fire|breach|accident)\b/gi, "").replace(/\s+/g, " ").trim() || label;
+
 /**
- * The map a place gets: a card that says the place gains the film's map point, and a shot whose words name the
- * place gets the map card's own label. The renderer draws a card's `map` already; no new drawing.
+ * The map a place gets: a card that says the place gains the film's map point, a few times in a film. The line must
+ * say the name (its first two words), never just one of its words: a film about a river says "river" in every other
+ * line, and run 51360071052 drew the same map some fifty times. The renderer draws a card's `map` already.
  * @param {any[]} video @param {{ start: number, end: number, text: string }[]} words @param {{ lat: number, lon: number, label?: string } | null} point
  * @returns {{ video: any[], maps: { id: string, at: number, label: string }[] }}
  */
 export function placeMaps(video, words, point) {
   if (!point || !Number.isFinite(Number(point.lat)) || !Number.isFinite(Number(point.lon))) return { video: video ?? [], maps: [] };
-  const label = String(point.label ?? "the place");
+  const label = placeName(String(point.label ?? "the place"));
+  const plain = (/** @type {string} */ t) => ` ${t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const name = plain(plain(label).trim().split(" ").slice(0, 2).join(" "));
   const under = wordsUnderShots(video, words);
   /** @type {{ id: string, at: number, label: string }[]} */
   const maps = [];
   const out = (video ?? []).map((v, i) => {
-    if (v.map) return v;
-    const said = under[i].map((w) => String(w.text).toLowerCase()).join(" ");
-    if (!label.toLowerCase().split(/\s+/).some((w) => w.length > 3 && said.includes(w))) return v;
     // The map belongs on a card (the renderer's map is a card template); a picture shot keeps its picture and says the place.
-    if (v.type === "card") {
-      maps.push({ id: String(v.id ?? `card-${i}`), at: Number(v.start), label });
-      return { ...v, map: { lat: Number(point.lat), lon: Number(point.lon), label } };
-    }
-    return v;
+    if (v.map || v.type !== "card" || maps.length >= FILM_MAP.max || maps.some((m) => Number(v.start) - m.at < FILM_MAP.gap)) return v;
+    if (!plain(under[i].map((w) => String(w.text)).join(" ")).includes(name)) return v;
+    maps.push({ id: String(v.id ?? `card-${i}`), at: Number(v.start), label });
+    return { ...v, map: { lat: Number(point.lat), lon: Number(point.lon), label } };
   });
   return { video: out, maps };
 }

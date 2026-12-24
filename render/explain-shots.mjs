@@ -46,7 +46,7 @@ export function honestNumber(line, data) {
 
 /**
  * @param {any[]} video the finished picture list (not changed)
- * @param {{ captions?: any[], points?: { name?: string, label?: string, lat: number, lon: number, context?: string }[], topic?: string, keep?: string[] }} [o] `keep` names a repair's re-picked shots: never drawn over
+ * @param {{ captions?: any[], points?: { name?: string, label?: string, lat: number, lon: number, context?: string }[], topic?: string, keep?: string[], film?: { structure?: string, never?: string[] } }} [o] `keep` names a repair's re-picked shots: never drawn over
  * @returns {{ video: any[], drawn: { id: string, template: string, line: string }[] }}
  */
 export function explainWeakShots(video, o = {}) {
@@ -87,7 +87,7 @@ export function explainWeakShots(video, o = {}) {
       card = { template: "geomap", set: { shotType: "diagram", text: label, map: { lat: Number(place.lat), lon: Number(place.lon), label, ...(place.context ? { context: place.context } : {}) } } };
       mark(`map:${label}`, v.start);
     } else {
-      const g = designFor(line, o.topic ?? v.filmTopic);
+      const g = designFor(line, o.topic ?? v.filmTopic, o.film);
       const preset = g?.preset;
       const ok = g && ALLOWED.has(g.template)
         && (g.template !== "callout" || honestNumber(line, g.data))

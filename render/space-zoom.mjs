@@ -8,8 +8,9 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { coastReach } from "./maps.mjs";
 
 export const SPACE_ZOOM = Object.freeze({
   tiles: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
@@ -31,6 +32,32 @@ const STATES = new Map(Object.entries(STATE_LEVEL).flatMap(([z, names]) => names
  * @param {string | undefined} label @returns {number | null}
  */
 export const stateLevel = (label) => STATES.get(String(label ?? "").trim().toLowerCase()) ?? null;
+
+/**
+ * The level a zoom onto a point at sea ends at, or null on land: the closest one with a coast still in the frame. At a
+ * street's scale the open sea is one flat blue, so 8 of the 10 maps of the Deepwater film were an empty plate (run 51461947355).
+ * @param {number} lat @param {number} lon @returns {number | null}
+ */
+export function seaLevel(lat, lon) {
+  const reach = coastReach(lon, lat);
+  // A bridge or a pier within about 3 km of the shore has its coast in the close view already.
+  if (reach === null || reach < 0.03) return null;
+  // Half the height seen at the end of the last level: 720 px at 1.6x, under the film's 2.39 bars, and the coast well inside, so it reads as land.
+  const half = (1280 / 2.39 / 2 / 1.6) * 0.45;
+  const perDegree = (/** @type {number} */ z) => (2 ** z * SPACE_ZOOM.tile) / (360 * Math.cos((lat * Math.PI) / 180));
+  let z = SPACE_ZOOM.to;
+  while (z > SPACE_ZOOM.from && reach * perDegree(z) > half) z -= 1;
+  return z;
+}
+
+/**
+ * The levels of a map card's zoom: a whole state, a point at sea, or a spot on land.
+ * @param {{ lat: number, lon: number, label?: string }} map @returns {{ from?: number, to?: number }}
+ */
+export function zoomLevels(map) {
+  const to = stateLevel(map.label) ?? seaLevel(Number(map.lat), Number(map.lon));
+  return to === null || to >= SPACE_ZOOM.to ? {} : { from: 3, to };
+}
 
 /** The point's place in the tile pyramid at zoom z: tile x/y with their fractions (Web Mercator). @param {number} lat @param {number} lon @param {number} z */
 export function tileXY(lat, lon, z) {
@@ -90,7 +117,20 @@ async function download(url, file) {
  * @param {{ lat: number, lon: number, frames: number, fps: number, width: number, height: number, dir: string, ffmpeg?: string, fetchTile?: (url: string, file: string) => Promise<void>, from?: number, to?: number }} o
  * @returns {Promise<string>} the mp4's path
  */
-export async function spaceZoom(o) {
+export function spaceZoom(o) {
+  // Two shots of one place with one length ask for the same file at the same time (shots are drawn three at once): the
+  // second waits for the first. Drawing both wrote over each other's pieces and left a zoom of 41 frames in place of 140.
+  const key = [o.dir, o.lat.toFixed(4), o.lon.toFixed(4), o.frames, o.fps, o.width, o.height, o.from, o.to].join("|");
+  const busy = drawing.get(key) ?? drawZoom(o).finally(() => drawing.delete(key));
+  drawing.set(key, busy);
+  return busy;
+}
+
+/** Zooms being drawn now. @type {Map<string, Promise<string>>} */
+const drawing = new Map();
+
+/** @param {Parameters<typeof spaceZoom>[0]} o @returns {Promise<string>} */
+async function drawZoom(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const from = o.from ?? SPACE_ZOOM.from, to = o.to ?? SPACE_ZOOM.to;
   const key = createHash("sha1").update(JSON.stringify({ lat: o.lat.toFixed(4), lon: o.lon.toFixed(4), f: o.frames, fps: o.fps, w: o.width, h: o.height, from, to, v: 1 })).digest("hex").slice(0, 16);
@@ -130,6 +170,7 @@ export async function spaceZoom(o) {
   const list = join(o.dir, `zoom-${key}.txt`);
   // ffmpeg reads these names from the list's own folder: a relative work folder (".render" on every runner) must not be joined twice.
   writeFileSync(list, parts.map((p) => `file '${basename(p)}'`).join("\n"));
-  await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", out]);
+  await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", `${out}.part.mp4`]);
+  renameSync(`${out}.part.mp4`, out);
   return out;
 }

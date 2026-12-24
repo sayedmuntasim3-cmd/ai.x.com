@@ -4,7 +4,17 @@ Owner's order: finish the half-done work, everything to world class for ONE audi
 engineering-disaster and megaproject documentaries. Pictures and animation belong to other sessions. Any AI can continue from
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
-## State 23 Dec 09:25 UTC (newest)
+## State (newest first line, then 23 Dec 09:25 UTC on)
+- 24 Dec, 02:50 UTC: Deepwater film 51461947355 = 7.9 (7.0 without the four counted scores); best Teton 8.0 / 7.1. #662 merges when green, then #661, then #664. **Next: animation (2.1; 9 % drawn, winners 35-55 %).** Measured on this film:
+  (a) `explainWeakShots` drew 0 of about 200 weak or repeated shots: `MECHANISM_SAID` has no oil-well rule (well, cement, drilling-window exist in the kit; the blowout preventer drawing is kept out on purpose);
+  (b) 83 of those shots are under 3.5 s, 18 stand beside a card; (c) a planned drawing holds 6 s at most, though a stepped one could follow its whole explanation up to the critic's 9 s; (d) 9 of 19 planned drawings left out by the
+  3-per-300-s law. (a) and (c) give about 2-3 points only; the rest needs arrows and labels drawn over real photographs (kit: `render/graphics`), without loosening a law.
+- 23 Dec 23:50 UTC: #655 (0eb5663) and #660 (f45739c) merged. ST. FRANCIS FILM, run 51416961984 (30:05, picture and sound the same length): **7.5/10, 6.9 without the four counted scores**, private draft.
+  Pictures 1.1, animation 3.1 (14 %), motion 6, thumbnail 7.5, hook 8.6, sound 9.6, sync 10. Best so far: Teton 51247132161, 8.0 / 7.1. Critic left 207 of 441 shots unjudged (self-test, outside models off).
+  Why the pictures are low: 871 of 1805 s are runs of over 9 s of ONE picture (longest on film 76 s), because cards hand their beat to the picture beside them and that one may itself be held; only 49 of the bank's 269 files are the dam's own;
+  21 of 28 planned drawings were dropped for standing "next to a card" that later became a picture. Two of the four "could not be downloaded" shots: a crop 1 px wider than an odd-width file.
+  Fixed on claude/modest-johnson-fh6ou8: spreadHolds (replayed on this film's list: photo runs over 9 s 710 -> 375 s, then the bank runs dry), planned drawings pass plain cards, the crop never exceeds the file. Not seen in a film yet.
+- Bank deepwater-horizon live (run 51450612418, main): 406 pictures, all on topic, 9 of 9 picks.
 - Wave 2 (#616) at 7a799d30 (12:45 UTC): holds the planned drawings (eb5b98f7), CI green. No film run on it yet.
 - Motion-sound eb5b98f7: planned drawings, 26 of 39 placed, 6.3 % (simulated on Old River v5); overlaps 13 -> 0, sheet reviewed and good. Reliability asked (09:55 UTC) to merge it into wave 2 (3 conflicts).
 - #608 at 75fdbf63: sheet looked at; Deepwater, Johnstown, St. Francis, Teton good, Old River still weak (one aerial twice).
@@ -26,6 +36,7 @@ here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state,
 - 14:47 UTC: OLD RIVER FILM STARTED, run 51360071052, voice ...705, main 5f81ee54 (#637, #638 merged). About 4 h.
 - 17:50 UTC: #639, #640, #641 merged. Film 51360071052: preparation 2 h 04 min, rendering 13 of 16 parts done. Bank st-francis-dam running: 51398599942.
 - Film log, before watching: 535 shots; 143 word cards for want of a picture; 301 repeat choices; clips almost all stock (191 of 195 Pixabay); 57.8 % show their words; 258 shots not judged (own models only, by the self-test rule; critic has no own model); 8 of 14 "moments" were Bonnet Carre (fixed after the film: onRecord reads `others`).
+- 18:35 UTC: #645 merged. Bank st-francis-dam live (269 files, only 49 its own, all 28 picks): `mustSay` walls for St. Francis and Johnstown (385 -> 224), applied when the bank is read, no rebuild. Deepwater has no bank yet; build it, look at it, then give it a wall.
 - NEXT: (1) film ends: tell the new Boss (session_018ZdrYYvaXpvQSfwcXhmAUA, watches the frames) and thumbnail design (session_018ZdrYYKJVqGx8NrcF2kDDp), rate line by line against Teton 8.0 / 7.1, both averages; (2) merge the moments fix; (3) check the St. Francis bank; (4) St. Francis film. The owner's usage is nearly spent: no new big work.
 - Order after his yes: merge #622, check production, bank-build on main (old-river-control), main into wave 2, CI, film (voice ...705), compare with Teton 8.0 / 7.1.
 
@@ -136,3 +147,10 @@ held footage (#590) · thumbnails' look (`docs/research/THUMBNAIL-STYLE.md`) · 
 CI green, preview opened, a real film no worse than the baseline, then merge and check production. The film being made now:
 run 51231653336 (branch `claude/r4-joint`, Old River Control 1973, 35.6 min), which holds #591, #593, #595 and #585.
 Merged: #594 (23 Dec 03:17 UTC).
+
+## 23 Dec, 19:30 UTC: Old River film (run 51360071052) is broken by the join, not by its pictures
+7.0 (6.5 without the four counted scores). From 0:40 the picture runs 96-100 s ahead of the voice: a planned drawing left a shot of 0 frames,
+its empty file made ffmpeg's concat collapse the time stamps of the rest of part 1; and two space maps of one place, drawn at once, left a map of
+41 frames of 140. Fixed in `render/picture-clock.mjs` (#652: every shot holds its planned frames; a joined picture that does not fit is mended or
+refused) and, where they began, in `space-zoom.mjs` and `visual-plan.mjs` (#655). The scores for pictures, flicker, glitch, transitions of that film measure the shift, so do not tune anything by them.
+Cloudflare: the red builds of main are those of a second account (254c..., sayedmuntasim4); the live site's account (b0a8...) had none.

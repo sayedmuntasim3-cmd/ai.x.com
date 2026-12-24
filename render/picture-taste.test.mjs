@@ -393,3 +393,13 @@ test("the film's own 2.39:1 bars are not a border: a full picture passes, a smal
   assert.equal(insideBars(film("documentary")), "");
   rmSync(dir, { recursive: true, force: true });
 });
+
+test("prepareStill: a trimmed picture of an odd width is not cut wider than its file", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "odd-"));
+  try {
+    const src = picture(dir, "odd.png", "1601x1101", [1601, 1000, 0, 101]);
+    const r = await prepareStill({ src, dir, key: "odd", width: 640, height: 360, frames: 30, index: 0 });
+    assert.equal(r.trimmed, true);
+    assert.equal(r.content.width, 1600);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

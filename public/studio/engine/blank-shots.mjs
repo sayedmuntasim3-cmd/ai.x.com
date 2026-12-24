@@ -16,6 +16,7 @@
 import { wearRecord } from "./credit-chips.mjs";
 import { MOTION_PROFILES, decideMove } from "./motion.mjs";
 import { REPEAT_RULE } from "./footage-variety.mjs";
+import { quotedComment } from "./split-shots.mjs";
 
 /** D1(B1 follow-up): a still that fills a shot gets a camera move like every other still (the renderer moves only a still with a `move` record). @param {any} v @param {any[]} moves */
 function fillMove(v, moves) {
@@ -133,7 +134,7 @@ function repairOnce(video, o) {
   // The bank: every distinct usable picture the film already holds, with the words that describe it.
   /** @type {Map<string, any>} */
   const bank = new Map();
-  for (const v of video) if (picture(v) && !v.elsewhere && !worst.has(String(v.id)) && !bank.has(String(v.url)) && !(o.refuse && o.refuse(String(v.url))) && (!o.accept || o.accept({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, url: v.url }))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
+  for (const v of video) if (picture(v) && !v.elsewhere && !quotedComment(v) && !worst.has(String(v.id)) && !bank.has(String(v.url)) && !(o.refuse && o.refuse(String(v.url))) && (!o.accept || o.accept({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl, url: v.url }))) bank.set(String(v.url), { url: String(v.url), still: Boolean(v.still), sourcePageUrl: v.sourcePageUrl ?? null, licence: v.licence ?? null, title: String(v.sourceTitle ?? ""), relevance: Number(v.relevance), words: new Set(topicWords(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/^https?:\/\/[^/]+/, "").replace(/[-_/]/g, " ")}`)) });
   // The topic's own bank (the report's figures, real photographs) that the timeline did not use: on-topic by construction, offered when the line shares no word with the timeline's pictures.
   for (const e of o.extra ?? []) {
     const url = String(e?.url ?? e?.mediaUrl ?? "");

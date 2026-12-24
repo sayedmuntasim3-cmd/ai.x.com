@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { centreCrop, levelGrid, spaceZoom, stateLevel, tileXY } from "./space-zoom.mjs";
+import { centreCrop, levelGrid, spaceZoom, seaLevel, stateLevel, tileXY, zoomLevels } from "./space-zoom.mjs";
 
 test("tileXY: Web Mercator tile coordinates", () => {
   const p = tileXY(0, 0, 1);
@@ -46,4 +46,28 @@ test("a whole state ends far out; a town, a dam and a name that is also a city z
   assert.equal(stateLevel("Rhode Island"), 8);
   for (const spot of ["Idaho Falls", "Teton Dam", "New York", "Washington", "", undefined]) assert.equal(stateLevel(spot), null);
   for (let z = 3; z <= 8; z += 1) for (const [lat, lon] of [[44.07, -114.74], [64, -152], [19.9, -155.6]]) assert.doesNotThrow(() => centreCrop(levelGrid(lat, lon, z), 16 / 9));
+});
+
+test("two shots of one place drawn at once get one whole zoom", { skip: spawnSync("ffmpeg", ["-version"]).status !== 0 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sz2-"));
+  let fetched = 0;
+  const fetchTile = async (/** @type {string} */ _url, /** @type {string} */ file) => {
+    fetched += 1;
+    assert.equal(spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x406040:s=256x256", "-frames:v", "1", file]).status, 0);
+  };
+  const o = { lat: 31.0768, lon: -91.5979, frames: 48, fps: 24, width: 320, height: 180, dir, fetchTile, from: 11, to: 12 };
+  const [a, b] = await Promise.all([spaceZoom(o), spaceZoom(o)]);
+  assert.equal(a, b);
+  assert.equal(fetched, 48); // 24 tiles a level, each once
+});
+
+test("a place at sea keeps a coast in the frame; a place on land still ends at the street's scale", () => {
+  const rig = Number(seaLevel(28.7366, -88.3659)), gulf = Number(seaLevel(25, -90));
+  assert.ok(rig <= 9 && rig >= 7, `the rig, 66 km off Louisiana, ended at level ${rig}`);
+  assert.ok(gulf < rig, "the middle of the gulf stays farther out than the rig");
+  assert.equal(seaLevel(29.7604, -95.3698), null);
+  assert.deepEqual(zoomLevels({ lat: 28.7366, lon: -88.3659, label: "Deepwater Horizon" }), { from: 3, to: rig });
+  assert.deepEqual(zoomLevels({ lat: 29.7604, lon: -95.3698, label: "Houston" }), {});
+  assert.deepEqual(zoomLevels({ lat: 37.8199, lon: -122.4783, label: "Golden Gate Bridge" }), {}, "a bridge over water by the shore keeps its close view");
+  assert.deepEqual(zoomLevels({ lat: 44, lon: -114, label: "Idaho" }), { from: 3, to: 6 });
 });

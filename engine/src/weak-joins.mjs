@@ -11,7 +11,7 @@
  * `keep` names shots a repair round re-picked: they are never taken over, or the new picture would not be in the plan the
  * repair reads (`render/segment-reuse.mjs` pinPlan) and the old one would stay, silently. A cut piece follows its shot.
  */
-import { SPLIT_OVER } from "./split-shots.mjs";
+import { SPLIT_OVER, quotedComment } from "./split-shots.mjs";
 
 export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: 7, movingStillSeconds: 7, runSeconds: 9 });
 
@@ -38,7 +38,7 @@ export function joinWeakShots(video, o = {}) {
     const p = out[out.length - 1];
     const why = !picture(v) ? null : under(v) ? "weak" : seen.has(v.url) ? "repeat" : null;
     if (picture(v)) seen.add(v.url);
-    if (why && !keep.has(base(v.id)) && p && picture(p) && !under(p) && v.start >= WEAK_JOIN.after && !ownWork(v) && !p.dateStamp && !p.coldOpen && !p.counter && Math.abs(v.start - p.end) < 0.05) {
+    if (why && !keep.has(base(v.id)) && p && picture(p) && !under(p) && v.start >= WEAK_JOIN.after && !ownWork(v) && !p.dateStamp && !quotedComment(p) && !p.coldOpen && !p.counter && Math.abs(v.start - p.end) < 0.05) {
       const length = v.end - p.start;
       // The same picture may already run across the shots before this one.
       let from = p.start;

@@ -13,7 +13,8 @@ import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { thumbClaims } from "../engine/src/thumb-claims.mjs";
 import { checkThumbnailPlan, checkThumbnailWords } from "../engine/src/thumbnail-style.mjs";
 import { filmThumbWords } from "../engine/src/packaging.mjs";
-import { pictureKind, topicKeys } from "../engine/src/thumb-variants.mjs";
+import { isDisaster } from "../engine/src/moments.mjs";
+import { eventYear, pictureKind, topicKeys } from "../engine/src/thumb-variants.mjs";
 import { sharpenModel } from "./sharpen/sharpen.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
@@ -21,22 +22,57 @@ const exec = promisify(execFile);
 const DRAW = fileURLToPath(new URL("./thumb-pop.py", import.meta.url));
 const FONT = fileURLToPath(new URL("./assets/fonts/InterDisplay-Black.otf", import.meta.url));
 
+/** The days after: true pictures of the event's name, but not of the thing failing (the clean-up flare that stood for the burning rig). */
+const DAYS_AFTER = /\b(decon\w*|clean-?up|boom|skimm\w*|rostering|shoreline|flaring|volunteers?|assessment|hearings?|vigil|repairs?|reconstruction|(?:oil )?spill site)\b/i;
+/** Oil burned on purpose weeks later is not the explosion (23 Dec, Deepwater): its smoke would tell the viewer something untrue. */
+const ON_PURPOSE = /\b(?:controlled (?:oil )?(?:fire|burn)\w*|in[- ]situ burn\w*)\b/i;
+/** The oil on the sea is a calm blue picture: it comes after the thing that burned. */
+const SPILL = /\b(?:oil spill|spilled oil|oil slick|polluted)\b/i;
+const IT_BURNS = /\b(?:fire|burning|blaze|flames?)\b/i;
+const IT_ITSELF = /\b(?:on fire|burning|explo\w+|sinking|collaps\w+|breach\w*)\b/i;
+
+/** The picture's own title says that it shows the failure: the split spillway goes before the same dam on a calm day (Oroville). */
+const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|fire(?! (?:rescue|dep\w*|station|truck|engine|boat|chief))|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
+/** A photograph OF something that stands for the subject, never the subject: a toy lock from a trade fair, a medal of the dam's builders,
+ * a queen's speech at the opening ("10 DEAD" stood on it). */
+const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|toy|lego|medals?|medallion|medagli\w*|coins?|stamps?|banknote|expo \d{4}|pavilion|souvenir|book cover|poster|mural|plans? (?:for|of)|statue|profile of|handbook|speech|queen|president|(?:prime )?minister|portrait|ceremony|unveiling|inauguration|remembers?|memorial|commemorat\w*|celebrat\w*)\b/i;
+
 /**
  * How good a moment is as a thumbnail's picture: sure to be the failure, in colour, large and with real contrast.
  * Black and white is worn by 1-3 % of the niche's thumbnails, so it is a last choice. Pure.
+ * A picture the eyes hardly match with the failure (the toll plaza of the Tacoma bridge, `match` 0.24) comes after those that show it.
  * A frame of a small old film turns to paint when it is enlarged, so it comes after every photograph.
  * @param {any} m a moment of run/moments.json
  */
 export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
   const kind = pictureKind({ title: m.title });
-  if (kind !== "photo") return -1;
+  if (kind !== "photo" || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
   // A photograph under 640 px is a smear at thumbnail size (Teton film 704, "A CRACK" from 350 px): a large one goes first.
   // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
   // Not on a frame of small old film: its outline is as soft as the rest (Teton film 684: "A CRACK" on a 480-line frame beat a sharp photograph).
   const oldFilm = m.kind === "video" && Number(m.width) < 1000;
   const one = !oldFilm && Number(m.cutout?.sure) >= 0.5 && m.cutout.share >= 0.015 && m.cutout.share <= 0.4;
-  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - (SPILL.test(String(m.title ?? "")) && !IT_BURNS.test(String(m.title ?? "")) ? 1.2 : 0) + (SHOWS_IT.test(String(m.title ?? "")) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
+}
+
+/** Another work of the same story: the aqueduct that the St. Francis Dam fed is not the dam. */
+const OTHER_WORK = /\b(?:aqueduct|canal|penstocks?|power ?house|viaduct)\b/i;
+/**
+ * How far a picture is from the event's own hour. The St. Francis film (run 51416961984) wore a lump of concrete in dry
+ * grass, photographed in 2006, three times over: it is in colour, and the photographs of March 1928 are not. In a film about a
+ * failure, a picture whose title or date says it was made ten years later comes after those of its own time, and so does
+ * another work of the same story. Never refused: Old River has only later ones. Pure.
+ * @param {{ title?: string, date?: string, colour?: number }} m @param {{ topic: string, year?: number | null, disaster?: boolean }} o
+ * @returns {number} what to take off the picture's rank
+ */
+export function offTheHour(m, o) {
+  if (!o.disaster) return 0;
+  const title = String(m.title ?? "");
+  // The date of an old grey print is often the day it was scanned; a colour picture's date is its own.
+  const years = (`${Number(m.colour) >= 9 ? m.date ?? "" : ""} ${title}`.match(/\b(?:1[89]\d\d|20\d\d)\b/g) ?? []).map(Number);
+  const other = OTHER_WORK.exec(title)?.[0];
+  return (o.year && years.length && Math.min(...years) >= o.year + 10 ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0);
 }
 
 /** A picture this far under the film's best one (thumbRank) is a weaker thumbnail than a second look at the best. */
@@ -56,37 +92,39 @@ export function pictureTurns(shown) {
 }
 
 /** Claims that blame someone. Beside a real, unnamed person they would point at that person (a rescue diver under "THEY KNEW"). */
-const BLAMES = new Set(["knew", "warned", "anyway", "nobody", "never"]);
+const BLAMES = new Set(["knew", "warned", "ahead", "anyway", "nobody", "never"]);
 /** The picture's own title says real people are in it, even when they are small. */
 const PEOPLE = /\b(?:rescuers?|divers?|workers?|crews?|firefighters?|sailors?|soldiers?|survivors?|victims?|engineers?|police|officers?)\b/i;
 /** Claims that state a fact about one structure: what is left of it, that it went, that it was never opened or tested. */
-const ABOUT_IT = new Set(["left", "gone", "never", "first", "fill", "safe"]);
+const ABOUT_IT = new Set(["left", "gone", "never", "first", "fill", "safe", "age", "size"]);
 /**
  * Does the picture's own record name THIS structure? A neighbour's picture (the Morganza Spillway in the Old River
  * film) does not. Pure.
  * @param {{ title?: string, description?: string, tags?: string[] }} m @param {string} topic @param {string[]} [aliases]
  */
 export function namesIt(m, topic, aliases = []) {
-  const record = `${m.title ?? ""} ${m.description ?? ""} ${(m.tags ?? []).join(" ")}`.toLowerCase();
-  const key = topicKeys(topic).name;
+  const record = `${m.title ?? ""} ${m.description ?? ""} ${(m.tags ?? []).join(" ")}`.toLowerCase().replace(/\bsaint\b/g, "st");
+  const key = topicKeys(topic).name.map((w) => (w === "saint" ? "st" : w));
   const other = /\b([a-z'é-]+) (?:spillway|dam|bridge|levee|tunnel|platform)\b/.exec(String(m.title ?? "").toLowerCase())?.[1];
   if (other && key.length && !key.includes(other) && !/^(the|a|of|this|concrete|earth|arch|main)$/.test(other)) return false;
   // The helper or the replacement built beside it later is not the structure that the fact is about.
   if (/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(String(m.title ?? "")) && !/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(topic)) return false;
-  return (key.length > 0 && key.every((w) => new RegExp(`\\b${w}\\b`).test(record))) || aliases.some((a) => record.includes(a.toLowerCase()));
+  return (key.length > 0 && key.every((w) => new RegExp(`\\b${w}\\b`).test(record))) || aliases.some((a) => record.includes(a.toLowerCase().replace(/\bsaint\b/g, "st")));
 }
 /** May this claim stand on this picture? Pure. @param {{ device: string }} w @param {{ people?: number, title?: string }} m */
 export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >= 0.06 || PEOPLE.test(String(m.title ?? ""))));
 
 /** How much is at stake in a claim's words (23 Dec 2026): a distance or a verdict beats a count, a count beats a cause, and a fact
  * only this event has ("BULLDOZERS SWALLOWED") beats a line any disaster could wear ("THEY KNEW"; THUMBNAIL-STYLE.md section 10). */
-const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, gone: 8, anyway: 8, knew: 7.5, warned: 7.5, toll: 5.5, nobody: 6, never: 6, share: 5 });
+const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, size: 5, gone: 8, anyway: 8, knew: 7.5, warned: 7.5, toll: 5.5, nobody: 6, never: 6, share: 5 });
 /** "THEY WERE WARNED" needs a sentence that says who was told: a party, or somebody who had been warned. */
 const TOLD = /\b(?:(?:been|was|were) warned (?:that|of|about)|warned (?:them|the (?:company|owners?|managers?|city|agency|bureau|builders?|engineers?|officials|club|government|men|crew)))\b/i;
 /** Warned by hindsight ("writing 6 years after the explosion") is no warning. */
 const HINDSIGHT = /\b(?:years|months) after\b|\bafter the (?:explosion|collapse|failure|disaster|flood|fire)\b/i;
 /** A cause is worn only when its smallness is the contradiction ("A SMALL MISTAKE"); a bare "A LEAK" is not. */
 const SMALL = /^(?:A|ONE) (?:SMALL|TINY|SINGLE|SIMPLE|MINOR|LAST-MINUTE) /;
+/** "150 FEET" of what? A length alone says nothing (the Morandi bridge, 23 Dec). */
+const BARE_SIZE = /^[\d,.]+ (?:FEET|INCHES)$/;
 /** A line of the film's own is worn only when it carries a number tied to the danger; never a denial or half a sentence. */
 const STAKE_LINE = /\d.*\b(?:DEAD|DIED|KILLED|DROWNED|FEET|INCHES|SECONDS|MINUTES|HOURS)\b/;
 const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
@@ -100,7 +138,7 @@ const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
 export function popWords(o) {
   const strength = (/** @type {{ device: string, words: string }} */ c) => (c.device === "toll" && Number(c.words.replace(/\D/g, "")) >= 100 ? 9.2 : /** @type {Record<string, number>} */ (STRENGTH)[c.device] ?? (SMALL.test(c.words) ? 6.5 : 0));
   const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0 && (c.words !== "THEY WERE WARNED" || (TOLD.test(c.proof) && !HINDSIGHT.test(c.proof)))).sort((a, b) => strength(b) - strength(a));
-  const lines = o.narration ? filmThumbWords(inDigits(o.narration), o.topic).filter((w) => STAKE_LINE.test(w) && !DENIAL.test(w) && !(/\b(?:DEAD|DIED|KILLED)\b/.test(w) && claims.some((c) => c.device === "toll"))).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
+  const lines = o.narration ? filmThumbWords(inDigits(o.narration), o.topic).filter((w) => STAKE_LINE.test(w) && !BARE_SIZE.test(w) && !DENIAL.test(w) && !(/\b(?:DEAD|DIED|KILLED)\b/.test(w) && claims.some((c) => c.device === "toll"))).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
   const seen = new Set();
   return [...claims, ...lines].filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
 }
@@ -116,9 +154,16 @@ export async function popThumbnails(o) {
   /** @type {any} */
   let moments = null;
   try { moments = o.pictures ? { moments: o.pictures } : JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
-  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: o.pictures ? (thumbRank(m) > 0 ? m.score : -1) : thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
+  const hour = { topic: o.topic, year: eventYear(o.topic, o.narration), disaster: isDisaster(o.topic, o.narration) };
+  // Last, but still there: a film whose only pictures are later ones keeps them.
+  const own = (/** @type {number} */ rank, /** @type {any} */ m) => (rank > 0 ? Math.max(0.01, rank - offTheHour(m, hour)) : rank);
+  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: own(o.pictures ? (thumbRank(m) > 0 ? m.score : -1) : thumbRank(m), m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
   // No question is added for want of a claim: a card with nothing at stake is not made (lead, 23 Dec).
-  const words = popWords(o);
+  const all = popWords(o);
+  // How long a dam was is no stake in a film about its failure ("661 FEET LONG", St. Francis): with two stronger lines in hand
+  // the strongest is said again on another picture instead.
+  const stakes = all.filter((w) => w.device !== "size");
+  const words = hour.disaster && stakes.length >= 2 ? stakes : all;
   if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
   const model = o.model !== undefined ? o.model : await sharpenModel({ python: o.python, log }).catch(() => null);
   /** @type {any[]} */
@@ -128,11 +173,21 @@ export async function popThumbnails(o) {
   // comes round again, closer and laid out differently.
   const shown = ranked.slice(0, o.pictures ? 12 : 7);
   const turns = o.pictures ? [0, 1, 2].flatMap((vary) => shown.map((/** @type {any} */ m) => ({ ...m, vary }))) : pictureTurns(shown);
-  for (const m of turns) {
+  // Three thumbnails for every film (23 Dec: ten of sixteen subjects had fewer than three lines). When the lines run out,
+  // a picture not shown yet wears the strongest line again: a fair test of two pictures. Never a line the film does not say.
+  // When the pictures run out too, the best one is shown closer, even a small one: a soft true picture beats an empty place.
+  const closerStill = shown.filter((/** @type {any} */ m) => m.kind !== "video" && Number(m.width) >= 480).slice(0, 2);
+  const again = o.pictures ? [] : [...turns, ...[1, 2].flatMap((vary) => closerStill.map((/** @type {any} */ m) => ({ ...m, vary })))].map((/** @type {any} */ m) => ({ ...m, repeat: true }));
+  const used = new Set();
+  // The strongest line again on a picture of the event's own time beats a new line on a rock photographed eighty years later.
+  const late = (/** @type {any} */ m) => offTheHour(m, hour) > 0;
+  const order = [...turns, ...again].filter((m) => !late(m)).concat([...turns, ...again].filter(late));
+  for (const m of order) {
     if (made.length >= (o.count ?? 3)) break;
+    if (used.has(`${m.id}/${m.vary ?? 0}`)) continue;
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;
     const file = join(o.out, `film.${id}.jpg`);
-    for (const w of words.filter((x) => !taken.has(x.words) && fairWords(x, m) && (!ABOUT_IT.has(x.device) || namesIt(m, o.topic, o.aliases))).slice(0, o.pictures ? 6 : 3)) {
+    for (const w of words.filter((x) => (m.repeat || !taken.has(x.words)) && fairWords(x, m) && (!ABOUT_IT.has(x.device) || namesIt(m, o.topic, o.aliases))).slice(0, o.pictures ? 6 : 3)) {
       const req = join(o.out, `.pop-${id}.json`);
       writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, model, vary: m.vary ?? 0 }));
       /** @type {any} */
@@ -149,6 +204,7 @@ export async function popThumbnails(o) {
       const gate = checkThumbnailPlan(plan, THUMBNAIL_STYLE);
       if (!gate.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id} refused: ${gate.broken.map((b) => b.why).join("; ")}`); continue; }
       taken.add(w.words);
+      used.add(`${m.id}/${m.vary ?? 0}`);
       made.push({
         id, file, words: r.words, source: "hero", layout: "pop", device: w.device, wordsProof: w.proof, picture: m.title || m.page, moment: m.id, momentScore: m.score, quality: Math.round((m.thumb - 0.12 * words.indexOf(w)) * 1000) / 1000,
         heroFrom: m.kind === "video" ? `event film at ${m.at} s` : o.pictures ? "archive photograph of the topic" : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
@@ -158,5 +214,7 @@ export async function popThumbnails(o) {
       break;
     }
   }
+  // Said aloud: the Old River film fell back to the older style and its log did not say why (23 Dec).
+  if (!made.length) log(`pop thumbnails: none drawn; ${ranked.length} picture(s), ${ranked.filter((/** @type {any} */ m) => namesIt(m, o.topic, o.aliases)).length} of the thing itself; words: ${words.map((w) => w.words).join(" | ")}`);
   return made;
 }

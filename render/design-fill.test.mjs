@@ -82,3 +82,24 @@ test("a cutaway replaces a repeated photograph under a timed line, never the eve
   assert.equal(plan({ owner: true }).graphic, undefined);
   assert.equal(plan({ still: false, held: false, url: "https://archive.org/download/x/x.mp4" }).graphic, undefined);
 });
+
+test("a concrete dam gets no earth-dam cutaway; an earth dam and an unknown one keep it, and the script's own drawing stays", async () => {
+  const { damMaterial, dropUntrueDrawings } = await import("./design-fill.mjs");
+  const line = "The reservoir began to fill behind the dam that spring.";
+  assert.equal(designFor(line, "dam", { structure: "concrete-gravity" })?.template === "mechanism", false);
+  for (const structure of ["earth-dam", ""]) assert.equal(designFor(line, "dam", { structure })?.preset, "reservoir-filling");
+  assert.equal(damMaterial("The concrete dam stood. A concrete gravity dam holds by weight."), "concrete");
+  assert.equal(damMaterial("The earth dam rose. An earthen dam leaks."), "earth-dam");
+  assert.equal(damMaterial("The dam broke."), "");
+  const card = (id, more) => ({ id, type: "card", shotType: "diagram", start: 0, end: 5, ...more });
+  const video = [card("a", { graphic: { template: "mechanism", preset: "key-trench" } }), card("b", { graphic: { template: "mechanism", preset: "abutment-slide" } }), card("c", { visualPlan: true, graphic: { template: "mechanism", preset: "key-trench" } }), card("d", { filmTopic: "dam", text: line })];
+  assert.deepEqual(dropUntrueDrawings(video, { structure: "concrete" }), ["a", "d"]);
+  assert.equal(video[0].graphic, undefined);
+  assert.equal(video[1].graphic.preset, "abutment-slide");
+});
+
+test("a report page shows the sentence that cites the report, not the scrap before an initial or a full stop", () => {
+  assert.equal(designFor("closely, J. David Rogers, concluded that")?.data.text, "closely, J. David Rogers, concluded that");
+  assert.equal(designFor("bomb. A commission appointed by the governor signed its report")?.data.text, "A commission appointed by the governor signed its report");
+  assert.equal(designFor("The geologist J. David Rogers concluded that the slide came first.")?.data.text, "The geologist J. David Rogers concluded that the slide came first");
+});

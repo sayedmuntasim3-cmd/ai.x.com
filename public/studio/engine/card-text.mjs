@@ -140,6 +140,42 @@ export function shortCardText(text, max = MAX_CARD_WORDS_SHORT) {
   return out;
 }
 
+const JOINER = /^(and|but|so|then|also|well|now|because|which|that|while|when|although|though|however|yet|or|whether|either)$/i;
+
+const OPENER = /^(a|an|the|this|that|these|those|it|its|they|their|he|she|his|her|we|there|no|nobody|every|all|and|but|so|then|or|whether|because|which|when|while|where|who|if|in|on|at|under|over|behind|below|above|after|before)$/i;
+
+/**
+ * A whole phrase of the sentence that fits a card: one clause, or clauses in a row, from a clause's start (a joining word left out) to a
+ * clause's end. Never a cut inside a clause: "They did not know how deep the hole was" cut to seven words read "Not know how deep the hole
+ * was", and "the thing that was protecting everybody else" read "Thing that was protecting everybody else." (Old River, run 51360071052).
+ * @param {string} text @param {number} [max]
+ * @returns {string} "" when the sentence has no such phrase
+ */
+export function cleanCardText(text, max = MAX_CARD_WORDS_SHORT) {
+  const ws = String(text ?? "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const bare = (/** @type {string} */ w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  if (ws.length === 1 && !/^[A-Z0-9]/.test(ws[0])) return "";
+  if (ws.length <= max) return ws.join(" ");
+  // A comma also sits inside a list or between two adjectives ("a deep, strong, freshwater river"), so after one a phrase starts only
+  // on a word that can open a clause, and ends on one only where a joining word follows.
+  const starts = ws.flatMap((w, i) => ((i === 0 && (/^[A-Z0-9]/.test(w) || OPENER.test(bare(w)) || JOINER.test(bare(w)))) || /[.!?;:—–]["”')\]]*$/.test(ws[i - 1]) || (/,$/.test(ws[i - 1]) && (/^[A-Z0-9]/.test(w) || OPENER.test(bare(w)))) ? [i] : []));
+  // A text that stops without a mark was cut mid-sentence by the shot: its last words are no phrase end.
+  const ends = (/** @type {number} */ i) => /[.!?;:—–]["”')\]]*$/.test(ws[i]) || (/,$/.test(ws[i]) && (i === ws.length - 1 || JOINER.test(bare(ws[i + 1])) || /^(on|in|at|with|without|from|for)$/i.test(bare(ws[i + 1]))));
+  let best = "", top = 0;
+  for (const start of starts) {
+    let from = start;
+    while (from < ws.length - 1 && JOINER.test(bare(ws[from]))) from += 1;
+    for (let to = from + 2; to < ws.length && to - from < max; to += 1) {
+      if (!ends(to)) continue;
+      const out = ws.slice(from, to + 1).join(" ").replace(/[,;:—–]+$/, "");
+      if (DANGLING.test(out.replace(/[.!?]+$/, ""))) continue;
+      const score = (to - from + 1) + 4 * (out.match(/\d+/g)?.length ?? 0) + 2 * (out.slice(1).match(/\b[A-Z][a-z]+/g)?.length ?? 0) + (/[.!?]$/.test(out) ? 2 : 0);
+      if (score > top) { top = score; best = out.charAt(0).toUpperCase() + out.slice(1); }
+    }
+  }
+  return best;
+}
+
 /** A card that is only the narrator's words (the same test as isPlainTextCard in split-shots.mjs, without the quote exception). @param {any} v */
 const wordsCard = (v) => Boolean(v && v.type === "card" && String(v.text ?? "").trim() && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && !v.chapterTitle && v.style !== "paper" && !v.kit);
 
@@ -153,8 +189,11 @@ export function shortenCards(video, max = MAX_CARD_WORDS_SHORT) {
   for (const v of video ?? []) {
     if (!wordsCard(v)) continue;
     const text = String(v.text).trim();
+    const clean = cleanCardText(text, max);
+    // No whole phrase fits: the card is marked, and unphrasedToPictures gives its moment to a picture (the captions carry the words).
+    if (!clean) v.noPhrase = true;
     if (text.split(/\s+/).length <= max) continue;
-    const to = shortCardText(text, max);
+    const to = clean || shortCardText(text, max);
     if (to && to !== text) { v.said = text; v.text = to; shortened.push({ id: String(v.id), from: text, to }); }
   }
   return { shortened };
@@ -165,7 +204,7 @@ export function shortenCards(video, max = MAX_CARD_WORDS_SHORT) {
  * date stamp ("1973 · the rock showed its hand", run 51286365009, SC0051-1: five seconds of small words on black).
  * @param {any} v
  */
-const bareWordsCard = (v) => wordsCard(v) || (v?.counter === true && wordsCard({ ...v, counter: false }))
+export const bareWordsCard = (v) => wordsCard(v) || (v?.counter === true && wordsCard({ ...v, counter: false }))
   || (v?.graphic?.template === "datestamp" && wordsCard({ ...v, graphic: null, counter: false, text: v.text || v.graphic.data?.date }));
 
 /**
