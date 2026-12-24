@@ -7,12 +7,22 @@ import { COLD_OPEN, MOMENT_OPEN } from "../../engine/src/cold-open.mjs";
 // A film long enough to have a cold open (as cold-open.mjs has it); a clip of a few seconds has no opening to protect.
 export const inOpening = (v, video) => Number(video.at(-1)?.end) > COLD_OPEN.minClimaxAt && Number(v.start) < MOMENT_OPEN.untilSeconds;
 export const stage = 5;
+function deckMotion(ending){
+  // Keep the verb last in the match for the word clock. The rest of the
+  // sentence must describe the motion, including cycles if we repeat it.
+  const subject="^(?:the |a )?(?:bridge )?deck (?:began to |started to )?(twist|twists|twisted)";
+  const edges=",? (?:with )?one (?:side|edge) (?:rising|rose) (?:while|as|and) the other (?:fell|falling|dropped)";
+  return new RegExp(subject+"(?="+edges+(ending?",?"+ending:"")+"[.!]?$)");
+}
 const events = [
   ...layerEvents,
   ...machineEvents,
   ["dam", /\b(?:dam|embankment|crest of the dam)\b.{0,35}?\b(gave way|breached|broke apart|sagged|collapsed|failed)\b/, "Dam breach", "Breach opens"],
   ["surge", /\b(flow) through the breach\b/, "Breach outflow", "Water surges"],
   ["surge", /\b(?:flood|wave|surge|torrent|wall of water)\b.{0,24}?\b(struck|swept|carried off|hit|rushed|surged|slammed)\b/, "Flood front", "Water surges"],
+  // Opposing edges are evidence of twist, not by themselves of flutter or failure.
+  ["deck-oscillation", deckMotion(" and the twisting grew larger with every cycle"), "Deck twist", "Growing oscillation"],
+  ["deck-twist", deckMotion(""), "Deck twist", "Opposite edges move"],
   ["bridge", /\b(?:bridge|viaduct|bridge deck|bridge span)\b.{0,24}?\b(collapsed|fell|gave way|broke apart)\b/, "Span collapse", "Deck falls"],
   ["building", /\b(?:tower|building|floors|apartment block|parking garage)\b.{0,24}?\b(collapsed|fell|pancaked|gave way)\b/, "Structural collapse", "Floors fall"],
 ];
@@ -64,6 +74,10 @@ export function directScenes(t,level=stage){
        /^(title|quote|map|diagram|document|timeline|stat|photo-designed)$/.test(v.shotType)) continue;
     if(v.end-v.start<2.3 || v.end-e.at<.45 || e.at-(last.get(e.kind)??-Infinity)<40 ||
        [video[i-1],video[i+1]].some(b=>b?.graphic?.template==="mechanism"))continue;
+    if(e.kind==="deck-twist" || e.kind==="deck-oscillation"){
+      const minimum=e.kind==="deck-oscillation"?3:1.6;
+      if(v.end-e.at<minimum || v.coldOpen || /owner/i.test(String(v.licence??"")))continue;
+    }
     const data=e.phase===2 ? {...layers(e),actionAt:e.at-v.start} : {title:e.title,steps:["Reconstruction",e.outcome],simulation:e.kind,
       eventAt:e.at-v.start};
     const graphic={template:"mechanism",data,evidence:e.evidence,signature:e.kind};
