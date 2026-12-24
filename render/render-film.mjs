@@ -1132,7 +1132,7 @@ export async function renderFilm(o) {
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).visualPlan) {
     const pv = applyVisualPlan(t.video, /** @type {any} */ (t).visualPlan, { captions: t.captions, fps: t.fps });
     t.video.splice(0, t.video.length, ...pv.video);
-    log(`Planned drawings: ${pv.placed.length} placed, ${pv.left.length} left (${pv.left.slice(0, 6).map((x) => `"${x.quote.slice(0, 30)}": ${x.why}`).join("; ")}).`);
+    log(`Planned drawings: ${pv.placed.length} placed, ${pv.left.length} left (${pv.left.slice(0, 24).map((x) => `"${x.quote.slice(0, 30)}": ${x.why}`).join("; ")}).`);
   }
   // Then the clock times and the sizes in feet the voice says in words, each on its own word, under the same limits.
   if (willDraw && !o.canonical && !o.joinParts) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MATCH_FLOOR, SIM_SHOWS, scoreShot, summariseMatch } from "../src/match-score.mjs";
+import { REDRAW_SHARE, shotsToRedraw, MATCH_FLOOR, SIM_SHOWS, scoreShot, summariseMatch } from "../src/match-score.mjs";
 import { msg, say } from "../src/messages.mjs";
 
 /** A fixture film of 20 shots: 17 show their words, 2 are held loops, 1 is a wrong picture. */
@@ -41,4 +41,17 @@ test("a placed video pick keeps its kind in `kind` (mediaType is deleted): it fi
   assert.equal(m.kindFit, true);
   assert.equal(m.shows, true);
   assert.equal(scoreShot({ pick: { id: "x", kind: "image" }, similarity: 0.3, namesLine: false, wantKind: "video" }).kindFit, false);
+});
+
+test("a drawing stands in only for a real picture of something else, worst first, never for a stated fact, and for few shots", () => {
+  const rows = [
+    { index: 0, line: "a troubled record on safety", shows: false, similarity: 0.177, fact: false },
+    { index: 1, line: "bubbles rise", shows: false, similarity: 0.1, fact: false },
+    { index: 2, line: "the rig in the Gulf", shows: true, similarity: 0.3, fact: false },
+    { index: 3, line: "eleven men died", shows: false, similarity: 0.05, fact: true },
+    { index: 4, line: "", shows: false, similarity: 0.01, fact: false },
+  ];
+  assert.deepEqual(shotsToRedraw(rows, 100), [1, 0]);
+  assert.deepEqual(shotsToRedraw(rows, 9), [1]);
+  assert.equal(REDRAW_SHARE < 0.2, true);
 });
