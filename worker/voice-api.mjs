@@ -65,6 +65,7 @@ import { machineFileName } from "../engine/src/picture-ladder.mjs";
 import { checkFrameJudgeRecord } from "../engine/src/frame-judge.mjs";
 import { MAX_REVISION_ROUNDS, REVISION_BUDGET_MS } from "../engine/src/judge-revise.mjs";
 import { EXTRA_FILES, isExtraName } from "../engine/src/delivery.mjs";
+import { cleanShortDetails } from "../engine/src/shorts-delivery.mjs";
 import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
 import { prepareBank } from "./github.mjs";
 import { VISION_RELAY_CAP, askWorkersVision, pictureBytes } from "./vision-relay.mjs";
@@ -351,12 +352,16 @@ async function save(bucket, rec) {
 /**
  * The delivery checklist as the runner measured it (engine/src/delivery.mjs), cleaned before it is kept: only
  * known fields, short strings, so the film page can show it in both languages.
- * @param {any} d
+ * @param {any} d @param {Record<string,number>|null} [extras]
  */
-export function cleanDelivery(d) {
+export function cleanDelivery(d, extras) {
   const text = (/** @type {any} */ v) => String(v ?? "").slice(0, 300);
   const items = (Array.isArray(d?.items) ? d.items : []).slice(0, 20).map((/** @type {any} */ i) => ({ code: text(i?.code).slice(0, 30), status: ["ok", "missing", "warn"].includes(i?.status) ? i.status : "missing", en: text(i?.message?.en ?? i?.en), bn: text(i?.message?.bn ?? i?.bn) }));
-  return { at: text(d?.at).slice(0, 40), ok: d?.ok === true, missing: (Array.isArray(d?.missing) ? d.missing : []).slice(0, 20).map((/** @type {any} */ m) => text(m).slice(0, 30)), line: text(d?.line), lineBn: text(d?.lineBn), items };
+  const shortDetails = cleanShortDetails(d?.shortDetails);
+  if (shortDetails && extras !== undefined) for (const row of shortDetails) {
+    if (row.state === "delivered" && !(Number(extras?.[row.name]) > 0)) { row.state = "file-missing"; row.quality.ready = false; }
+  }
+  return { ...(shortDetails ? { shortDetails } : {}), at: text(d?.at).slice(0, 40), ok: d?.ok === true, missing: (Array.isArray(d?.missing) ? d.missing : []).slice(0, 20).map((/** @type {any} */ m) => text(m).slice(0, 30)), line: text(d?.line), lineBn: text(d?.lineBn), items };
 }
 
 /** A record as the creator sees it (no upload ids, no keys). @param {any} rec */
@@ -1214,7 +1219,7 @@ export async function handleVoice(request, env, url, deps = {}) {
       let parsed = null;
       try { parsed = JSON.parse(text); } catch { return json({ error: "The delivery list must be JSON." }, 400); }
       await bucket.put(`voice/${id}/extra/${name}`, text, { httpMetadata: { contentType: spec.type } });
-      rec.delivery = cleanDelivery(parsed);
+      rec.delivery = cleanDelivery(rec.kind === "quran" ? { ...parsed, shortDetails: undefined } : parsed, rec.extras ?? {});
     } else {
       await bucket.put(`voice/${id}/extra/${name}`, streamed ? request.body : payload, { httpMetadata: { contentType: spec.type } });
     }

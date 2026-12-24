@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   SHORT_LIMITS, VOICE_SHORT_LIMITS, captionChunks, endsSentence, hookScore, hookText, pickQuranShorts, pickVoiceShorts,
-  reframeMode, sentences, wordsOf,
+  reframeMode, sentences, wordsOf, shortHook, openingEvidence, candidates,
 } from "../src/shorts-pick.mjs";
+import { shortStoryAnalysis, shortLineComplete } from "../src/story-packaging.mjs";
 
 /** A sentence spoken at a steady pace, its last word closing the sentence. @param {string} text @param {number} at */
 function say(text, at) {
@@ -139,4 +140,77 @@ test("the words of a transcript are read from either shape and kept in time orde
   assert.deepEqual(wordsOf([{ text: "", start: 0, end: 1 }, { text: "x", start: Number.NaN, end: 1 }, { text: "y", start: 2, end: 3 }]).map((w) => w.text), ["y"]);
   const outOfOrder = wordsOf([{ text: "b", start: 2, end: 3 }, { text: "a", start: 0, end: 1 }]);
   assert.deepEqual(outOfOrder.map((w) => w.text), ["a", "b"]);
+});
+
+test("verbatim short hook never trims away a condition or supplies broken fragments", () => {
+  const source = "At 11.55 in the morning, the crest of the dam sagged, and collapsed into the hole.";
+  const h = shortHook([source]);
+  assert.equal(h.text, "the crest of the dam sagged");
+  assert.ok(source.includes(h.text));
+  assert.equal(shortHook(["If the dam had collapsed, the town would have flooded."]).text, "");
+  assert.equal(shortHook(["The flood swept.", "wash away from the inside?", "made its own review."]).text, "");
+  assert.equal(shortHook(["Why did the engineers ignore the report?"]).text, "Why did the engineers ignore the report?");
+  assert.equal(shortLineComplete("The dam failed."), true);
+  assert.equal(shortLineComplete("The flood swept."), false);
+});
+
+test("story evidence is an ordered verbatim cue, not a semantic verdict", () => {
+  const texts = ["The dam held the river back for forty years.", "Then the water surged through the wall.", "The flood destroyed 20 homes."];
+  const a = shortStoryAnalysis(texts);
+  assert.equal(a.complete,true);
+  for (const [k,i] of [["setup",0],["turn",1],["payoff",2]]) assert.equal(a[k],texts[i]);
+  assert.match(a.basis,/not semantic review/);
+  assert.equal(shortStoryAnalysis([...texts.slice(0,2),"Everything changed."]).payoff,null);
+  assert.equal(shortStoryAnalysis([...texts.slice(0,2),"The panel found something else that made it fatal."]).payoff,null);
+  assert.equal(shortStoryAnalysis(["It began quietly.","The river surged.","The flood swept."]).complete,false);
+});
+
+test("opening footage is credited only on matched, non-held plan evidence", () => {
+  const shots = [{id:"a",start:10,end:11.3,type:"live-video"}];
+  const row = {id:"a",shows:true,kindFit:true,held:false,kindMatch:"footage"};
+  assert.equal(openingEvidence(10,shots,[row]).matchedFootageSeconds,1);
+  assert.equal(openingEvidence(10,shots,[row]).kind,"matched-footage-candidate");
+  assert.equal(openingEvidence(10,shots,[]).kind,"unknown");
+  assert.equal(openingEvidence(10,shots,[{...row,shows:false}]).kind,"mismatch");
+  assert.equal(openingEvidence(10,shots,[{...row,held:true}]).kind,"mismatch");
+  assert.equal(openingEvidence(10,shots,[row,{...row,shows:false}]).kind,"unknown");
+  assert.equal(openingEvidence(10,[...shots,{id:"b",start:10.5,end:12,type:"clip"}],[row]).kind,"unknown");
+  assert.equal(openingEvidence(10,[{...shots[0],type:"title"}],[row]).kind,"planned-card");
+  assert.equal(openingEvidence(11,shots,[row]).matchedFootageSeconds,0.3);
+  assert.match(openingEvidence(10,shots,[row]).basis,/final pixels unverified/);
+});
+
+test("matched opening candidate wins, repeated hook/turn-payoff pair is not selected twice", () => {
+  const list = candidates(sentences(WORDS),{min:45,max:58,target:52,storyAnalysis:shortStoryAnalysis});
+  const plain = pickVoiceShorts(WORDS,{duration:TOTAL,count:1})[0];
+  const alternate = list.find(c=>c.hook&&c.storyEvidence.complete&&Math.abs(c.start-plain.start)>2);
+  assert.ok(alternate);
+  const shots = [{id:"m",start:alternate.start,end:alternate.start+1,type:"live-video"}];
+  const matchRows=[{id:"m",shows:true,kindFit:true,held:false,kindMatch:"footage"}];
+  const ranked = pickVoiceShorts(WORDS,{duration:TOTAL,count:1,shots,matchRows})[0];
+  assert.equal(ranked.start,alternate.start);
+  assert.equal(ranked.openingEvidence.kind,"matched-footage-candidate");
+  const three=pickVoiceShorts(WORDS,{duration:TOTAL});
+  const hooks=three.map(x=>x.hook).filter(Boolean);
+  assert.equal(new Set(hooks.map(x=>x.toLowerCase())).size,hooks.length);
+});
+
+test("negated or qualified real narration cannot advertise an excluded cause as a hook", () => {
+  const blocked = [
+    "Neither were hurricanes or storm surge, a sudden impact or explosion, or accidental overloading from the roof work under way at the time.",
+    "At noon, the evidence didn't show a sudden explosion.",
+    "The investigators ruled out the burst, a sudden impact, or sabotage.",
+    "The last reported look at that gap, about eleven hours before the collapse, suggested it hadn't grown.",
+    "About six minutes before the tower fell, witnesses saw street-level parking collapsing, or already down.",
+    "The model wasn't conclusive, the tower collapsed, but others disagreed.",
+    "The model wasn’t conclusive, the tower collapsed, but others disagreed.",
+    "There was no proof, a sudden impact, or deliberate demolition."
+  ];
+  for (const text of blocked) assert.equal(shortHook([text]).text, "", text);
+  assert.equal(shortHook(["On June twenty-fourth, twenty twenty-one, part of it collapsed."]).text, "");
+  assert.equal(shortHook(["Ninety-eight people died."]).text, "");
+  assert.equal(shortHook(["Three workers lost their lives."]).text, "");
+  assert.equal(shortHook(["The dam did not fail."]).text, "The dam did not fail", "a full sentence may preserve its negation");
+  assert.equal(shortHook(["At 11.55 in the morning, the crest of the dam sagged, and collapsed into the hole."]).text, "the crest of the dam sagged");
+  assert.equal(shortHook(["Why did the engineers ignore the report?"]).text, "Why did the engineers ignore the report?");
 });

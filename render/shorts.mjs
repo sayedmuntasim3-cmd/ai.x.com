@@ -25,6 +25,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { toAss } from "./cuts.mjs";
+import { measureShortEvidence } from "./shorts-evidence.mjs";
+import { planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
 import { loudnessFix, measureMaster, mediaDuration, run } from "./render-film.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { ayahOffset, parseTanzilText } from "../engine/src/quran-meaning.mjs";
@@ -147,17 +149,17 @@ export function loopReport(pick, shots) {
  * The filter for one Short: the stretch of the film (already trimmed by -ss/-t),
  * turned upright, its captions burned in, the hook on for the first second and
  * the closing line on for the last two.
- * @param {{ mode: "blurred" | "crop" | "subject", hook?: string, hookFile?: string, fontFile?: string | null, ass?: string | null, fontDir?: string, seconds: number, width?: number, height?: number, track?: { at: number, cx: number }[] | null }} o
+ * @param {{ mode: "blurred" | "crop" | "subject", hook?: string, hookFile?: string, fontFile?: string | null, ass?: string | null, fontDir?: string, seconds: number, width?: number, height?: number, track?: { at: number, cx: number }[] | null, framePlan?: ReturnType<typeof planNarrationFraming> | null }} o
  */
 export function shortFilter(o) {
   const W = o.width ?? SHORTS.width;
   const H = o.height ?? SHORTS.height;
   // The crop follows the subject when a track exists (BIG-11 Part 4); the centre is the fallback.
   const x = o.track?.length ? cropExpression(o.track, o) : "(iw-ow)/2";
-  const bg = o.mode === "crop" || o.mode === "subject"
+  const bg = o.framePlan ? narrationFramingGraph(o.framePlan) : o.mode === "crop" || o.mode === "subject"
     ? `[0:v]crop='trunc(min(ih*9/16,iw)/2)*2:ih:${x}:0',scale=${W}:${H}:flags=lanczos[fg]`
     : `[0:v]split[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=28,eq=brightness=-0.2:saturation=0.85[bg];[b]scale=${W}:-2:flags=lanczos[fg]`;
-  const joinUp = o.mode === "crop" || o.mode === "subject"
+  const joinUp = o.framePlan ? "[framed]setsar=1" : o.mode === "crop" || o.mode === "subject"
     ? "[fg]setsar=1"
     : "[bg][fg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1";
   /** @type {string[]} */
@@ -211,7 +213,14 @@ export function captionsAss(words, o) {
   const H = o.height ?? SHORTS.height;
   const shifted = words.map((w) => ({ text: w.text, start: r3(Math.max(0, w.start - o.start)), end: r3(Math.max(0, w.end - o.start)) }));
   const chunks = captionChunks(shifted);
-  return toAss(chunks, { width: W, height: H, font: o.font ?? "Inter", size: Math.round(W * 0.072), marginV: Math.round(H * 0.26) });
+  const ass = toAss(chunks, { width: W, height: H, font: o.font ?? "Inter", size: Math.round(W * 0.072), marginV: Math.round(H * 0.26) });
+  // Only narration Short Cap style: leave room for the app's right rail and outline.
+  return ass.replace(/^Style: Cap,.*$/m, (line) => {
+    const fields = line.split(",");
+    fields[19] = String(Math.round(W * .08));
+    fields[20] = String(Math.ceil(W * .12) + Math.max(2, Math.round(W * .072 / 14)) + 4);
+    return fields.join(",");
+  });
 }
 
 /** @param {number} n */
@@ -262,7 +271,7 @@ export function quranAss(scenes, o = {}) {
  *   film: string, start: number, end: number, out: string, id?: string,
  *   hook?: string, mode?: "blurred" | "crop" | "subject", ass?: string | null, workDir?: string,
  *   fontFile?: string | null, fontDir?: string, ffmpeg?: string, log?: (l: string) => void,
- *   track?: { at: number, cx: number }[] | null, shots?: any[]
+ *   track?: { at: number, cx: number }[] | null, shots?: any[], includeMasterEvidence?: boolean, framePlan?: ReturnType<typeof planNarrationFraming> | null
  * }} o
  */
 export async function renderShort(o) {
@@ -275,7 +284,7 @@ export async function renderShort(o) {
   const hookFile = join(workDir, `${id}.hook.txt`);
   if (o.hook && o.fontFile) writeFileSync(hookFile, wrap(o.hook, 18).join("\n"));
   // The upright crop follows the subject of each shot inside the Short (BIG-11 Part 4).
-  const track = o.track ?? (o.shots?.length ? subjectTrack(o.shots, { start: o.start, end: o.end }) : null);
+  const track = o.framePlan ? null : o.track ?? (o.shots?.length ? subjectTrack(o.shots, { start: o.start, end: o.end }) : null);
   const filter = shortFilter({
     mode: o.mode ?? "crop",
     hook: o.hook,
@@ -284,7 +293,7 @@ export async function renderShort(o) {
     ass: o.ass ?? null,
     fontDir: o.fontDir,
     seconds,
-    track,
+    track, framePlan: o.framePlan,
   });
   /** @type {string[]} */
   const warnings = [];
@@ -296,7 +305,7 @@ export async function renderShort(o) {
     if (!/drawtext/i.test(String(error))) throw error;
     warnings.push("this ffmpeg cannot draw text: the hook line and the closing line are missing");
     o.log?.(msg("shorts.noFont").en);
-    const plain = shortFilter({ mode: o.mode ?? "crop", ass: o.ass ?? null, fontDir: o.fontDir, seconds, track });
+    const plain = shortFilter({ mode: o.mode ?? "crop", ass: o.ass ?? null, fontDir: o.fontDir, seconds, track, framePlan: o.framePlan });
     await run(ffmpeg, shortArgs({ film: o.film, start: o.start, end: o.end, out: o.out + ".part.mp4", filter: plain, ffmpeg }));
   }
   renameSync(o.out + ".part.mp4", o.out);
@@ -304,6 +313,7 @@ export async function renderShort(o) {
   // uses is applied (picture copied), and the Short is measured again.
   /** @type {Awaited<ReturnType<typeof measureMaster>> | null} */
   let master = null;
+  let meterFailed = false;
   try {
     master = await measureMaster(o.out, ffmpeg);
     for (let pass = 1; pass <= 3; pass += 1) {
@@ -315,6 +325,7 @@ export async function renderShort(o) {
       o.log?.(`${id}: loudness pass ${pass} moved ${fix.gain > 0 ? "+" : ""}${fix.gain} dB to ${master.integratedLufs} LUFS (target -14)`);
     }
   } catch (error) {
+    meterFailed = true;
     o.log?.(msg("shorts.unmeasured", { id, why: error instanceof Error ? error.message.split("\n")[0] : String(error) }).en);
   }
   const measured = r3(await mediaDuration(o.out).catch(() => seconds));
@@ -331,7 +342,9 @@ export async function renderShort(o) {
     hook: o.hook ?? "",
     mode: o.mode ?? "crop",
     ...(track ? { track } : {}),
+    ...(o.framePlan ? { framingPlan: o.framePlan } : {}),
     warnings,
+    ...(o.includeMasterEvidence ? { masterEvidence: meterFailed ? null : master } : {}),
   };
 }
 
@@ -345,6 +358,17 @@ function wrap(text, n) {
   }
   if (line) lines.push(line);
   return lines.slice(0, 3);
+}
+
+/** @param {string} film */
+export async function probeNarrationSource(film) {
+  try {
+    const info = JSON.parse(await run("ffprobe", ["-v","error","-select_streams","v:0","-show_entries","stream=width,height,sample_aspect_ratio:stream_side_data=rotation:stream_tags=rotate","-of","json",film]));
+    const v = info.streams?.[0];
+    if (!v) return undefined;
+    const rotation = Number(v.side_data_list?.find((/** @type {any} */ x) => x.rotation !== undefined)?.rotation ?? v.tags?.rotate ?? 0);
+    return {width: v.width, height: v.height, sar: v.sample_aspect_ratio, rotation};
+  } catch { return undefined; }
 }
 
 /** @param {string} file */
@@ -373,6 +397,9 @@ export async function shortsFromRun(o) {
   const kind = o.kind ?? (understanding?.quranPlan ? "quran" : "narration");
   const total = r3(await mediaDuration(film).catch(() => 0));
   const shots = (await readJson(join(runDir, "shots.json")))?.shots ?? [];
+  const matchRows = kind === "narration" ? (await readJson(join(runDir, "match-score.json")))?.rows ?? [] : [];
+  // Inspect this actual final video, never use dimensions of the uncut asset.
+  const source = kind === "narration" ? await probeNarrationSource(film) : undefined;
 
   /** @type {{ id: string, start: number, end: number, hook?: string, surah?: number, fromAyah?: number, toAyah?: number }[]} */
   let picks = [];
@@ -380,6 +407,8 @@ export async function shortsFromRun(o) {
   let quranScenes = [];
   /** @type {any[]} */
   let filmWords = [];
+  const rawWords = kind === "narration" ? await readJson(join(runDir, "words.json")) : null;
+  if (kind === "narration") filmWords = wordsOf(rawWords ?? []);
   if (o.shorts?.length) picks = o.shorts.map((s) => ({ ...s }));
   else if (kind === "quran") {
     const scenes = (understanding?.quranPlan?.scenes ?? []).filter((/** @type {any} */ s) => s.kind === "ayah");
@@ -393,8 +422,7 @@ export async function shortsFromRun(o) {
     picks = pickQuranShorts(location, total || (location.ayat.at(-1)?.end ?? 0), { count: o.count });
     quranScenes = scenes;
   } else {
-    filmWords = wordsOf((await readJson(join(runDir, "words.json"))) ?? []);
-    picks = pickVoiceShorts(filmWords, { count: o.count, duration: total });
+    picks = pickVoiceShorts(filmWords, { count: o.count, duration: total, shots, matchRows });
   }
   if (!picks.length) {
     log(msg("shorts.none", kind === "quran" ? { min: SHORTS.min, max: SHORTS.max } : { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max }).en);
@@ -420,13 +448,20 @@ export async function shortsFromRun(o) {
     const start = r3(p.start);
     const end = r3(p.end);
     const seconds = r3(end - start);
+    if (kind === "narration" && (!Number.isFinite(start) || !Number.isFinite(end) || seconds <= 0)) {
+      made.push({id, start, end, seconds, failed: "invalid Short span"});
+      continue;
+    }
     const covered = shots.filter((/** @type {any} */ s) => s.end > start && s.start < end);
     // A filmed subject: the upright crop follows it (BIG-11 Part 4), never a blind centre crop. A card (words, a
     // map) still keeps its whole frame over the blurred fill, because its information is spread across the frame.
+    const framePlan = kind === "narration" ? planNarrationFraming({
+      span: { start, end }, shots: covered, matchRows, source, forceFull: p.mode === "blurred",
+    }) : null;
     const asked = p.mode ?? reframeMode(covered);
     const follows = asked === "crop" && covered.some((/** @type {any} */ s) => s.focus || s.box);
-    const mode = asked === "crop" && follows ? "subject" : asked;
-    const track = mode === "subject" ? subjectTrack(covered, { start, end }) : null;
+    const mode = framePlan ? (framePlan.layout === "full" ? "blurred" : "subject") : asked === "crop" && follows ? "subject" : asked;
+    const track = !framePlan && mode === "subject" ? subjectTrack(covered, { start, end }) : null;
     const hook = p.hook ?? "";
     /** @type {ReturnType<typeof captionCoverage> | null} */
     let captions = null;
@@ -458,18 +493,26 @@ export async function shortsFromRun(o) {
         const shifted = inside.map((w) => ({ ...w, start: r3(Math.max(0, w.start - start)), end: r3(Math.max(0, w.end - start)) }));
         captions = captionCoverage(captionChunks(shifted), seconds);
       }
-      const r = await renderShort({
+      const { masterEvidence, ...r } = await renderShort({
         film, start, end, out: join(outDir, `${id}.mp4`), id, hook, mode, ass,
-        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots,
+        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots, framePlan, includeMasterEvidence: kind === "narration",
       });
+      const loop = loopReport(p, shots);
+      // Evidence must never turn an otherwise delivered Short (or film) into a failure.
+      const quality = kind === "narration" ? await Promise.resolve().then(() => measureShortEvidence({
+        file: r.file, span: { start, end }, rawWords, ass: ass ? readFileSync(ass, "utf8") : null,
+        hook, reframe: mode, loopProxy: loop.ok, master: masterEvidence ?? null, ffmpeg,
+      })).catch(() => ({ score: null, ready: false, basis: "evidence unavailable" })) : null;
       made.push({
         ...r,
         hook,
         reframe: mode,
         ...(captions ? { captions } : {}),
-        loop: loopReport(p, shots),
+        loop,
+        ...(quality ? { quality } : {}),
         ...(kind === "quran" ? { surah: p.surah, fromAyah: p.fromAyah, toAyah: p.toAyah } : {}),
       });
+      if (quality) log(`${id}: measured evidence only; score unavailable until calibration; not ready.`);
       log(msg("shorts.rendered", { id, seconds: r.seconds, width: r.width, height: r.height, lufs: r.lufs ?? "?", peak: r.peak ?? "?" }).en);
       if (r.lufs !== null && Math.abs(r.lufs + 14) > 1) log(`${id}: ${r.lufs} LUFS, the target is -14 LUFS within 1 LU.`);
       if (r.peak !== null && r.peak > -1) log(`${id}: true peak ${r.peak} dBTP, the limit is -1 dBTP.`);
@@ -485,7 +528,7 @@ export async function shortsFromRun(o) {
     at: new Date().toISOString(),
     width: SHORTS.width,
     height: SHORTS.height,
-    limits: { min: SHORTS.min, max: SHORTS.max },
+    limits: kind === "narration" ? { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max } : { min: SHORTS.min, max: SHORTS.max },
     count: made.filter((s) => !s.failed).length,
     shorts: made,
   };

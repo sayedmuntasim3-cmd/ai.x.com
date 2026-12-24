@@ -15,6 +15,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deliveryChecklist, EXTRA_FILES } from "../engine/src/delivery.mjs";
+import { cleanShortDetails, makeShortKit, SHORT_IDS } from "../engine/src/shorts-delivery.mjs";
 
 /** @param {string} file */
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } };
@@ -26,7 +27,7 @@ const FROM_RUN = ["upload-kit.json", "upload-kit.md", "packaging.json", "boss-re
 
 /**
  * @param {{ out: string, run: string, shorts?: string, exclude?: string[] }} o  exclude: names the studio did not take, left out of the facts
- * @returns {{ files: Record<string, string>, facts: import("../engine/src/delivery.mjs").Facts, shorts: { id: string, name: string, seconds: number | null }[] }}
+ * @returns {{ files: Record<string, string>, facts: import("../engine/src/delivery.mjs").Facts, shorts: { id: string, name: string, seconds: number | null }[], shortDetails?: ReturnType<typeof cleanShortDetails> }}
  */
 export function gatherDelivery(o) {
   mkdirSync(o.out, { recursive: true });
@@ -48,10 +49,30 @@ export function gatherDelivery(o) {
   for (const name of ["upload-kit.json", "upload-kit.md", "credits.txt", "packaging.json", "boss-review.md", "voice-coach.md", "voice-coach.json", "fact-check.md", "fact-check.json", "research-crew.json", "film.srt", "hold.json"]) take(name, join(o.out, name));
   // The render's own caption track (out/film.srt) is the one that matches the film's timing; the kit's is the fallback (copied above).
   const report = o.shorts ? readJson(join(o.shorts, "shorts.json")) : null;
-  const made = (report?.shorts ?? []).filter((/** @type {any} */ s) => !s.failed && s.file && has(s.file));
+  const made = report?.kind === "narration" ? [] : (Array.isArray(report?.shorts) ? report.shorts : []).filter((/** @type {any} */ s) => !s.failed && s.file && has(s.file));
   /** @type {{ id: string, name: string, seconds: number | null }[]} */
   const shorts = [];
-  for (const [i, s] of made.slice(0, 3).entries()) {
+  /** @type {ReturnType<typeof cleanShortDetails>} */
+  let shortDetails = null;
+  if (report?.kind === "narration" && o.shorts) {
+    const words = readJson(join(o.run, "words.json"));
+    const filmKit = readJson(join(o.out, "upload-kit.json"));
+    // Stable IDs: a failed or refused slot is never replaced by a later Short.
+    const raw = SHORT_IDS.map(id => {
+      const matches = (Array.isArray(report.shorts) ? report.shorts : []).filter((/** @type {any} */ s) => s?.id === id);
+      const s = matches.length === 1 ? matches[0] : null;
+      const name = id + ".mp4";
+      const path = join(/** @type {string} */ (o.shorts), name);
+      const state = !s ? "not-made" : s.failed ? "render-failed" : !has(path) ? "file-missing" : o.exclude?.includes(name) ? "upload-refused" : "delivered";
+      if (state === "delivered") {
+        files[name] = path;
+        shorts.push({ id, name, seconds: Number.isFinite(s.seconds) ? s.seconds : null });
+      }
+      return { id, state, seconds: s?.seconds, quality: s?.quality, kit: s ? makeShortKit(s, words, filmKit) : null };
+    });
+    shortDetails = cleanShortDetails(raw);
+  } else for (const [i, s] of made.slice(0, 3).entries()) {
+    // Preserve legacy (including Quran) extras behavior unchanged.
     const name = `short-${i + 1}.mp4`;
     if (o.exclude?.includes(name)) continue;
     files[name] = s.file;
@@ -81,17 +102,18 @@ export function gatherDelivery(o) {
     judge,
     gate: masterGate ? { verdict: String(masterGate.verdict ?? ""), why: gateWhy.split("\n")[0] } : null,
   };
-  return { files, facts, shorts };
+  return { files, facts, shorts, ...(shortDetails ? { shortDetails } : {}) };
 }
 
 /**
  * Write the checklist beside the film: out/delivery.json (the studio reads it), out/delivery.md (a person does),
  * and add its "missing: ..." line to the film's report. Never throws.
- * @param {{ out: string, run?: string, facts: import("../engine/src/delivery.mjs").Facts, thumbnails?: any, shorts?: any[], log?: (l: string) => void }} o
+ * @param {{ out: string, run?: string, facts: import("../engine/src/delivery.mjs").Facts, thumbnails?: any, shorts?: any[], shortDetails?: ReturnType<typeof cleanShortDetails>, log?: (l: string) => void }} o
  */
 export function writeDelivery(o) {
   const list = deliveryChecklist(o.facts);
-  const record = { at: new Date().toISOString(), ok: list.ok, blocked: list.blocked, missing: list.missing, warnings: list.warnings, line: list.line, lineBn: list.lineBn, items: list.items };
+  const shortDetails = cleanShortDetails(o.shortDetails);
+  const record = { at: new Date().toISOString(), ok: list.ok, blocked: list.blocked, missing: list.missing, warnings: list.warnings, line: list.line, lineBn: list.lineBn, items: list.items, ...(shortDetails ? { shortDetails } : {}) };
   writeFileSync(join(o.out, "delivery.json"), JSON.stringify(record, null, 1));
   writeFileSync(join(o.out, "delivery.md"), [
     "# Delivery checklist",
@@ -101,6 +123,7 @@ export function writeDelivery(o) {
     "",
     list.blocked ? "**This film is BLOCKED by the master gate: it is not ready to upload.**" : list.ok ? "Everything this film should come with is here." : `${list.line}`,
     list.ok ? "" : list.lineBn,
+    ...(shortDetails ? ["", "## Shorts upload kit and quality", ...shortDetails.map(s => `- ${s.id}: ${s.state}; ${s.quality.ready ? "ready" : "NOT READY"}; score ${s.quality.score ?? "unmeasured"}${s.quality.calibrated ? "" : " (uncalibrated)"}; ${s.quality.reason}.`)] : []),
     "",
   ].join("\n"));
   // BIG-6 part 2/3: the pictures against the words, in the checklist a person reads (the audit the voice run
@@ -138,6 +161,7 @@ export function writeDelivery(o) {
     report.delivery = { ok: list.ok, missing: list.missing, warnings: list.warnings, line: list.line, lineBn: list.lineBn };
     if (o.thumbnails) report.thumbnails = o.thumbnails;
     if (o.shorts) report.shorts = o.shorts;
+    if (shortDetails) report.shortDetails = shortDetails;
     if (!list.ok) report.warnings = [list.line, ...(Array.isArray(report.warnings) ? report.warnings : [])];
     try { writeFileSync(reportFile, JSON.stringify(report, null, 1)); } catch { /* the report is a courtesy copy */ }
   }

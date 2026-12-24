@@ -1,0 +1,70 @@
+name: Shorts joint replay (read-only source)
+
+# One bounded historical replay, only on the explicitly approved test PR.
+# No deployment, full-film generation, API synthesis or source publication.
+on:
+  pull_request:
+    paths:
+      - "render/shorts*.mjs"
+      - "engine/src/shorts-*.mjs"
+      - ".github/workflows/shorts-joint-replay.yml"
+      - "scripts/shorts-joint-replay.py"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: shorts-joint-replay-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    if: github.event.pull_request.head.ref == 'dot/shorts-joint-integration' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        film: [teton, oldriver, stfrancis]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install visual and audio inspection tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+      - name: Recover exact existing authorized artifacts
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPLAY_FILM: ${{ matrix.film }}
+        run: python3 scripts/shorts-joint-replay.py prepare "$REPLAY_FILM"
+      - name: Render only three Shorts from the existing film
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          mkdir -p replay/result/new
+          node render/shorts.mjs --run replay/input/run --film replay/input/film.mp4 --kind narration --count 3 --out replay/result/new 2>&1 | tee replay/result/new-render.log
+          node render/shorts-evidence.mjs replay/input/run replay/result/new > replay/result/new-evidence.json
+          node render/shorts-pixel-evidence.mjs replay/result/new > replay/result/new-pixels.json
+      - name: Compare existing baseline and record frame evidence
+        if: always()
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          mkdir -p replay/result
+          if test -s replay/input/baseline/shorts.json; then
+            node render/shorts-pixel-evidence.mjs replay/input/baseline > replay/result/baseline-pixels.json || printf '{"status":"unavailable"}\n' > replay/result/baseline-pixels.json
+          fi
+          python3 scripts/shorts-joint-replay.py summarize ${{ matrix.film }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shorts-joint-${{ matrix.film }}
+          path: replay/result/
+          retention-days: 3
+          if-no-files-found: warn

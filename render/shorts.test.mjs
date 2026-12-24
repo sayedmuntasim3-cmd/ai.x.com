@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { captionsAss, findFont, quranAss, renderShort, SHORTS, shortFilter } from "./shorts.mjs";
+import { captionsAss, findFont, quranAss, renderShort, shortsFromRun, SHORTS, shortFilter } from "./shorts.mjs";
 import { run } from "./render-film.mjs";
+import { planNarrationFraming,narrationFramingGraph } from "./shorts-framing-plan.mjs";
+import { auditShorts, measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 
 /** ffmpeg and ffprobe on this machine? */
 function hasFfmpeg() {
@@ -92,7 +94,7 @@ test("one 10-second Short is rendered 1080×1920, at -14 LUFS and no louder than
     const out = join(dir, "short-1.mp4");
     const r = await renderShort({
       film, start: 0, end: 10, out, id: "short-1", hook: "In 1974 the dam cracked",
-      mode: "blurred", ass, workDir: dir, fontFile, fontDir: fontFile ? dirname(fontFile) : undefined,
+      mode: "blurred", ass, workDir: dir, fontFile, fontDir: fontFile ? dirname(fontFile) : undefined, includeMasterEvidence: true,
     });
     assert.ok(existsSync(out));
     const [w, h] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", out]).toString().trim().split("x").map(Number);
@@ -102,6 +104,30 @@ test("one 10-second Short is rendered 1080×1920, at -14 LUFS and no louder than
     assert.ok(seconds > 9.4 && seconds < 10.6, `the Short is ${seconds} s, the stretch was 10 s`);
     assert.ok(r.lufs !== null && Math.abs(r.lufs + 14) <= 1, `loudness ${r.lufs} LUFS`);
     assert.ok(r.peak !== null && r.peak <= -1, `true peak ${r.peak} dBTP`);
+    assert.ok(r.masterEvidence, "the actual master is reused");
+    const probe = await probeShort(out);
+    assert.deepEqual([probe.width, probe.height], [1080, 1920]);
+    const ref = { estimated: false, words: WORDS };
+    const quality = await measureShortEvidence({file: out, span: {start: 0, end: 10}, rawWords: ref,
+      ass: readFileSync(ass, "utf8"), master: r.masterEvidence});
+    assert.ok(quality.failedChecks.includes("duration"));
+    assert.equal(quality.ready, false);
+    assert.equal(quality.dimensions.find(d => d.id === "captions").checks[0].value.matched, WORDS.length);
+    writeFileSync(join(dir, "words.json"), JSON.stringify(ref));
+    writeFileSync(join(dir, "shorts.json"), JSON.stringify({kind:"narration",shorts:[{id:"short-1",start:0,end:10},{id:"short-2",failed:"bad input"}]}));
+    const findings = await auditShorts(dir, dir);
+    assert.equal(findings[0].quality.ready, false);
+    assert.equal(findings[1].failed, "bad input");
+    const report = await shortsFromRun({run:dir,film,out:join(dir,"run-shorts"),kind:"narration",shorts:[
+      {id:"short-1",start:0,end:6,hook:"In 1974 the dam cracked",mode:"crop"},
+    ]});
+    assert.equal(report.count,1);
+    assert.equal(report.shorts[0].framingPlan.layout,"full","even an explicit crop request cannot override missing framing evidence");
+    assert.equal(report.shorts[0].mode,"blurred");
+    assert.deepEqual(report.limits,{min:45,max:58});
+    const delivered = JSON.parse(readFileSync(join(dir,"run-shorts","shorts.json"),"utf8"));
+    assert.equal(delivered.shorts[0].quality.ready,false);
+    assert.equal(delivered.shorts[0].quality.dimensions.find(d=>d.id==="captions").checks[0].value.matched,WORDS.length);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -131,4 +157,141 @@ test("the centre-crop filter has no unused split output (ffmpeg exit 234 on the 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("missing Short evidence stays nonfatal; inaccessible video is not a passing score", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "shorts-evidence-"));
+  try {
+    const file = join(dir,"missing.mp4");
+    await assert.rejects(probeShort(file));
+    const r = await measureShortEvidence({file,span:{start:0,end:52},rawWords:null,ass:null,master:null});
+    assert.equal(r.score,null);
+    assert.equal(r.ready,false);
+    assert.ok(r.unknownChecks.includes("duration"));
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test("narration Shorts entrypoint preserves planned mixed framing without blind crops", async (t) => {
+  if (!hasFfmpeg()) return t.skip("ffmpeg is not installed");
+  const dir = mkdtempSync(join(tmpdir(), "shorts-safe-layout-"));
+  try {
+    const film = join(dir, "source.mp4");
+    // Deterministic visual-only diagnostic. No sound production or music.
+    const input = "color=c=black:s=320x180:r=30:d=5,drawbox=x=0:y=0:w=106:h=180:color=red:t=fill,drawbox=x=106:y=0:w=108:h=180:color=lime:t=fill,drawbox=x=214:y=0:w=106:h=180:color=blue:t=fill,setsar=1";
+    execFileSync("ffmpeg", ["-v","error","-y","-f","lavfi","-i",input,"-an","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p",film]);
+    const shots = [
+      {id:"a",start:1,end:2,type:"footage",finalFrameBox:{x:.01,w:.16,basis:"final-film-shot-span",from:1,to:2}},
+      {id:"b",start:2,end:3,type:"map"},
+      {id:"c",start:3,end:4,type:"footage",finalFrameBox:{x:.85,w:.14,basis:"final-film-shot-span",from:3,to:4}},
+    ];
+    writeFileSync(join(dir,"shots.json"),JSON.stringify({shots}));
+    writeFileSync(join(dir,"match-score.json"),JSON.stringify({rows:shots.map(s=>({id:s.id,shows:true,kindFit:true,held:false,kindMatch:"footage"}))}));
+    writeFileSync(join(dir,"words.json"),JSON.stringify({estimated:true,words:[]}));
+    const r=await shortsFromRun({run:dir,film,out:join(dir,"output"),kind:"narration",shorts:[{id:"short-1",start:1,end:4,mode:"crop"}]});
+    assert.equal(r.count,1,JSON.stringify(r.shorts));
+    const q=r.shorts[0];
+    assert.equal(q.framingPlan.layout,"mixed");
+    assert.deepEqual(q.framingPlan.windows.map(w=>w.mode),["crop","full","crop"]);
+    assert.equal(q.quality.ready,false);
+    assert.equal(q.quality.score,null);
+    const readFrame=seconds=>execFileSync("ffmpeg",["-v","error","-ss",String(seconds),"-i",q.file,"-frames:v","1","-an","-vf","scale=90:160","-pix_fmt","rgb24","-c:v","rawvideo","-threads","1","-f","rawvideo","pipe:1"]);
+    const pixel=(b,x,y)=>[...b.subarray((y*90+x)*3,(y*90+x)*3+3)];
+    const r0=readFrame(.3),r1=readFrame(1.3),r2=readFrame(2.3);
+    const red=x=>x[0]>180&&x[1]<80&&x[2]<80;
+    const green=x=>x[1]>180&&x[0]<80&&x[2]<80;
+    const blue=x=>x[2]>180&&x[0]<80&&x[1]<80;
+    assert.ok(red(pixel(r0,45,84)));assert.ok(red(pixel(r1,10,84)));
+    assert.ok(green(pixel(r1,45,84)));assert.ok(blue(pixel(r1,80,84)));
+    assert.ok(blue(pixel(r2,45,84)));
+    const probe=JSON.parse(execFileSync("ffprobe",["-v","error","-show_entries","stream=codec_type,width,height,nb_frames:format=duration","-of","json",q.file]));
+    assert.equal(probe.streams.length,1);
+    assert.equal(probe.streams[0].codec_type,"video");
+    assert.deepEqual([probe.streams[0].width,probe.streams[0].height],[1080,1920]);
+    assert.equal(Number(probe.streams[0].nb_frames),90);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+
+const geom={width:320,height:180,sar:"1:1"};
+const span={start:10,end:13};
+const row=id=>({id,shows:true,kindFit:true,held:false,kindMatch:"footage"});
+const shot=(id,start,end,x=.03,w=.16,extra={})=>({id,start,end,type:"footage",finalFrameBox:{x,w,basis:"final-film-shot-span",from:start,to:end},...extra});
+const p=(shots,matchRows=shots.map(s=>row(s.id)),extra={})=>planNarrationFraming({span,shots,matchRows,source:geom,width:90,height:160,...extra});
+
+test("no plan, gap, missing source geometry and no match are safe full-frame",()=>{
+ for(const z of [p([]),p([shot("a",10,13)],[]),p([shot("a",10,13)],undefined,{source:undefined})])assert.equal(z.layout,"full");
+ const z=p([shot("a",11,12)]);
+ assert.deepEqual(z.windows.map(w=>[w.start,w.end,w.mode]),[[0,1,"full"],[1,2,"crop"],[2,3,"full"]]);
+ assert.equal(z.ready,false);
+});
+test("overlap, duplicate match row and held footage fail closed",()=>{
+ const a=shot("a",10,12),b=shot("b",11,13);
+ assert.deepEqual(p([a,b]).windows.map(w=>w.mode),["crop","full","crop"]);
+ assert.equal(p([a],[row("a"),row("a")]).layout,"full");
+ assert.equal(p([a],[{...row("a"),held:true}]).layout,"full");
+ assert.equal(p([a],[{...row("a"),kindFit:false}]).layout,"full");
+});
+test("crop is reserved for final film ROI, never unconverted stock box or focus",()=>{
+ const a={id:"a",type:"footage",start:10,end:13,box:{x:.1,w:.1},focus:"left"};
+ const partial=shot("partial",10,13,.1,.1,{finalFrameBox:{x:.1,w:.1,basis:"final-film-shot-span",from:10,to:11}});
+ assert.equal(p([partial]).layout,"full");
+ assert.equal(p([a]).layout,"full");
+ assert.match(p([a]).windows[0].reason,/invalid source ROI/);
+});
+test("duplicate shot IDs and rotation metadata do not become crop permission",()=>{
+ const z=p([shot("dup",10,11),shot("dup",11,13)]);
+ assert.equal(z.layout,"full");
+ assert.equal(p([shot("a",10,13)],undefined,{source:{...geom,rotation:90}}).layout,"full");
+});
+test("wide/invalid boxes, map or diagram and explicit full request preserve content",()=>{
+ for(const b of [shot("a",10,13,.1,.5),shot("a",10,13,.9,.2),shot("a",10,13,0,0),shot("a",10,13,.1,.1,{subject:"dam diagram"}),shot("a",10,13,.1,.1,{type:"card"})])assert.equal(p([b]).layout,"full");
+ assert.equal(p([shot("a",10,13)],undefined,{forceFull:true}).layout,"full");
+});
+test("geometry must be square pixel and portrait crop compatible",()=>{
+ for(const s of [{...geom,sar:"4:3"},{width:180,height:320,sar:"1:1"},{width:99,height:180,sar:"1:1"}]){
+  const z=p([shot("a",10,13)],undefined,{source:s});
+  if(s.width===180){assert.equal(z.layout,"crop"); assert.equal(z.windows[0].xPx,0);}
+  else assert.equal(z.layout,"full");
+ }
+});
+test("unsorted source plan yields exact cut ordering and clamped ROI origins",()=>{
+ const a=shot("left",10,11,.01,.16),b=shot("card",11,12,.45,.15,{type:"map"}),c=shot("right",12,13,.85,.14);
+ const z=p([c,a,b]);
+ assert.equal(z.layout,"mixed"); assert.deepEqual(z.windows.map(w=>[w.start,w.end,w.mode,w.xPx]),[[0,1,"crop",0],[1,2,"full",null],[2,3,"crop",220]]);
+ assert.equal(z.cropWidth,100);
+ assert.equal(z.windows[2].xPx%2,0);
+});
+test("real ffmpeg switches left crop -> whole frame -> right crop at original cuts, no added audio",(t)=>{
+ if (!hasFfmpeg()) return t.skip("ffmpeg is not installed");
+ const a=shot("left",10,11,.01,.16),b=shot("map",11,12,.45,.15,{type:"map"}),c=shot("right",12,13,.85,.14);
+ const z=p([a,b,c]);
+ const graph=narrationFramingGraph(z);
+ // A visual-only deterministic fixture: red, green, blue vertical regions.
+ const input="color=c=black:s=320x180:r=10:d=3,drawbox=x=0:y=0:w=106:h=180:color=red:t=fill,drawbox=x=106:y=0:w=108:h=180:color=lime:t=fill,drawbox=x=214:y=0:w=106:h=180:color=blue:t=fill";
+ const bytes=execFileSync("ffmpeg",["-v","error","-filter_complex_threads","1","-f","lavfi","-i",input,"-filter_complex",graph,"-map","[framed]","-an","-pix_fmt","rgb24","-c:v","rawvideo","-threads","1","-f","rawvideo","pipe:1"],{maxBuffer:90*160*3*31});
+ const frameSize=90*160*3;assert.equal(bytes.length,frameSize*30);
+ const pixel=(n,x,y)=>[...bytes.subarray(n*frameSize+(y*90+x)*3,n*frameSize+(y*90+x)*3+3)];
+ const isRed=x=>x[0]>180&&x[1]<80&&x[2]<80;
+ const isGreen=x=>x[1]>180&&x[0]<80&&x[2]<80;
+ const isBlue=x=>x[2]>180&&x[0]<80&&x[1]<80;
+ assert.ok(isRed(pixel(0,45,80)));assert.ok(isRed(pixel(9,45,80)));
+ for(const n of [10,11,19]){assert.ok(isRed(pixel(n,10,80)),JSON.stringify(pixel(n,10,80)));assert.ok(isGreen(pixel(n,45,80)));assert.ok(isBlue(pixel(n,80,80)));}
+ assert.ok(isBlue(pixel(20,45,80)));assert.ok(isBlue(pixel(29,45,80)));
+});
+test("real ffmpeg full-only and crop-only graph deliver every source frame",(t)=>{
+ if (!hasFfmpeg()) return t.skip("ffmpeg is not installed");
+ for(const z of [p([]),p([shot("a",10,13)])]){
+  const bytes=execFileSync("ffmpeg",["-v","error","-filter_complex_threads","1","-f","lavfi","-i","color=c=red:s=320x180:r=10:d=3","-filter_complex",narrationFramingGraph(z),"-map","[framed]","-an","-pix_fmt","rgb24","-c:v","rawvideo","-threads","1","-f","rawvideo","pipe:1"],{maxBuffer:90*160*3*31});
+  assert.equal(bytes.length,90*160*3*30);
+ }
+});
+
+test("full fallback respects non-square display aspect (foreground, not blurred fill)",(t)=>{
+ if (!hasFfmpeg()) return t.skip("ffmpeg is not installed");
+ const z=p([shot("a",10,13)],undefined,{source:{...geom,sar:"2:1"}});
+ assert.equal(z.layout,"full");
+ const b=execFileSync("ffmpeg",["-v","error","-filter_complex_threads","1","-f","lavfi","-i","color=c=red:s=320x180:r=10:d=0.1,setsar=2/1","-filter_complex",narrationFramingGraph(z),"-map","[framed]","-frames:v","1","-an","-pix_fmt","rgb24","-c:v","rawvideo","-threads","1","-f","rawvideo","pipe:1"]);
+ const px=(y)=>b[(y*90+45)*3];
+ // 320x180 SAR2:1 gives 3.556 display aspect, hence 24px high foreground in 90x160 (y=68..91).
+ assert.ok(px(80)>235,px(80));assert.ok(px(65)<215,px(65));assert.ok(px(95)<215,px(95));
 });
