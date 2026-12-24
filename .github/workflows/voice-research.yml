@@ -3,9 +3,6 @@
 name: Voice research
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/clever-allen-jr5bwu]
-    paths: [local/research/voice-comments.mjs, .github/workflows/voice-research.yml]
 permissions:
   contents: read
 jobs:
