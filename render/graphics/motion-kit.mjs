@@ -1598,12 +1598,12 @@ const CUBE = {
     const n = Number(d.value), side = Math.cbrt(n * (CUBIC_FEET[d.unit] ?? NaN));
     if (!(side >= 12 && side <= 12000)) throw new Error("cube: a volume whose cube is 12 to 12,000 feet high");
     const ref = side < 100 ? KNOWN.person : side <= 900 ? KNOWN.liberty : KNOWN.empire;
-    const k = 50 / Math.max(side * 1.28, ref.feet), a = side * k, o = a * 0.28, rs = ref.feet * k, base = 70, x = 34;
+    const k = 50 / Math.max(side * 1.28, ref.feet), a = side * k, o = a * 0.28, rs = ref.feet * k, base = 70, x = 36;
     const tone = d.unit === "cubic yards" ? TONE.orange : d.unit === "barrels" ? TONE.steel : TONE.cyan;
     const F = (/** @type {number} */ v) => v.toFixed(2);
     const frame = `M${x} ${F(base - a)}H${F(x + a)}V${base}H${x}ZM${x} ${F(base - a)}L${F(x + o)} ${F(base - a - o)}H${F(x + a + o)}L${F(x + a)} ${F(base - a)}M${F(x + a + o)} ${F(base - a - o)}V${F(base - o)}L${F(x + a)} ${base}`;
-    const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet"><path d="M10 ${base}H${F(Math.max(82, x + a + 3))}" stroke="#EEF0EA" stroke-width=".8"/><g id="fill"><path id="fr" fill="${tone}" opacity=".78"/><path id="sd" fill="${tone}" opacity=".5"/><path id="tp" fill="${tone}"/></g><path d="${frame}" fill="none" stroke="#EEF0EA" stroke-width=".7" stroke-linejoin="round"/>
-<path class="ref" d="${ref.d}" fill="#EEF0EA" fill-rule="evenodd" transform="translate(21 ${base}) scale(${rs.toFixed(3)})"/><text class="rl" x="10" y="78">${esc(ref.name)}</text></svg>${sideNumber(d.about ?? "", `${d.unit}, in one cube`)}`);
+    const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet"><path d="M13 ${base}H${F(Math.max(82, x + a + 3))}" stroke="#EEF0EA" stroke-width=".8"/><g id="fill"><path id="fr" fill="${tone}" opacity=".78"/><path id="sd" fill="${tone}" opacity=".5"/><path id="tp" fill="${tone}"/></g><path d="${frame}" fill="none" stroke="#EEF0EA" stroke-width=".7" stroke-linejoin="round"/>
+<path class="ref" d="${ref.d}" fill="#EEF0EA" fill-rule="evenodd" transform="translate(23 ${base}) scale(${rs.toFixed(3)})"/><text class="rl" x="13" y="78">${esc(ref.name)}</text></svg>${sideNumber(d.about ?? "", `${d.unit}, in one cube`)}`);
     const [cut, word] = n >= 1e9 ? [1e9, " billion"] : n >= 1e6 ? [1e6, " million"] : [1, ""];
     return kitPage({ frame: f, alpha, data: { v: n / cut, word, x, a, o, base }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}.sn{left:58%;right:7%}.sn{font-size:4.6em}.sn b{font-size:2.05em}`,
       seek: `const p=ease('inOut',seg(t,.35,Math.min(2.6,T*.55))),h=D.a*p,y=D.base-h,x=D.x,r=D.x+D.a,o=D.o,b=D.base;
