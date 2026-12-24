@@ -29,6 +29,17 @@ export function packLinks(extras) {
   return { thumbs, shorts, srt: url("film.srt"), kit: url("upload-kit.json"), files };
 }
 
+/**
+ * Whether a finished film may still be sent something: the thumbnails and the kit follow the film, and the delivery
+ * checklist comes last. A film whose last word is over three hours old gets nothing more.
+ * @param {{ status?: string, delivery?: unknown, progress?: { at?: string }[] } | null | undefined} view @param {number} [now]
+ */
+export function stillArriving(view, now = Date.now()) {
+  if (!view || !["done", "awaiting-review", "draft"].includes(String(view.status)) || view.delivery) return false;
+  const last = Date.parse(String(view.progress?.at(-1)?.at ?? ""));
+  return Number.isFinite(last) && now - last < 3 * 3600_000;
+}
+
 /** A safety finding as one plain line: a string, or the text of an object. @param {any} f */
 function lineOf(f) {
   if (typeof f === "string") return f;

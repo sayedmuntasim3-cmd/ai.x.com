@@ -359,6 +359,13 @@ export function cleanDelivery(d) {
   return { at: text(d?.at).slice(0, 40), ok: d?.ok === true, missing: (Array.isArray(d?.missing) ? d.missing : []).slice(0, 20).map((/** @type {any} */ m) => text(m).slice(0, 30)), line: text(d?.line), lineBn: text(d?.lineBn), items };
 }
 
+/** The thumbnail a film wears in the studio: the chosen one, else the first it has. @param {any} rec */
+const coverName = (rec) => ["thumb-chosen.jpg", "thumb-A.jpg", "thumb-B.jpg", "thumb-C.jpg"].find((n) => rec.extras?.[n]);
+/** @param {any} rec @param {string} ticket */
+const coverLink = (rec, ticket) => `/api/voice/${rec.id}/extra/${coverName(rec)}?ticket=${ticket}&inline=1`;
+/** The link of a film's extras changes once an hour, not on every look: a page that follows a film would load its pictures again each time. @param {string} secret @param {string} id @param {number} at */
+const extrasTicket = (secret, id, at) => makeTicket(secret, id, "download", DOWNLOAD_TICKET_SECONDS + 3600, Math.floor(at / 3600_000) * 3600_000);
+
 /** A record as the creator sees it (no upload ids, no keys). @param {any} rec */
 function publicView(rec) {
   const draft = rec.film?.draft === true;
@@ -498,7 +505,8 @@ export async function handleVoice(request, env, url, deps = {}) {
         await save(bucket, r).catch(() => {});
       }
       recs.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
-      return json({ films: recs.map(publicView) });
+      // Each film wears its chosen thumbnail in the list.
+      return json({ films: await Promise.all(recs.map(async (/** @type {any} */ rec) => ({ ...publicView(rec), ...(coverName(rec) ? { cover: coverLink(rec, await extrasTicket(env.STUDIO_TOKEN, rec.id, now())) } : {}) }))) });
     }
     if (method === "POST") {
       const body = /** @type {any} */ (await request.json().catch(() => null));
@@ -996,7 +1004,11 @@ export async function handleVoice(request, env, url, deps = {}) {
       if (Object.keys(have).length) view.captions = have;
     }
     // Everything the film came with beside the MP4 (thumbnails, upload kit, Shorts, review...): one short-lived link each.
-    if (rec.extras) view.extras = Object.fromEntries(Object.keys(rec.extras).filter(isExtraName).map((n) => [n, `/api/voice/${id}/extra/${n}?ticket=${dl}`]));
+    if (rec.extras) {
+      const own = await extrasTicket(env.STUDIO_TOKEN, id, now());
+      view.extras = Object.fromEntries(Object.keys(rec.extras).filter(isExtraName).map((n) => [n, `/api/voice/${id}/extra/${n}?ticket=${own}`]));
+      if (coverName(rec)) view.cover = coverLink(rec, own);
+    }
     // The reference judge (D1): the score, the biggest gaps and the picture beside the closest winner.
     if (rec.frameJudge) view.frameJudge = rec.frameJudge;
     if (rec.judge) view.judge = { ...rec.judge, image: rec.judgeImage ? `/api/voice/${id}/judge/image?ticket=${dl}` : null };
