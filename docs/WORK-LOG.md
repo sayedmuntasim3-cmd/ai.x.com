@@ -25,6 +25,10 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 
+## 24 Dec 2026, dates, miles and volumes are drawn too
+Three kit templates (`render/graphics/motion-kit.mjs`): `calpage` (a tear-off calendar turns to the day), `distance` (miles along a line, with a car's time at 60 mph) and `cube` (gallons, barrels, acre-feet or cubic yards in one cube beside the Statue of Liberty or the Empire State Building; the sizes are computed, 1 cubic foot = 7.48 gallons).
+`render/said-drawings.mjs` reads them from the spoken words; a rate, square miles, a range, a depth in miles and "miles of canals" draw nothing. What is said in the film's first 12 seconds is no longer lost for later. Laws unchanged.
+On finished plans: St. Francis 247 -> 296 of 1,806 s (with the clocks and sizes of #667), Deepwater film 711 224 -> 240 of 1,780 s. Not seen in a film yet.
 ## 24 Dec 2026, Deepwater comparison film 51495794150: 7.6 (7.0 without the four counted scores), before 7.9 / 7.0
 Pictures 4.7 -> 4.4, animation 2.1 -> 2.4, retention 10 -> 6, the rest the same. Retention fell because two planned drawings stood 8.4 s against the 8 s limit: a planned drawing now ends at 8 s (`render/visual-plan.mjs`).
 Pictures: 270 -> 240 different ones, held shots 29 -> 83: a picture of the days after that has no better one free now holds its neighbour. The bank has run dry (406 pictures, 186 unused, about 35 of them neither clean-up nor a view from space), so only more drawings or real rig pictures help.
