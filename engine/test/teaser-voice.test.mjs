@@ -158,3 +158,26 @@ test("another disaster told as a comparison, or a lesson at the end, never opens
   ]);
   assert.match(String(pickTeaser(words)?.text), /the first chain snapped/);
 });
+
+test("Surfside replay: a before-the-collapse alarm log is not the actual collapse", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "About seven minutes before the tower fell, the fire alarm system recorded a trouble signal.",
+    ...calmLines(8,40),
+    "At noon the deck collapsed and the floors tore away from the tower columns.",
+    ...calmLines(22,70),
+  ]);
+  const t=pickTeaser(words);
+  assert.ok(t);
+  assert.match(t.text,/deck collapsed and the floors tore away/);
+  assert.doesNotMatch(t.text,/trouble signal/);
+});
+
+test("a nature or science film can open on an actual standalone discovery rather than a false disaster", () => {
+ const words=narrate([
+   ...calmLines(14),
+   "The researchers discovered a new species living in the dark water beneath the ice.",
+   ...calmLines(24,40)
+ ]);
+ assert.match(pickTeaser(words)?.text??"",/researchers discovered a new species/);
+});

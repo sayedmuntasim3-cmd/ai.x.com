@@ -45,6 +45,11 @@ function inWindow(t, w) { return t >= w.start && t < w.end; }
 
 /** @param {any} text */
 function hasDigit(text) { return /\d/.test(String(text ?? "")); }
+/** Transcribed numbers are often written out, e.g. "forty years". A bare "one" in
+ * "one day" is still a number, but the gate makes no claim about its relevance. @param {unknown} text */
+function hasSpokenNumber(text) {
+  return hasDigit(text) || /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b/i.test(String(text ?? ""));
+}
 
 /**
  * Compute the attention curve.
@@ -81,7 +86,7 @@ export function attentionWindows(o = {}) {
     const openLoop = loopTimes.some((t) => inWindow(t, w));
     // new fact/number: a word in the window contains a digit, or a new word not seen in previous windows
     const windowWords = words.filter((wd) => inWindow(Number(wd?.start), w));
-    const newFact = windowWords.some((wd) => hasDigit(wd?.text));
+    const newFact = windowWords.some((wd) => hasSpokenNumber(wd?.text));
     const signals = { visualChange, newFact, movement, sound, openLoop };
     const score = Object.values(signals).filter(Boolean).length;
     return { start: w.start, end: w.end, score, signals };
@@ -149,7 +154,7 @@ export function attentionRules(o = {}) {
   if (!openingStorySignal(early)) failures.push(`no concrete story beat evidenced in the first ${disasterBy}s`);
 
   // concrete number by 20s
-  const earlyNumber = words.some((wd) => Number(wd?.start) <= numberBy && /\d/.test(String(wd?.text)));
+  const earlyNumber = words.some((wd) => Number(wd?.start) <= numberBy && hasSpokenNumber(wd?.text));
   // also accept shots with numbers in their text
   if (!earlyNumber) failures.push(`no concrete number by ${numberBy}s`);
 

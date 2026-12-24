@@ -61,13 +61,14 @@ test("the flash-forward opens on the disaster's true picture when the opening li
   assert.equal(direct.shots.some((s) => s.boss === "flash-forward"), false);
 });
 
-test("every open loop gets a marker, and an unpaid loop is named for the script coach", () => {
+test("paid questions get an extra marker; unanswered ones are named for the script coach", () => {
   const r = applyHolding({ shots: shots(), scenes, durationSeconds: 120 });
   assert.ok(r.loops.length >= 1, "the question opens a loop");
   const markers = r.shots.filter((s) => s.boss === "hold-loop");
-  assert.equal(markers.length, r.loops.length);
+  assert.equal(markers.length, r.loops.filter(l=>l.paid).length);
   const unanswered = applyHolding({ shots: shots(), scenes: [{ ...scenes[0], narration: "A walkway hung over a lobby." }, { ...scenes[1], narration: "But why did it fall?" }, { ...scenes[2], narration: "A plate half as thick." }], durationSeconds: 120 });
   assert.ok(unanswered.unpaid.length >= 1, "a loop the film never pays is named");
+  assert.equal(unanswered.shots.filter(s=>s.boss==="hold-loop").length,0);
   assert.match(holdMarkdown(unanswered), /go to the script coach/);
 });
 

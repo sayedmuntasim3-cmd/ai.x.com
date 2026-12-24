@@ -117,12 +117,14 @@ export function plantQuestions(scenes, o = {}) {
     // The answer may come in the end-screen area; only the question card must open before it.
     if (s.at > duration - 1 || opensLoop(s.text)) continue;
     // Do not presuppose a contested, hypothetical or negated answer just to inflate attention.
-    if (/\b(?:might|could have|may have|would have|unconfirmed|allegedly|hypothetically|no evidence|did not|didn't|never|not known)\b/i.test(s.text)) continue;
+    if (/\b(?:might|could have|may have|would have|unconfirmed|allegedly|hypothetically|no evidence|did not|didn't|never|not known|(?:investigators?|researchers?|scientists?) (?:think|believe|suspect)|likely|possibly)\b/i.test(s.text)) continue;
     const free = (/** @type {string} */ k) => { const at = used.get(k) ?? []; return at.length < perKind && at.every((t) => s.at - t >= CURIOSITY.repeatGap); };
     const a = ANSWERS.find((x) => free(x.kind) && x.test.test(s.text));
     if (!a) continue;
     used.set(a.kind, [...(used.get(a.kind) ?? []), s.at]);
-    answers.push({ at: s.at, text: s.text, sc: s.sc, kind: a.kind, question: a.question });
+    const subject = a.kind === "failure" ? /^the ([a-z][a-z -]{1,32}?) (?:gave way|collapsed|ruptured|buckled|snapped|failed|gave out|broke apart)\b/i.exec(s.text)?.[1] : null;
+    const question = subject ? `WHAT HAPPENED TO THE ${subject.toUpperCase()}?` : a.question;
+    answers.push({ at: s.at, text: s.text, sc: s.sc, kind: a.kind, question });
   }
   // Which answers to ask about: the set that keeps a question open over the most whole 5-second windows (the unit the
   // attention curve reads). Every hand-over from one question to the next costs a window, so the winners' way wins:

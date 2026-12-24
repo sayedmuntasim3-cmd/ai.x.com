@@ -55,3 +55,8 @@ test("rolling re-hook evidence requires valid paid ledger events when payment is
   assert.ok(!good.failures.some(x=>x.includes("no re-hook evidenced")));
   assert.ok(!good.failures.some(x=>x.includes("no concrete story beat")));
 });
+
+test("a spoken number written out in the timed transcript satisfies the same number target", () => {
+ const r=attentionRules({duration:30,shots:Array.from({length:15},(_,i)=>({start:i*2,end:(i+1)*2})),words:[{start:.22,text:"For forty years, the tower stood here."}],numberBySeconds:11});
+ assert.ok(!r.failures.some(f=>f.includes("no concrete number")));
+});

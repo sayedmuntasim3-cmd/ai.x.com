@@ -9,6 +9,7 @@
  */
 
 import { sentencesOf as coachSentences, voiceCoach } from "./voice-coach.mjs";
+import { openingStorySignal } from "./opening-hook.mjs";
 
 export const TEASER = Object.freeze({
   minSeconds: 5,
@@ -37,11 +38,26 @@ const THING = /\b(dam|crest|wall|embankment|bridge|span|deck|towers?|walkways?|r
 /** The clock running: "at 11:55 in the morning", "two minutes later", "within seconds". */
 const CLOCK = /\b(\d{1,2}[:.]\d{2}|\d{1,2} ?[ap]\.?m\.?|o'clock|noon|midnight|seconds?|minutes?|suddenly|all at once|moments? later)\b/i;
 /** Paperwork, money, aftermath and study: true, but nobody stays for it. */
-const PAPER = /\b(contracts?|awarded|costs?|worth|dollars|\$|budget|lawsuit|suit|settle\w*|estimated|official|toll|reports?|reported\w*|stud(?:y|ied|ies)|researchers?|investigat\w*|conclu\w*|inspect\w*|agency|administration|commission|board|law|codes?|years? (?:later|before|after)|until the|traced)\b|\$/i;
+const PAPER = /\b(contracts?|awarded|costs?|worth|dollars|\$|budget|lawsuit|suit|settle\w*|estimated|official|toll|reports?|reported\w*|stud(?:y|ied|ies)|researchers?|investigat\w*|conclu\w*|inspect\w*|agency|administration|commission|board|law|codes?|years? (?:later|before|after)|until the|traced|recorded|alarm system|log (?:entry|showed)|trouble signal|test (?:rig|specimen))\b|\$/i;
 /** Somebody else's disaster, brought in to compare. */
 const ELSEWHERE = /\b(another|this time|elsewhere|years (?:later|before|earlier)|in history|ever since)\b/i;
 const SUPPOSED = /\b(if|could|would|might|may|should|had (?:never|not)|imagine|think about|suppose)\b/i;
 const NUMBER = /\d/;
+/** Specific discovery or striking outcome can anchor a non-disaster documentary.
+ * The existing opening checker supplies the genre-independent narrative signal. */
+const DISCOVERY = /\b(?:discovered|revealed|uncovered|found evidence|survived|adapted|transformed|invented|became the first|changed how|worked by|recovered)\b/i;
+/** A reference to the event in a subordinate time clause is not the event happening
+ * in the selected sentence. Surfside replay: "Before the tower fell, the alarm recorded..."
+ * was incorrectly boosted as a collapse. @param {string} text */
+function eventClause(text) {
+  const t = String(text ?? "");
+  // If no comma separates the clause, decline the event bonus rather than guess.
+  if (/^\s*(?:(?:about|roughly|nearly|just|only)\s+)?(?:[\w:-]+\s+){0,6}(?:before|after)\b/i.test(t)) {
+    const comma = t.indexOf(",");
+    return comma < 0 ? "" : t.slice(comma + 1);
+  }
+  return t;
+}
 const CONNECTOR = /^(but|and|so|then|or|because|which|that|this|these|those|he|she|they|it)\b/i;
 const END = /[.!?]["'”’)]*$/;
 
@@ -101,13 +117,17 @@ export function pickTeaser(words, o = {}) {
       const stake = flags.some((x) => x.stake), number = flags.some((x) => x.number);
       const agrees = Boolean(strongest) && Number(strongest?.at) >= from - 0.5 && Number(strongest?.at) < to;
       const paper = PAPER.test(text) || SUPPOSED.test(text);
-      const events = sentences.slice(a, b + 1).filter((x) => (x.text.match(EVENT) ?? []).length > 0 && THING.test(x.text) && !SUPPOSED.test(x.text) && !ELSEWHERE.test(x.text)).length;
-      const verbs = (text.match(EVENT) ?? []).length;
+      const eventTexts = sentences.slice(a, b + 1).map((x) => eventClause(x.text)).filter((t) => (t.match(EVENT) ?? []).length > 0 && THING.test(t) && !SUPPOSED.test(t) && !ELSEWHERE.test(t) && !PAPER.test(t));
+      const events = eventTexts.length;
+      const verbs = eventTexts.reduce((n, t) => n + (t.match(EVENT) ?? []).length, 0);
       // The film's own failure is told before its last quarter; after that, a collapse is a comparison or a lesson.
       const happens = events && from <= total * TEASER.eventBefore ? 14 + Math.min(verbs, 3) + (events > 1 ? 2 : 0) + (CLOCK.test(text) ? 3 : 0) : 0;
       // The failure as it happens, then the stake (deaths, collapse, failure), then the number, then drama words; the coach's own pick breaks the tie in favour of agreement.
-      const score = (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? (paper ? 2 : 8) : 0) + happens + (paper ? -5 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
-      if (drama === 0 && !stake && !happens) continue; // a teaser must show the disaster or its stake, not a bare number
+      const discovery = !SUPPOSED.test(text) && !ELSEWHERE.test(text) && !CONNECTOR.test(sentences[a].text) &&
+        DISCOVERY.test(text) && openingStorySignal(text) === "action";
+      const score = (discovery ? 8 : 0) + (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? (paper ? 2 : 8) : 0) + happens + (paper ? -5 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
+      if (drama === 0 && !stake && !happens && !discovery) continue;
+      if (!happens && /\b(?:alarm system|trouble signal|log entry|recorded a signal)\b/i.test(text)) continue; // a teaser must show the disaster or its stake, not a bare number
       if (!best || score > best.score || (score === best.score && from < best.from)) best = { from, to, seconds, text, score, wordFrom: sentences[a].i, wordTo: sentences[b].j };
     }
   }

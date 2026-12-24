@@ -10,6 +10,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 25 Dec BD follow-up: broad-genre hooks and truthful re-hooks (nature, discovery, history, economics, human stories, disaster). Existing opening, script, curiosity and attention checks improved; title card does not prove sound, ordinary headcount does not prove deaths, everyday cuts do not prove re-hooks. New question types use the film's own answer. Public YouTube reference metadata and official retention guidance recorded in hook mission state; no invented watch counts or audience retention. No new full rendered film.
 
+- 25 Dec BD actual-film replay: 299-shot 33:31 prior Surfside manifest and 506 cues. Removed bogus warning-card and unrelated-answer credit; strict ledger flags 25 payoff checks as unverified, not definitively unpaid. Controlled same-material A/B moves the main question from 25.568s to 14.443s while keeping 5 first-30s cuts (B2); no new media, no score claim. 129 targeted checks and strict typecheck pass; prior checkpoint CI green. Actual full B2 mux: same 2011.541583s, all 48277 source video packets preserved in exact expected order, sampled audio correlation ≥0.9999 and zero observed offset within matched segments; overall quality HOLD; see mission state. No merge.
+
 ## 24 Dec 2026, Shorts handoff — stopped at the owner's request (draft PR #683)
 
 - **Status: HOLD / NOT READY.** [PR #683](https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/683) is open, draft, unmerged and conflicts with `main`. The owner rejected the actual Shorts reviews and directed the session to stop and leave the PR as a draft. Do not merge, deploy or treat it as completed without a new owner decision and a passing end-to-end quality review.

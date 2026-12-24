@@ -92,3 +92,20 @@ test("a denial or a missed warning opens a loop; a plain fact or number does not
   assert.ok(!opensLoop("114 people were dead."));
   assert.equal(identifyLoops([{ sc: "SC0004", start: 24, end: 28, narration: "And the cause was not a storm or an earthquake." }]).length, 1);
 });
+
+test("real-film replay regression: unrelated because and repeated subject are not an answer", () => {
+  const s=(start,narration)=>({sc:"S"+start,start,end:start+10,narration});
+  for (const sentence of [
+    "The work continued because the rules changed.",
+    "The building stood for decades.",
+    "The question was how it survived?",
+    "In June they published a new report.",
+  ]) {
+    const [loop]=identifyLoops([s(0,"Why did the floor stop there?"),s(45,sentence)]);
+    assert.equal(loop.paid,false,sentence);
+  }
+  const [linked]=identifyLoops([s(0,"Why did the floor stop there?"),s(10,"The floor stopped because the steel connections held.")]);
+  assert.equal(linked.paid,true);
+  const [separate]=identifyLoops([s(0,"Why did the floor stop there?"),s(10,"What happened to the roof?"),s(20,"The answer was the roof shifted.")]);
+  assert.equal(separate.paid,false);
+});
