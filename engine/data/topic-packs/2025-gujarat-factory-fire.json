@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2025-gujarat-factory-fire",
+  "topic": "2025-gujarat-factory-fire",
+  "title": "2025-gujarat-factory-fire",
+  "builtAt": "2026-12-24T10:36:02.548Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2025-gujarat-factory-fire",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
