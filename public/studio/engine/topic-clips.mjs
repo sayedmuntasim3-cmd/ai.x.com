@@ -31,6 +31,15 @@ const tet = (/** @type {string} */ id, /** @type {number} */ at, /** @type {numb
 const usgs = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-${id}`, USGS_FILE, USGS_PAGE, "2011", at, seconds, title, caption, "U.S. Geological Survey", USGS];
 const guard = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-${id}`, HESCO_FILE, HESCO_PAGE, "2011", at, seconds, title, caption, "Louisiana National Guard, via DVIDS", DVIDS];
 
+// Coast Guard footage of the 2010 spill response; each DVIDS page is marked PUBLIC DOMAIN. No `source` row is needed.
+const dw = (/** @type {string} */ path, /** @type {string} */ video) => (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`dwh-clip-${id}`, `https://d34w7g4gy10iej.cloudfront.net/video/${path}`, `https://www.dvidshub.net/video/${video}`, "2010", at, seconds, title, caption, "U.S. Coast Guard, via DVIDS", DWH];
+const DWH = Object.freeze({ source: "dvids", licence: "PUBLIC-DOMAIN", category: "U.S. Coast Guard" });
+const DW_SKIM = dw("1312/DOD_101058442/DOD_101058442-720x480-800k.mp4", "315512");
+const DW_AIR = dw("1312/DOD_101058563/DOD_101058563-720x480-800k.mp4", "315602");
+const DW_FLARE = dw("1312/DOD_101058307/DOD_101058307-720x480-800k.mp4", "315421");
+const DW_BURN = dw("1312/DOD_101056350/DOD_101056350-640x480-800k.mp4", "315094");
+const DW_BEACH = dw("1312/DOD_101058322/DOD_101058322-720x480-800k.mp4", "315432");
+
 /** @type {Readonly<Record<string, ReadonlyArray<any[]>>>} */
 export const TOPIC_CLIPS = Object.freeze({
   "st-francis-dam": [
@@ -76,6 +85,31 @@ export const TOPIC_CLIPS = Object.freeze({
     tet("canyon", 998.5, 7, "The Teton River canyon after the flood", "The Teton River running through its stripped canyon after the dam failed."),
     tet("crews-mud", 1203.9, 5, "Utility crews working in the mud, from the air", "Crews and trucks work in the mud to restore power after the Teton Dam flood."),
     tet("cleanup", 1212, 6, "A bulldozer clears a wrecked house", "A bulldozer pulls down a house wrecked by the Teton Dam flood."),
+  ],
+  "deepwater-horizon": [
+    DW_SKIM("skim-far", 5.5, 5.5, "A Coast Guard cutter skimming oil off the coast, June 2010", "A Coast Guard cutter works the water off the Alabama and Florida coast during the Deepwater Horizon oil spill, June 2010."),
+    DW_SKIM("skim-boom", 27, 6.5, "An oil skimmer working inside orange boom", "An oil skimmer draws in oil inside a ring of orange boom, Deepwater Horizon response, June 2010."),
+    DW_SKIM("skim-deck", 38, 8, "Crew watch the skimming boom from a Coast Guard cutter", "The crew of a Coast Guard cutter watch the oil boom beside the ship at dusk, June 2010."),
+    DW_SKIM("skim-close", 53, 7, "Oily water swirls into a skimmer", "Oily water swirls into a skimmer head, seen close, Deepwater Horizon spill, June 2010."),
+    DW_SKIM("skim-head", 72.5, 8, "A skimmer head pulling in oil", "A skimmer pulls a sheet of oil off the Gulf surface, June 2010."),
+    DW_AIR("air-plane", 5, 7, "A Coast Guard aircraft flies over the Gulf spill", "A Coast Guard HC-144 aircraft flies over the Gulf of Mexico looking for heavy oil, June 2010."),
+    DW_AIR("air-fleet", 20.5, 8, "The fleet of ships at the leaking well, from the air", "Ships and rigs gathered over the leaking Macondo well, seen from the air, June 2010."),
+    DW_AIR("air-flares", 44, 8, "Ships flaring gas at the well site, from the air", "Vessels at the well site burn off gas brought up from the damaged well, seen from the air, June 2010."),
+    DW_AIR("air-smoke", 57, 7, "Smoke rises over the well site", "A flare and black smoke rise from a ship at the well site, rigs around it, June 2010."),
+    DW_AIR("air-sheen", 68, 8, "Oil sheen spreading on the Gulf, from the air", "A pale sheet of oil spreads across the Gulf of Mexico, seen from the air, June 2010."),
+    DW_AIR("air-slick", 84, 8, "Streaks of oil on the sea surface", "Streaks and patches of oil cover the sea surface, seen from a Coast Guard aircraft, June 2010."),
+    DW_FLARE("flare-dusk", 5, 5, "The drillship Discoverer Enterprise flaring at dusk", "The drillship Discoverer Enterprise burns gas from the damaged well at dusk, May 16, 2010."),
+    DW_FLARE("flare-close", 17, 7.5, "The gas flare seen close at night", "A huge gas flame burns at the end of the flare boom of the Discoverer Enterprise, May 2010."),
+    DW_FLARE("flare-boom", 65, 8, "Flare boom burning gas from the damaged wellhead", "Gas from the damaged Deepwater Horizon wellhead burns on a flare boom at night, May 2010."),
+    DW_FLARE("flare-day", 83, 5.5, "The flare boom under a cloudy sky", "The flare boom of a drillship burns gas from the damaged well under a cloudy sky, May 2010."),
+    DW_BURN("burn-wide", 4.5, 8, "Black smoke from a controlled burn of spilled oil", "A tall column of black smoke rises from a controlled burn of spilled oil in the Gulf, April 28, 2010."),
+    DW_BURN("burn-near", 21, 8, "Vessels beside a controlled oil burn", "Vessels work beside a controlled burn of spilled oil, black smoke above the water, April 2010."),
+    DW_BURN("burn-column", 32, 6, "The smoke column of an oil burn at sea", "A controlled burn of oil sends a thick smoke column over calm water, April 2010."),
+    DW_BEACH("beach-bags", 9, 6, "A cleanup worker on a Grand Isle beach", "A worker shovels oiled sand on the beach at Grand Isle, Louisiana, May 21, 2010."),
+    DW_BEACH("beach-crew", 28, 8, "Cleanup workers shovel oil from the beach", "Contract workers shovel washed-up oil into bags on a Grand Isle beach, May 2010."),
+    DW_BEACH("beach-oil", 59.5, 4, "Patches of oil on the sand", "Dark patches of washed-up oil lie on the sand at Grand Isle, May 2010."),
+    DW_BEACH("beach-work", 66, 7, "Workers bagging oiled sand", "Workers with shovels and bags clear oiled sand along the surf at Grand Isle, May 2010."),
+    DW_BEACH("beach-sacks", 87, 6, "Bags of oiled sand on the beach", "Filled bags of oiled sand lie in a row on the Grand Isle beach, May 2010."),
   ],
   "old-river-control": [
     usgs("gates", 40.8, 4.1, "A long flood control gate structure in Louisiana, 2011", "A long concrete flood control structure with rows of gate bays, filmed during the 2011 Mississippi flood."),
