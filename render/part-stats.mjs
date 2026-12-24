@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 
 /** What a shot says about its picture. Never its timing or its identity: those stay the plan's. */
 const PICTURE = Object.freeze(["type", "url", "sourceIn", "still", "sourceTitle", "sourcePageUrl", "licence", "credit", "creditTop", "chip", "author",
-  "relevance", "held", "text", "style", "shotType", "motion", "speed", "move", "frame", "focus", "crop", "playsOn", "fileHash", "graphic"]);
+  "relevance", "held", "text", "style", "shotType", "motion", "speed", "move", "frame", "focus", "crop", "playsOn", "fileHash", "graphic", "ai", "aiGenerated"]);
 
 /** A shot's picture record now, to travel with its segment or its part. @param {any} v */
 export const pictureOf = (v) => Object.fromEntries(PICTURE.filter((k) => v[k] !== undefined).map((k) => [k, v[k]]));
