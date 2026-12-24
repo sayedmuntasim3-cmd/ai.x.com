@@ -7,16 +7,17 @@
  * picking again cannot help; showing the weak one for no time can.
  *
  * Only a plain picture is taken over and only by a plain picture: a shot with its own words, date, map, drawing or
- * chapter title stays. The cold open (30 s) keeps its cuts. A joined still keeps `split-shots.mjs`'s 6 s limit unless its camera moves (then 7 s), and one picture never runs past the critic's 9 s.
+ * chapter title stays. The cold open (30 s) keeps its cuts. A joined still keeps `split-shots.mjs`'s 6 s limit, moving or not (until 24 Dec a moving one ran to 7 s, which the
+ * proof's own 6 s limit capped at 6/10 motion on three Deepwater films in a row), and one picture never runs past the critic's 9 s.
  * `keep` names shots a repair round re-picked: they are never taken over, or the new picture would not be in the plan the
  * repair reads (`render/segment-reuse.mjs` pinPlan) and the old one would stay, silently. A cut piece follows its shot.
  */
 import { SPLIT_OVER, quotedComment } from "./split-shots.mjs";
 
-export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: 7, movingStillSeconds: 7, runSeconds: 9 });
+export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: 7, runSeconds: 9 });
 
-/** A still whose camera really moves (a push, pan or tilt) holds as long as footage does; a held frame does not. */
-const longest = (/** @type {any} */ p) => (!p.still ? WEAK_JOIN.clipSeconds : p.move && p.move.kind !== "hold" && p.move.amount > 0 ? WEAK_JOIN.movingStillSeconds : SPLIT_OVER);
+/** Footage holds longer than a still: the proof counts any still over SPLIT_OVER (engine/src/proof-numbers.mjs longestStillSeconds). */
+const longest = (/** @type {any} */ p) => (p.still ? SPLIT_OVER : WEAK_JOIN.clipSeconds);
 const picture = (/** @type {any} */ v) => v?.type === "clip" && Boolean(v.url);
 const under = (/** @type {any} */ v) => Number.isFinite(v?.relevance) && v.relevance < WEAK_JOIN.floor;
 const ownWork = (/** @type {any} */ v) => Boolean(v.chapterTitle || v.title || v.text || v.graphic || v.map || v.chart || v.split || v.counter || v.dateStamp || v.coldOpen);

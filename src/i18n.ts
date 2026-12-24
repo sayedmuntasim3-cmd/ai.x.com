@@ -21,6 +21,10 @@ const S: Record<string, Pair> = {
   "nav.voice": ["Voice", "ভয়েস"],
   "voice.title": ["Script to voice", "লেখা থেকে ভয়েস"],
   "voice.sub": ["Paste your script, choose a narrator and get the voice as an MP3. Free during the private beta.", "আপনার লেখা পেস্ট করুন, ন্যারেটর বেছে নিন, ভয়েস MP3 হিসেবে পান। প্রাইভেট বিটায় বিনামূল্যে।"],
+  "voice.short": [
+    "This voice is under 8 minutes. The studio makes its best films from 8 minutes up: a shorter one has little time to build the story and is more likely to be kept as a draft. You can still make it.",
+    "এই ভয়েসটা ৮ মিনিটের কম। স্টুডিও ৮ মিনিট বা তার বেশি লম্বা ভয়েসে সবচেয়ে ভালো ফিল্ম বানায়: ছোট হলে গল্প গড়ার সময় কম থাকে, ফিল্ম ড্রাফট হয়ে থাকার সম্ভাবনা বেশি। চাইলে তবুও বানাতে পারেন।",
+  ],
   "nav.account": ["Account", "অ্যাকাউন্ট"],
   "nav.guide": ["Guide", "গাইড"],
   "nav.menu": ["Main", "মূল মেনু"],

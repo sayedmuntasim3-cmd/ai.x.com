@@ -1,5 +1,7 @@
 # Zupona AI Studio: working rules (read first, every session)
 
+**Before any work, read `AGENTS.md`** (working rules for every person and AI: at most 2 sessions at once, one owner per area, check existing code and open PRs first, work is done only when merged to `main`, merge yourself when tested together and nothing breaks, fix or revert any breakage, always report to the owner, measure on a real film, keep `docs/WORK-LOG.md`).
+
 Owner writes in Bangla: reply in Bangla, short and plain. Work continues on the
 branch you are on; never spend money or add a paid API.
 Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার্জের অনুমতি আমি দিছি, লিখিত অনুমতি

@@ -37,6 +37,7 @@ import { timedCachedFetch } from "../render/search-cache.mjs";
 import { picturesPaceLine, slowestSources } from "../render/search-budget.mjs";
 import { REPEAT_RULE, repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { normalizeMemory } from "../render/picture-memory.mjs";
+import { libraryForLines } from "./library-lines.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { filmClockFromEnv } from "../engine/src/film-clock.mjs";
 /** W15: one clock for the whole film (ZUPONA_FILM_T0 from the workflow); a stage that runs late is cut, never killed. */
@@ -84,7 +85,7 @@ import { eventProfile, researchReport, reportLine } from "../engine/src/archive-
 import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
-import { aiCandidates, isAiAsset, knownLook, vetPool } from "../engine/src/ai-pool.mjs";
+import { aiCandidates, knownLook, vetPool } from "../engine/src/ai-pool.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
 import { ownBrainFromEnv, withOwnBrain } from "./own-brain.mjs";
 import { earlyLines } from "./early-lines.mjs";
@@ -983,18 +984,11 @@ export async function pictures(o) {
         const list = bankFillList(assets, bt.id);
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
         // W13: the owner's AI illustrations, kept apart (tagged, never archive): the photo-poor strategy may use them as "Illustration" (engine/src/photo-poor.mjs).
-        // The pool is the topic's own AI pictures, else those of another bank of the niche; each is looked at once by the free eyes and kept only if it
+        // The pool is the topic's own AI pictures, never another topic's; each is looked at once by the free eyes and kept only if it
         // shows an engineering-disaster scene (engine/src/ai-pool.mjs). No eyes (no Groq key): no AI picture is used.
         /** @type {any[]} */ const aiList = [];
         try {
-          const manifests = [{ topic: bt.id, manifest: man }];
-          if (!(Array.isArray(man?.assets) ? man.assets : []).some(isAiAsset)) {
-            for (const t of idx?.topics ?? []) {
-              if (t.id === bt.id) continue;
-              try { const m = await (await fetch(bankManifestUrl(t.id))).json(); manifests.push({ topic: t.id, manifest: m }); if ((Array.isArray(m?.assets) ? m.assets : []).some(isAiAsset)) break; } catch { /* the next bank */ }
-            }
-          }
-          const cands = aiCandidates(manifests);
+          const cands = aiCandidates(bt.id, [{ topic: bt.id, manifest: man }]);
           // Our own eyes already looked at every picture of the owner's library once (engine/data/ai-pool-looks.json, made by
           // local/ai-pool-looks.mjs): no film waits for a free day to use them. A picture added since is looked at now.
           const known = await readFile(new URL("../engine/data/ai-pool-looks.json", import.meta.url), "utf8").then((t) => JSON.parse(t).looks, () => ({}));
@@ -1007,14 +1001,14 @@ export async function pictures(o) {
             const v = await vetPool(cands, knownLook(known, (u) => idOf.get(u) ?? "", eyesNow), { url: urlOf });
             looked = v.looked;
             for (const k of v.kept) { const e = bankFillList([k.asset], k.from)[0]; if (e) aiList.push({ ...e, aiGenerated: true, title: k.what || e.title }); }
-            console.log(`topic bank: ${cands.length} AI illustrations in the niche pool (${cands[0].from}); the eyes looked at ${v.looked} and kept ${aiList.length} (${v.failed} looks failed)`);
+            console.log(`topic bank: ${cands.length} AI illustrations of ${bt.id} itself; the eyes looked at ${v.looked} and kept ${aiList.length} (${v.failed} looks failed)`);
           }
           // No eyes to look (no key, or the free day is used up): the owner's own AI pictures made for THIS topic are kept as they are
-          // (he made them for this film); another topic's pool still needs a look. Teton Dam (19 Dec) used none of its 347.
+          // (he made them for this film). Teton Dam (19 Dec) used none of its 347.
           if (!looked) {
             const own = cands.filter((/** @type {any} */ c) => c.from === bt.id).slice(0, 36);
             for (const c of own) { const e = bankFillList([c.asset], c.from)[0]; if (e) aiList.push({ ...e, aiGenerated: true }); }
-            console.log(`topic bank: ${cands.length} AI illustrations in the niche pool; no eyes could look (${eyesNow ? "the free day is used up" : "no eyes in this job"}), so the ${aiList.length} made for ${bt.id} itself are used unseen`);
+            console.log(`topic bank: ${cands.length} AI illustrations of ${bt.id} itself; no eyes could look (${eyesNow ? "the free day is used up" : "no eyes in this job"}), so ${aiList.length} are used unseen`);
           }
         } catch (e) { console.log("- AI illustration pool skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
         await writeFile(join(o.out, "topic-bank-ai.json"), JSON.stringify(aiList, null, 1));
@@ -1616,6 +1610,7 @@ async function main() {
         console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
         await seenSyncRun({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! Picture sync on what is seen failed (${String(e?.message ?? e).slice(0, 120)}).`));
         await bankLinesRun({ run: out, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The bank could not be matched to the lines (${String(e?.message ?? e).slice(-300)}); the repair fills them.`));
+        await libraryForLines({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The owner's library could not be searched (${String(e?.message ?? e).slice(0, 200)}).`));
       } catch (e) {
         console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
       }

@@ -9,7 +9,7 @@ import {
   chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf , oldestFirst } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -614,4 +614,9 @@ test("one server that goes silent does not hold the bank: the work is given up a
   await assert.rejects(within(new Promise(() => {}), -5, "pick"), /given up/);
   assert.equal(await within(Promise.resolve(7), 1000, "download"), 7);
   await assert.rejects(within(Promise.reject(new Error("HTTP 500")), 1000, "download"), /HTTP 500/);
+});
+
+test("the oldest bank is built first, one never built before all", () => {
+  const got = oldestFirst([{ id: "a" }, { id: "b" }, { id: "c" }], [{ id: "a", updatedAt: "2026-12-20T00:00:00Z" }, { id: "b", updatedAt: "2026-12-10T00:00:00Z" }]);
+  assert.deepEqual(got.map((t) => t.id), ["c", "b", "a"]);
 });

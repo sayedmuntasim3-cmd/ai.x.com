@@ -126,6 +126,21 @@ export async function colourisePlan(t, o) {
 }
 
 /**
+ * A shot that was given another picture drops the old one's colouring and its label (the new one was drawn grey under
+ * "COLOURISED"); a picture held from a coloured shot brings that shot's colouring with it.
+ * @param {any} v the shot @param {any} [from] the shot whose picture it now holds
+ */
+export function recolour(v, from) {
+  delete v.colour;
+  delete v.colourised;
+  if (typeof v.chip === "string") {
+    v.chip = v.chip.split(" · ").filter((x) => x !== LABEL).join(" · ");
+    if (!v.chip) delete v.chip;
+  }
+  if (from?.colourised) Object.assign(v, { colour: from.colour, colourised: true, chip: v.chip ? `${v.chip} · ${LABEL}` : LABEL });
+}
+
+/**
  * The parts' and the join's picture fetch: a still that was coloured on the plan is drawn from its coloured file.
  * @param {{ video: any[] }} t @param {(url: string) => Promise<string>} fetch
  */

@@ -1,5 +1,7 @@
 # Zupona AI Studio
 
+> **Working on this repo? Read [`AGENTS.md`](AGENTS.md) first.** Every person and AI agent must follow it.
+
 An AI documentary studio for YouTube: from an idea (or, soon, your own
 voiceover) to a researched script, a shot-by-shot production blueprint, and
 a rendered film with licensed footage.

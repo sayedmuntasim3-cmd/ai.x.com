@@ -2,9 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
+import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { applyVisualPlan, planSeconds, spokenAt } from "./visual-plan.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
+// The script writes its numbers out for the voice: "ninety-six million", "nine forty-one", "half past nine" are 96, 9:41 and 9:30 on a drawing.
+const HOUR = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve";
+const heard = (/** @type {string} */ s) => inDigits(s.replace(/[\s-](million|billion)\b/gi, " | $1").replace(new RegExp(`\\b(${HOUR}) (?=(?:ten|fifteen|twenty|thirty|forty|fifty)\\b)`, "gi"), "$1 | ").replace(/half past/gi, "30 |").replace(/o'clock/gi, "| 00"));
 const say = (text, from = 0) => text.split(/\s+/).map((t, i) => ({ text: t, start: from + i * 0.4 }));
 
 for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) test(`${file}: every planned line is in the script, past the opening, names a listed source, and every number it draws is said or checked`, () => {
@@ -14,7 +18,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) 
   const words = say(script);
   const ids = new Set([...facts.matchAll(/^- ([A-Z]\d*) /gm)].map((m) => m[1]));
   // the table's checked rows: a removed row is not a fact
-  const known = (script + facts.split("\n").filter((l) => /^\|.*\| *(ok|confirmed|fixed|corrected)/i.test(l)).join(" ")).replace(/(\d),(?=\d{3})/g, "$1");
+  const known = (`${script} ${inDigits(script)} ${heard(script)} ` + facts.split("\n").filter((l) => /^\|.*\| *(ok|confirmed|fixed|corrected)/i.test(l)).join(" ")).replace(/(\d),(?=\d{3})/g, "$1");
   for (const m of plan.moments) {
     const at = spokenAt(words, m.quote);
     // the fastest narrator says 2.5 words a second here: no drawing in the cold open's window
@@ -24,7 +28,10 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) 
     // American spelling in everything the viewer reads.
     assert.doesNotMatch(JSON.stringify(m.graphic), /\b(centres?|centred|modelled|modelling|metres?|litres?|fibres?|colours?|harbours?|neighbours?|labour|armour|behaviour|defences?|travell(ed|ing)|levelled|signalled|mould|analyse[ds]?|organis\w+|centralis\w+|catalogue|storey)\b/i, m.quote);
     const d = m.graphic.data;
-    const drawn = [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).flatMap((i) => [i.text, i.year, i.label])].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
+    // A row of steps is counted 1, 2, 3: an order, not a fact. Every other number is.
+    const steps = m.graphic.template === "timeline" && d.items.every((/** @type {any} */ i, /** @type {number} */ k) => String(i.year) === String(k + 1));
+    const kit = [d.value, d.feet, d.text, d.from, d.quote, d.by, ...[d.to ?? []].flat(), ...(d.layers ?? []).map((/** @type {any} */ l) => l.text), ...(d.marks ?? []).map((/** @type {any} */ x) => x.text)];
+    const drawn = [...kit, d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).flatMap((i) => [i.text, steps ? "" : i.year, i.label])].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
     // the frame holds four words of a title, a step or a label: more is cut off mid-sentence
     for (const s of [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text)].filter(Boolean)) assert.ok(s.split(/\s+/).length <= 4, s);
     for (const n of drawn.match(/\d+/g) ?? []) assert.ok(new RegExp(`\\b${n}\\b`).test(known), `${m.quote}: ${n}`) ;
@@ -75,6 +82,21 @@ test("a plain card of words does not push a planned drawing out; a designed card
   assert.equal(beside({ shotType: "kinetic-type", text: "Only words here" }).placed.length, 1);
   assert.equal(beside({ shotType: "stat", counter: true, text: "400" }).left[0].why, "next to a card");
   assert.equal(beside({ shotType: "diagram", graphic: { template: "timeline" } }).left[0].why, "next to a card");
+});
+
+test("a number card or a place map the film drew by itself gives way to the script's drawing, never to one the film found itself", () => {
+  const video = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, type: "clip", url: `u${i}`, start: i * 5, end: i * 5 + 5, frames: 150 }));
+  const words = say("the sand rolls along the bottom", 40);
+  const drawing = { quote: "the sand rolls along the bottom", graphic: { template: "mechanism", data: { title: "Sand" } } };
+  const over = (/** @type {any} */ card, /** @type {any} */ more = {}) => { const v = video.map((x) => ({ ...x })); v[8] = { ...v[8], type: "card", url: null, ...card }; return applyVisualPlan(v, { moments: [{ ...drawing, ...more }] }, { captions: [{ words }] }); };
+  for (const card of [{ shotType: "diagram", map: { lat: 1, lon: 2 } }, { shotType: "kinetic-type", counter: true, text: "400" }]) {
+    const r = over(card);
+    assert.equal(r.placed.length, 1, JSON.stringify(r.left));
+    assert.equal(r.video.filter((v) => v.type === "card").length, 1);
+    assert.equal(r.video.reduce((n, v) => n + v.frames, 0), 1800);
+    assert.equal(over(card, { at: 40 }).left.length, card.map ? 1 : 0);
+  }
+  assert.equal(over({ shotType: "diagram", map: { lat: 1, lon: 2 }, locked: true }).left[0].why, "another designed shot there");
 });
 
 test("a drawing with three steps stays to the end of its explanation, never past the hold limit; others keep the plan's seconds", () => {

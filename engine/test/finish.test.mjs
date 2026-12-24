@@ -287,3 +287,11 @@ test("W8: a finish card that read no picture says the cuts were not measured, ne
   const read = finishReport({ video, durationSeconds: 4, finish: { exposure: { fixes: [{ id: "S1", brightness: 0 }], jumps: [], measured: 1 } } });
   assert.match(finishMarkdown(read), /\| Exposure jumps left \| 0 \(1 pictures read\)/);
 });
+
+test("a film of a recent event is not told that it lost its old pictures; an old year in a title is still flagged", () => {
+  const film = (/** @type {string[]} */ titles) => finishReport({ durationSeconds: titles.length * 4, video: titles.map((sourceTitle, i) => ({ id: `s${i}`, type: "clip", still: true, url: `u${i}`, sourceTitle, start: i * 4, end: i * 4 + 4, grade: "clean" })) });
+  const flagged = (/** @type {any} */ r) => JSON.stringify(r).includes("finish.no-era-picture");
+  assert.equal(flagged(film(["BP containment 2010-04-26", "Oil on the marsh", "June 2010, boom"])), false);
+  assert.equal(flagged(film(["BP containment 2010-04-26", "Texas City, 1947"])), true);
+  assert.equal(flagged(film(["Oil on the marsh", "A rig"])), true);
+});

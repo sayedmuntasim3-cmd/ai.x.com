@@ -2,6 +2,34 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, picture team (#692, #693 and the third join)
+
+- **#692, #693 merged and live.** Bank clips can be opened by the eyes (Deepwater 0 -> 11 of 11), the bank's line pairs reach the plan (#686 did nothing without it), no lock on a one-word topic ("Flood"), real colour photographs are not recoloured, stills lightly sharpened, no 2.39 bars by default, archive cards cut to the photograph, tilted satellite strips refused. The last look only marks and warns.
+- **Third join:** every AI picture says "Illustration", also after a swap while drawing (St. Francis plan 12 -> 34 of 34 shots). The nightly bank build ends in time and stores each topic when it is built (it had failed since 13 Dec; trial of two topics passed on a branch). The owner's library index holds 15,436 Drive files, but the library stays OFF in films: 14 hidden pairs, 8 better, 4 worse, 2 neither.
+- Baseline before all this, Teton 51591905593: film 7.9, pictures 4.3; words shown 75 %, distinct 67 %, returns within 600 s 62.
+- New Deepwater bank stored (run 51621741374): 342 photographs, 34 clips.
+- **Not proven:** no finished film has run with this code. Left: a proof film (Deepwater), truer banks per topic (`claude/pic-d3-banks`), shot length and camera moves (`claude/pic-d8-presentation`), the choice's time guard (`claude/pic-d5-subject-lock`: replay got worse, not to be joined until explained). State: `docs/missions/pictures10/BOSS.md` on `claude/pic-boss-notes`.
+
+## 24 Dec 2026, Shorts handoff — stopped at the owner's request (draft PR #683)
+
+- **Status: HOLD / NOT READY.** [PR #683](https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/683) is open, draft, unmerged and conflicts with `main`. The owner rejected the actual Shorts reviews and directed the session to stop and leave the PR as a draft. Do not merge, deploy or treat it as completed without a new owner decision and a passing end-to-end quality review.
+- Proof: the separate local follow-up patch passed 120 targeted software tests, but is not the remote PR head or an integrated main-branch CI result. The 32.91-second narration recut and 9.2-second 1080×1920 opening review were rendered; the owner rejected the visual/animation quality. The complete Short, voice quality and audience response remain unproven. No viral score or production-readiness claim.
+- The draft and review artifacts are retained; no runtime code, other teams' work or production was changed by this handoff note.
+
+## 24 Dec 2026, an engineering film explains with its own kinds of drawing (NEXT-3-STEPS task 5)
+
+- Deepwater's plan has 77 drawings (was 19). Five new kinds in `render/graphics/engineer-kit.mjs` for every film: `gauges`, `trace`, `barriers`, `depth` (painted section through sea and rock), `links`. A row of 2 or 3 steps now stands whole in the frame (`timeline`).
+- A number card or a place map the film drew by itself gives its place to the script's drawing (never the title map). No film law was changed. Replayed on film 711's own files: 10 drawings placed before, 77 now.
+- A joined still stops at 6 s (motion 6/10 came from 7 s ones). A company's own guilty plea counts as the finding behind the word (safety 6/10). A film of a recent event is no longer told it lost its old pictures (grade 7/10).
+- `docs/voices/v3/30-length-8-minutes` and `31-length-60-minutes` test the length range (task 7): parts of the checked Johnstown and St. Francis scripts, no new fact.
+- Where a film may draw AI pictures, up to 12% of its shots may change a real picture of something else for a labelled drawing of the line, worst first, never for a stated fact. A self-test draws none, so this is unproven.
+
+## 24 Dec 2026, AI drawings carry their licence, no topic borrows another's, short voices are warned about
+
+- The studio's own FLUX drawings had no known licence and no source, so the upload kit failed `pictures-licensed` and `licences-safe`; worse, `ai-disclosure` said "no AI illustration on screen" (it knew only the owner's library). `drawnRecord` (`engine/src/illustration.mjs`) now names the model and its Apache 2.0 licence; `kit-credits.mjs` adds the model's page and counts them for YouTube's "Altered or synthetic content". Replayed on the owner's Teton film (run 51515395274): 3 unlicensed -> 0, 6 AI shots disclosed.
+- A film takes only its own topic's AI pictures (`aiCandidates(topic, ...)`): that Teton film had been offered 38 made for the Hyatt walkway. Teton's bank has none of its own, so it now gets none.
+- The voice form warns below 8 minutes (English and Bangla) and never blocks; self-tests do not pass through it. Seen in a browser at 2.5 min (shown) and 8.3 min (not shown). None of the three was seen on a new film yet.
+
 ## 24 Dec 2026, thumbnails reach the film (NEXT-3-STEPS task 1)
 They were drawn 12 minutes after the film was sent, when the page had stopped looking (run 51515395274). Now drawn and sent before the film (drawing took 19 s there); the film page
 shows them, wears the chosen one on the player and keeps looking until the delivery checklist is there; the film list shows it too. Seen in a browser with a made-up film; not yet in a real one.
@@ -599,3 +627,21 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Second Deepwater bank (run 51426428498, 386 files): the wall worked (530 refused), but none of the nine picks was in it and the log did not say so. Here the same
   originals came down (8 of 9; the diagram was refused as small), so the runner's crowd of downloads is the likely cause; the status was not logged, so it is not proven.
 - Now a Commons pick asks for the 1920 px copy first and the original last, is asked for again alone when missing, and its loss is printed with the reason (`picks kept: n of n`).
+
+## 24 Dec 2026: rules file every worker reads first
+- Added `AGENTS.md` at the repo root (English and Bangla): the owner's working rules for every person and AI (max 2 sessions, one owner per area,
+  check before building, prove one film first, work counts only when merged, merge when tested together, fix or revert breakage, always report,
+  measure on a real film, keep this log). Linked from the top of `CLAUDE.md` and `README.md`. No runtime code or landing page change.
+- 24 Dec 2026 · codex/animation-audit-24 · Spoken tank/lock levels, slab impacts, sampled text margins and section scheduling. 51 local passes, three browser launches blocked, static layouts 42/42. No new film score.
+
+## 24 Dec 2026: stuck PRs and branches sorted (rules in `AGENTS.md`)
+- Merged after testing together with main (engine 1761 tests, render/worker tests, layout, build): #694 (AGENTS.md), #687, #691, #690 (work-log conflict
+  resolved, both entries kept), #695 (stranded branches: `claude/r5-flash-reading` critic fix and notes from 9 branches). Live build on main failed twice
+  (also once at 15:48 on #692) with the same tree building as a preview; it passed again on #695, so production now runs all of these.
+- Not merged, with the reason: #693 and the `claude/pic-d*` branches (picture team, working now); `claude/modest-johnson-fh6ou8` (drawings, working now);
+  #611 and #674 (animation; conflict with the newer animation code, need their author); #683 and #675-#682 (Shorts test: drafts marked partial, #683
+  conflicts); #665 (author: needs a film first; conflicts); #646 (new voice: owner's yes needed); #612 (duplicate: already in main, merging would undo
+  newer edits); #610, #587 (old picture drafts, picture team's area); #95 (CI fails); #4, #6 (unmerged on the owner's order).
+- Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
+  voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
+  fails its own test on main). Nothing was closed or deleted.
