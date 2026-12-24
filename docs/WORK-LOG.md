@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, planned drawings keep their whole time
+Deepwater (51461947355): the long-shot split cut 3 of its 9 planned mechanism drawings in two (first half a photograph, three steps in 3 s). A drawing planned with the script is no longer split, and a three-step
+one stays to the end of its sentence (6 to 8.5 s, `render/visual-plan.mjs` planSeconds); on that film's words planned time 114 -> 124 s. Oil-well lines may now draw the kit's cement, well and mud-window drawings
+(`render/explain-shots.mjs`); on Deepwater itself still 0, its planned drawings already fill the 3-per-300-s law. Unit tests; not seen in a film.
 ## 24 Dec 2026, maps of a place at sea
 Deepwater film (run 51461947355, 7.9; 7.0 without the four counted scores; best is Teton 8.0 / 7.1): the zoom from space ended at a street's scale, so its maps of places at sea were a flat blue plate. The zoom now stops while a coast is
 in view (`render/space-zoom.mjs` seaLevel). Seen on real tiles for the rig and the gulf; not in a film. Same film: runs of one picture over 9 s are down to one (9.4 s).
