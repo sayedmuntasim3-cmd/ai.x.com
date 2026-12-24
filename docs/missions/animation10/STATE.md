@@ -13,3 +13,11 @@ Corpus check: Tacoma Narrows had only "bridge broke apart" in voiceScenes. Exten
 Only the 11 checked-in shot script files were used for corpus tests. Six-second synthetic beats are for parser regression only. The browser executable was absent locally. Review Cloudflare preview and GitHub checks before merging. Keep A2 at 35–55% pending held-out genre calibration. Do not count the 42 existing label layouts as review of the new mesh.
 
 PR #668, run 51497347163: all four new cases ran, but every-test-runs requires the path directly in package.json. Register it alongside reconstruction; preserve both test lists if #667 updates the same npm script. Cloudflare preview reached the private beta gate. Full film acceptance pending.
+
+## Pressure and flow • 24 Dec 2026
+
+Base 737bae1. Deepwater 51461947355 scored 2.1 for animation, 9% mechanism, eight critic.diagram findings. Extend machines.mjs, machines.test.mjs and the caption matching and protection logic in voice-scenes.mjs. Test the existing V5 script, known wrong readings, actual canvas motion and preserving real footage. No changes to #667, score thresholds or map work. Keep 51495794150 alone while running.
+
+24 Dec 2026 · codex/animation-pressure-and-flow · Deepwater 51461947355 baseline animation 2.1, 9% and 8 diagram findings. V5 text replay: 7 explicit clauses across 6 processes. 43 local tests and 6 canvas seek checks pass. Film scores pending.
+
+No claim of fixing the eight blank or clipped cards. Verify their shot IDs against the joined timeline before attributing a cause. Keep A1–A13 pending two real runs on each topic.
