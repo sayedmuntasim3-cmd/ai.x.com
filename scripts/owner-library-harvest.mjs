@@ -163,6 +163,8 @@ export async function harvestOwnerLibrary(topic, o, stats, x = {}) {
   const got = [];
   const seenIds = new Set();
   let privateFolders = 0;
+  // x.downloadUntil: no new download after it; what is cached or already fetched is still used.
+  let later = 0;
   for (const where of folders) {
     const listing = await listFolder(where.folderId, { fetch: x.fetch, max: lib.maxPerFolder, log: (s) => console.log(`  ${s}`) });
     if (listing.private) { privateFolders += 1; continue; }
@@ -172,6 +174,7 @@ export async function harvestOwnerLibrary(topic, o, stats, x = {}) {
       const file = join(cache, "files", `${f.id}.bin`);
       let buf = null;
       if (existsSync(file)) buf = await readFile(file).catch(() => null);
+      if (!buf && Date.now() > (x.downloadUntil ?? Infinity)) { later += 1; continue; }
       if (!buf) {
         // A clip goes up as it is, so it must fit the Worker's file limit; a picture over it is shrunk below.
         try { const got1 = await downloadFile(f.id, { fetch: x.fetch, maxBytes: f.video ? 40 * 1024 * 1024 : lib.maxFileBytes }); buf = got1 ? Buffer.from(got1) : null; }
@@ -201,6 +204,7 @@ export async function harvestOwnerLibrary(topic, o, stats, x = {}) {
       got.push({ f, where, buf, probe, file });
     }
   }
+  if (later) console.log(`  owner library: ${later} files left for the next run (download time used)`);
   if (privateFolders && !got.length) { console.log(`  ${SHARE_LINE}`); return []; }
   const vocab = [...new Set([...(lib.vocabulary ?? []), ...(topic.things ?? []).map(String)])];
   const tags = await tagPictures(got.map((g) => ({ id: g.f.id, file: g.file })), vocab, { cache, python: x.python, log: (s) => console.log(s) });

@@ -37,6 +37,7 @@ import { timedCachedFetch } from "../render/search-cache.mjs";
 import { picturesPaceLine, slowestSources } from "../render/search-budget.mjs";
 import { REPEAT_RULE, repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { normalizeMemory } from "../render/picture-memory.mjs";
+import { libraryForLines } from "./library-lines.mjs";
 import { retryOnce } from "../engine/src/stage-budget.mjs";
 import { filmClockFromEnv } from "../engine/src/film-clock.mjs";
 /** W15: one clock for the whole film (ZUPONA_FILM_T0 from the workflow); a stage that runs late is cut, never killed. */
@@ -1609,6 +1610,7 @@ async function main() {
         console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
         await seenSyncRun({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! Picture sync on what is seen failed (${String(e?.message ?? e).slice(0, 120)}).`));
         await bankLinesRun({ run: out, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The bank could not be matched to the lines (${String(e?.message ?? e).slice(-300)}); the repair fills them.`));
+        await libraryForLines({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The owner's library could not be searched (${String(e?.message ?? e).slice(0, 200)}).`));
       } catch (e) {
         console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
       }
