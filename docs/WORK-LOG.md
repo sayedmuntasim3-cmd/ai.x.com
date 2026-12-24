@@ -2,10 +2,17 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-## 2026-12-24: a flame stays orange on the thumbnail
+## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
 
-- Deepwater (run 51461947355) got a green flame on TH-B: our colour step took the fire's own orange for a cast. Fixed in `render/thumb-pop.py`.
-  Gas flared off weeks later is no picture of the explosion any more, and "burned for two days" is a third line. Redrawn from that film's own pictures; not yet seen in a new film.
+- A tall picture of a person was cropped to the frame's width and panned down: three times the eyes were out of frame. Its upper two thirds now stand whole between the bars over a blurred copy (`showsPerson`, `prepareStill`). Looked at on that film's four portraits.
+- Whole newspaper pages (theatre notices, shoe adverts) stood under lines on the leak and the inquest. A page now stays only where the voice speaks of the news (`render/press-pages.mjs`); the repair fills the other shots.
+- The step titles of the drawings lay under the film's lower black bar. Drawings are told how high the bars are and keep drawing and words between them; the drawing is somewhat smaller. Looked at on that film's four drawings. None of this seen in a new render yet.
+
+## 23 Dec 2026, one picture no longer stays on for minutes
+
+- St. Francis (run 51416961984, 7.5, not Ready): picture 1805.48 s, sound 1805.50 s, cards on their words to the end, so #655 holds in a whole film. But one house stayed from 3:23 to 5:10 and one canyon photo from 14:39 to 17:15: a card of plain words took the picture beside it, and that shot was the next card's "picture beside", with no limit (208 held shots, 827 s of 1805).
+- `render/hold-limit.mjs`: a held still ends after 9 s (the critic's own limit); the next held shot takes another still of the film or its topic bank, by its words, then the least used. A viewer's comment is never lent to other lines.
+- Measured on that film's own final plan, not on a new render: longest time on one still 106.5 -> 11.5 s, most used still 33 -> 10 shots. The number of different pictures stays about 57: more pictures of the event are the next need.
 
 ## 24 Dec 2026, maps of a place at sea
 Deepwater film (run 51461947355, 7.9; 7.0 without the four counted scores; best is Teton 8.0 / 7.1): the zoom from space ended at a street's scale, so its maps of places at sea were a flat blue plate. The zoom now stops while a coast is
@@ -20,6 +27,11 @@ checked again after the renderer's picture swaps; "St." and initials belong to t
 St. Francis film (run 51416961984): 871 of 1805 s were runs over 9 s of one picture. A held beat past 9 s now takes another picture (`render/card-laws.mjs` spreadHolds: under 3 showings, 60 s apart);
 a planned drawing is no longer dropped for a plain word card beside it; a crop is never wider than an odd-width file (that lost two sound pictures and blocked the film).
 Proof: unit tests; replay on the film's own list, photo runs over 9 s 710 -> 375 s. Not seen in a new render.
+## 2026-12-24: a flame stays orange on the thumbnail
+
+- Deepwater (run 51461947355) got a green flame on TH-B: our colour step took the fire's own orange for a cast. Fixed in `render/thumb-pop.py`.
+  Gas flared off weeks later is no picture of the explosion any more, and "burned for two days" is a third line. Redrawn from that film's own pictures; not yet seen in a new film.
+
 ## 2026-12-23: a failure is shown in pictures of its own time
 
 - St. Francis (run 51416961984) got three thumbnails of one 2006 rock. Later pictures and other works of the story now come last (`offTheHour`),

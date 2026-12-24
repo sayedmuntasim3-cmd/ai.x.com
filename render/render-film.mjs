@@ -49,7 +49,7 @@ import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindo
 import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
-import { holdOverCards, measureTaste, ownOverlayCorners, prepareStill } from "./picture-taste.mjs";
+import { holdOverCards, measureTaste, ownOverlayCorners, prepareStill, showsPerson } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../engine/src/voice-moments.mjs";
@@ -82,6 +82,7 @@ import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../eng
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { applyVisualPlan } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
+import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
 import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
@@ -89,6 +90,7 @@ import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-t
 import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { limitHolds } from "./hold-limit.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
@@ -974,7 +976,10 @@ export async function guardTimeline(t, o) {
   const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
   const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
   const bankFile = o.bank ?? [];
-  const repairOpts = { bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
+  // A newspaper page is shown only where the voice speaks of the news (render/press-pages.mjs).
+  const press = pressPagesToTheirLines(t.video, t.captions);
+  if (press.emptied.length) log(`Newspaper pages: ${press.emptied.length} taken off lines that say nothing of the news (${press.emptied.slice(0, 4).join(", ")}).`);
+  const repairOpts = { refuse: (/** @type {string} */ u) => press.pages.has(u) || isPressPage(bankFile.find((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "") === u)), bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
   const fixed = repairEmptyShots(t.video, repairOpts);
   const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
   /** @type {any} */ (t).blankShots = sum;
@@ -1041,6 +1046,10 @@ export async function guardTimeline(t, o) {
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
   { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
   { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
+  // After every pass that holds a picture: one picture never stays on for minutes (St. Francis run 51416961984: one house for 107 s).
+  { const lh = limitHolds(t.video, { bank: o.bank ?? [], bad, captions: t.captions, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}) });
+    if (lh.changed.length) log(`Held pictures: ${lh.changed.length} held shot(s) given another picture; the longest time on one still ${lh.longest.before} -> ${lh.longest.after} s.`);
+    /** @type {any} */ (sum).longestHold = lh.longest; }
   { const off = dropFalseThirds(t.video); if (off.length) log(`Labels: ${off.length} name(s) taken off a picture that does not show them (${off.slice(0, 4).join("; ")}).`); }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
@@ -1367,7 +1376,7 @@ export async function renderFilm(o) {
         // content box is cut out (no black, no white border, no jagged mosaic edge), then framed by its shape: a camera's crop
         // toward the subject, a slow pan across a panorama or down a portrait; a blurred copy only for a picture too small to
         // fill the frame. No print frame: an archive picture is never a polaroid.
-        const shot = await prepareStill({ src, dir: dirs.cards, key: plateKey, width: W, height: H, frames: n, index: i, ffmpeg, ...(v.smallDocument ? { smallDocument: true } : {}) });
+        const shot = await prepareStill({ src, dir: dirs.cards, key: plateKey, width: W, height: H, frames: n, index: i, ffmpeg, ...(v.smallDocument ? { smallDocument: true } : {}), ...(!v.crop && showsPerson(v.sourceTitle) ? { person: true } : {}), band: 1 - (2 * bar) / H });
         // Its mid-tone, measured on the framed picture, not the whole source: a bright sky that the framing cuts off made
         // a dim picture read bright and be darkened (Teton SC0072). Pulled toward the film's mid-grey before the era grade.
         const framed = await probeClipWindow({ file: shot.plate, at: 0, span: 1, ffmpeg }).catch(() => null);
@@ -1601,10 +1610,10 @@ export async function renderFilm(o) {
     // is the same: its small plate in the corner left the rest of the frame black (run 51286365009, SC0051-1).
     if (overItsPicture(designed, v) && type === "card" && !mapped) {
       try {
-        const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
+        const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, bar, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
         if (!existsSync(over)) {
           if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
-          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, fps: t.fps, frames: v.frames, alpha: true, file: over, out: "", ffmpeg, ffprobe, browser: await browser });
+          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames: v.frames, alpha: true, file: over, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         const bd = await fetchClip(String(v.backdrop));
         const moving = isVideoUrl(bd);
@@ -1619,7 +1628,7 @@ export async function renderFilm(o) {
     }
     if (designed && type === "card" && !mapped) {
       try {
-        const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version })}-graphic.mp4`);
+        const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, bar, fps: t.fps, v: version })}-graphic.mp4`);
         if (!existsSync(shot)) {
           if (!browser) {
             browser = pw.chromium.launch();
@@ -1628,7 +1637,7 @@ export async function renderFilm(o) {
             browser.catch(() => {});
           }
           // A temp file of its own, checked, then renamed: a cut-off render never leaves a broken graphic behind.
-          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, fps: t.fps, frames: v.frames, file: shot, out: "", ffmpeg, ffprobe, browser: await browser });
+          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames: v.frames, file: shot, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         input = ["-i", shot];
         chain.push("setsar=1");
@@ -1847,7 +1856,7 @@ export async function renderFilm(o) {
         const mov = join(dirs.cards, `${hash({ g: [m.template, m.data], n: frames, w: t.width, h: t.height, fps: t.fps, a: 1, v: 1 })}-moment.mov`);
         if (!existsSync(mov)) {
           if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
-          await renderGraphicFile({ template: m.template, data: m.data, width: t.width, height: t.height, fps: t.fps, frames, alpha: true, file: mov, out: "", ffmpeg, ffprobe, browser: await browser });
+          await renderGraphicFile({ template: m.template, data: m.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames, alpha: true, file: mov, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         const delay = Math.max(0, m.at - v.start).toFixed(3);
         const over = file + ".moment.mp4";
