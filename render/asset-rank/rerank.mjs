@@ -1369,7 +1369,7 @@ export async function rerankRun(o) {
   ];
   // Real records of the named thing (R2): Commons and NASA report width, licence and restrictions with the
   // search; the Internet Archive adds century footage (mission M3 item 1), read of the public-domain collections only.
-  const archives = o.sources?.archives ?? [wikimediaProvider({ perPage: 30 }), nasaProvider({ perPage: 20 }), internetArchiveProvider({ perPage: 12 })];
+  const archives = o.sources?.archives ?? [wikimediaProvider({ perPage: 30 }), nasaProvider({ perPage: 20 }), internetArchiveProvider()];
   // The topic's own bank (hundreds of checked, on-subject pictures) goes first. It was left out here (`bank: false`),
   // so Deepwater run 47291657798 ranked 1,621 candidates with 0 from the bank's 400 and used 63 pictures for 264 shots.
   // The film's topic picks the bank when a shot's search does not name the event (engine/src/topic-banks.mjs filmText).

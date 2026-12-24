@@ -25,7 +25,7 @@ const sentences = text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).map((s) => s.
 const lines = sentences.filter((_, i) => i % every === 0);
 
 /** @type {any[]} */
-const providers = [wikimediaProvider({ perPage: 30 }), nasaProvider({ perPage: 20 }), internetArchiveProvider({ perPage: 12 })];
+const providers = [wikimediaProvider({ perPage: 30 }), nasaProvider({ perPage: 20 }), internetArchiveProvider()];
 if (process.env.PIXABAY_API_KEY) providers.push(pixabayProvider({ apiKey: process.env.PIXABAY_API_KEY, perPage: 50 }));
 if (process.env.PEXELS_API_KEY) providers.push(pexelsProvider({ apiKey: process.env.PEXELS_API_KEY, perPage: 40 }));
 const extra = String(arg("--extra", "")).split(",").filter(Boolean);

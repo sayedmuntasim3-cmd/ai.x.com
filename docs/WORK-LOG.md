@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, the archive's film of the event is opened, not the hearing about it
+
+- archive.org hits are opened 4 at a time (one request each) in the archive's own order, from 12 rows. For "Deepwater Horizon" that was hearings; the Coast Guard's film of the burning rig stood at number 30 of 38. `orderArchiveFilms` (film-media.mjs) now sorts 60 rows first: title names the event, public bodies before uploaders, a modern uploader's claim, second copies, talk and dramas last. Same licence filter, still 4 opened, nothing refused.
+- `rerank.mjs` and `clip-probe.mjs` passed their own limit of 12 rows; they use the default now.
+- Measured on live answers of 24 Dec (titles): Deepwater 0 -> the fire film first; Tacoma Narrows 2 -> 4 of 4 of the bridge; Hindenburg 1 -> 4 of 4 of the airship; Teton (1 hit) and St. Francis (2 copies of one film) unchanged; Johnstown the same facts, a 1926 drama now fourth instead of fifth.
+- Limit: the archive's mp4 of the fire is 320x240 (its 640x480 original is a wmv the search does not read). The 7 clips from DVIDS (docs/research/FOOTAGE-DEEPWATER.md on claude/boss-resume) are the better copies. Not seen in a film yet.
+- An acted film is refused at the source (`archiveDrama`), not only sorted last: the 1926 Johnstown drama and the 1946 cartoon are out, the three factual Johnstown films and the Coast Guard fire film stay, and the next hit takes the place. The 1926 record says no word of drama, so "Name (year)" by a private person without a factual word is refused too.
+
 - 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 
 ## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
