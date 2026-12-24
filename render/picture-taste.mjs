@@ -231,7 +231,13 @@ export function tiltedStrip(gray, w, h) {
     const [a, b, c] = [reach(top, right), reach(mid, right), reach(bottom, right)];
     return Math.abs(a - c) >= 0.06 && Math.max(a, c) >= 0.1 && b >= Math.min(a, c) && b <= Math.max(a, c);
   });
-  return slanted.length === 2;
+  if (slanted.length === 2) return true;
+  // A straight wedge in a corner: the reach shrinks evenly going away from the corner. A round light on black bends it.
+  const wedges = [false, true].flatMap((right) => [false, true].filter((low) => {
+    const [a, b, c] = [0.04, 0.2, 0.36].map((k) => reach(Math.round((low ? 1 - k : k) * (h - 1)), right));
+    return a >= 0.1 && a < 0.9 && a - c >= 0.06 && b <= a && b >= c && Math.abs(b - (a + c) / 2) <= 0.015;
+  }));
+  return wedges.length >= 2;
 }
 
 /**
