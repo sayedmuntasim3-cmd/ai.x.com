@@ -1,0 +1,35 @@
+## Fascinating Horror | 4 videos, 10587420 views, 18 voice comments 
+praise {"calm":1,"deep":1,"warm":0,"clear":0,"respectful":0,"storyteller":0,"accent":2,"sleep":0,"human":0} complaint {"ai":1,"monotone":1,"fast":0,"slow":0,"annoying":1,"music":0}
+## Plainly Difficult | 4 videos, 5584759 views, 22 voice comments 
+praise {"calm":3,"deep":0,"warm":0,"clear":1,"respectful":1,"storyteller":0,"accent":1,"sleep":1,"human":0} complaint {"ai":3,"monotone":0,"fast":1,"slow":0,"annoying":0,"music":0}
+## Practical Engineering | 4 videos, 49316686 views, 22 voice comments 
+praise {"calm":2,"deep":0,"warm":0,"clear":1,"respectful":0,"storyteller":0,"accent":0,"sleep":0,"human":0} complaint {"ai":0,"monotone":0,"fast":0,"slow":0,"annoying":0,"music":0}
+## Disaster Breakdown | 4 videos, 5111957 views, 65 voice comments 
+praise {"calm":8,"deep":0,"warm":1,"clear":1,"respectful":2,"storyteller":3,"accent":2,"sleep":0,"human":1} complaint {"ai":2,"monotone":1,"fast":0,"slow":0,"annoying":2,"music":0}
+## Real Engineering | 4 videos, 49277452 views, 66 voice comments 
+praise {"calm":0,"deep":0,"warm":1,"clear":3,"respectful":2,"storyteller":0,"accent":15,"sleep":0,"human":0} complaint {"ai":2,"monotone":0,"fast":0,"slow":0,"annoying":1,"music":0}
+## The B1M | 4 videos, 15603996 views, 15 voice comments 
+praise {"calm":0,"deep":0,"warm":0,"clear":0,"respectful":0,"storyteller":0,"accent":0,"sleep":0,"human":0} complaint {"ai":0,"monotone":0,"fast":0,"slow":0,"annoying":0,"music":0}
+## Mustard | 4 videos, 60482630 views, 45 voice comments 
+praise {"calm":0,"deep":0,"warm":0,"clear":3,"respectful":0,"storyteller":0,"accent":0,"sleep":0,"human":2} complaint {"ai":1,"monotone":4,"fast":0,"slow":0,"annoying":2,"music":0}
+## LEMMiNO | 4 videos, 114617747 views, 295 voice comments 
+praise {"calm":29,"deep":2,"warm":4,"clear":5,"respectful":3,"storyteller":9,"accent":18,"sleep":9,"human":0} complaint {"ai":1,"monotone":2,"fast":1,"slow":1,"annoying":12,"music":1}
+## ColdFusion | 4 videos, 21904064 views, 82 voice comments 
+praise {"calm":5,"deep":0,"warm":1,"clear":2,"respectful":0,"storyteller":2,"accent":5,"sleep":1,"human":1} complaint {"ai":4,"monotone":0,"fast":0,"slow":0,"annoying":6,"music":0}
+## Mark Felton Productions | 4 videos, 5523806 views, 16 voice comments 
+praise {"calm":0,"deep":0,"warm":1,"clear":0,"respectful":0,"storyteller":0,"accent":0,"sleep":0,"human":0} complaint {"ai":4,"monotone":0,"fast":0,"slow":0,"annoying":1,"music":0}
+## New Mind | 4 videos, 9767287 views, 28 voice comments 
+praise {"calm":1,"deep":0,"warm":0,"clear":3,"respectful":1,"storyteller":2,"accent":1,"sleep":0,"human":1} complaint {"ai":8,"monotone":3,"fast":0,"slow":0,"annoying":0,"music":0}
+## toldinstone | 4 videos, 7592993 views, 25 voice comments 
+praise {"calm":0,"deep":0,"warm":1,"clear":2,"respectful":2,"storyteller":0,"accent":4,"sleep":0,"human":2} complaint {"ai":6,"monotone":1,"fast":1,"slow":0,"annoying":1,"music":0}
+## Wendover Productions | 4 videos, 35341658 views, 91 voice comments 
+praise {"calm":3,"deep":1,"warm":4,"clear":2,"respectful":0,"storyteller":0,"accent":0,"sleep":0,"human":0} complaint {"ai":2,"monotone":3,"fast":0,"slow":1,"annoying":4,"music":0}
+## The Infographics Show | 4 videos, 11740966 views, 27 voice comments 
+praise {"calm":1,"deep":0,"warm":0,"clear":0,"respectful":0,"storyteller":0,"accent":0,"sleep":0,"human":2} complaint {"ai":16,"monotone":0,"fast":1,"slow":0,"annoying":3,"music":0}
+## Economics Explained | 4 videos, 8278469 views, 5 voice comments 
+praise {"calm":0,"deep":0,"warm":0,"clear":0,"respectful":0,"storyteller":0,"accent":0,"sleep":0,"human":0} complaint {"ai":0,"monotone":0,"fast":0,"slow":0,"annoying":0,"music":0}
+## RealLifeLore | 4 videos, 41301535 views, 121 voice comments 
+praise {"calm":0,"deep":1,"warm":2,"clear":2,"respectful":1,"storyteller":0,"accent":5,"sleep":0,"human":0} complaint {"ai":11,"monotone":2,"fast":3,"slow":0,"annoying":19,"music":1}
+TOTAL 943 comments
+praise {"calm":53,"deep":5,"warm":15,"clear":25,"respectful":12,"storyteller":16,"accent":53,"sleep":11,"human":9}
+complaint {"ai":61,"monotone":17,"fast":7,"slow":2,"annoying":52,"music":2}

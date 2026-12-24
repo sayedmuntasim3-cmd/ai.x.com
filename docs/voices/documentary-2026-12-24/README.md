@@ -1,0 +1,27 @@
+# A new documentary voice, 24 Dec 2026 (not in the platform yet)
+
+The owner listened to Cedar, both Jisans, Rim and Ember and called all of them robotic. This is the replacement candidate.
+
+## What viewers praise (measured: 943 public comments about the voice, 64 top videos of 16 narrated channels)
+`local/research/voice-comments.mjs`, counts in `comment-counts.txt`. Keyword counts, so a word can also be used negatively.
+- Praise: calm/soothing 53, clear 25, storytelling 16, warm 15, deep only 5. The top comment (12,546 likes, LEMMiNO): "very simple and clear and calming".
+- Complaints: AI/robot 61, annoying 52, monotone 17.
+- Reading (opinion): calm, clear, like one person telling a true story; not an announcer. Comments show taste, not watch time.
+
+## The voice
+Designed from a text description with Qwen3-TTS 1.7B VoiceDesign (Apache-2.0), seed 21, take 2 of `design.py`; no real person was recorded
+or imitated. `reference.flac` is that take. `read.py` reads any text in it with Qwen3-TTS 1.7B Base. The scripts expect the two models in `models/`.
+
+| Clip | UTMOSv2 (1-5, noise 0.1-0.2) | Pitch movement | Median | wpm |
+|---|---|---|---|---|
+| **New voice, 38 s read (`sample.mp3`)** | **4.01** | 10.5 st | 88 Hz | 156 |
+| New voice, reference | 4.05 | 9.8 st | 80 Hz | 160 |
+| Jisan (original) | 3.87 | 10.2 st | 120 Hz | 158 |
+| Cedar | 3.79 | 9.3 st | 126 Hz | 146 |
+| Chatterbox, three settings, first design take | 3.35-3.48 | 5.3-23.6 st | 100-106 Hz | 145-167 |
+
+Every word of the sample was heard correctly; speaker similarity of its three parts to the reference is 0.91-0.95 (Cedar: 0.72).
+
+## Limits
+Machine scores on different texts; the lead is about the size of the noise, so the owner's ear decides. Speed: 76 s for 38 s of audio on 4 cores with AMX;
+GitHub's runner is not measured. Not tested: a 20-40 minute read. Caramel-2 (Apache-2.0) was found but not run.
