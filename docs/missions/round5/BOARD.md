@@ -5,6 +5,11 @@ engineering-disaster and megaproject documentaries. Pictures and animation belon
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
 ## State (newest first line, then 23 Dec 09:25 UTC on)
+- 24 Dec, 20:10 UTC: #691, #692, #693 are in main. Two films ended, both drafts. Teton 721 (run 51591905593, without the new drawings) = **7.9 / 7.0**: animation 2 (9 %), pictures 4.3, grade 5, motion 6.
+  Deepwater 722 (run 51599706635, 77 planned drawings) = **7.9 / 7.0**: animation 2.8 -> 5 (about 32 % of the film drawn), pictures 4.6, but hook 6, grade 3, motion 6. Causes found and fixed on claude/modest-johnson-fh6ou8, with tests, not yet seen in a film:
+  (a) every refused clip fell on the same first spare: one photograph 23 times in 721 (replayed: 4 at most now); (b) a photograph that stood in for a clip had no camera move: 24 frozen stills in 721, 1 in 722, a blocking finding each time;
+  (c) a Pixabay clip over 400 MB is now taken in its smaller size; (d) a planned drawing covered the film's opening title (722: first title at 191 s, hook 6).
+  Same branch: three new kinds of drawing (calendar page, distance, cube), Johnstown plan 82 drawings, Teton plan 66. Running: Johnstown film 724 (run 51658502740) from that branch. No worse -> PR, CI, preview, merge. Then Picture Boss 3's Deepwater proof film, then Teton.
 - 24 Dec, 13:15 UTC: #667 merged (252668a4), production checked. Deepwater film 711 (run 51534959760) = **7.9 / 7.0**: animation 2.1 -> 2.8 (13 % drawn), pictures 4.5, retention 10. It ran without #684, so the 8 Coast Guard clips now in the bank are not judged yet.
   #665 stays open: its content is in main through #667. The build check of the second Cloudflare account (254c7ef8) fails on main; the live account's (b0a8f487) passes. Next: more drawing kinds without loosening the law, then Johnstown and the final report. One full film at a time: 51591905593 (branch claude/pic-bank-in-films) is running.
 - 24 Dec, 07:10 UTC: Deepwater comparison film 51495794150 (planned drawings kept whole + #665) = **7.6 / 7.0**, against 7.9 / 7.0: #665 and #667 stay out until a film on #667's head is no worse. Causes and fixes: docs/WORK-LOG.md. Merged today: #666, #668-#671, #673.
