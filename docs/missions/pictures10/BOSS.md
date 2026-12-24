@@ -6,9 +6,9 @@
 - **#698 (third join): MERGED as 64dc7f53, live, health 200.** First nightly bank build with it: 25 Dec 03:17 UTC, check it. It holds d2 (AI labels; library OFF), d4 (nightly bank build), d5 (time guard, own names), the first step of d6 (label after a swap).
 - **Films running with #692/#693 (another session started both): Johnstown 51658502740 (voice 724), Deepwater 51662354523 (voice 725).** Deepwater is measured from 725: start no second one. Baseline Deepwater 51534959760: pictures 4.5, film 7.9.
 - **#700 (`claude/pictures-banks`, head 78a33342: d3 + d6): CI green, preview opened, waits for the owner's click.** After it: build from main, one run each, johnstown-flood, st-francis-dam, oroville-dam, vajont, molasses (bank-build.yml) and look at each sheet; a run cut at the deadline keeps the bigger OLD bank (`keepStored`), so read "the stored bank stays" in the log. Silver Bridge fails (1 of 48): needs its own pictures. Old River: 33 own pictures, no film before more.
-- `claude/pictures-joint-4` = #700 + d8 (shot length, moves). Nothing rendered: film Deepwater from it after 725 ends, compare, then PR.
+- `claude/pictures-joint-4` (e89ec4b3) = #700 + d8 (shot length, moves) + d1 (two free judges, mark and warn: 0 of 20 right refused, 34 of 67 wrong caught; 2.5 s a picture on a runner, run 51674272737). **Proof film: Deepwater 51675879715 (voice 726), started 22:10 UTC.** Compare with 725 and 51534959760 (same script `script-26-deepwater-horizon-v5`, topic "Deepwater Horizon explosion 2010"); read every refused picture of the last look by eye; then PR.
 - Banks live: Deepwater 376 files (342 photos, 34 clips; run 51621741374). d3's new banks are not stored live yet.
-- Sessions: Down 2-8 closed. Down 1 finishes its judge table and reports.
+- Sessions: Down 1-8 all closed and pushed. Open a new one only for the next measured gap (own pictures for Silver Bridge and Old River).
 - The merge call is stopped by the permission check each time: do other work, repeat it once as the last call, the owner is then asked.
 
 Session ids are not written here (public repository). Goal, targets: `PLAN.md`. Jobs and files: `TEAM.md`. Each part's state: `dN.md` on its branch.
