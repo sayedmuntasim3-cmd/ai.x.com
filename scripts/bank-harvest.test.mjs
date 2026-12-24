@@ -607,3 +607,11 @@ test("a seed's hand-picked moments of footage: their own page and second, a cred
     assert.equal(qualityOk({ ...clips[0], width: 320, height: 240 }), false);
   }
 });
+
+test("one server that goes silent does not hold the bank: the work is given up and said", async () => {
+  const { within } = await import("./build-bank.mjs");
+  await assert.rejects(within(new Promise(() => {}), 20, "download"), /download: given up after 0 s/);
+  await assert.rejects(within(new Promise(() => {}), -5, "pick"), /given up/);
+  assert.equal(await within(Promise.resolve(7), 1000, "download"), 7);
+  await assert.rejects(within(Promise.reject(new Error("HTTP 500")), 1000, "download"), /HTTP 500/);
+});
