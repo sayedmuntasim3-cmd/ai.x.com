@@ -103,8 +103,8 @@ jobs:
       - name: Free narration (the Zupona narrator, Kokoro-82M, Apache-2.0) for the scenes without a recording
         if: steps.narration.outputs.free == '1'
         env:
-          # The film's own "narrator" (film.json) wins; else the house voice set in the repository variable.
-          ZUPONA_NARRATOR: ${{ vars.ZUPONA_NARRATOR }}
+          # The film's own "narrator" (film.json) wins; else Jisan (the owner keeps three voices, 24 Dec 2026).
+          ZUPONA_NARRATOR: zupona-narrator-jisan
         run: |
           mkdir -p ~/.cache/zupona/kokoro && cd ~/.cache/zupona/kokoro
           for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done

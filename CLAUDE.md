@@ -7,6 +7,7 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 24 Dec 2026: the platform keeps exactly **four voices, in his order: New Documentary, Jisan (original) and Emon (male), Rim (female)**, as they sound now (Emon added by him the same day). No other voice on the landing page or for a new film; the old recipes and ids stay in the code (delete nothing). A new voice joins only when it is good and he says yes. List: `TEXT_VOICE_LIBRARY` in `engine/src/voice-library.mjs`.
 - 23 Dec 2026: the owner gave a standing permission to merge, for all open PRs and not only the Boss's own ("তোমাকে আমি অনুমতি সারা জীবনের জন্য দিয়ে
   দিছি ... যেগুলো কাজে দিবে এগুলো ভাই অবশ্যই মার্চ হবে ... যেগুলো ক্ষতি করবে এগুলো বাদ"). Do not ask him for each merge and do not delay: what helps the platform
   is merged (CI green, preview opened, production checked after), what would harm it stays out. The other limits are unchanged: delete nothing, no force-push,

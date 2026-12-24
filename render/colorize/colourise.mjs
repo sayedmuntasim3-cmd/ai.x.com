@@ -28,8 +28,11 @@ export const LABEL = "COLOURISED";
 /** @param {string} url */
 export const colourFile = (url) => createHash("sha256").update(String(url)).digest("hex").slice(0, 16) + ".jpg";
 
+/** A picture whose greys are its data: colour painted on a radar or infrared image, a chart or a map says something false. */
+export const KEEP_GREY = /\b(radar|sar|terrasar(-x)?|infrared|thermal|aster|sonar|x-?ray|seismo\w*|chart|diagram|map)\b/i;
+
 /** A still photograph shot of the plan (a drawn comment card is not one: its grey text came out purple). @param {any} v */
-const isStill = (v) => v && v.type === "clip" && v.still && typeof v.url === "string" && v.url && !isCommentCard(v);
+const isStill = (v) => v && v.type === "clip" && v.still && typeof v.url === "string" && v.url && !isCommentCard(v) && !KEEP_GREY.test(String(v.sourceTitle ?? ""));
 
 /**
  * Run colourise.py on jobs. @param {{src: string, dst: string}[]} jobs @param {{ python?: string, budget?: number, work: string, log: (l: string) => void }} o

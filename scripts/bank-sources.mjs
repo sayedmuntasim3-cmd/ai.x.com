@@ -13,6 +13,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { OFFICIAL_MAKER, TALK_FILM, archiveDrama, orderArchiveFilms } from "../engine/src/film-media.mjs";
 
 /** A descriptive, generic User-Agent (Wikimedia asks for one that names the tool and says how it behaves). */
 export const UA = "ZuponaBankBuilder/1.1 (open-licence documentary picture bank; throttled, honours Retry-After)";
@@ -444,6 +445,65 @@ export function parseIaSearch(data, topic, stats) {
     }));
   }
   return found;
+}
+
+// Footage for a topic with no hand clips (scripts/bank-moments.mjs): which of the archive's videos may be opened at all.
+/** Somebody's channel copied to the archive, or television: never a source. */
+const REUPLOAD = /\b(mirrortube|altcensored|fringe|deemphasize|social-media-video|tvarchive|tvnews|television(?:_inbox)?|movie_trailers|youtube-|periscope|ytdown)/i;
+const TV_OR_COMPANY = /\b(KSL|KUTV|KID|KARE|WCCO|KSTP|ABC|NBC|CBS|CNN|FOX|BBC|PBS|news|television|TV|media|productions?|pictures|films? (?:co|company)|company|inc\.?|llc|studios?)\b/i;
+const EVENT_WORD = /\b(flood|collapse|collapsed|disaster|failure|failed|explosion|blowout|fire|crash|sinking|spill|breach|wreck|tragedy|accident)\b/i;
+const plain = (/** @type {any} */ t) => String(t ?? "").toLowerCase().replace(/<[^>]*>/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Does the video's own title name this event (not only its town or river)? @param {any} title @param {any} topic */
+export function titleNamesEvent(title, topic) {
+  const own = ` ${plain(title)} `;
+  if (own.includes(` ${plain(topic?.title)} `)) return true;
+  return EVENT_WORD.test(own) && (topic?.aliases ?? []).map(plain).some((/** @type {string} */ a) => a.length >= 4 && own.includes(` ${a} `));
+}
+
+/** An archive.org search row that may be footage of the event. Before cinema (1895) only a public body's film is. @param {any} d @param {any} topic */
+export function footageDocOk(d, topic) {
+  const shelves = [d?.collection, d?.identifier].flat().join(" ");
+  const about = [d?.title, d?.creator].flat().join(" ");
+  if (REUPLOAD.test(shelves) || TALK_FILM.test(about) || archiveDrama(d) || /by-n[cd]/i.test(String(first(d?.licenseurl) ?? ""))) return false;
+  if (/\b(animation|simulation|game|minecraft|slideshow|anniversary|remember\w*|memorial service|update|model|wind tunnel|tests?|experiment|reconstruction)\b/i.test(about)) return false;
+  if (Number(topic?.year) < 1895 && !officialMaker(d)) return false;
+  return titleNamesEvent(first(d?.title), topic) && !(topic?.refuse ?? []).some((/** @type {string} */ r) => plain(about).includes(plain(r)));
+}
+
+const officialMaker = (/** @type {any} */ d) => OFFICIAL_MAKER.test([d?.creator].flat().join(" ")) || [d?.collection].flat().some((c) => /^(usnationalarchives|usarmycorpsofengineers|fedflix|usgovfilms|nasa)$/i.test(String(c ?? "")));
+
+/**
+ * Free only when the record shows it: a public body's film, or a public-domain mark on a film older than 1930. A film a
+ * television station or company is credited in, and everything unclear, is borrowed (QUOTED, at most BORROWED.max a film).
+ * @param {any} d
+ */
+export function footageLicence(d) {
+  const who = [d?.title, d?.creator].flat().join(" ");
+  if (TV_OR_COMPANY.test(who)) return "QUOTED";
+  if (officialMaker(d)) return "PUBLIC-DOMAIN";
+  const old = Number(yearOf(first(d?.year) ?? first(d?.date))) || 9999;
+  return old < 1930 && /publicdomain\/(mark|zero)/i.test(String(first(d?.licenseurl) ?? "")) ? "PUBLIC-DOMAIN" : "QUOTED";
+}
+
+/** The rows to open, best first. @param {any[]} docs @param {any} topic */
+export const footageDocs = (docs, topic) => orderArchiveFilms(docs.filter((d) => footageDocOk(d, topic)), String(topic?.title ?? ""));
+
+/** The candidate of one such row. @param {any} topic @param {any} d */
+export function footageCandidate(topic, d) {
+  const licence = footageLicence(d), who = first(d?.creator) ? stripTags(first(d.creator)) : "";
+  return candidate(topic, {
+    id: `ia-${String(d?.identifier).replace(/[^a-z0-9]+/gi, "-")}`, kind: "footage", title: stripTags(first(d?.title)), caption: stripTags(first(d?.description) ?? first(d?.title)).slice(0, 400),
+    credit: creditOf(who, "Internet Archive", licence === "QUOTED" ? "borrowed, no free licence shown" : "public domain"),
+    licence, licenceUrl: `https://archive.org/details/${d?.identifier}`, source: "archive-org", sourceUrl: `https://archive.org/details/${d?.identifier}`,
+    fileUrl: null, iaIdentifier: String(d?.identifier), width: null, height: null, year: yearOf(first(d?.year) ?? first(d?.date)), needsEyes: true,
+  });
+}
+
+/** The item's mp4 files a clip can be cut from: 480 lines where the archive says, under 250 MB, smallest first. @param {any} meta */
+export function footageFiles(meta) {
+  const sized = (meta?.files ?? []).filter((/** @type {any} */ f) => !(Number(f?.height) > 0 && Number(f.height) < 480) && Number(f?.size) < 250 * 1024 * 1024);
+  return parseIaFiles({ ...meta, files: sized }, true);
 }
 
 /** Download URLs of one Internet Archive item, best first: mp4 derivatives for a film, a JPEG for a picture. @param {any} meta @param {boolean} isVideo */

@@ -70,6 +70,13 @@ test("sharpSwap: a blurred clip takes its sharp spare, a tiny still with no spar
   assert.deepEqual(bank.map((e) => e.url), ["https://x/ok.jpg"], "and leaves the bank list, so no later pass brings it back");
 });
 
+test("sharpSwap: shots measured side by side do not all take the same spare", async () => {
+  const video = ["a", "b", "c", "d"].map((id) => ({ id, type: "clip", url: `https://x/${id}.mp4`, frames: 90, spares: [{ url: "https://x/one.jpg", still: true }] }));
+  const measure = async (/** @type {string} */ f) => { await new Promise((r) => setTimeout(r, 5)); return { w: 1920, h: 1080, enlarge: 1, eff: /one/.test(f) ? 1900 : 480 }; };
+  await sharpSwap(/** @type {any} */ (video), { fps: 30, bank: [], fetch: async (/** @type {string} */ u) => u, measure: /** @type {any} */ (measure), bad: new Set(), why: new Map() });
+  assert.equal(video.filter((v) => v.url === "https://x/one.jpg").length, 2);
+});
+
 test("sharpSwap: a bank's small clip of the event stays on screen, any other blurred clip still goes", async () => {
   const bank = "https://site.test/api/banks/deepwater-horizon/files/";
   const sizes = /** @type {any} */ ({ [`${bank}event.mp4`]: { w: 640, h: 480, enlarge: 3, eff: 384 }, [`${bank}big.mp4`]: { w: 1280, h: 720, enlarge: 1.5, eff: 600 },

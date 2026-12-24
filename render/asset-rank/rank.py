@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -102,6 +103,19 @@ def rest(url):
         if ends and until >= min(ends):
             return False
         time.sleep(until - now)
+
+
+def open_picture(path):
+    """The picture in a downloaded file; of a clip, its frame one second in. A topic bank's footage has no thumbnail of its
+    own, so its preview is the .mp4: unread, every bank clip was refused as "thumbnail not seen" (Deepwater 51534959760)."""
+    from PIL import Image
+
+    try:
+        return Image.open(path).convert("RGB")
+    except Exception:
+        frame = subprocess.run([os.environ.get("FFMPEG_PATH") or "ffmpeg", "-v", "error", "-ss", "1", "-i", path, "-frames:v", "1",
+                                "-f", "image2pipe", "-c:v", "png", "pipe:1"], capture_output=True, timeout=30).stdout
+        return Image.open(io.BytesIO(frame)).convert("RGB")
 
 
 def fetch_all(urls, folder, workers, opener=None):
@@ -326,7 +340,7 @@ def score(req_path, out_path):
         cached = os.path.join(embs, key(u) + "-" + tag + ".npy")
         meta = cached[:-4] + ".json"
         try:
-            img = Image.open(f).convert("RGB")
+            img = open_picture(f)
         except Exception:
             continue
         # The identity of the downloaded bytes: the evidence record names the picture itself, not only its URL.
@@ -377,6 +391,14 @@ def score(req_path, out_path):
            "timings": {"fetch": fetch_seconds, "embed": embed_seconds, "downloaded": len(missing), "fromCache": len(urls) - len(missing)}}
     # The vectors themselves, when the caller places media by its own similarity (render/own-place.mjs):
     # the same embeddings this answer was ranked from, never a second run of the model.
+    # "told": texts compared by the caller only (what each archive says about its picture). Kept out of "sim": a film has thousands.
+    if req.get("told"):
+        with torch.no_grad():
+            told = []
+            for i in range(0, len(req["told"]), 256):
+                m = model.encode_text(tokenizer(req["told"][i:i + 256]))
+                told.extend((m / m.norm(dim=-1, keepdim=True)).cpu().numpy().tolist())
+        out["toldVectors"] = [[round(float(x), 6) for x in row] for row in told]
     if req.get("vectors"):
         out["textVectors"] = [[round(float(x), 6) for x in row] for row in t]
         out["vectors"] = {im["id"]: [round(float(x), 6) for x in vec[im["url"]]] for im in images if im.get("url") in vec}
@@ -416,7 +438,7 @@ def sheet(req_path, out_path):
         x = pad + (i % cols) * (tw + pad)
         y = 44 + (i // cols) * (th + label + pad)
         try:
-            img = Image.open(f).convert("RGB")
+            img = open_picture(f)
             s = max(tw / img.width, th / img.height)
             img = img.resize((max(tw, int(img.width * s)), max(th, int(img.height * s))))
             l, t = (img.width - tw) // 2, (img.height - th) // 2

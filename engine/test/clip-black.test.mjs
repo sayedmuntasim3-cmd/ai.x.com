@@ -116,3 +116,12 @@ test("W3 r2: an unexposed film-negative frame is a dark still; a night photograp
   assert.equal(darkStill({ luma: 20 }), false, "unmeasured spread is never called dark");
   assert.equal(darkStill(null), false);
 });
+
+test("a print's colour is faint or warm; a sea seen from the air is neither", async () => {
+  const { printTint } = await import("../src/clip-black.mjs");
+  const flat = (r, g, b) => new Uint8Array(3 * 4096).map((_, i) => [r, g, b][i % 3]);
+  assert.ok(printTint(flat(120, 120, 120)), "black and white");
+  assert.ok(printTint(flat(110, 122, 118)), "a faintly tinted scan");
+  assert.ok(printTint(flat(150, 120, 80)), "a strong sepia print");
+  assert.ok(!printTint(flat(70, 110, 140)), "a blue sea is a colour photograph");
+});

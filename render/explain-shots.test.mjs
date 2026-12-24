@@ -45,3 +45,14 @@ test("a loose word draws no mechanism, and a half sentence no date stamp", () =>
     assert.equal(explainWeakShots([shot], { captions: [{ words }] }).drawn.length, 0, line);
   }
 });
+
+test("an oil well film: a line that says how the well holds or fails is drawn, a line that only names the well is not", () => {
+  const draw = (/** @type {string} */ line) => {
+    const words = line.split(" ").map((text, i) => ({ text, start: 40 + i * 0.2 }));
+    return explainWeakShots([{ id: "a", type: "clip", url: "u", relevance: 0.1, start: 40, end: 45, frames: 150 }], { captions: [{ words }], topic: "Deepwater Horizon oil rig" }).drawn.map((d) => d.template);
+  };
+  assert.deepEqual(draw("Cement is pumped down to seal the bottom of the hole."), ["mechanism"]);
+  assert.deepEqual(draw("From that moment oil and gas were flowing into the well."), ["mechanism"]);
+  assert.deepEqual(draw("Macondo had already shown it was a difficult well."), []);
+  assert.deepEqual(draw("The cement job was designed by Halliburton."), []);
+});

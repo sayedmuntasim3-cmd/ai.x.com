@@ -26,15 +26,17 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
+  footageCandidate, footageDocs, footageFiles, titleNamesEvent,
   MAX_PICTURE_WIDTH, MAX_SOURCE_BYTES, MAX_UPLOAD_BYTES, archiveSmallFor, categoriesNameEvent, commonsThumbUrl, creditOf, cropImage, fitImage, http, net, parseDvids, parseDvidsAsset,
   parseEuropeana, parseIaFiles, parseIaSearch, parseLocResults, parseNara, parseSmithsonian, probeImage, stripTags, topicQueries, topicRelevant,
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
-import { harvestOwnerLibrary } from "./owner-library-harvest.mjs";
+import { eyeSims, harvestOwnerLibrary } from "./owner-library-harvest.mjs";
+import { momentsFromVideos } from "./bank-moments.mjs";
 import { nameWords, wikiFacts, withWiki } from "./bank-wiki.mjs";
 import { KINDS } from "../engine/src/bank-seed-auto.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
@@ -655,6 +657,22 @@ export async function harvestEuropeana(topic, o, stats) {
 export async function harvestInternetArchive(topic, o, stats) {
   /** @type {any[]} */
   const found = [];
+  // No hand-picked clip for this topic: every video whose title names the event, licence stated or not (bank-moments.mjs looks at them).
+  if (!clipRows(topic).length) {
+    const names = [...new Set([topic.title, ...(topic.aliases ?? []).filter((/** @type {string} */ a) => a.length >= 5)])].slice(0, 5);
+    try {
+      const fl = ["identifier", "title", "description", "subject", "creator", "licenseurl", "collection", "year"].map((f) => `fl%5B%5D=${f}`).join("&");
+      const query = `title:(${names.map((n) => `"${String(n).replace(/"/g, "")}"`).join(" OR ")}) AND mediatype:movies`;
+      const res = await http(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&${fl}&rows=80&sort%5B%5D=downloads+desc&output=json`);
+      if (!res.ok) stats.errors.push(`internet archive footage: ${res.status}`);
+      else for (const d of footageDocs((await res.json())?.response?.docs ?? [], topic).slice(0, 10)) {
+        const meta = await http(`https://archive.org/metadata/${encodeURIComponent(d.identifier)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        const files = meta ? footageFiles(meta) : [];
+        if (files.length) found.push({ ...footageCandidate(topic, d), fileUrl: files[0], fileCandidates: files.slice(1, 3), excerptSeconds: EXCERPT_SECONDS, excerptAt: 0 });
+        await sleep(o.delayMs);
+      }
+    } catch (error) { stats.errors.push(`internet archive footage: ${error.message}`); }
+  }
   for (const q of [...new Set([...(topic.iaQueries ?? []), ...topicQueries(topic, 3)])].slice(0, 8)) {
     try {
       const query = `(${q.replace(/[()"]/g, " ")}) AND mediatype:(movies OR image) AND (licenseurl:*publicdomain*)`;
@@ -711,9 +729,9 @@ export function pickAssets(topic) {
  * @param {any} topic
  */
 export function clipAssets(topic) {
-  return (topic.clips ?? []).map(([id, fileUrl, page, year, at, seconds, title, caption, credit]) => ({
-    id, topic: topic.id, kind: "footage", title, caption, categories: [topic.title, "U.S. Coast Guard"], credit, creator: credit,
-    licence: "PUBLIC-DOMAIN", licenceUrl: page, source: "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds,
+  return clipRows(topic).map(([id, fileUrl, page, year, at, seconds, title, caption, credit, from]) => ({
+    id, topic: topic.id, kind: "footage", title, caption, categories: [topic.title, from?.category ?? "U.S. Coast Guard"], credit, creator: credit,
+    licence: from?.licence ?? "PUBLIC-DOMAIN", licenceUrl: page, source: from?.source ?? "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds,
     year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30),
     names: [], bankTrusted: true, archiveSmall: false,
   }));
@@ -1145,6 +1163,58 @@ async function clipSize(file) {
 /** The cut of an archive clip a film can use: native 720p or better, never an upscale. */
 const CLIP_RANK = (/** @type {string} */ url) => (/~medium\./.test(url) ? 0 : /~large\./.test(url) ? 1 : /~orig\./.test(url) ? 2 : /~small\./.test(url) ? 3 : /~mobile\./.test(url) ? 4 : 5);
 
+/** The films several cuts are taken from, each being fetched or on disk. @type {Map<string, Promise<void>>} */
+const SOURCES = new Map();
+/** Films that failed once. @type {Set<string>} */
+const FAILED_SOURCES = new Set();
+
+/**
+ * A long film several cuts are taken from: downloaded once a build, kept until the build's folder goes. A film that failed
+ * is asked once more, then not again.
+ * @param {string} source @param {string} dir @param {any} stats
+ */
+export async function fetchSource(source, dir, stats) {
+  const kept = join(dir, `source-${createHash("sha1").update(source).digest("hex").slice(0, 16)}.mp4`);
+  SOURCES.has(kept) || SOURCES.set(kept, (async () => {
+    const r = await http(source, {}, { timeoutMs: 420_000, attempts: 2 });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (Number(r.headers.get("content-length") ?? "0") > 250 * 1024 * 1024) { stats.refusedSize += 1; throw new Error("too big"); }
+    await writeFile(kept, Buffer.from(await r.arrayBuffer()));
+  })());
+  try { await SOURCES.get(kept); } catch (error) { if (!FAILED_SOURCES.has(kept)) { FAILED_SOURCES.add(kept); SOURCES.delete(kept); } throw error; }
+  return kept;
+}
+
+/**
+ * The footage step (scripts/bank-moments.mjs): for a topic with no hand clip, the archive videos found by the steps above are
+ * looked at and replaced by the moments that show the event. When the eyes cannot run, a licensed video is cut as before and an
+ * unlicensed one is left out.
+ * @param {any} topic @param {any} o @param {any} stats @param {any[]} harvested changed in place @param {string} dir
+ */
+async function footageMoments(topic, o, stats, harvested, dir) {
+  if (clipRows(topic).length || !o.download || !(await hasFfmpeg())) { harvested.splice(0, harvested.length, ...harvested.filter((a) => !a?.needsEyes)); return; }
+  const isArchiveFilm = (/** @type {any} */ a) => a?.kind === "footage" && a.excerptSeconds && ["archive-org", "dvids", "nasa", "wikimedia"].includes(a.source);
+  // From the Internet Archive only the footage search's rows, which were checked as records (no drama, model or channel copy);
+  // from the public agencies, a film whose title names the event.
+  const named = harvested.filter(isArchiveFilm).filter((a) => a.needsEyes || (a.source !== "archive-org" && titleNamesEvent(a.title, topic)));
+  // One film uploaded twice is looked at once.
+  const videos = [...new Map(named.map((a) => [String(a.title).toLowerCase().replace(/[^a-z0-9]+/g, ""), a])).values()];
+  const cache = join(dir, "..", "eyes-cache");
+  let seen = null;
+  try {
+    // The library's own call to the eyes; a film that is not in time for the build's search share is left out.
+    if (videos.length) seen = await momentsFromVideos(topic, videos, dir, {
+      until: o.searchDeadline,
+      source: (url) => fetchSource(url, dir, stats),
+      size: clipSize,
+      sims: (items, texts) => eyeSims(items, texts, { cache, name: `moments-${topic.id}` }),
+    });
+  } catch (error) { stats.errors.push(`footage moments: ${error instanceof Error ? error.message.slice(0, 200) : error}`); }
+  const rest = harvested.filter((a) => (seen ? !isArchiveFilm(a) : !a?.needsEyes));
+  harvested.splice(0, harvested.length, ...rest, ...(seen ?? []));
+  if (videos.length) console.log(`  footage moments: ${seen ? `${seen.length} kept from ${videos.length} videos` : "the eyes could not run"}`);
+}
+
 /**
  * A federal archive's clip is minutes long and hundreds of megabytes; a film's shot is five seconds and
  * the bank's own file limit is 12 MB. So the bank stores a short cut of it (at least 720p, silent, under
@@ -1153,20 +1223,26 @@ const CLIP_RANK = (/** @type {string} */ url) => (/~medium\./.test(url) ? 0 : /~
  * @param {any} asset @param {string} dir @param {any} stats
  */
 export async function fetchExcerpt(asset, dir, stats) {
+  const hand = isHandClip(asset.id);
   const seconds = Math.min(20, Math.max(4, Number(asset.excerptSeconds ?? EXCERPT_SECONDS)));
   const askedAt = Number(asset.excerptAt ?? 0);
-  const raw = join(dir, `${asset.id}-full.mp4`);
+  let raw = join(dir, `${asset.id}-full.mp4`);
   const out = join(dir, `${asset.id}-cut.mp4`);
   const candidates = [asset.fileUrl, ...(asset.fileCandidates ?? [])].filter(Boolean).sort((a, b) => CLIP_RANK(String(a)) - CLIP_RANK(String(b)));
   for (const source of candidates) {
     try {
-      const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
-      if (!res.ok) { stats.errors.push(`clip ${source}: HTTP ${res.status}`); continue; }
-      const length = Number(res.headers.get("content-length") ?? "0");
-      if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
-      await writeFile(raw, Buffer.from(await res.arrayBuffer()));
+      // Many hand-picked moments share one long archive film (20 of St. Francis, 21 of Teton): it is asked for once a build.
+      const kept = hand ? await fetchSource(String(source), dir, stats) : "";
+      if (kept) raw = kept;
+      if (!kept) {
+        const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
+        if (!res.ok) { stats.errors.push(`clip ${source}: HTTP ${res.status}`); continue; }
+        const length = Number(res.headers.get("content-length") ?? "0");
+        if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
+        await writeFile(raw, Buffer.from(await res.arrayBuffer()));
+      }
       const size = await clipSize(raw);
-      if (!size.height || size.height < (isHandClip(asset.id) ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
+      if (!size.height || size.height < (hand ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { if (!hand) await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
       // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
       // past it, in the footage itself, unless the caller asked for a time.
       const skip = size.duration > 60 ? Math.min(45, Math.round(size.duration * 0.2)) : 10;
@@ -1183,7 +1259,7 @@ export async function fetchExcerpt(asset, dir, stats) {
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
         "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
       ], { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
-      await rm(raw, { force: true });
+      if (!hand) await rm(raw, { force: true });
       const buf = await readFile(out);
       await rm(out, { force: true });
       if (buf.length > EXCERPT_MAX_BYTES || buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
@@ -1192,7 +1268,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       await writeFile(join(dir, name), buf);
       return { ...asset, kind: "footage", file: name, width: size.width, height: size.height, durationSeconds: seconds, excerptAt: at, sceneIn: sceneAt > 0, bytes: buf.length, sha1: sha, fileUrl: undefined, fileCandidates: undefined, excerptOf: String(source) };
     } catch (error) {
-      await rm(raw, { force: true }).catch(() => {});
+      if (!hand) await rm(raw, { force: true }).catch(() => {});
       await rm(out, { force: true }).catch(() => {});
       stats.errors.push(`excerpt ${source}: ${error instanceof Error ? error.message : error}`);
     }
@@ -1221,6 +1297,8 @@ export async function fetchAsset(asset, dir, o, stats) {
   if (asset.kind === "footage" && asset.excerptSeconds && (await hasFfmpeg())) {
     const excerpt = await fetchExcerpt(asset, dir, stats);
     if (excerpt) return excerpt;
+    // A hand-picked moment is those seconds or nothing: never the whole film in their place.
+    if (isHandClip(asset.id)) return null;
   }
   for (const candidate of [asset.fileUrl, ...(asset.fileCandidates ?? []), ...(asset.source === "nasa" ? [asset.fileUrl.replace("~large.jpg", "~orig.jpg"), asset.fileUrl.replace("~large.jpg", "~medium.jpg")] : [])]) {
     try {
@@ -1301,6 +1379,22 @@ async function uploadToken(fallback) {
 }
 
 /**
+ * A piece of work that is given up after `ms`, so one server that goes silent or asks for an hour's pause never holds the whole bank
+ * (Deepwater, run 51509051409: 90 minutes, nothing uploaded; the run before it took 62). @template T @param {Promise<T>} work @param {number} ms @param {string} what
+ */
+export async function within(work, ms, what) {
+  /** @type {any} */
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${what}: given up after ${Math.round(ms / 1000)} s`)), Math.max(0, ms)); });
+  work.catch(() => {});
+  try { return await /** @type {Promise<T>} */ (Promise.race([work, late])); } finally { clearTimeout(timer); }
+}
+/** One asset's longest time, and how long after the deadline the last downloads and the hand-picked ones may still take. */
+export const ASSET_MS = 300_000, GRACE_MS = 480_000;
+/** The owner's Drive folder may take this long: in run 51523157952 it took 67 minutes, the job was stopped and no picture was downloaded. */
+export const LIBRARY_MS = 15 * 60_000;
+
+/**
  * One upload, tried up to 4 times: a dropped connection (ECONNRESET), a busy server (429, 5xx) or a timeout is
  * retried with a growing pause, because a bank that harvested for half an hour must not be lost to one reset.
  * A refusal (401, 403, 404...) fails at once.
@@ -1314,7 +1408,7 @@ export async function putFile(url, token, body, opts = {}) {
   let last;
   for (let attempt = 1; attempt <= tries; attempt += 1) {
     try {
-      const res = await doFetch(url, { method: "PUT", headers: { authorization: `Bearer ${await uploadToken(token)}`, "content-type": "application/octet-stream" }, body });
+      const res = await doFetch(url, { method: "PUT", headers: { authorization: `Bearer ${await uploadToken(token)}`, "content-type": "application/octet-stream" }, body, signal: AbortSignal.timeout(120_000) });
       if (res.ok) return;
       last = new Error(`upload ${url}: ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
       if (res.status !== 408 && res.status !== 429 && res.status < 500) throw last;
@@ -1352,11 +1446,11 @@ async function buildOne(o, seed) {
   // whole 5 minutes asking 18 sources, found 23 candidates and was stopped before one was downloaded (0 -> 0 pictures).
   // A source is not asked past the search deadline, and a slow one is left behind at it; what came back is downloaded.
   const searchEnds = o.searchDeadline ?? Infinity;
-  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p */
-  const step = async (name, p) => {
+  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] */
+  const step = async (name, p, most = Infinity) => {
     // --only <step>: ask one source alone (a check of the owner's new reels: --only owner-library --no-upload).
     if (o.only && name !== o.only) { if (typeof p !== "function") p.catch(() => {}); return; }
-    const left = searchEnds - Date.now();
+    const left = Math.min(searchEnds - Date.now(), most);
     if (left <= 0) { if (typeof p !== "function") p.catch(() => {}); console.log(`  ${name}: not asked (the search time is used; downloading what was found)`); return; }
     const ask = typeof p === "function" ? p() : p;
     /** @type {any} */
@@ -1364,7 +1458,7 @@ async function buildOne(o, seed) {
     const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), Math.min(left, 2 ** 31 - 1)); });
     const got = await Promise.race([ask, late]);
     clearTimeout(timer);
-    if (got === null) { ask.catch(() => {}); console.log(`  ${name}: left behind at the search deadline (downloading what was found)`); return; }
+    if (got === null) { ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
     const list = got;
     harvested.push(...list);
     console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far)`);
@@ -1387,7 +1481,7 @@ async function buildOne(o, seed) {
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
   // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
   // (run 50341661189), so no picture was ever downloaded or uploaded. The nightly build keeps it.
-  if (o.ownerLibrary !== false) await step("owner-library", () => harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
+  if (o.ownerLibrary !== false) await step("owner-library", () => harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }), LIBRARY_MS);
   else console.log("  owner-library: skipped for this build");
   // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
   const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
@@ -1400,6 +1494,8 @@ async function buildOne(o, seed) {
   if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
   await step("picks", () => Promise.resolve([...pickAssets(topic), ...clipAssets(topic)]));
+  // Moving footage without hands: a topic with no hand clip gets moments our own eyes accepted from the videos found above.
+  await footageMoments(topic, o, stats, harvested, dir);
 
   // A topic whose name others share (engine/src/topic-banks.mjs mustSay): only its own pictures are kept.
   const before = harvested.length;
@@ -1411,7 +1507,7 @@ async function buildOne(o, seed) {
 
   for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
-  const pickIds = new Set([...(topic.picks ?? []), ...(topic.clips ?? [])].map((/** @type {any[]} */ p) => p[0]));
+  const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
 
   // The same file found again by a search: the hand-picked record stays.
   const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };
@@ -1476,7 +1572,7 @@ async function buildOne(o, seed) {
       const asset = ordered[next++];
       inFlight += 1;
       let row = null;
-      try { row = o.download ? await fetchAsset(asset, dir, o, stats) : asset; }
+      try { row = o.download ? await within(fetchAsset(asset, dir, o, stats), Math.min(ASSET_MS, deadline + GRACE_MS / 2 - Date.now()), "download") : asset; }
       catch (e) { stats.errors.push(`download ${asset?.url ?? "?"}: ${e instanceof Error ? e.message : e}`); }
       inFlight -= 1;
       tried += 1;
@@ -1502,7 +1598,7 @@ async function buildOne(o, seed) {
     const have = () => new Set(kept.map((a) => a.id));
     const chosen = ordered.filter((a) => pickIds.has(a.id));
     for (const asset of chosen.filter((a) => !have().has(a.id))) {
-      const row = await fetchAsset(asset, dir, o, stats).catch((e) => { asset.lost = e instanceof Error ? e.message : String(e); return null; });
+      const row = await within(fetchAsset(asset, dir, o, stats), Math.min(ASSET_MS, deadline + GRACE_MS - Date.now()), "pick").catch((e) => { asset.lost = e instanceof Error ? e.message : String(e); return null; });
       if (row) kept.push({ ...row, addedAt: new Date().toISOString() });
       else { const why = `pick ${asset.id} lost: ${asset.lost ?? "not usable"}`; stats.errors.unshift(why); console.log(`  ! ${why}`); }
     }
@@ -1561,13 +1657,11 @@ async function upload(o, built) {
   for (const { manifest } of built) {
     const topic = manifest.topic;
     let files = 0;
-    for (const asset of manifest.assets) {
-      if (!asset.file) continue;
-      const buf = await readFile(join(o.out, topic, "files", asset.file));
-      await putFile(bankFileUrl(topic, asset.file, o.base), token, buf);
-      files += 1;
-      if (asset.thumb && asset.thumb !== asset.file) { await putFile(bankFileUrl(topic, asset.thumb, o.base), token, await readFile(join(o.out, topic, "files", asset.thumb))); files += 1; }
-    }
+    // Six at once: one at a time, 406 files took 10 of the job's 90 minutes. The manifest goes last, when every file it names is there.
+    const names = [...new Set(manifest.assets.filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))];
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      for (let name = names.shift(); name; name = names.shift()) { await putFile(bankFileUrl(topic, name, o.base), token, await readFile(join(o.out, topic, "files", name))); files += 1; }
+    }));
     await putFile(bankManifestUrl(topic, o.base), token, JSON.stringify(manifest));
     console.log(`  uploaded ${topic}: ${files} files + manifest`);
   }

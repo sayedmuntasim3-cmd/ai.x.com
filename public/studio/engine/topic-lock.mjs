@@ -12,25 +12,47 @@ import { wrongPlace } from "./place-guard.mjs";
 const STOP = new Set("the a an and or of to in on at for by with from as is was were be this that its it into over under after before during while which who what when where why how not no but their his her our your you we they he she i".split(" "));
 /** Words that say a picture shows the event itself (wreckage, collapse), not only the building. */
 const EVENT = /\b(collaps\w*|disaster|wreck\w*|debris|rubble|rescue|victims?|investigation|failure|failed|fell|fall|crash\w*|catastroph\w*|accident)\b/i;
+/** Kinds of event and of thing that name no one subject by themselves (stems). */
+const KIND_ONLY = new Set("flood fire explosion collapse disaster accident failure crash derailment wreck spill dam bridge tower mine storm earthquake".split(" "));
 /** Words of a failure's structure that no stock picture of "a building" has. */
 const STOCK_ONLY = /\b(chairs?|furniture|meeting|zoom|conference|business|marketing|insurance|leadership|concept|3d|isolated|vector|clipart|logo|icon)\b/i;
+
+/**
+ * Engineering things a line may name and a general picture may show: a drilling rig, a refinery, a spillway. With the lock on, the
+ * Deepwater film (run 51461947355) refused every picture that did not name Deepwater or Macondo, so no drill floor, refinery or
+ * control room was offered for 30 minutes of drilling and clean-up photographs stood in; the best film so far (Teton) had no lock
+ * and 112 shots of general engineering footage.
+ */
+const THINGS = new Set("rig drill drilling driller offshore oil gas well wellhead platform refinery pipeline derrick crane pump valve pipe casing cement mud blowout preventer seabed pontoon thruster lifeboat helicopter ship vessel tanker barge engine generator turbine reactor boiler tank furnace gauge pressure control dam spillway reservoir embankment canyon levee canal lock sluice gate tunnel shaft mine excavator bulldozer dredge bridge girder truss cable tower pier deck pylon beam column rivet bolt weld steel iron concrete scaffold foundation bedrock rock soil clay sand crack leak seepage erosion railway railroad train locomotive track signal runway aircraft hangar rocket launch shipyard hull propeller dock harbor harbour port welder welding engineer blueprint walkway elevator skyscraper roof factory plant grain silo chemical".split(" "));
+/** Too wide to name a thing by themselves: "oil, gas, industry" is a picture of nothing in particular. */
+const WIDE = new Set("oil gas well rock soil clay sand mud steel iron concrete control pressure crack leak engineer engine chemical ship vessel port dock harbor harbour deck plant factory roof".split(" "));
+/** A picture that says it shows a disaster shows somebody's: without the film's own name it is another one. */
+const SOME_DISASTER = /\b(collaps\w*|disaster|wreck\w*|debris|rubble|rescue\w*|victims?|crash\w*|catastroph\w*|accident|explo\w+|on fire|burning|blaze|sinking|spill(?:ed)?|memorial)\b/i;
 
 /** @param {unknown} s @returns {string[]} lower-case word stems (a trailing s dropped) */
 export function stems(s) {
   return [...new Set(String(s ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)).map((w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w)))];
 }
 
+/** A title without the words for what happened to it: "deepwater horizon oil spill" -> "deepwater horizon". "" when under two words are left. @param {string} title */
+function ownName(title) {
+  const w = String(title).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ");
+  while (w.length && /^(?:collapse|explosion|disaster|fire|failure|flood|spill|oil|accident|crash|blast|sinking|derailment|1[5-9]\d\d|20\d\d)$/.test(w[w.length - 1])) w.pop();
+  return w.length > 1 ? w.join(" ") : "";
+}
+
 /**
- * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string }} TopicLock
+ * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string, things?: string[] }} TopicLock
  */
 
 /**
  * The lock of one topic, from its pack. Null when the pack names nothing to lock on.
  * @param {any} pack @param {Record<string, { words: string[] }>} [mechs] the failure-mechanism words by preset (render/graphics/pack-mechanism.mjs PACK_MECH)
  * @param {string} [topicText] the topic as typed ("Hyatt Regency walkway collapse, Kansas City, 1981"): its place and year join the lock
+ * @param {string} [narration] the film's own words: the engineering things they name are the general pictures the film may show
  * @returns {TopicLock | null}
  */
-export function topicLockFor(pack, mechs = {}, topicText = "") {
+export function topicLockFor(pack, mechs = {}, topicText = "", narration = "") {
   if (!pack) return null;
   const title = String(pack.title ?? pack.topic ?? "");
   const aliases = Array.isArray(pack.shotScript?.aliases) ? pack.shotScript.aliases.map(String) : [];
@@ -44,15 +66,19 @@ export function topicLockFor(pack, mechs = {}, topicText = "") {
   const years = [...new Set(`${title} ${aliases.join(" ")} ${first} ${topicText ?? ""}`.match(/\b(?:1[5-9]|20)\d\d\b/g) ?? [])];
   const mechanism = (mechs[pack.mechPreset]?.words ?? []).map(String);
   const phrases = [title, ...aliases].map((p) => String(p).toLowerCase().replace(/^the\s+/, "").trim()).filter((p) => p.includes(" "));
-  if (!entities.length && !mechanism.length) return null;
+  // A title made only of the kind of event ("Flood") names no subject: locked to it, the film refused its own "Old River Control
+  // Structure" photographs and took whatever said "flood" (run 51360071052, 208 refused).
+  if (!entities.filter((e) => !KIND_ONLY.has(e)).length && !mechanism.length) return null;
   // Pictures the owner's boss has seen and refused for this topic (a flag; nothing is deleted from any bank).
   const excluded = (Array.isArray(pack.excluded) ? pack.excluded : []).filter((/** @type {any} */ x) => x?.match).map((/** @type {any} */ x) => ({ match: String(x.match), why: String(x.why ?? "excluded") }));
-  return { entities, place, years, mechanism, phrases, placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}) };
+  const things = stems(narration).filter((w) => THINGS.has(w));
+  return { entities, place, years, mechanism, phrases, ...(things.length ? { things } : {}), placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}) };
 }
 
 /**
  * Does this candidate's own text name the film's subject? Returns the verdict and the reason (for the report).
  * Accepted when: (a) the place AND at least one entity appear; or (b) two entities plus an event word or the year; or (c) two mechanism words plus one entity.
+ * or (d) two of the engineering things the narration names, one of them definite (a derrick, not "oil"), on a picture that claims no disaster and names no other place: a general picture.
  * A generic stock word (chairs, meeting, concept ...) never saves a candidate that fails these.
  * @param {{ title?: string, caption?: string, description?: string, tags?: string[] | string, sourcePageUrl?: string, source?: string, mediaUrl?: string, url?: string }} c
  * @param {TopicLock | null} lock
@@ -82,9 +108,27 @@ export function topicLocked(c, lock) {
   const placed = lock.place.length > 0 && place.length > 0 && (place.length >= 2 || place[0] === lock.place[0]);
   if (placed && hits.length >= 1) return { ok: true, why: `place ${place.join(" ")} + ${hits.join(" ")}` };
   if (hits.length >= 2 && (event || year)) return { ok: true, why: `${hits.join(" ")} + ${event ? "the event" : "the year"}` };
+  // The subject's own full name in a row ("Deepwater Horizon", "Teton Dam") is the subject: "Deepwater Horizon offshore drilling unit on
+  // fire" was refused for naming no "collapse" and no year (49 of the 357 picks of run 51534959760).
+  const flat = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+  const named = lock.phrases.map(ownName).find((n) => n && flat.includes(` ${n} `));
+  if (named) return { ok: true, why: `names "${named}"` };
   if (phrase && (placed || event || year)) return { ok: true, why: `"${phrase}" + place/event/year` };
   if (mech.length >= 2 && hits.length >= 1) return { ok: true, why: `mechanism ${mech.join(" ")} + ${hits.join(" ")}` };
+  const things = (lock.things ?? []).filter((w) => have.has(w));
+  if (things.length >= 2 && things.some((w) => !WIDE.has(w)) && !STOCK_ONLY.test(text) && !SOME_DISASTER.test(text)) return { ok: true, why: `general picture: ${things.slice(0, 4).join(" ")}` };
   return { ok: false, why: STOCK_ONLY.test(text) ? "generic stock picture" : hits.length ? `names ${hits.join(" ")} but not this place, year or event` : "names nothing of this topic" };
+}
+
+/**
+ * The things a general picture shows, when only its things let it past the lock (rule d); null for a picture of the film's own subject.
+ * @param {any} c @param {TopicLock | null} lock @returns {string[] | null}
+ */
+export function generalThings(c, lock) {
+  const r = topicLocked(c, lock);
+  if (!r.ok || !r.why.startsWith("general picture: ")) return null;
+  const have = new Set(stems([c.title, c.caption, c.description, Array.isArray(c.tags) ? c.tags.join(" ") : c.tags].filter(Boolean).join(" ")));
+  return (lock?.things ?? []).filter((w) => have.has(w) && !WIDE.has(w));
 }
 
 /**
@@ -166,4 +210,26 @@ export function lockQueries(lock, sentence) {
     ...(mech.length ? [`${name} ${mech.join(" ")}`] : []),
     `${name} ${placeWords} ${lock.entities.find((e) => EVENT.test(e)) ?? "collapse"}`.replace(/\s+/g, " ").trim(),
   ])];
+}
+
+/** A record of one built thing: a survey of a lock, a dam, a control house. */
+const ONE_THING = /\b(?:dams?|locks?|bridges?|towers?|buildings?|house|station|works|plant|panel|test stand|intake|gates?|cathedral|capitol|church|corporation)\b/i;
+/** Capitalised words that name no place or person by themselves. */
+const NO_NAME = new Set("coast guard national president the and but when then there they this that these those its his her for from with what why how river rivers lake creek dam dams old new control structure flood floods water corps army engineers state states united american north south east west upper lower".split(" "));
+
+/**
+ * An archive record that is another subject's: for a topic whose names are shared with many things (its bank has `mustSay`), a
+ * record that is not the topic's own may stand only when it shows no single built thing and names a person or place the film names.
+ * The Old River picks of run 51360071052 held a dam in Massachusetts, a control building in Idaho, a lock at Keokuk and a NASA test
+ * stand; 180 of 199 archive picks named nothing of Old River. A map or a view of the Mississippi stays.
+ * @param {{ title?: string }} c the record @param {string} narration the film's own words
+ * @returns {boolean}
+ */
+export function strangerRecord(c, narration) {
+  const title = String(c?.title ?? "").replace(/_+/g, " ");
+  if (!title) return false;
+  if (ONE_THING.test(title)) return true;
+  const said = new Set((String(narration ?? "").match(/\b\p{Lu}\p{Ll}{3,}/gu) ?? []).map((w) => w.toLowerCase()).filter((w) => !NO_NAME.has(w)));
+  if (!said.size) return false;
+  return !(title.toLowerCase().match(/\p{L}{4,}/gu) ?? []).some((w) => said.has(w));
 }

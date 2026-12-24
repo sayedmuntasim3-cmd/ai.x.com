@@ -78,12 +78,14 @@ jobs:
         run: |
           pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy \
             || echo "::warning::The local eyes could not be installed; the owner library is tagged by file names."
+          pip install -q rapidocr-onnxruntime==1.2.3 pillow \
+            || echo "::warning::The text reader could not be installed; borrowed footage moments are left out."
 
       # The owner's Meta AI clips need ffmpeg/ffprobe for their frame and size (scripts/owner-library-harvest.mjs clipFrame,
       # shrinkClip). The runner has none: bank run 50648555328 refused all 441 clips as "not a picture"/"oversized" (20 Dec).
       - name: Install ffmpeg (the owner's clips)
         timeout-minutes: 10
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null || echo "::warning::ffmpeg could not be installed; the owner's clips are skipped."
+        run: bash .github/scripts/install.sh ffmpeg || echo "::warning::ffmpeg could not be installed; the owner's clips are skipped."
 
       - name: Sign in with GitHub's own identity (no stored studio key)
         id: oidc
@@ -96,6 +98,8 @@ jobs:
           echo "token=$token" >> "$GITHUB_OUTPUT"
 
       - name: Harvest, filter and upload the bank
+        # Under the job's 90, so a harvest that is stopped still leaves its log and manifest (run 51509051409 left nothing).
+        timeout-minutes: 80
         env:
           # The bank API accepts this job's own identity token (worker/banks-api.mjs), never a stored key.
           STUDIO_TOKEN: ${{ steps.oidc.outputs.token }}

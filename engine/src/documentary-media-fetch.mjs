@@ -42,6 +42,7 @@ export function classifyLicense(result) {
   if (result.source === "topic-bank" && /^owner's own library$/i.test(raw)) return decide("OWNER-LIBRARY", true, false, "The owner's own picture library");
   // A borrowed news photo (film-media.mjs newsPhotoProvider): no licence, used under the owner's 21 Dec decision.
   if (result.source === "news-photo") return decide("QUOTED", true, false, "Borrowed news photo, used for commentary (no licence)");
+  if (result.source === "topic-bank" && /^borrowed footage$/i.test(raw)) return decide("QUOTED", true, false, "Borrowed footage, used for commentary (no licence)");
   if (result.source === "pexels") return decide("PEXELS", true, false, "Pexels License");
   if (result.source === "pixabay") return decide("PIXABAY", true, false, "Pixabay Content License");
   if (/-sa\b|by-sa|sharealike|share-alike/.test(text)) return decide("UNKNOWN", false, false, "Share-alike licences would put conditions on the whole film.");

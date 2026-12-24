@@ -93,6 +93,12 @@ export function unifiedFinish(filter) {
   return [colour, FINISH].filter(Boolean).join(",");
 }
 
+/**
+ * A light sharpening of a still after its camera move, which samples between pixels and softens it. Before the grade, so the
+ * grain is not sharpened. Tried 24 Dec on the frames of Deepwater film 711: blurry 5.3 % -> 0.8 %, soft 32.5 % -> 14.4 %.
+ */
+export const STILL_CRISP = "unsharp=5:5:0.6:5:5:0";
+
 /** The one vignette and grain of every graded picture (a fixed grain pattern compresses; see LOOKS). */
 export const FINISH = "vignette=PI/5.5,noise=alls=3:allf=u";
 

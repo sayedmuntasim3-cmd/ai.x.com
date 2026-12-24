@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, WaveformIcon } from "./icons";
 import { KEY_STORE, KEY_WRONG, KeyDialog, readStore, writeStore } from "./voice-film";
 import { fill, t, useLang } from "./i18n";
-import { EMON_VOICE_ID, QWEN_JISAN_ID, TEXT_VOICE_LIBRARY as VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { DOCUMENTARY_VOICE_ID, TEXT_VOICE_LIBRARY as VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 
 /**
  * Text → Voice (the landing page's third mode, 18 Dec 2026): paste a script, pick the studio's Female or Male
@@ -53,8 +53,9 @@ function minutesText(seconds: number, lang: "en" | "bn") {
 }
 
 /** The machine needs about 3 minutes to start, then reads at roughly 4 to 10 times real time. */
-function waitRange(seconds: number, signature = false) {
-  if (signature) return `${Math.max(4, Math.ceil(4 + seconds / 60 * 2.5))}–${Math.ceil(8 + seconds / 60 * 6.5)} min`;
+function waitRange(seconds: number, slow = false) {
+  // New Documentary, measured on GitHub's machine 24 Dec 2026: 746 words, a 4.5-minute voice, ready in 18 to 20 minutes.
+  if (slow) return `${Math.round(2 + seconds / 60 * 2.8)}–${Math.ceil(6 + seconds / 60 * 4.5)} min`;
   const lo = Math.max(2, Math.round(2.5 + seconds / 60 / 10));
   const hi = Math.max(lo + 2, Math.round(4 + seconds / 60 / 3));
   return `${lo}–${hi} min`;
@@ -68,9 +69,9 @@ const clock = (ms: number) => {
 export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => void }) {
   const lang = useLang();
   const [text, setText] = useState("");
-  const [narrator, setNarrator] = useState<string>(topOf("female"));
+  const [narrator, setNarrator] = useState<string>(topOf("male"));
   const [style, setStyle] = useState<Style>("conversation");
-  const [gender, setGender] = useState<Gender>("female");
+  const [gender, setGender] = useState<Gender>("male");
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -85,8 +86,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
   // What was typed and chosen is kept on this device (a convenience only; the page works without it).
   useEffect(() => {
     setText(store(TEXT_STORE).slice(0, 60000));
-    const savedNarrator = store(NARRATOR_STORE);
-    const n = savedNarrator === "zupona-narrator-2" ? EMON_VOICE_ID : savedNarrator;
+    const n = store(NARRATOR_STORE);
     const savedStyle = store(STYLE_STORE);
     if (isStyle(savedStyle)) setStyle(savedStyle);
     if (ALL_VOICES.some((x) => x.id === n)) {
@@ -291,7 +291,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
         />
       </div>
 
-      {/* 2. The voice: recommended all-rounders followed by the measured legacy library */}
+      {/* 2. The voice: only the four the owner kept (24 Dec 2026) */}
       <div className="mt-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:mt-8">
         <p id="tts-voice-label" className="flex items-center gap-2 text-[17px] font-medium text-ink">
           <span aria-hidden="true" className={eyebrowStep}>2</span>
@@ -431,7 +431,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
           </div>
           <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
             {Number.isFinite(startedAt) && <>{fill(t("tts.workingFor", lang), { t: clock(now - startedAt) })} </>}
-            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds, job.narrator === QWEN_JISAN_ID) })}
+            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds, job.narrator === DOCUMENTARY_VOICE_ID) })}
           </p>
         </div>
       )}
