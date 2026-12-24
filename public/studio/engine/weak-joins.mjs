@@ -71,7 +71,7 @@ export const SHARE_OUT = Object.freeze({ still: SPLIT_OVER, early: 180, average:
 /**
  * A weak or repeated shot between two good ones gives its first seconds to the picture before (which keeps moving) and the rest to
  * the picture after (which comes in earlier). Worst first: a picture coming back within ten minutes, then a weak one, then any
- * repeat; it stops once the film averages `average` seconds a shot, so good cuts are not spent for nothing. A cut that carries a
+ * repeat, then a short shot (under 3.5 s) beside a better one; it stops once the film averages `average` seconds a shot. A cut that carries a
  * sound (a transition's whoosh, the click on the first photograph of a run: timeline.mjs autoSounds) is neither removed nor
  * moved, so no sound is left hanging in the middle of a shot.
  * @param {any[]} out changed in place @param {{ id: string, into: string, why: "weak" | "repeat" }[]} joined
@@ -96,6 +96,7 @@ function shareOut(out, joined, o) {
     const seen = last.get(v.url);
     last.set(v.url, v.start);
     const why = seen !== undefined ? "repeat" : under(v) ? "weak" : null;
+    if (!why && v.end - v.start < 3.5 && Number.isFinite(v.relevance)) spare.push({ v, why: "weak", rank: 3 });
     if (why) spare.push({ v, why, rank: seen !== undefined && v.start - seen < SHARE_OUT.returnSeconds ? 0 : under(v) ? 1 : 2 });
   }
   spare.sort((a, b) => a.rank - b.rank || (a.v.end - a.v.start) - (b.v.end - b.v.start));
