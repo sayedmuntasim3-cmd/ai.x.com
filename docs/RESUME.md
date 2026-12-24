@@ -11,10 +11,10 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 ## 2. Open now
 | What | State when saved | Next step |
 |---|---|---|
-| #662 lead's fixes (false labels, earth-dam drawings, comment over deaths) | Green; the lead holds it until the Deepwater film ends | The lead merges it first |
+| #662 lead's fixes (false labels, earth-dam drawings, comment over deaths) | New head 48ec7dc7 (sea maps), CI running | The lead merges it first |
 | #661 a held still ends after 9 s (branch claude/no-minutes-on-one-picture) | Open, contains #662's branch, tests pass; this role's | Merge only after #662: CI green, preview opened, then check production |
 | #664 whole faces, newspaper pages only on news lines, drawing titles clear of the bars (branch claude/faces-pages-titles) | Open, contains #662 and #661 | Merge after #661, same steps |
-| Deepwater film (run 51461947355) | Rendering when saved; has an early form of #662, not #661 or #664 | Review its frames when it ends; report to the owner |
+| After-the-event pictures under accident lines; thumbnail faults (green fire, a fire of a later date, same words twice) | Proposed to the lead, no code yet | Wait for the answer, then a PR |
 | #652 | Closed unmerged, #655 now contains all of it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
 | #611 animation, #610, #587, #646 | Not this role's | Ask the lead |
 | #612, #95, #6, #4 | Stay as they are | Nothing |
@@ -24,7 +24,13 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 2. First: `ffprobe` the video stream's duration against the audio's. Then one frame per shot with its spoken line, on contact sheets.
 3. Read the scorecard, the "Eyes:" line, the thumbnails and the title. Report score, Ready or not, best and worst, in short Bangla.
 
-## 4. Last film: St. Francis (run 51416961984), 7.5, not Ready
+## 4. Last film: Deepwater (run 51461947355), 7.9, not Ready
+- Picture 1779.686 s, sound 1779.700 s. One still over 9 s left (9.4 s, the lead's count). 270 different pictures in 410 picture shots.
+- Lowest: animation 2.1 (9 %, target 35-55 %), pictures 4.7, motion 6, safety 6.
+- Worst to watch: beaches, protests, birds and meetings of the days after, under lines about the well and that night (about 1:40-22:20); 8 or more flat blue map plates (sea maps, fixed in #662, not seen in a render); real names on strangers (#662 takes 27 of 31 labels off, run on this film's plan); drawing titles cut by the bar (#664).
+- Thumbnails: A good; B's fire is green (`grade` in render/thumb-pop.py) and is a photo of 16 May; A and C carry the same words.
+
+## 4b. Before it: St. Francis (run 51416961984), 7.5, not Ready
 - Picture 1805.48 s, sound 1805.50 s, cards on their words to the end: #655 (merged) holds in a whole film.
 - Worst: one still for minutes (#661); 58 different pictures in 369 picture shots; 7:43-10:05 almost only text cards; animation 14 % of the film (target 35-55 %); 124 pictures refused as off-topic, so 162 shots fell to cards.
 - Best: the 1928 newsreel, 17:40-21:00; hook 8.6, sound 9.6.
