@@ -54,7 +54,7 @@ export function applyVisualPlan(video, plan, o = {}) {
   const shown = {};
   for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
-  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: spokenAt(words, m.quote) }));
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }

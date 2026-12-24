@@ -33,6 +33,7 @@ import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
+import { saidMoments } from "./said-drawings.mjs";
 import { drawNumbers } from "./number-drawings.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
@@ -1108,6 +1109,12 @@ export async function renderFilm(o) {
     const pv = applyVisualPlan(t.video, /** @type {any} */ (t).visualPlan, { captions: t.captions, fps: t.fps });
     t.video.splice(0, t.video.length, ...pv.video);
     log(`Planned drawings: ${pv.placed.length} placed, ${pv.left.length} left (${pv.left.slice(0, 6).map((x) => `"${x.quote.slice(0, 30)}": ${x.why}`).join("; ")}).`);
+  }
+  // Then the clock times and the sizes in feet the voice says in words, each on its own word, under the same limits.
+  if (willDraw && !o.canonical && !o.joinParts) {
+    const pv = applyVisualPlan(t.video, { moments: saidMoments(t.captions) }, { captions: t.captions, fps: t.fps });
+    if (pv.placed.length) t.video.splice(0, t.video.length, ...pv.video);
+    log(`Times and sizes drawn: ${pv.placed.length} placed, ${pv.left.length} left (${pv.left.slice(0, 6).map((x) => x.why).join("; ")}).`);
   }
   const decisions = willDraw && !o.canonical && !o.joinParts ? planAnimations(t) : null;
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.

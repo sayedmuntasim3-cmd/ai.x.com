@@ -1477,6 +1477,69 @@ const SHARE = {
   },
 };
 
+// ---------------------------------------------------------------------------------------------- a time and a size, as said
+
+/** The big number at the right of a drawing, its small line over it and its word under it. @param {string} over @param {string} under */
+const sideNumber = (over, under) => `<div class="sn"><i>${esc(over)}</i><b></b><span>${esc(under)}</span></div>`;
+const SIDE_CSS = `.dg{position:absolute;inset:0;width:100%;height:100%}.dg text{font:700 4.8px var(--text);fill:#EEF0EA}
+.sn{position:absolute;left:57%;right:6%;top:50%;transform:translateY(-50%);color:#EEF0EA;white-space:nowrap;font:700 5.4em var(--display);line-height:1.1}
+.sn i{display:block;font-style:normal;opacity:.8;min-height:1.1em}.sn b{display:block;font:800 1em var(--display);font-size:2.5em;line-height:1.02;color:${TONE.orange};font-variant-numeric:tabular-nums}.sn span{display:block}`;
+
+const CLOCKFACE = {
+  seconds: 5,
+  /** A clock whose hands turn to the time the voice says. @param {{ hour: number, minute: number, about?: boolean, text?: string }} d @param {Frame} f */
+  html(d, f, alpha = false) {
+    const h = Number(d.hour), m = Number(d.minute);
+    if (!Number.isInteger(h) || h < 1 || h > 12 || !Number.isInteger(m) || m < 0 || m > 59) throw new Error("clockface: an hour from 1 to 12 and a minute from 0 to 59");
+    const cx = 50, cy = 45, r = 28;
+    const ticks = Array.from({ length: 60 }, (_, i) => { const a = (i * Math.PI) / 30, big = i % 5 === 0, k = r - (big ? 4.4 : 2.2); return `<line x1="${(cx + Math.sin(a) * (r - 1)).toFixed(2)}" y1="${(cy - Math.cos(a) * (r - 1)).toFixed(2)}" x2="${(cx + Math.sin(a) * k).toFixed(2)}" y2="${(cy - Math.cos(a) * k).toFixed(2)}" stroke="#EEF0EA" stroke-width="${big ? 0.9 : 0.35}" opacity="${big ? 0.95 : 0.5}"/>`; }).join("");
+    const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet"><circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(238,240,234,.05)" stroke="#EEF0EA" stroke-width="1.2"/><path id="wd" fill="${TONE.cyan}" opacity=".26"/>${ticks}
+<line id="hh" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r * 0.52}" stroke="#EEF0EA" stroke-width="2.1" stroke-linecap="round"/><line id="mh" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r * 0.8}" stroke="${TONE.orange}" stroke-width="1.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="1.7" fill="${TONE.orange}"/></svg>${sideNumber(d.about ? "about" : "", d.text ?? "")}`);
+    return kitPage({ frame: f, alpha, data: { at: (h % 12) * 60 + m, cx, cy, r }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}`,
+      // The hands come from forty minutes before; the wedge is the ground the minute hand covers.
+      seek: `const p=ease('inOut',seg(t,.1,Math.min(1.7,T*.45)));const now=D.at-40*(1-p),a=now*6,b=(D.at-40)*6;
+$('#mh').setAttribute('transform','rotate('+a+' '+D.cx+' '+D.cy+')');$('#hh').setAttribute('transform','rotate('+(now/2)+' '+D.cx+' '+D.cy+')');
+const q=(g)=>(D.cx+Math.sin(g*Math.PI/180)*D.r*.8).toFixed(2)+' '+(D.cy-Math.cos(g*Math.PI/180)*D.r*.8).toFixed(2);
+$('#wd').setAttribute('d',p>0?'M'+D.cx+' '+D.cy+'L'+q(b)+'A'+D.r*.8+' '+D.r*.8+' 0 '+(a-b>180?1:0)+' 1 '+q(a)+'Z':'');
+const s=((Math.round(now)%720)+720)%720;$('.sn b').textContent=(Math.floor(s/60)||12)+':'+String(s%60).padStart(2,'0');$('.sn').style.opacity=String(seg(t,.05,.35));` });
+  },
+};
+
+// Things whose size is known and does not change: name, height or length in feet, and its outline one unit high (or long), foot at 0,0.
+const KNOWN = {
+  person: { name: "A person, 6 ft", feet: 6, d: "M-.13 0V-.36H-.17V-.68A.1 .1 0 0 1 -.07 -.78H.07A.1 .1 0 0 1 .17 -.68V-.36H.13V0H.015V-.34H-.015V0ZM-.09 -.91A.09 .09 0 1 0 .09 -.91A.09 .09 0 1 0 -.09 -.91" },
+  liberty: { name: "Statue of Liberty, 305 ft", feet: 305, d: "M-.17 0L-.15 -.12H-.11L-.09 -.49H.09L.11 -.12H.15L.17 0ZM-.065 -.49L-.05 -.72L-.075 -.8L-.1 -.955H-.115V-1H-.07V-.955L-.03 -.82H-.022A.03 .035 0 1 1 .022 -.82L.05 -.79L.065 -.49Z" },
+  empire: { name: "Empire State Building, 1,250 ft", feet: 1250, d: "M-.17 0V-.09H-.13V-.25H-.1V-.72H-.075V-.82H-.05V-.86H-.025V-.95L0 -1L.025 -.95V-.86H.05V-.82H.075V-.72H.1V-.25H.13V-.09H.17V0Z" },
+  bus: { name: "A city bus, 40 ft", feet: 40, d: "M0 -.05V-.24Q0 -.27 .03 -.27H.97Q1 -.27 1 -.24V-.05H.86A.05 .05 0 0 1 .76 -.05H.26A.05 .05 0 0 1 .16 -.05Z" },
+  field: { name: "A football field, 360 ft", feet: 360, d: "M0 0V-.444H1V0ZM.083 -.02V-.424H.09V-.02ZM.91 -.02V-.424H.917V-.02ZM.497 -.02V-.424H.503V-.02Z" },
+};
+
+const TOSCALE = {
+  seconds: 5,
+  /**
+   * A height, a depth or a length drawn to scale beside a thing whose size everyone knows.
+   * @param {{ feet: number, way: "up" | "down" | "long", about?: string, text?: string }} d @param {Frame} f
+   */
+  html(d, f, alpha = false) {
+    const n = Number(d.feet);
+    if (!(n >= 12 && n <= 36000)) throw new Error("toscale: a size from 12 to 36,000 feet");
+    const long = d.way === "long";
+    const ref = long ? (n < 400 ? KNOWN.bus : KNOWN.field) : n < 100 ? KNOWN.person : n <= 900 ? KNOWN.liberty : KNOWN.empire;
+    const max = Math.max(n, ref.feet), k = (long ? 70 : 54) / max, size = n * k, rs = ref.feet * k, base = 70;
+    const water = /water/.test(String(d.text ?? "")) && d.way === "down";
+    const thing = (/** @type {number} */ x, /** @type {number} */ y) => `<path class="ref" d="${ref.d}" fill="#EEF0EA" fill-rule="evenodd" transform="translate(${x} ${y}) scale(${rs.toFixed(3)})"/>`;
+    const svg = long
+      ? `<rect id="bar" x="12" y="33" width="${size.toFixed(2)}" height="7" fill="${TONE.orange}"/><path d="M12 30v13M${(12 + size).toFixed(2)} 30v13" stroke="#EEF0EA" stroke-width=".7"/>${thing(12, Math.max(56, 47 + rs * 0.444))}<text class="rl" x="12" y="${(Math.max(56, 47 + rs * 0.444) + 7).toFixed(1)}">${esc(ref.name)}</text>`
+      : `<rect id="bar" x="52" y="${(base - size).toFixed(2)}" width="24" height="${size.toFixed(2)}" fill="${water ? TONE.cyan : TONE.orange}" opacity="${water ? 0.6 : 0.92}"/>${d.way === "down" ? `<path d="M12 ${(base - size).toFixed(2)}H80" stroke="${water ? TONE.cyan : "#EEF0EA"}" stroke-width=".8"/>` : ""}<path d="M12 ${base}H80" stroke="#EEF0EA" stroke-width=".8"/>${thing(32, base)}<text class="rl" x="12" y="78">${esc(ref.name)}</text>`;
+    const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${svg}</svg>${sideNumber(d.about ?? "", d.text ?? "")}`);
+    return kitPage({ frame: f, alpha, data: { n, long, down: d.way === "down", size, base }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}`,
+      seek: `const p=ease('inOut',seg(t,.35,Math.min(2.3,T*.5)));const b=$('#bar');
+if(D.long)b.setAttribute('width',D.size*p);else{b.setAttribute('height',D.size*p);b.setAttribute('y',D.down?D.base-D.size:D.base-D.size*p);}
+$$('.ref,.rl').forEach((e)=>{e.style.opacity=String(seg(t,.05,.4));});$('.sn').style.opacity=String(seg(t,.05,.35));
+$('.sn b').textContent=Math.round(D.n*p).toLocaleString('en-US')+' ft';` });
+  },
+};
+
 /** The motion kit's templates, beside TEMPLATES (templates.mjs). */
-export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE };
+export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE };
 /** @typedef {keyof typeof MOTION_TEMPLATES} MotionTemplateName */

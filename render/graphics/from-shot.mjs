@@ -160,6 +160,8 @@ export function graphicWords(g) {
     case "lowerThird": return s(d.name);
     case "datachart": return s(d.title || (Array.isArray(d.items) ? d.items.map((/** @type {any} */ i) => `${s(i.label)} ${num(i.value)}`).join(" · ") : ""));
     case "geomap": return s(d.label);
+    case "clockface": return s(`${s(d.about ? "about" : "")} ${d.hour}:${String(d.minute).padStart(2, "0")} ${s(d.text)}`);
+    case "toscale": return s(`${s(d.about)} ${num(d.feet)} ft ${s(d.text)}`);
     case "mechanism": return s(d.title || (Array.isArray(d.steps) ? (typeof d.steps[0] === "string" ? d.steps[0] : d.steps[0]?.note) : ""));
     default: return s(d.text || d.title || d.label || "");
   }
