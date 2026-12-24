@@ -5,7 +5,7 @@ import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
 
-export const PLAN = Object.freeze({ seconds: 6, least: 4, keep: 1.2, match: 0.8, words: 8 });
+export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8, keep: 1.2, match: 0.8, words: 8 });
 
 const norm = (/** @type {unknown} */ s) => String(s ?? "").toLowerCase().replace(/(\d),(?=\d{3})/g, "$1").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
 
@@ -20,6 +20,18 @@ export function spokenAt(words, quote) {
     if (n >= score && (best === null || n > score) && said[i].t === want[0]) { best = said[i].at; score = n; }
   }
   return best;
+}
+
+/**
+ * How long a planned drawing stays: a mechanism that steps through three stages stays while the voice still explains it, to the end of
+ * the sentence, never past PLAN.most (no shot over 8 s, engine/src/proof-numbers.mjs; film 51495794150 had two of 8.4 s). Anything else keeps the plan's own seconds.
+ * @param {any} m @param {number} from @param {{ text: string, start: number, end?: number }[]} words
+ */
+export function planSeconds(m, from, words) {
+  const own = Number(m.seconds) || PLAN.seconds;
+  if (m.graphic?.template !== "mechanism" || (m.graphic.data?.steps?.length ?? 0) < 3) return own;
+  const close = words.filter((w) => /[.!?]["”']?$/.test(String(w.text)) && Number(w.end ?? w.start) > from + own && Number(w.end ?? w.start) <= from + PLAN.most).pop();
+  return close ? Number(close.end ?? close.start) - from : own;
 }
 
 /** The graphic a planned moment draws: a schematic keeps to the band between the title and the step line. @param {any} m */
@@ -42,7 +54,7 @@ export function applyVisualPlan(video, plan, o = {}) {
   const shown = {};
   for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
-  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: spokenAt(words, m.quote) }));
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }
@@ -55,11 +67,12 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (first < 0) { skip("no shot there"); continue; }
     // A sliver before the word goes to the card, not to a flash of picture.
     const from = m.at - out[first].start < PLAN.keep ? out[first].start : m.at;
-    let to = from + (Number(m.seconds) || PLAN.seconds);
+    const seconds = planSeconds(m, from, words);
+    let to = from + seconds;
     let last = first;
     while (last < out.length - 1 && out[last].end < to) last += 1;
     if (out[last].end - to < PLAN.keep) to = out[last].end;
-    to = Math.min(to, out[last].end, from + 7);
+    to = Math.min(to, out[last].end, from + Math.max(7, seconds));
     const taken = out.slice(first, last + 1);
     if (to - from < PLAN.least) { skip("too short"); continue; }
     if (taken.some((v) => v.type === "black" || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked)) { skip("another designed shot there"); continue; }

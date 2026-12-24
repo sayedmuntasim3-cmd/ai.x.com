@@ -24,7 +24,9 @@ export function splitLongShots(video, o = {}) {
   let budget = Number.isFinite(Number(o.budget)) ? Number(o.budget) : Infinity;
   /** @type {Set<any>} */
   const allowed = new Set();
-  const candidates = (video ?? []).filter((v) => v && v.type !== "black" && Number(v.end) - Number(v.start) > over)
+  // A drawing planned with the script steps through its explanation: cut in two, its first half became a photograph and three steps ran
+  // by in 3 s (Deepwater 51461947355, 3 of its 9 drawings).
+  const candidates = (video ?? []).filter((v) => v && v.type !== "black" && !v.visualPlan && Number(v.end) - Number(v.start) > over)
     .sort((a, b) => (Number(a.start) < 1 ? -1 : Number(b.start) < 1 ? 1 : (Number(b.end) - Number(b.start)) - (Number(a.end) - Number(a.start))));
   for (const v of candidates) { const need = Math.ceil((Number(v.end) - Number(v.start)) / target) - 1; const hook = Number(v.start) < 1; if (hook || need <= budget) { allowed.add(v); budget -= need; } }
   const words = wordsOf(o.captions ?? []);
