@@ -274,7 +274,7 @@ const S: Record<string, Pair> = {
   "tts.femaleHint": ["Warm, clear, calm", "উষ্ণ, স্পষ্ট, শান্ত"],
   "tts.maleHint": ["Low, steady, documentary", "গম্ভীর, স্থির, ডকুমেন্টারি"],
   "tts.top": ["Top {n}", "টপ {n}"],
-  "tts.rankNote": ["The top voices are the studio’s own picks. The rest are in order of a machine score for how natural they sound, on the same two texts. Close positions are nearly equal, so listen and pick the one you like.", "ওপরের কণ্ঠগুলো স্টুডিওর নিজের বাছাই। বাকিগুলো একই দুটি লেখা পড়িয়ে কতটা স্বাভাবিক শোনায়, মেশিনের সেই নম্বর অনুযায়ী সাজানো। কাছাকাছি অবস্থানের কণ্ঠ প্রায় সমান, তাই শুনে নিজের পছন্দেরটা বেছে নিন।"],
+  "tts.rankNote": ["Only the voices the studio stands behind are here. Listen and pick the one that fits your story.", "এখানে শুধু স্টুডিওর বাছাই করা কণ্ঠগুলো আছে। শুনে আপনার গল্পের সাথে মানানসইটা বেছে নিন।"],
   "tts.style": ["Delivery style", "বলার ধরন"],
   "tts.style.conversation": ["Conversation", "কথোপকথন"],
   "tts.style.explain": ["Education and explanation", "শিক্ষা ও ব্যাখ্যা"],
