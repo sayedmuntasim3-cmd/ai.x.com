@@ -1320,7 +1320,7 @@ export const RUN_START_MS = 45 * 60_000, RUN_END_MS = 70 * 60_000;
 
 /** The oldest bank first (one never built before all), so a run that is cut off moves on the next night. @param {any[]} seeds @param {any[]} index */
 export function oldestFirst(seeds, index) {
-  const at = new Map((index ?? []).map((t) => [t.id, Date.parse(t.updatedAt) || 0]));
+  const at = new Map((index ?? []).map((t) => [t.id, Date.parse(t.triedAt ?? t.updatedAt) || 0]));
   return [...seeds].sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
 }
 
@@ -1541,7 +1541,12 @@ async function buildOne(o, topic) {
     assets: kept,
   };
   await writeFile(join(work, "manifest.json"), JSON.stringify(manifest, null, 1));
-  return { manifest, stats };
+  return { manifest, stats, cut: stoppedAtDeadline };
+}
+
+/** A build the deadline cut, with less than the stored bank, never replaces it. @param {any} stored its index entry @param {number} kept @param {boolean} cut */
+export function keepStored(stored, kept, cut) {
+  return Boolean(cut) && (stored?.assets ?? 0) > kept;
 }
 
 /** @param {any} o @param {any[]} built the banks to store @param {any[]} [indexed] every bank of this run stored so far, these included */
@@ -1551,8 +1556,17 @@ async function upload(o, built, indexed = built) {
     console.log("No STUDIO_TOKEN: the bank is written locally only.", );
     return false;
   }
-  for (const { manifest } of built) {
+  const stored = await fetch(bankIndexUrl(o.base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  for (const b of built) {
+    const { manifest } = b;
     const topic = manifest.topic;
+    const old = (stored?.topics ?? []).find((/** @type {any} */ t) => t.id === topic);
+    if (keepStored(old, manifest.assets.length, b.cut)) {
+      // Only the time of this try is noted, so the next night starts with another topic.
+      b.kept = { ...old, triedAt: manifest.builtAt };
+      console.log(`  ${topic}: cut at the deadline with ${manifest.assets.length}, the stored bank has ${old.assets}: the stored bank stays`);
+      continue;
+    }
     let files = 0;
     // Six at once: one at a time, 406 files took 10 of the job's 90 minutes. The manifest goes last, when every file it names is there.
     const names = [...new Set(manifest.assets.filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))];
@@ -1566,7 +1580,8 @@ async function upload(o, built, indexed = built) {
   const previous = await fetch(bankIndexUrl(o.base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   /** @type {Map<string, any>} */
   const topics = new Map((previous?.topics ?? []).map((t) => [t.id, t]));
-  for (const { manifest } of indexed) {
+  for (const { manifest, kept } of indexed) {
+    if (kept) { topics.set(manifest.topic, kept); continue; }
     const seed = BANK_TOPICS.find((t) => t.id === manifest.topic) ?? { id: manifest.topic, title: manifest.title };
     topics.set(manifest.topic, bankIndexEntry(seed, manifest.assets, manifest.builtAt));
   }
@@ -1640,8 +1655,9 @@ async function main() {
       if (!several) throw error;
       console.error(`  ${topic.id} failed: ${error instanceof Error ? error.message : error}`); process.exitCode = 1; continue;
     }
-    const { manifest, stats } = result;
-    built.push({ manifest });
+    const { manifest, stats, cut } = result;
+    const item = { manifest, cut };
+    built.push(item);
     console.log(`  kept ${manifest.counts.assets} (${manifest.counts.photos} photos, ${manifest.counts.footage} footage) from ${manifest.sources.join(", ") || "no source answered"}`);
     console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);
     console.log(`  kept by source: ${Object.entries(manifest.assets.reduce((m, a) => ({ ...m, [a.source]: (m[a.source] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
@@ -1652,7 +1668,7 @@ async function main() {
     // Stored at once: a run that is stopped later keeps every finished topic. The index takes all of this run's banks each time.
     if (o.upload) {
       const sent = Date.now();
-      try { await upload(o, [{ manifest }], built); console.log(`  ${topic.id}: stored in ${minutesSince(sent)} min`); }
+      try { await upload(o, [item], built); console.log(`  ${topic.id}: stored in ${minutesSince(sent)} min`); }
       catch (error) {
         if (!several) throw error;
         built.pop(); console.error(`  ${topic.id} not stored: ${error instanceof Error ? error.message : error}`); process.exitCode = 1;
