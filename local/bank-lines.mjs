@@ -5,7 +5,7 @@
 import { execFile } from "node:child_process";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { bankOptions } from "../engine/src/bank-lines.mjs";
@@ -43,4 +43,12 @@ export async function bankLinesRun(o) {
   await writeFile(join(o.run, "topic-bank-lines.json"), JSON.stringify(out, null, 1));
   log(`Bank by line: ${out.length} of ${lines.length} line(s) without a picture have a real bank picture that fits (${seen} of ${bank.length} pictures looked at).`);
   return out;
+}
+
+// The film workflow picks its pictures in a step of its own (render/asset-rank/rerank.mjs), not through local/voice-film.mjs: it calls this file.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const at = process.argv.indexOf("--run");
+  if (at < 0 || !process.argv[at + 1]) { console.error("Usage: node local/bank-lines.mjs --run <run folder>"); process.exit(2); }
+  bankLinesRun({ run: process.argv[at + 1], log: (line) => console.log("- " + line) })
+    .catch((e) => { console.log(`! The bank could not be matched to the lines (${String(e?.message ?? e).slice(-300)}); the repair fills them.`); process.exitCode = 1; });
 }

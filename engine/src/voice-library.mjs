@@ -43,15 +43,25 @@ export const RETIRED_VOICES = Object.freeze({
 /** Emon is the original Phonon Easton voice; an independent Text → Voice-only ID. */
 export const EMON_VOICE_ID = "zupona-phonon-easton";
 /** @type {LibraryVoice} */
-const emon = Object.freeze({
+export const EMON_VOICE = Object.freeze({
   id: EMON_VOICE_ID, name: "Emon", gender: "male", rank: 2, score: null,
-  character: { en: "Storyteller · natural American English", bn: "গল্পকার · স্বাভাবিক আমেরিকান ইংরেজি" }, measured: null,
+  character: { en: "All-rounder · natural American English", bn: "সব ধরনের লেখা · স্বাভাবিক আমেরিকান ইংরেজি" }, measured: null,
 });
+/** The documentary voice: designed from a text description, no real person (docs/voices/documentary-2026-12-24). Text → Voice only. */
+export const DOCUMENTARY_VOICE_ID = "zupona-documentary";
+/** @type {LibraryVoice} */
+const documentary = Object.freeze({
+  id: DOCUMENTARY_VOICE_ID, name: "New Documentary", gender: "male", rank: 1, score: 4.01,
+  character: { en: "Documentary · calm and deep", bn: "ডকুমেন্টারি · শান্ত ও গভীর" }, measured: { wer: 0, pitchMovement: 10.5, medianHz: 88, wpm: 156 },
+});
+/** @param {readonly LibraryVoice[]} list @param {string} id */
+const kept = (list, id) => /** @type {LibraryVoice} */ (list.find((v) => v.id === id));
 /**
- * The Voice page's visible list. Emon takes Finn's place at rank 2 (the owner's pick, 24 Dec 2026), after the signature Jisan;
- * the voices ranked by score follow. Finn's original ID remains valid for old jobs and film paths.
+ * The Voice page's visible list: exactly these four in the owner's order (24 Dec 2026: "no voice but these"), three male and one
+ * female, kept as they sound. Every other voice keeps its recipe, preview and id for old jobs and films, but is not
+ * offered and not accepted for a new voice. A new voice joins only with the owner's yes.
  */
 export const TEXT_VOICE_LIBRARY = Object.freeze({
-  female: VOICE_LIBRARY.female,
-  male: Object.freeze([VOICE_LIBRARY.male[0], emon, ...VOICE_LIBRARY.male.slice(1).filter((v) => v.id !== "zupona-narrator-2")].map((v, i) => Object.freeze({ ...v, rank: i + 1 }))),
+  female: Object.freeze([Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-rim"), rank: 1 })]),
+  male: Object.freeze([documentary, Object.freeze({ ...kept(VOICE_LIBRARY.male, "zupona-narrator-jisan"), rank: 2 }), Object.freeze({ ...EMON_VOICE, rank: 3 })]),
 });

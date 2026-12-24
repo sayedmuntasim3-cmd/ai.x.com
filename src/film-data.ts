@@ -10,6 +10,8 @@
  * Nothing here invents progress: every percent, stage, picture and sentence
  * comes from what the run itself reported, or is absent.
  */
+import { stillArriving } from "./upload-pack.mjs";
+
 
 export const KEY_STORE = "zupona:studio-key";
 export const IDEA_STORE = "zupona:films";
@@ -54,6 +56,13 @@ export type Film = {
   lines: string[];
   /** real chosen pictures, from the edit pack the run wrote */
   shots: FilmShot[];
+  /** the chosen thumbnail */
+  cover?: string;
+  /** what came with the film (thumbnails, kit, Shorts), and the checklist of it */
+  extras?: Record<string, string>;
+  delivery?: unknown;
+  /** finished, but its extras are still being sent */
+  arriving?: boolean;
   checks: string[];
   /** a draft's plain reasons from the critic, both languages (at most three) */
   reasons: { en: string; bn: string }[];
@@ -308,6 +317,10 @@ export function voiceFilm(view: any, localTitle?: string): Film {
     seconds: Number.isFinite(Number(view.film?.seconds)) ? Number(view.film.seconds) : null,
     lines,
     shots: [],
+    cover: typeof view.cover === "string" ? view.cover : undefined,
+    extras: view.extras && typeof view.extras === "object" ? view.extras : undefined,
+    delivery: view.delivery ?? undefined,
+    arriving: stillArriving(view),
     checks,
     reasons: Array.isArray(view.blocks)
       ? view.blocks.slice(0, 3).map((b: any) => ({ en: String(b?.en ?? b ?? ""), bn: String(b?.bn ?? b?.en ?? b ?? "") })).filter((b: { en: string }) => b.en)
@@ -419,9 +432,9 @@ export async function loadFilms(): Promise<Film[]> {
     }),
   );
 
-  // The film's own picture as its thumbnail: the first chosen shot of the edit pack, when one exists.
+  // A film without a thumbnail yet shows its own first chosen shot.
   if (key) {
-    const withPictures = [...byId.values()].filter((f) => f.product === "voice" && f.step >= 2).slice(0, 8);
+    const withPictures = [...byId.values()].filter((f) => f.product === "voice" && f.step >= 2 && !f.cover).slice(0, 8);
     await Promise.all(
       withPictures.map(async (f) => {
         f.shots = (await shotsOf(f.id, key, f.step)).slice(0, 1);

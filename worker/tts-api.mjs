@@ -5,7 +5,7 @@
  * and sends the MP3 back. Free only: the narrator is Kokoro-82M on a GitHub runner.
  *
  * Routes (all under /api/tts; the owner calls them with the same studio key as /api/voice):
- *   POST /api/tts            { text, narrator, style? } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: any id of the voice library (engine/src/voice-library.mjs: zupona-narrator-f1..f4, 1..4)
+ *   POST /api/tts            { text, narrator, style? } -> { id, status }   (Bearer STUDIO_TOKEN)   narrator: an id of TEXT_VOICE_LIBRARY (engine/src/voice-library.mjs), the four voices the page offers
  *   GET  /api/tts/:id        state: { status: queued|running|done|failed, message, seconds, words }   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/audio  the finished MP3   (Bearer STUDIO_TOKEN)
  *   GET  /api/tts/:id/text   the text, for the runner   (ticket)
@@ -18,18 +18,20 @@
 import { msg } from "../engine/src/messages.mjs";
 import { DEFAULT_ALLROUNDER_STYLE, isAllrounder, isAllrounderStyle } from "../engine/src/allrounder-voice.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
-import { EMON_VOICE_ID, QWEN_JISAN_ID, RETIRED_VOICES, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { DOCUMENTARY_VOICE_ID, EMON_VOICE_ID, QWEN_JISAN_ID, TEXT_VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
 
 /** Most words one voice takes (a 40-minute read; 3,500 words is the longest the owner asked for). */
 export const TTS_MAX_WORDS = 6000;
-/** The voices the Voice page offers, and the retired ones (a page opened before the cut still sends them); any other narrator id is refused. */
-const VOICE_LIBRARY_IDS = new Set([VOICE_LIBRARY, TEXT_VOICE_LIBRARY, RETIRED_VOICES].flatMap((l) => [...l.female, ...l.male]).map((v) => v.id));
+/** The four voices the Voice page offers (owner, 24 Dec 2026). A page opened before the change that still sends another id is told to pick a voice again. */
+const VOICE_LIBRARY_IDS = new Set([...TEXT_VOICE_LIBRARY.female, ...TEXT_VOICE_LIBRARY.male].map((v) => v.id));
 /** A text is read at 2.4 words a second (the page's estimate). */
 export const WORDS_PER_SECOND = 2.4;
 /** A voice machine that has not answered in this long has failed. */
 const TIMEOUT_MS = 100 * 60_000;
-const QWEN_TIMEOUT_MS = 285 * 60_000;
+/** The big model reads at about a third of real time on a free machine (Jisan (Qwen): jobs started before 24 Dec 2026). */
+const SLOW = new Set([DOCUMENTARY_VOICE_ID, QWEN_JISAN_ID]);
+const SLOW_TIMEOUT_MS = 345 * 60_000;
 const MAX_MP3_BYTES = 95 * 1024 * 1024;
 const ID = /^[0-9a-f-]{36}$/;
 const WORKFLOW = "narrate-text.yml";
@@ -61,7 +63,7 @@ export function checkTtsRequest(body) {
   if (!words) return { ok: false, error: msg("tts.noText") };
   if (words > TTS_MAX_WORDS) return { ok: false, error: msg("tts.tooLong", { words: String(words), max: String(TTS_MAX_WORDS) }) };
   const narrator = String(body?.narrator ?? "");
-  if (!VOICE_LIBRARY_IDS.has(narrator) || (narrator !== QWEN_JISAN_ID && narrator !== EMON_VOICE_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
+  if (!VOICE_LIBRARY_IDS.has(narrator) || (narrator !== DOCUMENTARY_VOICE_ID && narrator !== EMON_VOICE_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
   const variant = isAllrounder(narrator);
   const style = variant ? (body?.style ?? DEFAULT_ALLROUNDER_STYLE) : undefined;
   if ((variant && !isAllrounderStyle(style)) || (!variant && body?.style !== undefined)) {
@@ -123,7 +125,7 @@ export async function handleTts(request, env, url, deps = {}) {
     const started = await dispatchWorkflow(
       { token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, site: env.SITE_URL || url.origin, ref: env.GITHUB_REF || "main", fetch: deps.fetch },
       WORKFLOW,
-      { tts_id: id, site: env.SITE_URL || url.origin, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", (checked.narrator === QWEN_JISAN_ID ? 6 : 3) * 3600, now()), narrator: checked.narrator, ...(checked.style ? { style: checked.style } : {}) },
+      { tts_id: id, site: env.SITE_URL || url.origin, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", (checked.narrator === DOCUMENTARY_VOICE_ID ? 6 : 3) * 3600, now()), narrator: checked.narrator, ...(checked.style ? { style: checked.style } : {}) },
     );
     if (!started.ok) {
       rec.status = "failed";
@@ -145,7 +147,7 @@ export async function handleTts(request, env, url, deps = {}) {
   if (sub === "" && method === "GET") {
     if (!owner) return json({ error: "Wrong studio token." }, 401);
     // A machine that never answered is a failure the page can say, not a spinner without end.
-    if ((rec.status === "queued" || rec.status === "running") && now() - Date.parse(rec.createdAt) > (rec.narrator === QWEN_JISAN_ID ? QWEN_TIMEOUT_MS : TIMEOUT_MS)) {
+    if ((rec.status === "queued" || rec.status === "running") && now() - Date.parse(rec.createdAt) > (SLOW.has(rec.narrator) ? SLOW_TIMEOUT_MS : TIMEOUT_MS)) {
       rec.status = "failed";
       rec.error = msg("tts.timeout").en;
       await save(bucket, rec);
