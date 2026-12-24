@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
+
+- A tall picture of a person was cropped to the frame's width and panned down: three times the eyes were out of frame. Its upper two thirds now stand whole between the bars over a blurred copy (`showsPerson`, `prepareStill`). Looked at on that film's four portraits.
+- Whole newspaper pages (theatre notices, shoe adverts) stood under lines on the leak and the inquest. A page now stays only where the voice speaks of the news (`render/press-pages.mjs`); the repair fills the other shots.
+- The step titles of the drawings lay under the film's lower black bar. Drawings are told how high the bars are and keep drawing and words between them; the drawing is somewhat smaller. Looked at on that film's four drawings. None of this seen in a new render yet.
+
 ## 23 Dec 2026, one picture no longer stays on for minutes
 
 - St. Francis (run 51416961984, 7.5, not Ready): picture 1805.48 s, sound 1805.50 s, cards on their words to the end, so #655 holds in a whole film. But one house stayed from 3:23 to 5:10 and one canyon photo from 14:39 to 17:15: a card of plain words took the picture beside it, and that shot was the next card's "picture beside", with no limit (208 held shots, 827 s of 1805).
