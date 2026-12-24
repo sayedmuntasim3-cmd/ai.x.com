@@ -47,7 +47,7 @@ import { ownBrainFromEnv, withOwnBrain } from "../../local/own-brain.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { RELEVANCE_FLOOR } from "../../engine/src/frame-judge.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
-import { elsewhereOf, topicGate } from "../../engine/src/topic-gate.mjs";
+import { elsewhereFits, elsewhereOf, otherOfTopic, topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { fillSizes } from "./size-probe.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
@@ -1784,7 +1784,7 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
-      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !bankTrusted(c, filmTopic) && !recordTrusted(c, filmTopic) && strangerRecord(c, filmText) ? "another subject" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (low ? "low relevance" : "");
+      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !bankTrusted(c, filmTopic) && !recordTrusted(c, filmTopic) && strangerRecord(c, filmText) ? "another subject" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), `${s.heard ?? ""} ${s.sentence ?? ""}`) ? "" : "another place") || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);
