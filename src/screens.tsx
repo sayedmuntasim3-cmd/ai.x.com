@@ -1,3 +1,4 @@
+import { UploadPack } from "./upload-pack";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRightIcon,
@@ -271,7 +272,7 @@ export function StepBar({ film, compact = false }: { film: Film; compact?: boole
 /* ==================================================================== */
 
 function FilmThumb({ film }: { film: Film }) {
-  const src = film.shots[0]?.src;
+  const src = film.cover ?? film.shots[0]?.src;
   if (src) {
     return <img src={src} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />;
   }
@@ -291,12 +292,15 @@ function FilmCard({ film }: { film: Film }) {
   return (
     <li className={`${card} overflow-hidden`}>
       <a href={href.film(film.id)} className="group block focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25">
-        <div className={`relative w-full overflow-hidden bg-sunken ${film.shots[0]?.src ? "aspect-video" : "aspect-[21/9] sm:aspect-video"}`}>
+        <div className={`relative w-full overflow-hidden bg-sunken ${film.cover || film.shots[0]?.src ? "aspect-video" : "aspect-[21/9] sm:aspect-video"}`}>
           <FilmThumb film={film} />
-          <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur">
-            {film.product === "voice" ? <MicIcon size={13} /> : <BulbIcon size={13} />}
-            {film.product === "voice" ? t("films.voice") : t("films.idea")}
-          </span>
+          {/* A thumbnail carries its own words: no badge over them. */}
+          {!film.cover && (
+            <span className="absolute left-3 top-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-white backdrop-blur">
+              {film.product === "voice" ? <MicIcon size={13} /> : <BulbIcon size={13} />}
+              {film.product === "voice" ? t("films.voice") : t("films.idea")}
+            </span>
+          )}
         </div>
         <div className="p-4 sm:p-5">
           <p className="line-clamp-2 text-[16px] font-medium leading-snug text-ink group-hover:text-brand-ink sm:min-h-[2.7em]">
@@ -490,7 +494,7 @@ function Frame({ film }: { film: Film }) {
         controls
         preload="metadata"
         playsInline
-        poster={film.shots[0]?.src}
+        poster={film.cover ?? film.shots[0]?.src}
         src={film.download}
         className="absolute inset-0 size-full bg-black object-contain"
       >
@@ -582,9 +586,10 @@ export function FilmScreen({ id }: { id: string }) {
         setMissing(true);
         return;
       }
-      setFilm(next);
-      if (isFinished(next) || next.status === "failed") return;
-      timer = window.setTimeout(poll, 8000);
+      // The player keeps the link it has: a new one would start the film again while it is being watched.
+      setFilm((now) => (now?.download && next.download && isFinished(now) ? { ...next, download: now.download } : next));
+      if (next.status === "failed" || (isFinished(next) && !next.arriving)) return;
+      timer = window.setTimeout(poll, isFinished(next) ? 20000 : 8000);
     };
     void poll();
     return () => {
@@ -728,6 +733,7 @@ export function FilmScreen({ id }: { id: string }) {
               </div>
             </div>
           )}
+          {film.extras && <UploadPack extras={film.extras} delivery={film.delivery} />}
           <div className={`${card} mt-4 p-5`}>
             <p className="text-[15px] font-medium text-ink">{t("film.edit")}</p>
             <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{t("film.edithelp")}</p>

@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, thumbnails reach the film (NEXT-3-STEPS task 1)
+They were drawn 12 minutes after the film was sent, when the page had stopped looking (run 51515395274). Now drawn and sent before the film (drawing took 19 s there); the film page
+shows them, wears the chosen one on the player and keeps looking until the delivery checklist is there; the film list shows it too. Seen in a browser with a made-up film; not yet in a real one.
+
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
 - `sharpSwap` sends every clip under 960 px of detail away. Measured on the live bank: all eight Deepwater clips read 384 to 576 px, so each one with a sharp spare would have become a still. A bank clip under 720 lines (only hand-picked ones can be) now stays and is counted in the log; every other blurred clip still goes.
