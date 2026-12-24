@@ -5,6 +5,8 @@ engineering-disaster and megaproject documentaries. Pictures and animation belon
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
 ## State (newest first line, then 23 Dec 09:25 UTC on)
+- 24 Dec, 13:15 UTC: #667 merged (252668a4), production checked. Deepwater film 711 (run 51534959760) = **7.9 / 7.0**: animation 2.1 -> 2.8 (13 % drawn), pictures 4.5, retention 10. It ran without #684, so the 8 Coast Guard clips now in the bank are not judged yet.
+  #665 stays open: its content is in main through #667. The build check of the second Cloudflare account (254c7ef8) fails on main; the live account's (b0a8f487) passes. Next: more drawing kinds without loosening the law, then Johnstown and the final report. One full film at a time: 51591905593 (branch claude/pic-bank-in-films) is running.
 - 24 Dec, 07:10 UTC: Deepwater comparison film 51495794150 (planned drawings kept whole + #665) = **7.6 / 7.0**, against 7.9 / 7.0: #665 and #667 stay out until a film on #667's head is no worse. Causes and fixes: docs/WORK-LOG.md. Merged today: #666, #668-#671, #673.
   #667 also draws spoken times, sizes, people and spans (about 11 % drawn on finished plans, no film yet), installs packages past a hanging mirror, and keeps one silent server from losing a bank. Order: film on #667 -> #665, #667 -> the owner's Teton film from main (Image Boss 2) -> Johnstown -> final report.
 - 24 Dec, 02:50 UTC: Deepwater film 51461947355 = 7.9 (7.0 without the four counted scores); best Teton 8.0 / 7.1. #662 merges when green, then #661, then #664. **Next: animation (2.1; 9 % drawn, winners 35-55 %).** Measured on this film:
