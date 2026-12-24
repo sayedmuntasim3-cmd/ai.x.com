@@ -1,1 +1,1 @@
-{"round": "3", "jobs": ["read-f14-323", "read-f13-323", "read-f14-303", "read-f13-303", "read-f18-310", "read-m13-317", "read-m13-319", "read-m13-322", "slow-f10-201", "slow-f04-200", "slow-f04-208", "slow-f14-323", "slow-f13-323", "slow-m03-203", "slow-m07-207", "slow-m13-319", "slow-doc"], "seeds": "0-0"}
+{"round": "4", "jobs": ["slow-f04-200", "slow-f13-323", "slow-f10-201", "slow-m03-203", "slow-m13-319", "read-doc"], "seeds": "0-0", "passage": "passage-long.txt"}

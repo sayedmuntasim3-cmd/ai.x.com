@@ -14,11 +14,13 @@ jobs:
     outputs:
       jobs: ${{ steps.p.outputs.jobs }}
       seeds: ${{ steps.p.outputs.seeds }}
+      passage: ${{ steps.p.outputs.passage }}
     steps:
       - uses: actions/checkout@v4
       - id: p
         run: |
           echo "jobs=$(jq -c .jobs local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
+          echo "passage=$(jq -r '.passage // "passage.txt"' local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
           echo "seeds=$(jq -r .seeds local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
   design:
     needs: plan
@@ -31,6 +33,7 @@ jobs:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}   # "qwen-f05", "moss-f05", or "read-f05-203": docs/voices/hero-2026-12-24/f05-203.flac reads passage.txt with the live engine; "slow-..." from a slower reference
     env:
       SEEDS: ${{ needs.plan.outputs.seeds }}
+      PASSAGE: ${{ needs.plan.outputs.passage }}
       JOB: ${{ matrix.job }}
     steps:
       - uses: actions/checkout@v4
@@ -59,16 +62,17 @@ jobs:
           fi
       - name: Design
         run: |
-          if [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then mkdir -p out && node render/documentary-voice.mjs local/research/voice-hero/passage.txt "out/$JOB.mp3"
+          if [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then mkdir -p out && node render/documentary-voice.mjs "local/research/voice-hero/$PASSAGE" "out/$JOB.mp3"
           elif [[ "$JOB" == moss-* ]]; then python local/research/voice-hero/moss.py "${JOB#*-}" "$SEEDS" out
           else python local/research/voice-hero/design.py "$RUNNER_TEMP/v/engine" "$RUNNER_TEMP/v/vd" "${JOB#*-}" "$SEEDS" out; fi
       - name: Score
+        shell: bash   # with pipefail: a failed scorer must not look like a pass
         run: |
           rm -rf "$RUNNER_TEMP/v/vd" ~/.cache/zupona ~/.cache/huggingface/hub/models--OpenMOSS-Team*
           pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -q faster-whisper==1.2.1 librosa==0.11.0 audiobox_aesthetics==0.0.4 'git+https://github.com/sarulab-speech/UTMOSv2.git@cc2700db57bb83ee13dc31ebe1b868c254e15d09'
           jq -r .text local/research/voice-hero/personas.json > text.txt
-          if [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then python local/research/voice-hero/score.py local/research/voice-hero/passage.txt out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
+          if [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then python local/research/voice-hero/score.py "local/research/voice-hero/$PASSAGE" out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
           python local/research/voice-hero/score.py text.txt out/*.wav | tee "out/$JOB.jsonl"
           for f in out/*.wav; do ffmpeg -v error -y -i "$f" -c:a flac "${f%.wav}.flac" && rm "$f"; done
       - uses: actions/upload-artifact@v4

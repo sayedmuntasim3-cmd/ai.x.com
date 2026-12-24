@@ -12,8 +12,8 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 2. [x] Round 1: 24 personas (12 women, 12 men) x 12 seeds (200-211) = 288 new voices, started 15:20Z, same text, scored by `score.py`.
 3. [x] Round 2 (started 16:10Z): the 8 best men and 8 best women of round 1 read `passage.txt` with the live engine (`read-<voice>`), and 11 new personas built
    on the description that made New Documentary x 24 seeds = 264 voices; the approved New Documentary reference is the bar (same text, same marks).
-3b. [ ] Round 3 (started 17:00Z): the best new voices read `passage.txt`; the best nine also from a reference slowed to 86 %, because every voice reads too fast.
-4. [ ] The best 4 women and 4 men each read a longer unseen script with the production engine (`render/documentary-voice.mjs`): words, pace, same voice to the end.
+3b. [x] Round 3 (started 17:00Z): the best new voices read `passage.txt`; the best nine also from a reference slowed to 86 %, because every voice reads too fast.
+4. [ ] Round 4 (started 20:15Z): three women, two men and New Documentary read `passage-long.txt` (Silver Bridge opening). Was: the best 4 women and 4 men each read a longer unseen script with the production engine (`render/documentary-voice.mjs`): words, pace, same voice to the end.
 5. [ ] One woman and one man go to the owner's ear. His yes -> platform (Text -> Voice), then a speed plan for long scripts.
 
 ## Numbers to beat (same text, `score.py`)
@@ -24,6 +24,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 24 Dec, round 3 (run 51628713427) done, marks in `round3.jsonl` (m13-322 was not scored: the scorer failed silently, now it fails the job).
+  A reference slowed to 86 % makes the voice itself read 7-15 % slower and costs about 0.1 mos, inside the noise. Leaders: woman f13-323 (4.15, but only 4.6 st of pitch
+  movement) and f04-200 (slow: 4.04, ce 6.67, 163 wpm, 6.5 st); man m13-319 (4.16, 159 Hz) and m03-203 (4.14, 129 Hz).
 - 24 Dec, round 2 done, marks in `round2.jsonl`. One-minute reads: **New Documentary still leads the men** (mos 4.17, ce 6.73, 89 Hz); next m03-203 (4.14, 6.58, 129 Hz, so much
   lighter, which is what he asked for), m07-207 (4.08). **Women: f04-200 4.09, f10-201 4.01, f12-208 3.99 against Rim 3.51.** Every read is 172-197 words a minute; real
   narrators in our niche do 121-149. The best references are kept in `docs/voices/hero-2026-12-24/`.
