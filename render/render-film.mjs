@@ -101,7 +101,7 @@ import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emp
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { ONE_TINT, colourBesidesTint, printTint, darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
-import { colourisePlan, colourFetch } from "./colorize/colourise.mjs";
+import { colourisePlan, colourFetch, recolour } from "./colorize/colourise.mjs";
 
 const SAMPLE_RATE = 48000;
 const MAX_TEMPO = MAX_VOICE_TEMPO;
@@ -1084,6 +1084,7 @@ const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => v
 function holdPicture(v, donor, why) {
   v.url = donor.url;
   wearRecord(v, donor);
+  recolour(v, donor);
   delete v.relevance; // measured for the donor's own line, not this one
   delete v.still; delete v.speed; delete v.frame; delete v.focus; delete v.crop;
   Object.assign(v, heldFootage(donor, v), { held: true, motion: "push", move: { kind: donor.move?.kind === "push" ? "pull" : "push", amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why } });
@@ -1350,6 +1351,7 @@ export async function renderFilm(o) {
       counts.spareSwaps = [...(counts.spareSwaps ?? []), { id: v.id, from: v.url, to: s.url, why: String(error instanceof Error ? error.message : error).slice(0, 160) }];
       v.url = s.url;
       wearRecord(v, s);
+      recolour(v);
       if (Number.isFinite(s.relevance)) v.relevance = s.relevance; else delete v.relevance;
       v.sourceIn = s.still ? 0 : Number(s.sourceIn) || 0;
       delete v.playsOn; // it carried the first picture on; the spare is another one
