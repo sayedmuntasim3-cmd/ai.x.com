@@ -94,6 +94,7 @@ import { aiPictures } from "../engine/src/kit-credits.mjs";
 import { labelAiShots, moveAiLabel } from "../engine/src/owner-library.mjs";
 import { afterPicturesToTheirLines } from "./after-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
+import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames } from "../engine/src/named-people.mjs";
 import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
@@ -1108,6 +1109,7 @@ export async function guardTimeline(t, o) {
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }
   { const off = dropFalseThirds(t.video); if (off.length) log(`Labels: ${off.length} name(s) taken off a picture that does not show them (${off.slice(0, 4).join("; ")}).`); }
+  applyNamedPeople(t, { bank: wholeBank, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, log, sum });
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
@@ -1116,8 +1118,31 @@ export async function guardTimeline(t, o) {
   return sum;
 }
 
-/** The picture shot nearest to shot `i` whose picture was not already tried. @param {any[]} video @param {number} i @param {Set<string>} tried */
-const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !d.elsewhere && !quotedComment(d) && !tried.has(String(d.url)));
+/**
+ * The picture shot nearest to shot `i` whose picture was not already tried. `who`: the people the shot's words name, so no
+ * picture of others is held onto it.
+ * @param {any[]} video @param {number} i @param {Set<string>} tried @param {string[]} [who]
+ */
+const neighbourPicture = (video, i, tried, who) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !d.elsewhere && !quotedComment(d) && !tried.has(String(d.url)) && !(who?.length && showsPeople(d) && !recordNames(d, who)));
+
+/**
+ * Truth first, the last pass (engine/src/named-people.mjs): while the narration names a person, no picture of other people.
+ * @param {any} t @param {{ bank?: any[], bad?: Set<string>, refuse?: (u: string) => boolean, accept?: (c: any) => boolean, log: (m: string) => void, sum?: any }} o
+ */
+function applyNamedPeople(t, o) {
+  const r = keepNamesTrue(t.video, { captions: t.captions, bank: o.bank ?? [], bad: o.bad, refuse: o.refuse, accept: o.accept, put: (v, e) => holdBankPicture(v, e) });
+  if (!r.under) return;
+  o.log(`Named people: ${r.under} shot(s) under ${r.people.length} named person(s), ${r.rollShots} under a reading of the dead; ${r.changed.length} showed other people and took a quiet picture (${r.changed.slice(0, 8).map((x) => `${x.id} "${x.from.slice(0, 30)}" -> "${x.to.slice(0, 30)}"`).join("; ")}), ${r.left.length} found none free (${r.left.slice(0, 6).map((x) => x.id).join(", ")}).`);
+  if (o.sum) o.sum.namedPeople = { under: r.under, changed: r.changed.length, left: r.left.length };
+}
+
+/** Put a bank picture on a shot, with its own record and none of the old picture's marks. @param {any} v @param {any} e */
+function holdBankPicture(v, e) {
+  holdPicture(v, { ...e, sourceTitle: e.title, type: "clip", still: true }, "quiet picture under a name");
+  delete v.held; delete v.eyes; delete v.colourised; delete v.punchIns; delete v.detail;
+  v.still = true;
+  v.sourceIn = 0;
+}
 
 /** Give a shot its neighbour's picture, moving (engine/src/split-shots.mjs heldFootage). @param {any} v @param {any} donor @param {string} why */
 function holdPicture(v, donor, why) {
@@ -1171,6 +1196,7 @@ export async function renderFilm(o) {
   if (!o.canonical) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
     if (heldCards.length) log(`Picture taste: ${heldCards.length} plain text card(s) now hold the nearest picture (${heldCards.slice(0, 6).join(", ")}).`);
+    applyNamedPeople(t, { bank: o.bank ?? [], log });
   }
   // After the last step that cuts or joins: no shot of 0 frames reaches a machine (engine/src/picture-clock.mjs).
   if (!o.canonical && !o.joinParts) {
@@ -1191,6 +1217,8 @@ export async function renderFilm(o) {
   }
   { const lost = labelAiShots(t.video, [...(o.bank ?? []), ...(o.bankAi ?? [])]); if (lost.length) log(`AI pictures: ${lost.length} shot(s) had lost the "Illustration" label; labelled again (${lost.slice(0, 4).join(", ")}).`); }
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
+  // Whom the words name under each shot, for the stand-ins below (a failed or blank picture holds its neighbour's).
+  const under = new Map(shotsUnderNames(t.video, t.captions).shots.map((x) => [x.v.id, x.who]));
   /** @type {string[]} */
   const warnings = [...t.notes];
   // A plan-only call (the CLI's --write-timeline): the repair a part would do, done once on the whole film and written
@@ -1408,7 +1436,7 @@ export async function renderFilm(o) {
     const tried = new Set([String(v.url)]);
     /** @param {unknown} error @returns {boolean} true when a neighbour's picture took the shot (try again) */
     const holdNeighbour = (error) => {
-      const donor = neighbourPicture(t.video, i, tried);
+      const donor = neighbourPicture(t.video, i, tried, under.get(v.id));
       if (!donor) return false;
       tried.add(String(donor.url));
       warnings.push(`${v.id}: its own picture could not be downloaded (${error instanceof Error ? error.message.slice(0, 160) : error}); the picture of ${donor.id} is held, moving.`);
@@ -1532,7 +1560,7 @@ export async function renderFilm(o) {
         if (spares.length && tooDark(win.luma)) throw Object.assign(new Error(`the clip is mostly dark (median brightness ${win.luma})`), { black: true });
         // A window that is mostly empty picture (a near-black abstract loop) is not shown while another picture is at hand.
         // The owner's own footage is never swapped out: it is his choice (render/own-pictures.mjs).
-        const another = () => !v.fileHash && v.licence !== OWNER_LICENCE && (spares.length > 0 || Boolean(neighbourPicture(t.video, i, tried)));
+        const another = () => !v.fileHash && v.licence !== OWNER_LICENCE && (spares.length > 0 || Boolean(neighbourPicture(t.video, i, tried, under.get(v.id))));
         if (!v.coldOpen && another() && Number(await emptyShare({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg })) >= 0.5) throw Object.assign(new Error("the clip is almost empty picture"), { black: true });
         // A clip that strobes (brightness jumping between two frames) is flicker on screen: the next picture takes the shot.
         const step = await biggestStep({ file: src, at: win.start ?? 0, span: Math.min(need, 8), ffmpeg });
@@ -2014,7 +2042,7 @@ export async function renderFilm(o) {
       warnings.push(`${v.id}: blank animation replaced at ${v.start}s.`);
     }
     // A blank picture holds its neighbour's, moving, before the words are ever typed on black.
-    const donor = neighbourPicture(t.video, i, new Set([String(v.url)]));
+    const donor = neighbourPicture(t.video, i, new Set([String(v.url)]), under.get(v.id));
     if (donor) {
       warnings.push(`${v.id}: the shot came out blank; the picture of ${donor.id} is held, moving.`);
       v.type = "clip";

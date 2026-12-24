@@ -1,0 +1,173 @@
+// @ts-check
+/**
+ * Truth first: while the narration names a person, no picture of other people may stand (pure, browser + Node).
+ *
+ * Deepwater film 725: the voice read the eleven dead, the screen showed five other named people and then eight living
+ * "ASPECT team members". For every topic:
+ *   - a shot under a sentence that names somebody shows no people, unless the picture's own record names that somebody;
+ *   - under a reading of the dead (three or more names beside words of death) it shows a quiet picture without people.
+ * A replacement comes from the film's own bank. Nothing fitting free: the shot is left and listed, never invented.
+ * The names are found by the research crew's own finder (research-crew.mjs); here only what proves a name is a person.
+ */
+import { capitalisedRuns, classify } from "./research-crew.mjs";
+
+const COMPASS = /^(?:North|South|East|West|New|Fort|Saint|San|Los|Upper|Lower|Old|Great)\b/;
+/** A verb after the name, or a role before it, says a person is meant ("Ezell said", "a tool pusher named ..."). */
+const DOES = "said|says|told|called|asked|replied|wrote|testified|found|agreed|ordered|offered|met|crawled|leapt|jumped|swam|ran|hit|realized|realised|saw|went|stood|took|knew|designed|warned|reported|is|was|had";
+const ROLE = "named|man|woman|officer|engineer|technician|mechanic|operator|captain|chief|manager|supervisor|pusher|driller|superintendent|inspector|professor|architect|mr|mrs|ms|dr|president|governor|senator|judge|colonel|general|mayor";
+const DEATH = /\b(?:dead|died|dies|death|deaths|killed|missing|victims?|never (?:found|came home|returned)|lost their lives|bodies|drowned|perished|mourn\w*)\b/i;
+
+const escape = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const whole = (/** @type {string} */ name) => new RegExp(`(?<![\\p{L}])${escape(name)}(?![\\p{L}])`, "u");
+
+/** The narration as sentences with their own times, from the captions' words. @param {any[]} captions @returns {{ text: string, start: number, end: number }[]} */
+export function sentencesOf(captions) {
+  const words = (captions ?? []).flatMap((c) => (c.words?.length ? c.words : [c]));
+  /** @type {{ text: string, start: number, end: number }[]} */ const out = [];
+  let cur = null;
+  for (const w of words) {
+    const text = String(w.text ?? "").trim();
+    if (!text) continue;
+    if (!cur) cur = { text, start: Number(w.start), end: Number(w.end) };
+    else { cur.text += ` ${text}`; cur.end = Number(w.end); }
+    if (/[.!?]["')\]”’]*$/.test(text) && !/\b(?:Mr|Mrs|Ms|Dr|St|Mt|Jr|Sr|[A-Z])\.$/.test(text)) { out.push(cur); cur = null; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/**
+ * The people a narration names, each with the short forms it calls them by, and which sentences name whom.
+ * @param {{ text: string }[]} sentences
+ * @returns {{ named: string[][], roll: boolean[], people: string[] }}
+ */
+export function peopleNamed(sentences) {
+  const texts = sentences.map((s) => String(s.text ?? ""));
+  const all = texts.join(" ");
+  const runs = texts.map((t) => capitalisedRuns(t));
+  const full = [...new Set(runs.flat().filter((n) => classify(n) === "person" && !COMPASS.test(n) && !/\b(?:of|the|de|la)\b/.test(n)))];
+  const people = full.filter((name) => {
+    const parts = name.replace(/^(?:President|Governor|Senator|Captain|Judge|Dr|Mr|Mrs|Colonel|General|Mayor)\.? /, "").split(" ");
+    const last = parts[parts.length - 1];
+    // "the Damon Bankston" / "the Bankston": a thing that carries a person's name.
+    if (new RegExp(`\\bthe\\s+(?:${escape(name)}|${escape(last)})(?![\\p{L}])(?!\\s+(?:family|brothers))`, "u").test(all)) return false;
+    if (parts.length < name.split(" ").length) return true;
+    if (new RegExp(`${whole(name).source},?\\s+(?:${DOES})\\b`, "u").test(all)) return true;
+    if (new RegExp(`\\b(?:${ROLE})\\.?,?\\s+(?:for [A-Z]+,\\s+)?${escape(name)}`, "iu").test(all)) return true;
+    const alone = all.split(name).join(" ");
+    if (whole(last).test(alone)) return true;
+    return runs.some((r) => r.includes(name) && r.filter((n) => classify(n) === "person").length >= 3);
+  });
+  // Every way the narration says each of them: the whole name, the surname, and a first name it uses alone.
+  const forms = new Map(people.map((name) => {
+    const parts = name.split(" ");
+    return [name, [name, ...[parts[parts.length - 1], parts[0]].filter((p, i) => p.length > 2 && !new RegExp(`^(?:${ROLE})$`, "i").test(p) && (i === 0 || runs.some((r) => r.includes(p))))]];
+  }));
+  const named = texts.map((t) => people.filter((p) => (forms.get(p) ?? []).some((f) => whole(f).test(t))));
+  const roll = named.map((n, i) => n.length >= 3 && texts.slice(Math.max(0, i - 3), i + 4).some((t) => DEATH.test(t)));
+  return { named, roll, people };
+}
+
+const PEOPLE = /\b(?:people|persons?|man|men|wom[ae]n|crews?|crew ?members?|teams?|members?|workers?|officials?|officers?|sailors?|soldiers?|guardsm[ae]n|airm[ae]n|personnel|staff|volunteers?|responders?|students?|residents?|famil(?:y|ies)|group|crowd|speaks?|speaking|speech|address(?:es|ing)|briefs?|briefing|conference|meeting|hearing|testif\w+|interview\w*|visits?|meets?|president|secretary|admiral|governor|senator|commander|captain|director|portrait|wearing|looks? on|poses?|posing|questions?)\b/i;
+/** Two or more names in a row, comma or "and" between them ("Sam Gibbs, John Schmerfeld, ..."). */
+const NAME_LIST = /\b\p{Lu}\p{Ll}+ (?:\p{Lu}\. )?\p{Lu}\p{Ll}+(?:, | and )\p{Lu}\p{Ll}+ (?:\p{Lu}\. )?\p{Lu}\p{Ll}+/u;
+
+/** A picture's own words. @param {any} r a shot or a bank entry */
+export const recordText = (r) => [r?.sourceTitle ?? r?.title, r?.caption, r?.eyes?.sees].map((x) => String(x ?? "")).join(" . ");
+
+/** Do the picture's own words say there are people in it? @param {any} r */
+export const showsPeople = (r) => PEOPLE.test(recordText(r)) || NAME_LIST.test(recordText(r));
+
+/** Does the record name one of these people, by the whole name or the surname? @param {any} r @param {string[]} people */
+export const recordNames = (r, people) => people.some((p) => whole(p).test(recordText(r)) || whole(p.split(" ").pop() ?? p).test(recordText(r)));
+
+/** What may stand quietly over a name, best first. */
+const QUIET = [/\b(?:memorial|remembrance|wreath|candles?|monument|gravestones?)\b/i, /\b(?:sunset|sunrise|dusk|dawn|calm (?:water|sea))\b/i, /\b(?:rig|platform|drill ?ship|drilling unit)\b/i, /\b(?:sea|ocean|water|river|lake|sky|dam|bridge|tower|vessels?|ships?|boats?|tanker|cutter|helicopter|aircraft)\b/i];
+// Read in the title and in what the eyes saw only: a caption speaks of the whole event.
+const NOT_QUIET = /\b(?:ASTER|MODIS|MISR|TerraSAR|SAR|satellite|top-?hat|dome|observations?|fishermen|sampling|samples?|contain\w*|crude|reference material|burns?|leak|slick|spill(?:ed)?|animation|flight|map|chart|graph|diagram|figure|schematic|document|page|report|logo|seal|poster|newspaper|protest\w*|birds?|turtles?|dolphins?|oiled|globs?|dead|body|bodies|skim\w*|booms?|clean\w*|work\w*|deploy\w*|tar ?balls?|egrets?|beach\w*|marsh\w*|dispersant|photo essay)\b|closure|oilspill/i;
+/** A quiet picture without people: its rank (lower is better), or -1. @param {any} r */
+export function quietRank(r) {
+  if (showsPeople(r) || NOT_QUIET.test(`${r?.sourceTitle ?? r?.title ?? ""} . ${r?.eyes?.sees ?? ""}`) || r?.document) return -1;
+  return QUIET.findIndex((q, i) => q.test(i < 3 ? recordText(r) : String(r?.sourceTitle ?? r?.title ?? "")));
+}
+
+const PICTURED = new Set(["clip", "photo", "image"]);
+const STILL = /\.(?:jpe?g|png|webp)(?:$|[?#])/i;
+const urlOf = (/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "");
+const stem = (/** @type {string} */ t) => new Set(String(t ?? "").toLowerCase().match(/[a-z]{4,}/g) ?? []);
+
+/**
+ * The shots heard under a named person. A sentence counts when the shot hears at least 0.4 s of it (less is the cut).
+ * @param {any[]} video @param {any[]} captions
+ */
+export function shotsUnderNames(video, captions) {
+  const sentences = sentencesOf(captions);
+  const { named, roll, people } = peopleNamed(sentences);
+  const shots = video.filter((v) => PICTURED.has(String(v.type)) && v.url).map((v) => {
+    const heard = sentences.map((s, i) => i).filter((i) => Math.min(Number(v.end), sentences[i].end) - Math.max(Number(v.start), sentences[i].start) >= 0.4);
+    return { v, who: [...new Set(heard.flatMap((i) => named[i]))], dead: heard.some((i) => roll[i]), line: heard.map((i) => sentences[i].text).join(" ") };
+  }).filter((x) => x.who.length);
+  return { shots, people };
+}
+
+/** Where every picture already stands. @param {any[]} video */
+export function timesShown(video) {
+  /** @type {Map<string, number[]>} */ const at = new Map();
+  for (const v of video) if (v.url) at.set(String(v.url), [...(at.get(String(v.url)) ?? []), Number(v.start)]);
+  return at;
+}
+
+/**
+ * The bank's pictures that may stand on one of those shots, best first.
+ * @param {{ v: any, who: string[], dead: boolean, line: string }} shot
+ * @param {{ bank?: any[], at: Map<string, number[]>, bad?: Set<string>, accept?: (e: any) => boolean, refuse?: (url: string) => boolean, again?: boolean }} o `again`: a repeat inside a minute may be listed, last
+ */
+export function quietChoices({ v, who, dead, line }, o) {
+  const want = stem(line);
+  const times = (/** @type {any} */ e) => o.at.get(urlOf(e)) ?? [];
+  return (o.bank ?? [])
+    .filter((e) => STILL.test(urlOf(e)) && urlOf(e) !== String(v.url) && !o.bad?.has(urlOf(e)) && !o.refuse?.(urlOf(e)) && (!o.accept || o.accept(e)) && !e.elsewhere && e.origin !== "owner-library" && !e.ai)
+    .map((e) => {
+      const names = !dead && recordNames(e, who), rank = quietRank(e);
+      if (names) return { e, score: 100 };
+      if (rank < 0 || (dead && rank > 2)) return null;
+      return { e, score: dead ? (4 - rank) * 10 : [...stem(`${e.title} ${e.caption}`)].filter((w) => want.has(w)).length + (4 - rank) / 10 };
+    })
+    .filter((x) => x !== null)
+    // Not one that stands within a minute (the dead may hold one quiet picture); then the least shown, then the best.
+    .map((x) => ({ ...x, near: !dead && times(x.e).some((s) => Math.abs(s - Number(v.start)) < 60) }))
+    .filter((x) => o.again || !x.near)
+    .sort((a, b) => { const shown = times(a.e).length - times(b.e).length, better = b.score - a.score; return Number(a.near) - Number(b.near) || (dead ? better || shown : shown || better); })
+    .map((x) => x.e);
+}
+
+/** Does the shot's own record already allow it under these names? @param {{ v: any, who: string[], dead: boolean }} shot */
+export const trueUnderNames = ({ v, who, dead }) => (dead ? [0, 1, 2].includes(quietRank(v)) || (recordNames(v, who) && !NAME_LIST.test(recordText(v))) : !showsPeople(v) || recordNames(v, who));
+
+/**
+ * The last check on the finished plan: every shot under a named person is judged by the pictures' own words, a wrong one takes
+ * a quiet picture of the bank. What the words do not say the eyes look for (render/last-look.mjs).
+ * @param {any[]} video changed in place through `put`
+ * @param {{ captions: any[], bank?: any[], bad?: Set<string>, accept?: (e: any) => boolean, refuse?: (url: string) => boolean,
+ *   put: (shot: any, entry: any) => void }} o
+ * @returns {{ under: number, rollShots: number, changed: { id: string, from: string, to: string }[], left: { id: string, title: string }[], people: string[] }}
+ */
+export function keepNamesTrue(video, o) {
+  const { shots, people } = shotsUnderNames(video, o.captions);
+  const out = { under: shots.length, rollShots: shots.filter((x) => x.dead).length, changed: /** @type {any[]} */ ([]), left: /** @type {any[]} */ ([]), people };
+  const at = timesShown(video);
+  const records = new Map((o.bank ?? []).map((e) => [urlOf(e), e]));
+  for (const shot of shots) {
+    // A bank picture's caption is part of its own words; the shot carries only the title.
+    if (trueUnderNames({ ...shot, v: { caption: records.get(String(shot.v.url))?.caption, ...shot.v } })) continue;
+    const v = shot.v;
+    // Truth first: a quiet picture seen a moment ago is better than other people under this name.
+    const pick = quietChoices(shot, { ...o, at, again: true })[0];
+    if (!pick) { out.left.push({ id: String(v.id), title: String(v.sourceTitle ?? "") }); continue; }
+    const from = String(v.sourceTitle ?? "");
+    o.put(v, pick);
+    at.set(urlOf(pick), [...(at.get(urlOf(pick)) ?? []), Number(v.start)]);
+    out.changed.push({ id: String(v.id), from, to: String(v.sourceTitle ?? "") });
+  }
+  return out;
+}

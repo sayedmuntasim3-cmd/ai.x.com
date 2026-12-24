@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { offeredTo } from "../engine/src/bank-lines.mjs";
+import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engine/src/named-people.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { judgeUrls, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
@@ -167,6 +168,53 @@ export async function lastLook(timeline, o) {
   return { stats, looks, swaps };
 }
 
+/** How many of the bank's pictures the eyes are shown for one shot with a stranger on it. */
+const PEOPLE_TRIES = 10;
+const ANYONE = "Is there any person visible in this picture? Answer with one word, Yes or No.";
+
+/**
+ * Truth first (engine/src/named-people.mjs): a picture's title does not always say there is a person in it ("RA overflight" is a
+ * woman in a helicopter). So under a named person the eyes look: somebody there whom the record does not name, and the shot
+ * takes a bank picture with nobody in it. Acts whatever the last-look switch says.
+ * @param {any} timeline changed in place
+ * @param {{ look: (question: string, url: string) => Promise<string>, frame: (v: any) => Promise<string>, bank?: any[], over?: () => boolean }} o
+ */
+export async function peopleCheck(timeline, o) {
+  const video = timeline.video ?? [];
+  const { shots } = shotsUnderNames(video, timeline.captions);
+  const at = timesShown(video);
+  const stats = { under: shots.length, looked: 0, strangers: 0, changed: 0, left: 0, notReached: 0 };
+  /** @type {any[]} */ const swaps = [];
+  /** @type {Map<string, boolean | null>} */ const seen = new Map();
+  const anyone = async (/** @type {any} */ v, /** @type {string} */ url) => {
+    let said = seen.get(url);
+    if (said === undefined) {
+      stats.looked += 1;
+      try { const a = await o.look(ANYONE, await o.frame({ ...v, url })); said = /^\s*yes\b/i.test(a) ? true : /^\s*no\b/i.test(a) ? false : null; } catch { said = null; }
+      seen.set(url, said);
+    }
+    return said;
+  };
+  for (const shot of shots) {
+    const v = shot.v;
+    if (!shot.dead && recordNames(v, shot.who)) continue;
+    if (o.over?.()) { stats.notReached += 1; continue; }
+    if ((await anyone(v, v.url)) !== true) continue;
+    stats.strangers += 1;
+    let chosen = null;
+    for (const e of quietChoices(shot, { bank: o.bank ?? [], at, again: true }).slice(0, PEOPLE_TRIES)) if ((await anyone(v, e.url)) === false) { chosen = e; break; }
+    if (!chosen) { stats.left += 1; continue; }
+    const to = { url: chosen.url, sourceTitle: chosen.title, sourcePageUrl: chosen.sourcePageUrl, licence: chosen.licence, credit: chosen.creator, author: chosen.creator, still: true };
+    const from = v.url;
+    swap(v, to);
+    delete v.eyes;
+    at.set(to.url, [...(at.get(to.url) ?? []), Number(v.start)]);
+    swaps.push({ shot: String(v.id), from, to });
+    stats.changed += 1;
+  }
+  return { stats, swaps };
+}
+
 /** The saved verdicts and swaps on a plan made again (a repair round runs where there are no eyes). @param {any} timeline @param {{ looks?: any[], swaps?: any[] }} saved */
 export function applyLooks(timeline, saved) {
   let swapped = 0, marked = 0;
@@ -228,6 +276,12 @@ async function main() {
   console.log(two ? "Last look: judged by the record title and the picture (two judges)." : "Last look: judged by our own eyes (2B).");
   const until = Date.now() + 60_000 * (Number(values.minutes) || 45);
   const r = await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank: read(join(run, "topic-bank.json")) ?? [], known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until });
+  // After the line verdicts: nobody stands under another's name. Our own 2B eyes answer this one (the two judges read a line).
+  if (ownVisionUrl()) {
+    const p = await peopleCheck(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, bank: read(join(run, "topic-bank.json")) ?? [], over: () => Date.now() > until + 5 * 60_000 });
+    r.swaps.push(...p.swaps);
+    console.log(`Named people: ${p.stats.under} shot(s) under a name, ${p.stats.looked} picture(s) looked at, ${p.stats.strangers} showed a person the record does not name, ${p.stats.changed} changed for one with nobody, ${p.stats.left} left, ${p.stats.notReached} not reached.`);
+  }
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
   console.log(statsLine(r.stats));
