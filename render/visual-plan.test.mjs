@@ -81,7 +81,7 @@ test("a drawing with three steps stays to the end of its explanation, never past
   const words = say("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen. nineteen twenty twenty-one.");
   const three = { seconds: 6, graphic: { template: "mechanism", data: { steps: ["a", "b", "c"] } } };
   assert.ok(Math.abs(planSeconds(three, 0, words) - 8) < 0.01);
-  assert.ok(planSeconds(three, 0, words) <= 8.5);
+  assert.ok(planSeconds(three, 0, words) <= 8);
   assert.equal(planSeconds({ seconds: 6, graphic: { template: "geomap", data: {} } }, 0, words), 6);
   assert.equal(planSeconds(three, 0, say("no stop anywhere in these words")), 6);
 });

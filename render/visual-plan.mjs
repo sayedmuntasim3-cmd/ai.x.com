@@ -5,7 +5,7 @@ import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
 
-export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8.5, keep: 1.2, match: 0.8, words: 8 });
+export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8, keep: 1.2, match: 0.8, words: 8 });
 
 const norm = (/** @type {unknown} */ s) => String(s ?? "").toLowerCase().replace(/(\d),(?=\d{3})/g, "$1").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
 
@@ -24,7 +24,7 @@ export function spokenAt(words, quote) {
 
 /**
  * How long a planned drawing stays: a mechanism that steps through three stages stays while the voice still explains it, to the end of
- * the sentence, never past PLAN.most (the critic's hold limit is 9 s). Anything else keeps the plan's own seconds.
+ * the sentence, never past PLAN.most (no shot over 8 s, engine/src/proof-numbers.mjs; film 51495794150 had two of 8.4 s). Anything else keeps the plan's own seconds.
  * @param {any} m @param {number} from @param {{ text: string, start: number, end?: number }[]} words
  */
 export function planSeconds(m, from, words) {

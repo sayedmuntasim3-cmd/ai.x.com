@@ -70,6 +70,13 @@ test("sharpSwap: a blurred clip takes its sharp spare, a tiny still with no spar
   assert.deepEqual(bank.map((e) => e.url), ["https://x/ok.jpg"], "and leaves the bank list, so no later pass brings it back");
 });
 
+test("sharpSwap: shots measured side by side do not all take the same spare", async () => {
+  const video = ["a", "b", "c", "d"].map((id) => ({ id, type: "clip", url: `https://x/${id}.mp4`, frames: 90, spares: [{ url: "https://x/one.jpg", still: true }] }));
+  const measure = async (/** @type {string} */ f) => { await new Promise((r) => setTimeout(r, 5)); return { w: 1920, h: 1080, enlarge: 1, eff: /one/.test(f) ? 1900 : 480 }; };
+  await sharpSwap(/** @type {any} */ (video), { fps: 30, bank: [], fetch: async (/** @type {string} */ u) => u, measure: /** @type {any} */ (measure), bad: new Set(), why: new Map() });
+  assert.equal(video.filter((v) => v.url === "https://x/one.jpg").length, 2);
+});
+
 test("detailOf: a picture blown up 2x reads about 1056 px; the original reads 1920 (needs ffmpeg)", { skip: (() => { try { execFileSync("ffmpeg", ["-version"]); return false; } catch { return "no ffmpeg"; } })() }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "sharp-"));
   const sharp = join(dir, "sharp.png"), small = join(dir, "small.png");
