@@ -1,0 +1,68 @@
+SIX JOBS, IN ORDER. YOU ARE THE WORLD-CLASS ENGINEER OF THIS PLATFORM. YOU STOP ONLY WHEN ALL SIX ARE MERGED WITH A MEASURED NUMBER.
+Repo: sayedmuntasim3-cmd/ai.x.com. Read CLAUDE.md and docs/missions/round3/BOSS-7-HANDOFF.md first.
+
+BEFORE YOU START
+- Wait until main contains docs/missions/round3/FINAL-BOXES-LOG.md (BOSS 7 is merging boxes 4-16: PRs #293-#301).
+- Never redo those boxes; build on them.
+
+THE CONTRACT
+- One PR per job.
+- Merge when CI is green and the preview link in the Cloudflare bot's PR comment answers 200 on /, /studio/ and /api/health.
+  Then check production.
+- After each merge, go straight to the next job. Never ask "shall I continue?".
+- A job counts only if the voice film (local/voice-film.mjs) really uses it and the PR shows a REAL measured number.
+  No placeholders; a fixture alone is not a film.
+- Delete nothing. Never lower a gate or a test threshold. Free only. Never change the landing look. Never overwrite a log:
+  add a new file.
+- If you cannot push, say "branch pushed, no PR" and continue. If only the owner can unblock a job, write "BLOCKED: why" in
+  WORK-BOARD.md and continue.
+- Reply to the owner with ONE line per job: "job N: PR #, measured: X".
+
+JOB 1. Eyes that see the right picture
+- Today the local eyes (SmolVLM-500M) answer "yes" to only 32% of the RIGHT pictures (box 2, #285: accuracy 64%,
+  false-yes 4%).
+- On the same 50 pairs (docs/research/data/eyes-pairs.json, run on the GitHub runner like box 2), compare:
+  - (a) SmolVLM-500M with the KIND question;
+  - (b) a larger free local model that fits the runner's CPU (SmolVLM2-2.2B or Qwen2-VL-2B);
+  - (c) OpenCLIP similarity between the picture and the kind phrase (rank.py already embeds both), with a cut chosen by
+    numbers.
+- Keep the method with the best true-yes at false-yes ≤ 5%. Wire it into render/asset-rank/eyes.mjs.
+- Measured: true-yes and false-yes, before and after. Target: true-yes ≥ 80%.
+
+JOB 2. Every source can be searched
+- Box 7 (#297) wired the 217-source registry, but about 180 entries have no query recipe, so they are never searched.
+- Write a recipe for each (engine/data/sources/registry.json): search URL, the result fields for title, file URL and licence.
+  Live-check each on 3 niche topics.
+- Mark the ones that fail as status "broken", with the reason.
+- Measured: sources that return a usable licensed picture.
+
+JOB 3. Real banks for all 11 topics
+- Box 3 rebuilt Hyatt from Commons: 5 assets, 4 trusted. Commons holds only 5 Hyatt event pictures; the rest is in NARA.
+- For every topic in BANK_TOPICS, use every free source that needs no key (Commons categories, LOC, Internet Archive, DPLA
+  with its free key if set, Chronicling America, USGS, NOAA, NTSB, NIST).
+- Keep only items whose own record names the event.
+- NARA needs the free NARA_API_KEY secret. If it is not set, write "BLOCKED: NARA_API_KEY" and do the other sources.
+- Measured: trusted assets per topic (MATCH-LOG-2.md).
+
+JOB 4. Sound at 8/10 or more
+- Box 10 (#291) measured the sound card at 3.6/10 on a fixture.
+- Raise it in the real voice film, using what exists: music-kit (licensed score by mood), sound-kit (CC0 SFX on picture
+  events), ducking under the voice, -14 LUFS master, risers before reveals, silence before the big moment.
+- Measured: the sound card on the next real voice film.
+
+JOB 5. Wire every module
+- Box 15 (#300): the film reaches 181 of 282 modules.
+- For each unreached module in WIRING.md: wire it into the voice film, or write why it must not be (Idea-only, Quran-only,
+  replaced by X).
+- Measured: modules reached of 282. Target: every useful module reached.
+
+JOB 6. Proof on two real films, then the first-30-seconds check
+- Restart Hyatt and Tacoma (POST /api/voice/<id>/retry; if you have no key, write "BLOCKED: needs studio key", and BOSS 7
+  runs them).
+- In a NEW file FILMS-PROOF-LOG.md, record for each film:
+  - match score, moving share, cuts per minute, most-used picture count, sound score and minutes;
+  - 10 shot pairs (line → picture or clip → source).
+- First 30 s rule: the disaster is named by 10 s, a concrete number by 20 s, a picture change every 2-3 s, and a moving shot
+  of the event within 2 s. Fail the release if not, and fix the plan.
+
+DONE ONLY WHEN all six jobs are merged with real numbers. Until then, do not stop.
