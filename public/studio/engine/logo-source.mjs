@@ -1,6 +1,16 @@
 // A record whose own metadata names a broadcaster carries the station's logo in a corner of its footage. Pure; shared by the
 // picture step (render/picture-taste.mjs re-exports it), the plan search (film-media.mjs) and the variety pool (footage-variety.mjs).
 
+/**
+ * A stock library that burns no mark into its files (Pixabay, Pexels): its footage is never judged by the corner-logo
+ * detector. Teton film 51286365009: the detector flagged 15 Pixabay shots of rocks, mud and water as "TV logos",
+ * 15 of 15 looked at had none; good clips were refused or had a corner cut away.
+ * @param {unknown} url
+ */
+export function unmarkedStock(url) {
+  return /^https?:\/\/(cdn\.pixabay\.com|videos\.pexels\.com|images\.pexels\.com)\//i.test(String(url ?? ""));
+}
+
 /** Broadcasters and TV collections whose footage carries the station's logo in a corner. */
 const BROADCASTERS = /\b(?:cnn|bbc(?:\s*(?:news|world))?|abc\s*news|cbs(?:\s*news)?|nbc(?:\s*news)?|fox\s*news|msnbc|c-?span|pbs\s*newshour|sky\s*news|al\s*jazeera|rt\s*news|euronews|tv\s*news(?:\s*archive)?|tvnews|news\s*at\s*(?:six|ten|nine)|evening\s*news|nightly\s*news|kqed|kgo|kpix|ktvu|wnbc|wabc|wcbs|ntv|tbs|tnt|espn)\b/i;
 /** Internet Archive identifiers of the TV News Archive: call letters, an 8-digit date, a show. */
