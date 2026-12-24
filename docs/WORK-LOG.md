@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, Shorts handoff — stopped at the owner's request (draft PR #683)
+
+- **Status: HOLD / NOT READY.** [PR #683](https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/683) is open, draft, unmerged and conflicts with `main`. The owner rejected the actual Shorts reviews and directed the session to stop and leave the PR as a draft. Do not merge, deploy or treat it as completed without a new owner decision and a passing end-to-end quality review.
+- Proof: the separate local follow-up patch passed 120 targeted software tests, but is not the remote PR head or an integrated main-branch CI result. The 32.91-second narration recut and 9.2-second 1080×1920 opening review were rendered; the owner rejected the visual/animation quality. The complete Short, voice quality and audience response remain unproven. No viral score or production-readiness claim.
+- The draft and review artifacts are retained; no runtime code, other teams' work or production was changed by this handoff note.
+
 ## 24 Dec 2026, an engineering film explains with its own kinds of drawing (NEXT-3-STEPS task 5)
 
 - Deepwater's plan has 77 drawings (was 19). Five new kinds in `render/graphics/engineer-kit.mjs` for every film: `gauges`, `trace`, `barriers`, `depth` (painted section through sea and rock), `links`. A row of 2 or 3 steps now stands whole in the frame (`timeline`).
