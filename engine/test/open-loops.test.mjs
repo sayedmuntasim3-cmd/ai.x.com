@@ -109,3 +109,36 @@ test("real-film replay regression: unrelated because and repeated subject are no
   const [separate]=identifyLoops([s(0,"Why did the floor stop there?"),s(10,"What happened to the roof?"),s(20,"The answer was the roof shifted.")]);
   assert.equal(separate.paid,false);
 });
+
+test("multisentence mechanism gets exact review bounds, not automatic payoff credit", () => {
+  const s=(start,narration)=>({sc:"S"+start,start,end:start+5,narration});
+  const scenes=[
+    s(0,"Why is extra thickness above the steel a problem for the concrete?"),
+    s(6,"Steel near the top takes tension."),
+    s(12,"Concrete below takes compression."),
+    s(18,"Moving the steel down shortens the lever. The section can lose strength."),
+  ];
+  const [loop]=identifyLoops(scenes);
+  assert.equal(loop.paid,false);
+  assert.deepEqual(loop.reviewSpan?.scenes,["S6","S12","S18"]);
+  assert.equal(loop.reviewSpan?.start,6);
+  assert.equal(loop.reviewSpan?.end,23);
+  assert.match(formatLedger([loop]),/review 6.0–23.0s/);
+  assert.equal(checkLoops([loop]).count,1);
+});
+
+test("review span does not cross another question, long silence or unrelated facts", () => {
+  const s=(start,narration)=>({sc:"S"+start,start,end:start+5,narration});
+  const question=s(0,"Why is extra thickness above the steel a problem for the concrete?");
+  const answer=s(16,"Concrete can lose strength as the steel moves.");
+  for(const scenes of [
+    [question,s(6,"Where did the crew go?"),answer],
+    [question,s(6,"Steel was observed."),s(40,answer.narration)],
+    [question,s(6,"The town sold houses."),s(12,"That can lose money.")],
+    [s(0,question.narration+" What happened to the garage?"),s(6,"Steel was observed."),answer],
+  ]) {
+    const [loop]=identifyLoops(scenes);
+    assert.equal(loop.paid,false);
+    assert.equal(loop.reviewSpan,undefined);
+  }
+});

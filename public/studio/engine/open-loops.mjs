@@ -18,6 +18,11 @@ const EVERYWHERE_SHARE = 0.04;
 const DIRECT_ANSWER = /^\s*(?:the (?:answer|reason|truth) (?:was|is)|part of the answer (?:was|is)|here(?:'s| is) (?:why|the answer)|the (?:result|explanation) (?:was|is))\b/i;
 const ANSWER_NUMBER = /\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b/i;
 const RESULT = /\b(?:as a result|therefore|led to|resulted in|caused|allowed|enabled|made it possible|discovered|found that|found a|showed that|revealed that)\b/i;
+// A passage with a shared subject and explanatory language is only a review candidate;
+// unlike an explicit payoff, it never grants retention credit automatically.
+const SPAN_EXPLANATION = /\b(?:because|therefore|as a result|that means|which means|means that|call this|leaves?|allows?|enables?|resists?|reduces?|shortens?|increases?|loses?|can (?:lose|move|tear|break|hold|survive|carry|support)|(?:gives?|gave) (?:them|it|the \w+) (?:leverage|strength|support))\b/i;
+const SPAN_GENERIC = new Set("would could should might really happens happen happened problem something perfectly standing why what where which when how many much long been still more less used take take place".split(" "));
+/** @typedef {{start:number,end:number,scenes:string[],terms:string[]}} ReviewSpan */
 /** "It was not a prophecy. It was a bill.": a denial is paid by the affirmation straight after it. */
 const AFFIRM = /^(?:it|this|that|they|these) (?:was|were|is|are) (?!not\b|n't\b)/i;
 
@@ -37,7 +42,7 @@ const textOf = (s) => String(s?.narration ?? s?.text ?? "").replace(/\s+/g, " ")
 function extractLoop(sentence) {
   const s = sentence.trim();
   // If it's a question, take the whole question.
-  if (/\?$/.test(s)) return s.slice(0, 120);
+  if (/\?[\s"'\u201d\u2019)]*$/.test(s)) return s.slice(0, 120);
   // Otherwise take the clause that opens the loop (up to the first comma or 80 chars).
   const clause = s.split(/[,;]/)[0].trim();
   return clause.length <= 100 ? clause : clause.slice(0, 97) + "…";
@@ -65,19 +70,19 @@ export function opensLoop(sentence) {
  * promise of a reveal. It is paid when a later scene answers it.
  *
  * @param {{ sc?: string, start: number, end: number, narration?: string, text?: string }[]} scenes
- * @returns {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean }[]}
+ * @returns {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean, reviewSpan?: ReviewSpan }[]}
  */
 export function identifyLoops(scenes) {
   const list = Array.isArray(scenes) ? scenes : [];
   const sentences = list.flatMap((s, i) => textOf(s).split(/(?<=[.!?])\s+/).filter(Boolean)
-    .map((text) => ({ text, start: Number(s.start ?? 0), sc: String(s.sc ?? `scene-${i}`), scene: i })));
+    .map((text) => ({ text, start: Number(s.start ?? 0), end: Number(s.end ?? s.start ?? 0), sc: String(s.sc ?? `scene-${i}`), scene: i })));
   // Words by their first five letters, so "deep" meets "deeper" and "fail" meets "failed".
   const stems = (/** @type {string} */ t) => new Set(t.toLowerCase().split(/\W+/).filter((w) => w.length > 3 && !COMMON.has(w)).map((w) => w.slice(0, 5)));
   /** @type {Map<string, number>} */
   const seen = new Map();
   for (const s of sentences) for (const w of stems(s.text)) seen.set(w, (seen.get(w) ?? 0) + 1);
   const rare = (/** @type {string} */ w) => (seen.get(w) ?? 0) <= Math.max(3, sentences.length * EVERYWHERE_SHARE);
-  /** @type {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean }[]} */
+  /** @type {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean, reviewSpan?: ReviewSpan }[]} */
   const loops = [];
   sentences.forEach((s, i) => {
     // "The answer was the test." pays a question; it does not ask one.
@@ -107,6 +112,27 @@ export function identifyLoops(scenes) {
     ))) ?? (DENIAL.test(s.text) ? next.find((x) => x.index <= i + 3 && x.start - s.start <= 30 && AFFIRM.test(x.text)
       && !sentences.slice(i + 1, x.index).some((p) => opensLoop(p.text))) : undefined);
     if (pay) Object.assign(loop, { paidAt: pay.start, paidIn: pay.sc, paid: true });
+    else if (/\?/.test(s.text) && next.length) {
+      // Find a short, continuous passage for editorial review, using the full
+      // question rather than its display label. Never bridge another question.
+      // Common story nouns can link a candidate span, but cannot make it paid.
+      const terms = [...stems(s.text)].filter((w) => ![...SPAN_GENERIC].some((g) => g.slice(0, 5) === w));
+      const passage = [];
+      for (const x of next) {
+        if (x.index > i + 9 || x.end - s.start > 45 || /\?/.test(x.text) || INDIRECT.test(x.text)) break;
+        const previous = passage.length ? passage[passage.length - 1].index : i;
+        if (sentences.slice(previous + 1, x.index).some((p) => /\?/.test(p.text) || INDIRECT.test(p.text))) break;
+        if (passage.length && x.start - passage[passage.length - 1].end > 10) break;
+        passage.push(x);
+      }
+      const subjects = new Set(passage.flatMap((x) => [...stems(x.text)]));
+      const matched = terms.filter((w) => subjects.has(w));
+      const scenes = [...new Set(passage.map((x) => x.sc))];
+      if (passage.length && passage[0].start - s.start <= 20 && scenes.length >= 2
+        && matched.length >= 2 && passage.some((x) => SPAN_EXPLANATION.test(x.text))) {
+        Object.assign(loop, { reviewSpan: { start: passage[0].start, end: passage[passage.length - 1].end, scenes, terms: matched } });
+      }
+    }
     loops.push(loop);
   });
   return loops;
@@ -114,7 +140,7 @@ export function identifyLoops(scenes) {
 
 /**
  * Check the open loops: every loop must be paid before the film ends.
- * @param {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean }[]} loops
+ * @param {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean, reviewSpan?: ReviewSpan }[]} loops
  * @returns {{ unpaid: { id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean }[], count: number, paidCount: number, totalCount: number }}
  */
 export function checkLoops(loops) {
@@ -130,7 +156,7 @@ export function checkLoops(loops) {
 
 /**
  * Format the open-loop ledger as a readable string.
- * @param {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean }[]} loops
+ * @param {{ id: string, openedAt: number, openedIn: string, question: string, paidAt: number | null, paidIn: string | null, paid: boolean, reviewSpan?: ReviewSpan }[]} loops
  * @returns {string}
  */
 export function formatLedger(loops) {
@@ -139,7 +165,7 @@ export function formatLedger(loops) {
   const lines = ["Open-loop ledger:"];
   for (const l of list) {
     const opened = `${Math.floor(l.openedAt / 60)}:${String(Math.round(l.openedAt % 60)).padStart(2, "0")}`;
-    const paid = l.paid ? `${Math.floor((l.paidAt ?? 0) / 60)}:${String(Math.round((l.paidAt ?? 0) % 60)).padStart(2, "0")} (${l.paidIn})` : "PAYOFF NOT EVIDENCED";
+    const paid = l.paid ? `${Math.floor((l.paidAt ?? 0) / 60)}:${String(Math.round((l.paidAt ?? 0) % 60)).padStart(2, "0")} (${l.paidIn})` : l.reviewSpan ? `PAYOFF NOT EVIDENCED (review ${l.reviewSpan.start.toFixed(1)}–${l.reviewSpan.end.toFixed(1)}s; ${l.reviewSpan.scenes.join(", ")})` : "PAYOFF NOT EVIDENCED";
     lines.push(`  ${l.id}: "${l.question}" — opened ${opened} (${l.openedIn}) → paid ${paid}`);
   }
   const unpaid = list.filter((l) => !l.paid);
