@@ -121,7 +121,8 @@ export function clipArgs(seg, shot, asset, f, out) {
   /** @type {string[]} */
   let input;
   let slow = 1;
-  if (!asset) input = ["-f", "lavfi", "-i", `gradients=s=${f.width}x${f.height}:c0=${CARD.c0}:c1=${CARD.c1}:speed=0.01:rate=${f.fps}:duration=${seg.length + 1}`];
+  // A fixed seed: without one ffmpeg draws another gradient on every render, and now and then one that stands still (3.03 s, CI 24 Dec 2026).
+  if (!asset) input = ["-f", "lavfi", "-i", `gradients=s=${f.width}x${f.height}:c0=${CARD.c0}:c1=${CARD.c1}:speed=0.01:seed=${(Number(seg.index) || 0) + 1}:rate=${f.fps}:duration=${seg.length + 1}`];
   else if (asset.kind === "image") input = ["-loop", "1", "-framerate", String(f.fps), "-t", String(seg.length + 1), "-i", asset.url];
   else {
     // Skip a video's first tenth (titles, a shaky start), but keep enough to cover the shot.

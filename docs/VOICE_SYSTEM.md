@@ -454,6 +454,8 @@ Same engine (Kokoro-82M, Apache-2.0), split styles, no copy of any real narrator
 
 ## The voice library (Voice page, 18 Dec 2026)
 
+**Cut and re-ranked on 24 Dec 2026:** `docs/voices/bench-2026-12-23/VOICE-RANKING.md`. The rest of this section is the history of 18 Dec.
+
 Owner: the Voice page is a library like ElevenLabs: Female and Male tabs, four voices each, every one genuinely good (no
 robotic, flat or odd voice), clearly different in character, ranked by measurement, the top one pre-selected.
 Data: `engine/src/voice-library.mjs` (names, character lines in en + bn, rank, measured values); the voices are in

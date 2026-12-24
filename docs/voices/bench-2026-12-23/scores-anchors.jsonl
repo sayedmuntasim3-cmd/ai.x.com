@@ -1,0 +1,4 @@
+{"id": "anchor_m1", "seconds": 19.3, "heard": 45, "wpm": 140.0, "pitch_st": 8.2, "hz": 88, "pauses_min": 21.8, "pause_med": 0.82, "pause_max": 1.02, "emph_db": 12.5, "p808": 4.3, "utmosv2": 3.999, "utmos_sd": 0.121}
+{"id": "anchor_f1", "seconds": 16.2, "heard": 45, "wpm": 167.1, "pitch_st": 8.8, "hz": 216, "pauses_min": 22.3, "pause_med": 0.61, "pause_max": 1.0, "emph_db": 11.8, "p808": 4.08, "utmosv2": 3.64, "utmos_sd": 0.32}
+{"id": "anchor_f2", "seconds": 18.0, "heard": 45, "wpm": 150.0, "pitch_st": 8.1, "hz": 220, "pauses_min": 20.0, "pause_med": 0.69, "pause_max": 1.2, "emph_db": 11.4, "p808": 4.19, "utmosv2": 3.592, "utmos_sd": 0.296}
+{"id": "anchor_m2", "seconds": 18.7, "heard": 45, "wpm": 144.2, "pitch_st": 7.4, "hz": 105, "pauses_min": 19.2, "pause_med": 0.74, "pause_max": 0.86, "emph_db": 11.5, "p808": 4.31, "utmosv2": 4.052, "utmos_sd": 0.237}

@@ -25,7 +25,9 @@ export function pictureKeys(c) {
   const keys = new Set();
   const page = plain(c?.sourcePageUrl).trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase();
   // A bank's own file address is not a source page: every bank file would share its folder's pattern.
-  if (/^https?:\/\//.test(page) && !/\/api\/banks\//.test(page)) keys.add(`page:${page.replace(/^https?:\/\/(?:www\.)?/, "")}`);
+  // One film's page holds many moments: a link that names its second ("#t=67") is that moment, not the whole film.
+  const moment = /#t=(\d+)/.exec(String(c?.sourcePageUrl ?? ""))?.[1];
+  if (/^https?:\/\//.test(page) && !/\/api\/banks\//.test(page)) keys.add(`page:${page.replace(/^https?:\/\/(?:www\.)?/, "")}${moment ? `@${moment}` : ""}`);
   const words = [plain(c?.title), plain(String(c?.mediaUrl ?? c?.url ?? "").replace(/[?#].*$/, "").split("/").pop()), page.split("/").pop()].join(" ");
   // A long archive number (Flickr 7006616533, a NARA id): eight digits or more, never a year or a size.
   for (const n of words.match(/(?<!\d)\d{8,}(?!\d)/g) ?? []) keys.add(`num:${n}`);

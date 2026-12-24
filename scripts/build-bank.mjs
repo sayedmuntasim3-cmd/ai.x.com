@@ -26,7 +26,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_VIDEO_HEIGHT, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, isHandClip, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
@@ -660,6 +660,20 @@ export function pickAssets(topic) {
 }
 
 /**
+ * A seed's hand-picked moments of real footage (`clips`): the same path as every bank clip (fetchExcerpt cuts it), with the moment
+ * a person chose and the page's own credit. The page link carries the second, so two moments of one film are two pictures.
+ * @param {any} topic
+ */
+export function clipAssets(topic) {
+  return (topic.clips ?? []).map(([id, fileUrl, page, year, at, seconds, title, caption, credit]) => ({
+    id, topic: topic.id, kind: "footage", title, caption, categories: [topic.title, "U.S. Coast Guard"], credit, creator: credit,
+    licence: "PUBLIC-DOMAIN", licenceUrl: page, source: "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds,
+    year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30),
+    names: [], bankTrusted: true, archiveSmall: false,
+  }));
+}
+
+/**
  * C1: the figures inside the topic's own investigation report. The Internet Archive scans a federal report and
  * serves each page as an image; the scan's OCR names the pages that carry a numbered figure, and the report's own
  * caption goes into the bank with the agency's credit. Public domain, no key, no search cost.
@@ -1072,7 +1086,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
       await writeFile(raw, Buffer.from(await res.arrayBuffer()));
       const size = await clipSize(raw);
-      if (!size.height || size.height < MIN_VIDEO_HEIGHT) { await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
+      if (!size.height || size.height < (isHandClip(asset.id) ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
       // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
       // past it, in the footage itself, unless the caller asked for a time.
       const skip = size.duration > 60 ? Math.min(45, Math.round(size.duration * 0.2)) : 10;
@@ -1087,7 +1101,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       const at = Math.max(askedAt || sceneAt || skip, 0);
       await run(process.env.FFMPEG_PATH || "ffmpeg", [
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
-        "-vf", "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-an", "-movflags", "+faststart", out,
+        "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
       ], { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
       await rm(raw, { force: true });
       const buf = await readFile(out);
@@ -1292,7 +1306,7 @@ async function buildOne(o, topic) {
   // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
   if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
-  await step("picks", () => Promise.resolve(pickAssets(topic)));
+  await step("picks", () => Promise.resolve([...pickAssets(topic), ...clipAssets(topic)]));
 
   // A topic whose name others share (engine/src/topic-banks.mjs mustSay): only its own pictures are kept.
   const before = harvested.length;
@@ -1300,7 +1314,7 @@ async function buildOne(o, topic) {
   stats.refusedUnrelated += before - harvested.length;
   if (before > harvested.length) console.log(`  not this ${topic.title}: ${before - harvested.length} refused (mustSay)`);
 
-  const pickIds = new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => p[0]));
+  const pickIds = new Set([...(topic.picks ?? []), ...(topic.clips ?? [])].map((/** @type {any[]} */ p) => p[0]));
 
   // The same file found again by a search: the hand-picked record stays.
   const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };
