@@ -377,6 +377,14 @@ def score(req_path, out_path):
            "timings": {"fetch": fetch_seconds, "embed": embed_seconds, "downloaded": len(missing), "fromCache": len(urls) - len(missing)}}
     # The vectors themselves, when the caller places media by its own similarity (render/own-place.mjs):
     # the same embeddings this answer was ranked from, never a second run of the model.
+    # "told": texts compared by the caller only (what each archive says about its picture). Kept out of "sim": a film has thousands.
+    if req.get("told"):
+        with torch.no_grad():
+            told = []
+            for i in range(0, len(req["told"]), 256):
+                m = model.encode_text(tokenizer(req["told"][i:i + 256]))
+                told.extend((m / m.norm(dim=-1, keepdim=True)).cpu().numpy().tolist())
+        out["toldVectors"] = [[round(float(x), 6) for x in row] for row in told]
     if req.get("vectors"):
         out["textVectors"] = [[round(float(x), 6) for x in row] for row in t]
         out["vectors"] = {im["id"]: [round(float(x), 6) for x in vec[im["url"]]] for im in images if im.get("url") in vec}
