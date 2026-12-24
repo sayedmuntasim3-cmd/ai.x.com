@@ -7,7 +7,7 @@ import { failingShots, SHOT_CODES } from "./autofix.mjs";
 const shot = (id, url, o = {}) => ({ id, scene: id.split("-")[0], type: "clip", url, start: 0, end: 4, still: true, sourcePageUrl: `page:${url}`, ...o });
 const spare = (url, relevance = 0.3) => ({ url, relevance, title: `title of ${url}`, credit: "NASA", still: true, sourcePageUrl: `page:${url}`, licence: "PD" });
 // The eyes: a picture fits when its address says "good"; "doubt" is a weak no.
-const look = async (_q, url) => JSON.stringify({ fits: url.includes("good"), sees: "x", why: `own eyes, ${url.includes("good") ? 90 : url.includes("doubt") ? 40 : 5}% sure of yes` });
+const look = async (_q, url) => JSON.stringify({ fits: url.includes("good"), sees: "x", why: `own eyes, ${url.includes("good") ? 90 : url.includes("doubt") ? 40 : url.includes("weak") ? 15 : 5}% sure of yes` });
 const run = (video, o = {}) => lastLook({ video, captions: [{ start: 0, end: 4, text: "the rig burned" }] }, { look, frame: async (v) => v.url, ...o }).then((r) => ({ ...r, video }));
 
 test("a refused picture gives way to another of the shot's own that the eyes accept, with its own credit", async () => {
@@ -33,7 +33,12 @@ test("with no other, the picture stays marked: a sure refusal blocks the release
   const found = (video) => critique({ video, durationSeconds: 4 }).findings.find((f) => f.code === "critic.wrongPicture");
   assert.equal(found(sure.video).severity, "block");
   assert.ok(found(sure.video).en && found(sure.video).bn);
-  assert.equal(found((await run([shot("SC0001-1", "doubt.jpg")])).video).severity, "warn");
+  // A doubtful refusal is left as it is and only warns; so does a "no" that is not sure enough, after trying to replace it.
+  const doubt = await run([shot("SC0001-1", "doubt.jpg", { spares: [spare("good.jpg")] })]);
+  assert.equal(doubt.video[0].url, "doubt.jpg");
+  assert.equal(found(doubt.video).severity, "warn");
+  assert.equal(found((await run([shot("SC0001-1", "weak.jpg")])).video).severity, "warn");
+  assert.equal(found([shot("SC0001-1", "a.jpg", { eyes: { fits: false, sure: null } })]).severity, "warn");
   assert.ok(SHOT_CODES.includes("critic.wrongPicture"));
   assert.deepEqual(failingShots({ shots: sure.video }).get("SC0001-1"), ["critic.wrongPicture"]);
 });

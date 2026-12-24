@@ -58,7 +58,7 @@ export function looksOfMedia(media) {
   const out = [];
   for (const s of media?.shots ?? []) {
     const fits = s?.why?.critic?.fits, url = s?.pick?.mediaUrl;
-    if (typeof fits === "boolean" && url) out.push({ shot: `${s.scene}-${s.shot}`, url: String(url), fits, sees: String(s.why.critic.sees ?? "") });
+    if (typeof fits === "boolean" && url) out.push({ shot: `${s.scene}-${s.shot}`, url: String(url), fits, sees: String(s.why.critic.sees ?? ""), why: String(s.why.critic.why ?? "") });
   }
   return out;
 }
