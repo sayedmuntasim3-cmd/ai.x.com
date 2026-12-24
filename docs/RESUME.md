@@ -1,4 +1,4 @@
-# Resume point: 23 Dec 2026, late evening UTC
+# Resume point: 24 Dec 2026, early morning UTC
 
 For the session that takes over from "Boss top 3". Check each line against GitHub first: a line may have moved on. Finish what is open before starting anything new.
 
@@ -11,8 +11,10 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 ## 2. Open now
 | What | State when saved | Next step |
 |---|---|---|
-| #661 a held still ends after 9 s (branch claude/no-minutes-on-one-picture) | Open, CI running; this role's | CI green, preview opened, merge, check production; then see it in the next film |
-| Single title; moments (pictures that name the structure) | The lead fixes these next | Do not start them here |
+| #662 lead's fixes (false labels, earth-dam drawings, comment over deaths) | Green; the lead holds it until the Deepwater film ends | The lead merges it first |
+| #661 a held still ends after 9 s (branch claude/no-minutes-on-one-picture) | Open, contains #662's branch, tests pass; this role's | Merge only after #662: CI green, preview opened, then check production |
+| #664 whole faces, newspaper pages only on news lines, drawing titles clear of the bars (branch claude/faces-pages-titles) | Open, contains #662 and #661 | Merge after #661, same steps |
+| Deepwater film (run 51461947355) | Rendering when saved; has an early form of #662, not #661 or #664 | Review its frames when it ends; report to the owner |
 | #652 | Closed unmerged, #655 now contains all of it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
 | #611 animation, #610, #587, #646 | Not this role's | Ask the lead |
 | #612, #95, #6, #4 | Stay as they are | Nothing |
@@ -27,7 +29,7 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 - Worst: one still for minutes (#661); 58 different pictures in 369 picture shots; 7:43-10:05 almost only text cards; animation 14 % of the film (target 35-55 %); 124 pictures refused as off-topic, so 162 shots fell to cards.
 - Best: the 1928 newsreel, 17:40-21:00; hook 8.6, sound 9.6.
 - Thumbnails: "DECLARED SAFE", "661 FEET LONG", "400 DEAD", all on the same ruin block. Title: "Why 400 People Died at the St. Francis Dam Failure 1928".
-- Open, taken by nobody yet: "Hoover Dam" written over a St. Francis photo (engine/src/word-lower-thirds.mjs; the lead was told).
+- "Hoover Dam" written over a St. Francis photo: fixed in #662.
 - Before it: Old River (run 51360071052), 7.0; its picture ran 96-100 s ahead, so tune nothing by its flicker, glitch or empty-stretch marks.
 
 ## 5. Merged on 23 Dec, not yet proven in a good film
