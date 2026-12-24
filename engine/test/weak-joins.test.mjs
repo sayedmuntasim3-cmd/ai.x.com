@@ -14,6 +14,13 @@ test("a weak picture and a repeated one give their seconds to the shot before", 
   assert.equal(video[0].end, 43, "the input is not changed");
 });
 
+test("a repeat that fits neither neighbour alone is shared between them, on a spoken word, no still past 6 s", () => {
+  const video = [shot("a", 40, 44, { still: true, url: "a" }), shot("b", 44, 48, { still: true, url: "a2", relevance: 0.1 }), shot("c", 48, 52, { still: true, url: "c", punchIns: [1] })];
+  const r = joinWeakShots(video, { captions: [{ start: 46, end: 46.2, text: "water" }, { start: 47.5, end: 47.9, text: "water" }] });
+  assert.deepEqual(r.video.map((v) => [v.id, v.start, v.end, v.frames, v.punchIns ?? null]), [["a", 40, 46, 180, null], ["c", 46, 52, 180, [3]]]);
+  assert.equal(video[2].start, 48, "the input is not changed");
+});
+
 test("the cold open, a shot with its own words, and a hold past the limit stay", () => {
   assert.deepEqual(ids(joinWeakShots([shot("a", 5, 8), shot("b", 8, 10, { relevance: 0.1 })])), ["a", "b"]);
   assert.deepEqual(ids(joinWeakShots([shot("a", 40, 43), shot("b", 43, 45, { relevance: 0.1, chapterTitle: "2" })])), ["a", "b"]);

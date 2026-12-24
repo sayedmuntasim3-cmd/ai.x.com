@@ -136,3 +136,16 @@ test("W4: the narration's energy sets the speed of a still's move, and the subje
   const sub = decideMove({ ...base, box: { x: 0.1, y: 0.3, w: 0.2, h: 0.4 } });
   assert.equal(sub.kind, "pan", "a subject on the left pulls the camera to it");
 });
+
+test("a still's move takes its reason from the words over it, and the script, the hook and a document keep theirs", async () => {
+  const { aimMoves } = await import("../src/motion.mjs");
+  const still = (start, why = "documentary rotation", over = {}) => ({ type: "clip", still: true, url: "a.jpg", start, end: start + 5, move: { kind: "drift", amount: 0.025, dir: 1, ease: "linear", why }, ...over });
+  const video = [still(5), still(40), still(45), still(50, 'the script asks for "pan"'), still(55, "x", { docMoment: true })];
+  const words = [{ text: "river", start: 6, end: 6.5 }, { text: "River,", start: 41, end: 41.5 }, { text: "nothing", start: 46, end: 46.5 }];
+  assert.equal(aimMoves(video, { words }).aimed, 2);
+  assert.deepEqual(video.map((v) => v.move.kind), ["drift", "pan", "push", "drift", "drift"]);
+  assert.match(video[1].move.why, /"River"/);
+  const again = JSON.stringify(video);
+  aimMoves(video, { words });
+  assert.equal(JSON.stringify(video), again, "run twice, nothing changes");
+});

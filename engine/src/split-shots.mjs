@@ -3,9 +3,14 @@
 // shot had (its picture), or, for a designed moment (a map, a diagram, a timeline), the LAST part keeps it and the earlier parts are
 // left empty for the bank fill: so the film opens on a real photograph and the map comes after it. Pure: timeline in, timeline out.
 import { wordsOf } from "./card-text.mjs";
+import { aimMoves } from "./motion.mjs";
 
 export const SPLIT_OVER = 6;
 export const SPLIT_TARGET = 4.5;
+/** The opening keeps its quick cuts (hook-pace.mjs); after it a long shot is cut into the FEWEST parts that fit under `over`. */
+const HOOK_SECONDS = 30;
+/** @param {number} d @param {number} start @param {number} over @param {number} target */
+const partsFor = (d, start, over, target) => Math.ceil(d / (start < HOOK_SECONDS ? target : over));
 const EARNED = new Set(["title", "quote", "stat", "timeline", "diagram", "document", "datestamp", "map", "chart", "locator"]);
 
 /** @param {any} v @returns {boolean} a designed moment (it must survive the split whole) */
@@ -28,7 +33,7 @@ export function splitLongShots(video, o = {}) {
   // by in 3 s (Deepwater 51461947355, 3 of its 9 drawings).
   const candidates = (video ?? []).filter((v) => v && v.type !== "black" && !v.visualPlan && Number(v.end) - Number(v.start) > over)
     .sort((a, b) => (Number(a.start) < 1 ? -1 : Number(b.start) < 1 ? 1 : (Number(b.end) - Number(b.start)) - (Number(a.end) - Number(a.start))));
-  for (const v of candidates) { const need = Math.ceil((Number(v.end) - Number(v.start)) / target) - 1; const hook = Number(v.start) < 1; if (hook || need <= budget) { allowed.add(v); budget -= need; } }
+  for (const v of candidates) { const need = partsFor(Number(v.end) - Number(v.start), Number(v.start), over, target) - 1; const hook = Number(v.start) < 1; if (hook || need <= budget) { allowed.add(v); budget -= need; } }
   const words = wordsOf(o.captions ?? []);
   /** @type {any[]} */
   const out = [];
@@ -37,13 +42,13 @@ export function splitLongShots(video, o = {}) {
   for (const v of video ?? []) {
     const d = Number(v?.end) - Number(v?.start);
     if (!v || v.type === "black" || !(d > over) || !allowed.has(v)) { out.push(v); continue; }
-    const k = Math.ceil(d / target);
+    const k = partsFor(d, Number(v.start), over, target);
     // The cuts: even steps, each moved to the nearest spoken word boundary within 0.8 s, so a part never starts mid-word.
     /** @type {number[]} */
     const cuts = [Number(v.start)];
     for (let i = 1; i < k; i += 1) {
       const ideal = Number(v.start) + (d * i) / k;
-      const edge = words.map((w) => w.start).filter((t) => Math.abs(t - ideal) <= 0.8 && t > cuts[cuts.length - 1] + 1.2 && t < Number(v.end) - 1.2).sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))[0];
+      const edge = words.map((w) => w.start).filter((t) => Math.abs(t - ideal) <= 0.8 && t > cuts[cuts.length - 1] + 1.2 && t < Number(v.end) - 1.2 && t - cuts[cuts.length - 1] <= over && Number(v.end) - t <= over * (k - i)).sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))[0];
       cuts.push(edge ?? ideal);
     }
     cuts.push(Number(v.end));
@@ -99,12 +104,12 @@ export function beatSplit(video, o = {}) {
     const d = Number(v?.end) - Number(v?.start);
     if (v?.move) moves.push(v.move);
     if (!v || v.type !== "clip" || !v.url || v.still !== true || !(d > over)) { out.push(v); continue; }
-    const k = Math.ceil(d / target);
+    const k = partsFor(d, Number(v.start), over, target);
     /** @type {number[]} */
     const cuts = [Number(v.start)];
     for (let i = 1; i < k; i += 1) {
       const ideal = Number(v.start) + (d * i) / k;
-      const edge = words.map((w) => w.start).filter((t) => Math.abs(t - ideal) <= 0.8 && t > cuts[cuts.length - 1] + 1.5 && t < Number(v.end) - 1.5).sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))[0];
+      const edge = words.map((w) => w.start).filter((t) => Math.abs(t - ideal) <= 0.8 && t > cuts[cuts.length - 1] + 1.5 && t < Number(v.end) - 1.5 && t - cuts[cuts.length - 1] <= over && Number(v.end) - t <= over * (k - i)).sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))[0];
       cuts.push(edge ?? ideal);
     }
     cuts.push(Number(v.end));
@@ -132,6 +137,9 @@ export function beatSplit(video, o = {}) {
     }
     split.push({ id: String(v.id), parts: k });
   }
+  // With the cuts settled, every still's camera takes its reason from the words spoken over it, and a document says it is one.
+  aimMoves(out, { words });
+  for (const v of out) if (v?.docMoment && v.type === "clip" && !/^Document\b/.test(String(v.chip ?? ""))) v.chip = ["Document", v.chip].filter(Boolean).join(" · ");
   return { video: out, split };
 }
 
