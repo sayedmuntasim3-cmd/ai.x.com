@@ -20,6 +20,12 @@ const CASES = [
   { name: "toscale/up", template: "toscale", data: { feet: 195, way: "up", about: "about", text: "high" }, seconds: 5 },
   { name: "toscale/deep", template: "toscale", data: { feet: 35000, way: "down", about: "at least", text: "underground" }, seconds: 5 },
   { name: "toscale/long", template: "toscale", data: { feet: 3050, way: "long", about: "about", text: "across" }, seconds: 5 },
+  { name: "gauges", template: "gauges", data: { title: "The regulator", items: [{ label: "Engineers", value: 0.14, text: "Too few" }, { label: "Training", value: 0.16, text: "Too little" }, { label: "Rules", value: 1, text: "Behind" }] }, seconds: 6 },
+  { name: "trace", template: "trace", data: { title: "Drill pipe pressure", points: [[0, 0.8], [0.2, 0.05], [0.5, 0.75], [0.6, 0.05], [1, 1]], from: "Bled off", to: "Built back up", marks: [{ x: 0.5, text: "Back again" }] }, seconds: 6 },
+  { name: "barriers", template: "barriers", data: { items: ["Cement mixture", "Casing design", "Centralizers", "Cement test", "Pressure test"].map((label) => ({ label, held: false })) }, seconds: 6 },
+  { name: "depth", template: "depth", data: { layers: [{ kind: "water", text: "5,000 ft of water", part: 5 }, { kind: "rock", text: "13,000 ft of rock", part: 11 }, { kind: "pay", text: "Oil under pressure", part: 2.4 }], hole: 0.93, fluid: "mud" }, seconds: 7 },
+  { name: "links", template: "links", data: { from: "What happened?", to: ["Coast Guard", "Safety Board", "BP's own team", "National commission"] }, seconds: 6 },
+  { name: "links/row", template: "links", data: { title: "The signal path", row: true, from: "The button", to: ["Damaged cables?", "Blowout preventer"] }, seconds: 6 },
   { name: "share", template: "share", data: { value: 37, text: "" }, seconds: 4 },
 ];
 

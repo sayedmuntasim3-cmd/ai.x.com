@@ -40,6 +40,9 @@ export function planGraphic(m) {
   return g?.template === "mechanism" ? { ...g, data: { ...g.data, inset: true } } : g;
 }
 
+/** A card the film drew by itself from the words: a number on its picture, or the map of a place. @param {any} v */
+export const ownCard = (v) => Boolean(v?.type === "card" && !v.visualPlan && v.shotType !== "title" && !v.chapterTitle && !v.coldOpen && !v.locked && !v.owner && (v.counter ? !v.graphic : Number.isFinite(v.map?.lat) || (v.kit && v.graphic?.template === "geomap")));
+
 /**
  * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number }} o
  * @returns {{ video: any[], placed: { quote: string, at: number, id: string }[], left: { quote: string, why: string }[] }}
@@ -54,7 +57,7 @@ export function applyVisualPlan(video, plan, o = {}) {
   const shown = {};
   for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
-  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, written: !Number.isFinite(m.at), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }
@@ -72,10 +75,14 @@ export function applyVisualPlan(video, plan, o = {}) {
     let last = first;
     while (last < out.length - 1 && out[last].end < to) last += 1;
     if (out[last].end - to < PLAN.keep) to = out[last].end;
-    to = Math.min(to, out[last].end, from + Math.max(7, seconds));
+    // A number card or a place map the film drew by itself gives its time to the drawing the script asked for, whole or not at all (a rest of
+    // it would stand beside the drawing). What the film finds in the words itself (said-drawings.mjs, which gives `at`) has no such right: film 51534959760 lost seven planned drawings to such cards, five of them the same map again.
+    const gives = m.written && [last, last + 1].find((i) => ownCard(out[i]) && out[i].end > to - 0.05 && out[i].end - from <= PLAN.most);
+    if (gives) { last = gives; to = out[last].end; }
+    to = Math.min(to, out[last].end, gives ? from + PLAN.most : from + Math.max(7, seconds));
     const taken = out.slice(first, last + 1);
     if (to - from < PLAN.least) { skip("too short"); continue; }
-    if (taken.some((v) => v.type === "black" || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked)) { skip("another designed shot there"); continue; }
+    if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && (v.type === "black" || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked))) { skip("another designed shot there"); continue; }
     const before = from > out[first].start ? out[first] : out[first - 1];
     const after = to < out[last].end ? out[last] : out[last + 1];
     // A plain card of words beside it is no designed card: the card laws give it a picture later. St. Francis (run 51416961984) lost 21 of

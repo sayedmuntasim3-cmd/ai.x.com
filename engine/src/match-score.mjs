@@ -37,3 +37,17 @@ export function summariseMatch(rows) {
   const worst5 = [...rows].sort((a, b) => (a.score ?? 0) - (b.score ?? 0)).slice(0, 5).map((r) => String(r.id ?? ""));
   return { shots, matched, held: rows.filter((r) => r.held).length, share, floor: MATCH_FLOOR, ok: shots > 0 && share >= MATCH_FLOOR, worst5 };
 }
+
+/** At most this share of a film's shots may change a real picture of something else for a labelled drawing of the line. */
+export const REDRAW_SHARE = 0.12;
+
+/**
+ * The shots whose real picture shows something else than their line (film 51534959760: bird kennels under "a troubled record on safety"),
+ * worst first: there a labelled drawing of what is said may stand in. A line that states a fact keeps what it has, and so does an empty line. Pure.
+ * @param {{ index: number, line: string, shows: boolean, similarity: number | null, fact: boolean }[]} rows @param {number} shots how many shots the film has
+ */
+export function shotsToRedraw(rows, shots) {
+  return rows.filter((r) => !r.shows && !r.fact && String(r.line ?? "").trim())
+    .sort((a, b) => (a.similarity ?? 0) - (b.similarity ?? 0))
+    .slice(0, Math.floor(shots * REDRAW_SHARE)).map((r) => r.index);
+}

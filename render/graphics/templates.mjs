@@ -160,8 +160,9 @@ const out=ease('inOut',seg(t,T-.5,T));$('.ch').style.opacity=String(1-out);$('.c
     seconds: 6,
     html(/** @type {{ items: { year: string | number, label: string }[], active?: number, title?: string }} */ d, /** @type {Frame} */ f, alpha = false) {
       const items = d.items.slice(0, 8);
-      const gap = 34; // em between nodes
-      return page({ frame: f, alpha, data: { ...d, items, gap }, body: `${alpha ? "" : '<div class="vignette"></div>'}${d.title ? `<div class="title">${esc(d.title)}</div>` : ""}<div class="track"><div class="line"></div>${items.map((it, i) => `<div class="node" style="left:${i * gap}em"><div class="dot"></div><div class="year">${esc(it.year)}</div><div class="lab">${esc(it.label)}</div></div>`).join("")}</div>${alpha ? "" : GRAIN}`,
+      const few = items.length <= 3; // two or three points stand in the frame together, spread out; more are travelled along
+      const gap = few ? 46 : 34; // em between nodes
+      return page({ frame: f, alpha, data: { ...d, items, gap, few }, body: `${alpha ? "" : '<div class="vignette"></div>'}${d.title ? `<div class="title">${esc(d.title)}</div>` : ""}<div class="track"><div class="line"></div>${items.map((it, i) => `<div class="node" style="left:${i * gap}em"><div class="dot"></div><div class="year">${esc(it.year)}</div><div class="lab">${esc(it.label)}</div></div>`).join("")}</div>${alpha ? "" : GRAIN}`,
         css: `.title{position:absolute;left:8%;top:12%;font-family:var(--text);font-weight:700;font-size:4.5em;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
 .track{position:absolute;top:56%;left:50%}.line{position:absolute;left:-200em;top:0;height:.3em;background:var(--rule);width:0}
 .node{position:absolute;top:0;width:0}.dot{position:absolute;left:-1.1em;top:-.95em;width:2.2em;height:2.2em;border-radius:50%;background:var(--night);border:.35em solid var(--muted)}
@@ -170,7 +171,7 @@ const out=ease('inOut',seg(t,T-.5,T));$('.ch').style.opacity=String(1-out);$('.c
 .node.on .dot{background:var(--accent);border-color:var(--accent)}.node.on .year{color:var(--ink)}.node.on .lab{color:var(--ink)}`,
         seek: `const n=D.items.length;const act=Math.min(n-1,Math.max(0,D.active??n-1));const draw=ease('inOut',seg(t,0,1.4));$('.line').style.width=(200+(n-1)*D.gap*draw+200*draw)+'em';
 $$('.node').forEach((el,i)=>{const p=ease('out',seg(t,.3+i*.22,.9+i*.22));el.style.opacity=String(p);el.style.transform='translateY('+(1-p)*2+'em)';el.classList.toggle('on',i===act&&t>1.2+act*.22);});
-const pan=ease('inOut',seg(t,.6,T-.6));const from=0, to=act*D.gap;const x=from+(to-from)*pan;const z=1+.12*ease('inOut',seg(t,2,T));$('.track').style.transform='scale('+z+') translateX('+(-x)+'em)';const out=ease('inOut',seg(t,T-.45,T));document.querySelector('.stage').style.opacity=String(1-out);`,
+const pan=ease('inOut',seg(t,.6,T-.6));const from=D.few?(n-1)*D.gap/2+3:0, to=D.few?(n-1)*D.gap/2:act*D.gap;const x=from+(to-from)*pan;const z=1+.12*ease('inOut',seg(t,2,T));$('.track').style.transform='scale('+z+') translateX('+(-x)+'em)';const out=ease('inOut',seg(t,T-.45,T));document.querySelector('.stage').style.opacity=String(1-out);`,
       });
     },
   },
