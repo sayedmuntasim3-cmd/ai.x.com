@@ -872,16 +872,16 @@ export function nasaVideoSize(meta) {
 }
 
 /** People talking in a room (hearings, broadcasts of talk): a film's picture only when nothing else exists. */
-const TALK_FILM = /\b(hearings?|(?:sub)?committee|markup|oversight|testimony|c-span|podcast|episode ?\d+|press (?:conference|briefing)|talk show|webinar|lecture|interview)\b/i;
+export const TALK_FILM = /\b(hearings?|(?:sub)?committee|markup|oversight|testimony|c-span|podcast|episode ?\d+|press (?:conference|briefing)|talk show|webinar|lecture|interview)\b/i;
 /** Acted or drawn stories: a drama of a flood is not the flood. */
 const STORY_FILM = /\b(feature[_ ]films?|cartoons?|animated short|animationandcartoons|terrytoons?|mighty mouse|silent[_ ]?(?:films?|hall[_ ]of[_ ]fame)|starring|melodrama|film_noir|classic_tv|trailers?|sci-?fi_horror|comedy_films)\b/i;
 /** "The Johnstown Flood (1926)": how a cinema film is named. */
 const CINEMA_TITLE = /\((?:18|19|20)\d\d\)\s*$/;
 /** The maker is a public body, or the archive's own public-domain collection holds it: not only an uploader's word for the licence. */
-const OFFICIAL_MAKER = /\b(united states|u\.?s\.? (?:army|navy|air force|coast guard|geological|department|chemical)|coast guard|nasa|noaa|national archives|geological survey|bureau of|corps of engineers|federal|department of)\b/i;
+export const OFFICIAL_MAKER = /\b(united states|u\.?s\.? (?:army|navy|air force|coast guard|geological|department|chemical)|coast guard|nasa|noaa|national archives|geological survey|bureau of|corps of engineers|federal|department of)\b/i;
 /** From 1978 a work is its maker's without any notice: an uploader's "public domain" on a later film is the weakest claim. */
 const OWNED_SINCE = 1978;
-const OFFICIAL_COLLECTION = /^(nasa|prelinger|universal_newsreels|usnationalarchives|usarmycorpsofengineers|fedflix|usgovfilms)$/i;
+export const OFFICIAL_COLLECTION = /^(nasa|prelinger|universal_newsreels|usnationalarchives|usarmycorpsofengineers|fedflix|usgovfilms)$/i;
 
 /** Words of a record that say the film was acted or drawn. */
 const FICTION = /\b(drama|dramas|docudrama|melodrama|fiction|starring|stars|re-?enactment|cartoons?|animated short|animationandcartoons|terrytoons?|mighty mouse|film[_ ]noir|classic_tv|sci-?fi_horror|comedy_films|disaster movie)\b/i;

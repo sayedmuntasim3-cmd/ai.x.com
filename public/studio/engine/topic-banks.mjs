@@ -8,6 +8,7 @@
 // sentence by the names, years and places it says, then by the clip score the rerank pass adds.
 
 import { isQuranText, wantsIllustration } from "./owner-library.mjs";
+import { TOPIC_CLIPS } from "./topic-clips.mjs";
 
 export const MIN_PHOTO_WIDTH = 1280;
 export const MIN_VIDEO_HEIGHT = 720;
@@ -19,7 +20,12 @@ export const EVENT_CLIP_SECONDS = 5;
  * Whether an id is one of the moments a person picked and named in a seed's `clips` below. Only the list decides, never a flag a
  * search result could carry. @param {unknown} id a bank asset's id, or a candidate's ("topic-bank:<topic>:<id>")
  */
-export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop(); return BANK_TOPICS.some((t) => (/** @type {any} */ (t).clips ?? []).some((/** @type {any[]} */ c) => c[0] === own)); };
+/** A moment cut from a found video after our eyes looked at it (scripts/bank-moments.mjs): treated as a hand clip is. */
+export const MOMENT_PREFIX = "mom-";
+export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop() ?? ""; return own.startsWith(MOMENT_PREFIX) || BANK_TOPICS.some((t) => clipRows(t).some((c) => c[0] === own)); };
+
+/** A topic's hand-picked moments: the seed's own `clips` and engine/src/topic-clips.mjs. @param {any} topic @returns {any[][]} */
+export const clipRows = (topic) => [...(topic?.clips ?? []), ...(TOPIC_CLIPS[topic?.id] ?? [])];
 
 // Share-alike is left out on purpose: the film pipeline's licence filter refuses -SA for the whole
 // film (documentary-media-fetch.mjs classifyLicense), so a bank that held -SA assets would only
@@ -50,8 +56,11 @@ export function qualityOk(asset) {
     }
   }
   if (asset.watermark === true || asset.logo === true) return false;
-  return isLicenceOk(asset.licence || asset.license);
+  return isLicenceOk(asset.licence || asset.license) || isQuotedClip(asset);
 }
+
+/** A hand-picked moment marked borrowed (topic-clips.mjs): no free licence, capped by the film's picker. Nothing else may be. @param {any} asset */
+const isQuotedClip = (asset) => String(asset?.licence ?? "").toUpperCase() === "QUOTED" && isHandClip(asset?.id);
 
 export function filterBank(assets) {
   if (!Array.isArray(assets)) return [];
@@ -686,7 +695,7 @@ export function bankIndexEntry(topic, assets, updatedAt = new Date().toISOString
 const BANK_SAFE_LICENCES = new Set(["CC0-1.0", "CC-BY", "PEXELS", "PIXABAY", "OWNER-LIBRARY", "PD", "PDM-1.0", "US-GOV-PD", "PUBLIC-DOMAIN"]);
 /** Whether a bank asset carries a licence that is known and safe. A missing or odd licence used to be read as "Public domain". @param {any} asset */
 export function bankLicenceSafe(asset) {
-  return BANK_SAFE_LICENCES.has(String(asset?.licence ?? asset?.license ?? "").trim().toUpperCase());
+  return BANK_SAFE_LICENCES.has(String(asset?.licence ?? asset?.license ?? "").trim().toUpperCase()) || isQuotedClip(asset);
 }
 
 /** Licence fields in the engine's shape (documentary-media-fetch.mjs classifyLicense reads these). @param {any} asset */
@@ -697,6 +706,7 @@ export function bankLicence(asset) {
   if (licence === "PEXELS") return { license: "Pexels License", licenseUrl: "https://www.pexels.com/license/", attributionRequired: false };
   if (licence === "OWNER-LIBRARY") return { license: "Owner's own library", licenseUrl: "", attributionRequired: false };
   if (licence === "PIXABAY") return { license: "Pixabay Content License", licenseUrl: "https://pixabay.com/service/license-summary/", attributionRequired: false };
+  if (licence === "QUOTED") return { license: "Borrowed footage", licenseUrl: "", attributionRequired: true };
   // PD, PDM-1.0, US-GOV-PD, PUBLIC-DOMAIN: the archive's own public-domain statement.
   return { license: "Public domain", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", attributionRequired: false };
 }

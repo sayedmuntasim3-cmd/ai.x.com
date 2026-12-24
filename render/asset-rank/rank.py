@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -102,6 +103,19 @@ def rest(url):
         if ends and until >= min(ends):
             return False
         time.sleep(until - now)
+
+
+def open_picture(path):
+    """The picture in a downloaded file; of a clip, its frame one second in. A topic bank's footage has no thumbnail of its
+    own, so its preview is the .mp4: unread, every bank clip was refused as "thumbnail not seen" (Deepwater 51534959760)."""
+    from PIL import Image
+
+    try:
+        return Image.open(path).convert("RGB")
+    except Exception:
+        frame = subprocess.run([os.environ.get("FFMPEG_PATH") or "ffmpeg", "-v", "error", "-ss", "1", "-i", path, "-frames:v", "1",
+                                "-f", "image2pipe", "-c:v", "png", "pipe:1"], capture_output=True, timeout=30).stdout
+        return Image.open(io.BytesIO(frame)).convert("RGB")
 
 
 def fetch_all(urls, folder, workers, opener=None):
@@ -326,7 +340,7 @@ def score(req_path, out_path):
         cached = os.path.join(embs, key(u) + "-" + tag + ".npy")
         meta = cached[:-4] + ".json"
         try:
-            img = Image.open(f).convert("RGB")
+            img = open_picture(f)
         except Exception:
             continue
         # The identity of the downloaded bytes: the evidence record names the picture itself, not only its URL.
@@ -416,7 +430,7 @@ def sheet(req_path, out_path):
         x = pad + (i % cols) * (tw + pad)
         y = 44 + (i // cols) * (th + label + pad)
         try:
-            img = Image.open(f).convert("RGB")
+            img = open_picture(f)
             s = max(tw / img.width, th / img.height)
             img = img.resize((max(tw, int(img.width * s)), max(th, int(img.height * s))))
             l, t = (img.width - tw) // 2, (img.height - th) // 2
