@@ -20,9 +20,9 @@ on:
         description: "The Worker's ticket for this one voice (set by the Worker)"
         required: true
       narrator:
-        description: "Any voice of the Voice page library: zupona-narrator-f1..f4 (female), zupona-narrator-1..4 (male), zupona-narrator-jisan, zupona-narrator-rim, zupona-qwen-jisan, zupona-phonon-easton (Emon); see engine/src/voice-library.mjs"
+        description: "The page offers zupona-documentary, zupona-narrator-jisan and zupona-narrator-rim (engine/src/voice-library.mjs). Older ids still render here by hand: zupona-narrator-f1..f4, 1..4, zupona-qwen-jisan, zupona-phonon-easton"
         required: true
-        default: "zupona-narrator-f2"
+        default: "zupona-documentary"
       style:
         description: "Optional all-rounder delivery: conversation, explain, news, story, promotion"
         required: false
@@ -40,7 +40,7 @@ concurrency:
 jobs:
   narrate:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.narrator == 'zupona-qwen-jisan' && 270 || 90 }}
+    timeout-minutes: ${{ inputs.narrator == 'zupona-documentary' && 330 || inputs.narrator == 'zupona-qwen-jisan' && 270 || 90 }}
     env:
       SITE: ${{ inputs.site }}
       TTS_ID: ${{ inputs.tts_id }}
@@ -54,7 +54,7 @@ jobs:
           echo "::add-mask::$TTS_TICKET"
           [[ "$TTS_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Bad voice ID."; exit 1; }
           [[ "$SITE" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Bad site."; exit 1; }
-          [[ "$NARRATOR" =~ ^(zupona-narrator-(f?[1-4]|jisan|rim)|zupona-qwen-jisan|zupona-phonon-easton)$ ]] || { echo "::error::Bad narrator."; exit 1; }
+          [[ "$NARRATOR" =~ ^(zupona-narrator-(f?[1-4]|jisan|rim)|zupona-qwen-jisan|zupona-phonon-easton|zupona-documentary)$ ]] || { echo "::error::Bad narrator."; exit 1; }
           if [[ "$NARRATOR" =~ ^zupona-narrator-(jisan|rim)$ ]]; then
             [[ -z "$DELIVERY_STYLE" || "$DELIVERY_STYLE" =~ ^(conversation|explain|news|story|promotion)$ ]] || { echo "::error::Bad delivery style."; exit 1; }
           else
@@ -72,6 +72,16 @@ jobs:
           curl -sSf -X POST -H "Content-Type: application/json" -d '{"status":"running"}' "$SITE/api/tts/$TTS_ID/progress?ticket=$TTS_TICKET" > /dev/null
           curl -sSf -o text.txt "$SITE/api/tts/$TTS_ID/text?ticket=$TTS_TICKET"
           wc -w text.txt
+      # Its 4.3 GB model is fetched each run (about a minute): in the 10 GB Actions cache it would push the films' caches out.
+      - name: Narrate with the documentary voice (Qwen3-TTS 1.7B, Apache-2.0)
+        if: env.NARRATOR == 'zupona-documentary'
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
+          bash render/documentary-voice-setup.sh 2>&1 | tee step.log
+          set -a; . "$GITHUB_ENV"; set +a
+          python -m pip install -q 'faster-whisper==1.2.1' soundfile
+          node render/documentary-voice.mjs text.txt narration.mp3 2>&1 | tee step.log
       - name: Keep Qwen Jisan model files
         if: env.NARRATOR == 'zupona-qwen-jisan'
         uses: actions/cache@v4

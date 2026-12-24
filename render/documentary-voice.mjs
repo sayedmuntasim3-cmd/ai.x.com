@@ -1,0 +1,113 @@
+/**
+ * The documentary voice (owner's pick, 24 Dec 2026): Text → Voice only; Voiceover → Film transcribes its MP3 like any upload.
+ * Qwen3-TTS 1.7B Base continues the designed reference (render/voices/documentary-reference.flac) with its words, so every
+ * take keeps that voice and its way of reading. The reading speed is never changed afterwards.
+ * Every take is checked: its pace, its length and, heard back by a recogniser, its words. A take that fails is made again with another
+ * seed (at most ROUNDS times) and the best one is kept; a take nobody could understand stops the voice instead of shipping.
+ *
+ *   node render/documentary-voice.mjs text.txt narration.mp3    (DOC_VOICE_BIN, DOC_VOICE_MODEL: documentary-voice-setup.sh)
+ */
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { paragraphsOf } from "./text-voice.mjs";
+
+/** The words of the reference recording; the engine needs them to continue it. */
+export const REFERENCE_TEXT = "At four in the morning, the water reached the top of the wall. The night watchman saw it first. He picked up the telephone, and then... he waited. Because nobody had ever told him who to call.";
+const MAX_WORDS = 60, ROUNDS = 3, SEED = 42, MAX_TEXT_WORDS = 6000;
+/** Silence after a take, seconds: a new paragraph, and a cut inside one long paragraph. */
+const PARAGRAPH_GAP = 0.65, INNER_GAP = 0.35;
+/** A take above RETRY is made again; the best take above BLOCK stops the voice. */
+const RETRY = 0.08, BLOCK = 0.3;
+
+/** @param {string} s */
+const words = (s) => s.trim().split(/\s+/).filter(Boolean);
+/**
+ * The text as takes of at most MAX_WORDS words, cut at sentence ends (a longer sentence at a comma where it can), every word kept.
+ * @param {string} text @returns {{ text: string, gap: number }[]}
+ */
+export function documentaryTakes(text) {
+  return text.replace(/\r\n?/g, "\n").split(/\n\s*\n/).filter((p) => p.trim()).flatMap((p) => {
+    const parts = paragraphsOf(p, MAX_WORDS).flatMap((s) => {
+      const out = []; let w = words(s);
+      while (w.length > MAX_WORDS) {
+        let cut = MAX_WORDS;
+        for (let i = MAX_WORDS; i > 20; i -= 1) if (/[,;:]$/.test(w[i - 1])) { cut = i; break; }
+        out.push(w.slice(0, cut).join(" ")); w = w.slice(cut);
+      }
+      return [...out, w.join(" ")];
+    });
+    return parts.map((t, i) => ({ text: t, gap: i === parts.length - 1 ? PARAGRAPH_GAP : INNER_GAP }));
+  });
+}
+/** How wrong a take is: its word error rate, or 1 when its length cannot be a reading of the text. @param {string} text @param {number} seconds @param {number} wer */
+export function takeFault(text, seconds, wer) {
+  const n = words(text).length, wpm = n * 60 / seconds;
+  if (!(seconds > 0) || (n >= 8 && (wpm < 85 || wpm > 235)) || (n < 8 && seconds > 9)) return 1;
+  return Math.min(1, wer);
+}
+/** The longest a take may run, seconds (about 75 words a minute): a take that never ends is stopped there. @param {string} text */
+export const takeCap = (text) => Math.ceil(5 + words(text).length * 0.8);
+
+/** @param {string} cmd @param {string[]} args */
+const run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", timeout: 600_000, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+
+/** @param {{ text: string, out: string, bin: string, model: string, python?: string }} o */
+export function renderDocumentary(o) {
+  const takes = documentaryTakes(o.text);
+  if (!takes.length || words(o.text).length > MAX_TEXT_WORDS) throw new Error(`Text is empty or over ${MAX_TEXT_WORDS} words`);
+  const here = (/** @type {string} */ p) => fileURLToPath(new URL(p, import.meta.url));
+  const work = mkdtempSync(join(tmpdir(), "zupona-documentary-"));
+  const wav = ["-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le"];
+  const t0 = Date.now();
+  try {
+    const ref = join(work, "reference.wav"), voice = join(work, "documentary.qvoice");
+    run("ffmpeg", ["-v", "error", "-y", "-i", here("./voices/documentary-reference.flac"), ...wav, ref]);
+    run(o.bin, ["-d", o.model, "-l", "English", "--ref-audio", ref, "--ref-text", REFERENCE_TEXT, "--int8", "-j", "4", "--save-voice", voice]);
+    /** @type {{ fault: number, file: string }[]} */
+    const best = takes.map(() => ({ fault: 2, file: "" }));
+    let todo = takes.map((_, i) => i);
+    for (let round = 0; round < ROUNDS && todo.length; round += 1) {
+      const made = todo.map((i) => {
+        const file = join(work, `${i}-${round}.wav`), cap = takeCap(takes[i].text);
+        run(o.bin, ["-d", o.model, "-l", "English", "--load-voice", voice, "--int8", "-j", "4", "--seed", String(SEED + round * 101), "--max-duration", String(cap), "--text", takes[i].text, "-o", file]);
+        const seconds = Number(run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]));
+        console.log(`take ${i + 1}/${takes.length}${round ? ` again (${round})` : ""}: ${words(takes[i].text).length} words, ${seconds.toFixed(1)} s, ${Math.round((Date.now() - t0) / 1000)} s so far`);
+        return { i, file, seconds: seconds >= cap - 0.1 ? 0 : seconds };
+      });
+      const list = join(work, "hear.json");
+      writeFileSync(list, JSON.stringify(made.map((m) => ({ wav: m.file, text: takes[m.i].text }))));
+      const wer = JSON.parse(run(o.python ?? "python3", [here("./documentary-voice-hear.py"), list]).trim().split("\n").at(-1) ?? "[]");
+      made.forEach((m, k) => {
+        const fault = takeFault(takes[m.i].text, m.seconds, wer[k]);
+        if (fault < best[m.i].fault) best[m.i] = { fault, file: m.file };
+      });
+      todo = todo.filter((i) => best[i].fault > RETRY);
+      if (todo.length) console.log(`round ${round + 1}: ${todo.length} of ${takes.length} takes heard with mistakes (${todo.map((i) => `${i + 1}: ${best[i].fault}`).join(", ")})`);
+    }
+    const bad = best.findIndex((b) => b.fault > BLOCK);
+    if (bad >= 0) throw new Error(`BLOCK: part ${bad + 1} of the text could not be read clearly: "${takes[bad].text.slice(0, 80)}"`);
+    const list = takes.map((t, i) => {
+      const file = `take-${i}.wav`;
+      // The engine leaves a little silence at the ends; it is trimmed so the pause between takes is the one set here.
+      run("ffmpeg", ["-v", "error", "-y", "-i", best[i].file, "-af", `silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.12,areverse,apad=pad_dur=${i === takes.length - 1 ? 0.4 : t.gap}`, ...wav, join(work, file)]);
+      return `file '${file}'`;
+    });
+    writeFileSync(join(work, "takes.txt"), `${list.join("\n")}\n`);
+    run("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "1", "-i", join(work, "takes.txt"), "-af", "highpass=f=55", "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "192k", resolve(o.out)]);
+    const seconds = Number(run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", resolve(o.out)]));
+    console.log(JSON.stringify({ takes: takes.length, seconds: Math.round(seconds), wpm: Math.round(words(o.text).length * 60 / seconds), worstFault: Math.max(...best.map((b) => b.fault)), madeInSeconds: Math.round((Date.now() - t0) / 1000) }));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [input, out] = process.argv.slice(2);
+  const bin = process.env.DOC_VOICE_BIN, model = process.env.DOC_VOICE_MODEL;
+  if (!input || !out || !bin || !model) { console.error("Usage: DOC_VOICE_BIN=... DOC_VOICE_MODEL=... node render/documentary-voice.mjs text.txt narration.mp3"); process.exit(2); }
+  try { renderDocumentary({ text: readFileSync(input, "utf8"), out, bin, model, python: process.env.DOC_VOICE_PYTHON }); }
+  catch (e) { const m = e instanceof Error ? e.message : String(e); console.error(m.startsWith("BLOCK:") ? m : `BLOCK: ${m.slice(0, 400)}`); process.exit(1); }
+}

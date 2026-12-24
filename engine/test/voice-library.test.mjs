@@ -2,11 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { NARRATORS } from "../src/narrator.mjs";
-import { EMON_VOICE_ID, QWEN_JISAN_ID, RETIRED_VOICES, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../src/voice-library.mjs";
+import { DOCUMENTARY_VOICE_ID, EMON_VOICE, EMON_VOICE_ID, QWEN_JISAN_ID, RETIRED_VOICES, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../src/voice-library.mjs";
 
 const all = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 
-test("the picker holds only the voices that passed the 24 Dec 2026 cut, best score first after the owner's pick", () => {
+test("the measured library holds the voices that passed the 24 Dec 2026 cut, best score first after the owner's pick", () => {
   assert.deepEqual(VOICE_LIBRARY.female.map((v) => v.name), ["Rim", "Ember", "Wren"]);
   assert.deepEqual(VOICE_LIBRARY.male.map((v) => v.name), ["Jisan", "Jisan (original)", "Cedar", "Finn"]);
   assert.equal(VOICE_LIBRARY.male[0].id, QWEN_JISAN_ID);
@@ -50,12 +50,11 @@ test("every voice is a designed split blend (more than one style in each half), 
   assert.ok(Object.hasOwn(NARRATORS,"zupona-narrator-rim"));
 });
 
-test("Emon replaces Finn only in visible Text to Voice choices, without changing old voices", () => {
-  assert.equal(TEXT_VOICE_LIBRARY.female, VOICE_LIBRARY.female);
-  assert.deepEqual(TEXT_VOICE_LIBRARY.male.map((v) => [v.rank, v.name]), [[1, "Jisan"], [2, "Emon"], [3, "Jisan (original)"], [4, "Cedar"]]);
-  assert.equal(TEXT_VOICE_LIBRARY.male[1].id, EMON_VOICE_ID);
-  assert.equal(TEXT_VOICE_LIBRARY.male[1].score, null);
-  assert.ok(VOICE_LIBRARY.male.some((v) => v.name === "Finn"));
-  assert.ok(Object.hasOwn(NARRATORS, "zupona-narrator-2"));
-  assert.ok(!Object.hasOwn(NARRATORS, EMON_VOICE_ID));
+test("the Voice page offers exactly the owner's three voices; the rest keep their ids for old jobs", () => {
+  assert.deepEqual(TEXT_VOICE_LIBRARY.male.map((v) => [v.rank, v.id, v.name]), [[1, DOCUMENTARY_VOICE_ID, "New Documentary"], [2, "zupona-narrator-jisan", "Jisan (original)"]]);
+  assert.deepEqual(TEXT_VOICE_LIBRARY.female.map((v) => [v.rank, v.id, v.name]), [[1, "zupona-narrator-rim", "Rim"]]);
+  for (const v of [...TEXT_VOICE_LIBRARY.male, ...TEXT_VOICE_LIBRARY.female]) assert.ok(existsSync(new URL(`../../public/voices/${v.id}.mp3`, import.meta.url)), `${v.id} preview`);
+  assert.ok(!Object.hasOwn(NARRATORS, DOCUMENTARY_VOICE_ID), "Text to Voice only");
+  for (const id of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f2"]) assert.ok(Object.hasOwn(NARRATORS, id), `${id} is not deleted`);
+  assert.equal(EMON_VOICE.id, EMON_VOICE_ID);
 });
