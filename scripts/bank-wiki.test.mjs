@@ -42,3 +42,12 @@ test("only a federal body's report of this event, from its own years, is taken",
   assert.equal(pickReport([{ ...good, identifier: "b", creator: "Smith, John" }, { ...good, identifier: "c", year: 2004 }, good], topic)?.id, "a");
   assert.equal(pickReport([{ ...good, title: "Teton Dam fishing guide" }], topic), null);
 });
+
+test("another structure of the story is marked, stands last, and is left out of a film that never names it", async () => {
+  const { bankFillList } = await import("../engine/src/topic-banks.mjs");
+  const pic = (id, title) => ({ id, file: `${id}.jpg`, kind: "photo", source: "wikimedia", title, licence: "PUBLIC-DOMAIN", width: 1920, height: 1080 });
+  const assets = [pic("b", "Bonnet Carré Spillway 079"), pic("o", "Old River Control Structure and the Morganza tour")];
+  assert.deepEqual(bankFillList(assets, "old-river-control").map((x) => x.elsewhere ?? ""), ["", "Bonnet Carre Spillway"]);
+  assert.equal(bankFillList(assets, "old-river-control", "The Old River held back the Mississippi.").length, 1);
+  assert.equal(bankFillList(assets, "old-river-control", "Downstream, the Bonnet Carre gates opened.").length, 2);
+});

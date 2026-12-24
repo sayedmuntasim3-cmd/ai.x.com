@@ -26,7 +26,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, isHandClip, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
@@ -654,14 +654,15 @@ export function pickAssets(topic) {
     const loc = sourceUrl.startsWith("https://www.loc.gov/");
     const usgs = sourceUrl.startsWith("https://www.sciencebase.gov/");
     const commons = sourceUrl.startsWith("https://commons.wikimedia.org/");
+    const dvids = sourceUrl.startsWith("https://www.dvidshub.net/");
     // A Commons original refuses a crowd: the 1920 px copy is asked first, as the harvest does, the original last.
     const files = commons ? [commonsThumbUrl(fileUrl), commonsThumbUrl(fileUrl, 1280), fileUrl].filter(Boolean) : [fileUrl];
     const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : `${agency} — Internet Archive`,
+      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
+      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
@@ -1370,6 +1371,8 @@ async function buildOne(o, seed) {
   if (before > harvested.length) console.log(`  not this ${topic.title}: ${before - harvested.length} refused (mustSay)`);
   const foreign = separateKind(harvested, topic);
   if (foreign.kindOnly) console.log(`  pictures of the same kind of structure, not of ${topic.title}: ${foreign.kindOnly} ${foreign.dropped ? "dropped (enough of its own)" : "kept, never trusted"}`);
+
+  for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
   const pickIds = new Set([...(topic.picks ?? []), ...(topic.clips ?? [])].map((/** @type {any[]} */ p) => p[0]));
 
