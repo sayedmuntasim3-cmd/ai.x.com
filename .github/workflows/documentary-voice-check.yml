@@ -1,0 +1,52 @@
+# The documentary voice on the real free machine: a long read from docs/voices/v5 through the same renderer Text → Voice uses.
+# Checks the words (heard back), the pace, and that every part still sounds like the voice the owner approved.
+name: Documentary voice real check
+on:
+  pull_request:
+    paths:
+      - 'render/documentary-voice*'
+      - 'render/voices/documentary-reference.flac'
+      - 'public/voices/zupona-documentary.mp3'
+      - '.github/workflows/documentary-voice-check.yml'
+  workflow_dispatch:
+    inputs:
+      words:
+        description: "About how many words to read"
+        default: "700"
+permissions:
+  contents: read
+jobs:
+  actual-voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare the free CPU engine
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
+          bash render/documentary-voice-setup.sh
+          python -m pip install -q 'faster-whisper==1.2.1' soundfile
+      - name: Read, hear back and compare the voice
+        env:
+          WORDS: ${{ inputs.words || '700' }}
+        run: |
+          set -euo pipefail
+          [[ "$WORDS" =~ ^[0-9]{2,4}$ ]] || { echo "::error::Bad word count."; exit 1; }
+          mkdir proof
+          awk -v max="$WORDS" '{print; n+=NF; if (n>=max) exit}' "$(ls docs/voices/v5/*.txt | head -1)" > proof/text.txt
+          lscpu | grep 'Model name'
+          node render/documentary-voice.mjs proof/text.txt proof/raw.mp3 | tee proof/log.txt
+          ffmpeg -v error -y -i proof/raw.mp3 -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k proof/voice.mp3
+          python render/documentary-voice-proof.py proof/text.txt proof/voice.mp3 public/voices/zupona-documentary.mp3 | tee proof/result.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: documentary-voice-proof
+          path: proof/
+          retention-days: 14

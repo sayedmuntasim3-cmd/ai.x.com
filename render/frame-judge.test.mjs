@@ -45,3 +45,20 @@ test("the markdown names every dimension", () => {
   const md = frameJudgeMarkdown(judgeFrames(referenceFilm()));
   for (const id of ["hook", "pictureWord", "archive", "motion", "mechanism", "variety", "textPages", "sound", "thumbnail", "title"]) assert.match(md, new RegExp(`- ${id}:`));
 });
+
+test("two crops of one photograph are one picture: the judge counts photographs, not files", { skip: !hasFfmpeg }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "fj-"));
+  const film = clip(dir);
+  writeFileSync(join(dir, "film.timeline.json"), JSON.stringify(referenceFilm().timeline));
+  const judged = async (/** @type {string[]} */ from) => {
+    writeFileSync(join(dir, "thumbnails.json"), JSON.stringify({ thumbnails: from.map((frameFrom, i) => ({ id: `TH-${"ABC"[i]}`, file: `thumb-${"ABC"[i]}.jpg`, frameFrom })) }));
+    await runFrameJudge({ film, noEyes: true, log: () => {} });
+    return JSON.parse(readFileSync(join(dir, "film.frame-judge.json"), "utf8")).dimensions.find((d) => d.id === "thumbnail");
+  };
+  const same = await judged(["https://a/fire", "https://a/rig", "https://a/fire"]);
+  const three = await judged(["https://a/fire", "https://a/rig", "https://a/boats"]);
+  assert.match(JSON.stringify(same), /3 thumbnails, 2 different pictures/);
+  assert.match(JSON.stringify(three), /3 thumbnails, 3 different pictures/);
+  assert.ok(same.score < three.score, `${same.score} ${three.score}`);
+  console.log(`# scores ${same.score} ${three.score}`);
+});
