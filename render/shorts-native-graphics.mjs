@@ -8,6 +8,8 @@ import { join,resolve } from "node:path";
 import { renderNativeSvgSequence } from "./graphics/native-sequence.mjs";
 import {mechanismFrame} from "./graphics/native-story-scenes.mjs";
 import {validateArchiveRoute,assertArchiveRouteSource,renderReviewedArchiveRoute} from "./graphics/archive-route-short.mjs";
+import {validateLayeredIllustration,assertLayeredIllustrationSources,renderReviewedLayeredIllustration} from "./graphics/layered-illustration-short.mjs";
+import {validateIllustratedEvent,assertIllustratedEventSource,renderReviewedIllustratedEvent} from "./graphics/illustrated-event-short.mjs";
 
 export const US_GALLON_M3=0.003785411784;
 export function waterVolumeReference(usGallons){
@@ -137,25 +139,75 @@ export function reviewedArchiveRouteSpec(spec,spokenText){
  const clean=t=>String(t).toLowerCase().replace(/[^a-z0-9. ]+/g," ").replace(/\.(?!\d)/g," ").replace(/\s+/g," ").trim();
  const claim=clean(spec.claimText),spoken=clean(spokenText),quote=clean(spec.sourceExcerpt);
  if(!(" "+spoken+" ").includes(" "+claim+" ")||/\b(?:not|never|less than|no more than)\b/.test(spoken)||/\b(?:not|never|less than|no more than)\b/.test(quote))throw Error("archive route affirmative claim is not in this exact spoken beat/source");
+ // Qualitative route: no numeric distance introduced into an unspoken beat.
+ if(spec.relation==="valley"||spec.relation==="long-route"){
+  const valley=spec.relation==="valley";
+  const expected=valley?"santa clara river":"flood had a long way to travel";
+  const heading=valley?"THE VALLEY":"THE LONG ROUTE",inset=valley?"From canyon to Santa Clara River":"Downstream toward the Pacific";
+  const sum=spec.sourceDistanceParts.reduce((a,b)=>a+b,0);
+  if(claim!==expected||route.distanceLabel!==heading||route.insetLabel!==inset||route.heading!=="FLOOD PATH · 1928"||!/\bsan francisquito creek\b/.test(quote)||!/\bsanta clara river\b/.test(quote)||!/\b(?:flood followed|flood traveled)\b/.test(quote)||!/\bto the ocean\b/.test(quote)||sum<=0||new Set(spec.sourceDistanceParts).size!==spec.sourceDistanceParts.length||spec.sourceDistanceParts.some(n=>!(" "+quote+" ").includes(" "+n+" miles "))||!route.labels.some(l=>clean(l.text)==="santa clara river"))throw Error("qualitative route requires reviewed canyon–river–ocean relation and no extra distance label");
+  return {route,sourceLabel:spec.sourceLabel,heading:route.heading,relation:spec.relation,reportedMiles:sum,sourceDistanceParts:spec.sourceDistanceParts};
+ }
+ if(spec.relation!==undefined&&spec.relation!=="numeric-lower-bound")throw Error("unknown archive route relation");
  const m=/^(?:more than|over) ([0-9]+(?:\.[0-9]+)?|[a-z]+) miles$/.exec(claim);
  const lower=m?(/^[0-9]/.test(m[1])?Number(m[1]):SMALL[m[1]]):NaN;
  const sum=spec.sourceDistanceParts.reduce((a,b)=>a+b,0);
  if(!Number.isFinite(lower)||lower<=0||sum<=lower||new Set(spec.sourceDistanceParts).size!==spec.sourceDistanceParts.length||route.distanceLabel!==lower+"+ MILES"||spec.sourceDistanceParts.some(n=>!(" "+quote+" ").includes(" "+n+" miles "))||!/(?:river|creek|route|flood|traveled|followed)/.test(quote))throw Error("archive route lower-bound label not grounded in reviewed spoken distance and source relation");
  return {route,sourceLabel:spec.sourceLabel,heading:route.heading,lowerBoundMiles:lower,reportedMiles:sum,sourceDistanceParts:spec.sourceDistanceParts};
 }
+/** Reviewed illustrative motion must preserve the specific spoken fact
+ * and source's documented relation; never claim likeness or actual footage. */
+export function reviewedLayeredIllustrationSpec(spec,spokenText){
+ if(!spec||spec.template!=="layered-illustration"||spec.reviewed!==true||typeof spec.claimText!=="string"||typeof spec.sourceExcerpt!=="string"||spec.sourceExcerpt.length>300)throw Error("layered illustration needs reviewed source relation");
+ const layer=validateLayeredIllustration(spec.layer);
+ if(spec.sourcePage!==layer.sourcePage||spec.sourceLabel!==layer.sourceCredit)throw Error("layered illustration source credit mismatch");
+ const norm=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+ const claim=norm(spec.claimText),spoken=norm(spokenText),quote=norm(spec.sourceExcerpt);
+ if(!claim||!(" "+spoken+" ").includes(" "+claim+" ")||/\b(?:not|never)\b/.test(claim+" "+quote))throw Error("layered illustration requires exact affirmative spoken source fact");
+ if(layer.motionProfile==="floating-roof"&&(!/\bfloating (?:rooftop|roof)\b/.test(claim)||!/\bfloating (?:rooftop|roof)\b/.test(quote)||!/\b(?:refuge|safety|survived|climb|climbed|rode)\b/.test(quote)))throw Error("floating-roof illustration requires exact spoken and reviewed source fact");
+ if(layer.motionProfile==="flood-escape"&&(!/\bnearly swept away\b/.test(claim)||!/\b(?:almost washed away|nearly swept away)\b/.test(quote)||!/\bflood\b/.test(quote)))throw Error("escape illustration requires exact near-swept-away source fact");
+ return {layer,sourceLabel:spec.sourceLabel,heading:null};
+}
+export function reviewedIllustratedEventSpec(spec,spokenText){
+ if(!spec||spec.template!=="illustrated-event"||spec.reviewed!==true||typeof spec.claimText!=="string"||typeof spec.sourceExcerpt!=="string"||spec.sourceExcerpt.length>300)throw Error("illustrated event requires reviewed fact relation");
+ const event=validateIllustratedEvent(spec.event);
+ if(spec.sourcePage!==event.sourcePage||spec.sourceLabel!==event.sourceCredit)throw Error("illustrated event source credit mismatch");
+ const norm=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim().replace(/\s+/g," ");
+ const claim=norm(spec.claimText),spoken=norm(spokenText),quote=norm(spec.sourceExcerpt);
+ if(!claim||!(" "+spoken+" ").includes(" "+claim+" ")||/\b(?:not|never)\b/.test(claim+" "+quote))throw Error("illustrated event needs exact affirmative spoken claim");
+ if(event.sceneKind==="power-outage"&&(!/\b(?:lost its power|without power|power failed|power loss)\b/.test(claim)||!/\b(?:without power|lost power|power failure)\b/.test(quote)||!/\bsubstation\b/.test(quote)))throw Error("power interruption requires exact power-loss relation");
+ if(event.sceneKind==="warning-call"&&(!/\b(?:first alarm|telephoned the sheriff|called the sheriff)\b/.test(claim)||!/\b(?:first person to sound the alarm|first alarm|call to)\b/.test(quote)||!/\bsheriff\b/.test(quote)))throw Error("warning illustration requires exact alarm-call relation");
+ return {event,sourceLabel:spec.sourceLabel,heading:null};
+}
 /**
  * Materialize an explicitly reviewed native graphic beat before normal asset
  * validation. No network source is contacted. The output is an original silent
  * visual; the source URL is credit evidence, not an external instruction.
  */
+/** Conservative authored-action fraction. A camera push after a symbolic
+ * event has resolved does not earn native motion coverage. Pixel checks and
+ * audience/source review remain independent of this authored fraction. */
+export function nativeMeaningfulMotionShare(template,spec,seconds){
+ if(!Number.isFinite(seconds)||seconds<=0)return 0;
+ if(template==="archive-route")return Math.max(0,Math.min(1,(seconds-.65)/seconds));
+ if(template==="illustrated-event")return spec?.event?.sceneKind==="power-outage"?.36:spec?.event?.sceneKind==="warning-call"?.45:0;
+ if(["volume-comparison","mechanism-scene","layered-illustration"].includes(template))return 1;
+ return 0;
+}
+const materializedMotion=new WeakMap();
+/** In-process evidence only. Caller-supplied JSON cannot claim native credit. */
+export function verifiedNativeMotion(beat){const r=materializedMotion.get(beat);return r&&r.sha256===beat.sha256&&r.key===beat.generatedNative?.key?r.motionShare:null;}
 export async function materializeNativeBeat(beat,{spokenText,assetRoot,workDir,ffmpeg="ffmpeg",id,index}){
  if(!beat.nativeGraphic)return beat;
  if(beat.kind!=="graphic"||!/^short-[123]$/.test(id)||!Number.isInteger(index)||index<0||index>29)throw Error("invalid native graphic beat identity");
  const template=beat.nativeGraphic.template;
- const spec=template==="volume-comparison"?reviewedVolumeSpec(beat.nativeGraphic,spokenText):template==="archive-route"?reviewedArchiveRouteSpec(beat.nativeGraphic,spokenText):reviewedMechanismSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
+ const spec=template==="volume-comparison"?reviewedVolumeSpec(beat.nativeGraphic,spokenText):template==="archive-route"?reviewedArchiveRouteSpec(beat.nativeGraphic,spokenText):template==="layered-illustration"?reviewedLayeredIllustrationSpec(beat.nativeGraphic,spokenText):template==="illustrated-event"?reviewedIllustratedEventSpec(beat.nativeGraphic,spokenText):reviewedMechanismSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
  mkdirSync(assetRoot,{recursive:true});if(lstatSync(assetRoot).isSymbolicLink())throw Error("native media root may not be a symlink");
  if(template==="archive-route")await assertArchiveRouteSource(spec.route,{assetRoot});
- const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:template==="archive-route"?4:3})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":template==="archive-route"?"archive-route":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
+ if(template==="layered-illustration")await assertLayeredIllustrationSources(spec.layer,{assetRoot,ffmpeg});
+ if(template==="illustrated-event")await assertIllustratedEventSource(spec.event,{assetRoot});
+ const meaningfulMotionShare=nativeMeaningfulMotionShare(template,spec,seconds);
+ const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:5})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":template==="archive-route"?"archive-route":template==="layered-illustration"?"layered-illustration":template==="illustrated-event"?"illustrated-event":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
  // Never bless an arbitrary pre-existing file as our original graphic. An
  // exact sidecar+digest must survive, otherwise stop rather than overwrite.
  const had=existsSync(out);
@@ -163,13 +215,19 @@ export async function materializeNativeBeat(beat,{spokenText,assetRoot,workDir,f
    if(!existsSync(receipt)||lstatSync(out).isSymbolicLink()||lstatSync(receipt).isSymbolicLink())throw Error("unverified native graphic cache");
  }else if(template==="archive-route"){
    const proof=await renderReviewedArchiveRoute(spec.route,{assetRoot,workDir:join(workDir,"native-"+key),seconds,ffmpeg});copyFileSync(proof.file,out);
+ }else if(template==="layered-illustration"){
+   const proof=await renderReviewedLayeredIllustration(spec.layer,{assetRoot,workDir:join(workDir,"native-"+key),seconds,ffmpeg});copyFileSync(proof.file,out);
+ }else if(template==="illustrated-event"){
+   const proof=await renderReviewedIllustratedEvent(spec.event,{assetRoot,workDir:join(workDir,"native-"+key),seconds,ffmpeg});copyFileSync(proof.file,out);
  }else await (template==="volume-comparison"?renderVolumeComparison:renderMechanismScene)({...spec,seconds,out,workDir:join(workDir,"native-"+key),ffmpeg});
  const hash=createHash("sha256");for await(const chunk of createReadStream(out))hash.update(chunk);
  const digest=hash.digest("hex");
  if(had){
-  const old=JSON.parse(readFileSync(receipt,"utf8"));if(old.key!==key||old.sha256!==digest)throw Error("native graphic cache digest mismatch");
- }else writeFileSync(receipt,JSON.stringify({key,sha256:digest}));
- return {...beat,generatedNative:{template,key,heading:spec.heading??null},asset:name,sha256:digest,sourceIn:0,sourceTitle:template==="volume-comparison"?"Original native volume comparison":template==="archive-route"?spec.route.sourceTitle:"Original native mechanism schematic",
-  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:template==="archive-route"?spec.route.licence:"Original graphic / cited data",label:template==="volume-comparison"?"ILLUSTRATIVE VOLUME":template==="archive-route"?"ARCHIVAL ROUTE":"ILLUSTRATIVE MECHANISM",
-  graphicFact:beat.nativeGraphic.claimText,graphicBasis:template==="volume-comparison"?"Mathematical US gallon volume comparison, not historical footage":template==="archive-route"?"Approximate reviewed historic-map route annotation, not a flood simulation":"Conceptual reviewed mechanism schematic, not historical footage",review:"Explicit reviewed source fact and exact spoken claim; release not established"};
+  const old=JSON.parse(readFileSync(receipt,"utf8"));if(old.key!==key||old.sha256!==digest||old.meaningfulMotionShare!==meaningfulMotionShare)throw Error("native graphic cache digest or motion receipt mismatch");
+ }else writeFileSync(receipt,JSON.stringify({key,sha256:digest,meaningfulMotionShare}));
+ const materialized={...beat,generatedNative:{template,key,heading:spec.heading??null,meaningfulMotionShare},asset:name,sha256:digest,sourceIn:0,sourceTitle:template==="volume-comparison"?"Original native volume comparison":template==="archive-route"?spec.route.sourceTitle:template==="layered-illustration"?"Original layered illustration":template==="illustrated-event"?"Original illustrated event annotation":"Original native mechanism schematic",
+  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:template==="archive-route"?spec.route.licence:["layered-illustration","illustrated-event"].includes(template)?"Original illustration review":"Original graphic / cited data",label:template==="volume-comparison"?"ILLUSTRATIVE VOLUME":template==="archive-route"?"ARCHIVAL ROUTE":template==="layered-illustration"?"LAYERED ILLUSTRATION":template==="illustrated-event"?"ILLUSTRATED EVENT":"ILLUSTRATIVE MECHANISM",
+  graphicFact:beat.nativeGraphic.claimText,graphicBasis:template==="volume-comparison"?"Mathematical US gallon volume comparison, not historical footage":template==="archive-route"?"Approximate reviewed historic-map route annotation, not a flood simulation":template==="layered-illustration"?"Independent illustrative foreground and water motion; not actual footage or physical simulation":template==="illustrated-event"?"Symbolic animated event relation over original illustration, not actual footage or surveyed utility network":"Conceptual reviewed mechanism schematic, not historical footage",review:"Explicit reviewed source fact and exact spoken claim; release not established"};
+ materializedMotion.set(materialized,{sha256:digest,key,motionShare:meaningfulMotionShare});
+ return materialized;
 }

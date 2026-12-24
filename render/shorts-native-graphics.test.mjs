@@ -55,4 +55,56 @@ test("archive route lower bound agrees with exact measured narration and source 
  assert.throws(()=>reviewedArchiveRouteSpec(spec,"It traveled not more than fifty miles."),/affirmative/);
  assert.throws(()=>reviewedArchiveRouteSpec({...spec,sourceDistanceParts:[9,35]},spec.claimText),/lower-bound/);
  assert.throws(()=>reviewedArchiveRouteSpec({...spec,route:{...route,distanceLabel:"60+ MILES"}},spec.claimText),/lower-bound/);
+ const qualitative={...spec,relation:"valley",claimText:"Santa Clara River",sourceExcerpt:"The flood followed down San Francisquito Creek 9 miles from the dam and then down the Santa Clara River 43.5 miles to the ocean.",route:{...route,heading:"FLOOD PATH · 1928",distanceLabel:"THE VALLEY",insetLabel:"From canyon to Santa Clara River",labels:[route.labels[0],{text:"SANTA CLARA RIVER",pin:route.points[1],label:[390,810]},route.labels[1]]}};
+ assert.equal(reviewedArchiveRouteSpec(qualitative,"The flood entered the Santa Clara River.").relation,"valley");
+ assert.throws(()=>reviewedArchiveRouteSpec({...qualitative,route:{...qualitative.route,distanceLabel:"50+ MILES"}},qualitative.claimText),/qualitative route/);
+ assert.throws(()=>reviewedArchiveRouteSpec({...qualitative,sourceExcerpt:spec.sourceExcerpt},qualitative.claimText),/qualitative route/);
+ const long={...qualitative,relation:"long-route",claimText:"flood had a long way to travel",route:{...qualitative.route,distanceLabel:"THE LONG ROUTE",insetLabel:"Downstream toward the Pacific"}};
+ assert.equal(reviewedArchiveRouteSpec(long,"Now the flood had a long way to travel.").reportedMiles,52.5);
+ assert.throws(()=>reviewedArchiveRouteSpec({...long,route:{...long.route,insetLabel:"Exactly ten minutes to escape"}},long.claimText),/qualitative route/);
+});
+
+test("layered illustration requires exact source relation, original layer digests and real alpha",async t=>{
+ const {reviewedLayeredIllustrationSpec}=await import("./shorts-native-graphics.mjs");
+ const {assertLayeredIllustrationSources,validateLayeredIllustration}=await import("./graphics/layered-illustration-short.mjs");
+ const {mkdtempSync,writeFileSync,rmSync}=await import("node:fs");const {tmpdir}=await import("node:os");const {join}=await import("node:path");const {createHash}=await import("node:crypto");const {spawnSync}=await import("node:child_process");
+ const d=mkdtempSync(join(tmpdir(),"short-layer-proof-"));
+ const b64={bg:"iVBORw0KGgoAAAANSUhEUgAAAFoAAACgCAIAAAADw+wqAAABPUlEQVR4nO3QMRHAIADAQEBCtaAF/1I6dYgCOvwryGU++ww+63bAv9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdoQdYUfYEXaEHWFH2BF2hB1hR9gRdsQLxqMB3MefGuYAAAAASUVORK5CYII=",fg:"iVBORw0KGgoAAAANSUhEUgAAAFoAAACgCAYAAACMoXt9AAAA10lEQVR4nO3QQRVAUAAAQaQRRxwRxBFHGxo4/bcOZgLsYacJAAAAAAAAAAAAAAAAAPireXRw39Z7dPMrx3kN+7OMCvHO6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERowEAAAAAAAAAAAAAAAAAAAAAAAAA4J8ez2IEelHUg+MAAAAASUVORK5CYII=",opaque:"iVBORw0KGgoAAAANSUhEUgAAAFoAAACgCAYAAACMoXt9AAABd0lEQVR4nO3QURWAIADAQCQNcYxje0nB/PAuwd6u517v4Lj5dcBfGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjG0ZSAy+LTppNAAAAAElFTkSuQmCC"};
+ try{
+  const a={};for(const n of Object.keys(b64)){const v=Buffer.from(b64[n],"base64");writeFileSync(join(d,n+".png"),v);a[n]={asset:n+".png",sha256:createHash("sha256").update(v).digest("hex"),assetOrigin:"generated-illustration"};}
+  const layer={version:1,reviewed:true,approximate:true,motionProfile:"floating-roof",sourcePage:"https://example.org/account",sourceCredit:"Reviewed account",illustrationBasis:"Original anonymous illustration, not historical footage.",layerReview:"Reviewed independent aligned alpha layers.",background:a.bg,foreground:a.fg,crop:{x:0,y:0,w:90,h:160}};
+  const spec={template:"layered-illustration",reviewed:true,sourcePage:layer.sourcePage,sourceLabel:layer.sourceCredit,claimText:"floating rooftop",sourceExcerpt:"He found refuge atop a floating roof.",layer};
+  assert.equal(reviewedLayeredIllustrationSpec(spec,"He climbed on a floating rooftop.").layer,layer);
+  const escape={...spec,claimText:"nearly swept away",sourceExcerpt:"He was almost washed away by the flood.",layer:{...layer,motionProfile:"flood-escape"}};assert.equal(reviewedLayeredIllustrationSpec(escape,"He was nearly swept away.").layer.motionProfile,"flood-escape");
+  assert.throws(()=>reviewedLayeredIllustrationSpec({...escape,sourceExcerpt:"He was walking near a road."},escape.claimText),/near-swept-away/);
+  assert.throws(()=>reviewedLayeredIllustrationSpec(spec,"He crossed a bridge."),/source fact/);
+  assert.throws(()=>reviewedLayeredIllustrationSpec({...spec,sourceExcerpt:"He found a roof but never rode it."},spec.claimText),/source fact/);
+  assert.throws(()=>validateLayeredIllustration({...layer,foreground:a.bg}),/distinct transparent/);
+  if(spawnSync("ffmpeg",["-version"]).status!==0||spawnSync("ffprobe",["-version"]).status!==0){t.diagnostic("ffmpeg unavailable; structural checks passed");return;}
+  const actual=await assertLayeredIllustrationSources(layer,{assetRoot:d});assert.equal(actual.alpha.min,0);assert.equal(actual.alpha.max,255);
+  await assert.rejects(assertLayeredIllustrationSources({...layer,foreground:a.opaque},{assetRoot:d}),/actual transparent/);
+  await assert.rejects(assertLayeredIllustrationSources({...layer,foreground:{...a.fg,sha256:"a".repeat(64)}},{assetRoot:d}),/digest mismatch/);
+ }finally{rmSync(d,{recursive:true,force:true});}
+});
+
+test("illustrated event requires actual spoken power loss or sheriff alarm and reviewed source relation",async()=>{
+ const {reviewedIllustratedEventSpec}=await import("./shorts-native-graphics.mjs");
+ const {illustratedEventFrame}=await import("./graphics/illustrated-event-short.mjs");
+ const event={version:1,reviewed:true,sceneKind:"power-outage",sourcePage:"https://example.org/account",sourceCredit:"Reviewed account",asset:"image.png",sha256:"b".repeat(64),assetOrigin:"generated-illustration",crop:{x:0,y:0,w:90,h:160},illustrationBasis:"Conceptual picture; no actual topology.",visualReview:"Reviewed origin and overlay."};
+ const p={template:"illustrated-event",reviewed:true,sourcePage:event.sourcePage,sourceLabel:event.sourceCredit,claimText:"lost its power",sourceExcerpt:"The substation was damaged, leaving the valley without power.",event};
+ assert.equal(reviewedIllustratedEventSpec(p,"The valley lost its power.").event,event);
+ assert.notEqual(illustratedEventFrame(event,0,4),illustratedEventFrame(event,3,4));
+ assert.throws(()=>reviewedIllustratedEventSpec({...p,sourceExcerpt:"The substation was built."},p.claimText),/power-loss relation/);
+ const w={...p,claimText:"first alarm",sourceExcerpt:"He made a call to the sheriff and was credited with the first alarm.",event:{...event,sceneKind:"warning-call"}};
+ assert.equal(reviewedIllustratedEventSpec(w,"He raised the first alarm.").event.sceneKind,"warning-call");
+ assert.throws(()=>reviewedIllustratedEventSpec({...w,sourceExcerpt:"He made a call to his brother."},w.claimText),/alarm-call relation/);
+});
+
+test("native event motion share excludes the quiet hold after the symbolic event resolves",async()=>{
+ const {nativeMeaningfulMotionShare}=await import("./shorts-native-graphics.mjs");
+ assert.equal(nativeMeaningfulMotionShare("illustrated-event",{event:{sceneKind:"power-outage"}},5),.36);
+ assert.equal(nativeMeaningfulMotionShare("illustrated-event",{event:{sceneKind:"warning-call"}},6),.45);
+ assert.equal(nativeMeaningfulMotionShare("layered-illustration",{},5),1);
+ assert.ok(nativeMeaningfulMotionShare("archive-route",{},6)<1);
+ assert.equal(nativeMeaningfulMotionShare("unknown",{},5),0);
 });

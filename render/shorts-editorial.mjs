@@ -5,9 +5,10 @@
  * rights judge; missing/rejected input fails closed, and readiness stays false.
  */
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, realpathSync, statSync, lstatSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, realpathSync, statSync, lstatSync, writeFileSync, readFileSync } from "node:fs";
 import { basename, join, resolve, extname, relative, isAbsolute } from "node:path";
 import { run } from "./render-film.mjs";
+import {verifiedNativeMotion} from "./shorts-native-graphics.mjs";
 import {shortStoryAnalysis} from "../engine/src/story-packaging.mjs";
 import { wordsOf, sentences, shortHook, VOICE_SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
 
@@ -92,11 +93,22 @@ export async function validateEditorialEntry(entry, {words,assetRoot,ffprobe="ff
    if(crop&&!still&&(!number(b.cropSourceStart)||!number(b.cropSourceEnd)||b.cropSourceStart>sourceIn||b.cropSourceEnd<sourceIn+(to-from)/FPS))throw Error("moving crop must be reviewed across the entire selected source interval");
   }
   const directNative=presentation==="full-screen"&&b.kind==="graphic"&&!crop&&sourceIn===0&&width===W&&height===H&&String(s.avg_frame_rate)==="30/1"&&Number(s.nb_frames)===to-from&&s.codec_name==="h264"&&s.pix_fmt==="yuv420p"&&(s.sample_aspect_ratio==="1:1"||s.sample_aspect_ratio==="N/A"||s.sample_aspect_ratio===undefined)&&b.generatedNative;
-  normalized.push({...b,file,still,crop,sourceIn,from,to,frames:to-from,width,height,directNative:Boolean(directNative)});
+  let motionShare=still?0:b.kind==="video"?1:0;
+  if(b.kind==="graphic"&&b.generatedNative&&verifiedNativeMotion(b)===b.generatedNative.meaningfulMotionShare&&number(b.generatedNative.meaningfulMotionShare)&&b.generatedNative.meaningfulMotionShare>=0&&b.generatedNative.meaningfulMotionShare<=1){
+    try{
+      const receipt=file+".verified.json";
+      if(!lstatSync(receipt).isSymbolicLink()&&statSync(receipt).isFile()){
+        const r=JSON.parse(readFileSync(receipt,"utf8"));
+        if(r.key===b.generatedNative.key&&r.sha256===b.sha256&&r.meaningfulMotionShare===b.generatedNative.meaningfulMotionShare)motionShare=r.meaningfulMotionShare;
+      }
+    }catch{/* unverified manually supplied graphic earns no native motion credit */}
+  }
+  normalized.push({...b,file,still,crop,sourceIn,from,to,frames:to-from,width,height,directNative:Boolean(directNative),motionShare});
+
   last=to;
  }
  if(last!==total)throw Error("editorial beats do not cover entire requested picture");
- const sourceMotionFrames=normalized.reduce((n,b)=>n+(b.still?0:b.frames),0);
+ const sourceMotionFrames=normalized.reduce((n,b)=>n+b.frames*b.motionShare,0);
  const purpose=entry.purpose??"review";
  if(!["review","premium-candidate"].includes(purpose))throw Error("unknown editorial purpose");
  if(purpose==="premium-candidate"&&(presentation!=="full-screen"||sourceMotionFrames/total<.80))throw Error("premium candidate requires full-screen and at least 80% moving source or native animation; not a release verdict");

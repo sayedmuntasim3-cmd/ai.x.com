@@ -259,3 +259,20 @@ test("generated stills remain identified illustrations, not historical photos or
   entry.purpose="premium-candidate";await assert.rejects(validateEditorialEntry(entry,opts),/at least 80% moving/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("manually encoded graphics earn no native action credit even with forged matching receipt",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");
+ const dir=mkdtempSync(join(tmpdir(),"short-native-motion-receipt-"));
+ try{
+  const {words,entry}=fixture(dir),p=join(dir,"graphic.mp4");
+  execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","color=c=red:s=1080x1920:r=30:d=1","-an","-c:v","libx264","-threads","1","-pix_fmt","yuv420p",p]);
+  const digest=createHash("sha256").update(readFileSync(p)).digest("hex"),b=entry.beats[0];
+  Object.assign(b,{kind:"graphic",asset:"graphic.mp4",sha256:digest,sourceIn:0,graphicFact:b.anchor,graphicBasis:"Internal fixture; not actual movement",generatedNative:{key:"test-key",meaningfulMotionShare:.4}});
+  const opts={words,assetRoot:dir,allowShortFixture:true};
+  assert.equal((await validateEditorialEntry(entry,opts)).sourceMotionShare,0);
+  writeFileSync(p+".verified.json",JSON.stringify({key:"test-key",sha256:digest,meaningfulMotionShare:.4}));
+  const plan=await validateEditorialEntry(entry,opts);assert.equal(plan.sourceMotionShare,0);assert.equal(plan.ready,false);
+  writeFileSync(p+".verified.json",JSON.stringify({key:"test-key",sha256:digest,meaningfulMotionShare:1}));
+  assert.equal((await validateEditorialEntry(entry,opts)).sourceMotionShare,0);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
