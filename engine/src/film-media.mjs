@@ -883,6 +883,28 @@ const OFFICIAL_MAKER = /\b(united states|u\.?s\.? (?:army|navy|air force|coast g
 const OWNED_SINCE = 1978;
 const OFFICIAL_COLLECTION = /^(nasa|prelinger|universal_newsreels|usnationalarchives|usarmycorpsofengineers|fedflix|usgovfilms)$/i;
 
+/** Words of a record that say the film was acted or drawn. */
+const FICTION = /\b(drama|dramas|docudrama|melodrama|fiction|starring|stars|re-?enactment|cartoons?|animated short|animationandcartoons|terrytoons?|mighty mouse|film[_ ]noir|classic_tv|sci-?fi_horror|comedy_films|disaster movie)\b/i;
+/** The cinema's shelves and habits: true of a feature, and now and then of an old actuality film, so a factual word outweighs them. */
+const CINEMA = /\b(feature[_ ]films?(?:_unsorted)?|silent[_ ]?(?:films?|hall[_ ]of[_ ]fame)|directed by|trailers?)\b/i;
+const FACTUAL = /\b(documentar(?:y|ies)|newsreels?|news ?film|actualit(?:y|ies)|(?:raw|actual|original|archival|news) footage|photographers|eyewitness(?:es)?)\b/i;
+
+/**
+ * Whether a film's own record says, or fails to deny, that it is a drama: an acted flood must never stand as footage of the flood.
+ * Fiction words refuse it unless the record calls it a documentary. A cinema shelf, "directed by", or a title of the form
+ * "Name (1926)" with only a person as its maker refuses it unless the record has a factual word or an official maker: the real
+ * record of the 1926 drama "The Johnstown Flood" carries no other sign (archive.org, read 24 Dec 2026).
+ * @param {any} d an archive.org search row
+ */
+export function archiveDrama(d) {
+  const text = [d?.title, d?.description, d?.subject].flat().filter(Boolean).join(" ").replace(/<[^>]*>/g, " ");
+  const shelves = [d?.collection].flat().filter((c) => c && !/^fav-/i.test(String(c)));
+  const record = `${text} ${shelves.join(" ")}`;
+  if (OFFICIAL_MAKER.test([d?.creator].flat().join(" ")) || shelves.some((c) => OFFICIAL_COLLECTION.test(String(c)))) return false;
+  if (FICTION.test(record)) return !/\bdocumentar(?:y|ies)\b/i.test(text) || /\bdocudrama\b/i.test(text);
+  return (CINEMA.test(record) || CINEMA_TITLE.test(String(d?.title ?? ""))) && !FACTUAL.test(text) && !/\bfootage\b/i.test(String(d?.title ?? ""));
+}
+
 /**
  * The order in which the archive's hits are opened. Only the first few are (one more request each), and the archive's own
  * order put eleven hours of Congress hearings before the Coast Guard's film of the burning Deepwater Horizon (number 30 of
@@ -940,7 +962,7 @@ export function internetArchiveProvider(o = {}) {
       const publicQ = PUBLIC.map((c) => `collection:(${c})`).join(" OR ");
       const params = new URLSearchParams();
       params.set("q", `(${text.slice(0, 160)}) AND mediatype:(movies) AND (${publicQ} OR licenseurl:(*publicdomain*))`);
-      for (const fl of ["identifier", "title", "year", "description", "licenseurl", "collection", "creator"]) params.append("fl[]", fl);
+      for (const fl of ["identifier", "title", "year", "description", "licenseurl", "collection", "creator", "subject"]) params.append("fl[]", fl);
       params.set("rows", String(perPage)); params.set("page", "1"); params.set("output", "json");
       const res = await get(`https://archive.org/advancedsearch.php?${params}`, { headers: { "user-agent": COMMONS_UA }, signal });
       if (!res.ok) throw httpError(res);
@@ -948,7 +970,7 @@ export function internetArchiveProvider(o = {}) {
       const docs = (Array.isArray(data?.response?.docs) ? data.response.docs : []).filter((/** @type {any} */ d) => typeof d?.identifier === "string");
       return docs.filter((/** @type {any} */ d) => {
         const cols = (Array.isArray(d.collection) ? d.collection : [d.collection]).filter(Boolean).map((/** @type {string} */ c) => String(c).toLowerCase());
-        return cols.some((/** @type {string} */ c) => PUBLIC.includes(c)) || /publicdomain|public domain/i.test(String(d.licenseurl ?? d.license ?? ""));
+        return !archiveDrama(d) && (cols.some((/** @type {string} */ c) => PUBLIC.includes(c)) || /publicdomain|public domain/i.test(String(d.licenseurl ?? d.license ?? "")));
       });
       };
       // T2: a long line finds no film; ask again with its 3, then 2 key words (a short ask finds archive reels).
