@@ -1212,21 +1212,21 @@ export async function pictures(o) {
       planMessages.push(msg("voice.attention", { score: attention.score, weak: attention.weak.length, changes: Math.round(attention.changedShare * 100) }));
     }
     // The attention rules (BIG-5 part 4, engine/src/attention.mjs): craft-ledger checks on the shot plan —
-    // first-30s picture change every 2-3s, disaster by 10s, concrete number by 20s, no 15s gap, re-hook every 2-3 min.
+    // first-30s picture-change gap, evidenced story beat by 10s, number target, no 15s gap, paid-loop cadence.
     // attention-rules.json is the machine record; failures feed the Boss round as findings.
     const _aw = attentionWindows({
       duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
       shots: plan.shots,
       words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
       sfx: [],
-      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? 0) })),
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? NaN), paid: l?.paid, paidAt: l?.paidAt })),
     });
     const _ar = attentionRules({
       duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
       shots: plan.shots,
       words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
       sfx: [],
-      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? 0) })),
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? NaN), paid: l?.paid, paidAt: l?.paidAt })),
     });
     await writeFile(join(o.out, "attention-rules.json"), JSON.stringify({ windows: _aw.windows, totalScore: _aw.totalScore, avgScore: _aw.avgScore, rules: _ar, failures: _ar.failures }, null, 1));
     if (crew && _ar.failures.length) {
@@ -1237,7 +1237,7 @@ export async function pictures(o) {
     {
       const _dur = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
       const _rec = filmRecipe();
-      const _dev = recipeDeviations(recipeMeasures({ shots: plan.shots, narration: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []), durationSeconds: _dur, reveals: (u.structure?.reveals ?? []).map(Number).filter(Number.isFinite), openLoops: loops.map((/** @type {any} */ l) => Number(l?.openedAt ?? l?.time ?? l?.at ?? 0)) }), _rec);
+      const _dev = recipeDeviations(recipeMeasures({ shots: plan.shots, narration: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []), durationSeconds: _dur, reveals: (u.structure?.reveals ?? []).map(Number).filter(Number.isFinite), openLoops: loops.filter((/** @type {any} */ l) => l?.paid === true && Number.isFinite(l?.openedAt) && Number.isFinite(l?.paidAt) && l.paidAt > l.openedAt && l.paidAt <= _dur).map((/** @type {any} */ l) => Number(l.openedAt)) }), _rec);
       await writeFile(join(o.out, "recipe-deviations.json"), JSON.stringify({ recipe: recipeRows(_rec), ..._dev }, null, 1));
       planMessages.push(msg("voice.recipe", { known: _dev.known, off: _dev.off, films: _rec.films, hookFilms: _rec.hookFilms }));
       if (crew) crew.shotFindings = [...(crew.shotFindings ?? []), ..._dev.rows.filter((r) => r.route).map((r) => ({ code: "recipe.deviation", severity: "warn", note: `${r.id} is ${r.value} ${r.unit}, the winners' recipe wants ${r.lo ?? "up"}${r.hi !== null ? ` to ${r.hi}` : "+"} (${r.source})` }))];

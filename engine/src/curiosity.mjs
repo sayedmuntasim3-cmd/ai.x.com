@@ -42,14 +42,23 @@ export const CURIOSITY = Object.freeze({
  */
 export const ANSWERS = Object.freeze([
   { kind: "cause", question: "WHAT CAUSED IT?", test: /\b(because|caused by|the cause|the reason|the culprit|was due to|blamed on|traced (?:it )?to)\b/i },
-  { kind: "warning", question: "DID ANYONE SEE IT COMING?", test: /\b(warn(?:ed|ing|ings)|signs? of|noticed|reported (?:a |that |the )?(?:new )?(?:cracks?|leaks?)|cracks?|leak\w*|complain\w*|ignored)\b/i },
-  { kind: "toll", question: "HOW MANY DIED?", test: /\b((?!(?:1[6-9]|20)\d\d\b)\d[\d,]*|hundreds?|thousands?|dozens?|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b[^.]{0,30}\b(people|men|women|workers|lives|dead|died|killed|victims|passengers)\b/i },
-  { kind: "cost", question: "WHAT DID IT COST?", test: /(\$\s?\d|\b\d[\d,.]*\s*(?:million|billion)\b(?! (?:people|years))|\bdollars\b)/i },
-  { kind: "blame", question: "WHO WAS RESPONSIBLE?", test: /\b(to blame|responsib\w*|negligen\w*|charged with|found guilty|lawsuit|sued|court|inquiry found|investigators? found)\b/i },
-  { kind: "failure", question: "WOULD IT HOLD?", test: /\b(gave way|collaps\w*|burst|ruptur\w*|buckl\w*|snapp\w*|failed|gave out|broke apart)\b/i },
-  { kind: "found", question: "WHAT DID THEY FIND?", test: /\b(there (?:was|were) no (?:ground|earth|soil)|what (?:they|he|she) (?:saw|found)|(?:they|he|she|engineers|investigators|divers) (?:found|discovered)|lowered a camera|(?:on|under) the screen)\b/i },
-  { kind: "choice", question: "WHAT DID THEY DECIDE?", test: /\b(made a choice|the order came|decided (?:to|that|not)|chose (?:to|not)|there was one more)\b/i },
+  // A warning must actually have been expressed. A crack in a fossil does not mean anyone ignored a warning.
+  { kind: "warning", question: "DID ANYONE SEE IT COMING?", test: /\b(warn(?:ed|ing|ings)|reported (?:a |that |the )?(?:new )?(?:cracks?|leaks?)|raised (?:concerns?|the alarm))\b/i },
+  // A headcount, visitors, a rescue, and a population are NOT a death toll.
+  { kind: "toll", question: "HOW MANY DIED?", test: /\b(?:(?!(?:1[6-9]|20)\d\d\b)\d[\d,]*|hundreds?|thousands?|dozens?|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:(?:people|men|women|workers|passengers|victims)\s+(?:(?:were|had been)\s+)?(?:died|dead|killed|lost their lives)|(?:dead|deaths)|lives (?:were )?lost)\b|\b(?:killed|claimed the lives of)\s+(?:at least\s+)?\d[\d,]*\s+(?:people|workers|passengers)\b/i },
+  // A million insects, a company's revenue, or a dollar in someone else's pocket is not a cost.
+  { kind: "cost", question: "WHAT DID IT COST?", test: /^(?=.*\b(?:costs?|spent|spending|budget|price|paid|investment|invested)\b).*?(?:\$\s?\d|\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:(?:million|billion|thousand)\s+)?(?:dollars?|euros?|pounds sterling|USD|GBP|EUR)\b)/i },
+  { kind: "blame", question: "WHO WAS RESPONSIBLE?", test: /\b(?:was|were|found|held)\b[^.!?]{0,65}\b(?:responsible for (?:the (?:failure|collapse|loss|accident))|to blame|negligent|liable)|\b(?:investigators?|inquiry|court)\s+(?:found|held)\b[^.!?]{0,50}\bresponsible\b/i },
+  { kind: "failure", question: "WHAT WENT WRONG?", test: /\b(gave way|collapsed|ruptured|buckled|snapped|failed|gave out|broke apart)\b/i },
+  // Real discoveries, not merely a camera being lowered or a diagram shown.
+  { kind: "found", question: "WHAT DID THEY FIND?", test: /\b(?:they|he|she|engineers?|investigators?|divers?|scientists?|researchers?|archaeologists?|historians?|biologists?)\s+(?:found|discovered)\s+(?:that|a|an|the|evidence|traces|signs)\b/i },
+  { kind: "choice", question: "WHAT DID THEY DECIDE?", test: /\b(decided (?:to|that|not)|chose (?:to|not))\b/i },
   { kind: "answer", question: "WHAT COULD THEY DO?", test: /\b(the (?:answer|solution|fix) was|so they (?:built|drove|cut|poured|added))\b/i },
+  // Non-disaster paths: mechanism/adaptation, measurable scale and an evidenced historical or human turning point.
+  { kind: "adaptation", question: "HOW DOES IT SURVIVE?", test: /\b(?:survives?|survived)\b[^.!?]{0,80}\b(?:by|using|through|thanks to)\s+\S+/i },
+  { kind: "adapted", question: "HOW DID IT ADAPT?", test: /\badapted\b[^.!?]{0,80}\b(?:by|using|through|thanks to)\s+\S+/i },
+  { kind: "mechanism", question: "HOW DOES IT WORK?", test: /\b(?:works?|functions?|operates?)\s+by\s+\S+/i },
+  { kind: "scale", question: "HOW LARGE IS IT?", test: /\b(?:measures?|spans?|extends?)\s+(?:about\s+|nearly\s+|over\s+)?(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:hundred|thousand|million)\s+)?(?:meters?|metres?|kilometers?|kilometres?|miles?|feet|inches?)\b/i },
   { kind: "after", question: "WHAT CHANGED AFTER?", test: /\b(since then|new (?:rules|laws|codes|standards)|changed (?:the|how)|never again|today,? (?:every|engineers|dams|bridges))\b/i },
 ]);
 
@@ -107,6 +116,8 @@ export function plantQuestions(scenes, o = {}) {
   for (const s of sentences) {
     // The answer may come in the end-screen area; only the question card must open before it.
     if (s.at > duration - 1 || opensLoop(s.text)) continue;
+    // Do not presuppose a contested, hypothetical or negated answer just to inflate attention.
+    if (/\b(?:might|could have|may have|would have|unconfirmed|allegedly|hypothetically|no evidence|did not|didn't|never|not known)\b/i.test(s.text)) continue;
     const free = (/** @type {string} */ k) => { const at = used.get(k) ?? []; return at.length < perKind && at.every((t) => s.at - t >= CURIOSITY.repeatGap); };
     const a = ANSWERS.find((x) => free(x.kind) && x.test.test(s.text));
     if (!a) continue;
