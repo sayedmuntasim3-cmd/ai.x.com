@@ -92,6 +92,30 @@ function change(member,verb) {
   return {title,cam,steps:["Initial position",outcome],parts};
 }
 
+// A clearance is a relative distance. Keep the left face as a reference
+// and translate the other face without stretching either member. Do not
+// infer contact from "narrowed", or a previously sealed joint from "opened".
+function clearance(s) {
+  const match=/^(?:(?:the|a|an) )?(expansion joint|(?:gap|clearance) (?:at (?:the |an )?expansion joint|between (?:the )?(?:two )?(?:girders|beams|rails|segments|slabs|plates|deck sections|bridge spans|panels|flanges|blocks))) (?:had |has )?(widened|narrowed|opened|closed|increased|decreased)[.!]?$/.exec(s);
+  if (!match) return null;
+  const [,subject,verb]=match;
+  const wider=/^(widened|opened|increased)$/.test(verb);
+  const closed=verb==="closed";
+  const start=wider?77:99, end=wider?99:closed?64:77;
+  const face=x=>"M"+x+" 32h38v19h-38Z";
+  const marker=x=>"M"+x+" 28V55";
+  const parts=[
+    rect(26,32,38,19,{fill:.4}),
+    morph(face(start),face(end),{tone:"cyan",fill:.42}),
+    line(marker(64),{tone:"orange",w:.7}),
+    morph(marker(start),marker(end),{tone:"orange",w:.7,fill:0}),
+    arrow(start,60,end,60)
+  ];
+  const outcome=closed?"Gap closes":wider?"Gap widens":"Gap narrows";
+  const title=subject.includes("expansion joint")?"Expansion joint":subject.split(" between ")[1].replace(/^(?:the )?(?:two )?/,"");
+  return {verb,evidence:match[0],data:{title,cam,steps:["Relative gap",outcome],parts}};
+}
+
 // Section views are qualitative. Keep the spoken direction without adding
 // downstream failure, a weak foundation or a specific material.
 function pressure(s) {
@@ -133,7 +157,7 @@ export function composeMechanism(text) {
   const fracture=/\b(cracked|cracks|fractured|fractures) (?:the |a )?(concrete|steel|rock|glass|masonry|timber)\b/.exec(s);
   const observed=/\b(?:cracks?|fractures?|fissures?) (?:were |was |had been )?(?:noticed|found|detected|observed) (?:in|on) (?:the |a )?(dam|beam|pier|wall|deck|tank|slab|column|tunnel)\b/.exec(s);
   if (push && channel) return null;
-  const special=push||channel;
+  const special=push||channel||clearance(s);
   if ([r,m,c,g,special,fracture,observed].filter(Boolean).length!==1) return null;
   if (m && action.test(s.slice(m.index+m[0].length))) return null;
   if (r && route.test(s.slice(r.index+r[0].length))) return null;

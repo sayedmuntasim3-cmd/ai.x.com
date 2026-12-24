@@ -16,6 +16,7 @@ one stays to the end of its sentence (6 to 8.5 s, `render/visual-plan.mjs` planS
 - The lock now also passes a general picture that names two engineering things the narration itself names (one definite: a derrick, not "oil"), claims no disaster and names no other place (`topic-lock.mjs`, rule d). The later gates (another place, another event, a stranger, never said) are unchanged.
 - `engine/src/after-event.mjs`: a picture of the days after is the last choice for a line that speaks of something else; `render/after-pictures.mjs` checks the finished plan once more. Never an empty shot.
 - Measured on finished plans, not on a new render: Deepwater 191 shots wrong for their line, about a third changed by the last check alone (repeats and satellite views are not used as replacements), the rest had nothing better in the bank; Teton 0 changed. The render log lists every general picture and its shot (`General pictures:`). How much general footage now comes in is NOT measured: it needs a new film.
+- 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 
 ## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
 
