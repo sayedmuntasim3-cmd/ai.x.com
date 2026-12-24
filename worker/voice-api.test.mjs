@@ -909,3 +909,11 @@ test("a dead GitHub token: the start says it plainly, a retry drops nothing, and
   const again = await call(env, "POST", `/api/voice/${ID}/retry`, { headers: OWNER, fetch: async (/** @type {any} */ u) => new Response(null, { status: String(u).endsWith("/dispatches") ? 204 : 200 }) });
   assert.equal(again.status, 202);
 });
+
+test("Short delivery metadata validates stored files and never exposes raw paths or tickets", async()=>{
+  const {cleanDelivery}=await import("./voice-api.mjs");
+  const d=cleanDelivery({shortDetails:[{id:"short-2",state:"delivered",kit:{title:"/workspace/private",description:"?ticket=secret"}},{id:"short-1",state:"delivered"}]},{"short-2.mp4":100});
+  assert.deepEqual(d.shortDetails.map(s=>s.state),["file-missing","delivered","not-made"]);
+  assert.equal(d.shortDetails[1].quality.ready,false);
+  assert.doesNotMatch(JSON.stringify(d.shortDetails),/workspace|ticket/);
+});

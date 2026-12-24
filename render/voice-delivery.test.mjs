@@ -114,6 +114,23 @@ test("a film the master gate blocked says BLOCKED at the top of delivery.md, nev
   } finally { rmSync(f.dir, { recursive: true, force: true }); }
 });
 
+test("narration delivery keeps exact slots across render failure and upload refusal", async()=>{
+  const f=folders();
+  try{
+    writeFileSync(join(f.shorts,"shorts.json"),JSON.stringify({kind:"narration",shorts:[
+      {id:"short-1",failed:"/workspace/secret"},{id:"short-2",file:"/outside/no",start:0,end:30,seconds:30},
+      {id:"short-3",file:"/outside/no",start:31,end:60,seconds:29}]}));
+    const puts=[];
+    const fetchMock=async (url,init)=>{const n=new URL(url).pathname.split("/extra/")[1];puts.push(n);return new Response("{}",{status:n==="short-3.mp4"?413:201});};
+    const done=await deliverExtras({site:"https://s.example",id:"i",ticket:"t",fetch:fetchMock},{out:f.out,run:f.run,shorts:f.shorts,sleep:async()=>{}});
+    assert.deepEqual(puts.filter(n=>n.startsWith("short-")),["short-2.mp4","short-3.mp4"]);
+    assert.equal(puts.at(-1),"delivery.json");
+    assert.deepEqual(done.record.shortDetails.map(s=>s.state),["render-failed","delivered","upload-refused"]);
+    assert.equal(done.record.shortDetails[1].quality.ready,false);
+    assert.doesNotMatch(JSON.stringify(done.record.shortDetails),/workspace|outside/);
+  }finally{rmSync(f.dir,{recursive:true,force:true});}
+});
+
 test("the thumbnails go to the studio before the film, alone and without the checklist", async () => {
   const out = mkdtempSync(join(tmpdir(), "thumbs-first-"));
   for (const n of ["thumb-A.jpg", "thumb-C.jpg", "thumb-chosen.jpg", "thumbnails.json", "delivery.json", "upload-kit.json"]) writeFileSync(join(out, n), "x");

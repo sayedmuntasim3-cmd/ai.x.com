@@ -7,6 +7,8 @@
  * /api/voice/:id/extra/upload-kit.json; the links are the film view's `extras`.
  */
 
+import { cleanShortDetails } from "../engine/src/shorts-delivery.mjs";
+
 /** @typedef {{ id: string, name: string, url: string, preview: string }} Thumb */
 
 /**
@@ -25,7 +27,7 @@ export function packLinks(extras) {
     if (u) thumbs.push({ id: `TH-${k}`, name, url: u, preview: u + (u.includes("?") ? "&" : "?") + "inline=1" });
   }
   const shorts = [1, 2, 3].map((n) => ({ name: `short-${n}.mp4`, n, url: url(`short-${n}.mp4`) })).filter((s) => s.url).map((s) => ({ name: s.name, n: s.n, url: /** @type {string} */ (s.url) }));
-  const files = ["upload-kit.md", "upload-kit.json", "packaging.json", "boss-review.md", "research-crew.json"].map((name) => ({ name, url: url(name) })).filter((f) => f.url).map((f) => ({ name: f.name, url: /** @type {string} */ (f.url) }));
+  const files = ["upload-kit.md", "upload-kit.json", "packaging.json", "boss-review.md", "research-crew.json", "delivery.json"].map((name) => ({ name, url: url(name) })).filter((f) => f.url).map((f) => ({ name: f.name, url: /** @type {string} */ (f.url) }));
   return { thumbs, shorts, srt: url("film.srt"), kit: url("upload-kit.json"), files };
 }
 
@@ -79,4 +81,52 @@ export function packMissing(delivery, lang) {
   if (!delivery || typeof delivery !== "object") return { known: false, ok: false, line: "", items: [] };
   const items = (Array.isArray(delivery.items) ? delivery.items : []).filter((/** @type {any} */ i) => i?.status === "missing" || i?.status === "warn").map((/** @type {any} */ i) => ({ code: String(i.code), status: String(i.status), text: String(lang === "bn" ? i.bn || i.en : i.en || i.bn) }));
   return { known: true, ok: delivery.ok === true, line: String(lang === "bn" ? delivery.lineBn || delivery.line : delivery.line || delivery.lineBn || ""), items };
+}
+
+/** New narration Shorts details only. Legacy/Quran records keep their old
+ * links. For current records, all planned slots appear even when missing.
+ * @param {ReturnType<typeof packLinks>} links
+ * @param {any} delivery
+ * @param {"en"|"bn"} lang
+ */
+export function packShortRows(links,delivery,lang){
+  const rows=cleanShortDetails(delivery?.shortDetails);
+  if(!rows)return null;
+  const bn=lang==="bn";
+  const say=(/** @type {string} */ en,/** @type {string} */ bangla)=>bn?bangla:en;
+  return rows.map((r,i)=>{
+    const link=links.shorts.find(s=>s.name===r.name);
+    const url=r.state==="delivered"&&link?link.url:null;
+    const hasKit=Boolean(r.kit.title&&r.kit.description&&r.kit.hashtags.length);
+    const ready=Boolean(url&&r.quality.ready&&hasKit);
+    const score=r.quality.score===null?say("Score not measured","স্কোর মাপা হয়নি"):
+      `${r.quality.score}/10${r.quality.calibrated?"":say(" (uncalibrated)"," (তুলনামূলক যাচাই বাকি)")}`;
+    let reason="";
+    if(!url){
+      reason=r.state==="render-failed"?say("Short render failed","শর্ট রেন্ডার ব্যর্থ"):
+        r.state==="upload-refused"?say("Short upload failed","শর্ট আপলোড ব্যর্থ"):
+        say("No current Short file available","এই শর্টের বর্তমান ফাইল নেই");
+    }else if(r.quality.reason==="quality-check-failed")reason=say("Required quality checks failed","প্রয়োজনীয় মান যাচাই পাস করেনি");
+    else if(r.quality.reason==="below-minimum")reason=say("Score or dimension below the required minimum","স্কোর বা কোনো মান ন্যূনতম সীমার নিচে");
+    else if(r.quality.reason==="quality-unmeasured")reason=say("Full quality evidence is missing","সম্পূর্ণ মান যাচাই বাকি");
+    else if(r.quality.reason==="calibration-pending")reason=say("Benchmark validation pending","তুলনামূলক মান যাচাই বাকি");
+    else if(!r.quality.ready)reason=say("Quality checks have not passed","মান যাচাই পাস করেনি");
+    else if(!hasKit)reason=say("Upload title, description or tags missing","আপলোডের শিরোনাম, বিবরণ বা ট্যাগ বাকি");
+    const checkGroups=[
+      {ids:["opening-pixels","opening-motion-proxy","hook-words","hook-pixels","standalone-voice-hook"],label:say("Opening and hook","শুরু ও হুক")},
+      {ids:["setup-turn-payoff","general-audience-review","loop-proxy"],label:say("Story and ending","গল্প ও সমাপ্তি")},
+      {ids:["picture-fit-variety","portrait-format","premium-portrait","crop-fallback","subject-bars"],label:say("Pictures and framing","ছবি ও ফ্রেমিং")},
+      {ids:["video-stream-coverage","black-intervals","freeze-intervals","dark-flat-flags","source-holds","premium-motion-floor","flash"],label:say("Motion and flash review","মোশন ও আলো যাচাই")},
+      {ids:["source-rights-review"],label:say("Source rights review","উৎসের অধিকার যাচাই")},
+      {ids:["reference-word-events","phone-safe-pixels"],label:say("Captions","ক্যাপশন")},
+      {ids:["audio-stream-coverage","integrated-lufs","true-peak","voice-clarity"],label:say("Sound","সাউন্ড")},
+      {ids:["duration","container-span"],label:say("Length","দৈর্ঘ্য")},
+    ];
+    const issues=checkGroups.filter(g=>g.ids.some(id=>r.quality.failedChecks.includes(id))).map(g=>g.label);
+    const coverText=r.kit.coverFrame===null?null:say(`Review video frame at ${(r.kit.coverFrame/30).toFixed(2)}s for the cover`,`কভারের জন্য ভিডিওর ${(r.kit.coverFrame/30).toFixed(2)} সেকেন্ডের ফ্রেম যাচাই করুন`);
+    return {...r,n:i+1,url,ready,scoreText:score,reason,issues,coverText,
+      statusText:ready?say("Ready","তৈরি"):say("Not ready","তৈরি নয়"),
+      reviewText:say("Draft upload text — verify before publishing.","খসড়া আপলোড লেখা — প্রকাশের আগে যাচাই করুন।"),
+      missingKitText:say("Upload text incomplete","আপলোডের লেখা অসম্পূর্ণ")};
+  });
 }
