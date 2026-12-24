@@ -17,7 +17,7 @@
 import { creditFaults, creditRecord, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
-import { SPACE_ZOOM, spaceZoom, stateLevel } from "./space-zoom.mjs";
+import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
@@ -49,7 +49,7 @@ import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindo
 import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
-import { holdOverCards, measureTaste, ownOverlayCorners, prepareStill } from "./picture-taste.mjs";
+import { holdOverCards, measureTaste, ownOverlayCorners, prepareStill, showsPerson } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../engine/src/voice-moments.mjs";
@@ -82,12 +82,15 @@ import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../eng
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { applyVisualPlan } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
-import { designFill, capMechanisms, drawingSubject } from "./design-fill.mjs";
+import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
+import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
-import { capCardWords, breakCardRuns, holdPlainCards } from "./card-laws.mjs";
-import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
+import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures } from "./card-laws.mjs";
+import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
+import { limitHolds } from "./hold-limit.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
@@ -967,10 +970,16 @@ export async function guardTimeline(t, o) {
   const emptyNow = emptyShots(t.video, bad).length;
   const slots = Math.max(0, usable.size * 2 + new Set(t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && !bad.has(String(v.url))).map((/** @type {any} */ v) => String(v.url))).size * 2 - shownNow - emptyNow);
   { const sp = splitLongShots(t.video, { fps: t.fps, captions: t.captions, budget: slots }); if (sp.split.length) { t.video.splice(0, t.video.length, ...sp.video); log(`Shot split: ${sp.split.length} long shot(s) cut into ${sp.split.reduce((n, x) => n + x.parts, 0)} parts (${sp.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
+  // What the film is about decides which drawings are true: an earth dam's cutaway never explains a concrete one.
+  const film = { structure: String(/** @type {any} */ (t).visualPlan?.structure ?? "") || damMaterial((t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? "")).join(" ")), never: /** @type {any} */ (t).visualPlan?.never ?? [] };
+  { const off = dropUntrueDrawings(t.video, film); if (off.length) log(`Drawings: ${off.length} taken off, not true for this structure (${film.structure}): ${off.slice(0, 5).join(", ")}.`); }
   const presetOf = t.video.map((/** @type {any} */ v) => v.graphic?.preset).find((/** @type {any} */ p) => p && p in PACK_MECH);
   const mech = presetOf ? { preset: String(presetOf), words: /** @type {any} */ (PACK_MECH)[presetOf].words } : null;
   const bankFile = o.bank ?? [];
-  const repairOpts = { bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
+  // A newspaper page is shown only where the voice speaks of the news (render/press-pages.mjs).
+  const press = pressPagesToTheirLines(t.video, t.captions);
+  if (press.emptied.length) log(`Newspaper pages: ${press.emptied.length} taken off lines that say nothing of the news (${press.emptied.slice(0, 4).join(", ")}).`);
+  const repairOpts = { refuse: (/** @type {string} */ u) => press.pages.has(u) || isPressPage(bankFile.find((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "") === u)), bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
   const fixed = repairEmptyShots(t.video, repairOpts);
   const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
   /** @type {any} */ (t).blankShots = sum;
@@ -980,7 +989,7 @@ export async function guardTimeline(t, o) {
   // never knew the subject: a tower film got no tower drawing).
   { const topicText = drawingSubject(o.lock, (t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? "")).join(" "));
     for (const v of t.video) if (typeof v.filmTopic !== "string" || !v.filmTopic) /** @type {any} */ (v).filmTopic = topicText; }
-  const drawn = designFill(t.video, { captions: t.captions });
+  const drawn = designFill(t.video, { captions: t.captions, film });
   // The repeat cap holds the stand-ins (a fill's drawing at most twice, 60 s apart); the plan's designed mechanism cards are the explanation and
   // stay, unless the same drawing ran under 20 s before. A dropped shot becomes an empty slot and gets another picture or a card of its words.
   { const cap = capMechanisms(t.video); /** @type {any} */ (sum).mechanismCards = cap.kept; if (cap.demoted.length) { repairEmptyShots(t.video, repairOpts); log(`Mechanisms: ${cap.demoted.length} repeat(s) of a drawing given another picture (${[...new Set(cap.demoted.map((d) => d.preset))].join(", ")}); ${cap.kept.designed} designed + ${cap.kept.fill} fill card(s) kept, uses now ${JSON.stringify(cap.uses)}.`); /** @type {any} */ (sum).mechanismRepeatsReplaced = cap.demoted.length; } }
@@ -1004,7 +1013,9 @@ export async function guardTimeline(t, o) {
   await applyHookFloor(t, o, log);
   await applyColdOpen(t, o, log);
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
-  { const bk = backdropCards(t.video, { pool: [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])] }); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
+  { const pool = [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])].filter((/** @type {any} */ e) => !bad.has(e.url) && (!o.lock || topicLocked(e, o.lock ?? null).ok));
+    const bk = backdropCards(t.video, { pool }); const pictured = unphrasedToPictures(t.video, { pool });
+    if (pictured.length) log(`Card text: ${pictured.length} card(s) with no whole phrase of 7 words or fewer play their picture instead of a cut sentence.`); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
   // Phase 4: every number on screen lands on the word that says it, after every pass above has added or moved its graphics.
   /** @type {any} */ (sum).numbersLanded = applyLandNumbers(t, log);
@@ -1013,6 +1024,11 @@ export async function guardTimeline(t, o) {
   { const cw = capCardWords(t.video); if (cw.shortened.length) log(`Card laws: ${cw.shortened.length} card(s) over 7 words cut to their strongest run (${cw.shortened.slice(0, 3).map((x) => x.id).join(", ")}).`); /** @type {any} */ (sum).cardsCapped = cw.shortened.length;
     const br = breakCardRuns(t.video); if (br.held.length) log(`Card laws: ${br.held.length} card(s) in a run now hold the picture beside them (${br.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardRunsBroken = br.held.length;
     const hp2 = holdPlainCards(t.video); if (hp2.held.length) log(`Card laws: ${hp2.held.length} sentence(s) alone on black now hold the picture beside them (${hp2.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).plainHeld = hp2.held.length; }
+  // One picture never carries a run of held beats: past 9 s the next one takes another picture (render/card-laws.mjs spreadHolds).
+  { const pool = (o.bank ?? []).filter((/** @type {any} */ e) => e?.url && !bad.has(e.url) && (!o.lock || topicLocked(e, o.lock ?? null).ok));
+    const sh = spreadHolds(t.video, { pool, bad, captions: t.captions });
+    if (sh.spread.length || sh.stuck.length) log(`Held runs: ${sh.spread.length} beat(s) past 9 s of one picture took another (${sh.spread.slice(0, 4).map((x) => x.id).join(", ")}); ${sh.stuck.length} found none free.`);
+    /** @type {any} */ (sum).holdsSpread = sh.spread.length; /** @type {any} */ (sum).holdsStuck = sh.stuck.length; }
   // The opening keeps the winners' pace: at most 8 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
   // A held film clip plays on; it is never frozen on the file's first frame (engine/src/held-footage.mjs). Before the opening merges shots.
   { const on = playHeldFootage(t.video); if (on.length) log(`Held footage: ${on.length} clip(s) play on instead of freezing (${on.slice(0, 4).map((x) => `${x.id} from ${x.sourceIn} s`).join(", ")}).`); }
@@ -1029,7 +1045,12 @@ export async function guardTimeline(t, o) {
   applySettledEffects(t, log);
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
   { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
-  { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
+  { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
+  // After every pass that holds a picture: one picture never stays on for minutes (St. Francis run 51416961984: one house for 107 s).
+  { const lh = limitHolds(t.video, { bank: o.bank ?? [], bad, captions: t.captions, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}) });
+    if (lh.changed.length) log(`Held pictures: ${lh.changed.length} held shot(s) given another picture; the longest time on one still ${lh.longest.before} -> ${lh.longest.after} s.`);
+    /** @type {any} */ (sum).longestHold = lh.longest; }
+  { const off = dropFalseThirds(t.video); if (off.length) log(`Labels: ${off.length} name(s) taken off a picture that does not show them (${off.slice(0, 4).join("; ")}).`); }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
@@ -1039,7 +1060,7 @@ export async function guardTimeline(t, o) {
 }
 
 /** The picture shot nearest to shot `i` whose picture was not already tried. @param {any[]} video @param {number} i @param {Set<string>} tried */
-const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !tried.has(String(d.url)));
+const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !quotedComment(d) && !tried.has(String(d.url)));
 
 /** Give a shot its neighbour's picture, moving (engine/src/split-shots.mjs heldFootage). @param {any} v @param {any} donor @param {string} why */
 function holdPicture(v, donor, why) {
@@ -1355,7 +1376,7 @@ export async function renderFilm(o) {
         // content box is cut out (no black, no white border, no jagged mosaic edge), then framed by its shape: a camera's crop
         // toward the subject, a slow pan across a panorama or down a portrait; a blurred copy only for a picture too small to
         // fill the frame. No print frame: an archive picture is never a polaroid.
-        const shot = await prepareStill({ src, dir: dirs.cards, key: plateKey, width: W, height: H, frames: n, index: i, ffmpeg, ...(v.smallDocument ? { smallDocument: true } : {}) });
+        const shot = await prepareStill({ src, dir: dirs.cards, key: plateKey, width: W, height: H, frames: n, index: i, ffmpeg, ...(v.smallDocument ? { smallDocument: true } : {}), ...(!v.crop && showsPerson(v.sourceTitle) ? { person: true } : {}), band: 1 - (2 * bar) / H });
         // Its mid-tone, measured on the framed picture, not the whole source: a bright sky that the framing cuts off made
         // a dim picture read bright and be darkened (Teton SC0072). Pulled toward the film's mid-grey before the era grade.
         const framed = await probeClipWindow({ file: shot.plate, at: 0, span: 1, ffmpeg }).catch(() => null);
@@ -1524,7 +1545,7 @@ export async function renderFilm(o) {
       } catch (error) {
         warnings.push(`${v.id}: the route map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
-    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg, ...(stateLevel(v.map.label) ? { from: 3, to: Number(stateLevel(v.map.label)) } : {}) }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
+    } else if (type === "card" && v.map && process.env.ZUPONA_SPACE_ZOOM !== "off" && (await spaceZoom({ lat: Number(v.map.lat), lon: Number(v.map.lon), frames: v.frames, fps: t.fps, width: t.width, height: t.height, dir: join(dirs.cards, "space"), ffmpeg, ...zoomLevels(v.map) }).then((f) => { spaceClip = f; return true; }, (error) => { warnings.push(`${v.id}: the zoom from space could not be made (${error instanceof Error ? error.message.slice(0, 120) : error}); the drawn map stands in.`); return false; }))) {
       // From space to the place (render/space-zoom.mjs): real satellite pictures, level by level, then its name.
       input = ["-i", spaceClip];
       chain.push("setsar=1");
@@ -1589,10 +1610,10 @@ export async function renderFilm(o) {
     // is the same: its small plate in the corner left the rest of the frame black (run 51286365009, SC0051-1).
     if (overItsPicture(designed, v) && type === "card" && !mapped) {
       try {
-        const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
+        const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, bar, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
         if (!existsSync(over)) {
           if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
-          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, fps: t.fps, frames: v.frames, alpha: true, file: over, out: "", ffmpeg, ffprobe, browser: await browser });
+          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames: v.frames, alpha: true, file: over, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         const bd = await fetchClip(String(v.backdrop));
         const moving = isVideoUrl(bd);
@@ -1607,7 +1628,7 @@ export async function renderFilm(o) {
     }
     if (designed && type === "card" && !mapped) {
       try {
-        const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version })}-graphic.mp4`);
+        const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, bar, fps: t.fps, v: version })}-graphic.mp4`);
         if (!existsSync(shot)) {
           if (!browser) {
             browser = pw.chromium.launch();
@@ -1616,7 +1637,7 @@ export async function renderFilm(o) {
             browser.catch(() => {});
           }
           // A temp file of its own, checked, then renamed: a cut-off render never leaves a broken graphic behind.
-          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, fps: t.fps, frames: v.frames, file: shot, out: "", ffmpeg, ffprobe, browser: await browser });
+          await renderGraphicFile({ template: designed.template, data: designed.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames: v.frames, file: shot, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         input = ["-i", shot];
         chain.push("setsar=1");
@@ -1835,7 +1856,7 @@ export async function renderFilm(o) {
         const mov = join(dirs.cards, `${hash({ g: [m.template, m.data], n: frames, w: t.width, h: t.height, fps: t.fps, a: 1, v: 1 })}-moment.mov`);
         if (!existsSync(mov)) {
           if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
-          await renderGraphicFile({ template: m.template, data: m.data, width: t.width, height: t.height, fps: t.fps, frames, alpha: true, file: mov, out: "", ffmpeg, ffprobe, browser: await browser });
+          await renderGraphicFile({ template: m.template, data: m.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames, alpha: true, file: mov, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         const delay = Math.max(0, m.at - v.start).toFixed(3);
         const over = file + ".moment.mp4";

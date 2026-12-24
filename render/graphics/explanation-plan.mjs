@@ -112,7 +112,8 @@ function choose(v,groups,last,seen,allowed){
       if(kind==="impact"&&/warnings?|pass floodwater/i.test(text))continue;
       if(kind==="stress"&&/underneath|uplift/i.test(text))continue;
       if(kind==="plan" && /grout|cement|erosion|wash away/i.test(text))continue;
-      if(kind==="spring" && /snow|melt|season/i.test(text))continue;
+      // "the following spring" is a season, not water coming out of the ground.
+      if(kind==="spring" && (/snow|melt|season/i.test(text)||/^spring$/i.test(match[0])&&/\b(?:following|next|that|last|this|each|every|early|late|in|by|until|during|of)\s+(?:the\s+)?spring\b|\bspring\s+(?:of|floods?|thaw|rains?|water\s+high)\b/i.test(text)))continue;
       if(kind==="speed" && /\b(?:not|never)\b/i.test(text))continue;
       if(kind==="impact" && /face of|abutment/i.test(text))continue;
       if(kind==="seal" && /under the trench/i.test(text))continue;

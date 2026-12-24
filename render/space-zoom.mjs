@@ -10,6 +10,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { coastReach } from "./maps.mjs";
 
 export const SPACE_ZOOM = Object.freeze({
   tiles: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
@@ -31,6 +32,32 @@ const STATES = new Map(Object.entries(STATE_LEVEL).flatMap(([z, names]) => names
  * @param {string | undefined} label @returns {number | null}
  */
 export const stateLevel = (label) => STATES.get(String(label ?? "").trim().toLowerCase()) ?? null;
+
+/**
+ * The level a zoom onto a point at sea ends at, or null on land: the closest one with a coast still in the frame. At a
+ * street's scale the open sea is one flat blue, so 8 of the 10 maps of the Deepwater film were an empty plate (run 51461947355).
+ * @param {number} lat @param {number} lon @returns {number | null}
+ */
+export function seaLevel(lat, lon) {
+  const reach = coastReach(lon, lat);
+  // A bridge or a pier within about 3 km of the shore has its coast in the close view already.
+  if (reach === null || reach < 0.03) return null;
+  // Half the height seen at the end of the last level: 720 px at 1.6x, under the film's 2.39 bars, and the coast well inside, so it reads as land.
+  const half = (1280 / 2.39 / 2 / 1.6) * 0.45;
+  const perDegree = (/** @type {number} */ z) => (2 ** z * SPACE_ZOOM.tile) / (360 * Math.cos((lat * Math.PI) / 180));
+  let z = SPACE_ZOOM.to;
+  while (z > SPACE_ZOOM.from && reach * perDegree(z) > half) z -= 1;
+  return z;
+}
+
+/**
+ * The levels of a map card's zoom: a whole state, a point at sea, or a spot on land.
+ * @param {{ lat: number, lon: number, label?: string }} map @returns {{ from?: number, to?: number }}
+ */
+export function zoomLevels(map) {
+  const to = stateLevel(map.label) ?? seaLevel(Number(map.lat), Number(map.lon));
+  return to === null || to >= SPACE_ZOOM.to ? {} : { from: 3, to };
+}
 
 /** The point's place in the tile pyramid at zoom z: tile x/y with their fractions (Web Mercator). @param {number} lat @param {number} lon @param {number} z */
 export function tileXY(lat, lon, z) {

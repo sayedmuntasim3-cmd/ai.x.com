@@ -210,7 +210,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { prepareStill } from "./picture-taste.mjs";
+import { prepareStill, showsPerson } from "./picture-taste.mjs";
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 /** A picture file: a noisy test pattern, optionally inside black. */
@@ -392,4 +392,28 @@ test("the film's own 2.39:1 bars are not a border: a full picture passes, a smal
   assert.deepEqual((await measureTaste(file, film("documentary"))).unfilled.map((u) => u.id), ["FULL", "SMALL"]);
   assert.equal(insideBars(film("documentary")), "");
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("prepareStill: a trimmed picture of an odd width is not cut wider than its file", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "odd-"));
+  try {
+    const src = picture(dir, "odd.png", "1601x1101", [1601, 1000, 0, 101]);
+    const r = await prepareStill({ src, dir, key: "odd", width: 640, height: 360, frames: 30, index: 0 });
+    assert.equal(r.trimmed, true);
+    assert.equal(r.content.width, 1600);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a tall picture of a person stands whole between the bars; a place or an object keeps the old framing", async () => {
+  for (const yes of ["William Mulholland, 1924", "William Mulholland reading", "Portrait of a surveyor", "J. David Rogers, 1995", "Dr. Elwood Mead"]) if (!/^J\./.test(yes)) assert.equal(showsPerson(yes), true, yes);
+  for (const no of ["Standing section", "Penstocks at Power House No. 2", "Los Angeles street, 1913", "Teton Dam, 1976", "Twisted railroad track near Piru", "Mulholland Dam", ""]) assert.equal(showsPerson(no), false, no);
+  const dir = mkdtempSync(join(tmpdir(), "person-"));
+  try {
+    const o = { dir, width: 640, height: 360, frames: 30, index: 0 };
+    const src = picture(dir, "p.png", "800x1100");
+    const p = await prepareStill({ ...o, src, key: "p", person: true, band: 0.744 });
+    assert.equal(p.mode, "portrait");
+    assert.equal(p.filter, null, "no pan carries the head out of the frame");
+    assert.notEqual((await prepareStill({ ...o, src, key: "q" })).mode, "portrait");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

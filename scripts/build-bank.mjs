@@ -645,12 +645,14 @@ export function pickAssets(topic) {
     const loc = sourceUrl.startsWith("https://www.loc.gov/");
     const usgs = sourceUrl.startsWith("https://www.sciencebase.gov/");
     const commons = sourceUrl.startsWith("https://commons.wikimedia.org/");
+    // A Commons original refuses a crowd: the 1920 px copy is asked first, as the harvest does, the original last.
+    const files = commons ? [commonsThumbUrl(fileUrl), commonsThumbUrl(fileUrl, 1280), fileUrl].filter(Boolean) : [fileUrl];
     const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
       credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : "report-archive", sourceUrl, fileUrl, crop, year, place: topic.place ?? "",
+      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
@@ -1130,7 +1132,7 @@ export async function fetchAsset(asset, dir, o, stats) {
     try {
       // ScienceBase serves the USGS originals (7-9 MB) slowly: 90 s lost four of eighteen.
       const res = await http(candidate, {}, { timeoutMs: asset.source === "usgs" ? 300_000 : 90_000 });
-      if (!res.ok) continue;
+      if (!res.ok) { asset.lost = `HTTP ${res.status}`; continue; }
       const length = Number(res.headers.get("content-length") ?? "0");
       // Oversized is no longer a refusal: a picture over the file cap is shrunk below. Only a file too big to be worth fetching is skipped.
       if (length > MAX_SOURCE_BYTES) { stats.refusedSize += 1; continue; }
@@ -1381,6 +1383,20 @@ async function buildOne(o, topic) {
   if (stoppedAtDeadline) {
     stats.errors.push(`deadline: stopped after ${tried} of ${ordered.length} candidates; ${kept.length} kept and uploaded`);
     console.log(`  deadline reached: ${kept.length} kept from ${tried} tried`);
+  }
+
+  // A hand-picked picture is why the seed was written: one that did not come down is asked for again, alone, and its loss is said.
+  // (Deepwater, run 51426428498: all nine were lost and the log did not say so.)
+  if (o.download && pickIds.size) {
+    const have = () => new Set(kept.map((a) => a.id));
+    const chosen = ordered.filter((a) => pickIds.has(a.id));
+    for (const asset of chosen.filter((a) => !have().has(a.id))) {
+      const row = await fetchAsset(asset, dir, o, stats).catch((e) => { asset.lost = e instanceof Error ? e.message : String(e); return null; });
+      if (row) kept.push({ ...row, addedAt: new Date().toISOString() });
+      else { const why = `pick ${asset.id} lost: ${asset.lost ?? "not usable"}`; stats.errors.unshift(why); console.log(`  ! ${why}`); }
+    }
+    for (const a of kept) delete a.lost;
+    console.log(`  picks kept: ${chosen.filter((a) => have().has(a.id)).length} of ${pickIds.size}`);
   }
 
   const manifest = {

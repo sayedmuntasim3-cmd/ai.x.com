@@ -12,7 +12,7 @@
  *   - measureTaste     the finished master, shot by shot: filled share, hash, logo, text on black
  */
 import { wearRecord } from "../engine/src/credit-chips.mjs";
-import { heldFootage } from "../engine/src/split-shots.mjs";
+import { heldFootage, quotedComment } from "../engine/src/split-shots.mjs";
 import { spawn } from "node:child_process";
 import { LETTERBOX_LOOKS } from "./look.mjs";
 import { logoSource } from "../engine/src/logo-source.mjs";
@@ -213,7 +213,7 @@ export function contentBox(gray, w, h, o = {}) {
  * How a picture of this shape fills the frame, with no black and no border:
  *   cover      its shape is near the frame's: scale up and crop (a camera's crop), toward the subject
  *   pan-across a very wide panorama: full height, a slow pan across its width
- *   pan-down   a tall portrait: full width, a slow pan down its height
+ *   pan-down   a tall portrait: full width, a slow pan down part of its height
  *   blur-fill  the content is too small to fill the frame sharply: the last resort, over a blurred copy of itself
  * @param {{ width: number, height: number }} content the content box in pixels @param {number} frameAspect @param {{ minWidth?: number }} [o]
  * @returns {{ mode: "cover" | "pan-across" | "pan-down" | "blur-fill", ratio: number }}
@@ -224,6 +224,15 @@ export function framePlan(content, frameAspect, o = {}) {
   if (ratio > 1.7) return { mode: "pan-across", ratio };
   if (ratio < 0.6) return { mode: "pan-down", ratio };
   return { mode: "cover", ratio };
+}
+
+const NOT_A_NAME = /\b(dam|river|valley|canyon|creek|lake|bay|city|town|county|street|road|bridge|tunnel|tower|building|house|station|plant|school|company|railroad|track|tracks|aqueduct|reservoir|structure|section|fountain|memorial|power|san|santa|saint|los|new|fort|mount)\b/i;
+/** Does the picture's own title say it is a picture of a person ("William Mulholland, 1924", "Portrait of ...")? @param {unknown} title */
+export function showsPerson(title) {
+  const t = String(title ?? "").trim();
+  if (/\bportrait\b/i.test(t)) return true;
+  const name = /^(?:(?:Dr|Mr|Mrs|Miss|Gen|Col|Capt|Prof)\.? )?\p{Lu}\p{Ll}+(?: \p{Lu}\.)?(?: \p{Lu}[\p{L}'’-]+){1,2}(?=$|[,;(]| \p{Ll})/u.exec(t);
+  return Boolean(name && !NOT_A_NAME.test(name[0]));
 }
 
 /**
@@ -547,8 +556,8 @@ export async function ensurePlate(base, make) {
  * A still picture made ready to fill a W x H frame: its real content box is measured and cut out (no black, no white
  * border, no jagged mosaic edge), then framed by its shape (framePlan). `cover` and `blur-fill` come back as one plate for the
  * renderer's zoom-and-pan; the two pans come back as a plate and the crop filter that moves across it.
- * @param {{ src: string, dir: string, key: string, width: number, height: number, frames: number, index: number, ffmpeg?: string, smallDocument?: boolean }} o
- * @returns {Promise<{ mode: "cover" | "pan-across" | "pan-down" | "blur-fill", plate: string, filter: string | null, content: { width: number, height: number }, trimmed: boolean }>}
+ * @param {{ src: string, dir: string, key: string, width: number, height: number, frames: number, index: number, ffmpeg?: string, smallDocument?: boolean, person?: boolean, band?: number }} o band: the share of the height between the film's own bars
+ * @returns {Promise<{ mode: "cover" | "pan-across" | "pan-down" | "blur-fill" | "portrait", plate: string, filter: string | null, content: { width: number, height: number }, trimmed: boolean }>}
  */
 export async function prepareStill(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
@@ -558,7 +567,9 @@ export async function prepareStill(o) {
   const box = contentBox(img.gray, img.w, img.h);
   const [pw, ph] = (await bytes("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", o.src])).toString().trim().split("x").map(Number);
   const even = (/** @type {number} */ n) => Math.max(2, Math.round(n / 2) * 2);
-  const cw = even(box.w * pw), ch = even(box.h * ph), cx = Math.min(pw - cw, even(box.x * pw)), cy = Math.min(ph - ch, even(box.y * ph));
+  // Never wider than the file: 4757 px rounded up to 4758 and ffmpeg refused the crop, so a sound picture was lost ("could not be
+  // downloaded", St. Francis run 51416961984, which held the film back).
+  const cw = Math.min(even(box.w * pw), Math.floor(pw / 2) * 2), ch = Math.min(even(box.h * ph), Math.floor(ph / 2) * 2), cx = Math.min(pw - cw, even(box.x * pw)), cy = Math.min(ph - ch, even(box.y * ph));
   const crop = box.trimmed ? `crop=${cw}:${ch}:${Math.max(0, cx)}:${Math.max(0, cy)},` : "";
   const content = { width: box.trimmed ? cw : pw, height: box.trimmed ? ch : ph };
   // A small figure that is a document (smallDocument): always framed on a page behind it, at about 60 % of the frame, never cropped to fill it.
@@ -570,6 +581,14 @@ export async function prepareStill(o) {
   // Never zero speed at either end (BIG-5 Part 1): a soft ease blended with a constant glide, the same as engine/src/motion.mjs easeExpr.
   const smooth = `(0.6*${p}+0.4*(3*${p}*${p}-2*${p}*${p}*${p}))`;
   const forward = o.index % 2 === 0;
+  // A tall picture of a person is never cropped to the frame's width: the eyes left the picture (St. Francis run 51416961984, three
+  // times). Its upper two thirds, head included, stand whole between the bars, over a blurred copy of itself.
+  if (o.person && !o.smallDocument && content.width < content.height) {
+    const W2 = W * 2, H2 = H * 2, tall = Math.min(1, Math.max(content.width / content.height, 0.68)), high = even(H2 * (o.band ?? 1) * 0.95);
+    const plate = base.replace(/-[a-z]+(-t)?\.png$/, "-portrait$1.png");
+    await ensurePlate(plate, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-filter_complex", `[0]${crop}split=2[bg][fg];[bg]scale=${W2}:${H2}:force_original_aspect_ratio=increase,crop=${W2}:${H2},boxblur=40:2,eq=brightness=-0.1:saturation=0.8[bgb];[fg]crop=iw:trunc(ih*${tall.toFixed(3)}/2)*2:0:0,scale=-2:${high}:flags=lanczos[fgs];[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1`, tmp]));
+    return { mode: "portrait", plate, filter: null, content, trimmed: box.trimmed };
+  }
   if (plan.mode === "cover") {
     const W2 = W * 2, H2 = H * 2;
     await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale=${W2}:${H2}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W2}:${H2}:x='max(0,min(iw-${W2},${subject.x.toFixed(3)}*iw-${W2 / 2}))':y='max(0,min(ih-${H2},${subject.y.toFixed(3)}*ih-${H2 / 2}))',setsar=1`, tmp]));
@@ -581,7 +600,10 @@ export async function prepareStill(o) {
   }
   if (plan.mode === "pan-down") {
     await ensurePlate(base, (tmp) => runQuiet(ffmpeg, ["-v", "error", "-y", "-i", o.src, "-frames:v", "1", "-vf", `${crop}scale=${W}:'min(16000,trunc(ih*${W}/iw/2)*2)':flags=lanczos,setsar=1`, tmp]));
-    return { mode: "pan-down", plate: base, filter: `crop=${W}:${H}:x=0:y='(ih-${H})*${smooth}'`, content, trimmed: box.trimmed };
+    // A short way, never the whole height: a full-height pan ran a portrait of a dam down into its rubble foreground and ended
+    // there (Old River, run 51360071052, 0:25). It starts at the top, or ends at the bottom when the detail sits low.
+    const travel = `min(ih-${H}\\,${Math.round(H * 0.35)})`;
+    return { mode: "pan-down", plate: base, filter: `crop=${W}:${H}:x=0:y='${subject.y > 0.65 ? `(ih-${H}-${travel})+` : ""}${travel}*${smooth}'`, content, trimmed: box.trimmed };
   }
   // Last resort: the content is too small to fill the frame sharply; it sits over a blurred copy of itself.
   const W2 = W * 2, H2 = H * 2;
@@ -596,7 +618,7 @@ export async function prepareStill(o) {
  * @param {any[]} video the timeline's shots, changed in place @param {{ kinetic?: boolean, keep?: (v: any) => boolean }} [o] kinetic: a kinetic-type card is filler too (a voice film's cards are); keep: a card the renderer will draw as a designed graphic stays a card @returns {string[]} ids of the cards that were replaced
  */
 export function holdOverCards(video, o = {}) {
-  const pictured = (/** @type {any} */ v) => String(v?.type) === "clip" && v.url;
+  const pictured = (/** @type {any} */ v) => String(v?.type) === "clip" && v.url && !quotedComment(v);
   /** @type {string[]} */
   const out = [];
   video.forEach((v, i) => {

@@ -433,3 +433,9 @@ say so. Pictures of another structure are dropped since #645. Its topic, "Old Ri
 never asked for the structure by its bare name; it does now (`commonsAsks`). Pictures titled with the name are downloaded first
 (`titledFirst`): thirty 1973 pictures of other spillways had pushed them out. `popThumbnails` logs why it drew nothing.
 Deepwater then led with smoke from oil burned on purpose weeks later; such pictures are refused, and a calm sea with oil comes after the burning rig.
+
+**The St. Francis film (run 51416961984, 23 Dec) wore one 2006 rock three times.** Colour had lifted a modern photograph of a
+lump of concrete over the grey pictures of March 1928. In a film about a failure, a picture whose title (or, in colour, its
+date) is ten years later now comes after those of its own time, and so does another work of the same story, such as the aqueduct
+(`offTheHour`). A megaproject keeps its fresh colour pictures. A size ("661 FEET LONG") is left out when two stronger lines exist.
+Redrawn from that film's own fourteen pictures: the standing piece of the dam and the wreck, three different photographs.
