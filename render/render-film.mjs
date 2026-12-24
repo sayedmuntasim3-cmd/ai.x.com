@@ -1211,8 +1211,9 @@ export async function renderFilm(o) {
   // lookForShot does not know (a card drawn by the fallback).
   const lookOf = (/** @type {any} */ v, /** @type {any} */ fix) => gradeForShot(v, filmLook, fix);
   // Cinematic films are framed 2.39:1 with black bars, on every shot, so the frame never jumps.
-  // No black bars by itself (owner, 24 Dec: pictures fill the frame). Measured on Deepwater film 711: the bars covered a quarter
-  // of every picture and cut heads off. ZUPONA_BARS=on brings the 2.39:1 frame of the cinematic and ember looks back.
+  // No black bars by itself: 2.39:1 bars leave 74 % of the frame and the house rule wants at least 85 % filled (T17).
+  // Measured on Deepwater film 711: the bars hid a quarter of every picture and cut heads off. ZUPONA_BARS=on brings
+  // the 2.39:1 frame of the cinematic and ember looks back.
   const bar = process.env.ZUPONA_BARS === "on" && LETTERBOX_LOOKS.includes(filmLook) ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
   const BARS = bar ? `drawbox=x=0:y=0:w=iw:h=${bar}:color=black:t=fill,drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill` : "";
   const CARD_BG = (/** @type {number} */ frames) => `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, frames / t.fps / 4).toFixed(3)}`;
