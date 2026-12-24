@@ -5,7 +5,7 @@
  * the Champlain bank holds 163 archive pictures and no AI illustration (the owner library was added to the Hyatt bank only), and the
  * library's pictures carry no title or keyword, so nothing says which are scenes of an engineering disaster. A sample of the Hyatt
  * bank's AI pictures showed rescue crews, a flood under a bridge, a collapsed overpass, and also a flower shop and a metro platform.
- * So: (1) the pool is the topic's own AI pictures, else those of any other bank of the niche; (2) every picture is looked at once by the
+ * So: (1) the pool is the topic's own AI pictures (another topic's pool was allowed until 24 Dec 2026); (2) every picture is looked at once by the
  * free eyes (Groq) with one yes/no question before it may be used; with no eyes the pool is empty (never an unlooked-at picture).
  * Pure parts only here; the voice-film run supplies the manifests and the `look` function.
  */
@@ -16,12 +16,14 @@ export const VET_QUESTION = "Does this picture show an engineering disaster or i
 export const isAiAsset = (a) => a?.aiGenerated === true || a?.kind === "ai-illustration";
 
 /**
- * The AI illustrations to consider: the topic's own, else those of the other banks of the niche (first bank that has any).
- * @param {{ topic: string, manifest: any }[]} manifests the topic's manifest first, then the others
+ * The AI illustrations to consider: the topic's own, never another topic's. Until 24 Dec 2026 a bank with none borrowed the first other
+ * bank's: 38 pictures drawn for the Hyatt walkway stood in the owner's Teton Dam film (run 51515395274).
+ * @param {string} topic @param {{ topic: string, manifest: any }[]} manifests
  * @returns {{ asset: any, from: string }[]}
  */
-export function aiCandidates(manifests) {
+export function aiCandidates(topic, manifests) {
   for (const m of manifests ?? []) {
+    if (!topic || m?.topic !== topic) continue;
     const list = (Array.isArray(m?.manifest?.assets) ? m.manifest.assets : []).filter(isAiAsset);
     if (list.length) return list.map((/** @type {any} */ asset) => ({ asset, from: String(m.topic) }));
   }

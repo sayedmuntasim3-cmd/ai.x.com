@@ -12,7 +12,7 @@
  */
 import { motionBreath, impactSync } from "./motion.mjs";
 import { transitionReport } from "./transitions.mjs";
-import { eraOfYear, yearOfShot } from "./era.mjs";
+import { eraOfYear, yearOfShot, yearOfText } from "./era.mjs";
 
 /** The finish numbers. They are floors and ceilings, never moved by a caller to let a film through. */
 export const FINISH_STANDARD = Object.freeze({
@@ -71,7 +71,13 @@ export function finishReport(timeline) {
   }
   const grade = { pictures: pictures.length, graded, eras, dated: dated.slice(0, 40), share: pictures.length ? graded / pictures.length : 1 };
   if (pictures.length && grade.share < FINISH_STANDARD.gradedShare) flag("finish.ungraded", "block", `${pictures.length - graded} of ${pictures.length} pictures carry no grade`, "every picture is graded: its era's look or the film's house grade.");
-  if (!dated.length) flag("finish.no-era-picture", "warn", "no picture carries a date, so no era grade could be applied: the film is graded modern throughout", "keep the archive records' own year on the shot, so a 1929 still is not graded like drone footage.");
+  // A film of a recent event has no old picture to grade: its pictures' own titles say 2010 (Deepwater 51534959760). Titles only answer
+  // this question; an old year that stands in a title and was not graded is still flagged.
+  const recent = !dated.length && (() => {
+    const years = pictures.map((v) => yearOfShot(v) ?? yearOfText(v.sourceTitle)).filter((y) => y !== null);
+    return years.length > 0 && years.every((y) => eraOfYear(Number(y)) === "clean");
+  })();
+  if (!dated.length && !recent) flag("finish.no-era-picture", "warn", "no picture carries a date, so no era grade could be applied: the film is graded modern throughout", "keep the archive records' own year on the shot, so a 1929 still is not graded like drone footage.");
 
   // 2. Exposure jumps: what the renderer measured, or the shots' own readings when it has not run yet.
   const exposure = timeline?.finish?.exposure ?? null;

@@ -20,6 +20,7 @@ import { sectionFrame } from "./sections.mjs";
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
 import { mapSvg, projectPoint } from "../maps.mjs";
+import { ENGINEER_TEMPLATES } from "./engineer-kit.mjs";
 
 /** @typedef {{ width: number, height: number, fps: number, seconds: number, bar?: number }} Frame */
 
@@ -45,7 +46,7 @@ const GRAIN_TILE = (() => {
 const GRAIN = `<div class="gr"></div>`;
 const GRAIN_JS = `const bg=$('.bgn');if(bg)bg.style.background='radial-gradient(ellipse at '+(50+14*Math.sin(t*.45))+'% '+(40+8*Math.cos(t*.35))+'%,#17324e 0%,${NAVY} 55%,#07121f 100%)';const bp=$('.bpg');if(bp)bp.style.backgroundPosition=(t*1.4)+'em '+(t*.8)+'em';const gr=$('.gr');if(gr){const k=Math.floor(t*24);gr.style.backgroundPosition=((k*37)%128)+'px '+((k*91)%128)+'px';}`;
 
-const CHROME_CSS = `
+export const CHROME_CSS = `
 .gr{position:absolute;inset:0;background:url(${GRAIN_TILE});background-size:${64}px;mix-blend-mode:overlay;opacity:.16;pointer-events:none}
 .bgn{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#12283f 0%,${NAVY} 55%,#07121f 100%)}
 .bpg{position:absolute;inset:0;background-image:linear-gradient(rgba(79,209,232,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(79,209,232,.055) 1px,transparent 1px);background-size:6em 6em}
@@ -62,7 +63,7 @@ const CHROME_CSS = `
 const inBars = (bar) => { const at = (/** @type {number} */ n) => `${(bar * 100 + n).toFixed(1)}%`; return `.dA{position:absolute;left:0;right:0;top:${at(1)};bottom:${at(10.5)}}.kick{display:none}.fz{top:${at(1.5)}!important}.cap{bottom:${at(4.2)}!important}.phase{bottom:${at(3)}!important}.pips{bottom:${at(1.8)}!important}.foot{bottom:${at(1.8)}}`; };
 
 /** Background, kicker, footer, grade. @param {{ kicker?: string, foot?: string[] }} c @param {string} inner */
-function chrome(c, inner) {
+export function chrome(c, inner) {
   const foot = (c.foot ?? []).filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join("");
   return `<div class="bgn"></div><div class="bpg"></div>${inner}${c.kicker ? `<div class="kick">${esc(cap4(c.kicker))}<i></i></div>` : ""}${foot ? `<div class="foot">${foot}</div>` : ""}<div class="vig"></div>${GRAIN}`;
 }
@@ -72,7 +73,7 @@ function chrome(c, inner) {
  * the 6 % safe margins, so the push never crops a line.
  * @param {Parameters<typeof page>[0]} p
  */
-function kitPage(p) {
+export function kitPage(p) {
   return page({ ...p, seek: `${p.seek};{const st=$('.stage');if(st){st.style.transformOrigin='50% 50%';st.style.transform='scale('+(1+${KIT_PUSH}*t/T)+') translate('+(-0.35*Math.sin(t*.4))+'%,'+(0.25*Math.cos(t*.33))+'%)';}}` });
 }
 /** The slow push every kit graphic carries over its whole length (2.4 %). */
@@ -1613,5 +1614,5 @@ $('.sn').style.opacity=String(seg(t,.05,.35));const dp=D.word?(String(D.v).split
 };
 
 /** The motion kit's templates, beside TEMPLATES (templates.mjs). */
-export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE };
+export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };
 /** @typedef {keyof typeof MOTION_TEMPLATES} MotionTemplateName */

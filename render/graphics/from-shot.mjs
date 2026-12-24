@@ -165,6 +165,8 @@ export function graphicWords(g) {
     case "distance": return s(`${s(d.about)} ${num(d.miles)} miles ${s(d.text)}`);
     case "cube": return s(`${s(d.about)} ${num(d.value)} ${s(d.unit)}, in one cube`);
     case "toscale": return s(`${s(d.about)} ${num(d.feet)} ft ${s(d.text)}`);
+    case "gauges": case "barriers": return s(`${s(d.title)}: ${(Array.isArray(d.items) ? d.items : []).map((/** @type {any} */ i) => s(`${s(i.label)} ${s(i.text)}`)).join(" · ")}`);
+    case "links": return s([d.from, ...(Array.isArray(d.to) ? d.to : [])].map((/** @type {any} */ n) => s(n?.text ?? n)).join(" · "));
     case "mechanism": return s(d.title || (Array.isArray(d.steps) ? (typeof d.steps[0] === "string" ? d.steps[0] : d.steps[0]?.note) : ""));
     default: return s(d.text || d.title || d.label || "");
   }

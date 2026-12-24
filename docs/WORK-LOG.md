@@ -2,6 +2,20 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, an engineering film explains with its own kinds of drawing (NEXT-3-STEPS task 5)
+
+- Deepwater's plan has 77 drawings (was 19). Five new kinds in `render/graphics/engineer-kit.mjs` for every film: `gauges`, `trace`, `barriers`, `depth` (painted section through sea and rock), `links`. A row of 2 or 3 steps now stands whole in the frame (`timeline`).
+- A number card or a place map the film drew by itself gives its place to the script's drawing (never the title map). No film law was changed. Replayed on film 711's own files: 10 drawings placed before, 77 now.
+- A joined still stops at 6 s (motion 6/10 came from 7 s ones). A company's own guilty plea counts as the finding behind the word (safety 6/10). A film of a recent event is no longer told it lost its old pictures (grade 7/10).
+- `docs/voices/v3/30-length-8-minutes` and `31-length-60-minutes` test the length range (task 7): parts of the checked Johnstown and St. Francis scripts, no new fact.
+- Where a film may draw AI pictures, up to 12% of its shots may change a real picture of something else for a labelled drawing of the line, worst first, never for a stated fact. A self-test draws none, so this is unproven.
+
+## 24 Dec 2026, AI drawings carry their licence, no topic borrows another's, short voices are warned about
+
+- The studio's own FLUX drawings had no known licence and no source, so the upload kit failed `pictures-licensed` and `licences-safe`; worse, `ai-disclosure` said "no AI illustration on screen" (it knew only the owner's library). `drawnRecord` (`engine/src/illustration.mjs`) now names the model and its Apache 2.0 licence; `kit-credits.mjs` adds the model's page and counts them for YouTube's "Altered or synthetic content". Replayed on the owner's Teton film (run 51515395274): 3 unlicensed -> 0, 6 AI shots disclosed.
+- A film takes only its own topic's AI pictures (`aiCandidates(topic, ...)`): that Teton film had been offered 38 made for the Hyatt walkway. Teton's bank has none of its own, so it now gets none.
+- The voice form warns below 8 minutes (English and Bangla) and never blocks; self-tests do not pass through it. Seen in a browser at 2.5 min (shown) and 8.3 min (not shown). None of the three was seen on a new film yet.
+
 ## 24 Dec 2026, thumbnails reach the film (NEXT-3-STEPS task 1)
 They were drawn 12 minutes after the film was sent, when the page had stopped looking (run 51515395274). Now drawn and sent before the film (drawing took 19 s there); the film page
 shows them, wears the chosen one on the player and keeps looking until the delivery checklist is there; the film list shows it too. Seen in a browser with a made-up film; not yet in a real one.
@@ -30,6 +44,7 @@ Not yet seen: a new film whose thumbnails arrive before it. The judge now counts
 - Limit: the archive's mp4 of the fire is 320x240 (its 640x480 original is a wmv the search does not read). The 7 clips from DVIDS (docs/research/FOOTAGE-DEEPWATER.md on claude/boss-resume) are the better copies. Not seen in a film yet.
 Johnstown's plan got 13 more drawings (5 timelines, 5 charts, 3 maps: 25 -> 38), and its climax ("the center of the South Fork Dam gave way") now comes first in the list, because the three-in-five-minutes law had left it out. Counted on a made-up picture list at 150 words a minute: 26 planned + 15 said drawings, 244 of 1,728 s (14 %); the target is 35-55 %.
 Teton's plan got 10 more the same way (18 -> 28): 26 planned + 14 said, 185 -> 235 of 1742 s (13.5%).
+With the five kinds of PR #691 (gauges, trace, barriers, depth, links; merged into this branch) Johnstown's plan has 82 drawings; on the same made-up list 57 + 11 are placed, 24 % of the time. Every drawing was looked at; no film yet.
 - An acted film is refused at the source (`archiveDrama`), not only sorted last: the 1926 Johnstown drama and the 1946 cartoon are out, the three factual Johnstown films and the Coast Guard fire film stay, and the next hit takes the place. The 1926 record says no word of drama, so "Name (year)" by a private person without a factual word is refused too.
 
 - 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
