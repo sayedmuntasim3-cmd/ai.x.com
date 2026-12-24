@@ -51,3 +51,15 @@ test("another structure of the story is marked, stands last, and is left out of 
   assert.equal(bankFillList(assets, "old-river-control", "The Old River held back the Mississippi.").length, 1);
   assert.equal(bankFillList(assets, "old-river-control", "Downstream, the Bonnet Carre gates opened.").length, 2);
 });
+
+test("USGS gives only its photograph library's own items", async () => {
+  const { harvestUsgs } = await import("./build-bank.mjs");
+  const { net } = await import("./bank-sources.mjs");
+  const item = (id, scheme) => ({ id, title: `Teton Dam flood ${id}`, files: [{ contentType: "image/jpeg", url: "https://www.sciencebase.gov/x.jpg" }], identifiers: [{ scheme }], dates: [{ dateString: "1976-06-05" }] });
+  const real = net.fetch;
+  net.fetch = async () => new Response(JSON.stringify({ items: [item("a", "photoLibrary"), item("b", "doi")] }), { status: 200 });
+  try {
+    const got = await harvestUsgs({ id: "teton-dam", title: "Teton Dam", aliases: [] }, { delayMs: 0 }, { errors: [] });
+    assert.deepEqual(got.map((a) => [a.id, a.year, a.licence]), [["usgs-a", "1976", "PUBLIC-DOMAIN"]]);
+  } finally { net.fetch = real; }
+});

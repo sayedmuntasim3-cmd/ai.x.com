@@ -125,7 +125,10 @@ async function harvestCommons(topic, o, stats, articleImages = []) {
   const found = [];
   const seenSha = new Set();
   const seenTitle = new Set();
-  const strongNames = [topic.title, ...(topic.aliases ?? [])].map((n) => String(n).toLowerCase()).filter((n) => n.length >= 8);
+  // The wall's own phrases name the topic too: every "Los Angeles Aqueduct" file of the St. Francis film was refused without them.
+  // A generic kind word ("suspension bridge") of a script-made seed is not a name.
+  const generic = new Set(KINDS.flatMap((k) => k.must));
+  const strongNames = [topic.title, ...(topic.aliases ?? []), ...(topic.mustSay ?? []).filter((/** @type {string} */ m) => !generic.has(m))].map((n) => String(n).toLowerCase()).filter((n) => n.length >= 8);
   /**
    * @param {any} page
    * @param {boolean} [requireMatch] true for a category member: a Commons category tree also holds
@@ -449,7 +452,7 @@ export async function harvestNewspapers(topic, o, stats) {
       for (const c of parseChroniclingAmerica(await res.json(), topic, stats)) {
         if (seen.has(c.id)) continue;
         seen.add(c.id);
-        if (pagesRead < 8 && c.ocrUrl) {
+        if (pagesRead < 30 && c.ocrUrl) {
           pagesRead += 1;
           try {
             const ocr = await http(String(c.ocrUrl), {}, { timeoutMs: 45_000, attempts: 2 });
@@ -589,6 +592,39 @@ export async function harvestSmithsonian(topic, o, stats) {
       if (!res.ok) { stats.errors.push(`smithsonian "${q}": ${res.status}`); continue; }
       found.push(...parseSmithsonian(await res.json(), topic, stats));
     } catch (error) { stats.errors.push(`smithsonian "${q}": ${error.message}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
+/**
+ * The U.S. Geological Survey Photographic Library (ScienceBase, no key): its geologists photographed the dam failures, floods and
+ * slides of the last century themselves. Public domain. @param {any} topic @param {any} o @param {any} stats
+ */
+export async function harvestUsgs(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  const seen = new Set();
+  for (const name of [...new Set([topic.title, ...(topic.aliases ?? [])])].slice(0, 4)) {
+    try {
+      const res = await http(`https://www.sciencebase.gov/catalog/items?q=${encodeURIComponent(`"${name}"`)}&format=json&max=100&fields=title,summary,files,identifiers,dates`, {}, { timeoutMs: 60_000, attempts: 3 });
+      if (!res.ok) { stats.errors.push(`usgs "${name}": ${res.status}`); continue; }
+      for (const item of (await res.json())?.items ?? []) {
+        const file = (item?.files ?? []).find((/** @type {any} */ f) => f?.contentType === "image/jpeg" && f?.url);
+        // Only the photograph library's own items: the catalogue also holds other people's data and maps.
+        if (seen.has(item.id) || !file || !(item.identifiers ?? []).some((/** @type {any} */ x) => x?.scheme === "photoLibrary")) continue;
+        seen.add(item.id);
+        const year = String(item.dates?.[0]?.dateString ?? "").slice(0, 4);
+        const title = stripTags(item.title);
+        found.push({
+          id: `usgs-${String(item.id).slice(-10)}`, topic: topic.id, kind: "photo", title, caption: stripTags(item.summary).slice(0, 400), categories: ["U.S. Geological Survey"],
+          credit: "U.S. Geological Survey Photographic Library", creator: "U.S. Geological Survey", licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+          source: "usgs", sourceUrl: `https://www.sciencebase.gov/catalog/item/${item.id}`, fileUrl: file.url, width: null, height: null, year, place: topic.place ?? "",
+          keywords: [...new Set(title.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30), names: [],
+          archiveSmall: archiveSmallFor(year),
+        });
+      }
+    } catch (error) { stats.errors.push(`usgs "${name}": ${error instanceof Error ? error.message : error}`); }
     await sleep(o.delayMs);
   }
   return found;
@@ -1335,6 +1371,7 @@ async function buildOne(o, seed) {
   };
   await step("commons", harvestCommons(topic, o, stats, facts?.images ?? []));
   await step("nasa", () => harvestNasa(topic, o, stats));
+  await step("usgs", () => harvestUsgs(topic, o, stats));
   await step("loc", () => harvestLoc(topic, o, stats));
   await step("chronicling-america", () => harvestNewspapers(topic, o, stats));
   await step("nara", () => harvestNara(topic, o, stats));
