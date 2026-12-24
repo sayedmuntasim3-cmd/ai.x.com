@@ -81,10 +81,11 @@ import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
 import { seatBankOnLines } from "../engine/src/bank-lines.mjs";
-import { repairEmptyShots, emptyShots, spokenOver, plainCardShare } from "../engine/src/blank-shots.mjs";
+import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { applyVisualPlan } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
+import { freshPictures } from "./fresh-pictures.mjs";
 import { afterPicturesToTheirLines } from "./after-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
 import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
@@ -808,13 +809,17 @@ export async function applyColdOpen(t, o, log) {
  */
 export async function applyVisualEdit(t, o, ctx) {
   const { fetchClip, ffmpeg, ffprobe, log, warnings, stats } = ctx;
+  // What the repair already refused (a blank page, an off-topic picture, a press page) stays refused: this pass gave 20 such
+  // shots of Deepwater run 51534959760 their refused picture back.
+  const bad = ctx.bad ?? new Set();
+  const usableBank = (o.bank ?? []).filter((/** @type {any} */ e) => !bad.has(String(e?.url ?? e?.mediaUrl ?? "")));
   // W13 photo-poor strategy (engine/src/photo-poor.mjs): real photo > report figure > mechanism > map > owner AI illustration (tagged, "Illustration") >
   // kinetic type; no 3 of one kind in a row, AI at most 30 % and never for a line that claims a person or a fact.
   if (o.visualEdit !== false && o.strategy !== false && !process.env.NO_PHOTO_POOR) {
     try {
       const { applyStrategy } = await import("../engine/src/photo-poor.mjs");
       const isFigure = (/** @type {any} */ e) => /^figure\b|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(e?.title ?? ""));
-      const real = (o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library");
+      const real = usableBank.filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library");
       const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
       const r = applyStrategy(t.video, { photos: real.filter((/** @type {any} */ e) => !isFigure(e)), figures: real.filter(isFigure), ai: o.bankAi ?? [], people: o.people ?? [], narrationAt: narration });
       t.video.splice(0, t.video.length, ...r.video);
@@ -827,19 +832,20 @@ export async function applyVisualEdit(t, o, ctx) {
   if (o.visualEdit !== false && !process.env.NO_VISUAL_EDIT) {
     try {
       const { probePicture } = await import("../local/doc-probe.mjs");
-      const { editVisuals, runExcess, visualMeasure, visualGate } = await import("../engine/src/visual-editor.mjs");
+      const { editVisuals, visualMeasure, visualGate } = await import("../engine/src/visual-editor.mjs");
       /** @type {Record<string, any>} */ const facts = {};
       for (const v of t.video) if (v.type === "clip" && v.still && v.url && !facts[v.url]) { try { facts[v.url] = await probePicture(await fetchClip(v.url), { ffmpeg, ffprobe }); } catch { /* unprobed picture stays as it is */ } }
       const narrationAt = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((c) => c.start < b && c.end > a).map((c) => c.text).join(" ");
       const before = visualMeasure(t.video, facts);
       const edited = editVisuals(t.video, { facts, narrationAt });
       t.video.splice(0, t.video.length, ...edited.video);
-      // The shots it could not fix (a 2nd page inside 45 s, the rest of a 4 s page, a picture back inside 60 s, the 3rd+ of one kind in a
-      // row) get another real picture through the film's own picture choice (engine/src/blank-shots.mjs): spare, then the bank; never a card.
-      const force = new Set([...edited.needSwap, ...runExcess(t.video, facts)]);
+      // The full pages it could not fix (a 2nd page inside 45 s, the rest of a 4 s page, a picture back inside 60 s) get another real
+      // picture. A run of photographs is left alone: swapping a photo for a photo keeps the run, and on a film of photographs it
+      // re-chose 280 of 280 shots away from the pictures the eyes had picked for their lines.
+      const force = new Set(edited.needSwap);
       if (force.size) {
         const urlOf = new Map(t.video.map((/** @type {any} */ v) => [String(v.id), v.url]));
-        const swapped = repairEmptyShots(t.video, { force, noReturns: true, extra: o.bank ?? [], refuse: (/** @type {string} */ u) => Boolean(facts[u]?.textHeavy), ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, title: String(t.title ?? "") });
+        const swapped = repairEmptyShots(t.video, { force, noReturns: true, extra: usableBank, bad, refuse: (/** @type {string} */ u) => Boolean(facts[u]?.textHeavy) || Boolean(ctx.refuse?.(u)), ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, title: String(t.title ?? "") });
         for (const v of t.video) if (urlOf.has(String(v.id)) && urlOf.get(String(v.id)) !== v.url) { delete v.crop; delete v.docMoment; delete v.framing; delete v.highlight; if (v.frame === "print") delete v.frame; if (v.style === "paper") delete v.style; }
         /** @type {any} */ (stats).visualSwaps = swapped.changes.filter((c) => force.has(String(c.id))).length;
       }
@@ -908,6 +914,9 @@ export function closeSoftly(video, fps) {
 export async function guardTimeline(t, o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const log = o.log ?? (() => {});
+  // A newspaper page is never lent from the bank: holds, backdrops and fills copied three 1928 pages onto 24 shots of the St. Francis
+  // plan (the pools never asked). A shot that had one on a line about the news keeps it (render/press-pages.mjs).
+  if (o.bank) o = { ...o, bank: o.bank.filter((/** @type {any} */ e) => !isPressPage(e)) };
 // J1: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be used (missing, over
 // the size limit, not decodable) are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed
 // text card with the spoken words (engine/src/blank-shots.mjs). Hyatt film 477c6f27 had 35 blank frames from one 416 MB clip.
@@ -947,6 +956,7 @@ export async function guardTimeline(t, o) {
   }
   // J2: a picture that does not name the film's subject (topic-lock.json, written by local/voice-film.mjs) is refused the same way.
   const lockOff = [];
+  const onTopic = (/** @type {any} */ c) => { const r = topicLocked(c, o.lock ?? null); return r.ok || namesTheSite(c, o.lock, r.why); };
   if (o.lock) {
     /** @type {Map<string, any>} */
     const by = new Map();
@@ -955,7 +965,7 @@ export async function guardTimeline(t, o) {
       if (v.sourceTitle) e.titles.add(String(v.sourceTitle));
       by.set(String(v.url), e);
     }
-    for (const [url, e] of by) if (!topicLocked({ title: [...e.titles].join(" "), sourcePageUrl: e.page }, o.lock).ok) { bad.add(url); lockOff.push(url); why.set(url, "off-topic picture"); }
+    for (const [url, e] of by) if (!onTopic({ title: [...e.titles].join(" "), sourcePageUrl: e.page })) { bad.add(url); lockOff.push(url); why.set(url, "off-topic picture"); }
   }
   // Footage of another kind of event (police shootout, combat, a game trailer) that the words around the shot never talk about is refused
   // even when no topic was typed and there is no lock (Teton run 50664149817: 9 of 26 moving shots were shootout/bodycam videos).
@@ -983,7 +993,7 @@ export async function guardTimeline(t, o) {
   // A newspaper page is shown only where the voice speaks of the news (render/press-pages.mjs).
   const press = pressPagesToTheirLines(t.video, t.captions);
   if (press.emptied.length) log(`Newspaper pages: ${press.emptied.length} taken off lines that say nothing of the news (${press.emptied.slice(0, 4).join(", ")}).`);
-  const repairOpts = { refuse: (/** @type {string} */ u) => press.pages.has(u) || isPressPage(bankFile.find((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "") === u)), bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
+  const repairOpts = { refuse: (/** @type {string} */ u) => press.pages.has(u) || isPressPage(bankFile.find((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "") === u)), bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => onTopic(c) } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
   // The bank's pictures chosen for a line (local/bank-lines.mjs) sit down first; the repair below fills what is left.
   if (o.bankLines?.length) {
     const seated = seatBankOnLines(t.video, o.bankLines, bankFile, { empty: emptyShots(t.video, bad), bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
@@ -1018,11 +1028,11 @@ export async function guardTimeline(t, o) {
   // its own framing or document line. Footage and designed moments are not split.
   { const bs = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (bs.split.length) { t.video.splice(0, t.video.length, ...bs.video); log(`Beats: ${bs.split.length} held picture(s) cut into ${bs.split.reduce((n, x) => n + x.parts, 0)} parts (${bs.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsSplit = bs.split.length; } }
   // The visual editor (W13, #362) on the one plan: documents cropped to the figure or the spoken line with a paper frame and a highlight; repeats reframed.
-  await applyVisualEdit(t, o, { fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
+  await applyVisualEdit(t, o, { bad, refuse: repairOpts.refuse, fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
   await applyHookFloor(t, o, log);
   await applyColdOpen(t, o, log);
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
-  { const pool = [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])].filter((/** @type {any} */ e) => !bad.has(e.url) && (!o.lock || topicLocked(e, o.lock ?? null).ok));
+  { const pool = [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])].filter((/** @type {any} */ e) => !bad.has(e.url) && (!o.lock || onTopic(e)));
     const bk = backdropCards(t.video, { pool }); const pictured = unphrasedToPictures(t.video, { pool });
     if (pictured.length) log(`Card text: ${pictured.length} card(s) with no whole phrase of 7 words or fewer play their picture instead of a cut sentence.`); log(`Card backdrops: ${bk.backed.length} of ${bk.plain} words-cards now sit on a blurred picture (${bk.bare} still on black).`); /** @type {any} */ (sum).cardBackdrops = { backed: bk.backed.length, plain: bk.plain, bare: bk.bare }; }
   await applyLoopReminders(t, o, log);
@@ -1034,7 +1044,7 @@ export async function guardTimeline(t, o) {
     const br = breakCardRuns(t.video); if (br.held.length) log(`Card laws: ${br.held.length} card(s) in a run now hold the picture beside them (${br.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).cardRunsBroken = br.held.length;
     const hp2 = holdPlainCards(t.video); if (hp2.held.length) log(`Card laws: ${hp2.held.length} sentence(s) alone on black now hold the picture beside them (${hp2.held.slice(0, 4).map((h) => `${h.id}<-${h.from}`).join(", ")}).`); /** @type {any} */ (sum).plainHeld = hp2.held.length; }
   // One picture never carries a run of held beats: past 9 s the next one takes another picture (render/card-laws.mjs spreadHolds).
-  { const pool = (o.bank ?? []).filter((/** @type {any} */ e) => e?.url && !bad.has(e.url) && (!o.lock || topicLocked(e, o.lock ?? null).ok));
+  { const pool = (o.bank ?? []).filter((/** @type {any} */ e) => e?.url && !bad.has(e.url) && (!o.lock || onTopic(e)));
     const sh = spreadHolds(t.video, { pool, bad, captions: t.captions });
     if (sh.spread.length || sh.stuck.length) log(`Held runs: ${sh.spread.length} beat(s) past 9 s of one picture took another (${sh.spread.slice(0, 4).map((x) => x.id).join(", ")}); ${sh.stuck.length} found none free.`);
     /** @type {any} */ (sum).holdsSpread = sh.spread.length; /** @type {any} */ (sum).holdsStuck = sh.stuck.length; }
@@ -1057,13 +1067,17 @@ export async function guardTimeline(t, o) {
   { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
   { const nd = drawNumbers(t.video, { fps: t.fps, keep: repicked }); if (nd.drawn.length) { t.video.splice(0, t.video.length, ...nd.video); log(`Numbers drawn as what they count: ${nd.drawn.length} (${nd.drawn.slice(0, 5).map((d) => d.text).join(", ")}).`); } }
   // After every pass that holds a picture: one picture never stays on for minutes (St. Francis run 51416961984: one house for 107 s).
-  { const lh = limitHolds(t.video, { bank: o.bank ?? [], bad, captions: t.captions, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}) });
+  { const lh = limitHolds(t.video, { bank: o.bank ?? [], bad, captions: t.captions, ...(o.lock ? { accept: (/** @type {any} */ c) => onTopic(c) } : {}) });
     if (lh.changed.length) log(`Held pictures: ${lh.changed.length} held shot(s) given another picture; the longest time on one still ${lh.longest.before} -> ${lh.longest.after} s.`);
     /** @type {any} */ (sum).longestHold = lh.longest; }
   // A picture of the days after (a protest, a clean-up, a bird ward) leaves the lines that speak of something else (Deepwater run 51461947355).
-  { const ap = afterPicturesToTheirLines(t.video, { bank: o.bank ?? [], bad, captions: t.captions, keep: repicked, ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null), accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}) });
+  { const ap = afterPicturesToTheirLines(t.video, { bank: o.bank ?? [], bad, captions: t.captions, keep: repicked, ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null), accept: (/** @type {any} */ c) => onTopic(c) } : {}) });
     if (ap.changed.length || ap.kept.length) log(`Days after: ${ap.changed.length} picture(s) of the days after taken off other lines (${ap.changed.slice(0, 4).map((x) => `${x.id} ${x.kind}`).join(", ")}); ${ap.kept.length} stayed, nothing better free.`);
     /** @type {any} */ (sum).daysAfter = { changed: ap.changed.length, kept: ap.kept.length }; }
+  // Last: every pass that changes a picture has run, so this is what is on screen. A second showing takes a picture not yet shown.
+  { const fp = freshPictures(t.video, { bank: o.bank ?? [], lines: o.bankLines ?? [], bad, refuse: repairOpts.refuse, accept: repairOpts.accept, captions: t.captions, keep: repicked });
+    log(`Fresh pictures: ${fp.repeats} showing(s) of a picture already shown; ${fp.repeats - fp.left} took one not yet shown that fits the line (${fp.changed.filter((c) => c.by === "line").length} shot(s) by what it shows, ${fp.changed.filter((c) => c.by === "words").length} by its title), ${fp.left} kept: nothing fitting was free.`);
+    /** @type {any} */ (sum).freshPictures = { repeats: fp.repeats, left: fp.left }; }
   // Which shots show a thing of the kind and not the film's own: whoever watches the film checks that none can be read as this event.
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }
@@ -1124,7 +1138,7 @@ export async function renderFilm(o) {
   }
   const decisions = willDraw && !o.canonical && !o.joinParts ? planAnimations(t) : null;
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
-  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
+  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.bankLines ? { bankLines: o.bankLines } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
   if (!o.canonical) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
