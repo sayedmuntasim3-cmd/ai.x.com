@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2025-isfahan-explosion",
+  "topic": "2025-isfahan-explosion",
+  "title": "2025-isfahan-explosion",
+  "builtAt": "2026-12-24T10:36:02.665Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2025-isfahan-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

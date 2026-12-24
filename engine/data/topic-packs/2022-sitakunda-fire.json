@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2022-sitakunda-fire",
+  "topic": "2022-sitakunda-fire",
+  "title": "2022-sitakunda-fire",
+  "builtAt": "2026-12-24T10:36:01.715Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2022-sitakunda-fire",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
