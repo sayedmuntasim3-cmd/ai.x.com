@@ -25,7 +25,7 @@ key.sort((a, b) => a.start - b.start);
 await Promise.all(key.map(async (k, i) => {
   k.n = i + 1; const f = `${t}/${k.id}`, right = k.left === "new" ? "old" : "new";
   await writeFile(`${f}.txt`, `${k.n}. ${k.line}`.slice(0, 210).replace(/(.{1,74})(\s|$)/g, "$1\n"));
-  await run("ffmpeg", ["-v", "error", "-y", "-i", `${f}.${k.left}.png`, "-i", `${f}.${right}.png`, "-filter_complex", `hstack,pad=620:270:6:0:white,drawtext=textfile='${f}.txt':x=6:y=208:fontsize=15:fontcolor=black:line_spacing=3`, `${t}/s${String(i).padStart(3, "0")}.png`]);
+  await run("ffmpeg", ["-v", "error", "-y", "-i", `${f}.${k.left}.png`, "-i", `${f}.${right}.png`, "-filter_complex", `hstack,pad=620:270:6:0:white,drawtext=textfile='${f}.txt':x=6:y=208:fontsize=15:fontcolor=black:line_spacing=3,format=rgb24`, `${t}/s${String(i).padStart(3, "0")}.png`]);
 }));
 for (let i = 0, n = 1; i < key.length; i += +per, n += 1) await run("ffmpeg", ["-v", "error", "-y", "-start_number", String(i), "-i", `${t}/s%03d.png`, "-vf", `tile=2x${Math.ceil(Math.min(+per, key.length - i) / 2)}:color=white`, "-frames:v", "1", `${out}-${n}.jpg`]);
 await writeFile(`${out}.key.json`, JSON.stringify(key, null, 1));
