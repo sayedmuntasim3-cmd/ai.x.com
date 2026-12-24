@@ -121,6 +121,14 @@ export const STANDARD = Object.freeze({
   transitionMiss: 0.15,
 });
 
+/**
+ * The one switch for acting on the eyes' refusals: change the picture (render/last-look.mjs), stop the release, re-pick.
+ * Off (mark and warn only): on two topics the changes were not clearly better (3 of 9, 1 of 2) and 2 of 6 "sure" refusals were
+ * right pictures (docs/missions/pictures10/tools/eye-verdicts.json). Turn on only with a judge that agrees with the eye.
+ * @param {Record<string, string | undefined>} [env]
+ */
+export const lastLookActs = (env = process.env) => env.ZUPONA_LAST_LOOK_ACTS === "on";
+
 /** A refusal sure enough to stop the release; one with no number is not. @param {any} v */
 export function surelyWrong(v) {
   return v?.eyes?.fits === false && typeof v.eyes.sure === "number" && v.eyes.sure < STANDARD.wrongSure;
@@ -518,7 +526,7 @@ export function critique(timeline, report = {}, evidence = {}) {
   if (refused.length) {
     const sure = refused.filter((/** @type {any} */ v) => surelyWrong(v));
     const named = (sure.length ? sure : refused).slice(0, 8).map((/** @type {any} */ v) => v.id).join(", ");
-    add({ ...msg("critic.wrongPicture", { count: refused.length, sure: sure.length, ids: named }), severity: sure.length ? "block" : "warn", value: refused.length });
+    add({ ...msg("critic.wrongPicture", { count: refused.length, sure: sure.length, ids: named }), severity: sure.length && lastLookActs() ? "block" : "warn", value: refused.length });
   }
   // A dark non-designed shot is unusable picture; a designed shot's soft backdrop is not.
   const dark = evidence.dark ?? [];

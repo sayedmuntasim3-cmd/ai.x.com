@@ -18,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { STANDARD, surelyWrong } from "./critic.mjs";
+import { STANDARD, lastLookActs, surelyWrong } from "./critic.mjs";
 import { footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { partRange } from "./render-film.mjs";
 import { samePictureRecord } from "../engine/src/picture-identity.mjs";
@@ -98,7 +98,7 @@ export function failingShots(report) {
   for (const s of shots) {
     if (PICTURED.has(String(s.type)) && !s.url) add(s.id, "critic.media");
     if (Number.isFinite(Number(s.relevance)) && Number(s.relevance) < STANDARD.relevanceMin) add(s.id, "critic.relevance");
-    if (surelyWrong(s)) add(s.id, "critic.wrongPicture");
+    if (lastLookActs() && surelyWrong(s)) add(s.id, "critic.wrongPicture");
   }
   const picture = report?.picture ?? {};
   for (const f of picture.flicker ?? []) add(f.id, "critic.flicker");

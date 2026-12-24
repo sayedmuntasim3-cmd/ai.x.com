@@ -3,8 +3,8 @@
 /**
  * The last look: our own eyes on every picture of the finished plan, after every pass that fills or changes shots.
  * The pictures step looks only at its own first choice, so on Deepwater run 51534959760 214 of 390 pictures on screen had never
- * been looked at for their line. A picture the eyes refuse gives way to another of the shot's own that they accept; with none
- * it stays, marked, and the critic stops the release on a sure refusal (critic.wrongPicture). Nothing becomes a card here.
+ * been looked at for their line. A refused picture is marked and the critic warns (critic.wrongPicture). Changing it and
+ * stopping the release are behind one switch, off (critic.mjs lastLookActs, ZUPONA_LAST_LOOK_ACTS=on). Nothing becomes a card here.
  *
  *   node render/last-look.mjs --run run --timeline plan/timeline.json [--minutes 45]
  *   node render/last-look.mjs --timeline plan/timeline.round.json --apply run/last-look.json     (no eyes: the same verdicts again)
@@ -14,7 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { judgePicture, STANDARD } from "./critic.mjs";
+import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 
@@ -100,7 +100,7 @@ export function swap(v, c) {
  * @param {any} timeline changed in place
  * @param {{ look: (question: string, url: string) => Promise<string>, frame: (v: any) => Promise<string>, sentences?: Map<string, string>,
  *   ranked?: Map<string, any[]>, bank?: any[], known?: { shot: string, url: string, fits: boolean, sees?: string, why?: string }[], world?: any,
- *   over?: () => boolean }} o
+ *   over?: () => boolean, act?: boolean }} o
  */
 export async function lastLook(timeline, o) {
   const video = timeline.video ?? [];
@@ -137,7 +137,7 @@ export async function lastLook(timeline, o) {
     if (said.fits) { record(said); continue; }
     stats.refused += 1;
     const sure = yesSure(said.why);
-    if (sure === null || sure >= OWN_DOUBT) { record(said); stats.left += 1; continue; }
+    if (!(o.act ?? lastLookActs()) || sure === null || sure >= OWN_DOUBT) { record(said); stats.left += 1; continue; }
     // The pictures ranked for the lines around this one are on the same part of the story; the topic's checked bank after them
     // (the candidates are mostly on screen already).
     const near = shots.slice(Math.max(0, i - NEAR), i + NEAR + 1).filter((x) => baseId(x.id) !== baseId(v.id)).flatMap((x) => o.ranked?.get(baseId(x.id)) ?? []);
