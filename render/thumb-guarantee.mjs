@@ -183,11 +183,13 @@ export function annotateKit(dir, best, list) {
 }
 
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
-  const { values } = parseArgs({ args: process.argv.slice(2), options: { film: { type: "string" }, timeline: { type: "string" }, run: { type: "string" }, out: { type: "string" }, font: { type: "string" }, topic: { type: "string" } } });
+  const { values } = parseArgs({ args: process.argv.slice(2), options: { film: { type: "string" }, timeline: { type: "string" }, run: { type: "string" }, out: { type: "string" }, font: { type: "string" }, topic: { type: "string" }, keep: { type: "boolean" } } });
   if (!values.out || !values.film || !values.timeline) { console.error("Usage: node render/thumb-guarantee.mjs --film out/film.mp4 --timeline out/film.timeline.json [--run run] --out out [--topic T]"); process.exit(2); }
   const log = (/** @type {string} */ l) => console.log(l);
   mkdirSync(values.out, { recursive: true });
-  try { await voiceThumbnails({ film: values.film, timeline: values.timeline, run: values.run, out: values.out, font: values.font, topic: values.topic, log }); } catch (e) { console.log(`::warning::hero thumbnails failed (${String(/** @type {any} */ (e)?.message ?? e).split("\n")[0]}); using film frames`); }
+  // --keep: the three already sent to the studio before the film are not drawn again.
+  const have = values.keep && IDS.every((k) => { const f = join(/** @type {string} */ (values.out), `thumb-${k}.jpg`); return existsSync(f) && isThumbFile(f); });
+  if (!have) try { await voiceThumbnails({ film: values.film, timeline: values.timeline, run: values.run, out: values.out, font: values.font, topic: values.topic, log }); } catch (e) { console.log(`::warning::hero thumbnails failed (${String(/** @type {any} */ (e)?.message ?? e).split("\n")[0]}); using film frames`); }
   const r = await guaranteeThumbnails({ film: values.film, timeline: values.timeline, run: values.run, out: values.out, font: values.font, topic: values.topic, log });
   if (r.thumbnails.length < 3) { console.log(`::error::only ${r.thumbnails.length} of 3 thumbnails exist`); process.exit(1); }
 }

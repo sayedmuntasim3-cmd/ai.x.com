@@ -45,7 +45,7 @@ export const EMON_VOICE_ID = "zupona-phonon-easton";
 /** @type {LibraryVoice} */
 export const EMON_VOICE = Object.freeze({
   id: EMON_VOICE_ID, name: "Emon", gender: "male", rank: 2, score: null,
-  character: { en: "Storyteller · natural American English", bn: "গল্পকার · স্বাভাবিক আমেরিকান ইংরেজি" }, measured: null,
+  character: { en: "All-rounder · natural American English", bn: "অলরাউন্ডার · স্বাভাবিক আমেরিকান ইংরেজি" }, measured: null,
 });
 /** The documentary voice: designed from a text description, no real person (docs/voices/documentary-2026-12-24). Text → Voice only. */
 export const DOCUMENTARY_VOICE_ID = "zupona-documentary";
