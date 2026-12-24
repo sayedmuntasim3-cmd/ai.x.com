@@ -81,3 +81,10 @@ test("a held picture borrowed from a film keeps playing that film from beside th
   assert.deepEqual(heldFootage({ url: "https://a/b.mp4", start: 10, end: 14, sourceIn: 1 }, { start: 4, end: 10 }), { sourceIn: 0 });
   assert.deepEqual(heldFootage({ url: "https://a/b.jpg", start: 0, end: 4 }, { start: 4, end: 8 }), { still: true, sourceIn: 0 });
 });
+
+test("a drawing planned with the script is never cut in two, however long; any other long card still is", async () => {
+  const { splitLongShots } = await import("../src/split-shots.mjs");
+  const card = { type: "card", shotType: "diagram", graphic: { template: "mechanism" }, start: 40, end: 48, frames: 240 };
+  assert.equal(splitLongShots([{ ...card, id: "P", visualPlan: true }]).split.length, 0);
+  assert.equal(splitLongShots([{ ...card, id: "D" }]).split.length, 1);
+});

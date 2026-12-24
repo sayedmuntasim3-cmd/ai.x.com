@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2023-qaraqosh-wedding-fire",
+  "topic": "2023-qaraqosh-wedding-fire",
+  "title": "2023-qaraqosh-wedding-fire",
+  "builtAt": "2026-12-24T10:36:01.951Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2023-qaraqosh-wedding-fire",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

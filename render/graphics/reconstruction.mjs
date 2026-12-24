@@ -61,7 +61,29 @@ export function reconstruction(canvas,kind,t,T,at,solve,look) {
     ctx.save();ctx.translate(0,.42*H);ctx.scale(1,.4);
     ctx.fillStyle=shadow;ctx.fillRect(0,0,W,H*1.6);ctx.restore();
   }
-  if(kind==="bridge"){
+  if(kind==="deck-twist" || kind==="deck-oscillation"){
+    // Illustrative first torsional mode. Rotate each rigid section about
+    // the span axis, with fixed ends and maximum rotation at midspan.
+    const u=Math.min(1,elapsed/Math.max(.1,T-at));
+    const amplitude=kind==="deck-oscillation"
+      ? .42*Math.sin(Math.PI*u/2)*Math.sin(2*Math.PI*elapsed/2.4)
+      : .38*u*u*(3-2*u);
+    function point(i,y,z){
+      const a=amplitude*Math.sin(Math.PI*i/32), c=Math.cos(a), s=Math.sin(a);
+      return [22*(i/32-.5),y*c-z*s,3+y*s+z*c];
+    }
+    for(let i=0;i<32;i++){
+      const strip=(y,z,Y,Z,color,k)=>face([point(i,y,z),point(i+1,y,z),point(i+1,Y,Z),point(i,Y,Z)],color,k);
+      const light=.94+.18*Math.sin(amplitude*Math.sin(Math.PI*(i+.5)/32));
+      strip(-3,-.48,3,-.48,steel,.65);
+      strip(-3,-.48,-3,0,amber,.86);
+      strip(-3,0,-2.7,0,amber,light);
+      strip(-2.7,0,2.7,0,concrete,light);
+      strip(2.7,0,3,0,[64,204,225],light);
+      strip(3,0,3,-.48,steel,.8);
+    }
+    face([point(32,-3,0),point(32,3,0),point(32,3,-.48),point(32,-3,-.48)],steel);
+  } else if(kind==="bridge"){
     // Pinned spans after support loss. I=mL²/3, gravity torque=mgLcos(a)/2.
     let a=0,w=0;
     for(let u=0;u<tau;u+=.01){w+=.01*3*9.81*Math.cos(a)/20;a=Math.min(Math.asin(.55),a+.01*w);}

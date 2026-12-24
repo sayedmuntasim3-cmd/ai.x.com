@@ -2,6 +2,61 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, the hand-picked clips of the event stay on screen
+
+- `sharpSwap` sends every clip under 960 px of detail away. Measured on the live bank: all eight Deepwater clips read 384 to 576 px, so each one with a sharp spare would have become a still. A bank clip under 720 lines (only hand-picked ones can be) now stays and is counted in the log; every other blurred clip still goes.
+- Checked with the real `guardTimeline` on the live bank files: 8 of 8 still move when they sit among stills. Put back to back, the "two of a kind in a row" rule still turns some into stills, as it should. They are soft (640x480 and 960x540). Not seen in a finished film yet.
+
+## 24 Dec 2026, real moving footage of the Deepwater Horizon for its bank
+
+- The Deepwater film had 2 moving shots; its bank held no video. A seed may now carry `clips`: hand-picked moments of real footage, cut by the bank's own `fetchExcerpt`. Eight moments of 5 seconds from four U.S. Coast Guard films (DVIDS, each page says PUBLIC DOMAIN): the rig burning at night and by day, fireboats, a survivor hoisted.
+- Only the clips named in the seed (`isHandClip`, by id, never by a flag) may be 480 lines high, kept at their size; every other bank clip still needs 720. The picker gives one only a shot it can fill (`shortHandClip`), and the renderer adds no push, punch-in, drift or guard crop to it (`smallEventClip`): its guards read the night around the fire as burned-in bars and the hoist as a logo. A 4:3 clip still loses its top and bottom to fill 16:9, as every 4:3 film does.
+- `picture-identity.mjs`: a page link that names its second (`#t=69`) is that moment, so two moments of one film are not refused as one picture.
+- `quran-render.mjs`: a card's moving ground had no seed, so ffmpeg drew another one on every render; one stood still for 3.03 s and failed CI on this branch. The seed is fixed per shot (longest still stretch 0.4 s over 12 seeds, before 0.33 to 1.57 s from render to render). Colours and speed are unchanged.
+- Run on the real files: all cut, looked at; a far night view was left out because the frame is almost all black. Not in the live bank until bank-build runs from main; not seen in a film. The three clips of the spill weeks wait for the rule that keeps them to spill lines (#665).
+
+## 24 Dec 2026, the archive's film of the event is opened, not the hearing about it
+
+- archive.org hits are opened 4 at a time (one request each) in the archive's own order, from 12 rows. For "Deepwater Horizon" that was hearings; the Coast Guard's film of the burning rig stood at number 30 of 38. `orderArchiveFilms` (film-media.mjs) now sorts 60 rows first: title names the event, public bodies before uploaders, a modern uploader's claim, second copies, talk and dramas last. Same licence filter, still 4 opened, nothing refused.
+- `rerank.mjs` and `clip-probe.mjs` passed their own limit of 12 rows; they use the default now.
+- Measured on live answers of 24 Dec (titles): Deepwater 0 -> the fire film first; Tacoma Narrows 2 -> 4 of 4 of the bridge; Hindenburg 1 -> 4 of 4 of the airship; Teton (1 hit) and St. Francis (2 copies of one film) unchanged; Johnstown the same facts, a 1926 drama now fourth instead of fifth.
+- Limit: the archive's mp4 of the fire is 320x240 (its 640x480 original is a wmv the search does not read). The 7 clips from DVIDS (docs/research/FOOTAGE-DEEPWATER.md on claude/boss-resume) are the better copies. Not seen in a film yet.
+- An acted film is refused at the source (`archiveDrama`), not only sorted last: the 1926 Johnstown drama and the 1946 cartoon are out, the three factual Johnstown films and the Coast Guard fire film stay, and the next hit takes the place. The 1926 record says no word of drama, so "Name (year)" by a private person without a factual word is refused too.
+
+- 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
+
+## 24 Dec 2026, Deepwater comparison film 51495794150: 7.6 (7.0 without the four counted scores), before 7.9 / 7.0
+Pictures 4.7 -> 4.4, animation 2.1 -> 2.4, retention 10 -> 6, the rest the same. Retention fell because two planned drawings stood 8.4 s against the 8 s limit: a planned drawing now ends at 8 s (`render/visual-plan.mjs`).
+Pictures: 270 -> 240 different ones, held shots 29 -> 83: a picture of the days after that has no better one free now holds its neighbour. The bank has run dry (406 pictures, 186 unused, about 35 of them neither clean-up nor a view from space), so only more drawings or real rig pictures help.
+`render/sharpen/swap.mjs`: shots measured side by side could all take one spare; it is counted when it is taken. Neither change is seen in a film yet.
+## 24 Dec 2026, one silent server no longer loses a whole bank
+Bank build 51509051409 (Deepwater) hit the job's 90 minutes and left nothing, not even a log; the run before took 62. The second run (51523157952) shows where: the owner's Drive library, 67 minutes on this step, because both were started without `--no-owner-library`. That step now gets 15 minutes. `scripts/build-bank.mjs`: each download is given up after 5 minutes, the last ones end
+8 minutes after the deadline, an upload is given up after 2 minutes and tried again, files go up six at a time, a film with several cuts is fetched once; the step ends at 80 minutes so its log is kept. Picks alone, locally: 17 of 17, 8 clips, 7 s.
+## 24 Dec 2026, a hanging package mirror no longer stops a film
+Deepwater (51495794150): render part 6 failed after three tries of six minutes to install ffmpeg, all at the same silent mirror. `.github/scripts/install.sh` goes to another mirror from the second try, drops a silent connection after 20 s,
+skips what the machine has, and says what a stopped try waited for. Used by the film, its render parts and the engine checks; tests with a machine whose first mirror hangs.
+## 24 Dec 2026, where films stopped
+The last 60 failed film runs: 52 delivered a private draft (only the quality verdict is red), 4 were test runs started with wrong inputs, 2 died on one shot ffmpeg refused (23 Dec 01:43 and 02:25), 2 on a re-make's join
+(19 Dec). A shot that cannot be drawn now gets a stand-in card (`render-film.mjs` standInShot), and no film started after 23 Dec 02:25 stopped before delivery.
+## 24 Dec 2026, times and sizes said in words are drawn
+Scripts write numbers as words ("nine forty-one", "five thousand feet of water"), so passes that look for digits missed them. `render/said-drawings.mjs` reads them: a clock turns to the time, a size in feet is drawn to scale beside
+a person, a bus, a football field, the Statue of Liberty or the Empire State Building (kit templates clockface, toscale). People and stretches of time said in words ("eleven men", "eighty-seven days") are counted out too. Found 18 in Deepwater and 12 in St. Francis; on their finished plans 12 and 7 found room under the film laws. Read by eye on
+all 50 scripts for false hits (a street number, "above sea level", "did not begin at" draw nothing). Seen as stills; not seen in a film.
+## 24 Dec 2026, a number drawn as what it counts
+"11 men", "87 days", "37 percent" were words on a card. They are now one figure for each person, one bar for each day or minute, a hundred squares for a percentage (`render/number-drawings.mjs`, kit templates people, span, share):
+only whole numbers the card says, at most 3 of a kind in 300 s, the same card at most twice; a flash of a card takes its time from the next picture. Seen as rendered stills; on Deepwater's finished list 9 cards change. The
+scorecard counted those cards as drawn already, so its share of animation hardly moves (148 -> 155 of 1780 s). Not seen in a film.
+## 24 Dec 2026, planned drawings keep their whole time
+Deepwater (51461947355): the long-shot split cut 3 of its 9 planned mechanism drawings in two (first half a photograph, three steps in 3 s). A drawing planned with the script is no longer split, and a three-step
+one stays to the end of its sentence (6 to 8.5 s, `render/visual-plan.mjs` planSeconds); on that film's words planned time 114 -> 124 s. Oil-well lines may now draw the kit's cement, well and mud-window drawings
+(`render/explain-shots.mjs`); on Deepwater itself still 0, its planned drawings already fill the 3-per-300-s law. Unit tests; not seen in a film.
+## 24 Dec 2026, the thing itself before the days after (Deepwater, run 51461947355)
+
+- 208 of 410 picture shots showed the days after (clean-up, birds, protests, meetings), most under lines on the well and the men. Cause: with a topic lock on, a picture had to name Deepwater or Macondo, so 0 of about 3,300 ranked candidates were general footage (Teton had no lock and 112 such shots); the bank's clean-up photographs filled the rest.
+- The lock now also passes a general picture that names two engineering things the narration itself names (one definite: a derrick, not "oil"), claims no disaster and names no other place (`topic-lock.mjs`, rule d). The later gates (another place, another event, a stranger, never said) are unchanged.
+- `engine/src/after-event.mjs`: a picture of the days after is the last choice for a line that speaks of something else; `render/after-pictures.mjs` checks the finished plan once more. Never an empty shot.
+- Measured on finished plans, not on a new render: Deepwater 191 shots wrong for their line, about a third changed by the last check alone (repeats and satellite views are not used as replacements), the rest had nothing better in the bank; Teton 0 changed. The render log lists every general picture and its shot (`General pictures:`). How much general footage now comes in is NOT measured: it needs a new film.
+
 ## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
 
 - A tall picture of a person was cropped to the frame's width and panned down: three times the eyes were out of frame. Its upper two thirds now stand whole between the bars over a blurred copy (`showsPerson`, `prepareStill`). Looked at on that film's four portraits.
@@ -13,6 +68,10 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - St. Francis (run 51416961984, 7.5, not Ready): picture 1805.48 s, sound 1805.50 s, cards on their words to the end, so #655 holds in a whole film. But one house stayed from 3:23 to 5:10 and one canyon photo from 14:39 to 17:15: a card of plain words took the picture beside it, and that shot was the next card's "picture beside", with no limit (208 held shots, 827 s of 1805).
 - `render/hold-limit.mjs`: a held still ends after 9 s (the critic's own limit); the next held shot takes another still of the film or its topic bank, by its words, then the least used. A viewer's comment is never lent to other lines.
 - Measured on that film's own final plan, not on a new render: longest time on one still 106.5 -> 11.5 s, most used still 33 -> 10 shots. The number of different pictures stays about 57: more pictures of the event are the next need.
+## 2026-12-24: a flame stays orange on the thumbnail
+
+- Deepwater (run 51461947355) got a green flame on TH-B: our colour step took the fire's own orange for a cast. Fixed in `render/thumb-pop.py`.
+  Gas flared off weeks later is no picture of the explosion any more, and "burned for two days" is a third line. Redrawn from that film's own pictures; not yet seen in a new film.
 
 ## 24 Dec 2026, maps of a place at sea
 Deepwater film (run 51461947355, 7.9; 7.0 without the four counted scores; best is Teton 8.0 / 7.1): the zoom from space ended at a street's scale, so its maps of places at sea were a flat blue plate. The zoom now stops while a coast is

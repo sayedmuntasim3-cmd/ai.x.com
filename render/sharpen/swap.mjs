@@ -10,6 +10,7 @@
  * shown 5-8x enlarged, 26 Pixabay clips blurry.
  */
 import { wearRecord } from "../../engine/src/credit-chips.mjs";
+import { isSmallEventClip } from "../clip-probe.mjs";
 import { SHARP, TINY_ENLARGE, detailClass } from "./detail.mjs";
 
 /** A spare still must reach the frame at no more than this enlargement (the upscaler makes 2x sharp). */
@@ -66,7 +67,7 @@ export async function sharpSwap(video, o) {
   const used = new Map();
   for (const v of shots) used.set(String(v.url), (used.get(String(v.url)) ?? 0) + 1);
   const before = { sharp: 0, soft: 0, blurry: 0, flat: 0, unread: 0 };
-  const report = { measured: 0, before, swapped: /** @type {any[]} */ ([]), refused: /** @type {any[]} */ ([]), kept: 0, bankRefused: 0 };
+  const report = { measured: 0, before, swapped: /** @type {any[]} */ ([]), refused: /** @type {any[]} */ ([]), kept: 0, bankRefused: 0, eventClips: 0 };
   const lanes = Math.max(1, o.parallel ?? 4);
   let next = 0;
   const work = async () => {
@@ -78,6 +79,9 @@ export async function sharpSwap(video, o) {
       report.measured += 1;
       /** @type {any} */ (before)[detailClass(m.eff)] += 1;
       v.detail = { eff: m.eff, enlarge: m.enlarge };
+      // A bank's hand-picked footage of the event is soft and known to be: nobody can film that night again, and a still in its
+      // place loses the only moving picture of it. All eight Deepwater clips read 384-576 px here and would all have gone.
+      if (!still && isSmallEventClip(v.url, m.h)) { report.eventClips += 1; continue; }
       const soft = !still && m.eff !== null && m.eff < CLIP_SOFT_EFF;
       const why = mustGo({ still, m }) || (soft ? `soft clip (detail ${m.eff} px across 1920)` : "");
       if (!why) continue;
@@ -98,13 +102,13 @@ export async function sharpSwap(video, o) {
         tried += 1;
         const sm = await measureUrl(String(s.url), s.still ? 0 : Number(s.sourceIn) || 3, Boolean(s.still));
         const good = upgradeOnly ? Boolean(sm) && sm.eff !== null && sm.eff >= UPGRADE_EFF : Boolean(sm) && spareGood({ still: Boolean(s.still), m: sm });
-        if (good) { took = { s, sm }; break; }
+        // Counted again and claimed at once: several shots are measured side by side, and one picture was given to all of them.
+        if (good && (used.get(String(s.url)) ?? 0) < (upgradeOnly ? 1 : 2)) { used.set(String(s.url), (used.get(String(s.url)) ?? 0) + 1); took = { s, sm }; break; }
       }
       if (took) {
         const { s, sm } = took;
         report.swapped.push({ id: v.id, from: v.url, to: s.url, why, detail: sm.eff, kind: `${still ? "still" : "clip"}->${s.still ? "still" : "clip"}` });
         used.set(String(v.url), (used.get(String(v.url)) ?? 1) - 1);
-        used.set(String(s.url), (used.get(String(s.url)) ?? 0) + 1);
         v.spares = (v.spares ?? []).filter((/** @type {any} */ x) => x !== s);
         v.url = s.url;
         wearRecord(v, s);
@@ -142,7 +146,7 @@ export async function sharpSwap(video, o) {
     o.bank.splice(0, o.bank.length, ...keep);
   }
   const n = report.measured || 1;
-  log(`Sharpness: ${report.measured} picture shot(s) measured: sharp ${before.sharp} (${Math.round((100 * before.sharp) / n)}%), soft ${before.soft}, blurry ${before.blurry}, unread ${before.unread}; ${report.swapped.length} swapped for a sharp spare (${["clip->clip", "clip->still", "still->clip", "still->still"].map((k) => `${k} ${report.swapped.filter((x) => x.kind === k).length}`).join(", ")}), ${report.refused.length} tiny still(s) refused (and ${report.bankRefused} tiny bank picture(s)), ${report.kept} blurred clip(s) kept (no sharp spare). Soft stills go to the upscaler (SHARP >= ${SHARP} px).`);
+  log(`Sharpness: ${report.measured} picture shot(s) measured: sharp ${before.sharp} (${Math.round((100 * before.sharp) / n)}%), soft ${before.soft}, blurry ${before.blurry}, unread ${before.unread}; ${report.swapped.length} swapped for a sharp spare (${["clip->clip", "clip->still", "still->clip", "still->still"].map((k) => `${k} ${report.swapped.filter((x) => x.kind === k).length}`).join(", ")}), ${report.refused.length} tiny still(s) refused (and ${report.bankRefused} tiny bank picture(s)), ${report.kept} blurred clip(s) kept (no sharp spare), ${report.eventClips} soft clip(s) of the event itself kept. Soft stills go to the upscaler (SHARP >= ${SHARP} px).`);
   for (const x of report.swapped.slice(0, 8)) log(`Sharpness: ${x.id} ${x.why} -> spare with detail ${x.detail ?? "?"} px (${String(x.to).slice(0, 90)}).`);
   for (const x of report.refused.slice(0, 8)) log(`Sharpness: ${x.id} refused, ${x.why} (${String(x.url).slice(0, 90)}).`);
   return report;

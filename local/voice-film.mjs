@@ -73,6 +73,7 @@ import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/
 import { packFileFor, packProvider, packSlugForNarration, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
+import { bankLinesRun } from "./bank-lines.mjs";
 import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
@@ -938,7 +939,7 @@ export async function pictures(o) {
   };
   const r = resume?.pictures
     ? { markdown: resume.pictures.markdown, plan: resume.pictures.saved?.plan ?? [], findings: resume.pictures.saved?.findings ?? [], messages: [], brainUsed: true, changedByBrain: resume.pictures.saved?.changedByBrain ?? [], media: resume.pictures.saved?.media ?? null, chapterMedia: resume.pictures.chapterMedia ?? null, pictures: resume.pictures.saved?.pictures ?? null, refusals: resume.pictures.saved?.refusals ?? null }
-    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined)), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), onPlan, shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
+    : await retryOnce("pictures", () => planVoiceVisuals({ lock: topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined), u.scenes.map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ")), brain, scenes: u.scenes, structure: u.structure, topic: o.topic, worldNote: worldBrief(director.world), onPlan, shotScripts: scripts, providers: o.media ? [...(topicPack ? [packProvider(topicPack)] : []), ...mediaProviders({ pexelsKey: process.env.PEXELS_API_KEY || undefined, pixabayKey: process.env.PIXABAY_API_KEY || (process.env.ZUPONA_STOCK_RELAY ? "relay" : undefined), smithsonianKey: process.env.SMITHSONIAN_API_KEY || undefined, archiveEnv: archiveKeys(process.env), bank: bankSubject ? { filmText: o.topic || bankSubject.title, topic: bankSubject.id } : { filmText: o.topic }, fetch: searchNet.fetch })] : [], reachable: o.media ? fileReachable : undefined, concurrency: Number(process.env.ZUPONA_MEDIA_CONCURRENCY) || 1, pictureBudgetMs: Math.min(filmClock.stageBudgetMs("pictures"), Number(process.env.ZUPONA_PLAN_PICTURE_MIN) > 0 ? Number(process.env.ZUPONA_PLAN_PICTURE_MIN) * 60_000 : Infinity), log: (line) => console.log("- " + line) }), { log: (line) => console.log("- " + line) });
   if (beside) {
     await /** @type {ReturnType<typeof earlyLines>} */ (beside).stop();
     await brain.own.save(answersFile);
@@ -950,7 +951,7 @@ export async function pictures(o) {
   if (!o.topic && filmTitle) await writeFile(join(o.out, "subject.json"), JSON.stringify({ subject: filmTitle, by: /** @type {any} */ (r).subjectBy ?? "names" }, null, 1));
   // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
   {
-    const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined));
+    const lock = topicLockFor(topicPack ?? topicLockSource, PACK_MECH, o.topic ?? (topicLockSource?.title ? String(topicLockSource.title) : undefined), u.scenes.map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" "));
     // The pack's place (engine/src/gazetteer.mjs, scripts/fill-map-points.mjs) rides with the lock, so the renderer can zoom a map onto it.
     const mp = withFacts(topicPack, facts.pack)?.mapPoint;
     const mapPoint = mp && Number.isFinite(Number(mp.lat)) && Number.isFinite(Number(mp.lon)) && (Number(mp.lat) !== 0 || Number(mp.lon) !== 0) ? { label: String(mp.label ?? ""), lat: Number(mp.lat), lon: Number(mp.lon) } : null;
@@ -1615,6 +1616,7 @@ async function main() {
         await rerankRun({ run: out, brain: vb.model, look: eyes ? eyes.look : null, eyes, draw: drawFromEnv(process.env), topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
         console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
         await seenSyncRun({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! Picture sync on what is seen failed (${String(e?.message ?? e).slice(0, 120)}).`));
+        await bankLinesRun({ run: out, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The bank could not be matched to the lines (${String(e?.message ?? e).slice(-300)}); the repair fills them.`));
         await libraryForLines({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The owner's library could not be searched (${String(e?.message ?? e).slice(0, 200)}).`));
       } catch (e) {
         console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);

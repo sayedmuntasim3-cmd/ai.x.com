@@ -100,7 +100,7 @@ jobs:
         with:
           node-version: 22
       - name: Install ffmpeg and fonts
-        run: bash .github/scripts/again.sh 3 6 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null'
+        run: bash .github/scripts/install.sh ffmpeg fonts-dejavu-core tesseract-ocr
       # The colour model (render/colorize/colourise.py): our own copy of DDColor (Apache-2.0), pinned code and weights, on the CPU.
       # It colours the black-and-white archive photographs once, here, beside the plan; the parts draw the coloured files.
       - name: Keep the colour model between runs
@@ -170,7 +170,7 @@ jobs:
           restore-keys: |
             render-part-tools-
       - name: Install ffmpeg and fonts
-        run: bash .github/scripts/again.sh 3 6 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null'
+        run: bash .github/scripts/install.sh ffmpeg fonts-dejavu-core tesseract-ocr
       # The depth camera (render/depth/depth.py): a still photo becomes a real 2.5D move. It needs numpy and
       # onnxruntime; without them every photo keeps the flat still move, which is what the owner's films showed.
       - name: Install the depth camera (Python)
@@ -255,7 +255,7 @@ jobs:
         with:
           node-version: 22
       - name: Install ffmpeg and fonts
-        run: bash .github/scripts/again.sh 3 6 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr > /dev/null'
+        run: bash .github/scripts/install.sh ffmpeg fonts-dejavu-core tesseract-ocr
       # A part drawn again needs the same browsers the parts were drawn with (the designed graphics).
       - name: Install the graphics engine (only when a part may be drawn again)
         if: inputs.autofix > 0

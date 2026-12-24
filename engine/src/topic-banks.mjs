@@ -11,6 +11,15 @@ import { isQuranText, wantsIllustration } from "./owner-library.mjs";
 
 export const MIN_PHOTO_WIDTH = 1280;
 export const MIN_VIDEO_HEIGHT = 720;
+/** Hand-picked footage of the event itself (a seed's `clips`): nobody can film that night again, so its real 480 lines are enough. */
+export const MIN_EVENT_VIDEO_HEIGHT = 480;
+/** Such a clip is on screen for about five seconds at most: at 1080p its picture is soft. */
+export const EVENT_CLIP_SECONDS = 5;
+/**
+ * Whether an id is one of the moments a person picked and named in a seed's `clips` below. Only the list decides, never a flag a
+ * search result could carry. @param {unknown} id a bank asset's id, or a candidate's ("topic-bank:<topic>:<id>")
+ */
+export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop(); return BANK_TOPICS.some((t) => (/** @type {any} */ (t).clips ?? []).some((/** @type {any[]} */ c) => c[0] === own)); };
 
 // Share-alike is left out on purpose: the film pipeline's licence filter refuses -SA for the whole
 // film (documentary-media-fetch.mjs classifyLicense), so a bank that held -SA assets would only
@@ -33,7 +42,7 @@ export function qualityOk(asset) {
   const h = Number(asset.height);
   const kind = String(asset.kind || "").toLowerCase();
   if (kind === "footage" || kind === "video") {
-    if (!Number.isFinite(h) || h < MIN_VIDEO_HEIGHT) return false;
+    if (!Number.isFinite(h) || h < (isHandClip(asset?.id) ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) return false;
   } else {
     if (!Number.isFinite(w) || w < MIN_PHOTO_WIDTH) {
       // unique historical photos may be marked archive-small
@@ -139,6 +148,18 @@ export const BANK_TOPICS = Object.freeze([
     // The second bank held 55 portraits of one official and a street parade.
     refuse: ["mesophotic and deep benthic", "children enjoy visit to stennis", "15010938489", "100421-g-0000l-003", "100421-g-xxxxl", "mermaid parade", "office of the administrator (lisa p. jackson)"],
     // The first bank held no picture of the burning rig. Each looked at before it was added; Wikimedia Commons, U.S. government work, public domain.
+    // Moving footage of the event itself, each moment looked at frame by frame (24 Dec 2026). U.S. Coast Guard, each page says PUBLIC DOMAIN.
+    // [id, file, page, year, starts at second, seconds, title, caption, credit]. In the hoist the moment ends before a face comes near.
+    clips: [
+      ["dwh-clip-hoist", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056308/DOD_101056308.mp4", "https://www.dvidshub.net/video/315069", "2010", 8, 5, "Coast Guard hoists a survivor from a ship near the burning Deepwater Horizon", "A Coast Guard rescue helicopter hoists a survivor from a support vessel at night after the Deepwater Horizon explosion, April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
+      ["dwh-clip-night-boats", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056309/DOD_101056309.mp4", "https://www.dvidshub.net/video/315070", "2010", 10, 5, "Deepwater Horizon burning at night, boats spraying water", "The Deepwater Horizon rig on fire at night, boats spraying water on the flames, filmed from a Coast Guard helicopter searching for survivors, April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
+      ["dwh-clip-night-close", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056313/DOD_101056313.mp4", "https://www.dvidshub.net/video/315074", "2010", 18, 5, "Flames over the Deepwater Horizon at night, close view", "Flames rise from the Deepwater Horizon drilling rig at night, seen close from a Coast Guard helicopter, April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
+      ["dwh-clip-day-air", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056312/DOD_101056312.mp4", "https://www.dvidshub.net/video/315073", "2010", 11, 5, "Deepwater Horizon burning by day, seen from the air", "Smoke rises from the burning Deepwater Horizon rig by day with boats around it, seen from a Coast Guard helicopter, 21 April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
+      ["dwh-clip-day-close", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056312/DOD_101056312.mp4", "https://www.dvidshub.net/video/315073", "2010", 28, 5, "Fire boats spray the burning Deepwater Horizon, close view", "Fireboats pour water on the burning Deepwater Horizon rig, flames and black smoke above it, 21 April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
+      ["dwh-clip-day-smoke", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056312/DOD_101056312.mp4", "https://www.dvidshub.net/video/315073", "2010", 41, 5, "Black smoke hides the burning Deepwater Horizon rig", "Thick black smoke hides the Deepwater Horizon rig while a boat sprays water, 21 April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
+      ["dwh-clip-day-column", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056312/DOD_101056312.mp4", "https://www.dvidshub.net/video/315073", "2010", 69, 5, "Smoke column over the Deepwater Horizon, a ship passing", "A column of black smoke stands over the Deepwater Horizon rig as a supply ship passes, 21 April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
+      ["dwh-clip-day-flames", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056312/DOD_101056312.mp4", "https://www.dvidshub.net/video/315073", "2010", 78, 5, "Flames inside the smoke of the Deepwater Horizon fire", "Flames show through the smoke of the Deepwater Horizon rig as the fire goes on, 21 April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
+    ],
     picks: [
       ["dwh-fire-boats", "https://upload.wikimedia.org/wikipedia/commons/9/9d/Deepwater_Horizon_offshore_drilling_unit_on_fire_2010.jpg", "https://commons.wikimedia.org/wiki/File:Deepwater_Horizon_offshore_drilling_unit_on_fire_2010.jpg", "2010", null, "Deepwater Horizon on fire, supply vessels around it", "Supply vessels spray water on the burning oil rig Deepwater Horizon in the Gulf of Mexico, 21 April 2010.", "U.S. Coast Guard"],
       ["dwh-fire-close", "https://upload.wikimedia.org/wikipedia/commons/8/82/Deepwater_Horizon_offshore_drilling_unit_on_fire.jpg", "https://commons.wikimedia.org/wiki/File:Deepwater_Horizon_offshore_drilling_unit_on_fire.jpg", "2010", null, "Fire boats battle the burning Deepwater Horizon", "Fire boats battle the flames above the oil rig Deepwater Horizon while the Coast Guard searches for survivors, 21 April 2010.", "U.S. Coast Guard"],

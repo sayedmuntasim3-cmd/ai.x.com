@@ -25,3 +25,10 @@ test("pictureKeys: a short title, a year or a bank folder is never a key", () =>
   assert.equal(samePictureRecord(x, y), false);
   assert.deepEqual(pictureKeys({ title: "Flood of 1976" }), [], "a title of three words, with a year, names a subject");
 });
+
+test("two moments of one film's page are two pictures; the same moment, and a page without a moment, stay one", () => {
+  const at = (/** @type {string} */ t) => ({ sourcePageUrl: `https://www.dvidshub.net/video/315073${t}`, title: "x" });
+  assert.equal(samePictureRecord(at("#t=11"), at("#t=67")), false);
+  assert.equal(samePictureRecord(at("#t=11"), at("#t=11")), true);
+  assert.equal(samePictureRecord(at(""), at("#section")), true);
+});
