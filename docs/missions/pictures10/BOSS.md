@@ -1,17 +1,16 @@
-# Picture Boss: where it stands (24 Dec 2026, 15:25 UTC). Resume here
+# Picture Boss: where it stands (24 Dec 2026, 16:00 UTC). Resume here
 
 Session ids are not written here (public repository). Goal, targets: `PLAN.md`. Jobs and files: `TEAM.md`. Each part's state: `dN.md` on its branch.
 
-## PR #692 (branch `claude/pictures-joint-1`): joins d1, d4, d5, d6 (step a) and d7
-CI on 9009ce0: engine, eyes, master, Workers Builds green; platform was still running. Before the merge, in this order:
-0. DONE 15:28 UTC: d1 (16dcc852, warn only) and d7 (534d27cb) joined and pushed; only d4's logo proof is still to come.
-1. Join the newest `claude/pic-d1-measure` once it holds "mark and warn only" (last look: no swaps, no release block by default), `claude/pic-d7-look`
-   (534d27cb or later) and `claude/pic-d4-footage` once its logo proof is rerun (79c013eb: code in, proof pending).
-   `package.json` conflicts only on the test list: take the union. No session ids in the notes.
-2. CI green on the new head; open the preview in a browser (key page loads, no console errors); merge under the owner's standing permission
-   (CLAUDE.md, 23 Dec); then `/api/health` 200. If the permission system blocks the merge: stop, tell the owner, no other route.
-3. A bank build is needed before the new clips reach a film (`bank-build.yml`; nobody has run it).
-4. Then ONE proof film, not Teton first if another topic says more (Deepwater 51534959760 is the baseline: pictures 4.5, film 7.9). Tell "বস 2" before the start.
+## PR #692 (branch `claude/pictures-joint-1`): joins d1, d4 (logo proof in), d5, d6 (step a) and d7
+Head 1991c071: all four checks green, preview opened (key page and /studio/ load, no console errors), no conflict. 11 local render tests fail as before.
+1. NOT merged: the permission system stopped the merge at about 16:00 UTC. It waits for the owner; no other route.
+2. After the merge: `/api/health` 200, then a bank build (`bank-build.yml`) before the new clips reach a film.
+3. Then ONE proof film. Tell "বস 2" before the start. Baseline for Deepwater: 51534959760, pictures 4.5, film 7.9.
+
+## Next PR
+d6 b and c (4ab18b46, accepted: Deepwater distinct 79 -> 81 %, blind pairs 2 better 2 worse 6 same), d3 banks, then d5, d8, d2 when reported.
+From d3: bank entries with `elsewhere` go only to lines that name that place; `bankFillList` at `local/voice-film.mjs:983` needs the script text (Down 6).
 
 ## Found today
 - #686 is live but does nothing in a film: `guardTimeline` never got `bankLines`. Fixed in #692. So Teton run 51591905593 (started 13:10 UTC, about 4 h)
@@ -29,12 +28,12 @@ CI on 9009ce0: engine, eyes, master, Workers Builds green; platform was still ru
 ## Open work
 | Down | Doing | Next |
 |---|---|---|
-| 1 | done (warn only; 32 eye verdicts saved); old session can be archived | fresh session: find a free local judge that agrees with the eye |
+| 1 | fresh session opened: a free local judge that agrees with the eye (`tools/eye-verdicts.json`, then 40 Teton pictures) | decide on `ZUPONA_LAST_LOOK_ACTS` |
 | 2 | St. Francis replay with wider library use, 20+ hidden pairs; T19 | second topic |
-| 3 | banks; Old River bank marks Bonnet Carre as another structure (7231c64e); no report yet | St. Francis supply |
-| 4 | logo refusal, rebuilt bridge named | wait for the first film with its clips |
+| 3 | fresh session opened: St. Francis supply (49 true pictures, 500+ shots), Johnstown, Molasses. Trial banks are smaller but truer: Oroville 400 -> 87 (40 of 48 real), Vajont 0 -> 102 (48 of 48); none uploaded | I decide on the upload |
+| 4 | nightly bank build hangs since 13 Dec in the first topic's Drive step | wait for the first film with its clips |
 | 5 | why shots stay empty; year guard | not twice: PR #665 (another session) has the after-event rule |
-| 6 | b: score unused bank pictures for the fresh pass | c: press pages, if any left |
+| 6 | free; b and c accepted | the `elsewhere` rule above |
 | 7 | bars comment, Teton after-render, logos T14 | casts, tilted swaths |
 | 8 | shot length 4.1-5.7 s, reasons for moves, then-and-now | keep off #691's lines in weak-joins.mjs |
 
