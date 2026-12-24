@@ -3,8 +3,8 @@
 /**
  * The last look: our own eyes on every picture of the finished plan, after every pass that fills or changes shots.
  * The pictures step looks only at its own first choice, so on Deepwater run 51534959760 214 of 390 pictures on screen had never
- * been looked at for their line. A picture the eyes refuse gives way to another of the shot's own that they accept; with none
- * it stays, marked, and the critic stops the release on a sure refusal (critic.wrongPicture). Nothing becomes a card here.
+ * been looked at for their line. A refused picture is marked and the critic warns (critic.wrongPicture). Changing it and
+ * stopping the release are behind one switch, off (critic.mjs lastLookActs, ZUPONA_LAST_LOOK_ACTS=on). Nothing becomes a card here.
  *
  *   node render/last-look.mjs --run run --timeline plan/timeline.json [--minutes 45]
  *   node render/last-look.mjs --timeline plan/timeline.round.json --apply run/last-look.json     (no eyes: the same verdicts again)
@@ -14,13 +14,15 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { judgePicture, STANDARD } from "./critic.mjs";
-import { ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
+import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
+import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 
-/** Candidates tried for one refused shot, and for a surely wrong one, which may also take a neighbour's unused picture. */
-const TRIES = 4;
-const SURE_TRIES = 12;
+/**
+ * Only the eyes' own "no" (under OWN_DOUBT) changes a picture. A doubtful refusal is marked and left: on Old River run
+ * 51360071052 swapping those made the picture better 3 times in 9.
+ */
+const TRIES = 12;
 const NEAR = 4;
 const VIDEO = /\.(mp4|webm|ogv|mov)(\?|$)/i;
 
@@ -98,7 +100,7 @@ export function swap(v, c) {
  * @param {any} timeline changed in place
  * @param {{ look: (question: string, url: string) => Promise<string>, frame: (v: any) => Promise<string>, sentences?: Map<string, string>,
  *   ranked?: Map<string, any[]>, bank?: any[], known?: { shot: string, url: string, fits: boolean, sees?: string, why?: string }[], world?: any,
- *   over?: () => boolean }} o
+ *   over?: () => boolean, act?: boolean }} o
  */
 export async function lastLook(timeline, o) {
   const video = timeline.video ?? [];
@@ -134,18 +136,18 @@ export async function lastLook(timeline, o) {
     const record = (/** @type {any} */ s) => { v.eyes = { fits: s.fits, sure: yesSure(s.why), sees: s.sees }; looks.push({ shot: String(v.id), url: v.url, fits: s.fits, sees: s.sees, why: s.why }); };
     if (said.fits) { record(said); continue; }
     stats.refused += 1;
-    const sureNo = !((yesSure(said.why) ?? 0) >= STANDARD.wrongSure);
-    // The pictures ranked for the lines around this one are on the same part of the story.
-    const near = sureNo ? shots.slice(Math.max(0, i - NEAR), i + NEAR + 1).filter((x) => baseId(x.id) !== baseId(v.id)).flatMap((x) => o.ranked?.get(baseId(x.id)) ?? []) : [];
-    let list = others(v, [...(o.ranked?.get(baseId(v.id)) ?? []), ...near], used).slice(0, sureNo ? SURE_TRIES : TRIES);
-    // The candidates are mostly on screen already: a surely wrong picture may also take an unused one from the topic's checked bank.
-    if (sureNo) list = [...list, ...fromBank(o.bank ?? [], line.sentence, used)].slice(0, SURE_TRIES);
+    const sure = yesSure(said.why);
+    if (!(o.act ?? lastLookActs()) || sure === null || sure >= OWN_DOUBT) { record(said); stats.left += 1; continue; }
+    // The pictures ranked for the lines around this one are on the same part of the story; the topic's checked bank after them
+    // (the candidates are mostly on screen already).
+    const near = shots.slice(Math.max(0, i - NEAR), i + NEAR + 1).filter((x) => baseId(x.id) !== baseId(v.id)).flatMap((x) => o.ranked?.get(baseId(x.id)) ?? []);
+    const list = [...others(v, [...(o.ranked?.get(baseId(v.id)) ?? []), ...near], used).slice(0, TRIES), ...fromBank(o.bank ?? [], line.sentence, used)].slice(0, TRIES);
     let chosen = null, verdict = null;
     for (const c of list) {
       const next = await ask(v, c.url, line);
       if (next?.fits === true) { chosen = c; verdict = next; break; }
-      // A doubtful picture is still better than a surely wrong one; it stays marked.
-      if (sureNo && next?.fits === false && (yesSure(next.why) ?? 0) >= STANDARD.wrongSure && (yesSure(next.why) ?? 0) > (yesSure(verdict?.why ?? "") ?? 0)) { chosen = c; verdict = next; }
+      // A doubtful picture is still better than one the eyes say no to; it stays marked.
+      if (next?.fits === false && (yesSure(next.why) ?? 0) >= OWN_DOUBT && (yesSure(next.why) ?? 0) > (yesSure(verdict?.why ?? "") ?? 0)) { chosen = c; verdict = next; }
     }
     if (!chosen) { record(said); stats.left += 1; continue; }
     const from = v.url;

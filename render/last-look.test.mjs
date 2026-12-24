@@ -7,7 +7,9 @@ import { failingShots, SHOT_CODES } from "./autofix.mjs";
 const shot = (id, url, o = {}) => ({ id, scene: id.split("-")[0], type: "clip", url, start: 0, end: 4, still: true, sourcePageUrl: `page:${url}`, ...o });
 const spare = (url, relevance = 0.3) => ({ url, relevance, title: `title of ${url}`, credit: "NASA", still: true, sourcePageUrl: `page:${url}`, licence: "PD" });
 // The eyes: a picture fits when its address says "good"; "doubt" is a weak no.
-const look = async (_q, url) => JSON.stringify({ fits: url.includes("good"), sees: "x", why: `own eyes, ${url.includes("good") ? 90 : url.includes("doubt") ? 40 : 5}% sure of yes` });
+const look = async (_q, url) => JSON.stringify({ fits: url.includes("good"), sees: "x", why: `own eyes, ${url.includes("good") ? 90 : url.includes("doubt") ? 40 : url.includes("weak") ? 15 : 5}% sure of yes` });
+// The switch is off by default; these tests turn it on, and one checks the default.
+process.env.ZUPONA_LAST_LOOK_ACTS = "on";
 const run = (video, o = {}) => lastLook({ video, captions: [{ start: 0, end: 4, text: "the rig burned" }] }, { look, frame: async (v) => v.url, ...o }).then((r) => ({ ...r, video }));
 
 test("a refused picture gives way to another of the shot's own that the eyes accept, with its own credit", async () => {
@@ -33,7 +35,12 @@ test("with no other, the picture stays marked: a sure refusal blocks the release
   const found = (video) => critique({ video, durationSeconds: 4 }).findings.find((f) => f.code === "critic.wrongPicture");
   assert.equal(found(sure.video).severity, "block");
   assert.ok(found(sure.video).en && found(sure.video).bn);
-  assert.equal(found((await run([shot("SC0001-1", "doubt.jpg")])).video).severity, "warn");
+  // A doubtful refusal is left as it is and only warns; so does a "no" that is not sure enough, after trying to replace it.
+  const doubt = await run([shot("SC0001-1", "doubt.jpg", { spares: [spare("good.jpg")] })]);
+  assert.equal(doubt.video[0].url, "doubt.jpg");
+  assert.equal(found(doubt.video).severity, "warn");
+  assert.equal(found((await run([shot("SC0001-1", "weak.jpg")])).video).severity, "warn");
+  assert.equal(found([shot("SC0001-1", "a.jpg", { eyes: { fits: false, sure: null } })]).severity, "warn");
   assert.ok(SHOT_CODES.includes("critic.wrongPicture"));
   assert.deepEqual(failingShots({ shots: sure.video }).get("SC0001-1"), ["critic.wrongPicture"]);
 });
@@ -57,4 +64,17 @@ test("a plan made again gets the same swaps and marks without eyes", async () =>
 
 test("the line is the shot's own sentence, and a part of a split shot speaks its parent's", () => {
   assert.deepEqual(lineOf({ id: "SC0001-1.2", start: 0, end: 4 }, new Map([["SC0001-1", "The rig never let go."]]), [{ start: 0, end: 4, text: "never let go" }]), { sentence: "The rig never let go.", heard: "never let go" });
+});
+
+test("by default a refused picture is only marked and warned: no change, no block, no re-pick", async () => {
+  delete process.env.ZUPONA_LAST_LOOK_ACTS;
+  try {
+    const r = await run([shot("SC0001-1", "bad.jpg", { spares: [spare("good.jpg")] })]);
+    assert.equal(r.video[0].url, "bad.jpg");
+    assert.equal(r.video[0].eyes.fits, false);
+    assert.equal(critique({ video: r.video, durationSeconds: 4 }).findings.find((f) => f.code === "critic.wrongPicture").severity, "warn");
+    assert.equal(failingShots({ shots: r.video }).get("SC0001-1"), undefined);
+  } finally {
+    process.env.ZUPONA_LAST_LOOK_ACTS = "on";
+  }
 });
