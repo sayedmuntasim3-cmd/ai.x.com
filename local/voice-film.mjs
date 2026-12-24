@@ -72,6 +72,7 @@ import { checkShotScript, scriptToShotScript, scriptsForTopic } from "../engine/
 import { packFileFor, packProvider, packSlugForNarration, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
+import { bankLinesRun } from "./bank-lines.mjs";
 import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
@@ -1614,6 +1615,7 @@ async function main() {
         await rerankRun({ run: out, brain: vb.model, look: eyes ? eyes.look : null, eyes, draw: drawFromEnv(process.env), topic: typeof args.topic === "string" ? args.topic : undefined, log: (line) => console.log("- " + line) });
         console.log(`- Eyes done in ${Math.round((Date.now() - t) / 1000)} s${eyes ? ` (${eyes.describe()})` : ""}.`);
         await seenSyncRun({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! Picture sync on what is seen failed (${String(e?.message ?? e).slice(0, 120)}).`));
+        await bankLinesRun({ run: out, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The bank could not be matched to the lines (${String(e?.message ?? e).slice(-300)}); the repair fills them.`));
       } catch (e) {
         console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
       }
