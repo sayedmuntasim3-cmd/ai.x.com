@@ -6,6 +6,8 @@
  * been looked at for their line. A refused picture is marked and the critic warns (critic.wrongPicture). Changing it and
  * stopping the release are behind one switch, off (critic.mjs lastLookActs, ZUPONA_LAST_LOOK_ACTS=on). Nothing becomes a card here.
  *
+ * When the job has the two judges (frame-judge-two.mjs) they judge instead of the 2B eyes.
+ *
  *   node render/last-look.mjs --run run --timeline plan/timeline.json [--minutes 45]
  *   node render/last-look.mjs --timeline plan/timeline.round.json --apply run/last-look.json     (no eyes: the same verdicts again)
  */
@@ -15,6 +17,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
+import { judgeUrls, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 
@@ -100,7 +103,8 @@ export function swap(v, c) {
  * @param {any} timeline changed in place
  * @param {{ look: (question: string, url: string) => Promise<string>, frame: (v: any) => Promise<string>, sentences?: Map<string, string>,
  *   ranked?: Map<string, any[]>, bank?: any[], known?: { shot: string, url: string, fits: boolean, sees?: string, why?: string }[], world?: any,
- *   over?: () => boolean, act?: boolean }} o
+ *   over?: () => boolean, act?: boolean,
+ *   judge?: (shot: { line: string, title: string }, image: string) => Promise<{ fits: boolean | null, sees: string, why: string }> }} o
  */
 export async function lastLook(timeline, o) {
   const video = timeline.video ?? [];
@@ -113,7 +117,7 @@ export async function lastLook(timeline, o) {
   /** @type {any[]} */ const looks = [];
   /** @type {any[]} */ const swaps = [];
   const used = new Set(video.map((/** @type {any} */ v) => v.url).filter(Boolean));
-  const ask = async (/** @type {any} */ v, /** @type {string} */ url, /** @type {{ sentence: string, heard: string }} */ line) => {
+  const ask = async (/** @type {any} */ v, /** @type {string} */ url, /** @type {{ sentence: string, heard: string }} */ line, /** @type {string} */ title = String(v.sourceTitle ?? "")) => {
     const key = `${baseId(v.id)}\n${url}`;
     const had = memo.get(key);
     if (had) { stats.reused += 1; return had; }
@@ -121,7 +125,7 @@ export async function lastLook(timeline, o) {
     stats.looked += 1;
     let image = "";
     try { image = await o.frame({ ...v, url }); } catch (e) { return { fits: null, sees: "", why: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) }; }
-    const said = await judgePicture(o.look, { ...line, imageUrl: image, world: o.world });
+    const said = o.judge ? await o.judge({ line: line.heard, title }, image) : await judgePicture(o.look, { ...line, imageUrl: image, world: o.world });
     memo.set(key, said);
     return said;
   };
@@ -144,7 +148,7 @@ export async function lastLook(timeline, o) {
     const list = [...others(v, [...(o.ranked?.get(baseId(v.id)) ?? []), ...near], used).slice(0, TRIES), ...fromBank(o.bank ?? [], line.sentence, used)].slice(0, TRIES);
     let chosen = null, verdict = null;
     for (const c of list) {
-      const next = await ask(v, c.url, line);
+      const next = await ask(v, c.url, line, String(c.sourceTitle ?? ""));
       if (next?.fits === true) { chosen = c; verdict = next; break; }
       // A doubtful picture is still better than one the eyes say no to; it stays marked.
       if (next?.fits === false && (yesSure(next.why) ?? 0) >= OWN_DOUBT && (yesSure(next.why) ?? 0) > (yesSure(verdict?.why ?? "") ?? 0)) { chosen = c; verdict = next; }
@@ -202,13 +206,19 @@ async function main() {
     console.log(`Last look (saved verdicts): ${r.swapped} picture(s) changed again, ${r.marked} shot(s) marked.`);
     return;
   }
-  if (!ownVisionUrl()) { console.log("::warning::Last look: our own eyes are not running in this job; no picture was looked at."); return; }
+  const two = judgeUrls();
+  if (!two && !ownVisionUrl()) { console.log("::warning::Last look: our own eyes are not running in this job; no picture was looked at."); return; }
   const run = /** @type {string} */ (values.run);
   const media = read(join(run, "media-C1.json"));
   const sentences = new Map((media?.shots ?? []).map((/** @type {any} */ s) => [`${s.scene}-${s.shot}`, String(s.sentence ?? "")]).filter((/** @type {string[]} */ x) => x[1]));
   const ranked = new Map((read(join(run, "candidates-C1.json"))?.shots ?? []).map((/** @type {any} */ s) => [String(s.id), s.ranked ?? []]));
+  const world = read(join(run, "rank-C1.json"))?.summary?.world;
+  const beats = read(join(run, "beats.json"));
+  const context = { about: String(beats?.topic ?? ""), place: [world?.city, world?.country].filter(Boolean).join(", "), era: String(world?.era ?? "") };
+  const judge = two ? (/** @type {{ line: string, title: string }} */ s, /** @type {string} */ image) => twoJudges({ ...context, ...s }, image, two) : undefined;
+  console.log(two ? "Last look: judged by the record title and the picture (two judges)." : "Last look: judged by our own eyes (2B).");
   const until = Date.now() + 60_000 * (Number(values.minutes) || 45);
-  const r = await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank: read(join(run, "topic-bank.json")) ?? [], known: /** @type {any} */ (looksOfMedia(media)), world: read(join(run, "rank-C1.json"))?.summary?.world, over: () => Date.now() > until });
+  const r = await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank: read(join(run, "topic-bank.json")) ?? [], known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until });
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
   console.log(statsLine(r.stats));

@@ -78,3 +78,12 @@ test("by default a refused picture is only marked and warned: no change, no bloc
     process.env.ZUPONA_LAST_LOOK_ACTS = "on";
   }
 });
+
+test("a second judge, when given, judges with the shot's record title instead of the eyes", async () => {
+  const titles = [];
+  const timeline = { video: [{ id: "SC0001-1", type: "clip", still: true, url: "a.jpg", sourceTitle: "Teton breach", start: 0, end: 5 }], captions: [{ start: 0, end: 5, text: "The dam broke." }] };
+  const r = await lastLook(timeline, { look: async () => { throw new Error("not asked"); }, frame: async (v) => v.url, judge: async (s) => { titles.push(s.title); return { fits: false, sees: "", why: "two judges, 1% sure of yes" }; } });
+  assert.deepEqual(titles, ["Teton breach"]);
+  assert.equal(r.stats.refused, 1);
+  assert.equal(timeline.video[0].eyes.fits, false);
+});
