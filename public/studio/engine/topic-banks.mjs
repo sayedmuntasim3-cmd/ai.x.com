@@ -8,6 +8,7 @@
 // sentence by the names, years and places it says, then by the clip score the rerank pass adds.
 
 import { isQuranText, wantsIllustration } from "./owner-library.mjs";
+import { TOPIC_CLIPS } from "./topic-clips.mjs";
 
 export const MIN_PHOTO_WIDTH = 1280;
 export const MIN_VIDEO_HEIGHT = 720;
@@ -19,7 +20,10 @@ export const EVENT_CLIP_SECONDS = 5;
  * Whether an id is one of the moments a person picked and named in a seed's `clips` below. Only the list decides, never a flag a
  * search result could carry. @param {unknown} id a bank asset's id, or a candidate's ("topic-bank:<topic>:<id>")
  */
-export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop(); return BANK_TOPICS.some((t) => (/** @type {any} */ (t).clips ?? []).some((/** @type {any[]} */ c) => c[0] === own)); };
+export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop(); return BANK_TOPICS.some((t) => clipRows(t).some((c) => c[0] === own)); };
+
+/** A topic's hand-picked moments: the seed's own `clips` and engine/src/topic-clips.mjs. @param {any} topic @returns {any[][]} */
+export const clipRows = (topic) => [...(topic?.clips ?? []), ...(TOPIC_CLIPS[topic?.id] ?? [])];
 
 // Share-alike is left out on purpose: the film pipeline's licence filter refuses -SA for the whole
 // film (documentary-media-fetch.mjs classifyLicense), so a bank that held -SA assets would only

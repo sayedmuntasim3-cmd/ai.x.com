@@ -26,7 +26,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, isHandClip, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, clipRows, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, isHandClip, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
@@ -665,9 +665,9 @@ export function pickAssets(topic) {
  * @param {any} topic
  */
 export function clipAssets(topic) {
-  return (topic.clips ?? []).map(([id, fileUrl, page, year, at, seconds, title, caption, credit]) => ({
-    id, topic: topic.id, kind: "footage", title, caption, categories: [topic.title, "U.S. Coast Guard"], credit, creator: credit,
-    licence: "PUBLIC-DOMAIN", licenceUrl: page, source: "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds,
+  return clipRows(topic).map(([id, fileUrl, page, year, at, seconds, title, caption, credit, from]) => ({
+    id, topic: topic.id, kind: "footage", title, caption, categories: [topic.title, from?.category ?? "U.S. Coast Guard"], credit, creator: credit,
+    licence: from?.licence ?? "PUBLIC-DOMAIN", licenceUrl: page, source: from?.source ?? "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds,
     year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30),
     names: [], bankTrusted: true, archiveSmall: false,
   }));
@@ -1073,20 +1073,32 @@ const CLIP_RANK = (/** @type {string} */ url) => (/~medium\./.test(url) ? 0 : /~
  * @param {any} asset @param {string} dir @param {any} stats
  */
 export async function fetchExcerpt(asset, dir, stats) {
+  const hand = isHandClip(asset.id);
   const seconds = Math.min(20, Math.max(4, Number(asset.excerptSeconds ?? EXCERPT_SECONDS)));
   const askedAt = Number(asset.excerptAt ?? 0);
-  const raw = join(dir, `${asset.id}-full.mp4`);
+  // Many hand-picked moments share one long archive film (20 of St. Francis, 23 of Teton): it is downloaded once a build,
+  // kept until the build's folder goes, and a file that could not be read is not asked for again.
+  const films = hand ? (stats.films ??= new Map()) : null;
+  let raw = join(dir, `${asset.id}-full.mp4`);
   const out = join(dir, `${asset.id}-cut.mp4`);
   const candidates = [asset.fileUrl, ...(asset.fileCandidates ?? [])].filter(Boolean).sort((a, b) => CLIP_RANK(String(a)) - CLIP_RANK(String(b)));
   for (const source of candidates) {
     try {
-      const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
-      if (!res.ok) { stats.errors.push(`clip ${source}: HTTP ${res.status}`); continue; }
-      const length = Number(res.headers.get("content-length") ?? "0");
-      if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
-      await writeFile(raw, Buffer.from(await res.arrayBuffer()));
+      const kept = films?.get(String(source));
+      if (kept === null) continue;
+      if (kept) raw = kept;
+      else {
+        films?.set(String(source), null);
+        if (films) raw = join(dir, `film-${createHash("sha1").update(String(source)).digest("hex").slice(0, 12)}.mp4`);
+        const res = await http(String(source), {}, { timeoutMs: hand ? 420_000 : 180_000, attempts: hand ? 2 : 1 });
+        if (!res.ok) { stats.errors.push(`clip ${source}: HTTP ${res.status}`); continue; }
+        const length = Number(res.headers.get("content-length") ?? "0");
+        if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
+        await writeFile(raw, Buffer.from(await res.arrayBuffer()));
+        films?.set(String(source), raw);
+      }
       const size = await clipSize(raw);
-      if (!size.height || size.height < (isHandClip(asset.id) ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
+      if (!size.height || size.height < (hand ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { if (!films) await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
       // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
       // past it, in the footage itself, unless the caller asked for a time.
       const skip = size.duration > 60 ? Math.min(45, Math.round(size.duration * 0.2)) : 10;
@@ -1103,7 +1115,7 @@ export async function fetchExcerpt(asset, dir, stats) {
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
         "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
       ], { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
-      await rm(raw, { force: true });
+      if (!films) await rm(raw, { force: true });
       const buf = await readFile(out);
       await rm(out, { force: true });
       if (buf.length > EXCERPT_MAX_BYTES || buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
@@ -1112,7 +1124,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       await writeFile(join(dir, name), buf);
       return { ...asset, kind: "footage", file: name, width: size.width, height: size.height, durationSeconds: seconds, excerptAt: at, sceneIn: sceneAt > 0, bytes: buf.length, sha1: sha, fileUrl: undefined, fileCandidates: undefined, excerptOf: String(source) };
     } catch (error) {
-      await rm(raw, { force: true }).catch(() => {});
+      if (!films) await rm(raw, { force: true }).catch(() => {});
       await rm(out, { force: true }).catch(() => {});
       stats.errors.push(`excerpt ${source}: ${error instanceof Error ? error.message : error}`);
     }
@@ -1141,6 +1153,8 @@ export async function fetchAsset(asset, dir, o, stats) {
   if (asset.kind === "footage" && asset.excerptSeconds && (await hasFfmpeg())) {
     const excerpt = await fetchExcerpt(asset, dir, stats);
     if (excerpt) return excerpt;
+    // A hand-picked moment is those seconds or nothing: never the whole film in their place.
+    if (isHandClip(asset.id)) return null;
   }
   for (const candidate of [asset.fileUrl, ...(asset.fileCandidates ?? []), ...(asset.source === "nasa" ? [asset.fileUrl.replace("~large.jpg", "~orig.jpg"), asset.fileUrl.replace("~large.jpg", "~medium.jpg")] : [])]) {
     try {
@@ -1314,7 +1328,7 @@ async function buildOne(o, topic) {
   stats.refusedUnrelated += before - harvested.length;
   if (before > harvested.length) console.log(`  not this ${topic.title}: ${before - harvested.length} refused (mustSay)`);
 
-  const pickIds = new Set([...(topic.picks ?? []), ...(topic.clips ?? [])].map((/** @type {any[]} */ p) => p[0]));
+  const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
 
   // The same file found again by a search: the hand-picked record stays.
   const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };
