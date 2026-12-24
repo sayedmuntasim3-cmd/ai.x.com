@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, AI drawings carry their licence, no topic borrows another's, short voices are warned about
+
+- The studio's own FLUX drawings had no known licence and no source, so the upload kit failed `pictures-licensed` and `licences-safe`; worse, `ai-disclosure` said "no AI illustration on screen" (it knew only the owner's library). `drawnRecord` (`engine/src/illustration.mjs`) now names the model and its Apache 2.0 licence; `kit-credits.mjs` adds the model's page and counts them for YouTube's "Altered or synthetic content". Replayed on the owner's Teton film (run 51515395274): 3 unlicensed -> 0, 6 AI shots disclosed.
+- A film takes only its own topic's AI pictures (`aiCandidates(topic, ...)`): that Teton film had been offered 38 made for the Hyatt walkway. Teton's bank has none of its own, so it now gets none.
+- The voice form warns below 8 minutes (English and Bangla) and never blocks; self-tests do not pass through it. Seen in a browser at 2.5 min (shown) and 8.3 min (not shown). None of the three was seen on a new film yet.
+
 ## 24 Dec 2026, thumbnails reach the film (NEXT-3-STEPS task 1)
 They were drawn 12 minutes after the film was sent, when the page had stopped looking (run 51515395274). Now drawn and sent before the film (drawing took 19 s there); the film page
 shows them, wears the chosen one on the player and keeps looking until the delivery checklist is there; the film list shows it too. Seen in a browser with a made-up film; not yet in a real one.
