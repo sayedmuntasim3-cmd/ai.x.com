@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, AI drawings carry their licence, no topic borrows another's, short voices are warned about
+
+- The studio's own FLUX drawings had no known licence and no source, so the upload kit failed `pictures-licensed` and `licences-safe`; worse, `ai-disclosure` said "no AI illustration on screen" (it knew only the owner's library). `drawnRecord` (`engine/src/illustration.mjs`) now names the model and its Apache 2.0 licence; `kit-credits.mjs` adds the model's page and counts them for YouTube's "Altered or synthetic content". Replayed on the owner's Teton film (run 51515395274): 3 unlicensed -> 0, 6 AI shots disclosed.
+- A film takes only its own topic's AI pictures (`aiCandidates(topic, ...)`): that Teton film had been offered 38 made for the Hyatt walkway. Teton's bank has none of its own, so it now gets none.
+- The voice form warns below 8 minutes (English and Bangla) and never blocks; self-tests do not pass through it. Seen in a browser at 2.5 min (shown) and 8.3 min (not shown). None of the three was seen on a new film yet.
+
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
 - `sharpSwap` sends every clip under 960 px of detail away. Measured on the live bank: all eight Deepwater clips read 384 to 576 px, so each one with a sharp spare would have become a still. A bank clip under 720 lines (only hand-picked ones can be) now stays and is counted in the log; every other blurred clip still goes.

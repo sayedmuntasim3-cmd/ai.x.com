@@ -39,6 +39,19 @@ export const HOUSE_PALETTE = "muted colours, film grain, warm-cool grade";
 /** Default free model id on Cloudflare Workers AI. */
 export const DEFAULT_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 
+/**
+ * The record of a drawing the platform made itself: what it is, the model, the model's own licence, and the model's page as its
+ * source (no archive holds it). FLUX.2 [klein] 4B and FLUX.1 [schnell] are both published under Apache 2.0 (model cards read
+ * 24 Dec 2026). A model that is not one of those two gets no licence claim, so the kit flags it.
+ * @param {string} [model] the Workers AI id, or an earlier record's words ("FLUX.1 schnell")
+ */
+export function drawnRecord(model = DEFAULT_MODEL) {
+  const m = String(model);
+  const known = /flux[-.]?2[- ]\[?klein\]?[- ]4b/i.test(m) ? { name: "FLUX.2 [klein] 4B", id: "flux-2-klein-4b" } : /flux[-.]?1[- ]\[?schnell\]?/i.test(m) ? { name: "FLUX.1 [schnell]", id: "flux-1-schnell" } : null;
+  if (!known) return { licence: { licenseId: "unknown-model", name: `Drawn by a model with no licence on record (${m})` }, sourcePageUrl: null };
+  return { licence: { licenseId: "AI-generated", name: `AI-generated illustration made by the studio with ${known.name} (Apache 2.0 model)` }, sourcePageUrl: `https://developers.cloudflare.com/workers-ai/models/${known.id}/` };
+}
+
 /** Default model aliases. */
 export const DEFAULT_MODEL_ID = DEFAULT_MODEL;
 export const FLUX_MODEL = DEFAULT_MODEL;

@@ -56,7 +56,7 @@ import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { earlySearch } from "./early-search.mjs";
 import { harvestIds, harvestLine, harvestsDone, startHarvest } from "../../engine/src/archive-harvest.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
-import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
+import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, drawnRecord, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
 import { samePictureRecord } from "../../engine/src/picture-identity.mjs";
 
 const run = promisify(execFile);
@@ -2046,7 +2046,7 @@ export async function rerankRun(o) {
       if (!labelled) { illustrationStats.failed += 1; continue; }
       if (ill.referenced) vetted.referenced += 1;
       chosen[i] = /** @type {any} */ ({
-        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${subject.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: { licenseId: "AI-generated", name: `Illustration (Workers AI ${ill.model || "FLUX"})` }, illustration: true, prompt, label: ILLUSTRATION_LABEL },
+        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${subject.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: drawnRecord(ill.model).licence, illustration: true, prompt, label: ILLUSTRATION_LABEL },
         total: 0, score: {}, phash: null, col: null, scale: null, sequence: null,
       });
       illustrationStats.made += 1;
@@ -2076,7 +2076,7 @@ export async function rerankRun(o) {
       }
       // A synthetic pick in the cut's own shape: the report writes it like any other pick.
       chosen[i] = /** @type {any} */ ({
-        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${sentence.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: { licenseId: "AI-generated", name: "Illustration (Workers AI FLUX.1 schnell)" }, illustration: true, prompt: ill.prompt, label: ILLUSTRATION_LABEL },
+        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${sentence.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: drawnRecord(ill.model).licence, illustration: true, prompt: ill.prompt, label: ILLUSTRATION_LABEL },
         total: 0, score: {}, phash: null, col: null, scale: null, sequence: null,
       });
       illustrationStats.made += 1;

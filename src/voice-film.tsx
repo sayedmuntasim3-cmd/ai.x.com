@@ -151,6 +151,9 @@ function span(ms: number) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 }
 
+/** The owner's floor for a film is 8 minutes: a shorter voice is warned about before it is sent, never blocked. */
+export const SHORT_VOICE_SECONDS = 8 * 60;
+
 /**
  * An honest range. Measured: a 40-minute voice takes 2-3 hours; shorter voices are scaled from that
  * (3 to 4.5 minutes of work per minute of voice, never under 10 minutes: the short end is not measured).
@@ -827,6 +830,11 @@ export function VoiceFilm({ fileName, voiceUrl, ttsId, seconds, topic }: { fileN
                 fit best; a picture that does not fit any shot is left out.
               </p>
             </div>
+          )}
+          {!quran && Boolean(seconds) && (seconds ?? 0) < SHORT_VOICE_SECONDS && (
+            <p role="note" className="mt-4 rounded-2xl border border-line bg-canvas/40 p-4 text-[14px] leading-relaxed text-ink">
+              {t("voice.short", lang)}
+            </p>
           )}
           <button
             type="button"
