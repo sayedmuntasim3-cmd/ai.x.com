@@ -81,7 +81,7 @@ import { exactShots, keepClock } from "./picture-clock.mjs";
 import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
-import { seatBankOnLines } from "../engine/src/bank-lines.mjs";
+import { keepToNamedLines, picturePlainCards, seatBankOnLines } from "../engine/src/bank-lines.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
@@ -90,6 +90,7 @@ import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { replaceRepeats } from "../engine/src/owner-repeat.mjs";
 import { filmNames } from "../engine/src/owner-choice.mjs";
+import { aiPictures } from "../engine/src/kit-credits.mjs";
 import { labelAiShots, moveAiLabel } from "../engine/src/owner-library.mjs";
 import { afterPicturesToTheirLines } from "./after-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
@@ -921,7 +922,9 @@ export async function guardTimeline(t, o) {
   const log = o.log ?? (() => {});
   // A newspaper page is never lent from the bank: holds, backdrops and fills copied three 1928 pages onto 24 shots of the St. Francis
   // plan (the pools never asked). A shot that had one on a line about the news keeps it (render/press-pages.mjs).
-  if (o.bank) o = { ...o, bank: o.bank.filter((/** @type {any} */ e) => !isPressPage(e)) };
+  const wholeBank = (o.bank ?? []).filter((/** @type {any} */ e) => !isPressPage(e));
+  // Another structure's picture (`elsewhere`) is in no shared pool: only the line matcher may give it, to a line that names the place.
+  if (o.bank) o = { ...o, bank: wholeBank.filter((/** @type {any} */ e) => !e.elsewhere) };
 // J1: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be used (missing, over
 // the size limit, not decodable) are replaced by another on-topic picture from the film's bank, the mechanism diagram, or a designed
 // text card with the spoken words (engine/src/blank-shots.mjs). Hyatt film 477c6f27 had 35 blank frames from one 416 MB clip.
@@ -1003,7 +1006,7 @@ export async function guardTimeline(t, o) {
   const repairOpts = { refuse: (/** @type {string} */ u) => press.pages.has(u) || isPressPage(bankFile.find((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "") === u)), bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => onTopic(c) } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
   // The bank's pictures chosen for a line (local/bank-lines.mjs) sit down first; the repair below fills what is left.
   if (o.bankLines?.length) {
-    const seated = seatBankOnLines(t.video, o.bankLines, bankFile, { empty: emptyShots(t.video, bad), bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
+    const seated = seatBankOnLines(t.video, o.bankLines, wholeBank, { empty: emptyShots(t.video, bad), bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
     log(`Bank by line: ${seated.length} empty shot(s) took the bank picture that fits their line (${seated.slice(0, 4).map((x) => x.id).join(", ")}).`);
   }
   // The owner's library pictures chosen for a line (local/library-lines.mjs) sit down after the bank's real ones (a real record beats an illustration) and before the repair, which leaves no shot empty.
@@ -1087,13 +1090,20 @@ export async function guardTimeline(t, o) {
     if (ap.changed.length || ap.kept.length) log(`Days after: ${ap.changed.length} picture(s) of the days after taken off other lines (${ap.changed.slice(0, 4).map((x) => `${x.id} ${x.kind}`).join(", ")}); ${ap.kept.length} stayed, nothing better free.`);
     /** @type {any} */ (sum).daysAfter = { changed: ap.changed.length, kept: ap.kept.length }; }
   // Last: every pass that changes a picture has run, so this is what is on screen. A second showing takes a picture not yet shown.
-  { const fp = freshPictures(t.video, { bank: o.bank ?? [], lines: o.bankLines ?? [], bad, refuse: repairOpts.refuse, accept: repairOpts.accept, captions: t.captions, keep: repicked });
+  { const fp = freshPictures(t.video, { bank: wholeBank, lines: o.bankLines ?? [], bad, refuse: repairOpts.refuse, accept: repairOpts.accept, captions: t.captions, keep: repicked });
     log(`Fresh pictures: ${fp.repeats} showing(s) of a picture already shown; ${fp.repeats - fp.left} took one not yet shown that fits the line (${fp.changed.filter((c) => c.by === "line").length} shot(s) by what it shows, ${fp.changed.filter((c) => c.by === "words").length} by its title), ${fp.left} kept: nothing fitting was free.`);
     /** @type {any} */ (sum).freshPictures = { repeats: fp.repeats, left: fp.left, changed: fp.changed }; }
   // After it, only for the third and later showings the bank could not replace: the owner's library picture made for that line.
   if (mine.length) { const said = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
     const r = replaceRepeats(t.video, mine, { bad, names: filmNames((t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? ""))), narrationAt: said, keep: repicked });
     log(`Owner library repeats: ${r.over} showing(s) past the second within 600 s; ${r.changed.length} shot(s) took a library picture made for their line.`); /** @type {any} */ (sum).libraryRepeats = { over: r.over, changed: r.changed.length }; }
+  // Nor may one be left under words that do not name it: held over from the line before, or chosen before the bank marked it.
+  { const kn = keepToNamedLines(t.video, wholeBank, { lines: o.bankLines ?? [], captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
+    if (kn.wrong) log(`Other places: ${kn.wrong} shot(s) showed another structure under words that do not name it; ${kn.changed.length} now show the film's own (${kn.changed.slice(0, 4).map((x) => `${x.id} ${x.place}`).join(", ")}).`);
+    /** @type {any} */ (sum).otherPlaces = { wrong: kn.wrong, changed: kn.changed.length }; }
+  { const pc = picturePlainCards(t.video, wholeBank, { captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
+    if (pc.length) log(`Other places: ${pc.length} card(s) of plain words took a picture again, the film's own being few (${pc.slice(0, 4).map((x) => x.id).join(", ")}).`);
+    /** @type {any} */ (sum).cardsPictured = pc.length; }
   // Which shots show a thing of the kind and not the film's own: whoever watches the film checks that none can be read as this event.
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }
@@ -1107,7 +1117,7 @@ export async function guardTimeline(t, o) {
 }
 
 /** The picture shot nearest to shot `i` whose picture was not already tried. @param {any[]} video @param {number} i @param {Set<string>} tried */
-const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !quotedComment(d) && !tried.has(String(d.url)));
+const neighbourPicture = (video, i, tried) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !d.elsewhere && !quotedComment(d) && !tried.has(String(d.url)));
 
 /** Give a shot its neighbour's picture, moving (engine/src/split-shots.mjs heldFootage). @param {any} v @param {any} donor @param {string} why */
 function holdPicture(v, donor, why) {
@@ -2566,6 +2576,8 @@ export async function renderFilm(o) {
     ...(v.still ? { still: true } : {}), ...(v.chapterTitle ? { chapterTitle: v.chapterTitle } : {}), ...(v.eyes ? { eyes: v.eyes } : {}), ...(look ? { look } : {}),
     };
   });
+  // Counted again from the shots as they were drawn: a spare drawn in may be an AI picture the count before drawing never saw (T19).
+  { const n = aiPictures(t.video); if (n > (Number(/** @type {any} */ (t).aiIllustrations) || 0)) /** @type {any} */ (t).aiIllustrations = n; }
   const report = { file: basename(o.outFile), durationSeconds: t.durationSeconds, width: t.width, height: t.height, fps: t.fps, stats: { ...t.stats, ...stats, edit }, shots, // One recording (the voice system) voices every scene: it is laid from 0:00 under the whole film.
     score,
     ...(t.animationPlan ? {animationPlan:t.animationPlan} : {}),

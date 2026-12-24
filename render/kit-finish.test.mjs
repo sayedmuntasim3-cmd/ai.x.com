@@ -66,3 +66,13 @@ test("sourceLog: every borrowed picture by its time, own and drawn pictures left
   assert.equal(lines[1], "00:00:00\t00:00:05\tSC0001-1\tCC BY 4.0\t\thttps://a/page\thttps://a/x.mp4", "an author nobody recorded stays empty");
   assert.equal(lines[2].split("\t").slice(0, 4).join(" "), "00:12:31 00:12:36 SC0003-1 unknown");
 });
+
+test("T19: a kit that said no AI picture says so once the drawn film has one", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kit-ai-"));
+  writeFileSync(join(dir, "upload-kit.json"), JSON.stringify({ description: "A dam.", aiIllustrations: 0 }));
+  writeFileSync(join(dir, "film.report.json"), JSON.stringify({ licences: [] }));
+  writeFileSync(join(dir, "film.timeline.json"), JSON.stringify({ video: [{ id: "a", type: "clip", url: "u", ai: true, start: 0, end: 4 }] }));
+  const r = kitFinish({ run: dir, out: dir });
+  assert.match(r.description, /Altered or synthetic content: 1 illustration/);
+  assert.equal(JSON.parse(readFileSync(join(dir, "upload-kit.json"), "utf8")).aiIllustrations, 1);
+});

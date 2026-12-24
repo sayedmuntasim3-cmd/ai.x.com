@@ -204,6 +204,8 @@ export const BANK_TOPICS = Object.freeze([
     // Archive (Old River Control, 1981, a public library scan) and Library of Congress
     // 1927 photographs marked "no known restrictions". [id, file, page, year, crop x0 y0 x1 y1, title, caption]
     picks: [
+      ["orc-dvids-8484050", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2406/8484050/2000w_q95.jpg", "https://www.dvidshub.net/image/8484050", "2024", [0, 0, 1, 1], "Old River Low Sill Control Structure and its gantry crane", "The Low Sill Control Structure of the Old River Control Complex with its gantry crane, during a tour near Vidalia, Louisiana, 17 June 2024.", "U.S. Army photo by Ryan Labadens"],
+      ["orc-dvids-8484052", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/2406/8484052/2000w_q95.jpg", "https://www.dvidshub.net/image/8484052", "2024", [0, 0, 1, 1], "Old River Control Auxiliary Structure", "The Old River Control Auxiliary Structure, completed in 1986, which works together with the Low Sill Structure, near Vidalia, Louisiana, June 2024.", "U.S. Army photo by Ryan Labadens"],
       ["orc-repairs", "https://archive.org/download/OldRiverControl/page/n0_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n0#orc-repairs", "1981", [0.015, 0.008, 0.49, 0.173], "Repairs at the Old River Control Structure", "Workmen make repairs in the turbulent tailbay area of the Old River Control Structure after the 1973 flood."],
       ["orc-rendering", "https://archive.org/download/OldRiverControl/page/n0_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n0#orc-rendering", "1981", [0.004, 0.715, 0.76, 0.94], "Old River Control auxiliary structure, rendering", "Artist's rendering of the Old River Control auxiliary structure on an aerial photograph beside the low sill structure."],
       ["orc-lowsill-section", "https://archive.org/download/OldRiverControl/page/n0_w5000.jpg", "https://archive.org/details/OldRiverControl/page/n0#orc-lowsill-section", "1981", [0.016, 0.47, 0.494, 0.622], "Low Sill control structure, cross section", "Engineering drawing: cross section and elevation of the Old River Low Sill control structure."],
@@ -661,15 +663,40 @@ export function topicForQuery(index, text) {
   return best;
 }
 
+const plain = (/** @type {any} */ x) => String(x ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/_+/g, " ").toLowerCase();
+/** "Bonnet Carre Spillway" is said as "Bonnet Carre". @param {string} name */
+const shortPlace = (name) => plain(name).split(" ").slice(0, -1).join(" ");
+
+/**
+ * The other structure of the topic's story (`others`) that a picture shows instead of the topic's own, "" when it is the
+ * topic's own. Its picture belongs only under a line that names that place (96 of 132 Old River pictures were Bonnet Carre).
+ * @param {any} asset @param {any} topic a BANK_TOPICS seed, or its id
+ */
+export function placeElsewhere(asset, topic) {
+  const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
+  const others = /** @type {string[]} */ (/** @type {any} */ (seed)?.others ?? []);
+  if (!others.length) return "";
+  let page = String(asset?.sourceUrl ?? "");
+  try { page = decodeURIComponent(page); } catch { /* a broken escape keeps the raw text */ }
+  const said = plain([asset?.title, asset?.caption, asset?.description, page, ...(asset?.categories ?? [])].filter(Boolean).join(" "));
+  if ([seed.title, ...(seed.aliases ?? [])].some((/** @type {string} */ n) => said.includes(plain(n)))) return "";
+  return others.find((n) => said.includes(shortPlace(n))) ?? "";
+}
+
 /**
  * The topic's pictures as the renderer's fill list (run/topic-bank.json). `photo` marks a real photograph of the event (not a page or
  * figure scanned from an investigation report, source "report-archive"): the fill prefers photographs and opens the film on one.
  * @param {any[]} assets manifest assets, already filtered @param {string} topicId
  */
-export function bankFillList(assets, topicId) {
+export function bankFillList(assets, topicId, filmText = "") {
+  const film = plain(filmText);
   return (assets ?? []).filter(bankLicenceSafe).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
     .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
-    .map(({ a, r }) => ({ url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
+    .map(({ a, r }) => ({ elsewhere: placeElsewhere(a, topicId), a, r }))
+    // A picture of another structure of the story is left out of a film that never names it, and stands last in one that does.
+    .filter(({ elsewhere }) => !elsewhere || !film || film.includes(shortPlace(elsewhere)))
+    .sort((x, y) => Number(Boolean(x.elsewhere)) - Number(Boolean(y.elsewhere)))
+    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
 
 /**
