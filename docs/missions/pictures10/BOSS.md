@@ -33,10 +33,10 @@ From d3: bank entries with `elsewhere` go only to lines that name that place; `b
 | 1 | fresh session opened: a free local judge that agrees with the eye (`tools/eye-verdicts.json`, then 40 Teton pictures) | decide on `ZUPONA_LAST_LOOK_ACTS` |
 | 2 | St. Francis replay with wider library use, 20+ hidden pairs; T19 | second topic |
 | 3 | fresh session opened: St. Francis supply (49 true pictures, 500+ shots), Johnstown, Molasses. Trial banks are smaller but truer: Oroville 400 -> 87 (40 of 48 real), Vajont 0 -> 102 (48 of 48); none uploaded | I decide on the upload |
-| 4 | nightly bank build hangs since 13 Dec in the first topic's Drive step | wait for the first film with its clips |
-| 5 | why shots stay empty; year guard | not twice: PR #665 (another session) has the after-event rule |
-| 6 | free; b and c accepted | the `elsewhere` rule above |
-| 7 | bars comment, Teton after-render, logos T14 | casts, tilted swaths |
+| 4 | nightly bank build repaired in code (c906a179), CI trial running | wait for the first film with its clips |
+| 5 | own session again (15:50 UTC handover). c6092a87 must NOT be joined: Old River replay got worse (cards 274 -> 297, shown 105 -> 90 of 392, distinct 60 -> 35), suspect `recordRefusal` in capCandidates; explain or switch off first | time guard: prove its effect |
+| 6 | archived at 222k tokens, b and c accepted, all pushed | open a fresh session when a place is free: the `elsewhere` rule above, measured on the saved Old River plan, no shot may become empty |
+| 7 | Teton: 22 real shots, sharp 5 -> 12; 0 real logos in 15 flagged; stand-in pictures kept old colouring, fixed (1f476267) | mounts and handwriting, tilted swaths, casts |
 | 8 | shot length 4.1-5.7 s, reasons for moves, then-and-now | keep off #691's lines in weak-joins.mjs |
 
 ## Traps
