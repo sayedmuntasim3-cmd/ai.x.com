@@ -18,8 +18,10 @@ import { judgePicture, STANDARD } from "./critic.mjs";
 import { ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 
-/** Candidates tried for one refused shot. */
+/** Candidates tried for one refused shot, and for a surely wrong one, which may also take a neighbour's unused picture. */
 const TRIES = 4;
+const SURE_TRIES = 12;
+const NEAR = 4;
 const VIDEO = /\.(mp4|webm|ogv|mov)(\?|$)/i;
 
 /** "SC0001-1.2" and "SC0001-1-V0" speak their parent's line. @param {string} id */
@@ -63,6 +65,19 @@ export function others(v, ranked, used) {
   return out;
 }
 
+const words = (/** @type {string} */ t) => new Set(String(t ?? "").toLowerCase().match(/[a-z]{4,}/g) ?? []);
+
+/** The topic bank's unused pictures whose own words meet the line's, most first. @param {any[]} bank @param {string} line @param {Set<string>} used */
+export function fromBank(bank, line, used) {
+  const want = words(line);
+  return (bank ?? [])
+    .filter((b) => b.still && b.url && !used.has(b.url))
+    .map((b) => ({ b, n: [...words(`${b.title} ${b.caption}`)].filter((w) => want.has(w)).length }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .map(({ b }) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true }));
+}
+
 /** Put another picture on a shot, with its own credit and licence and none of the old picture's marks. @param {any} v @param {any} c */
 export function swap(v, c) {
   for (const k of ["colourised", "colour", "focus", "frame", "crop", "speed", "fromClip", "fileHash", "author", "detail", "punchIns"]) delete v[k];
@@ -82,7 +97,7 @@ export function swap(v, c) {
 /**
  * @param {any} timeline changed in place
  * @param {{ look: (question: string, url: string) => Promise<string>, frame: (v: any) => Promise<string>, sentences?: Map<string, string>,
- *   ranked?: Map<string, any[]>, known?: { shot: string, url: string, fits: boolean, sees?: string, why?: string }[], world?: any,
+ *   ranked?: Map<string, any[]>, bank?: any[], known?: { shot: string, url: string, fits: boolean, sees?: string, why?: string }[], world?: any,
  *   over?: () => boolean }} o
  */
 export async function lastLook(timeline, o) {
@@ -92,7 +107,7 @@ export async function lastLook(timeline, o) {
   /** @type {Map<string, { fits: boolean | null, sees: string, why: string }>} */
   const memo = new Map();
   for (const k of o.known ?? []) memo.set(`${k.shot}\n${k.url}`, { fits: k.fits, sees: k.sees ?? "", why: k.why ?? "" });
-  const stats = { pictures: 0, looked: 0, reused: 0, refused: 0, swapped: 0, left: 0, unread: 0, notReached: 0 };
+  const stats = { pictures: 0, looked: 0, reused: 0, refused: 0, swapped: 0, doubtful: 0, left: 0, unread: 0, notReached: 0 };
   /** @type {any[]} */ const looks = [];
   /** @type {any[]} */ const swaps = [];
   const used = new Set(video.map((/** @type {any} */ v) => v.url).filter(Boolean));
@@ -108,8 +123,8 @@ export async function lastLook(timeline, o) {
     memo.set(key, said);
     return said;
   };
-  for (const v of video) {
-    if (!PICTURED.has(String(v.type)) || !v.url) continue;
+  const shots = video.filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && v.url);
+  for (const [i, v] of shots.entries()) {
     stats.pictures += 1;
     const line = lineOf(v, sentences, timeline.captions);
     if (!line.sentence) continue;
@@ -119,20 +134,26 @@ export async function lastLook(timeline, o) {
     const record = (/** @type {any} */ s) => { v.eyes = { fits: s.fits, sure: yesSure(s.why), sees: s.sees }; looks.push({ shot: String(v.id), url: v.url, fits: s.fits, sees: s.sees, why: s.why }); };
     if (said.fits) { record(said); continue; }
     stats.refused += 1;
-    let done = false;
-    for (const c of others(v, o.ranked?.get(baseId(v.id)) ?? [], used).slice(0, TRIES)) {
+    const sureNo = !((yesSure(said.why) ?? 0) >= STANDARD.wrongSure);
+    // The pictures ranked for the lines around this one are on the same part of the story.
+    const near = sureNo ? shots.slice(Math.max(0, i - NEAR), i + NEAR + 1).filter((x) => baseId(x.id) !== baseId(v.id)).flatMap((x) => o.ranked?.get(baseId(x.id)) ?? []) : [];
+    let list = others(v, [...(o.ranked?.get(baseId(v.id)) ?? []), ...near], used).slice(0, sureNo ? SURE_TRIES : TRIES);
+    // The candidates are mostly on screen already: a surely wrong picture may also take an unused one from the topic's checked bank.
+    if (sureNo) list = [...list, ...fromBank(o.bank ?? [], line.sentence, used)].slice(0, SURE_TRIES);
+    let chosen = null, verdict = null;
+    for (const c of list) {
       const next = await ask(v, c.url, line);
-      if (next?.fits !== true) continue;
-      const from = v.url;
-      swap(v, c);
-      used.add(c.url);
-      record(next);
-      swaps.push({ shot: String(v.id), from, to: c });
-      stats.swapped += 1;
-      done = true;
-      break;
+      if (next?.fits === true) { chosen = c; verdict = next; break; }
+      // A doubtful picture is still better than a surely wrong one; it stays marked.
+      if (sureNo && next?.fits === false && (yesSure(next.why) ?? 0) >= STANDARD.wrongSure && (yesSure(next.why) ?? 0) > (yesSure(verdict?.why ?? "") ?? 0)) { chosen = c; verdict = next; }
     }
-    if (!done) { record(said); stats.left += 1; }
+    if (!chosen) { record(said); stats.left += 1; continue; }
+    const from = v.url;
+    swap(v, chosen);
+    used.add(chosen.url);
+    record(verdict);
+    swaps.push({ shot: String(v.id), from, to: chosen });
+    if (verdict.fits) stats.swapped += 1; else { stats.doubtful += 1; }
   }
   return { stats, looks, swaps };
 }
@@ -150,7 +171,7 @@ export function applyLooks(timeline, saved) {
   return { swapped, marked };
 }
 
-export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
+export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
 
 /** One frame of a clip (or the picture itself) as a small JPEG data URL; a still's own address goes as it is. @param {any} v */
 export async function frameOf(v) {
@@ -185,7 +206,7 @@ async function main() {
   const sentences = new Map((media?.shots ?? []).map((/** @type {any} */ s) => [`${s.scene}-${s.shot}`, String(s.sentence ?? "")]).filter((/** @type {string[]} */ x) => x[1]));
   const ranked = new Map((read(join(run, "candidates-C1.json"))?.shots ?? []).map((/** @type {any} */ s) => [String(s.id), s.ranked ?? []]));
   const until = Date.now() + 60_000 * (Number(values.minutes) || 45);
-  const r = await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, known: /** @type {any} */ (looksOfMedia(media)), world: read(join(run, "rank-C1.json"))?.summary?.world, over: () => Date.now() > until });
+  const r = await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank: read(join(run, "topic-bank.json")) ?? [], known: /** @type {any} */ (looksOfMedia(media)), world: read(join(run, "rank-C1.json"))?.summary?.world, over: () => Date.now() > until });
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
   console.log(statsLine(r.stats));

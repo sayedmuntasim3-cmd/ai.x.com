@@ -38,6 +38,16 @@ test("with no other, the picture stays marked: a sure refusal blocks the release
   assert.deepEqual(failingShots({ shots: sure.video }).get("SC0001-1"), ["critic.wrongPicture"]);
 });
 
+test("a surely wrong picture may take a neighbour's picture, and else a doubtful one", async () => {
+  const video = [shot("SC0001-1", "bad.jpg", { spares: [spare("doubt.jpg")] }), shot("SC0002-1", "good-other.jpg")];
+  const ranked = new Map([["SC0002-1", [{ relevance: 0.3, pick: { mediaUrl: "near-good.jpg", kind: "image", title: "near" } }]]]);
+  assert.equal((await run(video, { ranked })).video[0].url, "near-good.jpg");
+  const r = await run([shot("SC0001-1", "bad.jpg", { spares: [spare("doubt.jpg")] })]);
+  assert.equal(r.video[0].url, "doubt.jpg");
+  assert.equal(r.stats.doubtful, 1);
+  assert.equal(r.video[0].eyes.fits, false);
+});
+
 test("a plan made again gets the same swaps and marks without eyes", async () => {
   const first = await run([shot("SC0001-1", "bad.jpg", { spares: [spare("good.jpg")] })]);
   const again = { video: [shot("SC0001-1", "bad.jpg")] };
