@@ -1,0 +1,349 @@
+{
+  "dateUtc": "2026-12-24",
+  "sample": "Pairs 4,8,12,16,20,24,28,32,36,40 from previously frozen matched-opening-2026-12-25.json. Roles hidden during image review using SHA256(semantic-v1|videoId) order within each pair; title shown for subject context; role mapping applied after annotations. One reviewer, not independent human blind panel.",
+  "method": "20 public visual storyboard first-minute sequences, 7 frames each 0–60s at 10s intervals. First observed central visual anchor is a recognizable title-relevant subject/object/geography/person, not opening logo, mere environment or generic caption. If title-specific entity is not visible then broad subject class can be noted with limitations; null means no clear sampled anchor, not absence in actual video. Repeat presenter marks at least two snapshots of same presenting style. Categories are descriptive, not score. No video/audio or transcripts fetched for these 20.",
+  "results": {
+    "higherView": {
+      "films": 10,
+      "anchorBy20Samples": 6,
+      "unobservedAnchor": 2,
+      "repeatPresenter": 3
+    },
+    "lowerView": {
+      "films": 10,
+      "anchorBy20Samples": 7,
+      "unobservedAnchor": 0,
+      "repeatPresenter": 4
+    }
+  },
+  "limitations": "Coarse 10s frames and subjective coding; no verified exact time, factual claims, footage authenticity, speech, sound, causal influence, title promise, retention or audience response. No score or new gate.",
+  "annotations": [
+    {
+      "label": "04A",
+      "anchorAt": 10,
+      "categories": [
+        "map",
+        "archive/person",
+        "place/objects"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Specific labelled geographic map; named leaders seen at 20; later maps and port imagery. No verified causal payoff from stills.",
+      "pair": 4,
+      "role": "winner",
+      "id": "Iibs7buNwxQ",
+      "views": 12572091,
+      "channel": "RealLifeLore"
+    },
+    {
+      "label": "04B",
+      "anchorAt": 30,
+      "categories": [
+        "brand",
+        "place/objects",
+        "map"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Brand card at 10, river view at 20; more specific labelled geography at 30. Map remains across several samples.",
+      "pair": 4,
+      "role": "comparison",
+      "id": "5-O8Da5oowo",
+      "views": 4564621,
+      "channel": "RealLifeLore"
+    },
+    {
+      "label": "08A",
+      "anchorAt": 20,
+      "categories": [
+        "presenter",
+        "graphic",
+        "place/objects",
+        "archive/person"
+      ],
+      "repeatPresenter": true,
+      "evidence": "Presenter and montage, central subject exterior at 20; recurring host and real footage. Specific narrated explanation not established.",
+      "pair": 8,
+      "role": "winner",
+      "id": "g3Ud6mHdhlQ",
+      "views": 10367479,
+      "channel": "SmarterEveryDay"
+    },
+    {
+      "label": "08B",
+      "anchorAt": 30,
+      "categories": [
+        "presenter",
+        "archive/person",
+        "place/objects",
+        "graphic"
+      ],
+      "repeatPresenter": true,
+      "evidence": "People and recurring presenter; central subject exterior at 30, illustration later. No technical conclusion from samples.",
+      "pair": 8,
+      "role": "comparison",
+      "id": "AqqaYs7LjlM",
+      "views": 4886835,
+      "channel": "SmarterEveryDay"
+    },
+    {
+      "label": "12A",
+      "anchorAt": 20,
+      "categories": [
+        "brand",
+        "archive/person",
+        "place/objects",
+        "graphic"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Branded opener, recognizable principal at 20, explicit business identity by 40, news imagery later. No financial claim established.",
+      "pair": 12,
+      "role": "winner",
+      "id": "20BEJouWBgY",
+      "views": 8824679,
+      "channel": "ColdFusion"
+    },
+    {
+      "label": "12B",
+      "anchorAt": 10,
+      "categories": [
+        "brand",
+        "archive/person",
+        "graphic"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Branded opener and recognizable principal at 10, reporting/documentary material later. Specific financial claim unverified.",
+      "pair": 12,
+      "role": "comparison",
+      "id": "_sOis7EXJbk",
+      "views": 2007597,
+      "channel": "ColdFusion"
+    },
+    {
+      "label": "16A",
+      "anchorAt": 10,
+      "categories": [
+        "blank",
+        "graphic",
+        "brand",
+        "place/objects"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Aircraft image at 10, subsequent very dark images, brand identity at 40 and landscapes later. Exact event identity or cause not proved.",
+      "pair": 16,
+      "role": "comparison",
+      "id": "VsT8Q0Fmdcc",
+      "views": 1533859,
+      "channel": "Mentour Pilot"
+    },
+    {
+      "label": "16B",
+      "anchorAt": 50,
+      "categories": [
+        "blank",
+        "brand",
+        "graphic",
+        "place/objects"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Early sampled black/dark title images (not a duration claim), aircraft image at 50 and identifiable airline imagery at 60; exact aircraft identity unverified.",
+      "pair": 16,
+      "role": "winner",
+      "id": "Y5K9HBiJpuk",
+      "views": 7617166,
+      "channel": "Mentour Pilot"
+    },
+    {
+      "label": "20A",
+      "anchorAt": 10,
+      "categories": [
+        "blank",
+        "map",
+        "archive/person",
+        "place/objects"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Geographic outline at 10, historical and human footage thereafter. No causal conclusion from samples.",
+      "pair": 20,
+      "role": "winner",
+      "id": "Iiny1GrfhYM",
+      "views": 7078505,
+      "channel": "Wendover Productions"
+    },
+    {
+      "label": "20B",
+      "anchorAt": 30,
+      "categories": [
+        "blank",
+        "map",
+        "place/objects",
+        "graphic"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Map highlights at 10, vehicle detail at 20, illustrated activity at 30; no confirmed real treasure or payoff.",
+      "pair": 20,
+      "role": "comparison",
+      "id": "8cyuOcb5O_M",
+      "views": 1084207,
+      "channel": "Wendover Productions"
+    },
+    {
+      "label": "24A",
+      "anchorAt": 60,
+      "categories": [
+        "map",
+        "graphic"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Opening maps focus a different canal region; global context then Panama location at 60. No evidence of when the title promise is spoken.",
+      "pair": 24,
+      "role": "winner",
+      "id": "glR7lvtrGRI",
+      "views": 5408515,
+      "channel": "RealLifeLore"
+    },
+    {
+      "label": "24B",
+      "anchorAt": 10,
+      "categories": [
+        "blank",
+        "place/objects",
+        "graphic",
+        "map"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Visible damaged structure and water from 10; reused contextual aerials, overlaid graphics and map at 60. No inference about authenticity/cause.",
+      "pair": 24,
+      "role": "comparison",
+      "id": "MUhTBBkZUP4",
+      "views": 1143199,
+      "channel": "RealLifeLore"
+    },
+    {
+      "label": "28A",
+      "anchorAt": 20,
+      "categories": [
+        "presenter",
+        "place/objects"
+      ],
+      "repeatPresenter": true,
+      "evidence": "Recurring presenter, tunnel interior at 20, later construction/object views; no verified narration timing.",
+      "pair": 28,
+      "role": "comparison",
+      "id": "Ssw5bdx1HKw",
+      "views": 889191,
+      "channel": "Practical Engineering"
+    },
+    {
+      "label": "28B",
+      "anchorAt": 10,
+      "categories": [
+        "blank",
+        "place/objects",
+        "archive/person",
+        "presenter"
+      ],
+      "repeatPresenter": true,
+      "evidence": "Aqueduct exterior at 10, repeated physical route then archival images and presenter. Exact identity of every image unverified.",
+      "pair": 28,
+      "role": "winner",
+      "id": "PhW2BjFQCZM",
+      "views": 5168924,
+      "channel": "Practical Engineering"
+    },
+    {
+      "label": "32A",
+      "anchorAt": 0,
+      "categories": [
+        "place/objects",
+        "presenter"
+      ],
+      "repeatPresenter": true,
+      "evidence": "Heat-pump class equipment at 0 and later, recurring host; ground-source distinction not visually confirmed.",
+      "pair": 32,
+      "role": "comparison",
+      "id": "7zrx-b2sLUs",
+      "views": 1198280,
+      "channel": "Technology Connections"
+    },
+    {
+      "label": "32B",
+      "anchorAt": null,
+      "categories": [
+        "presenter",
+        "place/objects"
+      ],
+      "repeatPresenter": true,
+      "evidence": "Presenter, snowy homes and other heating context. Central heat-pump equipment not clearly visible in seven samples.",
+      "pair": 32,
+      "role": "winner",
+      "id": "7J52mDjZzto",
+      "views": 4864478,
+      "channel": "Technology Connections"
+    },
+    {
+      "label": "36A",
+      "anchorAt": 20,
+      "categories": [
+        "blank",
+        "place/objects",
+        "graphic",
+        "brand"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Runway at 10, aircraft at 20, identity card at 40 and explanatory image later. Exact event and cause not visually proved.",
+      "pair": 36,
+      "role": "winner",
+      "id": "x7x0QcPZfl8",
+      "views": 3824834,
+      "channel": "Mentour Pilot"
+    },
+    {
+      "label": "36B",
+      "anchorAt": 20,
+      "categories": [
+        "blank",
+        "place/objects",
+        "graphic"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Early dark frames then aircraft at 20; map-like context and airline branding later. Exact event and cause not proved.",
+      "pair": 36,
+      "role": "comparison",
+      "id": "Nj0M1E0mG6c",
+      "views": 1743389,
+      "channel": "Mentour Pilot"
+    },
+    {
+      "label": "40A",
+      "anchorAt": null,
+      "categories": [
+        "blank",
+        "place/objects",
+        "graphic"
+      ],
+      "repeatPresenter": false,
+      "evidence": "Solar imagery, field illustration and locations; central power-grid object not clearly present in seven samples. Possible setup is unknown without narration.",
+      "pair": 40,
+      "role": "winner",
+      "id": "ZwkNTwWJP5k",
+      "views": 3303928,
+      "channel": "Practical Engineering"
+    },
+    {
+      "label": "40B",
+      "anchorAt": 10,
+      "categories": [
+        "blank",
+        "place/objects",
+        "archive/person",
+        "presenter"
+      ],
+      "repeatPresenter": true,
+      "evidence": "Bridge imagery at 10, damaged bridge image at 20, reporting and repeated presenter later; no causal inference.",
+      "pair": 40,
+      "role": "comparison",
+      "id": "zLOVv09n46g",
+      "views": 1590890,
+      "channel": "Practical Engineering"
+    }
+  ]
+}

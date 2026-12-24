@@ -17,6 +17,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 25 Dec BD: fixed the existing real YouTube storyboard parser (pipe levels, signed sheet name, exact interval) and stopped missing/coarse frames becoming false cut metrics. Measured 560 public first-minute stills across 40 matched pairs; coarse visual-change proxy did not favor high-view films. Actual Surfside A/B replayed; no retention claim. 134 targeted tests + typecheck pass; full quality still HOLD.
 
+- 25 Dec BD: exact storyboard-fix CI green; visual-only role-masked review of 20 opening storyboard sequences (140 samples) found no early subject advantage for high-view group. Recorded semantic sample and limits; no new runtime code, no full proof or merge. Original voice/source assets still needed.
+
 ## 24 Dec 2026, picture team (#692, #693 and the third join)
 
 - **#692, #693 merged and live.** Bank clips can be opened by the eyes (Deepwater 0 -> 11 of 11), the bank's line pairs reach the plan (#686 did nothing without it), no lock on a one-word topic ("Flood"), real colour photographs are not recoloured, stills lightly sharpened, no 2.39 bars by default, archive cards cut to the photograph, tilted satellite strips refused. The last look only marks and warns.
