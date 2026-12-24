@@ -1,3 +1,5 @@
+// npm test enumerates suites explicitly. Include structural motion in this entry point.
+import "./structural-motion.test.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {breach} from "./reconstruction.mjs";
