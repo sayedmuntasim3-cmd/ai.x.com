@@ -3,14 +3,12 @@ import assert from "node:assert/strict";
 import { aiCandidates, spread, parseVet, vetPool } from "../src/ai-pool.mjs";
 
 const ai = (id) => ({ id, kind: "ai-illustration", aiGenerated: true, file: `owner-ai-${id}.webp` });
-test("own AI pictures first, else the first other bank that has any", () => {
+test("only the topic's own AI pictures; another topic's are never borrowed", () => {
   const champ = { topic: "champlain-towers", manifest: { assets: [{ id: "p", kind: "photo" }] } };
   const hyatt = { topic: "hyatt-regency-walkway", manifest: { assets: [ai("a"), ai("b")] } };
-  const r = aiCandidates([champ, hyatt]);
-  assert.equal(r.length, 2);
-  assert.equal(r[0].from, "hyatt-regency-walkway");
-  assert.equal(aiCandidates([hyatt, champ])[0].from, "hyatt-regency-walkway");
-  assert.deepEqual(aiCandidates([champ]), []);
+  assert.deepEqual(aiCandidates("champlain-towers", [champ, hyatt]), []);
+  assert.deepEqual(aiCandidates("hyatt-regency-walkway", [champ, hyatt]).map((c) => c.asset.id), ["a", "b"]);
+  assert.deepEqual(aiCandidates("", [hyatt]), []);
 });
 test("spread is even and deterministic", () => {
   const l = Array.from({ length: 100 }, (_, i) => i);
