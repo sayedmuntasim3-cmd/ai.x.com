@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { bankLinesRun } from "./bank-lines.mjs";
+
+const run = async (/** @type {any} */ bank, /** @type {any} */ shots) => {
+  const dir = await mkdtemp(join(tmpdir(), "bank-lines-test-"));
+  await writeFile(join(dir, "topic-bank.json"), JSON.stringify(bank));
+  await writeFile(join(dir, "media-C1.json"), JSON.stringify({ shots }));
+  return dir;
+};
+
+test("only the shots with no picture are asked, and never with an AI picture", async () => {
+  const dir = await run([{ url: "town.jpg", title: "Town" }, { url: "crane.jpg", title: "Crane" }, { url: "ai.jpg", aiGenerated: true }],
+    [{ id: 1, start: 0, end: 4, sentence: "has one", pick: { url: "x" } }, { id: 2, start: 4, end: 8, sentence: "a town" }, { id: 3, start: 8, end: 12, heard: "cranes" }, { id: 4, start: 12, end: 16, sentence: "" }]);
+  /** @type {any} */ let asked;
+  const out = await bankLinesRun({ run: dir, rank: async (req) => { asked = req; return { textVectors: [[1, 0], [0, 1], [1, 0], [0, 1]], vectors: { 0: [1, 0], 1: [0, 1] } }; } });
+  assert.deepEqual(asked.texts, ["a town", "cranes", "Town. ", "Crane. "]);
+  assert.deepEqual(out?.map((l) => [l.id, l.options[0].url]), [["2", "town.jpg"], ["3", "crane.jpg"]]);
+  assert.deepEqual(JSON.parse(await readFile(join(dir, "topic-bank-lines.json"), "utf8")), out);
+});
+
+test("no bank is no error; a bank that cannot be opened is", async () => {
+  assert.equal(await bankLinesRun({ run: await run([], [{ id: 1, start: 0, end: 4, sentence: "a" }]), rank: async () => assert.fail() }), null);
+  await assert.rejects(bankLinesRun({ run: await run([{ url: "a.jpg" }], [{ id: 1, start: 0, end: 4, sentence: "a" }]), rank: async () => ({ textVectors: [[1], [1]], vectors: {} }) }), /none of the 1 bank/);
+});
