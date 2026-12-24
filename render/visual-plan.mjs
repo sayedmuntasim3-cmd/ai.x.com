@@ -1,6 +1,7 @@
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
+import { MOTION_TARGETS } from "../engine/src/film-motion.mjs";
 import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
@@ -39,6 +40,9 @@ export function planGraphic(m) {
   const g = m.graphic;
   return g?.template === "mechanism" ? { ...g, data: { ...g.data, inset: true } } : g;
 }
+
+/** The opening title stands before this second (engine/src/film-motion.mjs MOTION_TARGETS.titleBy). */
+const TITLE_BY = MOTION_TARGETS.titleBy;
 
 /** A card the film drew by itself from the words: a number on its picture, or the map of a place. @param {any} v */
 export const ownCard = (v) => Boolean(v?.type === "card" && !v.visualPlan && v.shotType !== "title" && !v.chapterTitle && !v.coldOpen && !v.locked && !v.owner && (v.counter ? !v.graphic : Number.isFinite(v.map?.lat) || (v.kit && v.graphic?.template === "geomap")));
@@ -81,8 +85,11 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (gives) { last = gives; to = out[last].end; }
     to = Math.min(to, out[last].end, gives ? from + PLAN.most : from + Math.max(7, seconds));
     const taken = out.slice(first, last + 1);
+    // The film's own title, which closes the cold open by 0:40, is never drawn over (film 722: "eleven men" covered it, and
+    // the first title then came at 191 s).
+    const opener = out.find((v) => v.type === "card" && v.shotType === "title" && v.start <= TITLE_BY);
     if (to - from < PLAN.least) { skip("too short"); continue; }
-    if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && (v.type === "black" || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked))) { skip("another designed shot there"); continue; }
+    if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && (v.type === "black" || v === opener || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked))) { skip("another designed shot there"); continue; }
     const before = from > out[first].start ? out[first] : out[first - 1];
     const after = to < out[last].end ? out[last] : out[last + 1];
     // A plain card of words beside it is no designed card: the card laws give it a picture later. St. Francis (run 51416961984) lost 21 of

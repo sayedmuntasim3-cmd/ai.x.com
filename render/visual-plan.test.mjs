@@ -107,3 +107,15 @@ test("a drawing with three steps stays to the end of its explanation, never past
   assert.equal(planSeconds({ seconds: 6, graphic: { template: "geomap", data: {} } }, 0, words), 6);
   assert.equal(planSeconds(three, 0, say("no stop anywhere in these words")), 6);
 });
+
+test("the film's opening title is never drawn over; a title-styled card later in the film may be", () => {
+  const words = ["It", "killed", "eleven", "men.", "And", "it", "burned."].map((text, i) => ({ text, start: 24 + i * 0.5, end: 24.4 + i * 0.5 }));
+  const at = (/** @type {number} */ d) => {
+    const video = [{ id: "A-1", type: "clip", still: true, url: "a", start: 0, end: 18 + d }, { id: "A-2", type: "clip", still: true, url: "b", start: 18 + d, end: 26 + d }, { id: "B-1", type: "card", shotType: "title", text: "The Film", start: 26 + d, end: 29 + d }, { id: "C-1", type: "clip", still: true, url: "c", start: 29 + d, end: 40 + d }].map((v) => ({ ...v, frames: Math.round((v.end - v.start) * 30) }));
+    const captions = [{ words: words.map((w) => ({ ...w, start: w.start + d, end: w.end + d })) }];
+    return applyVisualPlan(video, { moments: [{ quote: "killed eleven men", graphic: { template: "people", data: { value: 11, text: "men" } } }] }, { captions, fps: 30 });
+  };
+  const opening = at(0);
+  assert.ok(opening.video.some((v) => v.shotType === "title" && v.start === 26), JSON.stringify(opening.left));
+  assert.equal(at(100).placed.length, 1);
+});
