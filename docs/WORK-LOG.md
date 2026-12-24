@@ -618,3 +618,4 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Added `AGENTS.md` at the repo root (English and Bangla): the owner's working rules for every person and AI (max 2 sessions, one owner per area,
   check before building, prove one film first, work counts only when merged, merge when tested together, fix or revert breakage, always report,
   measure on a real film, keep this log). Linked from the top of `CLAUDE.md` and `README.md`. No runtime code or landing page change.
+- 24 Dec 2026 · codex/animation-audit-24 · Spoken tank/lock levels, slab impacts, sampled text margins and section scheduling. 51 local passes, three browser launches blocked, static layouts 42/42. No new film score.

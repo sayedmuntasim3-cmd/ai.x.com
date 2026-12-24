@@ -134,9 +134,31 @@ export async function qcAnimation(o) {
   try {
     await page.setContent(html);
     const signatures = [];
+    const safe = safeBox(width, height);
+    // Captions and the camera move. Keep the worst visible excursion per label,
+    // including its seek time so a transient crop can be reproduced.
+    const marginByLabel = new Map();
     for (let i = 0; i < samples; i += 1) {
       const t = (seconds - 0.05) * (i / (samples - 1)) + 0.05;
-      await page.evaluate((/** @type {number} */ x) => /** @type {any} */ (window).__seek(x), t);
+      const boxes = await page.evaluate((/** @type {number} */ x) => {
+        /** @type {any} */ (window).__seek(x);
+        const out = [];
+        for (const el of document.querySelectorAll("svg text.l, .cap, .nm, .ln, .kick, .fz, .src, .tag")) {
+          const label = (el.textContent ?? "").trim();
+          if (!label || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+          const { left, top, right, bottom } = el.getBoundingClientRect();
+          if (left !== right || top !== bottom) out.push({ label, box: { left, top, right, bottom } });
+        }
+        return out;
+      }, t);
+      for (const item of boxes) {
+        const problem = marginProblem(item, safe);
+        if (!problem) continue;
+        const overflow = Math.max(...Object.values(boxOverflow(item.box, safe)));
+        if (overflow > (marginByLabel.get(item.label)?.overflow ?? 0)) {
+          marginByLabel.set(item.label, { problem, overflow, t });
+        }
+      }
       signatures.push(sha(await page.screenshot({ type: "png" })));
     }
     // The kit's own geometry, measured on the spec: two labels on top of each other, a label outside the
@@ -148,25 +170,7 @@ export async function qcAnimation(o) {
     if (!motion.moving) problems.push(`frozen: the drawing does not change across ${samples} frames`);
     else if (motion.frozen > 2) problems.push(`frozen: ${motion.frozen} of ${samples - 1} frame pairs are identical`);
 
-    // Text must stay in the title-safe area, and inside the frame at all.
-    const boxes = await page.evaluate(() => {
-      const sels = ["svg text.l", ".cap", ".nm", ".ln", ".kick", ".fz", ".src", ".tag"];
-      const out = [];
-      for (const el of document.querySelectorAll(sels.join(","))) {
-        const text = (el.textContent ?? "").trim();
-        if (!text) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width === 0 && r.height === 0) continue;
-        out.push({ label: text, box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom } });
-      }
-      return out;
-    });
-    const safe = safeBox(width, height);
-    const margin = [];
-    for (const item of boxes) {
-      const p = marginProblem(item, safe);
-      if (p) margin.push(p);
-    }
+    const margin = Array.from(marginByLabel.values(), ({ problem, t }) => `${problem} at ${t.toFixed(2)}s`);
     problems.push(...margin.map((m) => `safe area: ${m}`));
 
     // A part marked as failing must have turned red by the end of the animation.
