@@ -707,3 +707,12 @@ test("A picture near to every line loses to the one that is near to this line", 
   assert.ok(fit.get(0).get("first") > fit.get(0).get("everything"));
   assert.ok(fit.get(1).get("everything") > fit.get(1).get("first"));
 });
+
+test("cap: a record its own words refuse takes no place under the cap", () => {
+  const c = (id, title) => ({ id, title, previewUrl: "https://x/y.jpg", width: 4000, height: 2250, rights: { allowed: true, licenseId: "PUBLIC-DOMAIN" }, source: "loc", mediaType: "image" });
+  const list = [...Array.from({ length: 30 }, (_, i) => c(`a${i}`, "Keokuk lock flood")), c("own", "Old River flood")];
+  const why = {};
+  const kept = capCandidates(list, { sentence: "The flood came.", queries: ["flood"] }, {}, 5, why, null, (x) => (/Keokuk/.test(x.title) ? "another subject" : ""));
+  assert.deepEqual(kept.map((x) => x.id), ["own"]);
+  assert.equal(why["another subject"], 30);
+});
