@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { topicLockFor, topicLocked, onTopicShare, lockQueries, stems } from "../src/topic-lock.mjs";
+import { generalThings, topicLockFor, topicLocked, onTopicShare, lockQueries, stems } from "../src/topic-lock.mjs";
 import { PACK_MECH } from "../../render/graphics/pack-mechanism.mjs";
 
 const pack = JSON.parse(readFileSync(new URL("../data/topic-packs/hyatt-regency-walkway.json", import.meta.url), "utf8"));
@@ -116,4 +116,11 @@ test("a general picture passes when it names two engineering things of the narra
   for (const title of ["oil rig, offshore, platform, sea", "refinery, oil, industry, night, pipes", "drilling rig, workers, pipe"]) assert.equal(topicLocked({ title }, l).ok, true, title);
   for (const title of ["Oil rig on fire, offshore", "Piper Alpha oil rig disaster", "meeting, business, oil, well", "oil painting", "sunset, sea, waves"]) assert.equal(topicLocked({ title }, l).ok, false, title);
   assert.equal(topicLocked({ title: "oil rig, offshore" }, topicLockFor({ title: "Deepwater Horizon explosion" })).ok, false, "without the narration the lock is as strict as before");
+});
+
+test("a general picture names a definite thing, not only an industry", () => {
+  const l = topicLockFor({ title: "Deepwater Horizon explosion" }, {}, "", "The drill went through rock to oil and gas. The rig stood over the well.");
+  assert.equal(topicLocked({ title: "oil, gas, industry, business park" }, l).ok, false);
+  assert.deepEqual(generalThings({ title: "drill, rig, oil, sky" }, l), ["drill", "rig"]);
+  assert.equal(generalThings({ title: "Deepwater Horizon on fire" }, l), null);
 });

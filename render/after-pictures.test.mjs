@@ -43,3 +43,11 @@ test("owned and designed shots are not touched", () => {
   const video = [clip("A", 0, "Protest march", "The cement", { owner: true }), clip("B", 4, "Protest march", "The cement", { graphic: { preset: "x" } })];
   assert.equal(afterPicturesToTheirLines(video, { bank: [{ url: "https://x/cement.jpg", title: "Cement" }] }).changed.length, 0);
 });
+
+test("a general picture stands only where the scene names what it shows", () => {
+  const general = (c) => (/drill/.test(c.title ?? "") ? ["drill"] : null);
+  const video = [clip("A", 0, "Blowout preventer", "The machine"), clip("B", 4, "drill bit workshop", "The managers praised the crew"), clip("C", 8, "drill bit, close", "The drill went down")];
+  const r = afterPicturesToTheirLines(video, { general });
+  assert.deepEqual(r.changed.map((c) => `${c.id} ${c.kind}`), ["B general"]);
+  assert.equal(video[2].sourceTitle, "drill bit, close");
+});

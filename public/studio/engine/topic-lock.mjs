@@ -22,6 +22,8 @@ const STOCK_ONLY = /\b(chairs?|furniture|meeting|zoom|conference|business|market
  * and 112 shots of general engineering footage.
  */
 const THINGS = new Set("rig drill drilling driller offshore oil gas well wellhead platform refinery pipeline derrick crane pump valve pipe casing cement mud blowout preventer seabed pontoon thruster lifeboat helicopter ship vessel tanker barge engine generator turbine reactor boiler tank furnace gauge pressure control dam spillway reservoir embankment canyon levee canal lock sluice gate tunnel shaft mine excavator bulldozer dredge bridge girder truss cable tower pier deck pylon beam column rivet bolt weld steel iron concrete scaffold foundation bedrock rock soil clay sand crack leak seepage erosion railway railroad train locomotive track signal runway aircraft hangar rocket launch shipyard hull propeller dock harbor harbour port welder welding engineer blueprint walkway elevator skyscraper roof factory plant grain silo chemical".split(" "));
+/** Too wide to name a thing by themselves: "oil, gas, industry" is a picture of nothing in particular. */
+const WIDE = new Set("oil gas well rock soil clay sand mud steel iron concrete control pressure crack leak engineer engine chemical ship vessel port dock harbor harbour deck plant factory roof".split(" "));
 /** A picture that says it shows a disaster shows somebody's: without the film's own name it is another one. */
 const SOME_DISASTER = /\b(collaps\w*|disaster|wreck\w*|debris|rubble|rescue\w*|victims?|crash\w*|catastroph\w*|accident|explo\w+|on fire|burning|blaze|sinking|spill(?:ed)?|memorial)\b/i;
 
@@ -65,7 +67,7 @@ export function topicLockFor(pack, mechs = {}, topicText = "", narration = "") {
 /**
  * Does this candidate's own text name the film's subject? Returns the verdict and the reason (for the report).
  * Accepted when: (a) the place AND at least one entity appear; or (b) two entities plus an event word or the year; or (c) two mechanism words plus one entity.
- * or (d) two of the engineering things the narration names, on a picture that claims no disaster and names no other place: a general picture.
+ * or (d) two of the engineering things the narration names, one of them definite (a derrick, not "oil"), on a picture that claims no disaster and names no other place: a general picture.
  * A generic stock word (chairs, meeting, concept ...) never saves a candidate that fails these.
  * @param {{ title?: string, caption?: string, description?: string, tags?: string[] | string, sourcePageUrl?: string, source?: string, mediaUrl?: string, url?: string }} c
  * @param {TopicLock | null} lock
@@ -98,8 +100,19 @@ export function topicLocked(c, lock) {
   if (phrase && (placed || event || year)) return { ok: true, why: `"${phrase}" + place/event/year` };
   if (mech.length >= 2 && hits.length >= 1) return { ok: true, why: `mechanism ${mech.join(" ")} + ${hits.join(" ")}` };
   const things = (lock.things ?? []).filter((w) => have.has(w));
-  if (things.length >= 2 && !STOCK_ONLY.test(text) && !SOME_DISASTER.test(text)) return { ok: true, why: `general picture: ${things.slice(0, 4).join(" ")}` };
+  if (things.length >= 2 && things.some((w) => !WIDE.has(w)) && !STOCK_ONLY.test(text) && !SOME_DISASTER.test(text)) return { ok: true, why: `general picture: ${things.slice(0, 4).join(" ")}` };
   return { ok: false, why: STOCK_ONLY.test(text) ? "generic stock picture" : hits.length ? `names ${hits.join(" ")} but not this place, year or event` : "names nothing of this topic" };
+}
+
+/**
+ * The things a general picture shows, when only its things let it past the lock (rule d); null for a picture of the film's own subject.
+ * @param {any} c @param {TopicLock | null} lock @returns {string[] | null}
+ */
+export function generalThings(c, lock) {
+  const r = topicLocked(c, lock);
+  if (!r.ok || !r.why.startsWith("general picture: ")) return null;
+  const have = new Set(stems([c.title, c.caption, c.description, Array.isArray(c.tags) ? c.tags.join(" ") : c.tags].filter(Boolean).join(" ")));
+  return (lock?.things ?? []).filter((w) => have.has(w) && !WIDE.has(w));
 }
 
 /**
