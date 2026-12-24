@@ -10,6 +10,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Limit: the archive's mp4 of the fire is 320x240 (its 640x480 original is a wmv the search does not read). The 7 clips from DVIDS (docs/research/FOOTAGE-DEEPWATER.md on claude/boss-resume) are the better copies. Not seen in a film yet.
 - An acted film is refused at the source (`archiveDrama`), not only sorted last: the 1926 Johnstown drama and the 1946 cartoon are out, the three factual Johnstown films and the Coast Guard fire film stay, and the next hit takes the place. The 1926 record says no word of drama, so "Name (year)" by a private person without a factual word is refused too.
 
+- 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
+
 ## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
 
 - A tall picture of a person was cropped to the frame's width and panned down: three times the eyes were out of frame. Its upper two thirds now stand whole between the bars over a blurred copy (`showsPerson`, `prepareStill`). Looked at on that film's four portraits.
