@@ -2,7 +2,6 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-
 ## 24 Dec 2026 UTC: long-form hook continuation (in progress)
 - Extends the existing cold-open/moments path; validates source identity, license, exact decoded moment/window and real source credits, protects title/fact graphics, and corrects the planned opening cut counter without changing its target. No second hook system.
 - Local targeted engine/adjacent tests: 57 pass; strict JSDoc typecheck passes; silent production picture-chunk fixture and timestamp tests green on the latest revision (2/2). Teton prior cut reviewed: 9:42, slow first minute; Surfside prior cut manifest: 33:31 and 5 first-30s editorial boundaries, QA HOLD. Neither is a passed new long-film result.
@@ -13,6 +12,18 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - 25 Dec BD actual-film replay: 299-shot 33:31 prior Surfside manifest and 506 cues. Removed bogus warning-card and unrelated-answer credit; strict ledger flags 25 payoff checks as unverified, not definitively unpaid. Controlled same-material A/B moves the main question from 25.568s to 14.443s while keeping 5 first-30s cuts (B2); no new media, no score claim. 129 targeted checks and strict typecheck pass; prior checkpoint CI green. Actual full B2 mux: same 2011.541583s, all 48277 source video packets preserved in exact expected order, sampled audio correlation ≥0.9999 and zero observed offset within matched segments; overall quality HOLD; see mission state. No merge.
 
 - 25 Dec BD review checkpoint: third CI passed; 63 new targeted checks + typecheck passed; actual 299-shot playback manifest identifies two bounded multi-sentence explanations for review, without awarding unverified payoff credit. Original clean narration/source pack still needed for end-to-end acceptance. No merge.
+
+- 25 Dec BD integration: latest main #698 conflicts resolved on hook draft only, keeping both teams’ options and log. 280 local checks, strict typecheck and two real silent renderer fixtures passed; matched PBS transcript pair reviewed, no claims about actual retention. Ivy source notes lack clean narration and raw footage. No merge to main.
+
+## 24 Dec 2026, picture team (#692, #693 and the third join)
+
+- **#692, #693 merged and live.** Bank clips can be opened by the eyes (Deepwater 0 -> 11 of 11), the bank's line pairs reach the plan (#686 did nothing without it), no lock on a one-word topic ("Flood"), real colour photographs are not recoloured, stills lightly sharpened, no 2.39 bars by default, archive cards cut to the photograph, tilted satellite strips refused. The last look only marks and warns.
+- **Third join:** every AI picture says "Illustration", also after a swap while drawing (St. Francis plan 12 -> 34 of 34 shots). The nightly bank build ends in time and stores each topic when it is built (it had failed since 13 Dec; trial of two topics passed on a branch). The owner's library index holds 15,436 Drive files, but the library stays OFF in films: 14 hidden pairs, 8 better, 4 worse, 2 neither.
+- Choice (`pic-d5-subject-lock`): no picture of the event on a line about the time before it; a title with the film's own names is never refused as a stranger. 20 hidden pairs: 9 better, 1 worse, 10 same; shots with a picture Old River 105 -> 108 of 392, Deepwater 241 -> 235 of 359.
+- A bank build cut at its deadline never replaces a bigger stored bank.
+- Baseline before all this, Teton 51591905593: film 7.9, pictures 4.3; words shown 75 %, distinct 67 %, returns within 600 s 62.
+- New Deepwater bank stored (run 51621741374): 342 photographs, 34 clips.
+- **Not proven:** no finished film has run with this code. Left: a proof film (Deepwater), truer banks per topic (`claude/pic-d3-banks`), shot length and camera moves (`claude/pic-d8-presentation`). State: `docs/missions/pictures10/BOSS.md` on `claude/pic-boss-notes`.
 
 ## 24 Dec 2026, Shorts handoff — stopped at the owner's request (draft PR #683)
 

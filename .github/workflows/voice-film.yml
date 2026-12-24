@@ -502,6 +502,9 @@ jobs:
             node render/asset-rank/rerank.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
             # The bank's real pictures for the lines still without one (local/bank-lines.mjs); on a failure the repair fills them as before.
             timeout 660 node local/bank-lines.mjs --run run 2>&1 | tee -a voice-film.log || echo "::warning::The bank was not matched to the lines; the repair fills them."
+            # The owner's library for the lines nothing real could show (local/library-lines.mjs): stills and clips, labelled
+            # "Illustration", checked by our own eyes. Needs no key; never stops the film.
+            timeout 900 node local/library-lines.mjs --run run ${TOPIC:+--topic "$TOPIC"} --minutes 10 2>&1 | tee -a voice-film.log || echo "::warning::The owner's library was not searched."
             # The event's own moments (22 Dec): the pictures and film seconds where the thing fails, for the cold open and the
             # thumbnails (run/moments.json, run/moments/). Reads what the search already found; never stops the film.
             # onnxruntime draws the outline of the one thing each kept picture is about; without it the thumbnails light by heat.

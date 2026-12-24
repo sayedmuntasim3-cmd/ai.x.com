@@ -1,6 +1,6 @@
 # Pictures to 10/10: state (read this first, keep it current)
 
-Written 23 Dec 2026, 19:20 UTC; last change 19:55 UTC. The task, its targets T1-T21 and its phases 0-7 are in `PLAN.md`; this file says where it stands.
+Written 23 Dec 2026, 19:20 UTC; last change 21:10 UTC. The task, its targets T1-T21 and its phases 0-7 are in `PLAN.md`; this file says where it stands.
 **Resume here. Do not start again, do not re-audit.**
 
 ## Done
@@ -8,7 +8,7 @@ Written 23 Dec 2026, 19:20 UTC; last change 19:55 UTC. The task, its targets T1-
 |---|---|---|
 | A 0-frame shot made the picture run 97 s ahead of the voice from 0:40 (Old River 51360071052). Slivers go to the shot beside them, empty files are never joined, a join of the wrong length stops with `PICTURE CLOCK` (`engine/src/picture-clock.mjs`) | #654, `claude/busy-archimedes-e21vj3` | merged (0b7ddc75), live site checked |
 | Colour photographs were drawn black and white: `isToned` took any faint colour for a sepia print. Now a print must carry one tint only (`colourBesidesTint`, `oneTint`) | #657, `claude/pic-true-colour` | merged (7a2037f5) |
-| The eyes stopped after a flat 12 minutes; their time now follows the number of shots (`lookBudgetMs`), pictures are fetched ahead | #658, `claude/pic-own-eyes-time` | CI green on its first commit; main brought in, checks run again before the merge |
+| The eyes stopped after a flat 12 minutes; their time now follows the number of shots (`lookBudgetMs`), pictures are fetched ahead | #658, `claude/pic-own-eyes-time` | merged (acb4fc9f) |
 
 None has been seen in a new full film yet.
 
@@ -42,12 +42,29 @@ None has been seen in a new full film yet.
 - #658 proven on Deepwater 51461947355: 278 looks, no shot "not reached".
 
 ## Next, in order
-1. Merge #658, then check `/api/health` (each merge needs the owner's click in the app). The owner's standing permission is in `CLAUDE.md`.
+1. #654, #657 and #658 are merged (acb4fc9f). Each merge needs the owner's click in the app.
 2. St. Francis run 51410255729 was cancelled (not by the picture session): no numbers will come from it.
 3. Every shot judged by our own eyes (T9): the earlier note here ("the critic has no own-model path") was wrong. `rerank.mjs` already uses our own eyes; on Old River they
    stopped at 12 minutes with 266 shots not reached and about 38 minutes of the step left. Fixed in #658. Proof still needed: on the next full film the
    `Critic: ... look(s) at the filled pictures` line must say nothing about shots "not reached".
-4. Owner library index (Phase 2.1): 11,928 files, `engine/src/owner-library.mjs`, `scripts/owner-library-harvest.mjs`. Caption and embedding once, searched by every film.
+4. Owner library index (Phase 2.1), branch `claude/pic-library-index`. Measured 23 Dec, 19:50 UTC, nothing built yet:
+   - All 12 Drive folders are public and list in full without a key in about 4 s: 12,369 files, 703 of them clips. `maxPerFolder` 400 hides most of them.
+   - `drive.google.com/thumbnail?id=<id>&sz=w448` gave 60 of 60 pictures and clips, 42 kB each, 60 in 2.3 s with 8 at a time. So the index needs no full download:
+     about 0.5 GB of thumbnails, embedded once.
+   - Why films show none of them: `local/voice-film.mjs` (about line 990) takes the 347 files of ONE bank (Hyatt), the eyes look at 48 of them, and the 38 kept go only to the renderer's
+     photo-poor strategy (`bankAi`), never to the picker (`rerank.mjs`).
+   - Step 1 written: `engine/src/owner-index.mjs` (pack, unpack, search by line) and `scripts/owner-library-index.mjs` (lists, embeds only new files, saves every 1,000).
+     Needs `ZUPONA_PYTHON` with torch + open_clip; it ran on a cloud session. The data is `engine/data/owner-library-index.json` + `.bin`. Step 2: films search it.
+   - The index is built and committed: 12,352 files (694 clips, 7 not made by AI), 17 lost.
+   - **Cause found:** `photo-poor.mjs` puts the least used bank photo on a word card without reading the line (143 shots of Old River, 14 of Teton); AI came last, so 0 %.
+   - Step 2 written, **no PR yet**: `local/library-lines.mjs` (called after the eyes in `voice-film.mjs`) searches the library for each shot with no picture, our eyes check it,
+     and the accepted picture goes first on that card. Replayed on Old River's 143 empty lines here, with our own eyes, and looked at by one person (Claude), not blind:
+     shot's words at 0.25: 102 pictures, about 22 of 50 fit; whole sentence at 0.28 + film world + yes/no: 52 pictures, about 25 of 40 fit.
+     Then added, not replayed in full: one picture a sentence, and no newspapers, documents, plaques or captioned pictures (285 files out; it took exactly the 3 bad ones of the 52:
+     a made-up St. Francis front page had stood under a 1927 line).
+   - Next here: replay again, then the same lines with the blind bank photo beside them (is it really better?), then a second topic (Teton). PR only if it wins on both.
+     The library has many bridge piers and spills and little about rivers and floodgates: new reels for the next film's topic help more than tuning.
+     Real files among them (names without `Meta_AI`, like "Deepwater Horizon 2010.mp4") have no known licence: do not call them AI or free before checking.
 5. Picture replay bench (Phase 1.2) on the saved candidates, then supply and search changes on it.
 6. One full Teton film on main with both fixes, only when no other film runs: the first honest number.
 

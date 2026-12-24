@@ -33,7 +33,7 @@ import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-t
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia, minWidthFor } from "../../engine/src/documentary-media-fetch.mjs";
 import { BANK_TOPICS, bankTrusted, otherEventOf, recordTrusted, isHandClip, topicForQuery } from "../../engine/src/topic-banks.mjs";
-import { strangerRecord } from "../../engine/src/topic-lock.mjs";
+import { eventBeforeItsTime, strangerRecord } from "../../engine/src/topic-lock.mjs";
 import { centredScores } from "../../engine/src/bank-lines.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { BUILT_THING, filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
@@ -587,14 +587,15 @@ function descending(a, b) {
  * (licence, unknown or small size, portrait frame, another country's tags, green screen, wedding, a stranger
  * as the subject of a line about the film's own man, off-subject stock for a named shot), then the rest are
  * ordered by the shot's own words in their tags, video before stills, bigger before smaller, and only `cap`
- * are kept. A cap of 0 or less turns capping off (the old behaviour: look at everything).
+ * are kept. A cap of 0 or less turns capping off (the old behaviour: look at everything). `refuseRecord` is what the
+ * record's own words refuse for this shot later: asked here too, so a picture that cannot stand takes no place.
  * @param {any[]} list @param {any} shot @param {World} world @param {number} [cap]
  */
 /** A candidate already kept by this many earlier shots goes behind the shot's fresh ones (spread the film over more pictures). */
 export const CROWD = 3;
 /** Thumbnail hosts that refuse the runners (403 from www.artic.edu on every film since 18 Dec). */
 export const UNFETCHED_THUMBS = /^https?:\/\/(?:www\.)?artic\.edu\//i;
-export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null, crowd = null) {
+export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null, crowd = null, refuseRecord = null) {
   const queries = shot?.queries ?? (shot?.query ? [shot.query] : []);
   const heard = `${shot?.heard ?? ""} ${shot?.sentence ?? ""}`;
   const named = Boolean(shot?.named);
@@ -612,6 +613,8 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     if (strangerAsSubject(heard, c.title)) { out("a stranger as subject"); continue; }
     // An own-word line (namedQueries ownLine) takes stock of its own words: no name to be about.
     if (named && !shot?.ownLine && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
+    const word = refuseRecord?.(c);
+    if (word) { out(word); continue; }
     seen.add(c.id);
     // An own-word line ranks by its own words only: with "Teton Dam" in the ranking, every shot's 40 places went to the same
     // bank photographs (selftest=teton, 19 Dec: 214 of 319 shots ran out of unused candidates and were filled from the film pool).
@@ -1679,6 +1682,25 @@ export async function rerankRun(o) {
     try { await writeFile(sizePath, JSON.stringify(sizeCache)); } catch { /* best effort */ }
     if (sp.asked) log(`Size probe: ${sp.asked} picture(s) with no stated size, ${sp.read} read (${sp.big} at 1600 px or more), ${sp.fromCache} from memory, ${sp.unreadable} unreadable, ${Math.round((Date.now() - t1) / 1000)} s.`);
   }
+  /** The whole narration, for the place check: a place the film names anywhere is its own place. */
+  const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
+  // A topic whose names many things share ("Old River", "Deepwater") has `mustSay` in its bank: other archive records are checked harder.
+  const namesake = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmTopic));
+  const namesakeTopic = Boolean(namesake?.mustSay?.length);
+  /** The film's own structure by the names its bank gives it: a record that says one is never a stranger. @type {string[]} */
+  const ownNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
+  // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
+  const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
+  /**
+   * What a record's own words refuse under this shot's line, before or after the download: the same answer both times.
+   * @param {any} c @param {any} s the shot @returns {string}
+   */
+  const recordRefusal = (c, s) => {
+    const line = `${s.heard ?? ""} ${s.sentence ?? ""}`;
+    const stock = STOCK_SOURCES.includes(String(c.source));
+    const trusted = bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic);
+    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, ownNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
+  };
   const cap = Number(env.ZUPONA_CANDIDATE_CAP ?? CANDIDATE_CAP);
   let offered = 0, cappedAway = 0;
   /** @type {Record<string, number>} */
@@ -1689,7 +1711,9 @@ export async function rerankRun(o) {
   const crowd = new Map();
   for (const s of shots) {
     const all = candidatesOf.get(s) ?? [];
-    const kept = capCandidates(all, s, world, cap, why, crowd);
+    // ZUPONA_CAP_RECORD=on asks the record's own refusals before the cap, so a refused record takes no place. Off: the Old
+    // River replay with it on showed fewer lines and more cards than without it (d5.md).
+    const kept = capCandidates(all, s, world, cap, why, crowd, env.ZUPONA_CAP_RECORD === "on" ? (/** @type {any} */ c) => recordRefusal(c, s) : null);
     for (const c of kept) crowd.set(String(c.id), (crowd.get(String(c.id)) ?? 0) + 1);
     const ref = referenceFor(all, s, world);
     if (ref) refOf.set(s, ref);
@@ -1749,18 +1773,12 @@ export async function rerankRun(o) {
   // keptSoft: chosen pictures visibly softer (VISIBLE_SOFT_GAP) than a same-subject picture that was offered and lost.
   // That is the proof's "soft pictures kept"; penalised counts every demoted candidate, most of which were never shown.
   const sharpStats = { measured: 0, penalised: 0, replaced: 0, keptSoft: 0 };
-  /** The whole narration, for the place check: a place the film names anywhere is its own place. */
-  const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
-  // A topic whose names many things share ("Old River", "Deepwater") has `mustSay` in its bank: other archive records are checked harder.
-  const namesakeTopic = Boolean(/** @type {any} */ (topicForQuery(BANK_TOPICS, filmTopic))?.mustSay?.length);
   /** The film's lines with their times, for the story-place cost of each candidate. */
   const spokenLines = shots.map((/** @type {any} */ s) => ({ start: Number(s.start) || 0, end: Number(s.end) || 0, words: new Set(storyWords(`${s.sentence || s.heard || ""}`)) }));
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
   const offWinners = {};
   // rank.py already compared each downloaded picture to every line. Share the
   // candidates before the eyes and critic, never their verdicts or scores.
-  // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
-  const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
   /** @param {any} c @param {any} pick */
   const markElsewhere = (c, pick) => { const e = elsewhereOf([c.title, c.caption].filter(Boolean).join(". "), filmHome); if (e) pick.elsewhere = e; return pick; };
   const filmPool = [...new Map([...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
@@ -1786,7 +1804,7 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
-      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !bankTrusted(c, filmTopic) && !recordTrusted(c, filmTopic) && strangerRecord(c, filmText) ? "another subject" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), `${s.heard ?? ""} ${s.sentence ?? ""}`) ? "" : "another place") || (low ? "low relevance" : "");
+      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);
