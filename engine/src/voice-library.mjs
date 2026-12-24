@@ -39,3 +39,19 @@ export const RETIRED_VOICES = Object.freeze({
     { id: "zupona-narrator-3", name: "Atlas", gender: /** @type {const} */ ("male"), rank: 6, score: 3.57, character: { en: "Cinematic · deep and rich", bn: "সিনেমাটিক · গভীর ও সমৃদ্ধ" }, measured: { wer: 0.041, pitchMovement: 9.6, medianHz: 118, wpm: 152 } },
   ]),
 });
+
+/** Emon is the original Phonon Easton voice; an independent Text → Voice-only ID. */
+export const EMON_VOICE_ID = "zupona-phonon-easton";
+/** @type {LibraryVoice} */
+const emon = Object.freeze({
+  id: EMON_VOICE_ID, name: "Emon", gender: "male", rank: 2, score: null,
+  character: { en: "Storyteller · natural American English", bn: "গল্পকার · স্বাভাবিক আমেরিকান ইংরেজি" }, measured: null,
+});
+/**
+ * The Voice page's visible list. Emon takes Finn's place at rank 2 (the owner's pick, 24 Dec 2026), after the signature Jisan;
+ * the voices ranked by score follow. Finn's original ID remains valid for old jobs and film paths.
+ */
+export const TEXT_VOICE_LIBRARY = Object.freeze({
+  female: VOICE_LIBRARY.female,
+  male: Object.freeze([VOICE_LIBRARY.male[0], emon, ...VOICE_LIBRARY.male.slice(1).filter((v) => v.id !== "zupona-narrator-2")].map((v, i) => Object.freeze({ ...v, rank: i + 1 }))),
+});

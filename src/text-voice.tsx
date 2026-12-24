@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, WaveformIcon } from "./icons";
 import { KEY_STORE, KEY_WRONG, KeyDialog, readStore, writeStore } from "./voice-film";
 import { fill, t, useLang } from "./i18n";
-import { QWEN_JISAN_ID, VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { EMON_VOICE_ID, QWEN_JISAN_ID, TEXT_VOICE_LIBRARY as VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 
 /**
  * Text → Voice (the landing page's third mode, 18 Dec 2026): paste a script, pick the studio's Female or Male
  * narrator, press one button, get the voice as an MP3. The studio makes it on a free GitHub machine with the
- * same narrator the films use (worker/tts-api.mjs, .github/workflows/narrate-text.yml). Behind the studio key,
+ * selected free narrator (worker/tts-api.mjs, .github/workflows/narrate-text.yml). Behind the studio key,
  * asked once, like the voiceover films. "Make the film from this voice" hands the MP3 to Voiceover mode.
  */
 
@@ -85,7 +85,8 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
   // What was typed and chosen is kept on this device (a convenience only; the page works without it).
   useEffect(() => {
     setText(store(TEXT_STORE).slice(0, 60000));
-    const n = store(NARRATOR_STORE);
+    const savedNarrator = store(NARRATOR_STORE);
+    const n = savedNarrator === "zupona-narrator-2" ? EMON_VOICE_ID : savedNarrator;
     const savedStyle = store(STYLE_STORE);
     if (isStyle(savedStyle)) setStyle(savedStyle);
     if (ALL_VOICES.some((x) => x.id === n)) {

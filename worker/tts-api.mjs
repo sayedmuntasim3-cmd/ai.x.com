@@ -18,13 +18,13 @@
 import { msg } from "../engine/src/messages.mjs";
 import { DEFAULT_ALLROUNDER_STYLE, isAllrounder, isAllrounderStyle } from "../engine/src/allrounder-voice.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
-import { QWEN_JISAN_ID, RETIRED_VOICES, VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { EMON_VOICE_ID, QWEN_JISAN_ID, RETIRED_VOICES, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
 
 /** Most words one voice takes (a 40-minute read; 3,500 words is the longest the owner asked for). */
 export const TTS_MAX_WORDS = 6000;
 /** The voices the Voice page offers, and the retired ones (a page opened before the cut still sends them); any other narrator id is refused. */
-const VOICE_LIBRARY_IDS = new Set([VOICE_LIBRARY, RETIRED_VOICES].flatMap((l) => [...l.female, ...l.male]).map((v) => v.id));
+const VOICE_LIBRARY_IDS = new Set([VOICE_LIBRARY, TEXT_VOICE_LIBRARY, RETIRED_VOICES].flatMap((l) => [...l.female, ...l.male]).map((v) => v.id));
 /** A text is read at 2.4 words a second (the page's estimate). */
 export const WORDS_PER_SECOND = 2.4;
 /** A voice machine that has not answered in this long has failed. */
@@ -61,7 +61,7 @@ export function checkTtsRequest(body) {
   if (!words) return { ok: false, error: msg("tts.noText") };
   if (words > TTS_MAX_WORDS) return { ok: false, error: msg("tts.tooLong", { words: String(words), max: String(TTS_MAX_WORDS) }) };
   const narrator = String(body?.narrator ?? "");
-  if (!VOICE_LIBRARY_IDS.has(narrator) || (narrator !== QWEN_JISAN_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
+  if (!VOICE_LIBRARY_IDS.has(narrator) || (narrator !== QWEN_JISAN_ID && narrator !== EMON_VOICE_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
   const variant = isAllrounder(narrator);
   const style = variant ? (body?.style ?? DEFAULT_ALLROUNDER_STYLE) : undefined;
   if ((variant && !isAllrounderStyle(style)) || (!variant && body?.style !== undefined)) {

@@ -34,6 +34,10 @@ The written rule (`NARRATION-BAR.md`): within 0.20 of the best mean of the gende
 - **The word-error gate was not used on passage 2.** Every voice shows 5-7 % there because the recogniser writes "June fifth, nineteen
   seventy-six" in digits. Cedar showed 15 % once and about 5 % on a second hearing, with no wrong word found.
 
+## The Voice page
+The visible male list is Jisan, **Emon**, Jisan (original), Cedar. The owner chose Emon (Phonon "Easton") by ear on 24 Dec to take Finn's place (PR #671);
+Finn stays for old jobs and films. Emon was not scored on passage 2; the same engine's Easton scored 3.68 on passage 1 at 187 wpm.
+
 ## Also tested
 - Whole sentences in one breath instead of a pause at each comma, at about 150 wpm: +0.03 to +0.29 for seven of eight voices, -0.02 for Ember.
   Mostly inside the noise and on one passage, so the reading style was not changed. Atlas gained most (3.49 to 3.79) and could come back that way.
