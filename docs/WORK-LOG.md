@@ -619,3 +619,15 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   check before building, prove one film first, work counts only when merged, merge when tested together, fix or revert breakage, always report,
   measure on a real film, keep this log). Linked from the top of `CLAUDE.md` and `README.md`. No runtime code or landing page change.
 - 24 Dec 2026 · codex/animation-audit-24 · Spoken tank/lock levels, slab impacts, sampled text margins and section scheduling. 51 local passes, three browser launches blocked, static layouts 42/42. No new film score.
+
+## 24 Dec 2026: stuck PRs and branches sorted (rules in `AGENTS.md`)
+- Merged after testing together with main (engine 1761 tests, render/worker tests, layout, build): #694 (AGENTS.md), #687, #691, #690 (work-log conflict
+  resolved, both entries kept), #695 (stranded branches: `claude/r5-flash-reading` critic fix and notes from 9 branches). Live build on main failed twice
+  (also once at 15:48 on #692) with the same tree building as a preview; it passed again on #695, so production now runs all of these.
+- Not merged, with the reason: #693 and the `claude/pic-d*` branches (picture team, working now); `claude/modest-johnson-fh6ou8` (drawings, working now);
+  #611 and #674 (animation; conflict with the newer animation code, need their author); #683 and #675-#682 (Shorts test: drafts marked partial, #683
+  conflicts); #665 (author: needs a film first; conflicts); #646 (new voice: owner's yes needed); #612 (duplicate: already in main, merging would undo
+  newer edits); #610, #587 (old picture drafts, picture team's area); #95 (CI fails); #4, #6 (unmerged on the owner's order).
+- Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
+  voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
+  fails its own test on main). Nothing was closed or deleted.
