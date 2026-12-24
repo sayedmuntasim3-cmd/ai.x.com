@@ -54,7 +54,8 @@ function minutesText(seconds: number, lang: "en" | "bn") {
 
 /** The machine needs about 3 minutes to start, then reads at roughly 4 to 10 times real time. */
 function waitRange(seconds: number, slow = false) {
-  if (slow) return `${Math.max(4, Math.ceil(4 + seconds / 60 * 2.5))}–${Math.ceil(8 + seconds / 60 * 6.5)} min`;
+  // New Documentary, measured on GitHub's machine 24 Dec 2026: 746 words, a 4.5-minute voice, ready in 18 to 20 minutes.
+  if (slow) return `${Math.round(2 + seconds / 60 * 2.8)}–${Math.ceil(6 + seconds / 60 * 4.5)} min`;
   const lo = Math.max(2, Math.round(2.5 + seconds / 60 / 10));
   const hi = Math.max(lo + 2, Math.round(4 + seconds / 60 / 3));
   return `${lo}–${hi} min`;

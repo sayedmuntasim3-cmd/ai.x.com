@@ -32,6 +32,10 @@ Direct film narration (daily and Idea films) uses Jisan: this engine gives no se
 Pace depends on the script: the approved sample is 156 words a minute, a script with fewer pauses came out at 175. The voice itself speaks at
 4.5 to 5.0 syllables a second in both, and nothing speeds it up or slows it down.
 
+Proven on GitHub's free machine (746 words, 4.5 minutes of voice, twice): ready in 18 to 20 minutes, word error 0.6 and 0.8%, 167 to 171 words a
+minute. A separate speaker measure gives 0.96 to 0.98 against the approved sample from start to end (Jisan 0.79, Rim 0.69). One take came out
+garbled in the second run; it was heard, thrown away and read again. A 40-minute script should take about two and a half hours: not run yet.
+
 ## Limits
 Machine scores on different texts; the lead is about the size of the noise, so the owner's ear decides. Speed: 76 s for 38 s of audio on 4 cores with AMX;
 GitHub's runner is not measured. Not tested: a 20-40 minute read. Caramel-2 (Apache-2.0) was found but not run.
