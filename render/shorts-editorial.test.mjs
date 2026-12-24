@@ -241,3 +241,21 @@ test("archival route annotation requires a reviewed approximate trace with exact
  assert.throws(()=>validateArchiveRoute({...spec,crop:{x:0,y:0,w:100,h:160}}),/9:16/);
  assert.throws(()=>validateArchiveRoute({...spec,labels:[spec.labels[0],{...spec.labels[1],pin:[90,90]}]}),/endpoints/);
 });
+
+test("generated stills remain identified illustrations, not historical photos or moving-source share",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");
+ const dir=mkdtempSync(join(tmpdir(),"short-illustration-origin-"));
+ try{
+  const {words,entry}=fixture(dir),opts={words,assetRoot:dir,allowShortFixture:true};
+  entry.presentation="full-screen";
+  for(const b of entry.beats){b.crop={x:110,y:10,w:90,h:160};b.cropReview="reviewed crop";
+    b.kind="illustration";b.assetOrigin="generated-illustration";b.illustrationFact=b.anchor;b.illustrationBasis="Illustrative scene based on reviewed fact, not archival footage";b.cameraReview={zoom:.06,note:"reviewed subject-safe camera movement"};
+  }
+  const p=await validateEditorialEntry(entry,opts);assert.equal(p.sourceMotionShare,0);assert.equal(p.ready,false);
+  if(findFont()){const rendered=await renderEditorialPicture(p,{workDir:join(dir,"review"),fontFile:findFont()});assert.ok(existsSync(rendered));}
+  const bad=structuredClone(entry);bad.beats[0].kind="photo";await assert.rejects(validateEditorialEntry(bad,opts),/cannot be labeled archival photo/);
+  const wrong=structuredClone(entry);wrong.beats[0].illustrationFact="invented";await assert.rejects(validateEditorialEntry(wrong,opts),/source-grounded/);
+  const zoom=structuredClone(entry);zoom.beats[0].cameraReview.zoom=.8;await assert.rejects(validateEditorialEntry(zoom,opts),/camera move/);
+  entry.purpose="premium-candidate";await assert.rejects(validateEditorialEntry(entry,opts),/at least 80% moving/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
