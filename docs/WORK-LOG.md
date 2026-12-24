@@ -34,6 +34,11 @@ checked again after the renderer's picture swaps; "St." and initials belong to t
 St. Francis film (run 51416961984): 871 of 1805 s were runs over 9 s of one picture. A held beat past 9 s now takes another picture (`render/card-laws.mjs` spreadHolds: under 3 showings, 60 s apart);
 a planned drawing is no longer dropped for a plain word card beside it; a crop is never wider than an odd-width file (that lost two sound pictures and blocked the film).
 Proof: unit tests; replay on the film's own list, photo runs over 9 s 710 -> 375 s. Not seen in a new render.
+## 2026-12-24: a flame stays orange on the thumbnail
+
+- Deepwater (run 51461947355) got a green flame on TH-B: our colour step took the fire's own orange for a cast. Fixed in `render/thumb-pop.py`.
+  Gas flared off weeks later is no picture of the explosion any more, and "burned for two days" is a third line. Redrawn from that film's own pictures; not yet seen in a new film.
+
 ## 2026-12-23: a failure is shown in pictures of its own time
 
 - St. Francis (run 51416961984) got three thumbnails of one 2006 rock. Later pictures and other works of the story now come last (`offTheHour`),
