@@ -417,3 +417,9 @@ test("a tall picture of a person stands whole between the bars; a place or an ob
     assert.notEqual((await prepareStill({ ...o, src, key: "q" })).mode, "portrait");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("a free stock library burns no mark in: its still corners are never called a logo", () => {
+  const frames = [...clip("top-left"), ...clip("top-left")].map((f) => f.gray);
+  const video = [{ id: "s1", type: "clip", start: 0, end: 2, url: "https://cdn.pixabay.com/video/2024/04/04/206874_large.mp4" }];
+  assert.equal(tasteOfFrames(video, frames.length, (i) => ({ gray: frames[i], w: W, h: H }), 4).logos.length, 0);
+});
