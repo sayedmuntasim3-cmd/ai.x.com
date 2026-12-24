@@ -15,8 +15,8 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 | #661 a held still ends after 9 s (branch claude/no-minutes-on-one-picture) | Open, contains #662's branch, tests pass; this role's | Merge only after #662: CI green, preview opened, then check production |
 | #664 whole faces, newspaper pages only on news lines, drawing titles clear of the bars (branch claude/faces-pages-titles) | Open, contains #662 and #661 | Merge after #661, same steps |
 | #662 | In main (b6897703) | Done |
-| MERGE BLOCKED, 24 Dec | The permission check refused the merge of #661 | Owner must allow it; do not go round it. #661 is green, its preview opened |
-| #665 general engineering footage for a locked topic; pictures of the days after only on their own lines (branch claude/pictures-of-the-day) | Open, contains #662, #661, #664 | Do not merge before one Deepwater film from this branch (main merged in; the lead starts it): averages at least 7.9 / 7.0, pictures at least 4.7, every general picture looked at; it must show how much general footage comes in |
+| Merging | The owner allowed it again in this chat on 24 Dec, for good | #661 (7f8208c8) and #664 (65674253) are in main, live site checked. A red "Workers Builds" of account 254c is not the live site (b0a8 is) |
+| #665 general engineering footage for a locked topic; pictures of the days after only on their own lines (branch claude/pictures-of-the-day) | Open, main merged in (681d7f0e), waits for the lead to start the film | Do not merge before one Deepwater film from this branch (main merged in; the lead starts it): averages at least 7.9 / 7.0, pictures at least 4.7, every general picture looked at; it must show how much general footage comes in |
 | Thumbnail faults (green fire, a fire of a later date, same words twice) | With the thumbnail-design session | Nothing here |
 | #652 | Closed unmerged, #655 now contains all of it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
 | #611 animation, #610, #587, #646 | Not this role's | Ask the lead |
