@@ -2,6 +2,19 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, maps of a place at sea
+Deepwater film (run 51461947355, 7.9; 7.0 without the four counted scores; best is Teton 8.0 / 7.1): the zoom from space ended at a street's scale, so its maps of places at sea were a flat blue plate. The zoom now stops while a coast is
+in view (`render/space-zoom.mjs` seaLevel). Seen on real tiles for the rig and the gulf; not in a film. Same film: runs of one picture over 9 s are down to one (9.4 s).
+## 24 Dec 2026, three false pictures of the St. Francis film
+Found by the frames session: earth-dam cutaways in a concrete-dam film (now taken off from the visual plan's `structure`, or from what the narration says the dam is made of), a viewer's joke held 30 s over the
+families asleep below the dam (a comment card is no longer a donor for held beats), a report page reading "closely, J" and "bomb" (now the sentence that cites the report). Unit tests only; not seen in a render.
+## 24 Dec 2026, a name only on its own picture
+The St. Francis film wrote "Hoover Dam" over the St. Francis Dam, "Pacific Ocean" over a street, and "St" and "J" alone (found by the frames session). A name label now needs the picture's own title to say it,
+checked again after the renderer's picture swaps; "St." and initials belong to the name (`engine/src/word-lower-thirds.mjs`). Unit tests only; not seen in a new render (the running Deepwater film started before it).
+## 23 Dec 2026, one picture held for a minute
+St. Francis film (run 51416961984): 871 of 1805 s were runs over 9 s of one picture. A held beat past 9 s now takes another picture (`render/card-laws.mjs` spreadHolds: under 3 showings, 60 s apart);
+a planned drawing is no longer dropped for a plain word card beside it; a crop is never wider than an odd-width file (that lost two sound pictures and blocked the film).
+Proof: unit tests; replay on the film's own list, photo runs over 9 s 710 -> 375 s. Not seen in a new render.
 ## 2026-12-23: a failure is shown in pictures of its own time
 
 - St. Francis (run 51416961984) got three thumbnails of one 2006 rock. Later pictures and other works of the story now come last (`offTheHour`),
