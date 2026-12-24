@@ -58,3 +58,22 @@ export async function clipLogo(o) {
   const frames = await Promise.all(lookTimes(o.at, o.need).map((t) => grab(t)));
   return cornerLogo(frames, { skip: o.skip });
 }
+
+/**
+ * A station's name, TV logo or news banner burned into a clip, from the words read off its frames (render/read-text.py).
+ * cornerLogo above needs a mark that is bright and solid: on real footage it missed KSTP's see-through mark four times of
+ * four and saw logos in bridge rails (I-35W and Tacoma bank moments, 24 Dec 2026), so a bank moment is refused by its words:
+ * the same edge zone of the picture holding text in two frames or more. A mark with no letters is not caught. Pure.
+ * @param {{ text: string, x: number, y: number, score: number }[][]} frames x, y: the text's middle, 0..1 of the frame
+ * @returns {string} the words found, or ""
+ */
+export function burnedText(frames) {
+  const atEdge = (/** @type {{ x: number, y: number }} */ t) => t.y > 0.68 || (t.y < 0.32 && (t.x < 0.35 || t.x > 0.65));
+  const seen = frames.map((f) => (f ?? []).filter((t) => t.score >= 0.6 && String(t.text).replace(/[^a-z0-9]/gi, "").length >= 3 && atEdge(t)));
+  for (const [i, words] of seen.entries()) {
+    for (const w of words) {
+      if (seen.some((other, j) => j !== i && other.some((o) => Math.abs(o.x - w.x) < 0.04 && Math.abs(o.y - w.y) < 0.04))) return w.text;
+    }
+  }
+  return "";
+}

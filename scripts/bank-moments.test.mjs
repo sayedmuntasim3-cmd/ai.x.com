@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NOT_THE_EVENT, frameShows, momentTexts, momentsFromVideos, shotsBetween } from "./bank-moments.mjs";
+import { NOT_THE_EVENT, frameShows, laterView, momentTexts, momentsFromVideos, shotsBetween } from "./bank-moments.mjs";
+import { burnedText } from "../render/clip-logo.mjs";
 import { footageDocs, footageFiles, footageLicence } from "./bank-sources.mjs";
 import { BANK_TOPICS, EVENT_CLIP_SECONDS, bankLicenceSafe, isHandClip, qualityOk } from "../engine/src/topic-banks.mjs";
 
@@ -41,11 +42,25 @@ test("a shot is kept only when every frame shows the event, and it is bank-safe 
   const video = { id: "ia-x", title: "I-35W bridge collapse", sourceUrl: "https://archive.org/details/x", fileUrl: "https://v/x.mp4", licence: "QUOTED", kind: "footage", needsEyes: true };
   const kept = await momentsFromVideos(i35, [video], "/tmp", {
     source: async () => "/tmp/x.mp4", size: async () => ({ height: 480, duration: 30 }), cuts: async () => [12], frame: async () => {},
-    sims: async (items) => Object.fromEntries(items.map((i) => [i.id, i.id.startsWith("0-") ? talk : good])), log: () => {},
+    sims: async (items) => Object.fromEntries(items.map((i) => [i.id, i.id.startsWith("0-") ? talk : good])), read: async () => ({}), log: () => {},
   });
   assert.ok(kept.length >= 1);
   for (const m of kept) {
     const asset = { ...m, width: 640, height: 480 };
     assert.ok(m.excerptAt > 12 && isHandClip(`topic-bank:i-35w-bridge:${m.id}`) && qualityOk(asset) && bankLicenceSafe(asset), m.id);
   }
+});
+
+test("a station's mark or news banner refuses the shot; a sign seen once or mid-picture does not; a later bridge says so", () => {
+  const kstp = { text: "KSTP", x: 0.77, y: 0.27, score: 0.75 };
+  assert.equal(burnedText([[kstp], [], [{ ...kstp, x: 0.78 }]]), "KSTP");
+  assert.equal(burnedText([[{ text: "REALTV", x: 0.17, y: 0.82, score: 0.8 }], [{ text: "REALITV", x: 0.17, y: 0.82, score: 0.7 }]]), "REALTV");
+  assert.equal(burnedText([[kstp], []]), "");
+  assert.equal(burnedText([[{ text: "ROEBLING", x: 0.4, y: 0.5, score: 0.9 }], [{ text: "ROEBLING", x: 0.4, y: 0.5, score: 0.9 }]]), "");
+  const tacoma = BANK_TOPICS.find((t) => t.id === "tacoma-narrows");
+  const use = { title: "Tacoma Narrows Bridge Excerpts", caption: "construction and use of the Tacoma Narrows Bridge" };
+  assert.match(laterView(tacoma, use).title, /^the 1950 bridge: /);
+  assert.equal(laterView(tacoma, use).bankTrusted, false);
+  assert.equal(laterView(tacoma, { title: "Tacoma Narrows Bridge Collapse" }), null);
+  assert.equal(laterView(i35, use), null);
 });
