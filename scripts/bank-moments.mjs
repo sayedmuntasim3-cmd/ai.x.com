@@ -9,6 +9,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { EVENT_CLIP_SECONDS, MIN_EVENT_VIDEO_HEIGHT, MOMENT_PREFIX } from "../engine/src/topic-banks.mjs";
 import { detectSceneCuts } from "../render/clip-probe.mjs";
+import { broadcasterMark, burnedText } from "../render/clip-logo.mjs";
+import { readFile, writeFile } from "node:fs/promises";
 
 const run = promisify(execFile);
 
@@ -58,11 +60,35 @@ export function shotsBetween(cuts, duration, max = MOMENT_LIMITS.looked) {
   return Array.from({ length: max }, (_, i) => shots[Math.floor((i * shots.length) / max)]);
 }
 
+/** The words on each frame, by render/read-text.py. @param {string[]} files @param {string} dir */
+export async function readWords(files, dir) {
+  const req = join(dir, "words.json"), ans = join(dir, "words.answer.json");
+  await writeFile(req, JSON.stringify({ files }));
+  await run(process.env.ZUPONA_PYTHON || "python3", [join("render", "read-text.py"), req, ans], { timeout: 600_000, maxBuffer: 16 * 1024 * 1024 });
+  return JSON.parse(await readFile(ans, "utf8"));
+}
+
+/**
+ * A bridge or dam rebuilt after the event must never pass for the one that fell: a film whose record names neither the failure
+ * nor the event's year is labelled as a later view (the topic's `later` names it: "the 1950 bridge").
+ * @param {any} topic @param {any} video
+ */
+export function laterView(topic, video) {
+  if (!topic?.later) return null;
+  const title = String(video?.title ?? ""), made = Number(video?.year) || 0;
+  // A film made long after the event shows what stands there today, whatever its description retells.
+  const today = made > Number(topic.later.year) + 5;
+  if (new RegExp(`\\b(collaps\\w*|fail\\w*|disaster|fell|falls|destr\\w*|galloping|${topic.year})\\b`, "i").test(title)) return null;
+  const name = today ? `the bridges there today (${made})` : topic.later.name;
+  return { title: `${name}: ${title}`, caption: `${name}, not the ${topic.year} one.`, year: String(today ? made : topic.later.year), bankTrusted: false };
+}
+
 /**
  * @param {any} topic @param {any[]} videos footage candidates, best first @param {string} dir
  * @param {{ source: (url: string) => Promise<string>, size: (file: string) => Promise<{ height: number | null, duration: number }>,
  *   sims: (items: { id: string, file: string }[], texts: string[]) => Promise<Record<string, number[]>>,
- *   cuts?: (file: string, span: number) => Promise<number[]>, frame?: (file: string, at: number, out: string) => Promise<void>,
+ *   cuts?: (file: string, span: number) => Promise<number[]>, frame?: (file: string, at: number, out: string, width?: number) => Promise<void>,
+ *   read?: (files: string[], dir: string) => Promise<Record<string, any[]>>,
  *   limits?: Partial<typeof MOMENT_LIMITS>, log?: (s: string) => void, until?: number }} o
  * @returns {Promise<any[]>} one row per moment kept
  */
@@ -71,7 +97,8 @@ export async function momentsFromVideos(topic, videos, dir, o) {
   const until = Math.min(o.until ?? Infinity, Date.now() + limits.ms);
   const log = o.log ?? console.log;
   const cuts = o.cuts ?? ((file, span) => detectSceneCuts({ file, span, exec: (bin, args) => run(bin, args, { timeout: 240_000, maxBuffer: 16 * 1024 * 1024 }) }));
-  const frame = o.frame ?? (async (file, at, out) => { await run(process.env.FFMPEG_PATH || "ffmpeg", ["-v", "error", "-y", "-ss", String(at), "-i", file, "-frames:v", "1", "-vf", "scale=336:-2", out], { timeout: 60_000 }); });
+  const frame = o.frame ?? (async (file, at, out, width = 336) => { await run(process.env.FFMPEG_PATH || "ffmpeg", ["-v", "error", "-y", "-ss", String(at), "-i", file, "-frames:v", "1", "-vf", `scale=${width}:-2`, out], { timeout: 60_000 }); });
+  const read = o.read ?? readWords;
   const is = momentTexts(topic);
   /** @type {any[]} */
   const kept = [];
@@ -101,10 +128,36 @@ export async function momentsFromVideos(topic, videos, dir, o) {
     let good = shots.map((shot, s) => ({ shot, score: [0, 1, 2].every((j) => frameShows(sim[`${s}-${j}`], is.length)) })).filter((x) => x.score).map((x) => x.shot);
     log(`    moments: ${video.id}: ${good.length} of ${shots.length} shots show it`);
     const room = Math.min(limits.perVideo, limits.perTopic - kept.length);
-    if (good.length > room) good = Array.from({ length: room }, (_, i) => good[Math.floor((i * good.length) / room)]);
+    const spread = (/** @type {typeof good} */ list, /** @type {number} */ n) => (list.length <= n ? list : Array.from({ length: n }, (_, i) => list[Math.floor((i * list.length) / n)]));
+    // Reading is slow (about a second a frame), so only as many shots as could be kept, and a few spares, are read.
+    good = spread(good, room + 4);
+    // No station name, TV logo or news banner in the picture (the owner's rule: no logo in a film).
+    if (good.length) {
+      try {
+        const files = [];
+        for (const [g, shot] of good.entries()) {
+          for (let j = 0; j < 4; j += 1) {
+            const out = join(dir, `words-${v}-${g}-${j}.jpg`);
+            await frame(file, shot.at + 0.1 + (j * (shot.seconds - 0.2)) / 3, out, 960);
+            files.push(out);
+          }
+        }
+        const words = await read(files, dir);
+        const marked = good.map((_, g) => burnedText(files.slice(g * 4, g * 4 + 4).map((f) => words[f] ?? [])));
+        const names = [...new Set(marked.filter(Boolean))];
+        if (names.length) log(`    moments: ${video.id}: ${marked.filter(Boolean).length} shots refused for words in the picture (${names.slice(0, 4).join(", ")})`);
+        // A television film goes out whole: the faint "Breaking News" on the I-35W dust shot was read by nothing.
+        good = names.some(broadcasterMark) ? [] : good.filter((_, g) => !marked[g]);
+      } catch (error) {
+        // Unread is not clean: only a public body's or public-domain film goes in without the reader.
+        log(`    moments: ${video.id}: the words could not be read (${error instanceof Error ? error.message.slice(0, 120) : error})`);
+        if (video.licence === "QUOTED") good = [];
+      }
+    }
+    good = spread(good, room);
     for (const shot of good) {
       const n = kept.length + 1;
-      kept.push({ ...video, id: `${MOMENT_PREFIX}${video.id}-${Math.round(shot.at)}`, title: `${video.title} (${n})`, kind: "footage", fileUrl: url, fileCandidates: [], excerptAt: shot.at, excerptSeconds: shot.seconds, sourceUrl: `${video.sourceUrl}#t=${shot.at}`, bankTrusted: true, needsEyes: undefined });
+      kept.push({ ...video, id: `${MOMENT_PREFIX}${video.id}-${Math.round(shot.at)}`, title: `${video.title} (${n})`, kind: "footage", fileUrl: url, fileCandidates: [], excerptAt: shot.at, excerptSeconds: shot.seconds, sourceUrl: `${video.sourceUrl}#t=${shot.at}`, bankTrusted: true, needsEyes: undefined, ...laterView(topic, video) });
     }
   }
   return kept;

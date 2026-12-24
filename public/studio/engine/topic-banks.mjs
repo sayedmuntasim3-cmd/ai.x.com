@@ -251,6 +251,8 @@ export const BANK_TOPICS = Object.freeze([
     year: "1940",
     place: "Washington",
     things: ["suspension bridge", "bridge collapse", "wind", "torsion"],
+    // A new bridge stands there now: its film must never be offered as the one that fell (bank-moments.mjs laterView).
+    later: { name: "the 1950 bridge", year: "1950" },
     commonsCategories: ["Category:Tacoma Narrows Bridge (1940)", "Category:Galloping Gertie"],
     commonsQueries: ["Tacoma Narrows Bridge collapse", "Galloping Gertie", "Tacoma Narrows Bridge 1940"],
     nasaQueries: [],
