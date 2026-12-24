@@ -8,6 +8,301 @@
  "script": "24-johnstown-flood-v5.txt",
  "moments": [
   {
+   "quote": "the center of the South Fork Dam gave way",
+   "source": "N3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The center gives way",
+     "steps": [
+      "Cut reaches lake",
+      "Center breaks",
+      "Ends still stand"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 L138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M58,34 L102,34 L90,70 L70,70 Z",
+       "tone": "red",
+       "step": 1,
+       "w": 1.4,
+       "fill": 0.55,
+       "label": {
+        "text": "Breach",
+        "x": 80,
+        "y": 28,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M80,34 L80,78",
+       "step": 2,
+       "tone": "cyan",
+       "speed": 0.7,
+       "w": 3.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "water was going over the top",
+   "source": "N2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Overtopping",
+     "steps": [
+      "Lake reaches crest",
+      "Water goes over",
+      "Face starts washing"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M8,28 L76,28 L46,70 L8,70 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.25,
+       "label": {
+        "text": "Lake",
+        "x": 20,
+        "y": 24,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M46,70 L76,28 L90,28 L126,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.4
+      }
+     ],
+     "flows": [
+      {
+       "d": "M40,27 L90,27 L126,69 L150,69",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.6,
+       "w": 2.4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the repaired middle of the dam settled",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A sag",
+     "steps": [
+      "Middle refilled",
+      "It settles",
+      "Water goes here"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 Q80,34 80,34 Q80,34 138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 Q80,50 138,34",
+       "tone": "red",
+       "step": 1,
+       "w": 2.0,
+       "label": {
+        "text": "Lowest point",
+        "x": 80,
+        "y": 28,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 12,
+       "x2": 80,
+       "y2": 22,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M50,56 L110,56",
+       "tone": "paper",
+       "step": 2,
+       "w": 0.5,
+       "label": {
+        "text": "Weakest fill",
+        "x": 80,
+        "y": 64,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The dam as first built had a higher crest",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "As first built",
+     "steps": [
+      "Higher crest",
+      "Two spillways",
+      "Five pipes"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 L138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M22,28 L138,28",
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Higher crest",
+        "x": 80,
+        "y": 22,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 L22,40 L40,40 L40,34",
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.4,
+       "label": {
+        "text": "Second spillway",
+        "x": 44,
+        "y": 48,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M122,34 L122,42 L138,42 L138,34",
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.4,
+       "label": {
+        "text": "Spillway",
+        "x": 108,
+        "y": 48,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M50,66 L110,66",
+       "tone": "paper",
+       "step": 2,
+       "w": 2.0,
+       "label": {
+        "text": "Five pipes",
+        "x": 80,
+        "y": 60,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
    "quote": "An earth embankment about seventy-two feet high",
    "source": "N1",
    "seconds": 6,
@@ -318,85 +613,6 @@
        "tone": "red",
        "step": 1,
        "w": 1.0
-      }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "the repaired middle of the dam settled",
-   "source": "N1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "A sag",
-     "steps": [
-      "Middle refilled",
-      "It settles",
-      "Water goes here"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,22 L20,22 L38,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M152,22 L140,22 L122,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 Q80,34 80,34 Q80,34 138,34 L122,70 L38,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 Q80,50 138,34",
-       "tone": "red",
-       "step": 1,
-       "w": 2.0,
-       "label": {
-        "text": "Lowest point",
-        "x": 80,
-        "y": 28,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "arrow",
-       "x1": 80,
-       "y1": 12,
-       "x2": 80,
-       "y2": 22,
-       "tone": "red",
-       "step": 2,
-       "w": 1.0
-      },
-      {
-       "kind": "path",
-       "d": "M50,56 L110,56",
-       "tone": "paper",
-       "step": 2,
-       "w": 0.5,
-       "label": {
-        "text": "Weakest fill",
-        "x": 80,
-        "y": 64,
-        "anchor": "middle"
-       }
       }
      ],
      "flows": []
@@ -942,62 +1158,6 @@
    }
   },
   {
-   "quote": "water was going over the top",
-   "source": "N2",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Overtopping",
-     "steps": [
-      "Lake reaches crest",
-      "Water goes over",
-      "Face starts washing"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,70 L152,70",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0
-      },
-      {
-       "kind": "path",
-       "d": "M8,28 L76,28 L46,70 L8,70 Z",
-       "tone": "cyan",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.25,
-       "label": {
-        "text": "Lake",
-        "x": 20,
-        "y": 24,
-        "anchor": "start"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M46,70 L76,28 L90,28 L126,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.4
-      }
-     ],
-     "flows": [
-      {
-       "d": "M40,27 L90,27 L126,69 L150,69",
-       "step": 1,
-       "tone": "cyan",
-       "speed": 0.6,
-       "w": 2.4
-      }
-     ]
-    }
-   }
-  },
-  {
    "quote": "stripping away the downstream face",
    "source": "C",
    "seconds": 6,
@@ -1071,71 +1231,6 @@
        "tone": "cyan",
        "speed": 0.7,
        "w": 2.2
-      }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "the center of the South Fork Dam gave way",
-   "source": "N3",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "The center gives way",
-     "steps": [
-      "Cut reaches lake",
-      "Center breaks",
-      "Ends still stand"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,22 L20,22 L38,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M152,22 L140,22 L122,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 L138,34 L122,70 L38,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "path",
-       "d": "M58,34 L102,34 L90,70 L70,70 Z",
-       "tone": "red",
-       "step": 1,
-       "w": 1.4,
-       "fill": 0.55,
-       "label": {
-        "text": "Breach",
-        "x": 80,
-        "y": 28,
-        "anchor": "middle"
-       }
-      }
-     ],
-     "flows": [
-      {
-       "d": "M80,34 L80,78",
-       "step": 2,
-       "tone": "cyan",
-       "speed": 0.7,
-       "w": 3.0
       }
      ]
     }
@@ -1441,101 +1536,6 @@
         "text": "14 miles",
         "x": 84,
         "y": 72,
-        "anchor": "middle"
-       }
-      }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "The dam as first built had a higher crest",
-   "source": "C",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "As first built",
-     "steps": [
-      "Higher crest",
-      "Two spillways",
-      "Five pipes"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,22 L20,22 L38,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M152,22 L140,22 L122,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 L138,34 L122,70 L38,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "path",
-       "d": "M22,28 L138,28",
-       "tone": "paper",
-       "step": 1,
-       "w": 1.0,
-       "label": {
-        "text": "Higher crest",
-        "x": 80,
-        "y": 22,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 L22,40 L40,40 L40,34",
-       "tone": "cyan",
-       "step": 2,
-       "w": 1.4,
-       "label": {
-        "text": "Second spillway",
-        "x": 44,
-        "y": 48,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M122,34 L122,42 L138,42 L138,34",
-       "tone": "cyan",
-       "step": 2,
-       "w": 1.4,
-       "label": {
-        "text": "Spillway",
-        "x": 108,
-        "y": 48,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M50,66 L110,66",
-       "tone": "paper",
-       "step": 2,
-       "w": 2.0,
-       "label": {
-        "text": "Five pipes",
-        "x": 80,
-        "y": 60,
         "anchor": "middle"
        }
       }
@@ -1991,6 +1991,423 @@
       }
      ],
      "active": 1
+    }
+   }
+  },
+  {
+   "quote": "to link Philadelphia with Pittsburgh",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 39.95,
+     "lon": -75.17,
+     "label": "Philadelphia",
+     "context": "To Pittsburgh, simplified route",
+     "route": [
+      {
+       "lat": 40.26,
+       "lon": -76.88
+      },
+      {
+       "lat": 40.328,
+       "lon": -78.922
+      },
+      {
+       "lat": 40.44,
+       "lon": -80
+      }
+     ],
+     "flow": true,
+     "span": 13,
+     "places": [
+      {
+       "lat": 40.44,
+       "lon": -80,
+       "name": "Pittsburgh"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "In eighteen seventy-five, a former congressman",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1857",
+       "label": "Railroad buys"
+      },
+      {
+       "year": "1875",
+       "label": "Reilly buys"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "Membership grew from sixteen",
+   "source": "N4",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Club members",
+     "items": [
+      {
+       "label": "At first",
+       "value": 16,
+       "text": "16"
+      },
+      {
+       "label": "Later",
+       "value": 60,
+       "text": "about 60"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Johnstown sat where the Little Conemaugh River",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 40.328,
+     "lon": -78.922,
+     "label": "Johnstown",
+     "context": "Where two rivers meet",
+     "span": 0.3,
+     "rivers": [
+      [
+       {
+        "lat": 40.349,
+        "lon": -78.773
+       },
+       {
+        "lat": 40.365,
+        "lon": -78.795
+       },
+       {
+        "lat": 40.369,
+        "lon": -78.815
+       },
+       {
+        "lat": 40.377,
+        "lon": -78.835
+       },
+       {
+        "lat": 40.348,
+        "lon": -78.884
+       },
+       {
+        "lat": 40.338,
+        "lon": -78.9
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       },
+       {
+        "lat": 40.352,
+        "lon": -78.95
+       }
+      ],
+      [
+       {
+        "lat": 40.3,
+        "lon": -78.918
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 40.349,
+       "lon": -78.773,
+       "name": "South Fork Dam"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "By ten forty-four it was twenty",
+   "source": "N7",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "The river at Johnstown",
+     "items": [
+      {
+       "label": "7:44 a.m.",
+       "value": 14,
+       "text": "14 ft"
+      },
+      {
+       "label": "10:44 a.m.",
+       "value": 20,
+       "text": "20 ft"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "she passed the warning to the operator at Mineral Point",
+   "source": "N3",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 40.365,
+     "lon": -78.795,
+     "label": "South Fork",
+     "context": "The warning travels west",
+     "route": [
+      {
+       "lat": 40.377,
+       "lon": -78.835
+      },
+      {
+       "lat": 40.348,
+       "lon": -78.884
+      },
+      {
+       "lat": 40.328,
+       "lon": -78.922
+      }
+     ],
+     "flow": true,
+     "span": 0.3,
+     "rivers": [
+      [
+       {
+        "lat": 40.349,
+        "lon": -78.773
+       },
+       {
+        "lat": 40.365,
+        "lon": -78.795
+       },
+       {
+        "lat": 40.369,
+        "lon": -78.815
+       },
+       {
+        "lat": 40.377,
+        "lon": -78.835
+       },
+       {
+        "lat": 40.348,
+        "lon": -78.884
+       },
+       {
+        "lat": 40.338,
+        "lon": -78.9
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       },
+       {
+        "lat": 40.352,
+        "lon": -78.95
+       }
+      ],
+      [
+       {
+        "lat": 40.3,
+        "lon": -78.918
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 40.377,
+       "lon": -78.835,
+       "name": "Mineral Point"
+      },
+      {
+       "lat": 40.328,
+       "lon": -78.922,
+       "name": "Johnstown"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "At seven minutes past four, about an hour",
+   "source": "N3",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "3:41",
+       "label": "Mineral Point"
+      },
+      {
+       "year": "4:07",
+       "label": "Johnstown"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "about three and three quarter million dollars",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Money given",
+     "items": [
+      {
+       "label": "Pittsburgh meeting",
+       "value": 48000,
+       "text": "over $48,000"
+      },
+      {
+       "label": "In all",
+       "value": 3750000,
+       "text": "about $3.75 million"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It finished its report in January",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "Jan 1890",
+       "label": "Report finished"
+      },
+      {
+       "year": "June 1891",
+       "label": "Published"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "It could pass more than twice as much water",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Water it could pass",
+     "items": [
+      {
+       "label": "Club's version",
+       "value": 1,
+       "text": "1x"
+      },
+      {
+       "label": "As first built",
+       "value": 2,
+       "text": "more than 2x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Pennsylvania's highest court had turned down",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1886",
+       "label": "Rule refused"
+      },
+      {
+       "year": "1889",
+       "label": "The flood"
+      }
+     ],
+     "active": 0
+    }
+   }
+  },
+  {
+   "quote": "After the flood of nineteen thirty-six",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1889",
+       "label": "Flood"
+      },
+      {
+       "year": "1936",
+       "label": "Flood, then walls"
+      },
+      {
+       "year": "1977",
+       "label": "Flood again"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "about eleven inches of rain fell in eight hours",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Rain, two storms",
+     "items": [
+      {
+       "label": "1889, 24 hours",
+       "value": 10,
+       "text": "6 to 10 in."
+      },
+      {
+       "label": "1977, 8 hours",
+       "value": 11,
+       "text": "about 11 in."
+      }
+     ]
     }
    }
   }
