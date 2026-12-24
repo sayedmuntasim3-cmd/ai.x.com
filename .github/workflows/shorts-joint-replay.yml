@@ -75,6 +75,21 @@ jobs:
           node render/shorts-evidence.mjs replay/native-input replay/result/native-story > replay/result/native-story-evidence.json
           cp replay/native-input/compiled-preview.json replay/result/native-story-plan.json
           node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("./replay/result/native-story/shorts.json","utf8")); if(r.count!==1||r.shorts[0]?.editorial?.presentation!=="full-screen") process.exit(1); if(r.shorts[0]?.quality?.ready!==false) process.exit(2)'
+      - name: Preserve one bounded existing narration candidate for general-audience review
+        if: matrix.film == 'stfrancis'
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          node --input-type=module -e 'import fs from "node:fs";import {wordsOf,sentences} from "./engine/src/shorts-pick.mjs";const w=JSON.parse(fs.readFileSync("replay/input/run/words.json"));const s=sentences(wordsOf(w));const a=s.find(v=>Math.abs(v.start-1041.38)<.001);const b=s.find(v=>Math.abs(v.end-1098.75)<.001);if(w.estimated!==false||!a?.text.includes("Ray Rising")||b?.text!=="Time.")process.exit(1);fs.writeFileSync("replay/result/audience-candidate-transcript.json",JSON.stringify({start:1041.38,end:1098.75,ready:false,basis:"exact existing source narration; general audience story and factual review pending",sentences:s.filter(v=>v.start>=1041.38&&v.end<=1098.75)},null,2))'
+          ffmpeg -v error -y -ss 1041.38 -i replay/input/film.mp4 -t 57.37 -map 0:a:0 -vn -c:a aac -b:a 160k replay/result/audience-candidate-existing-audio.m4a
+          ffprobe -v error -show_entries stream=codec_type,duration:format=duration -of json replay/result/audience-candidate-existing-audio.m4a > replay/result/audience-candidate-audio-probe.json
+          sha256sum replay/result/audience-candidate-existing-audio.m4a > replay/result/audience-candidate-audio-sha256.txt
+          # A separate EXISTING voice proof, not newly generated narration.
+          # Exact measured phrases from the source film: "The dam had failed."
+          # and "More than four hundred people died." Both facts are in this event.
+          node --input-type=module -e 'import fs from "node:fs";import {wordsOf,sentences} from "./engine/src/shorts-pick.mjs";const w=JSON.parse(fs.readFileSync("replay/input/run/words.json"));const s=sentences(wordsOf(w));const a=s.find(v=>Math.abs(v.start-933.37)<.001&&Math.abs(v.end-934.29)<.001);const b=s.find(v=>Math.abs(v.start-49.42)<.001&&Math.abs(v.end-51.54)<.001);if(w.estimated!==false||a?.text!=="The dam had failed."||b?.text!=="More than four hundred people died.")process.exit(1);fs.writeFileSync("replay/result/existing-voice-hook.json",JSON.stringify({ready:false,basis:"two exact source audio phrases; noncontiguous edit, not synthesized speech",phrases:[a,b]},null,2))'
+          ffmpeg -v error -y -ss 933.37 -t 0.92 -i replay/input/film.mp4 -ss 49.42 -t 2.12 -i replay/input/film.mp4 -filter_complex '[0:a:0][1:a:0]concat=n=2:v=0:a=1[a]' -map '[a]' -c:a aac -b:a 160k replay/result/existing-voice-hook.m4a
+          ffprobe -v error -show_entries stream=codec_type,duration:format=duration -of json replay/result/existing-voice-hook.m4a > replay/result/existing-voice-hook-probe.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -93,5 +108,10 @@ jobs:
             replay/result/native-story/shorts.json
             replay/result/native-story/short-1.mp4
             replay/result/native-story/short-1.ass
+            replay/result/audience-candidate-existing-audio.m4a
+            replay/result/existing-voice-hook.m4a
+            replay/result/audience-candidate-audio-sha256.txt
+            replay/result/new/source-reuse-audit.json
+            replay/result/native-story/source-reuse-audit.json
           retention-days: 3
           if-no-files-found: warn

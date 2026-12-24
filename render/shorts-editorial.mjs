@@ -154,6 +154,78 @@ export async function renderEditorialPicture(plan,{workDir,fontFile,ffmpeg="ffmp
 }
 
 /**
+ * Nonexpert audience review is separate from numerical/technical quality.
+ * A review record must identify the opening promise, the answer actually
+ * spoken near the end, and a plain-language reason to care. This binds the
+ * review to this cut; it cannot independently prove a viewer's reaction.
+ */
+/** A Shorts-first narration brief uses reviewed facts, rather than pretending
+ * a random continuous excerpt is a standalone script. This is a structural
+ * and grounding check; timing, voice, visual evidence and audience review
+ * remain separate measured release conditions. Never synthesizes narration. */
+export function compileShortsFirstBrief(brief){
+ if(!brief||brief.version!==1||brief.basis!=="reviewed-shorts-first-brief"||!clean(brief.topic,80)||!clean(brief.question,120)||!brief.question.endsWith("?")||!Array.isArray(brief.beats)||brief.beats.length<4||brief.beats.length>12||!Array.isArray(brief.facts)||!brief.facts.length)throw Error("standalone Shorts brief, question, beats and reviewed facts required");
+ const opening=brief.beats[0]?.spoken??"",hook=brief.hook;
+ if(!hook||!clean(hook.subjectAnchor,40)||!clean(hook.stakesAnchor,60)||!clean(hook.visualProof,180)||
+    !contiguous(asWords(hook.subjectAnchor),asWords(opening))||!contiguous(asWords(hook.stakesAnchor),asWords(opening))||
+    hook.subjectAnchor.toLowerCase()===hook.stakesAnchor.toLowerCase()||/^(?:it|this|that|they|something|a piece|some|thing)$/i.test(hook.subjectAnchor.trim()))throw Error("standalone hook needs an exact concrete subject, stakes and visual proof plan in the opening");
+ const facts=new Map();
+ for(const f of brief.facts){
+  if(!clean(f.id,30)||facts.has(f.id)||f.reviewed!==true||!clean(f.anchor,150)||!clean(f.relation,260)||!sourcePage(f.sourcePage))throw Error("unique reviewed source fact and relation required");
+  facts.set(f.id,f);
+ }
+ const kinds=["hook","stakes","question","evidence","turn","payoff"],seen=new Set();
+ const beats=brief.beats.map((b,i)=>{
+  if(!kinds.includes(b.kind)||!clean(b.spoken,300)||!clean(b.visualGoal,180)||!Array.isArray(b.factIds)||(b.kind!=="question"&&!b.factIds.length))throw Error("each factual standalone story beat needs a source-bound line and visual goal");
+  for(const id of b.factIds){
+   const f=facts.get(id);if(!f||!contiguous(asWords(f.anchor),asWords(b.spoken)))throw Error("story beat does not say its exact reviewed fact anchor");
+   seen.add(id);
+  }
+  const n=asWords(b.spoken).length;
+  if(i===0&&(b.kind!=="hook"||n>8||n<3))throw Error("standalone hook must be a compact 3–8 word line before any context");
+  if(i===brief.beats.length-1&&(b.kind!=="payoff"||n>18||b.spoken.endsWith("?")))throw Error("standalone ending must deliver a compact answer, not another teaser");
+  return {...b,words:n};
+ });
+ if(seen.size!==facts.size||!beats.some(b=>b.kind==="stakes")||!beats.some(b=>b.kind==="turn")||!beats.some(b=>b.kind==="evidence")||beats.findIndex(b=>b.kind==="stakes")>2)throw Error("standalone stakes, evidence and turn required; all reviewed facts must be used");
+ const totalWords=beats.reduce((n,b)=>n+b.words,0);
+ if(totalWords<75||totalWords>145)throw Error("standalone brief outside the provisional narration budget");
+ return {version:1,topic:brief.topic,question:brief.question,hook,beats,facts:[...facts.values()],narration:beats.map(b=>b.spoken).join(" "),totalWords,estimatedVoiceSeconds:[totalWords/180*60,totalWords/135*60],ready:false,status:"draft-awaiting-measured-voice-and-audience-review",basis:"structural/anchor checks only; not independent entailment, voice timing, retention, or release approval"};
+}
+/** Standalone brief admission requires the ACTUAL measured voice, not
+ * estimated words or an unrelated long-form cut. Exact lexical comparison is
+ * intentionally conservative; ASR number/word differences require review.
+ * A slow opening is a revision blocker, not a claim about retention. */
+export function validateShortsFirstNarration(brief,rawWords){
+ const plan=compileShortsFirstBrief(brief);
+ if(!rawWords||rawWords.estimated!==false)throw Error("standalone Shorts-first requires measured narration, not estimated text");
+ const words=wordsOf(rawWords),expected=asWords(plan.narration),actual=words.flatMap(w=>asWords(w.text));
+ if(actual.length!==expected.length||actual.some((w,i)=>w!==expected[i]))throw Error("standalone measured narration differs from the reviewed script");
+ const hookCount=asWords(plan.beats[0].spoken).length;
+ let n=0,hookEnd=null;
+ for(const w of words){n+=asWords(w.text).length;if(n>=hookCount){hookEnd=w.end;break;}}
+ const start=words[0]?.start,end=words.at(-1)?.end;
+ if(!number(start)||!number(end)||!number(hookEnd)||start<0||start>.35||hookEnd>3||end-start<VOICE_SHORT_LIMITS.min||end-start>VOICE_SHORT_LIMITS.max)throw Error("actual standalone voice timing needs revision: hook within 3 seconds and complete 45–58s story");
+ return {plan,start,end,hookEnd,measuredWords:actual.length,ready:false,basis:"exact measured script/voice and initial timing prerequisites only, not independently verified pronunciation or audience response"};
+}
+/** A standalone Short is the whole reviewed voice. The hook cannot be
+ * replaced by a later phrase merely because it sounds exciting. */
+export function validateShortsFirstVisualSpan(proof,entries){
+ const p=Array.isArray(entries)&&entries.length===1?entries[0]:null;
+ const opening=asWords(proof?.plan?.beats?.[0]?.spoken),hook=asWords(p?.hook);
+ if(!p||!number(p.start)||!number(p.end)||!within(p.start,proof.start)||!within(p.end,proof.end)||hook.length<3||hook.length>7||!contiguous(hook,opening))throw Error("standalone visual timeline must cover the complete reviewed narration and its actual opening hook");
+ return true;
+}
+export function assessShortAudience(record,texts){
+ const unknown={status:"unreviewed",ready:false,reason:"No independent general-audience review: why care, curiosity, comprehension, and delivered answer remain unknown"};
+ if(!record)return unknown;
+ const first=asWords(texts.slice(0,2).join(" ")),last=asWords(texts.slice(-3).join(" "));
+ if(!clean(record.question,100)||!record.question.endsWith("?")||!clean(record.whyCare,130)||!clean(record.openingAnchor,130)||!clean(record.answerAnchor,130)||!contiguous(asWords(record.openingAnchor),first)||!contiguous(asWords(record.answerAnchor),last))return {...unknown,status:"invalid",reason:"Audience promise or answer is not bound to this exact narration"};
+ const checks=["understandWithoutExpertise","curiosityInFirstSecond","concreteReasonToCare","answerDelivered","plainLanguage"];
+ const rejected=checks.filter(k=>record.checks?.[k]===false),missing=checks.filter(k=>typeof record.checks?.[k]!=="boolean");
+ return {status:rejected.length?"needs-work":missing.length?"unreviewed":"declared-review",ready:false,question:record.question,whyCare:record.whyCare,openingAnchor:record.openingAnchor,answerAnchor:record.answerAnchor,missing,rejected,basis:"recorded audience review, not validated retention or approval"};
+}
+
+/**
  * Compile complete premium-candidate spans from a reviewed visual timeline.
  * This is deliberately separate from the animation engine: a long-form
  * producer can record the same assets and reviewed semantics once, and the
@@ -194,15 +266,80 @@ export function compileReviewedEditorial(manifest,rawWords,{count=3,duration=Inf
    if(!hook)continue;
    const story=shortStoryAnalysis(sents.slice(i,j+1).map(s=>s.text));
    if(!story.complete)continue; // minimum ordered cues, not a semantic or viewer verdict
-   candidates.push({start,end,hook,story,movingShare:moving/lastFrame,score:story.score+(story.complete?3:0)+moving/lastFrame,beats:mapped});
+   const audience=assessShortAudience(beats[first].audienceReview,sents.slice(i,j+1).map(s=>s.text));
+   candidates.push({start,end,hook,story,audience,movingShare:moving/lastFrame,score:story.score+(story.complete?3:0)+moving/lastFrame,beats:mapped});
   }
  }
- candidates.sort((a,b)=>b.score-a.score||a.start-b.start);
+ candidates.sort((a,b)=>Number(b.audience.status==="declared-review")-Number(a.audience.status==="declared-review")||b.score-a.score||a.start-b.start);
  const picked=[];
  for(const c of candidates){
   if(picked.length>=Math.max(1,Math.min(3,Math.floor(count)||3)))break;
   if(picked.some(p=>c.start<p.end&&p.start<c.end||c.hook.toLowerCase()===p.hook.toLowerCase()))continue;
   picked.push(c);
  }
- return {version:1,entries:picked.sort((a,b)=>a.start-b.start).map((c,i)=>({id:"short-"+(i+1),basis:"reviewed-existing-source",presentation:"full-screen",purpose:"premium-candidate",topic:manifest.topic,...c})),basis:"auto-compiled from reviewed visual timeline and measured narration; semantic and release review still required",ready:false,candidateCount:candidates.length};
+ return {version:1,entries:picked.sort((a,b)=>a.start-b.start).map((c,i)=>({id:"short-"+(i+1),basis:"reviewed-existing-source",presentation:"full-screen",purpose:c.audience.status==="declared-review"?"premium-candidate":"review",topic:manifest.topic,...c})),basis:"auto-compiled from reviewed visual timeline and measured narration; semantic and release review still required",ready:false,candidateCount:candidates.length};
+}
+
+
+/**
+ * Triage reusable long-form source records for a Short. Never treats a
+ * model's upstream "verified" or URL as sufficient for premium admission.
+ * Exact line match is required even when rights and upstream review pass.
+ * Returns review candidates and gaps, never a reviewed-visuals manifest.
+ */
+export function auditReusableShortSources({start,end,shots,matchRows,mediaEvidence}){
+ const ordered=(Array.isArray(shots)?shots:[]).filter(s=>number(s.start)&&number(s.end)&&s.end>start&&s.start<end);
+ const index=(rows,key)=>{const map=new Map();for(const r of Array.isArray(rows)?rows:[]){const id=r?.[key];if(typeof id==="string")map.set(id,map.has(id)?null:r);}return map;};
+ const matches=index(matchRows,"id"),media=index(mediaEvidence,"shot"),shotIds=index(shots,"id");
+ const rows=ordered.map(s=>{
+  const m=matches.get(s.id),e=media.get(s.id),reasons=[];
+  if(!m||!e||!shotIds.get(s.id))reasons.push("missing-or-ambiguous-joined-evidence");
+  if(e?.status!=="found"||e?.verified!==true||e?.review?.verdict!=="VERIFIED")reasons.push("source-not-verified");
+  if(e?.rights?.verdict!=="FREE"||!clean(e?.rights?.licenseId,80)||!sourcePage(e?.source?.pageUrl))reasons.push("rights-or-source-unverified");
+  if(m?.namesLine!==true||m?.held!==false||m?.shows!==true)reasons.push("not-matched-to-this-spoken-line");
+  if(!["still","footage"].includes(m?.kindMatch))reasons.push("not-reusable-source-media");
+  // Even a potential match requires actual source file, digest, crop, content
+  // and source identity review. Do not expose unverified source URLs or fetch.
+  return {id:s.id,start:Math.max(start,s.start),end:Math.min(end,s.end),kind:m?.kindMatch??null,reviewCandidate:reasons.length===0,reasons};
+ });
+ return {basis:"upstream evidence triage only; original asset, rights, portrait crop and semantic review still required",ready:false,total:rows.length,candidates:rows.filter(r=>r.reviewCandidate).length,rows};
+}
+
+/** Three-second archival before/after hook review. Both real photo crops
+ * must be explicitly reviewed, source-bound and digest-verified. The cut is
+ * not footage of the event, not moving source footage, and not release-ready.
+ * Uses existing source bytes only; captions are text, never generated audio. */
+export async function renderReviewedArchiveHook(spec,{assetRoot,workDir,fontFile,ffmpeg="ffmpeg",ffprobe="ffprobe"}={}){
+ if(!spec||spec.reviewed!==true||!clean(spec.openingTitle,28)||!clean(spec.stakesTitle,28)||!clean(spec.questionTitle,32)||!fontFile||!existsSync(fontFile)||!assetRoot||!workDir)throw Error("reviewed before/after hook and font required");
+ const dir=resolve(workDir);mkdirSync(dir,{recursive:true});
+ const validate=async (b)=>{
+  if(!b||!safeAsset(b.asset)||!sha(b.sha256)||!clean(b.sourceTitle,180)||!sourcePage(b.sourcePage)||!clean(b.licence,50)||!clean(b.credit,36)||!clean(b.dateLabel,32)||!clean(b.cropReview,180)||b.reviewed!==true||!/(?:png|jpe?g|webp)$/i.test(b.asset))throw Error("reviewed archival photo source required");
+  const file=assetPath(assetRoot,b.asset);if(await digest(file)!==b.sha256)throw Error("archive hook asset digest mismatch");
+  const info=JSON.parse(await run(ffprobe,["-v","error","-select_streams","v:0","-show_entries","stream=width,height","-of","json",file]));
+  const w=info.streams?.[0]?.width,h=info.streams?.[0]?.height;
+  for(const [crop,ratio] of [[b.portraitCrop,9/16],[b.comparisonCrop,9/8]]){
+   if(!crop||![crop.x,crop.y,crop.w,crop.h].every(Number.isInteger)||crop.x<0||crop.y<0||crop.w<2||crop.h<2||crop.x+crop.w>w||crop.y+crop.h>h||Math.abs(crop.w/crop.h-ratio)>.001)throw Error("archive crop must preserve reviewed source geometry");
+  }
+  return {...b,file};
+ };
+ const before=await validate(spec.before),after=await validate(spec.after);
+ if(before.sha256===after.sha256)throw Error("before and after must be distinct verified photographs");
+ const textPath=(name,text)=>{const f=join(dir,name+".txt");writeFileSync(f,text);return f;};
+ const font="fontfile='"+esc(fontFile)+"'";
+ const caption=(name,text,size,y)=>"drawtext="+font+":textfile='"+esc(textPath(name,text))+"':expansion=none:fontsize="+size+":fontcolor=white:x=(w-tw)/2:y="+y+":borderw=4:bordercolor=black";
+ const crop=(c,w,h)=>"crop="+[c.w,c.h,c.x,c.y].join(":")+",scale="+w+":"+h+":flags=lanczos,setsar=1";
+ const enc=["-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p","-threads","2"];
+ for(const [i,b,head,count] of [[0,before,spec.openingTitle,24],[1,after,spec.stakesTitle,36]]){
+  const filter=[crop(b.portraitCrop,1080,1920),caption(i+"-header",head,76,160),caption(i+"-date",b.dateLabel,34,1425),caption(i+"-credit",b.credit,28,1500)].join(",");
+  await run(ffmpeg,["-v","error","-y","-loop","1","-framerate","30","-i",b.file,"-vf",filter,"-frames:v",String(count),...enc,join(dir,"hook-"+i+".mp4")]);
+ }
+ const pair="[0:v]"+crop(before.comparisonCrop,1080,960)+","+caption("pair-before",before.dateLabel,44,70)+"[b];[1:v]"+crop(after.comparisonCrop,1080,960)+","+caption("pair-after",after.dateLabel,44,38)+"[a];[b][a]vstack,"+caption("pair-question",spec.questionTitle,61,1450)+","+caption("pair-credit","ARCHIVAL PHOTOS",28,1540)+"[v]";
+ await run(ffmpeg,["-v","error","-y","-loop","1","-framerate","30","-i",before.file,"-loop","1","-framerate","30","-i",after.file,"-filter_complex_threads","1","-filter_complex",pair,"-map","[v]","-frames:v","30",...enc,join(dir,"hook-2.mp4")]);
+ const list=join(dir,"archive-hook-parts.txt"),out=join(dir,"archive-hook-review.mp4");
+ writeFileSync(list,"file 'hook-0.mp4'\nfile 'hook-1.mp4'\nfile 'hook-2.mp4'\n");
+ await run(ffmpeg,["-v","error","-y","-f","concat","-safe","1","-i",list,"-an","-c","copy","-movflags","+faststart",out]);
+ const info=JSON.parse(await run(ffprobe,["-v","error","-show_entries","stream=codec_type,width,height,nb_frames,avg_frame_rate:format=duration","-of","json",out]));
+ const v=info.streams?.[0];
+ if(info.streams?.length!==1||v?.codec_type!=="video"||v.width!==1080||v.height!==1920||Number(v.nb_frames)!==90||v.avg_frame_rate!=="30/1"||Math.abs(Number(info.format?.duration)-3)>.01)throw Error("archive hook frame or audio verification failed");
+ return {file:out,width:1080,height:1920,frames:90,seconds:3,kind:"archive-photo-comparison",movingSourceShare:0,ready:false,source:[before,after].map(({file,...b})=>b),basis:"actual archival photos with reviewed independent crops; visual-only review, not a recording of the collapse"};
 }

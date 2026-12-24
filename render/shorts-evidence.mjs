@@ -24,7 +24,7 @@ export async function probeShort(file, ffprobe = "ffprobe") {
  * The renderer supplies the same already-read master when possible, so this
  * doesn't decode the MP4 twice. Standalone runs measure the existing file.
  * @param {{file:string, span:{start:number,end:number}, rawWords:any, ass:string|null,
- * hook?:string, reframe?:string, editorial?:{presentation?:string,sourceMotionShare?:number}|null, loopProxy?:boolean, master?:Awaited<ReturnType<typeof measureMaster>>|null,
+ * hook?:string, reframe?:string, editorial?:{presentation?:string,sourceMotionShare?:number}|null,audience?:{status?:string}|null,standalone?:{hookEnd?:number}|null, loopProxy?:boolean, master?:Awaited<ReturnType<typeof measureMaster>>|null,
  * ffmpeg?:string, ffprobe?:string}} o
  */
 export async function measureShortEvidence(o) {
@@ -34,7 +34,7 @@ export async function measureShortEvidence(o) {
   const master = o.master === undefined
     ? await measureMaster(o.file, o.ffmpeg).catch(() => null) : o.master;
   const pixel=o.editorial?.presentation==="full-screen"?(await probeShortPixels({file:o.file,ffmpeg:o.ffmpeg,ffprobe:o.ffprobe})).measurements:null;
-  return scoreShort({ probe, expectedSeconds:o.span.end-o.span.start, master, hook: o.hook, reframe: o.reframe, editorial:o.editorial, pixel, loopProxy: o.loopProxy,
+  return scoreShort({ probe, expectedSeconds:o.span.end-o.span.start, master, hook: o.hook, reframe: o.reframe, editorial:o.editorial, audience:o.audience, standalone:o.standalone, pixel, loopProxy: o.loopProxy,
     captionWords: captionWordEvidence(o.rawWords, o.ass, o.span) });
 }
 
@@ -54,7 +54,7 @@ export async function auditShorts(runDir, shortsDir) {
     let ass = null;
     try { ass = readFileSync(join(shortsDir, s.id + ".ass"), "utf8"); } catch { /* unknown */ }
     results.push({ id: s.id, quality: await measureShortEvidence({ file: join(shortsDir, s.id + ".mp4"),
-      span: s, rawWords: words, ass, hook: s.hook, reframe: s.reframe, editorial:s.editorial??null, loopProxy: s.loop?.ok }) });
+      span: s, rawWords: words, ass, hook: s.hook, reframe: s.reframe, editorial:s.editorial??null,audience:s.audience??null,standalone:report.standalone??null, loopProxy: s.loop?.ok }) });
   }
   return results;
 }

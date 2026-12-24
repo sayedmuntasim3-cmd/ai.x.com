@@ -107,8 +107,19 @@ export function reviewedMechanismSpec(spec,spokenText){
  if(/\b(?:not|never|no evidence|ruled out)\b/i.test(claim))throw Error("negated mechanism illustration is not an affirmative fact");
  const anchors={rock:/\b(?:rock|piece|orange|fell apart|water|sample)\b/i,geology:/\b(?:rock|schist|landslide|hill|dam|engineer)\b/i,macro:/\b(?:rock|landslide|hill|surface|ground)\b/i,entrance:/\b(?:tunnel|exploratory|east side|workers)\b/i,tunnel:/\b(?:tunnel|schist|feet|left open|construction|concrete|exposed)\b/i,exposure:/\b(?:rock|fracture|damage|air|blasting)\b/i};
  if(!anchors[spec.sceneKind].test(claim))throw Error("mechanism scene does not match reviewed claim type");
- if(spec.reportedDuration&&(!/\bfifteen minutes to an hour\b/.test(spoken)||spec.reportedDuration!=="Reported duration: 15–60 minutes"))throw Error("rock-test duration label not supported by spoken facts");
- if(spec.reportedLength&&(!/\b(?:thirty|30) feet\b/.test(spoken)||spec.reportedLength!=="Reported ~30 feet"))throw Error("tunnel length label not supported by spoken facts");
+ // A number in a source is not evidence of the same relationship. Require a
+ // compact reviewed excerpt from the cited source for the two supported
+ // labels; a same-number scour depth cannot support tunnel length.
+ const quote=typeof spec.sourceExcerpt==="string"&&spec.sourceExcerpt.length<=300?norm(spec.sourceExcerpt):"";
+ const n30=/\b(?:thirty|30) feet\b/,elapsed=/\b(?:fifteen|15) minutes to (?:an|one|1) hour\b/;
+ if(spec.reportedDuration){
+  if(spec.sceneKind!=="rock"||!elapsed.test(spoken)||spec.reportedDuration!=="Reported duration: 15–60 minutes")throw Error("rock-test duration label not supported by spoken facts");
+  if(!elapsed.test(quote)||!/\b(?:disintegrated|disintegrates|fell apart)\b/.test(quote))throw Error("rock-test duration requires reviewed source relation excerpt");
+ }
+ if(spec.reportedLength){
+  if(spec.sceneKind!=="tunnel"||!n30.test(claim)||!/\btunnel\b/.test(claim)||spec.reportedLength!=="Reported ~30 feet")throw Error("tunnel length label not supported by spoken facts");
+  if(!/\btunnel (?:about |approximately )?(?:thirty|30) feet long\b/.test(quote)||/\b(?:not|never|no)\b/.test(quote))throw Error("tunnel length requires reviewed source relation excerpt, not matching number alone");
+ }
  for(const [v,max] of [[spec.topic,32],[spec.sourceLabel,48],[spec.heading,35],[spec.subheading,60],[spec.foot,64]])if(v!==undefined&&(typeof v!=="string"||v.length>max||/[\u0000-\u001f]/.test(v)))throw Error("invalid reviewed mechanism display field");
  return {topic:spec.topic,sourceLabel:spec.sourceLabel,heading:spec.heading,subheading:spec.subheading,foot:spec.foot,reportedDuration:spec.reportedDuration,reportedLength:spec.reportedLength,sceneKind:spec.sceneKind,phase:spec.phase};
 }
@@ -127,7 +138,7 @@ export async function materializeNativeBeat(beat,{spokenText,assetRoot,workDir,f
  const template=beat.nativeGraphic.template;
  const spec=template==="volume-comparison"?reviewedVolumeSpec(beat.nativeGraphic,spokenText):reviewedMechanismSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
  mkdirSync(assetRoot,{recursive:true});if(lstatSync(assetRoot).isSymbolicLink())throw Error("native media root may not be a symlink");
- const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:2})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
+ const key=createHash("sha256").update(JSON.stringify({template,...spec,seconds,version:3})).digest("hex").slice(0,20),name="native-"+(template==="volume-comparison"?"volume":"mechanism")+"-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
  // Never bless an arbitrary pre-existing file as our original graphic. An
  // exact sidecar+digest must survive, otherwise stop rather than overwrite.
  const had=existsSync(out);

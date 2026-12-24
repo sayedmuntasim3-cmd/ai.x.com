@@ -160,3 +160,10 @@ test("actual long low-motion spans and repeated brightness jumps are premium fai
  const clean=scoreShort({pixel:{centerMotion:{complete:true,spans:[],openingChangedFrames:15},flash:{complete:true,repeatReviewWindows:[]}}});
  assert.ok(clean.unknownChecks.includes("source-holds"));assert.ok(clean.unknownChecks.includes("flash"));assert.equal(clean.ready,false);
 });
+
+test("negative general-audience review and slow actual hook are explicit failures, never a fake viral score",()=>{
+ const bad=scoreShort({audience:{status:"needs-work"},standalone:{hookEnd:3.5}});
+ assert.ok(bad.failedChecks.includes("general-audience-review"));assert.ok(bad.failedChecks.includes("standalone-voice-hook"));
+ const ok=scoreShort({audience:{status:"declared-review"},standalone:{hookEnd:2}});
+ assert.ok(ok.unknownChecks.includes("general-audience-review"));assert.equal(ok.ready,false);assert.equal(ok.score,null);
+});

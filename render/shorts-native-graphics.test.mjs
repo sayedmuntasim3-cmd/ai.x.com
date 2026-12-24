@@ -29,13 +29,19 @@ test("native quantity compiler refuses ungrounded, changed, or ambiguous quantit
 test("shared mechanism scenes require reviewed exact claim, no unsupported number or historical reenactment",async()=>{
  const {reviewedMechanismSpec}=await import("./shorts-native-graphics.mjs");
  const {mechanismFrame}=await import("./graphics/native-story-scenes.mjs");
- const spec={template:"mechanism-scene",reviewed:true,sceneKind:"rock",phase:1,claimText:"fell apart under water",topic:"REVIEWED MATERIAL TEST",sourcePage:"https://damfailures.org/case-study/st-francis-dam-california-1928",sourceLabel:"1928 Commission",reportedDuration:"Reported duration: 15–60 minutes"};
+ const spec={template:"mechanism-scene",reviewed:true,sceneKind:"rock",phase:1,claimText:"fell apart under water",topic:"REVIEWED MATERIAL TEST",sourcePage:"https://damfailures.org/case-study/st-francis-dam-california-1928",sourceLabel:"1928 Commission",reportedDuration:"Reported duration: 15–60 minutes",sourceExcerpt:"in from fifteen minutes to an hour, a piece the size of an orange has disintegrated"};
  const ctx=reviewedMechanismSpec(spec,"usually fell apart under water in fifteen minutes to an hour");
  const a=mechanismFrame(0,{kind:ctx.sceneKind,phase:ctx.phase,start:0,end:4},ctx),b=mechanismFrame(3,{kind:ctx.sceneKind,phase:ctx.phase,start:0,end:4},ctx);
  assert.match(a,/REVIEWED MATERIAL TEST/);assert.match(a,/15–60 minutes/);
  assert.match(a,/Schematic \/ time-compressed illustration/);assert.notEqual(a,b);
  assert.doesNotMatch(a,/ST\. FRANCIS DAM/);
+ const surface={kind:"macro",phase:0,start:0,end:4};assert.notEqual(mechanismFrame(0,surface,ctx),mechanismFrame(3,surface,ctx),"unbroken surface gets perspective motion without inventing cracks");
  assert.throws(()=>reviewedMechanismSpec(spec,"fell apart under water in two hours"),/duration label/);
  assert.throws(()=>reviewedMechanismSpec({...spec,sceneKind:"tunnel"},"fell apart under water in fifteen minutes to an hour"),/scene does not match/);
  assert.throws(()=>reviewedMechanismSpec({...spec,claimText:"never fell apart under water"},"never fell apart under water"),/negated/);
+ assert.throws(()=>reviewedMechanismSpec({...spec,sourceExcerpt:"water ran for fifteen minutes to an hour"},"fell apart under water in fifteen minutes to an hour"),/source relation/);
+ const tunnel={...spec,sceneKind:"tunnel",claimText:"tunnel about thirty feet into the schist",reportedDuration:undefined,reportedLength:"Reported ~30 feet",sourceExcerpt:"a tunnel about 30 feet long"};
+ assert.equal(reviewedMechanismSpec(tunnel,tunnel.claimText).reportedLength,"Reported ~30 feet");
+ assert.throws(()=>reviewedMechanismSpec({...tunnel,sourceExcerpt:"erosion to a depth of 30 feet below the original foundation"},tunnel.claimText),/source relation/);
+ assert.throws(()=>reviewedMechanismSpec({...tunnel,sourceExcerpt:undefined},tunnel.claimText),/source relation/);
 });

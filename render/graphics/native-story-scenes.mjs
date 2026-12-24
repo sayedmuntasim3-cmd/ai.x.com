@@ -85,13 +85,14 @@ function exposure(t,start,end,ctx){
  return shell("EXPOSED ROCK","Fractures in the material",`<defs><clipPath id="slab"><rect x="115" y="540" width="840" height="780" rx="35"/></clipPath></defs><rect x="115" y="540" width="840" height="780" rx="35" fill="url(#earth2)" stroke="#a5b5ab" stroke-width="3"/><g clip-path="url(#slab)">${layers}${cracks}</g>${label(68,508,330,"Existing rock fabric")}${label(657,1214,290,"Fracture detail","#ffc18a")}`,"Conceptual weakening, not an exact simulation","Reviewed source record",ctx);
 }
 function macroRock(t,start,end,mode,ctx){
- const p=clamp((t-start)/(end-start)),e=smooth(p),shift=mode===0?0:mode===1?50*e:22*e;
+ const p=clamp((t-start)/(end-start)),e=smooth(p),shift=mode===0?-34+68*p:mode===1?50*e:22*e,zoom=mode===0?1+.13*p:1;
  const strips=Array.from({length:11},(_,i)=>{const y=605+i*57;return `<path d="M155 ${y}L475 ${y+115} 884 ${y-36}" stroke="${i%2?"#87958b":"#526a70"}" stroke-width="${i%2?8:5}" fill="none" opacity=".76"/>`;}).join("");
  const cracks=Array.from({length:8},(_,i)=>{const x=215+i*82,y=650+(i%3)*58;return `<path d="M${x} ${y}l16 25 -12 42 23 44 -18 41" stroke="#f5aa58" stroke-width="5" opacity="${mode===0?0:clamp(e*2-i*.11)}" fill="none"/>`;}).join("");
  const body=`<defs><clipPath id="slab"><path d="M155 607L564 464 941 631 941 1175 511 1325 155 1155Z"/></clipPath></defs>
- <g transform="translate(${shift} 0)"><path d="M155 607L564 464 941 631 511 791Z" fill="#92a391" stroke="#afc1b2" stroke-width="3"/>
+ <g transform="translate(${shift} 0) translate(540 900) scale(${zoom}) translate(-540 -900)"><path d="M155 607L564 464 941 631 511 791Z" fill="#92a391" stroke="#afc1b2" stroke-width="3"/>
  <path d="M155 607L511 791 511 1325 155 1155Z" fill="url(#earth2)" stroke="#a6b5a9" stroke-width="3"/>
  <path d="M511 791L941 631 941 1175 511 1325Z" fill="url(#earth)" stroke="#99afa6" stroke-width="3"/><g clip-path="url(#slab)">${strips}${cracks}</g>
+ ${mode===0?'<path d="M'+(155+409*p)+' '+(607-143*p)+'L'+(511+430*p)+' '+(791-160*p)+'" fill="none" stroke="#d9e8cf" stroke-width="10" opacity=".7"/>':""}
  <path d="M161 1155L511 1325 941 1175" fill="none" stroke="#a4c1b7" stroke-width="3"/>
  <path class="slip" d="M164 1100Q400 1220 511 1185Q741 1100 935 875" fill="none" stroke="#ffc27c" stroke-width="8" pathLength="100" stroke-dasharray="${mode===0?0:e*100} 100" opacity=".9"/></g>
  ${mode===0?label(70,580,280,"Surface layer"):mode===1?label(64,850,320,"Pre-existing rock mass"):label(630,1135,304,"Fractured layers","#ffc18a")}

@@ -110,7 +110,7 @@ test("shared reviewed visual timeline auto-compiles a complete portrait candidat
  const manifest={version:1,basis:"reviewed-visual-timeline",topic:"TEST ONLY",beats};
  const plan=compileReviewedEditorial(manifest,words,{count:3,duration:48});
  assert.equal(plan.entries.length,1);assert.equal(plan.entries[0].start,0);assert.equal(plan.entries[0].end,48);
- assert.equal(plan.entries[0].beats.length,12);assert.equal(plan.entries[0].purpose,"premium-candidate");assert.equal(plan.ready,false);
+ assert.equal(plan.entries[0].beats.length,12);assert.equal(plan.entries[0].purpose,"review");assert.equal(plan.ready,false);
  const gap=structuredClone(manifest);gap.beats.splice(6,1);assert.equal(compileReviewedEditorial(gap,words).entries.length,0);
  const still=structuredClone(manifest);still.beats.forEach(b=>b.kind="photo");assert.equal(compileReviewedEditorial(still,words).entries.length,0);
  const unknown=structuredClone(manifest);unknown.beats[0].reviewed=false;assert.throws(()=>compileReviewedEditorial(unknown,words),/invalid/);
@@ -127,5 +127,87 @@ test("shared reviewed visual timeline auto-compiles a complete portrait candidat
   writeFileSync(join(dir,"shorts-editorial.json"),JSON.stringify({version:1,entries:[{...entry,id:"../escaped"}]}));
   await assert.rejects(shortsFromRun({run:dir,film:join(dir,"a.jpg"),kind:"narration",out:join(dir,"output")}),/invalid reviewed Shorts editorial entry/);
   assert.equal(existsSync(join(dir,"escaped.ass")),false);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test("upstream source verification alone cannot qualify irrelevant or ambiguous shots for portrait review",async()=>{
+ const {auditReusableShortSources}=await import("./shorts-editorial.mjs");
+ const shots=[{id:"s1",start:0,end:2},{id:"s2",start:2,end:4},{id:"s3",start:4,end:6}];
+ const evidence=id=>({shot:id,status:"found",verified:true,review:{verdict:"VERIFIED"},rights:{verdict:"FREE",licenseId:"PDM-1.0"},source:{pageUrl:"https://example.org/source"}});
+ const match=(id,namesLine)=>({id,namesLine,shows:true,held:false,kindMatch:"still"});
+ const result=auditReusableShortSources({start:0,end:6,shots,matchRows:[match("s1",false),match("s2",true),match("s3",true)],mediaEvidence:[evidence("s1"),evidence("s2"),evidence("s3"),evidence("s3")]});
+ assert.equal(result.ready,false);assert.equal(result.candidates,1);
+ assert.ok(result.rows[0].reasons.includes("not-matched-to-this-spoken-line"));
+ assert.ok(result.rows[2].reasons.includes("missing-or-ambiguous-joined-evidence"));
+ assert.equal(result.rows[1].reviewCandidate,true);
+ const duplicate=auditReusableShortSources({start:0,end:4,shots:[shots[1],shots[1]],matchRows:[match("s2",true)],mediaEvidence:[evidence("s2")]});assert.equal(duplicate.candidates,0);
+});
+
+
+test("audience story review requires a concrete reason to care and exact opening and payoff anchors; no automated success claim",async()=>{
+ const {assessShortAudience}=await import("./shorts-editorial.mjs");
+ const lines=["A wall looked safe.","A crack grew.","The wall failed."];
+ const record={question:"Why did the wall fail?",whyCare:"People trust solid structures.",openingAnchor:"A wall looked safe",answerAnchor:"The wall failed",checks:{understandWithoutExpertise:true,curiosityInFirstSecond:false,concreteReasonToCare:true,answerDelivered:false,plainLanguage:true}};
+ const a=assessShortAudience(record,lines);assert.equal(a.status,"needs-work");assert.equal(a.ready,false);assert.ok(a.rejected.includes("answerDelivered"));
+ assert.equal(assessShortAudience({...record,answerAnchor:"An invented ending"},lines).status,"invalid");
+ assert.equal(assessShortAudience(null,lines).status,"unreviewed");
+});
+
+test("Shorts-first source-grounded hook brief includes subject, stakes, question, turn and real payoff",async()=>{
+ const {compileShortsFirstBrief}=await import("./shorts-editorial.mjs");
+ const example=JSON.parse(readFileSync(new URL("../docs/missions/SHORTS-STFRANCIS-STANDALONE-BRIEF.json",import.meta.url),"utf8"));
+ const b=compileShortsFirstBrief(example);assert.equal(b.ready,false);assert.equal(b.beats[0].spoken,"This dam broke. Hundreds died.");assert.ok(b.totalWords>=110);
+ const vague=structuredClone(example);vague.beats[0].spoken="A piece fell apart.";assert.throws(()=>compileShortsFirstBrief(vague),/subject, stakes/);
+ const fake=structuredClone(example);fake.facts[0].anchor="A fabricated claim";assert.throws(()=>compileShortsFirstBrief(fake),/exact reviewed fact/);
+ const teaser=structuredClone(example);teaser.beats.at(-1).spoken="What will happen next?";teaser.facts.at(-1).anchor="What will happen next";assert.throws(()=>compileShortsFirstBrief(teaser),/compact answer/);
+});
+
+test("archive hook uses two digest-bound, uncropped-to-matte photographs and a silent 90-frame review",async t=>{
+ if(!hasFfmpeg()||!findFont())return t.skip("ffmpeg/font unavailable");
+ const {renderReviewedArchiveHook}=await import("./shorts-editorial.mjs");
+ const dir=mkdtempSync(join(tmpdir(),"short-archive-hook-"));
+ try{
+  const {entry}=fixture(dir);
+  const b=(k)=>({...entry.beats[k],reviewed:true,dateLabel:k===0?"BEFORE":"AFTER",cropReview:"reviewed fixture crops",portraitCrop:{x:110,y:10,w:90,h:160},comparisonCrop:{x:70,y:10,w:180,h:160}});
+  const spec={reviewed:true,openingTitle:"TEST BEFORE",stakesTitle:"TEST AFTER",questionTitle:"WHY?",before:b(0),after:b(1)};
+  const opts={assetRoot:dir,workDir:join(dir,"review"),fontFile:findFont()};
+  const invalid=structuredClone(spec);invalid.after.portraitCrop.w=100;
+  await assert.rejects(renderReviewedArchiveHook(invalid,opts),/preserve reviewed source geometry/);
+  const wrong=structuredClone(spec);wrong.before.sha256="0".repeat(64);
+  await assert.rejects(renderReviewedArchiveHook(wrong,opts),/digest mismatch/);
+  const actual=await renderReviewedArchiveHook(spec,opts);
+  assert.equal(actual.frames,90);assert.equal(actual.seconds,3);assert.equal(actual.ready,false);assert.equal(actual.movingSourceShare,0);
+  assert.deepEqual([actual.width,actual.height],[1080,1920]);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("Shorts-first admission refuses substituted words, estimated voice, and a late hook",async()=>{
+ const {compileShortsFirstBrief,validateShortsFirstNarration,validateShortsFirstVisualSpan}=await import("./shorts-editorial.mjs");
+ const example=JSON.parse(readFileSync(new URL("../docs/missions/SHORTS-STFRANCIS-STANDALONE-BRIEF.json",import.meta.url),"utf8"));
+ const b=compileShortsFirstBrief(example);
+ const terms=b.narration.split(/\s+/),measured={estimated:false,words:terms.map((text,i)=>({text,start:i*.4,end:(i+1)*.4}))};
+ const a=validateShortsFirstNarration(example,measured);assert.equal(a.ready,false);assert.equal(a.hookEnd,2);
+ assert.ok(validateShortsFirstVisualSpan(a,[{start:a.start,end:a.end,hook:example.beats[0].spoken}]));
+ assert.throws(()=>validateShortsFirstVisualSpan(a,[{start:a.start,end:a.end,hook:"more than fifty miles"}]),/actual opening hook/);
+ assert.throws(()=>validateShortsFirstVisualSpan(a,[{start:4,end:a.end,hook:example.beats[0].spoken}]),/complete reviewed narration/);
+ assert.throws(()=>validateShortsFirstNarration(example,{...measured,estimated:true}),/measured narration/);
+ const wrong=structuredClone(measured);wrong.words[2].text="held";assert.throws(()=>validateShortsFirstNarration(example,wrong),/differs/);
+ const late=structuredClone(measured);late.words[4].end=3.4;assert.throws(()=>validateShortsFirstNarration(example,late),/timing needs revision/);
+});
+
+test("explicit standalone brief blocks the legacy clip picker when voice or portrait coverage is missing",async t=>{
+ if(!hasFfmpeg())return t.skip("ffmpeg unavailable");
+ const dir=mkdtempSync(join(tmpdir(),"short-standalone-missing-"));
+ try{
+  const {compileShortsFirstBrief}=await import("./shorts-editorial.mjs");
+  const example=JSON.parse(readFileSync(new URL("../docs/missions/SHORTS-STFRANCIS-STANDALONE-BRIEF.json",import.meta.url),"utf8"));
+  const {words}=fixture(dir);writeFileSync(join(dir,"shorts-first-brief.json"),JSON.stringify(example));writeFileSync(join(dir,"words.json"),JSON.stringify(words));
+  const opts={run:dir,film:join(dir,"a.jpg"),kind:"narration",out:join(dir,"output")};
+  const wrong=await shortsFromRun(opts);assert.equal(wrong.count,0);assert.match(wrong.reason,/differs/);
+  const terms=compileShortsFirstBrief(example).narration.split(/\s+/);
+  writeFileSync(join(dir,"words.json"),JSON.stringify({estimated:false,words:terms.map((text,i)=>({text,start:i*.4,end:(i+1)*.4}))}));
+  const missing=await shortsFromRun(opts);assert.equal(missing.count,0);assert.match(missing.reason,/reviewed portrait visual coverage/);
+  assert.equal(existsSync(join(dir,"output","short-1.mp4")),false);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

@@ -29,7 +29,7 @@ import { measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 import { shortStreamCoverage } from "../engine/src/shorts-score.mjs";
 import { planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
 import { inspectSourceOpening } from "./shorts-opening-audit.mjs";
-import { validateEditorialEntry, renderEditorialPicture, compileReviewedEditorial } from "./shorts-editorial.mjs";
+import { auditReusableShortSources, validateShortsFirstNarration, validateShortsFirstVisualSpan, validateEditorialEntry, renderEditorialPicture, compileReviewedEditorial } from "./shorts-editorial.mjs";
 import { materializeNativeBeat } from "./shorts-native-graphics.mjs";
 import { loudnessFix, measureMaster, mediaDuration, run } from "./render-film.mjs";
 import { msg } from "../engine/src/messages.mjs";
@@ -457,6 +457,7 @@ export async function shortsFromRun(o) {
   const containerDuration = r3(await mediaDuration(film).catch(() => 0));
   const shots = (await readJson(join(runDir, "shots.json")))?.shots ?? [];
   const matchRows = kind === "narration" ? (await readJson(join(runDir, "match-score.json")))?.rows ?? [] : [];
+  const mediaEvidence = kind === "narration" ? (await readJson(join(runDir, "media-evidence.json")))?.shots ?? [] : [];
   // Inspect this actual final video, never use dimensions of the uncut asset.
   const source = kind === "narration" ? await probeNarrationSource(film) : undefined;
   const total = kind === "narration" && source?.videoSeconds ? r3(Math.min(containerDuration || source.videoSeconds,source.videoSeconds)) : containerDuration;
@@ -474,6 +475,17 @@ export async function shortsFromRun(o) {
   const reviewedTimelineFile=join(runDir,"shorts-reviewed-visuals.json");
   const explicitEditorial=kind==="narration"&&existsSync(editorialFile);
   const hasReviewedTimeline=kind==="narration"&&existsSync(reviewedTimelineFile);
+  const standaloneFile=join(runDir,"shorts-first-brief.json");
+  const standalone=kind==="narration"&&existsSync(standaloneFile);
+  let standaloneProof=null;
+  if(standalone){
+    try{
+      standaloneProof=validateShortsFirstNarration(await readJson(standaloneFile),rawWords);
+      if(!hasReviewedTimeline&&!explicitEditorial)throw Error("standalone Shorts-first requires exact reviewed portrait visual coverage");
+    }catch(error){
+      mkdirSync(outDir,{recursive:true});const r={film,kind,count:0,shorts:[],ready:false,standalone:true,reason:error instanceof Error?error.message:"standalone narration review needed"};writeFileSync(join(outDir,"shorts.json"),JSON.stringify(r,null,2));return r;
+    }
+  }
   const editorialManifest=explicitEditorial?await readJson(editorialFile):hasReviewedTimeline?compileReviewedEditorial(await readJson(reviewedTimelineFile),rawWords,{count:o.count,duration:total||Infinity}):undefined;
   const hasEditorial=editorialManifest!==undefined;
   if(hasReviewedTimeline&&!explicitEditorial&&editorialManifest?.entries?.length===0){
@@ -485,6 +497,7 @@ export async function shortsFromRun(o) {
     const entries=editorialManifest.entries;
     if(entries.some(p=>!p||!/^short-[123]$/.test(p.id)||!Number.isFinite(p.start)||!Number.isFinite(p.end)||p.start<0||p.end<=p.start||!Array.isArray(p.beats)))throw Error("invalid reviewed Shorts editorial entry");
     if(new Set(entries.map(p=>p.id)).size!==entries.length||entries.some((p,i)=>entries.slice(0,i).some(q=>p.start<q.end&&q.start<p.end)))throw Error("reviewed Shorts editorial spans overlap or repeat");
+    if(standaloneProof)validateShortsFirstVisualSpan(standaloneProof,entries);
     picks=entries.map(p=>({id:p.id,start:p.start,end:p.end,hook:p.hook,editorial:p}));
   } else if (o.shorts?.length) picks = o.shorts.map((s) => ({ ...s }));
   else if (kind === "quran") {
@@ -518,6 +531,11 @@ export async function shortsFromRun(o) {
     return { film, kind, shorts: [], out: outDir };
   }
   log(msg("shorts.picked", { count: picks.length, list: picks.map((p) => `${p.id} ${p.start.toFixed(1)}–${p.end.toFixed(1)} s`).join(", ") }).en);
+  if(kind==="narration"){
+    mkdirSync(outDir,{recursive:true});
+    try {writeFileSync(join(outDir,"source-reuse-audit.json"),JSON.stringify({ready:false,shorts:picks.map(p=>({id:p.id,...auditReusableShortSources({start:p.start,end:p.end,shots,matchRows,mediaEvidence})}))},null,2));}
+    catch{log("source reuse audit unavailable; no release proof");}
+  }
 
   // The Quran's own text, verbatim, straight from the shipped files.
   /** @type {string[] | null} */ let arabic = null;
@@ -605,7 +623,7 @@ export async function shortsFromRun(o) {
       // Evidence must never turn an otherwise delivered Short (or film) into a failure.
       const quality = kind === "narration" ? await Promise.resolve().then(() => measureShortEvidence({
         file: r.file, span: { start, end }, rawWords, ass: ass ? readFileSync(ass, "utf8") : null,
-        hook, reframe: editorialPlan?"editorial-reviewed":mode, editorial:editorialPlan?{presentation:editorialPlan.presentation,sourceMotionShare:editorialPlan.sourceMotionShare}:null, loopProxy: loop.ok, master: masterEvidence ?? null, ffmpeg,
+        hook, reframe: editorialPlan?"editorial-reviewed":mode, editorial:editorialPlan?{presentation:editorialPlan.presentation,sourceMotionShare:editorialPlan.sourceMotionShare}:null, audience:p.editorial?.audience??null,standalone:standaloneProof,loopProxy: loop.ok, master: masterEvidence ?? null, ffmpeg,
       })).catch(() => ({ score: null, ready: false, basis: "evidence unavailable" })) : null;
       made.push({
         ...r,
@@ -615,6 +633,7 @@ export async function shortsFromRun(o) {
         ...(captions ? { captions } : {}),
         loop,
         ...(quality ? { quality } : {}),
+        ...(kind==="narration"?{audience:p.editorial?.audience??{status:"unreviewed",ready:false,reason:"No independent general-audience review"}}:{}),
         ...(kind === "quran" ? { surah: p.surah, fromAyah: p.fromAyah, toAyah: p.toAyah } : {}),
       });
       if (quality) log(`${id}: measured evidence only; score unavailable until calibration; not ready.`);
@@ -635,6 +654,7 @@ export async function shortsFromRun(o) {
     height: SHORTS.height,
     limits: kind === "narration" ? { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max } : { min: SHORTS.min, max: SHORTS.max },
     count: made.filter((s) => !s.failed).length,
+    ...(standaloneProof?{standalone:{ready:false,hookEnd:standaloneProof.hookEnd,measuredWords:standaloneProof.measuredWords,basis:standaloneProof.basis}}:{}),
     shorts: made,
   };
   mkdirSync(outDir, { recursive: true });
