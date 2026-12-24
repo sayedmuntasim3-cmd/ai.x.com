@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,6 +44,9 @@ test("words: the film's claims first; pictures: colour photographs before black 
   assert.equal(thumbRank({ ...m, title: "Teton Dam 3D rendering" }), -1);
   // Deepwater, 23 Dec: smoke of oil burned on purpose led the film's thumbnails, and a calm sea came second.
   assert.equal(thumbRank({ ...m, title: "Smoke from controlled oil fire in Gulf of Mexico after Deepwater Horizon Oil Spill" }), -1);
+  // The film of 24 Dec wore the gas flared off weeks later as if it were the explosion.
+  for (const title of ["Burning gas from Deepwater Horizon oil spill 2010-05-16", "Gas flares at night over the Deepwater Horizon well", "NIOSH Deepwater Horizon Emergency Response Efforts (8743408863)"]) assert.equal(thumbRank({ ...m, title }), -1);
+  assert.ok(thumbRank({ ...m, title: "Smoke over the burning Deepwater Horizon" }) > 1);
   assert.ok(thumbRank({ ...m, title: "Deepwater Horizon explosion oil spill Gulf of Mexico" }) < thumbRank({ ...m, title: "Deepwater Horizon fire" }) - 1);
 });
 
@@ -198,4 +201,29 @@ test("a film about a failure wears pictures of its own time, and of the thing it
   // A megaproject's own fresh colour pictures are its best ones.
   assert.equal(offTheHour({ title: "Hoover Dam 2015" }, { topic: "Hoover Dam", year: 1935, disaster: false }), 0);
   assert.equal(namesIt({ title: "Saint Francis Dam ruins" }, "St. Francis Dam failure 1928"), true);
+});
+
+test("a flame stays orange: neither its own glow nor its brightness is taken for a colour cast", { skip: !PIL && "Pillow or numpy missing" }, () => {
+  const py = fileURLToPath(new URL("./thumb-pop.py", import.meta.url));
+  const code = `
+import sys, json, runpy
+import numpy as np
+from PIL import Image
+g = runpy.run_path(sys.argv[1], run_name="lib")
+out = []
+for share in (0.35, 0.7):
+    a = np.full((g["H"], g["W"], 3), (32, 15, 8), np.uint8)
+    n = int(g["W"] * share)
+    a[:, :n] = (250, 150, 30)
+    a[:, : n // 4] = (255, 215, 110)
+    o = np.asarray(g["grade"](Image.fromarray(a), {"x": share / 2, "y": 0.5, "rx": 0.4, "ry": 0.4}, None)).astype(float)
+    out.append([o[300:420, n // 2 : n // 2 + 60].mean((0, 1)).tolist(), o[300:420, 20 : n // 5].mean((0, 1)).tolist()])
+print(json.dumps(out))
+`;
+  const r = spawnSync("python3", ["-c", code, py], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  for (const [orange, yellow] of JSON.parse(r.stdout)) {
+    assert.ok(orange[0] > orange[1] * 1.2 && orange[1] > orange[2], `orange came out ${orange}`);
+    assert.ok(yellow[0] >= yellow[1] && yellow[1] > yellow[2], `yellow came out ${yellow}`);
+  }
 });

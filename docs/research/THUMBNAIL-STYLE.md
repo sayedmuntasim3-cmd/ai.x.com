@@ -439,3 +439,9 @@ lump of concrete over the grey pictures of March 1928. In a film about a failure
 date) is ten years later now comes after those of its own time, and so does another work of the same story, such as the aqueduct
 (`offTheHour`). A megaproject keeps its fresh colour pictures. A size ("661 FEET LONG") is left out when two stronger lines exist.
 Redrawn from that film's own fourteen pictures: the standing piece of the dam and the wreck, three different photographs.
+
+**The Deepwater film (run 51461947355, 24 Dec) wore a green fire.** The source photograph is orange. The colour step measured a
+cast by the middle of the picture; where fire fills most of it, that middle is the fire, and its orange was taken out. A strong
+colour is no longer read as a cast, and a pixel that comes out too bright is brought down whole, so an orange flame stays orange.
+That picture was also not the explosion but gas flared off weeks later: such titles are refused, like the controlled burns. The
+same film had two lines for three pictures while it said that the rig "burned for two days": BURNED 2 DAYS is now a line, used when stronger ones run out.
