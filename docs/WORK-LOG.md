@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, real moving footage of the Deepwater Horizon for its bank
+
+- The Deepwater film had 2 moving shots; its bank held no video. A seed may now carry `clips`: hand-picked moments of real footage, cut by the bank's own `fetchExcerpt`. Nine moments from four U.S. Coast Guard films (DVIDS, each page says PUBLIC DOMAIN): the rig burning at night and by day, fireboats, a survivor hoisted.
+- Hand-picked footage of the event itself may be 480 lines high (`eventFootage`, sources are 960x540 and 640x480, kept at their size); every other bank clip still needs 720. The film step already took archive clips from 640 px.
+- `picture-identity.mjs`: a page link that names its second (`#t=69`) is that moment, so two moments of one film are not refused as one picture.
+- Run on the real files: 9 of 9 cut, looked at. Not in the live bank until bank-build runs from main; not seen in a film. The three clips of the spill weeks wait for the rule that keeps them to spill lines (#665).
+
 ## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
 
 - A tall picture of a person was cropped to the frame's width and panned down: three times the eyes were out of frame. Its upper two thirds now stand whole between the bars over a blurred copy (`showsPerson`, `prepareStill`). Looked at on that film's four portraits.
