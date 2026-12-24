@@ -246,3 +246,21 @@ export function matchReels(sims, reels, o = {}) {
   const missing = reels.map((r, i) => (taken.has(i) ? null : r.n)).filter((n) => n !== null).map(Number);
   return { byReel, matched, missing, unmatched: unmatched.sort() };
 }
+
+/**
+ * Every shot that shows an AI picture says so, however it got there. The passes that hold or lend a neighbour's picture copy its
+ * address and not its flags: in the St. Francis replay 22 of 34 shots on library pictures had lost "Illustration", so neither the
+ * screen nor the upload kit's disclosure counted them. Runs after every pass that changes a picture. Changes `video` in place.
+ * @param {any[]} video @param {any[]} [records] the bank's and the library's entries
+ * @returns {string[]} ids of the shots that had lost the label
+ */
+export function labelAiShots(video, records = []) {
+  const ai = new Set(records.filter((e) => e?.aiGenerated === true || e?.ai === true).map((e) => String(e.url ?? e.mediaUrl ?? "")).filter(Boolean));
+  /** @type {string[]} */ const out = [];
+  for (const v of video ?? []) {
+    if (!v?.url || !(ai.has(String(v.url)) || /owner-ai-/.test(String(v.url)))) continue;
+    if (!v.ai || !v.aiGenerated || v.chip !== "Illustration") out.push(String(v.id));
+    Object.assign(v, { ai: true, aiGenerated: true, chip: "Illustration" });
+  }
+  return out;
+}

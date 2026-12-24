@@ -9,14 +9,14 @@ import { libraryNearFilm, pickForLines, withoutRecords } from "./library-lines.m
 const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
 const dam = THINGS.findIndex((t) => t.name === "a dam");
 const file = (/** @type {string} */ id, /** @type {number} */ k, /** @type {any} */ o = {}) => ({ id, folder: "F", video: false, ai: true, width: 448, height: 299, phash: id.repeat(8), vector: axis(k), thing: dam, ...o });
-const line = (/** @type {string} */ id, /** @type {number} */ k, /** @type {number} */ at, text = "Water ran down the face of the dam.") => ({ id, start: at, end: at + 4, line: text, vector: axis(k) });
+const line = (/** @type {string} */ id, /** @type {number} */ k, /** @type {number} */ at, text = "Water runs down the face of a dam.") => ({ id, start: at, end: at + 4, line: text, vector: axis(k) });
 const yes = (/** @type {string} */ sees) => `Yes, ${sees}`, no = "No, a hotel";
 
 test("each empty line gets the nearest library file our eyes accept, a clip with its own address, and no file twice", async () => {
   const rows = [file("a", 1), file("b", 1), file("c", 2), file("d", 3, { video: true }), file("e", 3, { ai: false, name: "real.jpg" })];
   /** @type {string[]} */ const asked = [];
   const look = async (/** @type {string} */ q, /** @type {string} */ url) => { if (q === SEEN_QUESTION) return "A concrete dam and a river."; if (/^(Are there mountains|Does this picture show pollution)/.test(q)) return "No, a dam"; asked.push(url); return url.includes("id=a&") ? no : yes("a wet dam"); };
-  const { list, stats } = await pickForLines([line("S1", 1, 0), line("S2", 1, 10, "The dam again."), line("S3", 2, 20, "The dam stood."), line("S4", 3, 30, "Behind the dam."), line("S6", 1, 35), line("S5", 2, 40, "Eleven people died at the dam.")], rows, { look, max: 10 });
+  const { list, stats } = await pickForLines([line("S1", 1, 0), line("S2", 1, 10, "A dam again."), line("S3", 2, 20, "A dam stands."), line("S4", 3, 30, "Behind a dam."), line("S6", 1, 35), line("S5", 2, 40, "Eleven people died at a dam.")], rows, { look, max: 10 });
   assert.deepEqual(list.map((p) => [p.for.id, /id=(\w)/.exec(p.url)?.[1], p.still]), [["S1", "b", true], ["S3", "c", true], ["S4", "d", false]], "S2 finds only the refused one left; the unlicensed file is never offered; S5 states a loss");
   assert.ok(isVideoUrl(list[2].url), "the renderer must know the clip is a clip");
   assert.ok(list.every((p) => p.aiGenerated === true && p.origin === "owner-library"));

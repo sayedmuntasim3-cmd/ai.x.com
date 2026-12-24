@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { searchIndex, thumbUrl, videoUrl } from "../engine/src/owner-index.mjs";
-import { SEEN_QUESTION, THING_PROMPTS, filmThings, isLossLine, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
+import { SEEN_QUESTION, THING_PROMPTS, filmThings, aboutTheReal, filmNames, isLossLine, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
 import { OWNER_LICENCE } from "../engine/src/owner-library.mjs";
 import { STRATEGY_RULE, claimsFact } from "../engine/src/photo-poor.mjs";
 import { matchQuestion } from "../render/asset-rank/own-eyes.mjs";
@@ -68,12 +68,12 @@ export async function pickForLines(lines, rows, o) {
   /** @type {Set<string>} */
   const done = new Set();
   const sentences = o.sentences ?? lines.map((l) => l.line);
-  const film = filmThings(String(o.topic ?? ""), sentences);
+  const film = filmThings(String(o.topic ?? ""), sentences), names = filmNames(sentences);
   const stats = { lines: lines.length, looked: 0, refused: 0, none: 0, notReached: 0, clips: 0, loss: 0, noSubject: 0 };
   for (const l of lines) {
     // One picture a sentence: the second and third best of the replay were mostly wrong.
     if (!l.vector || done.has(l.line)) { stats.none += 1; continue; }
-    if (isLossLine(l.line) || claimsFact(l.line, o.people ?? [])) { stats.loss += 1; continue; }
+    if (isLossLine(l.line) || claimsFact(l.line, o.people ?? []) || aboutTheReal(l.line, names)) { stats.loss += 1; continue; }
     if (out.length >= o.max || o.over?.()) { stats.notReached += 1; continue; }
     const fits = rows.filter((r) => film.has(r.thing) && thingFits(r.thing, l.line, o.topic));
     if (!fits.length) { stats.noSubject += 1; continue; }
@@ -122,9 +122,10 @@ export async function libraryForLines(o) {
   if (!o.look) { log("Owner library: no eyes in this job to check a picture against its line, so none is offered."); return null; }
   const media = JSON.parse(await readFile(join(o.run, "media-C1.json"), "utf8"));
   const shots = media.shots ?? [];
-  const empty = shots.filter((/** @type {any} */ s) => !s.pick && String(s.sentence || s.heard || "").trim())
+  // The empty shots' lines first; then every other line, for the third and later showings the plan will have (engine/src/owner-repeat.mjs).
+  const asked = shots.filter((/** @type {any} */ s) => String(s.sentence || s.heard || "").trim()).sort((a, b) => Number(Boolean(a.pick)) - Number(Boolean(b.pick)))
     .map((/** @type {any} */ s) => ({ id: String(s.id), start: Number(s.start), end: Number(s.end), line: String(s.sentence || s.heard).trim() }));
-  if (!empty.length) { log("Owner library: every shot already has a picture."); return null; }
+  if (!asked.length) { log("Owner library: no line to ask."); return null; }
   const index = await loadOwnerIndex();
   // Reels and pictures the owner added since the index was built are embedded now, so a new topic needs nobody.
   const all = o.refresh === false ? index.rows : await refreshedRows(index, join(o.run, ".owner-index"), log).catch((e) => { log(`Owner library: new files could not be listed (${String(e?.message ?? e).slice(0, 120)}); the index as built is searched.`); return index.rows; });
@@ -135,18 +136,20 @@ export async function libraryForLines(o) {
   const near = libraryNearFilm(all.filter((/** @type {any} */ r) => r.ai), said.vectors);
   const rows = withoutRecords(near, extra.slice(THING_PROMPTS.length, -1), extra[extra.length - 1]).map((/** @type {any} */ r) => ({ ...r, thing: thingOf(r.vector, things) }));
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
-  const { list, stats } = await pickForLines(empty.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
+  const { list, stats } = await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
     { look: o.look, topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends });
   const file = join(o.run, "topic-bank-ai.json");
   const old = await readFile(file, "utf8").then(JSON.parse, () => []);
   await writeFile(file, JSON.stringify([...list, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));
-  log(`Owner library: ${all.length} files searched for ${stats.lines} line(s) no archive could show; ${list.length} got one (${stats.clips} moving), ${stats.noSubject} name nothing the library shows, ${stats.loss} state a real loss or quote, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused).`);
+  log(`Owner library: ${all.length} files searched for ${stats.lines} shot(s), the empty ones first; ${list.length} line(s) got one (${stats.clips} moving), ${stats.noSubject} name nothing the library shows, ${stats.loss} speak of the real event, its people or places, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused).`);
   return { list, stats };
 }
 
 /** The GitHub films' pictures step runs rerank.mjs, not local/voice-film.mjs: it calls this after it. Never stops the film. */
 async function main() {
   const { values: a } = parseArgs({ options: { run: { type: "string", default: "run" }, topic: { type: "string" }, minutes: { type: "string" } } });
+  // Off until it wins its blind test on two topics (docs/missions/pictures10/d2.md): no pick, so the render shows none.
+  if (process.env.ZUPONA_LIBRARY_PICTURES !== "on") { console.log("- Owner library: switched off until it proves better than the film's own pictures (ZUPONA_LIBRARY_PICTURES=on turns it on)."); return; }
   const eyes = eyesPool(process.env, { log: (/** @type {string} */ s) => console.log("- " + s) });
   await libraryForLines({ run: /** @type {string} */ (a.run), topic: a.topic, look: eyes.look, ...(a.minutes ? { minutes: Number(a.minutes) } : {}), log: (s) => console.log("- " + s) });
 }

@@ -134,6 +134,31 @@ export function filmThings(topic, sentences) {
 
 const STRUCTURES = new Set(["an oil drilling rig at sea", "a bridge", "a dam", "a collapsed building", "a tall building", "a hotel atrium with walkways", "an airplane", "a train or railway", "a tunnel", "a rocket or spacecraft", "a nuclear power plant", "a mine", "a volcano"]);
 
+/**
+ * An AI picture stands for a general thing only: concrete, water, engineers at work. A line about the film's real event, people or
+ * place gets none, whatever it shows: it names one (a capitalised word inside a sentence, anywhere in the script), dates it, speaks of
+ * a real person ("he had tried") or points at the real structure ("the dam", "this valley"). And it tells what happened: a general
+ * thing is said in the present ("Dams are built with drains"). All four wrong pictures of the St. Francis replay stood under past-tense
+ * lines ("Workers on the aqueduct had complained...").
+ * @param {string} line @param {ReadonlySet<string>} [names] from filmNames
+ */
+export function aboutTheReal(line, names = new Set()) {
+  const t = String(line ?? "");
+  return REAL_PERSON.test(t) || DATED.test(t) || REAL_PLACE.test(t) || PAST.test(t.replace(PRESENT_PASSIVE, "$1")) || (t.match(/\b[A-Z][a-z]{2,}/g) ?? []).some((w) => names.has(w));
+}
+const PRESENT_PASSIVE = /\b(is|are|be|being|get|gets)\s+(\w+ed|built|made|held|put|left|found|sent|broken|driven|set)\b/gi;
+const PAST = /\b(was|were|had|did|came|went|gave|took|told|saw|said|began|stood|fell|rose|wrote|held|got|sent|knew|felt|broke|built|made|left|ran|found|put|brought|thought|became|could|would|\w+[^e\s]ed)\b/i;
+const REAL_PERSON = /\b(he|she|him|his|her|hers|himself|herself|my|we|our)\b/i;
+const DATED = /\b(1[789]\d\d|20\d\d|January|February|March \d|April|June|July|August|September|October|November|December|nineteen|eighteen hundred|that (day|night|morning|evening)|midnight)\b/i;
+const REAL_PLACE = /\b(the|this|that|its|their)\s+(\w+\s+)?(dam|reservoir|valley|canyon|town|city|bridge|rig|well|river|structure|disaster|flood|collapse|failure)\b/i;
+
+/** The proper names of a script: words with a capital that do not start a sentence. @param {string[]} sentences @returns {Set<string>} */
+export function filmNames(sentences) {
+  const out = new Set();
+  for (const s of sentences ?? []) for (const m of String(s).matchAll(/(?<=[a-z0-9,;:] )[A-Z][a-z]{2,}/g)) out.add(m[0]);
+  return out;
+}
+
 /** @param {string} line */
 export const isLossLine = (line) => LOSS_LINE.test(String(line ?? ""));
 
