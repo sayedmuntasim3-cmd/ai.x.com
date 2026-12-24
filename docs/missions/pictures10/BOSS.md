@@ -6,9 +6,9 @@ Session ids are not written here (public repository). Goal, targets: `PLAN.md`. 
 The live account's deploy succeeded, `/api/health` 200, key page loads without errors. The red "Workers Builds" on main is the second Cloudflare
 account (254c...), red on every merge for days; it is not the live site. The live version itself cannot be read (behind the key).
 Next, in this order:
-1. PR #693 (`claude/pictures-joint-2`, head 3a218920): d6 b and c, d7 complete. Checks green, preview opened. The merge needs the owner's click.
+1. DONE 16:43 UTC: PR #693 merged as a3c6e35c, live deploy green, health 200.
 2. Bank build of `deepwater-horizon` from main: run 51621741374 (started 16:09 UTC; the other Deepwater film was past its plan).
-3. ONE proof film, Deepwater, after 1 and 2. Tell "বস 2" before the start. Baseline 51534959760: pictures 4.5, film 7.9.
+3. ONE proof film, Deepwater, after 2 and after film 51599706635 has finished (one film at a time). Tell "বস 2" before the start. Baseline 51534959760: pictures 4.5, film 7.9.
    Read `Clips:`, `Last look:`, `Fresh pictures:` in its log, then look.py + bench.mjs, and watch it by eye.
 
 ## The next join after that
@@ -16,6 +16,11 @@ d2 (labelAiShots: AI pictures keep "Illustration" 34 of 34, was 12 of 34; the li
 joint-2 by Down 2; d4 c906a179 (nightly bank build) once its CI trial 51619150991 is read; d3 banks; d5 only after its regression is explained; d8.
 From d3: bank entries with `elsewhere` go only to lines that name that place; `bankFillList` at `local/voice-film.mjs:983` needs the script text (fresh Down 6).
 Standard (owner, 24 Dec): world class. No part counts as proven on plan numbers alone: hidden pairs, then a rendered film watched by eye.
+
+## Baseline: Teton 51591905593 (code before #692), finished 16:43 UTC
+Film 7.9, pictures 4.3, blocked (kept as a private draft). Shots showing their words 239/318 (75 %), distinct 197/292 (67 %; frame judge 62 %),
+a spoken word on screen 174/294 (59 %), same footage within 600 s 62, same-picture pairs 196, casts 1, 3.7 s a shot, 24 stills over a second that do
+not move, out of place 1 (SC0159-2). Best Teton stays 51247132161 (8.0).
 
 ## Found today
 - #686 is live but does nothing in a film: `guardTimeline` never got `bankLines`. Fixed in #692. So Teton run 51591905593 (started 13:10 UTC, about 4 h)
