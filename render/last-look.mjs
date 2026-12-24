@@ -14,6 +14,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
@@ -77,7 +78,7 @@ export function fromBank(bank, line, used) {
     .map((b) => ({ b, n: [...words(`${b.title} ${b.caption}`)].filter((w) => want.has(w)).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n)
-    .map(({ b }) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true }));
+    .map(({ b }) => ({ url: b.url, ai: b.ai === true || b.aiGenerated === true, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true }));
 }
 
 /** Put another picture on a shot, with its own credit and licence and none of the old picture's marks. @param {any} v @param {any} c */
@@ -89,6 +90,7 @@ export function swap(v, c) {
   v.sourceTitle = c.sourceTitle ?? "";
   v.credit = c.credit ?? "";
   if (v.chip) v.chip = c.credit ?? v.chip;
+  moveAiLabel(v, c);
   if (c.author) v.author = typeof c.author === "string" ? { name: c.author, of: c.url } : c.author;
   if (Number.isFinite(c.relevance)) v.relevance = c.relevance; else delete v.relevance;
   v.sourceIn = Number(c.sourceIn) || 0;
