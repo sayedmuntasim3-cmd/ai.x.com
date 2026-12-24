@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archiveFilmFile, filmParts, FILM_PARTS, nasaVideoSize, toPick, internetArchiveProvider } from "../src/film-media.mjs";
+import { archiveFilmFile, filmParts, FILM_PARTS, nasaVideoSize, toPick, internetArchiveProvider, orderArchiveFilms } from "../src/film-media.mjs";
 import { minWidthFor, MIN_ARCHIVE_VIDEO_WIDTH, MIN_VIDEO_WIDTH, fetchShotMedia, createRateLimiter } from "../src/documentary-media-fetch.mjs";
 
 test("stage 4: a real archive's clip needs 640 px, stock keeps 1080p (Teton probe: the 1976 film of the event is 640x480)", () => {
@@ -50,4 +50,32 @@ test("stage 4: the Internet Archive provider gives a film's parts with their in-
 test("stage 4: a NASA clip's size and length come from its metadata.json", () => {
   assert.deepEqual(nasaVideoSize({ "QuickTime:ImageWidth": 1920, "QuickTime:ImageHeight": 1080, "QuickTime:Duration": "0:03:21" }), { width: 1920, height: 1080, durationSeconds: 201 });
   assert.equal(nasaVideoSize({}), null);
+});
+
+test("the archive's films of the event are opened before hearings, dramas, second copies and a modern uploader's claim", () => {
+  const docs = [
+    { identifier: "hearing", title: "Local Impact of Deepwater Horizon Oil Spill", creator: "Committee on Energy and Commerce" },
+    { identifier: "cam", title: "deepwater horizon oil catastrophe cam", creator: "british petroleum", year: "2010", collection: ["opensource_movies"] },
+    { identifier: "drama", title: "The Deepwater Horizon (2016)", collection: ["opensource_movies"] },
+    { identifier: "nasa", title: "NASA Looks Back at Gulf Oil Spill", collection: ["nasa"], year: "2011" },
+    { identifier: "fire", title: "Deepwater Horizon Fire", creator: "United States Coast Guard", collection: ["opensource_movies"] },
+    { identifier: "copy", title: "Deepwater Horizon fire", creator: "United States Coast Guard" },
+  ];
+  assert.deepEqual(orderArchiveFilms(docs, "Deepwater Horizon").map((d) => d.identifier), ["fire", "nasa", "cam", "copy", "hearing", "drama"]);
+  assert.equal(orderArchiveFilms(docs, "").length, docs.length, "nothing is ever dropped");
+  assert.deepEqual(orderArchiveFilms([{ title: "A" }, { title: "B" }], "zzz").map((d) => d.title), ["A", "B"], "equal hits keep the archive's order");
+});
+
+test("a film far down the archive's list is the one opened, with no more films opened than before", async () => {
+  const docs = [...Array.from({ length: 29 }, (_, i) => ({ identifier: `h${i}`, title: `Teton Dam Hearing Part ${i}`, licenseurl: "https://creativecommons.org/publicdomain/zero/1.0/" })), { identifier: "real", title: "Teton Dam failure", creator: "Bureau of Reclamation", licenseurl: "https://creativecommons.org/publicdomain/mark/1.0/" }];
+  const opened = []; let rows = 0;
+  const fetch = async (/** @type {string} */ url) => {
+    if (url.includes("advancedsearch")) { rows = Number(new URL(url).searchParams.get("rows")); return Response.json({ response: { docs: docs.slice(0, rows) } }); }
+    if (url.includes("/metadata/")) { opened.push(decodeURIComponent(url.split("/metadata/")[1])); return Response.json({ files: [{ name: "a.mp4", format: "h.264", width: "1280", height: "720", length: "60" }] }); }
+    return Response.json({});
+  };
+  await internetArchiveProvider({ fetch }).search("Teton Dam", "video");
+  assert.ok(rows >= 30);
+  assert.equal(opened[0], "real");
+  assert.equal(opened.length, 4);
 });

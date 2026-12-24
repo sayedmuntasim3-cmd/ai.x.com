@@ -871,6 +871,42 @@ export function nasaVideoSize(meta) {
   return { width, height, durationSeconds: Number.isFinite(secs) && secs > 0 ? secs : null };
 }
 
+/** People talking in a room (hearings, broadcasts of talk): a film's picture only when nothing else exists. */
+const TALK_FILM = /\b(hearings?|(?:sub)?committee|markup|oversight|testimony|c-span|podcast|episode ?\d+|press (?:conference|briefing)|talk show|webinar|lecture|interview)\b/i;
+/** Acted or drawn stories: a drama of a flood is not the flood. */
+const STORY_FILM = /\b(feature[_ ]films?|cartoons?|animated short|animationandcartoons|terrytoons?|mighty mouse|silent[_ ]?(?:films?|hall[_ ]of[_ ]fame)|starring|melodrama|film_noir|classic_tv|trailers?|sci-?fi_horror|comedy_films)\b/i;
+/** "The Johnstown Flood (1926)": how a cinema film is named. */
+const CINEMA_TITLE = /\((?:18|19|20)\d\d\)\s*$/;
+/** The maker is a public body, or the archive's own public-domain collection holds it: not only an uploader's word for the licence. */
+const OFFICIAL_MAKER = /\b(united states|u\.?s\.? (?:army|navy|air force|coast guard|geological|department|chemical)|coast guard|nasa|noaa|national archives|geological survey|bureau of|corps of engineers|federal|department of)\b/i;
+/** From 1978 a work is its maker's without any notice: an uploader's "public domain" on a later film is the weakest claim. */
+const OWNED_SINCE = 1978;
+const OFFICIAL_COLLECTION = /^(nasa|prelinger|universal_newsreels|usnationalarchives|usarmycorpsofengineers|fedflix|usgovfilms)$/i;
+
+/**
+ * The order in which the archive's hits are opened. Only the first few are (one more request each), and the archive's own
+ * order put eleven hours of Congress hearings before the Coast Guard's film of the burning Deepwater Horizon (number 30 of
+ * 38, 24 Dec 2026). First the films whose title names most of what was asked, those of a public body
+ * before an uploader's, a modern uploader's last of these; a second copy of one title after the other
+ * titles; talk and acted stories last. Nothing is refused here and equal hits keep the archive's order. Pure.
+ * @template {{ title?: any, creator?: any, collection?: any, description?: any, year?: any }} T
+ * @param {T[]} docs @param {string} query @returns {T[]}
+ */
+export function orderArchiveFilms(docs, query) {
+  const words = (/** @type {any} */ t) => String(t ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean);
+  const asked = [...new Set(words(query).filter((w) => w.length > 2))];
+  const seen = new Set();
+  return docs.map((d, i) => {
+    const title = words(d.title), name = title.join(" ");
+    const about = [d.title, d.creator].flat().join(" ");
+    const kind = [d.title, d.collection, String(d.description ?? "").slice(0, 300)].flat().join(" ");
+    const last = TALK_FILM.test(about) || STORY_FILM.test(kind) || CINEMA_TITLE.test(String(d.title ?? "")) ? 2 : seen.has(name) ? 1 : 0;
+    seen.add(name);
+    const official = OFFICIAL_MAKER.test([d.creator].flat().join(" ")) || [d.collection].flat().some((c) => OFFICIAL_COLLECTION.test(String(c ?? "")));
+    return { d, i, last, worth: (official ? 0.4 : Number(d.year) >= OWNED_SINCE ? -0.7 : 0) + (asked.length ? asked.filter((w) => title.includes(w)).length / asked.length : 0) };
+  }).sort((a, b) => a.last - b.last || b.worth - a.worth || a.i - b.i).map((x) => x.d);
+}
+
 /**
  * Internet Archive: public-domain films (the Prelinger collection and its public-domain siblings). The only
  * free archive with real moving footage of the 20th century, so the history rung gets 
@@ -882,7 +918,8 @@ export function nasaVideoSize(meta) {
  */
 export function internetArchiveProvider(o = {}) {
   const get = o.fetch ?? ((url, init) => fetch(url, init));
-  const perPage = o.perPage ?? 12;
+  // A list row costs nothing more: the film worth opening may stand far down (see orderArchiveFilms).
+  const perPage = o.perPage ?? 60;
   const details = o.details ?? 4;
   /**
    * Collections the archive itself says are public domain (Prelinger = "films from the Prelinger Archives").
@@ -917,7 +954,7 @@ export function internetArchiveProvider(o = {}) {
       // T2: a long line finds no film; ask again with its 3, then 2 key words (a short ask finds archive reels).
       /** @type {any[]} */
       let publicDocs = [];
-      for (const text of recipeQueryLadder(query)) { publicDocs = await ask(text); if (publicDocs.length) break; }
+      for (const text of recipeQueryLadder(query)) { publicDocs = orderArchiveFilms(await ask(text), text); if (publicDocs.length) break; }
       const items = await Promise.all(publicDocs.slice(0, details).map(async (/** @type {any} */ d) => {
         if (!metaCache.has(d.identifier)) metaCache.set(d.identifier, await jsonOrNull(get, `https://archive.org/metadata/${encodeURIComponent(d.identifier)}`, { headers: { "user-agent": COMMONS_UA }, signal }));
         return [d, metaCache.get(d.identifier)];
