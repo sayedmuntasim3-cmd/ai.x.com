@@ -23,7 +23,7 @@ import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
 
 /** Most words one voice takes (a 40-minute read; 3,500 words is the longest the owner asked for). */
 export const TTS_MAX_WORDS = 6000;
-/** The voices the Voice page offers, and the retired ones (a page opened before the cut still sends them); any other narrator id is refused. */
+/** The three voices the Voice page offers (owner, 24 Dec 2026). A page opened before the change that still sends another id is told to pick a voice again. */
 const VOICE_LIBRARY_IDS = new Set([...TEXT_VOICE_LIBRARY.female, ...TEXT_VOICE_LIBRARY.male].map((v) => v.id));
 /** A text is read at 2.4 words a second (the page's estimate). */
 export const WORDS_PER_SECOND = 2.4;
