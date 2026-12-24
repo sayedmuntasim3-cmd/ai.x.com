@@ -26,7 +26,7 @@ import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
 import { encodeShot } from "./safe-encode.mjs";
 import { OWNER_LICENCE, OWN_MEDIA_LICENCE } from "./own-pictures.mjs";
-import { exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS } from "./look.mjs";
+import { exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS, STILL_CRISP } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
@@ -99,7 +99,7 @@ import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow, smallEventClip } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
-import { ONE_TINT, colourBesidesTint, darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
+import { ONE_TINT, colourBesidesTint, printTint, darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
 import { colourisePlan, colourFetch } from "./colorize/colourise.mjs";
 
 const SAMPLE_RATE = 48000;
@@ -725,7 +725,7 @@ export function loudnessFix(master) {
 export async function oneTint(file, ffmpeg = "ffmpeg") {
   const rgb = await new Promise((ok) => execFile(ffmpeg, ["-v", "error", "-i", file, "-vf", "scale=64:64:flags=area,format=rgb24", "-frames:v", "1", "-f", "rawvideo", "-"], { encoding: "buffer", maxBuffer: 1 << 20 }, (e, out) => ok(e ? new Uint8Array(0) : out)));
   const rest = colourBesidesTint(/** @type {Uint8Array} */ (rgb));
-  return !Number.isFinite(rest) || rest <= ONE_TINT;
+  return !Number.isFinite(rest) || (rest <= ONE_TINT && printTint(/** @type {Uint8Array} */ (rgb)));
 }
 
 /**
@@ -1211,7 +1211,9 @@ export async function renderFilm(o) {
   // lookForShot does not know (a card drawn by the fallback).
   const lookOf = (/** @type {any} */ v, /** @type {any} */ fix) => gradeForShot(v, filmLook, fix);
   // Cinematic films are framed 2.39:1 with black bars, on every shot, so the frame never jumps.
-  const bar = LETTERBOX_LOOKS.includes(filmLook) ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
+  // No black bars by itself (owner, 24 Dec: pictures fill the frame). Measured on Deepwater film 711: the bars covered a quarter
+  // of every picture and cut heads off. ZUPONA_BARS=on brings the 2.39:1 frame of the cinematic and ember looks back.
+  const bar = process.env.ZUPONA_BARS === "on" && LETTERBOX_LOOKS.includes(filmLook) ? Math.max(0, Math.round((t.height - t.width / 2.39) / 2)) : 0;
   const BARS = bar ? `drawbox=x=0:y=0:w=iw:h=${bar}:color=black:t=fill,drawbox=x=0:y=ih-${bar}:w=iw:h=${bar}:color=black:t=fill` : "";
   const CARD_BG = (/** @type {number} */ frames) => `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, frames / t.fps / 4).toFixed(3)}`;
   const mono = MONO_CANDIDATES.find((f) => existsSync(f)) ?? font;
@@ -1421,7 +1423,7 @@ export async function renderFilm(o) {
               const shot = join(dirs.cards, `${hash({ plateKey, mv, n, fps: t.fps, v: 1 })}-depth.mp4`);
               if (!existsSync(shot)) await renderDepthShot({ maps, move: mv, width: W, height: H, fps: t.fps, frames: n, out: shot + ".part.mp4", ffmpeg }).then(() => renameSync(shot + ".part.mp4", shot));
               input = ["-i", shot];
-              chain.push("setsar=1", ...(white ? [white] : []), ...(stillLook.filter ? [stillLook.filter] : []));
+              chain.push("setsar=1", STILL_CRISP, ...(white ? [white] : []), ...(stillLook.filter ? [stillLook.filter] : []));
               deep = true;
               stats.depthShots += 1;
             }
@@ -1440,8 +1442,8 @@ export async function renderFilm(o) {
           // A toned black-and-white archive print (sepia) is shown as plain black and white, never as a colour cast (isToned).
           const grade = gradeAsArchive(v) ? [archiveGrade({ width: shot.content?.width, height: shot.content?.height }), ...(grey ? ["hue=s=0"] : [])].join(",") : "";
           // The exposure fix is inside stillLook.filter (gradeForShot): added here as well, it was applied twice.
-          if (shot.filter) chain.push([grade, white, shot.filter].filter(Boolean).join(","), "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
-          else chain.push(`${[grade, white].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", ...(stillLook.filter ? [stillLook.filter] : []));
+          if (shot.filter) chain.push([grade, white, shot.filter].filter(Boolean).join(","), "setsar=1", STILL_CRISP, ...(stillLook.filter ? [stillLook.filter] : []));
+          else chain.push(`${[grade, white].filter(Boolean).map((f) => f + ",").join("")}${stillMove(v.focus, false, i, n, v.move)}:d=1:s=${W}x${H}:fps=${t.fps}`, "setsar=1", STILL_CRISP, ...(stillLook.filter ? [stillLook.filter] : []));
         }
       } catch (error) {
         if (nextSpare(error)) continue;

@@ -34,6 +34,19 @@ INPUT_SIZE = 512
 GREY_SPREAD = 4.0
 # A page: mostly bright paper (a report, a newspaper cutting). Colouring it only tints the paper.
 PAGE_SHARE = 0.6
+# A print's colour is weak (95 % of its pixels under this) or warm like sepia (engine/src/clip-black.mjs printTint).
+# Measured 24 Dec 2026: the Teton scans up to 9.8; 14 blue and green colour photographs of the Deepwater film, which
+# the spread alone called grey and the model then repainted, 10 and up.
+PRINT_CHROMA = 10.0
+
+
+def print_tint(bgr):
+    small = cv2.resize(bgr, (64, 64), interpolation=cv2.INTER_AREA).astype(np.float32)
+    b, g, r = small[:, :, 0], small[:, :, 1], small[:, :, 2]
+    y = 0.299 * r + 0.587 * g + 0.114 * b
+    cb, cr = (b - y) * 0.564, (r - y) * 0.713
+    faint = float(np.percentile(np.hypot(cb, cr), 95)) < PRINT_CHROMA
+    return faint or (float(cr.mean()) > 0 and float(cb.mean()) < 0)
 
 
 def greyness(bgr):
@@ -102,7 +115,7 @@ def main():
     if args.grey:
         img = cv2.imread(args.grey, cv2.IMREAD_COLOR)
         s, p = greyness(img)
-        print(json.dumps({"spread": round(s, 2), "page": round(p, 2), "grey": s < GREY_SPREAD}))
+        print(json.dumps({"spread": round(s, 2), "page": round(p, 2), "grey": s < GREY_SPREAD and print_tint(img)}))
         return
 
     jobs = json.load(open(args.jobs))
@@ -112,14 +125,19 @@ def main():
     for j in jobs:
         r = {"src": j["src"], "dst": j["dst"], "grey": False, "coloured": False, "why": "", "seconds": 0.0}
         results.append(r)
-        img = cv2.imread(j["src"], cv2.IMREAD_COLOR)
-        if img is None or min(img.shape[:2]) < 16:
-            r["why"] = "unreadable"
-            continue
-        spread, page = greyness(img)
-        r["spread"] = round(spread, 2)
-        if spread >= GREY_SPREAD:
-            r["why"] = "already in colour"
+        # One bad file (cv2 raises on a huge one) must not stop the colouring of all the others.
+        try:
+            img = cv2.imread(j["src"], cv2.IMREAD_COLOR)
+            if img is None or min(img.shape[:2]) < 16:
+                r["why"] = "unreadable"
+                continue
+            spread, page = greyness(img)
+            r["spread"] = round(spread, 2)
+            if spread >= GREY_SPREAD or not print_tint(img):
+                r["why"] = "already in colour"
+                continue
+        except Exception as e:  # noqa: BLE001
+            r["why"] = f"unreadable: {e}"[:200]
             continue
         r["grey"] = True
         if page > PAGE_SHARE:
