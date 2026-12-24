@@ -109,3 +109,11 @@ test("J4 measured on the Hyatt timeline: plain cards fall under 15% when the top
   const pics = new Set(after.video.filter((v) => v.type === "clip").map((v) => v.url));
   assert.ok(pics.size >= 30, `distinct pictures ${pics.size}`);
 });
+
+test("a general picture passes when it names two engineering things of the narration, and claims no disaster or other place", () => {
+  const said = "The drilling rig pumped mud down the pipe to the offshore well. An explosion at the refinery killed fifteen workers. The oil began to flow.";
+  const l = topicLockFor({ title: "Deepwater Horizon explosion" }, {}, "Deepwater Horizon explosion, Gulf of Mexico, 2010", said);
+  for (const title of ["oil rig, offshore, platform, sea", "refinery, oil, industry, night, pipes", "drilling rig, workers, pipe"]) assert.equal(topicLocked({ title }, l).ok, true, title);
+  for (const title of ["Oil rig on fire, offshore", "Piper Alpha oil rig disaster", "meeting, business, oil, well", "oil painting", "sunset, sea, waves"]) assert.equal(topicLocked({ title }, l).ok, false, title);
+  assert.equal(topicLocked({ title: "oil rig, offshore" }, topicLockFor({ title: "Deepwater Horizon explosion" })).ok, false, "without the narration the lock is as strict as before");
+});

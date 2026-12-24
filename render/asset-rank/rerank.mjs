@@ -16,6 +16,7 @@
  * Pixabay is searched with PIXABAY_API_KEY, or through ZUPONA_STOCK_RELAY (the Worker's own key).
  * Without Python or the model the old picks stay and the reason is printed: the film never stops here.
  */
+import { offItsLine } from "../../engine/src/after-event.mjs";
 import { execFile, spawn } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -1743,7 +1744,8 @@ export async function rerankRun(o) {
       const stock = STOCK_SOURCES.includes(String(c.source));
       // An own-word line (namedQueries ownLine): its stock need not name the subject, and pays no named-stock cost.
       const aboutIt = !s.named || aboutNames(c, s.names ?? []);
-      const low = Boolean(sim) && !(lineSimilarity(sim, atS.pos) >= RELEVANCE_FLOOR);
+      // A picture of the days after (a protest, a clean-up) under a line on something else is a last choice: only for a shot nothing fits.
+      const low = Boolean(sim) && (!(lineSimilarity(sim, atS.pos) >= RELEVANCE_FLOOR) || Boolean(offItsLine({ title: c.title, caption: c.caption }, `${s.heard ?? ""} ${s.sentence ?? ""}`)));
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
