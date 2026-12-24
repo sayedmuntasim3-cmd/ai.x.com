@@ -33,6 +33,7 @@ import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
+import { drawNumbers } from "./number-drawings.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
 import { detailOf } from "./sharpen/detail.mjs";
@@ -1047,6 +1048,7 @@ export async function guardTimeline(t, o) {
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
   { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
   { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
+  { const nd = drawNumbers(t.video, { fps: t.fps, keep: repicked }); if (nd.drawn.length) { t.video.splice(0, t.video.length, ...nd.video); log(`Numbers drawn as what they count: ${nd.drawn.length} (${nd.drawn.slice(0, 5).map((d) => d.text).join(", ")}).`); } }
   // After every pass that holds a picture: one picture never stays on for minutes (St. Francis run 51416961984: one house for 107 s).
   { const lh = limitHolds(t.video, { bank: o.bank ?? [], bad, captions: t.captions, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}) });
     if (lh.changed.length) log(`Held pictures: ${lh.changed.length} held shot(s) given another picture; the longest time on one still ${lh.longest.before} -> ${lh.longest.after} s.`);
@@ -2467,7 +2469,7 @@ export async function renderFilm(o) {
     story: soundStory({ durationSeconds: t.durationSeconds, video: t.video, sfx: t.sfx, music: cues, moments: t.moments?.strongest ? [t.moments.strongest] : [], words: spoken }),
     master: mixed ?? null, duckingDb,
     sfx: t.sfx, words: spoken.length ? spoken : null,
-    graphics: t.video.map((v) => ({ at: v.start, id: v.id, number: v.counter ? String(v.text ?? "") : /** @type {any} */ (v.graphic)?.template === "callout" ? String(/** @type {any} */ (v.graphic).data?.value ?? "") : "" })).filter((g) => /\d/.test(g.number)),
+    graphics: t.video.map((v) => ({ at: v.start, id: v.id, number: v.counter || v.numberDrawing ? String(v.text ?? "") : /** @type {any} */ (v.graphic)?.template === "callout" ? String(/** @type {any} */ (v.graphic).data?.value ?? "") : "" })).filter((g) => /\d/.test(g.number)),
   });
   const soundBlocked = soundGate(soundCard);
   log(soundLine(soundCard));

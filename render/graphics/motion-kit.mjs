@@ -1408,6 +1408,75 @@ const out=ease('inOut',seg(t,T-.35,T));$('.cb').style.opacity=String(1-out);`,
   },
 };
 
+// ---------------------------------------------------------------------------------------------- counted drawings
+
+/**
+ * A number the voice says, drawn as what it counts: one figure for every person, one mark for every day or minute, a hundred squares for
+ * a percentage. The viewer sees the size of it, and nothing is drawn that the number does not say.
+ * @param {number} n @param {{ per?: number, cell: (i: number, x: number, y: number, s: number) => string, wide?: number }} o wide: how much wider than high one cell is
+ */
+function countGrid(n, o) {
+  const W = 128, H = 34, wide = o.wide ?? 1;
+  // The row length that gives the largest cell inside the box, in full tens for a long count (it can be checked by eye).
+  let cols = o.per ?? 1, size = 0;
+  if (!o.per) for (let c = 1; c <= n; c += 1) { if (n > 20 && c % 10) continue; const k = Math.min(W / (c * wide), H / Math.ceil(n / c), 26); if (k > size) { size = k; cols = c; } }
+  size = Math.min(W / (cols * wide), H / Math.ceil(n / cols), 26);
+  const rows = Math.ceil(n / cols), x0 = 80 - (cols * wide * size) / 2, y0 = 37 - (rows * size) / 2;
+  return Array.from({ length: n }, (_, i) => `<g class="u" data-i="${i}">${o.cell(i, x0 + ((i % cols) + 0.5) * wide * size, y0 + (Math.floor(i / cols) + 0.5) * size, size)}</g>`).join("");
+}
+
+/** @param {any} d @param {Frame} f @param {boolean} alpha @param {string} units @param {number} lit how many units light up */
+function countPage(d, f, alpha, units, lit) {
+  const value = Number(d.value);
+  const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${units}</svg><div class="cn"><b></b><span>${esc(cap4(d.text ?? ""))}</span></div>`);
+  return kitPage({ frame: f, alpha, data: { value, lit, suf: d.suffix ?? "" }, body, ground: "night",
+    css: `${CHROME_CSS}.dg{position:absolute;inset:0;width:100%;height:100%}.u{opacity:.2}
+.cn{position:absolute;left:8%;right:8%;top:64%;text-align:center;white-space:nowrap;color:#EEF0EA;font:700 6.4em var(--display);line-height:1}
+.cn b{font:800 14em var(--display);font-size:2.1em;color:${TONE.orange};margin-right:.22em;font-variant-numeric:tabular-nums}`,
+    // All lit well before the shot ends, however short it is.
+    seek: `const E=Math.min(2.2,T*.55),p=seg(t,.15,E);const us=$$('.u');us.forEach((g)=>{const i=+g.dataset.i;const on=i<D.lit?ease('out',seg(p*D.lit,i,i+1)):0;g.style.opacity=String(.2+.8*on);});
+$('.cn b').textContent=Math.round(D.value*p).toLocaleString('en-US')+D.suf;`,
+  });
+}
+
+/** @param {any} d @param {number} max */
+function wholeCount(d, max) {
+  const n = Number(d.value);
+  if (!Number.isInteger(n) || n < 2 || n > max) throw new Error(`a counted drawing needs a whole number from 2 to ${max}`);
+  return n;
+}
+
+const PEOPLE = {
+  seconds: 4,
+  /** @param {{ value: number, text?: string }} d @param {Frame} f */
+  html(d, f, alpha = false) {
+    const n = wholeCount(d, 200);
+    const cell = (/** @type {number} */ _i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ s) => `<circle cx="${x.toFixed(2)}" cy="${(y - s * 0.27).toFixed(2)}" r="${(s * 0.13).toFixed(2)}" fill="${TONE.orange}"/><path d="M${(x - s * 0.19).toFixed(2)},${(y + s * 0.42).toFixed(2)} v${(-s * 0.33).toFixed(2)} a${(s * 0.19).toFixed(2)},${(s * 0.19).toFixed(2)} 0 0 1 ${(s * 0.38).toFixed(2)},0 v${(s * 0.33).toFixed(2)} z" fill="${TONE.orange}"/>`;
+    return countPage(d, f, alpha, countGrid(n, { wide: 0.56, cell }), n);
+  },
+};
+
+const SPAN = {
+  seconds: 4,
+  /** One bar for every day, hour, minute, month or year. @param {{ value: number, text?: string }} d @param {Frame} f */
+  html(d, f, alpha = false) {
+    const n = wholeCount(d, 120);
+    const cell = (/** @type {number} */ _i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ s) => `<rect x="${(x - s * 0.17).toFixed(2)}" y="${(y - s * 0.4).toFixed(2)}" width="${(s * 0.34).toFixed(2)}" height="${(s * 0.8).toFixed(2)}" rx="${(s * 0.06).toFixed(2)}" fill="${TONE.cyan}"/>`;
+    return countPage(d, f, alpha, countGrid(n, { wide: 0.5, cell }), n);
+  },
+};
+
+const SHARE = {
+  seconds: 4,
+  /** A hundred squares, the share of them lit. @param {{ value: number, text?: string }} d @param {Frame} f */
+  html(d, f, alpha = false) {
+    const n = Math.round(Number(d.value));
+    if (!(n >= 1 && n <= 100)) throw new Error("share: a percentage from 1 to 100");
+    const cell = (/** @type {number} */ _i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ s) => `<rect x="${(x - s * 0.4).toFixed(2)}" y="${(y - s * 0.4).toFixed(2)}" width="${(s * 0.8).toFixed(2)}" height="${(s * 0.8).toFixed(2)}" rx="${(s * 0.1).toFixed(2)}" fill="${TONE.orange}"/>`;
+    return countPage({ ...d, suffix: "%" }, f, alpha, countGrid(100, { per: 20, cell }), n);
+  },
+};
+
 /** The motion kit's templates, beside TEMPLATES (templates.mjs). */
-export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT };
+export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE };
 /** @typedef {keyof typeof MOTION_TEMPLATES} MotionTemplateName */

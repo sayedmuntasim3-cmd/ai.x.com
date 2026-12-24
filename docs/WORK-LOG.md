@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, a number drawn as what it counts
+"11 men", "87 days", "37 percent" were words on a card. They are now one figure for each person, one bar for each day or minute, a hundred squares for a percentage (`render/number-drawings.mjs`, kit templates people, span, share):
+only whole numbers the card says, at most 3 of a kind in 300 s, the same card at most twice; a flash of a card takes its time from the next picture. Seen as rendered stills; on Deepwater's finished list 9 cards change. The
+scorecard counted those cards as drawn already, so its share of animation hardly moves (148 -> 155 of 1780 s). Not seen in a film.
 ## 24 Dec 2026, planned drawings keep their whole time
 Deepwater (51461947355): the long-shot split cut 3 of its 9 planned mechanism drawings in two (first half a photograph, three steps in 3 s). A drawing planned with the script is no longer split, and a three-step
 one stays to the end of its sentence (6 to 8.5 s, `render/visual-plan.mjs` planSeconds); on that film's words planned time 114 -> 124 s. Oil-well lines may now draw the kit's cement, well and mud-window drawings
