@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { centreCrop, levelGrid, spaceZoom, stateLevel, tileXY } from "./space-zoom.mjs";
+import { centreCrop, levelGrid, spaceZoom, seaLevel, stateLevel, tileXY, zoomLevels } from "./space-zoom.mjs";
 
 test("tileXY: Web Mercator tile coordinates", () => {
   const p = tileXY(0, 0, 1);
@@ -59,4 +59,15 @@ test("two shots of one place drawn at once get one whole zoom", { skip: spawnSyn
   const [a, b] = await Promise.all([spaceZoom(o), spaceZoom(o)]);
   assert.equal(a, b);
   assert.equal(fetched, 48); // 24 tiles a level, each once
+});
+
+test("a place at sea keeps a coast in the frame; a place on land still ends at the street's scale", () => {
+  const rig = Number(seaLevel(28.7366, -88.3659)), gulf = Number(seaLevel(25, -90));
+  assert.ok(rig <= 9 && rig >= 7, `the rig, 66 km off Louisiana, ended at level ${rig}`);
+  assert.ok(gulf < rig, "the middle of the gulf stays farther out than the rig");
+  assert.equal(seaLevel(29.7604, -95.3698), null);
+  assert.deepEqual(zoomLevels({ lat: 28.7366, lon: -88.3659, label: "Deepwater Horizon" }), { from: 3, to: rig });
+  assert.deepEqual(zoomLevels({ lat: 29.7604, lon: -95.3698, label: "Houston" }), {});
+  assert.deepEqual(zoomLevels({ lat: 37.8199, lon: -122.4783, label: "Golden Gate Bridge" }), {}, "a bridge over water by the shore keeps its close view");
+  assert.deepEqual(zoomLevels({ lat: 44, lon: -114, label: "Idaho" }), { from: 3, to: 6 });
 });
