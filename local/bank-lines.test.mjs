@@ -26,3 +26,9 @@ test("no bank is no error; a bank that cannot be opened is", async () => {
   assert.equal(await bankLinesRun({ run: await run([], [{ id: 1, start: 0, end: 4, sentence: "a" }]), rank: async () => assert.fail() }), null);
   await assert.rejects(bankLinesRun({ run: await run([{ url: "a.jpg" }], [{ id: 1, start: 0, end: 4, sentence: "a" }]), rank: async () => ({ textVectors: [[1], [1]], vectors: {} }) }), /none of the 1 bank/);
 });
+
+test("the film workflow runs it after the pictures are chosen (run 51534959760 had the code and never called it)", async () => {
+  const yml = await readFile(new URL("../.github/workflows/voice-film.yml", import.meta.url), "utf8");
+  const pick = yml.indexOf("node render/asset-rank/rerank.mjs --run run"), fit = yml.indexOf("node local/bank-lines.mjs --run run");
+  assert.ok(pick > 0 && fit > pick && fit < yml.indexOf("cp voice-film.log run/pictures.log"));
+});
