@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { MOTION_TEMPLATES, MECH_PRESETS, presetSpec } from "./motion-kit.mjs";
 import { loadPlaywright } from "./render-graphic.mjs";
 
-const TEXT_SELECTOR = ".kick, .foot > div, .cap, .dg text, .lb, .nv, .num, .ln span, .nm, .co";
+const TEXT_SELECTOR = ".kick, .foot > div, .cap, .dg text, .lb, .nv, .num, .ln span, .nm, .co, .cn, .sn i, .sn b, .sn span";
 const BARS = { title: "The Decision", source: "US Coast Guard and BOEMRE joint investigation", items: [{ label: "On board", value: 126, text: "126" }, { label: "Evacuated", value: 115, text: "115" }, { label: "Killed", value: 11, text: "11" }] };
 const CASES = [
   ...Object.keys(MECH_PRESETS).map((name) => ({ name: `mechanism/${name}`, template: "mechanism", data: presetSpec(/** @type {any} */ (name), { source: "Deepwater Horizon investigation, 2011" }), seconds: 8 })),
@@ -14,6 +14,13 @@ const CASES = [
   { name: "datachart/line", template: "datachart", data: { title: "Years", source: "Test", items: [{ label: "2010", value: 1 }, { label: "2011", value: 3 }, { label: "2012", value: 2 }] }, seconds: 6 },
   { name: "callout", template: "callout", data: { value: 11, text: "workers never came home", sub: "20 April 2010, Gulf of Mexico" }, seconds: 4 },
   { name: "callout/long", template: "callout", data: { value: "4,900,000", text: "barrels of oil reached the open water of the Gulf", sub: "Source" }, seconds: 4 },
+  { name: "people", template: "people", data: { value: 126, text: "people" }, seconds: 4 },
+  { name: "span", template: "span", data: { value: 87, text: "days" }, seconds: 4 },
+  { name: "clockface", template: "clockface", data: { hour: 11, minute: 57, about: true, text: "around midnight" }, seconds: 5 },
+  { name: "toscale/up", template: "toscale", data: { feet: 195, way: "up", about: "about", text: "high" }, seconds: 5 },
+  { name: "toscale/deep", template: "toscale", data: { feet: 35000, way: "down", about: "at least", text: "underground" }, seconds: 5 },
+  { name: "toscale/long", template: "toscale", data: { feet: 3050, way: "long", about: "about", text: "across" }, seconds: 5 },
+  { name: "share", template: "share", data: { value: 37, text: "" }, seconds: 4 },
 ];
 
 /** Visible text boxes (clipped by overflow:hidden parents, faded ones skipped) at time t. @param {any} page @param {number} t */

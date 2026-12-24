@@ -5,6 +5,8 @@ engineering-disaster and megaproject documentaries. Pictures and animation belon
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
 ## State (newest first line, then 23 Dec 09:25 UTC on)
+- 24 Dec, 07:10 UTC: Deepwater comparison film 51495794150 (planned drawings kept whole + #665) = **7.6 / 7.0**, against 7.9 / 7.0: #665 and #667 stay out until a film on #667's head is no worse. Causes and fixes: docs/WORK-LOG.md. Merged today: #666, #668-#671, #673.
+  #667 also draws spoken times, sizes, people and spans (about 11 % drawn on finished plans, no film yet), installs packages past a hanging mirror, and keeps one silent server from losing a bank. Order: film on #667 -> #665, #667 -> the owner's Teton film from main (Image Boss 2) -> Johnstown -> final report.
 - 24 Dec, 02:50 UTC: Deepwater film 51461947355 = 7.9 (7.0 without the four counted scores); best Teton 8.0 / 7.1. #662 merges when green, then #661, then #664. **Next: animation (2.1; 9 % drawn, winners 35-55 %).** Measured on this film:
   (a) `explainWeakShots` drew 0 of about 200 weak or repeated shots: `MECHANISM_SAID` has no oil-well rule (well, cement, drilling-window exist in the kit; the blowout preventer drawing is kept out on purpose);
   (b) 83 of those shots are under 3.5 s, 18 stand beside a card; (c) a planned drawing holds 6 s at most, though a stepped one could follow its whole explanation up to the critic's 9 s; (d) 9 of 19 planned drawings left out by the

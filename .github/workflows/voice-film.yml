@@ -175,9 +175,9 @@ jobs:
       - name: Install ffmpeg and speech-to-text (faster-whisper)
         timeout-minutes: 25
         run: |
-          bash .github/scripts/again.sh 3 5 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr poppler-utils > /dev/null'
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core tesseract-ocr poppler-utils
           pip install -q faster-whisper==1.2.1
-          [ -z "$VOICE_SELFTEST" ] || sudo apt-get install -y -qq espeak-ng > /dev/null
+          [ -z "$VOICE_SELFTEST" ] || bash .github/scripts/install.sh espeak-ng
           if [ "$KIND" = quran ]; then
             # The recitation is aligned to the verbatim Tanzil text (local/stt/align.py), and pictures pass the adab guard.
             # torch and transformers also convert the Quran recognizer (QURAN_STT_MODEL) to CTranslate2 on first use.
@@ -500,6 +500,8 @@ jobs:
             # and the text-decisive skip (a clip whose tags carry all three searches is not looked at).
             export ZUPONA_CANDIDATE_CAP="${ZUPONA_CANDIDATE_CAP:-40}" ZUPONA_FETCH_WORKERS="${ZUPONA_FETCH_WORKERS:-24}" ZUPONA_EMBED_BATCH="${ZUPONA_EMBED_BATCH:-64}"
             node render/asset-rank/rerank.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
+            # The bank's real pictures for the lines still without one (local/bank-lines.mjs); on a failure the repair fills them as before.
+            timeout 660 node local/bank-lines.mjs --run run 2>&1 | tee -a voice-film.log || echo "::warning::The bank was not matched to the lines; the repair fills them."
             # The event's own moments (22 Dec): the pictures and film seconds where the thing fails, for the cold open and the
             # thumbnails (run/moments.json, run/moments/). Reads what the search already found; never stops the film.
             # onnxruntime draws the outline of the one thing each kept picture is about; without it the thumbnails light by heat.
@@ -791,7 +793,7 @@ jobs:
           [ "$RENDER_RESULT" = success ] || { echo "Rendering the film in parts stopped ($RENDER_RESULT)." | tee step.log; exit 1; }
       - name: Install ffmpeg
         timeout-minutes: 25
-        run: bash .github/scripts/again.sh 3 7 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null'
+        run: bash .github/scripts/install.sh ffmpeg
       - uses: actions/download-artifact@v4
         timeout-minutes: 30
         with:
@@ -812,6 +814,22 @@ jobs:
             echo "passed=no" >> "$GITHUB_OUTPUT"
             echo "::warning::The film did not pass its quality check after the auto-fix rounds; it is delivered as a marked draft, never as a released film."
           fi
+      - uses: actions/download-artifact@v4
+        timeout-minutes: 10
+        continue-on-error: true
+        with:
+          name: prep-${{ inputs.voice_id }}
+      - name: Thumbnails (three 1280x720, sent before the film so it arrives wearing one; never fails the film)
+        timeout-minutes: 12
+        # 24 Dec: they were drawn 12 minutes after the film was sent (run 51515395274), when the page had stopped looking.
+        # Drawing took 19 s there. A voiceover film has no S7 pack; render/voice-thumbnails.mjs draws TH-A/B/C through the
+        # channel's style gate, and what it cannot make is said in out/thumbnails.json.
+        continue-on-error: true
+        run: |
+          # render/thumb-pop.py draws them (Pillow, numpy); onnx and onnxruntime run the platform's own upscaler on small pictures.
+          pip install -q pillow numpy onnx onnxruntime || echo "::warning::The drawing packages could not be installed; the older thumbnails are made."
+          node render/thumb-guarantee.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee thumbs.log
+          node render/voice-runner.mjs thumbs --out out 2>&1 | tee -a thumbs.log
       - name: Send the film to the studio (private)
         timeout-minutes: 30
         id: deliver
@@ -822,12 +840,7 @@ jobs:
           else
             node render/voice-runner.mjs deliver --file out/film.mp4 --report out/film.report.json --draft
           fi
-      # The film is delivered by now: nothing below may cost it its thumbnails, kit or subtitles.
-      - uses: actions/download-artifact@v4
-        timeout-minutes: 30
-        continue-on-error: true
-        with:
-          name: prep-${{ inputs.voice_id }}
+      # The film is delivered by now: nothing below may cost it its kit or subtitles.
       - name: Keep the music credits with the film (never blocks)
         timeout-minutes: 5
         continue-on-error: true
@@ -925,16 +938,11 @@ jobs:
           # One automatic round: the Worker re-picks each shot that does not fit from its own alternatives and renders only
           # the parts holding them again (worker/voice-api.mjs shot-check; the Worker keeps the flag, a second report changes nothing).
           [ -s out/shot-check.json ] && curl -sS -m 60 -X POST "$SITE/api/voice/$VOICE_ID/shot-check?ticket=$VOICE_TICKET" -H 'content-type: application/json' --data @out/shot-check.json 2>&1 | tee -a shot-check.log || true
-      - name: Thumbnails (three 1280x720, from the film's strongest frames; never fails the film)
+      - name: Thumbnails, second look (fills any that are missing, and tells the finished upload kit which one was chosen)
         timeout-minutes: 30
-        # A voiceover film has no S7 pack, so render-film.mjs never drew its thumbnails (the owner's 4 Dec complaint).
-        # render/voice-thumbnails.mjs draws TH-A/B/C from the kit's ranked titles and the film's best on-topic frames,
-        # through the channel's style gate; what it cannot make is said in out/thumbnails.json.
+        # --keep: the three sent before the film stay as they are; they are drawn here only when that step left fewer than three.
         continue-on-error: true
-        run: |
-          # render/thumb-pop.py draws them (Pillow, numpy); onnx and onnxruntime run the platform's own upscaler on small pictures.
-          pip install -q pillow numpy onnx onnxruntime || echo "::warning::The drawing packages could not be installed; the older thumbnails are made."
-          node render/thumb-guarantee.mjs --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee thumbs.log
+        run: node render/thumb-guarantee.mjs --keep --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a thumbs.log
       - name: Send everything the film comes with to the owner's film page, and list what is missing
         timeout-minutes: 30
         # The thumbnails, the upload kit (titles, description, chapters, tags, pinned comment), the .srt, the Shorts, the

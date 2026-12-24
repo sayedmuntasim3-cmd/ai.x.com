@@ -102,13 +102,13 @@ export async function sharpSwap(video, o) {
         tried += 1;
         const sm = await measureUrl(String(s.url), s.still ? 0 : Number(s.sourceIn) || 3, Boolean(s.still));
         const good = upgradeOnly ? Boolean(sm) && sm.eff !== null && sm.eff >= UPGRADE_EFF : Boolean(sm) && spareGood({ still: Boolean(s.still), m: sm });
-        if (good) { took = { s, sm }; break; }
+        // Counted again and claimed at once: several shots are measured side by side, and one picture was given to all of them.
+        if (good && (used.get(String(s.url)) ?? 0) < (upgradeOnly ? 1 : 2)) { used.set(String(s.url), (used.get(String(s.url)) ?? 0) + 1); took = { s, sm }; break; }
       }
       if (took) {
         const { s, sm } = took;
         report.swapped.push({ id: v.id, from: v.url, to: s.url, why, detail: sm.eff, kind: `${still ? "still" : "clip"}->${s.still ? "still" : "clip"}` });
         used.set(String(v.url), (used.get(String(v.url)) ?? 1) - 1);
-        used.set(String(s.url), (used.get(String(s.url)) ?? 0) + 1);
         v.spares = (v.spares ?? []).filter((/** @type {any} */ x) => x !== s);
         v.url = s.url;
         wearRecord(v, s);
