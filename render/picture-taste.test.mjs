@@ -423,3 +423,31 @@ test("a free stock library burns no mark in: its still corners are never called 
   const video = [{ id: "s1", type: "clip", start: 0, end: 2, url: "https://cdn.pixabay.com/video/2024/04/04/206874_large.mp4" }];
   assert.equal(tasteOfFrames(video, frames.length, (i) => ({ gray: frames[i], w: W, h: H }), 4).logos.length, 0);
 });
+
+test("a photograph on its archive card is cut out of the mount; a plain picture is not", async () => {
+  const { mountedPrint } = await import("./picture-taste.mjs");
+  const w = 100, h = 120;
+  const card = new Uint8Array(w * h);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const paper = x >= 8 && x < 92 && y >= 12 && y < 100;
+    const photo = x >= 14 && x < 86 && y >= 24 && y < 94;
+    card[y * w + x] = photo ? 70 + ((x * 37 + y * 11) % 90) : paper ? 232 : 55;
+  }
+  const box = mountedPrint(card, w, h);
+  assert.ok(box, "the card is found");
+  assert.ok(Math.abs(box.x - 0.14) < 0.03 && Math.abs(box.w - 0.72) < 0.05 && box.y >= 0.19 && box.y + box.h <= 0.8, JSON.stringify(box));
+  assert.equal(mountedPrint(new Uint8Array(w * h).map((_, i) => 40 + (i * 37) % 170), w, h), null, "a textured photograph");
+});
+
+test("a tilted strip on black is told from a night picture and from bars", async () => {
+  const { tiltedStrip } = await import("./picture-taste.mjs");
+  const w = 160, h = 90;
+  const make = (/** @type {(x: number, y: number) => boolean} */ inside, dark = 0) => {
+    const g = new Uint8Array(w * h);
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) g[y * w + x] = inside(x, y) ? 80 + ((x * 7 + y) % 100) : dark;
+    return g;
+  };
+  assert.equal(tiltedStrip(make((x, y) => x >= 50 - y * 0.35 && x < 125 - y * 0.35), w, h), true, "a slanted swath");
+  assert.equal(tiltedStrip(make((x) => x >= 30 && x < 130), w, h), false, "straight bars are trimmed elsewhere");
+  assert.equal(tiltedStrip(make((x, y) => x > 60 && y > 40, 2), w, h), false, "a dark night around one lit part");
+});

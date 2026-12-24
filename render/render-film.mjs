@@ -51,7 +51,7 @@ import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindo
 import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
-import { holdOverCards, measureTaste, ownOverlayCorners, prepareStill, showsPerson } from "./picture-taste.mjs";
+import { holdOverCards, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
@@ -940,6 +940,8 @@ export async function guardTimeline(t, o) {
         const raw = await new Promise((ok, fail) => execFile(ffmpeg, ["-v", "error", "-i", f, "-vf", "scale=64:64:flags=area,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"], { encoding: "buffer", maxBuffer: 1 << 20 }, (e, out) => (e ? fail(e) : ok(out))));
         const verdict = pageContent(raw);
         if (!verdict.ok) throw new Error(`a blank page (${verdict.why})`);
+        const small = await grayOf(f, { ffmpeg });
+        if (tiltedStrip(small.gray, small.w, small.h)) throw new Error("a tilted strip on black");
       }
     } catch (error) {
       bad.add(url);
