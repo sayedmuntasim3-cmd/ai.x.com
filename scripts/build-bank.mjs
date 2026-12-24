@@ -35,7 +35,7 @@ import {
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
 import { harvestOwnerLibrary } from "./owner-library-harvest.mjs";
-import { wikiFacts, withWiki } from "./bank-wiki.mjs";
+import { nameWords, wikiFacts, withWiki } from "./bank-wiki.mjs";
 import { KINDS } from "../engine/src/bank-seed-auto.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
 import { detectSceneCuts, firstSceneAfter } from "../render/clip-probe.mjs";
@@ -689,7 +689,7 @@ export function clipAssets(topic) {
  * @param {any} topic @param {any} o @param {any} stats
  */
 export async function harvestReportArchive(topic, o, stats) {
-  const seed = REPORT_ARCHIVE[topic.id];
+  const seed = REPORT_ARCHIVE[topic.id] ?? (await findReport(topic, stats));
   if (!seed) return [];
   try {
     const res = await http(`https://archive.org/download/${encodeURIComponent(seed.id)}/${encodeURIComponent(seed.id)}_djvu.xml`, {}, { timeoutMs: 120_000 });
@@ -702,6 +702,40 @@ export async function harvestReportArchive(topic, o, stats) {
     stats.errors.push(`report scan ${seed.id}: ${error instanceof Error ? error.message : error}`);
     return [];
   }
+}
+
+/** A United States federal body's own publication is public domain; a state's, a company's or a writer's book may not be. */
+const FEDERAL = /\(U\.S\.\)|^United States|United States\.|National (?:Bureau of Standards|Transportation Safety Board|Institute of Standards)|Bureau of Reclamation|Geological Survey|Corps of Engineers|Chemical Safety/i;
+
+/**
+ * The event's own federal investigation report for a subject nobody listed: a scanned book on the Internet Archive whose title names
+ * the subject, written by a federal body within eight years of the event. Pure choice; null when none is certain.
+ * @param {any[]} docs advancedsearch rows @param {any} topic
+ */
+export function pickReport(docs, topic) {
+  const want = nameWords(topic.title);
+  const year = Number(topic.year) || 0;
+  if (!want.length || !year) return null;
+  const hit = (docs ?? []).find((d) => {
+    const title = String([].concat(d?.title ?? "").join(" ")).toLowerCase();
+    const by = [].concat(d?.creator ?? []).join("; ");
+    const y = Number(d?.year);
+    return want.every((w) => title.includes(w)) && /fail|collapse|explosion|disaster|accident|flood|investigat|report/.test(title) && FEDERAL.test(by) && y >= year && y <= year + 8;
+  });
+  return hit ? { id: String(hit.identifier), title: String(hit.title), agency: String([].concat(hit.creator)[0]), report: String(hit.title).slice(0, 120), year: String(hit.year), limit: 40 } : null;
+}
+
+/** @param {any} topic @param {any} stats */
+async function findReport(topic, stats) {
+  const want = nameWords(topic.title);
+  if (!want.length) return null;
+  try {
+    const q = `title:(${want.join(" AND ")}) AND mediatype:texts`;
+    const res = await http(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=year&rows=50&output=json`);
+    const found = res.ok ? pickReport((await res.json())?.response?.docs, topic) : null;
+    if (found) console.log(`  official report found: ${found.title} (${found.agency}, ${found.year})`);
+    return found;
+  } catch (error) { stats.errors.push(`report search: ${error instanceof Error ? error.message : error}`); return null; }
 }
 
 /**

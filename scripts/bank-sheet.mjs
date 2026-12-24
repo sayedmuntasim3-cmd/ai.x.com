@@ -19,7 +19,7 @@ for (const topic of await readdir(banks).catch(() => [])) {
   const lines = [];
   for (const a of sample) {
     const to = join(work, `${String(n).padStart(3, "0")}.jpg`);
-    const ok = await run("ffmpeg", ["-v", "error", "-y", "-i", join(banks, topic, "files", a.file), "-frames:v", "1", "-vf", "scale=320:200:force_original_aspect_ratio=decrease,pad=320:200:(ow-iw)/2:(oh-ih)/2", to]).then(() => true, () => false);
+    const ok = await run("ffmpeg", ["-v", "error", "-y", "-i", join(banks, topic, "files", a.file), "-frames:v", "1", "-vf", "scale=320:200:force_original_aspect_ratio=decrease,pad=320:200:(ow-iw)/2:(oh-ih)/2,format=yuvj420p", to]).then(() => true, () => false);
     if (!ok) continue;
     lines.push(`${n}. ${a.source} | ${a.title} | ${a.sourceUrl}`);
     n += 1;
