@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { findMoments, mediaRecords } from "./moments.mjs";
+import { findMoments, mediaRecords, sampleMomentFrames } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
 import { fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
@@ -118,13 +118,24 @@ test("the render's own plan opens on the moments: they reach the cold open throu
   paint(still, "testsrc2=s=1280x720");
   const shot = (/** @type {number} */ i) => ({ id: `SC000${i + 1}-1`, scene: `SC000${i + 1}`, shot: 1, start: i * 4, end: (i + 1) * 4, frames: 120, type: "clip", still: true, url: `https://upload.wikimedia.org/${i}.jpg`, sourceTitle: "Teton Dam", sourcePageUrl: "https://commons.wikimedia.org/x", licence: "CC0", text: "", brief: "the dam", motion: "push", move: { kind: "push" } });
   const timeline = /** @type {any} */ ({ video: [0, 1, 2, 3].map(shot), durationSeconds: 16, fps: 30, width: 640, height: 360, narration: [], captions: [], music: [], sfx: [], notes: [], look: "documentary", stats: { clips: 4, cards: 0, black: 0, scenes: 4 } });
-  const url = "https://archive.org/download/teton/teton.mp4";
-  const moments = { moments: [{ id: "m0", kind: "video", url, at: 200, seconds: 900, width: 640, score: 1, title: "Teton Dam failure", page: "https://archive.org/details/teton", license: "CC0" }] };
-  await renderFilm(/** @type {any} */ ({ timeline, planFile, guard: true, moments, workDir: join(dir, "work"), outFile: join(dir, "o.mp4"), fetchClip: async () => still, concurrency: 1 }));
+  const url = "https://archive.org/download/teton/teton.mp4", movie = join(dir,"fixture.mp4");
+  execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","testsrc2=size=640x360:rate=30:duration=12","-an","-c:v","libx264","-threads","2","-pix_fmt","yuv420p",movie]);
+  const moments = { topic: "Teton Dam", moments: [
+    { id: "bad", kind: "video", url: "https://archive.org/download/hoover/hoover.mp4", at: 6, seconds: 12, width: 640, score: 1, rank: 2, title: "Hoover Dam failure", page: "https://archive.org/details/hoover", license: "CC0" },
+    { id: "m0", kind: "video", url, at: 6, seconds: 12, width: 640, score: 1, title: "Teton Dam failure", page: "https://archive.org/details/teton", license: "CC0" }
+  ] };
+  await renderFilm(/** @type {any} */ ({ timeline, planFile, guard: true, moments, workDir: join(dir, "work"), outFile: join(dir, "o.mp4"), fetchClip: async (u) => u===url ? movie : still, concurrency: 1 }));
   const first = JSON.parse(readFileSync(planFile, "utf8")).video[0];
   assert.equal(first.url, url);
   assert.equal(first.coldOpen, true);
-  assert.ok(first.sourceIn > 190, "from the failure itself, not the old film's title page");
+  assert.ok(first.sourceIn <= 6 && first.sourceIn + 4 > 6, "the measured moment is actually in the chosen window");
+  const planned = JSON.parse(readFileSync(planFile, "utf8"));
+  // Planning alone does not render a film. Exercise the production chunk path too,
+  // using the same canonical plan and a silent local fixture.
+  const partFile = join(dir, "part.mp4");
+  await renderFilm(/** @type {any} */ ({ timeline: planned, canonical: true, part: { index: 0, count: 1 }, workDir: join(dir, "part-work"), outFile: partFile, graphics: false, fetchClip: async (u) => u===url ? movie : still, concurrency: 1 }));
+  assert.ok(existsSync(partFile), "canonical picture chunk is actually rendered");
+  assert.ok(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", partFile], { encoding: "utf8" })) >= 15.9);
 });
 
 test("held footage past the end of a short clip stays inside it (it would become a text card)", { skip: !FFMPEG }, async () => {
@@ -226,4 +237,13 @@ print(json.dumps(out))
     assert.ok(orange[0] > orange[1] * 1.2 && orange[1] > orange[2], `orange came out ${orange}`);
     assert.ok(yellow[0] >= yellow[1] && yellow[1] > yellow[2], `yellow came out ${yellow}`);
   }
+});
+
+
+test("moment sampling binds frames to measured source timestamps rather than guessed midpoints", {skip:!FFMPEG}, async()=>{
+ const dir=mkdtempSync(join(tmpdir(),"moment-timestamp-")),movie=join(dir,"clip.mp4");
+ execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","testsrc2=size=320x180:rate=30:duration=5.2","-an","-c:v","libx264","-threads","1","-pix_fmt","yuv420p",movie]);
+ const frames=await sampleMomentFrames({movie,frames:join(dir,"frames"),everySeconds:2});
+ assert.deepEqual(frames.map(f=>f.at),[0,2,4]);
+ assert.ok(frames.every(f=>existsSync(f.file)));
 });

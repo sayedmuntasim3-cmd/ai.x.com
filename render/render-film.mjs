@@ -787,7 +787,7 @@ export async function applyHookFloor(t, o, log) {
 
 /**
  * Cold open on the disaster itself (engine/src/cold-open.mjs, winning edge 5): the first picture shot shows the film's own real
- * footage of the failure, just before the later shot's window. Runs after the hook floor; NO_COLD_OPEN=1 turns it off.
+ * footage of the failure, inside the evidenced source window. Runs after the hook floor; NO_COLD_OPEN=1 turns it off.
  * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
  */
 export async function applyColdOpen(t, o, log) {
@@ -795,7 +795,7 @@ export async function applyColdOpen(t, o, log) {
   try {
     const { coldOpen } = await import("../engine/src/cold-open.mjs");
     const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
-    const r = coldOpen(t.video, { narrationAt: narration, moments: o.moments });
+    const r = coldOpen(t.video, { narrationAt: narration, moments: o.moments, topic: o.topic ?? t.hookTopic ?? o.moments?.topic ?? t.title, lock: o.lock, narration: (t.captions ?? []).map((/** @type {any} */ c) => c.text).join(" ") });
     if (!r.change) { log(`cold open: not used (${r.why})`); return; }
     t.video.splice(0, t.video.length, ...r.video);
     if (r.change.moments) { log(`cold open: the film opens on the event's own moments: ${r.change.moments.map((m) => `${m.id} at ${m.start.toFixed(1)} s <- ${m.moment}${m.at !== undefined ? ` (${m.at} s into its film)` : ""}`).join("; ")}`); return; }
@@ -1142,7 +1142,7 @@ export async function renderFilm(o) {
   }
   const decisions = willDraw && !o.canonical && !o.joinParts ? planAnimations(t) : null;
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
-  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.bankLines ? { bankLines: o.bankLines } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
+  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.bankLines ? { bankLines: o.bankLines } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.topic ? { topic: o.topic } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
   if (!o.canonical) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
@@ -2836,7 +2836,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const momentsFile = args.run ? join(args.run, "moments.json") : "";
   let moments = null;
   try { if (momentsFile && existsSync(momentsFile)) moments = JSON.parse(readFileSync(momentsFile, "utf8")); } catch { moments = null; }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const report = await renderFilm({ topic: filmInfo.topic ?? filmInfo.film?.topic ?? filmInfo.about?.topic ?? process.env.TOPIC, ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) {

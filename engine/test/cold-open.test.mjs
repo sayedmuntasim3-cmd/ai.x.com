@@ -4,34 +4,34 @@ import { coldOpen } from "../src/cold-open.mjs";
 
 const shot = (id, start, end, x = {}) => ({ id, start, end, type: "clip", url: `https://cdn.pixabay.com/${id}.mp4`, sourcePageUrl: `https://pixabay.com/videos/${id}`, brief: "", ...x });
 
-test("cold open: the first picture shows the real footage of the collapse, a few seconds before the later shot's window", () => {
+test("cold open: the first picture borrows the later verified-topic collapse shot's selected window, never unseen lead-in", () => {
   const video = [
     shot("SC0001-1", 0, 4, { brief: "On the morning of June fifth a survey crew noticed muddy water", still: true }),
     shot("SC0002-1", 4, 9, { brief: "The dam was 305 feet tall" }),
-    shot("SC0090-1", 700, 706, { brief: "At 11:57 the crest collapsed and a wall of water burst into the canyon", url: "https://archive.org/download/one/one.mp4", sourcePageUrl: "https://archive.org/details/one", sourceIn: 600, licence: "PD" }),
+    shot("SC0090-1", 700, 706, { brief: "At 11:57 the crest collapsed and a wall of water burst into the canyon", url: "https://archive.org/download/one/one.mp4", sourcePageUrl: "https://archive.org/details/one", sourceTitle: "Teton Dam collapse", sourceIn: 600, licence: "PD" }),
   ];
-  const r = coldOpen(video);
+  const r = coldOpen(video, { topic: "Teton Dam" });
   assert.equal(r.change?.id, "SC0001-1");
   assert.equal(r.video[0].url, "https://archive.org/download/one/one.mp4");
-  assert.equal(r.video[0].sourceIn, 593);
+  assert.equal(r.video[0].sourceIn, 600);
   assert.equal(r.video[0].still, undefined);
   assert.equal(r.video[2].sourceIn, 600, "the climax shot itself is untouched");
 });
 
 test("cold open: stock footage of a flood never opens the film; nothing changes", () => {
   const video = [shot("A", 0, 4, { brief: "a crew noticed water" }), shot("B", 300, 305, { brief: "the dam collapsed" })];
-  const r = coldOpen(video);
+  const r = coldOpen(video, { topic: "Teton Dam" });
   assert.equal(r.change, null);
   assert.equal(r.video[0].url, video[0].url);
 });
 
 test("cold open: a card opening is left to the hook; the first picture shot within 8 s is used", () => {
-  const video = [{ id: "T", start: 0, end: 3, type: "card", text: "11 DEAD" }, shot("P", 3, 7, { brief: "June 5 1976" }), shot("C", 400, 405, { brief: "the dam failed", url: "https://archive.org/download/x/x.mp4", sourcePageUrl: "https://archive.org/details/x", sourceIn: 30 })];
-  const r = coldOpen(video);
+  const video = [{ id: "T", start: 0, end: 3, type: "card", text: "11 DEAD" }, shot("P", 3, 7, { brief: "June 5 1976" }), shot("C", 400, 405, { brief: "the dam failed", url: "https://archive.org/download/x/x.mp4", sourcePageUrl: "https://archive.org/details/x", sourceTitle: "Teton Dam failure", licence: "CC0", sourceIn: 30 })];
+  const r = coldOpen(video, { topic: "Teton Dam" });
   assert.equal(r.video[0].type, "card");
   assert.equal(r.change?.id, "P");
-  assert.equal(r.video[1].sourceIn, 23);
-  const early = coldOpen([shot("Q", 0, 4, { brief: "a crew" }), shot("C", 400, 405, { brief: "the dam failed", url: "https://archive.org/download/x/x.mp4", sourcePageUrl: "https://archive.org/details/x", sourceIn: 10 })]);
+  assert.equal(r.video[1].sourceIn, 30);
+  const early = coldOpen([shot("Q", 0, 4, { brief: "a crew" }), shot("C", 400, 405, { brief: "the dam failed", url: "https://archive.org/download/x/x.mp4", sourcePageUrl: "https://archive.org/details/x", sourceTitle: "Teton Dam failure", licence: "CC0", sourceIn: 10 })], { topic: "Teton Dam" });
   assert.equal(early.video[0].sourceIn, 10, "3 s in would sit in the film's opening titles: the climax window itself");
 });
 
@@ -45,8 +45,8 @@ test("teaser line: the voice cold open picks the collapse, not the contract's nu
 });
 
 test("moments: the film opens on the breach in its first second, even over a card, and the next stills become other moments", () => {
-  const film = { kind: "video", url: "https://archive.org/download/x/x.mp4", page: "https://archive.org/details/x", title: "One Saturday Morning", license: "CC0", width: 640, seconds: 1268 };
-  const moments = { moments: [{ id: "m0", ...film, at: 211, score: 1, rank: 0.83 }, { id: "m1", ...film, at: 213, score: 1, rank: 0.82 }, { id: "m2", ...film, at: 989, score: 0.99, rank: 0.8 }, { id: "m3", kind: "image", url: "https://c/b.jpg", page: "https://commons.wikimedia.org/wiki/File:Breach", title: "Breach of Teton Dam", score: 0.99, rank: 0.82, width: 1920, colour: 43 }, { id: "m4", kind: "image", url: "https://c/tiny.jpg", score: 0.99, rank: 0.9, width: 350 }] };
+  const film = { kind: "video", url: "https://archive.org/download/x/x.mp4", page: "https://archive.org/details/x", title: "One Saturday Morning", description: "Teton Dam failure footage", license: "CC0", width: 640, seconds: 1268 };
+  const moments = { topic: "Teton Dam", moments: [{ id: "m0", ...film, at: 211, score: 1, rank: 0.83 }, { id: "m1", ...film, at: 213, score: 1, rank: 0.82 }, { id: "m2", ...film, at: 989, score: 0.99, rank: 0.8 }, { id: "m3", kind: "image", url: "https://c/b.jpg", page: "https://commons.wikimedia.org/wiki/File:Breach", title: "Breach of Teton Dam", license: "CC0", score: 0.99, rank: 0.82, width: 1920, colour: 43 }, { id: "m4", kind: "image", url: "https://c/tiny.jpg", score: 0.99, rank: 0.9, width: 350 }] };
   const video = [{ id: "T", start: 0, end: 3, type: "card", text: "At 11.55", kinetic: true, counter: false }, shot("P", 3, 6, { sourceTitle: "Hoover Dam", credit: "Pixabay", chip: "Pixabay" }), { id: "N", start: 6, end: 9, type: "card", text: "2 minutes" }, shot("S", 9, 14, { still: true }), shot("L", 14, 18)];
   const r = coldOpen(video, { moments });
   assert.deepEqual(r.change?.moments?.map((m) => [m.id, m.moment]), [["T", "m0"], ["P", "m2"], ["S", "m3"]]);
@@ -71,10 +71,69 @@ test("a clock time is not the opening's hard number; the map's label is only the
 });
 
 test("no footage of the failure: the film opens on a photograph whose own record names it, never on one that only stands under the line", () => {
-  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ sourceTitle) => ({ id, type: "clip", still: true, start, end: start + 4, url: `https://upload.wikimedia.org/${id}.jpg`, sourcePageUrl: `https://commons.wikimedia.org/wiki/File:${id}.jpg`, sourceTitle });
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ sourceTitle) => ({ id, type: "clip", still: true, start, end: start + 4, url: `https://upload.wikimedia.org/${id}.jpg`, sourcePageUrl: `https://commons.wikimedia.org/wiki/File:${id}.jpg`, sourceTitle, licence: "CC0" });
   const said = () => "the dam collapsed";
-  const r = coldOpen([shot("a", 0, "Canyon survey crew"), shot("b", 100, "Teton Dam memorial plaque after the flood"), shot("c", 200, "Breach of Teton Dam")], { narrationAt: said });
+  const r = coldOpen([shot("a", 0, "Canyon survey crew"), shot("b", 100, "Teton Dam memorial plaque after the flood"), shot("c", 200, "Breach of Teton Dam")], { narrationAt: said, topic: "Teton Dam" });
   assert.equal(r.video[0].url, "https://upload.wikimedia.org/c.jpg");
   assert.equal(r.video[0].coldOpen, true);
-  assert.equal(coldOpen([shot("a", 0, "Canyon survey crew"), shot("d", 200, "Engineer portrait")], { narrationAt: said }).change, null);
+  assert.equal(coldOpen([shot("a", 0, "Canyon survey crew"), shot("d", 200, "Engineer portrait")], { narrationAt: said, topic: "Teton Dam" }).change, null);
+});
+
+test("a later narrated failure cannot promote an unrelated, unlicensed or too-short file to the hook", () => {
+  const opener = shot("A", 0, 4, { sourceTitle: "a quiet canyon", crop: { x: 4 }, credit: "Pixabay", chip: "Pixabay", author: { name: "Old photograph", of: "old" } });
+  const old = { brief: "the Teton Dam collapsed", sourcePageUrl: "https://archive.org/details/related", url: "https://archive.org/download/related/clip.mp4", sourceIn: 80, licence: "CC0" };
+  const o = { topic: "Teton Dam" };
+  for (const c of [
+    shot("B", 500, 506, { ...old, sourceTitle: "Hoover Dam collapse" }),
+    shot("B", 500, 506, { ...old, sourceTitle: "Teton Dam memorial" }),
+    shot("B", 500, 506, { ...old, sourceTitle: "Teton Dam failure", licence: "All rights reserved" }),
+    shot("B", 500, 503, { ...old, sourceTitle: "Teton Dam failure" }),
+    shot("B", 500, 506, { ...old, sourceTitle: "Teton Dam failure", speed: 0.5 }),
+    shot("B", 500, 506, { ...old, sourceTitle: "Teton Dam failure", sourceIn: -8 }),
+  ]) {
+    const result = coldOpen([opener, c], o);
+    assert.equal(result.change, null, c.sourceTitle);
+    assert.equal(result.video[0].url, opener.url);
+  }
+  const c = shot("B", 500, 506, {...old, sourceTitle: "Teton Dam failure", creator: "U.S. Geological Survey"});
+  const result = coldOpen([opener, c], o);
+  assert.equal(result.change?.sourceIn, 80);
+  assert.equal(result.video[0].sourceTitle, c.sourceTitle);
+  assert.equal(result.video[0].crop, undefined);
+  assert.equal(result.video[0].author.name, "U.S. Geological Survey");
+  assert.notEqual(result.video[0].credit, "Pixabay");
+  assert.equal(opener.credit, "Pixabay", "input not mutated");
+  assert.equal(coldOpen([opener, c], {}).change, null, "without a known subject, do not guess");
+});
+
+test("moments skip unrelated, short or out-of-range video and preserve source identity", () => {
+ const video = [shot("A", 0, 4, { sourceTitle: "Canyon survey crew", still: true })];
+ const base = { kind: "video", score: .95, url: "https://archive.org/download/teton/event.mp4", page: "https://archive.org/details/teton", title: "Teton Dam collapse", width: 1280, license: "CC0" };
+ const short = {...base,id:"short",at:1,seconds:2,rank:1};
+ const past = {...base,id:"past",at:95,seconds:90,rank:1};
+ const alien = {...base,id:"alien",title:"Hoover Dam collapse",page:"https://archive.org/details/hoover",url:"https://archive.org/download/hoover/o.mp4",at:80,seconds:90,rank:1};
+ const valid = {...base,id:"valid",at:88,seconds:90,rank:.7};
+ const result = coldOpen(video,{topic:"Teton Dam",moments:{topic:"Teton Dam",moments:[short,past,alien,valid]}});
+ assert.equal(result.change?.climax,"valid");
+ assert.equal(result.video[0].sourceIn,86);
+ assert.ok(result.video[0].sourceIn <= valid.at && valid.at < result.video[0].sourceIn+4);
+ assert.equal(coldOpen(video,{topic:"Teton Dam",moments:{moments:[short,past,alien]}}).change,null);
+});
+
+test("an on-topic known event photo is the fallback, not a wrong dam or a title", () => {
+ const photo=(id, at, title)=>shot(id,at,at+4,{url:"https://upload.wikimedia.org/"+id+".jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:"+id+".jpg",sourceTitle:title,licence:"CC0",still:true});
+ const x=coldOpen([photo("a",0,"Canyon survey"),photo("b",200,"Hoover Dam collapse"),photo("c",210,"Teton Dam breach")],{topic:"Teton Dam"});
+ assert.equal(x.video[0].sourceTitle,"Teton Dam breach");
+ assert.equal(x.video[0].still,true);
+});
+
+test("author attribution must be real and cached moments cannot override an explicit film topic", () => {
+  const first = shot("a",0,4,{still:true});
+  const m={id:"m",kind:"video",score:.9,width:1280,at:5,seconds:12,title:"Teton Dam collapse",page:"https://archive.org/details/teton",url:"https://archive.org/download/teton/event.mp4",license:"CC BY 4.0"};
+  assert.equal(coldOpen([first],{topic:"Teton Dam",moments:{moments:[{...m,creator:"Unknown author"}]}}).change,null);
+  assert.equal(coldOpen([first],{topic:"Hoover Dam",moments:{topic:"Teton Dam",moments:[{...m,creator:"Example archive author"}]}}).change,null);
+  assert.equal(coldOpen([first],{topic:"Teton Dam",moments:{moments:[{...m,title:"Teton Dam memorial",creator:"Example archive author"}]}}).change,null);
+  assert.ok(coldOpen([first],{topic:"Teton Dam",moments:{moments:[{...m,creator:"Example archive author"}]}}).change);
+  const title = {...first,title:"The first filling"};
+  assert.equal(coldOpen([title],{topic:"Teton Dam",moments:{moments:[{...m,creator:"Example archive author"}]}}).change,null);
 });
