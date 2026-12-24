@@ -453,7 +453,11 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["boston molasses", "molasses flood", "purity distilling", "great molasses"],
     year: "1919",
     place: "North End, Boston",
-    mustSay: ["molasses flood", "molasses disaster", "molasses tank", "molasses explosion", "great molasses", "purity distilling", "commercial street", "north end"],
+    mustSay: ["molasses flood", "molasses disaster", "molasses tank", "molasses explosion", "great molasses", "purity distilling"],
+    // The neighbourhood is the story's place only as it then was: of 212 files of 24 Dec, 118 were today's North End.
+    placeSays: ["commercial street", "north end"],
+    placeUntil: 1940,
+    refuse: ["north end of lake", "beacon hill"],
     things: ["steel tank", "molasses", "North End", "elevated railway", "harbor"],
     commonsCategories: ["Category:Great Molasses Flood", "Category:North End, Boston"],
     commonsQueries: ["Great Molasses Flood", "Boston molasses flood 1919", "Purity Distilling Company", "molasses tank Commercial Street", "North End Boston 1919", "molasses flood damage", "Boston elevated railway 1919"],
@@ -595,7 +599,10 @@ export function assetOnTopic(asset, topic) {
   const own = [asset?.title, asset?.caption, asset?.description, page, ...(asset?.categories ?? [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
   if (refused.some((r) => own.includes(String(r).toLowerCase()))) return false;
   // A picture the event's own encyclopedia article shows (scripts/bank-wiki.mjs) need not repeat the name in its file record.
-  return !must.length || asset?.fromArticle === true || must.some((m) => own.includes(String(m).toLowerCase()));
+  if (!must.length || asset?.fromArticle === true || must.some((m) => own.includes(String(m).toLowerCase()))) return true;
+  // A place the story shares with everyone who lives there (`placeSays`, whole words): only a dated picture of the period counts.
+  const year = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
+  return year > 0 && year <= Number(seed?.placeUntil ?? 0) && /** @type {string[]} */ (seed?.placeSays ?? []).some((p) => new RegExp(`\\b${p.toLowerCase()}\\b`).test(own));
 }
 
 export function assetText(asset) {

@@ -22,7 +22,7 @@ export function greyGrid(buf, ffmpeg = "ffmpeg") {
 }
 
 /** Standard deviation of the grey levels inside the middle of the frame. @param {Buffer} g */
-export function spread(g) {
+export function greySpread(g) {
   let n = 0, sum = 0, squares = 0;
   for (let y = 8; y < H - 8; y += 1) for (let x = 16; x < W - 16; x += 1) { const v = g[y * W + x]; n += 1; sum += v; squares += v * v; }
   return Math.sqrt(Math.max(0, squares / n - (sum / n) ** 2));
@@ -49,7 +49,7 @@ export function halvesMatch(g) {
 /** What the scan is: a blank card back, a stereo card, or one picture. @param {Buffer|null} g @param {number} width @param {number} height */
 export function cardKind(g, width, height) {
   if (!g) return "picture";
-  if (spread(g) < BLANK_SPREAD) return "blank";
+  if (greySpread(g) < BLANK_SPREAD) return "blank";
   const shape = width / height;
   return shape >= 1.4 && shape <= 2.3 && halvesMatch(g) >= STEREO_MATCH ? "stereo" : "picture";
 }

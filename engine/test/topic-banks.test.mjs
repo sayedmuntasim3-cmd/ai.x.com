@@ -214,3 +214,16 @@ test("the Deepwater bank keeps the spill's own files, never cooking oil, spacecr
   assert.equal(on({ title: "Aplysina fulva", caption: "The Mesophotic and Deep Benthic Communities (MDBC) project, Deepwater Horizon settlement" }), false);
   assert.equal(on({ title: "BP’s Deepwater Horizon rig on fire in the Gulf of Mexico. (15010938489)", caption: "" }), false, "it shows oil burnt on open water");
 });
+
+test("a neighbourhood's name counts only for a picture of the period", () => {
+  const at = (/** @type {string} */ year) => assetOnTopic({ title: "Hanover Street, North End", year }, "boston-molasses-flood");
+  assert.equal(at("1912"), true);
+  assert.equal(at("2011"), false);
+  assert.equal(at(""), false);
+  assert.equal(assetOnTopic({ title: "Boston molasses area map", year: "" }, "boston-molasses-flood"), false);
+  assert.equal(assetOnTopic({ title: "Great Molasses Flood marker", year: "2011" }, "boston-molasses-flood"), true);
+});
+
+test("a subject heading is not the street", () => {
+  assert.equal(assetOnTopic({ title: "Trafalgar Square", description: "plazas commercial streets England", year: "1908" }, "boston-molasses-flood"), false);
+});

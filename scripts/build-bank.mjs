@@ -131,7 +131,7 @@ async function harvestCommons(topic, o, stats, articleImages = []) {
   // The wall's own phrases name the topic too: every "Los Angeles Aqueduct" file of the St. Francis film was refused without them.
   // A generic kind word ("suspension bridge") of a script-made seed is not a name.
   const generic = new Set(KINDS.flatMap((k) => k.must));
-  const strongNames = [topic.title, ...(topic.aliases ?? []), ...(topic.mustSay ?? []).filter((/** @type {string} */ m) => !generic.has(m))].map((n) => String(n).toLowerCase()).filter((n) => n.length >= 8);
+  const strongNames = [topic.title, ...(topic.aliases ?? []), ...(topic.mustSay ?? []).filter((/** @type {string} */ m) => !generic.has(m)), ...(topic.placeSays ?? [])].map((n) => String(n).toLowerCase()).filter((n) => n.length >= 8);
   /**
    * @param {any} page
    * @param {boolean} [requireMatch] true for a category member: a Commons category tree also holds
