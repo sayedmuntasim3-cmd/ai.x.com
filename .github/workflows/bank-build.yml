@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       topic:
-        description: "Topic id, several with commas, or all"
+        description: "Topic id, several with commas, all, or a new subject by name ('Vajont Dam disaster')"
         required: true
         default: "deepwater-horizon"
       limit:
@@ -135,6 +135,7 @@ jobs:
           mkdir -p proof
           find banks -name manifest.json -exec cp --parents {} proof/ \; 2>/dev/null || true
           cp bank.log proof/ 2>/dev/null || true
+          node scripts/bank-sheet.mjs banks proof || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

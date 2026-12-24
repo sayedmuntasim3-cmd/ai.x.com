@@ -2,6 +2,15 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, picture team, banks of real pictures (after #698)
+
+- **#698 merged and live** (64dc7f53).
+- **Banks:** a bank takes only pictures of its own subject; a new subject can be built by name. Trial builds, 48 random files looked at, real pictures before -> after: Johnstown 14 of 36 -> 44 of 48, St. Francis 7 of 36 -> 39 of 48, Oroville 9 of 36 -> 40 of 48, Vajont (new) 48 of 48, Molasses 40 of 48 of the period and place (8 the disaster itself). Silver Bridge failed (about 1 of 48 shows the bridge): not to be stored.
+- **Another structure's picture only on a line that names it.** Old River replay: 340 -> 2 shots, but distinct pictures 131 -> 38 and returns 44 -> 237, because only 33 of its 132 bank pictures are its own. No Old River film before it has more.
+- **AI count for the upload** is taken again from the shots as drawn.
+- Teton replay on main: returns within 600 s (holds not counted) 33 -> 2; the 196 same-picture pairs were one file.
+- **Not proven:** no finished film with this code or with the new banks. Next: store the five good banks from main, then a film from `claude/pictures-joint-4` (shot length and camera moves) against Deepwater 51662354523.
+
 ## 24 Dec 2026, picture team (#692, #693 and the third join)
 
 - **#692, #693 merged and live.** Bank clips can be opened by the eyes (Deepwater 0 -> 11 of 11), the bank's line pairs reach the plan (#686 did nothing without it), no lock on a one-word topic ("Flood"), real colour photographs are not recoloured, stills lightly sharpened, no 2.39 bars by default, archive cards cut to the photograph, tilted satellite strips refused. The last look only marks and warns.
