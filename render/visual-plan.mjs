@@ -1,6 +1,7 @@
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
+import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
 
@@ -64,7 +65,10 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (taken.some((v) => v.type === "black" || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked)) { skip("another designed shot there"); continue; }
     const before = from > out[first].start ? out[first] : out[first - 1];
     const after = to < out[last].end ? out[last] : out[last + 1];
-    if (before?.type === "card" || after?.type === "card") { skip("next to a card"); continue; }
+    // A plain card of words beside it is no designed card: the card laws give it a picture later. St. Francis (run 51416961984) lost 21 of
+    // its 28 planned drawings to such cards, and the fill then drew looser ones in their room.
+    const designed = (/** @type {any} */ v) => v?.type === "card" && !wordsOnly(v, true);
+    if (designed(before) || designed(after)) { skip("next to a card"); continue; }
     const frame = (/** @type {number} */ t) => Math.round(t * fps);
     const piece = (/** @type {any} */ v, /** @type {number} */ a, /** @type {number} */ b) => ({ ...v, start: a, end: b, frames: frame(b) - frame(a), ...(v.type === "clip" && !v.still ? { sourceIn: (Number(v.sourceIn) || 0) + (a - v.start) * (Number(v.speed) || 1) } : {}), punchIns: [], shakes: [] });
     const id = `${out[first].id}-V${placed.length}`;

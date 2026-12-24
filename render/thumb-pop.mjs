@@ -13,7 +13,8 @@ import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { thumbClaims } from "../engine/src/thumb-claims.mjs";
 import { checkThumbnailPlan, checkThumbnailWords } from "../engine/src/thumbnail-style.mjs";
 import { filmThumbWords } from "../engine/src/packaging.mjs";
-import { pictureKind, topicKeys } from "../engine/src/thumb-variants.mjs";
+import { isDisaster } from "../engine/src/moments.mjs";
+import { eventYear, pictureKind, topicKeys } from "../engine/src/thumb-variants.mjs";
 import { sharpenModel } from "./sharpen/sharpen.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
@@ -55,6 +56,25 @@ export function thumbRank(m) {
   return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - (SPILL.test(String(m.title ?? "")) && !IT_BURNS.test(String(m.title ?? "")) ? 1.2 : 0) + (SHOWS_IT.test(String(m.title ?? "")) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
 }
 
+/** Another work of the same story: the aqueduct that the St. Francis Dam fed is not the dam. */
+const OTHER_WORK = /\b(?:aqueduct|canal|penstocks?|power ?house|viaduct)\b/i;
+/**
+ * How far a picture is from the event's own hour. The St. Francis film (run 51416961984) wore a lump of concrete in dry
+ * grass, photographed in 2006, three times over: it is in colour, and the photographs of March 1928 are not. In a film about a
+ * failure, a picture whose title or date says it was made ten years later comes after those of its own time, and so does
+ * another work of the same story. Never refused: Old River has only later ones. Pure.
+ * @param {{ title?: string, date?: string, colour?: number }} m @param {{ topic: string, year?: number | null, disaster?: boolean }} o
+ * @returns {number} what to take off the picture's rank
+ */
+export function offTheHour(m, o) {
+  if (!o.disaster) return 0;
+  const title = String(m.title ?? "");
+  // The date of an old grey print is often the day it was scanned; a colour picture's date is its own.
+  const years = (`${Number(m.colour) >= 9 ? m.date ?? "" : ""} ${title}`.match(/\b(?:1[89]\d\d|20\d\d)\b/g) ?? []).map(Number);
+  const other = OTHER_WORK.exec(title)?.[0];
+  return (o.year && years.length && Math.min(...years) >= o.year + 10 ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0);
+}
+
 /** A picture this far under the film's best one (thumbRank) is a weaker thumbnail than a second look at the best. */
 export const MUCH_WEAKER = 1;
 /**
@@ -83,13 +103,13 @@ const ABOUT_IT = new Set(["left", "gone", "never", "first", "fill", "safe", "age
  * @param {{ title?: string, description?: string, tags?: string[] }} m @param {string} topic @param {string[]} [aliases]
  */
 export function namesIt(m, topic, aliases = []) {
-  const record = `${m.title ?? ""} ${m.description ?? ""} ${(m.tags ?? []).join(" ")}`.toLowerCase();
-  const key = topicKeys(topic).name;
+  const record = `${m.title ?? ""} ${m.description ?? ""} ${(m.tags ?? []).join(" ")}`.toLowerCase().replace(/\bsaint\b/g, "st");
+  const key = topicKeys(topic).name.map((w) => (w === "saint" ? "st" : w));
   const other = /\b([a-z'é-]+) (?:spillway|dam|bridge|levee|tunnel|platform)\b/.exec(String(m.title ?? "").toLowerCase())?.[1];
   if (other && key.length && !key.includes(other) && !/^(the|a|of|this|concrete|earth|arch|main)$/.test(other)) return false;
   // The helper or the replacement built beside it later is not the structure that the fact is about.
   if (/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(String(m.title ?? "")) && !/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(topic)) return false;
-  return (key.length > 0 && key.every((w) => new RegExp(`\\b${w}\\b`).test(record))) || aliases.some((a) => record.includes(a.toLowerCase()));
+  return (key.length > 0 && key.every((w) => new RegExp(`\\b${w}\\b`).test(record))) || aliases.some((a) => record.includes(a.toLowerCase().replace(/\bsaint\b/g, "st")));
 }
 /** May this claim stand on this picture? Pure. @param {{ device: string }} w @param {{ people?: number, title?: string }} m */
 export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >= 0.06 || PEOPLE.test(String(m.title ?? ""))));
@@ -134,9 +154,16 @@ export async function popThumbnails(o) {
   /** @type {any} */
   let moments = null;
   try { moments = o.pictures ? { moments: o.pictures } : JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
-  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: o.pictures ? (thumbRank(m) > 0 ? m.score : -1) : thumbRank(m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
+  const hour = { topic: o.topic, year: eventYear(o.topic, o.narration), disaster: isDisaster(o.topic, o.narration) };
+  // Last, but still there: a film whose only pictures are later ones keeps them.
+  const own = (/** @type {number} */ rank, /** @type {any} */ m) => (rank > 0 ? Math.max(0.01, rank - offTheHour(m, hour)) : rank);
+  const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: own(o.pictures ? (thumbRank(m) > 0 ? m.score : -1) : thumbRank(m), m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path)).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
   // No question is added for want of a claim: a card with nothing at stake is not made (lead, 23 Dec).
-  const words = popWords(o);
+  const all = popWords(o);
+  // How long a dam was is no stake in a film about its failure ("661 FEET LONG", St. Francis): with two stronger lines in hand
+  // the strongest is said again on another picture instead.
+  const stakes = all.filter((w) => w.device !== "size");
+  const words = hour.disaster && stakes.length >= 2 ? stakes : all;
   if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
   const model = o.model !== undefined ? o.model : await sharpenModel({ python: o.python, log }).catch(() => null);
   /** @type {any[]} */
@@ -152,7 +179,10 @@ export async function popThumbnails(o) {
   const closerStill = shown.filter((/** @type {any} */ m) => m.kind !== "video" && Number(m.width) >= 480).slice(0, 2);
   const again = o.pictures ? [] : [...turns, ...[1, 2].flatMap((vary) => closerStill.map((/** @type {any} */ m) => ({ ...m, vary })))].map((/** @type {any} */ m) => ({ ...m, repeat: true }));
   const used = new Set();
-  for (const m of [...turns, ...again]) {
+  // The strongest line again on a picture of the event's own time beats a new line on a rock photographed eighty years later.
+  const late = (/** @type {any} */ m) => offTheHour(m, hour) > 0;
+  const order = [...turns, ...again].filter((m) => !late(m)).concat([...turns, ...again].filter(late));
+  for (const m of order) {
     if (made.length >= (o.count ?? 3)) break;
     if (used.has(`${m.id}/${m.vary ?? 0}`)) continue;
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;

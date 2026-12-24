@@ -8,6 +8,21 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - `render/hold-limit.mjs`: a held still ends after 9 s (the critic's own limit); the next held shot takes another still of the film or its topic bank, by its words, then the least used. A viewer's comment is never lent to other lines.
 - Measured on that film's own final plan, not on a new render: longest time on one still 106.5 -> 11.5 s, most used still 33 -> 10 shots. The number of different pictures stays about 57: more pictures of the event are the next need.
 
+## 24 Dec 2026, three false pictures of the St. Francis film
+Found by the frames session: earth-dam cutaways in a concrete-dam film (now taken off from the visual plan's `structure`, or from what the narration says the dam is made of), a viewer's joke held 30 s over the
+families asleep below the dam (a comment card is no longer a donor for held beats), a report page reading "closely, J" and "bomb" (now the sentence that cites the report). Unit tests only; not seen in a render.
+## 24 Dec 2026, a name only on its own picture
+The St. Francis film wrote "Hoover Dam" over the St. Francis Dam, "Pacific Ocean" over a street, and "St" and "J" alone (found by the frames session). A name label now needs the picture's own title to say it,
+checked again after the renderer's picture swaps; "St." and initials belong to the name (`engine/src/word-lower-thirds.mjs`). Unit tests only; not seen in a new render (the running Deepwater film started before it).
+## 23 Dec 2026, one picture held for a minute
+St. Francis film (run 51416961984): 871 of 1805 s were runs over 9 s of one picture. A held beat past 9 s now takes another picture (`render/card-laws.mjs` spreadHolds: under 3 showings, 60 s apart);
+a planned drawing is no longer dropped for a plain word card beside it; a crop is never wider than an odd-width file (that lost two sound pictures and blocked the film).
+Proof: unit tests; replay on the film's own list, photo runs over 9 s 710 -> 375 s. Not seen in a new render.
+## 2026-12-23: a failure is shown in pictures of its own time
+
+- St. Francis (run 51416961984) got three thumbnails of one 2006 rock. Later pictures and other works of the story now come last (`offTheHour`),
+  and a mere size is no line for a failure. Redrawn from that film's own pictures: three different photographs of the broken dam. Not yet seen in a new film.
+
 ## 23 Dec 2026, motion: no cut sentences on cards
 Film 705's timeline held cards like "Not know how deep the hole was" and "Thing that was protecting everybody else."
 (the 7-word cap cut inside clauses). A card is now cut only at a clause edge; with no such phrase the picture behind it

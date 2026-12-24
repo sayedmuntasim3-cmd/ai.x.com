@@ -9,7 +9,9 @@
  */
 import { bareWordsCard, cleanCardText, shortCardText } from "../engine/src/card-text.mjs";
 import { wearRecord } from "../engine/src/credit-chips.mjs";
-import { heldFootage } from "../engine/src/split-shots.mjs";
+import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
+import { heldFootage, quotedComment } from "../engine/src/split-shots.mjs";
+import { topicWords } from "../engine/src/blank-shots.mjs";
 import { LAW, cardText, isStill, overPicture, templateOf, wordCount } from "./film-laws.mjs";
 
 /** @param {any} v */
@@ -40,13 +42,13 @@ export function capCardWords(video, max = LAW.cardWords) {
 }
 
 /** A card that is only words: safe to give its beat to the picture beside it. @param {any} v */
-function wordsOnly(v, plainDiagram = false) {
+export function wordsOnly(v, plainDiagram = false) {
   return Boolean(v && v.type === "card" && !v.counter && !v.map && !v.chart && !v.chapterTitle && !v.moment && !v.highlight && !v.split?.length && !v.kit && v.style !== "paper"
     && !(v.graphic && v.graphic.template) && (plainDiagram ? !/^(mechanism|timeline)$/.test(String(v.shotType ?? "")) && !v.mechFill : !/^(mechanism|diagram|timeline)$/.test(String(v.shotType ?? ""))));
 }
 
 /** @param {any} v */
-const pictured = (v) => Boolean(v && v.type === "clip" && v.url && overPicture(v));
+const pictured = (v) => Boolean(v && v.type === "clip" && v.url && overPicture(v) && !quotedComment(v));
 
 /**
  * @param {any[]} video shots in time order @param {{ maxRun?: number }} [o]
@@ -112,6 +114,66 @@ export function holdPlainCards(video, o = {}) {
     held.push({ id: idOf(v), from: idOf(donor) });
   });
   return { held };
+}
+
+/** One picture may hold the beats after it this long (the critic's own hold limit); then the next held beat shows another. */
+export const HOLD_RUN = 9;
+
+/**
+ * The passes above hand a card's beat to the picture beside it, and that picture may itself be held: the St. Francis film
+ * (run 51416961984) stood on one photograph for 76 s, and half of its 30 minutes were such runs. Past HOLD_RUN seconds the held beat
+ * takes another picture of the film or its bank: a real photograph, shown under REPEAT_RULE.limit times, not on screen within
+ * REPEAT_RULE.floorSeconds, the one that shares most words with the line first, then the least used. With none free it stays as it is.
+ * @param {any[]} video changed in place @param {{ pool?: any[], bad?: Set<string>, captions?: any[], maxRun?: number }} [o] pool: bank pictures the topic lock let through
+ * @returns {{ spread: { id: string, url: string }[], stuck: string[] }} the beats that got another picture, and those that found none
+ */
+export function spreadHolds(video, o = {}) {
+  const list = video ?? [], maxRun = o.maxRun ?? HOLD_RUN;
+  /** @type {{ id: string, url: string }[]} */ const spread = [];
+  /** @type {string[]} */ const stuck = [];
+  const words = (/** @type {any} */ x) => new Set(topicWords(`${x.sourceTitle ?? x.title ?? ""} ${x.caption ?? ""}`));
+  /** @type {Map<string, any>} */ const choice = new Map();
+  const add = (/** @type {any} */ x) => { const url = String(x?.url ?? ""); if (url && !choice.has(url) && !o.bad?.has(url)) choice.set(url, { from: { ...x }, words: words(x) }); };
+  for (const e of o.pool ?? []) if (e?.photo === true && e.still !== false && !e.document && !e.aiGenerated) add(e);
+  for (const v of list) if (pictured(v) && v.still && !v.smallDocument && !v.docMoment && !v.elsewhere && !v.illustration && !v.owner && !/^image \d+ of /i.test(String(v.sourceTitle ?? "")) && /^https?:/i.test(String(v.url))) add(v);
+  const spoken = (o.captions ?? []).flatMap((c) => c.words ?? []);
+  const uses = (/** @type {string} */ url) => list.filter((v, i) => v?.url === url && list[i - 1]?.url !== url).length;
+  const near = (/** @type {string} */ url, /** @type {any} */ v) => list.some((x) => x?.url === url && Number(x.start) < Number(v.end) + REPEAT_RULE.floorSeconds && Number(x.end) > Number(v.start) - REPEAT_RULE.floorSeconds);
+  let from = 0, /** @type {any} */ old = null, /** @type {any} */ now = null;
+  list.forEach((v, i) => {
+    const prev = list[i - 1];
+    if (!pictured(v) || !pictured(prev)) { old = now = null; from = Number(v?.start) || 0; return; }
+    const holds = (v.held || v.contiguous) && v.still && !v.owner && !v.locked && !v.coldOpen && !v.chapterTitle;
+    // The rest of a run whose picture was changed goes on with the new one.
+    const follows = now && holds && v.url === old;
+    if (!follows && v.url !== prev.url) { old = now = null; from = Number(v.start); return; }
+    if (!follows) now = null;
+    if (Number(v.end) - from <= maxRun + 0.001) { if (follows) wear(v, now); return; }
+    if (!holds) return;
+    const line = new Set(topicWords(`${spoken.filter((w) => w.start >= v.start - 0.05 && w.start < v.end).map((w) => w.text).join(" ")} ${v.said ?? ""}`));
+    let best = null, score = -Infinity;
+    for (const [url, c] of choice) {
+      const n = uses(url);
+      if (n >= REPEAT_RULE.limit || near(url, v)) continue;
+      const s = [...c.words].filter((w) => line.has(w)).length * 10 - n;
+      if (s > score) { best = c.from; score = s; }
+    }
+    if (!best) { stuck.push(idOf(v)); if (follows) wear(v, now); return; }
+    old = follows ? old : v.url;
+    now = best;
+    from = Number(v.start);
+    wear(v, now);
+    delete v.contiguous;
+    spread.push({ id: idOf(v), url: String(now.url) });
+  });
+  return { spread, stuck };
+}
+
+/** @param {any} v @param {any} donor a still */
+function wear(v, donor) {
+  wearRecord(v, donor);
+  for (const k of ["relevance", "crop", "framing", "frame", "focus", "detail", "sharp", "spares"]) delete v[k];
+  Object.assign(v, { url: donor.url, ...heldFootage(donor, v), held: true, contiguous: true });
 }
 
 /**
