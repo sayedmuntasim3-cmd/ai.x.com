@@ -69,6 +69,41 @@ function makesRun(kinds, i, kind) {
 }
 
 /**
+ * Library pictures onto the shots they were chosen for, before the empty shots are repaired. The repair (blank-shots.mjs) fills every empty
+ * shot of a locked film with a bank picture even when no word fits, so by the time `applyStrategy` runs no plain card is left (Deepwater run
+ * 51461947355: 75 empty -> 0, then "0 shots re-chosen"). Only an empty shot or a plain card is given one; each picture is shown once.
+ * Changes `video` in place. @param {any[]} video @param {any[]} picks entries with `for: {start, end}`
+ * @param {{ empty?: Iterable<string>, bad?: Set<string>, people?: string[], narrationAt?: (a: number, b: number) => string, aiShareMax?: number }} [o]
+ * @returns {{ id: string, url: string }[]}
+ */
+export function seatForLines(video, picks, o = {}) {
+  const empty = new Set([...(o.empty ?? [])].map(String));
+  const kinds = video.map((v) => (empty.has(String(v.id)) ? "kinetic" : strategyKind(v)));
+  const max = Math.floor((kinds.filter((k) => k !== "black").length || 1) * (o.aiShareMax ?? STRATEGY_RULE.aiShareMax));
+  let used = kinds.filter((k) => k === "ai").length;
+  /** @type {{ id: string, url: string }[]} */ const seated = [];
+  for (const p of picks ?? []) {
+    if (used >= max) break;
+    if (!p?.for || !p.url || o.bad?.has(String(p.url)) || video.some((v) => v.url === p.url)) continue;
+    // A long shot may have been cut into parts since the picture was chosen: it takes the longest part that lies mostly inside its line.
+    let at = -1, most = 0;
+    for (let i = 0; i < video.length; i += 1) {
+      const a = Number(video[i].start), b = Number(video[i].end), over = Math.min(b, p.for.end) - Math.max(a, p.for.start);
+      if (kinds[i] !== "kinetic" || over < (b - a) / 2 || over <= most || makesRun(kinds, i, "ai")) continue;
+      if (claimsFact(o.narrationAt ? o.narrationAt(a, b) : String(video[i].text ?? ""), o.people)) continue;
+      at = i; most = over;
+    }
+    if (at < 0) continue;
+    const v = video[at];
+    for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "spares"]) delete v[f];
+    Object.assign(v, { type: "clip", url: p.url, sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence ?? null, sourceTitle: p.title ?? "", sourceIn: 0, still: true, motion: "push", held: false, shotType: "reconstruction", ai: true, aiGenerated: true, chip: STRATEGY_RULE.aiChip });
+    kinds[at] = "ai"; used += 1;
+    seated.push({ id: String(v.id), url: String(p.url) });
+  }
+  return seated;
+}
+
+/**
  * Re-choose the pictures of a plan by the ladder and the variety rule. Only a plain kinetic card, or the 3rd+ shot of a run of one
  * kind, is replaced; a real photo, a figure, a mechanism or a map already in the plan is never taken away.
  * @param {any[]} video
