@@ -10,7 +10,7 @@ const read = new Set([...source.slice(from, source.indexOf("\n}\n", from)).match
 const call = source.slice(source.indexOf("await guardTimeline(t, {")).split("\n")[0];
 
 /** Known and reported, not yet passed. Take a name out when it is wired; never add one to make this pass. */
-const NOT_YET = new Set(["bankLines", "bankAi"]);
+const NOT_YET = new Set(["bankAi"]);
 /** Has its own default inside the pass. */
 const DEFAULTED = new Set(["ffprobe"]);
 
