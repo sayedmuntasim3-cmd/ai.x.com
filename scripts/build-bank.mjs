@@ -77,7 +77,7 @@ function args(argv) {
 
 const HELP = `build-bank: harvest a topic's picture bank.
 
-  --topic <id|all>     ${BANK_TOPICS.map((t) => t.id).join(", ")}
+  --topic <id,id|all>  ${BANK_TOPICS.map((t) => t.id).join(", ")}
   --match "<text>"     the bank for a film's topic, by the event it names (a film calls it this way)
   --pack <slug>        harvest a topic pack's own bank (engine/data/topic-packs/<slug>.json)
   --limit <n>          most assets kept per topic (default 400)
@@ -1313,6 +1313,16 @@ export async function within(work, ms, what) {
 export const ASSET_MS = 300_000, GRACE_MS = 480_000;
 /** The owner's Drive folder may take this long: in run 51523157952 it took 67 minutes, the job was stopped and no picture was downloaded. */
 export const LIBRARY_MS = 15 * 60_000;
+/** New downloads from the Drive folder stop here, so what was fetched is still tagged and returned inside LIBRARY_MS; the cache keeps it. */
+export const LIBRARY_DOWNLOAD_MS = 9 * 60_000;
+/** A run of several topics starts no new one after this, and every download ends by RUN_END_MS, inside the workflow's 80 minutes. */
+export const RUN_START_MS = 45 * 60_000, RUN_END_MS = 70 * 60_000;
+
+/** The oldest bank first (one never built before all), so a run that is cut off moves on the next night. @param {any[]} seeds @param {any[]} index */
+export function oldestFirst(seeds, index) {
+  const at = new Map((index ?? []).map((t) => [t.id, Date.parse(t.updatedAt) || 0]));
+  return [...seeds].sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+}
 
 /**
  * One upload, tried up to 4 times: a dropped connection (ECONNRESET), a busy server (429, 5xx) or a timeout is
@@ -1341,6 +1351,8 @@ export async function putFile(url, token, body, opts = {}) {
   throw last instanceof Error ? last : new Error(`upload ${url}: failed`);
 }
 
+const minutesSince = (/** @type {number} */ t) => ((Date.now() - t) / 60_000).toFixed(1);
+
 /** @param {any} o @param {any} topic @param {number} indexNo */
 async function buildOne(o, topic) {
   const stats = { resized: 0, refusedLicence: 0, refusedSmall: 0, refusedDuplicate: 0, refusedLogo: 0, refusedKind: 0, refusedSize: 0, refusedNotPicture: 0, refusedUnrelated: 0, errors: [] };
@@ -1364,14 +1376,15 @@ async function buildOne(o, topic) {
     /** @type {any} */
     let timer;
     const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), Math.min(left, 2 ** 31 - 1)); });
+    const began = Date.now();
     const got = await Promise.race([ask, late]);
     clearTimeout(timer);
     if (got === null) { ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
     const list = got;
     harvested.push(...list);
-    console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far)`);
+    console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far, ${minutesSince(began)} min)`);
   };
-  await step("commons", harvestCommons(topic, o, stats));
+  await step("commons", () => harvestCommons(topic, o, stats));
   await step("nasa", () => harvestNasa(topic, o, stats));
   await step("loc", () => harvestLoc(topic, o, stats));
   await step("chronicling-america", () => harvestNewspapers(topic, o, stats));
@@ -1388,7 +1401,7 @@ async function buildOne(o, topic) {
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
   // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
   // (run 50341661189), so no picture was ever downloaded or uploaded. The nightly build keeps it.
-  if (o.ownerLibrary !== false) await step("owner-library", () => harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }), LIBRARY_MS);
+  if (o.ownerLibrary !== false) await step("owner-library", () => harvestOwnerLibrary(topic, o, stats, { downloadUntil: Date.now() + LIBRARY_DOWNLOAD_MS }).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }), LIBRARY_MS);
   else console.log("  owner-library: skipped for this build");
   // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
   const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
@@ -1531,8 +1544,8 @@ async function buildOne(o, topic) {
   return { manifest, stats };
 }
 
-/** @param {any} o @param {any[]} built */
-async function upload(o, built) {
+/** @param {any} o @param {any[]} built the banks to store @param {any[]} [indexed] every bank of this run stored so far, these included */
+async function upload(o, built, indexed = built) {
   const token = process.env.STUDIO_TOKEN;
   if (!token) {
     console.log("No STUDIO_TOKEN: the bank is written locally only.", );
@@ -1553,7 +1566,7 @@ async function upload(o, built) {
   const previous = await fetch(bankIndexUrl(o.base)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   /** @type {Map<string, any>} */
   const topics = new Map((previous?.topics ?? []).map((t) => [t.id, t]));
-  for (const { manifest } of built) {
+  for (const { manifest } of indexed) {
     const seed = BANK_TOPICS.find((t) => t.id === manifest.topic) ?? { id: manifest.topic, title: manifest.title };
     topics.set(manifest.topic, bankIndexEntry(seed, manifest.assets, manifest.builtAt));
   }
@@ -1605,14 +1618,29 @@ async function main() {
       o.topic = o.topic || seed.id;
     } catch (error) { console.error(`No seed file "${o.seedFile}": ${error instanceof Error ? error.message : error}`); process.exitCode = 1; return; }
   }
-  const list = o.topic === "all" ? seeds : seeds.filter((t) => t.id === o.topic);
+  const wanted = o.topic.split(",").map((/** @type {string} */ s) => s.trim());
+  let list = o.topic === "all" ? seeds : seeds.filter((t) => wanted.includes(t.id));
   if (!list.length) { console.error(`No topic "${o.topic}".\n${HELP}`); process.exitCode = 1; return; }
   await mkdir(o.out, { recursive: true });
   /** @type {any[]} */
   const built = [];
-  for (const topic of list) {
+  const several = list.length > 1;
+  if (several) list = oldestFirst(list, (await fetch(bankIndexUrl(o.base), { signal: AbortSignal.timeout(30_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null))?.topics);
+  if (several) console.log(`Oldest bank first: ${list.map((t) => t.id).join(", ")}`);
+  const start = Date.now();
+  for (const [n, topic] of list.entries()) {
+    if (several && Date.now() - start > RUN_START_MS) { console.log(`\nStopped after ${minutesSince(start)} min; left for the next run: ${list.slice(n).map((t) => t.id).join(", ")}`); break; }
     console.log(`\n${topic.title} (${topic.id})`);
-    const { manifest, stats } = await buildOne(o, topic);
+    const began = Date.now();
+    // Each topic has its own download time: one shared deadline left later topics with nothing, to be stored over a good bank.
+    if (several && o.minutes > 0) o.deadline = Math.min(began + o.minutes * 60_000, start + RUN_END_MS);
+    let result;
+    try { result = await buildOne(o, topic); }
+    catch (error) {
+      if (!several) throw error;
+      console.error(`  ${topic.id} failed: ${error instanceof Error ? error.message : error}`); process.exitCode = 1; continue;
+    }
+    const { manifest, stats } = result;
     built.push({ manifest });
     console.log(`  kept ${manifest.counts.assets} (${manifest.counts.photos} photos, ${manifest.counts.footage} footage) from ${manifest.sources.join(", ") || "no source answered"}`);
     console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);
@@ -1620,8 +1648,17 @@ async function main() {
     console.log(`  refused: ${stats.refusedLicence} licence, ${stats.refusedSmall} small, ${stats.refusedDuplicate} duplicate, ${stats.refusedLogo} logo, ${stats.refusedSize} oversized, ${stats.refusedNotPicture} not a picture, ${stats.refusedUnrelated} unrelated`);
     for (const x of (stats.samples ?? []).filter((/** @type {any} */ y) => y.kind !== "unrelated").slice(0, 25)) console.log(`    refused ${x.kind}: ${x.title} (${x.detail})`);
     for (const e of manifest.errors) console.log(`  ! ${e}`);
+    console.log(`  ${topic.id}: built in ${minutesSince(began)} min`);
+    // Stored at once: a run that is stopped later keeps every finished topic. The index takes all of this run's banks each time.
+    if (o.upload) {
+      const sent = Date.now();
+      try { await upload(o, [{ manifest }], built); console.log(`  ${topic.id}: stored in ${minutesSince(sent)} min`); }
+      catch (error) {
+        if (!several) throw error;
+        built.pop(); console.error(`  ${topic.id} not stored: ${error instanceof Error ? error.message : error}`); process.exitCode = 1;
+      }
+    }
   }
-  if (o.upload) await upload(o, built);
   console.log("\nTopic | assets | photos | footage | bytes");
   let total = 0;
   for (const { manifest } of built) {
