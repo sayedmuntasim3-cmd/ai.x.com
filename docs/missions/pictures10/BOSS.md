@@ -8,7 +8,9 @@ account (254c...), red on every merge for days; it is not the live site. The liv
 Next, in this order:
 1. DONE 16:43 UTC: PR #693 merged as a3c6e35c, live deploy green, health 200.
 2. Bank build of `deepwater-horizon` from main: run 51621741374 (started 16:09 UTC; the other Deepwater film was past its plan).
-3. ONE proof film, Deepwater, after 2 and after film 51599706635 has finished (one film at a time). Tell "বস 2" before the start. Baseline 51534959760: pictures 4.5, film 7.9.
+Film slot, agreed with "বস 2" at 16:45 UTC: first film 51599706635 ends, then its Johnstown film (24-johnstown-flood-v5, with #692 and #693 merged in,
+   so it is a first reading of our code; the live Johnstown bank is still the old one). It sends a message when Johnstown ends. Only then ours.
+3. ONE proof film, Deepwater, after 2 and after Johnstown. #691 (77 drawings) may be in main by then: say so with the numbers. Tell "বস 2" before the start. Baseline 51534959760: pictures 4.5, film 7.9.
    Read `Clips:`, `Last look:`, `Fresh pictures:` in its log, then look.py + bench.mjs, and watch it by eye.
 
 ## The next join after that
@@ -43,7 +45,7 @@ not move, out of place 1 (SC0159-2). Best Teton stays 51247132161 (8.0).
 | 3 | fresh session opened: St. Francis supply (49 true pictures, 500+ shots), Johnstown, Molasses. Trial banks are smaller but truer: Oroville 400 -> 87 (40 of 48 real), Vajont 0 -> 102 (48 of 48); none uploaded | I decide on the upload |
 | 4 | nightly bank build repaired in code (c906a179), CI trial running | wait for the first film with its clips |
 | 5 | own session again (15:50 UTC handover). c6092a87 must NOT be joined: Old River replay got worse (cards 274 -> 297, shown 105 -> 90 of 392, distinct 60 -> 35), suspect `recordRefusal` in capCandidates; explain or switch off first | time guard: prove its effect |
-| 6 | archived at 222k tokens, b and c accepted, all pushed | open a fresh session when a place is free: the `elsewhere` rule above, measured on the saved Old River plan, no shot may become empty |
+| 6 | fresh session: the `elsewhere` rule on the Old River plan, then the causes of repeats on Teton 51591905593 | fix the biggest cause that is code |
 | 7 | all four steps done and joined (#693); session archived at 324k | after the proof film: thin scan edges, casts measured |
 | 8 | shot length 4.1-5.7 s, reasons for moves, then-and-now | keep off #691's lines in weak-joins.mjs |
 
