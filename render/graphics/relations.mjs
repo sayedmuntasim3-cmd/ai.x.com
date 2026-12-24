@@ -19,6 +19,19 @@ export function relation(text){
       "Rock section",cooling?"Contraction cracks":s.includes("larger")?"Wider joints":"Fractured rock",
       [section,...[45,72,100].flatMap(x=>PARTS.crack({x,y:27,len:32,angle:72,step:1,jag:6,amp:2}))]);
   }
+  // A level change says nothing about the inlet, gate operation or actual depth.
+  // Accept a complete, unquantified statement only. The reference stays fixed.
+  const level=/^(?:the )?(?:water (?:level )?in (?:the |a )?(lock chamber|tank)|(lock chamber|tank)['’]s water level) (?:(?:has|had) (risen|fallen|dropped)|(rose|rises|fell|falls|dropped|drops))[.!]?$/.exec(s.trim());
+  if(level){
+    const chamber=(level[1]||level[2])==="lock chamber", verb=level[3]||level[4];
+    const up=verb.startsWith("r"), start=up?51:34, end=up?34:51;
+    const water=y=>"M36 "+y+"H124V62H36Z";
+    return draw(chamber?"Lock chamber":"Water tank",verb,"Initial level",up?"Level rises":"Level falls",[
+      {...path(water(start),"cyan"),fill:.58,to:{d:water(end),step:1}},
+      {...path("M32 24V66H128V24H124V62H36V24Z"),fill:.6},
+      {...path("M36 "+start+"H124","paper",1),w:.55},
+      {kind:"arrow",x1:80,y1:start,x2:80,y2:end,step:1,tone:"orange",w:1.2}]);
+  }
   if(/\bhydraulic fracturing\b/.test(s))
     return wrap("fracture","fracturing",layers({kind:"fracture",title:"Hydraulic fracture",outcome:"Pressure opens crack"}));
   if(/\bthrough (?:the )?cracked (?:rhyolite|rock|granite|basalt)\b/.test(s) && /\bwater\b/.test(s))

@@ -129,3 +129,19 @@ test("a season called spring draws no seepage",()=>{
     assert.equal(planExplanations(t).some((d)=>d.signature==="section/spring"),false,line);
   }
 });
+
+test("a rejected cut does not consume the next spoken spillway explanation",()=>{
+  const t=timeline(["The dam held water.","The main spillway carried the overflow.","The sky was blue.","The main spillway carried the overflow."]);
+  t.video[0].type="card";
+  const cuts=planExplanations(t);
+  assert.deepEqual(cuts.map(c=>[c.id,c.signature]),[["s3","section/spill"]]);
+});
+test("automated sections preserve licensed owner pictures and explicit cold opens",()=>{
+  for(const attrs of [{licence:"Owner supplied"},{coldOpen:true}]){
+    const t=timeline(["The dam held water.","The main spillway carried the overflow."]);
+    Object.assign(t.video[1],attrs);
+    const before=structuredClone(t.video[1]);
+    planExplanations(t);
+    assert.deepEqual(t.video[1],before);
+  }
+});
