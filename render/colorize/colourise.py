@@ -125,14 +125,19 @@ def main():
     for j in jobs:
         r = {"src": j["src"], "dst": j["dst"], "grey": False, "coloured": False, "why": "", "seconds": 0.0}
         results.append(r)
-        img = cv2.imread(j["src"], cv2.IMREAD_COLOR)
-        if img is None or min(img.shape[:2]) < 16:
-            r["why"] = "unreadable"
-            continue
-        spread, page = greyness(img)
-        r["spread"] = round(spread, 2)
-        if spread >= GREY_SPREAD or not print_tint(img):
-            r["why"] = "already in colour"
+        # One bad file (cv2 raises on a huge one) must not stop the colouring of all the others.
+        try:
+            img = cv2.imread(j["src"], cv2.IMREAD_COLOR)
+            if img is None or min(img.shape[:2]) < 16:
+                r["why"] = "unreadable"
+                continue
+            spread, page = greyness(img)
+            r["spread"] = round(spread, 2)
+            if spread >= GREY_SPREAD or not print_tint(img):
+                r["why"] = "already in colour"
+                continue
+        except Exception as e:  # noqa: BLE001
+            r["why"] = f"unreadable: {e}"[:200]
             continue
         r["grey"] = True
         if page > PAGE_SHARE:
