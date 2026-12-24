@@ -25,7 +25,7 @@ Pictures 4.7 -> 4.4, animation 2.1 -> 2.4, retention 10 -> 6, the rest the same.
 Pictures: 270 -> 240 different ones, held shots 29 -> 83: a picture of the days after that has no better one free now holds its neighbour. The bank has run dry (406 pictures, 186 unused, about 35 of them neither clean-up nor a view from space), so only more drawings or real rig pictures help.
 `render/sharpen/swap.mjs`: shots measured side by side could all take one spare; it is counted when it is taken. Neither change is seen in a film yet.
 ## 24 Dec 2026, one silent server no longer loses a whole bank
-Bank build 51509051409 (Deepwater) hit the job's 90 minutes and left nothing, not even a log; the run before took 62. Where it stood is not known. `scripts/build-bank.mjs`: each download is given up after 5 minutes, the last ones end
+Bank build 51509051409 (Deepwater) hit the job's 90 minutes and left nothing, not even a log; the run before took 62. The second run (51523157952) shows where: the owner's Drive library, 67 minutes on this step, because both were started without `--no-owner-library`. That step now gets 15 minutes. `scripts/build-bank.mjs`: each download is given up after 5 minutes, the last ones end
 8 minutes after the deadline, an upload is given up after 2 minutes and tried again, files go up six at a time, a film with several cuts is fetched once; the step ends at 80 minutes so its log is kept. Picks alone, locally: 17 of 17, 8 clips, 7 s.
 ## 24 Dec 2026, a hanging package mirror no longer stops a film
 Deepwater (51495794150): render part 6 failed after three tries of six minutes to install ffmpeg, all at the same silent mirror. `.github/scripts/install.sh` goes to another mirror from the second try, drops a silent connection after 20 s,

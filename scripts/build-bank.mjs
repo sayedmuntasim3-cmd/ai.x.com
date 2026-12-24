@@ -1249,6 +1249,8 @@ export async function within(work, ms, what) {
 }
 /** One asset's longest time, and how long after the deadline the last downloads and the hand-picked ones may still take. */
 export const ASSET_MS = 300_000, GRACE_MS = 480_000;
+/** The owner's Drive folder may take this long: in run 51523157952 it took 67 minutes, the job was stopped and no picture was downloaded. */
+export const LIBRARY_MS = 15 * 60_000;
 
 /**
  * One upload, tried up to 4 times: a dropped connection (ECONNRESET), a busy server (429, 5xx) or a timeout is
@@ -1290,11 +1292,11 @@ async function buildOne(o, topic) {
   // whole 5 minutes asking 18 sources, found 23 candidates and was stopped before one was downloaded (0 -> 0 pictures).
   // A source is not asked past the search deadline, and a slow one is left behind at it; what came back is downloaded.
   const searchEnds = o.searchDeadline ?? Infinity;
-  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p */
-  const step = async (name, p) => {
+  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] */
+  const step = async (name, p, most = Infinity) => {
     // --only <step>: ask one source alone (a check of the owner's new reels: --only owner-library --no-upload).
     if (o.only && name !== o.only) { if (typeof p !== "function") p.catch(() => {}); return; }
-    const left = searchEnds - Date.now();
+    const left = Math.min(searchEnds - Date.now(), most);
     if (left <= 0) { if (typeof p !== "function") p.catch(() => {}); console.log(`  ${name}: not asked (the search time is used; downloading what was found)`); return; }
     const ask = typeof p === "function" ? p() : p;
     /** @type {any} */
@@ -1302,7 +1304,7 @@ async function buildOne(o, topic) {
     const late = new Promise((resolve) => { timer = setTimeout(() => resolve(null), Math.min(left, 2 ** 31 - 1)); });
     const got = await Promise.race([ask, late]);
     clearTimeout(timer);
-    if (got === null) { ask.catch(() => {}); console.log(`  ${name}: left behind at the search deadline (downloading what was found)`); return; }
+    if (got === null) { ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
     const list = got;
     harvested.push(...list);
     console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far)`);
@@ -1324,7 +1326,7 @@ async function buildOne(o, topic) {
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
   // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
   // (run 50341661189), so no picture was ever downloaded or uploaded. The nightly build keeps it.
-  if (o.ownerLibrary !== false) await step("owner-library", () => harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }));
+  if (o.ownerLibrary !== false) await step("owner-library", () => harvestOwnerLibrary(topic, o, stats).catch((e) => { stats.errors.push(`owner library: ${e?.message ?? e}`); return []; }), LIBRARY_MS);
   else console.log("  owner-library: skipped for this build");
   // The topic's own official report (BIG-10 Part 1), resolved from the agency's landing page, plus any --report.pdf.
   const catalog = o.reports ? REPORT_CATALOG[topic.id] ?? [] : [];
