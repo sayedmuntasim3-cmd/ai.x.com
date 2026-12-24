@@ -73,6 +73,19 @@ export async function clipDuration(o) {
 }
 
 /**
+ * Whether a clip is a bank's hand-picked footage of the event: the only bank video under 720 lines (topic-banks.mjs qualityOk).
+ * It has no room for a closer frame, so the renderer leaves out every cut and move that would enlarge it. A person looked at each
+ * one, and the guards misread them: night around a fire as burned-in bars (640 px cut to 384), a rescue at night as a logo.
+ * @param {{ url: unknown, file: string, ffmpeg?: string, exec?: Exec }} o
+ */
+export async function smallEventClip(o) {
+  if (!/\/api\/banks\//.test(String(o.url ?? ""))) return false;
+  const { stderr } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-i", o.file, "-t", "0", "-f", "null", "-"]).catch(() => ({ stderr: "" }));
+  const size = /Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(String(stderr));
+  return Boolean(size) && Number(size?.[2]) < 720;
+}
+
+/**
  * Probe one region of a clip: black stretches, the frames' luma, and the source's length.
  *
  * `-ss` sits before `-i`, so every time the probe reports is relative to `at`; this adds `at` back so the

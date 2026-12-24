@@ -692,3 +692,11 @@ test("the eyes have time for every shot of a long film, and a picture is fetched
   await small.fetchAhead([{ id: "late", previewUrl: "late" }], () => true);
   assert.deepEqual(got, ["a", "b", "bad", "c"], "out of time: nothing more is fetched");
 });
+
+test("a bank's hand-picked clip takes only a shot it can fill; other clips are as before", async () => {
+  const { shortHandClip } = await import("./rerank.mjs");
+  const hand = { id: "topic-bank:deepwater-horizon:dwh-clip-day-close", mediaType: "video", durationSeconds: 5 };
+  assert.equal(shortHandClip(hand, 5.4), "");
+  assert.equal(shortHandClip(hand, 6), "shorter than the shot");
+  assert.equal(shortHandClip({ ...hand, id: "topic-bank:deepwater-horizon:other" }, 9), "");
+});

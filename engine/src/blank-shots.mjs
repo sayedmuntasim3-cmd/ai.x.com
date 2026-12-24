@@ -19,7 +19,7 @@ import { REPEAT_RULE } from "./footage-variety.mjs";
 import { quotedComment } from "./split-shots.mjs";
 
 /** D1(B1 follow-up): a still that fills a shot gets a camera move like every other still (the renderer moves only a still with a `move` record). @param {any} v @param {any[]} moves */
-function fillMove(v, moves) {
+export function fillMove(v, moves) {
   const move = decideMove({ intent: /** @type {any} */ ("read"), seconds: (Number(v.end) - Number(v.start)) || 3, profile: MOTION_PROFILES.documentary, level: "balanced", previous: moves, index: moves.length });
   moves.push(move);
   v.move = move;

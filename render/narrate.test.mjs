@@ -124,3 +124,22 @@ test("the evaluated explain rate is retained, the legacy narrator default is unt
     assert.equal(blocked.closed, true);
   }
 });
+
+test("a pool of one voice worker reads every job (an idle worker was lost after a job with nothing waiting)", async () => {
+  const { chmodSync, writeFileSync: write } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "pool-one-"));
+  const echo = join(dir, "echo-worker");
+  write(echo, "#!/bin/sh\nwhile read -r line; do echo '{\"ok\":true}'; done\n");
+  chmodSync(echo, 0o755);
+  const { kokoroPool } = await import("./narrate.mjs");
+  const pool = kokoroPool({ python: echo, model: "m", voices: "v", workers: 1 });
+  try {
+    for (let i = 0; i < 3; i += 1) {
+      /** @type {NodeJS.Timeout | undefined} */
+      let timer;
+      const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`job ${i + 1} never started`)), 5000); });
+      assert.deepEqual(await Promise.race([pool.speak({ n: i }), late]), { ok: true });
+      clearTimeout(timer);
+    }
+  } finally { pool.close(); }
+});

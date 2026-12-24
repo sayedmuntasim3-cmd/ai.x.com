@@ -39,6 +39,7 @@ test("moves are slow, eased and grow with the length of the shot", () => {
   assert.match(moveFilter("slow drift left", 10, f), /crop=1920:1080:x='\(in_w-1920\)\*\(1-/);
   const a = clipArgs({ length: 8 }, { move: "aerial glide" }, null, f, "/tmp/x.mp4");
   assert.ok(a.join(" ").includes("gradients="), "a shot without an asset is a slow moving dark card");
+  assert.match(clipArgs({ index: 4, length: 8 }, { move: "aerial glide" }, null, f, "/tmp/x.mp4").join(" "), /gradients=.*:seed=5:/, "a card is the same picture on every render");
   const v = clipArgs({ length: 8 }, { move: "slow push in" }, { kind: "video", url: "https://x/v.webm", seconds: 120 }, f, "/tmp/x.mp4");
   assert.equal(v[v.indexOf("-ss") + 1], "12", "a video starts a tenth in");
 });

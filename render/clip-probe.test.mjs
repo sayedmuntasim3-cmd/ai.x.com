@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow, heldWindow } from "./clip-probe.mjs";
+import { detectSceneCuts, firstSceneAfter, parseSceneCuts, probeClipWindow, safeClipWindow, heldWindow, smallEventClip } from "./clip-probe.mjs";
 
 test("the probe walks the clip in its own clock and moves a dirty in-point", async () => {
   const seen = [];
@@ -192,4 +192,12 @@ test("footage that stands still is called held; moving or unmeasured footage is 
   assert.equal(heldWindow(frames(0.02).map((f) => (f.t > 1.5 ? { ...f, dif: 4 } : f)), 0, 3), false);
   assert.equal(heldWindow([], 0, 3), false);
   assert.equal(heldWindow(frames(0.02).map(({ t }) => ({ t })), 0, 3), false);
+});
+
+test("only a bank's clip under 720 lines is shown as it is, with no closer frame", async () => {
+  const exec = (/** @type {string} */ size) => async () => ({ stdout: "", stderr: `  Stream #0:0: Video: h264 (High) (avc1 / 0x31637661), yuv420p, ${size} [SAR 1:1 DAR 4:3], 29.97 fps` });
+  const ask = (/** @type {string} */ url, /** @type {string} */ size) => smallEventClip({ url, file: "x.mp4", exec: /** @type {any} */ (exec(size)) });
+  assert.equal(await ask("https://site.test/api/banks/deepwater-horizon/a.mp4", "640x480"), true);
+  assert.equal(await ask("https://site.test/api/banks/deepwater-horizon/a.mp4", "1280x720"), false);
+  assert.equal(await ask("https://archive.org/download/a/a.mp4", "640x480"), false);
 });

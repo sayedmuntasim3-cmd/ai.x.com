@@ -98,8 +98,8 @@ export function kokoroPool(o) {
   const idle = [...kids];
   /** @type {((w: ReturnType<typeof kokoroWorker>) => void)[]} */
   const waiting = [];
-  /** Give the next waiting job a free worker, if there is one. */
-  const next = () => { const go = waiting.shift(); const w = idle.pop(); if (go && w) go(w); else if (go) waiting.unshift(go); };
+  /** Give the next waiting job a free worker, if there is one; a free worker with no job stays idle (it was lost, and a pool of one hung on its second job). */
+  const next = () => { if (!waiting.length || !idle.length) return; const go = waiting.shift(); const w = idle.pop(); if (go && w) go(w); };
   return {
     size: n,
     /** @param {object} job @returns {Promise<any>} */
