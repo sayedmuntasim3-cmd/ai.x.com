@@ -8,22 +8,26 @@
 import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
-import { searchIndex, thumbUrl } from "../engine/src/owner-index.mjs";
+import { pathToFileURL } from "node:url";
+import { parseArgs, promisify } from "node:util";
+import { searchIndex, thumbUrl, videoUrl } from "../engine/src/owner-index.mjs";
+import { SEEN_QUESTION, THING_PROMPTS, filmThings, isLossLine, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
 import { OWNER_LICENCE } from "../engine/src/owner-library.mjs";
 import { STRATEGY_RULE, claimsFact } from "../engine/src/photo-poor.mjs";
 import { matchQuestion } from "../render/asset-rank/own-eyes.mjs";
-import { loadOwnerIndex } from "../scripts/owner-library-index.mjs";
+import { eyesPool } from "../render/eyes-pool.mjs";
+import { loadOwnerIndex, refreshedRows } from "../scripts/owner-library-index.mjs";
 
 /**
- * How like its sentence a picture must be. Judged by eye on the empty lines of Old River (23 Dec 2026): at 0.25, on the words of the shot
- * alone, 22 of 50 fitted ("a word for this" got a volcano, "gallon" a filling station). On the whole sentence, at 0.28, inside the film's
- * world and with our eyes' yes, about 12 of 16 did. Fewer pictures, but ones that show the line; the rest keep the old ladder.
+ * How like its sentence a picture must be, once its subject is the line's subject (engine/src/owner-choice.mjs). Under it, on the
+ * replay of Old River and Deepwater, pictures were of the right thing but said little about the line.
  */
-export const LINE_FLOOR = 0.28;
-/** The part of the library nearest to the film as a whole: a rocket or a filling station is no picture for a river film. */
+export const LINE_FLOOR = 0.26;
+/** A moving picture is what the films lack most: a clip goes before a still that is only this much nearer to the line. */
+export const CLIP_BONUS = 0.02;
+/** The share of the library, nearest to the film as a whole, that is searched. */
 export const WORLD_SHARE = 0.4;
-const LOOKS_A_LINE = 3;
+const LOOKS_A_LINE = 5;
 
 /** Bits that differ between two picture hashes (hex); near-identical takes of one prompt are one picture. @param {string} a @param {string} b */
 function apart(a, b) {
@@ -40,12 +44,12 @@ function apart(a, b) {
 export const RECORD_LOOKS = ["an old newspaper front page with a headline", "a printed document or report page with text", "a memorial plaque with engraved words", "a photograph with a text caption printed on it"];
 export const SCENE_LOOK = "a photograph of a place or of people at work";
 
+const dot = (/** @type {ArrayLike<number>} */ a, /** @type {ArrayLike<number>} */ b) => { let n = 0; for (let k = 0; k < a.length; k += 1) n += a[k] * b[k]; return n; };
+
 /** @param {any[]} rows @param {ArrayLike<number>[]} records @param {ArrayLike<number>} scene */
 export const withoutRecords = (rows, records, scene) => rows.filter((r) => { const s = dot(r.vector, scene); return records.every((v) => dot(r.vector, v) < s); });
 
-const dot = (/** @type {ArrayLike<number>} */ a, /** @type {ArrayLike<number>} */ b) => { let n = 0; for (let k = 0; k < a.length; k += 1) n += a[k] * b[k]; return n; };
-
-/** The files nearest to all of the film's lines together. @param {any[]} rows @param {ArrayLike<number>[]} vectors @param {number} [share] */
+/** The files nearest to all of the film's lines together: a rocket or a filling station is no picture for a river film. @param {any[]} rows @param {ArrayLike<number>[]} vectors @param {number} [share] */
 export function filmWorld(rows, vectors, share = WORLD_SHARE) {
   if (!vectors.length) return rows;
   const mean = Array.from({ length: vectors[0].length }, (_, k) => vectors.reduce((n, v) => n + v[k], 0));
@@ -53,33 +57,50 @@ export function filmWorld(rows, vectors, share = WORLD_SHARE) {
 }
 
 /**
- * One checked picture for each line, no picture twice. @param {{ id: string, start: number, end: number, line: string, vector: ArrayLike<number> | null }[]} lines
- * @param {any[]} rows @param {{ look: (question: string, url: string) => Promise<string>, max: number, over?: () => boolean, people?: string[] }} o
+ * One checked picture or clip for each line, no file twice. A file is offered only when the thing it shows is named by the line
+ * (`thing`, from owner-choice.mjs), then the nearest to the sentence come before our eyes.
+ * @param {{ id: string, start: number, end: number, line: string, vector: ArrayLike<number> | null }[]} lines @param {any[]} rows each with `thing`
+ * @param {{ look: (question: string, url: string) => Promise<string>, max: number, topic?: string, sentences?: string[], over?: () => boolean, people?: string[] }} o
  */
 export async function pickForLines(lines, rows, o) {
   /** @type {any[]} */
   const out = [], used = [];
   /** @type {Set<string>} */
   const done = new Set();
-  const stats = { lines: lines.length, looked: 0, refused: 0, none: 0, notReached: 0 };
+  const sentences = o.sentences ?? lines.map((l) => l.line);
+  const film = filmThings(String(o.topic ?? ""), sentences);
+  const stats = { lines: lines.length, looked: 0, refused: 0, none: 0, notReached: 0, clips: 0, loss: 0, noSubject: 0 };
   for (const l of lines) {
     // One picture a sentence: the second and third best of the replay were mostly wrong.
-    if (!l.vector || done.has(l.line) || claimsFact(l.line, o.people ?? [])) { stats.none += 1; continue; }
+    if (!l.vector || done.has(l.line)) { stats.none += 1; continue; }
+    if (isLossLine(l.line) || claimsFact(l.line, o.people ?? [])) { stats.loss += 1; continue; }
     if (out.length >= o.max || o.over?.()) { stats.notReached += 1; continue; }
-    // Stills only: a clip needs its own download path in the renderer.
-    const hits = searchIndex(rows, l.vector, { floor: LINE_FLOOR, top: 60 })
-      .filter((h) => !h.video && !used.some((u) => u.id === h.id || apart(u.phash, h.row.phash) <= 6)).slice(0, LOOKS_A_LINE);
+    const fits = rows.filter((r) => film.has(r.thing) && thingFits(r.thing, l.line, o.topic));
+    if (!fits.length) { stats.noSubject += 1; continue; }
+    const hits = searchIndex(fits, l.vector, { floor: LINE_FLOOR, top: 60 })
+      .filter((h) => !used.some((u) => u.id === h.id || apart(u.phash, h.row.phash) <= 6))
+      .sort((a, b) => b.sim + (b.video ? CLIP_BONUS : 0) - a.sim - (a.video ? CLIP_BONUS : 0)).slice(0, LOOKS_A_LINE);
     let got = null;
     for (const h of hits) {
       stats.looked += 1;
       const said = await o.look(matchQuestion(l.line), thumbUrl(h.id)).catch(() => "");
-      if (/^\W*yes\b/i.test(said)) { got = { h, sees: said.replace(/^\W*yes\W*/i, "").trim() }; break; }
+      // A yes is not enough: what else is in the picture must belong under the line too.
+      const seen = /^\W*yes\b/i.test(said) ? await o.look(SEEN_QUESTION, thumbUrl(h.id)).catch(() => "") : "";
+      let ok = Boolean(seen) && seenFits(`${said} ${seen}`.replace(/^\W*yes\b/i, ""), l.line, o.topic);
+      for (const q of ok ? settingQuestions(String(o.topic ?? ""), sentences, h.row.thing) : []) {
+        const a = await o.look(q.ask, thumbUrl(h.id)).catch(() => "");
+        ok = q.pass === "yes" ? /^\W*yes\b/i.test(a) : /^\W*no\b/i.test(a);
+        if (!ok) break;
+      }
+      if (ok) { got = { h, sees: said.replace(/^\W*yes\W*/i, "").trim() }; break; }
       stats.refused += 1;
     }
     if (!got) { stats.none += 1; continue; }
     used.push(got.h.row);
     done.add(l.line);
-    out.push({ url: thumbUrl(got.h.id, 1920), still: true, title: got.sees || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
+    const clip = got.h.video;
+    if (clip) stats.clips += 1;
+    out.push({ url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
       licence: OWNER_LICENCE, kind: got.h.kind, aiGenerated: true, sim: Math.round(got.h.sim * 1000) / 1000, for: { id: l.id, start: l.start, end: l.end } });
   }
   return { list: out, stats };
@@ -95,7 +116,7 @@ async function lineVectors(texts, dir) {
   return { model: a.model, vectors: a.textVectors };
 }
 
-/** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, log?: (s: string) => void, minutes?: number, people?: string[] }} o */
+/** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, topic?: string, log?: (s: string) => void, minutes?: number, people?: string[], refresh?: boolean }} o */
 export async function libraryForLines(o) {
   const log = o.log ?? (() => {});
   if (!o.look) { log("Owner library: no eyes in this job to check a picture against its line, so none is offered."); return null; }
@@ -105,17 +126,29 @@ export async function libraryForLines(o) {
     .map((/** @type {any} */ s) => ({ id: String(s.id), start: Number(s.start), end: Number(s.end), line: String(s.sentence || s.heard).trim() }));
   if (!empty.length) { log("Owner library: every shot already has a picture."); return null; }
   const index = await loadOwnerIndex();
-  const texts = [...new Set(shots.map((/** @type {any} */ s) => String(s.sentence || s.heard || "").trim()).filter(Boolean))];
-  const said = await lineVectors([...texts, ...RECORD_LOOKS, SCENE_LOOK], join(o.run, ".owner-index"));
+  // Reels and pictures the owner added since the index was built are embedded now, so a new topic needs nobody.
+  const all = o.refresh === false ? index.rows : await refreshedRows(index, join(o.run, ".owner-index"), log).catch((e) => { log(`Owner library: new files could not be listed (${String(e?.message ?? e).slice(0, 120)}); the index as built is searched.`); return index.rows; });
+  const whole = [...new Set(shots.map((/** @type {any} */ s) => String(s.sentence || s.heard || "").trim()).filter(Boolean))];
+  const said = await lineVectors([...whole, ...THING_PROMPTS, ...RECORD_LOOKS, SCENE_LOOK], join(o.run, ".owner-index"));
   if (said.model !== index.model) throw new Error(`the index was made with ${index.model}, the lines with ${said.model}`);
-  const extra = said.vectors.splice(texts.length);
-  const rows = withoutRecords(filmWorld(index.rows, said.vectors), extra.slice(0, -1), extra[extra.length - 1]);
+  const extra = said.vectors.splice(whole.length), things = extra.slice(0, THING_PROMPTS.length);
+  const near = filmWorld(all.filter((/** @type {any} */ r) => r.ai), said.vectors);
+  const rows = withoutRecords(near, extra.slice(THING_PROMPTS.length, -1), extra[extra.length - 1]).map((/** @type {any} */ r) => ({ ...r, thing: thingOf(r.vector, things) }));
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
-  const { list, stats } = await pickForLines(empty.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[texts.indexOf(l.line)] ?? null })), rows,
-    { look: o.look, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends });
+  const { list, stats } = await pickForLines(empty.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
+    { look: o.look, topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends });
   const file = join(o.run, "topic-bank-ai.json");
   const old = await readFile(file, "utf8").then(JSON.parse, () => []);
   await writeFile(file, JSON.stringify([...list, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));
-  log(`Owner library: ${index.rows.length} files searched for ${stats.lines} line(s) no archive could show; ${list.length} got a picture our eyes accept, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused).`);
+  log(`Owner library: ${all.length} files searched for ${stats.lines} line(s) no archive could show; ${list.length} got one (${stats.clips} moving), ${stats.noSubject} name nothing the library shows, ${stats.loss} state a real loss or quote, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused).`);
   return { list, stats };
 }
+
+/** The GitHub films' pictures step runs rerank.mjs, not local/voice-film.mjs: it calls this after it. Never stops the film. */
+async function main() {
+  const { values: a } = parseArgs({ options: { run: { type: "string", default: "run" }, topic: { type: "string" }, minutes: { type: "string" } } });
+  const eyes = eyesPool(process.env, { log: (/** @type {string} */ s) => console.log("- " + s) });
+  await libraryForLines({ run: /** @type {string} */ (a.run), topic: a.topic, look: eyes.look, ...(a.minutes ? { minutes: Number(a.minutes) } : {}), log: (s) => console.log("- " + s) });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main().catch((e) => console.log(`! The owner's library could not be searched (${String(e?.message ?? e).slice(0, 200)}).`));

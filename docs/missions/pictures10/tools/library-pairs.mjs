@@ -17,7 +17,7 @@ const one = async (p) => {
   const was = video.filter((v) => cover(v, p.for) > 0).sort((a, b) => cover(b, p.for) - cover(a, p.for))[0];
   if (!was?.url) { const k = was?.graphic ? "drawing" : (was?.type ?? "nothing"); skipped[k] = (skipped[k] ?? 0) + 1; return; }
   const f = `${t}/${p.for.id}`;
-  try { await Promise.all([get(p.url, `${f}.new`), get(was.url, `${f}.old`)]); } catch (e) { skipped.lost = (skipped.lost ?? 0) + 1; return; }
+  try { await Promise.all([get(`https://drive.google.com/thumbnail?sz=w448&id=${p.sourcePageUrl.split("/d/")[1].split("/")[0]}`, `${f}.new`), get(was.url, `${f}.old`)]); } catch (e) { skipped.lost = (skipped.lost ?? 0) + 1; return; }
   const s = by.get(p.for.id); key.push({ id: p.for.id, start: p.for.start, left: Math.random() < 0.5 ? "new" : "old", line: s.sentence || s.heard, heard: s.heard, old: was.url, new: p.url });
 };
 const queue = [...picks]; await Promise.all(Array.from({ length: 6 }, async () => { while (queue.length) await one(queue.shift()); }));

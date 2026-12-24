@@ -985,15 +985,15 @@ export async function guardTimeline(t, o) {
   const press = pressPagesToTheirLines(t.video, t.captions);
   if (press.emptied.length) log(`Newspaper pages: ${press.emptied.length} taken off lines that say nothing of the news (${press.emptied.slice(0, 4).join(", ")}).`);
   const repairOpts = { refuse: (/** @type {string} */ u) => press.pages.has(u) || isPressPage(bankFile.find((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "") === u)), bad, noReturns: true, yieldPlain: bankFile.length > 0, extra: bankFile, ...(o.lock ? { accept: (/** @type {any} */ c) => topicLocked(c, o.lock ?? null).ok } : {}), captions: t.captions, mech, title: String(t.title ?? "") };
-  // The owner's library pictures chosen for a line (local/library-lines.mjs) sit down first: the repair below leaves no shot empty.
-  { const mine = (o.bankAi ?? []).filter((/** @type {any} */ e) => e?.for); if (mine.length) {
-    const seated = seatForLines(t.video, mine, { empty: emptyShots(t.video, bad), bad, people: o.people ?? [], narrationAt: (a, b) => spokenOver(t.captions, a, b) });
-    log(`Owner library: ${seated.length} of ${mine.length} picture(s) chosen for a line sit on it (${seated.slice(0, 4).map((x) => x.id).join(", ")}).`); } }
   // The bank's pictures chosen for a line (local/bank-lines.mjs) sit down first; the repair below fills what is left.
   if (o.bankLines?.length) {
     const seated = seatBankOnLines(t.video, o.bankLines, bankFile, { empty: emptyShots(t.video, bad), bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
     log(`Bank by line: ${seated.length} empty shot(s) took the bank picture that fits their line (${seated.slice(0, 4).map((x) => x.id).join(", ")}).`);
   }
+  // The owner's library pictures chosen for a line (local/library-lines.mjs) sit down after the bank's real ones (a real record beats an illustration) and before the repair, which leaves no shot empty.
+  { const mine = (o.bankAi ?? []).filter((/** @type {any} */ e) => e?.for); if (mine.length) {
+    const seated = seatForLines(t.video, mine, { empty: emptyShots(t.video, bad), bad, people: o.people ?? [], narrationAt: (a, b) => spokenOver(t.captions, a, b) });
+    log(`Owner library: ${seated.length} of ${mine.length} picture(s) chosen for a line sit on it (${seated.slice(0, 4).map((x) => x.id).join(", ")}).`); } }
   const fixed = repairEmptyShots(t.video, repairOpts);
   const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
   /** @type {any} */ (t).blankShots = sum;

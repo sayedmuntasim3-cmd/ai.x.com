@@ -15,6 +15,9 @@ const VIDEO_BIT = 1, AI_BIT = 2;
 /** The small picture Drive serves for a public file, clip or still. @param {string} id @param {number} [width] */
 export const thumbUrl = (id, width = 448) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${width}`;
 
+/** The file itself. The name it ends in tells the renderer it is a clip (split-shots.mjs isVideoUrl). @param {string} id */
+export const videoUrl = (id) => `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t&clip=.mp4`;
+
 /**
  * @typedef {{ id: string, folder: string, video: boolean, ai: boolean, name?: string, width: number, height: number, phash: string, vector: ArrayLike<number> }} IndexRow
  * @param {IndexRow[]} rows @param {string} model
