@@ -224,7 +224,7 @@
   {
    "quote": "leasing it could cost as much as a million",
    "source": "S1",
-   "seconds": 5.5,
+   "seconds": 6,
    "graphic": {
     "template": "callout",
     "data": {
@@ -2068,7 +2068,7 @@
   {
    "quote": "the company's costs from the disaster had passed",
    "source": "S4",
-   "seconds": 5.5,
+   "seconds": 6.5,
    "graphic": {
     "template": "callout",
     "data": {
@@ -2789,6 +2789,35 @@
        "tone": "red"
       }
      ]
+    }
+   }
+  },
+  {
+   "quote": "Why was anyone drilling in water a mile deep",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "toscale",
+    "data": {
+     "feet": 5000,
+     "way": "down",
+     "about": "about",
+     "text": "of water"
+    }
+   }
+  },
+  {
+   "quote": "The presidential commission's report was published in January",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "document",
+    "data": {
+     "kind": "document",
+     "masthead": "Commission",
+     "headline": "Deepwater Horizon",
+     "text": "Report on the disaster, January 2011",
+     "highlight": "January 2011"
     }
    }
   }
