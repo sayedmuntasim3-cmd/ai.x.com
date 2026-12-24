@@ -25,7 +25,9 @@ import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import { fitAdjust, planFit } from "../../engine/src/shot-fit.mjs";
 import { namesLine } from "../../engine/src/picture-engine.mjs";
-import { scoreShot, summariseMatch } from "../../engine/src/match-score.mjs";
+import { scoreShot, shotsToRedraw, summariseMatch } from "../../engine/src/match-score.mjs";
+import { claimsFact } from "../../engine/src/photo-poor.mjs";
+import { inDigits } from "../../engine/src/spoken-digits.mjs";
 import { SOFT_PENALTY, VISIBLE_SOFT_GAP, sharpScore, softPenalties } from "../../engine/src/sharpness.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
@@ -2019,10 +2021,21 @@ export async function rerankRun(o) {
     // Eyes for the drawings: the film's own, or the drawing Worker's own look (o.draw.checks, the self-test's route).
     const canCheck = Boolean(o.look) || Boolean(/** @type {any} */ (o.draw).checks);
     if (illustrationStats.cap > 0 && canCheck) await mkdir(dir, { recursive: true });
-    for (let i = 0; canCheck && i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
+    // The empty shots first, then the real pictures that show something else than their line, worst first.
+    const weak = shotsToRedraw(plan.flatMap((/** @type {any} */ p, i) => {
+      const x = /** @type {any} */ (chosen[i]);
+      if (!x) return [];
+      const line = String(p.s.sentence || p.s.heard || "");
+      const m = scoreShot({ pick: { ...x.c, kind: x.c.mediaType }, held: false, similarity: Number.isFinite(Number(x.score?.relevance)) ? Number(x.score.relevance) : null, namesLine: namesLine(x.c, line), trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic) });
+      return [{ index: i, line, shows: m.shows, similarity: m.similarity, fact: claimsFact(inDigits(line), p.s.names ?? []) }];
+    }), plan.length);
+    let redrawn = 0;
+    // A shot whose candidates the eyes all refused is as empty as one with none (run 50096589092: 16 of 18 shots became cards).
+    const empty = [...plan.keys()].filter((i) => !chosen[i]);
+    for (const i of canCheck ? [...empty, ...weak] : []) {
+      if (illustrationStats.made >= illustrationStats.cap) break;
       const p = plan[i];
-      // A shot whose candidates the eyes all refused is as empty as one with none (run 50096589092: 16 of 18 shots became cards).
-      if (chosen[i]) continue;
+      const over = Boolean(chosen[i]);
       const subject = String(p.s.query || p.s.queries?.[0] || "").trim();
       const prompt = scenePrompt({ subject, place: placeOf(p.beat ?? null, world), era: p.beat?.era || world.era || "", historic: p.historic });
       if (!prompt) continue;
@@ -2049,11 +2062,12 @@ export async function rerankRun(o) {
         c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${subject.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: drawnRecord(ill.model).licence, illustration: true, prompt, label: ILLUSTRATION_LABEL },
         total: 0, score: {}, phash: null, col: null, scale: null, sequence: null,
       });
+      if (over) redrawn += 1;
       illustrationStats.made += 1;
       illustrations.push({ shot: String(p.s.id), sentence: line, subject, prompt, model: ill.model, reference: refOf.get(p.s) ?? null, eyes: answer.slice(0, 80), file: labelled, label: ILLUSTRATION_LABEL });
     }
     if (!canCheck) log("Drawings: none, because no eyes are connected to check them first.");
-    else log(`Drawings: ${illustrationStats.made} labelled drawing(s) for shots no free archive could fill (${vetted.referenced} following a real archive picture); the eyes refused ${vetted.refused}, could not look at ${vetted.unread}; ${illustrationStats.failed} not drawn; cap ${illustrationStats.cap} of ${plan.length} shots.`);
+    else log(`Drawings: ${illustrationStats.made} labelled drawing(s) for shots no free archive could fill (${vetted.referenced} following a real archive picture), ${redrawn} of them in place of a real picture of something else; the eyes refused ${vetted.refused}, could not look at ${vetted.unread}; ${illustrationStats.failed} not drawn; cap ${illustrationStats.cap} of ${plan.length} shots.`);
     await writeFile(join(o.run, "illustrations.json"), JSON.stringify({ style: ILLUSTRATION_LABEL, cap: illustrationStats.cap, shots: plan.length, made: illustrationStats.made, failed: illustrationStats.failed, ...vetted, illustrations }, null, 1));
   } else if (o.illustrate) {
     illustrationStats.cap = Math.floor(plan.length * ILLUSTRATION_CAP);
@@ -2259,7 +2273,8 @@ export async function rerankRun(o) {
     const sim = Number.isFinite(Number(r.why?.relevance)) ? Number(r.why.relevance) : (r.why?.score?.relevance ?? null);
     const held = Boolean((media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.held);
     const kindMatch = pick ? (r.kind === "video" ? "footage" : "still") : "none";
-    const trusted = Boolean(pick) && (bankTrusted(pick, filmTopic) || recordTrusted(pick, filmTopic));
+    // A drawing is only ever used after the eyes said yes to "does it show this line" (drawingQuestion), so it shows its words.
+    const trusted = Boolean(pick) && (pick.illustration === true || bankTrusted(pick, filmTopic) || recordTrusted(pick, filmTopic));
     const m = scoreShot({ pick, held, similarity: sim, namesLine: names, wantKind: r.kind, trusted });
     const score = (typeof sim === "number" ? sim : 0) + (m.namesEvent ? 1 : 0);
     return { id: `${r.scene}-${r.shot}`, scene: r.scene, shot: r.shot, sentence: said.slice(0, 120), picture: String(pick?.title ?? pick?.id ?? "").slice(0, 120), source: pick?.source ?? null, seen: saw ? String(saw.kind).slice(0, 60) : null, namesLine: names, namesEvent: m.namesEvent, kindFit: m.kindFit, shows: m.shows, similarity: sim, held, kindMatch, score };

@@ -42,8 +42,8 @@ export const KIT = Object.freeze({
 
 /** A word a title never uses about a named living person or an existing company without a finding. */
 export const ACCUSATION = /\b(scam|scammer|scammed|fraud|fraudster|swindler|con artist|criminal|thief|thieves|stole|steal|cheated|cheat|liar|lied|terrorist|killer|murderer|evil|corrupt|bribe|bribed|embezzle|embezzled|negligent|negligence)\b/i;
-/** What makes an accusation safe: a court, a regulator, an inquiry, a named record. */
-export const FOUND_BY = /\b(court|judge|jury|tribunal|regulator|commission|inquiry|inquest|investigation|investigator|prosecutor|indicted|convicted|found guilty|pleaded guilty|ruled|fined|settled|audit|auditor|according to|documented|documents|report|reports|reported)\b/i;
+/** What makes an accusation safe: a court, a regulator, an inquiry, a named record, or the accused's own plea (Deepwater: "agreed to plead guilty to criminal charges"). */
+export const FOUND_BY = /\b(court|judge|jury|tribunal|regulator|commission|inquiry|inquest|investigation|investigator|prosecutor|indicted|convicted|found guilty|plead(?:s|ed)? guilty|guilty plea|criminal plea|ruled|fined|settled|audit|auditor|according to|documented|documents|report|reports|reported)\b/i;
 /** A promise no film can keep, and a title that would make it. */
 export const VIEW_PROMISE = /\b(\d[\d,.]*\s*(m|million|k)\s+views?|million views|guaranteed views|guaranteed to|go viral|viral hit)\b/i;
 /** Clickbait a documentary cannot pay off (squad 10: the title promises exactly what the film delivers). */
