@@ -77,3 +77,10 @@ test("facts only one event has: its age, its wind, a warning years before, how f
   for (const no of ["The average American dam is now around 60 years old.", "If the bridge was 4 months old, it would still move.", "The wall could stand a wind of 40 miles an hour.",
     "The report warned, 3 years after the collapse, of new danger.", "There were only 20 workers on the site.", "The pumps ran all night. It took 12 seconds.", "The dam was maybe 726 feet high.", "The model is 20 feet high."]) assert.deepEqual(says(no).filter((w) => /OLD|WIND|BEFORE|ONLY|GONE|FEET/.test(w)), [], no);
 });
+
+test("how long the thing burned is a line, only when the film says it as a fact", () => {
+  const said = (text) => thumbClaims(text).map((c) => c.words);
+  assert.deepEqual(said("The rig, Deepwater Horizon, burned for two days and sank into water a mile deep."), ["BURNED 2 DAYS"]);
+  for (const no of ["The rig would burn for two days.", "The lamps burned for two days.", "It never burned for two days.", "If it burned for two days, it would sink.", "It may have burned for two days."])
+    assert.ok(!said(no).some((w) => /BURNED/.test(w)), no);
+});
