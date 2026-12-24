@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { captionsAss, findFont, quranAss, narrationHookAss, assertNarrationShortStreams, renderShort, shortsFromRun, SHORTS, shortFilter } from "./shorts.mjs";
 import { run } from "./render-film.mjs";
+import { classifyOpeningFrames,inspectSourceOpening,timelineOpening,earlyRhythm,openingFingerprint } from "./shorts-opening-audit.mjs";
 import { planNarrationFraming,narrationFramingGraph } from "./shorts-framing-plan.mjs";
 import { auditShorts, measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 
@@ -349,4 +350,40 @@ test("actual MP4 with truncated video and full-duration silence fails narration 
     assert.equal(r.count,0);
     assert.equal(r.shorts[0].failed,"requested span extends beyond source video");
   }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("source opening proxy rejects dense text, near-static and flat pictures without claiming event truth",()=>{
+  const f=Uint8Array.from({length:480*270},(_,i)=>i%250);
+  const g=Uint8Array.from(f,x=>(x+70)%256);
+  assert.equal(classifyOpeningFrames([f,f,f],null).status,"reject");
+  assert.equal(classifyOpeningFrames([f,g,f],{wordCount:30,lineCount:5,creditLike:false}).status,"reject");
+  assert.equal(classifyOpeningFrames([f,g,f],null).status,"unknown");
+  assert.equal(classifyOpeningFrames([f,g,f],{wordCount:2,lineCount:1,creditLike:false}).status,"candidate");
+  assert.match(classifyOpeningFrames([f,g,f],{wordCount:2,lineCount:1,creditLike:false}).reason,/unverified/);
+});
+test("real ffmpeg source opening observation rejects a flat title fixture without audio",async(t)=>{
+  if(!hasFfmpeg())return t.skip("ffmpeg not available");
+  const dir=mkdtempSync(join(tmpdir(),"short-opening-"));
+  try{
+    const f=join(dir,"flat.mp4");
+    execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","color=c=black:s=320x180:r=30:d=2","-an","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p",f]);
+    const r=inspectSourceOpening({film:f,start:.25});
+    assert.equal(r.status,"reject");
+    assert.match(r.reason,/dark|flat/);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("joined timeline plain card and black intervals are distinguishable from explanatory diagram",()=>{
+ const timeline={video:[{start:0,end:.6,type:"card",text:"dedication"},{start:.6,end:1,type:"clip"},{start:1,end:2,type:"card",chart:{title:"Water flow"}}]};
+ assert.deepEqual(timelineOpening(timeline,0),{available:true,plainCardSeconds:.6,heldSeconds:0});
+ assert.equal(timelineOpening(timeline,1).plainCardSeconds,0);
+ assert.equal(timelineOpening(timeline,3).available,false);
+});
+
+test("early rhythm and coarse hashes report planned held picture repetition, not semantic identity",()=>{
+ const timeline={video:[{start:0,end:5,type:"clip",held:true,url:"same"},{start:5,end:8,type:"clip",still:true,url:"same"}]};
+ assert.deepEqual(earlyRhythm(timeline,0),{available:true,sourceChanges:0,longestHeldSeconds:8,coveredSeconds:8});
+ const f=Uint8Array.from({length:480*270},(_,i)=>Math.floor(i/480)%250);
+ assert.match(openingFingerprint(f),/^[0-9a-f]{16}$/);
+ assert.equal(openingFingerprint(f),openingFingerprint(f));
 });

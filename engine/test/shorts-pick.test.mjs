@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   SHORT_LIMITS, VOICE_SHORT_LIMITS, captionChunks, endsSentence, hookScore, hookText, pickQuranShorts, pickVoiceShorts,
-  reframeMode, sentences, wordsOf, shortHook, openingEvidence, candidates,
+  reframeMode, sentences, wordsOf, shortHook, openingEvidence, candidates, shortlistVoiceOpenings, nearOpeningFingerprint,
 } from "../src/shorts-pick.mjs";
 import { shortStoryAnalysis, shortLineComplete } from "../src/story-packaging.mjs";
 
@@ -217,4 +217,36 @@ test("negated or qualified real narration cannot advertise an excluded cause as 
   assert.equal(shortHook(["The dam did not fail."]).text, "The dam did not fail", "a full sentence may preserve its negation");
   assert.equal(shortHook(["At 11.55 in the morning, the crest of the dam sagged, and collapsed into the hole."]).text, "the crest of the dam sagged");
   assert.equal(shortHook(["Why did the engineers ignore the report?"]).text, "Why did the engineers ignore the report?");
+});
+
+test("verified picture duration is a hard candidate boundary, not only a ranking bucket",()=>{
+  const tail=sentences(WORDS).find(s=>s.start>300);
+  assert.ok(tail);
+  const cutoff=tail.start+0.1; // deliberately inside a spoken sentence
+  const chosen=pickVoiceShorts(WORDS,{duration:cutoff,count:3});
+  assert.equal(chosen.length,3);
+  const ends=new Set(sentences(WORDS).map(s=>s.end));
+  assert.ok(chosen.every(s=>s.end<=cutoff&&ends.has(s.end)));
+  assert.deepEqual(pickVoiceShorts(WORDS,{duration:2}),[]);
+});
+
+test("actual opening shortlist is bounded and rejected source starts cannot be picked",()=>{
+  const shortlist=shortlistVoiceOpenings(WORDS,{duration:TOTAL,count:3});
+  assert.ok(shortlist.length>0&&shortlist.length<=24);
+  assert.ok(shortlist.every(s=>s.end<=TOTAL));
+  assert.equal(shortlist.length,new Set(shortlist.map(s=>s.start)).size);
+  const checks=shortlist.map((s,i)=>({start:s.start,status:/** @type {"candidate"|"reject"} */ (i%3===0?"reject":"candidate"),reason:"test source proxy"}));
+  const chosen=pickVoiceShorts(WORDS,{duration:TOTAL,count:3,openingChecks:checks});
+  assert.ok(chosen.length>0);
+  assert.ok(chosen.every(p=>checks.some(x=>x.start===p.start&&x.status==="candidate")&&p.openingPixels?.status==="candidate"));
+  assert.deepEqual(pickVoiceShorts(WORDS,{duration:TOTAL,openingChecks:shortlist.map(s=>({start:s.start,status:"reject",reason:"text card"}))}),[]);
+});
+
+test("coarse image duplicate guard does not confuse missing evidence with a duplicate",()=>{
+ assert.equal(nearOpeningFingerprint("0011001100110011","0011001100110010"),true);
+ assert.equal(nearOpeningFingerprint("0000000000000000","ffffffffffffffff"),false);
+ assert.equal(nearOpeningFingerprint(null,"0000000000000000"),false);
+ const shortlist=shortlistVoiceOpenings(WORDS,{duration:TOTAL,count:3});
+ const picks=pickVoiceShorts(WORDS,{duration:TOTAL,count:3,openingChecks:shortlist.map(s=>({start:s.start,status:"candidate",reason:"test",fingerprint:"0123456789abcdef"}))});
+ assert.equal(picks.length,1,"one repeated opening picture cannot stand in for 3 diverse cuts");
 });

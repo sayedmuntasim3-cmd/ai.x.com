@@ -28,10 +28,11 @@ import { toAss } from "./cuts.mjs";
 import { measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 import { shortStreamCoverage } from "../engine/src/shorts-score.mjs";
 import { planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
+import { inspectSourceOpening } from "./shorts-opening-audit.mjs";
 import { loudnessFix, measureMaster, mediaDuration, run } from "./render-film.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { ayahOffset, parseTanzilText } from "../engine/src/quran-meaning.mjs";
-import { captionChunks, pickQuranShorts, pickVoiceShorts, reframeMode, wordsOf, SHORT_LIMITS, VOICE_SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
+import { captionChunks, pickQuranShorts, pickVoiceShorts, shortlistVoiceOpenings, reframeMode, wordsOf, SHORT_LIMITS, VOICE_SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
 
 /** The shape of a Short, and the two lines every one of them carries. */
 export const SHORTS = Object.freeze({
@@ -472,10 +473,22 @@ export async function shortsFromRun(o) {
     picks = pickQuranShorts(location, total || (location.ayat.at(-1)?.end ?? 0), { count: o.count });
     quranScenes = scenes;
   } else {
-    picks = pickVoiceShorts(filmWords, { count: o.count, duration: total, shots, matchRows });
+    const opts={count:o.count,duration:total,shots,matchRows};
+    const shortlist=shortlistVoiceOpenings(filmWords,opts);
+    const finalTimeline=await readJson(film.replace(/\.mp4$/i,".timeline.json")) ?? await readJson(join(runDir,"final-timeline.json"));
+    const openingChecks=shortlist.map(c=>inspectSourceOpening({film,start:c.start,ffmpeg,timeline:finalTimeline}));
+    mkdirSync(outDir,{recursive:true});
+    writeFileSync(join(outDir,"opening-audit.json"),JSON.stringify({basis:"actual first-second source motion, joined timeline and OCR-density proxies, not semantic proof",timelineAvailable:Boolean(finalTimeline?.video?.length),checks:openingChecks},null,2));
+    log(`source opening shortlist: ${openingChecks.filter(c=>c.status==="candidate").length} candidates, ${openingChecks.filter(c=>c.status==="reject").length} rejected, ${openingChecks.filter(c=>c.status==="unknown").length} unknown`);
+    picks = pickVoiceShorts(filmWords,{...opts,openingChecks});
   }
   if (!picks.length) {
     log(msg("shorts.none", kind === "quran" ? { min: SHORTS.min, max: SHORTS.max } : { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max }).en);
+    if(kind==="narration"){
+      const report={film,kind,at:new Date().toISOString(),width:SHORTS.width,height:SHORTS.height,limits:{min:VOICE_SHORT_LIMITS.min,max:VOICE_SHORT_LIMITS.max},count:0,shorts:[],out:outDir};
+      mkdirSync(outDir,{recursive:true});writeFileSync(join(outDir,"shorts.json"),JSON.stringify(report,null,1));
+      return report;
+    }
     return { film, kind, shorts: [], out: outDir };
   }
   log(msg("shorts.picked", { count: picks.length, list: picks.map((p) => `${p.id} ${p.start.toFixed(1)}–${p.end.toFixed(1)} s`).join(", ") }).en);
@@ -561,6 +574,7 @@ export async function shortsFromRun(o) {
         ...r,
         hook,
         reframe: mode,
+        ...(p.openingPixels ? {openingPixels:p.openingPixels}:{}),
         ...(captions ? { captions } : {}),
         loop,
         ...(quality ? { quality } : {}),

@@ -16,7 +16,8 @@ import { readLines } from "./script-doctor.mjs";
 
 /** @typedef {{ text: string, start: number, end: number, confidence?: number | null }} Word */
 /** @typedef {{ text: string, start: number, end: number, words: Word[] }} Sentence */
-/** @typedef {{ id: string, start: number, end: number, seconds: number, hook: string, score: number, opensWith: string, closesWith: string, storyEvidence?: ReturnType<typeof shortStoryAnalysis>, openingEvidence?: ReturnType<typeof openingEvidence>, hookEvidence?: ReturnType<typeof shortHook> }} ShortPick */
+/** @typedef {{ id: string, start: number, end: number, seconds: number, hook: string, score: number, opensWith: string, closesWith: string, storyEvidence?: ReturnType<typeof shortStoryAnalysis>, openingEvidence?: ReturnType<typeof openingEvidence>, hookEvidence?: ReturnType<typeof shortHook>, openingPixels?: OpeningPixelCheck }} ShortPick */
+/** @typedef {{start:number,status:"candidate"|"reject"|"unknown",reason:string,motion?:number|null,changed?:number|null,ocrWords?:number|null,fingerprint?:string|null,rhythm?:{available:boolean,sourceChanges:number,longestHeldSeconds:number,coveredSeconds:number}}} OpeningPixelCheck */
 /** @typedef {{ id: string, start: number, end: number, seconds: number, hook: string, surah: number, fromAyah: number, toAyah: number }} QuranPick */
 
 /** Length limits and how many, from the task: a Short is 30 to 55 s. */
@@ -162,7 +163,7 @@ export function shortHook(texts) {
       // A standalone toll is not a documentary's curiosity/mechanism hook; preserve it in the narration.
       if (/^(?:[\p{L}\p{N}’-]+\s+){0,4}(?:people|persons|workers|residents|children|victims|passengers|crew\s+members)\s+(?:died|were\s+killed|lost\s+their\s+lives)$/iu.test(line)) continue;
       // A faithful excerpt can still be misleading if its referent is missing.
-      if (/^(?:sometimes|usually|often|occasionally|then|now|later)\s+(?:it|they|he|she|this|that|those|these)\b/i.test(line) || /\bthe (?:other|same|first|second|next)$/i.test(line) || /^the (?:first|second|third|fourth|fifth|last|next) (?:link|factor|reason|one|thing|step)\b/i.test(line) || /\b(?:gave|giving|called|calling|named|naming) (?:it|them)\b/i.test(line)) continue;
+      if (/^(?:sometimes|usually|often|occasionally|then|now|later)\s+(?:it|they|he|she|this|that|those|these)\b/i.test(line) || /\bthe (?:other|same|first|second|next)$/i.test(line) || /^the (?:first|second|third|fourth|fifth|last|next) (?:link|factor|reason|one|thing|step)\b/i.test(line) || /\b(?:gave|giving|called|calling|named|naming) (?:it|them)\b/i.test(line) || /\b(?:it|them|this|that|those|these)$/i.test(line)) continue;
       const count = line.split(/\s+/).filter(Boolean).length;
       if (count < 3 || count > 7 || line.length > 64 || dangling.test(line) || !shortLineComplete(part.text) || /[,;:]$/.test(line)) continue;
       const l = readLines(part.text)[0];
@@ -291,47 +292,82 @@ function spread(cands, o) {
   return chosen.sort((a, b) => a.start - b.start);
 }
 
+/** @typedef {{count?:number,min?:number,max?:number,target?:number,duration?:number,pause?:number,shots?:OpeningShot[],matchRows?:MatchRow[],openingChecks?:OpeningPixelCheck[]}} VoicePickOptions */
+/** @param {Word[] | {words:Word[]}} words @param {VoicePickOptions} o */
+function voiceCandidatePool(words,o) {
+  const list=wordsOf(words);
+  const fullSentences=sentences(list,{pause:o.pause});
+  const total=o.duration&&Number.isFinite(o.duration)&&o.duration>0?o.duration:(fullSentences.at(-1)?.end??0);
+  // Verified picture end is a hard limit, not a bucket hint. Keep whole sentences.
+  const firstOutside=fullSentences.findIndex(s=>s.end>total+1e-6);
+  const sents=firstOutside<0?fullSentences:fullSentences.slice(0,firstOutside);
+  const all=candidates(sents,{min:VOICE_SHORT_LIMITS.min,max:VOICE_SHORT_LIMITS.max,target:VOICE_SHORT_LIMITS.target,storyAnalysis:shortStoryAnalysis,...o}).filter(c=>c.end<=total+.001);
+  return {total,all};
+}
+
+/** Compare a 64-bit coarse image difference hash. Near duplicates are a
+ * warning about repeated opening composition, not a semantic detector.
+ * @param {string|null|undefined} a @param {string|null|undefined} b */
+export function nearOpeningFingerprint(a,b){
+ if(!a||!b||!/^([0-9a-f]{16})$/i.test(a)||!/^([0-9a-f]{16})$/i.test(b))return false;
+ let distance=0;
+ for(let i=0;i<16;i++){let v=parseInt(a[i],16)^parseInt(b[i],16);while(v){distance+=v&1;v>>=1;}if(distance>4)return false;}
+ return true;
+}
+/** @param {ShortPick} c */
+const qualifiedVoice=c=>Number(c.storyEvidence?.complete===true&&Boolean(c.hook)&&c.openingEvidence?.kind==="matched-footage-candidate"&&c.openingEvidence.matchedFootageSeconds>=.95);
+/** @param {ShortPick} a @param {ShortPick} b */
+const textRank=(a,b)=>qualifiedVoice(b)-qualifiedVoice(a)||Number(Boolean(b.hook))-Number(Boolean(a.hook))||Number(b.storyEvidence?.complete===true)-Number(a.storyEvidence?.complete===true)||b.score-a.score||a.start-b.start;
+
 /**
- * The Shorts of a spoken film.
+ * An inexpensive bounded list of distinct source starts to actually inspect.
+ * Spread across the available picture, then rank text. Nothing sampled here is
+ * a semantic verdict or a guarantee of source footage quality.
+ * @param {Word[] | {words:Word[]}} words @param {VoicePickOptions} [o]
+ */
+export function shortlistVoiceOpenings(words,o={}) {
+  const {total,all}=voiceCandidatePool(words,o);
+  const sorted=[...all].sort(textRank);
+  /** @type {{start:number,end:number}[]} */const out=[];
+  const count=Math.max(1,Math.min(3,o.count??3));
+  for(let part=0;part<count;part++){
+    let used=0;
+    for(const c of sorted){
+      if(!c.hook||Math.min(count-1,Math.floor(c.start/Math.max(.001,total)*count))!==part)continue;
+      if(out.some(x=>Math.abs(x.start-c.start)<3))continue;
+      out.push({start:c.start,end:c.end});
+      if(++used>=8)break;
+    }
+  }
+  return out.sort((a,b)=>a.start-b.start);
+}
+
+/**
+ * The Shorts of a spoken film. If actual opening checks are supplied, reject
+ * known bad starts and use only the inspected subset. Passing visual proxy
+ * only ranks candidates; it never establishes semantic relevance or readiness.
  * @param {Word[] | { words: Word[] }} words
- * @param {{ count?: number, min?: number, max?: number, target?: number, duration?: number, pause?: number, shots?: OpeningShot[], matchRows?: MatchRow[] }} [o]
+ * @param {VoicePickOptions} [o]
  * @returns {ShortPick[]}
  */
-export function pickVoiceShorts(words, o = {}) {
-  const list = wordsOf(words);
-  if (!list.length) return [];
-  const sents = sentences(list, { pause: o.pause });
-  const total = o.duration && o.duration > 0 ? o.duration : (sents[sents.length - 1]?.end ?? 0);
-  const all = candidates(sents, { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max, target: VOICE_SHORT_LIMITS.target, storyAnalysis: shortStoryAnalysis, ...o });
-  if (!all.length) return [];
-  // Three moments, strongest first and at least a minute and a half apart: a third of the film with nothing strong gives no
-  // Short of its own (it used to, and the weakest of the three was always a build-up or an aftermath). Short films keep the thirds.
-  const want = o.count ?? VOICE_SHORT_LIMITS.count;
-  /** Exact repeated cue/hook guard. It is not a semantic duplicate detector. */
-  const key = (/** @type {string|null|undefined} */ t) => String(t ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
-  const distinct = (/** @type {ShortPick} */ a, /** @type {ShortPick} */ b) => {
-    const aHook = key(a.hook);
-    const moment = (/** @type {ShortPick} */ x) => [key(x.storyEvidence?.turn ?? x.opensWith), key(x.storyEvidence?.payoff ?? x.closesWith)].join("|");
-    return (!aHook || aHook !== key(b.hook)) && moment(a) !== moment(b);
+export function pickVoiceShorts(words,o={}) {
+  const {total,all:pool}=voiceCandidatePool(words,o);
+  const checks=new Map((o.openingChecks??[]).map(c=>[c.start,c]));
+  const all=o.openingChecks?pool.filter(c=>checks.has(c.start)&&checks.get(c.start)?.status!=="reject").map(c=>({...c,openingPixels:checks.get(c.start)})):pool;
+  if(!all.length)return [];
+  const want=o.count??VOICE_SHORT_LIMITS.count;
+  const key=(/** @type {string|null|undefined} */ t)=>String(t??"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const distinct=(/** @type {ShortPick} */ a,/** @type {ShortPick} */ b)=>{
+    const aHook=key(a.hook);
+    const moment=(/** @type {ShortPick} */ x)=>[key(x.storyEvidence?.turn??x.opensWith),key(x.storyEvidence?.payoff??x.closesWith)].join("|");
+    return (!aHook||aHook!==key(b.hook))&&moment(a)!==moment(b)&&!nearOpeningFingerprint(a.openingPixels?.fingerprint,b.openingPixels?.fingerprint);
   };
-  const qualified = (/** @type {ShortPick} */ c) => Number(c.storyEvidence?.complete === true && Boolean(c.hook) &&
-    c.openingEvidence?.kind === "matched-footage-candidate" && c.openingEvidence.matchedFootageSeconds >= 0.95);
-  const rank = (/** @type {ShortPick} */ a, /** @type {ShortPick} */ b) => qualified(b)-qualified(a) || Number(Boolean(b.hook))-Number(Boolean(a.hook)) || Number(b.storyEvidence?.complete===true)-Number(a.storyEvidence?.complete===true) || b.score-a.score || a.start-b.start;
-  /** @type {typeof all} */
-  const strong = [];
-  if (total >= 480) for (const c of [...all].sort(rank)) { if (strong.length >= want) break; if (strong.every((x) => (c.start - x.end >= 90 || x.start - c.end >= 90) && distinct(c,x))) strong.push(c); }
-  const chosen = strong.length >= want ? strong.sort((a, b) => a.start - b.start) : spread(all, { count: want, total, distinct, rank });
-  return chosen.map((c, k) => ({
-    id: `short-${k + 1}`,
-    start: c.start,
-    end: c.end,
-    seconds: c.seconds,
-    hook: c.hook,
-    score: c.score,
-    opensWith: c.opensWith,
-    closesWith: c.closesWith,
-    storyEvidence: c.storyEvidence, openingEvidence: c.openingEvidence, hookEvidence: c.hookEvidence,
-  }));
+  const rhythm=(/** @type {ShortPick} */ c)=>c.openingPixels?.rhythm?.available?Math.min(3,c.openingPixels.rhythm.sourceChanges)*.25-Math.max(0,c.openingPixels.rhythm.longestHeldSeconds-4)*.25:0;
+  const rank=(/** @type {ShortPick} */ a,/** @type {ShortPick} */ b)=>Number(b.openingPixels?.status==="candidate")-Number(a.openingPixels?.status==="candidate")||rhythm(b)-rhythm(a)||textRank(a,b);
+  /** @type {typeof all} */ const strong=[];
+  if(total>=480)for(const c of [...all].sort(rank)){if(strong.length>=want)break;if(strong.every(x=>(c.start-x.end>=90||x.start-c.end>=90)&&distinct(c,x)))strong.push(c);}
+  const chosen=strong.length>=want?strong.sort((a,b)=>a.start-b.start):spread(all,{count:want,total,distinct,rank});
+  return chosen.map((c,k)=>({id:`short-${k+1}`,start:c.start,end:c.end,seconds:c.seconds,hook:c.hook,score:c.score,opensWith:c.opensWith,closesWith:c.closesWith,storyEvidence:c.storyEvidence,openingEvidence:c.openingEvidence,hookEvidence:c.hookEvidence,...(c.openingPixels?{openingPixels:c.openingPixels}:{})}));
 }
 
 /**

@@ -84,6 +84,7 @@ def prepare(name):
         with zipfile.ZipFile(archive) as zf:
             if kind == "film":
                 extract_named(zf, "film.mp4", root / "film.mp4")
+                extract_named(zf, "film.timeline.json", root / "run" / "final-timeline.json", required=False)
             elif kind == "run_data":
                 for fn in ("words.json", "shots.json", "match-score.json", "understanding.json"):
                     extract_named(zf, fn, root / "run" / fn, required=fn in ("words.json", "shots.json"))
