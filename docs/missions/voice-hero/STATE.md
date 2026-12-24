@@ -22,5 +22,6 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
-- 24 Dec: contest built. Best open models checked (licence): Qwen3-TTS VoiceDesign (Apache-2.0, in use), MOSS-VoiceGenerator (Apache-2.0, 4.2 GB, not tried),
+- 24 Dec: pilot of the second designer, MOSS-VoiceGenerator (Apache-2.0), is round "0b"; `round.json` jobs are `qwen-<persona>` or `moss-<persona>`.
+- 24 Dec: contest built. Best open models checked (licence): Qwen3-TTS VoiceDesign (Apache-2.0, in use), MOSS-VoiceGenerator (Apache-2.0, second designer),
   Maya1 (Apache-2.0, not tried). Breeze TTS 2 and Fish S2 rank higher in blind tests but their licences are reported non-commercial or research only: not used.
