@@ -79,3 +79,12 @@ test("a drawn comment card is never sent to be coloured", async () => {
   assert.equal(r.stills, 0);
   assert.ok(!t.video[0].colourised);
 });
+
+test("a shot given another picture drops the old colouring; a held one takes its donor's", async () => {
+  const { recolour } = await import("./colourise.mjs");
+  const v = { url: "b", colour: "a.jpg", colourised: true, chip: "USBR · COLOURISED" };
+  recolour(v);
+  assert.deepEqual(v, { url: "b", chip: "USBR" });
+  recolour(v, { colour: "d.jpg", colourised: true });
+  assert.deepEqual(v, { url: "b", chip: "USBR · COLOURISED", colour: "d.jpg", colourised: true });
+});
