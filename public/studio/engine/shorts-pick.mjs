@@ -77,6 +77,12 @@ export function endsSentence(text) {
  */
 export function sentences(words, o = {}) {
   const pause = o.pause ?? SENTENCE_PAUSE;
+  // A punctuated ASR transcript can have dramatic pauses *inside* a sentence.
+  // Do not manufacture a sentence boundary there. A lone surname initial or
+  // an honorific before a name (St. Francis, J. David Rogers) is not a stop.
+  const abbreviation = (/** @type {Word} */ w, /** @type {Word|undefined} */ next) =>
+    Boolean(next && /^[A-Z]/.test(next.text) && /^(?:[A-Z]|St|Mr|Mrs|Ms|Dr|Prof|Gen|Capt|Lt|Col|Rev|Sgt|Sr|Jr)\.$/.test(w.text));
+  const punctuated = words.some((w,i)=>endsSentence(w.text)&&!abbreviation(w,words[i+1]));
   /** @type {Sentence[]} */
   const out = [];
   /** @type {Word[]} */
@@ -90,7 +96,8 @@ export function sentences(words, o = {}) {
   words.forEach((w, i) => {
     cur.push(w);
     const next = words[i + 1];
-    if (endsSentence(w.text) || !next || next.start - w.end >= pause) flush();
+    if (!next || (endsSentence(w.text) && !abbreviation(w,next)) ||
+        (!punctuated && !abbreviation(w,next) && next.start - w.end >= pause)) flush();
   });
   flush();
   return out;
@@ -152,7 +159,7 @@ export function shortHook(texts) {
   const qualifier = /\b(?:if|unless|whether|would|could|might|may|almost|nearly|no|not|never|neither|nor|none|nothing|nobody|cannot|only|without|except|excluded|ruled\s+out|failed\s+to|alleged|reportedly|reported|claimed|said|believed|estimated|suggested|suggests|likely|unlikely|possible|possibly|uncertain|unconfirmed|unproven|witness(?:es)?|according\s+to|model|simulation|test)\b|\b[\p{L}]+n['’]t\b/iu;
   texts.slice(0, 3).forEach((source, sentence) => {
     const text = source.trim().replace(/\s+/g, " ");
-    if (!/[.!?…]["”')]?$/.test(text)) return;
+    if (!/[.!?…]["”')]?$/.test(text) || /(?:^|\s)(?:[A-Z]|St|Mr|Mrs|Ms|Dr|Prof)\.$/.test(text)) return;
     const parts = [{ text, kind: "sentence" }];
     // Don't extract a clause from a qualified or hypothetical statement.
     if (!qualifier.test(text)) for (const part of text.split(/[,;:]\s+/)) {

@@ -1,0 +1,127 @@
+/** Portrait-native, data-driven explanatory graphics for Shorts.
+ * Original visual comparison, NOT historical reconstruction or simulation.
+ * No external media, no sound, no model or paid API. Units are explicit.
+ */
+import { mkdirSync, writeFileSync, createReadStream, existsSync, readFileSync, lstatSync } from "node:fs";
+import {createHash} from "node:crypto";
+import { join,resolve } from "node:path";
+import { run } from "./render-film.mjs";
+
+export const US_GALLON_M3=0.003785411784;
+export function waterVolumeReference(usGallons){
+ if(typeof usGallons!=="number"||!Number.isFinite(usGallons)||usGallons<=0)throw Error("positive verified US gallon figure required");
+ const cubicMeters=usGallons*US_GALLON_M3;
+ return {usGallons,cubicMeters,cubeEdgeMeters:Math.cbrt(cubicMeters)};
+}
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pstr=ps=>ps.map(p=>p.join(",")).join(" ");
+
+/** Native 1080×1920 layout. The large and reference cubes use the exact same
+ * scale and orientation; the 100 m reference is an abstract length comparator.
+ */
+export function volumeComparisonFrame({usGallons,sourceLabel,heading="WATER VOLUME",lowerBound=false,seconds=3,at=0}){
+ const v=waterVolumeReference(usGallons),t=Math.max(0,Math.min(1,at/seconds));
+ if(!sourceLabel||String(sourceLabel).length>55||String(heading).length>35)throw Error("source and compact heading required");
+ const angle=.65+.25*ease(t),unit=405+55*ease(t),cx=510,cy=1150;
+ const refMeters=10**Math.floor(Math.log10(v.cubeEdgeMeters/2.5));
+ const ref=refMeters/v.cubeEdgeMeters;
+ // Keep the reference object physically smaller at all times; no misleading scale exaggeration.
+ const project=(x,y,z)=>[+(cx+unit*(x*Math.cos(angle)-y*Math.sin(angle))).toFixed(2),+(cy+unit*(.48*(x*Math.sin(angle)+y*Math.cos(angle))-z)).toFixed(2)];
+ const cube=(x,y,size,kind)=>{
+  let P=(i,j,k)=>project(x+i*size,y+j*size,k*size);
+  let a=P(0,0,0),b=P(1,0,0),c=P(1,1,0),d=P(0,1,0),A=P(0,0,1),B=P(1,0,1),C=P(1,1,1),D=P(0,1,1);
+  const color=kind==="water"?["url(#front)","url(#side)","url(#surface)"]:["#8d7854","#5d5344","#e8d1a2"];
+  return '<g stroke="#c2ecfa" stroke-opacity=".7" stroke-width="2" stroke-linejoin="round"><polygon points="'+pstr([D,C,c,d])+'" fill="'+color[0]+'"/><polygon points="'+pstr([B,C,c,b])+'" fill="'+color[1]+'"/><polygon points="'+pstr([A,B,C,D])+'" fill="'+color[2]+'"/></g>';
+ };
+ const main=cube(-.7,-.55,1,"water"),small=cube(.40,-.43,ref,"ref");
+ const grid=[];
+ for(let k=-5;k<=5;k++){
+  for(const [a,b] of [[project(k*.35,-1.75,0),project(k*.35,1.75,0)],[project(-1.75,k*.35,0),project(1.75,k*.35,0)]])
+   grid.push('<path d="M'+a.join(" ")+'L'+b.join(" ")+'" stroke="#3c6a78" stroke-width="1.5" opacity=".35"/>');
+ }
+ const edges=[];for(let k=1;k<8;k++){const z=k/8;let a=project(-.7,.45,z),b=project(.3,.45,z),c=project(.3,-.55,z);edges.push('<path d="M'+a.join(" ")+'L'+b.join(" ")+'L'+c.join(" ")+'" stroke="#88e5ed" opacity=".25" fill="none" stroke-width="1.5"/>');}
+ const ripples=[];for(let i=0;i<10;i++){const y=-.50+i*.095;const pts=[];for(let k=0;k<=16;k++){let x=-.7+k/16;pts.push(project(x,y+.012*Math.sin(k*.7+t*8+i),1.002));}ripples.push('<polyline points="'+pstr(pts)+'" fill="none" stroke="#dbfcff" stroke-width="3" opacity=".22"/>');}
+ const large=project(-.25,.47,.58),refPoint=project(.4+ref*.5,-.43+ref*.5,ref);
+ const gallons=usGallons>=1e9?(usGallons/1e9).toLocaleString("en-US",{maximumFractionDigits:2})+" BILLION":usGallons>=1e6?(usGallons/1e6).toLocaleString("en-US",{maximumFractionDigits:2})+" MILLION":usGallons.toLocaleString("en-US");
+ const volumeLabel=v.cubicMeters>=1e6?(v.cubicMeters/1e6).toFixed(1)+" million m³":v.cubicMeters.toLocaleString("en-US",{maximumFractionDigits:2})+" m³";
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+ <defs><radialGradient id="bg" cx="50%" cy="43%" r="80%"><stop stop-color="#174052"/><stop offset=".62" stop-color="#0c202d"/><stop offset="1" stop-color="#060b14"/></radialGradient>
+ <linearGradient id="front" x2="0" y2="1"><stop stop-color="#31a6bb"/><stop offset="1" stop-color="#10526c"/></linearGradient>
+ <linearGradient id="side" x2="1" y2="1"><stop stop-color="#197d98"/><stop offset="1" stop-color="#10364e"/></linearGradient>
+ <linearGradient id="surface" x2="1" y2="1"><stop stop-color="#b3eff5"/><stop offset=".25" stop-color="#45c4d3"/><stop offset="1" stop-color="#17798e"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="22"/></filter></defs>
+ <rect width="1080" height="1920" fill="url(#bg)"/>
+ <g font-family="DejaVu Sans" fill="#d8f5fc"><text x="66" y="116" font-size="32" letter-spacing="3" fill="#89d8e2">${esc(heading)}</text>
+ <text x="64" y="258" font-size="95" font-weight="bold" fill="#f2fcff">${esc(gallons)}${lowerBound?"+":""}</text>
+ <text x="68" y="326" font-size="48" font-weight="bold" fill="#79ddea" letter-spacing="3">U.S. GALLONS</text>
+ <path d="M68 367H945" stroke="#70c6d5" stroke-opacity=".6" stroke-width="2"/>
+ <text x="66" y="425" font-size="29" fill="#c6dde3">A volume comparison, not a flood reconstruction</text>
+ <ellipse cx="540" cy="1180" rx="405" ry="110" fill="#000" opacity=".42" filter="url(#shadow)"/>
+ <g>${grid.join("")}</g><g>${main}${edges.join("")}${ripples.join("")}${small}</g>
+ <g stroke="#a8edf3" stroke-width="2" fill="none"><path d="M${large[0]} ${large[1]}L180 690L76 690"/><path d="M${refPoint[0]} ${refPoint[1]}L846 763L846 716"/></g>
+ <rect x="64" y="617" width="252" height="72" rx="10" fill="#0a1e2c" stroke="#4fbdc9" opacity=".94"/>
+ <text x="79" y="666" font-size="30" font-weight="bold">≈${Math.round(v.cubeEdgeMeters)} m / side</text>
+ <rect x="687" y="642" width="244" height="72" rx="10" fill="#0a1e2c" stroke="#d7be88" opacity=".94"/>
+ <text x="703" y="691" font-size="37" fill="#e8d1a2">${refMeters.toLocaleString("en-US")} m cube</text>
+ <text x="66" y="1500" font-size="32" font-weight="bold" fill="#e3f6f9">Reference: ${volumeLabel}</text>
+ <text x="66" y="1541" font-size="24" fill="#a5ced6">Both objects shown at the same linear scale.</text>
+ <text x="66" y="1595" font-size="25" fill="#abcbd2">ILLUSTRATIVE VOLUME  ·  ${esc(sourceLabel)}</text>
+ </g></svg>`;
+}
+export async function renderVolumeComparison({usGallons,sourceLabel,heading,lowerBound=false,seconds=3,out,workDir,ffmpeg="ffmpeg"}){
+ if(!Number.isFinite(seconds)||seconds<1||seconds>8)throw Error("volume graphic duration 1–8s");
+ const dir=resolve(workDir);mkdirSync(dir,{recursive:true});const frames=Math.round(seconds*30);
+ for(let i=0;i<frames;i++)writeFileSync(join(dir,String(i).padStart(4,"0")+".svg"),volumeComparisonFrame({usGallons,sourceLabel,heading,lowerBound,seconds,at:i/30}));
+ await run(ffmpeg,["-v","error","-y","-framerate","30","-start_number","0","-i",join(dir,"%04d.svg"),"-frames:v",String(frames),"-an","-c:v","libx264","-preset","fast","-crf","19","-pix_fmt","yuv420p","-movflags","+faststart",out]);
+ return {out,frames,width:1080,height:1920,reference:waterVolumeReference(usGallons),basis:"mathematically scaled illustrative graphics, not actual event footage",ready:false};
+}
+
+const SMALL=Object.freeze({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90});
+/**
+ * Narrow deterministic claim parser. Unsupported composite/ambiguous numbers
+ * fail closed; the declared numeric quantity must agree with the exact words.
+ * The US unit and source verification must be explicit in the reviewed record.
+ */
+export function reviewedVolumeSpec(spec,spokenText){
+ if(!spec||spec.template!=="volume-comparison"||spec.unit!=="US gallon"||spec.reviewed!==true||typeof spec.claimText!=="string"||typeof spec.sourcePage!=="string"||!/^https?:\/\//.test(spec.sourcePage))throw Error("reviewed US gallon claim and source required");
+ const u=new URL(spec.sourcePage);if(!/^https?:$/.test(u.protocol)||u.username||u.password)throw Error("invalid reviewed source page");
+ const clean=t=>String(t).toLowerCase().replace(/[^a-z0-9. ]+/g," ").replace(/\s+/g," ").trim();
+ const claim=clean(spec.claimText),spoken=clean(spokenText);
+ if(!(" "+spoken+" ").includes(" "+claim+" "))throw Error("native volume claim is not in the exact spoken beat");
+ // Must consist of one literal quantity, optional scale and explicit gallons.
+ const m=/^(?:(more than|over|at least) )?([0-9]+(?:\.[0-9]+)?|[a-z]+)(?: (thousand|million|billion))? (?:u\.s\. )?gallons?$/.exec(claim);
+ if(!m)throw Error("unsupported or ambiguous native volume claim words");
+ const n=/^[0-9]/.test(m[2])?Number(m[2]):SMALL[m[2]];
+ const factor=m[3]==="billion"?1e9:m[3]==="million"?1e6:m[3]==="thousand"?1e3:1;
+ const quantity=n*factor;
+ if(!Number.isFinite(quantity)||quantity<=0||quantity!==spec.usGallons||Boolean(m[1])!==Boolean(spec.lowerBound))throw Error("native graphic numeric claim does not match narration");
+ return {usGallons:quantity,lowerBound:Boolean(m[1]),sourceLabel:spec.sourceLabel,heading:spec.heading,reference:waterVolumeReference(quantity)};
+}
+
+/**
+ * Materialize an explicitly reviewed native graphic beat before normal asset
+ * validation. No network source is contacted. The output is an original silent
+ * visual; the source URL is credit evidence, not an external instruction.
+ */
+export async function materializeNativeBeat(beat,{spokenText,assetRoot,workDir,ffmpeg="ffmpeg",id,index}){
+ if(!beat.nativeGraphic)return beat;
+ if(beat.kind!=="graphic"||!/^short-[123]$/.test(id)||!Number.isInteger(index)||index<0||index>29)throw Error("invalid native graphic beat identity");
+ const spec=reviewedVolumeSpec(beat.nativeGraphic,spokenText),seconds=(Math.round(beat.end*30)-Math.round(beat.start*30))/30;
+ mkdirSync(assetRoot,{recursive:true});if(lstatSync(assetRoot).isSymbolicLink())throw Error("native media root may not be a symlink");
+ const key=createHash("sha256").update(JSON.stringify({...spec,seconds,version:1})).digest("hex").slice(0,20),name="native-volume-"+key+".mp4",out=join(assetRoot,name),receipt=out+".verified.json";
+ // Never bless an arbitrary pre-existing file as our original graphic. An
+ // exact sidecar+digest must survive, otherwise stop rather than overwrite.
+ const had=existsSync(out);
+ if(had){
+   if(!existsSync(receipt)||lstatSync(out).isSymbolicLink()||lstatSync(receipt).isSymbolicLink())throw Error("unverified native graphic cache");
+ }else await renderVolumeComparison({...spec,seconds,out,workDir:join(workDir,"native-"+key),ffmpeg});
+ const hash=createHash("sha256");for await(const chunk of createReadStream(out))hash.update(chunk);
+ const digest=hash.digest("hex");
+ if(had){
+  const old=JSON.parse(readFileSync(receipt,"utf8"));if(old.key!==key||old.sha256!==digest)throw Error("native graphic cache digest mismatch");
+ }else writeFileSync(receipt,JSON.stringify({key,sha256:digest}));
+ return {...beat,asset:name,sha256:digest,sourceIn:0,sourceTitle:"Original native volume comparison",
+  sourcePage:beat.nativeGraphic.sourcePage,credit:spec.sourceLabel,licence:"Original graphic / cited data",label:"ILLUSTRATIVE VOLUME",
+  graphicFact:beat.nativeGraphic.claimText,graphicBasis:"Mathematical US gallon volume comparison, not historical footage",review:"Explicit reviewed source quantity and exact spoken claim; release not established"};
+}

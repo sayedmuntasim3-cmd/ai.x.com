@@ -120,3 +120,35 @@ test("57-second container with only 92 video frames fails stream coverage",()=>{
   assert.equal(shortStreamCoverage(full,57.05).videoOk,true);
   assert.equal(shortStreamCoverage({...full,audioSeconds:3},57.05).audioOk,false);
 });
+
+test("zero-duration token at phrase end does not steal the next phrase's first highlight",()=>{
+  const words={estimated:false,words:[
+    {text:"less",start:0,end:.4},{text:"than",start:.4,end:.8},
+    {text:"10",start:.8,end:1.2},{text:"percent.",start:1.2,end:1.2},
+    {text:"By",start:1.2,end:1.6},{text:"1920.",start:1.6,end:2},
+  ]};
+  const cues=[
+    event("0:00:00.00","0:00:00.40","less",""," than 10 percent."),
+    event("0:00:00.40","0:00:00.80","than","less "," 10 percent."),
+    event("0:00:00.80","0:00:01.20","10","less than "," percent."),
+    event("0:00:01.20","0:00:01.60","By",""," 1920."),
+    event("0:00:01.60","0:00:02.00","1920.","By "),
+  ].join("\n");
+  const r=captionWordEvidence(words,cues,{start:0,end:2});
+  assert.deepEqual([r.expected,r.matched,r.unresolved,r.missing,r.extra],[6,5,1,0,0]);
+  const skipped=captionWordEvidence(words,cues.replaceAll(" percent.",""),{start:0,end:2});
+  assert.equal(skipped.unresolved,0);
+  assert.ok(skipped.missing>0);
+  assert.ok(skipped.findings.some(f=>f.reason.includes("no verified phrase")));
+});
+
+test("owner-rejected blurred/matte and mostly-still montage fail premium checks, full-screen alone cannot pass",()=>{
+ assert.ok(scoreShort({reframe:"blurred"}).failedChecks.includes("premium-portrait"));
+ const matte=scoreShort({editorial:{presentation:"diagnostic-matte",sourceMotionShare:0}});
+ assert.ok(matte.failedChecks.includes("premium-portrait"));
+ assert.ok(matte.failedChecks.includes("premium-motion-floor"));
+ const plan=scoreShort({editorial:{presentation:"full-screen",sourceMotionShare:.85}});
+ assert.ok(plan.unknownChecks.includes("premium-portrait"));
+ assert.ok(plan.unknownChecks.includes("premium-motion-floor"));
+ assert.equal(plan.score,null);assert.equal(plan.ready,false);
+});

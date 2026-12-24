@@ -23,7 +23,7 @@ export async function probeShort(file, ffprobe = "ffprobe") {
  * The renderer supplies the same already-read master when possible, so this
  * doesn't decode the MP4 twice. Standalone runs measure the existing file.
  * @param {{file:string, span:{start:number,end:number}, rawWords:any, ass:string|null,
- * hook?:string, reframe?:string, loopProxy?:boolean, master?:Awaited<ReturnType<typeof measureMaster>>|null,
+ * hook?:string, reframe?:string, editorial?:{presentation?:string,sourceMotionShare?:number}|null, loopProxy?:boolean, master?:Awaited<ReturnType<typeof measureMaster>>|null,
  * ffmpeg?:string, ffprobe?:string}} o
  */
 export async function measureShortEvidence(o) {
@@ -32,7 +32,7 @@ export async function measureShortEvidence(o) {
   const probe = await probeShort(o.file, o.ffprobe).catch(() => null);
   const master = o.master === undefined
     ? await measureMaster(o.file, o.ffmpeg).catch(() => null) : o.master;
-  return scoreShort({ probe, expectedSeconds:o.span.end-o.span.start, master, hook: o.hook, reframe: o.reframe, loopProxy: o.loopProxy,
+  return scoreShort({ probe, expectedSeconds:o.span.end-o.span.start, master, hook: o.hook, reframe: o.reframe, editorial:o.editorial, loopProxy: o.loopProxy,
     captionWords: captionWordEvidence(o.rawWords, o.ass, o.span) });
 }
 
@@ -52,7 +52,7 @@ export async function auditShorts(runDir, shortsDir) {
     let ass = null;
     try { ass = readFileSync(join(shortsDir, s.id + ".ass"), "utf8"); } catch { /* unknown */ }
     results.push({ id: s.id, quality: await measureShortEvidence({ file: join(shortsDir, s.id + ".mp4"),
-      span: s, rawWords: words, ass, hook: s.hook, reframe: s.reframe, loopProxy: s.loop?.ok }) });
+      span: s, rawWords: words, ass, hook: s.hook, reframe: s.reframe, editorial:s.editorial??null, loopProxy: s.loop?.ok }) });
   }
   return results;
 }

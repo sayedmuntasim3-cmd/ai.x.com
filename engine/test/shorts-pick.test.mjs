@@ -250,3 +250,14 @@ test("coarse image duplicate guard does not confuse missing evidence with a dupl
  const picks=pickVoiceShorts(WORDS,{duration:TOTAL,count:3,openingChecks:shortlist.map(s=>({start:s.start,status:"candidate",reason:"test",fingerprint:"0123456789abcdef"}))});
  assert.equal(picks.length,1,"one repeated opening picture cannot stand in for 3 diverse cuts");
 });
+
+test("abbreviations and initials are not sentence boundaries in measured documentary narration",()=>{
+ const lines=["The St. Francis Dam collapsed.","The engineer J. David Rogers examined the site.","The ground was weak."];
+ const words=lines.flatMap((line,i)=>say(line,i*8));
+ // Force a dramatic pause inside the first sentence without a full stop.
+ const pauseWords=words.map(w=>w.text==="Francis"?{...w,start:w.start+1,end:w.end+1}:w);
+ assert.deepEqual(sentences(words).map(s=>s.text),lines);
+ assert.deepEqual(sentences(pauseWords).map(s=>s.text),lines);
+ assert.equal(shortHook(["The engineer J."]).text,"");
+ assert.equal(shortHook(["The St."]).text,"");
+});

@@ -72,6 +72,8 @@ export function captionWordEvidence(raw, ass, span) {
   // Match one event per token, in order, without treating duplicate words as
   // coverage. An unmatched event is an extra; an omitted word stays missing.
   let next = 0, matched = 0, extra = 0, unresolved = 0;
+  /** @type {typeof events[number]|null} */
+  let lastMatched = null;
   /** @type {{at:number,reason:string}[]} */
   const findings = [];
   for (const w of expected) {
@@ -80,17 +82,24 @@ export function captionWordEvidence(raw, ass, span) {
       extra++; next++;
     }
     const e = events[next];
-    if (e && Math.abs(e.start - w.start) <= tolerance) {
-      // ASR sometimes assigns a token zero length and the renderer writes no
-      // separate highlight (the token may still be in the complete phrase).
-      // Do not consume the next word's event or call the token absent on screen.
-      if (w.end - w.start <= 0.01 && e.word !== w.word && e.text === w.text) {
+    const sameTime = e && Math.abs(e.start - w.start) <= tolerance;
+    // A zero-duration ASR token can be the LAST word in a displayed phrase.
+    // Check the previously matched phrase as well as the next event. Never
+    // consume a different next token merely because the missing token shares
+    // its timestamp. A phrase observation is not a verified word highlight.
+    if (w.end - w.start <= 0.01 && !(sameTime && e.word === w.word && e.text === w.text)) {
+      const phraseVisible = (sameTime && e.text === w.text)
+        || (lastMatched && lastMatched.text === w.text
+          && lastMatched.start <= w.start + tolerance && lastMatched.end >= w.start - tolerance);
+      if (phraseVisible) {
         unresolved++;
         findings.push({ at: w.start, reason: "zero-duration reference token; phrase exists, individual highlight not established" });
-        continue;
-      }
+      } else findings.push({ at: w.start, reason: "zero-duration reference token has no verified phrase or individual highlight" });
+      continue;
+    }
+    if (sameTime) {
       next++;
-      if (e.word === w.word && e.text === w.text && e.end >= w.end - tolerance) { matched++; continue; }
+      if (e.word === w.word && e.text === w.text && e.end >= w.end - tolerance) { matched++; lastMatched = e; continue; }
       findings.push({ at: w.start, reason: e.word !== w.word ? "caption token differs" : e.text !== w.text ? "caption phrase differs" : "highlight ends before reference word" });
       extra++;
     } else findings.push({ at: w.start, reason: "reference token has no timed caption" });
@@ -143,7 +152,7 @@ export function shortStreamCoverage(probe,requested=null) {
  * @param {{probe?:ShortProbe|null, expectedSeconds?:number|null,
  * master?:{integratedLufs?:number|null,truePeakDbtp?:number|null,loudnessRangeLu?:number|null,black?:unknown[],freezes?:unknown[],empty?:unknown[]}|null,
  * hook?:string|null, captionWords?:ReturnType<typeof captionWordEvidence>, loopProxy?:boolean|null,
- * reframe?:string|null}} [e]
+ * reframe?:string|null,editorial?:{presentation?:string,sourceMotionShare?:number}|null}} [e]
  */
 export function scoreShort(e = {}) {
   const p = e.probe ?? {}, m = e.master ?? {};
@@ -163,13 +172,17 @@ export function scoreShort(e = {}) {
     story: [check("setup-turn-payoff", null, null, "no independently reviewed meaning or self-contained payoff")],
     pictures: [check("picture-fit-variety", null, null, "actual matched-pixel relevance and distinct sources not measured")],
     framing: [check("portrait-format", format === null ? null : format.width === 1080 && format.height === 1920, format, "ffprobe raster size"),
+      check("premium-portrait", e.reframe === "blurred" || e.editorial?.presentation === "diagnostic-matte" ? false : null,
+        e.editorial?.presentation ?? e.reframe ?? null, "product rejects visible matte/blurred layouts; full-bleed plan alone does not verify actual subject or UI fit"),
       check("crop-fallback", null, e.reframe ?? null, "renderer mode is not a subject-size or black-bar measurement"),
       check("subject-bars", null, null, "subject geometry and all-frame edge bars not measured")],
     motion: [check("video-stream-coverage", streams.videoOk, streams, "actual video duration and CFR frame count must span the cut"),
       check("black-intervals", Array.isArray(m.black) ? m.black.length === 0 : null, m.black ?? null, "existing master blackdetect ≥1.5 s, not every frame"),
       check("freeze-intervals", Array.isArray(m.freezes) ? m.freezes.length === 0 : null, m.freezes ?? null, "existing master freezedetect ≥2 s; captions can mask freezes"),
       check("dark-flat-flags", null, m.empty ?? null, "existing meter flags for review, not a black-frame verdict"),
-      check("source-holds", null, null, "source motion excluding overlays and holds >2.5 s not measured")],
+      check("source-holds", null, null, "source motion excluding overlays and holds >2.5 s not measured"),
+      check("premium-motion-floor", e.editorial && finite(e.editorial.sourceMotionShare) && Number(e.editorial.sourceMotionShare) < .80 ? false : null,
+        e.editorial?.sourceMotionShare ?? null, "provisional product gate: at least 80% moving source/native animation; declared source type is not measured pixel motion or a viral predictor")],
     captions: [check("reference-word-events", c == null ? null : (c.missing > 0 || c.extra > 0 || c.malformed > 0 ? false : c.unresolved > 0 || c.expected <= 0 ? null : true),
       c ?? null, "timed source ASR versus ASS word events, not final pixels"),
       check("phone-safe-pixels", null, null, "actual rendered words and 360x640 UI-safe glyph bounds not measured")],
