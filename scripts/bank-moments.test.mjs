@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { NOT_THE_EVENT, frameShows, laterView, momentTexts, momentsFromVideos, shotsBetween } from "./bank-moments.mjs";
-import { burnedText } from "../render/clip-logo.mjs";
+import { broadcasterMark, burnedText } from "../render/clip-logo.mjs";
 import { footageDocs, footageFiles, footageLicence } from "./bank-sources.mjs";
 import { BANK_TOPICS, EVENT_CLIP_SECONDS, bankLicenceSafe, isHandClip, qualityOk } from "../engine/src/topic-banks.mjs";
 
@@ -62,5 +62,7 @@ test("a station's mark or news banner refuses the shot; a sign seen once or mid-
   assert.match(laterView(tacoma, use).title, /^the 1950 bridge: /);
   assert.equal(laterView(tacoma, use).bankTrusted, false);
   assert.equal(laterView(tacoma, { title: "Tacoma Narrows Bridge Collapse" }), null);
+  assert.match(laterView(tacoma, { title: "Tacoma Narrows Bridge (December 2024)", caption: "Galloping Gertie fell in 1940", year: "2024" }).title, /^the bridges there today \(2024\): /);
+  assert.ok(broadcasterMark("KSTP") && broadcasterMark("BREAKING") && broadcasterMark("REALTV") && !broadcasterMark("ROEBLING"));
   assert.equal(laterView(i35, use), null);
 });

@@ -77,3 +77,6 @@ export function burnedText(frames) {
   }
   return "";
 }
+
+/** Words of a broadcaster's own mark or banner: a film that carries one carries it elsewhere too, faint or not. Pure. */
+export const broadcasterMark = (/** @type {string} */ words) => /news|breaking|\blive\b|channel|tv\b|^[KW][A-Z]{2,3}$/i.test(String(words).trim());

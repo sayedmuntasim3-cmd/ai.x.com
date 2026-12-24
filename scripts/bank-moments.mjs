@@ -9,7 +9,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { EVENT_CLIP_SECONDS, MIN_EVENT_VIDEO_HEIGHT, MOMENT_PREFIX } from "../engine/src/topic-banks.mjs";
 import { detectSceneCuts } from "../render/clip-probe.mjs";
-import { burnedText } from "../render/clip-logo.mjs";
+import { broadcasterMark, burnedText } from "../render/clip-logo.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 
 const run = promisify(execFile);
@@ -75,10 +75,12 @@ export async function readWords(files, dir) {
  */
 export function laterView(topic, video) {
   if (!topic?.later) return null;
-  const record = `${video?.title ?? ""} ${video?.caption ?? ""}`;
-  if (new RegExp(`\\b(collaps\\w*|fail\\w*|disaster|fell|falls|destr\\w*|galloping|${topic.year})\\b`, "i").test(record)) return null;
-  const title = `${topic.later.name}: ${video.title}`;
-  return { title, caption: `${topic.later.name}, not the ${topic.year} one: the film's record names no failure.`, year: topic.later.year, bankTrusted: false };
+  const title = String(video?.title ?? ""), made = Number(video?.year) || 0;
+  // A film made long after the event shows what stands there today, whatever its description retells.
+  const today = made > Number(topic.later.year) + 5;
+  if (new RegExp(`\\b(collaps\\w*|fail\\w*|disaster|fell|falls|destr\\w*|galloping|${topic.year})\\b`, "i").test(title)) return null;
+  const name = today ? `the bridges there today (${made})` : topic.later.name;
+  return { title: `${name}: ${title}`, caption: `${name}, not the ${topic.year} one.`, year: String(today ? made : topic.later.year), bankTrusted: false };
 }
 
 /**
@@ -144,7 +146,8 @@ export async function momentsFromVideos(topic, videos, dir, o) {
         const marked = good.map((_, g) => burnedText(files.slice(g * 4, g * 4 + 4).map((f) => words[f] ?? [])));
         const names = [...new Set(marked.filter(Boolean))];
         if (names.length) log(`    moments: ${video.id}: ${marked.filter(Boolean).length} shots refused for words in the picture (${names.slice(0, 4).join(", ")})`);
-        good = good.filter((_, g) => !marked[g]);
+        // A television film goes out whole: the faint "Breaking News" on the I-35W dust shot was read by nothing.
+        good = names.some(broadcasterMark) ? [] : good.filter((_, g) => !marked[g]);
       } catch (error) {
         // Unread is not clean: only a public body's or public-domain film goes in without the reader.
         log(`    moments: ${video.id}: the words could not be read (${error instanceof Error ? error.message.slice(0, 120) : error})`);
