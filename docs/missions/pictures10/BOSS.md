@@ -4,6 +4,7 @@ Session ids are not written here (public repository). Goal, targets: `PLAN.md`. 
 
 ## PR #692 (branch `claude/pictures-joint-1`): joins d1, d4, d5, d6 (step a) and d7
 CI on 9009ce0: engine, eyes, master, Workers Builds green; platform was still running. Before the merge, in this order:
+0. DONE 15:28 UTC: d1 (16dcc852, warn only) and d7 (534d27cb) joined and pushed; only d4's logo proof is still to come.
 1. Join the newest `claude/pic-d1-measure` once it holds "mark and warn only" (last look: no swaps, no release block by default), `claude/pic-d7-look`
    (534d27cb or later) and `claude/pic-d4-footage` once its logo proof is rerun (79c013eb: code in, proof pending).
    `package.json` conflicts only on the test list: take the union. No session ids in the notes.
@@ -28,7 +29,7 @@ CI on 9009ce0: engine, eyes, master, Workers Builds green; platform was still ru
 ## Open work
 | Down | Doing | Next |
 |---|---|---|
-| 1 | warn-only switch, eye verdicts as data | fresh session: find a free local judge that agrees with the eye |
+| 1 | done (warn only; 32 eye verdicts saved); old session can be archived | fresh session: find a free local judge that agrees with the eye |
 | 2 | St. Francis replay with wider library use, 20+ hidden pairs; T19 | second topic |
 | 3 | banks; Old River bank marks Bonnet Carre as another structure (7231c64e); no report yet | St. Francis supply |
 | 4 | logo refusal, rebuilt bridge named | wait for the first film with its clips |
