@@ -20,6 +20,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 
+## 24 Dec 2026, one silent server no longer loses a whole bank
+Bank build 51509051409 (Deepwater) hit the job's 90 minutes and left nothing, not even a log; the run before took 62. Where it stood is not known. `scripts/build-bank.mjs`: each download is given up after 5 minutes, the last ones end
+8 minutes after the deadline, an upload is given up after 2 minutes and tried again, files go up six at a time, a film with several cuts is fetched once; the step ends at 80 minutes so its log is kept. Picks alone, locally: 17 of 17, 8 clips, 7 s.
 ## 24 Dec 2026, a hanging package mirror no longer stops a film
 Deepwater (51495794150): render part 6 failed after three tries of six minutes to install ffmpeg, all at the same silent mirror. `.github/scripts/install.sh` goes to another mirror from the second try, drops a silent connection after 20 s,
 skips what the machine has, and says what a stopped try waited for. Used by the film, its render parts and the engine checks; tests with a machine whose first mirror hangs.

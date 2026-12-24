@@ -21,7 +21,7 @@
  */
 import { wrongPlace } from "../engine/src/place-guard.mjs";
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -1065,6 +1065,9 @@ async function clipSize(file) {
 /** The cut of an archive clip a film can use: native 720p or better, never an upscale. */
 const CLIP_RANK = (/** @type {string} */ url) => (/~medium\./.test(url) ? 0 : /~large\./.test(url) ? 1 : /~orig\./.test(url) ? 2 : /~small\./.test(url) ? 3 : /~mobile\./.test(url) ? 4 : 5);
 
+/** The films several cuts are taken from, each being fetched or on disk. @type {Map<string, Promise<void>>} */
+const SOURCES = new Map();
+
 /**
  * A federal archive's clip is minutes long and hundreds of megabytes; a film's shot is five seconds and
  * the bank's own file limit is 12 MB. So the bank stores a short cut of it (at least 720p, silent, under
@@ -1080,11 +1083,24 @@ export async function fetchExcerpt(asset, dir, stats) {
   const candidates = [asset.fileUrl, ...(asset.fileCandidates ?? [])].filter(Boolean).sort((a, b) => CLIP_RANK(String(a)) - CLIP_RANK(String(b)));
   for (const source of candidates) {
     try {
-      const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
-      if (!res.ok) { stats.errors.push(`clip ${source}: HTTP ${res.status}`); continue; }
-      const length = Number(res.headers.get("content-length") ?? "0");
-      if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
-      await writeFile(raw, Buffer.from(await res.arrayBuffer()));
+      // Several cuts of one film (the Coast Guard's): the file is asked for once.
+      const kept = isHandClip(asset.id) ? join(dir, `source-${createHash("sha1").update(String(source)).digest("hex").slice(0, 16)}.mp4`) : "";
+      if (kept) {
+        SOURCES.has(kept) || SOURCES.set(kept, (async () => {
+          const r = await http(String(source), {}, { timeoutMs: 240_000, attempts: 2 });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          await writeFile(kept, Buffer.from(await r.arrayBuffer()));
+        })());
+        try { await SOURCES.get(kept); } catch (error) { SOURCES.delete(kept); throw error; }
+        await copyFile(kept, raw);
+      }
+      if (!kept) {
+        const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
+        if (!res.ok) { stats.errors.push(`clip ${source}: HTTP ${res.status}`); continue; }
+        const length = Number(res.headers.get("content-length") ?? "0");
+        if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
+        await writeFile(raw, Buffer.from(await res.arrayBuffer()));
+      }
       const size = await clipSize(raw);
       if (!size.height || size.height < (isHandClip(asset.id) ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
       // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
@@ -1221,6 +1237,20 @@ async function uploadToken(fallback) {
 }
 
 /**
+ * A piece of work that is given up after `ms`, so one server that goes silent or asks for an hour's pause never holds the whole bank
+ * (Deepwater, run 51509051409: 90 minutes, nothing uploaded; the run before it took 62). @template T @param {Promise<T>} work @param {number} ms @param {string} what
+ */
+export async function within(work, ms, what) {
+  /** @type {any} */
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(`${what}: given up after ${Math.round(ms / 1000)} s`)), Math.max(0, ms)); });
+  work.catch(() => {});
+  try { return await /** @type {Promise<T>} */ (Promise.race([work, late])); } finally { clearTimeout(timer); }
+}
+/** One asset's longest time, and how long after the deadline the last downloads and the hand-picked ones may still take. */
+export const ASSET_MS = 300_000, GRACE_MS = 480_000;
+
+/**
  * One upload, tried up to 4 times: a dropped connection (ECONNRESET), a busy server (429, 5xx) or a timeout is
  * retried with a growing pause, because a bank that harvested for half an hour must not be lost to one reset.
  * A refusal (401, 403, 404...) fails at once.
@@ -1234,7 +1264,7 @@ export async function putFile(url, token, body, opts = {}) {
   let last;
   for (let attempt = 1; attempt <= tries; attempt += 1) {
     try {
-      const res = await doFetch(url, { method: "PUT", headers: { authorization: `Bearer ${await uploadToken(token)}`, "content-type": "application/octet-stream" }, body });
+      const res = await doFetch(url, { method: "PUT", headers: { authorization: `Bearer ${await uploadToken(token)}`, "content-type": "application/octet-stream" }, body, signal: AbortSignal.timeout(120_000) });
       if (res.ok) return;
       last = new Error(`upload ${url}: ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
       if (res.status !== 408 && res.status !== 429 && res.status < 500) throw last;
@@ -1379,7 +1409,7 @@ async function buildOne(o, topic) {
       const asset = ordered[next++];
       inFlight += 1;
       let row = null;
-      try { row = o.download ? await fetchAsset(asset, dir, o, stats) : asset; }
+      try { row = o.download ? await within(fetchAsset(asset, dir, o, stats), Math.min(ASSET_MS, deadline + GRACE_MS / 2 - Date.now()), "download") : asset; }
       catch (e) { stats.errors.push(`download ${asset?.url ?? "?"}: ${e instanceof Error ? e.message : e}`); }
       inFlight -= 1;
       tried += 1;
@@ -1405,7 +1435,7 @@ async function buildOne(o, topic) {
     const have = () => new Set(kept.map((a) => a.id));
     const chosen = ordered.filter((a) => pickIds.has(a.id));
     for (const asset of chosen.filter((a) => !have().has(a.id))) {
-      const row = await fetchAsset(asset, dir, o, stats).catch((e) => { asset.lost = e instanceof Error ? e.message : String(e); return null; });
+      const row = await within(fetchAsset(asset, dir, o, stats), Math.min(ASSET_MS, deadline + GRACE_MS - Date.now()), "pick").catch((e) => { asset.lost = e instanceof Error ? e.message : String(e); return null; });
       if (row) kept.push({ ...row, addedAt: new Date().toISOString() });
       else { const why = `pick ${asset.id} lost: ${asset.lost ?? "not usable"}`; stats.errors.unshift(why); console.log(`  ! ${why}`); }
     }
@@ -1445,13 +1475,11 @@ async function upload(o, built) {
   for (const { manifest } of built) {
     const topic = manifest.topic;
     let files = 0;
-    for (const asset of manifest.assets) {
-      if (!asset.file) continue;
-      const buf = await readFile(join(o.out, topic, "files", asset.file));
-      await putFile(bankFileUrl(topic, asset.file, o.base), token, buf);
-      files += 1;
-      if (asset.thumb && asset.thumb !== asset.file) { await putFile(bankFileUrl(topic, asset.thumb, o.base), token, await readFile(join(o.out, topic, "files", asset.thumb))); files += 1; }
-    }
+    // Six at once: one at a time, 406 files took 10 of the job's 90 minutes. The manifest goes last, when every file it names is there.
+    const names = [...new Set(manifest.assets.filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))];
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      for (let name = names.shift(); name; name = names.shift()) { await putFile(bankFileUrl(topic, name, o.base), token, await readFile(join(o.out, topic, "files", name))); files += 1; }
+    }));
     await putFile(bankManifestUrl(topic, o.base), token, JSON.stringify(manifest));
     console.log(`  uploaded ${topic}: ${files} files + manifest`);
   }
