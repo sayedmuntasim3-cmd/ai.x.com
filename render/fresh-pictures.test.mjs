@@ -50,3 +50,8 @@ test("the visual editor is told what was refused, and never re-picks a run of ph
   assert.match(src, /applyVisualEdit\(t, o, \{ bad, refuse: repairOpts\.refuse,/);
   assert.doesNotMatch(src, /runExcess\(/);
 });
+
+test("the film hands the line pairs to the passes (#686 never ran: the guard was called without them)", () => {
+  const src = readFileSync(new URL("./render-film.mjs", import.meta.url), "utf8");
+  assert.match(src, /await guardTimeline\(t, \{[^\n]*bankLines: o\.bankLines/);
+});
