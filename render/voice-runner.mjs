@@ -338,6 +338,16 @@ export async function deliverExtras(c, o) {
 }
 
 /**
+ * The thumbnails alone, sent before the film itself so the page never shows a film without one. The delivery checklist
+ * is not sent here: its arrival is what tells the page that nothing more is coming.
+ * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {{ out: string, log?: (l: string) => void, sleep?: any }} o
+ */
+export async function sendThumbs(c, o) {
+  const names = ["thumb-A.jpg", "thumb-B.jpg", "thumb-C.jpg", "thumb-chosen.jpg", "thumbnails.json"].filter((n) => existsSync(join(o.out, n)));
+  return sendExtras(c, Object.fromEntries(names.map((n) => [n, join(o.out, n)])), o);
+}
+
+/**
  * Send a small text file (a caption track) to the film's own record.
  * @param {{ site: string, id: string, ticket: string, fetch?: typeof fetch }} c @param {string} path @param {string} text
  */
@@ -564,6 +574,9 @@ async function main() {
       const done = await editPack(c, { out: String(a.out ?? "pack.json") });
       console.log(`edit pack read: ${done.shots} shots`);
     }
+  } else if (a._ === "thumbs") {
+    const r = await sendThumbs(c, { out: String(a.out ?? "out"), log: (l) => console.log(l) });
+    console.log(`thumbnails sent before the film: ${r.sent.filter((n) => /^thumb-[ABC]/.test(n)).length} of 3`);
   } else if (a._ === "extras") {
     // node render/voice-runner.mjs extras --out out --run run --shorts shorts   (after the shorts: thumbnails, kit, .srt, Shorts, checklist)
     const done = await deliverExtras(c, { out: String(a.out ?? "out"), run: String(a.run ?? "run"), shorts: String(a.shorts ?? "shorts"), log: (l) => console.log(l) });
@@ -586,7 +599,7 @@ async function main() {
     const codes = a.draft === true ? [...new Set((report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => String(f.code)))] : [];
     await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, fullReport: report, ...(a.draft === true ? { draft: true, blocks, codes } : {}) });
     console.log("delivered");
-  } else throw new Error("Use fetch, progress, beat, summary, ledger, editpack, extras or deliver.");
+  } else throw new Error("Use fetch, progress, beat, summary, ledger, editpack, thumbs, extras or deliver.");
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });

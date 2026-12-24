@@ -26,6 +26,10 @@ const MECHANISM_SAID = /** @type {Record<string, RegExp>} */ ({
   "rebar-corrosion": /\b(rebar|reinforc\w+)\b[^.]{0,60}\b(rust\w*|corro\w*)|\b(rust\w*|corro\w*)\b[^.]{0,60}\b(rebar|reinforc\w+)\b/i,
   "gusset-plate": /\bgusset\b/i,
   "eyebar-crack": /\beyebar\b[^.]{0,60}\bcrack|\bcrack\w*\b[^.]{0,60}\beyebar\b/i,
+  // Oil wells (Deepwater 51461947355 drew nothing here): the line says the cement being placed or failing, the gas coming up, or the margin.
+  "cement": /\bcement\b[^.]{0,50}\b(pumped|seals?|sealed|fills?|channel\w*|unstable|fail\w*|leak\w*)\b|\b(pumped|seal\w*)\b[^.]{0,50}\bcement\b/i,
+  "well": /\b(oil|gas)\b[^.]{0,40}\b(into|up|out of|inside) the (well|pipe|drill pipe|riser|casing)\b|\bpressure (in|inside|below|under) the (well|cement|casing|drill pipe)\b/i,
+  "drilling-window": /\b(fracture pressure|pore pressure|drilling window|mud weight)\b/i,
 });
 // A date stamp's words are the sentence's own, whole: a shot that stops mid-sentence names half a thing.
 const WHOLE = /[.!?…]["”']?$/;

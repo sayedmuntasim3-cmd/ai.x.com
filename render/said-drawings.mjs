@@ -1,0 +1,104 @@
+// A clock time and a height, a depth or a length in feet, said in words ("nine forty-one", "five thousand feet of water"), drawn: a clock
+// face whose hands turn to the time, and the size to scale beside a thing whose size everyone knows (graphics/motion-kit.mjs clockface, toscale).
+// The numbers in a script are written as words, so nothing that looks for digits ever saw them. Only a whole phrase counts: a range, a
+// distance with no direction, or a time with no hour draws nothing. The drawings go in by visual-plan.mjs, under the film's own laws.
+import { spokenValue } from "../engine/src/story-critic.mjs";
+
+export const SAID = Object.freeze({ seconds: 5, lead: 0.3, apart: 25 });
+
+const ONES = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen";
+const TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety";
+const SMALL = `(?:(?:${TENS})(?: (?:one|two|three|four|five|six|seven|eight|nine))?|${ONES}|\\d{1,2})`;
+const HOUR = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,2})";
+const BIG = `(?:an? (?=hundred|thousand))?(?:(?:${ONES}|${TENS}|(?:hundred|thousand)(?: and)?|\\d[\\d,]*)(?: |$))+`;
+const PART = "(?: (?:in the|that|this|the next|the same) (morning|afternoon|evening)| at (night))?";
+const ABOUT = "(?:(about|around|roughly|nearly|almost|shortly|just|more than|less than|over|some|at least) )?";
+
+const value = (/** @type {string} */ s) => { const w = s.trim().replace(/,/g, "").split(/\s+/); return w.length === 1 && /^\d+$/.test(w[0]) ? Number(w[0]) : w.some((x) => /\d/.test(x)) ? NaN : spokenValue(w.filter((x) => x !== "and" && x !== "a" && x !== "an")); };
+
+const CLOCKS = /** @type {[RegExp, (m: RegExpExecArray) => [number, number] | null][]} */ ([
+  [new RegExp(`\\b${ABOUT}(half|quarter|(?:a )quarter|${SMALL})(?: minutes?)? (past|after|to|before) (${HOUR}|midnight|noon)(?: o'clock)?(?! (?:and|hundred|thousand|feet|foot|hours?|minutes?|seconds?|days?|miles?|men|people|million|other|of|more|years?|weeks?|months?)\\b)${PART}`, "g"), (m) => {
+    const hour = /midnight|noon/.test(m[4]) ? 12 : value(m[4]), n = m[2] === "half" ? 30 : m[2].endsWith("quarter") ? 15 : value(m[2]);
+    // "Five to nine" men is a range: without "minutes" only a half, a quarter or a named end is a time.
+    if (!/minutes?/.test(m[0]) && !/half|quarter|midnight|noon|o'clock/.test(m[0])) return null;
+    if (m[2] === "half" && !/past|after/.test(m[3])) return null;
+    return /past|after/.test(m[3]) ? [hour, n] : [hour === 1 ? 12 : hour - 1, 60 - n];
+  }],
+  [new RegExp(`\\b(?:at|by|until|from|before|after) ${ABOUT}(${HOUR}) ((?:${TENS})(?: (?:one|two|three|four|five|six|seven|eight|nine))?|ten|eleven|twelve|${ONES.split("|").slice(12).join("|")})(?! (?:feet|foot|hours?|minutes?|seconds?|days?|miles?|men|people|percent|hundred|thousand|million|tons?|pounds?|years?))${PART}`, "g"), (m) => [value(m[2]), value(m[3])]],
+  [new RegExp(`\\b${ABOUT}(${HOUR}) o'clock${PART}`, "g"), (m) => [value(m[2]), 0]],
+  [new RegExp(`\\b(?:at|by|until|from|before|after) ${ABOUT}(${HOUR})(?: (?:in the|that) (morning|afternoon|evening)| at (night))`, "g"), (m) => [value(m[2]), 0]],
+]);
+// "Below the toe of the dam" is along the river, "above sea level" is a height nobody sees, and "a thirty-foot wall of water" has no "feet of water".
+const DOWN = "deep|down|of water|underground|underwater|below (?:the )?(?:sea ?floor|surface|ground|top|crest|water|sea ?bed|street|deck)", UP = "high|tall|above(?! sea| the sea)|into the air", LONG = "long|wide|across";
+const SIZE = new RegExp(`\\b${ABOUT}(${BIG})feet (?:(${DOWN})|(${UP})|(${LONG}))\\b`, "g");
+
+// People and stretches of time the voice counts: one figure for each person, one bar for each minute or day (number-drawings.mjs draws
+// the same for a number card). An age, a rate, "years ago" and a part of a larger count ("of the eleven men") are no count to draw.
+const COUNTS = new RegExp(`\\b${ABOUT}(${BIG})(men|women|people|workers|survivors|passengers|children|miners|firefighters|minutes|hours|days|weeks|months|years)\\b(?! (?:ago|old|of age|a |per |past|to|before|after|earlier|later than))`, "g");
+const LEAST = Object.freeze({ people: 5, span: 4 }), MOST = Object.freeze({ people: 200, span: 100 });
+
+/** @param {string} t */
+const plain = (t) => t.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(?=\d{3})/g, "$1").replace(/-/g, " ").replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
+
+/** What a sentence says that can be drawn, with where in its plain text it starts. @param {string} line @returns {{ at: number, template: "clockface" | "toscale" | "people" | "span", data: any, key: string }[]} */
+export function saidDrawings(line) {
+  const s = plain(line);
+  /** @type {{ at: number, template: "clockface" | "toscale" | "people" | "span", data: any, key: string }[]} */
+  const out = [];
+  for (const [re, read] of CLOCKS) for (const m of s.matchAll(re)) {
+    const t = read(/** @type {any} */ (m));
+    if (!t || !(t[0] >= 1 && t[0] <= 12) || !(t[1] >= 0 && t[1] < 60) || out.some((o) => Math.abs(o.at - /** @type {number} */ (m.index)) < 25)) continue;
+    // A street number, a time it did not happen at, and the hours before a time.
+    const lead = s.slice(0, m.index).trim(), tail = s.slice(Number(m.index) + m[0].length);
+    if (/^ ?(?:[a-z]+ )?(street|avenue|road|boulevard|lane)\b/.test(tail) || /\b(not|never|n't)(?: [a-z]+){0,3}$/.test(lead) || /\b(before|until)$/.test(lead) || /^(before|until) /.test(m[0])) continue;
+    const minute = Math.floor(t[1]), part = /\b(morning|afternoon|evening|night)$/.exec(m[0])?.[1];
+    const day = /midnight/.test(m[0]) ? "around midnight" : /noon\b/.test(m[0]) && !part ? "around noon" : part ? (part === "night" ? "at night" : `in the ${part}`) : "";
+    out.push({ at: Number(m.index), template: "clockface", data: { hour: t[0], minute, about: /\b(about|around|roughly|nearly|almost|shortly|just)\b/.test(m[1] ?? ""), text: day }, key: `clock:${t[0]}:${minute}` });
+  }
+  for (const m of s.matchAll(SIZE)) {
+    // "Fourteen to sixteen feet down" is a range, and "two inches" or a bare "over the top" no size.
+    const before = s.slice(0, m.index).trim();
+    if (new RegExp(`(?:${ONES}|${TENS}|hundred|thousand|\\d) (?:to|or)$`).test(before)) continue;
+    const feet = value(m[2]);
+    if (!Number.isFinite(feet) || feet < 12 || feet > 36000) continue;
+    const way = m[3] ? "down" : m[4] ? "up" : "long";
+    const word = m[3] ? (/^(below|under)/.test(m[3]) ? "down" : m[3]) : m[4] ? (m[4] === "tall" ? "tall" : "high") : m[5];
+    out.push({ at: Number(m.index), template: "toscale", data: { feet, way, about: m[1] && m[1] !== "at least" ? (/(more than|over)/.test(m[1]) ? "over" : /(nearly|almost|less than)/.test(m[1]) ? "nearly" : "about") : m[1] ? "at least" : "", text: word }, key: `feet:${feet}` });
+  }
+  for (const m of s.matchAll(COUNTS)) {
+    const n = value(m[2]), template = /minutes|hours|days|weeks|months|years/.test(m[3]) ? "span" : "people";
+    const lead = s.slice(0, m.index).trim();
+    if (!Number.isInteger(n) || n < LEAST[template] || n > MOST[template] || m[1] || /\b(of|of the|the|these|those|every|each|aged?|not|than|up|least|half|quarter)$/.test(lead) || new RegExp(`(?:${ONES}|${TENS}|hundred|thousand|million|\\d) (?:to|or|and|point)$`).test(lead)) continue;
+    if (out.some((o) => Math.abs(o.at - Number(m.index)) < 40)) continue;
+    out.push({ at: Number(m.index), template, data: { value: n, text: m[3] }, key: `${n} ${m[3]}` });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * Moments for applyVisualPlan, each on the word that says it; the same time or size is drawn once in a film.
+ * @param {any[]} captions @returns {{ quote: string, at: number, seconds: number, graphic: { template: string, data: any } }[]}
+ */
+export function saidMoments(captions) {
+  const words = (captions ?? []).flatMap((c) => c.words ?? []);
+  /** @type {{ quote: string, at: number, seconds: number, graphic: { template: string, data: any } }[]} */
+  const out = [];
+  const seen = new Set();
+  let from = 0;
+  for (let i = 0; i < words.length; i += 1) {
+    if (i < words.length - 1 && !(/[.!?]["”']?$/.test(String(words[i].text)) && !/^(a\.m|p\.m|mr|mrs|dr|st|no|u\.s)\.$/i.test(String(words[i].text)))) continue;
+    const line = words.slice(from, i + 1); from = i + 1;
+    const text = line.map((w) => String(w.text)).join(" ");
+    for (const d of saidDrawings(text)) {
+      if (seen.has(d.key)) continue;
+      // The word the phrase starts on: count the plain text word by word.
+      let n = 0, k = 0;
+      for (; k < line.length - 1; k += 1) { const len = plain(String(line[k].text)).length; if (n + len > d.at) break; n += len + (len ? 1 : 0); }
+      const at = Math.max(0, Number(line[k].start) - SAID.lead);
+      if (out.some((o) => o.graphic.template === d.template && Math.abs(o.at - at) < SAID.apart)) continue;
+      seen.add(d.key);
+      out.push({ quote: text, at, seconds: SAID.seconds, graphic: { template: d.template, data: d.data } });
+    }
+  }
+  return out;
+}

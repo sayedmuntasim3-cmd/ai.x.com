@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
-import { applyVisualPlan, spokenAt } from "./visual-plan.mjs";
+import { applyVisualPlan, planSeconds, spokenAt } from "./visual-plan.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
 const say = (text, from = 0) => text.split(/\s+/).map((t, i) => ({ text: t, start: from + i * 0.4 }));
@@ -75,4 +75,13 @@ test("a plain card of words does not push a planned drawing out; a designed card
   assert.equal(beside({ shotType: "kinetic-type", text: "Only words here" }).placed.length, 1);
   assert.equal(beside({ shotType: "stat", counter: true, text: "400" }).left[0].why, "next to a card");
   assert.equal(beside({ shotType: "diagram", graphic: { template: "timeline" } }).left[0].why, "next to a card");
+});
+
+test("a drawing with three steps stays to the end of its explanation, never past the hold limit; others keep the plan's seconds", () => {
+  const words = say("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen. nineteen twenty twenty-one.");
+  const three = { seconds: 6, graphic: { template: "mechanism", data: { steps: ["a", "b", "c"] } } };
+  assert.ok(Math.abs(planSeconds(three, 0, words) - 8) < 0.01);
+  assert.ok(planSeconds(three, 0, words) <= 8);
+  assert.equal(planSeconds({ seconds: 6, graphic: { template: "geomap", data: {} } }, 0, words), 6);
+  assert.equal(planSeconds(three, 0, say("no stop anywhere in these words")), 6);
 });
