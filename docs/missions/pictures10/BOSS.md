@@ -1,4 +1,14 @@
-# Picture Boss: where it stands (24 Dec 2026, 16:00 UTC). Resume here
+# Picture Boss: where it stands (24 Dec 2026, 20:50 UTC). Resume here
+
+## Now (this section replaces older lines below where they differ)
+- Rules: `AGENTS.md` on main (at most 2 working sessions, done = merged, `docs/WORK-LOG.md` entry with every join).
+- **#692 (fa2183ef) and #693 (a3c6e35c): merged, live.**
+- **#698 (third join, head 8114ddcf): CI green, preview opened, up to date with main; waits for the owner's click on the merge.** After it: check the deploy, `/api/health`, the key page. It holds d2 (AI labels; library OFF), d4 (nightly bank build), d5 (time guard, own names), the first step of d6 (label after a swap).
+- **Films running with #692/#693 (another session started both): Johnstown 51658502740 (voice 724), Deepwater 51662354523 (voice 725).** Deepwater is measured from 725: start no second one. Baseline Deepwater 51534959760: pictures 4.5, film 7.9.
+- Next join: d3 (`claude/pic-d3-banks`, final report due), d6 (`claude/pic-d6-passes`: recount of AI pictures for the disclosure, elsewhere banks, Teton repeats), d8 (`claude/pic-d8-presentation` 06117ae9; pass `captions: t.captions` to `joinWeakShots`; nothing rendered yet: film from the joint branch BEFORE the merge).
+- Banks live: Deepwater 376 files (342 photos, 34 clips; run 51621741374). d3's new banks are not stored live yet.
+- Sessions: Down 2, 4, 5, 7, 8 closed. Down 1 and Down 3 finish and report. Down 6 works.
+- The merge call is stopped by the permission check each time: do other work, repeat it once as the last call, the owner is then asked.
 
 Session ids are not written here (public repository). Goal, targets: `PLAN.md`. Jobs and files: `TEAM.md`. Each part's state: `dN.md` on its branch.
 
