@@ -14,7 +14,8 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 | #662 lead's fixes (false labels, earth-dam drawings, comment over deaths) | New head 48ec7dc7 (sea maps), CI running | The lead merges it first |
 | #661 a held still ends after 9 s (branch claude/no-minutes-on-one-picture) | Open, contains #662's branch, tests pass; this role's | Merge only after #662: CI green, preview opened, then check production |
 | #664 whole faces, newspaper pages only on news lines, drawing titles clear of the bars (branch claude/faces-pages-titles) | Open, contains #662 and #661 | Merge after #661, same steps |
-| After-the-event pictures under accident lines; thumbnail faults (green fire, a fire of a later date, same words twice) | Proposed to the lead, no code yet | Wait for the answer, then a PR |
+| #665 general engineering footage for a locked topic; pictures of the days after only on their own lines (branch claude/pictures-of-the-day) | Open, contains #662, #661, #664 | Merge last, same steps; then a new Deepwater film must show how much general footage comes in |
+| Thumbnail faults (green fire, a fire of a later date, same words twice) | With the thumbnail-design session | Nothing here |
 | #652 | Closed unmerged, #655 now contains all of it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
 | #611 animation, #610, #587, #646 | Not this role's | Ask the lead |
 | #612, #95, #6, #4 | Stay as they are | Nothing |
