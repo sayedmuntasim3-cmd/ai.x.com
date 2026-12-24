@@ -974,6 +974,11 @@ jobs:
         run: |
           { echo "### Quality loop"; node local/quality-loop.mjs --film out/film --run run; } 2>&1 | tee loop.log | tee -a "$GITHUB_STEP_SUMMARY"
           if grep -q '^kit: changed' loop.log; then node render/voice-runner.mjs extras --out out --run run --shorts shorts 2>&1 | tail -n 3 || true; fi
+      # One block with the owner's T1-T21 (engine/src/picture-block.mjs); the replay bench prints the same one.
+      - name: The pictures in numbers, T1-T21
+        if: always()
+        run: |
+          [ -f out/film.timeline.json ] && { node local/picture-block.mjs --film out/film --run run | tee -a "$GITHUB_STEP_SUMMARY"; } || echo "No finished film: no picture block."
       - name: Teach the picture memory (the eyes' verdicts and every critic/agent finding, per topic)
         timeout-minutes: 30
         continue-on-error: true

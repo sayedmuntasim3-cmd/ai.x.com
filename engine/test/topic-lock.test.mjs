@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { generalThings, topicLockFor, topicLocked, onTopicShare, lockQueries, stems } from "../src/topic-lock.mjs";
+import { generalThings, topicLockFor, topicLocked, onTopicShare, lockQueries, stems, strangerRecord } from "../src/topic-lock.mjs";
+import { topicPackForQuery } from "../src/topic-packs.mjs";
 import { PACK_MECH } from "../../render/graphics/pack-mechanism.mjs";
 
 const pack = JSON.parse(readFileSync(new URL("../data/topic-packs/hyatt-regency-walkway.json", import.meta.url), "utf8"));
@@ -123,4 +124,23 @@ test("a general picture names a definite thing, not only an industry", () => {
   assert.equal(topicLocked({ title: "oil, gas, industry, business park" }, l).ok, false);
   assert.deepEqual(generalThings({ title: "drill, rig, oil, sky" }, l), ["drill", "rig"]);
   assert.equal(generalThings({ title: "Deepwater Horizon on fire" }, l), null);
+});
+
+test("A one-word title of a kind of event makes no lock; the subject's full name in a row is on topic", () => {
+  assert.equal(topicLockFor({ title: "Flood", shotScript: { aliases: ["flood"] } }, PACK_MECH, "Old River Control Structure 1973 flood"), null);
+  const dw = topicLockFor({ title: "Deepwater Horizon explosion" }, PACK_MECH, "Deepwater Horizon");
+  assert.equal(topicLocked({ title: "Deepwater Horizon offshore drilling unit on fire" }, dw).ok, true);
+  assert.equal(topicLocked({ title: "Coast Guard Cutter James on patrol" }, dw).ok, false);
+});
+
+test("Another subject's archive record is a stranger; a view of the film's own river is not", () => {
+  const said = "In 1973 the Mississippi nearly left its bed in Louisiana. Captain Shreve cut the loop.";
+  for (const t of ["Chicopee River, Red Bridge dam, Ludlow", "VIEW OF INTERIOR AND CENTRAL CONTROL PANEL, OLD KEOKUK LOCK", "A-3 Test Stand construction update", "Home Movie: Norma Sanders Collection"]) assert.equal(strangerRecord({ title: t }, said), true, t);
+  for (const t of ["Mississippi River Delta", "Ancient Courses Mississippi River Meander Belt", "View of Louisiana from orbit"]) assert.equal(strangerRecord({ title: t }, said), false, t);
+});
+
+test("A generic one-word pack is not the pack of a longer topic", () => {
+  assert.equal(topicPackForQuery("Old River Control Structure 1973 flood"), null);
+  assert.equal(topicPackForQuery("Flood")?.slug, "flood");
+  assert.equal(topicPackForQuery("Chernobyl disaster 1986")?.slug, "chernobyl-disaster");
 });
