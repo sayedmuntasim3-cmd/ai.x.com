@@ -39,3 +39,15 @@ test("what is missing is said in the reader's language; an unmeasured film says 
   assert.equal(packMissing(delivery, "bn").items.length, 1);
   assert.equal(packMissing(undefined, "en").known, false);
 });
+
+test("narration slots show quality and actual signed files, not stale links or a fabricated pass", async () => {
+  const {packShortRows}=await import("./upload-pack.mjs");
+  const l=packLinks({...EXTRAS,"short-2.mp4":"/old?ticket=t"});
+  const d={shortDetails:[{id:"short-1",state:"delivered",quality:{score:6.5}},{id:"short-2",state:"upload-refused",quality:{score:10}}]};
+  const rows=packShortRows(l,d,"en");
+  assert.equal(rows.length,3); assert.equal(rows[0].url,EXTRAS["short-1.mp4"]);assert.equal(rows[0].ready,false);
+  assert.match(rows[0].reason,/below/);assert.equal(rows[1].url,null);
+  assert.equal(rows[2].state,"not-made");
+  assert.equal(packShortRows(l,d,"bn")[0].statusText,"তৈরি নয়");
+  assert.equal(packShortRows(l,{},"en"),null);
+});
