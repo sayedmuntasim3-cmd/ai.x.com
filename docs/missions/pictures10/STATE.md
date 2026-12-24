@@ -32,6 +32,15 @@ None has been seen in a new full film yet.
 - `baseline.py <dir>`: distinct pictures, seconds a shot, relevance, footage share, hosts.
 - First compare the length of picture and sound with `ffprobe`; if they differ, every reading by time is wrong.
 
+## 24 Dec 2026: the bank's real pictures by their line (`claude/pic-bank-lines`)
+- **Cause:** `repairEmptyShots` fills every empty shot of a locked film before `applyStrategy` runs (Deepwater 51461947355: 75 -> 0, then 0 re-chosen), by shared words, else the least used picture whatever the line says.
+- **Now:** `local/bank-lines.mjs` (after the eyes) compares every bank picture with every empty line (OpenCLIP: what it shows + its archive title and caption), `engine/src/bank-lines.mjs`
+  seats the best pairs before the repair. Same laws as the repair: 600 s window, two uses, a small document once, lock, no press pages.
+- **Measured** on the two saved films, sides hidden, one judge (Claude), 54 lines: new better 33, old better 4, neither 17. Not yet seen in a finished film: read the `Bank by line:` log lines of the next one.
+- The owner's AI library by line lost its test: 17 better, 10 worse, 14 neither of 41, and some of its pictures say false things (a fallen bridge under "600,000 people were driven from their homes"). It stays on
+  `claude/pic-library-index`, no PR. Its placing had the same fault as above; fixed there.
+- #658 proven on Deepwater 51461947355: 278 looks, no shot "not reached".
+
 ## Next, in order
 1. Merge #658, then check `/api/health` (each merge needs the owner's click in the app). The owner's standing permission is in `CLAUDE.md`.
 2. St. Francis run 51410255729 was cancelled (not by the picture session): no numbers will come from it.
