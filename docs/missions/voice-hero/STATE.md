@@ -22,6 +22,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 24 Dec, MOSS pilot (run 51612475775): six voices, mos 2.3-3.1, pq 4.8-7.3, and five of six are muffled (energy above 6 kHz about 20 dB under Qwen's, `noise.py`).
+  Its pitch moves more than Qwen's. Not in round 1; worth one more try only with a different recording description.
+- 24 Dec, round 1 is run 51613374679.
 - 24 Dec, pilot marks (Qwen): f05 mos 3.27/3.11, m02 mos 3.65 and one broken take (1.91). Single takes vary a lot, so many seeds are needed.
 - Results: `gh api repos/<repo>/actions/runs/<run>/artifacts`, one `hero-<job>` each (flac + jsonl, kept 30 days).
 - 24 Dec: pilot of the second designer, MOSS-VoiceGenerator (Apache-2.0), is round "0b"; `round.json` jobs are `qwen-<persona>` or `moss-<persona>`.
