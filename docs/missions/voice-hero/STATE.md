@@ -1,0 +1,26 @@
+# Voice contest: where the work stands (read this first when the owner writes "continue")
+
+**The owner's order, 24 Dec 2026:** find the number 1 man and the number 1 woman for documentaries: a voice people want to hear again, better than
+what he would pay ElevenLabs for, free. He called the Claude app's female voice the feeling to reach for talking; we want that feeling
+for documentaries. New sessions and tokens are allowed; when a limit stops the work, **continue from here, never start again**.
+
+**Rules:** the four voices he kept stay as they sound. Every new voice is designed from a text description: no real person's and no other product's voice is
+copied (not Claude's, not a YouTuber's). Free machines and licences only. He hears the result before it joins the platform.
+
+## Plan
+1. [ ] Pilot: round 0, two personas x two seeds, proves the machine (`.github/workflows/voice-hero.yml`; a push that changes `round.json` starts it).
+2. [ ] Round 1: 24 personas (12 women, 12 men) x 10 seeds = 240 new voices, same text, scored by `score.py`.
+3. [ ] Round 2: the best personas again with new seeds; the approved New Documentary reference is the bar (same text, same marks).
+4. [ ] The best 4 women and 4 men each read a longer unseen script with the production engine (`render/documentary-voice.mjs`): words, pace, same voice to the end.
+5. [ ] One woman and one man go to the owner's ear. His yes -> platform (Text -> Voice), then a speed plan for long scripts.
+
+## Numbers to beat (same text, `score.py`)
+| Clip | ce | pq | mos | wpm | pitch | Hz |
+|---|---|---|---|---|---|---|
+| New Documentary, reference | 6.571 | 8.06 | 4.17 | 160 | 9.8 st | 80 |
+
+Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
+
+## Log
+- 24 Dec: contest built. Best open models checked (licence): Qwen3-TTS VoiceDesign (Apache-2.0, in use), MOSS-VoiceGenerator (Apache-2.0, 4.2 GB, not tried),
+  Maya1 (Apache-2.0, not tried). Breeze TTS 2 and Fish S2 rank higher in blind tests but their licences are reported non-commercial or research only: not used.

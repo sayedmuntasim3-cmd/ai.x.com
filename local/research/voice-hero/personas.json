@@ -1,0 +1,30 @@
+{
+ "text": "At four in the morning, the water reached the top of the wall. The night watchman saw it first. He picked up the telephone, and then... he waited. Because nobody had ever told him who to call.",
+ "tail": " Recorded close to a good studio microphone in a quiet room, with soft natural breaths. American English. Sounds like a real person thinking about the words, never an announcer, never a commercial, never monotone.",
+ "personas": {
+  "f01": "A woman in her early thirties telling a true story to a close friend late in the evening. Warm, clear, intimate voice with curiosity in it. Calm and unhurried, her pitch moves freely.",
+  "f02": "A woman in her late twenties with a bright, soft, slightly breathy voice. Conversational and quick to wonder, she leans in at the surprising part and slows down for the last words.",
+  "f03": "A woman of about forty, a documentary narrator. Rich, warm, medium-low voice, steady and kind. She trusts the story and lets the silence work.",
+  "f04": "A woman in her mid thirties with a smooth, velvety, low voice. Quiet tension, she holds the listener close and never raises her voice.",
+  "f05": "A woman of about thirty, a public radio storyteller. Natural, friendly, intelligent, a slight smile, small changes of speed, real emphasis on the words that matter.",
+  "f06": "A woman of about forty-five, an engineer who loves explaining how things fail. Clear, warm and precise, respectful of the people in the story.",
+  "f07": "A woman in her late twenties with a gentle, crystal clear voice and light warmth. Soothing and simple, easy to listen to for an hour.",
+  "f08": "A woman in her thirties, a gifted audiobook reader. Expressive and emotionally present, wonder in the set-up, a held breath before the turn, weight on the last line.",
+  "f09": "A woman of about thirty-five with a slightly husky, textured, warm voice. Relaxed, honest, close, as if remembering something she saw herself.",
+  "f10": "A woman of about thirty with a full, round, resonant voice. Confident and calm, cinematic but completely natural.",
+  "f11": "A young woman, twenty-five, sincere and attentive, a light clear voice with warmth underneath. She speaks to one person, softly, with natural hesitations of pace.",
+  "f12": "A woman of about fifty, a seasoned narrator of history films. Deep warmth, gravity and tenderness, unhurried, every sentence lands.",
+  "m01": "A man in his early thirties telling a true story to a close friend late in the evening. Warm, clear, medium-pitched voice with curiosity in it. Calm and unhurried, his pitch moves freely.",
+  "m02": "A man of about thirty-five, a public radio storyteller. Natural, friendly, intelligent, light baritone, small changes of speed, real emphasis on the words that matter.",
+  "m03": "A man of about forty, a documentary narrator. Warm, clear baritone, not too deep, steady and kind. He trusts the story and lets the silence work.",
+  "m04": "A man in his thirties, an engineer who loves explaining how things fail. Clear, warm and precise, very simple and calming, respectful of the people in the story.",
+  "m05": "A man in his late twenties with a soft, clean, gentle voice. Thoughtful and simple, soothing, easy to listen to for an hour.",
+  "m06": "A man in his forties, a gifted audiobook reader. Expressive and emotionally present, wonder in the set-up, a held breath before the turn, weight on the last line.",
+  "m07": "A man of about thirty-five with a slightly husky, textured, warm voice. Relaxed, honest, close, as if remembering something he saw himself.",
+  "m08": "A man of about forty with a full, round, resonant voice. Confident and calm, cinematic but completely natural, never forced deep.",
+  "m09": "A man of about fifty, a seasoned narrator of history films. Warm gravity and tenderness, unhurried, every sentence lands.",
+  "m10": "A man of about thirty with quiet intensity. Low volume, close, tension under the calm; he slows down before the important word.",
+  "m11": "A man in his mid thirties with a smooth, velvety, medium-low voice, gently smiling, conversational, a natural storyteller by a campfire.",
+  "m12": "A man in his forties, low, warm, slightly textured voice. Calm, simple and clear, like telling a true story to one person across a table; his pitch falls at the end of a thought and lifts gently when something changes."
+ }
+}

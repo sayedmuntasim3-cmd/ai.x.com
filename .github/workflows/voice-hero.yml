@@ -1,0 +1,59 @@
+# The voice contest (owner's order, 24 Dec 2026: the best documentary man and woman, free). Research only: nothing here reaches the site.
+name: Voice contest
+on:
+  push:
+    branches: [claude/clever-allen-jr5bwu]
+    paths: [local/research/voice-hero/round.json]
+permissions:
+  contents: read
+concurrency:
+  group: voice-hero
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      personas: ${{ steps.p.outputs.personas }}
+      seeds: ${{ steps.p.outputs.seeds }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          echo "personas=$(jq -c .personas local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
+          echo "seeds=$(jq -r .seeds local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
+  design:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 12   # leaves machines for the films
+      matrix:
+        persona: ${{ fromJSON(needs.plan.outputs.personas) }}
+    env:
+      SEEDS: ${{ needs.plan.outputs.seeds }}
+      PERSONA: ${{ matrix.persona }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Engine and model
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
+          bash local/research/voice-hero/setup.sh "$RUNNER_TEMP/v"
+      - name: Design
+        run: python3 local/research/voice-hero/design.py "$RUNNER_TEMP/v/engine" "$RUNNER_TEMP/v/vd" "$PERSONA" "$SEEDS" out
+      - name: Score
+        run: |
+          rm -rf "$RUNNER_TEMP/v/vd"
+          pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper==1.2.1 librosa==0.11.0 audiobox_aesthetics==0.0.4 'git+https://github.com/sarulab-speech/UTMOSv2.git@cc2700db57bb83ee13dc31ebe1b868c254e15d09'
+          jq -r .text local/research/voice-hero/personas.json > text.txt
+          python local/research/voice-hero/score.py text.txt out/*.wav | tee "out/$PERSONA.jsonl"
+          for f in out/*.wav; do ffmpeg -v error -y -i "$f" -c:a flac "${f%.wav}.flac" && rm "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hero-${{ matrix.persona }}
+          path: out/
+          retention-days: 30
