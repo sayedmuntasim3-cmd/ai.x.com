@@ -65,6 +65,15 @@ jobs:
         if: always()
         with:
           name: shorts-joint-${{ matrix.film }}
-          path: replay/result/
+          path: |
+            replay/result/*.json
+            replay/result/*.log
+            replay/result/first-second/
+            replay/result/new/shorts.json
+            replay/result/new/short-1.mp4
+            replay/result/new/short-2.mp4
+            replay/result/new/short-3.mp4
+            replay/result/new/*.ass
+            replay/result/new/*.hook.txt
           retention-days: 3
           if-no-files-found: warn

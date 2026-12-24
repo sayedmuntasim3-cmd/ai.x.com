@@ -107,12 +107,40 @@ function check(id, ok, value, reason) {
   return { id, status: ok === null ? "unknown" : ok ? "pass" : "fail", value: value ?? null, reason };
 }
 
+/** @typedef {{seconds?:number|null,width?:number|null,height?:number|null,videoSeconds?:number|null,videoFrames?:number|null,videoFps?:number|null,hasAudio?:boolean|null,audioSeconds?:number|null}} ShortProbe */
+
+/**
+ * MP4 container duration is often audio duration. Require actual video stream
+ * coverage instead of counting a file with seconds of picture and a minute
+ * of audio as successful. For the renderer's CFR output, both measured
+ * stream duration and frame-count/fps must agree with the requested span.
+ * @param {ShortProbe|null|undefined} probe
+ * @param {number|null} [requested]
+ */
+export function shortStreamCoverage(probe,requested=null) {
+  const p=probe??{};
+  const positive=(/** @type {unknown} */ n)=>finite(n)&&Number(n)>0?Number(n):null;
+  const container=positive(p.seconds);
+  const target=positive(requested)??container;
+  const video=positive(p.videoSeconds), frames=positive(p.videoFrames), fps=positive(p.videoFps);
+  const byFrames=frames!==null&&fps!==null?frames/fps:null;
+  const audio=positive(p.audioSeconds);
+  // Tolerates AAC padding, frame rounding and ASS timestamp precision, not
+  // missing scene-length picture. A 57s file with 92 frames fails decisively.
+  const tolerance=0.15;
+  const agrees=(/** @type {number|null} */ x)=>target===null||x===null?null:Math.abs(x-target)<=tolerance;
+  const containerOk=agrees(container),v=agrees(video),f=agrees(byFrames);
+  const videoOk=v===false||f===false?false:v===true&&f===true?true:null;
+  const audioOk=p.hasAudio===false?false:p.hasAudio===true?agrees(audio):null;
+  return {target,container,videoSeconds:video,videoFrameSeconds:byFrames,videoFrames:frames,videoFps:fps,audioSeconds:audio,hasAudio:p.hasAudio??null,tolerance,containerOk,videoOk,audioOk};
+}
+
 /**
  * Provisional house-floor checks of measured fields. Missing, non-finite and
  * plan-only fields are never treated as positive evidence. A dimension score
  * is supplied only where its required evidence is complete (currently length).
  * Hard check failure remains visible even when its dimension is unscored.
- * @param {{probe?:{seconds?:number|null,width?:number|null,height?:number|null}|null,
+ * @param {{probe?:ShortProbe|null, expectedSeconds?:number|null,
  * master?:{integratedLufs?:number|null,truePeakDbtp?:number|null,loudnessRangeLu?:number|null,black?:unknown[],freezes?:unknown[],empty?:unknown[]}|null,
  * hook?:string|null, captionWords?:ReturnType<typeof captionWordEvidence>, loopProxy?:boolean|null,
  * reframe?:string|null}} [e]
@@ -126,6 +154,7 @@ export function scoreShort(e = {}) {
   const lufs = finite(m.integratedLufs) ? Number(m.integratedLufs) : null;
   const peak = finite(m.truePeakDbtp) ? Number(m.truePeakDbtp) : null;
   const c = e.captionWords;
+  const streams = shortStreamCoverage(p, e.expectedSeconds ?? null);
   /** @type {Record<string,Check[]>} */
   const checks = {
     grab: [check("opening-pixels", null, null, "opening event, motion and text-card exclusion not measured")],
@@ -136,18 +165,20 @@ export function scoreShort(e = {}) {
     framing: [check("portrait-format", format === null ? null : format.width === 1080 && format.height === 1920, format, "ffprobe raster size"),
       check("crop-fallback", null, e.reframe ?? null, "renderer mode is not a subject-size or black-bar measurement"),
       check("subject-bars", null, null, "subject geometry and all-frame edge bars not measured")],
-    motion: [check("black-intervals", Array.isArray(m.black) ? m.black.length === 0 : null, m.black ?? null, "existing master blackdetect ≥1.5 s, not every frame"),
+    motion: [check("video-stream-coverage", streams.videoOk, streams, "actual video duration and CFR frame count must span the cut"),
+      check("black-intervals", Array.isArray(m.black) ? m.black.length === 0 : null, m.black ?? null, "existing master blackdetect ≥1.5 s, not every frame"),
       check("freeze-intervals", Array.isArray(m.freezes) ? m.freezes.length === 0 : null, m.freezes ?? null, "existing master freezedetect ≥2 s; captions can mask freezes"),
       check("dark-flat-flags", null, m.empty ?? null, "existing meter flags for review, not a black-frame verdict"),
       check("source-holds", null, null, "source motion excluding overlays and holds >2.5 s not measured")],
     captions: [check("reference-word-events", c == null ? null : (c.missing > 0 || c.extra > 0 || c.malformed > 0 ? false : c.unresolved > 0 || c.expected <= 0 ? null : true),
       c ?? null, "timed source ASR versus ASS word events, not final pixels"),
       check("phone-safe-pixels", null, null, "actual rendered words and 360x640 UI-safe glyph bounds not measured")],
-    sound: [check("integrated-lufs", lufs === null ? null : Math.abs(lufs + 14) <= 1, lufs, "ebur128 -14 ±1 LUFS"),
+    sound: [check("audio-stream-coverage", streams.audioOk, streams.audioSeconds, "narration stream must span the cut"),
+      check("integrated-lufs", lufs === null ? null : Math.abs(lufs + 14) <= 1, lufs, "ebur128 -14 ±1 LUFS"),
       check("true-peak", peak === null ? null : peak <= -1, peak, "ebur128 true peak ≤-1 dBTP"),
       check("voice-clarity", null, null, "actual rendered speech clarity not independently measured")],
     ending: [check("loop-proxy", null, e.loopProxy ?? null, "punctuation/type proxy only; payoff or pixel continuity unmeasured")],
-    length: [check("duration", seconds === null ? null : seconds >= VOICE_SHORT_LIMITS.min && seconds <= VOICE_SHORT_LIMITS.max, seconds, "ffprobe 45–58 s")],
+    length: [check("duration", seconds === null ? null : seconds >= VOICE_SHORT_LIMITS.min && seconds <= VOICE_SHORT_LIMITS.max, seconds, "ffprobe 45–58 s"), check("container-span", streams.containerOk, streams, "container agrees with requested cut") ],
     flash: [check("flash", null, null, "no all-frame flash analysis; no safety certification")],
   };
   const dimensions = SHORTS_DIMENSIONS.map(id => {

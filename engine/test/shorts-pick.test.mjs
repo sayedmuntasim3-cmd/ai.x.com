@@ -208,6 +208,10 @@ test("negated or qualified real narration cannot advertise an excluded cause as 
   ];
   for (const text of blocked) assert.equal(shortHook([text]).text, "", text);
   assert.equal(shortHook(["On June twenty-fourth, twenty twenty-one, part of it collapsed."]).text, "");
+  assert.equal(shortHook(["Sometimes it ran the other."]).text, "");
+  assert.equal(shortHook(["A reporter gave it a name."]).text, "");
+  assert.equal(shortHook(["The third link was the height."]).text, "");
+  assert.equal(shortHook(["The new limit was 22 feet."]).text, "The new limit was 22 feet");
   assert.equal(shortHook(["Ninety-eight people died."]).text, "");
   assert.equal(shortHook(["Three workers lost their lives."]).text, "");
   assert.equal(shortHook(["The dam did not fail."]).text, "The dam did not fail", "a full sentence may preserve its negation");

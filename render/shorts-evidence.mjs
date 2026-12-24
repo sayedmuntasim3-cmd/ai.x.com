@@ -7,12 +7,16 @@ import { captionWordEvidence, scoreShort } from "../engine/src/shorts-score.mjs"
 
 /** @param {string} file @param {string} [ffprobe] */
 export async function probeShort(file, ffprobe = "ffprobe") {
-  const info = JSON.parse(await run(ffprobe, ["-v", "error", "-select_streams", "v:0",
-    "-show_entries", "stream=width,height:format=duration", "-of", "json", file]));
-  const v = info.streams?.[0];
-  const seconds = Number(info.format?.duration);
-  if (!v || !Number.isFinite(seconds) || seconds <= 0) throw new Error("Short has no measurable video duration");
-  return { seconds, width: v.width, height: v.height };
+  const info = JSON.parse(await run(ffprobe, ["-v", "error",
+    "-show_entries", "stream=codec_type,width,height,duration,nb_frames,avg_frame_rate:format=duration", "-of", "json", file]));
+  const v = info.streams?.find((/** @type {any} */ s) => s.codec_type === "video");
+  const a = info.streams?.find((/** @type {any} */ s) => s.codec_type === "audio");
+  const positive=(/** @type {unknown} */ n)=>Number.isFinite(Number(n))&&Number(n)>0?Number(n):null;
+  const seconds=positive(info.format?.duration);
+  if (!v || seconds===null) throw new Error("Short has no measurable video duration");
+  const [num,den]=String(v.avg_frame_rate??"").split("/").map(Number);
+  return {seconds,width:v.width,height:v.height,videoSeconds:positive(v.duration),videoFrames:positive(v.nb_frames),
+    videoFps:positive(num/den),hasAudio:Boolean(a),audioSeconds:positive(a?.duration)};
 }
 
 /**
@@ -28,7 +32,7 @@ export async function measureShortEvidence(o) {
   const probe = await probeShort(o.file, o.ffprobe).catch(() => null);
   const master = o.master === undefined
     ? await measureMaster(o.file, o.ffmpeg).catch(() => null) : o.master;
-  return scoreShort({ probe, master, hook: o.hook, reframe: o.reframe, loopProxy: o.loopProxy,
+  return scoreShort({ probe, expectedSeconds:o.span.end-o.span.start, master, hook: o.hook, reframe: o.reframe, loopProxy: o.loopProxy,
     captionWords: captionWordEvidence(o.rawWords, o.ass, o.span) });
 }
 

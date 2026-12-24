@@ -161,6 +161,8 @@ export function shortHook(texts) {
       const line = part.text.trim().replace(/[.!…]+$/, "");
       // A standalone toll is not a documentary's curiosity/mechanism hook; preserve it in the narration.
       if (/^(?:[\p{L}\p{N}’-]+\s+){0,4}(?:people|persons|workers|residents|children|victims|passengers|crew\s+members)\s+(?:died|were\s+killed|lost\s+their\s+lives)$/iu.test(line)) continue;
+      // A faithful excerpt can still be misleading if its referent is missing.
+      if (/^(?:sometimes|usually|often|occasionally|then|now|later)\s+(?:it|they|he|she|this|that|those|these)\b/i.test(line) || /\bthe (?:other|same|first|second|next)$/i.test(line) || /^the (?:first|second|third|fourth|fifth|last|next) (?:link|factor|reason|one|thing|step)\b/i.test(line) || /\b(?:gave|giving|called|calling|named|naming) (?:it|them)\b/i.test(line)) continue;
       const count = line.split(/\s+/).filter(Boolean).length;
       if (count < 3 || count > 7 || line.length > 64 || dangling.test(line) || !shortLineComplete(part.text) || /[,;:]$/.test(line)) continue;
       const l = readLines(part.text)[0];

@@ -95,6 +95,12 @@ def prepare(name):
         archive.unlink()
     for p in [root / "film.mp4", *sorted((root / "run").glob("*.json"))]:
         manifest["inputs"][p.name] = {"sha256": digest(p), "bytes": p.stat().st_size}
+    # Container length alone can be audio length. Retain measured stream durations
+    # and frame count of the original film so a short source video is visible.
+    manifest["source_streams"] = json.loads(subprocess.check_output(
+        ["ffprobe","-v","error","-show_entries","stream=codec_type,width,height,duration,nb_frames,avg_frame_rate,start_time:format=duration","-of","json",str(root/"film.mp4")],
+        text=True, timeout=60,
+    ))
     (result / "source-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print("Original source and run files verified; no new full film generated.", flush=True)
 
@@ -119,6 +125,12 @@ def summarize(name):
             q = s.get("quality") or {}
             row = {k:s.get(k) for k in ("id","start","end","seconds","width","height","lufs","peak","mode","failed")}
             row.update(score=q.get("score"), ready=False, unknown=q.get("unknownChecks"), failed_checks=q.get("failedChecks"))
+            if f.is_file() and s.get("failed"):
+                # Do not publish a rejected file as if a successful short! Keep
+                # it in the ephemeral input diagnostics, outside uploaded output.
+                bad = root / "failed"
+                bad.mkdir(exist_ok=True)
+                f.rename(bad / f.name)
             if f.is_file():
                 row["sha256"] = digest(f)
             out["shorts"].append(row)

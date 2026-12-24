@@ -25,7 +25,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { toAss } from "./cuts.mjs";
-import { measureShortEvidence } from "./shorts-evidence.mjs";
+import { measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
+import { shortStreamCoverage } from "../engine/src/shorts-score.mjs";
 import { planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
 import { loudnessFix, measureMaster, mediaDuration, run } from "./render-film.mjs";
 import { msg } from "../engine/src/messages.mjs";
@@ -149,7 +150,7 @@ export function loopReport(pick, shots) {
  * The filter for one Short: the stretch of the film (already trimmed by -ss/-t),
  * turned upright, its captions burned in, the hook on for the first second and
  * the closing line on for the last two.
- * @param {{ mode: "blurred" | "crop" | "subject", hook?: string, hookFile?: string, fontFile?: string | null, ass?: string | null, fontDir?: string, seconds: number, width?: number, height?: number, track?: { at: number, cx: number }[] | null, framePlan?: ReturnType<typeof planNarrationFraming> | null }} o
+ * @param {{ mode: "blurred" | "crop" | "subject", hook?: string, hookFile?: string, hookAss?: string | null, fontFile?: string | null, ass?: string | null, fontDir?: string, seconds: number, width?: number, height?: number, track?: { at: number, cx: number }[] | null, framePlan?: ReturnType<typeof planNarrationFraming> | null }} o
  */
 export function shortFilter(o) {
   const W = o.width ?? SHORTS.width;
@@ -167,15 +168,18 @@ export function shortFilter(o) {
   if (o.fontFile) {
     const font = `fontfile='${esc(o.fontFile)}'`;
     const stroke = Math.max(3, Math.round(W * 0.006));
-    if (o.hookFile) {
+    if (o.hookFile && !o.hookAss) {
       // The hook holds a little past its first second (the line is read, not flashed), then leaves the frame.
       drawn.push(`drawtext=${font}:textfile='${esc(o.hookFile)}':expansion=none:text_align=C:fontcolor=white:fontsize=${Math.round(W * 0.088)}:line_spacing=${Math.round(W * 0.022)}:borderw=${stroke}:bordercolor=black:box=1:boxcolor=black@0.35:boxborderw=${Math.round(W * 0.025)}:x=(w-text_w)/2:y=h*0.1:alpha='min(1,t/0.25)*min(1,max(0,(${SHORTS.hookHoldSeconds}-t)/0.35))':enable='lt(t,${SHORTS.hookHoldSeconds})'`);
     }
     // The closing line sits in the middle of the frame, clear of the caption band and of the platform's own buttons.
     drawn.push(`drawtext=${font}:text='${SHORTS.outro.replace(/'/g, "\\'")}':expansion=none:fontcolor=white:fontsize=${Math.round(W * 0.058)}:borderw=${Math.max(2, stroke - 1)}:bordercolor=black:box=1:boxcolor=black@0.55:boxborderw=${Math.round(W * 0.02)}:x=(w-text_w)/2:y=h*0.42:enable='gte(t,${r3(Math.max(0, o.seconds - SHORTS.outroSeconds))})'`);
   }
+  // Narration hooks use the same libass text rasterizer as captions. Passing
+  // a physical newline through drawtext showed NO GLYPH markers on real cuts.
+  const openingSub = o.hookAss ? `,subtitles='${esc(o.hookAss)}'${o.fontDir ? `:fontsdir='${esc(o.fontDir)}'` : ""}` : "";
   const subs = o.ass ? `,subtitles='${esc(o.ass)}'${o.fontDir ? `:fontsdir='${esc(o.fontDir)}'` : ""}` : "";
-  const tail = `${drawn.length ? "," + drawn.join(",") : ""}${subs},format=yuv420p[v]`;
+  const tail = `${drawn.length ? "," + drawn.join(",") : ""}${openingSub}${subs},format=yuv420p[v]`;
   return `${bg};${joinUp}${tail}`;
 }
 
@@ -236,6 +240,29 @@ const assTime = (t) => {
 const assText = (s) => String(s).replace(/[{}]/g, "").replace(/\r?\n/g, "\\N");
 
 /**
+ * Narration hook as one ASS event. Let libass wrap text to the safe margins;
+ * never put a literal line break into drawtext. This is separate from Cap
+ * word events so caption audit remains unchanged.
+ * @param {string} hook
+ * @param {{width?:number,height?:number,font?:string,seconds?:number}} [o]
+ */
+export function narrationHookAss(hook,o={}) {
+  const W=o.width??SHORTS.width,H=o.height??SHORTS.height;
+  const size=Math.round(W*.078),outline=Math.max(2,Math.round(W*.006));
+  const margin=Math.ceil(W*.12)+outline+4;
+  const text=String(hook).replace(/[{}]/g,"").replace(/\\/g,"/").replace(/[\r\n\t]+/g," ").trim();
+  const duration=Math.min(SHORTS.hookHoldSeconds,o.seconds??SHORTS.hookHoldSeconds);
+  return [
+    "[Script Info]","ScriptType: v4.00+",`PlayResX: ${W}`,`PlayResY: ${H}`,"WrapStyle: 0","ScaledBorderAndShadow: yes","",
+    "[V4+ Styles]",
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+    `Style: Hook,${o.font??"Inter"},${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${outline},2,8,${margin},${margin},${Math.round(H*.1)},1`,
+    "","[Events]","Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ...(text&&duration>0?[`Dialogue: 0,0:00:00.00,${assTime(duration)},Hook,,0,0,0,,{\\fad(0,250)}${text}`]:[]),""
+  ].join("\n");
+}
+
+/**
  * The text of a recitation Short: the Arabic ayah (Tanzil Uthmani, verbatim,
  * never retyped) while it is recited, and Pickthall's English line under it —
  * never word captions, because the words of the Quran are not chopped up.
@@ -265,13 +292,28 @@ export function quranAss(scenes, o = {}) {
 }
 
 /**
+ * A successful FFmpeg invocation is not proof the video spans the requested
+ * cut (an actual replay produced 92 picture frames with 57s of audio).
+ * @param {string} file
+ * @param {number} seconds
+ * @param {boolean} [requireAudio]
+ */
+export async function assertNarrationShortStreams(file,seconds,requireAudio=false) {
+  const coverage=shortStreamCoverage(await probeShort(file),seconds);
+  if(coverage.containerOk!==true||coverage.videoOk!==true||(requireAudio||coverage.hasAudio===true)&&coverage.audioOk!==true) {
+    throw new Error(`Short stream coverage incomplete: requested ${seconds}s, video ${coverage.videoSeconds??"unknown"}s / frame-derived ${coverage.videoFrameSeconds??"unknown"}s, audio ${coverage.audioSeconds??"unknown"}s`);
+  }
+  return coverage;
+}
+
+/**
  * Render one Short from an explicit stretch of the film (the picker hands the
  * times in; a test can hand any stretch, so a 10 s one is renderable).
  * @param {{
  *   film: string, start: number, end: number, out: string, id?: string,
  *   hook?: string, mode?: "blurred" | "crop" | "subject", ass?: string | null, workDir?: string,
  *   fontFile?: string | null, fontDir?: string, ffmpeg?: string, log?: (l: string) => void,
- *   track?: { at: number, cx: number }[] | null, shots?: any[], includeMasterEvidence?: boolean, framePlan?: ReturnType<typeof planNarrationFraming> | null
+ *   track?: { at: number, cx: number }[] | null, shots?: any[], includeMasterEvidence?: boolean, requireAudio?:boolean, framePlan?: ReturnType<typeof planNarrationFraming> | null
  * }} o
  */
 export async function renderShort(o) {
@@ -282,13 +324,15 @@ export async function renderShort(o) {
   mkdirSync(workDir, { recursive: true });
   mkdirSync(dirname(o.out), { recursive: true });
   const hookFile = join(workDir, `${id}.hook.txt`);
-  if (o.hook && o.fontFile) writeFileSync(hookFile, wrap(o.hook, 18).join("\n"));
+  if (o.hook && (o.fontFile || o.framePlan)) writeFileSync(hookFile, wrap(o.hook, 18).join("\n"));
+  const hookAss = o.hook && o.framePlan ? join(workDir, `${id}.hook.ass`) : null;
+  if (hookAss) writeFileSync(hookAss, narrationHookAss(o.hook ?? "", { font: o.fontFile && /Inter/i.test(o.fontFile) ? "Inter" : "DejaVu Sans", seconds }));
   // The upright crop follows the subject of each shot inside the Short (BIG-11 Part 4).
   const track = o.framePlan ? null : o.track ?? (o.shots?.length ? subjectTrack(o.shots, { start: o.start, end: o.end }) : null);
   const filter = shortFilter({
     mode: o.mode ?? "crop",
     hook: o.hook,
-    hookFile: o.hook && o.fontFile ? hookFile : undefined,
+    hookFile: o.hook && o.fontFile ? hookFile : undefined, hookAss,
     fontFile: o.fontFile ?? null,
     ass: o.ass ?? null,
     fontDir: o.fontDir,
@@ -303,11 +347,12 @@ export async function renderShort(o) {
     // An ffmpeg built without libfreetype cannot draw text: the Short still goes out with its burned-in captions and
     // says so, rather than being lost. (A build without libass loses the captions too, and the Short is reported failed.)
     if (!/drawtext/i.test(String(error))) throw error;
-    warnings.push("this ffmpeg cannot draw text: the hook line and the closing line are missing");
+    warnings.push(hookAss ? "this ffmpeg cannot draw text: closing line is missing; the ASS hook remains" : "this ffmpeg cannot draw text: the hook line and the closing line are missing");
     o.log?.(msg("shorts.noFont").en);
-    const plain = shortFilter({ mode: o.mode ?? "crop", ass: o.ass ?? null, fontDir: o.fontDir, seconds, track, framePlan: o.framePlan });
+    const plain = shortFilter({ mode: o.mode ?? "crop", ass: o.ass ?? null, fontDir: o.fontDir, seconds, track, framePlan: o.framePlan, hookAss });
     await run(ffmpeg, shortArgs({ film: o.film, start: o.start, end: o.end, out: o.out + ".part.mp4", filter: plain, ffmpeg }));
   }
+  if(o.framePlan) await assertNarrationShortStreams(o.out + ".part.mp4",seconds,o.requireAudio);
   renameSync(o.out + ".part.mp4", o.out);
   // Measured, not assumed: one loudnorm pass can land off target, so the same exact gain step the film renderer
   // uses is applied (picture copied), and the Short is measured again.
@@ -328,6 +373,7 @@ export async function renderShort(o) {
     meterFailed = true;
     o.log?.(msg("shorts.unmeasured", { id, why: error instanceof Error ? error.message.split("\n")[0] : String(error) }).en);
   }
+  if(o.framePlan) await assertNarrationShortStreams(o.out,seconds,o.requireAudio);
   const measured = r3(await mediaDuration(o.out).catch(() => seconds));
   return {
     id,
@@ -363,11 +409,13 @@ function wrap(text, n) {
 /** @param {string} film */
 export async function probeNarrationSource(film) {
   try {
-    const info = JSON.parse(await run("ffprobe", ["-v","error","-select_streams","v:0","-show_entries","stream=width,height,sample_aspect_ratio:stream_side_data=rotation:stream_tags=rotate","-of","json",film]));
-    const v = info.streams?.[0];
+    const info = JSON.parse(await run("ffprobe", ["-v","error","-show_entries","stream=codec_type,width,height,sample_aspect_ratio,duration,nb_frames,avg_frame_rate:stream_side_data=rotation:stream_tags=rotate","-of","json",film]));
+    const v = info.streams?.find((/** @type {any} */ x)=>x.codec_type==="video");
+    const a = info.streams?.find((/** @type {any} */ x)=>x.codec_type==="audio");
     if (!v) return undefined;
     const rotation = Number(v.side_data_list?.find((/** @type {any} */ x) => x.rotation !== undefined)?.rotation ?? v.tags?.rotate ?? 0);
-    return {width: v.width, height: v.height, sar: v.sample_aspect_ratio, rotation};
+    const videoSeconds=Number(v.duration);
+    return {width: v.width, height: v.height, sar: v.sample_aspect_ratio, rotation, hasAudio:Boolean(a), videoSeconds:Number.isFinite(videoSeconds)&&videoSeconds>0?videoSeconds:undefined};
   } catch { return undefined; }
 }
 
@@ -395,11 +443,13 @@ export async function shortsFromRun(o) {
   const fontName = fontFile && /Inter/i.test(fontFile) ? "Inter" : "DejaVu Sans";
   const understanding = await readJson(join(runDir, "understanding.json"));
   const kind = o.kind ?? (understanding?.quranPlan ? "quran" : "narration");
-  const total = r3(await mediaDuration(film).catch(() => 0));
+  const containerDuration = r3(await mediaDuration(film).catch(() => 0));
   const shots = (await readJson(join(runDir, "shots.json")))?.shots ?? [];
   const matchRows = kind === "narration" ? (await readJson(join(runDir, "match-score.json")))?.rows ?? [] : [];
   // Inspect this actual final video, never use dimensions of the uncut asset.
   const source = kind === "narration" ? await probeNarrationSource(film) : undefined;
+  const total = kind === "narration" && source?.videoSeconds ? r3(Math.min(containerDuration || source.videoSeconds,source.videoSeconds)) : containerDuration;
+  if(kind==="narration"&&source?.videoSeconds&&containerDuration-source.videoSeconds>.15) log(`source picture ends at ${source.videoSeconds.toFixed(3)}s, container ${containerDuration.toFixed(3)}s; selection capped to existing picture`);
 
   /** @type {{ id: string, start: number, end: number, hook?: string, surah?: number, fromAyah?: number, toAyah?: number }[]} */
   let picks = [];
@@ -452,6 +502,10 @@ export async function shortsFromRun(o) {
       made.push({id, start, end, seconds, failed: "invalid Short span"});
       continue;
     }
+    if(kind==="narration" && source?.videoSeconds && end>source.videoSeconds+.15) {
+      made.push({id,start,end,seconds,failed:"requested span extends beyond source video"});
+      continue;
+    }
     const covered = shots.filter((/** @type {any} */ s) => s.end > start && s.start < end);
     // A filmed subject: the upright crop follows it (BIG-11 Part 4), never a blind centre crop. A card (words, a
     // map) still keeps its whole frame over the blurred fill, because its information is spread across the frame.
@@ -495,7 +549,7 @@ export async function shortsFromRun(o) {
       }
       const { masterEvidence, ...r } = await renderShort({
         film, start, end, out: join(outDir, `${id}.mp4`), id, hook, mode, ass,
-        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots, framePlan, includeMasterEvidence: kind === "narration",
+        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots, framePlan, requireAudio:source?.hasAudio===true, includeMasterEvidence: kind === "narration",
       });
       const loop = loopReport(p, shots);
       // Evidence must never turn an otherwise delivered Short (or film) into a failure.

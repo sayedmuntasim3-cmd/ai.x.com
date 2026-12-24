@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { captionWordEvidence, readShortCaptionEvents, scoreShort, SHORTS_DIMENSIONS } from "../src/shorts-score.mjs";
+import { captionWordEvidence, readShortCaptionEvents, scoreShort, shortStreamCoverage, SHORTS_DIMENSIONS } from "../src/shorts-score.mjs";
 
 const raw = { estimated: false, words: [
   { text: "At", start: 4, end: 4.3 },
@@ -106,4 +106,17 @@ test("zero-duration source ASR token does not consume the next highlight or impl
   assert.equal(e.extra,0);
   assert.ok(scoreShort({captionWords:e}).unknownChecks.includes("reference-word-events"));
   assert.equal(r.matched,0);
+});
+
+test("57-second container with only 92 video frames fails stream coverage",()=>{
+  const bad={seconds:57.05,width:1080,height:1920,videoSeconds:3.066667,videoFrames:92,videoFps:30,hasAudio:true,audioSeconds:57.05};
+  const c=shortStreamCoverage(bad,57.05);
+  assert.equal(c.containerOk,true);
+  assert.equal(c.audioOk,true);
+  assert.equal(c.videoOk,false);
+  assert.ok(scoreShort({probe:bad,expectedSeconds:57.05}).failedChecks.includes("video-stream-coverage"));
+  assert.ok(scoreShort({probe:{seconds:57.05},expectedSeconds:57.05}).unknownChecks.includes("video-stream-coverage"));
+  const full={...bad,videoSeconds:57.066667,videoFrames:1712};
+  assert.equal(shortStreamCoverage(full,57.05).videoOk,true);
+  assert.equal(shortStreamCoverage({...full,audioSeconds:3},57.05).audioOk,false);
 });

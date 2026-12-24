@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { captionsAss, findFont, quranAss, renderShort, shortsFromRun, SHORTS, shortFilter } from "./shorts.mjs";
+import { captionsAss, findFont, quranAss, narrationHookAss, assertNarrationShortStreams, renderShort, shortsFromRun, SHORTS, shortFilter } from "./shorts.mjs";
 import { run } from "./render-film.mjs";
 import { planNarrationFraming,narrationFramingGraph } from "./shorts-framing-plan.mjs";
 import { auditShorts, measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
@@ -187,10 +187,12 @@ test("narration Shorts entrypoint preserves planned mixed framing without blind 
     writeFileSync(join(dir,"shots.json"),JSON.stringify({shots}));
     writeFileSync(join(dir,"match-score.json"),JSON.stringify({rows:shots.map(s=>({id:s.id,shows:true,kindFit:true,held:false,kindMatch:"footage"}))}));
     writeFileSync(join(dir,"words.json"),JSON.stringify({estimated:true,words:[]}));
-    const r=await shortsFromRun({run:dir,film,out:join(dir,"output"),kind:"narration",shorts:[{id:"short-1",start:1,end:4,mode:"crop"}]});
+    const r=await shortsFromRun({run:dir,film,out:join(dir,"output"),kind:"narration",shorts:[{id:"short-1",start:1,end:4,mode:"crop",hook:"The crest sagged"}]});
     assert.equal(r.count,1,JSON.stringify(r.shorts));
     const q=r.shorts[0];
     assert.equal(q.framingPlan.layout,"mixed");
+    assert.ok(existsSync(join(dir,"output","short-1.hook.ass")));
+    assert.match(readFileSync(join(dir,"output","short-1.hook.ass"),"utf8"),/The crest sagged/);
     assert.deepEqual(q.framingPlan.windows.map(w=>w.mode),["crop","full","crop"]);
     assert.equal(q.quality.ready,false);
     assert.equal(q.quality.score,null);
@@ -294,4 +296,57 @@ test("full fallback respects non-square display aspect (foreground, not blurred 
  const px=(y)=>b[(y*90+45)*3];
  // 320x180 SAR2:1 gives 3.556 display aspect, hence 24px high foreground in 90x160 (y=68..91).
  assert.ok(px(80)>235,px(80));assert.ok(px(65)<215,px(65));assert.ok(px(95)<215,px(95));
+});
+
+test("narration hook uses a single safely wrapped ASS event, not multiline drawtext",()=>{
+  const hook="Houses were lifted\noff their foundations";
+  const ass=narrationHookAss(hook,{width:1080,height:1920,font:"Inter"});
+  assert.match(ass,/Style: Hook,Inter,84,/);
+  assert.match(ass,/Dialogue: 0,0:00:00\.00,0:00:02\.40,Hook,,0,0,0,,\{\\fad\(0,250\)\}Houses were lifted off their foundations/);
+  assert.equal(ass.split("\n").filter(l=>l.startsWith("Dialogue:")).length,1);
+  const f=shortFilter({mode:"crop",seconds:3,hookFile:"/tmp/old-multiline.txt",hookAss:"/tmp/hook.ass",fontFile:"/tmp/font.ttf",ass:"/tmp/cap.ass"});
+  assert.doesNotMatch(f,/old-multiline/);
+  assert.match(f,/subtitles='\/tmp\/hook\.ass'/);
+  assert.match(f,/subtitles='\/tmp\/cap\.ass'/);
+  assert.match(f,/Full film on the channel/);
+});
+test("three actual replay hook texts rasterize in the phone-safe area with no late hook",t=>{
+  if(!hasFfmpeg())return t.skip("ffmpeg not available");
+  const dir=mkdtempSync(join(tmpdir(),"short-hook-"));
+  try{
+    const font=findFont();if(!font)return t.skip("font not available");
+    const fontDir=dirname(font);
+    for(const [i,hook] of ["the crest of the dam sagged","The project moved forward","Houses were lifted off their foundations"].entries()){
+      const ass=join(dir,`hook-${i}.ass`);
+      writeFileSync(ass,narrationHookAss(hook,{font:/Inter/i.test(font)?"Inter":"DejaVu Sans"}));
+      const read=(time)=>execFileSync("ffmpeg",["-v","error","-filter_threads","1","-f","lavfi","-i","color=c=black@0:s=1080x1920:r=10:d=3,format=rgba","-vf",`subtitles='${ass}':fontsdir='${fontDir}':alpha=1,alphaextract`,"-ss",String(time),"-frames:v","1","-pix_fmt","gray","-c:v","rawvideo","-threads","1","-f","rawvideo","pipe:1"],{maxBuffer:1080*1920+1024,env:{...process.env,XDG_CACHE_HOME:dir}});
+      const bitmap=read(0);
+      assert.equal(bitmap.length,1080*1920);
+      let x0=1080,x1=0,y0=1920,y1=0,visible=0;
+      for(let j=0;j<bitmap.length;j++)if(bitmap[j]){const x=j%1080,y=Math.floor(j/1080);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);visible++;}
+      assert.ok(visible>500,`hook missing: ${hook}`);
+      assert.ok(x0>=Math.ceil(1080*.12)&&1080-x1-1>=Math.ceil(1080*.12),`unsafe hook bounds x${x0}..${x1}`);
+      assert.ok(y0>=120&&y1<720,`hook outside intended top area ${y0}..${y1}`);
+      assert.ok(read(2.6).every(v=>v===0),"hook survives past declared hold");
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("actual MP4 with truncated video and full-duration silence fails narration stream gate",async(t)=>{
+  if(!hasFfmpeg())return t.skip("ffmpeg not available");
+  const dir=mkdtempSync(join(tmpdir(),"short-truncated-"));
+  try{
+    const file=join(dir,"truncated.mp4");
+    // Deliberately pathological media fixture: 12 frames, 2s silent audio.
+    execFileSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","color=c=red:s=320x180:r=30:d=0.4,setsar=1","-f","lavfi","-i","anullsrc=r=48000:cl=mono:d=2","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac",file]);
+    const p=await probeShort(file);
+    assert.ok(p.seconds>=1.9);
+    assert.equal(p.videoFrames,12);
+    await assert.rejects(assertNarrationShortStreams(file,2,true),/stream coverage incomplete/);
+    const q=await measureShortEvidence({file,span:{start:0,end:2},rawWords:null,ass:null,master:null});
+    assert.ok(q.failedChecks.includes("video-stream-coverage"));
+    const r=await shortsFromRun({run:dir,film:file,out:join(dir,"out"),kind:"narration",shorts:[{id:"short-1",start:0,end:2,hook:"A safe diagnostic example"}]});
+    assert.equal(r.count,0);
+    assert.equal(r.shorts[0].failed,"requested span extends beyond source video");
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });
