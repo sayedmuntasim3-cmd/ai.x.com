@@ -85,6 +85,7 @@ export const SEEN = Object.freeze([
   { seen: /\b(trains?|rail(way|road)?|locomotives?)\b/i, line: /\b(trains?|rail\w*|locomotives?)\b/i, own: true },
   { seen: /\b(air(plane|craft)s?|planes?|jets?|helicopters?)\b/i, line: /\b(air(plane|craft)s?|planes?|jets?|flight|helicopters?)\b/i, own: true },
   { seen: /\b(rockets?|space(craft| shuttle))\b/i, line: /\b(rockets?|shuttle|spacecraft|launch)\b/i, own: true },
+  { seen: /\b(roads?|highways?|cars?|trucks?)\b/i, line: /\b(roads?|highways?|traffic|cars?|trucks?|drivers?)\b/i },
   { seen: /\b(under construction|construction site|cranes?|scaffold\w*|excavation)\b/i, line: /\b(construct\w*|buil(t|ding|ders?)|workers?|crews?|repair\w*|poured|pouring|rebuil\w*)\b/i },
   { seen: /\b(mountains?|alpine|canyon|cliffs?|snow\w*|glacier|desert)\b/i, line: /\b(mountains?|canyon|cliffs?|snow\w*|glacier|desert|hills?)\b/i },
   { seen: /\b(oil spill|oil slick|spill(ed|ing)? oil)\b/i, line: /\b(spill\w*|slick|leak\w*)\b/i },
@@ -102,14 +103,16 @@ const DENIED = /\b(no|not|without)\b[^.;]*/gi;
 /**
  * Yes/no questions on a picture that its film's own words decide: a river through mountains under a Louisiana line, a pump in a
  * concrete shaft under a line about a rig at sea. A "yes" to `refuseOn` (or a "no" to `needs`) drops the picture.
- * @param {string} topic @param {string[]} sentences @param {number} thing
+ * @param {string} topic @param {string[]} sentences @param {number} thing @param {string} [line]
  * @returns {{ ask: string, pass: "yes" | "no" }[]}
  */
-export function settingQuestions(topic, sentences, thing) {
+export function settingQuestions(topic, sentences, thing, line = "") {
   /** @type {{ ask: string, pass: "yes" | "no" }[]} */ const out = [];
   const said = (/** @type {RegExp} */ r) => r.test(topic) || sentences.filter((s) => r.test(s)).length >= 3;
   if (!said(/\b(mountains?|canyon|cliffs?|hills?|valley|gorge)\b/i)) out.push({ ask: "Are there mountains or high hills in this picture? Answer with one word, Yes or No.", pass: "no" });
   if (said(/\b(offshore|oil rig|the rig|seabed|sea floor|at sea)\b/i) && AT_SEA_TOO.has(THINGS[thing]?.name ?? "")) out.push({ ask: "Is this picture taken on a ship, on a platform at sea, or under the sea? Answer with one word, Yes or No.", pass: "yes" });
+  // Its description can be silent on the harm: an oil spill with dead fish was described as a mangrove, under "river scientists awake".
+  if (!HARM_LINE.test(line)) out.push({ ask: "Does this picture show pollution, dead animals, or something destroyed? Answer with one word, Yes or No.", pass: "no" });
   return out;
 }
 const AT_SEA_TOO = new Set(["machinery and pipes close up", "a control room with instruments", "workers on a construction site", "a pipeline", "engineers looking at blueprints", "an office meeting"]);

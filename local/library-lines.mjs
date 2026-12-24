@@ -50,7 +50,7 @@ const dot = (/** @type {ArrayLike<number>} */ a, /** @type {ArrayLike<number>} *
 export const withoutRecords = (rows, records, scene) => rows.filter((r) => { const s = dot(r.vector, scene); return records.every((v) => dot(r.vector, v) < s); });
 
 /** The files nearest to all of the film's lines together: a rocket or a filling station is no picture for a river film. @param {any[]} rows @param {ArrayLike<number>[]} vectors @param {number} [share] */
-export function filmWorld(rows, vectors, share = WORLD_SHARE) {
+export function libraryNearFilm(rows, vectors, share = WORLD_SHARE) {
   if (!vectors.length) return rows;
   const mean = Array.from({ length: vectors[0].length }, (_, k) => vectors.reduce((n, v) => n + v[k], 0));
   return rows.map((row) => ({ row, near: dot(row.vector, mean) })).sort((a, b) => b.near - a.near).slice(0, Math.ceil(rows.length * share)).map((x) => x.row);
@@ -87,7 +87,7 @@ export async function pickForLines(lines, rows, o) {
       // A yes is not enough: what else is in the picture must belong under the line too.
       const seen = /^\W*yes\b/i.test(said) ? await o.look(SEEN_QUESTION, thumbUrl(h.id)).catch(() => "") : "";
       let ok = Boolean(seen) && seenFits(`${said} ${seen}`.replace(/^\W*yes\b/i, ""), l.line, o.topic);
-      for (const q of ok ? settingQuestions(String(o.topic ?? ""), sentences, h.row.thing) : []) {
+      for (const q of ok ? settingQuestions(String(o.topic ?? ""), sentences, h.row.thing, l.line) : []) {
         const a = await o.look(q.ask, thumbUrl(h.id)).catch(() => "");
         ok = q.pass === "yes" ? /^\W*yes\b/i.test(a) : /^\W*no\b/i.test(a);
         if (!ok) break;
@@ -132,7 +132,7 @@ export async function libraryForLines(o) {
   const said = await lineVectors([...whole, ...THING_PROMPTS, ...RECORD_LOOKS, SCENE_LOOK], join(o.run, ".owner-index"));
   if (said.model !== index.model) throw new Error(`the index was made with ${index.model}, the lines with ${said.model}`);
   const extra = said.vectors.splice(whole.length), things = extra.slice(0, THING_PROMPTS.length);
-  const near = filmWorld(all.filter((/** @type {any} */ r) => r.ai), said.vectors);
+  const near = libraryNearFilm(all.filter((/** @type {any} */ r) => r.ai), said.vectors);
   const rows = withoutRecords(near, extra.slice(THING_PROMPTS.length, -1), extra[extra.length - 1]).map((/** @type {any} */ r) => ({ ...r, thing: thingOf(r.vector, things) }));
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
   const { list, stats } = await pickForLines(empty.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,

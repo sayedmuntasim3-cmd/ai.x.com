@@ -12,7 +12,7 @@
  * Since 23 Dec 2026 one thing comes before the ladder on such a card: a library picture chosen for that very line and accepted by our eyes.
  */
 
-import { isPlainTextCard } from "./split-shots.mjs";
+import { isPlainTextCard, isVideoUrl } from "./split-shots.mjs";
 import { REPEAT_RULE } from "./footage-variety.mjs";
 
 export const LADDER = Object.freeze(["photo", "figure", "mechanism", "map", "ai", "kinetic"]);
@@ -96,7 +96,7 @@ export function seatForLines(video, picks, o = {}) {
     if (at < 0) continue;
     const v = video[at];
     for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "spares"]) delete v[f];
-    Object.assign(v, { type: "clip", url: p.url, sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence ?? null, sourceTitle: p.title ?? "", sourceIn: 0, still: true, motion: "push", held: false, shotType: "reconstruction", ai: true, aiGenerated: true, chip: STRATEGY_RULE.aiChip });
+    Object.assign(v, { type: "clip", url: p.url, sourcePageUrl: p.sourcePageUrl ?? null, licence: p.licence ?? null, sourceTitle: p.title ?? "", sourceIn: 0, still: !isVideoUrl(p.url), motion: isVideoUrl(p.url) ? "none" : "push", held: false, shotType: "reconstruction", ai: true, aiGenerated: true, chip: STRATEGY_RULE.aiChip });
     kinds[at] = "ai"; used += 1;
     seated.push({ id: String(v.id), url: String(p.url) });
   }
@@ -140,7 +140,8 @@ export function applyStrategy(video, o = {}) {
       if (want === k || makesRun(kinds, i, want)) continue;
       const cand = want === "photo" ? pick(o.photos ?? [], Number(v.start)) : want === "figure" ? pick(o.figures ?? [], Number(v.start)) : (aiUsed < aiMax && !claimsFact(said, o.people) ? matched ?? pick(anyLine, Number(v.start)) : null);
       if (!cand) continue;
-      const base = { type: "clip", url: cand.url, sourcePageUrl: cand.sourcePageUrl ?? null, licence: cand.licence ?? null, sourceTitle: cand.title ?? "", still: true, motion: "push", held: false };
+      const moving = isVideoUrl(cand.url);
+      const base = { type: "clip", url: cand.url, sourcePageUrl: cand.sourcePageUrl ?? null, licence: cand.licence ?? null, sourceTitle: cand.title ?? "", still: !moving, motion: moving ? "none" : "push", held: false, ...(moving ? { sourceIn: 0 } : {}) };
       for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill"]) delete v[f];
       Object.assign(v, base, want === "photo" ? { shotType: "archival-photo" } : want === "figure" ? { shotType: "document", frame: "print", style: "paper" } : { shotType: "reconstruction", ai: true, chip: STRATEGY_RULE.aiChip, aiGenerated: true });
       if (want === "ai") aiUsed += 1;
