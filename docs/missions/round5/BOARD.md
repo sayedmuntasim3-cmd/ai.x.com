@@ -5,6 +5,10 @@ engineering-disaster and megaproject documentaries. Pictures and animation belon
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
 ## State (newest first line, then 23 Dec 09:25 UTC on)
+- 24 Dec, 02:50 UTC: Deepwater film 51461947355 = 7.9 (7.0 without the four counted scores); best Teton 8.0 / 7.1. #662 merges when green, then #661, then #664. **Next: animation (2.1; 9 % drawn, winners 35-55 %).** Measured on this film:
+  (a) `explainWeakShots` drew 0 of about 200 weak or repeated shots: `MECHANISM_SAID` has no oil-well rule (well, cement, drilling-window exist in the kit; the blowout preventer drawing is kept out on purpose);
+  (b) 83 of those shots are under 3.5 s, 18 stand beside a card; (c) a planned drawing holds 6 s at most, though a stepped one could follow its whole explanation up to the critic's 9 s; (d) 9 of 19 planned drawings left out by the
+  3-per-300-s law. (a) and (c) give about 2-3 points only; the rest needs arrows and labels drawn over real photographs (kit: `render/graphics`), without loosening a law.
 - 23 Dec 23:50 UTC: #655 (0eb5663) and #660 (f45739c) merged. ST. FRANCIS FILM, run 51416961984 (30:05, picture and sound the same length): **7.5/10, 6.9 without the four counted scores**, private draft.
   Pictures 1.1, animation 3.1 (14 %), motion 6, thumbnail 7.5, hook 8.6, sound 9.6, sync 10. Best so far: Teton 51247132161, 8.0 / 7.1. Critic left 207 of 441 shots unjudged (self-test, outside models off).
   Why the pictures are low: 871 of 1805 s are runs of over 9 s of ONE picture (longest on film 76 s), because cards hand their beat to the picture beside them and that one may itself be held; only 49 of the bank's 269 files are the dam's own;
