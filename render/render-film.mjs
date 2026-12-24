@@ -92,7 +92,7 @@ import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPi
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { limitHolds } from "./hold-limit.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
-import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow } from "./clip-probe.mjs";
+import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow, smallEventClip } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
 import { ONE_TINT, colourBesidesTint, darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
@@ -1440,6 +1440,10 @@ export async function renderFilm(o) {
         const need = Math.max(0.2, (Number(v.end) - Number(v.start)) * (v.speed && v.speed < 1 ? v.speed : 1));
         const asked = Math.max(0, Number(v.sourceIn) || 0);
         const length = await clipDuration({ file: src, ffmpeg });
+        // A bank's small footage of the event is never enlarged and never played twice inside one shot.
+        const small = await smallEventClip({ url: v.url, file: src, ffmpeg });
+        if (small) { v.motion = "none"; v.punchIns = undefined; v.shakes = undefined; }
+        if (small && spares.length && length && need > length + 0.5) throw Object.assign(new Error(`the clip is ${length.toFixed(1)} s and the shot ${need.toFixed(1)} s`), { black: true });
         const past = ARCHIVE_FILM.test(String(v.url)) && !v.coldOpen ? pastTitles(asked, length) : asked;
         // Footage held from beside a donor's window can run past the file's end: the window stays inside the file.
         const at = v.playsOn ? await insideClip({ file: src, at: asked, need, ffprobe }) : length && past + need > length ? Math.max(0, Math.round((length - need) * 100) / 100) : past;
@@ -1464,16 +1468,16 @@ export async function renderFilm(o) {
         if (step !== null && step >= STROBE_STEP && !v.coldOpen && another()) throw Object.assign(new Error(`the clip flashes (brightness steps ${Math.round(step)} between two frames)`), { black: true });
         // Bars burned into the clip (a pillarboxed phone video, a letterboxed news clip): the picture is cut out of them
         // before it is framed, or the shot goes to a spare when the picture inside is too small (render/clip-bars.mjs).
-        const bars = await clipBars({ file: src, at: win.start ?? 0, need, ffmpeg });
+        const bars = small ? { action: "keep", share: 1, filter: "" } : await clipBars({ file: src, at: win.start ?? 0, need, ffmpeg });
         if (bars.action === "refuse") throw Object.assign(new Error(`the picture fills only ${Math.round(bars.share * 100)}% of the clip, inside burned-in bars`), { black: true });
         if (bars.action === "crop") warnings.push(`${v.id}: burned-in bars cut away (the picture was ${Math.round(bars.share * 100)}% of the clip).`);
         // A burned-in corner logo (a station's mark, a stock site's watermark), read with the critic's own detector on the
         // window this shot shows: the shot gives way to a spare, or the corner is cut away (render/clip-logo.mjs).
-        const logo = process.env.ZUPONA_LOGO_GUARD === "off" || bars.filter ? null : await clipLogo({ file: src, at: win.start ?? 0, need, ffmpeg, skip: ownOverlayCorners(v) }).catch(() => null);
+        const logo = small || process.env.ZUPONA_LOGO_GUARD === "off" || bars.filter ? null : await clipLogo({ file: src, at: win.start ?? 0, need, ffmpeg, skip: ownOverlayCorners(v) }).catch(() => null);
         if (logo?.found && spares.length) { stats.logosRefused += 1; throw Object.assign(new Error(`a burned-in logo in the ${logo.corner} corner`), { black: true }); }
         if (logo?.found) { stats.logosCut += 1; warnings.push(`${v.id}: a burned-in logo in the ${logo.corner} corner cut away (no spare).`); }
         // Footage that stands still on its own gets the camera a still would get.
-        heldClip = Boolean(win.held);
+        heldClip = Boolean(win.held) && !small;
         input = [...(win.start ? ["-ss", String(win.start)] : []), "-stream_loop", "-1", "-i", src];
         // Slow motion written in the script stretches the clip before it is framed.
         if (v.speed && v.speed < 1) chain.push(`setpts=PTS/${v.speed}`);
@@ -1490,7 +1494,7 @@ export async function renderFilm(o) {
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
-        const drift = v.motion === "push" ? null : handheldMove({ seconds: v.frames / t.fps, level: /** @type {any} */ (t.motion?.level ?? "balanced"), live: true });
+        const drift = v.motion === "push" || small ? null : handheldMove({ seconds: v.frames / t.fps, level: /** @type {any} */ (t.motion?.level ?? "balanced"), live: true });
         if (drift) chain.push(...handheldFilter(drift, { width: t.width, height: t.height, fps: t.fps }).split(","));
         // What was really done travels with the shot's reading (a part render's too), so the finish card counts
         // only the clips that were left on a locked-off frame.

@@ -587,7 +587,7 @@ test("a file whose title says what happened to the topic comes before its clean-
 
 test("a seed's hand-picked moments of footage: their own page and second, a credit, and past the topic's wall", async () => {
   const { clipAssets } = await import("./build-bank.mjs");
-  const { BANK_TOPICS, assetOnTopic, bankMediaResult, qualityOk } = await import("../engine/src/topic-banks.mjs");
+  const { BANK_TOPICS, EVENT_CLIP_SECONDS, assetOnTopic, bankMediaResult, isHandClip, qualityOk } = await import("../engine/src/topic-banks.mjs");
   const { samePictureRecord } = await import("../engine/src/picture-identity.mjs");
   const seeds = BANK_TOPICS.filter((t) => t.clips);
   assert.ok(seeds.some((t) => t.id === "deepwater-horizon"));
@@ -597,12 +597,13 @@ test("a seed's hand-picked moments of footage: their own page and second, a cred
     const shown = clips.map((c) => bankMediaResult({ ...c, file: `${c.id}.mp4`, width: 640, height: 480, durationSeconds: 8 }, { topic: seed.id, baseUrl: "https://bank.test" }));
     clips.forEach((c, i) => {
       assert.ok(assetOnTopic(c, seed) && c.credit && c.caption && c.licence === "PUBLIC-DOMAIN" && c.kind === "footage", c.id);
-      assert.ok(c.excerptAt > 0 && c.excerptSeconds >= 4 && c.excerptSeconds <= 20, c.id);
+      assert.ok(c.excerptAt > 0 && c.excerptSeconds >= 4 && c.excerptSeconds <= EVENT_CLIP_SECONDS, c.id);
       assert.equal(shown[i].mediaType, "video");
       for (let j = 0; j < i; j++) assert.equal(samePictureRecord(shown[i], shown[j]), false, `${c.id} and ${clips[j].id} are two moments`);
     });
     assert.equal(qualityOk({ ...clips[0], width: 640, height: 480 }), true);
-    assert.equal(qualityOk({ ...clips[0], width: 640, height: 480, eventFootage: undefined }), false, "any other clip still needs 720 lines");
+    assert.equal(qualityOk({ ...clips[0], width: 640, height: 480, id: "found-by-search", eventFootage: true }), false, "a clip a search found still needs 720 lines, whatever it says of itself");
+    assert.ok(shown.every((c) => isHandClip(c.id)) && !isHandClip("topic-bank:deepwater-horizon:found-by-search"));
     assert.equal(qualityOk({ ...clips[0], width: 320, height: 240 }), false);
   }
 });

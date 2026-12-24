@@ -4,10 +4,10 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 ## 24 Dec 2026, real moving footage of the Deepwater Horizon for its bank
 
-- The Deepwater film had 2 moving shots; its bank held no video. A seed may now carry `clips`: hand-picked moments of real footage, cut by the bank's own `fetchExcerpt`. Nine moments from four U.S. Coast Guard films (DVIDS, each page says PUBLIC DOMAIN): the rig burning at night and by day, fireboats, a survivor hoisted.
-- Hand-picked footage of the event itself may be 480 lines high (`eventFootage`, sources are 960x540 and 640x480, kept at their size); every other bank clip still needs 720. The film step already took archive clips from 640 px.
+- The Deepwater film had 2 moving shots; its bank held no video. A seed may now carry `clips`: hand-picked moments of real footage, cut by the bank's own `fetchExcerpt`. Eight moments of 5 seconds from four U.S. Coast Guard films (DVIDS, each page says PUBLIC DOMAIN): the rig burning at night and by day, fireboats, a survivor hoisted.
+- Only the clips named in the seed (`isHandClip`, by id, never by a flag) may be 480 lines high, kept at their size; every other bank clip still needs 720. The picker gives one only a shot it can fill (`shortHandClip`), and the renderer adds no push, punch-in, drift or guard crop to it (`smallEventClip`): its guards read the night around the fire as burned-in bars and the hoist as a logo. A 4:3 clip still loses its top and bottom to fill 16:9, as every 4:3 film does.
 - `picture-identity.mjs`: a page link that names its second (`#t=69`) is that moment, so two moments of one film are not refused as one picture.
-- Run on the real files: 9 of 9 cut, looked at. Not in the live bank until bank-build runs from main; not seen in a film. The three clips of the spill weeks wait for the rule that keeps them to spill lines (#665).
+- Run on the real files: all cut, looked at; a far night view was left out because the frame is almost all black. Not in the live bank until bank-build runs from main; not seen in a film. The three clips of the spill weeks wait for the rule that keeps them to spill lines (#665).
 
 ## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
 

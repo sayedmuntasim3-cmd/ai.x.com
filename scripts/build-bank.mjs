@@ -26,7 +26,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, isHandClip, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
@@ -669,7 +669,7 @@ export function clipAssets(topic) {
     id, topic: topic.id, kind: "footage", title, caption, categories: [topic.title, "U.S. Coast Guard"], credit, creator: credit,
     licence: "PUBLIC-DOMAIN", licenceUrl: page, source: "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds,
     year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30),
-    names: [], bankTrusted: true, eventFootage: true, archiveSmall: false,
+    names: [], bankTrusted: true, archiveSmall: false,
   }));
 }
 
@@ -1086,7 +1086,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       if (length > 250 * 1024 * 1024) { stats.refusedSize += 1; continue; }
       await writeFile(raw, Buffer.from(await res.arrayBuffer()));
       const size = await clipSize(raw);
-      if (!size.height || size.height < (asset.eventFootage === true ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
+      if (!size.height || size.height < (isHandClip(asset.id) ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
       // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
       // past it, in the footage itself, unless the caller asked for a time.
       const skip = size.duration > 60 ? Math.min(45, Math.round(size.duration * 0.2)) : 10;
