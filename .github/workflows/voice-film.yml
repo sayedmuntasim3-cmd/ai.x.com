@@ -175,9 +175,9 @@ jobs:
       - name: Install ffmpeg and speech-to-text (faster-whisper)
         timeout-minutes: 25
         run: |
-          bash .github/scripts/again.sh 3 5 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core tesseract-ocr poppler-utils > /dev/null'
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core tesseract-ocr poppler-utils
           pip install -q faster-whisper==1.2.1
-          [ -z "$VOICE_SELFTEST" ] || sudo apt-get install -y -qq espeak-ng > /dev/null
+          [ -z "$VOICE_SELFTEST" ] || bash .github/scripts/install.sh espeak-ng
           if [ "$KIND" = quran ]; then
             # The recitation is aligned to the verbatim Tanzil text (local/stt/align.py), and pictures pass the adab guard.
             # torch and transformers also convert the Quran recognizer (QURAN_STT_MODEL) to CTranslate2 on first use.
@@ -791,7 +791,7 @@ jobs:
           [ "$RENDER_RESULT" = success ] || { echo "Rendering the film in parts stopped ($RENDER_RESULT)." | tee step.log; exit 1; }
       - name: Install ffmpeg
         timeout-minutes: 25
-        run: bash .github/scripts/again.sh 3 7 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null'
+        run: bash .github/scripts/install.sh ffmpeg
       - uses: actions/download-artifact@v4
         timeout-minutes: 30
         with:

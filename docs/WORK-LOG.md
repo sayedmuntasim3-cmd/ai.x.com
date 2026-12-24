@@ -12,6 +12,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 
+## 24 Dec 2026, a hanging package mirror no longer stops a film
+Deepwater (51495794150): render part 6 failed after three tries of six minutes to install ffmpeg, all at the same silent mirror. `.github/scripts/install.sh` goes to another mirror from the second try, drops a silent connection after 20 s,
+skips what the machine has, and says what a stopped try waited for. Used by the film, its render parts and the engine checks; tests with a machine whose first mirror hangs.
 ## 24 Dec 2026, where films stopped
 The last 60 failed film runs: 52 delivered a private draft (only the quality verdict is red), 4 were test runs started with wrong inputs, 2 died on one shot ffmpeg refused (23 Dec 01:43 and 02:25), 2 on a re-make's join
 (19 Dec). A shot that cannot be drawn now gets a stand-in card (`render-film.mjs` standInShot), and no film started after 23 Dec 02:25 stopped before delivery.
