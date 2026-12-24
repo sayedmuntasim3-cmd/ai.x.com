@@ -28,8 +28,11 @@ export const LABEL = "COLOURISED";
 /** @param {string} url */
 export const colourFile = (url) => createHash("sha256").update(String(url)).digest("hex").slice(0, 16) + ".jpg";
 
+/** A picture whose greys are its data: colour painted on a radar or infrared image, a chart or a map says something false. */
+export const KEEP_GREY = /\b(radar|sar|terrasar(-x)?|infrared|thermal|aster|sonar|x-?ray|seismo\w*|chart|diagram|map)\b/i;
+
 /** A still photograph shot of the plan (a drawn comment card is not one: its grey text came out purple). @param {any} v */
-const isStill = (v) => v && v.type === "clip" && v.still && typeof v.url === "string" && v.url && !isCommentCard(v);
+const isStill = (v) => v && v.type === "clip" && v.still && typeof v.url === "string" && v.url && !isCommentCard(v) && !KEEP_GREY.test(String(v.sourceTitle ?? ""));
 
 /**
  * Run colourise.py on jobs. @param {{src: string, dst: string}[]} jobs @param {{ python?: string, budget?: number, work: string, log: (l: string) => void }} o
@@ -120,6 +123,21 @@ export async function colourisePlan(t, o) {
   const shots = t.video.filter((v) => v.colourised).length;
   o.log(`Colour: ${report.coloured + report.reused} of ${report.stills} archive photographs in colour (${report.coloured} coloured now in ${report.seconds} s, ${report.reused} kept from the plan), ${shots} shots; already in colour ${report.colour}, pages left alone ${report.pages}${report.failed ? `, not coloured ${report.failed} (${report.why})` : ""}.`);
   return { ...report, shots };
+}
+
+/**
+ * A shot that was given another picture drops the old one's colouring and its label (the new one was drawn grey under
+ * "COLOURISED"); a picture held from a coloured shot brings that shot's colouring with it.
+ * @param {any} v the shot @param {any} [from] the shot whose picture it now holds
+ */
+export function recolour(v, from) {
+  delete v.colour;
+  delete v.colourised;
+  if (typeof v.chip === "string") {
+    v.chip = v.chip.split(" · ").filter((x) => x !== LABEL).join(" · ");
+    if (!v.chip) delete v.chip;
+  }
+  if (from?.colourised) Object.assign(v, { colour: from.colour, colourised: true, chip: v.chip ? `${v.chip} · ${LABEL}` : LABEL });
 }
 
 /**

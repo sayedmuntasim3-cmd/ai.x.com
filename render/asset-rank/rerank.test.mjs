@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nearChoice, neverSaid, saysName, stockAsks, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries } from "./rerank.mjs";
+import { nearChoice, neverSaid, saysName, stockAsks, BORROWED, isBorrowed, ARCHIVE_EDGE, offForArchive, pastWords, notFootage, realArchive, CANDIDATE_CAP, MIN_VIDEO_WIDTH, eyeSubject, kindWords, withThing, SCALE_PROMPTS, VIDEO_EDGE, beatAt, capCandidates, chooseSequence, cityPrompts, colourDistance, decisiveByText, drawFromEnv, hamming, historicEra, namesOtherCountry, offPrompts, placePrompts, planChapterSearches, refusal, scaleOf, scoreOf, sequenceBonus, shotPrompts, shotQueries, shotSearches, tagHits, textRank, worldQueries, lineFit } from "./rerank.mjs";
 
 const INDIA = { country: "India", city: "Bengaluru", demonym: "Indian", currency: "rupees", era: "2010s–2020s" };
 
@@ -699,4 +699,11 @@ test("a bank's hand-picked clip takes only a shot it can fill; other clips are a
   assert.equal(shortHandClip(hand, 5.4), "");
   assert.equal(shortHandClip(hand, 6), "shorter than the shot");
   assert.equal(shortHandClip({ ...hand, id: "topic-bank:deepwater-horizon:other" }, 9), "");
+});
+
+test("A picture near to every line loses to the one that is near to this line", () => {
+  const lines = [{ key: 0, vector: [1, 0, 0] }, { key: 1, vector: [0, 1, 0] }];
+  const fit = lineFit({ lines, pictures: [{ id: "everything", shown: [0.7, 0.7, 0], told: [0.7, 0.7, 0] }, { id: "first", shown: [0.6, 0, 0.8], told: [0.6, 0, 0.8] }] });
+  assert.ok(fit.get(0).get("first") > fit.get(0).get("everything"));
+  assert.ok(fit.get(1).get("everything") > fit.get(1).get("first"));
 });

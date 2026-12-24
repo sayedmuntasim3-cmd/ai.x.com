@@ -613,3 +613,8 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Second Deepwater bank (run 51426428498, 386 files): the wall worked (530 refused), but none of the nine picks was in it and the log did not say so. Here the same
   originals came down (8 of 9; the diagram was refused as small), so the runner's crowd of downloads is the likely cause; the status was not logged, so it is not proven.
 - Now a Commons pick asks for the 1920 px copy first and the original last, is asked for again alone when missing, and its loss is printed with the reason (`picks kept: n of n`).
+
+## 24 Dec 2026: rules file every worker reads first
+- Added `AGENTS.md` at the repo root (English and Bangla): the owner's working rules for every person and AI (max 2 sessions, one owner per area,
+  check before building, prove one film first, work counts only when merged, merge when tested together, fix or revert breakage, always report,
+  measure on a real film, keep this log). Linked from the top of `CLAUDE.md` and `README.md`. No runtime code or landing page change.

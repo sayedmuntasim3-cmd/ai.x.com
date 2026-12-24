@@ -18,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { STANDARD } from "./critic.mjs";
+import { STANDARD, lastLookActs, surelyWrong } from "./critic.mjs";
 import { footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { partRange } from "./render-film.mjs";
 import { samePictureRecord } from "../engine/src/picture-identity.mjs";
@@ -55,6 +55,8 @@ export const SHOT_CODES = Object.freeze([
   "critic.hold",
   "critic.openBlack",
   "critic.pictureOutOfPlace",
+  // A picture the own eyes refused for its line (render/last-look.mjs).
+  "critic.wrongPicture",
   // BIG-6 part 3: a shot whose picture does not name its line is re-picked through the picture engine.
   "critic.pictureMismatch",
 ]);
@@ -96,6 +98,7 @@ export function failingShots(report) {
   for (const s of shots) {
     if (PICTURED.has(String(s.type)) && !s.url) add(s.id, "critic.media");
     if (Number.isFinite(Number(s.relevance)) && Number(s.relevance) < STANDARD.relevanceMin) add(s.id, "critic.relevance");
+    if (lastLookActs() && surelyWrong(s)) add(s.id, "critic.wrongPicture");
   }
   const picture = report?.picture ?? {};
   for (const f of picture.flicker ?? []) add(f.id, "critic.flicker");
