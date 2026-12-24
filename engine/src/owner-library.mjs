@@ -249,6 +249,22 @@ export function matchReels(sims, reels, o = {}) {
   return { byReel, matched, missing, unmatched: unmatched.sort() };
 }
 
+const aiUrls = (/** @type {any[]} */ records) => new Set(records.filter((e) => e?.aiGenerated === true || e?.ai === true).map((e) => String(e.url ?? e.mediaUrl ?? "")).filter(Boolean));
+
+/**
+ * A shot took another picture: the "Illustration" label goes with the picture, on or off. Changes `v` in place.
+ * @param {any} v the shot, already or about to be wearing the new picture
+ * @param {any} source the shot, spare or bank entry the picture came from (null: the shot shows no picture now)
+ * @param {any[]} [records] the bank's and the library's entries
+ */
+export function moveAiLabel(v, source, records = []) {
+  const url = String(source?.url ?? source?.mediaUrl ?? "");
+  if (source && (source.ai === true || source.aiGenerated === true || /owner-ai-/.test(url) || aiUrls(records).has(url))) { Object.assign(v, { ai: true, aiGenerated: true, chip: "Illustration" }); return; }
+  delete v.ai;
+  delete v.aiGenerated;
+  if (v.chip === "Illustration") delete v.chip;
+}
+
 /**
  * Every shot that shows an AI picture says so, however it got there. The passes that hold or lend a neighbour's picture copy its
  * address and not its flags: in the St. Francis replay 22 of 34 shots on library pictures had lost "Illustration", so neither the
@@ -257,7 +273,7 @@ export function matchReels(sims, reels, o = {}) {
  * @returns {string[]} ids of the shots that had lost the label
  */
 export function labelAiShots(video, records = []) {
-  const ai = new Set(records.filter((e) => e?.aiGenerated === true || e?.ai === true).map((e) => String(e.url ?? e.mediaUrl ?? "")).filter(Boolean));
+  const ai = aiUrls(records);
   /** @type {string[]} */ const out = [];
   for (const v of video ?? []) {
     if (!v?.url || !(ai.has(String(v.url)) || /owner-ai-/.test(String(v.url)))) continue;

@@ -90,7 +90,7 @@ import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { replaceRepeats } from "../engine/src/owner-repeat.mjs";
 import { filmNames } from "../engine/src/owner-choice.mjs";
-import { labelAiShots } from "../engine/src/owner-library.mjs";
+import { labelAiShots, moveAiLabel } from "../engine/src/owner-library.mjs";
 import { afterPicturesToTheirLines } from "./after-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
 import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
@@ -1114,6 +1114,7 @@ function holdPicture(v, donor, why) {
   v.url = donor.url;
   wearRecord(v, donor);
   recolour(v, donor);
+  moveAiLabel(v, donor);
   delete v.relevance; // measured for the donor's own line, not this one
   delete v.still; delete v.speed; delete v.frame; delete v.focus; delete v.crop;
   Object.assign(v, heldFootage(donor, v), { held: true, motion: "push", move: { kind: donor.move?.kind === "push" ? "pull" : "push", amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why } });
@@ -1382,6 +1383,7 @@ export async function renderFilm(o) {
       v.url = s.url;
       wearRecord(v, s);
       recolour(v);
+      moveAiLabel(v, s, [...(o.bank ?? []), ...(o.bankAi ?? [])]);
       if (Number.isFinite(s.relevance)) v.relevance = s.relevance; else delete v.relevance;
       v.sourceIn = s.still ? 0 : Number(s.sourceIn) || 0;
       delete v.playsOn; // it carried the first picture on; the spare is another one
@@ -2012,6 +2014,7 @@ export async function renderFilm(o) {
       holdPicture(v, donor, "held: its own shot came out blank");
       continue;
     }
+    moveAiLabel(v, null);
     Object.assign(v, { type: "card", url: null, still: undefined, spares: undefined, motion: "none", shotType: "kinetic-type", graphic: undefined, text: spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters") });
   }
   }

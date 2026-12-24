@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyLooks, lastLook, lineOf, others } from "./last-look.mjs";
+import { applyLooks, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { critique } from "./critic.mjs";
 import { failingShots, SHOT_CODES } from "./autofix.mjs";
 
@@ -77,4 +78,21 @@ test("by default a refused picture is only marked and warned: no change, no bloc
   } finally {
     process.env.ZUPONA_LAST_LOOK_ACTS = "on";
   }
+});
+
+test("T19: a swapped picture carries or drops the Illustration label with it", () => {
+  const v = { id: "1-1", url: "https://x/owner-ai-1.jpg", ai: true, aiGenerated: true, chip: "Illustration" };
+  swap(v, { url: "https://x/real.jpg", credit: "USGS" });
+  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [undefined, undefined, "USGS"]);
+  swap(v, fromBank([{ still: true, url: "https://x/gen.jpg", title: "broken levee", ai: true }], "the levee broke", new Set())[0]);
+  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [true, true, "Illustration"]);
+  // By address (a spare carries no flag), by the file's name, and off again when the shot turns into a card.
+  const s = { id: "1-2", url: "u" };
+  moveAiLabel(s, { url: "u" }, [{ url: "u", aiGenerated: true }]);
+  assert.equal(s.chip, "Illustration");
+  moveAiLabel(s, null);
+  assert.equal("ai" in s || "chip" in s, false);
+  const dated = { chip: "1928" };
+  moveAiLabel(dated, { url: "https://x/real.jpg" });
+  assert.equal(dated.chip, "1928");
 });
