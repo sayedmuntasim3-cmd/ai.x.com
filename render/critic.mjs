@@ -37,6 +37,8 @@ import { biggestStep } from "./clip-probe.mjs";
  * own 3-minute film showed, or a floor a documentary needs to feel edited.
  */
 export const STANDARD = Object.freeze({
+  /** An eyes' refusal with less than this share of "yes" is sure (own-eyes.mjs OWN_DOUBT): it stops the release. */
+  wrongSure: 0.2,
   /** A film under two minutes is a test, not a documentary. */
   minSeconds: 120,
   /** Average shot length: below 2 s is a stock montage, above 12 s is a slideshow. */
@@ -502,6 +504,14 @@ export function critique(timeline, report = {}, evidence = {}) {
   if (lost.length) {
     add({ ...msg("critic.transition", { count: lost.length, required: required.length }), severity: lost.length / required.length > STANDARD.transitionMiss ? "block" : "warn", value: lost.length });
   }
+  // A picture our own eyes refused for its line, still on screen after the last look found no other (render/last-look.mjs).
+  // A sure refusal stops the release; a doubtful one (the small model says "no" often) is named and warned.
+  const refused = video.filter((/** @type {any} */ v) => v.url && v.eyes?.fits === false);
+  if (refused.length) {
+    const sure = refused.filter((/** @type {any} */ v) => !(Number(v.eyes.sure) >= STANDARD.wrongSure));
+    const named = (sure.length ? sure : refused).slice(0, 8).map((/** @type {any} */ v) => v.id).join(", ");
+    add({ ...msg("critic.wrongPicture", { count: refused.length, sure: sure.length, ids: named }), severity: sure.length ? "block" : "warn", value: refused.length });
+  }
   // A dark non-designed shot is unusable picture; a designed shot's soft backdrop is not.
   const dark = evidence.dark ?? [];
   if (dark.length) add({ ...msg("critic.dark", { count: dark.length }), severity: "warn", value: dark.length });
@@ -546,7 +556,7 @@ export function critique(timeline, report = {}, evidence = {}) {
     blurredDesigned: (evidence.blurredDesigned ?? []).length, darkShots: dark.length,
     narrationCoverage: round(narrationCoverage, 3),
     subtitles: { coverage: round(subs.coverage, 3), maxGap: round(subs.maxGap, 1), overlap: subs.overlap, beyond: subs.beyond },
-    repeatsInWindow: within, missingMedia: holes.length, transitionsRequired: required.length, transitionsMissing: lost.length,
+    repeatsInWindow: within, wrongPictures: refused.length, missingMedia: holes.length, transitionsRequired: required.length, transitionsMissing: lost.length,
   };
   // The reference bar's practice targets (engine/src/reference-bar.mjs): advisory notes only, never a block or a warning.
   const practice = practiceCheck(practiceMeasures(timeline));
