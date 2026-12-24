@@ -168,7 +168,7 @@ test("counter cards run up to quantities, never to years, ranges or decimals", {
   }
 });
 
-test("the cinematic look frames every shot 2.39:1 with black bars; the documentary look has none", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+test("2.39:1 bars only when asked for (ZUPONA_BARS=on): by default a picture fills the frame", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "zupona-look-"));
   try {
     const clip = join(dir, "clip.mp4");
@@ -183,11 +183,16 @@ test("the cinematic look frames every shot 2.39:1 with black bars; the documenta
       const p = spawnSync("ffmpeg", ["-v", "info", "-ss", "1", "-i", out, "-frames:v", "1", "-vf", "crop=iw:8:0:0,signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"], { encoding: "utf8" });
       return Number(/YAVG=([\d.]+)/.exec(p.stderr)?.[1] ?? -1);
     };
+    const full = await topBand("cinematic");
+    assert.ok(full > 80, `no bars by default, even in the cinematic look (${full})`);
+    rmSync(join(dir, "w"), { recursive: true, force: true });
+    process.env.ZUPONA_BARS = "on";
     const cinematic = await topBand("cinematic");
     const documentary = await topBand("documentary");
     assert.ok(cinematic >= 0 && cinematic < 25, `the top band is black in the cinematic look (${cinematic})`);
     assert.ok(documentary > 150, `the picture reaches the top in the documentary look (${documentary})`);
   } finally {
+    delete process.env.ZUPONA_BARS;
     rmSync(dir, { recursive: true, force: true });
   }
 });

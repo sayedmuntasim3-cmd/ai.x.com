@@ -1,0 +1,138 @@
+/**
+ * Hand-picked moving footage of the event and the place, by topic id (engine/src/topic-banks.mjs reads it beside a seed's
+ * own `clips`; scripts/build-bank.mjs cuts each moment into the topic's bank). Every row was looked at before it was added.
+ * Same row as a seed's `clips`: [id, file, page, year, starts at second, seconds, title, caption, credit, source].
+ * `source`: { source, licence, category }. No row: a US Coast Guard page marked PUBLIC DOMAIN on DVIDS.
+ * Pure data (browser + Node).
+ */
+const STF_FILE = "https://archive.org/download/destruction_of_a_dam/destruction_of_a_dam.mp4";
+const STF_PAGE = "https://archive.org/details/destruction_of_a_dam";
+const STF_CREDIT = "Destruction of a Dam (1928 newsreel), Prelinger Archives";
+const STF = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "1928 newsreel" });
+
+const TET_FILE = "https://archive.org/download/one-saturday-morning-1976-teton-dam-disaster/One%20Saturday%20Morning%20%281976%20Teton%20Dam%20disaster%29.mp4";
+const TET_PAGE = "https://archive.org/details/one-saturday-morning-1976-teton-dam-disaster";
+const TET_CREDIT = "One Saturday Morning, Utah Power & Light Company film; added footage Time/Life, KUTV, KSL, KID";
+// The page says CC0, but that is only the uploader's claim: the film's end card credits Time/Life and three TV stations for
+// added footage. So it is borrowed (QUOTED), and at most BORROWED.max such shots go in a film (rerank.mjs).
+const TET = Object.freeze({ source: "internet-archive", licence: "QUOTED", category: "1976 film" });
+
+const USGS_FILE = "https://usgs-ocapsv2-public-output-media.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/20110516_157_flooding/MP4/20110516_157_flooding.mp4";
+const USGS_PAGE = "https://www.usgs.gov/media/videos/usgs-measures-flooding-morganza-spillway-and-across-louisiana";
+const USGS = Object.freeze({ source: "usgs", licence: "PUBLIC-DOMAIN", category: "2011 Mississippi flood" });
+const HESCO_FILE = "https://d34w7g4gy10iej.cloudfront.net/video/1105/DOD_100171432/DOD_100171432.mp4";
+const HESCO_PAGE = "https://www.dvidshub.net/video/114927";
+const DVIDS = Object.freeze({ source: "dvids", licence: "PUBLIC-DOMAIN", category: "Louisiana" });
+const BC_FILE = "https://d34w7g4gy10iej.cloudfront.net/video/2204/DOD_108897787/DOD_108897787.mp4";
+const BC_PAGE = "https://www.dvidshub.net/video/837661";
+
+const stf = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`stf-clip-${id}`, STF_FILE, STF_PAGE, "1928", at, seconds, title, caption, STF_CREDIT, STF];
+const tet = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`tet-clip-${id}`, TET_FILE, TET_PAGE, "1976", at, seconds, title, caption, TET_CREDIT, TET];
+const usgs = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-${id}`, USGS_FILE, USGS_PAGE, "2011", at, seconds, title, caption, "U.S. Geological Survey", USGS];
+const guard = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-${id}`, HESCO_FILE, HESCO_PAGE, "2011", at, seconds, title, caption, "Louisiana National Guard, via DVIDS", DVIDS];
+
+// Coast Guard footage of the 2010 spill response; each DVIDS page is marked PUBLIC DOMAIN. No `source` row is needed.
+const dw = (/** @type {string} */ path, /** @type {string} */ video) => (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`dwh-clip-${id}`, `https://d34w7g4gy10iej.cloudfront.net/video/${path}`, `https://www.dvidshub.net/video/${video}`, "2010", at, seconds, title, caption, "U.S. Coast Guard, via DVIDS", DWH];
+const DWH = Object.freeze({ source: "dvids", licence: "PUBLIC-DOMAIN", category: "U.S. Coast Guard" });
+const DW_SKIM = dw("1312/DOD_101058442/DOD_101058442-720x480-800k.mp4", "315512");
+const DW_AIR = dw("1312/DOD_101058563/DOD_101058563-720x480-800k.mp4", "315602");
+const DW_FLARE = dw("1312/DOD_101058307/DOD_101058307-720x480-800k.mp4", "315421");
+const DW_BURN = dw("1312/DOD_101056350/DOD_101056350-640x480-800k.mp4", "315094");
+const DW_BEACH = dw("1312/DOD_101058322/DOD_101058322-720x480-800k.mp4", "315432");
+
+const VX_FILE = "https://d34w7g4gy10iej.cloudfront.net/video/1105/DOD_100175083/DOD_100175083.mp4";
+const VX_PAGE = "https://www.dvidshub.net/video/115476";
+const VX = Object.freeze({ source: "dvids", licence: "PUBLIC-DOMAIN", category: "2011 Mississippi flood" });
+const vx = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-vx-${id}`, VX_FILE, VX_PAGE, "2011", at, seconds, title, caption, "U.S. Army Corps of Engineers, via DVIDS", VX];
+
+/** @type {Readonly<Record<string, ReadonlyArray<any[]>>>} */
+export const TOPIC_CLIPS = Object.freeze({
+  "st-francis-dam": [
+    stf("map", 242.5, 4.8, "Newspaper map of the St. Francis Dam flood path", "A pointer follows the path of destruction on a 1928 newspaper map of the St. Francis Dam flood."),
+    stf("valley", 250.5, 5, "The valley below the St. Francis Dam after the flood, 1928", "The scoured valley floor below the St. Francis Dam after the flood of March 1928."),
+    stf("ruins", 261, 5, "The ruins of the St. Francis Dam, 1928", "The canyon with the standing centre block of the broken St. Francis Dam, March 1928."),
+    stf("block", 270, 5, "The last standing block of the St. Francis Dam", "The tall centre section of the St. Francis Dam still standing after the collapse, 1928."),
+    stf("search", 294.6, 5, "Searchers wade the flooded riverbed, March 1928", "A line of searchers wades through the mud and water looking for victims of the St. Francis Dam flood."),
+    stf("carry", 302.5, 5, "Rescue workers carry a load across the mud, 1928", "Rescue workers carry a load across the flooded riverbed after the St. Francis Dam collapse."),
+    stf("washland", 315.5, 5, "Searchers cross the washed out ground, 1928", "Searchers cross the washed out ground along the Santa Clara River after the flood."),
+    stf("school", 327.4, 5, "A school building in the flood debris, 1928", "Debris lies around a school building after the St. Francis Dam flood."),
+    stf("house", 336.3, 5, "A wrecked house after the St. Francis Dam flood", "A house pushed and wrecked by the flood water, with debris piled in front of it, 1928."),
+    stf("houses", 345, 5, "Damaged houses and debris, 1928", "Damaged houses with timber and brush piled against them after the St. Francis Dam flood."),
+    stf("car", 364, 5, "A car wedged under a house by the flood", "A car jammed against a small house by the St. Francis Dam flood, 1928."),
+    stf("store", 370.2, 5, "A wrecked grocery store after the flood", "The broken front of a grocery and meat market knocked off its footing by the flood, 1928."),
+    stf("debris", 401.5, 5, "Mud and wreckage across the valley, 1928", "Mud and wreckage across the valley floor with hills behind, after the St. Francis Dam flood."),
+    stf("wasteland", 415.2, 5, "The flood plain covered in wreckage", "Wreckage and mud cover the flood plain below the St. Francis Dam, 1928."),
+    stf("bridge", 423.9, 4, "A steel bridge span wrecked by the flood", "A steel bridge span lies twisted and full of debris after the St. Francis Dam flood."),
+    stf("people", 428, 5, "People stand on a broken bridge, 1928", "People stand on a broken bridge looking at the flood damage, March 1928."),
+    stf("vehicles", 447.5, 5, "Smashed cars and machinery in the mud", "Smashed automobiles and machinery heaped in the mud after the St. Francis Dam flood."),
+    stf("camp", 465, 5, "The relief camp after the St. Francis Dam flood", "People gather at a relief camp with tents after the St. Francis Dam disaster, 1928."),
+    stf("meals", 477.5, 5, "Red Cross workers serve food to survivors", "Women serve food to a crowd of survivors after the St. Francis Dam flood, 1928."),
+  ],
+  "teton-dam": [
+    tet("breach-1", 168, 4.8, "Water tears through the breach in the Teton Dam", "Muddy water cuts through the failing Teton Dam earth embankment, 5 June 1976."),
+    tet("breach-2", 183.4, 5, "The Teton Dam breach widens", "Water and dust pour through the widening breach of the Teton Dam, 5 June 1976."),
+    tet("breach-3", 195, 5, "The Teton Dam collapsing, dust in the breach", "A cloud of spray rises as the Teton Dam embankment collapses into the breach, 1976."),
+    tet("breach-4", 204, 5, "The flood pouring out through the Teton Dam", "The reservoir pours through the broken Teton Dam, seen from above, 5 June 1976."),
+    tet("town-roofs", 293, 5, "Flooded houses up to their roofs, 1976", "Houses stand in brown flood water up to the roofs after the Teton Dam collapse."),
+    tet("homes-water", 311, 4, "Homes under flood water after the Teton Dam failed", "Houses and wreckage stand in deep flood water after the Teton Dam failure, June 1976."),
+    tet("roofs-air", 319, 4.5, "Rooftops in the flood", "Rooftops show above the flood water from the Teton Dam, June 1976."),
+    tet("aerial-flood", 389, 5, "The flood spread over farm land, from the air", "The Teton Dam flood covers farm land, seen from an aircraft, June 1976."),
+    tet("aerial-debris", 400, 5, "Wreckage scattered over the flooded land, from the air", "Uprooted trees and wreckage scattered over flooded ground after the Teton Dam failure."),
+    tet("highway", 433, 4, "Flood water running across the land", "Brown flood water runs across the land below the broken Teton Dam, June 1976."),
+    tet("farm", 449.2, 5, "A farm standing in flood water", "Farm buildings stand in deep brown flood water after the Teton Dam collapse."),
+    tet("wreck-street", 475.1, 4, "Wrecked belongings and a school bus after the flood", "Broken belongings and debris in front of school buses after the Teton Dam flood."),
+    tet("house-moved", 495.7, 4, "Homes damaged by the Teton Dam flood", "Homes stand damaged among flood water and wreckage after the Teton Dam failure, June 1976."),
+    tet("mud-town", 525, 4.9, "A flooded town from the air", "A town with mud and wreckage between the houses, seen from the air after the Teton Dam flood."),
+    tet("road-gone", 910, 5, "A road torn apart where the flood crossed", "A broken road and bridge deck in the mud where the Teton Dam flood crossed."),
+    tet("remains", 928.9, 5, "What is left of the Teton Dam", "The remaining side of the broken Teton Dam beside the water left in the river, 1976."),
+    tet("plain", 948, 5, "The farm plain below the Teton Dam, from the air", "Green farm fields and roads on the Snake River plain below the Teton Dam."),
+    tet("gap-air", 985, 5, "The breached Teton Dam from the air", "An aerial view of the Teton Dam with the great gap torn through it and the reservoir behind."),
+    tet("canyon", 998.5, 5, "The Teton River canyon after the flood", "The Teton River running through its stripped canyon after the dam failed."),
+    tet("crews-mud", 1203.9, 5, "Utility crews working in the mud, from the air", "Crews and trucks work in the mud to restore power after the Teton Dam flood."),
+    tet("cleanup", 1212, 5, "A bulldozer clears a wrecked house", "A bulldozer pulls down a house wrecked by the Teton Dam flood."),
+  ],
+  "deepwater-horizon": [
+    DW_SKIM("skim-far", 5.5, 5, "A Coast Guard cutter skimming oil off the coast, June 2010", "A Coast Guard cutter works the water off the Alabama and Florida coast during the Deepwater Horizon oil spill, June 2010."),
+    DW_SKIM("skim-boom", 27, 5, "An oil skimmer working inside orange boom", "An oil skimmer draws in oil inside a ring of orange boom, Deepwater Horizon response, June 2010."),
+    DW_SKIM("skim-deck", 38, 5, "Crew watch the skimming boom from a Coast Guard cutter", "The crew of a Coast Guard cutter watch the oil boom beside the ship at dusk, June 2010."),
+    DW_SKIM("skim-close", 53, 5, "Oily water swirls into a skimmer", "Oily water swirls into a skimmer head, seen close, Deepwater Horizon spill, June 2010."),
+    DW_SKIM("skim-head", 72.5, 5, "A skimmer head pulling in oil", "A skimmer pulls a sheet of oil off the Gulf surface, June 2010."),
+    DW_AIR("air-plane", 5, 5, "A Coast Guard aircraft flies over the Gulf spill", "A Coast Guard HC-144 aircraft flies over the Gulf of Mexico looking for heavy oil, June 2010."),
+    DW_AIR("air-fleet", 20.5, 5, "The fleet of ships at the leaking well, from the air", "Ships and rigs gathered over the leaking Macondo well, seen from the air, June 2010."),
+    DW_AIR("air-flares", 44, 5, "Ships flaring gas at the well site, from the air", "Vessels at the well site burn off gas brought up from the damaged well, seen from the air, June 2010."),
+    DW_AIR("air-smoke", 57, 5, "Smoke rises over the well site", "A flare and black smoke rise from a ship at the well site, rigs around it, June 2010."),
+    DW_AIR("air-sheen", 68, 5, "Oil sheen spreading on the Gulf, from the air", "A pale sheet of oil spreads across the Gulf of Mexico, seen from the air, June 2010."),
+    DW_AIR("air-slick", 84, 5, "Streaks of oil on the sea surface", "Streaks and patches of oil cover the sea surface, seen from a Coast Guard aircraft, June 2010."),
+    DW_FLARE("flare-dusk", 5, 5, "The drillship Discoverer Enterprise flaring at dusk", "The drillship Discoverer Enterprise burns gas from the damaged well at dusk, May 16, 2010."),
+    DW_FLARE("flare-close", 17, 5, "The gas flare seen close at night", "A huge gas flame burns at the end of the flare boom of the Discoverer Enterprise, May 2010."),
+    DW_FLARE("flare-boom", 65, 5, "Flare boom burning gas from the damaged wellhead", "Gas from the damaged Deepwater Horizon wellhead burns on a flare boom at night, May 2010."),
+    DW_FLARE("flare-day", 83, 5, "The flare boom under a cloudy sky", "The flare boom of a drillship burns gas from the damaged well under a cloudy sky, May 2010."),
+    DW_BURN("burn-wide", 4.5, 5, "Black smoke from a controlled burn of spilled oil", "A tall column of black smoke rises from a controlled burn of spilled oil in the Gulf, April 28, 2010."),
+    DW_BURN("burn-near", 21, 5, "Vessels beside a controlled oil burn", "Vessels work beside a controlled burn of spilled oil, black smoke above the water, April 2010."),
+    DW_BURN("burn-column", 32, 5, "The smoke column of an oil burn at sea", "A controlled burn of oil sends a thick smoke column over calm water, April 2010."),
+    DW_BEACH("beach-bags", 9, 5, "A cleanup worker on a Grand Isle beach", "A worker shovels oiled sand on the beach at Grand Isle, Louisiana, May 21, 2010."),
+    DW_BEACH("beach-crew", 28, 5, "Cleanup workers shovel oil from the beach", "Contract workers shovel washed-up oil into bags on a Grand Isle beach, May 2010."),
+    DW_BEACH("beach-oil", 59.5, 4, "Patches of oil on the sand", "Dark patches of washed-up oil lie on the sand at Grand Isle, May 2010."),
+    DW_BEACH("beach-work", 66, 5, "Workers bagging oiled sand", "Workers with shovels and bags clear oiled sand along the surf at Grand Isle, May 2010."),
+    DW_BEACH("beach-sacks", 87, 5, "Bags of oiled sand on the beach", "Filled bags of oiled sand lie in a row on the Grand Isle beach, May 2010."),
+  ],
+  "old-river-control": [
+    usgs("gates", 40.8, 4.1, "A long flood control gate structure in Louisiana, 2011", "A long concrete flood control structure with rows of gate bays, filmed during the 2011 Mississippi flood."),
+    usgs("trees", 97, 4.5, "Flood water up into the trees, 2011", "Brown flood water stands high in the trees during the 2011 flood in Louisiana."),
+    usgs("churn", 105, 4, "The muddy river running fast", "Fast muddy water churns on the river during the 2011 Mississippi flood."),
+    usgs("rapids", 131.9, 4, "Flood water running rough along the tree line", "Rough brown water runs along a line of trees during the 2011 flood."),
+    guard("levee-water", 12.4, 4, "Flood barriers beside the water at Morgan City, 2011", "Sand-filled flood barriers beside high water at Morgan City, Louisiana, May 2011."),
+    guard("barriers", 17.2, 5, "Rows of flood barriers at Morgan City", "A long row of wire and fabric flood barriers built along the water at Morgan City in May 2011."),
+    guard("loader", 60.4, 5, "A loader fills the flood barriers", "A Louisiana National Guard loader pours sand into flood barriers at Morgan City, 2011."),
+    guard("sand", 80.4, 5, "Heavy machines move sand for the levee", "Guard machines move sand to build flood protection at Morgan City in 2011."),
+    ["orc-clip-bonnet", BC_FILE, BC_PAGE, "2022", 3.8, 4.1, "Water spilling through the gates of the Bonnet Carre spillway", "Water spills between the piers of the Bonnet Carre spillway on the Mississippi River above New Orleans.", "U.S. Army Corps of Engineers, via DVIDS", DVIDS],
+    vx("river", 5.1, 4, "The swollen Mississippi at Vicksburg, May 2011", "The Mississippi River high against the Vicksburg riverfront during the 2011 flood."),
+    vx("bridge", 13.5, 5, "The Vicksburg bridges over the flooded Mississippi", "The bridges at Vicksburg over a wide, muddy Mississippi River, May 2011."),
+    vx("piers", 25.5, 5, "Flood water around the bridge piers", "Brown flood water runs past the piers of the Vicksburg bridge, May 2011."),
+    vx("floodgate", 40.5, 5, "A closed flood gate holding back the Mississippi", "A closed flood gate in the Vicksburg floodwall holds back the high river, May 2011."),
+    vx("street", 57.5, 5, "A warehouse standing in flood water", "Flood water stands around a warehouse in Vicksburg, May 2011."),
+    vx("town", 65.5, 5, "Flood water behind the buildings of Vicksburg", "Flood water spreads behind the streets and buildings of Vicksburg, May 2011."),
+    vx("barrier", 85.5, 5, "Timber flood barriers across the tracks", "A timber flood barrier braced across railway tracks in Vicksburg, May 2011."),
+    vx("station", 100, 5, "A flooded riverfront building in Vicksburg", "An old brick building stands in the water of the 2011 Mississippi flood at Vicksburg."),
+  ],
+});
