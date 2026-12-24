@@ -36,6 +36,7 @@ import {
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
 import { eyeSims, harvestOwnerLibrary } from "./owner-library-harvest.mjs";
+import { LEFT_VIEW, cardKind, greyGrid } from "./bank-card.mjs";
 import { momentsFromVideos } from "./bank-moments.mjs";
 import { nameWords, wikiFacts, withWiki } from "./bank-wiki.mjs";
 import { KINDS } from "../engine/src/bank-seed-auto.mjs";
@@ -1322,6 +1323,17 @@ export async function fetchAsset(asset, dir, o, stats) {
         if (cropped) { buf = cropped.buf; probe = { width: cropped.width ?? probe.width, height: cropped.height ?? probe.height, ext: "jpg" }; stats.newspaperCrops = (stats.newspaperCrops ?? 0) + 1; }
         else stats.errors.push(`newspaper crop ${asset.id}: kept the whole page (the crop could not be cut)`);
       }
+      // A card's blank back is no picture; a stereo card is cut to one of its two views (scripts/bank-card.mjs).
+      let oneView = false;
+      if (probe && !asset.crop && asset.kind !== "newspaper" && (await hasFfmpeg())) {
+        const card = cardKind(await greyGrid(buf), probe.width, probe.height);
+        if (card === "blank") { stats.refusedNotPicture += 1; return null; }
+        if (card === "stereo" && probe.width * (LEFT_VIEW[2] - LEFT_VIEW[0]) >= 640) {
+          const [x0, y0, x1, y1] = LEFT_VIEW;
+          const cut = await cropImage(buf, `crop=iw*${(x1 - x0).toFixed(3)}:ih*${(y1 - y0).toFixed(3)}:iw*${x0}:ih*${y0}`);
+          if (cut) { buf = cut.buf; probe = { width: cut.width, height: cut.height, ext: "jpg" }; oneView = true; stats.stereoCut = (stats.stereoCut ?? 0) + 1; }
+        }
+      }
       // A hand-picked figure is the photograph, not the printed page around it: no crop, no picture.
       if (asset.crop && probe) {
         const [x0, y0, x1, y1] = asset.crop;
@@ -1336,7 +1348,7 @@ export async function fetchAsset(asset, dir, o, stats) {
         else if (buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
       }
       const small = probe ? probe.width < MIN_PHOTO_WIDTH : false;
-      if (probe && small && !(asset.archiveSmall === true && probe.width >= 800) && !(asset.smallDocument === true && probe.width >= 320)) { stats.refusedSmall += 1; return null; }
+      if (probe && small && !oneView && !(asset.archiveSmall === true && probe.width >= 800) && !(asset.smallDocument === true && probe.width >= 320)) { stats.refusedSmall += 1; return null; }
       const sha = createHash("sha1").update(buf).digest("hex");
       const ext = probe?.ext ?? (type.includes("webm") ? "webm" : type.includes("mp4") ? "mp4" : "bin");
       const name = `${sha.slice(0, 16)}.${ext}`;
@@ -1734,6 +1746,7 @@ async function main() {
     built.push({ manifest });
     console.log(`  kept ${manifest.counts.assets} (${manifest.counts.photos} photos, ${manifest.counts.footage} footage) from ${manifest.sources.join(", ") || "no source answered"}`);
     console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);
+  if (stats.stereoCut) console.log(`  stereo cards cut to one view: ${stats.stereoCut}`);
     console.log(`  kept by source: ${Object.entries(manifest.assets.reduce((m, a) => ({ ...m, [a.source]: (m[a.source] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
     console.log(`  refused: ${stats.refusedLicence} licence, ${stats.refusedSmall} small, ${stats.refusedDuplicate} duplicate, ${stats.refusedLogo} logo, ${stats.refusedSize} oversized, ${stats.refusedNotPicture} not a picture, ${stats.refusedUnrelated} unrelated`);
     for (const x of (stats.samples ?? []).filter((/** @type {any} */ y) => y.kind !== "unrelated").slice(0, 25)) console.log(`    refused ${x.kind}: ${x.title} (${x.detail})`);

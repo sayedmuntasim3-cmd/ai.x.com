@@ -376,7 +376,8 @@ export const BANK_TOPICS = Object.freeze([
     place: "San Francisquito Canyon, California",
     // Its live bank of 23 Dec 2026 held 269 files: "San Francisquito" plants, Saint Francis schools, streets of Seoul. 49 were its own.
     mustSay: ["st. francis dam", "st francis dam", "saint francis dam", "st. francis abutment", "francisquito canyon", "william mulholland", "los angeles aqueduct", "santa paula, calif", "santa clara river, calif", "santa clara valley", "owens river", "owens valley", "owens lake"],
-    refuse: ["enlistment"],
+    // Seen in the trial sheet of 24 Dec: the 1940s Manzanar camp, a cinder cone, a reservoir with cows, Edison's Big Creek plant, moraines.
+    refuse: ["enlistment", "manzanar", "relocation center", "fossil falls", "cinder cone", "crowley lake", "edison, calif", "glacial"],
     things: ["concrete dam", "canyon", "flood", "aqueduct", "abutment"],
     commonsCategories: ["Category:St. Francis Dam", "Category:Los Angeles Aqueduct", "Category:William Mulholland"],
     commonsQueries: ["St Francis Dam", "St Francis Dam failure 1928", "St Francis Dam ruins", "San Francisquito Canyon dam", "Santa Clara River flood 1928", "William Mulholland", "Los Angeles Aqueduct 1928", "St Francis Dam Tombstone", "Santa Paula flood 1928"],
@@ -526,8 +527,8 @@ export const BANK_TOPICS = Object.freeze([
     year: "1889",
     place: "Johnstown, Pennsylvania",
     mustSay: ["johnstown", "south fork", "conemaugh", "cambria iron", "woodvale", "clara barton", "lakebed"],
-    // Another Johnstown.
-    refuse: ["johnstown, n.y", "johnstown, n. y", "johnstown, new york"],
+    // Another Johnstown; a 1950s diner postcard and a Civil War handbill that only share the name.
+    refuse: ["johnstown, n.y", "johnstown, n. y", "johnstown, new york", "tops diner", "amalgamationists"],
     things: ["earthen dam", "spillway", "flood wave", "Stone Bridge", "South Fork club"],
     commonsCategories: ["Category:Johnstown Flood", "Category:South Fork Dam"],
     commonsQueries: ["Johnstown Flood 1889", "South Fork Dam", "Lake Conemaugh", "Johnstown Pennsylvania 1889", "Stone Bridge Johnstown flood", "South Fork Fishing and Hunting Club", "Johnstown Flood National Memorial", "Conemaugh River"],
