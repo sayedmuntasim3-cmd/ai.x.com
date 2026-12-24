@@ -40,6 +40,11 @@ const DW_FLARE = dw("1312/DOD_101058307/DOD_101058307-720x480-800k.mp4", "315421
 const DW_BURN = dw("1312/DOD_101056350/DOD_101056350-640x480-800k.mp4", "315094");
 const DW_BEACH = dw("1312/DOD_101058322/DOD_101058322-720x480-800k.mp4", "315432");
 
+const VX_FILE = "https://d34w7g4gy10iej.cloudfront.net/video/1105/DOD_100175083/DOD_100175083.mp4";
+const VX_PAGE = "https://www.dvidshub.net/video/115476";
+const VX = Object.freeze({ source: "dvids", licence: "PUBLIC-DOMAIN", category: "2011 Mississippi flood" });
+const vx = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-vx-${id}`, VX_FILE, VX_PAGE, "2011", at, seconds, title, caption, "U.S. Army Corps of Engineers, via DVIDS", VX];
+
 /** @type {Readonly<Record<string, ReadonlyArray<any[]>>>} */
 export const TOPIC_CLIPS = Object.freeze({
   "st-francis-dam": [
@@ -121,5 +126,13 @@ export const TOPIC_CLIPS = Object.freeze({
     guard("loader", 60.4, 8, "A loader fills the flood barriers", "A Louisiana National Guard loader pours sand into flood barriers at Morgan City, 2011."),
     guard("sand", 80.4, 7, "Heavy machines move sand for the levee", "Guard machines move sand to build flood protection at Morgan City in 2011."),
     ["orc-clip-bonnet", BC_FILE, BC_PAGE, "2022", 3.8, 4.1, "Water spilling through the gates of the Bonnet Carre spillway", "Water spills between the piers of the Bonnet Carre spillway on the Mississippi River above New Orleans.", "U.S. Army Corps of Engineers, via DVIDS", DVIDS],
+    vx("river", 5.1, 4, "The swollen Mississippi at Vicksburg, May 2011", "The Mississippi River high against the Vicksburg riverfront during the 2011 flood."),
+    vx("bridge", 13.5, 7, "The Vicksburg bridges over the flooded Mississippi", "The bridges at Vicksburg over a wide, muddy Mississippi River, May 2011."),
+    vx("piers", 25.5, 6, "Flood water around the bridge piers", "Brown flood water runs past the piers of the Vicksburg bridge, May 2011."),
+    vx("floodgate", 40.5, 6, "A closed flood gate holding back the Mississippi", "A closed flood gate in the Vicksburg floodwall holds back the high river, May 2011."),
+    vx("street", 57.5, 5, "A warehouse standing in flood water", "Flood water stands around a warehouse in Vicksburg, May 2011."),
+    vx("town", 65.5, 8, "Flood water behind the buildings of Vicksburg", "Flood water spreads behind the streets and buildings of Vicksburg, May 2011."),
+    vx("barrier", 85.5, 5, "Timber flood barriers across the tracks", "A timber flood barrier braced across railway tracks in Vicksburg, May 2011."),
+    vx("station", 100, 8, "A flooded riverfront building in Vicksburg", "An old brick building stands in the water of the 2011 Mississippi flood at Vicksburg."),
   ],
 });
