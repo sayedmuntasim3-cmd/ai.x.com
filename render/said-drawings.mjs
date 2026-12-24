@@ -10,7 +10,7 @@ const ONES = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thi
 const TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety";
 const SMALL = `(?:(?:${TENS})(?: (?:one|two|three|four|five|six|seven|eight|nine))?|${ONES}|\\d{1,2})`;
 const HOUR = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\\d{1,2})";
-const BIG = `(?:an? (?=hundred|thousand))?(?:(?:${ONES}|${TENS}|hundred|thousand|and|\\d[\\d,]*)(?: |$))+`;
+const BIG = `(?:an? (?=hundred|thousand))?(?:(?:${ONES}|${TENS}|(?:hundred|thousand)(?: and)?|\\d[\\d,]*)(?: |$))+`;
 const PART = "(?: (?:in the|that|this|the next|the same) (morning|afternoon|evening)| at (night))?";
 const ABOUT = "(?:(about|around|roughly|nearly|almost|shortly|just|more than|less than|over|some|at least) )?";
 
@@ -32,13 +32,18 @@ const CLOCKS = /** @type {[RegExp, (m: RegExpExecArray) => [number, number] | nu
 const DOWN = "deep|down|of water|underground|underwater|below (?:the )?(?:sea ?floor|surface|ground|top|crest|water|sea ?bed|street|deck)", UP = "high|tall|above(?! sea| the sea)|into the air", LONG = "long|wide|across";
 const SIZE = new RegExp(`\\b${ABOUT}(${BIG})feet (?:(${DOWN})|(${UP})|(${LONG}))\\b`, "g");
 
+// People and stretches of time the voice counts: one figure for each person, one bar for each minute or day (number-drawings.mjs draws
+// the same for a number card). An age, a rate, "years ago" and a part of a larger count ("of the eleven men") are no count to draw.
+const COUNTS = new RegExp(`\\b${ABOUT}(${BIG})(men|women|people|workers|survivors|passengers|children|miners|firefighters|minutes|hours|days|weeks|months|years)\\b(?! (?:ago|old|of age|a |per |past|to|before|after|earlier|later than))`, "g");
+const LEAST = Object.freeze({ people: 5, span: 4 }), MOST = Object.freeze({ people: 200, span: 100 });
+
 /** @param {string} t */
 const plain = (t) => t.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(?=\d{3})/g, "$1").replace(/-/g, " ").replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
 
-/** What a sentence says that can be drawn, with where in its plain text it starts. @param {string} line @returns {{ at: number, template: "clockface" | "toscale", data: any, key: string }[]} */
+/** What a sentence says that can be drawn, with where in its plain text it starts. @param {string} line @returns {{ at: number, template: "clockface" | "toscale" | "people" | "span", data: any, key: string }[]} */
 export function saidDrawings(line) {
   const s = plain(line);
-  /** @type {{ at: number, template: "clockface" | "toscale", data: any, key: string }[]} */
+  /** @type {{ at: number, template: "clockface" | "toscale" | "people" | "span", data: any, key: string }[]} */
   const out = [];
   for (const [re, read] of CLOCKS) for (const m of s.matchAll(re)) {
     const t = read(/** @type {any} */ (m));
@@ -59,6 +64,13 @@ export function saidDrawings(line) {
     const way = m[3] ? "down" : m[4] ? "up" : "long";
     const word = m[3] ? (/^(below|under)/.test(m[3]) ? "down" : m[3]) : m[4] ? (m[4] === "tall" ? "tall" : "high") : m[5];
     out.push({ at: Number(m.index), template: "toscale", data: { feet, way, about: m[1] && m[1] !== "at least" ? (/(more than|over)/.test(m[1]) ? "over" : /(nearly|almost|less than)/.test(m[1]) ? "nearly" : "about") : m[1] ? "at least" : "", text: word }, key: `feet:${feet}` });
+  }
+  for (const m of s.matchAll(COUNTS)) {
+    const n = value(m[2]), template = /minutes|hours|days|weeks|months|years/.test(m[3]) ? "span" : "people";
+    const lead = s.slice(0, m.index).trim();
+    if (!Number.isInteger(n) || n < LEAST[template] || n > MOST[template] || m[1] || /\b(of|of the|the|these|those|every|each|aged?|not|than|up|least|half|quarter)$/.test(lead) || new RegExp(`(?:${ONES}|${TENS}|hundred|thousand|million|\\d) (?:to|or|and|point)$`).test(lead)) continue;
+    if (out.some((o) => Math.abs(o.at - Number(m.index)) < 40)) continue;
+    out.push({ at: Number(m.index), template, data: { value: n, text: m[3] }, key: `${n} ${m[3]}` });
   }
   return out.sort((a, b) => a.at - b.at);
 }

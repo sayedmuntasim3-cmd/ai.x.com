@@ -2,9 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, where films stopped
+The last 60 failed film runs: 52 delivered a private draft (only the quality verdict is red), 4 were test runs started with wrong inputs, 2 died on one shot ffmpeg refused (23 Dec 01:43 and 02:25), 2 on a re-make's join
+(19 Dec). A shot that cannot be drawn now gets a stand-in card (`render-film.mjs` standInShot), and no film started after 23 Dec 02:25 stopped before delivery.
 ## 24 Dec 2026, times and sizes said in words are drawn
 Scripts write numbers as words ("nine forty-one", "five thousand feet of water"), so passes that look for digits missed them. `render/said-drawings.mjs` reads them: a clock turns to the time, a size in feet is drawn to scale beside
-a person, a bus, a football field, the Statue of Liberty or the Empire State Building (kit templates clockface, toscale). Found 10 in Deepwater and 10 in St. Francis; on their finished plans 5 and 6 found room under the film laws. Read by eye on
+a person, a bus, a football field, the Statue of Liberty or the Empire State Building (kit templates clockface, toscale). People and stretches of time said in words ("eleven men", "eighty-seven days") are counted out too. Found 18 in Deepwater and 12 in St. Francis; on their finished plans 12 and 7 found room under the film laws. Read by eye on
 all 50 scripts for false hits (a street number, "above sea level", "did not begin at" draw nothing). Seen as stills; not seen in a film.
 ## 24 Dec 2026, a number drawn as what it counts
 "11 men", "87 days", "37 percent" were words on a card. They are now one figure for each person, one bar for each day or minute, a hundred squares for a percentage (`render/number-drawings.mjs`, kit templates people, span, share):

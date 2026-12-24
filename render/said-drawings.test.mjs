@@ -32,6 +32,14 @@ test("a range, a height over the sea, a distance down the river and a few feet d
   for (const s of ["they stopped fourteen to sixteen feet down", "nine hundred and one feet above sea level", "a hundred and fifty feet below the toe of the dam", "a hole three feet deep", "forty cubic feet a second"]) assert.deepEqual(sizes(s), [], s);
 });
 
+test("people and stretches of time are counted, an age, a part or a rate is not", () => {
+  const counts = (/** @type {string} */ s) => saidDrawings(s).filter((d) => d.data.value).map((d) => `${d.template} ${d.data.value} ${d.data.text}`);
+  assert.deepEqual(counts("The explosion killed eleven men."), ["people 11 men"]);
+  assert.deepEqual(counts("There were one hundred and twenty-six people on board."), ["people 126 people"]);
+  assert.deepEqual(counts("It would flow for eighty-seven days."), ["span 87 days"]);
+  for (const s of ["He was forty years old.", "It was built fifty years ago.", "Seven of the eleven men worked below.", "about forty years", "between ten and twelve days", "three men", "forty-one hundred people"]) assert.deepEqual(counts(s), [], s);
+});
+
 test("each is placed on its own words, once, and the film keeps its length", () => {
   const text = "The men met on the deck. At seven o'clock, they sat down. They had left the shore at seven o'clock.".split(" ");
   const words = text.map((w, i) => ({ text: w, start: 60 + i * 0.4, end: 60.35 + i * 0.4 }));
