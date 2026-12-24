@@ -26,3 +26,16 @@ export const VOICE_LIBRARY = Object.freeze({
     { id: "zupona-narrator-jisan", name: "Jisan (original)", gender: /** @type {const} */ ("male"), rank: 6, score: null, character: { en: "All-rounder · clear and expressive", bn: "সব ধরনের লেখা · স্পষ্ট ও প্রাণবন্ত" }, measured: null },
   ]),
 });
+
+/** Emon is the original Phonon Easton voice; an independent Text → Voice-only ID. */
+export const EMON_VOICE_ID = "zupona-phonon-easton";
+/** @type {LibraryVoice} */
+const emon = Object.freeze({
+  id: EMON_VOICE_ID, name: "Emon", gender: "male", rank: 2, score: null,
+  character: { en: "Storyteller · natural American English", bn: "গল্পকার · স্বাভাবিক আমেরিকান ইংরেজি" }, measured: null,
+});
+/** Only the visible Text → Voice selection changes. Finn's original ID remains valid for old jobs and film paths. */
+export const TEXT_VOICE_LIBRARY = Object.freeze({
+  female: VOICE_LIBRARY.female,
+  male: Object.freeze(VOICE_LIBRARY.male.map(v => v.id === "zupona-narrator-2" ? emon : v)),
+});

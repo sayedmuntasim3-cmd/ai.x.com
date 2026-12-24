@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NARRATORS } from "../src/narrator.mjs";
-import { QWEN_JISAN_ID, VOICE_LIBRARY } from "../src/voice-library.mjs";
+import { EMON_VOICE_ID, QWEN_JISAN_ID, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../src/voice-library.mjs";
 
 const all = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 
@@ -62,4 +62,17 @@ test("every voice is a designed split blend (more than one style in each half), 
   assert.ok(Object.hasOwn(NARRATORS,"zupona-narrator-jisan"));
   assert.ok(Object.hasOwn(NARRATORS,"zupona-narrator-rim"));
   assert.equal(VOICE_LIBRARY.male.at(-1)?.id,"zupona-narrator-jisan");
+});
+
+test("Emon replaces Finn only in visible Text to Voice choices, without changing old voices", () => {
+  assert.equal(TEXT_VOICE_LIBRARY.female, VOICE_LIBRARY.female);
+  assert.equal(TEXT_VOICE_LIBRARY.male[0], VOICE_LIBRARY.male[0]);
+  assert.equal(TEXT_VOICE_LIBRARY.male[1].id, EMON_VOICE_ID);
+  assert.equal(TEXT_VOICE_LIBRARY.male[1].name, "Emon");
+  assert.equal(TEXT_VOICE_LIBRARY.male[1].rank, 2);
+  assert.equal(TEXT_VOICE_LIBRARY.male[1].score, null);
+  assert.deepEqual(TEXT_VOICE_LIBRARY.male.slice(2), VOICE_LIBRARY.male.slice(2));
+  assert.equal(VOICE_LIBRARY.male[1].name, "Finn");
+  assert.ok(Object.hasOwn(NARRATORS, "zupona-narrator-2"));
+  assert.ok(!Object.hasOwn(NARRATORS, EMON_VOICE_ID));
 });
