@@ -21,7 +21,7 @@ import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
 import { mapSvg, projectPoint } from "../maps.mjs";
 
-/** @typedef {{ width: number, height: number, fps: number, seconds: number }} Frame */
+/** @typedef {{ width: number, height: number, fps: number, seconds: number, bar?: number }} Frame */
 
 export const TONE = Object.freeze({ steel: "#8FA6B8", cyan: "#4FD1E8", orange: "#F2A93B", red: "#E5533D", paper: "#F1EADB" });
 const NAVY = "#0B1B2E";
@@ -54,6 +54,12 @@ const CHROME_CSS = `
 .foot{position:absolute;right:6.6%;bottom:6.6%;font:500 2em var(--text);color:rgba(238,240,234,.66);text-align:right;line-height:1.3}
 .vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 52%,rgba(2,8,16,.62) 100%);pointer-events:none}
 `;
+
+/**
+ * The film's own black bars cover this share of the height at the top and at the foot: drawing and words stand between them. The small
+ * title at the top stays out (it lay under the bar before; between the bars it would lie on the drawing's labels). @param {number} bar
+ */
+const inBars = (bar) => { const at = (/** @type {number} */ n) => `${(bar * 100 + n).toFixed(1)}%`; return `.dA{position:absolute;left:0;right:0;top:${at(1)};bottom:${at(10.5)}}.kick{display:none}.fz{top:${at(1.5)}!important}.cap{bottom:${at(4.2)}!important}.phase{bottom:${at(3)}!important}.pips{bottom:${at(1.8)}!important}.foot{bottom:${at(1.8)}}`; };
 
 /** Background, kicker, footer, grade. @param {{ kicker?: string, foot?: string[] }} c @param {string} inner */
 function chrome(c, inner) {
@@ -481,7 +487,7 @@ export const MECHANISM = {
       const body=chrome({kicker:d.title,foot:["Illustrative reconstruction","Not to scale"]},
         `<canvas width="${f.width}" height="${f.height}" style="position:absolute;width:100%;height:100%"></canvas>
         <div class="phase">${esc(cap4(d.steps[1]))}</div>`);
-      return kitPage({frame:f,alpha,data:d,body,ground:"night",css:`${CHROME_CSS}
+      return kitPage({frame:f,alpha,data:d,body,ground:"night",css:`${CHROME_CSS}${f.bar ? inBars(f.bar) : ""}
         .phase{position:absolute;bottom:8%;left:7%;font:800 3.5em var(--display);color:#f4ecdb;text-shadow:0 2px 6px #07121f}`,
         seek:`${KICK_JS}
           (${machineKinds.includes(d.simulation)?machine.toString():reconstruction.toString()})($('canvas'),D.simulation,t,T,D.eventAt,${breach.toString()},D.look);
@@ -492,10 +498,10 @@ export const MECHANISM = {
     const caps = m.steps.map((s, i) => `<div class="cap" data-i="${i}">${esc(s)}</div>`).join("");
     const pips = m.steps.map((_, i) => `<b data-i="${i}"></b>`).join("");
     const body = chrome({ kicker: m.title, foot: [m.source ? `Source: ${m.source}` : "", "Schematic, not to scale"] },
-      `<div class="dA">${d.inset ? mechSvg(m).replace(/viewBox="[^"]*"/, 'viewBox="0 8 160 74"') : mechSvg(m)}</div>${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
+      `<div class="dA">${d.inset || f.bar ? mechSvg(m).replace(/viewBox="[^"]*"/, 'viewBox="0 8 160 74"') : mechSvg(m)}</div>${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
     return kitPage({ frame: f, alpha, data: m, body, ground: "night",
       css: `${CHROME_CSS}
-${d.inset ? ".dA{position:absolute;left:0;right:0;top:15%;bottom:19%}" : ""}
+${f.bar ? inBars(f.bar) : d.inset ? ".dA{position:absolute;left:0;right:0;top:15%;bottom:19%}" : ""}
 .dg{position:absolute;inset:0;width:100%;height:100%}
 .dg text.l{font:800 3.1px var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
 .cap{position:absolute;left:6.65%;bottom:9.5%;font:800 5.4em var(--display);color:#EEF0EA;opacity:0;letter-spacing:-.01em;text-shadow:0 .08em .5em rgba(0,0,0,.6)}

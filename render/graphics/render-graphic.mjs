@@ -27,7 +27,7 @@ export function graphicsAvailable() {
 }
 
 /**
- * @param {{ template: import("./templates.mjs").TemplateName, data: any, out: string, width?: number, height?: number, fps?: number,
+ * @param {{ template: import("./templates.mjs").TemplateName, data: any, out: string, width?: number, height?: number, bar?: number, fps?: number,
  *   seconds?: number, frames?: number, alpha?: boolean, ffmpeg?: string, browser?: any, scale?: number, timeoutMs?: number, png?: boolean }} o
  * @returns {Promise<{ out: string, frames: number, alpha: boolean }>}
  */
@@ -57,7 +57,7 @@ export async function renderGraphic(o) {
       if(error.killed||!loadPlaywright()&&!o.browser)throw error;
     }finally{await rm(dir,{recursive:true,force:true})}
   }
-  const html = /** @type {(d: any, f: any, a?: boolean) => string} */ (tpl.html)(o.data, { width, height, fps, seconds }, alpha);
+  const html = /** @type {(d: any, f: any, a?: boolean) => string} */ (tpl.html)(o.data, { width, height, fps, seconds, bar: o.bar ?? 0 }, alpha);
   const pw = o.browser ? null : loadPlaywright();
   if (!o.browser && !pw) throw new Error("playwright is not installed: graphics cannot be drawn");
   const browser = o.browser ?? (await pw.chromium.launch());

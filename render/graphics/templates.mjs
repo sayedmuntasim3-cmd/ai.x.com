@@ -4,7 +4,7 @@
 // two renders of the same data are identical. No CSS animations or transitions are used for that reason.
 import { brandCss, EASE } from "./brand/brand.mjs";
 
-/** @typedef {{ width: number, height: number, fps: number, seconds: number }} Frame */
+/** @typedef {{ width: number, height: number, fps: number, seconds: number, bar?: number }} Frame */
 
 export const esc = (/** @type {unknown} */ s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 
