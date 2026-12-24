@@ -12,9 +12,10 @@ const STF = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN"
 
 const TET_FILE = "https://archive.org/download/one-saturday-morning-1976-teton-dam-disaster/One%20Saturday%20Morning%20%281976%20Teton%20Dam%20disaster%29.mp4";
 const TET_PAGE = "https://archive.org/details/one-saturday-morning-1976-teton-dam-disaster";
-const TET_CREDIT = "One Saturday Morning, Utah Power & Light Company film";
-// The page says CC0 (the uploader's claim). The film's end card also credits Time/Life, KUTV, KSL and KID for added footage.
-const TET = Object.freeze({ source: "internet-archive", licence: "CC0-1.0", category: "1976 film" });
+const TET_CREDIT = "One Saturday Morning, Utah Power & Light Company film; added footage Time/Life, KUTV, KSL, KID";
+// The page says CC0, but that is only the uploader's claim: the film's end card credits Time/Life and three TV stations for
+// added footage. So it is borrowed (QUOTED), and at most BORROWED.max such shots go in a film (rerank.mjs).
+const TET = Object.freeze({ source: "internet-archive", licence: "QUOTED", category: "1976 film" });
 
 const USGS_FILE = "https://usgs-ocapsv2-public-output-media.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/20110516_157_flooding/MP4/20110516_157_flooding.mp4";
 const USGS_PAGE = "https://www.usgs.gov/media/videos/usgs-measures-flooding-morganza-spillway-and-across-louisiana";

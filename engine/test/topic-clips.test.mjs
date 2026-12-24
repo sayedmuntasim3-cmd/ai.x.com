@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TOPIC_CLIPS } from "../src/topic-clips.mjs";
-import { BANK_TOPICS, clipRows, isHandClip } from "../src/topic-banks.mjs";
+import { BANK_TOPICS, bankLicenceSafe, bankMediaResult, clipRows, isHandClip, qualityOk } from "../src/topic-banks.mjs";
+import { classifyLicense } from "../src/documentary-media-fetch.mjs";
+import { FREE_LICENCES } from "../src/film-media.mjs";
+import { clipAssets } from "../../scripts/build-bank.mjs";
+import { isBorrowed } from "../../render/asset-rank/rerank.mjs";
 
 test("every hand-picked moment belongs to a topic, has its own id, a source page, a licence and a shot's length", () => {
   const ids = new Set();
@@ -14,7 +18,7 @@ test("every hand-picked moment belongs to a topic, has its own id, a source page
       assert.match(file, /^https:\/\/.+\.mp4$/);
       assert.match(page, /^https:\/\//);
       assert.ok(Number(year) > 1900 && at > 0 && seconds >= 4 && seconds <= 8.5, id);
-      assert.ok(title && caption && credit && from.source && ["PUBLIC-DOMAIN", "CC0-1.0"].includes(from.licence), id);
+      assert.ok(title && caption && credit && from.source && ["PUBLIC-DOMAIN", "CC0-1.0", "QUOTED"].includes(from.licence), id);
     }
   }
 });
@@ -23,4 +27,20 @@ test("a seed's own clips stay beside the list's", () => {
   const dwh = BANK_TOPICS.find((t) => t.id === "deepwater-horizon");
   assert.equal(clipRows(dwh).length, 8);
   assert.ok(isHandClip("dwh-clip-hoist"));
+});
+
+test("the Teton film is borrowed, not free: each asset a bank build makes from it counts against the borrowed cap", () => {
+  const teton = BANK_TOPICS.find((t) => t.id === "teton-dam");
+  const assets = clipAssets(teton).filter((a) => a.id.startsWith("tet-clip-"));
+  assert.equal(assets.length, 21);
+  for (const a of assets) {
+    const built = { ...a, width: 640, height: 480 };
+    assert.ok(qualityOk(built) && bankLicenceSafe(built), a.id);
+    const result = bankMediaResult(built, { topic: teton.id });
+    const rights = classifyLicense(result);
+    assert.equal(rights.licenseId, "QUOTED", a.id);
+    assert.ok(rights.allowed && FREE_LICENCES.includes(rights.licenseId) && isBorrowed({ ...result, rights }), a.id);
+    assert.match(String(result.creator), /KUTV/);
+  }
+  assert.equal(bankLicenceSafe({ id: "some-photo", licence: "QUOTED" }), false);
 });

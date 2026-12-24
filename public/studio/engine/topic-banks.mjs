@@ -54,8 +54,11 @@ export function qualityOk(asset) {
     }
   }
   if (asset.watermark === true || asset.logo === true) return false;
-  return isLicenceOk(asset.licence || asset.license);
+  return isLicenceOk(asset.licence || asset.license) || isQuotedClip(asset);
 }
+
+/** A hand-picked moment marked borrowed (topic-clips.mjs): no free licence, capped by the film's picker. Nothing else may be. @param {any} asset */
+const isQuotedClip = (asset) => String(asset?.licence ?? "").toUpperCase() === "QUOTED" && isHandClip(asset?.id);
 
 export function filterBank(assets) {
   if (!Array.isArray(assets)) return [];
@@ -690,7 +693,7 @@ export function bankIndexEntry(topic, assets, updatedAt = new Date().toISOString
 const BANK_SAFE_LICENCES = new Set(["CC0-1.0", "CC-BY", "PEXELS", "PIXABAY", "OWNER-LIBRARY", "PD", "PDM-1.0", "US-GOV-PD", "PUBLIC-DOMAIN"]);
 /** Whether a bank asset carries a licence that is known and safe. A missing or odd licence used to be read as "Public domain". @param {any} asset */
 export function bankLicenceSafe(asset) {
-  return BANK_SAFE_LICENCES.has(String(asset?.licence ?? asset?.license ?? "").trim().toUpperCase());
+  return BANK_SAFE_LICENCES.has(String(asset?.licence ?? asset?.license ?? "").trim().toUpperCase()) || isQuotedClip(asset);
 }
 
 /** Licence fields in the engine's shape (documentary-media-fetch.mjs classifyLicense reads these). @param {any} asset */
@@ -701,6 +704,7 @@ export function bankLicence(asset) {
   if (licence === "PEXELS") return { license: "Pexels License", licenseUrl: "https://www.pexels.com/license/", attributionRequired: false };
   if (licence === "OWNER-LIBRARY") return { license: "Owner's own library", licenseUrl: "", attributionRequired: false };
   if (licence === "PIXABAY") return { license: "Pixabay Content License", licenseUrl: "https://pixabay.com/service/license-summary/", attributionRequired: false };
+  if (licence === "QUOTED") return { license: "Borrowed footage", licenseUrl: "", attributionRequired: true };
   // PD, PDM-1.0, US-GOV-PD, PUBLIC-DOMAIN: the archive's own public-domain statement.
   return { license: "Public domain", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", attributionRequired: false };
 }
