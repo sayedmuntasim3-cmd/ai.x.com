@@ -15,7 +15,7 @@ export const LIMIT = 9;
 const AWAY = 60;
 
 /** The owner's own files (a viewer's comment, a page) belong to one line and are never lent. @param {string} url */
-const lendable = (url) => /^https?:/i.test(url) && !isVideoUrl(url);
+export const lendable = (url) => /^https?:/i.test(url) && !isVideoUrl(url);
 const shows = (/** @type {any} */ v) => Boolean(v && v.type === "clip" && v.url);
 const wordsOf = (/** @type {any} */ p) => new Set(topicWords(`${p.sourceTitle ?? p.title ?? ""} ${p.caption ?? ""}`));
 
@@ -77,10 +77,10 @@ export function limitHolds(video, o = {}) {
 }
 
 /** The picture a shot shows, with its own name, page, licence, credit and author. @param {any} v */
-const recordOf = (v) => ({ url: String(v.url), sourcePageUrl: v.sourcePageUrl, licence: v.licence, title: v.sourceTitle, credit: v.credit, ...(v.elsewhere ? { elsewhere: v.elsewhere } : {}), ...(v.author?.of === String(v.url) ? { creator: v.author.name } : {}) });
+export const recordOf = (v) => ({ url: String(v.url), sourcePageUrl: v.sourcePageUrl, licence: v.licence, title: v.sourceTitle, credit: v.credit, ...(v.elsewhere ? { elsewhere: v.elsewhere } : {}), ...(v.author?.of === String(v.url) ? { creator: v.author.name } : {}) });
 
-/** Give a held shot another still, with that still's own name, licence and credit. @param {any} v @param {any} p */
-function put(v, p) {
+/** Give a shot another still, with that still's own name, licence and credit. @param {any} v @param {any} p */
+export function put(v, p) {
   for (const k of ["frame", "focus", "framing", "crop", "detail", "speed", "relevance", "playsOn", "smallDocument"]) delete v[k];
   Object.assign(v, { url: String(p.url), still: true, sourceIn: 0 });
   wearRecord(v, p);

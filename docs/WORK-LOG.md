@@ -6,6 +6,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 Deepwater (51461947355): the long-shot split cut 3 of its 9 planned mechanism drawings in two (first half a photograph, three steps in 3 s). A drawing planned with the script is no longer split, and a three-step
 one stays to the end of its sentence (6 to 8.5 s, `render/visual-plan.mjs` planSeconds); on that film's words planned time 114 -> 124 s. Oil-well lines may now draw the kit's cement, well and mud-window drawings
 (`render/explain-shots.mjs`); on Deepwater itself still 0, its planned drawings already fill the 3-per-300-s law. Unit tests; not seen in a film.
+## 24 Dec 2026, the thing itself before the days after (Deepwater, run 51461947355)
+
+- 208 of 410 picture shots showed the days after (clean-up, birds, protests, meetings), most under lines on the well and the men. Cause: with a topic lock on, a picture had to name Deepwater or Macondo, so 0 of about 3,300 ranked candidates were general footage (Teton had no lock and 112 such shots); the bank's clean-up photographs filled the rest.
+- The lock now also passes a general picture that names two engineering things the narration itself names (one definite: a derrick, not "oil"), claims no disaster and names no other place (`topic-lock.mjs`, rule d). The later gates (another place, another event, a stranger, never said) are unchanged.
+- `engine/src/after-event.mjs`: a picture of the days after is the last choice for a line that speaks of something else; `render/after-pictures.mjs` checks the finished plan once more. Never an empty shot.
+- Measured on finished plans, not on a new render: Deepwater 191 shots wrong for their line, about a third changed by the last check alone (repeats and satellite views are not used as replacements), the rest had nothing better in the bank; Teton 0 changed. The render log lists every general picture and its shot (`General pictures:`). How much general footage now comes in is NOT measured: it needs a new film.
+
 ## 23 Dec 2026, faces, newspaper pages and drawing titles (St. Francis, run 51416961984)
 
 - A tall picture of a person was cropped to the frame's width and panned down: three times the eyes were out of frame. Its upper two thirds now stand whole between the bars over a blurred copy (`showsPerson`, `prepareStill`). Looked at on that film's four portraits.
