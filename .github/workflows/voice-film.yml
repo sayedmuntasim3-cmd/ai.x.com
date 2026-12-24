@@ -500,6 +500,8 @@ jobs:
             # and the text-decisive skip (a clip whose tags carry all three searches is not looked at).
             export ZUPONA_CANDIDATE_CAP="${ZUPONA_CANDIDATE_CAP:-40}" ZUPONA_FETCH_WORKERS="${ZUPONA_FETCH_WORKERS:-24}" ZUPONA_EMBED_BATCH="${ZUPONA_EMBED_BATCH:-64}"
             node render/asset-rank/rerank.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
+            # The bank's real pictures for the lines still without one (local/bank-lines.mjs); on a failure the repair fills them as before.
+            timeout 660 node local/bank-lines.mjs --run run 2>&1 | tee -a voice-film.log || echo "::warning::The bank was not matched to the lines; the repair fills them."
             # The event's own moments (22 Dec): the pictures and film seconds where the thing fails, for the cold open and the
             # thumbnails (run/moments.json, run/moments/). Reads what the search already found; never stops the film.
             # onnxruntime draws the outline of the one thing each kept picture is about; without it the thumbnails light by heat.
