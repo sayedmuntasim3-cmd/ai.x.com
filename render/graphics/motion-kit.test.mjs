@@ -6,7 +6,7 @@ import { loadPlaywright } from "./render-graphic.mjs";
 import { transitionFor } from "../../engine/src/timeline.mjs";
 import { houseLook } from "../look.mjs";
 import { SCENES, reelSeconds, presetScenes } from "./motion-kit-reel.mjs";
-import { safeBox, boxOverflow, marginProblem, frozenReport, collisionReport, layoutReport } from "./animation-fx-qc.mjs";
+import { qcAnimation, safeBox, boxOverflow, marginProblem, frozenReport, collisionReport, layoutReport } from "./animation-fx-qc.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 
 const F = { width: 1920, height: 1080, fps: 30, seconds: 6 };
@@ -253,6 +253,35 @@ test("proof reel: all 42 drawings, about 118 s of them, sourced by the film's ow
   assert.equal(Math.round(reelSeconds(scenes)), 118, "42 x 3 s minus the 41 xfade overlaps");
   assert.deepEqual(new Set(scenes.map((s) => s.id)).size, 42);
   for (const s of scenes) assert.ok(s.template === "mechanism" && typeof s.data === "function");
+});
+
+test("animation-fx-qc: report the worst visible mid-shot crop even if the last frame is safe", async () => {
+  const { runInNewContext } = await import("node:vm");
+  let time = 0;
+  const label = (textContent, visible, left) => ({
+    textContent, checkVisibility: () => visible,
+    getBoundingClientRect: () => ({ left, top: 100, right: left + 100, bottom: 130 }),
+  });
+  // Inject a deterministic page to exercise the real seek and measurement callbacks without Chromium.
+  const page = {
+    async setContent() {},
+    evaluate(fn, arg) {
+      return runInNewContext(`(${fn})(arg)`, {
+        arg, window: { __seek(t) { time = t; } },
+        document: { querySelectorAll(selector) {
+          if (selector === "[data-fail]") return [];
+          const left = time < 1 || time > 3.5 ? 100 : time < 2 ? 10 : 0;
+          return [label("Spillway", true, left), label("Hidden", false, -20)];
+        } },
+      });
+    },
+    screenshot: () => Buffer.from(String(time)),
+    async close() {},
+  };
+  const report = await qcAnimation({ template: "mechanism", data: PRIMS, browser: { newPage: () => page },
+    width: 960, height: 540, seconds: 4.05, samples: 5 });
+  assert.equal(report.ok, false);
+  assert.deepEqual(report.margin, ["Spillway: 48 px outside the left safe edge at 2.05s"]);
 });
 
 test("animation-fx-qc: the safe box, its overflow and frozen-frame maths", () => {

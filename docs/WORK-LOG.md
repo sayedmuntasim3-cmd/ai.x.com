@@ -599,3 +599,5 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Second Deepwater bank (run 51426428498, 386 files): the wall worked (530 refused), but none of the nine picks was in it and the log did not say so. Here the same
   originals came down (8 of 9; the diagram was refused as small), so the runner's crowd of downloads is the likely cause; the status was not logged, so it is not proven.
 - Now a Commons pick asks for the 1920 px copy first and the original last, is asked for again alone when missing, and its loss is printed with the reason (`picks kept: n of n`).
+
+- 24 Dec 2026 · codex/animation-audit-24 · Spoken tank/lock levels, slab impacts, sampled text margins and section scheduling. 51 local passes, three browser launches blocked, static layouts 42/42. No new film score.
