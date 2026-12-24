@@ -23,6 +23,8 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 24 Dec, round 2 is run 51620692191. Marks of today's voices on `passage.txt` (one minute, `score.py`; wer 0.089 is only how the recogniser writes numbers):
+  Jisan ce 6.569 pq 8.15 mos 3.77; Rim ce 6.407 pq 7.89 mos 3.51; New Documentary comes from job `read-doc`. A woman must beat Rim, a man New Documentary.
 - 24 Dec, round 1 done: 288 voices, all marks in `local/research/voice-hero/round1.jsonl`. **None beats New Documentary's reference** (best men mos 4.02, women 4.00;
   ce at most 6.55 against 6.57). Pitch figures above about 14 st are tracking slips of the pitch meter, ignore them.
 - 24 Dec, MOSS pilot (run 51612475775): six voices, mos 2.3-3.1, pq 4.8-7.3, and five of six are muffled (energy above 6 kHz about 20 dB under Qwen's, `noise.py`).
