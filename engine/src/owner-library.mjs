@@ -139,6 +139,8 @@ export async function downloadFile(id, o = {}) {
       size = buf.length;
       chunks.push(buf);
     }
+    // Some files on the Drive hold nothing (an upload that never finished): no picture to decode or show.
+    if (!size) return null;
     const all = new Uint8Array(size);
     let at = 0;
     for (const c of chunks) { all.set(c, at); at += c.length; }

@@ -138,3 +138,8 @@ test("harvest: reels in a manifest folder get their prompt by look; a report is 
   const rep = JSON.parse(await rf(join(dir, "reel-report-m.json"), "utf8"));
   assert.deepEqual(rep.missing, [2]);
 });
+
+test("a 0-byte file on the Drive is refused", async () => {
+  const empty = /** @type {any} */ (async () => new Response(new Uint8Array(0), { headers: { "content-type": "image/jpeg" } }));
+  assert.equal(await downloadFile("abcdefghij12", { fetch: empty }), null);
+});
