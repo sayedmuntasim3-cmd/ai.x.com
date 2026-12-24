@@ -13,8 +13,13 @@ import { strategyKind } from "./photo-poor.mjs";
 
 /** A pair under this score is left to the repair (in standard deviations over the picture's own mean). */
 export const BANK_LINE_FLOOR = 0.8;
-/** How many pictures are kept for a line: the best may be broken, off the lock or on screen nearby. */
+/** How many of a line's pictures an empty shot may be given: the best may be broken, off the lock or on screen nearby. */
 export const OPTIONS_A_LINE = 16;
+/**
+ * How many are written down: a second showing needs one the film has not shown (render/fresh-pictures.mjs), and the first 16 were mostly
+ * on screen already (Deepwater run 51534959760: 4 of 87 repeats found one while 148 bank pictures were never used).
+ */
+export const OPTIONS_KEPT = 80;
 
 const dot = (/** @type {ArrayLike<number>} */ a, /** @type {ArrayLike<number>} */ b) => { let n = 0; for (let k = 0; k < a.length; k += 1) n += a[k] * b[k]; return n; };
 
@@ -39,7 +44,7 @@ export function centredScores(lines, pictures) {
 export function bankOptions(v) {
   const shown = centredScores(v.line, v.shown), told = centredScores(v.line, v.told);
   return shown.map((r, l) => r.map((s, picture) => ({ picture, score: Math.round(((s + told[l][picture]) / 2) * 1000) / 1000 }))
-    .filter((x) => x.score >= BANK_LINE_FLOOR).sort((a, b) => b.score - a.score).slice(0, OPTIONS_A_LINE));
+    .filter((x) => x.score >= BANK_LINE_FLOOR).sort((a, b) => b.score - a.score).slice(0, OPTIONS_KEPT));
 }
 
 /**
@@ -60,7 +65,7 @@ export function seatBankOnLines(video, lines, bank, o = {}) {
     const a = Number(v.start), b = Number(v.end);
     for (const l of lines) {
       if (Math.min(b, l.end) - Math.max(a, l.start) < (b - a) / 2) continue;
-      for (const x of l.options) pairs.push({ v, url: String(x.url), score: x.score });
+      for (const x of l.options.slice(0, OPTIONS_A_LINE)) pairs.push({ v, url: String(x.url), score: x.score });
     }
   }
   const moves = video.filter((x) => x.move).map((x) => x.move);

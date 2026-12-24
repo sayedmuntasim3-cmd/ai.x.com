@@ -1077,7 +1077,7 @@ export async function guardTimeline(t, o) {
   // Last: every pass that changes a picture has run, so this is what is on screen. A second showing takes a picture not yet shown.
   { const fp = freshPictures(t.video, { bank: o.bank ?? [], lines: o.bankLines ?? [], bad, refuse: repairOpts.refuse, accept: repairOpts.accept, captions: t.captions, keep: repicked });
     log(`Fresh pictures: ${fp.repeats} showing(s) of a picture already shown; ${fp.repeats - fp.left} took one not yet shown that fits the line (${fp.changed.filter((c) => c.by === "line").length} shot(s) by what it shows, ${fp.changed.filter((c) => c.by === "words").length} by its title), ${fp.left} kept: nothing fitting was free.`);
-    /** @type {any} */ (sum).freshPictures = { repeats: fp.repeats, left: fp.left }; }
+    /** @type {any} */ (sum).freshPictures = { repeats: fp.repeats, left: fp.left, changed: fp.changed }; }
   // Which shots show a thing of the kind and not the film's own: whoever watches the film checks that none can be read as this event.
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }
