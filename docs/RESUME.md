@@ -18,8 +18,9 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 | Merging | The owner allowed it again in this chat on 24 Dec, for good | #661 (7f8208c8) and #664 (65674253) are in main, live site checked. A red "Workers Builds" of account 254c is not the live site (b0a8 is) |
 | Variety 4.7 on Deepwater | Measured: run of 30 stills; only 2 different moving clips among 3,281 candidates (Teton 38), bank has no video | After the film: if clips come in but sit bunched, a step that puts them into runs over 8; if few come, supply. Do not loosen the look key |
 | #669 archive.org opens the film of the event first, dramas refused | Merged 24 Dec, production checked | Nothing |
-| #670 eight real Coast Guard clips for Deepwater, Quran card seed | Merged 24 Dec | The lead runs bank-build from main for deepwater-horizon. Three spill clips wait for #665 |
-| #665 general engineering footage for a locked topic; pictures of the days after only on their own lines (branch claude/pictures-of-the-day) | Open, main merged in (681d7f0e), its code is in the running film, run 51495794150 (started 02:55 UTC 24 Dec, about 3.5 h, branch claude/modest-johnson-fh6ou8 at 788cce98, with #666 and a drawing commit of the lead). Do not change #665 meanwhile | Do not merge before one Deepwater film from this branch (main merged in; the lead starts it): averages at least 7.9 / 7.0, pictures at least 4.7, every general picture looked at; it must show how much general footage comes in |
+| #670 eight real Coast Guard clips for Deepwater, Quran card seed | Merged 24 Dec; bank run 51535810715 put all 8 in the live bank | Three spill clips wait for #665 |
+| #684 the sharpness step would have swapped those 8 clips for stills (branch claude/event-clips-stay) | Open, all tests pass | CI green, preview opened, merge, production. Then the next Deepwater film shows whether they reach the screen |
+| #665 general pictures for a locked topic; pictures of the days after only on their own lines (branch claude/pictures-of-the-day) | Judged on run 51495794150: NOT merged. Days-after shots off their line 176 -> 110 (approximate count), but different pictures 270 -> 240 and pictures 4.7 -> 4.4; only 2 general pictures came in | Judge again once #684's clips are in a film; bar: averages 7.9 / 7.0, pictures 4.7. Conflicts with main in the work log |
 | Thumbnail faults (green fire, a fire of a later date, same words twice) | With the thumbnail-design session | Nothing here |
 | #652 | Closed unmerged, #655 now contains all of it. Branch claude/picture-clock stays | `keepClock` there re-times frames whose stamps are wrong, if the lead wants it |
 | #611 animation, #610, #587, #646 | Not this role's | Ask the lead |
@@ -30,7 +31,13 @@ For the session that takes over from "Boss top 3". Check each line against GitHu
 2. First: `ffprobe` the video stream's duration against the audio's. Then one frame per shot with its spoken line, on contact sheets.
 3. Read the scorecard, the "Eyes:" line, the thumbnails and the title. Report score, Ready or not, best and worst, in short Bangla.
 
-## 4. Last film: Deepwater (run 51461947355), 7.9, not Ready
+## 4. Last film: Deepwater (run 51495794150, main + #665 + #666 + a drawing commit), 7.6, not Ready
+- Sync 99 % within 0.3 s. Drawings of 8.4 s took retention from 10 to 6 (limit 8 s; the lead's 53a7852c ends them at 8 s). Pictures 4.4, animation 2.4, motion 6, safety 6, grade 7.
+- 1 moving shot in 391 picture shots. Four more were picked and gave way as blurred; two of the picks were footage of other things (a Texas explosion, a home movie).
+- Worst: beaches, meetings and protests under lines about the well. Best: the opening fire, sound 9.6, hook 8.5.
+- Thumbnails "THE TEST SAID NO", "11 DEAD", "BURNED 2 DAYS": fire orange in all; the first and third look like the same photo.
+
+## 4a. Before it: Deepwater (run 51461947355), 7.9, not Ready
 - Picture 1779.686 s, sound 1779.700 s. One still over 9 s left (9.4 s, the lead's count). 270 different pictures in 410 picture shots.
 - Lowest: animation 2.1 (9 %, target 35-55 %), pictures 4.7, motion 6, safety 6.
 - Worst to watch: beaches, protests, birds and meetings of the days after, under lines about the well and that night (about 1:40-22:20); 8 or more flat blue map plates (sea maps, fixed in #662, not seen in a render); real names on strangers (#662 takes 27 of 31 labels off, run on this film's plan); drawing titles cut by the bar (#664).
