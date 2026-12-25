@@ -32,3 +32,15 @@ test("two moments of one film's page are two pictures; the same moment, and a pa
   assert.equal(samePictureRecord(at("#t=11"), at("#t=11")), true);
   assert.equal(samePictureRecord(at(""), at("#section")), true);
 });
+
+test("pictureKeys: two photographs of one numbered series are two pictures; the same number is one", () => {
+  const at = (n) => ({ title: `May 6 Open Water Oil Burn (${n})`, mediaUrl: `https://x.example.com/api/banks/d/files/${n.slice(-4)}ab.jpg` });
+  assert.equal(samePictureRecord(at("4592119243"), at("4592738608")), false);
+  assert.equal(samePictureRecord(at("4592119243"), { ...at("4592119243"), mediaUrl: "https://commons.example.org/a.jpg" }), true);
+});
+
+test("pictureKeys: a crop of a file is the same photograph", () => {
+  const of = (tail) => ({ title: `Deepwater Horizon drilling unit on fire 2010${tail}`, sourcePageUrl: `https://commons.wikimedia.org/wiki/File:Deepwater_Horizon_drilling_unit_on_fire_2010${tail.replace(/ /g, "_")}.jpg` });
+  assert.ok(samePictureRecord(of(""), of(" (cropped 3 to 2)")));
+  assert.ok(samePictureRecord(of(""), of(" cropped")));
+});
