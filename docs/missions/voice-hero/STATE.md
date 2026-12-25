@@ -29,10 +29,13 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, round 12 (`round12.jsonl`; three readings each, every word right but number spelling): **Clara = f22-705-0**: 214-225 Hz, 7.6-9.4 st in a phrase, 1.8-2.6 phrase to phrase, pauses 0.59-0.68, mos 3.50-3.60.
+  f20-500-0 was second (236-241 Hz, 6.2-7.9, mos 3.13-3.38), f24-703-1 lower and flatter (192-217 Hz, 5.7-6.8, mos 3.57-3.99). Man m18-705-3 is as lively as Miles (7.8-10.2, 123-138 Hz) but rougher
+  (mos 3.77-3.91): the reserve. All four machines were fast this time (EPYC 9V45 / 9V74, native bfloat16), so the slow-machine fix is not yet proven on a slow one.
 - 25 Dec, round 11 (three readings each, every word right): **man = m18-701-3**, 107-116 Hz, 8.4-9.2 st in a phrase, 2.6-3.0 phrase to phrase, mos 3.94-4.01: he is Miles now (m02-209, 172 Hz, was light for a man).
-  m18-700-0 (126-142 Hz) 7.5-7.9 / 2.2-3.1, mos 3.73-3.95. Women f22-700-0 (280 Hz) 7.8-9.3, mos 3.2-3.5; f24-703-0 (285 Hz) 7.1-7.5, mos 3.2. **Clara = f20-500-0 for now** (257 Hz, 8.3 / 2.16 / 1.36 / 0.61).
+  m18-700-0 (126-142 Hz) 7.5-7.9 / 2.2-3.1, mos 3.73-3.95. Women f22-700-0 (280 Hz) 7.8-9.3, mos 3.2-3.5; f24-703-0 (285 Hz) 7.1-7.5, mos 3.2. f20-500-0 (257 Hz, 8.3 / 2.16 / 1.36 / 0.61).
   Four of the eight jobs were still reading after 90 minutes, the others took 4 to 16: `documentary-voice-make.py` now measures which arithmetic the machine is fast at. Round 12 (run 51835485650) proves it
-  or not, with f20-500-0, f22-705-0, f24-703-1 and m18-705-3. **Work in progress on this branch: the five-voice list is in the code, the previews of Miles and Clara are not made yet, so one test fails; no PR yet.**
+  or not, with f20-500-0, f22-705-0, f24-703-1 and m18-705-3. 
 - 25 Dec, round 10 (120 designs by the C engine at int8, `round10*.jsonl`) and 96 by Qwen's own package at full precision on the session's machine (`design-full.py`, same personas):
   **the full-precision designs are far livelier** (best 12 women 7-10 st and 2.2-3.0 phrase to phrase; the int8 ones 4.8-9.0 and 0.9-1.9). So int8 flattens a voice when it is designed too.
   Women above 300 Hz (f23) are a child's pitch: left out. Miles on the corrected site engine: 10.7 / 2.22 / 1.46, no wrong word. Round 11 reads the 5 best women (216-282 Hz) and 3 medium men (106-148 Hz).

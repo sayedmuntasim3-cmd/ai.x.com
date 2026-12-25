@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, voices: Miles and Clara join the Text → Voice list, Emon and Maya leave it (branch `claude/clever-allen-jr5bwu`)
+
+- The owner gave the choice away (CLAUDE.md, owner's decisions). Two new designed voices, no real person: Miles (medium man, 107-116 Hz) and Clara (light, soft woman, 214-225 Hz). Chosen from the designed voices by melody,
+  phrase change, pauses and words over three full readings each; measured, not heard. Nothing deleted: Emon's and Maya's recipes, ids and previews still work for old jobs.
+- All studio voices, New Documentary too, are now read by Qwen's own package at full precision (the C engine at int8 flattened them). On half of GitHub's machines that took over 90 minutes for 45 seconds;
+  the maker now measures which arithmetic the machine is fast at. Not yet seen on one of the slow machines. Details: `docs/missions/voice-hero/STATE.md`.
+
 ## 25 Dec 2026, BOSS 2: Teton field test (voice 727, run 51737397457) = 8.3, 8.0 without the four counted scores
 
 - Before (721): 7.9 / 7.0. Animation 2 -> 7.4, motion 8.1, sync 10, sound 9.6; still low: pictures 4.7, hook 6, retention 6, thumbnail 6.9. Not Ready. By eye (picture team, 40 shots): 10 right, 15 weak, 15 wrong; the film ran before #707-#713.

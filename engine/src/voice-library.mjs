@@ -65,8 +65,8 @@ const miles = Object.freeze({
 });
 /** @type {LibraryVoice} */
 const clara = Object.freeze({
-  id: "zupona-clara", name: "Clara", gender: "female", rank: 1, score: 0,
-  character: { en: "Storyteller · light, soft and sweet", bn: "গল্পকার · হালকা, নরম ও মিষ্টি" }, measured: { wer: 0, pitchMovement: 0, medianHz: 0, wpm: 0 },
+  id: "zupona-clara", name: "Clara", gender: "female", rank: 1, score: 3.56,
+  character: { en: "Storyteller · light, soft and sweet", bn: "গল্পকার · হালকা, নরম ও মিষ্টি" }, measured: { wer: 0, pitchMovement: 10.2, medianHz: 220, wpm: 159 },
 });
 /** Voices read by render/documentary-voice.mjs from their reference recording (render/voices/<name>-reference.flac): Text → Voice only, slow. @type {readonly string[]} */
 export const STUDIO_VOICE_IDS = Object.freeze([DOCUMENTARY_VOICE_ID, miles.id, clara.id]);
