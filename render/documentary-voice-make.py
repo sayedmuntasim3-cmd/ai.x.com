@@ -15,10 +15,27 @@ BATCH = 4          # paragraphs read together: more would not fit the free machi
 TOKENS = 12.5      # sound tokens a second
 
 
+def fast_dtype():
+    """bfloat16 only where this processor multiplies it natively. GitHub hands out several processors: on those without it the same 45 seconds of voice
+    took over 90 minutes instead of 80 seconds (25 Dec 2026). float32 is at least as exact, so the voice loses nothing."""
+    took = {}
+    for kind in (torch.bfloat16, torch.float32):
+        layer, x = torch.nn.Linear(2048, 6144, bias=False).to(kind), torch.randn(4, 1, 2048).to(kind)
+        with torch.inference_mode():
+            layer(x)
+            t = time.perf_counter()
+            for _ in range(10):
+                layer(x)
+            took[kind] = time.perf_counter() - t
+    best = min(took, key=took.get)
+    print("arithmetic:", best, {str(k): round(v * 1000, 1) for k, v in took.items()}, flush=True)
+    return best
+
+
 def main(path):
     job = json.load(open(path, encoding="utf-8"))
     torch.set_num_threads(4)
-    model = Qwen3TTSModel.from_pretrained(job["model"], device_map="cpu", dtype=torch.bfloat16)
+    model = Qwen3TTSModel.from_pretrained(job["model"], device_map="cpu", dtype=fast_dtype())
     prompt = model.create_voice_clone_prompt(ref_audio=job["ref"], ref_text=job["refText"])
     takes, t0 = job["takes"], time.time()
     for i in range(0, len(takes), BATCH):

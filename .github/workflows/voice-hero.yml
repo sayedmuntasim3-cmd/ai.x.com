@@ -97,7 +97,7 @@ jobs:
         run: |
           if [[ "$JOB" == pure-* ]]; then
             id="${JOB#pure-}"; ref="docs/voices/hero-2026-12-24/$id.flac"; [[ "$id" == doc ]] && ref=render/voices/documentary-reference.flac
-            mkdir -p out; python local/research/voice-hero/pure.py "$ref" "local/research/voice-hero/$PASSAGE" 5_6_7 "out/$id"; rm -rf models
+            mkdir -p out; lscpu | grep "Model name"; python local/research/voice-hero/pure.py "$ref" "local/research/voice-hero/$PASSAGE" 5_6_7 "out/$id"; rm -rf models
           elif [[ "$JOB" == read-* || "$JOB" == slow-* || "$JOB" == warm-* ]]; then mkdir -p out && node render/documentary-voice.mjs "local/research/voice-hero/$PASSAGE" "out/$JOB.mp3"
           elif [[ "$JOB" == pool-phonon-* ]]; then
             python local/research/voice-hero/phonon-pool.py "${JOB##*-}" local/research/voice-hero/passage.txt out
