@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { designFor, designFill, drawingSubject, isPlainCard } from "./design-fill.mjs";
+import { mechanismPresetFor } from "./graphics/motion-kit.mjs";
 
 test("two years become a timeline, one date a date stamp, a stated number a callout, a cited report a document; nothing else is invented", () => {
   assert.equal(designFor("In 1980 the hotel opens, and in 1981 a tea dance fills the atrium.")?.template, "timeline");
@@ -102,4 +103,19 @@ test("a report page shows the sentence that cites the report, not the scrap befo
   assert.equal(designFor("closely, J. David Rogers, concluded that")?.data.text, "closely, J. David Rogers, concluded that");
   assert.equal(designFor("bomb. A commission appointed by the governor signed its report")?.data.text, "A commission appointed by the governor signed its report");
   assert.equal(designFor("The geologist J. David Rogers concluded that the slide came first.")?.data.text, "The geologist J. David Rogers concluded that the slide came first");
+});
+
+test("drawingSubject: the topic's seed names the kind; a tower on a bridge does not hide the bridge; a wrong family stays refused", () => {
+  const dwh = "Deepwater Horizon was drilling. The crew of Deepwater Horizon pumped cement into the well.";
+  assert.equal(drawingSubject(null, dwh), "oil well");
+  assert.equal(mechanismPresetFor("The cement was meant to seal the gap.", { topic: drawingSubject(null, dwh) }), "cement");
+  assert.equal(mechanismPresetFor("The water found seepage through the core of the dam.", { topic: drawingSubject(null, dwh) }), null);
+  const span = "The bridge and its towers. The bridge deck. The bridge cables on the towers. The bridge again, and the bridge fell near the tower.";
+  assert.equal(drawingSubject(null, span), "bridge");
+  const shuttle = "Challenger lifted off. Challenger broke apart, and the tank and the tanks and the tank and tanks and tank failed.";
+  assert.equal(drawingSubject(null, shuttle), "Space Shuttle Challenger", "a seed with no family keeps other families out");
+  assert.equal(mechanismPresetFor("Pressure made the tank wall bulge.", { topic: drawingSubject(null, shuttle) }), null);
+  // A script of no known topic: its own words decide.
+  assert.equal(drawingSubject(null, "The oil rig. The drilling rig. A blowout. The drill pipe. The wellhead gave way."), "oil well");
+  assert.equal(mechanismPresetFor("The weight of that column of mud pushes back against the rock.", { topic: "oil well" }), null);
 });
