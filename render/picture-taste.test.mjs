@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MIN_FILLED, SAME_PICTURE_BITS, contentBox, fileOf, ownOverlayCorners, ensurePlate, cornerLogo, dHash, framePlan, hamming, logoSource, repeatedPictures, subjectCentre, insideBars, measureTaste, tasteOfFrames, textOnBlack, voidShare } from "./picture-taste.mjs";
+import { MIN_FILLED, SAME_PICTURE_BITS, contentBox, fileOf, ownOverlayCorners, ensurePlate, cornerLogo, dHash, framePlan, hamming, logoSource, repeatedPictures, subjectCentre, insideBars, measureTaste, tasteOfFrames, drawnBorder, voidMask, textOnBlack, voidShare } from "./picture-taste.mjs";
 
 const W = 128, H = 72;
 /** A busy picture (a deterministic texture) the size of the frame. */
@@ -453,4 +453,37 @@ test("a tilted strip on black is told from a night picture and from bars", async
   // Turned about 40 degrees, one corner in the middle of each side: black wedges in all four corners (film 725, SC0189-2).
   assert.equal(tiltedStrip(make((x, y) => Math.abs(x - w / 2) / (w * 0.55) + Math.abs(y - h / 2) / (h * 0.8) <= 1), w, h), true, "a strip with its corners on the sides");
   assert.equal(tiltedStrip(make((x, y) => Math.hypot(x - w / 2, y - h / 2) <= h * 0.55), w, h), false, "a round light on black");
+});
+
+test("the dark of a night picture is not a border; a drawn black ground still is", () => {
+  const w = 128, h = 72;
+  // Night: a lit left part, and a dark right part that wanders between levels 4 and 14 (a flame at night).
+  const night = new Uint8Array(w * h);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) night[y * w + x] = x < 70 ? 60 + ((x * 7 + y * 13) % 120) : 4 + 2 * ((x >> 3) % 6);
+  assert.equal(drawnBorder(night, voidMask(night, w, h), w, h), false);
+  const boxed = night.map((g, i) => (i % w < 70 ? g : 1));
+  assert.equal(drawnBorder(boxed, voidMask(boxed, w, h), w, h), true);
+  const bars = night.map((g, i) => (i % w < 16 || i % w >= 112 ? 0 : g));
+  assert.equal(drawnBorder(bars, voidMask(bars, w, h), w, h), true);
+});
+
+test("a framing on the caption's strip of paper under a photograph is dropped; one on the photograph stays", async () => {
+  const { cropOffPicture } = await import("./crop-still.mjs");
+  const page = { x: 0.07, y: 0.083, w: 0.855, h: 0.82, trimmed: true }; // the Conemaugh River plate of film 724
+  assert.equal(cropOffPicture(page, { y: 0.84, h: 0.16 }), true);
+  assert.equal(cropOffPicture(page, { y: 0.3, h: 0.28 }), false);
+  assert.equal(cropOffPicture({ x: 0, y: 0, w: 1, h: 1, trimmed: false }, { y: 0.84, h: 0.16 }), false, "a page with no margin keeps its line");
+});
+
+test("real black bars in a finished file are still unfilled after the second, full-range reading", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bars-"));
+  try {
+    const file = join(dir, "bars.mp4");
+    const made = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=480x360:d=3:r=30", "-vf", "pad=640:360:80:0:black,format=yuv420p", "-preset", "ultrafast", file]);
+    assert.equal(made.status, 0);
+    return measureTaste(file, { video: [{ id: "S", type: "clip", url: "x.mp4", start: 0, end: 3 }] }).then((r) => {
+      assert.deepEqual(r.unfilled.map((u) => u.id), ["S"]);
+      rmSync(dir, { recursive: true, force: true });
+    });
+  } catch (error) { rmSync(dir, { recursive: true, force: true }); throw error; }
 });

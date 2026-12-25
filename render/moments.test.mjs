@@ -193,6 +193,10 @@ test("the days after the event are not the event", () => {
 test("a film about a failure wears pictures of its own time, and of the thing itself, first (St. Francis, 23 Dec)", () => {
   const o = { topic: "St. Francis Dam failure 1928", year: 1928, disaster: true };
   assert.ok(offTheHour({ title: "Saint Francis Dam Ruins Looking Southwest 2006" }, o) >= 2);
+  // Said in words, with no year (Deepwater run 51698831831: another rig's floor wore "11 DEAD").
+  const rig = { topic: "Deepwater Horizon explosion 2010", year: 2010, disaster: true };
+  for (const title of ["BSEE 10 Years After Deepwater Horizon- Promoting Safety", "Teton Dam, forty years later", "Deepwater Horizon tenth anniversary", "A decade after the spill"]) assert.ok(offTheHour({ title }, rig) >= 2, title);
+  for (const title of ["Deepwater Horizon fire 2010-04-21", "Two days after the explosion", "Five year old dam breaks"]) assert.equal(offTheHour({ title }, rig), 0, title);
   assert.ok(offTheHour({ title: "Standing section", date: "2009-04-23", colour: 40 }, o) >= 2);
   // The day a grey print was scanned is not the day it was taken.
   assert.equal(offTheHour({ title: "Standing section", date: "2009-04-23", colour: 1 }, o), 0);
