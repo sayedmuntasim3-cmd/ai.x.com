@@ -123,3 +123,13 @@ test("the event itself is the film's first picture, and comes back on its own li
   await applyColdOpen(t, { moments: { moments: [{ url: "tape", kind: "video", at: 5, score: 1, width: 1280 }] } }, () => {});
   assert.equal(cinemaOf(t.video[0]).shot, "collapse");
 });
+
+test("every shot of every place can be filmed: its look exists, its path has a clock, its words are a pattern", () => {
+  for (const p of cinemaPlaces()) for (const s of p.shots) {
+    assert.ok(p.looks[s.look], `${p.id} ${s.id}: look ${s.look}`);
+    assert.ok(s.seconds >= 4.5 && s.seconds <= 10, `${s.id}: ${s.seconds} s`);
+    if (Array.isArray(s.camera)) { assert.equal(s.camera[0][0], 0, s.id); assert.equal(s.camera.at(-1)[0], s.seconds, s.id); assert.ok(s.camera.every((/** @type {any[]} */ k) => k.length === 8), s.id); }
+    assert.ok(s.say.length > 0 && s.say.every((/** @type {string} */ w) => new RegExp(w)), s.id);
+    if (s.seeps || s.dry) assert.ok("simAt" in s, `${s.id}: only the ground round the breach can change, so it needs simAt`);
+  }
+});

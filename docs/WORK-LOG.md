@@ -2,6 +2,15 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, the morning the dam broke, filmed shot by shot (branch `claude/pensive-hawking-gogriu`)
+
+- **Measured on the owner's Teton film (run 51775456023):** 49% stills, 20% moving footage, 28% cards that hardly move (change per quarter second 0.3, footage 5.8). Three stretches of 76 to 99 s had no moving picture at all: 10:39 (the leak itself, the tensest minute), 23:32, 25:17.
+- **Water that is no flood** (`render/cinema/seep.py`): a leak finds its own way down by steepest descent, soaks the earth, eats a gully, clouds the still water below. `dry` shows a dam as it stood afterwards.
+- **Five new Teton shots:** `night` (no one kept watch), `muddy`, `spot`, `hole`, `gap` (never rebuilt). A close-up of the muddy spring looked painted and was thrown out.
+- **St. Francis Dam, from its name alone: done** (run 51835901258): three clips, no jump between frames, looked at.
+- **Renders** of other shots or places, and storing clips, no longer cancel each other.
+- **Still open:** 23:32 and 25:17 (hearings, money, laws) have no place to film; they need moving pictures of another kind.
+
 ## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
 
 - **Owner, after watching the Teton film (run 51775456023):** the hook and the retention are bad, and "Internet Archive" stands on the pictures. He is right: the first minute was 6 s of blurred tape, 18.6 s of cards and a tourist film titled "Utah!"; over the whole film only 8 to 27% of each 3 minutes was moving footage. **Our retention score gave that 9.4: do not trust it** (hook team, #697).
