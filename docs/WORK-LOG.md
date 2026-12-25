@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
+
+- **What:** `render/cinema/` builds the real ground of an event (USGS heights and aerial photographs, public domain), puts the structure on it, computes the flood (shallow-water equations) and films it in Blender on free runners: `cinema-3d.yml`, one spec for each place in `engine/data/cinema/`. No model call, no key, no money. First place: Teton Dam, 7 shots, 47 s.
+- **In a film:** a film whose topic is that place shows each shot once, on the line that says it (`render/cinema/cinema-shots.mjs`, through the planned drawings' own door), with "3D RECONSTRUCTION" in the corner, the flood heard under it, and the kit telling the owner to answer Yes to "Altered or synthetic content". The clips live in the bank `cinema-teton-dam`; without them a film is made as before.
+- **Checked:** computed peak about 79,600 m3/s (the script's sources: one to more than two million cubic feet a second, 28,000 to 57,000 m3/s; ours opens in 30 s for the screen, so it is higher; the kit says the timing is shortened). A 30 s test film put the shot on "the crest of the dam sagged" with its label and sound.
+- **Not proven yet:** a whole Teton film with the shots in it.
+
 ## 25 Dec 2026, one picture six times after #703 (claude/pic-distinct, not merged)
 
 - Cause: the names rule had four quiet pictures for 17 shots (Deepwater 725). Most showings 6 -> 4 on a replay; distinct stays 220 (main) of 279. Details and what is not proven: `docs/missions/pictures10/distinct.md`.
@@ -712,5 +719,15 @@ Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip re
 still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
 Left: prove on the next full film.
 
+## 25 Dec 2026: Picture Down 10 (report pictures)
+
+Johnstown +35 (ASCE 1891 report, McLaurin 1890) and St. Francis +26 (1928 commission report) public-domain report pictures; Teton refuses 1872 views and old paintings. Local picks builds clean; no live bank build yet. Details: docs/missions/pictures10/d10.md.
+
 ## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
 Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.
+
+## 25 Dec 2026: Picture Down 10 (print pages, AI library order, Old River)
+
+Banks refuse pages of print; the owner's AI library comes after real pictures; Old River +15 public-domain Corps figures (picks build 70/70). No live build with these yet. docs/missions/pictures10/d10.md.
+
+Same day: Johnstown +17 pictures without people (LOC, HABS/HAER, Sanborn 1886), for lines that name a person. Picks build 52/52; no film yet.

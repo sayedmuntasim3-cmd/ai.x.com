@@ -36,7 +36,7 @@ import {
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
 import { eyeSims, harvestOwnerLibrary } from "./owner-library-harvest.mjs";
-import { LEFT_VIEW, cardKind, greyGrid } from "./bank-card.mjs";
+import { LEFT_VIEW, cardKind, greyGrid, pageGrid, printedPage } from "./bank-card.mjs";
 import { momentsFromVideos } from "./bank-moments.mjs";
 import { nameWords, wikiFacts, withWiki } from "./bank-wiki.mjs";
 import { KINDS } from "../engine/src/bank-seed-auto.mjs";
@@ -756,7 +756,7 @@ export function pickAssets(topic) {
     const report = PDF_PAGE.test(fileUrl);
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: report ? `${agency} — US government report` : loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
+      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? `Library of Congress, ${/sanborn/.test(sourceUrl) ? "Geography and Map Division" : "Prints and Photographs Division"}` : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
       source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
@@ -1318,6 +1318,14 @@ export async function fetchExcerpt(asset, dir, stats) {
   return null;
 }
 
+/** A scan of print is no photograph, unless a person picked it (scripts/bank-card.mjs). @param {Buffer} buf @param {any} asset @param {any} stats */
+async function isPrint(buf, asset, stats) {
+  if (stats.picked?.has(asset.id) || !(await hasFfmpeg()) || !printedPage(await pageGrid(buf))) return false;
+  stats.refusedNotPicture += 1;
+  stats.printPages = (stats.printPages ?? 0) + 1;
+  return true;
+}
+
 /**
  * One asset downloaded, verified (it is an image or a clip, it is big enough) and named by its hash.
  * @param {any} asset @param {string} dir @param {any} o @param {any} stats
@@ -1326,6 +1334,7 @@ export async function fetchAsset(asset, dir, o, stats) {
   if (asset.buffer) {
     const buf = asset.buffer;
     const probe = asset.thumbBuffer ? null : probeImage(buf);
+    if (probe && asset.library !== "owner" && (await isPrint(buf, asset, stats))) return null;
     const ext = probe?.ext ?? asset.ext ?? "jpg";
     const name = `${asset.id}.${ext}`;
     await writeFile(join(dir, name), buf);
@@ -1355,6 +1364,8 @@ export async function fetchAsset(asset, dir, o, stats) {
       let buf = Buffer.from(await res.arrayBuffer());
       const type = String(res.headers.get("content-type") ?? "");
       const isVideo = /^video\//.test(type) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(candidate);
+      // A library's TIFF master (LOC's HABS/HAER sheets have no large JPEG): made a JPEG here, then handled like any picture.
+      if (/\.tiff?$/i.test(candidate) && !isVideo && (await hasFfmpeg())) buf = (await cropImage(buf, "scale='min(2600,iw)':-2", { maxBytes: MAX_SOURCE_BYTES }))?.buf ?? buf;
       let probe = isVideo ? null : probeImage(buf);
       if (!probe && !isVideo) { stats.refusedNotPicture += 1; return null; }
       if (isVideo && buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
@@ -1377,6 +1388,7 @@ export async function fetchAsset(asset, dir, o, stats) {
           if (cut) { buf = cut.buf; probe = { width: cut.width, height: cut.height, ext: "jpg" }; oneView = true; stats.stereoCut = (stats.stereoCut ?? 0) + 1; }
         }
       }
+      if (probe && !asset.crop && asset.kind !== "newspaper" && (await isPrint(buf, asset, stats))) return null;
       // A hand-picked figure is the photograph, not the printed page around it: no crop, no picture.
       if (asset.crop && probe) {
         const [x0, y0, x1, y1] = asset.crop;
@@ -1581,6 +1593,7 @@ async function buildOne(o, seed) {
   if (crowd) console.log(`  pictures of another structure of the story: ${crowd} left out (the subject has enough of its own)`);
 
   const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
+  stats.picked = pickIds;
 
   // The same file found again by a search: the hand-picked record stays.
   const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };
@@ -1629,6 +1642,9 @@ async function buildOne(o, seed) {
     }
     if (!added) break;
   }
+  // The owner's AI library never takes a real picture's place: it comes after all of them, and fills only what the limit
+  // has left (Old River, 25 Dec: 166 of 300 were library files, and films do not use them now).
+  ordered.sort((a, b) => Number(a.library === "owner") - Number(b.library === "owner"));
 
   // Downloads run several at once and stop at the deadline: one at a time, 1,500 candidates ran past the
   // job's 90 minutes and the whole bank was lost (runs 47261862283, 4 Dec). What finished is kept and uploaded.
@@ -1714,7 +1730,7 @@ export function keepStored(stored, kept, cut) {
  * stored banks of 385 and 118 files, of which only 223 and 14 passed the walls.) @param {any[]} assets @param {any} topic
  */
 export function usableCount(assets, topic) {
-  return (assets ?? []).filter((a) => a && !a.kindOnly && assetOnTopic(a, topic) && !placeElsewhere(a, topic)).length;
+  return (assets ?? []).filter((a) => a && !a.kindOnly && a.library !== "owner" && assetOnTopic(a, topic) && !placeElsewhere(a, topic)).length;
 }
 
 /** Fewer own pictures than this and pictures of the same kind of structure may stand in. */
@@ -1737,7 +1753,7 @@ export function separateKind(list, topic) {
 }
 
 /** Pictures kept of each other structure a story names, once the subject has enough of its own. */
-const ELSEWHERE_MOST = 20;
+const ELSEWHERE_MOST = 12;
 /**
  * Another structure of the same story must not drown the subject: Old River, run 51725742264, kept 219 of 300 files of the
  * Morganza Spillway. Changes the list in place; hand-picked pictures always stay. Returns how many were left out.
