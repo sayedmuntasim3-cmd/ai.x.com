@@ -428,6 +428,9 @@ export async function harvestLoc(topic, o, stats) {
   return found;
 }
 
+/** The newspaper search and its page reading together. */
+export const NEWSPAPER_MS = 6 * 60_000;
+
 /**
  * The papers of the day (BIG-10 Part 1): front pages from the Library of Congress's Chronicling America
  * collection for the event's year, cut to the headline that names it. Free, no key, public domain to 1963.
@@ -447,7 +450,10 @@ export async function harvestNewspapers(topic, o, stats) {
   // Four queries name the same page often: it is kept once, and its OCR is read once.
   const seen = new Set();
   let pagesRead = 0;
+  // 25 Dec: a slow loc.gov held this search 22 and 24 minutes and the downloads were cut at the deadline. What was read is kept.
+  const ends = Date.now() + (o.newspaperMs ?? NEWSPAPER_MS);
   for (const q of queries) {
+    if (Date.now() >= ends) { stats.errors.push(`newspapers: its ${Math.round((o.newspaperMs ?? NEWSPAPER_MS) / 60_000)} minutes are used, "${q}" not asked`); break; }
     try {
       const url = `${BASE}?q=${encodeURIComponent(q)}&dates=${year}/${year}&fo=json&c=25&at=results`;
       const res = await http(url, {}, { timeoutMs: 45_000, attempts: 4 });
@@ -455,7 +461,7 @@ export async function harvestNewspapers(topic, o, stats) {
       for (const c of parseChroniclingAmerica(await res.json(), topic, stats)) {
         if (seen.has(c.id)) continue;
         seen.add(c.id);
-        if (pagesRead < 30 && c.ocrUrl) {
+        if (pagesRead < 30 && c.ocrUrl && Date.now() < ends) {
           pagesRead += 1;
           try {
             const ocr = await http(String(c.ocrUrl), {}, { timeoutMs: 45_000, attempts: 2 });
@@ -1650,12 +1656,23 @@ async function buildOne(o, seed) {
     assets: kept,
   };
   await writeFile(join(work, "manifest.json"), JSON.stringify(manifest, null, 1));
-  return { manifest, stats, cut: stoppedAtDeadline };
+  return { manifest, stats, cut: stoppedAtDeadline, topic };
 }
 
-/** A build the deadline cut, with less than the stored bank, never replaces it. @param {any} stored its index entry @param {number} kept @param {boolean} cut */
+/**
+ * A build the deadline cut, with less to use than the stored bank, never replaces it.
+ * @param {any} stored its index entry, with `usable` when its manifest was read @param {number} kept the new build's usable pictures @param {boolean} cut
+ */
 export function keepStored(stored, kept, cut) {
-  return Boolean(cut) && (stored?.assets ?? 0) > kept;
+  return Boolean(cut) && (stored?.usable ?? stored?.assets ?? 0) > kept;
+}
+
+/**
+ * The pictures of a bank a film may use for its own event under today's walls: not files. (25 Dec: cut builds of 248 and 46 lost to
+ * stored banks of 385 and 118 files, of which only 223 and 14 passed the walls.) @param {any[]} assets @param {any} topic
+ */
+export function usableCount(assets, topic) {
+  return (assets ?? []).filter((a) => a && !a.kindOnly && assetOnTopic(a, topic) && !placeElsewhere(a, topic)).length;
 }
 
 /** Fewer own pictures than this and pictures of the same kind of structure may stand in. */
@@ -1689,10 +1706,18 @@ async function upload(o, built, indexed = built) {
     const { manifest } = b;
     const topic = manifest.topic;
     const old = (stored?.topics ?? []).find((/** @type {any} */ t) => t.id === topic);
-    if (keepStored(old, manifest.assets.length, b.cut)) {
+    // The stored manifest is read only when its file count alone would keep it; unread, the file count decides.
+    let weighed = old;
+    const seed = b.topic ?? topic;
+    const fresh = usableCount(manifest.assets, seed);
+    if (keepStored(old, fresh, b.cut)) {
+      const there = await fetch(bankManifestUrl(topic, o.base), { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (Array.isArray(there?.assets)) weighed = { ...old, usable: usableCount(there.assets, seed) };
+    }
+    if (keepStored(weighed, fresh, b.cut)) {
       // Only the time of this try is noted, so the next night starts with another topic.
       b.kept = { ...old, triedAt: manifest.builtAt };
-      console.log(`  ${topic}: cut at the deadline with ${manifest.assets.length}, the stored bank has ${old.assets}: the stored bank stays`);
+      console.log(`  ${topic}: cut at the deadline with ${fresh} usable, the stored bank has ${weighed.usable ?? old.assets}: the stored bank stays`);
       continue;
     }
     let files = 0;
@@ -1786,7 +1811,7 @@ async function main() {
       console.error(`  ${topic.id} failed: ${error instanceof Error ? error.message : error}`); process.exitCode = 1; continue;
     }
     const { manifest, stats, cut } = result;
-    const item = { manifest, cut };
+    const item = { manifest, cut, topic: result.topic };
     built.push(item);
     console.log(`  kept ${manifest.counts.assets} (${manifest.counts.photos} photos, ${manifest.counts.footage} footage) from ${manifest.sources.join(", ") || "no source answered"}`);
     console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);

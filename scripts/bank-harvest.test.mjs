@@ -9,7 +9,7 @@ import {
   chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf , oldestFirst, keepStored } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -626,4 +626,14 @@ test("a build the deadline cut never replaces a bigger bank", () => {
   assert.equal(keepStored({ assets: 385 }, 267, false), false);
   assert.equal(keepStored({ assets: 100 }, 267, true), false);
   assert.equal(keepStored(undefined, 0, true), false);
+});
+
+test("a cut build is weighed by usable pictures, not by files", () => {
+  const topic = { id: "johnstown-flood", title: "Johnstown Flood", mustSay: ["johnstown"], others: ["Oil City"] };
+  const stored = [{ title: "Johnstown ruins 1889" }, { title: "Some other town" }, { title: "Johnstown street", kindOnly: true }, { title: "A card of nothing" }];
+  assert.equal(usableCount(stored, topic), 1);
+  const fresh = usableCount([{ title: "Johnstown stone bridge" }, { title: "Johnstown depot" }], topic);
+  assert.equal(keepStored({ assets: 385 }, fresh, true), true, "the stored manifest unread: the file count decides");
+  assert.equal(keepStored({ assets: 385, usable: usableCount(stored, topic) }, fresh, true), false, "two real beat four files");
+  assert.equal(keepStored({ assets: 4, usable: 3 }, fresh, true), true);
 });
