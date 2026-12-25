@@ -1567,6 +1567,9 @@ async function buildOne(o, seed) {
 
   for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
+  const crowd = capElsewhere(harvested, new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => p[0])));
+  if (crowd) console.log(`  pictures of another structure of the story: ${crowd} left out (the subject has enough of its own)`);
+
   const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
 
   // The same file found again by a search: the hand-picked record stays.
@@ -1710,6 +1713,26 @@ export function separateKind(list, topic) {
   for (const a of others) { a.kindOnly = true; a.bankTrusted = false; }
   if (dropped) list.splice(0, list.length, ...list.filter((a) => a && !a.kindOnly));
   return { kindOnly: others.length, dropped };
+}
+
+/** Pictures kept of each other structure a story names, once the subject has enough of its own. */
+const ELSEWHERE_MOST = 20;
+/**
+ * Another structure of the same story must not drown the subject: Old River, run 51725742264, kept 219 of 300 files of the
+ * Morganza Spillway. Changes the list in place; hand-picked pictures always stay. Returns how many were left out.
+ * @param {any[]} list @param {Set<string>} keep ids that stay
+ */
+export function capElsewhere(list, keep = new Set()) {
+  if (list.filter((a) => a && !a.elsewhere).length < OWN_ENOUGH) return 0;
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  const before = list.length;
+  list.splice(0, list.length, ...list.filter((a) => {
+    if (!a?.elsewhere || keep.has(a.id)) return true;
+    seen.set(a.elsewhere, (seen.get(a.elsewhere) ?? 0) + 1);
+    return /** @type {number} */ (seen.get(a.elsewhere)) <= ELSEWHERE_MOST;
+  }));
+  return before - list.length;
 }
 
 /** @param {any} o @param {any[]} built the banks to store @param {any[]} [indexed] every bank of this run stored so far, these included */
