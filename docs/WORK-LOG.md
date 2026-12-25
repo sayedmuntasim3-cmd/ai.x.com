@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026: Maya voice, owner's explicit choice
+
+- Existing Ember `zupona-narrator-f2` now visible as Maya, female #1; Rim #2. No recipe, original audio file, synthesis backend, or male choice changed. Owner auditioned the actual Ember 722 hook review. Verify picker, preview bytes and API dispatch; no new synthesis needed.
+
 ## 25 Dec 2026, the proof number "cards drawn" counts one list, not two (owner's yes)
 
 - It compared 151 shots with any design flag against 37 shots of seven card types, so it failed on almost every film whatever was drawn. It now takes the renderer's own planned and drawn cards (3D included), and a drawn card that the critic found empty does not count as drawn.
