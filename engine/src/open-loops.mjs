@@ -116,6 +116,20 @@ export function identifyLoops(scenes) {
   const loops = [];
   sentences.forEach((s, i) => {
     // "The answer was the test." pays a question; it does not ask one.
+    // A narrator's question is not the same as one spoken by a participant.
+    // Actual 728 contains a quoted phone conversation and a recap; repeatedly
+    // reminding viewers of those lines would create false retention loops.
+    const following=sentences.slice(i+1,i+4);
+    const prior=sentences[i-1]?.text??"";
+    const responseTag=/\b(?:[A-Z][a-z-]+|he|she|they) (?:said|replied|answered|told)\b|\b(?:said|replied|answered) (?:[A-Z][a-z-]+|he|she|they)\b/;
+    const conversational=/\b(?:you|your|me|my|we|us|our)\b/i.test(s.text);
+    const speechBefore=/\b(?:called [A-Z][a-z-]+|told (?:him|her|them))\b/.test(prior)||responseTag.test(prior);
+    const reported=/^[A-Z][a-z-]+(?: [A-Z][a-z-]+)? (?:asked|wondered) (?:whether|why|how|what|where|who)\b/.test(s.text);
+    const attributedReply=following.some(x=>x.start-s.start<=18&&responseTag.test(x.text));
+    const immediateDialogue=conversational&&/\?/.test(s.text)&&(speechBefore||attributedReply);
+    const retrospective=/^that (?:is|was) (?:roughly |exactly )?what (?:really )?happened\b/i.test(s.text)||/\b(?:told|showed|revealed|exposed) the truth[.!]?$/i.test(s.text);
+    const signpost=/^here is the question\b/i.test(s.text)&&sentences.slice(i+1,i+7).some(x=>x.start-s.start<=18&&/\?/.test(x.text));
+    if(retrospective||signpost||immediateDialogue||(reported&&attributedReply))return;
     if (!opensLoop(s.text) || (!/\?/.test(s.text) && /\bthe (?:answer|reason) (?:was|is)\b/i.test(s.text))) return;
     const loop = {
       id: `L${String(loops.length + 1).padStart(2, "0")}`,
@@ -148,7 +162,22 @@ export function identifyLoops(scenes) {
       if (FUTURE_QUESTION.test(s.text) && FORECAST.test(x.text)) return false;
       return true;
     };
-    const pay = next.find((x) => realAnswer(x) && !/\?[\s"')]*$/.test(x.text) && (direct(x) || (
+    const adjacentEvidence=(/** @type {typeof next[number]} */ x)=>{
+      if(x.index>i+3||x.start-s.start>20||sentences.slice(i+1,x.index).some(p=>/\?/.test(p.text)))return false;
+      // Same subject and compatible units in consecutive speech: the actual
+      // 728 "How much oil?" is immediately followed by an estimate in barrels.
+      // A duration, payment or different question is not that answer.
+      if(/\bhow much oil\b/i.test(s.text)&&ANSWER_NUMBER.test(x.text)&&
+        /\b(?:barrels?|gallons?|lit(?:ers?|res?))\b/i.test(x.text)&&
+        !/\b(?:per (?:day|hour)|could hold|capacity|price|cost|dollars?)\b/i.test(x.text))return true;
+      // Direct attribution of oversight, not merely another mention of an
+      // agency. This is a narrow narrative link, not evidence of blame.
+      if(/\bwho (?:was|were) supposed to be watching\b/i.test(s.text)&&
+        /\b(?:agency|regulator|authority|inspector\w*)\b/i.test(x.text)&&
+        /\b(?:oversaw|overs(ees|ight)|regulat(?:ed|es)|was responsible for (?:monitoring|enforcing))\b/i.test(x.text))return true;
+      return false;
+    };
+    const pay = next.find((x) => realAnswer(x) && !/\?[\s"')]*$/.test(x.text) && (direct(x) || adjacentEvidence(x) || (
       overlap(x.text) >= 1 && (PAY_PATTERNS.some((p) => p.test(x.text)) || RESULT.test(x.text)
         || (/\bhow (?:many|much|long|wide|deep|high|far)\b/i.test(s.text) && ANSWER_NUMBER.test(x.text)))
     ))) ?? (DENIAL.test(s.text) ? next.find((x) => realAnswer(x) && x.index <= i + 3 && x.start - s.start <= 30 && AFFIRM.test(x.text)

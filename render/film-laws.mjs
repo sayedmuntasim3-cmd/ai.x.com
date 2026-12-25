@@ -13,6 +13,7 @@
  * them. The critic adds the plain-English and Bengali sentences (engine/src/messages.mjs).
  */
 import { COLOR } from "./graphics/brand/brand.mjs";
+import { identifyLoops } from "../engine/src/open-loops.mjs";
 
 /**
  * The review's thresholds. None of them may be loosened to make a film pass: they are the bar the
@@ -334,34 +335,34 @@ export function opening(/** @type {any[]} */ video, /** @type {any[]} */ narrati
 }
 
 /**
- * §9 (folded from the unmerged open-loops module): a question the film asks must be answered before it
- * ends. A loop counts as paid only by a later line that explains ("because", "the answer was", "turned
- * out to be") — not by another question. Advisory: a heuristic over prose can be wrong, so it warns.
- * @param {any[]} narration
- * @returns {{ asked: { at: number, text: string }[], unpaid: { at: number, text: string }[] }}
+ * §9: use the existing source-bound question ledger for render review as
+ * well as planning. The former independent any-later-"because" heuristic
+ * marked an actual BOP explanation unanswered but paid unrelated questions.
+ * If exact caption words match a whole narration block, carry their clock.
+ * Otherwise the shared ledger keeps coarse scene bounds; unverified is
+ * an editorial warning, not proof that the narration never answered.
+ * @param {any[]} narration @param {any[]} [captions]
  */
-export function openLoops(/** @type {any[]} */ narration) {
-  const said = narration
-    .map((n) => ({ at: Number(n?.start ?? 0), text: String(n?.text ?? "").replace(/\s+/g, " ").trim() }))
-    .filter((n) => n.text)
-    .sort((a, b) => a.at - b.at);
-  /** @type {{ at: number, text: string }[]} */
-  const asked = [];
-  /** @type {number[]} */
-  const paidAt = [];
-  for (const n of said) {
-    for (const s of n.text.split(/(?<=[.!?])\s+/).filter(Boolean)) {
-      const question = /\?|\b(why|how|what|when|who|which|where)\s+(?:did|does|do|was|were|is|are|had|has|have|could|would|will|can)\b/i.test(s);
-      if (question) asked.push({ at: n.at, text: s.slice(0, 110) });
-      else if (/\b(because|the reason (?:was|is)|the answer (?:was|is)|turned out to be|it turned out)\b/i.test(s)) paidAt.push(n.at);
-    }
-  }
-  // A closing question put to the viewer ("What do you think?", "Would you have crossed it?") is a call to
-  // comment, not a mystery the film owes an answer to: it is not counted as unpaid in the last 30 s.
-  const lastAt = said.length ? said[said.length - 1].at : 0;
-  const toViewer = (/** @type {{ at: number, text: string }} */ q) => q.at >= lastAt - 30 && /\b(you|your|comments?)\b/i.test(q.text);
-  const unpaid = asked.filter((q) => !paidAt.some((p) => p > q.at + 1) && !toViewer(q));
-  return { asked, unpaid };
+export function openLoops(narration,captions=[]){
+  const blocks=(narration??[]).filter(n=>String(n?.text??"").trim()).map((n,index)=>({
+    sc:String(n.scene??n.sc??`scene-${index}`),start:Number(n.start??0),end:Number(n.end??n.start??0),
+    narration:String(n.text).replace(/\s+/g," ").trim()
+  })).sort((a,b)=>a.start-b.start);
+  const words=(captions??[]).flatMap(c=>Array.isArray(c?.words)?c.words:[]);
+  let cursor=0;
+  const sameCount=blocks.reduce((n,s)=>n+s.narration.split(" ").length,0)===words.length;
+  const scenes=blocks.map(s=>{
+    const count=s.narration.split(" ").length, slice=sameCount?words.slice(cursor,cursor+count):[];
+    cursor+=count;
+    const joined=slice.map(w=>String(w?.text??"")).join(" ").replace(/\s+/g," ").trim();
+    return {...s,words:joined===s.narration?slice:[]};
+  });
+  const ledger=identifyLoops(scenes);
+  const lastAt=scenes.at(-1)?.end??0;
+  // Audience comment invitation at the end is not a documentary mystery.
+  const toViewer=(/** @type {ReturnType<typeof identifyLoops>[number]} */ l)=>l.openedAt>=lastAt-30&&/\b(you|your|comments?)\b/i.test(l.question);
+  const asked=ledger.filter(l=>!toViewer(l)).map(l=>({at:l.openedAt,text:l.question,paid:l.paid,paidAt:l.paidAt,reviewSpan:l.reviewSpan??null}));
+  return {asked,unpaid:asked.filter(l=>!l.paid),basis:"source-bound-loop-review-not-proof-of-no-answer"};
 }
 
 /**
@@ -450,7 +451,7 @@ export function filmLaws(timeline, o = {}) {
   }
   // §9: the story checks. They warn, never block: every one of them reads prose with a pattern, and a film
   // must not be stopped by a mis-read sentence. They are still measured on every film, and reported.
-  const loops = openLoops(narration);
+  const loops = openLoops(narration,Array.isArray(timeline?.captions)?timeline.captions:[]);
   if (loops.unpaid.length) {
     findings.push({ code: "unpaidLoop", severity: "warn", value: { count: loops.unpaid.length, at: Math.round(loops.unpaid[0].at * 10) / 10, question: loops.unpaid[0].text } });
   }

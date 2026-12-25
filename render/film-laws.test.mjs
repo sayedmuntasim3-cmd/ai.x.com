@@ -202,14 +202,15 @@ test("a question the film asks must be paid, and the voice never goes quiet for 
     { text: "How does an industry lose a well it had already finished drilling?", start: 8, end: 12 },
     { text: "The answer was in the pressure test they ran that afternoon.", start: 300, end: 306 },
   ]);
-  assert.deepEqual(paid.unpaid, [], "answered later in the film");
+  assert.equal(paid.unpaid.length,1,"a late generic answer cue is not automatically verified");
   // The closing call to comment is not a mystery left open; the same words in the middle of the film still are.
   const closing = openLoops([
     { text: "Why did the dam fail?", start: 10, end: 12 },
     { text: "Because the spillway was too small.", start: 200, end: 204 },
     { text: "Would you have stayed in the valley? What do you think?", start: 590, end: 596 },
   ]);
-  assert.deepEqual(closing.unpaid, [], "a question to the viewer at the end is not unpaid");
+  assert.equal(closing.unpaid.length,1,"the ending call to viewers is not a mystery; the distant generic because still needs review");
+  assert.equal(closing.asked.length,1);
   const middle = openLoops([
     { text: "What would you have done with ten minutes of warning?", start: 60, end: 64 },
     { text: "The town had forty thousand people.", start: 590, end: 596 },
@@ -237,4 +238,13 @@ test("a question the film asks must be paid, and the voice never goes quiet for 
   assert.equal(measures.story.narrationMeasured, true);
   assert.equal(measures.story.gaps, 1, "one hole: the minute with no line in it");
   assert.equal(findings.find((f) => f.code === "narrationGap")?.severity, "warn");
+});
+
+test("render review and source ledger use exact matched caption words, not unrelated later because",()=>{
+  const text="How much oil?";
+  const words=text.split(" ").map((text,i)=>({text,start:i*.5,end:i*.5+.4}));
+  const answer="Government scientists estimated about four point nine million barrels.";
+  const aw=answer.split(" ").map((text,i)=>({text,start:6+i*.4,end:6+i*.4+.3}));
+  const l=openLoops([{scene:"A",start:0,end:3,text},{scene:"B",start:6,end:11,text:answer}],[{words},{words:aw}]);
+  assert.equal(l.basis,"source-bound-loop-review-not-proof-of-no-answer");assert.equal(l.unpaid.length,0);assert.equal(l.asked[0].paidAt,6);
 });

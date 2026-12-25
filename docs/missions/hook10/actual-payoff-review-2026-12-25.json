@@ -1,0 +1,144 @@
+{
+  "sourceArtifact": 17850507532,
+  "sha256": "51323fa468829950aca78e902ee9ed93559833cd0066a852162b5e6aafd9c525",
+  "film": 728,
+  "duration": 1644.816,
+  "legacyQuestionCount": 24,
+  "legacyUnpaidCount": 6,
+  "sharedQuestionCount": 18,
+  "sharedAutoVerified": 4,
+  "unverifiedNeedsEditorialReview": 14,
+  "editorialReviewOfSixLegacyFlags": [
+    {
+      "question": "So why did the well not close?",
+      "legacyApproxAt": 1178.23,
+      "sourceScenes": [
+        {
+          "id": "SC0160",
+          "start": 1186.25,
+          "end": 1200.43
+        },
+        {
+          "id": "SC0161",
+          "start": 1200.43,
+          "end": 1206.54
+        }
+      ],
+      "editorialExplanation": "Physical evidence demonstrates off-center buckling and incomplete closure; the question is answered by the later mechanism explanation.",
+      "basis": "review of actual source narration; not viewer measurement or automatically verified audience payoff"
+    },
+    {
+      "question": "But who would pay for what it had already done?",
+      "legacyApproxAt": 1318.65,
+      "sourceScenes": [
+        {
+          "id": "SC0199",
+          "start": 1524.83,
+          "end": 1536.31
+        },
+        {
+          "id": "SC0200",
+          "start": 1536.31,
+          "end": 1544.39
+        }
+      ],
+      "editorialExplanation": "Named legal payments by BP and Transocean answer the liability/payment question later; this is not the nearby oil-volume number.",
+      "basis": "review of actual source narration; not viewer measurement or automatically verified audience payoff"
+    },
+    {
+      "question": "How much oil?",
+      "legacyApproxAt": 1318.65,
+      "sourceScenes": [
+        {
+          "id": "SC0176",
+          "start": 1324.75,
+          "end": 1337.49
+        }
+      ],
+      "editorialExplanation": "Government and court estimates of oil discharged give distinct barrel quantities; do not conflate the estimates.",
+      "basis": "review of actual source narration; not viewer measurement or automatically verified audience payoff"
+    },
+    {
+      "question": "So who was responsible?",
+      "legacyApproxAt": 1369.09,
+      "sourceScenes": [
+        {
+          "id": "SC0185",
+          "start": 1404.47,
+          "end": 1413.73
+        }
+      ],
+      "editorialExplanation": "The presidential commission identified a series of decisions by BP, Halliburton and Transocean increasing risk.",
+      "basis": "review of actual source narration; not viewer measurement or automatically verified audience payoff"
+    },
+    {
+      "question": "If it was avoidable, who was supposed to be watching?",
+      "legacyApproxAt": 1457.24,
+      "sourceScenes": [
+        {
+          "id": "SC0193",
+          "start": 1463.19,
+          "end": 1474.62
+        },
+        {
+          "id": "SC0194",
+          "start": 1474.62,
+          "end": 1481.42
+        }
+      ],
+      "editorialExplanation": "The regulator both oversaw offshore drilling and collected payments; the narration explains its staffing/rules shortcomings.",
+      "basis": "review of actual source narration; not viewer measurement or automatically verified audience payoff"
+    },
+    {
+      "question": "Was that enough?",
+      "legacyApproxAt": 1510.54,
+      "sourceScenes": [
+        {
+          "id": "SC0198",
+          "start": 1510.54,
+          "end": 1524.83
+        }
+      ],
+      "editorialExplanation": "The later Chemical Safety Board warning that defects could remain undetected answers whether subsequent rules were sufficient.",
+      "basis": "review of actual source narration; not viewer measurement or automatically verified audience payoff"
+    }
+  ],
+  "newVerifiedSourceClock": [
+    {
+      "id": "L12",
+      "openedAt": 1178.58,
+      "openedIn": "SC0159",
+      "question": "So why did the well not close?",
+      "paidAt": 1189.7,
+      "paidIn": "SC0160",
+      "paid": true
+    },
+    {
+      "id": "L14",
+      "openedAt": 1323.41,
+      "openedIn": "SC0175",
+      "question": "How much oil?",
+      "paidAt": 1325.41,
+      "paidIn": "SC0176",
+      "paid": true
+    },
+    {
+      "id": "L16",
+      "openedAt": 1400.41,
+      "openedIn": "SC0184",
+      "question": "Its report said the disaster was not caused by a single mistake.",
+      "paidAt": 1404.71,
+      "paidIn": "SC0185",
+      "paid": true
+    },
+    {
+      "id": "L17",
+      "openedAt": 1460.12,
+      "openedIn": "SC0192",
+      "question": "If it was avoidable, who was supposed to be watching?",
+      "paidAt": 1466.66,
+      "paidIn": "SC0193",
+      "paid": true
+    }
+  ]
+}
