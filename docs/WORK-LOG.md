@@ -90,6 +90,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Hook 8.6 on this film and on the one before it (not the same code).
 - Pictures: 165 distinct of 260 (before: 225 of 280). Not from #708: a replay of the plan gives 171 of 285 pictures with it and without it. On main 9be8f10b with #708 it is 171 of 283, so the newer picture work does not bring them back yet.
 - Motion: the plan keeps every still to 6 s. One 5 s clip had been joined up to 6.8 s, its file was too short, and a photograph took the whole 6.77 s. Next: a clip is never joined past its own length. One frozen stretch: maps and counted cards stand still once settled.
+- #708 merged (52180410), production opened after it. Next change, not yet seen on a film: a clip is never joined past its own file (replay of film 728's plan: six clips over 4.9 s -> none; shots 392 -> 398, distinct 171 either way), and the zoom from space keeps closing in to its last frame (the frozen stretch was the sea map at 12:19).
 
 ## 25 Dec 2026, second Deepwater film (run 51662354523, code 0c03095b), #699 merged
 
