@@ -85,7 +85,7 @@ import { keepToNamedLines, picturePlainCards, seatBankOnLines } from "../engine/
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
-import { applyVisualPlan } from "./visual-plan.mjs";
+import { applyVisualPlan, stayToSentenceEnd } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { replaceRepeats } from "../engine/src/owner-repeat.mjs";
@@ -1110,6 +1110,10 @@ export async function guardTimeline(t, o) {
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }
   { const off = dropFalseThirds(t.video); if (off.length) log(`Labels: ${off.length} name(s) taken off a picture that does not show them (${off.slice(0, 4).join("; ")}).`); }
   applyNamedPeople(t, { bank: wholeBank, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, log, sum });
+  // A drawing stays to the end of its sentence, not giving way to a photo half-way through the line.
+  { const st = stayToSentenceEnd(t.video, { captions: t.captions, fps: t.fps });
+    if (st.held.length) { t.video.splice(0, t.video.length, ...st.video); log(`Drawings held to the end of their sentence: ${st.held.length} (+${st.held.reduce((n, x) => n + x.by, 0).toFixed(1)} s; ${st.held.slice(0, 6).map((x) => x.id).join(", ")}).`); }
+    /** @type {any} */ (sum).drawingsHeld = st.held.length; }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;

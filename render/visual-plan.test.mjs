@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
-import { applyVisualPlan, planSeconds, spokenAt } from "./visual-plan.mjs";
+import { applyVisualPlan, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
 // The script writes its numbers out for the voice: "ninety-six million", "nine forty-one", "half past nine" are 96, 9:41 and 9:30 on a drawing.
@@ -74,14 +74,30 @@ test("a rest of less than half a frame after a drawing is no shot (Old River SC0
   assert.ok(r.video.every((/** @type {any} */ v) => v.frames > 0), JSON.stringify(r.video.map((/** @type {any} */ v) => [v.id, v.frames])));
 });
 
-test("a plain card of words does not push a planned drawing out; a designed card does", () => {
+test("a planned drawing may stand beside one designed card, never beside its own kind or two cards", () => {
   const video = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, type: "clip", url: `u${i}`, start: i * 5, end: i * 5 + 5, frames: 150 }));
   const words = say("the sand rolls along the bottom", 40);
   const plan = { moments: [{ quote: "the sand rolls along the bottom", graphic: { template: "mechanism", data: { title: "Sand" } } }] };
-  const beside = (card) => { const v = video.map((x) => ({ ...x })); v[7] = { ...v[7], type: "card", url: null, ...card }; return applyVisualPlan(v, plan, { captions: [{ words }] }); };
-  assert.equal(beside({ shotType: "kinetic-type", text: "Only words here" }).placed.length, 1);
-  assert.equal(beside({ shotType: "stat", counter: true, text: "400" }).left[0].why, "next to a card");
-  assert.equal(beside({ shotType: "diagram", graphic: { template: "timeline" } }).left[0].why, "next to a card");
+  const stat = { type: "card", url: null, shotType: "stat", counter: true, text: "400" };
+  const beside = (cards) => applyVisualPlan(video.map((x, i) => ({ ...x, ...cards[i] })), plan, { captions: [{ words }] });
+  assert.equal(beside({ 7: { type: "card", url: null, shotType: "kinetic-type", text: "Only words here" } }).placed.length, 1);
+  assert.equal(beside({ 7: stat }).placed.length, 1);
+  assert.equal(beside({ 7: stat, 6: stat }).left[0].why, "next to a card");
+  assert.equal(beside({ 7: { type: "card", url: null, shotType: "diagram", graphic: { template: "mechanism" } } }).left[0].why, "next to a card");
+});
+
+test("a moving drawing stays to the end of its sentence, never past 8 s; a settled chart and a designed neighbor are left alone", () => {
+  const words = say("the sand rolls along the bottom and the wall slowly gives way under it.", 40);
+  const captions = [{ words: words.map((w) => ({ ...w, end: w.start + 0.4 })) }];
+  const shots = (template) => [{ id: "a", type: "clip", url: "u", start: 35, end: 40, frames: 150 }, { id: "c", type: "card", start: 40, end: 43, frames: 90, graphic: { template } },
+    { id: "b", type: "clip", url: "v", start: 43, end: 46, frames: 90 }, { id: "d", type: "clip", url: "w", start: 46, end: 52, frames: 180, sourceIn: 0 }];
+  const r = stayToSentenceEnd(shots("mechanism"), { captions });
+  const c = r.video.find((v) => v.id === "c");
+  assert.ok(c.end > 45.5 && c.end - c.start <= 8, JSON.stringify(c));
+  assert.ok(r.video.every((v, i) => !i || Math.abs(v.start - r.video[i - 1].end) < 1e-6), "no gap");
+  assert.ok(r.video.every((v) => v.end - v.start >= 1.19), "no sliver");
+  assert.equal(stayToSentenceEnd(shots("datachart"), { captions }).held.length, 0);
+  assert.equal(stayToSentenceEnd(shots("mechanism").map((v) => (v.id === "b" ? { ...v, graphic: { template: "geomap" }, type: "card" } : v)), { captions }).held.length, 0);
 });
 
 test("a number card or a place map the film drew by itself gives way to the script's drawing, never to one the film found itself", () => {
