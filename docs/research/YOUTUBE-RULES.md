@@ -195,7 +195,23 @@ minute, almost nothing came from search. So: phone-size thumbnails, a tighter fi
 Stopping before 10 films; a new niche every week; copying a big channel's angle; a weak first 30 s; stock everywhere; thumbnails unreadable on a
 phone; a flat voice; no thought for search; padding; no bridge to the next film.
 
-## 13. Still open
+## 13. Orders by area (the owner, 25 Dec: "tell everyone how to work")
+
+One list per area; the sections above hold the reasons. A film is judged against these by eye, from its first frame, on a phone-sized screen.
+
+- **Pictures (section 6).** The picture shows what the sentence says: the true person, the true place, the true part. Stock is never the event.
+  One photograph 3 times at most, 5 minutes apart. Nothing blurry, no still over 8 s. No true picture: diagram, map, document, in that order.
+- **Animation (section 7).** Draw the cause, not decoration. Each one answers "how did it break?" in 5-15 s: one moving thing, 6 words at most,
+  moving on the narrator's exact word, clear with the sound off, "3D RECONSTRUCTION" on it. The first one belongs before 1:30.
+- **Hook and script (sections 4, 5).** Stakes, then the odd fact, then ONE question inside 20 s. A named person inside 60 s. No lecture before the
+  question; no 15 s of explanation without a person, a danger or a clock. The root cause waits until 60-70 %. Plain words a tired viewer follows.
+- **Voice and sound (section 9).** The voice rises on the turn and falls quiet on the loss; one real silence before the collapse; music 20 dB under.
+- **Editing (section 8).** Hard cuts, 4.5 s a shot, faster in the disaster, text 5 % of the height or more.
+- **Thumbnail and title (sections 2, 3).** Two or three short words, one true failure, one warm light. The title says the fault and names the
+  structure; the two never repeat each other.
+- **Shorts.** One film moment, one question, the answer in the long film.
+
+## 14. Still open
 
 - The adviser's final rulebook, sections 7-12, has not been pasted yet; fold it in here, with a verdict on each line.
 - After 5-10 films and 500 or more impressions each, our own numbers replace every "TEST" and every judgment here.

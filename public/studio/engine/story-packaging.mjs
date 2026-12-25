@@ -21,8 +21,18 @@ const tc = (/** @type {string} */ x) => x.split(" ").map((w, i) => (i && /^(?:a|
 const SMALL = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const say = (/** @type {number} */ n) => (n <= 12 && Number.isInteger(n) ? SMALL[n] : n.toLocaleString("en-US"));
 
+/**
+ * A topic typed as a whole title ("Why 2,209 People Died in the Johnstown Flood") names its event at the end; the title built from
+ * it was once "What Really Happened at the Why 2?" (film 726, 25 Dec). @param {unknown} topic
+ */
+const named = (topic) => {
+  const t = String(topic ?? "").trim();
+  if (!/^(?:why|how|what|when|who|inside)\b/i.test(t)) return t;
+  return t.match(/\b[Tt]he ((?:[A-Z][\w.'’-]*|of|and)(?: (?:[A-Z0-9][\w.'’-]*|of))*)\W*(?:(?:in|of) \d{4}\W*)?$/)?.[1] ?? t;
+};
+
 /** The event's name for a title: "The Johnstown Flood and the South Fork Dam" -> "Johnstown Flood". @param {string} topic */
-export const eventName = (topic) => tc(dropYear(String(topic ?? "").split(",")[0].split(/\s+and\s+/i)[0]).replace(/^the\s+/i, "").trim());
+export const eventName = (topic) => tc(dropYear(named(topic).split(/,(?!\d{3}\b)/)[0].split(/\s+and\s+/i)[0]).replace(/^the\s+/i, "").trim());
 /**
  * The year typed beside the name is not part of it: "Teton Dam collapse 1976" -> "Teton Dam collapse". Left in, it hid the event
  * word, and every title read "at the Teton Dam Collapse 1976 in 1976"; Old River, 23 Dec, had one title in all. @param {string} name
@@ -81,8 +91,8 @@ export function titleIsTrue(title, truth) {
   const y = /\b(1[89]\d\d|20\d\d)\b/.exec(title)?.[1];
   if (y && (!truth.year || Number(y) !== truth.year)) return false;
   if (/\b(?:collapse|disaster|flood|failure|explosion|sinking|fire|crash|spill) (?:failed|collapsed|burst|sank|exploded|fell|gave way)\b/i.test(title)) return false;
-  const v = /\b(collapsed|exploded|failed|burst|sank|gave way|melted down|caught fire|fell)\b/i.exec(title)?.[1].toLowerCase();
-  // "Almost Failed" is true of the one that held, when the film says so.
+  const v = /\b(collapsed|exploded|failed|burst|sank|gave way|melted down|caught fire|fell)\b/i.exec(title.replace(/\bfailed test\b/i, "test"))?.[1].toLowerCase();
+  // In "The Failed Test Before ..." the test failed, which is its own claim. "Almost Failed" is true of the one that held, when the film says so.
   if (v && truth.near && /\b(?:almost|nearly) (?:failed|collapsed|washed)\b/i.test(title)) return true;
   if (v && truth.name && title.toLowerCase().includes(truth.name.toLowerCase())) { if (!truth.did) return false; const ok = truth.did.verb.toLowerCase(); return v === ok || ((v === "failed" || v === "gave way") && ok !== "sank"); }
   // A name cut in half ("The Silver Collapse", "The Teton") is nobody's name.
@@ -165,6 +175,9 @@ export function storyTitles(o) {
   if (missed && /\b(?:mistake|error)\b/i.test(o.narration)) add(`The Mistake Nobody Caught for ${missed[1]} Years`, TITLE_LIFT.nobody + 0.08, fault.get("missed")?.proof);
   const told = fault.get("ahead") ?? fault.get("warned");
   if (told && fell && told.words !== "THEY IGNORED IT") add(`The Warning Before the ${fell}`, TITLE_LIFT.why + 0.05, told.proof);
+  // A test that said no, then the loss: "The Failed Test Before the Deepwater Horizon Explosion" (the rig's own film had no title about its fault).
+  const blast = /\bexplo(?:sion|ded)\b/i.test(o.narration) && !known && !t.isEvent;
+  if (fault.get("test")?.words === "THE TEST SAID NO" && (fell || blast)) add(`The Failed Test Before the ${fell || `${t.thing} Explosion`}`, TITLE_LIFT.really + 0.04, fault.get("test")?.proof);
   // The toll, when the narration states it as the event's own. Ranked under the fault and the question since 25 Dec 2026, never dropped.
   const own = (/** @type {string} */ s) => { const at = String(o.narration).indexOf(s); return at < 0 || !olderEventsLine(String(o.narration), at); };
   const tolls = sents.filter((s) => own(s) && !otherYear(s, t.year)).flatMap((s) => measuresIn(s).filter((m) => m.dim === "count" && m.value > 1 && conceptOf(s, m) === "dead" && !/\b(?:of them|among|children|crew|family|test|earlier|another)\b/i.test(s)).map((m) => ({ n: m.value, s, over: /\b(?:more than|over|at least)\s*$/i.test(s.slice(0, m.index)) })));
