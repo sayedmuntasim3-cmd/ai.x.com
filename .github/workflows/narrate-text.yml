@@ -77,10 +77,9 @@ jobs:
         if: contains(fromJSON('["zupona-documentary","zupona-miles","zupona-clara"]'), env.NARRATOR)
         run: |
           set -o pipefail
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox > /dev/null
           bash render/documentary-voice-setup.sh 2>&1 | tee step.log
           set -a; . "$GITHUB_ENV"; set +a
-          python -m pip install -q 'faster-whisper==1.2.1' soundfile
           node render/documentary-voice.mjs text.txt narration.mp3 "$NARRATOR" 2>&1 | tee step.log
       - name: Keep Qwen Jisan model files
         if: env.NARRATOR == 'zupona-qwen-jisan'

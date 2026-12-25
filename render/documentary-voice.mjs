@@ -7,7 +7,7 @@
  *
  * Every studio voice made this way is one reference recording of the same words (referenceFile): zupona-documentary is New Documentary.
  *
- *   node render/documentary-voice.mjs text.txt narration.mp3 [voice id]    (DOC_VOICE_BIN, DOC_VOICE_MODEL: documentary-voice-setup.sh)
+ *   node render/documentary-voice.mjs text.txt narration.mp3 [voice id]    (DOC_VOICE_MODEL: documentary-voice-setup.sh)
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -63,10 +63,10 @@ export function referenceFile(id) {
   return file;
 }
 
-/** @param {string} cmd @param {string[]} args */
-const run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", timeout: 600_000, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+/** @param {string} cmd @param {string[]} args @param {number} [timeout] */
+const run = (cmd, args, timeout = 600_000) => execFileSync(cmd, args, { encoding: "utf8", timeout, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
 
-/** @param {{ text: string, out: string, bin: string, model: string, voice?: string, python?: string }} o */
+/** @param {{ text: string, out: string, model: string, voice?: string, python?: string }} o */
 export function renderDocumentary(o) {
   const takes = documentaryTakes(o.text);
   if (!takes.length || words(o.text).length > MAX_TEXT_WORDS) throw new Error(`Text is empty or over ${MAX_TEXT_WORDS} words`);
@@ -76,23 +76,24 @@ export function renderDocumentary(o) {
   const wav = ["-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le"];
   const t0 = Date.now();
   try {
-    const ref = join(work, "reference.wav"), voice = join(work, "documentary.qvoice");
+    const ref = join(work, "reference.wav"), python = o.python ?? "python3";
     run("ffmpeg", ["-v", "error", "-y", "-i", reference, ...wav, ref]);
-    run(o.bin, ["-d", o.model, "-l", "English", "--ref-audio", ref, "--ref-text", REFERENCE_TEXT, "--int8", "-j", "4", "--save-voice", voice]);
     /** @type {{ fault: number, file: string }[]} */
     const best = takes.map(() => ({ fault: 2, file: "" }));
     let todo = takes.map((_, i) => i);
     for (let round = 0; round < ROUNDS && todo.length; round += 1) {
+      const jobs = join(work, "make.json");
+      writeFileSync(jobs, JSON.stringify({ model: resolve(o.model), ref, refText: REFERENCE_TEXT, seed: SEED + round * 101, takes: todo.map((i) => ({ text: takes[i].text, seconds: takeCap(takes[i].text), wav: join(work, `${i}-${round}.wav`) })) }));
+      execFileSync(python, [here("./documentary-voice-make.py"), jobs], { timeout: 330 * 60_000, stdio: ["ignore", "inherit", "inherit"] });
       const made = todo.map((i) => {
         const file = join(work, `${i}-${round}.wav`), cap = takeCap(takes[i].text);
-        run(o.bin, ["-d", o.model, "-l", "English", "--load-voice", voice, "--int8", "-j", "4", "--seed", String(SEED + round * 101), "--max-duration", String(cap), "--text", takes[i].text, "-o", file]);
         const seconds = Number(run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file]));
         console.log(`take ${i + 1}/${takes.length}${round ? ` again (${round})` : ""}: ${words(takes[i].text).length} words, ${seconds.toFixed(1)} s, ${Math.round((Date.now() - t0) / 1000)} s so far`);
         return { i, file, seconds: seconds >= cap - 0.1 ? 0 : seconds };
       });
       const list = join(work, "hear.json");
       writeFileSync(list, JSON.stringify(made.map((m) => ({ wav: m.file, text: takes[m.i].text }))));
-      const wer = JSON.parse(run(o.python ?? "python3", [here("./documentary-voice-hear.py"), list]).trim().split("\n").at(-1) ?? "[]");
+      const wer = JSON.parse(run(python, [here("./documentary-voice-hear.py"), list], 60 * 60_000).trim().split("\n").at(-1) ?? "[]");
       made.forEach((m, k) => {
         const fault = takeFault(takes[m.i].text, m.seconds, wer[k]);
         if (fault < best[m.i].fault) best[m.i] = { fault, file: m.file };
@@ -119,8 +120,8 @@ export function renderDocumentary(o) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [input, out, voice] = process.argv.slice(2);
-  const bin = process.env.DOC_VOICE_BIN, model = process.env.DOC_VOICE_MODEL;
-  if (!input || !out || !bin || !model) { console.error("Usage: DOC_VOICE_BIN=... DOC_VOICE_MODEL=... node render/documentary-voice.mjs text.txt narration.mp3 [voice id]"); process.exit(2); }
-  try { renderDocumentary({ text: readFileSync(input, "utf8"), out, bin, model, voice, python: process.env.DOC_VOICE_PYTHON }); }
+  const model = process.env.DOC_VOICE_MODEL;
+  if (!input || !out || !model) { console.error("Usage: DOC_VOICE_MODEL=... node render/documentary-voice.mjs text.txt narration.mp3 [voice id]"); process.exit(2); }
+  try { renderDocumentary({ text: readFileSync(input, "utf8"), out, model, voice, python: process.env.DOC_VOICE_PYTHON }); }
   catch (e) { const m = e instanceof Error ? e.message : String(e); console.error(m.startsWith("BLOCK:") ? m : `BLOCK: ${m.slice(0, 400)}`); process.exit(1); }
 }
