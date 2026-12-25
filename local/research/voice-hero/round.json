@@ -1,1 +1,1 @@
-{"round": "7", "jobs": ["pure-doc", "pure-m02-203", "pure-m02-209", "pure-m17-304", "pure-f18-310", "pure-f18-320", "pure-f17-302", "pure-f02-209"], "seeds": "0-0", "passage": "spoken.txt"}
+{"round": "8", "jobs": ["read-doc", "site-zupona-narrator-jisan", "site-zupona-phonon-easton", "site-zupona-narrator-f2", "site-zupona-narrator-rim", "site-zupona-narrator-1", "site-zupona-qwen-jisan"], "seeds": "0-0", "passage": "spoken.txt"}

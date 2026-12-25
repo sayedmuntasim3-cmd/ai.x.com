@@ -29,6 +29,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, **the owner's new order (full trust, no more questions):** I choose which voices stay, by what works on YouTube; the chosen ones go on the landing page, the rest leave the
+  landing page and the whole platform. Not "thick" voices: he asks how many YouTubers have one (our 943 comments agree: praise for "calm" 53, "deep" 5; human narrators of the niche
+  sit at 137 Hz, New Documentary at 88). He says I ruined New Documentary: my directed clip did, the live voice was never changed. Round 8 reads `spoken.txt` with every live voice.
 - 25 Dec, **the owner heard the three directed clips: "in your hands every voice turns robotic".** He is right, and `life.py` shows why. Approved sample -> my directed clips:
   pitch movement inside a phrase 8.0 st -> 4.9-6.4 (every voice he likes has 7.7 or more); phrase-to-phrase loudness 1.6 dB -> 0.9-1.0 because `pick.py` levelled every line
   (humans 1.5); the new man and woman start every phrase at the same pitch (0.8-1.0 st, humans 2.5-2.7, approved sample 2.45). Also mine: slowed references, cut "s" sounds,
