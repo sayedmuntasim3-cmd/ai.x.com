@@ -97,3 +97,41 @@ test("with ZUPONA_LIBRARY_PICTURES unset a GitHub film gets no library pick, so 
   assert.match(stdout, /switched off/);
   assert.deepEqual(await readdir(run), []);
 });
+
+// The catalog (scripts/library-catalog.mjs, engine/src/owner-catalog.mjs)
+import { withCatalog, catalogById, rankScore } from "../engine/src/owner-catalog.mjs";
+import { gradeFile, hamming } from "../scripts/library-catalog.mjs";
+
+test("catalog: a blurry picture, writing over a picture and a copy are never offered; an unknown file stays", () => {
+  const cat = { items: [
+    { id: "good", usable: true, grade: 7, caption: "A concrete dam holding back a reservoir." },
+    { id: "copy", usable: false, grade: 7, duplicateOf: 1 },
+    { id: "low", usable: true, grade: 3 },
+    { id: "corner", usable: true, grade: 6, cropCorner: true },
+  ] };
+  const rows = ["good", "copy", "low", "corner", "new"].map((id) => ({ id }));
+  const { rows: kept, refused, known } = withCatalog(rows, catalogById(cat));
+  assert.deepEqual(kept.map((r) => r.id), ["good", "new"]);
+  assert.equal(refused, 3);
+  assert.equal(known, 4);
+  assert.equal(kept[0].caption, "A concrete dam holding back a reservoir.");
+});
+
+test("catalog: grade breaks a near tie, a clip still goes first", () => {
+  const a = { sim: 0.30, row: { grade: 9 } }, b = { sim: 0.31, row: { grade: 4 } }, c = { sim: 0.30, video: true, row: { grade: 6 } };
+  assert.ok(rankScore(a, 0.02) > rankScore(b, 0.02));
+  assert.ok(rankScore(c, 0.02) > rankScore(a, 0.02));
+});
+
+test("catalog: grades from what was measured", () => {
+  assert.equal(gradeFile({ caption: null, error: "x" }).usable, false);
+  const sharp = gradeFile({ caption: "a dam", aesthetic: 7, sharp: 500, contrast: 50, bright: 120 });
+  assert.ok(sharp.grade >= 7 && sharp.usable);
+  const blur = gradeFile({ caption: "a dam", aesthetic: 5, sharp: 20, contrast: 50, bright: 120 });
+  assert.equal(blur.usable, false);
+  const text = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 3, area: 0.1, corner: false, words: "BREAKING NEWS" } });
+  assert.equal(text.usable, false);
+  const mark = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 1, area: 0.002, corner: true, words: "Imagined with AI" } });
+  assert.equal(mark.cropCorner, true);
+  assert.equal(hamming("ffff000000000000", "fff0000000000000"), 4);
+});
