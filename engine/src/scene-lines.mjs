@@ -10,6 +10,7 @@
  * **SC0001** | 0:00:00-0:00:08 | C1 | beat | slot | claims | NARR: ... | W 18/20 | ANCHOR: ... | SHOTS: ... | EV: R1 1 / R3 3 | ... | LOOK: ...
  */
 import { checkVersionPurity, getVersion } from "./versions.mjs";
+import { audienceFirstMinute } from "./script-agents.mjs";
 
 /** Phrases the engine bans from English narration (manual section 16). */
 export const BANNED_EN = Object.freeze([
@@ -44,6 +45,12 @@ export function hookFindings(scenes) {
   if (hook && !/\d/.test(hook) && !NUMBER_WORDS.test(hook) && !named) out.push({ code: "hook-vague", scene: first.sc, detail: "The first 30 seconds name no number, person or place: give the viewer one concrete detail to hold." });
   const sentence = opener.split(/(?<=[.!?])\s+/)[0] ?? "";
   if (sentence.split(/\s+/).length > 25) out.push({ code: "hook-long-sentence", scene: first.sc, detail: `The first sentence has ${sentence.split(/\s+/).length} words; a hook lands in 6 to 15.` });
+  // The existing film-run QA desk consumes this list BEFORE voice/media
+  // generation. Surface the same script-agent word-order warning here so
+  // a late central question is addressed before an expensive render.
+  for(const f of audienceFirstMinute(scenes.filter(s=>!s.wordless).map(s=>({sc:s.sc,narration:s.narration})))) {
+    if(f.code==="central-question-late-script")out.push({code:f.code,scene:f.scene,detail:`${f.detail}. ${f.fix}`});
+  }
   return out;
 }
 

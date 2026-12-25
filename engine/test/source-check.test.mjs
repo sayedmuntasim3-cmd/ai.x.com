@@ -58,3 +58,13 @@ test("code reads the hook: an opening that announces, a hook with nothing concre
   assert.deepEqual(codes(["The barber kept the receipt for 1987 in a tin box under the counter of the shop where his father had cut hair for twenty years before him."]), ["hook-long-sentence"]);
   assert.deepEqual(codes(["(wordless)"]), []);
 });
+
+test("script-stage QA gets delayed central question before voice/render generation", async()=>{
+  const {hookFindings}=await import("../src/scene-lines.mjs");
+  const scenes=[
+    {sc:"SC1",start:0,narration:"The rig exploded in the Gulf. The crew fought to escape.",wordless:false},
+    {sc:"SC2",start:8,narration:"The story of the well began with a complex series of preparations. The drilling crew had worked for several months in deep water. The company had planned to complete its work that evening. The people on shore were watching.",wordless:false},
+    {sc:"SC3",start:30,narration:"Why did the safety test fail to warn the crew?",wordless:false},
+  ];
+  assert.equal(hookFindings(scenes).find(f=>f.code==="central-question-late-script")?.scene,"SC3");
+});

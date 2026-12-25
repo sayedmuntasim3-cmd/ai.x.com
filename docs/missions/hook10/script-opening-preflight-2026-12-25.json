@@ -1,0 +1,185 @@
+{
+  "basis": "script-order editorial candidate only; no audio synthesis, no measured time/retention, no production rewrite",
+  "cases": [
+    {
+      "film": 728,
+      "originalWordsBefore": 155,
+      "candidateWordsBefore": 33,
+      "originalWarnings": [
+        {
+          "role": "audience-first-minute",
+          "scene": "SC0001",
+          "code": "no-concrete-hook",
+          "severity": "warn",
+          "detail": "the first sentence has no specific action, quantity, contrast or question (\"The rig never let go.\")",
+          "fix": "Give the viewer a concrete reason to stay in the first breath: the real stakes, a discovery, a surprising specific fact, or an answerable question."
+        },
+        {
+          "role": "audience-first-minute",
+          "scene": "SC0008",
+          "code": "central-question-late-script",
+          "severity": "warn",
+          "detail": "the first substantive story question begins after 155 script words (\"How did experienced people read a warning and talk themselves out of it?\"); script-order evidence, not an audio clock",
+          "fix": "Before generating narration, bring the existing central question or its factual contrast into the opening, with the specific subject and stakes. Preserve claim qualifications and give evidence later; do not add a second duplicate question just to pass."
+        }
+      ],
+      "candidateWarnings": [],
+      "originalQa": [
+        {
+          "code": "central-question-late-script",
+          "scene": "SC0008",
+          "detail": "the first substantive story question begins after 155 script words (\"How did experienced people read a warning and talk themselves out of it?\"); script-order evidence, not an audio clock. Before generating narration, bring the existing central question or its factual contrast into the opening, with the specific subject and stakes. Preserve claim qualifications and give evidence later; do not add a second duplicate question just to pass."
+        }
+      ],
+      "candidateQa": [],
+      "sourceScenes": [
+        {
+          "id": "SC0001",
+          "start": 0,
+          "end": 7.34
+        },
+        {
+          "id": "SC0002",
+          "start": 7.34,
+          "end": 17.73
+        },
+        {
+          "id": "SC0003",
+          "start": 17.73,
+          "end": 23.92
+        },
+        {
+          "id": "SC0004",
+          "start": 23.92,
+          "end": 29.63
+        },
+        {
+          "id": "SC0005",
+          "start": 29.63,
+          "end": 36.15
+        },
+        {
+          "id": "SC0006",
+          "start": 36.15,
+          "end": 43.13
+        },
+        {
+          "id": "SC0007",
+          "start": 43.13,
+          "end": 53.33
+        },
+        {
+          "id": "SC0008",
+          "start": 53.33,
+          "end": 61.64
+        },
+        {
+          "id": "SC0009",
+          "start": 61.64,
+          "end": 68.12
+        },
+        {
+          "id": "SC0010",
+          "start": 68.12,
+          "end": 83.25
+        }
+      ],
+      "candidateNarration": [
+        "Eleven men died when the Deepwater Horizon exploded.",
+        "Before the explosion, the crew ran a test to see whether the well was safe.",
+        "The test said it was not. They decided it was.",
+        "How did experienced people read a warning and talk themselves out of it?"
+      ],
+      "scope": "original facts retained; this example is a before-voice editorial reorder/paraphrase, not actual source audio or an upload-ready film"
+    },
+    {
+      "film": 741,
+      "originalWordsBefore": 133,
+      "candidateWordsBefore": 26,
+      "originalWarnings": [
+        {
+          "role": "audience-first-minute",
+          "scene": "SC0007",
+          "code": "central-question-late-script",
+          "severity": "warn",
+          "detail": "the first substantive story question begins after 133 script words (\"So who saw this coming?\"); script-order evidence, not an audio clock",
+          "fix": "Before generating narration, bring the existing central question or its factual contrast into the opening, with the specific subject and stakes. Preserve claim qualifications and give evidence later; do not add a second duplicate question just to pass."
+        }
+      ],
+      "candidateWarnings": [],
+      "originalQa": [
+        {
+          "code": "central-question-late-script",
+          "scene": "SC0007",
+          "detail": "the first substantive story question begins after 133 script words (\"So who saw this coming?\"); script-order evidence, not an audio clock. Before generating narration, bring the existing central question or its factual contrast into the opening, with the specific subject and stakes. Preserve claim qualifications and give evidence later; do not add a second duplicate question just to pass."
+        }
+      ],
+      "candidateQa": [
+        {
+          "code": "hook-long-sentence",
+          "scene": "S1",
+          "detail": "The first sentence has 26 words; a hook lands in 6 to 15."
+        }
+      ],
+      "sourceScenes": [
+        {
+          "id": "SC0001",
+          "start": 0,
+          "end": 8.43
+        },
+        {
+          "id": "SC0002",
+          "start": 8.43,
+          "end": 18.57
+        },
+        {
+          "id": "SC0003",
+          "start": 18.57,
+          "end": 24.31
+        },
+        {
+          "id": "SC0004",
+          "start": 24.31,
+          "end": 32.19
+        },
+        {
+          "id": "SC0005",
+          "start": 32.19,
+          "end": 39.55
+        },
+        {
+          "id": "SC0006",
+          "start": 39.55,
+          "end": 47.81
+        },
+        {
+          "id": "SC0007",
+          "start": 47.81,
+          "end": 54.13
+        },
+        {
+          "id": "SC0008",
+          "start": 54.13,
+          "end": 61.4
+        },
+        {
+          "id": "SC0009",
+          "start": 61.4,
+          "end": 69.54
+        },
+        {
+          "id": "SC0010",
+          "start": 69.54,
+          "end": 77.34
+        }
+      ],
+      "candidateNarration": [
+        "For about a month before the Teton Dam failed, the water in monitoring wells beside it was rising fast, in places faster than the reservoir itself.",
+        "So who saw this coming?",
+        "Those readings were on their way to the dam's designers in Denver, on the usual schedule. They arrived the day after the dam was gone.",
+        "On June fifth, nineteen seventy-six, it washed away in a single morning. Eleven people died."
+      ],
+      "scope": "original facts retained; this example is a before-voice editorial reorder/paraphrase, not actual source audio or an upload-ready film"
+    }
+  ]
+}

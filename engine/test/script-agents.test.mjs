@@ -113,3 +113,15 @@ test("first-minute agent accepts concrete cross-genre hooks and does not reward 
   assert.ok(audienceFirstMinute(L1("In 2025.")).some(f=>f.code==="no-concrete-hook"));
   assert.ok(audienceFirstMinute(L1("Welcome to this documentary.")).some(f=>f.code==="announcing-opener"));
 });
+test("before expensive media generation a real but delayed central question is flagged by word count, not fake seconds",async()=>{
+  const {audienceFirstMinute}=await import("../src/script-agents.mjs");
+  const lines=[
+    {sc:"S1",narration:"The rig exploded in the Gulf. The crew fought to escape."},
+    {sc:"S2",narration:"The story of the well began with a complex series of preparations. The drilling crew had worked for several months in deep water. The company had planned to complete its work that evening. The people on shore were watching."},
+    {sc:"S3",narration:"Why did the safety test fail to warn the crew?"},
+  ];
+  const finding=audienceFirstMinute(lines).find(x=>x.code==="central-question-late-script");
+  assert.ok(finding);assert.equal(finding.scene,"S3");assert.match(finding.detail,/script words/);
+  assert.equal(audienceFirstMinute([lines[0],lines[2],lines[1]]).some(x=>x.code==="central-question-late-script"),false);
+  assert.equal(audienceFirstMinute(lines.slice(0,2)).some(x=>x.code==="central-question-late-script"),false);
+});

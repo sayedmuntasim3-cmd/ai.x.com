@@ -8,6 +8,7 @@
  */
 
 import { openingStorySignal } from "./opening-hook.mjs";
+import { substantiveQuestion } from "./voice-coach.mjs";
 
 /** @typedef {{ sc: string, start?: number, end?: number, narration: string }} Line */
 /** @typedef {{ role: string, scene: string, code: string, severity: "warn" | "block", detail: string, fix: string }} AgentFinding */
@@ -190,6 +191,27 @@ export function audienceFirstMinute(lines) {
   if (announce.test(s)) out.push({ role: "audience-first-minute", scene: first.sc, code: "announcing-opener", severity: "warn", detail: `the opening announces instead of landing ("${s.slice(0, 90)}")`, fix: "Open on the subject’s specific action, discovery, stakes, contrast or question; cut the announcement." });
   const concrete = openingStorySignal(s);
   if (!concrete) out.push({ role: "audience-first-minute", scene: first.sc, code: "no-concrete-hook", severity: "warn", detail: `the first sentence has no specific action, quantity, contrast or question ("${s.slice(0, 90)}")`, fix: "Give the viewer a concrete reason to stay in the first breath: the real stakes, a discovery, a surprising specific fact, or an answerable question." });
+  // BEFORE a voice or picture render is ordered, expose a delayed explicit
+  // story question. This is a word-count editorial check (not a claimed
+  // exact 15-second measurement); films with an implicit promise need not
+  // manufacture a literal question. Actual 728/741 had real central
+  // questions, but only after ~50–60 seconds of already-rendered narration.
+  let spokenWords=0;
+  let late=null;
+  for(const line of lines){
+    for(const sentence of sentencesOf(line.narration)){
+      const n=sentence.split(/\s+/).filter(Boolean).length;
+      if(substantiveQuestion(sentence,n)){late={line,sentence,wordsBefore:spokenWords};break;}
+      spokenWords+=n;
+      if(spokenWords>=180)break;
+    }
+    if(late||spokenWords>=180)break;
+  }
+  if(late&&late.wordsBefore>45){
+    out.push({role:"audience-first-minute",scene:late.line.sc,code:"central-question-late-script",severity:"warn",
+      detail:`the first substantive story question begins after ${late.wordsBefore} script words ("${late.sentence.slice(0,100)}"); script-order evidence, not an audio clock`,
+      fix:"Before generating narration, bring the existing central question or its factual contrast into the opening, with the specific subject and stakes. Preserve claim qualifications and give evidence later; do not add a second duplicate question just to pass."});
+  }
   return out;
 }
 
