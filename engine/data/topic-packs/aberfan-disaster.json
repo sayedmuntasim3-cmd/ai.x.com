@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "aberfan-disaster",
+  "topic": "aberfan-disaster",
+  "title": "aberfan-disaster",
+  "builtAt": "2026-12-25T10:44:36.969Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "aberfan-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

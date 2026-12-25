@@ -2,6 +2,17 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
+
+- **What:** `render/cinema/` builds the real ground of an event (USGS heights and aerial photographs, public domain), puts the structure on it, computes the flood (shallow-water equations) and films it in Blender on free runners: `cinema-3d.yml`, one spec for each place in `engine/data/cinema/`. No model call, no key, no money. First place: Teton Dam, 7 shots, 47 s.
+- **In a film:** a film whose topic is that place shows each shot once, on the line that says it (`render/cinema/cinema-shots.mjs`, through the planned drawings' own door), with "3D RECONSTRUCTION" in the corner, the flood heard under it, and the kit telling the owner to answer Yes to "Altered or synthetic content". The clips live in the bank `cinema-teton-dam`; without them a film is made as before.
+- **Checked:** computed peak about 79,600 m3/s (the script's sources: one to more than two million cubic feet a second, 28,000 to 57,000 m3/s; ours opens in 30 s for the screen, so it is higher; the kit says the timing is shortened). A 30 s test film put the shot on "the crest of the dam sagged" with its label and sound.
+- **Not proven yet:** a whole Teton film with the shots in it.
+
+## 25 Dec 2026, one picture six times after #703 (claude/pic-distinct, not merged)
+
+- Cause: the names rule had four quiet pictures for 17 shots (Deepwater 725). Most showings 6 -> 4 on a replay; distinct stays 220 (main) of 279. Details and what is not proven: `docs/missions/pictures10/distinct.md`.
+
 ## 25 Dec 2026: Maya voice, owner's explicit choice
 
 - Existing Ember `zupona-narrator-f2` now visible as Maya, female #1; Rim #2. No recipe, original audio file, synthesis backend, or male choice changed. Owner auditioned the actual Ember 722 hook review. Verify picker, preview bytes and API dispatch; no new synthesis needed.
@@ -734,6 +745,9 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - 25 Dec 2026 · hook #697 · actual 59.83s picture render was technically time-correct but had graphics fallback and wrong-phase imagery; corrected source 13.033s A/B review rendered and privately delivered. Fixed opaque-card fallback to preserve the real backdrop and disabled human-count animation on first-15s factual cards. Verified exact spoken qualifier and full decoded 391-frame sample. Film's 452-shot preflight visual gate remains FAIL; keep draft, no release.
 
 - 25 Dec 2026 · hook #697 · recovered actual licensed 5-second event/rescue clips from the existing owner bank; verified all bytes and visual content. Two 5s+ still slots became four source-window cuts preserving 391 opening frames and 53,560 full-plan frames. Actual 13.033s 1080p review with original voice delivered, 62 focused tests pass. Full quality/H1–H11 remain HOLD.
+## 25 Dec 2026: Picture Down 10 (stored banks)
+Cut bank builds are now weighed by usable pictures; newspaper search capped at 6 min; kinds refused after looking at 48 pictures of each live bank; 53 Teton report pictures added. No upload, no film has used them. Notes: docs/missions/pictures10/d10.md.
+
 ## 2026-12-25: broken-frame blockers of films 724 and 725 (branch claude/pic-gate-frames)
 Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
 still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
@@ -752,3 +766,11 @@ A full 8:34 original-voice review (100 actual 1080p/24 shots) from 97 verified a
 
 ## 25 Dec 2026 · hook #697 · Old River actual word-clock proof
 New live bank 356 records but still lacks a passing full film. Prior 705 actual words exposed the 9.74s Low Sill stat blocking its own question; bounded source-linked setup fallback preserves existing clocks and places actual question complete at ~10.17s. 125 joint tests; raw voice not in retrieved artifact, no render or audience claim. Full 8:34 Deepwater review delivered for owner review, still 6.5/10 editorial. No merge.
+## 25 Dec 2026: Picture Down 10 (report pictures)
+
+Johnstown +35 (ASCE 1891 report, McLaurin 1890) and St. Francis +26 (1928 commission report) public-domain report pictures; Teton refuses 1872 views and old paintings. Local picks builds clean; no live bank build yet. Details: docs/missions/pictures10/d10.md.
+
+## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
+Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.
+
+- 25 Dec 2026 · hook #697 · integrated latest-main picture/cinema code in isolated replay: 197 joint focused tests and strict typecheck passed. 14 new verified public source files, 88 distinct in 457-shot Old River plan; full guard still failed (121 plain cards; longest run 41). Draft HOLD; not a full render, release, or audience pass.

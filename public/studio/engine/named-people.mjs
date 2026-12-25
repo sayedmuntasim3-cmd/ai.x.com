@@ -10,6 +10,7 @@
  * The names are found by the research crew's own finder (research-crew.mjs); here only what proves a name is a person.
  */
 import { capitalisedRuns, classify } from "./research-crew.mjs";
+import { MIN_PHOTO_WIDTH } from "./topic-banks.mjs";
 
 const COMPASS = /^(?:North|South|East|West|New|Fort|Saint|San|Los|Upper|Lower|Old|Great)\b/;
 /** A verb after the name, or a role before it, says a person is meant ("Ezell said", "a tool pusher named ..."). */
@@ -68,7 +69,7 @@ export function peopleNamed(sentences) {
   return { named, roll, people };
 }
 
-const PEOPLE = /\b(?:people|persons?|man|men|wom[ae]n|crews?|crew ?members?|teams?|members?|workers?|officials?|officers?|sailors?|soldiers?|guardsm[ae]n|airm[ae]n|personnel|staff|volunteers?|responders?|students?|residents?|famil(?:y|ies)|group|crowd|speaks?|speaking|speech|address(?:es|ing)|briefs?|briefing|conference|meeting|hearing|testif\w+|interview\w*|visits?|meets?|president|secretary|admiral|governor|senator|commander|captain|director|portrait|wearing|looks? on|poses?|posing|questions?)\b/i;
+const PEOPLE = /\b(?:people|persons?|man|men|wom[ae]n|crews?|crew ?members?|teams?|members?|workers?|officials?|officers?|sailors?|soldiers?|guardsm[ae]n|airm[ae]n|medics?|firefighters?|rescuers?|personnel|staff|volunteers?|responders?|students?|residents?|famil(?:y|ies)|group|crowd|speaks?|speaking|speech|address(?:es|ing)|briefs?|briefing|conference|meeting|hearing|testif\w+|interview\w*|visits?|meets?|president|secretary|admiral|governor|senator|commander|captain|director|portrait|wearing|looks? on|poses?|posing|questions?)\b/i;
 /** Two or more names in a row, comma or "and" between them ("Sam Gibbs, John Schmerfeld, ..."). */
 const NAME_LIST = /\b\p{Lu}\p{Ll}+ (?:\p{Lu}\. )?\p{Lu}\p{Ll}+(?:, | and )\p{Lu}\p{Ll}+ (?:\p{Lu}\. )?\p{Lu}\p{Ll}+/u;
 
@@ -97,10 +98,13 @@ export const recordNames = (r, people) => people.some((p) => {
 /** What may stand quietly over a name, best first. */
 const QUIET = [/\b(?:memorial|remembrance|wreath|candles?|monument|gravestones?)\b/i, /\b(?:sunset|sunrise|dusk|dawn|calm (?:water|sea))\b/i, /\b(?:rig|platform|drill ?ship|drilling unit)\b/i, /\b(?:sea|ocean|water|river|lake|sky|dam|bridge|tower|vessels?|ships?|boats?|tanker|cutter|helicopter|aircraft)\b/i];
 // Read in the title and in what the eyes saw only: a caption speaks of the whole event.
-const NOT_QUIET = /\b(?:ASTER|MODIS|MISR|TerraSAR|SAR|satellite|top-?hat|dome|observations?|fishermen|sampling|samples?|contain\w*|crude|reference material|burns?|leak|slick|spill(?:ed)?|animation|flight|map|chart|graph|diagram|figure|schematic|document|page|report|logo|seal|poster|newspaper|protest\w*|birds?|turtles?|dolphins?|oiled|globs?|dead|body|bodies|skim\w*|booms?|clean\w*|work\w*|deploy\w*|tar ?balls?|egrets?|beach\w*|marsh\w*|dispersant|photo essay)\b|closure|oilspill/i;
+const NOT_QUIET = /\b(?:ASTER|MODIS|MISR|TerraSAR|SAR|satellite|top-?hat|dome|observations?|fishermen|sampling|samples?|contain\w*|crude|reference material|burns?|leak|slick|spill(?:ed)?|animation|flight|map|chart|graph|diagram|figure|schematic|document|page|report|logo|seal|poster|newspaper|protest\w*|birds?|turtles?|dolphins?|oiled|globs?|separat\w*|dead|body|bodies|skim\w*|booms?|clean\w*|work\w*|deploy\w*|tar ?balls?|egrets?|beach\w*|marsh\w*|dispersant|photo essay)\b|closure|oilspill/i;
 /** A quiet picture without people: its rank (lower is better), or -1. @param {any} r */
 export function quietRank(r) {
-  if (showsPeople(r) || NOT_QUIET.test(`${r?.sourceTitle ?? r?.title ?? ""} . ${r?.eyes?.sees ?? ""}`) || r?.document) return -1;
+  // `document` is a small figure shown framed. The bank build also marks every hand-picked Commons photograph so, at 1920 px
+  // (scripts/build-bank.mjs pickAssets): Deepwater's own fire and drill-ship pictures were lost here.
+  const figure = r?.document && !(Number(r.width) >= MIN_PHOTO_WIDTH);
+  if (showsPeople(r) || NOT_QUIET.test(`${r?.sourceTitle ?? r?.title ?? ""} . ${r?.eyes?.sees ?? ""}`) || figure) return -1;
   return QUIET.findIndex((q, i) => q.test(i < 3 ? recordText(r) : String(r?.sourceTitle ?? r?.title ?? "")));
 }
 
@@ -157,6 +161,35 @@ export function quietChoices({ v, who, dead, line }, o) {
 /** Does the shot's own record already allow it under these names? @param {{ v: any, who: string[], dead: boolean }} shot */
 export const trueUnderNames = ({ v, who, dead }) => (dead ? [0, 1, 2].includes(quietRank(v)) || (recordNames(v, who) && !NAME_LIST.test(recordText(v))) : !showsPeople(v) || recordNames(v, who));
 
+/** One picture is shown at most this often, and a picture that stays on over the next shot stays this long at most (render/hold-limit.mjs LIMIT). */
+export const NAMES_LIMIT = Object.freeze({ showings: 5, hold: 9 });
+
+/** How often a picture comes on screen: one that stays on over neighbouring shots counts once. @param {any[]} video @param {string} url */
+export const showingsOf = (video, url) => video.filter((v, i) => String(v.url ?? "") === url && String(video[i - 1]?.url ?? "") !== url).length;
+
+/**
+ * The picture beside the shot, when it may stay on over it: a still that is quiet or names these people, and the whole stretch
+ * stays within the hold limit. No new showing, so no new return.
+ * @param {any[]} video @param {{ v: any, who: string[], dead: boolean }} shot @param {Map<string, any>} records
+ * @returns {any} the entry to put, or undefined
+ */
+function besideToHold(video, { v, who, dead }, records) {
+  const i = video.indexOf(v);
+  for (const step of [-1, 1]) {
+    const n = video[i + step];
+    const url = String(n?.url ?? "");
+    if (!n || !PICTURED.has(String(n.type)) || !STILL.test(url) || url === String(v.url) || n.elsewhere || n.owner) continue;
+    const record = { ...records.get(url), ...n, caption: records.get(url)?.caption };
+    const rank = quietRank(record);
+    if (!((!dead && recordNames(record, who)) || (rank >= 0 && (!dead || rank <= 2)))) continue;
+    let from = Number(v.start), to = Number(v.end);
+    for (const d of [-1, 1]) for (let k = i + d; String(video[k]?.url ?? "") === url; k += d) { from = Math.min(from, Number(video[k].start)); to = Math.max(to, Number(video[k].end)); }
+    if (to - from > NAMES_LIMIT.hold) continue;
+    return records.get(url) ?? { url, title: n.sourceTitle, sourcePageUrl: n.sourcePageUrl, licence: n.licence, credit: n.credit };
+  }
+  return undefined;
+}
+
 /** A public office-holder as the subject of a picture: named at the start of its title or caption. */
 const OFFICE = /^.{0,40}?\b(President|Vice President|Prime Minister|Senator|Governor|Secretary(?: of (?:the )?\p{Lu}\p{Ll}+)?) +((?:\p{Lu}[\p{L}.'’-]* +){0,2}\p{Lu}[\p{L}'’-]+)/u;
 
@@ -180,8 +213,10 @@ export function officialsOffTheirLines(video, captions, records) {
 }
 
 /**
- * The last check on the finished plan: every shot under a named person is judged by the pictures' own words, a wrong one takes
- * a quiet picture of the bank. What the words do not say the eyes look for (render/last-look.mjs).
+ * The last check on the finished plan: every shot under a named person is judged by the pictures' own words. A wrong one takes
+ * a quiet picture of the bank not yet shown, else the fitting picture beside it stays on, else the quiet one least shown: a bank
+ * with four quiet pictures put one on screen six times (Deepwater film 725). What the words do not say the eyes look for
+ * (render/last-look.mjs).
  * @param {any[]} video changed in place through `put`
  * @param {{ captions: any[], bank?: any[], bad?: Set<string>, accept?: (e: any) => boolean, refuse?: (url: string) => boolean,
  *   put: (shot: any, entry: any) => void }} o
@@ -193,12 +228,15 @@ export function keepNamesTrue(video, o) {
   const at = timesShown(video);
   const records = new Map((o.bank ?? []).map((e) => [urlOf(e), e]));
   const officials = officialsOffTheirLines(video, o.captions, records).filter((x) => !shots.some((y) => y.v === x.v));
-  for (const shot of [...shots, ...officials]) {
+  for (const shot of [...shots, ...officials].sort((a, b) => Number(a.v.start) - Number(b.v.start))) {
     // A bank picture's caption is part of its own words; the shot carries only the title.
     if (!(/** @type {any} */ (shot).official) && trueUnderNames({ ...shot, v: { caption: records.get(String(shot.v.url))?.caption, ...shot.v } })) continue;
     const v = shot.v;
     // Truth first: a quiet picture seen a moment ago is better than other people under this name.
-    const pick = quietChoices(shot, { ...o, at, again: true })[0];
+    const choices = quietChoices(shot, { ...o, at, again: true });
+    const shown = (/** @type {any} */ e) => showingsOf(video, urlOf(e));
+    // Past the limit only when there is nothing else: a repeat still beats other people under the name.
+    const pick = choices.find((e) => !shown(e)) ?? besideToHold(video, shot, records) ?? choices.find((e) => shown(e) < NAMES_LIMIT.showings) ?? choices[0];
     if (!pick) { out.left.push({ id: String(v.id), title: String(v.sourceTitle ?? "") }); continue; }
     const from = String(v.sourceTitle ?? "");
     o.put(v, pick);
