@@ -1,0 +1,34 @@
+# One-off voice audit (25 Dec 2026), measure part: every sample in docs/voices/audit-2026-12-25/samples, measured in one run
+# by the 23 Dec bench tool (UTMOSv2 x3 repetitions on five 10 s windows, words heard back, pace, pitch, DNSMOS). Branch only.
+name: Voice audit measure
+on:
+  push:
+    branches: [claude/voice-audit]
+    paths: ['docs/voices/audit-2026-12-25/MEASURE']
+permissions:
+  contents: write
+concurrency: { group: voice-audit-measure, cancel-in-progress: true }
+env:
+  D: docs/voices/audit-2026-12-25
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Measure every sample
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q soundfile faster-whisper "av<16" librosa speechmos "git+https://github.com/sarulab-speech/UTMOSv2.git"
+          pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          rm -f $D/scores.jsonl
+          python $D/measure.py $D/scores.jsonl $D/passage.txt $D/samples/*.mp3
+      - name: Commit the scores
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add $D/scores.jsonl; git commit -m "Voice audit: scores" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 10; done
