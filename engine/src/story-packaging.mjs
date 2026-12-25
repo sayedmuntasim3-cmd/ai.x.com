@@ -307,14 +307,24 @@ export function storyChapters(scenes, total, o = {}) {
 
 // ------------------------------------------------------------------------------------------------ Shorts
 
+/** A conservative fragment guard on Shorts source text, not a grammar proof.
+ * @param {string} text */
+export function shortLineComplete(text) {
+  const x = text.trim();
+  if (!x || (!x.endsWith("?") && /^(?:made|went|came|wash|washed|were|was|had|have|been|swept|carried|took|pulled|dragged|lifted|struck|reached|found|said|caused)\b/i.test(x)) || /(?:\b(?:and|or|of|to|at|in|for|with|than|swept|carried|took|pulled|dragged|lifted|struck|reached|found|said|caused|was|were|had)|\b(?:a|an|the))\s*[.!?…]*$/i.test(x)) return false;
+  if (x.endsWith("?") && !/^(?:why|what|where|when|who|whose|which|how|did|do|does|is|are|was|were|can|could|would|will|has|have|had|should|may|might)\b/i.test(x)) return false;
+  return true;
+}
+
 /**
  * How well a run of sentences stands alone as a Short: its first line must stop a thumb without the film around it, the
  * failure or the surprise must be inside it, and it must end on a line that lands. Added to shorts-pick.mjs's own score.
  * @param {string[]} texts
  */
-export function shortStoryScore(texts) {
+export function shortStoryAnalysis(texts) {
   const lines = readLines(texts.join("\n\n"));
-  if (lines.length < 2) return 0;
+  const empty = { score: 0, setup: null, turn: null, payoff: null, complete: false, basis: "narration cues, not semantic review" };
+  if (lines.length < 2) return empty;
   const a = lines[0], z = lines[lines.length - 1], peak = Math.max(...lines.map((l) => l.heat));
   // The moment itself is the Short people send on; what came of it years later is not.
   const moment = peakMoment(lines);
@@ -331,7 +341,20 @@ export function shortStoryScore(texts) {
   if (z.turn || z.heat >= 2 || z.why) v += 0.8;
   if (lines.some((l) => l.why || l.compare)) v += 0.7;
   if (/\b(?:million dollars|congress|act|program(?:me)?|guidelines|lawsuits?|sued|committee|for decades)\b/i.test(texts.join(" "))) v -= 3;
-  return v;
+  // Report what was actually said, not a generated synopsis. All three
+  // cues must occupy separate ordered lines. A teaser is not a payoff.
+  const setup = shortLineComplete(a.text) && !a.filler && (!DANGLES.test(a.text) || /^(?:in|on|at|by)\b/i.test(a.text)) ? a.text : null;
+  const middle = lines.slice(1, -1).filter(l => shortLineComplete(l.text) && !l.filler && !l.question && (l.why || l.turn || l.heat >= 2))
+    .sort((x, y) => Number(y.why) + Number(y.turn) + y.heat - Number(x.why) - Number(x.turn) - x.heat);
+  const turn = middle[0]?.text ?? null;
+  const forward = /\b(?:everything changed|what happened next|will matter|would matter|would prove|story (?:starts|begins)|we will see|found something else|something else that|there was another|one more thing)\b/i.test(z.text);
+  const payoff = shortLineComplete(z.text) && !z.question && !z.filler && !z.loop && !forward && (z.why || z.stake || z.heat >= 1.5 || z.number) ? z.text : null;
+  return { score: v, setup, turn, payoff, complete: Boolean(setup && turn && payoff), basis: empty.basis };
+}
+
+/** Existing story preference, kept compatible for other callers. @param {string[]} texts */
+export function shortStoryScore(texts) {
+  return shortStoryAnalysis(texts).score;
 }
 
 // ------------------------------------------------------------------------------------------------ the description's first lines
