@@ -822,6 +822,7 @@ export async function applyHookFloor(t, o, log) {
  */
 export async function applyColdOpen(t, o, log) {
   if (o.coldOpen === false || process.env.NO_COLD_OPEN) return;
+  if (t.video[0] && cinemaOf(t.video[0])) { log("cold open: the film opens on the filmed reconstruction of the event."); return; }
   try {
     const { coldOpen } = await import("../engine/src/cold-open.mjs");
     const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");

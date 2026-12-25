@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
+
+- **Owner, after watching the Teton film (run 51775456023):** the hook and the retention are bad, and "Internet Archive" stands on the pictures. He is right: the first minute was 6 s of blurred tape, 18.6 s of cards and a tourist film titled "Utah!"; over the whole film only 8 to 27% of each 3 minutes was moving footage. **Our retention score gave that 9.4: do not trust it** (hook team, #697).
+- **Opening:** a place's spec marks one shot `opens`; it is the film's first picture and comes back on its own line. Two 3D shots told in one breath no longer push each other out.
+- **Four new Teton shots** for the first minute (`tall`, `filling`, `morning`, `rock`). On that film's own timeline 36.6 s of the first minute are 3D shots, before 7.
+- **Names:** #714 brought in (it had a conflict, and `process` broke its engine check). Credits stay in the description and the credits files.
+- **Checked:** 87 tests of the touched parts, typecheck, `npm run check`, stills of the four shots. Not proven yet: a new film with them.
+
 ## 25 Dec 2026, Cinema 3D for any place, from its name alone (branch `claude/pensive-hawking-gogriu`)
 
 - **What:** `cinema-3d.yml` with `name: St. Francis Dam` finds the coordinate (our fact packs, then Wikipedia), builds the ground, and three camera moves find their own path over it (`auto_camera.py`). A film with that topic finds the clips in the bank by itself; no code change for a new place. The corner says "The place today · 3D view", and the shots take quiet lines about the land, never the event.

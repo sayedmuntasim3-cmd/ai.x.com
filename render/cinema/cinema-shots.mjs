@@ -13,7 +13,7 @@ export const CINEMA_LABEL = "3D reconstruction";
 /** The same corner over a place shown as it stands now (render/cinema/new-place.mjs): nothing that happened there is rebuilt. */
 export const TODAY_LABEL = "The place today · 3D view";
 export const cinemaLabel = (/** @type {any} */ c) => (c?.today ? TODAY_LABEL : CINEMA_LABEL);
-/** No reconstruction stands in a film's first seconds (visual-plan.mjs keeps them for the first real picture). */
+/** A line said in a film's first seconds asks for no reconstruction: only the shot its spec marks `opens` stands there. */
 export const CINEMA_FROM = 3;
 /** The shortest time a reconstruction is on screen, seconds. */
 const LEAST = 4.5;
@@ -54,7 +54,9 @@ export function cinemaMoments(place, manifest, captions, o) {
   /** @type {{ at: number, start: number }[]} */
   const marks = [];
   for (const w of words) for (const p of plain(w.text).split(" ").filter(Boolean)) { marks.push({ at: line.length, start: Number(w.start) }); line += `${p} `; }
+  /** @type {any[]} */
   const moments = [];
+  const graphicOf = (/** @type {any} */ shot, /** @type {any} */ clip) => ({ template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds), ...(place.today ? { today: true } : {}), ...(shot.sound ? { sound: shot.sound } : {}) } } });
   for (const shot of place?.shots ?? []) {
     const clip = manifest?.clips?.[shot.id];
     if (!clip?.ok || !clip.file) continue;
@@ -66,10 +68,16 @@ export function cinemaMoments(place, manifest, captions, o) {
       const { m, mark } = hit;
       moments.push({
         at: mark.start, quote: m[0], source: "cinema", seconds: Math.min(8, Number(clip.seconds)),
-        graphic: { template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds), ...(place.today ? { today: true } : {}), ...(shot.sound ? { sound: shot.sound } : {}) } } },
+        graphic: graphicOf(shot, clip),
       });
       break;
     }
+  }
+  // The event itself is the film's first picture, sharp and at once (film 741 opened on six blurred seconds of old tape). It still comes back on its own line.
+  const opens = (place?.shots ?? []).find((/** @type {any} */ s) => s.opens && manifest?.clips?.[s.id]?.ok && manifest.clips[s.id].file);
+  if (opens && moments.length) {
+    const seconds = Number(manifest.clips[opens.id].seconds);
+    moments.push({ at: 0, opens: true, quote: "(the opening)", source: "cinema", seconds: Math.min(6, seconds), graphic: graphicOf(opens, manifest.clips[opens.id]) });
   }
   moments.sort((a, b) => a.at - b.at);
   // The breaking is told in a few quick lines: each shot gives way to the next one's words, and none is too short to be seen.
