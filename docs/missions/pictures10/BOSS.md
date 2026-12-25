@@ -1,4 +1,17 @@
-# Picture Boss: where it stands (25 Dec 2026, 02:35 UTC). Resume here
+# Picture Boss: where it stands (25 Dec 2026, 04:15 UTC). Resume here; only this first section is needed
+
+## Newest (true where older lines differ)
+- **#703 (names rule, two judges, subjects, banks of #700) and #702 (BOSS 2) are merged and live** (main 8abc693a). Site checked: health 200, pages load. The last check, "platform", on 8abc693a was still running: look once. PR #700 needs nothing more.
+- **Five bank builds run from main since 04:05 UTC** (limit 300, --no-owner-library): Johnstown 51721615123, St. Francis 51721628764, Oroville 51721642056, Molasses 51721656314, Vajont 51721670745. About an hour each; each stores itself live. When done: conclusion, "stored" or "the stored bank stays" in the log, the sheet in the artifact by eye (how many of 48 are real; trials: 44, 39, 40, 40, 48), and that /api/banks/index.json lists all five (they write the index in parallel: one can lose its entry; then build that one again).
+- **Films: BOSS 2 owns the film slot.** Next is Teton (voice 727) from claude/modest-johnson-fh6ou8 = main + #703 + #704. Start no film. BOSS 2 sends the run number. When its artifact "film-<voice>-plan" is there: `python3 -I tools/plansheet.py <dir> out.jpg 40 7`, judge the 40 by eye (right / weak / wrong), send the wrong ones to BOSS 2. Earlier by eye: 725 5/18/17, 726 4/12/24.
+- **Scores:** Deepwater 711 7.9 (pictures 4.5), 725 8.5 (5.8), 726 with longer shots 8.2 (5.3): so claude/pic-d8-presentation is NOT to be merged. Johnstown 724 8.6 (5.2). Teton best 8.0, 51591905593 7.9 (4.3).
+- The machine's "words shown" percentage is far too kind: never report it without the eye count.
+- **Drawings, also for how-it-works and decision lines, are BOSS 2's.** Do not build them.
+- **Open for the picture team, in this order:** (1) own pictures for Silver Bridge (1 of 48) and Old River (33 own); (2) quiet pictures without people for Deepwater; (3) a line that names another event (Texas City) shows the film's own fire; (4) 140 same-picture pairs in Deepwater; (5) when the judges are proven, let them act.
+- All Downs (1-9) are closed, their notes are d1.md to d9.md. At most 2 working sessions: the boss and one Down.
+- The Chemical Safety Board's animation: rights not confirmed, not to be used.
+- A merge is stopped by the permission check: do other work, repeat the exact call once as the last one, or ask the owner in one plain question; his yes in his own words worked. Main moving makes a new commit id, so ask only when the PR is final.
+- The engine CI job has no ffmpeg: a test there may not need it.
 
 ## Newest (replaces what differs below)
 - **Proof film 726: 8.2, pictures 5.3; film 725: 8.5, pictures 5.8.** Longer shots (d8) are taken back out; they stay on their branch.
