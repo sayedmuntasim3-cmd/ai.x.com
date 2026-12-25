@@ -16,8 +16,8 @@
 - Kept out: a drawing; a real record the line matcher or our eyes tie to those words (stock footage never counts); a sentence with
   deaths, or a named person, under the shot; the cold open; 30 % AI shots reached; a third AI shot in a row; no file.
 - A real picture tied to words somewhere never leaves the film: its last showing stays.
-- A real picture that lost its only shot this way is first offered a shot still showing a picture again (`rehomeDisplaced`): the
-  fresh-picture rules, no named person, and at least as many shared words as on its own line. Else it leaves.
+- A real picture that lost its only shot this way leaves the film. Rehoming it on a repeat shot (`rehomeDisplaced`) is built but
+  **off** (`ZUPONA_ORDERED_REHOME=on` to measure it).
 - A later showing of a picture already shown ("nothing fitting was free") is not protected: an ordered picture whose words are there
   takes it. The real picture stays at its first showing.
 - A scene whose own shot is a drawing, a tied real picture, another scene's or a third AI shot in a row takes a free shot of the same sentence (nearest first), else one of the
@@ -25,17 +25,20 @@
 - A clip: 0-5 s and 5-10 s on the line's shot and a neighbour of the same or next sentence; one piece when the shot is over 5.2 s.
 - Always `ai`, chip "Illustration", counted in `aiIllustrations`. SHARED sets (no line) are not indexed or seated.
 
-## Replay with stand-in files (25 Dec, lists in `needed.json`)
+## Final numbers (25 Dec, rehoming off)
 Full replan of Johnstown and Deepwater, a stand-in file for each of the 128 scenes the lists now hold:
 
-| Film | scenes placed | AI shots | repeat shots without -> with | tied real pictures gone | untied: lost their shot / took a repeat shot / left |
-|---|---|---|---|---|---|
-| Johnstown (51658502740) | 66 of 66 | 72 of 403 (17.9 %) | 71 -> 19 | 0 | 21 / 4 / 17 |
-| Deepwater (51662354523) | 62 of 62 | 64 of 409 (15.6 %) | 69 -> 26 | 0 | 23 / 4 / 20 |
+| Film | scenes placed | AI shots | repeat shots without -> with | real pictures gone: tied / untied |
+|---|---|---|---|---|
+| Johnstown (51658502740) | 66 of 66 | 72 of 403 (17.9 %) | 71 -> 23 | 0 / 21 |
+| Deepwater (51662354523) | 62 of 62 | 64 of 409 (15.6 %) | 69 -> 30 | 0 / 23 |
 
+- The replay ran with rehoming on; the repeat column adds back its 4 shots a film (rehoming runs after seating, so nothing else
+  moves). `needed.json`'s repeat lists were made with it on: they miss those 8 shots.
 - "Untied" pictures are real ones nothing matched to their words; an ordered picture may replace them.
-- The 8 rehomed pictures, looked at: 1 right, 6 weak, 1 wrong (a containment diagram under "eleven men never came home").
-  One oil slick picture took two neighbouring shots. Counting shared words is a weak test of fit.
+- Rehoming, looked at: 1 right, 6 weak, 1 wrong (a containment diagram under "eleven men never came home"). Shared words are too
+  weak a test of fit.
+- With no ordered files, the Johnstown plan of this branch is byte for byte the plan of `main` (same SHA-256, both run here).
 - Teton (51591905593, older script, first list only): 18 of the 19 lines it says.
 - St. Francis and Old River: **no run with a prep or plan artifact is left**, so not replayed.
 - A replay that ended early (unsettled top-level await): `streamToFile` waited for ever when a write failed (full disk). Reproduced
