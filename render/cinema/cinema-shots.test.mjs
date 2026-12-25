@@ -105,3 +105,21 @@ test("only ground the free survey covers is filmed, and a silent Wikipedia is no
   assert.ok(own.ok && Math.abs((own.spec?.lat ?? 0) - 34.547) < 0.01, own.why);
   assert.match(busy.why, /did not answer \(HTTP 429\)/);
 });
+
+test("the event itself is the film's first picture, and comes back on its own line", async () => {
+  const { applyVisualPlan } = await import("../visual-plan.mjs");
+  const { applyColdOpen } = await import("../render-film.mjs");
+  const teton = cinemaPlaces().find((p) => p.id === "teton-dam");
+  const clips = { clips: Object.fromEntries(teton.shots.map((/** @type {any} */ s) => [s.id, { ok: true, file: `${s.id}.mp4`, seconds: s.seconds }])) };
+  const captions = [...spoken("two minutes later the reservoir broke through and more than a million cubic feet of water poured through the gap"), ...spoken("by noon the dam was gone", 400)];
+  const video = Array.from({ length: 150 }, (_, i) => ({ id: `S${i}`, scene: `S${i}`, type: "clip", url: `u${i}`, still: true, start: i * 4, end: i * 4 + 4, frames: 120 }));
+  const r = applyVisualPlan(video, { moments: cinemaMoments(teton, clips, captions, { url }) }, { captions, fps: 30 });
+  const seen = r.video.filter((v) => cinemaOf(v)).map((v) => [cinemaOf(v).shot, v.start]);
+  assert.deepEqual(seen[0], ["collapse", 0]);
+  assert.equal(seen[1][0], "low");
+  assert.ok(seen.some(([s, at]) => s === "collapse" && Number(at) >= 398), JSON.stringify(seen));
+  // The cold open that looks for old tape leaves it alone.
+  const t = { video: r.video, captions };
+  await applyColdOpen(t, { moments: { moments: [{ url: "tape", kind: "video", at: 5, score: 1, width: 1280 }] } }, () => {});
+  assert.equal(cinemaOf(t.video[0]).shot, "collapse");
+});

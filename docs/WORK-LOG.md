@@ -2,12 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-## 25 Dec 2026, voices: Miles and Clara join the Text → Voice list, Emon and Maya leave it (branch `claude/clever-allen-jr5bwu`)
+## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
 
-- The owner gave the choice away (CLAUDE.md, owner's decisions). Two new designed voices, no real person: Miles (medium man, 107-116 Hz) and Clara (light, soft woman, 214-225 Hz). Chosen from the designed voices by melody,
-  phrase change, pauses and words over three full readings each; measured, not heard. Nothing deleted: Emon's and Maya's recipes, ids and previews still work for old jobs.
-- All studio voices, New Documentary too, are now read by Qwen's own package at full precision (the C engine at int8 flattened them). On half of GitHub's machines that took over 90 minutes for 45 seconds;
-  the maker now measures which arithmetic the machine is fast at. Not yet seen on one of the slow machines. Details: `docs/missions/voice-hero/STATE.md`.
+- **Owner, after watching the Teton film (run 51775456023):** the hook and the retention are bad, and "Internet Archive" stands on the pictures. He is right: the first minute was 6 s of blurred tape, 18.6 s of cards and a tourist film titled "Utah!"; over the whole film only 8 to 27% of each 3 minutes was moving footage. **Our retention score gave that 9.4: do not trust it** (hook team, #697).
+- **Opening:** a place's spec marks one shot `opens`; it is the film's first picture and comes back on its own line. Two 3D shots told in one breath no longer push each other out.
+- **Four new Teton shots** for the first minute (`tall`, `filling`, `morning`, `rock`). On that film's own timeline 36.6 s of the first minute are 3D shots, before 7.
+- **Names:** #714 brought in (it had a conflict, and `process` broke its engine check). Credits stay in the description and the credits files.
+- **Checked:** 87 tests of the touched parts, typecheck, `npm run check`, stills of the four shots. Not proven yet: a new film with them.
 
 ## 25 Dec 2026, Cinema 3D for any place, from its name alone (branch `claude/pensive-hawking-gogriu`)
 
@@ -54,6 +55,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 ## 25 Dec 2026, one picture six times after #703 (claude/pic-distinct, not merged)
 
 - Cause: the names rule had four quiet pictures for 17 shots (Deepwater 725). Most showings 6 -> 4 on a replay; distinct stays 220 (main) of 279. Details and what is not proven: `docs/missions/pictures10/distinct.md`.
+
+## 25 Dec 2026, voices: Miles and Clara join the Text → Voice list, Emon and Maya leave it (branch `claude/clever-allen-jr5bwu`)
+
+- The owner gave the choice away (CLAUDE.md, owner's decisions). Two new designed voices, no real person: Miles (medium man, 107-116 Hz) and Clara (light, soft woman, 214-225 Hz). Chosen from the designed voices by melody,
+  phrase change, pauses and words over three full readings each; measured, not heard. Nothing deleted: Emon's and Maya's recipes, ids and previews still work for old jobs.
+- All studio voices, New Documentary too, are now read by Qwen's own package at full precision (the C engine at int8 flattened them). On half of GitHub's machines that took over 90 minutes for 45 seconds;
+  the maker now measures which arithmetic the machine is fast at. Not yet seen on one of the slow machines. Details: `docs/missions/voice-hero/STATE.md`.
 
 ## 25 Dec 2026: Maya voice, owner's explicit choice
 

@@ -23,6 +23,7 @@ import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { judgeUrls, seeAnyone, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
+import { screenCredits } from "../engine/src/credit-chips.mjs";
 
 /**
  * Only the eyes' own "no" (under OWN_DOUBT) changes a picture. A doubtful refusal is marked and left: on Old River run
@@ -94,7 +95,8 @@ export function swap(v, c) {
   v.licence = c.licence ?? null;
   v.sourceTitle = c.sourceTitle ?? "";
   v.credit = c.credit ?? "";
-  if (v.chip) v.chip = c.credit ?? v.chip;
+  // The old picture's corner words go with it; the new picture's source is drawn only with screen credits on.
+  if (v.chip) v.chip = c.credit === undefined ? v.chip : screenCredits() ? c.credit : "";
   moveAiLabel(v, c);
   if (c.author) v.author = typeof c.author === "string" ? { name: c.author, of: c.url } : c.author;
   if (Number.isFinite(c.relevance)) v.relevance = c.relevance; else delete v.relevance;
