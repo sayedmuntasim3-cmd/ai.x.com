@@ -1,6 +1,44 @@
 {
  "_": "Photographs and figures cut out of public-domain government reports, per topic id. Each was looked at before it was listed. figures: [PDF page, crop x0 y0 x1 y1 as parts of the page, caption].",
  "topics": {
+    "st-francis-dam": [
+      {
+        "doc": "https://authors.library.caltech.edu/records/pf78d-gpy92/files/TR000563.pdf",
+        "item": "https://resolver.caltech.edu/CaltechAUTHORS:20190904-162209451",
+        "agency": "State of California",
+        "report": "Report of the Commission Appointed by Governor C. C. Young to Investigate the Causes Leading to the Failure of the St. Francis Dam (1928)",
+        "rights": "State of California report published 1928 (public domain in the United States)",
+        "year": "1928",
+        "figures": [
+          [24, [0.105, 0.12, 0.871, 0.875], "Map of the country between the St. Francis Dam and the ocean, the path of the flood (1928)", 90],
+          [26, [0.105, 0.17, 0.9, 0.82], "Map of the St. Francis Dam reservoir and the Los Angeles water works around it (1928)"],
+          [30, [0.105, 0.11, 0.877, 0.94], "Plan and profile of the St. Francis Dam, city engineering drawing"],
+          [32, [0.083, 0.105, 0.9, 0.94], "Profile of the St. Francis Dam with its computed stresses, city engineering drawing"],
+          [38, [0.083, 0.115, 0.893, 0.93], "Where the fragments of the St. Francis Dam were found (commission survey, 1928)"],
+          [44, [0.09, 0.149, 0.878, 0.828], "The completed St. Francis Dam and its full reservoir", 90],
+          [46, [0.091, 0.151, 0.877, 0.832], "The downstream face of the St. Francis Dam, seen from the south, before the failure", 90],
+          [48, [0.076, 0.151, 0.876, 0.834], "Shaping the east abutment of the St. Francis Dam during construction", 90],
+          [50, [0.086, 0.147, 0.868, 0.813], "Placing concrete against the east abutment of the St. Francis Dam", 90],
+          [52, [0.164, 0.127, 0.822, 0.907], "The St. Francis Dam nearing completion"],
+          [54, [0.172, 0.118, 0.848, 0.918], "Excavation for the wing wall of the St. Francis Dam"],
+          [56, [0.049, 0.217, 0.944, 0.763], "Panorama looking upstream at the ruins of the St. Francis Dam and the empty reservoir, 1928", 90],
+          [58, [0.087, 0.142, 0.872, 0.81], "The standing section and wreckage of the St. Francis Dam from the east bank, 1928", 90],
+          [60, [0.075, 0.159, 0.866, 0.824], "Wreckage of the east abutment of the St. Francis Dam, with the fragments numbered, 1928", 90],
+          [62, [0.097, 0.17, 0.871, 0.79], "Concrete blocks of the St. Francis Dam carried downstream by the flood, 1928", 90],
+          [63, [0.164, 0.063, 0.813, 0.474], "The upstream face of the St. Francis Dam nearing completion", 90],
+          [63, [0.055, 0.528, 0.925, 0.935], "Panorama of the ruins of the St. Francis Dam and the fragments left downstream, 1928", 90],
+          [64, [0.17, 0.125, 0.84, 0.905], "The St. Francis Dam site seen from downstream after the failure, 1928"],
+          [66, [0.142, 0.113, 0.81, 0.9], "The standing section of the St. Francis Dam and the east abutment, 1928"],
+          [68, [0.09, 0.141, 0.874, 0.811], "The west face of the standing section of the St. Francis Dam, showing where it met the foundation, 1928", 90],
+          [70, [0.17, 0.132, 0.836, 0.919], "Where the concrete met the foundation near the toe of the standing section, St. Francis Dam, 1928"],
+          [72, [0.072, 0.147, 0.871, 0.811], "The sheared face of the standing section of the St. Francis Dam, 1928", 90],
+          [74, [0.163, 0.128, 0.82, 0.913], "The face of the buttress at the west end of the St. Francis Dam, 1928"],
+          [76, [0.079, 0.124, 0.863, 0.789], "The east abutment of the St. Francis Dam still sliding after the failure, 1928", 90],
+          [78, [0.042, 0.168, 0.949, 0.725], "The St. Francis Dam site from the head of the landslide upstream, 1928", 90],
+          [80, [0.087, 0.132, 0.874, 0.799], "The landslide on the east bank upstream of the St. Francis Dam, 1928", 90]
+        ]
+      }
+    ],
     "johnstown-flood": [
       {
         "doc": "https://archive.org/download/transactionsofamciven24amer/transactionsofamciven24amer.pdf",
