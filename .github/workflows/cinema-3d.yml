@@ -1,0 +1,100 @@
+name: Cinema 3D
+
+# Films the real ground of a place (USGS heights and aerial photographs, public domain) with a computed flood, in
+# Blender on free runners: render/cinema/. One place = one spec in engine/data/cinema/<place>.json, a list of shots.
+# Every frame stands alone, so a shot is shared by many runners. No model call, no key, no money.
+on:
+  workflow_dispatch:
+    inputs:
+      place: { description: "Spec id in engine/data/cinema", type: string, default: "teton-dam" }
+      shots: { description: "Comma list of shot ids (empty = all)", type: string, default: "" }
+      size: { description: "Frame size", type: string, default: "1920x1080" }
+      samples: { description: "Samples per pixel", type: string, default: "16" }
+      step: { description: "Render every n-th frame (a look, not a film)", type: string, default: "1" }
+      runners: { description: "Runners sharing the frames (1-20)", type: string, default: "18" }
+  # A session's own branch asks for a render by changing its request file (the form above needs the file on main).
+  push:
+    branches: ["claude/pensive-hawking-gogriu"]
+    paths: [".github/cinema-request.json"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cinema-3d-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ground:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      ask: ${{ steps.plan.outputs.ask }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - id: plan
+        env:
+          ASK: ${{ toJSON(inputs) }}
+        run: python render/cinema/plan.py >> "$GITHUB_OUTPUT"
+      - run: pip install -q numpy pillow scipy numba
+      - name: Ground, sky and water
+        env:
+          PLACE: ${{ fromJSON(steps.plan.outputs.ask).place }}
+        run: |
+          python render/cinema/terrain.py "engine/data/cinema/$PLACE.json" world
+          python render/cinema/library.py "engine/data/cinema/$PLACE.json" world
+          python render/cinema/flood.py "engine/data/cinema/$PLACE.json" world
+      - uses: actions/upload-artifact@v4
+        with: { name: world, path: world/, retention-days: 3, compression-level: 0, if-no-files-found: error }
+
+  shoot:
+    needs: ground
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.ground.outputs.plan) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { name: world, path: world }
+      - name: Blender as a Python module
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
+          pip install -q bpy==5.2.6 numba scipy pillow
+      - name: Shoot
+        env:
+          PLACE: ${{ fromJSON(needs.ground.outputs.ask).place }}
+          SIZE: ${{ fromJSON(needs.ground.outputs.ask).size }}
+          SAMPLES: ${{ fromJSON(needs.ground.outputs.ask).samples }}
+          PART: ${{ toJSON(matrix.part) }}
+        run: python render/cinema/shoot.py "engine/data/cinema/$PLACE.json" world frames
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "frames-${{ strategy.job-index }}", path: frames/, retention-days: 5, compression-level: 0 }
+
+  join:
+    needs: [ground, shoot]
+    if: always() && needs.ground.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: frames-*, path: frames, merge-multiple: true }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q pillow numpy
+      - name: One clip for each shot, checked
+        env:
+          PLACE: ${{ fromJSON(needs.ground.outputs.ask).place }}
+          STEP: ${{ fromJSON(needs.ground.outputs.ask).step }}
+        run: python render/cinema/join.py "engine/data/cinema/$PLACE.json" frames clips
+      - uses: actions/upload-artifact@v4
+        with: { name: cinema-clips, path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
