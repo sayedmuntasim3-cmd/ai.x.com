@@ -1,5 +1,15 @@
 # Picture Boss: where it stands (25 Dec 2026, 04:15 UTC). Resume here; only this first section is needed
 
+## State 25 Dec, 07:30 UTC (newest)
+- On main today: #707 (broken frames), #710 (banks, Teton report pictures), #712 (quiet pictures, repeats, Deepwater moments).
+- #713 (61 report pictures, Johnstown and St. Francis): CI green, preview opened, waiting for its merge; then rebuild those two banks from main.
+- Bank runs on main: 51741072508 (Teton, Old River), 51741074934 (Molasses, Johnstown), 51743301733 (Deepwater). Look at sheets by eye when done.
+- Field test Teton: film run 51737397457. Judge 40 shots by eye, then the film.
+- Old River: 15 more Corps figures on claude/pic-d10-reports (3ecc548d), for the next PR.
+- Moving footage: 25 % not reached. Seating clips by similarity alone was wrong in 13 of 25 shots, not used. Next: no second showing of the same clip seconds.
+- Ordered pictures: second list, 148 scenes (Johnstown, Deepwater) on claude/pic-commission-seat; the first list is withdrawn. Seating of the new scenes is being replayed. Nothing proven on real files yet.
+- After Deepwater's bank is checked: ask for a film slot to make Deepwater again.
+
 ## State 25 Dec, 06:12 UTC (newest)
 - Merged: #707 (broken frames: false findings and three true faults). Production answers 200.
 - Deepwater voice 726, run 51698831831, code of 25 Dec 01:04 (before #702/#703/#707): 8.6 overall, pictures 6, animation 6, motion 6 (longest still 6.23 s, limit 6). Blocks: samePicture 147 pairs, repeatWindow 7, pictureOutOfPlace 4, diagram 7, transition 25 of 53, frame defects (repaired in #707).
