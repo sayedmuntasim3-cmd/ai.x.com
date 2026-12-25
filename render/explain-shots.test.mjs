@@ -56,3 +56,21 @@ test("an oil well film: a line that says how the well holds or fails is drawn, a
   assert.deepEqual(draw("Macondo had already shown it was a difficult well."), []);
   assert.deepEqual(draw("The cement job was designed by Halliburton."), []);
 });
+
+test("partial-phase explanation carries only the aligned verb time, including after JSON reload",async()=>{
+  const {graphicFor}=await import("./graphics/from-shot.mjs");
+  const line="Cement is pumped down to seal the bottom of the hole.";
+  const words=line.split(" ").map((text,i)=>({text,start:44+i*.3}));
+  const v={id:"a",type:"clip",url:"u",relevance:.1,start:44,end:49,frames:150};
+  const result=explainWeakShots([v],{captions:[{words}],topic:"Deepwater Horizon oil rig"});
+  assert.equal(result.drawn.length,1);
+  const g=result.video[0].graphic;
+  assert.equal(g.data.fillPhase,"placement");
+  assert.ok(Math.abs(g.data.actionAt-.6)<1e-8);
+  const restored=graphicFor(JSON.parse(JSON.stringify(result.video[0])));
+  assert.equal(restored.data.actionAt,g.data.actionAt);
+  const estimated=words.map(w=>({...w,estimated:true}));
+  const fallback=explainWeakShots([v],{captions:[{words:estimated}],topic:"Deepwater Horizon oil rig"});
+  assert.equal(fallback.video[0].graphic.data.fillPhase,"placement");
+  assert.equal(fallback.video[0].graphic.data.actionAt,undefined);
+});

@@ -199,3 +199,123 @@ test("a full-failure 3D bank clip cannot override a partial-phase mechanism",asy
     }
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("a schematic cutaway is a validated partial arc of the existing pipe primitive", () => {
+  const pipe={id:"cement-ring",shape:"pipe",from:[0,0,-2],to:[0,0,2],radius:1,wall:.4,arcDegrees:220,arcStart:-20};
+  const p=norm3d("cement",{parts:[pipe]}).parts[0];
+  assert.equal(p.arcDegrees,220);
+  assert.equal(p.arcStart,-20);
+  for(const bad of [
+    {...pipe,arcDegrees:360},{...pipe,arcDegrees:0},{...pipe,wall:1},{...pipe,wall:0},
+    {...pipe,radius:undefined},{...pipe,arcStart:720},{...pipe,shape:"rod"}
+  ]) assert.throws(()=>norm3d("cement",{parts:[bad]}),/arc|outside|cutaway/);
+  const full=norm3d("cement",{parts:[{...pipe,arcDegrees:undefined,arcStart:undefined,radialSegments:72,smoothSides:true}]}).parts[0];
+  assert.equal(full.arcDegrees,undefined);
+  assert.equal(full.radialSegments,72);
+  assert.equal(full.smoothSides,true);
+  const reveal=norm3d("cement",{steps:["casing","cement"],parts:[{...pipe,step:1,reveal:"axial"}]}).parts[0];
+  assert.equal(reveal.reveal,"axial");
+  assert.throws(()=>norm3d("cement",{parts:[{...pipe,reveal:"axial"}]}),/axial reveal/);
+  assert.throws(()=>norm3d("cement",{steps:["casing","cement"],parts:[{...pipe,step:1,reveal:"unknown"}]}),/axial reveal/);
+  assert.throws(()=>norm3d("cement",{parts:[{...pipe,radialSegments:200}]}),/outside/);
+  assert.throws(()=>norm3d("cement",{parts:[{id:"rod",shape:"rod",from:[0,0,0],to:[0,0,1],radialSegments:48}]}),/radial detail/);
+});
+
+test("opt-in 3D placement keeps the original preset list and requires exact reviewed clip and spoken cue", async () => {
+  const {threeDSpecForKey,threeDClipForShot,MANIFEST}=await import("./spec.mjs");
+  const {clipList}=await import("./render-3d.mjs");
+  const {createHash}=await import("node:crypto");
+  const s=threeDSpecForKey("cement--placement");
+  assert.equal(s.preset,"cement");
+  assert.equal(s.bankKey,"cement--placement");
+  assert.equal(s.fillPhase,"placement");
+  assert.equal(s.failure,null);
+  assert.deepEqual(s.flows,[]);
+  assert.equal(s.parts.find(x=>x.id==="cement-annulus").reveal,"axial");
+  assert.equal(threeDSpecForKey("well--inflow"),null,"no reviewed phase spec exists");
+  assert.equal(threeDSpecForKey("cement--unknown"),null);
+  assert.equal(clipList().length,threeDSpecs().size,"default CI render count unchanged");
+  assert.deepEqual(clipList(["cement--placement"]).map(x=>x.bankKey),["cement--placement"]);
+  const dir=mkdtempSync(join(tmpdir(),"zupona-phase-asset-"));
+  try {
+    const bytes=Buffer.alloc(4096,7);
+    const reviewedSha256=createHash("sha256").update(bytes).digest("hex");
+    const file=`cement--placement-${reviewedSha256.slice(0,16)}.mp4`;
+    writeFileSync(join(dir,file),bytes);
+    const entry={ok:true,qc:{passed:true},basePreset:"cement",fillPhase:"placement",file,width:1280,height:720,fps:24,seconds:7,phaseStartSeconds:3.35,sha256:reviewedSha256,phaseSpecSha256:s.phaseSpecSha256,anchorAudit:{passed:true,checks:24,dynamicPassed:true,dynamicChecks:410,phaseSpecSha256:s.phaseSpecSha256}};
+    const shot={type:"card",start:305.833,end:312.833,graphic:{template:"mechanism",preset:"cement",data:{fillPhase:"placement",actionAt:3.65}}};
+    const put=(e)=>writeFileSync(join(dir,MANIFEST),JSON.stringify({clips:{"cement--placement":e}}));
+    put(entry);
+    assert.equal(threeDClipForShot(shot,{dir}),null,"unreviewed clip cannot enter film");
+    put({...entry,reviewedSha256});
+    assert.ok(threeDClipForShot(shot,{dir}),"correct phase, reviewed bytes, duration and grounded cue");
+    for(const bad of [
+      {...entry,reviewedSha256,width:640},
+      {...entry,reviewedSha256,fps:12},
+      {...entry,reviewedSha256,fillPhase:"inflow"},
+      {...entry,reviewedSha256,phaseSpecSha256:"0".repeat(64)},
+      {...entry,reviewedSha256,anchorAudit:undefined},
+      {...entry,reviewedSha256,anchorAudit:{...entry.anchorAudit,checks:23}},
+      {...entry,reviewedSha256,anchorAudit:{...entry.anchorAudit,dynamicPassed:false}},
+      {...entry,reviewedSha256,file:"cement.mp4"},
+      {...entry,reviewedSha256,file:"cement--placement.mp4"},
+      {...entry,reviewedSha256,seconds:4},
+      {...entry,reviewedSha256,phaseStartSeconds:1},
+      {...entry,reviewedSha256:"0".repeat(64)}
+    ]) {put(bad);assert.equal(threeDClipForShot(shot,{dir}),null);}
+    put({...entry,reviewedSha256});
+    assert.equal(threeDClipForShot({...shot,graphic:{...shot.graphic,data:{fillPhase:"placement"}}},{dir}),null,"no exact ASR cue");
+    assert.equal(threeDClipForShot({...shot,end:310},{dir}),null,"slot duration mismatch");
+    writeFileSync(join(dir,file),Buffer.alloc(4096,8));
+    assert.equal(threeDClipForShot(shot,{dir}),null,"review cannot follow changed bytes");
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("reviewing a phase checks actual video and versions the explicitly reviewed bytes", async (t) => {
+  const {spawnSync}=await import("node:child_process");
+  if(spawnSync("ffmpeg",["-version"]).status!==0 || spawnSync("ffprobe",["-version"]).status!==0){t.skip("video decoders missing");return;}
+  const {reviewPhaseAsset}=await import("./render-3d.mjs"), {threeDSpecForKey}=await import("./spec.mjs");
+  const {createHash}=await import("node:crypto"), {readFileSync,existsSync}=await import("node:fs");
+  const dir=mkdtempSync(join(tmpdir(),"zupona-phase-review-")), key="cement--placement";
+  try {
+    const file=key+".mp4";
+    assert.equal(spawnSync("ffmpeg",["-v","error","-f","lavfi","-i","testsrc2=s=1280x720:r=24:d=2","-c:v","libx264","-preset","ultrafast",join(dir,file)]).status,0);
+    const sha256=createHash("sha256").update(readFileSync(join(dir,file))).digest("hex");
+    const phaseSpecSha256=threeDSpecForKey(key).phaseSpecSha256;
+    const entry={ok:true,qc:{passed:true},basePreset:"cement",fillPhase:"placement",phaseSpecSha256,file,width:1280,height:720,fps:24,seconds:2,phaseStartSeconds:.85,sha256,anchorAudit:{passed:true,checks:24,dynamicPassed:true,dynamicChecks:410,phaseSpecSha256}};
+    const save=(e)=>writeFileSync(join(dir,"manifest.json"),JSON.stringify({clips:{[key]:e}}));
+    save(entry);
+    assert.throws(()=>reviewPhaseAsset(key,dir,"0".repeat(64)),/metadata|bytes/);
+    save({...entry,anchorAudit:undefined});
+    assert.throws(()=>reviewPhaseAsset(key,dir,sha256),/anchor audit/);
+    save({...entry,width:1920});
+    assert.throws(()=>reviewPhaseAsset(key,dir,sha256),/dimensions/);
+    save(entry);
+    const out=reviewPhaseAsset(key,dir,sha256);
+    assert.equal(out.reviewedSha256,sha256);
+    assert.equal(out.file,`${key}-${sha256.slice(0,16)}.mp4`);
+    assert.ok(existsSync(join(dir,out.file)) && existsSync(join(dir,file)));
+    assert.equal(out.qc.frames,48);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("the anchor check uses the same Blender binary or bpy launcher",async()=>{
+  const {anchorAuditCommand}=await import("./render-3d.mjs");
+  const opts={spec:"a.json",targets:"anchors.json",seconds:7,fps:24};
+  const b=anchorAuditCommand({...opts,blender:"blender"});
+  assert.equal(b.cmd,"blender");assert.ok(b.args.includes("--python-exit-code"));
+  assert.ok(b.args.some(x=>x.endsWith("anchor-audit.py")));
+  const p=anchorAuditCommand({...opts,python:"python3"});
+  assert.equal(p.cmd,"python3");assert.ok(p.args[0].endsWith("bpy_launcher.py"));
+});
+
+
+test("a later annotation may wait for its target material; frame range preserves the full timing",()=>{
+  const rod={id:"leader",shape:"rod",from:[0,0,0],to:[1,0,0],step:1,delaySeconds:.375};
+  const s=norm3d("cement",{steps:["casing","cement"],parts:[rod],labels:[{text:"Cement",at:[1,0,0],step:1,delaySeconds:.375}]});
+  assert.equal(s.parts[0].delaySeconds,.375);assert.equal(s.labels[0].delaySeconds,.375);
+  assert.throws(()=>norm3d("cement",{parts:[{...rod,step:0}]}),/delay/);
+  assert.throws(()=>norm3d("cement",{parts:[{...rod,delaySeconds:undefined}],labels:[{text:"Cement",step:0,delaySeconds:.375}]}),/label delay/);
+  const cmd=blenderCommand({blender:"blender",spec:"s.json",out:"frames",seconds:7,fps:24,width:1280,height:720,samples:24,outlines:false,startFrame:76,endFrame:168});
+  for(const [k,v] of [["--seconds","7"],["--start-frame","76"],["--end-frame","168"]]) assert.equal(cmd.args[cmd.args.indexOf(k)+1],v);
+});

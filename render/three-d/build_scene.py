@@ -33,7 +33,7 @@ def args_after_dashdash():
 
 def parse_args(argv):
     o = {"spec": "", "out": "", "seconds": 8.0, "fps": 30, "width": 1920, "height": 1080,
-         "samples": 16, "outlines": True, "frame_limit": 0, "frames": 0}
+         "samples": 16, "outlines": True, "frame_limit": 0, "frames": 0, "start_frame": 1, "end_frame": 0}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -56,6 +56,10 @@ def parse_args(argv):
             o["frame_limit"] = int(nxt); i += 2
         elif a == "--frames":
             o["frames"] = int(nxt); i += 2
+        elif a == "--start-frame":
+            o["start_frame"] = int(nxt); i += 2
+        elif a == "--end-frame":
+            o["end_frame"] = int(nxt); i += 2
         elif a == "--no-outlines":
             o["outlines"] = False; i += 1
         else:
@@ -208,6 +212,29 @@ def cylinder_mesh(radius, depth, segments=24, inner=0.0):
     return v, f
 
 
+def cutaway_pipe_mesh(radius, depth, inner, arc_degrees, start_degrees, segments=64):
+    """Closed annular sector, opening toward the viewer. All dimensions are schematic."""
+    if not (0 < inner < radius and 0 < arc_degrees < 360):
+        raise ValueError("cutaway pipe needs a positive wall and a partial arc")
+    count = max(8, math.ceil(segments * arc_degrees / 360))
+    n = count + 1
+    hz = depth / 2
+    start, sweep = math.radians(start_degrees), math.radians(arc_degrees)
+    v, f = [], []
+    for r in (radius, inner):
+        for z in (-hz, hz):
+            for i in range(n):
+                a = start + sweep * i / count
+                v.append((r * math.cos(a), r * math.sin(a), z))
+    for i in range(count):
+        j = i + 1
+        f.extend(((i, j, n+j, n+i), (3*n+i, 3*n+j, 2*n+j, 2*n+i),
+                  (i, 2*n+i, 2*n+j, j), (n+i, n+j, 3*n+j, 3*n+i)))
+    # Close the two exposed cut faces, not the missing front sector.
+    f.extend(((0, n, 3*n, 2*n), (count, 2*n+count, 3*n+count, n+count)))
+    return v, f
+
+
 def poly_prism(profile, width):
     """Extrude a 2D profile (x, z) along Y by `width`: the dam body, a tower, a plate with a shape."""
     v, f = [], []
@@ -346,7 +373,23 @@ def build_part(p, palette):
     shape = p["shape"]
     mat = material(p["material"], palette[p["material"]], metallic=0.65 if p["material"] == "steel" else 0.1,
                    rough=0.35 if p["material"] == "steel" else 0.75,
-                   emit=0.6 if p["material"] in ("cyan", "orange") else 0.0)
+                   emit=0.16 if p["material"] == "orange" and p.get("arcDegrees") is not None else (0.6 if p["material"] in ("cyan", "orange") else 0.0))
+
+    if shape == "pipe" and p.get("arcDegrees") is not None and p["material"] == "rock":
+        # Keep the house palette but give the exposed schematic rock face a
+        # subtle procedural relief; no external image or surveyed texture.
+        nt = mat.node_tree
+        if not nt.nodes.get("Cutaway Rock Relief"):
+            noise = nt.nodes.new("ShaderNodeTexNoise")
+            noise.name = "Cutaway Rock Relief"
+            noise.inputs["Scale"].default_value = 7.5
+            noise.inputs["Detail"].default_value = 3.0
+            noise.inputs["Roughness"].default_value = 0.65
+            bump = nt.nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = 0.22
+            bump.inputs["Distance"].default_value = 0.045
+            nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+            nt.links.new(bump.outputs["Normal"], nt.nodes.get("Principled BSDF").inputs["Normal"])
 
     if shape == "box" or shape == "plate":
         obj = mesh_object(p["id"], *box_mesh(p["size"]))
@@ -369,7 +412,15 @@ def build_part(p, palette):
         a, b = Vector(p["from"]), Vector(p["to"])
         r = p.get("radius", 0.3)
         wall = p.get("wall", r * 0.18)
-        obj = mesh_object(p["id"], *cylinder_mesh(r, (b - a).length, segments=28, inner=max(0.01, r - wall)))
+        if p.get("arcDegrees") is not None:
+            geometry = cutaway_pipe_mesh(r, (b - a).length, r - wall, p["arcDegrees"], p.get("arcStart", 0), segments=p.get("radialSegments", 64))
+        else:
+            geometry = cylinder_mesh(r, (b - a).length, segments=p.get("radialSegments", 28), inner=max(0.01, r - wall))
+        obj = mesh_object(p["id"], *geometry)
+        if p.get("smoothSides") and p.get("arcDegrees") is None:
+            for face in obj.data.polygons:
+                if abs(face.normal.z) < 0.1:
+                    face.use_smooth = True
         orient_between(obj, a, b)
     elif shape == "nut":
         obj = mesh_object(p["id"], *cylinder_mesh(p.get("radius", 0.2), p.get("height", 0.16), segments=6))
@@ -456,6 +507,28 @@ def key_visible(obj, at_frame):
     obj.keyframe_insert("scale", frame=max(1, at_frame - 1))
     obj.scale = (1.0, 1.0, 1.0)
     obj.keyframe_insert("scale", frame=max(2, at_frame + 6))
+
+
+def key_axial_reveal(obj, part, first_frame, last_frame):
+    """Reveal the cutaway along its axis at fixed radius, not a whole-part pop.
+    This is an illustrative material reveal, not a measured flow rate."""
+    a, b = Vector(part["from"]), Vector(part["to"])
+    initial = 0.001
+    # Even a wafer-thin emissive ring can look like material already placed.
+    # Do not show any part before the narrated phase actually begins.
+    obj.hide_render = True
+    obj.keyframe_insert("hide_render", frame=1)
+    obj.keyframe_insert("hide_render", frame=max(1, first_frame - 1))
+    obj.hide_render = False
+    obj.keyframe_insert("hide_render", frame=max(2, first_frame))
+    obj.scale = (1.0, 1.0, initial)
+    obj.location = a + (b - a) * (initial / 2)
+    obj.keyframe_insert("scale", frame=max(1, first_frame - 1))
+    obj.keyframe_insert("location", frame=max(1, first_frame - 1))
+    obj.scale = (1.0, 1.0, 1.0)
+    obj.location = (a + b) / 2
+    obj.keyframe_insert("scale", frame=max(first_frame + 1, last_frame))
+    obj.keyframe_insert("location", frame=max(first_frame + 1, last_frame))
 
 
 # --------------------------------------------------------------------------------------------- camera
@@ -657,7 +730,7 @@ def build_labels(spec, seconds, fps, palette, camera):
         con.track_axis = "TRACK_Z"
         con.up_axis = "UP_Y"
         if lab["step"] > 0:
-            a = round(step_window(seconds, n, lab["step"])[0] * fps) + 4
+            a = round((step_window(seconds, n, lab["step"])[0] + lab.get("delaySeconds", 0)) * fps) + 4
             ob.scale = (0.001, 0.001, 0.001)
             ob.keyframe_insert("scale", frame=max(1, a - 1))
             ob.scale = (1.0, 1.0, 1.0)
@@ -726,24 +799,36 @@ def main():
         objects[p["id"]] = ob
         # Step 0 is the drawing's first state: it is there from frame one. Only later steps build on.
         if p["step"] > 0:
-            a = round(step_window(o["seconds"], n, p["step"])[0] * o["fps"])
-            key_visible(ob, a)
+            window = step_window(o["seconds"], n, p["step"])
+            a = round(window[0] * o["fps"])
+            if p.get("reveal") == "axial":
+                key_axial_reveal(ob, p, a, round(window[1] * o["fps"]))
+            else:
+                key_visible(ob, a + round(p.get("delaySeconds", 0) * o["fps"]))
     build_flows(spec, o["seconds"], o["fps"], palette)
     build_labels(spec, o["seconds"], o["fps"], palette, cam)
     failure = animate_failure(spec, o["seconds"], o["fps"], objects, palette)
 
     sc = bpy.context.scene
-    sc.frame_start = 1
-    sc.frame_end = frames
+    # Keep the complete source-time animation and camera; a range repairs only
+    # the affected frames without retiming the rest of the clip.
+    start = o["start_frame"]
+    end = o["end_frame"] or frames
+    if not 1 <= start <= end <= frames:
+        raise SystemExit("build_scene: invalid frame range")
+    sc.frame_start = start
+    sc.frame_end = end
     sc.render.filepath = os.path.join(os.path.abspath(o["out"]), "")
-    sc.frame_set(1)
+    sc.frame_set(start)
     t0 = time.time()
     bpy.ops.render.render(animation=True)
     elapsed = time.time() - t0
     report = {
         "preset": spec.get("preset"),
         "frames": frames,
-        "rendered": frames,
+        "rendered": end - start + 1,
+        "frameStart": start,
+        "frameEnd": end,
         "seconds": o["seconds"],
         "fps": o["fps"],
         "width": o["width"],
@@ -751,12 +836,13 @@ def main():
         "samples": o["samples"],
         "outlines": bool(o["outlines"]),
         "renderSeconds": round(elapsed, 2),
-        "secondsPerFrame": round(elapsed / max(1, frames), 3),
+        "secondsPerFrame": round(elapsed / max(1, end - start + 1), 3),
         "failure": failure,
         "cameraMove": c["move"],
-        "limited": bool(o["frame_limit"]),
+        "limited": bool(o["frame_limit"] or start != 1 or end != frames),
     }
     print("RENDER3D_REPORT " + json.dumps(report))
 
 
-main()
+if __name__ == "__main__":
+    main()

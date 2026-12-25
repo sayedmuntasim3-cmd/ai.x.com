@@ -9,6 +9,7 @@
 //   - threeDClipFor() gives the film a rendered clip only when it exists AND passed the animation check;
 //   - framesFor() / fitsBudget() / chunk() plan a parallel render like render-chunked.yml does.
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MECH_PRESETS, cap4 } from "../graphics/motion-kit.mjs";
@@ -101,6 +102,25 @@ export function norm3d(id, d) {
     if (p.size !== undefined) { const s = vec3(p.size, `${name}.${pid}.size`); if (!s.every((v) => v > 0)) throw new Error(`3d ${name}: part ${pid} size must be positive`); out.size = s; }
     if (p.radius !== undefined) out.radius = range(p.radius, `${name}.${pid}.radius`, 0.001);
     if (p.wall !== undefined) out.wall = range(p.wall, `${name}.${pid}.wall`, 0.001);
+    if (p.radialSegments !== undefined || p.smoothSides !== undefined) {
+      if (shape !== "pipe") throw new Error(`3d ${name}.${pid}: radial detail belongs to a pipe`);
+      if (p.radialSegments !== undefined) out.radialSegments = Math.round(range(p.radialSegments, `${name}.${pid}.radialSegments`, 24, 128));
+      if (p.smoothSides !== undefined) out.smoothSides = p.smoothSides === true;
+    }
+    if (p.arcDegrees !== undefined || p.arcStart !== undefined) {
+      if (shape !== "pipe" || p.arcDegrees === undefined) throw new Error(`3d ${name}.${pid}: a partial arc belongs to a pipe`);
+      out.arcDegrees = range(p.arcDegrees, `${name}.${pid}.arcDegrees`, 30, 330);
+      out.arcStart = range(p.arcStart ?? 0, `${name}.${pid}.arcStart`, -360, 360);
+      if (!(out.radius > 0 && out.wall > 0 && out.wall < out.radius)) throw new Error(`3d ${name}.${pid}: a cutaway pipe needs radius and wall, 0 < wall < radius`);
+    }
+    if (p.reveal !== undefined) {
+      if (p.reveal !== "axial" || shape !== "pipe" || out.arcDegrees === undefined || out.step === 0) throw new Error(`3d ${name}.${pid}: an axial reveal needs a later cutaway pipe`);
+      out.reveal = "axial";
+    }
+    if (p.delaySeconds !== undefined) {
+      if (out.step===0 || p.reveal==="axial") throw new Error(`3d ${name}.${pid}: a delay belongs to a later ordinary part`);
+      out.delaySeconds=range(p.delaySeconds,`${name}.${pid}.delaySeconds`,0,2);
+    }
     if (p.height !== undefined) out.height = range(p.height, `${name}.${pid}.height`, 0.001);
     if (p.width !== undefined) out.width = range(p.width, `${name}.${pid}.width`, 0.001);
     if (p.depth !== undefined) out.depth = range(p.depth, `${name}.${pid}.depth`, 0.001);
@@ -132,11 +152,13 @@ export function norm3d(id, d) {
     if (kind === "twist" && !TWIST_AXES.includes(axis)) throw new Error(`3d ${name}: twist axis "${axis}" is not one of ${TWIST_AXES.join(", ")}`);
     failure = { kind, part, host, at: range(d.failure.at ?? 0.7, `${name}.failure.at`, 0, 1), amount: range(d.failure.amount ?? 1, `${name}.failure.amount`, 0, 4), ...(kind === "twist" ? { axis } : {}) };
   }
-  const labels = (d.labels ?? []).slice(0, 10).map((/** @type {any} */ l) => ({
-    text: cap4(String(l?.text ?? "")),
-    at: vec3(l?.at ?? [0, 0, 0], `${name}.label.at`),
-    step: step(l?.step),
-  })).filter((/** @type {any} */ l) => l.text);
+  const labels = (d.labels ?? []).slice(0, 10).map((/** @type {any} */ l) => {
+    const n=step(l?.step);
+    const delay=l?.delaySeconds===undefined?undefined:range(l.delaySeconds,`${name}.label.delaySeconds`,0,2);
+    if(delay>0 && n===0)throw new Error(`3d ${name}: a label delay needs a later step`);
+    return {text:cap4(String(l?.text??"")),at:vec3(l?.at??[0,0,0],`${name}.label.at`),step:n,
+      ...(delay!==undefined?{delaySeconds:delay}:{})};
+  }).filter((/** @type {any} */ l) => l.text);
   const flows = (d.flows ?? []).slice(0, 8).map((/** @type {any} */ f, /** @type {number} */ i) => {
     const material = String(f?.material ?? "water");
     if (!["water", "oil", "cyan", "orange", "red"].includes(material)) throw new Error(`3d ${name}: flow ${i} material must be water, oil, cyan, orange or red`);
@@ -199,6 +221,33 @@ export function threeDSpecFor(preset, o = {}) {
   return { ...structuredClone(s), ...(o.source ? { source: String(o.source).slice(0, 120) } : {}) };
 }
 
+/** An opt-in phase of an existing preset. It never expands the default preset list. */
+export function threeDSpecForKey(/** @type {string} */ key) {
+  const [preset, phase, extra] = String(key ?? "").split("--");
+  if (extra !== undefined || !preset) return null;
+  if (phase === undefined) return threeDSpecFor(preset);
+  if (!/^[a-z][a-z-]*$/.test(phase) || !(preset in MECH_PRESETS)) return null;
+  const raw = JSON.parse(readFileSync(SPEC_FILE, "utf8"));
+  const d = raw.presets?.[preset]?.phases?.[phase];
+  if (!d) return null;
+  const normalized = norm3d(preset, { ...d, preset });
+  // A phase is not a full failure. The placement phase also cannot show
+  // an inherited gas flow that the narration hasn't established.
+  if (normalized.failure || (phase === "placement" && normalized.flows.length)) return null;
+  const supplied=d.anchorTargets ?? {};
+  const leaders=normalized.parts.filter((p)=>p.id.endsWith("-leader"));
+  /** @type {Record<string,{part:string,endpoint:string}>} */ const anchorTargets={};
+  if (Object.keys(supplied).length!==leaders.length) return null;
+  for (const leader of leaders) {
+    const rule=supplied[leader.id];
+    if (leader.shape!=="rod" || !rule || !["from","to"].includes(rule.endpoint) ||
+        !normalized.parts.some((p)=>p.id===rule.part && !p.id.endsWith("-leader"))) return null;
+    anchorTargets[leader.id]={part:rule.part,endpoint:rule.endpoint};
+  }
+  const spec = { ...normalized, bankKey: `${preset}--${phase}`, fillPhase: phase, anchorTargets };
+  return { ...spec, phaseSpecSha256:createHash("sha256").update(JSON.stringify(spec)).digest("hex") };
+}
+
 /** Frames a clip of `seconds` at `fps` (the builder renders exactly this many). */
 export const framesFor = (seconds, fps = LOOK_3D.fps) => Math.max(1, Math.round(Number(seconds) * Number(fps)));
 
@@ -237,7 +286,7 @@ export const MANIFEST = "manifest.json";
 /**
  * A rendered clip for a preset, but only when it exists AND passed the animation check (a clip that froze
  * or lost its red failure is not used; the film keeps the 2D drawing). Null otherwise.
- * @param {string} preset @param {{ dir?: string }} [o]
+ * @param {string} preset @param {{ dir?: string, phase?: { basePreset: string, fillPhase: string, slotSeconds: number, actionAt: number, specSha256: string, anchorChecks: number } }} [o]
  * @returns {{ file: string, seconds: number, qc: any } | null}
  */
 export function threeDClipFor(preset, o = {}) {
@@ -253,6 +302,25 @@ export function threeDClipFor(preset, o = {}) {
   if (!clip || clip.ok !== true || clip.qc?.passed !== true) return null;
   const mp4 = join(dir, String(clip.file ?? `${preset}.mp4`));
   if (!existsSync(mp4) || statSync(mp4).size < 2048) return null;
+  if (o.phase) {
+    const p = o.phase, seconds = Number(clip.seconds), cue = Number(clip.phaseStartSeconds);
+    // Require the exact, separately reviewed phase asset and a close narration
+    // cue. The hash-versioned filename also prevents the renderer's existing
+    // path-based cache from reusing a reviewed clip after the asset changes.
+    if (clip.basePreset !== p.basePreset || clip.fillPhase !== p.fillPhase || clip.phaseSpecSha256 !== p.specSha256 ||
+        clip.file !== `${preset}-${String(clip.reviewedSha256 ?? "").slice(0,16)}.mp4` || !(Number(clip.width) >= 1280) || !(Number(clip.height) >= 720) ||
+        !(Number(clip.fps) >= 24) || !Number.isFinite(seconds) || seconds <= 0 ||
+        !Number.isFinite(p.slotSeconds) || p.slotSeconds <= 0 ||
+        Math.abs(seconds - p.slotSeconds) > 0.5 ||
+        !Number.isFinite(cue) || cue < 0 || cue > seconds ||
+        !Number.isFinite(p.actionAt) || p.actionAt < 0 || p.actionAt > p.slotSeconds ||
+        Math.abs(cue * p.slotSeconds / seconds - p.actionAt) > 0.5 ||
+        !/^[a-f0-9]{64}$/.test(String(clip.reviewedSha256 ?? "")) || clip.sha256 !== clip.reviewedSha256) return null;
+    if (p.anchorChecks && (clip.anchorAudit?.passed!==true || clip.anchorAudit?.checks!==p.anchorChecks ||
+        clip.anchorAudit?.dynamicPassed!==true || !(clip.anchorAudit?.dynamicChecks>0) ||
+        clip.anchorAudit?.phaseSpecSha256!==p.specSha256)) return null;
+    if (createHash("sha256").update(readFileSync(mp4)).digest("hex") !== clip.reviewedSha256) return null;
+  }
   return { file: mp4, seconds: Number(clip.seconds) || 0, qc: clip.qc };
 }
 
@@ -264,10 +332,17 @@ export function threeDClipFor(preset, o = {}) {
 export function threeDClipForShot(v, o = {}) {
   if (!v || v.type !== "card") return null;
   const g = v.graphic;
-  // A partial-phase drawing keeps the same preset for repeat limits, but
-  // the bank clip depicts the entire failure sequence. Never substitute it
-  // for an explicitly limited phase (cement placement or well inflow).
-  if (!g || g.template !== "mechanism" || !g.preset || g.data?.fillPhase) return null;
+  if (!g || g.template !== "mechanism" || !g.preset) return null;
+  // A partial phase keeps the preset for repeat limits. Only a separately
+  // reviewed phase bank key with a grounded action cue may override 2D.
+  if (g.data?.fillPhase) {
+    const preset = String(g.preset), phase = String(g.data.fillPhase);
+    const key = `${preset}--${phase}`;
+    const phaseSpec = threeDSpecForKey(key);
+    if (!phaseSpec || !Number.isFinite(g.data.actionAt)) return null;
+    return threeDClipFor(key, { ...o, phase: {basePreset:preset,fillPhase:phase,
+      slotSeconds:Number(v.end)-Number(v.start),actionAt:g.data.actionAt,specSha256:phaseSpec.phaseSpecSha256,anchorChecks:Object.keys(phaseSpec.anchorTargets).length*8} });
+  }
   return threeDClipFor(String(g.preset), o);
 }
 

@@ -7,23 +7,29 @@
 //        [--seconds 8] [--fps 30] [--width 1920] [--height 1080] [--samples 16] [--budget 240]
 //        [--blender <path to blender>] [--limit N] [--keep-frames] [--no-outlines]
 //
+// An optional phase key can be rendered via --only cement--placement. After
+// inspecting the exact output, record its review with:
+//   node render/three-d/render-3d.mjs --out <bank> --review-phase cement--placement --reviewed-sha256 <hash>
+// No review field is written automatically by either renderer or QC.
 // On a GitHub runner the Blender binary comes from render/three-d/install-blender.sh (see render-3d.yml).
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOOK_3D, MANIFEST, framesFor, threeDSpecFor, threeDSpecs } from "./spec.mjs";
+import { LOOK_3D, MANIFEST, framesFor, threeDSpecForKey, threeDSpecs } from "./spec.mjs";
 import { clipHash, countFrames, qcClip } from "./qc.mjs";
 
 /** The builder script, beside this one. */
 export const BUILDER = fileURLToPath(new URL("./build_scene.py", import.meta.url));
+export const ANCHOR_AUDITOR = fileURLToPath(new URL("./anchor-audit.py", import.meta.url));
 /** The launcher for Blender as a Python module (no Blender install on the machine). */
 export const BPY_LAUNCHER = fileURLToPath(new URL("./bpy_launcher.py", import.meta.url));
 
 /**
  * The command that runs the builder: the official Blender binary when one is named (the runner), otherwise
  * Blender as a Python module (`pip install bpy`), which is how a machine without a Blender install renders.
- * @param {{ blender?: string, python?: string, spec: string, out: string, seconds: number, fps: number, width: number, height: number, samples: number, outlines: boolean, limit?: number }} o
+ * @param {{ blender?: string, python?: string, spec: string, out: string, seconds: number, fps: number, width: number, height: number, samples: number, outlines: boolean, limit?: number, startFrame?: number, endFrame?: number }} o
  * @returns {{ cmd: string, args: string[] }}
  */
 export function blenderCommand(o) {
@@ -31,8 +37,17 @@ export function blenderCommand(o) {
     "--width", String(o.width), "--height", String(o.height), "--samples", String(o.samples)];
   if (o.outlines === false) flags.push("--no-outlines");
   if (o.limit) flags.push("--limit", String(o.limit));
+  if (o.startFrame) flags.push("--start-frame", String(o.startFrame));
+  if (o.endFrame) flags.push("--end-frame", String(o.endFrame));
   if (o.blender) return { cmd: o.blender, args: ["-b", "--factory-startup", "--python", BUILDER, "--", ...flags] };
   return { cmd: o.python ?? "python3", args: [BPY_LAUNCHER, BUILDER, "--", ...flags] };
+}
+
+/** Run the optional semantic anchor gate in the same Blender environment. */
+export function anchorAuditCommand(/** @type {any} */ o) {
+  const flags=["--spec",o.spec,"--targets",o.targets,"--seconds",String(o.seconds),"--fps",String(o.fps)];
+  if(o.blender)return {cmd:o.blender,args:["-b","--factory-startup","--python-exit-code","1","--python",ANCHOR_AUDITOR,"--",...flags]};
+  return {cmd:o.python??"python3",args:[BPY_LAUNCHER,ANCHOR_AUDITOR,...flags]};
 }
 
 /** The report line the builder prints, or null when the build died before it. */
@@ -52,7 +67,7 @@ export function encodeArgs(dir, out, fps) {
 export function clipList(only = []) {
   const specs = threeDSpecs();
   const names = only.length ? only : [...specs.keys()];
-  return names.map((n) => threeDSpecFor(n)).filter(Boolean);
+  return names.map((n) => threeDSpecForKey(n)).filter(Boolean);
 }
 
 /** How many clips one runner can do in parallel (default: one per CPU, at most 4). */
@@ -70,7 +85,7 @@ const run = (bin, args) => execFileSync(bin, args, { stdio: ["ignore", "pipe", "
  *   blender?: string, python?: string, seconds?: number, limit?: number, ffmpeg?: string, keepFrames?: boolean }} o
  */
 export function renderClip(spec, o) {
-  const name = spec.preset;
+  const name = spec.bankKey ?? spec.preset;
   const seconds = Number(o.seconds ?? 8);
   const frames = framesFor(seconds, o.fps);
   const framesDir = join(o.work, `${name}-frames`);
@@ -78,8 +93,22 @@ export function renderClip(spec, o) {
   rmSync(framesDir, { recursive: true, force: true });
   mkdirSync(framesDir, { recursive: true });
   writeFileSync(specFile, JSON.stringify(spec, null, 2));
-  const entry = { preset: name, ok: false, file: `${name}.mp4`, seconds, frames, expectedFrames: frames };
+  const entry = { preset: name, ok: false, file: `${name}.mp4`, seconds, frames, expectedFrames: frames,
+    ...(spec.fillPhase ? { basePreset:spec.preset, fillPhase:spec.fillPhase, phaseSpecSha256:spec.phaseSpecSha256, width:o.width, height:o.height, fps:o.fps,
+      // The step-one reveal uses the builder's existing equal-window timing.
+      phaseStartSeconds:0.5 + Math.max(0.1, (seconds - 1.3) / spec.steps.length) } : {}) };
   try {
+    if (spec.fillPhase && Object.keys(spec.anchorTargets??{}).length) {
+      const targets=join(o.work,`${name}-anchors.json`);
+      writeFileSync(targets,JSON.stringify(spec.anchorTargets,null,2));
+      const audit=anchorAuditCommand({...o,spec:specFile,targets,seconds});
+      const line=run(audit.cmd,audit.args).split(/\r?\n/).find(x=>x.startsWith("ANCHOR_AUDIT "));
+      const result=line?JSON.parse(line.slice("ANCHOR_AUDIT ".length)):null;
+      const checks=Object.keys(spec.anchorTargets).length*8;
+      if(!result || result.checks!==checks || result.pass!==checks ||
+          !(result.dynamicChecks>0) || result.dynamicPass!==result.dynamicChecks)throw new Error("3D leader anchor audit failed");
+      entry.anchorAudit={passed:true,checks,dynamicPassed:true,dynamicChecks:result.dynamicChecks,phaseSpecSha256:spec.phaseSpecSha256};
+    }
     const cmd = blenderCommand({ ...o, spec: specFile, out: framesDir, seconds });
     const t0 = Date.now();
     const out = run(cmd.cmd, cmd.args);
@@ -100,6 +129,10 @@ export function renderClip(spec, o) {
     entry.qc = qc;
     entry.bytes = statSync(file).size;
     entry.hash = clipHash(file);
+    if (spec.fillPhase) entry.sha256 = createHash("sha256").update(readFileSync(file)).digest("hex");
+    // reviewedSha256 is intentionally not generated here. Once the exact
+    // decoded clip is reviewed, its manifest/file must use the hash-versioned
+    // phase filename; a newer clip cannot hit a stale path-based film cache.
     entry.passed = qc.passed;
     if (qc.passed) entry.ok = entry.bytes > 2048;
     else entry.why = qc.findings.join("; ");
@@ -174,8 +207,48 @@ export function collectClips(dirs, out) {
   }
 }
 
+/** Record an explicit review of an exact locally rendered phase asset. The
+ * caller supplies the SHA-256 after inspecting the decoded animation; this
+ * function checks the bytes and technical gate, it does not review content. */
+export function reviewPhaseAsset(
+  /** @type {string} */ key, /** @type {string} */ dir, /** @type {string} */ reviewedSha256,
+  /** @type {{ffmpeg?:string,ffprobe?:string}} */ o = {}) {
+  const spec=threeDSpecForKey(key);
+  if (!spec?.fillPhase || !/^[a-f0-9]{64}$/.test(reviewedSha256)) throw new Error("Review requires an existing phase key and exact reviewed SHA-256");
+  const manifestFile=join(dir,MANIFEST), manifest=JSON.parse(readFileSync(manifestFile,"utf8")), e=manifest.clips?.[key];
+  const versioned=`${key}-${reviewedSha256.slice(0,16)}.mp4`;
+  if (!e || e.ok!==true || e.qc?.passed!==true || e.sha256!==reviewedSha256 ||
+      e.basePreset!==spec.preset || e.fillPhase!==spec.fillPhase || e.phaseSpecSha256!==spec.phaseSpecSha256 ||
+      ![`${key}.mp4`, versioned].includes(e.file) || !(e.width>=1280 && e.height>=720 && e.fps>=24) ||
+      !(e.seconds>0 && Number.isFinite(e.phaseStartSeconds) && e.phaseStartSeconds>=0 && e.phaseStartSeconds<=e.seconds))
+    throw new Error("Unverified phase metadata or unsuitable render");
+  const anchorChecks=Object.keys(spec.anchorTargets).length*8;
+  if(anchorChecks && (e.anchorAudit?.passed!==true || e.anchorAudit?.checks!==anchorChecks ||
+      e.anchorAudit?.dynamicPassed!==true || !(e.anchorAudit?.dynamicChecks>0) ||
+      e.anchorAudit?.phaseSpecSha256!==spec.phaseSpecSha256))throw new Error("Missing or mismatched 3D leader anchor audit");
+  const input=join(dir,e.file);
+  if(createHash("sha256").update(readFileSync(input)).digest("hex")!==reviewedSha256)throw new Error("Reviewed clip bytes do not match");
+  const probe=JSON.parse(run(o.ffprobe??"ffprobe",["-v","error","-select_streams","v:0","-show_entries","stream=width,height,r_frame_rate","-of","json",input])).streams?.[0];
+  const [num,den]=String(probe?.r_frame_rate??"").split("/").map(Number);
+  if(probe?.width!==e.width||probe?.height!==e.height||!Number.isFinite(num/den)||Math.abs(num/den-e.fps)>.01)throw new Error("Actual clip dimensions or frame rate differ from the manifest");
+  const qc=qcClip({file:input,expectedFrames:framesFor(e.seconds,e.fps),fps:e.fps,seconds:e.seconds,failureAt:null,ffmpeg:o.ffmpeg});
+  if(!qc.passed)throw new Error(`Phase clip failed actual QC: ${qc.findings.join("; ")}`);
+  if(e.file!==versioned)copyFileSync(input,join(dir,versioned));
+  const reviewed={...e,file:versioned,qc,reviewedSha256};
+  manifest.clips[key]=reviewed;
+  writeFileSync(manifestFile+".review-tmp",JSON.stringify(manifest,null,2));
+  renameSync(manifestFile+".review-tmp",manifestFile);
+  return reviewed;
+}
+
 async function main() {
   const arg = (/** @type {string} */ k, /** @type {any} */ d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+  if (process.argv.includes("--review-phase")) {
+    const key=arg("--review-phase",""), hash=arg("--reviewed-sha256","");
+    const reviewed=reviewPhaseAsset(key,resolve(arg("--out","clips-3d")),hash);
+    console.log(`Reviewed phase: ${reviewed.file}`);
+    return;
+  }
   // The collect job: several render groups, one manifest the film reads.
   if (process.argv.includes("--merge")) {
     const dirs = String(arg("--merge", "")).split(",").map((s) => s.trim()).filter(Boolean);

@@ -3,6 +3,7 @@
 // shot. A line that supports no drawing keeps its picture. Winners spend 35-55 % of a film this way; ours 8 %.
 // No new drawing engine: design-fill.mjs `designFor`, the geomap, and film-laws.mjs's own limits.
 import { designFor } from "./design-fill.mjs";
+import { fillPhaseActionAt } from "./graphics/from-shot.mjs";
 import { LAW } from "./film-laws.mjs";
 
 export const EXPLAIN = Object.freeze({ floor: 0.25, after: 30, seconds: 3.5, mapSeconds: 6, mapsPerPlace: 2, mapGap: 45, mechPerPreset: 2, mechGap: 60 });
@@ -81,7 +82,8 @@ export function explainWeakShots(video, o = {}) {
     if (!need || keep.has(base(v.id)) || v.start < EXPLAIN.after || v.end - v.start < EXPLAIN.seconds || v.chapterTitle || v.coldOpen) continue;
     // Never two cards in a row.
     if (out[i - 1]?.type === "card" || out[i + 1]?.type === "card") continue;
-    const line = words.filter((w) => Number(w.start) >= v.start - 0.05 && Number(w.start) < v.end - 0.05).map((w) => String(w.text)).join(" ");
+    const lineWords = words.filter((w) => Number(w.start) >= v.start - 0.05 && Number(w.start) < v.end - 0.05);
+    const line = lineWords.map((w) => String(w.text)).join(" ");
     if (!line) continue;
     const said = lower(line);
     let card = null;
@@ -100,6 +102,10 @@ export function explainWeakShots(video, o = {}) {
         && !crowded(g.template, v.start)
         && (!preset || ((shown[`mech:${preset}`] ?? []).length < EXPLAIN.mechPerPreset && (shown[`mech:${preset}`] ?? []).every((t) => Math.abs(t - v.start) >= EXPLAIN.mechGap)));
       if (ok) {
+        // Only an actual aligned verb from this shot can activate a reviewed
+        // phase-specific 3D asset. The rest keep the existing graphic.
+        const actionAt = fillPhaseActionAt(g,lineWords,v.start);
+        if (actionAt !== null) g.data = { ...g.data, actionAt };
         card = { template: g.template, set: { shotType: g.template === "timeline" || g.template === "datestamp" ? g.template : g.template === "mechanism" ? "diagram" : "stat", text: "", graphic: { template: g.template, data: g.data, ...(preset ? { preset } : {}) }, designFill: true } };
         if (preset) mark(`mech:${preset}`, v.start);
       }

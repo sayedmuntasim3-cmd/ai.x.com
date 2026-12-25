@@ -20,7 +20,9 @@ export function graphicFor(v, helpers = {}) {
   if (g && typeof g.template === "string" && (g.template in TEMPLATES || g.template in MOTION_TEMPLATES)) {
     // A preset names a mechanism the kit already draws (well, cement, buckling); the shot script says which.
     if (g.preset && g.template === "mechanism" && g.preset in MECH_PRESETS) {
-      return { template: "mechanism", data: fillPhaseSpec(/** @type {any} */ (g.preset), g.data?.fillPhase, g.source), alpha: false };
+      const data = fillPhaseSpec(/** @type {any} */ (g.preset), g.data?.fillPhase, g.source);
+      if (data.fillPhase && Number.isFinite(g.data?.actionAt) && g.data.actionAt >= 0) data.actionAt = g.data.actionAt;
+      return { template: "mechanism", data, alpha: false };
     }
     if (g.data && typeof g.data === "object") {
       return { template: /** @type {any} */ (g.template), data: g.data, alpha: g.template === "lowerThird" || (v.type === "clip" && g.template !== "document") };
@@ -132,13 +134,38 @@ function fillPhaseSpec(/** @type {string} */ preset, /** @type {string | undefin
 }
 const uncertainFill = /\b(no|not|never|without|if|whether|could|would|may|might|should|planned|proposed|seem\w*|thought|suppos\w*|believ\w*|estimate\w*|claim\w*|alleg\w*|suspect\w*|reportedly|risk|potential|hypothetic\w*)\b|n't\b|\?/;
 function supportedPartialPhase(/** @type {string} */ preset, /** @type {string} */ line) {
-  const sentences = line.toLowerCase().replace(/[’]/g, "'").split(/(?<=[.!?;])\s+/);
-  for (const t of sentences) {
+  const text = line.toLowerCase().replace(/[’]/g, "'");
+  for (const sentence of text.matchAll(/[^.!?;]+[.!?;]*/g)) {
+    const t=sentence[0];
     if (uncertainFill.test(t)) continue;
-    if (preset === "cement" && /\bcement\b[^.!?;]{0,35}\b(?:pumped|placed)\b[^.!?;]{0,60}\b(?:seal|fill|around)\b/.test(t)) return "placement";
-    if (preset === "well" && /\b(?:oil and gas|gas and oil|gas|oil)\b[^.!?;]{0,35}\b(?:flowing|flowed|entered|entering|slipping|slipped)\s+into the well\b/.test(t)) return "inflow";
+    const m = preset === "cement"
+      ? /\bcement\b[^.!?;]{0,35}\b(pumped|placed)\b[^.!?;]{0,60}\b(?:seal|fill|around)\b/d.exec(t)
+      : preset === "well"
+      ? /\b(?:oil and gas|gas and oil|gas|oil)\b[^.!?;]{0,35}\b(flowing|flowed|entered|entering|slipping|slipped)\s+into the well\b/d.exec(t)
+      : null;
+    if (m) {
+      return { phase: preset === "cement" ? "placement" : "inflow", at:Number(sentence.index)+m.indices[1][0] };
+    }
   }
   return null;
+}
+
+/** Bind the same positive spoken phase to its actual ASR verb. No estimated
+ * timings or unrelated preceding words qualify a phase asset for 3D. */
+export function fillPhaseActionAt(/** @type {any} */ graphic, /** @type {any[]} */ words, /** @type {number} */ start) {
+  const phase=graphic?.data?.fillPhase;
+  if (!phase || !Array.isArray(words) || !Number.isFinite(start)) return null;
+  let line="";const spans=[];
+  for(const w of words) {
+    const text=String(w?.text??"").trim().replace(/\s+/g," ");
+    if(!text) continue;
+    if(line) line+=" ";
+    const at=line.length;line+=text;spans.push({at,end:line.length,time:Number(w.start),estimated:w.estimated === true});
+  }
+  const match=supportedPartialPhase(String(graphic.preset??""),line);
+  if(!match || match.phase!==phase)return null;
+  const hit=spans.find(w=>w.at<=match.at && match.at<w.end);
+  return hit && !hit.estimated && Number.isFinite(hit.time) && hit.time>=start ? hit.time-start : null;
 }
 
 // The generic oil-well presets show a complete failure sequence, not just a
@@ -175,7 +202,7 @@ export function fillGraphicFor(text, topic) {
   if (t.length < 12) return null;
   const preset = mechanismPresetFor(t, { topic });
   if (preset && supportsFillPhase(preset, t)) return { template: "mechanism", data: presetSpec(preset), preset };
-  const phase = preset ? supportedPartialPhase(preset, t) : null;
+  const phase = preset ? supportedPartialPhase(preset, t)?.phase : null;
   if (preset && phase) return { template: "mechanism", data: fillPhaseSpec(preset, phase, undefined), preset };
   const m = /(?:^|[^\d.,])([$€£]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent|million|billion|thousand)?\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z'-]+){0,5})/.exec(t);
   if (!m) return null;
