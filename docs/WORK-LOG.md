@@ -744,3 +744,5 @@ Left: prove on the next full film.
 - 25 Dec 2026 · hook #697 · hard A/B source-voice review moved concrete question completion 12.23s → 4.92s; human stakes move later (6.24s). Existing voice coach now refuses a naked choice question and preserves timed observations for editorial review. Actual 290-frame 540p B proof, same owner speech; no viewer pass or merge.
 
 - 25 Dec 2026 · hook #697 · actual 36-minute Old River 705 master report falsely presented 10/10 technical hook despite 88.25s question completion. Corrected existing critic to count distinct known timeline cuts, hard 15s title/promise evidence and separate audience quality as unverified. Same exact report timeline now technical 7/10 (not audience score), gate BLOCK; 125 joint tests pass.
+
+- 25 Dec 2026 · hook #697 · full 60s native controlled B render 1,800 frames/18 shots/8 graphics, no render fallback, original voice. Honest visual review remains HOLD; mechanics alone do not certify audience quality. Holding now refuses photo-search text as proof of visible full thumbnail promise, critic distinguishes early exact topic anchor from cinematic title sting. 154 joint tests + strict typecheck.

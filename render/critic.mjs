@@ -218,8 +218,20 @@ export function hookReport(timeline) {
     if(!a||!b){unknownCuts++;continue;}
     if(a!==b)distinctCuts++;
   }
-  const titled = video.find((/** @type {any} */ v) => String(v.title ?? "").trim() || (v.moment?.kind === "title" && !v.moment.failed));
+  // The plan's cinematic title sting can be later than the 15s promise.
+  // A real title phrase already visible on a card/graphic can anchor it earlier;
+  // arbitrary place-name lower thirds and stock-search briefs do not count.
+  const titleText=(/** @type {any} */ v)=>String(v?.moment?.kind==="title"?v.moment.text??v.moment.title??v.text??v.title??"":v?.text||v?.title||"").trim();
+  const titled = video.find((/** @type {any} */ v) => v.shotType==="title"||v.type==="title"||(v.moment?.kind==="title"&&!v.moment.failed));
   const titleAt = titled ? round(designedAt(titled.moment?.kind === "title" ? titled : { start: titled.start }), 1) : null;
+  const normal=(/** @type {any} */ v)=>String(v??"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const titlePhrase=normal(titleText(titled));
+  const anchor=titlePhrase?video.find((/** @type {any} */ v)=>{
+    if(v.start>=HOUSE_HOLD.promiseBy)return false;
+    const shown=[v.title,...(v.type==="card"||v.shotType==="title"?[v.text]:[]),...(v.graphic?.template?[v.graphic.data?.title]:[])].map(normal).filter(Boolean);
+    return shown.some(text=>(` ${text} `).includes(` ${titlePhrase} `));
+  }):null;
+  const topicAnchorAt=anchor?round(anchor.start,1):null;
   const designed = designedMoments(video).filter((/** @type {any} */ v) => designedAt(v) < 60).length;
   const first = (timeline?.narration ?? []).find((/** @type {any} */ n) => String(n.text ?? "").replace(/\[[^\]]*\]/g, "").trim());
   const sentence = first ? String(first.text).replace(/\[[^\]]*\]/g, "").trim().split(/(?<=[.!?])\s+/)[0] : "";
@@ -232,12 +244,12 @@ export function hookReport(timeline) {
   const timingStatus=earlyPromise?"early-explicit-or-promise":opening?"late-explicit-or-promise":"unverified";
   let score = 0;
   score += Math.min(4, (distinctCuts / 6) * 4);
-  score += titleAt !== null && titleAt <= HOUSE_HOLD.promiseBy ? 2 : 0;
+  score += (topicAnchorAt!==null||titlePhrase && titleAt !== null && titleAt <= HOUSE_HOLD.promiseBy) ? 2 : 0;
   score += Math.min(1, designed);
   score += earlyPromise ? 1 : 0;
   score += firstSentenceWords > 0 && firstSentenceWords <= 15 ? 1 : 0;
   score += hook.length > 0 && hook.every((/** @type {any} */ v) => Number(v.end) - Number(v.start) <= 8.5) ? 1 : 0;
-  return { score: round(score, 1), beats, distinctCuts, unknownCuts, titleAt, designedFirstMinute: designed, firstSentenceWords,
+  return { score: round(score, 1), beats, distinctCuts, unknownCuts, titleAt, topicAnchorAt, designedFirstMinute: designed, firstSentenceWords,
     timingStatus, timedWordsUsable, opening, firstExplicitQuestionAt:coach?.measured.firstExplicitQuestionAt??null,
     firstExplicitQuestionCompleteAt:coach?.measured.firstExplicitQuestionCompleteAt??null,
     audienceQuality:null, audienceEvidence:"not-reviewed" };
@@ -887,8 +899,8 @@ export function reportCritic(result) {
   const m = result.measures;
   lines.push(`Critic: ${result.verdict.toUpperCase()} — ${m.shots} shots, average ${m.avgShot} s, ${Math.round(m.movingShare * 100)}% moving, ${m.designedPerMinute} designed moments a minute, ${m.lufs} LUFS, LRA ${m.lra} LU, ${m.channels} channel(s).`);
   lines.push(`ক্রিটিক: ${result.verdict === "pass" ? "পাস" : "ব্লক"} — ${m.shots}টি শট, গড় ${m.avgShot} সেকেন্ড, ${Math.round(m.movingShare * 100)}% নড়ছে, মিনিটে ${m.designedPerMinute}টি ডিজাইন করা মুহূর্ত, ${m.lufs} LUFS, LRA ${m.lra} LU, ${m.channels} চ্যানেল।`);
-  lines.push(`Technical opening screen ${m.hookScore}/10 (audience quality unverified) — ${m.hook.distinctCuts??"unverified"} distinct timeline-source changes in first 30 s, title ${m.hook.titleAt === null ? "none" : `at ${m.hook.titleAt} s`}, spoken opening promise ${m.hook.opening ? `complete at ${m.hook.opening.end} s` : "not verified"}, ${m.hook.designedFirstMinute} designed moment(s) in first minute.`);
-  lines.push(`হুকের কারিগরি যাচাই ${m.hookScore}/১০ (দর্শকের কাছে মান যাচাই হয়নি) — প্রথম ৩০ সেকেন্ডে ${m.hook.distinctCuts??"অযাচাইকৃত"}টি পৃথক উৎস-বদল, টাইটেল ${m.hook.titleAt === null ? "নেই" : `${m.hook.titleAt} সেকেন্ডে`}, মূল প্রশ্ন বা প্রতিশ্রুতি ${m.hook.opening ? `${m.hook.opening.end} সেকেন্ডে পূর্ণ` : "যাচাই হয়নি"}, প্রথম মিনিটে ${m.hook.designedFirstMinute}টি ডিজাইন করা মুহূর্ত।`);
+  lines.push(`Technical opening screen ${m.hookScore}/10 (audience quality unverified) — ${m.hook.distinctCuts??"unverified"} distinct timeline-source changes in first 30 s, title ${m.hook.titleAt === null ? "none" : `at ${m.hook.titleAt} s`}, topic anchor ${m.hook.topicAnchorAt??"unverified"} s, spoken opening promise ${m.hook.opening ? `complete at ${m.hook.opening.end} s` : "not verified"}, ${m.hook.designedFirstMinute} designed moment(s) in first minute.`);
+  lines.push(`হুকের কারিগরি যাচাই ${m.hookScore}/১০ (দর্শকের কাছে মান যাচাই হয়নি) — প্রথম ৩০ সেকেন্ডে ${m.hook.distinctCuts??"অযাচাইকৃত"}টি পৃথক উৎস-বদল, টাইটেল ${m.hook.titleAt === null ? "নেই" : `${m.hook.titleAt} সেকেন্ডে`}, বিষয়ের নাম ${m.hook.topicAnchorAt??"অযাচাইকৃত"} সেকেন্ডে, মূল প্রশ্ন বা প্রতিশ্রুতি ${m.hook.opening ? `${m.hook.opening.end} সেকেন্ডে পূর্ণ` : "যাচাই হয়নি"}, প্রথম মিনিটে ${m.hook.designedFirstMinute}টি ডিজাইন করা মুহূর্ত।`);
   lines.push(`Rhythm: busiest minute ${m.busiestMinute} cuts, ${m.deadMinutes} held minute(s); music marks ${m.chapterTurns - m.unmarkedTurns} of ${m.chapterTurns} chapter turn(s), score under ${Math.round((m.scoreCoveredShare ?? 0) * 100)}% of the film; longest quiet ${m.longestQuiet} s.`);
   lines.push(`ছন্দ: ব্যস্ততম মিনিটে ${m.busiestMinute}টি কাট, ${m.deadMinutes}টি মিনিট কাট ছাড়া; মিউজিক ${m.chapterTurns}টি চ্যাপ্টার-টার্নের ${m.chapterTurns - m.unmarkedTurns}টি চিহ্নিত করেছে, স্কোর ফিল্মের ${Math.round((m.scoreCoveredShare ?? 0) * 100)}% জুড়ে; সবচেয়ে দীর্ঘ নীরবতা ${m.longestQuiet} সেকেন্ড।`);
   return lines.join("\n");

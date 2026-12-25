@@ -171,7 +171,7 @@ test("v2: the hook is scored from the picture and the words, and a weak opening 
   const strong = timeline(shots, { narration: [{ scene: "SC1", start: 0, end: 12, text: "At nineteen he had forty-seven dollars." }] });
   strong.captions=[{words:"Why did his business survive when others failed?".split(" ").map((text,i)=>({text,start:5+i*.35,end:5+i*.35+.3}))}];
   strong.video[3].counter = true;
-  strong.video[4].title = "The Barber of Memphis";
+  strong.video[4].title = "The Barber of Memphis";strong.video[4].shotType="title";
   const good = hookReport(strong);
   assert.ok(good.score >= 9, `a hook with 8 beats, an early title and a short first sentence scores ${good.score}`);
   assert.equal(good.titleAt, 12);
@@ -488,7 +488,7 @@ test("a leak, zoom or whip between two samples is not flicker; the same jump lat
 test("hard screen: real Old River 705 pattern (late title/question) is not a 10; repeats and missing timing earn no credit",()=>{
   const shots=Array.from({length:10},(_,i)=>({start:i*3,end:(i+1)*3,type:"clip",url:`https://example.invalid/${i}.mp4`}));
   const t=timeline(shots,{narration:[{scene:"SC1",start:0,end:10,text:"The Low Sill was taking more water than ever."}]});
-  t.video[7].title="Old River Control";t.video[1].counter=true;t.video[4].counter=true;
+  t.video[7].title="Old River Control";t.video[7].shotType="title";t.video[1].counter=true;t.video[4].counter=true;
   t.durationSeconds=2161;
   t.captions=[{words:"Why would the biggest river in America want to leave its own bed?".split(" ").map((text,i)=>({text,start:84.11+i*.32,end:84.11+i*.32+.3}))}];
   const h=hookReport(t);assert.equal(h.score,7);assert.equal(h.timingStatus,"late-explicit-or-promise");assert.equal(h.audienceQuality,null);
@@ -504,4 +504,12 @@ test("the hard screen refuses corrupted word clocks without guessing a spoken qu
   words[3].start=0;
   t.captions=[{words}];
   const h=hookReport(t);assert.equal(h.timedWordsUsable,false);assert.equal(h.timingStatus,"unverified");assert.equal(h.audienceQuality,null);
+});
+
+
+test("an exact visible topic anchor can precede a later cinematic title, but a generic place label cannot",()=>{
+  const video=[{start:0,end:5,type:"card",graphic:{template:"gauges",data:{title:"Deepwater Horizon test schematic"}}},{start:5,end:10,type:"clip",url:"https://example.invalid/water.mp4",title:"Gulf of Mexico"},{start:21,end:24,type:"card",shotType:"title",text:"Deepwater Horizon"}];
+  const t=timeline(video);
+  const anchored=hookReport(t);assert.equal(anchored.titleAt,21);assert.equal(anchored.topicAnchorAt,0);
+  video[0].graphic.data.title="An oil rig";assert.equal(hookReport(t).topicAnchorAt,null);
 });

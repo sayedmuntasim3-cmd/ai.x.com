@@ -224,10 +224,19 @@ export function applyHolding(o) {
 
   // 2. Thumbnail continuity: the thumbnail's promise is on screen in words by the measured second.
   {
-    const words = promise.toLowerCase().split(/[^a-z0-9$%,.]+/).filter((w) => w.length > 3);
-    const onScreen = shots.some((s) => s.start < t.promiseBy && (String(s.subject ?? "").toLowerCase().split(/[^a-z0-9$%,.]+/).some((w) => words.includes(w)) || (DESIGNED_TYPES.includes(s.type) && words.some((w) => said(s.subject).toLowerCase().includes(w)))));
+    // A search brief is not words on screen. Old River 705 scored a late
+    // title as perfect; the planner similarly claimed one shared word in a
+    // photo brief had already displayed the entire thumbnail promise.
+    // Count only explicit intended visible words, never a generic noun.
+    const normal=(/** @type {any} */ v)=>String(v??"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    const phrase=normal(promise);
+    const onScreen=phrase?shots.find(s=>{
+      if(!(Number(s.start)<t.promiseBy))return false;
+      const displayed=[s.title,s.chapterTitle,...(CARD_TYPES.includes(s.type)?[s.subject]:[])].map(normal).filter(Boolean);
+      return displayed.some(text=>(` ${text} `).includes(` ${phrase} `));
+    }):null;
     if (!promise) skipped.push({ rule: "promise", at: 0, detail: "no title or topic to carry" });
-    else if (onScreen) notes.push({ rule: "promise", at: shots.find((s) => s.start < t.promiseBy)?.start ?? 0, detail: `the thumbnail's promise already shows by ${t.promiseBy} s` });
+    else if (onScreen) notes.push({ rule: "promise", at: onScreen.start, detail: `the full thumbnail promise is planned as visible words by ${t.promiseBy} s; actual rendering still needs review` });
     else {
       const at = openedFor ? Math.min(t.promiseBy - 1, openedFor + 1) : 1.5;
       const put = place(shots, at, 3.5, card("kinetic-type", promise, "impact", "hold-promise"));

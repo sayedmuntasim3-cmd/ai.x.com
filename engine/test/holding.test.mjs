@@ -40,13 +40,17 @@ test("the thumbnail's promise is on screen by 15 s when it was not", () => {
   assert.ok(card.start < 15, `it starts at ${card.start}`);
   assert.match(String(card.subject), /The Plate That Broke/);
   assert.ok(r.changes.some((c) => c.rule === "promise"));
-  // A plan that already says it needs no card.
+  // A search brief with one shared noun is not actual title/promise words.
   const already = shots();
   already[0].subject = "the Hyatt walkway";
   const again = applyHolding({ shots: already, scenes, promise: "The Hyatt Walkway Collapse", durationSeconds: 120 });
-  // The cold open on the collapsed walkway already keeps that promise, so the card is not needed.
-  assert.ok(again.notes.some((n) => n.rule === "promise"));
-  assert.equal(again.shots.some((s) => s.boss === "hold-promise"), false, "the promise already shows");
+  assert.ok(again.changes.some((n) => n.rule === "promise"));
+  assert.ok(again.shots.some((s) => s.boss === "hold-promise"), "a picture query is not the promised title");
+  // A genuine designated visible title needs no duplicate card.
+  const visible=shots();visible[1].type="title";visible[1].subject="The Hyatt Walkway Collapse";
+  const covered=applyHolding({shots:visible,scenes,promise:"The Hyatt Walkway Collapse",durationSeconds:120});
+  assert.ok(covered.notes.some(n=>n.rule==="promise"&&n.at===visible[1].start));
+  assert.equal(covered.shots.some(s=>s.boss==="hold-promise"),false);
 });
 
 test("the flash-forward opens on the disaster's true picture when the opening lines tell the backstory", () => {
