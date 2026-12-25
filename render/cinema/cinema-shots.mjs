@@ -1,0 +1,107 @@
+// Cinema 3D in a film: the filmed reconstructions of a place (render/cinema/scene.py) take the lines they show.
+// A place's spec (engine/data/cinema/<place>.json) names, shot by shot, the words that ask for it ("the crest of the dam
+// sagged"); its clips are rendered once by cinema-3d.yml and kept in the place's bank. The moments go through the same
+// door as every planned drawing (render/visual-plan.mjs), so the film's own laws hold and nothing covers a title or a map.
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../../engine/src/topic-banks.mjs";
+
+const DIR = fileURLToPath(new URL("../../engine/data/cinema/", import.meta.url));
+/** What a viewer reads in the corner: a reconstruction is never passed off as footage. */
+export const CINEMA_LABEL = "3D reconstruction";
+/** The shortest time a reconstruction is on screen, seconds. */
+const LEAST = 4.5;
+/** Where a place's clips live among the topic banks (worker/banks-api.mjs). */
+export const cinemaBank = (/** @type {string} */ place) => `cinema-${place}`;
+
+const plain = (/** @type {unknown} */ s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** Every place that has a spec. @param {string} [dir] @returns {any[]} */
+export function cinemaPlaces(dir = DIR) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
+}
+
+/** The place a film is about, by its typed topic only: a film that merely names a place never borrows its disaster. @param {unknown} topic @param {any[]} [places] */
+export function placeForTopic(topic, places = cinemaPlaces()) {
+  const t = ` ${plain(topic)} `;
+  if (t.trim().length < 4) return null;
+  return places.find((p) => (p.aliases ?? []).some((/** @type {string} */ a) => t.includes(` ${plain(a)} `))) ?? null;
+}
+
+/**
+ * The moments a film can show, each shot once: where its words are said, in the spec's order of preference.
+ * @param {any} place @param {any} manifest the clips' manifest (render/cinema/join.py): only clips that passed count
+ * @param {{ words?: { text: string, start: number, end: number }[], text?: string, start: number, end: number }[]} captions
+ * @param {{ url: (file: string) => string }} o
+ */
+export function cinemaMoments(place, manifest, captions, o) {
+  const words = (captions ?? []).flatMap((c) => c.words ?? []);
+  // One long line of plain words, and where in it each spoken word begins.
+  let line = "";
+  /** @type {{ at: number, start: number }[]} */
+  const marks = [];
+  for (const w of words) for (const p of plain(w.text).split(" ").filter(Boolean)) { marks.push({ at: line.length, start: Number(w.start) }); line += `${p} `; }
+  const moments = [];
+  for (const shot of place?.shots ?? []) {
+    const clip = manifest?.clips?.[shot.id];
+    if (!clip?.ok || !clip.file) continue;
+    for (const say of shot.say ?? []) {
+      const m = new RegExp(`\\b(?:${say.replace(/,\??/g, "").replace(/\[- \]/g, " ")})\\b`, "i").exec(line);
+      if (!m) continue;
+      const mark = marks.filter((x) => x.at <= m.index).pop();
+      if (!mark) continue;
+      moments.push({
+        at: mark.start, quote: m[0], source: "cinema", seconds: Math.min(8, Number(clip.seconds)),
+        graphic: { template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds), ...(shot.sound ? { sound: shot.sound } : {}) } } },
+      });
+      break;
+    }
+  }
+  moments.sort((a, b) => a.at - b.at);
+  // The breaking is told in a few quick lines: each shot gives way to the next one's words, and none is too short to be seen.
+  moments.forEach((m, i) => {
+    const before = moments[i - 1];
+    if (before && m.at < before.at + LEAST) m.at = before.at + LEAST;
+    if (before) before.seconds = Math.min(before.seconds, m.at - before.at);
+  });
+  return moments;
+}
+
+/**
+ * The reconstructions a film's topic has, ready to place: its spec, the clips' manifest and where they are. Null when there
+ * are none; a silent server costs a film nothing but the shots.
+ * @param {unknown} topic @param {{ log?: (l: string) => void, fetch?: typeof fetch, bank?: string }} [o]
+ */
+export async function cinemaFor(topic, o = {}) {
+  const place = placeForTopic(topic);
+  if (!place) return null;
+  const base = bankFileUrl(cinemaBank(place.id), "", o.bank ?? DEFAULT_BANK_BASE_URL);
+  try {
+    const r = await (o.fetch ?? fetch)(bankManifestUrl(cinemaBank(place.id), o.bank ?? DEFAULT_BANK_BASE_URL), { signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const manifest = await r.json();
+    o.log?.(`3D reconstructions of ${place.title}: ${Object.values(manifest?.clips ?? {}).filter((/** @type {any} */ c) => c.ok).length} clip(s) ready.`);
+    return { place, manifest, base };
+  } catch (e) {
+    o.log?.(`3D reconstructions of ${place.title}: none this time (${e instanceof Error ? e.message : e}).`);
+    return null;
+  }
+}
+
+/** The clip behind a shot, or null. @param {any} v */
+export const cinemaOf = (v) => (v?.type === "card" && v.graphic?.data?.cinema?.url ? v.graphic.data.cinema : null);
+
+/** What is heard over the reconstructions: a flood is not silent. One bed for each shot whose spec names a sound. @param {any[]} video */
+export const cinemaSounds = (video) => (video ?? []).filter((v) => cinemaOf(v)?.sound).map((v) => ({ token: String(cinemaOf(v).sound), kind: "bed", timed: true, scene: v.scene, start: v.start, end: v.end }));
+
+/** The ffmpeg picture chain of a cinema shot: its own colours with a light film finish, slowed (never looped) when the slot is longer. @param {{ frames: number, fps: number, width: number, height: number }} s @param {number} clipSeconds */
+export function cinemaFilter(s, clipSeconds) {
+  const need = s.frames / s.fps;
+  const slow = Math.min(1.5, Math.max(1, need / Math.max(0.1, clipSeconds)));
+  return `setpts=(PTS-STARTPTS)*${slow.toFixed(5)},scale=${s.width}:${s.height}:flags=lanczos,setsar=1,fps=${s.fps},tpad=stop_mode=clone:stop_duration=2,${CINEMA_GRADE}`;
+}
+
+/** The finish: deeper blacks, a little warmth in the light and cool in the shade, soft edges. */
+export const CINEMA_GRADE = "eq=contrast=1.06:saturation=1.12:brightness=0.015:gamma=1.10,colorbalance=rs=-0.02:bs=0.03:rh=0.03:bh=-0.03,unsharp=5:5:0.35:5:5:0,vignette=PI/9";

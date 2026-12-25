@@ -21,6 +21,7 @@ import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs"
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
+import { CINEMA_LABEL, cinemaFilter, cinemaFor, cinemaMoments, cinemaOf, cinemaSounds } from "./cinema/cinema-shots.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
@@ -1201,6 +1202,14 @@ export async function renderFilm(o) {
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
   // The script's planned drawings come first: the planner, the joins and the explain pass work around them.
+  if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).cinema) {
+    const c = /** @type {any} */ (t).cinema;
+    const pv = applyVisualPlan(t.video, { moments: cinemaMoments(c.place, c.manifest, t.captions, { url: (f) => c.base + f }) }, { captions: t.captions, fps: t.fps });
+    t.video.splice(0, t.video.length, ...pv.video);
+    delete /** @type {any} */ (t).cinema;
+    /** @type {any} */ (t).sfx = [...(t.sfx ?? []), ...cinemaSounds(t.video)];
+    log(`3D reconstructions: ${pv.placed.length} on their lines (${pv.placed.map((x) => `${x.at.toFixed(0)} s "${x.quote}"`).join("; ")})${pv.left.length ? `, ${pv.left.length} left (${pv.left.map((x) => `"${x.quote}": ${x.why}`).join("; ")})` : ""}.`);
+  }
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).visualPlan) {
     const pv = applyVisualPlan(t.video, /** @type {any} */ (t).visualPlan, { captions: t.captions, fps: t.fps });
     t.video.splice(0, t.video.length, ...pv.video);
@@ -1722,6 +1731,20 @@ export async function renderFilm(o) {
     }
     // BIG-5 Part 2: every card the plan designs is counted, drawn or not, so the report shows planned vs drawn.
     if (type === "card" && !mapped) { const g = graphicFor(v, { counterParts }); if (g && !g.alpha) stats.designedPlanned += 1; }
+    // Cinema 3D: the filmed reconstruction of the event (render/cinema/), its own colours, said to be one in the corner.
+    const cinema = designed && !mapped ? cinemaOf(v) : null;
+    if (cinema) {
+      try {
+        const clip = await fetchClip(String(cinema.url));
+        input = ["-i", clip];
+        chain.push(cinemaFilter({ frames: v.frames, fps: t.fps, width: t.width, height: t.height }, Number(cinema.seconds) || 5));
+        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(CINEMA_LABEL.toUpperCase(), "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
+        mapped = true;
+        /** @type {any} */ (stats).cinemaShots = (/** @type {any} */ (stats).cinemaShots ?? 0) + 1;
+      } catch (error) {
+        warnings.push(`${v.id}: the 3D reconstruction could not be fetched (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
+      }
+    }
     // BIG-9: a mechanism shot shows its rendered 3D reconstruction when one rendered and passed the animation
     // check (render/three-d/qc.mjs). When none exists, or it failed, the flat drawing below is drawn exactly as
     // before: the film never loses a shot to a missing clip, and never shows a blank.
@@ -2321,7 +2344,7 @@ export async function renderFilm(o) {
   const synth = needsSynth ? await synthSounds(join(dirs.audio, "synth"), ffmpeg) : {};
   const sfxFiles = { ...synth, ...effects };
   // An ambience the script asks for without a recording becomes synthesised room tone, never dead silence.
-  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !effects[e.token]).map((e) => e.token))];
+  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !(/** @type {any} */ (e).timed && synth[/** @type {keyof typeof synth} */ (e.token)]) && !effects[e.token]).map((e) => e.token))];
   for (const token of roomTone) sfxFiles[token] = synth["AUTO-ROOM"];
   if (roomTone.length) warnings.push(`Ambience without a recording, played as synthesised room tone: ${roomTone.sort().join(", ")}.`);
   const sounds = (t.sfx ?? []).filter((e) => sfxFiles[e.token]);
@@ -2371,7 +2394,7 @@ export async function renderFilm(o) {
    * @param {typeof sounds} events @param {number} start @param {number} samples
    */
   async function scenePiece(events, start, samples) {
-    const key = hash({ sfx: events.map((e) => [e.token, resolve(String(sfxFiles[e.token])), e.kind, Math.round((e.start - start) * 1000)]), quiet: silences.map((w) => [w.start, w.end]), samples });
+    const key = hash({ sfx: events.map((e) => [e.token, resolve(String(sfxFiles[e.token])), e.kind, Math.round((e.start - start) * 1000), ...(/** @type {any} */ (e).timed ? [e.end] : [])]), quiet: silences.map((w) => [w.start, w.end]), samples });
     const out = join(dirs.audio, `s-${key}.wav`);
     if (existsSync(out)) return out;
     /** @type {string[]} */
@@ -2382,7 +2405,13 @@ export async function renderFilm(o) {
       const file = /** @type {string} */ (sfxFiles[e.token]);
       // Synthesised edit sounds sit a little lower than the script's own effects, so they support rather than shout.
       const gain = (AUTO_GAIN[/** @type {keyof typeof AUTO_GAIN} */ (e.token)] ?? 0.45) * (/** @type {any} */ (e).under ? UNDER_SPEECH_GAIN : 1);
-      if (e.kind === "bed") {
+      if (/** @type {any} */ (e).timed) {
+        // A sound that belongs to one shot (the flood under its reconstruction): there with the picture, gone with it.
+        const ms = Math.max(0, Math.round((e.start - start) * 1000)), seconds = Math.max(0.2, e.end - Math.max(start, e.start));
+        inputs.push("-stream_loop", "-1", "-i", file);
+        chains.push(`[${i}:a]aresample=${SAMPLE_RATE},aformat=channel_layouts=stereo,atrim=0:${seconds.toFixed(3)},afade=t=in:d=0.25,afade=t=out:st=${Math.max(0, seconds - 0.5).toFixed(3)}:d=0.5,volume=0.11,adelay=${ms}:all=1[s${i}]`);
+      }
+      else if (e.kind === "bed") {
         // The bed runs at a low level, and goes quiet where the film holds its breath before a reveal.
         inputs.push("-stream_loop", "-1", "-i", file);
         chains.push(`[${i}:a]aresample=${SAMPLE_RATE},aformat=channel_layouts=stereo,volume='${quietExpression(silences, 0.12, { offset: start })}':eval=frame[s${i}]`);
@@ -2816,6 +2845,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!canonical && placePoints.length) /** @type {any} */ (timeline).mapPoints = placePoints;
   // The script's planned drawings (voice-film.mjs puts the file in the run folder) travel with the timeline.
   if (!canonical && args.run && existsSync(join(args.run, "visual-plan.json"))) /** @type {any} */ (timeline).visualPlan = JSON.parse(readFileSync(join(args.run, "visual-plan.json"), "utf8"));
+  // Cinema 3D: a film about a place that has filmed reconstructions shows each on the line that names it (render/cinema/cinema-shots.mjs).
+  if (!canonical && process.env.ZUPONA_CINEMA !== "off") {
+    const topic = [filmInfo.topic, filmInfo.film?.topic, filmInfo.about?.topic, process.env.TOPIC].find((x) => String(x ?? "").trim());
+    /** @type {any} */ (timeline).cinema = await cinemaFor(topic, { log: (l) => console.log(l) });
+  }
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (!canonical && oneTrack && typeof args.words === "string") {
