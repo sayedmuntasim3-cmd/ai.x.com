@@ -11,7 +11,7 @@
  */
 import { msg } from "./messages.mjs";
 import { WATCH_MEASURED } from "./watch-measured.mjs";
-import { humanRiskEvents } from "./opening-hook.mjs";
+import { humanRiskEvents, physicalThreatCue, namesPhysicalReferent } from "./opening-hook.mjs";
 
 const round1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 const both = (/** @type {string} */ code, /** @type {Record<string, any>} */ p = {}) => { const m = msg(code, p); return { en: m.en, bn: m.bn }; };
@@ -57,6 +57,21 @@ export function sentencesOf(words) {
   }
   flush();
   return out;
+}
+
+/** Bound a real physical-risk question to the immediately preceding named
+ * subject. The first Old River teaser had its true risk at 10.13s, but the
+ * older lexical stake detector reported a first stake after 379s.
+ * @param {ReturnType<typeof sentencesOf>} sentences @param {number} i */
+function physicalRiskContext(sentences,i) {
+  const q=sentences[i];
+  if(!q||!q.question||!physicalThreatCue(q.text)||/\b(?:what if|imagine|suppose|might|could|would|never|didn't|did not)\b/i.test(q.text))return null;
+  if(namesPhysicalReferent(q.text))return [];
+  const tail=sentences[i-1];
+  if(!tail||tail.question||!namesPhysicalReferent(tail.text)||q.start-tail.end>2||q.start<tail.end-.04)return null;
+  const context=[tail];
+  for(let j=i-2;j>=Math.max(0,i-3);j--){const p=sentences[j];if(p.question||context[0].start-p.end>2||q.end-p.start>15)break;context.unshift(p);}
+  return context.map(({text,start,end})=>({text,start,end}));
 }
 
 // A bare deictic choice is not a self-contained question, even if it has five words.
@@ -109,8 +124,10 @@ export function openingArcReview(sentences) {
   const context = sentences.filter((s) => s.start <= opening.start && s.end > opening.start - 30);
   const exact = opening.text.toLowerCase().replace(/[^a-z0-9]/g,"");
   const choiceContext=questionContext(sentences,openingIndex);
-  const terms = arcTerms(choiceContext?.length?choiceContext.map(s=>s.text).join(" "):opening.text);
-  const openingResult={text:opening.text,start:opening.start,end:opening.end,kind:choiceContext!==null?"question":"promise",...(choiceContext?.length?{context:choiceContext}:{})};
+  const riskContext=physicalRiskContext(sentences,openingIndex);
+  const evidenceContext=choiceContext?.length?choiceContext:riskContext?.length?riskContext:[];
+  const terms = arcTerms(evidenceContext.length?evidenceContext.map(s=>s.text).join(" ")+" "+opening.text:opening.text);
+  const openingResult={text:opening.text,start:opening.start,end:opening.end,kind:choiceContext!==null?"question":"promise",...(evidenceContext.length?{context:evidenceContext}:{})};
   const supporting = arcTerms(context.map((s) => s.text).join(" "));
   const start = Math.max(120,opening.end);
   // A fast explanation is not a failure to pay off the hook. The previous
@@ -118,10 +135,15 @@ export function openingArcReview(sentences) {
   // from 196–201s to 102–107s. Report early candidate evidence separately;
   // do not convert a matching word or a repeated question into an answer.
   const normalized=(/** @type {string} */ text)=>text.toLowerCase().replace(/[^a-z0-9]/g,"");
-  const setupTexts=new Set([exact,...(choiceContext??[]).map(s=>normalized(s.text))]);
+  const setupTexts=new Set([exact,...evidenceContext.map(s=>normalized(s.text))]);
+  // A washed-away foundation can be explained as digging, scour or loss of
+  // ground without the literal words "wash away". This remains a candidate
+  // evidence span, never an automatic resolution or retention credit.
+  const processQuestion=riskContext!==null&&/\bwash(?:ed)? away\b/i.test(opening.text);
+  const processEvidence=(/** @type {string} */ text)=>processQuestion&&/\b(?:river|water|ground|foundation|soil|hole|scour)\b/i.test(text)&&/\b(?:dug|digging|scour\w*|erod\w*|undermin\w*|disappear\w*|eaten out|washed away)\b/i.test(text);
   const earlyChoices=sentences.filter(s=>s.start>=opening.end&&s.end<=Math.min(120,total)&&
-    !s.question&&!setupTexts.has(normalized(s.text))&&ARC_PROGRESS.test(s.text)).map(s=>({
-      s,matched:[...arcTerms(s.text)].filter(w=>terms.has(w)),support:[...arcTerms(s.text)].filter(w=>supporting.has(w))
+    !s.question&&!setupTexts.has(normalized(s.text))&&(ARC_PROGRESS.test(s.text)||processEvidence(s.text))).map(s=>({
+      s,matched:[...arcTerms(s.text)].filter(w=>terms.has(w)).concat(processEvidence(s.text)?["physical-process"]:[]),support:[...arcTerms(s.text)].filter(w=>supporting.has(w))
     })).filter(x=>x.matched.length>0).sort((a,b)=>b.matched.length-a.matched.length||b.support.length-a.support.length||a.s.start-b.s.start);
   const early=earlyChoices[0];
   const earlyProgress=early?[(()=>{
@@ -136,8 +158,8 @@ export function openingArcReview(sentences) {
   for(let k=0;k<3;k++) {
     const lo = start+(total-start)*k/3, hi = start+(total-start)*(k+1)/3;
     const choices = sentences.filter((s) => s.start >= lo && s.start < hi && !s.question &&
-      s.text.toLowerCase().replace(/[^a-z0-9]/g,"") !== exact && ARC_PROGRESS.test(s.text)).map((s) => ({
-      s, matched:[...arcTerms(s.text)].filter((w)=>terms.has(w)), support:[...arcTerms(s.text)].filter((w)=>supporting.has(w))
+      !setupTexts.has(normalized(s.text)) && (ARC_PROGRESS.test(s.text)||processEvidence(s.text))).map((s) => ({
+      s, matched:[...arcTerms(s.text)].filter((w)=>terms.has(w)).concat(processEvidence(s.text)?["physical-process"]:[]), support:[...arcTerms(s.text)].filter((w)=>supporting.has(w))
     })).filter((x)=>x.matched.length>0).sort((a,b)=>b.matched.length-a.matched.length || b.support.length-a.support.length || a.s.start-b.s.start);
     const choice=choices[0];
     if(choice) {
@@ -171,7 +193,9 @@ export function voiceCoach(o = {}) {
   /** @type {{ code: string, at: number, quote: string, why: { en: string, bn: string }, tip: { en: string, bn: string } }[]} */
   const leave = [];
   const firstNum = s.find((x) => x.number);
-  const firstStake = s.find((x) => x.stake);
+  const firstStakeIndex=s.findIndex((x,i)=>x.stake||physicalRiskContext(s,i)!==null);
+  const firstStake=s[firstStakeIndex];
+  const firstStakeBasis=firstStake?(firstStake.stake?"spoken-stake-cue":"grounded-physical-risk-question"):null;
   // A bare "here is the question" is not the central question. Exact spoken
   // timing of a substantive, complete explicit question is evidence to review;
   // implicit narrative promises can also work, so absence is unverified, not a
@@ -223,7 +247,7 @@ export function voiceCoach(o = {}) {
   for (const code of filler) if (tips.length < 5) tips.push(both(code, { quote: strongest?.quote ?? "", target: Math.round(T.firstNumberBy) }));
   return {
     version: 1, seconds: round1(total), sentences: s.length, targets: T,
-    measured: { firstNumberAt: firstNum ? round1(firstNum.start) : null, firstStakeAt: firstStake ? round1(firstStake.start) : null, firstExplicitQuestionAt: firstQuestion ? round1(firstQuestion.start) : null, firstExplicitQuestionCompleteAt: firstQuestion ? round1(firstQuestion.end) : null, openingQuestionEvidence: questionEvidence, longestLoopGap: Math.round(gap), longestAbstractRun: Math.round(best.len), loops, payoffs },
+    measured: { firstNumberAt: firstNum ? round1(firstNum.start) : null, firstStakeAt: firstStake ? round1(firstStake.start) : null, firstStakeBasis, firstExplicitQuestionAt: firstQuestion ? round1(firstQuestion.start) : null, firstExplicitQuestionCompleteAt: firstQuestion ? round1(firstQuestion.end) : null, openingQuestionEvidence: questionEvidence, longestLoopGap: Math.round(gap), longestAbstractRun: Math.round(best.len), loops, payoffs },
     leavePoints: leave, strongest, tips: tips.slice(0, 5), openingArc: openingArcReview(s),
   };
 }

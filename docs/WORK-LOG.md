@@ -774,3 +774,5 @@ Johnstown +35 (ASCE 1891 report, McLaurin 1890) and St. Francis +26 (1928 commis
 Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.
 
 - 25 Dec 2026 · hook #697 · integrated latest-main picture/cinema code in isolated replay: 197 joint focused tests and strict typecheck passed. 14 new verified public source files, 88 distinct in 457-shot Old River plan; full guard still failed (121 plain cards; longest run 41). Draft HOLD; not a full render, release, or audience pass.
+
+- 25 Dec 2026 · hook #697 · full actual 154/154 speech source independently decoded; automatic 13.51s teaser and byte-exact original 32:38 body preserved; actual question 13.3s, grounded physical risk 10.1s. Refused false re-hook payoffs (signpost, horizontal/depth mismatch, speculative future); 295 integrated tests and strict typecheck. 35/274 matching picture scenes, H1–H11 still HOLD. No release.

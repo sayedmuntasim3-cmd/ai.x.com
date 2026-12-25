@@ -16,6 +16,15 @@ export const PAY_WITHIN_SECONDS = 240;
 const EVERYWHERE_SHARE = 0.04;
 /** An explicit answer can connect an immediately adjacent question, but not one minutes before it. */
 const DIRECT_ANSWER = /^\s*(?:the (?:answer|reason|truth) (?:was|is)|part of the answer (?:was|is)|here(?:'s| is) (?:why|the answer)|the (?:result|explanation) (?:was|is))\b/i;
+// A signpost to a future answer is not the answer. A real Old River voice
+// passage said "The answer was already in plain sight if you knew where to look"
+// and earned payoff credit before any mechanism had been explained.
+const ANSWER_POINTER = /^(?:(?:the (?:answer|reason|truth)|part of the answer) (?:was|is) (?:already\s+)?(?:in plain sight|not obvious|still unknown|yet to be found|about to become clear)|here(?:'s| is) (?:why|the answer)[.!?]?$)/i;
+const ASK_DEPTH = /\bhow deep\b/i;
+const DEPTH_EVIDENCE = /\b(?:deep(?:er|est)?|depth|down|below|beneath|vertical(?:ly)?|bottom|bed level)\b/i;
+const HORIZONTAL_ONLY = /\b(?:between|across|along|wide|width|distance|apart|far side|upstream|downstream)\b/i;
+const FUTURE_QUESTION = /\bwhat happens next time\b|\bhow likely is it\b/i;
+const FORECAST = /\b(?:believed|suspected|estimated|might|could|likely|possibly)\b/i;
 const ANSWER_NUMBER = /\b(?:\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b/i;
 const RESULT = /\b(?:as a result|therefore|led to|resulted in|caused|allowed|enabled|made it possible|discovered|found that|found a|showed that|revealed that)\b/i;
 // A passage with a shared subject and explanatory language is only a review candidate;
@@ -37,6 +46,28 @@ const PAY_PATTERNS = [
 
 /** A scene's spoken text, normalised. @param {any} s */
 const textOf = (s) => String(s?.narration ?? s?.text ?? "").replace(/\s+/g, " ").trim();
+
+/** Use a sentence's real word clock only when every token and timestamp
+ * matches the scene narration. With old script-only scenes keep the original
+ * coarse scene bounds; don't imply that two sentences in one untimed scene
+ * are independently timed.
+ * @param {any} s @param {number} scene
+ */
+function exactLoopSentences(s, scene) {
+  const text=textOf(s), parts=text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const start=Number(s.start??0), end=Number(s.end??start), sc=String(s.sc??`scene-${scene}`);
+  const words=Array.isArray(s.words)?s.words:[];
+  const joined=words.map((/** @type {any} */ w)=>String(w?.text??"").trim()).join(" ").replace(/\s+/g," ").trim();
+  const counts=parts.map(p=>p.split(/\s+/).length);
+  const timed=words.length>0&&joined===text&&counts.reduce((a,b)=>a+b,0)===words.length&&
+    words.every((/** @type {any} */ w,/** @type {number} */ i)=>Number.isFinite(w?.start)&&Number.isFinite(w?.end)&&w.end>=w.start&&
+      w.start>=start-.06&&w.end<=end+.06&&(!i||w.start>=words[i-1].start));
+  let at=0;
+  return parts.map((part,i)=>{
+    const a=timed?words[at].start:start,b=timed?words[at+counts[i]-1].end:end;
+    at+=counts[i];return {text:part,start:a,end:b,sc,scene,timed};
+  });
+}
 
 /** Extract a short loop label (the question or stake) from a sentence. @param {string} sentence */
 function extractLoop(sentence) {
@@ -74,8 +105,7 @@ export function opensLoop(sentence) {
  */
 export function identifyLoops(scenes) {
   const list = Array.isArray(scenes) ? scenes : [];
-  const sentences = list.flatMap((s, i) => textOf(s).split(/(?<=[.!?])\s+/).filter(Boolean)
-    .map((text) => ({ text, start: Number(s.start ?? 0), end: Number(s.end ?? s.start ?? 0), sc: String(s.sc ?? `scene-${i}`), scene: i })));
+  const sentences = list.flatMap((s, i) => exactLoopSentences(s,i));
   // Words by their first five letters, so "deep" meets "deeper" and "fail" meets "failed".
   const stems = (/** @type {string} */ t) => new Set(t.toLowerCase().split(/\W+/).filter((w) => w.length > 3 && !COMMON.has(w)).map((w) => w.slice(0, 5)));
   /** @type {Map<string, number>} */
@@ -98,7 +128,7 @@ export function identifyLoops(scenes) {
     };
     const asked = [...stems(loop.question)].filter(rare);
     const next = sentences.slice(i + 1).map((x, j) => ({ ...x, index: i + j + 1 }))
-      .filter((x) => x.scene !== s.scene && x.start > s.start && x.start - s.start <= PAY_WITHIN_SECONDS);
+      .filter((x) => (x.scene !== s.scene || (x.timed&&s.timed&&x.start>=s.end)) && x.start > s.start && x.start - s.start <= PAY_WITHIN_SECONDS);
     const overlap = (/** @type {string} */ t) => { const w = stems(t); return asked.filter((a) => w.has(a)).length; };
     const direct = (/** @type {typeof next[number]} */ x) => x.index <= i + 3 && x.start - s.start <= 60
       && !sentences.slice(i + 1, x.index).some((p) => opensLoop(p.text)) && DIRECT_ANSWER.test(x.text);
@@ -106,10 +136,22 @@ export function identifyLoops(scenes) {
     // another mention of the same noun is not a payoff. The sole exception is an
     // immediately adjacent explicit answer, with no intervening question.
     // A conservative miss remains unpaid for editorial review instead of inflating the score.
-    const pay = next.find((x) => !/\?[\s"')]*$/.test(x.text) && (direct(x) || (
+    const realAnswer = (/** @type {typeof next[number]} */ x) => {
+      if (ANSWER_POINTER.test(x.text)) return false;
+      // "How deep was the hole?" cannot be paid by the horizontal length
+      // of earth LEFT BETWEEN two scour holes. A direct adjacent quantified
+      // answer can omit the axis; a later shared noun and a number cannot.
+      if (ASK_DEPTH.test(s.text) && (!ANSWER_NUMBER.test(x.text) ||
+        (!DEPTH_EVIDENCE.test(x.text) && (!direct(x) || HORIZONTAL_ONLY.test(x.text))))) return false;
+      // A future-risk question needs evidence, not a person's unqualified
+      // prediction. Retain the latter for editorial review, not payoff credit.
+      if (FUTURE_QUESTION.test(s.text) && FORECAST.test(x.text)) return false;
+      return true;
+    };
+    const pay = next.find((x) => realAnswer(x) && !/\?[\s"')]*$/.test(x.text) && (direct(x) || (
       overlap(x.text) >= 1 && (PAY_PATTERNS.some((p) => p.test(x.text)) || RESULT.test(x.text)
         || (/\bhow (?:many|much|long|wide|deep|high|far)\b/i.test(s.text) && ANSWER_NUMBER.test(x.text)))
-    ))) ?? (DENIAL.test(s.text) ? next.find((x) => x.index <= i + 3 && x.start - s.start <= 30 && AFFIRM.test(x.text)
+    ))) ?? (DENIAL.test(s.text) ? next.find((x) => realAnswer(x) && x.index <= i + 3 && x.start - s.start <= 30 && AFFIRM.test(x.text)
       && !sentences.slice(i + 1, x.index).some((p) => opensLoop(p.text))) : undefined);
     if (pay) Object.assign(loop, { paidAt: pay.start, paidIn: pay.sc, paid: true });
     else if (/\?/.test(s.text) && next.length) {

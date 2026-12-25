@@ -133,3 +133,19 @@ test("real early 722 explanation remains visible when the editor moves it before
   assert.deepEqual(late.openingArc.earlyProgress,[]);
   assert.ok(late.openingArc.progress.length>0);
 });
+
+test("actual Old River near-loss question keeps its spoken physical referent, not a casualty claim",()=>{
+  const words=[...timed("The Mississippi River had been trying to leave its own bed for more than 100 years.",.06),
+    ...timed("It had found a shorter way to the sea.",6.6),...timed("This one structure was in the way.",10.5),
+    ...timed("And why did the one thing holding it there nearly wash away?",14),
+    ...timed("The river dug under a dam in the Louisiana wilderness.",23),...timed("Solid ground was disappearing.",37),
+    ...timed("The river had eaten out the ground beneath the front of the structure.",1250),...timed("The work continues.",1900)];
+  const r=voiceCoach({words});assert.equal(r.measured.firstStakeAt,14);assert.equal(r.measured.firstStakeBasis,"grounded-physical-risk-question");
+  assert.ok(r.openingArc.opening.context.some(s=>s.text.includes("structure")));assert.equal(r.openingArc.status,"editor-review");
+  assert.ok(r.openingArc.earlyProgress.some(s=>s.matched.includes("physical-process")));
+  assert.ok(r.openingArc.progress.some(s=>s.text.includes("eaten out the ground")));
+  const generic=voiceCoach({words:timed("And why did the one thing holding it there nearly wash away? It was a story.")});
+  assert.equal(generic.measured.firstStakeAt,null);
+  const hypothetical=voiceCoach({words:timed("This one structure was in the way. How could the structure nearly wash away?")});
+  assert.equal(hypothetical.measured.firstStakeAt,null);
+});

@@ -142,3 +142,24 @@ test("review span does not cross another question, long silence or unrelated fac
     assert.equal(loop.reviewSpan,undefined);
   }
 });
+
+test("actual Old River answer signpost and wrong axis cannot earn a payoff", () => {
+  const at=(start,narration)=>({sc:`S${start}`,start,end:start+5,narration});
+  const a=identifyLoops([at(0,"If the river could do that in an ordinary year, what would it do in a great one?"),at(6,"The answer was already in plain sight if you knew where to look.")]);
+  assert.equal(a[0].paid,false);
+  const b=identifyLoops([at(0,"They did not know how deep the hole was."),at(205,"And between the hole on the riverside and the larger one on the far side, there were about 150 feet left.")]);
+  assert.equal(b[0].paid,false);
+  const c=identifyLoops([at(0,"They did not know how deep the hole was."),at(205,"The hole was 50 feet deep.")]);
+  assert.equal(c[0].paid,true);
+  const d=identifyLoops([at(0,"What happens next time?"),at(27,"The professor believed what happens next time would be terrible because the river had more time.")]);
+  assert.equal(d[0].paid,false);
+});
+
+test("real sentence clocks admit a same-scene answer without inventing times for script-only scenes",()=>{
+  const text="Why did the well fail? The answer was the test.";
+  const words=text.split(" ").map((text,i)=>({text,start:i*.4,end:i*.4+.3}));
+  const q={sc:"S1",start:0,end:5,narration:text,words};
+  const [a]=identifyLoops([q]);assert.equal(a.openedAt,0);assert.equal(a.paidAt,2);assert.equal(a.paid,true);assert.equal(a.paidIn,"S1");
+  assert.equal(identifyLoops([{...q,words:[]}])[0].paid,false);
+  assert.equal(identifyLoops([{...q,words:words.map((w,i)=>i===3?{...w,text:"wrong"}:w)}])[0].paid,false);
+});

@@ -29,6 +29,14 @@ export function humanRiskEvents(text) {
   return [...s.matchAll(new RegExp(HUMAN_EVENT.source, "gi"))].filter((m) => !negative.test(s.slice(0, m.index)));
 }
 
+/** Existing near-loss question cue shared by the source teaser and voice coach.
+ * This is a concrete physical threat, not a human casualty or a verified
+ * disaster claim. A deictic question needs a spoken referent in context.
+ * @param {string} text */
+export const physicalThreatCue = (text) => /\b(?:nearly (?:wash(?:ed)? away|fall|fell|collaps\w*|fail\w*|break|broke|sink|sank|explode\w*|give way|gave way)|(?:why|how)\b.{0,90}\b(?:collapsed|failed|washed away|gave way|sank|ruptured|exploded))\b/i.test(text);
+/** @param {string} text */
+export const namesPhysicalReferent = (text) => /\b(?:structure|dam|bridge|building|wall|levee|gate|rig|platform|ship|vessel|tower|foundation|tunnel|reactor|barrier|embankment|support)\b/i.test(text);
+
 /** A conservative narrative cue, not a verified claim, title payment or viewer retention.
  * Accept a specific action, discovered contrast, meaningful quantity, or concrete
  * curiosity question. Applies to nature, science, history, human stories and engineering.

@@ -9,7 +9,7 @@
  */
 
 import { sentencesOf as coachSentences, substantiveQuestion, voiceCoach } from "./voice-coach.mjs";
-import { openingStorySignal, humanRiskEvents } from "./opening-hook.mjs";
+import { openingStorySignal, humanRiskEvents, physicalThreatCue, namesPhysicalReferent } from "./opening-hook.mjs";
 
 export const TEASER = Object.freeze({
   minSeconds: 5,
@@ -232,14 +232,12 @@ export function pickOpeningTeaser(words, o = {}) {
     // question in 15s; the older slower read does not. Do not force this on
     // other films, skip a question with no new risk, or cut a deictic question
     // away from its spoken referent.
-    const risk=/\b(?:nearly (?:wash(?:ed)? away|fall|fell|collaps\w*|fail\w*|break|broke|sink|sank|explode\w*|give way|gave way)|(?:why|how)\b.{0,90}\b(?:collapsed|failed|washed away|gave way|sank|ruptured|exploded))\b/i;
     const next=sentences[questionIndex+1];
     const a=sentences.indexOf(s);
     const chain=a>=0?sentences.slice(a,questionIndex):[];
     const tail=chain.at(-1);
-    const physical=/\b(?:structure|dam|bridge|building|wall|levee|gate|rig|platform|ship|vessel|tower|foundation|tunnel|reactor|barrier|embankment|support)\b/i;
-    if(next&&substantiveQuestion(next.text,next.j-next.i+1)&&next.from-question.to<=2&&next.from<=90&&risk.test(next.text)&&!risk.test(question.text)&&
-       chain.length>=2&&chain.length<=3&&tail&&physical.test(tail.text)&&
+    if(next&&substantiveQuestion(next.text,next.j-next.i+1)&&next.from-question.to<=2&&next.from<=90&&physicalThreatCue(next.text)&&!physicalThreatCue(question.text)&&
+       chain.length>=2&&chain.length<=3&&tail&&namesPhysicalReferent(tail.text)&&
        chain.every((c,k)=>END.test(c.text.trim())&&!/\?$/.test(c.text.trim())&&!SUPPOSED.test(c.text)&&(k===0||c.from-chain[k-1].to<=1.2))&&
        question.from-tail.to<=1.2){
       const end=msRound(Math.min(num(words[tail.j+1].start)-.01,tail.to+TEASER.padEnd));
