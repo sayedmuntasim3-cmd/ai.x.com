@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, picture team: ordered pictures can be seated (`claude/pic-commission-seat`, not merged)
+
+- Index step (`local/commissioned-index.mjs`) and seating (`engine/src/ordered-pictures.mjs`); how to use: `missions/pictures10/commission/SEATING.md`.
+- **Replay** of Johnstown run 51658502740's plan with stand-in files (403 shots): no list file = same plan as main (0 shots differ). With files: 21 of the 70 scenes on 22 shots (one clip on two); kept out 22 by a drawing, 21 by a real picture tied to the words, 5 by a name, 1 by a taken shot. 22 of 22 labelled; none under a name or a death.
+- **Not proven:** no real ordered file matched, checked or drawn; floor and margin are guesses.
+
 ## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
 
 - **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.

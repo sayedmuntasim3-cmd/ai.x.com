@@ -93,6 +93,8 @@ import { replaceRepeats } from "../engine/src/owner-repeat.mjs";
 import { filmNames } from "../engine/src/owner-choice.mjs";
 import { aiPictures } from "../engine/src/kit-credits.mjs";
 import { labelAiShots, moveAiLabel } from "../engine/src/owner-library.mjs";
+import { seatOrdered } from "../engine/src/ordered-pictures.mjs";
+import { loadOrdered } from "./ordered-pictures.mjs";
 import { afterPicturesToTheirLines } from "./after-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
 import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames } from "../engine/src/named-people.mjs";
@@ -943,7 +945,7 @@ export async function guardTimeline(t, o) {
 // text card with the spoken words (engine/src/blank-shots.mjs). Hyatt film 477c6f27 had 35 blank frames from one 416 MB clip.
   const dlPre = o.fetchClip ?? ((/** @type {string} */ url) => downloadClip(url, o.clipDir));
   // D1/bank quality: the bank's own pictures are probed too (the fill draws from them), and a page with next to nothing on it is not a picture.
-  const urls = [...new Set([...t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url).map((/** @type {any} */ v) => String(v.url)), ...((o.bank ?? []).map((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "")).filter(Boolean)), ...(o.libraryPicks ?? o.bankAi ?? []).filter((/** @type {any} */ e) => e?.for && e.url).map((/** @type {any} */ e) => String(e.url))])];
+  const urls = [...new Set([...t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url).map((/** @type {any} */ v) => String(v.url)), ...((o.bank ?? []).map((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "")).filter(Boolean)), ...(o.libraryPicks ?? o.bankAi ?? []).filter((/** @type {any} */ e) => e?.for && e.url).map((/** @type {any} */ e) => String(e.url)), ...(loadOrdered()?.first ?? [])])];
   /** @type {Set<string>} */
   const bad = new Set();
   /** @type {Map<string, string>} */
@@ -1127,6 +1129,17 @@ export async function guardTimeline(t, o) {
     if (st.held.length) { t.video.splice(0, t.video.length, ...st.video); log(`Drawings held to the end of their sentence: ${st.held.length} (+${st.held.reduce((n, x) => n + x.by, 0).toFixed(1)} s; ${st.held.slice(0, 6).map((x) => x.id).join(", ")}).`); }
     /** @type {any} */ (sum).drawingsHeld = st.held.length; }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
+  // The pictures the owner ordered for lines of this very script (engine/src/ordered-pictures.mjs): on the shot heard at those words,
+  // unless a fitting real picture or a drawing is there.
+  // After every pass that picks, holds or swaps a picture, so none of them copies or replaces one of these.
+  const ordered = loadOrdered();
+  if (ordered) {
+    const r = seatOrdered(t.video, { scenes: ordered.scenes, sets: ordered.sets, captions: t.captions, bad, ...(o.bankLines?.length ? { bankLines: o.bankLines } : {}) });
+    const why = r.out.reduce((/** @type {any} */ n, x) => ({ ...n, [x.why]: (n[x.why] ?? 0) + 1 }), {});
+    if (r.films.length) log(`Ordered pictures (${r.films.join(", ")}): ${new Set(r.seated.map((x) => x.scene)).size} scene(s) on ${r.seated.length} shot(s); not seated ${r.out.length} ${JSON.stringify(why)}.`);
+    /** @type {any} */ (t).ordered = r;
+    if (r.seated.length) /** @type {any} */ (t).aiIllustrations = Math.max(Number(/** @type {any} */ (t).aiIllustrations) || 0, t.video.filter((/** @type {any} */ v) => v.ai).length);
+  }
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -1139,7 +1152,7 @@ export async function guardTimeline(t, o) {
  * picture of others is held onto it.
  * @param {any[]} video @param {number} i @param {Set<string>} tried @param {string[]} [who]
  */
-const neighbourPicture = (video, i, tried, who) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !d.elsewhere && !quotedComment(d) && !tried.has(String(d.url)) && !(who?.length && showsPeople(d) && !recordNames(d, who)));
+const neighbourPicture = (video, i, tried, who) => [-1, 1, -2, 2, -3, 3].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && !d.elsewhere && !d.ordered && !quotedComment(d) && !tried.has(String(d.url)) && !(who?.length && showsPeople(d) && !recordNames(d, who)));
 
 /**
  * Truth first, the last pass (engine/src/named-people.mjs): while the narration names a person, no picture of other people.
@@ -1232,7 +1245,7 @@ export async function renderFilm(o) {
     if (s.corrected.length) log(`Credits: ${s.corrected.length} shot(s) carried another picture's credit or no author; now their own (${s.corrected.slice(0, 6).join(", ")}).`);
     if (s.unnamed.length) log(`Credits: ${s.unnamed.length} CC BY picture(s) name no author on record: ${s.unnamed.slice(0, 4).join(", ")}.`);
   }
-  { const lost = labelAiShots(t.video, [...(o.bank ?? []), ...(o.bankAi ?? [])]); if (lost.length) log(`AI pictures: ${lost.length} shot(s) had lost the "Illustration" label; labelled again (${lost.slice(0, 4).join(", ")}).`); }
+  { const lost = labelAiShots(t.video, [...(o.bank ?? []), ...(o.bankAi ?? []), ...(loadOrdered()?.records ?? [])]); if (lost.length) log(`AI pictures: ${lost.length} shot(s) had lost the "Illustration" label; labelled again (${lost.slice(0, 4).join(", ")}).`); }
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
   // Whom the words name under each shot, for the stand-ins below (a failed or blank picture holds its neighbour's).
   const under = new Map(shotsUnderNames(t.video, t.captions).shots.map((x) => [x.v.id, x.who]));

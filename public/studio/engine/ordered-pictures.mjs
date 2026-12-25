@@ -1,0 +1,244 @@
+/**
+ * Ordered pictures: the owner makes AI pictures and 10-second clips, each for ONE line of ONE script (engine/data/commissioned-scenes.json:
+ * id, `line`, `scene`). Such a picture is not guessed onto a line, it belongs to it: in a film that says those words it stands on the shot
+ * heard at exactly them. Pure (browser + Node): matching Drive files to scenes, and seating them on a plan.
+ *
+ * Rules that stay: a fitting real photograph or a drawing wins; at most 30 % AI shots a film; one file never twice (a 10 s clip gives 0-5 s
+ * and 5-10 s on two shots); nothing under a line that states deaths or names a person; always "Illustration".
+ */
+import { sentencesOf, shotsUnderNames } from "./named-people.mjs";
+import { isLossLine } from "./owner-choice.mjs";
+import { thumbUrl, videoUrl } from "./owner-index.mjs";
+import { OWNER_LICENCE } from "./owner-library.mjs";
+import { STRATEGY_RULE, makesRun, strategyKind } from "./photo-poor.mjs";
+import { isPlainTextCard } from "./split-shots.mjs";
+
+export const ORDERED_RULE = Object.freeze({
+  /** Likeness (OpenCLIP cosine) a file needs to its scene, and by how much that scene must beat the next one. Under either: left out, listed. */
+  floor: 0.2, margin: 0.01,
+  image: Object.freeze({ minWidth: 1280, minHeight: 720, perScene: 4 }),
+  clip: Object.freeze({ minWidth: 1024, minHeight: 576, minSeconds: 9, maxSeconds: 11.5, perScene: 2 }),
+  /** 16:9 within 4 % (1344x768 passes). */
+  aspectOff: 0.04,
+  /** A still or black stretch of this many seconds refuses a clip. */
+  blackSeconds: 0.5, frozenSeconds: 2,
+  /** Bits two picture hashes differ in: at or under this they are one picture. */
+  nearBits: 6,
+  /** Lines of one film's scene list a script must say before the list applies to it. */
+  linesToApply: 5,
+  /** A shot longer than this cannot take half a clip; longer than `clipSeconds` cannot take a clip at all. */
+  halfSeconds: 5.2, clipSeconds: 10,
+});
+
+/** "1B-CLIPS-ST-FRANCIS" -> { film: "ST-FRANCIS", clip: true }. @param {string} set */
+export function setOf(set) {
+  const m = /^\d+([AB])-(?:IMAGES|CLIPS)-(.+)$/.exec(String(set));
+  return m ? { film: m[2], clip: m[1] === "B" } : null;
+}
+
+/** The scenes of one set. @param {any} scenes commissioned-scenes.json @param {string} set @returns {{ id: string, line?: string, scene: string }[]} */
+export function scenesOfSet(scenes, set) {
+  const s = setOf(set);
+  const film = s && scenes?.films?.find((/** @type {any} */ f) => f.id === s.film);
+  return film ? (s.clip ? film.clips : film.images) ?? [] : [];
+}
+
+/**
+ * Each file takes the scene of its set it looks most like, when it is near enough and clearly nearer than to any other. Several takes of one
+ * scene are expected. @param {{ id: string, sims: number[] }[]} files likeness to each scene, in the scenes' order
+ * @param {{ id: string }[]} scenes @param {{ floor?: number, margin?: number }} [o]
+ * @returns {{ byFile: Record<string, { scene: string, sim: number }>, unsure: { id: string, why: "far" | "two", sim: number }[] }}
+ */
+export function assignToScenes(files, scenes, o = {}) {
+  const floor = o.floor ?? ORDERED_RULE.floor, margin = o.margin ?? ORDERED_RULE.margin;
+  /** @type {Record<string, { scene: string, sim: number }>} */ const byFile = {};
+  /** @type {{ id: string, why: "far" | "two", sim: number }[]} */ const unsure = [];
+  for (const f of files) {
+    const order = scenes.map((s, i) => ({ s, x: Number(f.sims?.[i]) })).filter((r) => Number.isFinite(r.x)).sort((a, b) => b.x - a.x);
+    const best = order[0], sim = Math.round((best?.x ?? 0) * 1000) / 1000;
+    if (!best || best.x < floor) unsure.push({ id: f.id, why: "far", sim });
+    else if (order[1] && best.x - order[1].x < margin) unsure.push({ id: f.id, why: "two", sim });
+    else byFile[f.id] = { scene: best.s.id, sim };
+  }
+  return { byFile, unsure };
+}
+
+/** What a file's own measures refuse, or "". @param {{ video?: boolean, width?: number, height?: number, seconds?: number, black?: number, frozen?: number }} f */
+export function fileFault(f) {
+  const r = f.video ? ORDERED_RULE.clip : ORDERED_RULE.image;
+  if (!(Number(f.width) >= r.minWidth && Number(f.height) >= r.minHeight)) return "small";
+  if (Math.abs(Number(f.width) / Number(f.height) / (16 / 9) - 1) > ORDERED_RULE.aspectOff) return "shape";
+  if (f.video) {
+    if (!(Number(f.seconds) >= ORDERED_RULE.clip.minSeconds && Number(f.seconds) <= ORDERED_RULE.clip.maxSeconds)) return "length";
+    if (Number(f.black) >= ORDERED_RULE.blackSeconds) return "black";
+    if (Number(f.frozen) >= ORDERED_RULE.frozenSeconds) return "frozen";
+  }
+  return "";
+}
+
+/** The address a film shows a file by. @param {{ id: string, url?: string }} f @param {boolean} clip */
+export const orderedUrl = (f, clip) => f.url ?? (clip ? videoUrl(f.id) : thumbUrl(f.id, 1920));
+
+const tokens = (/** @type {string} */ s) => String(s ?? "").toLowerCase().replace(/[’']/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+
+/** Words of the captions with their times. @param {any[]} captions */
+export function saidWords(captions) {
+  return (captions ?? []).flatMap((/** @type {any} */ c) => {
+    const words = c.words?.length ? c.words : [c];
+    return words.flatMap((/** @type {any} */ w) => tokens(w.text).map((t) => ({ t, start: Number(w.start), end: Number(w.end) })));
+  });
+}
+
+/**
+ * When the narrator says `line`: the stretch holding at least 4 of 5 of its words in order (the transcript mishears a word now and then).
+ * @param {{ t: string, start: number, end: number }[]} words @param {string} line @returns {{ start: number, end: number } | null}
+ */
+export function findLine(words, line) {
+  const want = tokens(line);
+  if (want.length < 3) return null;
+  const need = Math.ceil(want.length * 0.8);
+  let best = null, most = need - 1;
+  for (let i = 0; i < words.length && most < want.length; i += 1) {
+    if (words[i].t !== want[0] && words[i].t !== want[1]) continue;
+    const got = words.slice(i, i + want.length + 2);
+    // Longest common run of words in order, and where it ends.
+    const row = new Array(want.length + 1).fill(0);
+    let top = 0, last = 0;
+    for (let k = 0; k < got.length; k += 1) {
+      for (let j = want.length, hit = 0; j > 0; j -= 1) {
+        hit = got[k].t === want[j - 1] ? row[j - 1] + 1 : 0;
+        row[j] = Math.max(row[j], hit);
+      }
+      for (let j = 1; j <= want.length; j += 1) row[j] = Math.max(row[j], row[j - 1]);
+      if (row[want.length] > top) { top = row[want.length]; last = k; }
+    }
+    if (top > most) { most = top; best = { start: words[i].start, end: got[last].end }; }
+  }
+  return best;
+}
+
+const STOCK = /(^|[./])(pixabay|pexels|coverr|mixkit|videvo)\./i;
+
+/**
+ * A real picture of the event that FITS the line under it: a real record that something checked against this line (the line matcher put it
+ * there or lists it for these words, or our eyes accepted it). Stock footage is not the event. With no line matcher in the job (`lineUrls`
+ * null), any real record nobody doubted counts.
+ * @param {any} v @param {Set<string> | null} [lineUrls] the pictures the line matcher found for this shot's words
+ */
+export function fitsForReal(v, lineUrls = null) {
+  if (v.type !== "clip" || !v.url || strategyKind(v) === "ai") return false;
+  if (STOCK.test(String(v.url)) || STOCK.test(String(v.sourcePageUrl ?? ""))) return false;
+  if (v.bankLine || v.eyes?.fits === true) return true;
+  return lineUrls ? lineUrls.has(String(v.url)) : v.eyes?.fits !== false;
+}
+
+/** A drawing: a designed card, a map, a mechanism, or graphics laid on the picture. @param {any} v */
+export function isDrawing(v) {
+  if (v.graphic || v.chart || v.counter || v.split?.length || v.map || v.kit) return true;
+  return v.type === "card" && !["kinetic", "black"].includes(strategyKind(v)) && !isPlainTextCard(v);
+}
+
+/** Films whose scene list this script follows. @param {any} scenes @param {{ t: string, start: number, end: number }[]} words @returns {string[]} */
+export function filmsSaid(scenes, words) {
+  return (scenes?.films ?? []).filter((/** @type {any} */ f) => {
+    const lines = [...(f.images ?? []), ...(f.clips ?? [])].filter((/** @type {any} */ s) => s.line);
+    let n = 0;
+    for (const s of lines) { if (findLine(words, s.line)) n += 1; if (n >= ORDERED_RULE.linesToApply) return true; }
+    return false;
+  }).map((/** @type {any} */ f) => String(f.id));
+}
+
+const WEAR = ["punchIns", "beat", "beats", "credit", "elsewhere", "held", "text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "spares", "smallDocument", "bankLine", "eyes", "relevance", "crop", "move", "author", "backdrop", "floated", "frame", "contiguous"];
+
+/**
+ * Put the ordered pictures on the shots heard at their lines. Changes `video` in place.
+ * @param {any[]} video
+ * @param {{ scenes: any, sets: Record<string, Record<string, any[]>>, captions: any[], bad?: Set<string>, max?: number, bankLines?: { start: number, end: number, options: { url: string }[] }[] }} o
+ *   `sets`: set id -> scene id -> usable files, best first (commissioned-files.json)
+ * @returns {{ films: string[], seated: { scene: string, id: string, url: string, half?: number }[], out: { scene: string, why: string }[] }}
+ */
+export function seatOrdered(video, o) {
+  const words = saidWords(o.captions);
+  const films = filmsSaid(o.scenes, words);
+  /** @type {{ scene: string, id: string, url: string, half?: number }[]} */ const seated = [];
+  /** @type {{ scene: string, why: string }[]} */ const out = [];
+  const jobs = [];
+  for (const [set, byScene] of Object.entries(o.sets ?? {})) {
+    const s = setOf(set);
+    if (!s || !films.includes(s.film)) continue;
+    for (const scene of scenesOfSet(o.scenes, set)) {
+      if (!scene.line) continue;
+      const files = byScene?.[scene.id] ?? [];
+      const at = findLine(words, scene.line);
+      if (!files.length) out.push({ scene: scene.id, why: "noFile" });
+      else if (!at) out.push({ scene: scene.id, why: "notSaid" });
+      else jobs.push({ scene, files, at, clip: s.clip });
+    }
+  }
+  if (!jobs.length) return { films, seated, out };
+  // Who is named under each shot: the shots are shown to the names rule as if each had a picture.
+  const probe = video.map((v, i) => ({ i, type: "clip", url: "x", start: v.start, end: v.end }));
+  const named = new Set(shotsUnderNames(probe, o.captions).shots.map((x) => x.v.i));
+  const sentences = sentencesOf(o.captions);
+  const sentenceAt = (/** @type {number} */ t) => sentences.findIndex((s) => t >= s.start - 0.05 && t < s.end + 0.05);
+  const kinds = video.map(strategyKind);
+  const max = o.max ?? Math.floor(kinds.filter((k) => k !== "black").length * STRATEGY_RULE.aiShareMax);
+  let used = kinds.filter((k) => k === "ai").length;
+  const shown = new Set(video.map((v) => String(v.url ?? "")));
+  const taken = new Set();
+  const overlap = (/** @type {any} */ v, /** @type {{ start: number, end: number }} */ at) => Math.min(Number(v.end), at.end) - Math.max(Number(v.start), at.start);
+  /** Why shot `i` may not take an ordered picture, or "". */
+  const refuses = (/** @type {number} */ i, /** @type {string} */ line) => {
+    const v = video[i];
+    if (!v || v.type === "black" || v.coldOpen) return "opening";
+    if (taken.has(i)) return "taken";
+    if (isDrawing(v)) return "drawing";
+    const matched = o.bankLines?.length ? new Set(o.bankLines.filter((l) => overlap(v, l) >= (Number(v.end) - Number(v.start)) / 2).flatMap((l) => l.options.map((x) => String(x.url)))) : null;
+    if (fitsForReal(v, matched)) return "real";
+    // Every sentence heard for 0.4 s or more under the shot, not only the one at its middle.
+    if (isLossLine(line) || isLossLine(String(v.said ?? "")) || sentences.some((x) => Math.min(Number(v.end), x.end) - Math.max(Number(v.start), x.start) >= 0.4 && isLossLine(x.text))) return "loss";
+    if (named.has(i)) return "names";
+    if (used >= max) return "share";
+    if (kinds[i] !== "ai" && makesRun(kinds, i, "ai")) return "run";
+    return "";
+  };
+  const wear = (/** @type {number} */ i, /** @type {any} */ job, /** @type {any} */ file, /** @type {number | undefined} */ half) => {
+    const v = video[i], url = orderedUrl(file, job.clip);
+    for (const f of WEAR) delete v[f];
+    Object.assign(v, { type: "clip", shotType: "reconstruction", url, sourcePageUrl: `https://drive.google.com/file/d/${file.id}/view`, licence: OWNER_LICENCE, sourceTitle: job.scene.scene,
+      sourceIn: half ? (half - 1) * 5 : 0, still: !job.clip, motion: job.clip ? "none" : "push", held: false, ai: true, aiGenerated: true, chip: STRATEGY_RULE.aiChip, ordered: job.scene.id });
+    taken.add(i);
+    if (kinds[i] !== "ai") used += 1;
+    kinds[i] = "ai";
+    seated.push({ scene: job.scene.id, id: String(v.id), url, ...(half ? { half } : {}) });
+  };
+  // Clips first (the films lack movement most), each in the order the narrator says it.
+  for (const job of jobs.sort((a, b) => Number(b.clip) - Number(a.clip) || a.at.start - b.at.start)) {
+    const file = job.files.find((f) => { const url = orderedUrl(f, job.clip); return !o.bad?.has(url) && !shown.has(url); });
+    if (!file) { out.push({ scene: job.scene.id, why: "noFile" }); continue; }
+    const need = Math.min(0.5, (job.at.end - job.at.start) / 2);
+    const under = video.map((v, i) => ({ i, o: overlap(v, job.at) })).filter((x) => x.o >= need).sort((a, b) => b.o - a.o);
+    let at = -1, why = "";
+    for (const { i } of under) {
+      const no = refuses(i, job.scene.line ?? "") || (job.clip && Number(video[i].end) - Number(video[i].start) > ORDERED_RULE.clipSeconds ? "long" : "");
+      if (!no) { at = i; break; }
+      why ||= no;
+    }
+    if (at < 0) { out.push({ scene: job.scene.id, why: why || "noShot" }); continue; }
+    shown.add(orderedUrl(file, job.clip));
+    const long = (/** @type {number} */ i) => Number(video[i].end) - Number(video[i].start) > ORDERED_RULE.halfSeconds;
+    if (!job.clip || long(at)) { wear(at, job, file, undefined); continue; }
+    wear(at, job, file, 1);
+    const k = sentenceAt((job.at.start + job.at.end) / 2);
+    const near = [at + 1, at - 1].find((i) => {
+      if (i < 0 || i >= video.length || long(i)) return false;
+      const s = sentenceAt((Number(video[i].start) + Number(video[i].end)) / 2);
+      return k >= 0 && (s === k || (i > at && s === k + 1)) && !refuses(i, job.scene.line ?? "");
+    });
+    if (near === undefined) continue;
+    wear(near, job, file, 2);
+    // The earlier shot shows the first half.
+    if (near < at) { video[near].sourceIn = 0; video[at].sourceIn = 5; seated[seated.length - 1].half = 1; seated[seated.length - 2].half = 2; }
+  }
+  return { films, seated, out };
+}

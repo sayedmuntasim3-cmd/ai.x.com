@@ -696,7 +696,7 @@ export async function prepareStill(o) {
  * @param {any[]} video the timeline's shots, changed in place @param {{ kinetic?: boolean, keep?: (v: any) => boolean }} [o] kinetic: a kinetic-type card is filler too (a voice film's cards are); keep: a card the renderer will draw as a designed graphic stays a card @returns {string[]} ids of the cards that were replaced
  */
 export function holdOverCards(video, o = {}) {
-  const pictured = (/** @type {any} */ v) => String(v?.type) === "clip" && v.url && !quotedComment(v);
+  const pictured = (/** @type {any} */ v) => String(v?.type) === "clip" && v.url && !v.ordered && !quotedComment(v);
   /** @type {string[]} */
   const out = [];
   video.forEach((v, i) => {

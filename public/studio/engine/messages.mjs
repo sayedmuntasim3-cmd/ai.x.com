@@ -45,6 +45,23 @@ const phraseBn = (/** @type {unknown} */ k) => /** @type {Record<string, string[
 
 /** @type {Readonly<Record<string, { en: Render, bn: Render }>>} */
 export const MESSAGES = Object.freeze({
+  // Ordered pictures: the index step's report (local/commissioned-index.mjs)
+  "ordered.set": { en: (p) => `${p.set}: ${p.good} of ${p.files} files can be used; ${p.have} of ${p.scenes} scenes are covered.`, bn: (p) => `${p.set}: ${p.files}টা ফাইলের ${p.good}টা ব্যবহার করা যাবে; ${p.scenes}টা দৃশ্যের ${p.have}টা পাওয়া গেছে।` },
+  "ordered.missing": { en: (p) => `Scenes still missing: ${p.list}`, bn: (p) => `যে দৃশ্যগুলো এখনো নেই: ${p.list}` },
+  "ordered.private": { en: (p) => `${p.set}: the folder is not shared. Share it: Anyone with the link, Viewer.`, bn: (p) => `${p.set}: ফোল্ডারটা শেয়ার করা নেই। শেয়ার করুন: Anyone with the link, Viewer।` },
+  "ordered.why.empty": { en: () => "empty (0 bytes) or could not be downloaded", bn: () => "ফাঁকা (০ বাইট) বা নামানো যায়নি" },
+  "ordered.why.kind": { en: () => "a clip in a picture folder, or a picture in a clip folder", bn: () => "ভুল ফোল্ডার: ছবির ফোল্ডারে ক্লিপ, বা ক্লিপের ফোল্ডারে ছবি" },
+  "ordered.why.broken": { en: () => "the file cannot be opened", bn: () => "ফাইল খোলা যায় না" },
+  "ordered.why.small": { en: () => "too small", bn: () => "খুব ছোট" },
+  "ordered.why.shape": { en: () => "not 16:9", bn: () => "১৬:৯ নয়" },
+  "ordered.why.length": { en: () => "the clip is not about 10 seconds", bn: () => "ক্লিপটা ১০ সেকেন্ডের কাছাকাছি নয়" },
+  "ordered.why.black": { en: () => "a black stretch", bn: () => "মাঝে কালো অংশ" },
+  "ordered.why.frozen": { en: () => "the picture freezes", bn: () => "ছবি থেমে থাকে" },
+  "ordered.why.far": { en: () => "does not look like any scene of this set", bn: () => "এই সেটের কোনো দৃশ্যের মতো লাগে না" },
+  "ordered.why.two": { en: () => "could be either of two scenes; not guessed", bn: () => "দুটো দৃশ্যের যেকোনোটা হতে পারে, তাই আন্দাজ করা হয়নি" },
+  "ordered.why.twin": { en: () => "almost the same as another file", bn: () => "আরেকটা ফাইলের প্রায় হুবহু" },
+  "ordered.why.writing": { en: () => "readable writing in it", bn: () => "পড়া যায় এমন লেখা আছে" },
+  "ordered.why.scene": { en: () => "our eyes say it does not show the scene", bn: () => "আমাদের যাচাই বলছে দৃশ্যটা দেখাচ্ছে না" },
   // Jobs
   "job.queued": { en: () => "Waiting for a free worker.", bn: () => "একটি ফাঁকা ওয়ার্কারের অপেক্ষায়।" },
   "job.claimed": { en: (p) => `${p.worker} started the job (attempt ${p.attempt}).`, bn: (p) => `${p.worker} কাজটি শুরু করেছে (চেষ্টা ${p.attempt})।` },
