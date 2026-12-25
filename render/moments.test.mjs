@@ -259,3 +259,11 @@ test("the dark side: words left, the failure right, corner clear; a stereo card 
   assert.deepEqual(drawn.map((/** @type {any} */ x) => [x.drawnPart, x.look]), [["eyebar", "panel"]]);
   assert.ok(drawn[0].callout[0] >= drawn[0].plan.wordsBox.x1 && drawn[0].callout[3] <= 720);
 });
+
+test("a drawing or a printed page is never a thumbnail's picture, whatever its title says; an old print with a caption is", () => {
+  const m = { title: "Deepwater-july-contain", kind: "image", score: 1, match: 0.29, width: 1920, colour: 54, contrast: 50 };
+  assert.ok(thumbRank(m) > 0, "not measured: the title decides, as before");
+  assert.equal(thumbRank({ ...m, drawn: 0.571 }), -1, "the labelled diagram of run 51779704511");
+  assert.equal(thumbRank({ ...m, drawn: 0.492 }), -1, "the front page of the Boston Daily Globe");
+  assert.ok(thumbRank({ ...m, title: "Torsional motion, 7 November 1940", drawn: 0.326 }) > 0, "a photograph on its captioned card");
+});
