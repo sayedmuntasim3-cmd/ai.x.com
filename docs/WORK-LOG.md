@@ -724,5 +724,9 @@ Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip re
 still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
 Left: prove on the next full film.
 
+## 25 Dec 2026: Picture Down 10 (report pictures)
+
+Johnstown +35 (ASCE 1891 report, McLaurin 1890) and St. Francis +26 (1928 commission report) public-domain report pictures; Teton refuses 1872 views and old paintings. Local picks builds clean; no live bank build yet. Details: docs/missions/pictures10/d10.md.
+
 ## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
 Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.
