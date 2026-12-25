@@ -3,6 +3,13 @@
 Picture Boss 3 stopped at the owner's order: the weekly limit stood at 92 %. Nothing is to be lost or done twice. Read this file, then only
 the part of `BOSS.md` you need.
 
+## Update by Picture Boss 4 (25 Dec, 20:10 UTC)
+- #721 merged, production checked. `pic-d10-francis`, `pic-d12-next`, `pic-d13-teton` joined in PR #726 (`claude/pic-boss4-join`): CI green, ON HOLD, its replay table is in the PR.
+- Film 728 (Deepwater): the renderer was offered 188 bank stills; film 726 had 342. Counted from both `topic-bank.json` files; 175 were gone, mostly clean-up. The fill code counts the
+  same on both commits, so the bank's content changed, not the code. The live bank (rebuilt 11:50) offers 279 stills and 75 clips. Not yet proven by a film.
+- St. Francis has 102 photographs and 19 clips; script-against-bank table and footage hunt NOT started (d10.md round 8, d11.md).
+- Next: a bank built with #726, the same replay with it, then decide on #726.
+
 ## What the owner wants
 - Pictures that show what the words say, no wrong picture, a strict 10/10 as goal; first target 7 so that a film passes. Report only
   measured numbers. No views promised. Animation is on hold ("থাক আপাতত").
