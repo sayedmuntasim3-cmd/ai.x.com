@@ -25,7 +25,7 @@ test("every hand-picked moment belongs to a topic, has its own id, a source page
 
 test("a seed's own clips stay beside the list's", () => {
   const dwh = BANK_TOPICS.find((t) => t.id === "deepwater-horizon");
-  assert.equal(clipRows(dwh).length, 31);
+  assert.equal(clipRows(dwh).length, 51);
   assert.ok(isHandClip("dwh-clip-hoist"));
 });
 
