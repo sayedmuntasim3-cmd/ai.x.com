@@ -227,6 +227,51 @@ test("fillGraphicFor: a graphic stands in for a repeating picture only where the
   assert.equal(p?.data.suffix, "%");
 });
 
+test("automatic well/cement fill cannot depict a failure from a named component or tentative description", () => {
+  const topic = "oil well collapse";
+  // Replayed 728 SC0209-1 and other actual narration contexts.
+  for (const line of [
+    "A late well, a cement job that seemed to go well, a test result with a ready explanation.",
+    "The cement job was designed by the contractor.",
+    "The cement sealed the gap and a channel could have opened, letting gas escape.",
+    "If the cement and seals are good, nothing comes in. The pressure stays steady.",
+    "The well was late and the cement job was thought to be good.",
+    "The crew had to test the well before deciding what to do.",
+    "The cement sealed the gap. Gas escaped before a channel opened.",
+    "Pressure built in the well, but the seal had not failed.",
+    "The cement sealed the gap. A channel opened. Gas escaped through an unrelated valve.",
+    "The seal held the well shut. Pressure rose elsewhere. The seal failed.",
+  ]) assert.notEqual(fillGraphicFor(line, topic)?.template, "mechanism", line);
+  // A positive, ordered description can still choose the existing full preset.
+  assert.equal(fillGraphicFor("The cement sealed the gap. A channel opened, and gas escaped through it.", topic)?.preset, "cement");
+  assert.equal(fillGraphicFor("The seal held the well shut. Pressure built below. The seal failed.", topic)?.preset, "well");
+  // Other topics and numeric graphics retain their existing behavior.
+  assert.equal(fillGraphicFor("The weight hung on the buckling columns, compressed far past what they could take.")?.preset, "buckling");
+  assert.equal(fillGraphicFor("The well cost 40 million dollars.", topic)?.template, "callout");
+  // Deliberately authored graphics retain the designer's chosen mechanism.
+  assert.equal(graphicFor({type:"card",graphic:{template:"mechanism",preset:"cement"}})?.data.steps.at(-1), "Gas escapes");
+});
+
+test("existing repeat-repair path falls back without inventing a cement failure, and keeps an explicit failure graphic", async () => {
+  const {enforceVariety} = await import("../../engine/src/footage-variety.mjs");
+  const {designFor} = await import("../design-fill.mjs");
+  const topic = "oil well collapse";
+  const vague = "A late well, a cement job that seemed to go well, a test result with a ready explanation.";
+  const verified = "The cement sealed the gap. A channel opened, and gas escaped through it.";
+  const video = ["a","b","a"].map((url,i)=>({id:`SC${i+1}-1`,type:"clip",url,start:4*i,end:4*i+4,frames:120,sourceIn:0}));
+  const replay = (text) => enforceVariety(video,{fps:30,captions:[{start:8,end:12,text}],fillGraphic:(said)=>fillGraphicFor(said,topic)});
+  const bad = replay(vague);
+  assert.equal(bad.report.replaced.graphic,0);
+  assert.equal(bad.video[2].type,"clip");
+  assert.ok(bad.video[2].url);
+  assert.deepEqual(bad.report.unresolved,[]);
+  assert.equal(designFor(vague,topic),null);
+  const good = replay(verified);
+  assert.equal(good.report.replaced.graphic,1);
+  assert.equal(good.video[2].graphic.preset,"cement");
+  assert.equal(designFor(verified,topic)?.preset,"cement");
+});
+
 test("graphics: a first encode that is not playable is tried again with PNG frames, and the reason is kept", async () => {
   const dir = mkdtempSync(join(tmpdir(), "zupona-graphic-"));
   try {

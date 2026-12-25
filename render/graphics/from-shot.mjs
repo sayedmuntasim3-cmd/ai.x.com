@@ -108,6 +108,28 @@ export function isKitShot(v, helpers = {}) {
   return Boolean(g && !g.alpha && v.type === "card" && g.template in MOTION_TEMPLATES);
 }
 
+// The generic oil-well presets show a complete failure sequence, not just a
+// piece of equipment. A keyword alone must not turn a retrospective, a proposed
+// design or an integrity test into a depiction of gas escaping through a seal.
+// Only the automatic fill path is constrained: a script-planned mechanism
+// may instead describe its own shorter, explicitly labelled phase.
+function supportsFillPhase(/** @type {string} */ preset, /** @type {string} */ line) {
+  if (preset !== "cement" && preset !== "well") return true;
+  const t = line.toLowerCase().replace(/[’]/g, "'");
+  if (/\b(no|not|never|without|if|whether|could|would|may|might|should|planned|proposed|seem\w*|thought|suppos\w*|believ\w*|estimate\w*|claim\w*|alleg\w*|suspect\w*|reportedly|risk|potential|hypothetic\w*)\b|n't\b|\?/.test(t)) return false;
+  // Both the prior sealed state and the subsequent failure must be spoken
+  // in that order, not inferred from the film's topic or an earlier scene.
+  const sealed = /\b(?:cement|seal|barrier)\b[^.!?;]{0,55}\b(?:sealed|held|blocked|closed)\b/.exec(t);
+  if (!sealed) return false;
+  const after = t.slice(sealed.index + sealed[0].length);
+  if (preset === "cement") {
+    const opened = /\b(?:channel|path|gap)\b[^.!?;]{0,45}\b(?:opened|formed|developed)\b/.exec(after);
+    return !!opened && /\b(?:gas|hydrocarbons?)\b[^.!?;]{0,45}\b(?:escaped|leaked|flowed|rose)\b[^.!?;]{0,35}\bthrough (?:it|(?:the|that) (?:channel|path|gap|cement))\b/.test(after.slice(opened.index + opened[0].length));
+  }
+  const pressure = /\bpressure\b[^.!?;]{0,45}\b(?:built|rose|increased)\b[^.!?;]{0,35}\b(?:below|beneath|under)\b/.exec(after);
+  return !!pressure && /\b(?:barrier|seal|cement)\b[^.!?;]{0,45}\b(?:failed|gave way|broke)\b/.test(after.slice(pressure.index + pressure[0].length));
+}
+
 /**
  * A motion-kit graphic that can stand in for a picture shot whose footage would repeat (engine/src/footage-variety.mjs),
  * only when the sentence heard over it supports one: a mechanism the words explain, or one clear number the words state
@@ -119,7 +141,7 @@ export function fillGraphicFor(text, topic) {
   const t = String(text ?? "").replace(/\s+/g, " ").trim();
   if (t.length < 12) return null;
   const preset = mechanismPresetFor(t, { topic });
-  if (preset) return { template: "mechanism", data: presetSpec(preset), preset };
+  if (preset && supportsFillPhase(preset, t)) return { template: "mechanism", data: presetSpec(preset), preset };
   const m = /(?:^|[^\d.,])([$€£]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent|million|billion|thousand)?\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z'-]+){0,5})/.exec(t);
   if (!m) return null;
   const whole = m[2].replace(/,/g, "");
