@@ -93,6 +93,33 @@ export function creditRecord(p) {
   return { url, sourcePageUrl: page, title: String(p?.sourceTitle ?? p?.title ?? "").slice(0, 160), creator: authorName(p), licence: licenceText(p?.licence) };
 }
 
+/**
+ * Source names on screen are OFF by default (owner, 25 Dec 2026: "why do Wikimedia and brand names sit on the pictures?
+ * clear them away"). The Deepwater film of that day (run 51698831831) wrote its source on 155 shots, Johnstown
+ * (51658502740) on 148. Every credit still goes where a viewer who doubts looks: the description, credits.txt and
+ * sources-by-time.tsv of the upload kit (render/kit-finish.mjs), which read `credit`, not the chip.
+ * ZUPONA_SCREEN_CREDITS=on brings the corner credits back.
+ */
+// The studio page reads this file in a browser too, where there is no `process`.
+export const screenCredits = () => /** @type {any} */ (globalThis).process?.env?.ZUPONA_SCREEN_CREDITS === "on";
+
+/** Labels a viewer must see whatever the setting: honesty, not a source name. */
+const DISCLOSURE_LABEL = /^(?:colouri[sz]ed|illustration|ai[- ]generated|ai illustration|illustrative|paraphrased(?: throughout)?|reconstruction|dramati[sz]ation|representative(?: footage| image)?|archive footage|file footage|stock footage)\.?$/i;
+
+/**
+ * The words the corner chip really draws. With screen credits off only the disclosure labels stay ("COLOURISED",
+ * "Illustration", "Reconstruction"); a source name, archive, licence or photographer is never drawn. Pure.
+ * @param {any} v a shot @param {{ screen?: boolean }} [o] @returns {string}
+ */
+export function screenChip(v, o = {}) {
+  const chip = String(v?.chip ?? "").trim();
+  if (o.screen ?? screenCredits()) return chip;
+  return chip.split(" · ").map((x) => x.trim()).filter((x) => DISCLOSURE_LABEL.test(x)).join(" · ");
+}
+
+/** The top-left credit the renderer draws: none while screen credits are off. @param {any} v @param {{ screen?: boolean }} [o] */
+export const screenCreditTop = (v, o = {}) => ((o.screen ?? screenCredits()) ? String(v?.creditTop ?? "") : "");
+
 /** The author of the picture a shot shows NOW: a name written for another file is not this picture's author. @param {any} v */
 export function shotAuthor(v) { return v?.author && String(v.author.of) === String(v.url) ? String(v.author.name) : ""; }
 
@@ -124,12 +151,15 @@ export function wearRecord(v, p) {
  * chip of its own: a later beat of the same shot ("SC0004-1.2", no lower-third) takes the chip when the first beat carried a
  * title (selftest=teton run 50648837399: 41 of 116 pictures were never credited that way). Returns a new video list.
  * @param {any[]} video timeline shots, each a clip may carry `credit` (creditText of its pick)
+ * @param {{ screen?: boolean }} [o] screen: put credits on screen (default: ZUPONA_SCREEN_CREDITS=on)
  * @returns {{ video: any[], credited: number, top: number, waiting: number }}
  */
-export function placeCredits(video) {
+export function placeCredits(video, o = {}) {
   const done = new Set();
   let credited = 0;
   const out = (video ?? []).map((v) => ({ ...v }));
+  // Screen credits off: no shot gets a source chip; each keeps its `credit` for the upload kit's credits.
+  if (!(o.screen ?? screenCredits())) return { video: out, credited: 0, top: 0, waiting: 0 };
   for (const v of out) {
     const credit = String(v?.credit ?? "");
     if (v?.type !== "clip" || !credit) continue;
@@ -203,7 +233,7 @@ export function settleCredits(video, o = {}) {
   if (o.place) return { video: placeCredits(out).video, corrected, unnamed: [...unnamed] };
   // A repair brought in a CC BY picture: its own shot says whose it is (decided on the shot alone, so a part and the join agree).
   const fixed = new Set(corrected);
-  for (const v of out) if (v?.credit && fixed.has(String(v.id)) && shortLicence(v.licence) && !v.chapterTitle && !String(v.chip ?? "").startsWith(v.credit)) v.creditTop = v.credit;
+  if (screenCredits()) for (const v of out) if (v?.credit && fixed.has(String(v.id)) && shortLicence(v.licence) && !v.chapterTitle && !String(v.chip ?? "").startsWith(v.credit)) v.creditTop = v.credit;
   return { video: out, corrected, unnamed: [...unnamed] };
 }
 

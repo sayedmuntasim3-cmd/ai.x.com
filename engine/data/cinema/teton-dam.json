@@ -253,7 +253,8 @@
     "whole north side is caving in",
     "third of the dam broke apart"
    ],
-   "sound": "AUTO-AMB-FLOOD"
+   "sound": "AUTO-AMB-FLOOD",
+   "opens": true
   },
   {
    "id": "low",
@@ -372,6 +373,149 @@
     "the flood swept through the town"
    ],
    "sound": "AUTO-AMB-FLOOD"
+  },
+  {
+   "id": "tall",
+   "look": "gold",
+   "seconds": 7,
+   "simAt": 0,
+   "speed": 0.3,
+   "camera": [
+    [
+     0,
+     -30,
+     -455,
+     1556,
+     60,
+     -60,
+     1600,
+     24
+    ],
+    [
+     3.5,
+     -34,
+     -450,
+     1610,
+     70,
+     -20,
+     1606,
+     24
+    ],
+    [
+     7,
+     -40,
+     -440,
+     1745,
+     80,
+     120,
+     1600,
+     24
+    ]
+   ],
+   "say": [
+    "feet tall in eastern idaho",
+    "feet tall"
+   ]
+  },
+  {
+   "id": "filling",
+   "look": "noon",
+   "seconds": 6,
+   "simAt": 0,
+   "speed": 0.3,
+   "camera": [
+    [
+     0,
+     300,
+     900,
+     1690,
+     60,
+     120,
+     1605,
+     28
+    ],
+    [
+     6,
+     210,
+     740,
+     1665,
+     40,
+     60,
+     1600,
+     28
+    ]
+   ],
+   "say": [
+    "filled for the (?:very )?first time",
+    "first filling"
+   ]
+  },
+  {
+   "id": "morning",
+   "look": "gold",
+   "seconds": 6,
+   "simAt": 38,
+   "speed": 1.6,
+   "camera": [
+    [
+     0,
+     -420,
+     -700,
+     1860,
+     20,
+     -20,
+     1560,
+     30
+    ],
+    [
+     6,
+     -300,
+     -760,
+     1830,
+     10,
+     -40,
+     1560,
+     30
+    ]
+   ],
+   "say": [
+    "washed away in a single morning",
+    "single morning"
+   ],
+   "sound": "AUTO-AMB-FLOOD"
+  },
+  {
+   "id": "rock",
+   "look": "gold",
+   "seconds": 5,
+   "simAt": 0,
+   "speed": 0.3,
+   "camera": [
+    [
+     0,
+     60,
+     -330,
+     1650,
+     -150,
+     20,
+     1588,
+     32
+    ],
+    [
+     5,
+     0,
+     -250,
+     1634,
+     -130,
+     50,
+     1588,
+     32
+    ]
+   ],
+   "say": [
+    "hiding in the rock",
+    "rock under (?:that|the) dam"
+   ]
   }
  ],
  "aliases": [
