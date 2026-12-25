@@ -54,6 +54,14 @@ const documentary = Object.freeze({
   id: DOCUMENTARY_VOICE_ID, name: "New Documentary", gender: "male", rank: 1, score: 4.01,
   character: { en: "Documentary · calm and deep", bn: "ডকুমেন্টারি · শান্ত ও গভীর" }, measured: { wer: 0, pitchMovement: 10.5, medianHz: 88, wpm: 156 },
 });
+/** The studio storyteller, chosen 25 Dec 2026 from 552 designed voices (docs/missions/voice-hero/STATE.md): the reading nearest to human narrators. No real person. */
+/** @type {LibraryVoice} */
+const miles = Object.freeze({
+  id: "zupona-miles", name: "Miles", gender: "male", rank: 2, score: 3.91,
+  character: { en: "Storyteller · light and warm", bn: "গল্পকার · হালকা ও উষ্ণ" }, measured: { wer: 0, pitchMovement: 13, medianHz: 172, wpm: 158 },
+});
+/** Voices read by render/documentary-voice.mjs from their reference recording (render/voices/<name>-reference.flac): Text → Voice only, slow. @type {readonly string[]} */
+export const STUDIO_VOICE_IDS = Object.freeze([DOCUMENTARY_VOICE_ID, miles.id]);
 /** @param {readonly LibraryVoice[]} list @param {string} id */
 const kept = (list, id) => /** @type {LibraryVoice} */ (list.find((v) => v.id === id));
 /**

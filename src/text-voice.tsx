@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, WaveformIcon } from "./icons";
 import { KEY_STORE, KEY_WRONG, KeyDialog, readStore, writeStore } from "./voice-film";
 import { fill, t, useLang } from "./i18n";
-import { DOCUMENTARY_VOICE_ID, TEXT_VOICE_LIBRARY as VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { STUDIO_VOICE_IDS, TEXT_VOICE_LIBRARY as VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 
 /**
  * Text → Voice (the landing page's third mode, 18 Dec 2026): paste a script, pick the studio's Female or Male
@@ -431,7 +431,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
           </div>
           <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
             {Number.isFinite(startedAt) && <>{fill(t("tts.workingFor", lang), { t: clock(now - startedAt) })} </>}
-            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds, job.narrator === DOCUMENTARY_VOICE_ID) })}
+            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds, STUDIO_VOICE_IDS.includes(job.narrator)) })}
           </p>
         </div>
       )}

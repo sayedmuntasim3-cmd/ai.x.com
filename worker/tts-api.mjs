@@ -18,7 +18,7 @@
 import { msg } from "../engine/src/messages.mjs";
 import { DEFAULT_ALLROUNDER_STYLE, isAllrounder, isAllrounderStyle } from "../engine/src/allrounder-voice.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
-import { DOCUMENTARY_VOICE_ID, EMON_VOICE_ID, QWEN_JISAN_ID, TEXT_VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { EMON_VOICE_ID, QWEN_JISAN_ID, STUDIO_VOICE_IDS, TEXT_VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
 
 /** Most words one voice takes (a 40-minute read; 3,500 words is the longest the owner asked for). */
@@ -30,7 +30,7 @@ export const WORDS_PER_SECOND = 2.4;
 /** A voice machine that has not answered in this long has failed. */
 const TIMEOUT_MS = 100 * 60_000;
 /** The big model reads at about a third of real time on a free machine (Jisan (Qwen): jobs started before 24 Dec 2026). */
-const SLOW = new Set([DOCUMENTARY_VOICE_ID, QWEN_JISAN_ID]);
+const SLOW = new Set([...STUDIO_VOICE_IDS, QWEN_JISAN_ID]);
 const SLOW_TIMEOUT_MS = 345 * 60_000;
 const MAX_MP3_BYTES = 95 * 1024 * 1024;
 const ID = /^[0-9a-f-]{36}$/;
@@ -63,7 +63,7 @@ export function checkTtsRequest(body) {
   if (!words) return { ok: false, error: msg("tts.noText") };
   if (words > TTS_MAX_WORDS) return { ok: false, error: msg("tts.tooLong", { words: String(words), max: String(TTS_MAX_WORDS) }) };
   const narrator = String(body?.narrator ?? "");
-  if (!VOICE_LIBRARY_IDS.has(narrator) || (narrator !== DOCUMENTARY_VOICE_ID && narrator !== EMON_VOICE_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
+  if (!VOICE_LIBRARY_IDS.has(narrator) || (!STUDIO_VOICE_IDS.includes(narrator) && narrator !== EMON_VOICE_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
   const variant = isAllrounder(narrator);
   const style = variant ? (body?.style ?? DEFAULT_ALLROUNDER_STYLE) : undefined;
   if ((variant && !isAllrounderStyle(style)) || (!variant && body?.style !== undefined)) {
@@ -125,7 +125,7 @@ export async function handleTts(request, env, url, deps = {}) {
     const started = await dispatchWorkflow(
       { token: env.GITHUB_TOKEN, repo: env.GITHUB_REPO, site: env.SITE_URL || url.origin, ref: env.GITHUB_REF || "main", fetch: deps.fetch },
       WORKFLOW,
-      { tts_id: id, site: env.SITE_URL || url.origin, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", (checked.narrator === DOCUMENTARY_VOICE_ID ? 6 : 3) * 3600, now()), narrator: checked.narrator, ...(checked.style ? { style: checked.style } : {}) },
+      { tts_id: id, site: env.SITE_URL || url.origin, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", (STUDIO_VOICE_IDS.includes(checked.narrator) ? 6 : 3) * 3600, now()), narrator: checked.narrator, ...(checked.style ? { style: checked.style } : {}) },
     );
     if (!started.ok) {
       rec.status = "failed";

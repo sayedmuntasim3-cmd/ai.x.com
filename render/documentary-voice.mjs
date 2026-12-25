@@ -5,10 +5,12 @@
  * Every take is checked: its pace, its length and, heard back by a recogniser, its words. A take that fails is made again with another
  * seed (at most ROUNDS times) and the best one is kept; a take nobody could understand stops the voice instead of shipping.
  *
- *   node render/documentary-voice.mjs text.txt narration.mp3    (DOC_VOICE_BIN, DOC_VOICE_MODEL: documentary-voice-setup.sh)
+ * Every studio voice made this way is one reference recording of the same words (referenceFile): zupona-documentary is New Documentary.
+ *
+ *   node render/documentary-voice.mjs text.txt narration.mp3 [voice id]    (DOC_VOICE_BIN, DOC_VOICE_MODEL: documentary-voice-setup.sh)
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,20 +55,29 @@ export function takeFault(text, seconds, wer) {
 /** The longest a take may run, seconds (about 75 words a minute): a take that never ends is stopped there. @param {string} text */
 export const takeCap = (text) => Math.ceil(5 + words(text).length * 0.8);
 
+/** A voice's designed reference recording; every one reads REFERENCE_TEXT. @param {string} id e.g. "zupona-documentary" */
+export function referenceFile(id) {
+  const name = /^zupona-([a-z]+)$/.exec(id)?.[1];
+  const file = name ? fileURLToPath(new URL(`./voices/${name}-reference.flac`, import.meta.url)) : "";
+  if (!file || !existsSync(file)) throw new Error(`No reference recording for the voice "${id}"`);
+  return file;
+}
+
 /** @param {string} cmd @param {string[]} args */
 const run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", timeout: 600_000, maxBuffer: 32 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
 
-/** @param {{ text: string, out: string, bin: string, model: string, python?: string }} o */
+/** @param {{ text: string, out: string, bin: string, model: string, voice?: string, python?: string }} o */
 export function renderDocumentary(o) {
   const takes = documentaryTakes(o.text);
   if (!takes.length || words(o.text).length > MAX_TEXT_WORDS) throw new Error(`Text is empty or over ${MAX_TEXT_WORDS} words`);
+  const reference = referenceFile(o.voice || "zupona-documentary");
   const here = (/** @type {string} */ p) => fileURLToPath(new URL(p, import.meta.url));
   const work = mkdtempSync(join(tmpdir(), "zupona-documentary-"));
   const wav = ["-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le"];
   const t0 = Date.now();
   try {
     const ref = join(work, "reference.wav"), voice = join(work, "documentary.qvoice");
-    run("ffmpeg", ["-v", "error", "-y", "-i", here("./voices/documentary-reference.flac"), ...wav, ref]);
+    run("ffmpeg", ["-v", "error", "-y", "-i", reference, ...wav, ref]);
     run(o.bin, ["-d", o.model, "-l", "English", "--ref-audio", ref, "--ref-text", REFERENCE_TEXT, "--int8", "-j", "4", "--save-voice", voice]);
     /** @type {{ fault: number, file: string }[]} */
     const best = takes.map(() => ({ fault: 2, file: "" }));
@@ -107,9 +118,9 @@ export function renderDocumentary(o) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [input, out] = process.argv.slice(2);
+  const [input, out, voice] = process.argv.slice(2);
   const bin = process.env.DOC_VOICE_BIN, model = process.env.DOC_VOICE_MODEL;
-  if (!input || !out || !bin || !model) { console.error("Usage: DOC_VOICE_BIN=... DOC_VOICE_MODEL=... node render/documentary-voice.mjs text.txt narration.mp3"); process.exit(2); }
-  try { renderDocumentary({ text: readFileSync(input, "utf8"), out, bin, model, python: process.env.DOC_VOICE_PYTHON }); }
+  if (!input || !out || !bin || !model) { console.error("Usage: DOC_VOICE_BIN=... DOC_VOICE_MODEL=... node render/documentary-voice.mjs text.txt narration.mp3 [voice id]"); process.exit(2); }
+  try { renderDocumentary({ text: readFileSync(input, "utf8"), out, bin, model, voice, python: process.env.DOC_VOICE_PYTHON }); }
   catch (e) { const m = e instanceof Error ? e.message : String(e); console.error(m.startsWith("BLOCK:") ? m : `BLOCK: ${m.slice(0, 400)}`); process.exit(1); }
 }
