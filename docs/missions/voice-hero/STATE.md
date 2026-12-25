@@ -29,6 +29,10 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, **the owner's taste, plainly:** the woman light, soft and cute ("cute is best") for a US audience; the man not thick, medium. No drama: explain beautifully, a voice people remember
+  and come back for. Then put it on the landing page and merge, take out what does not fit, no more questions. Round 9 stopped before it began; round 10 designs to this (f22-f24, m18, m19).
+- 25 Dec, site engine: the C engine at int8 read the man flatter (pauses 0.27, loudness 1.04) than Qwen's own package (0.45-0.51, 1.4-1.7), which is also faster on GitHub's machine (about 2 s a
+  second of voice, C engine 3.8). `render/documentary-voice-make.py` now reads every studio voice that way. PR not opened yet: the woman and the medium man come first.
 - 25 Dec, round 7 complete (`round7.jsonl`, all words right in the best readings): **man = m02-209, seed 6** (`pure-m02-209.mp3`: 10.3 st inside a phrase, 2.58 phrase to phrase, loudness 1.68, pauses 0.51,
   172 Hz, mos 3.91: the first clip inside the human range on all four). New Documentary untouched 6.8-7.5 / 1.5-2.2 / 1.5-1.8, mos 3.96-4.25: stays strong. Women f18-320, f02-209, f18-310 only
   4.6-7.4, mos 3.6-3.8: not good enough yet. Kokoro voices (Jisan, Rim, Maya, Cedar, Finn, Wren) all have loudness 0.4-0.6 and pauses 0.2-0.3: same force every phrase, the likely "robot" in a long film. Emon 6.0 / 2.12 / 1.11 / 0.29.

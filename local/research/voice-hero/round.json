@@ -1,1 +1,1 @@
-{"round": "9", "jobs": ["qwen-f19", "qwen-f20", "qwen-f21", "qwen-f05", "qwen-f18"], "seeds": "400-423", "passage": "spoken.txt"}
+{"round": "10", "jobs": ["qwen-f22", "qwen-f23", "qwen-f24", "qwen-m18", "qwen-m19", "qwen-f20"], "seeds": "600-619", "passage": "spoken.txt"}

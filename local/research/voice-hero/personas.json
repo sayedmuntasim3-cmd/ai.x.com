@@ -39,7 +39,12 @@
   "m17": "An American man of about thirty-five narrating a serious documentary. Clear, warm, youthful voice, close to a studio microphone. He sounds fascinated by the story and lets the listener feel it; his pitch rises with a question and settles at the end of a thought. Human, never monotone, never theatrical.",
   "f19": "A woman of about thirty-five, a public radio storyteller. Natural, friendly, intelligent, light alto, small changes of speed, real emphasis on the words that matter.",
   "f20": "A woman in her early thirties, a much loved podcast storyteller. Warm, bright and natural, full of curiosity; her pitch rises and falls freely, she lingers on the surprising word and drops softly at the end of a thought.",
-  "f21": "An American woman in her late thirties telling a true story she cannot stop thinking about. Clear, warm, expressive voice; lively melody in every sentence, a quick light phrase, then a slow heavy one."
+  "f21": "An American woman in her late thirties telling a true story she cannot stop thinking about. Clear, warm, expressive voice; lively melody in every sentence, a quick light phrase, then a slow heavy one.",
+  "f22": "An American woman in her mid twenties with a light, sweet, soft, slightly high voice. Adorable and kind, you can hear her smile. She explains something fascinating to a friend, clearly and calmly, with a lively natural melody and gentle pauses. Close to a good studio microphone in a quiet room, with soft natural breaths. American English. Natural talking, never an announcer, never acting, never a cartoon, never monotone.",
+  "f23": "A young American woman of about twenty-six. Light, bright, silky and cute voice, higher than average, gentle and full of wonder. She tells a true story simply, makes every idea easy to understand, and lets her pitch rise and fall freely. Close to a good studio microphone in a quiet room, with soft natural breaths. American English. Natural talking, never an announcer, never acting, never a cartoon, never monotone.",
+  "f24": "An American woman of about twenty-eight, charming and warm, with a soft, airy, sweet, high-pitched voice and a hint of a smile. Curious and clever, unhurried, small natural changes of speed, real emphasis on the words that matter. Close to a good studio microphone in a quiet room, with soft natural breaths. American English. Natural talking, never an announcer, never acting, never a cartoon, never monotone.",
+  "m18": "An American man in his early thirties with a medium-pitched voice, neither deep nor thin. Clear, warm, friendly and smart, a much loved explainer. Relaxed natural talking with a free lively melody, unhurried, small pauses before the word that matters. Close to a good studio microphone in a quiet room, with soft natural breaths. American English. Natural talking, never an announcer, never acting, never a cartoon, never monotone.",
+  "m19": "A man of about thirty-five, a public radio storyteller. Medium baritone, smooth and warm, natural, friendly, intelligent, small changes of speed, real emphasis on the words that matter, soft at the end of a thought. Close to a good studio microphone in a quiet room, with soft natural breaths. American English. Natural talking, never an announcer, never acting, never a cartoon, never monotone."
  },
  "whole": [
   "f13",
@@ -52,6 +57,11 @@
   "m14",
   "m15",
   "m16",
-  "m17"
+  "m17",
+  "f22",
+  "f23",
+  "f24",
+  "m18",
+  "m19"
  ]
 }
