@@ -740,3 +740,5 @@ still, caption-strip framing. False and fixed: flash/fade "black", transition "f
 Left: prove on the next full film.
 
 - 25 Dec 2026 · hook #697 · integrated main d637120 with the existing hook source-window correction; retained both hook and picture-team logs. Full-film quality still HOLD.
+
+- 25 Dec 2026 · hook #697 · hard A/B source-voice review moved concrete question completion 12.23s → 4.92s; human stakes move later (6.24s). Existing voice coach now refuses a naked choice question and preserves timed observations for editorial review. Actual 290-frame 540p B proof, same owner speech; no viewer pass or merge.

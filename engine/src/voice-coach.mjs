@@ -59,15 +59,38 @@ export function sentencesOf(words) {
   return out;
 }
 
+// A bare deictic choice is not a self-contained question, even if it has five words.
+const CHOICE_QUESTION = /^(?:(?:and|but|so)\s+)?which (?:one|of (?:these|the two|them))\b/i;
+
 /** An explicit substantive question candidate, not proof of the film's central promise. @param {string} text @param {number} wordCount */
 export function substantiveQuestion(text, wordCount) {
-  return wordCount >= 5 && /\?\s*$/.test(text) && /^(?:(?:and|but|so)\s+)?(?:why|how|what|when|where|which|who)\b/i.test(text) && !/^(?:(?:and|but|so)\s+)?(?:what happens next|what happened next|what does that mean)\s*\?$/i.test(text);
+  return !CHOICE_QUESTION.test(text) && wordCount >= 5 && /\?\s*$/.test(text) && /^(?:(?:and|but|so)\s+)?(?:why|how|what|when|where|which|who)\b/i.test(text) && !/^(?:(?:and|but|so)\s+)?(?:what happens next|what happened next|what does that mean)\s*\?$/i.test(text);
+}
+
+/** A choice question gets credit only with both actual, contiguous observations.
+ * The raw 722 source contains "One gauge said pressure. The other said zero.
+ * Which one would you believe?" Moving the question alone loses the reason to
+ * care. This is a bounded editor-review signal, not proof of an answer.
+ * @param {ReturnType<typeof sentencesOf>} sentences @param {number} i */
+export function questionContext(sentences,i) {
+  const q = sentences[i];
+  if (!q || q.wordCount < 5 || !/\?\s*$/.test(q.text)) return null;
+  if (substantiveQuestion(q.text,q.wordCount)) return [];
+  if (!CHOICE_QUESTION.test(q.text) || i < 2) return null;
+  const a=sentences[i-2], b=sentences[i-1];
+  if(a.wordCount<3 || b.wordCount<3 || a.question || b.question ||
+     !/^one\s+\S+/i.test(a.text) || !/^the other\s+\S+/i.test(b.text) ||
+     q.end-a.start>12 || a.end>b.start || b.end>q.start ||
+     b.start-a.end>2 || q.start-b.end>2) return null;
+  const tail=(/** @type {string} */ text)=>text.toLowerCase().replace(/^one\s+\S+\s+|^the other\s+/i,"").replace(/[^a-z0-9 ]/g,"").trim();
+  if(!tail(a.text)||tail(a.text)===tail(b.text)) return null;
+  return [a,b].map(({text,start,end})=>({text,start,end}));
 }
 
 /** Explicit invitations or future explanations can carry a film without an interrogative.
  * These are candidates for editorial review, never a score or proof of a completed promise. */
 const ARC_PROMISE = /\b(?:show (?:you|us) (?:how|why|what)|(?:find|figure) out (?:why|how|what)|(?:to understand|to (?:really )?appreciate)\b[^.!?]{0,140}\b(?:need|have) to|what (?:the )?(?:investigations?|researchers?|scientists?) (?:found|discovered)\b[^.!?]{0,90}\bwould)\b/i;
-const ARC_GENERIC = new Set("about after again around because before being could every first going happened have here looked might people really should something still their there these thing those through today under very was were what where which while will with would years your from into than them themselves hundred thousands million billion theirs ourselves yourself many much that this they".split(" "));
+const ARC_GENERIC = new Set("about after again around because before being could every first going happened have here looked might people really should something still their there these thing those through today under very was were what where which while will with would years your from into than them themselves hundred thousands million billion theirs ourselves yourself many much that this they said other".split(" "));
 const arcTerms = (/** @type {string} */ text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !ARC_GENERIC.has(w)).map((w) => w.slice(0,4)) ?? []);
 const ARC_PROGRESS = /\b(?:because|as a result|therefore|meant|means|found|discovered|revealed|showed|explained|instead|changed|led to|made (?:it|the)|allowed|enabled|so that|became|explanation|decision|treated|interpreted|assumed|dismissed|accepted|decided|concluded|mistook|ignored)\b/i;
 /**
@@ -79,15 +102,18 @@ const ARC_PROGRESS = /\b(?:because|as a result|therefore|meant|means|found|disco
  */
 export function openingArcReview(sentences) {
   const total = sentences.at(-1)?.end ?? 0;
-  const opening = sentences.filter((s) => s.start < 120).find((s) => substantiveQuestion(s.text,s.wordCount) || ARC_PROMISE.test(s.text));
+  const openingIndex = sentences.findIndex((s,i) => s.start < 120 && (questionContext(sentences,i)!==null || ARC_PROMISE.test(s.text)));
+  const opening = sentences[openingIndex];
   const ending = sentences.filter((s) => s.end > total - 90).map(({text,start,end}) => ({text,start,end}));
   if (!opening) return { status: "unverified", opening: null, progress: [], ending };
   const context = sentences.filter((s) => s.start <= opening.start && s.end > opening.start - 30);
   const exact = opening.text.toLowerCase().replace(/[^a-z0-9]/g,"");
-  const terms = arcTerms(opening.text);
+  const choiceContext=questionContext(sentences,openingIndex);
+  const terms = arcTerms(choiceContext?.length?choiceContext.map(s=>s.text).join(" "):opening.text);
+  const openingResult={text:opening.text,start:opening.start,end:opening.end,kind:choiceContext!==null?"question":"promise",...(choiceContext?.length?{context:choiceContext}:{})};
   const supporting = arcTerms(context.map((s) => s.text).join(" "));
   const start = Math.max(120,opening.end);
-  if (total <= start) return {status:"editor-review",opening:{text:opening.text,start:opening.start,end:opening.end,kind:substantiveQuestion(opening.text,opening.wordCount)?"question":"promise"},progress:[],ending};
+  if (total <= start) return {status:"editor-review",opening:openingResult,progress:[],ending};
   /** @type {{start:number,end:number,text:string,matched:string[]}[]} */
   const progress = [];
   // One candidate from each third of the remaining narrative; an absent
@@ -104,7 +130,7 @@ export function openingArcReview(sentences) {
       progress.push({text:passage.map((s)=>s.text).join(" "),start:passage[0]?.start ?? choice.s.start,end:passage.at(-1)?.end ?? choice.s.end,matched:choice.matched});
     }
   }
-  return {status:"editor-review",opening:{text:opening.text,start:opening.start,end:opening.end,kind:substantiveQuestion(opening.text,opening.wordCount)?"question":"promise"},progress,ending};
+  return {status:"editor-review",opening:openingResult,progress,ending};
 }
 
 /** The first 8 words of a sentence, for a quote. @param {string} t */
@@ -135,7 +161,7 @@ export function voiceCoach(o = {}) {
   // timing of a substantive, complete explicit question is evidence to review;
   // implicit narrative promises can also work, so absence is unverified, not a
   // failed or perfectly timed hook. A literal question alone proves no payoff.
-  const firstQuestion = s.find((x) => substantiveQuestion(x.text, x.wordCount));
+  const firstQuestion = s.find((_,i) => questionContext(s,i)!==null);
   const questionEvidence = firstQuestion ? firstQuestion.end <= T.openingQuestionBy ? "early-explicit" : "late-explicit" : "unverified";
   if (firstQuestion && questionEvidence === "late-explicit" && firstQuestion.start < 120 && total >= 60) {
     // Warn on the first real question in the opening, not a far-later re-hook.
@@ -153,7 +179,8 @@ export function voiceCoach(o = {}) {
     leave.push({ code: "stake-late", at: round1(at), quote: q, why: both("voice.coach.stakeLate", { at: clock(at), target: Math.round(T.firstStakeBy), none: firstStake ? 0 : 1 }), tip: both("voice.coach.tipStake", { quote: q, target: Math.round(T.firstStakeBy) }) });
   }
   // Open loops: the longest stretch with no question or promise.
-  const loopTimes = s.filter((x) => x.loop).map((x) => x.start);
+  const hasLoop=(/** @type {ReturnType<typeof sentencesOf>[number]} */ x,/** @type {number} */ i)=>x.loop && (!CHOICE_QUESTION.test(x.text)||questionContext(s,i)!==null);
+  const loopTimes = s.filter(hasLoop).map((x) => x.start);
   const marks = [0, ...loopTimes, total];
   let gap = 0, gapAt = 0;
   for (let i = 1; i < marks.length; i += 1) if (marks[i] - marks[i - 1] > gap) { gap = marks[i] - marks[i - 1]; gapAt = marks[i - 1]; }
@@ -164,12 +191,12 @@ export function voiceCoach(o = {}) {
   // Abstract stretch: a run of sentences with no number, no name, no stake.
   let runStart = -1, best = { len: 0, at: 0, i: 0 };
   s.forEach((x, i) => {
-    const concrete = x.number || x.name || x.stake || x.question;
+    const concrete = x.number || x.name || x.stake || (x.question && hasLoop(x,i));
     if (!concrete) { if (runStart < 0) runStart = i; const len = x.end - s[runStart].start; if (len > best.len) best = { len, at: s[runStart].start, i: runStart }; } else runStart = -1;
   });
   if (best.len > T.abstractMax) leave.push({ code: "abstract", at: round1(best.at), quote: lead(s[best.i].text), why: both("voice.coach.abstract", { len: Math.round(best.len), at: clock(best.at), max: T.abstractMax }), tip: both("voice.coach.tipAbstract", { at: clock(best.at + 30) }) });
   // Payoff: promises opened, answers given.
-  const loops = s.filter((x) => x.loop).length, payoffs = s.filter((x) => x.payoff).length;
+  const loops = loopTimes.length, payoffs = s.filter((x) => x.payoff).length;
   if (loops > 0 && payoffs < Math.ceil(loops / 2)) leave.push({ code: "no-payoff", at: round1(total), quote: lead(s[s.length - 1].text), why: both("voice.coach.noPayoff", { loops, payoffs }), tip: both("voice.coach.tipPayoff", {}) });
   leave.sort((a, b) => a.at - b.at);
 
@@ -239,6 +266,7 @@ export function voiceCoachMarkdown(r, lang = "en") {
   if (arc && r.seconds >= 120) {
     lines.push("", lang === "bn" ? "## শুরুর প্রতিশ্রুতি থেকে শেষের উত্তর: সম্পাদকীয় যাচাই" : "## Opening promise to ending: editorial review", "");
     lines.push(arc.opening ? `- **${clock(arc.opening.start)}** — ${arc.opening.text}` : (lang === "bn" ? "শুরুর মূল প্রতিশ্রুতি স্বয়ংক্রিয়ভাবে শনাক্ত হয়নি।" : "Opening promise not automatically identified."));
+    for (const c of arc.opening?.context??[]) lines.push(`  - **${clock(c.start)}** — ${c.text}`);
     for (const p of arc.progress) lines.push(`- **${clock(p.start)}** — ${p.text}`);
     lines.push("",lang === "bn" ? "শেষের বক্তব্য (মূল প্রশ্নের উত্তর মিলিয়ে দেখুন):" : "Ending (compare against the original promise):");
     for (const p of arc.ending) lines.push(`- **${clock(p.start)}** — ${p.text}`);

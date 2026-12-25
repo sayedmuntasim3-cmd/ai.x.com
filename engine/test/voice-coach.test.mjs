@@ -86,3 +86,26 @@ test("an implicit explanatory promise is a review candidate, not a required rhet
   assert.equal(flat.openingArc.status,"unverified");
   assert.equal(flat.openingArc.opening,null);
 });
+
+test("a bare choice cannot pass the early question gate; its two explicit source observations can", () => {
+  const bare=voiceCoach({words:timed("Which one would you believe? This is only a generic announcement.")});
+  assert.equal(bare.measured.openingQuestionEvidence,"unverified");
+  assert.equal(bare.openingArc.opening,null);
+  assert.equal(bare.measured.loops,0);
+  const words=[...timed("One gauge said pressure. The other said zero. Which one would you believe? Eleven men working on or near the drill floor were killed."),...timed("The pressure built back up and those readings meant the well was not sealed.",330),...timed("The pressure test showed why the two readings differed.",690),...timed("The warnings were there to be read.",1000)];
+  const r=voiceCoach({words});
+  assert.equal(r.measured.openingQuestionEvidence,"early-explicit");
+  assert.equal(r.openingArc.opening.kind,"question");
+  assert.deepEqual(r.openingArc.opening.context.map(c=>c.text),["One gauge said pressure.","The other said zero."]);
+  assert.ok(r.openingArc.progress.some(c=>c.start===330));
+  assert.match(voiceCoachMarkdown(r),/One gauge said pressure\./);
+  assert.equal(r.openingArc.status,"editor-review");
+});
+
+test("one matching antecedent, repeated observations, or a distant setup is not a grounded choice", () => {
+  for (const words of [
+    timed("One gauge said pressure. A man spoke. Which one would you believe?"),
+    timed("One gauge said pressure. The other said pressure. Which one would you believe?"),
+    [...timed("One gauge said pressure. The other said zero."),...timed("Which one would you believe?",35)]
+  ]) assert.equal(voiceCoach({words}).measured.openingQuestionEvidence,"unverified");
+});
