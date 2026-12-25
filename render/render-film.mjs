@@ -94,7 +94,7 @@ import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
-import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures } from "./card-laws.mjs";
+import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures, readingTime } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { limitHolds } from "./hold-limit.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
@@ -1164,6 +1164,7 @@ export async function renderFilm(o) {
     const ds = dropSlivers(t.video);
     if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
   }
+  if (!o.canonical && !o.joinParts) { const longer = readingTime(t.video, t.fps); if (longer.length) log(`Cards: ${longer.length} given the time to be read (${longer.slice(0, 6).join(", ")}).`); }
   playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
   {
     // Every step that may swap a picture has run: each shot now wears the credit of the picture it really shows.

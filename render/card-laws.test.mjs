@@ -100,3 +100,17 @@ test("a viewer's comment on screen is never held under the lines after it", asyn
   const two = make(); holdPictureOverCards(two);
   assert.equal(two[2].type, "card");
 });
+
+test("a card of words cut too short to read takes the time from the picture beside it, the film keeps its length", async () => {
+  const { readingTime } = await import("./card-laws.mjs");
+  const shot = (id, type, start, end, more = {}) => ({ id, type, start, end, frames: Math.round((end - start) * 30), ...more });
+  const film = [shot("a", "clip", 0, 4, { still: true }), shot("t", "card", 4, 5, { shotType: "title", text: "Johnstown Flood 1889" }), shot("b", "clip", 5, 9, { sourceIn: 10 }),
+    shot("c", "clip", 9, 12, { still: true }), shot("n", "card", 12, 13, { shotType: "kinetic-type", text: "2 minutes" }), shot("m", "card", 13, 17, { shotType: "kinetic-type", text: "75 feet" }), shot("d", "clip", 17, 20, { still: true })];
+  assert.deepEqual(readingTime(film, 30), ["t", "n"]);
+  assert.ok(film[1].end - film[1].start >= 1.55 && film[4].end - film[4].start >= 1.3);
+  assert.equal(film.reduce((n, v) => n + v.frames, 0), 600);
+  for (let i = 1; i < film.length; i += 1) assert.ok(Math.abs(film[i].start - film[i - 1].end) < 1e-9);
+  assert.ok(film[2].sourceIn > 10.5, "a moving clip goes on from where it would have been");
+  assert.deepEqual(readingTime(film, 30), []);
+  assert.deepEqual(readingTime([shot("x", "clip", 0, 2, { still: true }), shot("y", "card", 2, 3, { shotType: "title", text: "One two three" })], 30), [], "a picture is never cut to a flash");
+});

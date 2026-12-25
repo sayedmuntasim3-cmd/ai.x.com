@@ -201,3 +201,35 @@ export function unphrasedToPictures(video, o = {}) {
   });
   return out;
 }
+
+/** The shot types the frame judge reads as text pages (engine/src/frame-judge.mjs). */
+const READ_TYPES = new Set(["title", "quote", "document", "kinetic-type"]);
+/** A picture that gives time to a card keeps at least this much, seconds. */
+const PICTURE_KEEPS = 1.8;
+
+/**
+ * Every card of words stays up long enough to be read: 0.8 s and 0.25 s a word, the frame judge's own rule. A card cut
+ * shorter takes the missing part from the picture after it, else from the picture before it; a card with no picture that can
+ * spare the time is left. Pure: changes the shots in place, returns the ids it gave time to.
+ * @param {any[]} video @param {number} fps @returns {string[]}
+ */
+export function readingTime(video, fps) {
+  const given = [];
+  for (let i = 0; i < video.length; i += 1) {
+    const v = video[i];
+    if (v?.type !== "card" || !READ_TYPES.has(v.shotType) || v.locked) continue;
+    const words = String(v.title || v.text || "").split(/\s+/).filter(Boolean).length;
+    const short = words ? Math.ceil((0.8 + words * 0.25) * fps + 1) - Number(v.frames) : 0;
+    if (!(short > 0)) continue;
+    const can = (/** @type {any} */ p) => p?.type === "clip" && !p.locked && !p.owner && !quotedComment(p) && Number(p.frames) - short >= PICTURE_KEEPS * fps;
+    const after = video[i + 1], before = video[i - 1], d = short / fps;
+    if (can(after)) {
+      v.end += d; after.start = v.end; after.frames -= short;
+      if (!after.still) after.sourceIn = (Number(after.sourceIn) || 0) + d;
+    } else if (can(before)) { v.start -= d; before.end = v.start; before.frames -= short; }
+    else continue;
+    v.frames += short;
+    given.push(idOf(v));
+  }
+  return given;
+}

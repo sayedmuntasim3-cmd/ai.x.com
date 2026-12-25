@@ -1233,6 +1233,8 @@ export const MAP_STYLE = Object.freeze({
   zoom: Object.freeze([[1, 2.6], [1.8, 1.15], [2.4, 1]]),
   /** The share of the clip each stage is on screen, and the crossfade between them. */
   windows: Object.freeze([[0, 0.46], [0.28, 0.74], [0.58, 1]]),
+  /** A map with rivers, names or a route of its own lands on the site sooner: those have to be read. */
+  readWindows: Object.freeze([[0, 0.24], [0.14, 0.4], [0.3, 1]]),
   fade: 0.1,
 });
 
@@ -1302,8 +1304,9 @@ export const GEOMAP = {
       + `<div class="pin"><i class="r r0"></i><i class="r r1"></i><i class="r r2"></i><b></b></div>`
       + `<div class="tag" data-plate><div class="nm">${esc(label)}</div><div class="co">${esc(coord)}</div></div>`);
     const body = plain.replace('class="kick"', 'class="kick" data-plate').replace('class="foot"', 'class="foot" data-plate');
-    const zoom = d.fly === "none" ? [[1, 1]] : MAP_STYLE.zoom;
-    const windows = d.fly === "none" ? [[0, 1]] : MAP_STYLE.windows;
+    // Rivers, names and a route are laid on the site at rest: the ground under them does not move.
+    const zoom = d.fly === "none" ? [[1, 1]] : (geo || towns || line) ? [MAP_STYLE.zoom[0], MAP_STYLE.zoom[1], [1, 1]] : MAP_STYLE.zoom;
+    const windows = d.fly === "none" ? [[0, 1]] : (geo || towns || line) ? MAP_STYLE.readWindows : MAP_STYLE.windows;
     return kitPage({ frame: f, alpha, data: { K, S: stages.length, Z: zoom, W: windows, fade: MAP_STYLE.fade, flow: Boolean(d.flow), route: pts.length > 1 }, body, ground: "night",
       css: `${CHROME_CSS}
 .ly{position:absolute;left:50%;top:50%;width:${f.width * K}px;height:${f.height * K}px;transform:translate(-50%,-50%) scale(${1 / K});transform-origin:50% 50%;will-change:transform,opacity;opacity:0}
@@ -1318,18 +1321,21 @@ export const GEOMAP = {
       // The stages cross-fade while each one keeps zooming: globe -> country -> site, the pin and its place
       // name landing on the last one, and a route or flow line drawing in over the site.
       seek: `${KICK_JS}
-const N=D.S;
-$$('.ly').forEach((e,i)=>{const w=D.W[i],z=D.Z[i];
-  const inn=i===0?1:ease('out',seg(t,w[0],w[0]+D.fade));
-  const out=i<N-1?ease('inOut',seg(t,w[1]-D.fade,w[1])):0;
+// The windows are shares of the clip. Read as seconds, the whole flight took one second and a small-region map then stood
+// empty until its rivers came (Johnstown film 724: four blank maps of 6 s).
+const N=D.S,F=D.fade*T;
+$$('.ly').forEach((e,i)=>{const w=D.W[i].map((x)=>x*T),z=D.Z[i];
+  const inn=i===0?1:ease('out',seg(t,w[0],w[0]+F));
+  const out=i<N-1?ease('inOut',seg(t,w[1]-F,w[1])):0;
   e.style.opacity=String(Math.max(0,inn*(1-out)));
   const p=ease('inOut',seg(t,w[0],w[1]));const s=(1/D.K)*(z[0]+(z[1]-z[0])*p);
   e.style.transform='translate(-50%,-50%) scale('+s+')';});
 if(D.route){const rp=ease('inOut',seg(t,T-2.6,T-.8));const r=$('.rtr');if(r){r.style.strokeDashoffset=String(1-rp);if(D.flow&&t>T-.8)r.style.strokeDashoffset=String(-(t-T+.8)*.35);}}
-$$('.geo').forEach((g)=>{g.style.opacity=String(seg(t,T-2.8,T-2.2));if(g.querySelector('.gl')&&!g.dataset.laid){g.dataset.laid='1';(${layLabels.toString()})(g);}});
-const pa=seg(t,T-2.1,T-1.5);$('.pin').style.opacity=String(pa);$('.pin b').style.transform='scale('+(.4+.6*ease('out',pa))+')';
-$$('.pin .r').forEach((e,i)=>{const k=((t-(T-1.6)+i*.55)/1.65);const ph=k-Math.floor(k);const on=t>T-1.6?1:0;e.style.opacity=String(on*(1-ph)*.85);e.style.transform='scale('+(.25+ph*1.1)+')';});
-const tg=ease('out',seg(t,T-1.5,T-.9));$('.tag').style.opacity=String(tg);$('.tag').style.transform='translateY('+(1.4*(1-tg))+'em)';`,
+const G=N>1?D.W[N-1][0]*T:0;
+$$('.geo').forEach((g)=>{g.style.opacity=String(seg(t,G,G+F));if(g.querySelector('.gl')&&!g.dataset.laid){g.dataset.laid='1';(${layLabels.toString()})(g);}});
+const P=Math.min(T-2.1,G+F),pa=seg(t,P,P+.6);$('.pin').style.opacity=String(pa);$('.pin b').style.transform='scale('+(.4+.6*ease('out',pa))+')';
+$$('.pin .r').forEach((e,i)=>{const k=((t-(P+.5)+i*.55)/1.65);const ph=k-Math.floor(k);const on=t>P+.5?1:0;e.style.opacity=String(on*(1-ph)*.85);e.style.transform='scale('+(.25+ph*1.1)+')';});
+const tg=ease('out',seg(t,P+.6,P+1.2));$('.tag').style.opacity=String(tg);$('.tag').style.transform='translateY('+(1.4*(1-tg))+'em)';`,
     });
   },
 };

@@ -5,6 +5,9 @@ engineering-disaster and megaproject documentaries. Pictures and animation belon
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
 ## State (newest first line, then 23 Dec 09:25 UTC on)
+- 25 Dec, 01:20 UTC: Johnstown film 724 (run 51658502740) = **8.6 / 8.2**, the best so far (before: 8.0 / 7.1); a draft still: animation 5 and pictures 5.2 are under 7. Grade 8, hook 8.8, motion 8.4. No photograph more than 4 times, no frozen still, title at 22 s.
+  Found in it and fixed with tests, not in a film yet: (a) four planned maps stood empty for half their time (the flight's shares were read as seconds); (b) two word cards too quick to read cost the animation score 5 points: a card now takes the time from the picture beside it.
+  Left for the picture team: stereograph cards show both halves; 62 of 206 pictures under the relevance floor; 16 pictures out of place. Next: PR of this branch, then Picture Boss 3's Deepwater film, then Teton.
 - 24 Dec, 20:10 UTC: #691, #692, #693 are in main. Two films ended, both drafts. Teton 721 (run 51591905593, without the new drawings) = **7.9 / 7.0**: animation 2 (9 %), pictures 4.3, grade 5, motion 6.
   Deepwater 722 (run 51599706635, 77 planned drawings) = **7.9 / 7.0**: animation 2.8 -> 5 (about 32 % of the film drawn), pictures 4.6, but hook 6, grade 3, motion 6. Causes found and fixed on claude/modest-johnson-fh6ou8, with tests, not yet seen in a film:
   (a) every refused clip fell on the same first spare: one photograph 23 times in 721 (replayed: 4 at most now); (b) a photograph that stood in for a clip had no camera move: 24 frozen stills in 721, 1 in 722, a blocking finding each time;
