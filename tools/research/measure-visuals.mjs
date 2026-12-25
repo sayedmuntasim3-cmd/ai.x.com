@@ -172,6 +172,7 @@ export async function measureFilm(videoId, meta = {}) {
   /** @type {number[]} */
   let diffs = [];
   let frames = 0;
+  let completeCadence = false;
   /** @type {{ at: number, file: string }[]} */
   const stills = [];
   const work = join(tmpdir(), `sb-${String(videoId).replace(/[^\w-]/g, "")}-${Date.now()}`);
@@ -179,7 +180,7 @@ export async function measureFilm(videoId, meta = {}) {
     unread.push("storyboard: no spec");
   } else {
     const all = storyboardFrames(level);
-    frames = all.length;
+    // Count only actual decoded frames, not the number promised in the spec.
     const sheets = [...new Set(all.map((f) => f.sheet))];
     /** @type {Map<number, number[][]>} */ const sigs = new Map();
     for (const sheet of sheets) {
@@ -196,8 +197,12 @@ export async function measureFilm(videoId, meta = {}) {
       const cell = sigs.get(f.sheet)?.[f.index - (f.sheet - 1) * per];
       ordered.push(cell ?? []);
     }
+    frames = ordered.filter((signature) => signature.length === 64).length;
+    completeCadence = frames === all.length && frames >= 2 && level.intervalSeconds <= 1;
+    if (frames !== all.length) unread.push(`storyboard: only ${frames}/${all.length} signatures decoded; cadence unknown`);
+    if (level.intervalSeconds > 1) unread.push(`storyboard: ${level.intervalSeconds}s sampling cannot measure editorial shot cadence or longest hold`);
     diffs = [];
-    for (let i = 1; i < ordered.length; i += 1) diffs.push(ordered[i].length && ordered[i - 1].length ? sigDiff(ordered[i - 1], ordered[i]) : 0);
+    if (completeCadence) for (let i = 1; i < ordered.length; i += 1) diffs.push(sigDiff(ordered[i - 1], ordered[i]));
     // Sampled stills for the eyes: 24 across the film, every Nth frame, written with ffmpeg's crop.
     mkdirSync(work, { recursive: true });
     const step = Math.max(1, Math.floor(all.length / 24));
@@ -226,14 +231,14 @@ export async function measureFilm(videoId, meta = {}) {
     } else unread.push("captions: the track could not be downloaded");
   } else unread.push("captions: no public English track");
   const durationSeconds = Number(meta.durationSeconds ?? player.durationSeconds) || null;
-  const cuts = diffs.length ? cutsFromDiffs(diffs) : null;
+  const cuts = completeCadence && diffs.length ? cutsFromDiffs(diffs) : null;
   const recipe = recipeOf({
     frames,
     durationSeconds,
     cuts,
     // BIG-8 part 1: the same frames' jump sizes say which cuts are big enough to be a pattern interrupt,
     // and the title says when the film keeps the promise its thumbnail made.
-    diffs,
+    diffs: completeCadence ? diffs : null,
     title: String(meta.title ?? ""),
     classes: classes ? classes.map((c) => c.class) : null,
     cues,

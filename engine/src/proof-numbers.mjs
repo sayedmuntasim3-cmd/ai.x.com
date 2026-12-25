@@ -78,9 +78,22 @@ export function proofNumbers(f) {
     const older = typeof f.planned?.designed === "number" ? `; the count used until 25 Dec 2026: ${listed} of ${f.planned.designed}` : "";
     add("cardsDrawn", drawn, `>= ${plan} planned`, drawn >= plan, `${drawn} designed cards drawn of ${plan} planned, ${empty} found empty${older}`);
   } else add("cardsDrawn", null, ">= planned", null, "the report does not count the planned cards");
-  const first = video.filter((v) => Number(v?.start) < 30).length;
-  if (video.length) add("firstThirtyCuts", first, `>= ${t.firstThirtyCutsMin}`, first >= t.firstThirtyCutsMin, `${first} cuts in the first 30 s`);
-  else add("firstThirtyCuts", null, `>= ${t.firstThirtyCutsMin}`, null, "no timeline");
+  // A planned shot at 0 is not a cut. Holding the same photo, or continuing
+  // the same take across an internal scene/beat boundary, is not another cut.
+  // This remains a plan count: actual rendered cut detection is separate.
+  const opening = video.filter((v) => Number.isFinite(Number(v?.start)) && Number(v.start) >= 0 && Number(v.start) < 30).sort((a, b) => Number(a.start) - Number(b.start));
+  const first = opening.filter((v, i) => {
+    if (!i || Number(v.start) <= Number(opening[i - 1].start)) return false;
+    const prev = opening[i - 1];
+    if (v.url && prev.url === v.url && !v.transition) {
+      const nextIn = Number(v.sourceIn), priorIn = Number(prev.sourceIn);
+      if (v.contiguous || prev.still && v.still || Number.isFinite(nextIn) && Number.isFinite(priorIn)
+          && Math.abs(nextIn - priorIn - (Number(v.start) - Number(prev.start)) * (Number(prev.speed) || 1)) < 0.12) return false;
+    }
+    return true;
+  }).length;
+  if (opening.length) add("firstThirtyCuts", first, `>= ${t.firstThirtyCutsMin}`, first >= t.firstThirtyCutsMin, `${first} planned picture changes in the first 30 s (not a rendered cut count)`);
+  else add("firstThirtyCuts", null, `>= ${t.firstThirtyCutsMin}`, null, "no timed opening");
   // C2: the sound card's own score (acts, breath, hit, duck, sync, loudness) and the master's loudness, as numbers.
   if (typeof f.sound?.score === "number") add("soundScore", f.sound.score, ">= 8 (of 10)", f.sound.score >= 8, `${f.sound.score}/10 over ${f.sound.measuredParts ?? "?"} measured part(s)`);
   else add("soundScore", null, ">= 8", null, "no <film>.sound-score.json");

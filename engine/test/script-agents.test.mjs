@@ -103,3 +103,13 @@ test("W5 round 2: a question or a 'will not' hypothetical with a superlative is 
   assert.equal(f("The best core in the world will not save it."), 0);
   assert.equal(f("It was the biggest dam in the world."), 1);
 });
+
+test("first-minute agent accepts concrete cross-genre hooks and does not reward a bare date", async () => {
+  const { audienceFirstMinute } = await import("../src/script-agents.mjs");
+  const L1 = narration => [{sc:"SC1",narration}];
+  for (const t of ["How does a forest recover after a fire?","The researchers discovered a new species.","A tiny invention changed everyday life."]) {
+    assert.deepEqual(audienceFirstMinute(L1(t)),[],t);
+  }
+  assert.ok(audienceFirstMinute(L1("In 2025.")).some(f=>f.code==="no-concrete-hook"));
+  assert.ok(audienceFirstMinute(L1("Welcome to this documentary.")).some(f=>f.code==="announcing-opener"));
+});

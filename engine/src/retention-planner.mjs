@@ -388,7 +388,7 @@ export function longformReport(o) {
   const sentences = (o.scenes ?? []).flatMap((sc) => String(sc.narration ?? sc.text ?? "").split(/(?<=[.!?])\s+/)).filter(Boolean);
   const value = sentences.filter((x) => EXPLAINS.test(x)).length;
   const advice = [];
-  if (loops.length - paid.length > 0) advice.push(`${loops.length - paid.length} open loop(s) are never paid off in the narration`);
+  if (loops.length - paid.length > 0) advice.push(`${loops.length - paid.length} open loop(s) have no evidenced payoff in the narration`);
   if (longest.seconds > limit) advice.push(`a ${Math.round(longest.seconds)} s stretch from ${Math.round(longest.from)} s has no re-hook (limit ${limit} s)`);
   if (!teaser) advice.push("the first 8 s do not show the disaster (no cold-open teaser)");
   if (!takeaway) advice.push("no takeaway card before the end-screen area");

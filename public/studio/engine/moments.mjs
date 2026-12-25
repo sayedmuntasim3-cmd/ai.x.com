@@ -175,6 +175,12 @@ export function momentSources(found, o) {
     byUrl.set(url.split("?")[0], {
       kind: video ? "video" : "image", url, title: String(c.title ?? ""), page: String(c.sourcePageUrl ?? c.page ?? ""), creator: String(c.creator ?? c.licence?.creator ?? ""), ...(c.date ? { date: String(c.date).slice(0, 40) } : {}),
       license: String(typeof c.licence === "string" ? c.licence : c.licence?.name ?? c.license ?? ""), width: Number(c.width) || 0, height: Number(c.height) || 0, seconds: Number(c.durationSeconds) || 0,
+      // Preserve the archive's actual record: an old newsreel can have a generic title
+      // and name the event only in its own description. Never substitute the scene brief.
+      ...(c.description ? { description: String(c.description).slice(0, 4000) } : {}),
+      ...(c.caption ? { caption: String(c.caption).slice(0, 1000) } : {}),
+      ...(Array.isArray(c.tags) ? { tags: c.tags.map(String).slice(0, 40) } : {}),
+      ...(Array.isArray(c.categories) ? { categories: c.categories.map(String).slice(0, 40) } : {}),
     });
   }
   const all = [...byUrl.values()];
@@ -190,11 +196,22 @@ export function momentSources(found, o) {
  * @param {any} moments run/moments.json @param {number} [need] seconds of clip the opening shot plays
  */
 export function openingMoment(moments, need = 3) {
-  const list = (moments?.moments ?? []).filter((/** @type {any} */ m) => m.kind === "video" && Number.isFinite(m.at) && Number(m.score) >= MOMENT.sure);
+  const list = (moments?.moments ?? []).filter((/** @type {any} */ m) => m.kind === "video" && Number(m.score) >= MOMENT.sure)
+    .map((/** @type {any} */ m) => ({ m, sourceIn: momentWindow(m, need) })).filter((/** @type {any} */ x) => x.sourceIn !== null);
   if (!list.length) return null;
-  const m = [...list].sort((a, b) => b.score - a.score)[0];
-  const end = Number(m.seconds) || Infinity;
-  return { ...m, sourceIn: Math.max(0, Math.min(end - need - 0.5, Math.round((Number(m.at) - Math.min(1, need / 3)) * 100) / 100)) };
+  const { m, sourceIn } = [...list].sort((a, b) => b.m.score - a.m.score)[0];
+  return { ...m, sourceIn };
+}
+
+/** A checked moment must actually lie inside the opening's source window.
+ * Unknown/short duration, negative or past-end frame time never earn a slot.
+ * @param {any} m @param {number} need @returns {number | null}
+ */
+export function momentWindow(m, need) {
+  const at = m?.at, end = m?.seconds;
+  if (![at, end, need].every((x) => typeof x === "number" && Number.isFinite(x)) || at < 0 || end <= 0 || at >= end || need <= 0 || need > end) return null;
+  const sourceIn = Math.max(0, Math.min(end - need, Math.round((at - Math.min(1, need / 3)) * 100) / 100));
+  return sourceIn <= at && at < sourceIn + need && sourceIn + need <= end + 1e-6 ? sourceIn : null;
 }
 
 /** A moment the eyes are sure of: the share of the answer that went to "the failure itself" (0-1). */

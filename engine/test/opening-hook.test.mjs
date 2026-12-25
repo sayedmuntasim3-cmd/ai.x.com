@@ -56,3 +56,26 @@ test("checkOpening: empty inputs", () => {
   assert.equal(r.ok, false);
   assert.equal(r.firstShot, null);
 });
+test("a number or disaster is not required for a non-disaster opening", () => {
+  const shots = [{ id:"A",type:"live-video",start:0,end:3 }];
+  for (const narration of [
+    "How do fish survive in eternal darkness?",
+    "The researchers discovered a new species.",
+    "The city grew from a remote settlement.",
+    "The rock looks ordinary, but it holds a surprising record.",
+  ]) {
+    const r = checkOpening({ shots, scenes:[{start:0,end:5,narration}] });
+    assert.equal(r.hasEvent,true,narration);
+    assert.equal(r.hasSound,true);
+  }
+  for (const narration of ["In 2025.","Welcome to this documentary.","Did you know?"]) {
+    assert.equal(checkOpening({shots,scenes:[{start:0,end:5,narration}]}).hasEvent,false,narration);
+  }
+});
+
+test("a title card or empty scene is not evidence of sound", () => {
+  const shots = [{id:"T",type:"title",start:0,end:3}];
+  assert.equal(checkOpening({shots,scenes:[]}).hasSound,false);
+  assert.equal(checkOpening({shots,scenes:[{start:0,end:4,narration:""}]}).hasSound,false);
+  assert.equal(checkOpening({shots,scenes:[{start:0,end:4,narration:"A fish survived.",words:[{start:2}]}]}).hasSound,false);
+});

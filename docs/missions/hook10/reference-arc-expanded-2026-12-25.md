@@ -1,0 +1,23 @@
+# Reference evidence: opening, sustained explanation and payoff
+
+This is a descriptive study, not a measured retention or virality benchmark. No third-party soundtrack, full video or transcript text was copied into the repository. No public upload was made.
+
+## Coverage
+- 67 creator article candidates, 53 verified exact embedded video IDs with full creator-published transcript, 136,950 words (Practical Engineering only, so speech findings are creator-specific). Views snapshot 2.236–14.289 million; 13–23 minutes. Full transcript metrics are in the adjacent JSON. Word positions are not video times.
+- 40 videos, seven additional creators represented beyond Practical Engineering: 943 decoded public visual storyboard cells across openings, approximately minute-by-minute and endings; 360 representative cells inspected manually (nine per film). Exact sampled timestamps and observed public view metadata in the adjacent JSON. Cells are not continuous playback, voice listening, actual shot-boundary counts or retention evidence.
+- Examples from the creator: [Why Engineers Can't Control Rivers](https://practical.engineering/blog/2023/3/30/why-engineers-cant-control-rivers), [Why Rivers Move](https://practical.engineering/blog/2023/3/3/why-rivers-move), [All Dams Are Temporary](https://practical.engineering/blog/2025/3/4/all-dams-are-temporary), plus earlier separately reviewed [Taum Sauk](https://practical.engineering/blog/2024/10/15/the-wild-story-of-the-taum-sauk-dam-failure).
+- 11/53 transcripts contained a literal question mark in the first 250 words; 32/53 had explicit demonstration-marker language in the middle 60%; 45/53 repeated one or more non-stopword title terms in the last 250 words; median contrast/turn-marker frequency 9.5 per 1,000 words. These are lexical proxies, not quality scores or proof of a narrative payoff.
+
+## Editorial consequences
+1. The opening has to make the subject and a human or practical consequence intelligible before asking for technical attention. A declarative surprise or physical fact can accomplish this; do not force an artificial question.
+2. Prefer actual site evidence, maps or legible demonstrations whose subject matches the spoken information. In the river-control comparator, the actual location appears in the opening, a site map by ~20s, the river by ~30s, then the physical stream-table model at ~4min; at ~8min it returns to the river, and ~12min to the model. These are sampled frames, not exact edit points.
+3. The river migration and sediment stories translate an abstract process into visible experiments, correct a tempting assumption, and connect that result to ordinary people, infrastructure, or costs. Do not merely add fast changes with no new evidence.
+4. Presenter-led footage, real archives, and consistent historical maps all appeared in successful references; no universal fast-cut or real-footage-every-second rule was demonstrated. Credit cards at the sampled final frame are not the story's payoff. Evaluate the full explanation up to the actual closing claim.
+5. Keep the hook's specific promise alive through concrete intermediate answers, and make the closing answer resolve the opening. A technical QA pass is not a human audience-quality pass.
+
+## Applied in the existing director
+The Old River 705 original opening actually showed two 2016 Bonnet Carré photos, crowds at that different structure in 1973, and later a 1927 Caernarvon crevasse. An archived photo can be real yet wrong for the statement. The same cold-open director now rejects known mismatched dates/locations and undated generic crevasse prints for this specific 1973 Low Sill story, allows dates/sites explicitly spoken, and can select directly dated Low Sill evidence from the source bank when the matching phase is absent from the timeline. The new regression uses the actual historical source titles. A missing match is reported, never silently credited as verified.
+
+New source bank subset: 71 checksum-verified files (54 stills, 17 silent video clips). Exact 1973 incident stills from the USACE report include water/vortices, wing wall, collapsed stub, and scour survey. 2011 moving footage is context only, not 1973 footage. Real source: [USACE report](https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3); [Old River Control](https://www.mvd.usace.army.mil/About/Mississippi-River-Commission-MRC/Mississippi-River-Tributaries-Project-MR-T/Old-River-Control/). No change to shared picture, voice, Shorts or animation engine.
+
+The study does not certify world-class output or predict views. Full-film audiovisual human review remains HOLD, and no production merge.

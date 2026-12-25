@@ -11,6 +11,7 @@
  */
 import { msg } from "./messages.mjs";
 import { WATCH_MEASURED } from "./watch-measured.mjs";
+import { humanRiskEvents, physicalThreatCue, namesPhysicalReferent } from "./opening-hook.mjs";
 
 const round1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 const both = (/** @type {string} */ code, /** @type {Record<string, any>} */ p = {}) => { const m = msg(code, p); return { en: m.en, bn: m.bn }; };
@@ -44,7 +45,7 @@ export function sentencesOf(words) {
       if (b === "one") return /^(hundred|thousand|million|billion)$/i.test(bareWords[i + 1] ?? "");
       return NUMBER_WORDS.has(b.replace(/-.*/, ""));
     });
-    const stake = bareWords.some((b) => STAKE.test(b));
+    const stake = bareWords.some((b) => STAKE.test(b)) || humanRiskEvents(text).length > 0;
     const name = cur.some((w, i) => i > 0 && /^\p{Lu}[\p{L}'-]+$/u.test(bare(w.text)) && !/^(I|The|It|But|And|Then|They|He|She|We|This|That|There|In|On|At)$/.test(bare(w.text)));
     out.push({ text, start: cur[0].start, end: cur[cur.length - 1].end, number, stake, name, loop: /\?\s*$/.test(text) || LOOP.test(text), payoff: PAYOFF.test(text), question: /\?\s*$/.test(text), wordCount: cur.length });
     cur = [];
@@ -58,19 +59,131 @@ export function sentencesOf(words) {
   return out;
 }
 
+/** Bound a real physical-risk question to the immediately preceding named
+ * subject. The first Old River teaser had its true risk at 10.13s, but the
+ * older lexical stake detector reported a first stake after 379s.
+ * @param {ReturnType<typeof sentencesOf>} sentences @param {number} i */
+function physicalRiskContext(sentences,i) {
+  const q=sentences[i];
+  if(!q||!q.question||!physicalThreatCue(q.text)||/\b(?:what if|imagine|suppose|might|could|would|never|didn't|did not)\b/i.test(q.text))return null;
+  if(namesPhysicalReferent(q.text))return [];
+  const tail=sentences[i-1];
+  if(!tail||tail.question||!namesPhysicalReferent(tail.text)||q.start-tail.end>2||q.start<tail.end-.04)return null;
+  const context=[tail];
+  for(let j=i-2;j>=Math.max(0,i-3);j--){const p=sentences[j];if(p.question||context[0].start-p.end>2||q.end-p.start>15)break;context.unshift(p);}
+  return context.map(({text,start,end})=>({text,start,end}));
+}
+
+// A bare deictic choice is not a self-contained question, even if it has five words.
+const CHOICE_QUESTION = /^(?:(?:and|but|so)\s+)?which (?:one|of (?:these|the two|them))\b/i;
+
+/** An explicit substantive question candidate, not proof of the film's central promise. @param {string} text @param {number} wordCount */
+export function substantiveQuestion(text, wordCount) {
+  return !CHOICE_QUESTION.test(text) && wordCount >= 5 && /\?\s*$/.test(text) && /^(?:(?:and|but|so)\s+)?(?:why|how|what|when|where|which|who)\b/i.test(text) && !/^(?:(?:and|but|so)\s+)?(?:what happens next|what happened next|what does that mean)\s*\?$/i.test(text);
+}
+
+/** A choice question gets credit only with both actual, contiguous observations.
+ * The raw 722 source contains "One gauge said pressure. The other said zero.
+ * Which one would you believe?" Moving the question alone loses the reason to
+ * care. This is a bounded editor-review signal, not proof of an answer.
+ * @param {ReturnType<typeof sentencesOf>} sentences @param {number} i */
+export function questionContext(sentences,i) {
+  const q = sentences[i];
+  if (!q || q.wordCount < 5 || !/\?\s*$/.test(q.text)) return null;
+  if (substantiveQuestion(q.text,q.wordCount)) return [];
+  if (!CHOICE_QUESTION.test(q.text) || i < 2) return null;
+  const a=sentences[i-2], b=sentences[i-1];
+  if(a.wordCount<3 || b.wordCount<3 || a.question || b.question ||
+     !/^one\s+\S+/i.test(a.text) || !/^the other\s+\S+/i.test(b.text) ||
+     q.end-a.start>12 || a.end>b.start || b.end>q.start ||
+     b.start-a.end>2 || q.start-b.end>2) return null;
+  const tail=(/** @type {string} */ text)=>text.toLowerCase().replace(/^one\s+\S+\s+|^the other\s+/i,"").replace(/[^a-z0-9 ]/g,"").trim();
+  if(!tail(a.text)||tail(a.text)===tail(b.text)) return null;
+  return [a,b].map(({text,start,end})=>({text,start,end}));
+}
+
+/** Explicit invitations or future explanations can carry a film without an interrogative.
+ * These are candidates for editorial review, never a score or proof of a completed promise. */
+const ARC_PROMISE = /\b(?:show (?:you|us) (?:how|why|what)|(?:find|figure) out (?:why|how|what)|(?:to understand|to (?:really )?appreciate)\b[^.!?]{0,140}\b(?:need|have) to|what (?:the )?(?:investigations?|researchers?|scientists?) (?:found|discovered)\b[^.!?]{0,90}\bwould)\b/i;
+const ARC_GENERIC = new Set("about after again around because before being could every first going happened have here looked might people really should something still their there these thing those through today under very was were what where which while will with would years your from into than them themselves hundred thousands million billion theirs ourselves yourself many much that this they said other".split(" "));
+const arcTerms = (/** @type {string} */ text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !ARC_GENERIC.has(w)).map((w) => w.slice(0,4)) ?? []);
+const ARC_PROGRESS = /\b(?:because|as a result|therefore|meant|means|found|discovered|revealed|showed|explained|instead|changed|led to|made (?:it|the)|allowed|enabled|so that|became|explanation|decision|treated|interpreted|assumed|dismissed|accepted|decided|concluded|mistook|ignored)\b/i;
+/**
+ * Full-film check of the opening's promise. It scans the actual timed voice from
+ * beginning to end, preserving source text; candidates are not semantic proof.
+ * A long-arc answer can arrive well after the local-loop 240s window and can
+ * consist of several sections rather than one magic "because" sentence.
+ * @param {ReturnType<typeof sentencesOf>} sentences
+ */
+export function openingArcReview(sentences) {
+  const total = sentences.at(-1)?.end ?? 0;
+  const openingIndex = sentences.findIndex((s,i) => s.start < 120 && (questionContext(sentences,i)!==null || ARC_PROMISE.test(s.text)));
+  const opening = sentences[openingIndex];
+  const ending = sentences.filter((s) => s.end > total - 90).map(({text,start,end}) => ({text,start,end}));
+  if (!opening) return { status: "unverified", opening: null, earlyProgress: [], progress: [], ending };
+  const context = sentences.filter((s) => s.start <= opening.start && s.end > opening.start - 30);
+  const exact = opening.text.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const choiceContext=questionContext(sentences,openingIndex);
+  const riskContext=physicalRiskContext(sentences,openingIndex);
+  const evidenceContext=choiceContext?.length?choiceContext:riskContext?.length?riskContext:[];
+  const terms = arcTerms(evidenceContext.length?evidenceContext.map(s=>s.text).join(" ")+" "+opening.text:opening.text);
+  const openingResult={text:opening.text,start:opening.start,end:opening.end,kind:choiceContext!==null?"question":"promise",...(evidenceContext.length?{context:evidenceContext}:{})};
+  const supporting = arcTerms(context.map((s) => s.text).join(" "));
+  const start = Math.max(120,opening.end);
+  // A fast explanation is not a failure to pay off the hook. The previous
+  // >120s-only search missed a real 722 cut's contradictory readings moved
+  // from 196–201s to 102–107s. Report early candidate evidence separately;
+  // do not convert a matching word or a repeated question into an answer.
+  const normalized=(/** @type {string} */ text)=>text.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const setupTexts=new Set([exact,...evidenceContext.map(s=>normalized(s.text))]);
+  // A washed-away foundation can be explained as digging, scour or loss of
+  // ground without the literal words "wash away". This remains a candidate
+  // evidence span, never an automatic resolution or retention credit.
+  const processQuestion=riskContext!==null&&/\bwash(?:ed)? away\b/i.test(opening.text);
+  const processEvidence=(/** @type {string} */ text)=>processQuestion&&/\b(?:river|water|ground|foundation|soil|hole|scour)\b/i.test(text)&&/\b(?:dug|digging|scour\w*|erod\w*|undermin\w*|disappear\w*|eaten out|washed away)\b/i.test(text);
+  const earlyChoices=sentences.filter(s=>s.start>=opening.end&&s.end<=Math.min(120,total)&&
+    !s.question&&!setupTexts.has(normalized(s.text))&&(ARC_PROGRESS.test(s.text)||processEvidence(s.text))).map(s=>({
+      s,matched:[...arcTerms(s.text)].filter(w=>terms.has(w)).concat(processEvidence(s.text)?["physical-process"]:[]),support:[...arcTerms(s.text)].filter(w=>supporting.has(w))
+    })).filter(x=>x.matched.length>0).sort((a,b)=>b.matched.length-a.matched.length||b.support.length-a.support.length||a.s.start-b.s.start);
+  const early=earlyChoices[0];
+  const earlyProgress=early?[(()=>{
+    const passage=sentences.filter(s=>s.start>=Math.max(opening.end,early.s.start-12)&&s.end<=Math.min(120,early.s.end+10));
+    return {start:passage[0]?.start??early.s.start,end:passage.at(-1)?.end??early.s.end,text:passage.map(s=>s.text).join(" "),matched:early.matched,evidenceAt:early.s.start,evidenceEnd:early.s.end,evidenceText:early.s.text};
+  })()]:[];
+  if (total <= start) return {status:"editor-review",opening:openingResult,earlyProgress,progress:[],ending};
+  /** @type {{start:number,end:number,text:string,matched:string[]}[]} */
+  const progress = [];
+  // One candidate from each third of the remaining narrative; an absent
+  // candidate is not a claim that no answer exists (synonyms and visuals matter).
+  for(let k=0;k<3;k++) {
+    const lo = start+(total-start)*k/3, hi = start+(total-start)*(k+1)/3;
+    const choices = sentences.filter((s) => s.start >= lo && s.start < hi && !s.question &&
+      !setupTexts.has(normalized(s.text)) && (ARC_PROGRESS.test(s.text)||processEvidence(s.text))).map((s) => ({
+      s, matched:[...arcTerms(s.text)].filter((w)=>terms.has(w)).concat(processEvidence(s.text)?["physical-process"]:[]), support:[...arcTerms(s.text)].filter((w)=>supporting.has(w))
+    })).filter((x)=>x.matched.length>0).sort((a,b)=>b.matched.length-a.matched.length || b.support.length-a.support.length || a.s.start-b.s.start);
+    const choice=choices[0];
+    if(choice) {
+      const passage=sentences.filter((s)=>s.start >= choice.s.start-12 && s.end <= choice.s.end+30);
+      progress.push({text:passage.map((s)=>s.text).join(" "),start:passage[0]?.start ?? choice.s.start,end:passage.at(-1)?.end ?? choice.s.end,matched:choice.matched});
+    }
+  }
+  return {status:"editor-review",opening:openingResult,earlyProgress,progress,ending};
+}
+
 /** The first 8 words of a sentence, for a quote. @param {string} t */
 const lead = (t) => { const w = t.split(/\s+/); return w.slice(0, 10).join(" ") + (w.length > 10 ? "…" : ""); };
 /** @param {number} s */
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /**
- * @param {{ words?: { text: string, start: number, end: number }[], topic?: string, targets?: { firstNumberBy?: number, firstStakeBy?: number, loopEvery?: number, abstractMax?: number } }} o
+ * @param {{ words?: { text: string, start: number, end: number }[], topic?: string, targets?: { firstNumberBy?: number, firstStakeBy?: number, openingQuestionBy?: number, loopEvery?: number, abstractMax?: number } }} o
  */
 export function voiceCoach(o = {}) {
   const sum = /** @type {any} */ (WATCH_MEASURED).summary ?? {};
   const T = {
     firstNumberBy: o.targets?.firstNumberBy ?? Number(sum.firstNumberAtSec),
     firstStakeBy: o.targets?.firstStakeBy ?? Number(sum.firstStakeAtSec),
+    openingQuestionBy: o.targets?.openingQuestionBy ?? 15,
     loopEvery: o.targets?.loopEvery ?? 90,
     abstractMax: o.targets?.abstractMax ?? 60,
   };
@@ -80,7 +193,20 @@ export function voiceCoach(o = {}) {
   /** @type {{ code: string, at: number, quote: string, why: { en: string, bn: string }, tip: { en: string, bn: string } }[]} */
   const leave = [];
   const firstNum = s.find((x) => x.number);
-  const firstStake = s.find((x) => x.stake);
+  const firstStakeIndex=s.findIndex((x,i)=>x.stake||physicalRiskContext(s,i)!==null);
+  const firstStake=s[firstStakeIndex];
+  const firstStakeBasis=firstStake?(firstStake.stake?"spoken-stake-cue":"grounded-physical-risk-question"):null;
+  // A bare "here is the question" is not the central question. Exact spoken
+  // timing of a substantive, complete explicit question is evidence to review;
+  // implicit narrative promises can also work, so absence is unverified, not a
+  // failed or perfectly timed hook. A literal question alone proves no payoff.
+  const firstQuestion = s.find((_,i) => questionContext(s,i)!==null);
+  const questionEvidence = firstQuestion ? firstQuestion.end <= T.openingQuestionBy ? "early-explicit" : "late-explicit" : "unverified";
+  if (firstQuestion && questionEvidence === "late-explicit" && firstQuestion.start < 120 && total >= 60) {
+    // Warn on the first real question in the opening, not a far-later re-hook.
+    const q = lead(firstQuestion.text);
+    leave.push({ code: "opening-question-late", at: round1(firstQuestion.start), quote: q, why: both("voice.coach.questionLate", { start: round1(firstQuestion.start), end: round1(firstQuestion.end), target: T.openingQuestionBy }), tip: both("voice.coach.tipQuestion", { quote: q, target: T.openingQuestionBy }) });
+  }
   if (s.length && (!firstNum || firstNum.start > T.firstNumberBy)) {
     const at = firstNum ? firstNum.start : total;
     const q = firstNum ? lead(firstNum.text) : lead(s[0].text);
@@ -92,7 +218,8 @@ export function voiceCoach(o = {}) {
     leave.push({ code: "stake-late", at: round1(at), quote: q, why: both("voice.coach.stakeLate", { at: clock(at), target: Math.round(T.firstStakeBy), none: firstStake ? 0 : 1 }), tip: both("voice.coach.tipStake", { quote: q, target: Math.round(T.firstStakeBy) }) });
   }
   // Open loops: the longest stretch with no question or promise.
-  const loopTimes = s.filter((x) => x.loop).map((x) => x.start);
+  const hasLoop=(/** @type {ReturnType<typeof sentencesOf>[number]} */ x,/** @type {number} */ i)=>x.loop && (!CHOICE_QUESTION.test(x.text)||questionContext(s,i)!==null);
+  const loopTimes = s.filter(hasLoop).map((x) => x.start);
   const marks = [0, ...loopTimes, total];
   let gap = 0, gapAt = 0;
   for (let i = 1; i < marks.length; i += 1) if (marks[i] - marks[i - 1] > gap) { gap = marks[i] - marks[i - 1]; gapAt = marks[i - 1]; }
@@ -103,12 +230,12 @@ export function voiceCoach(o = {}) {
   // Abstract stretch: a run of sentences with no number, no name, no stake.
   let runStart = -1, best = { len: 0, at: 0, i: 0 };
   s.forEach((x, i) => {
-    const concrete = x.number || x.name || x.stake || x.question;
+    const concrete = x.number || x.name || x.stake || (x.question && hasLoop(x,i));
     if (!concrete) { if (runStart < 0) runStart = i; const len = x.end - s[runStart].start; if (len > best.len) best = { len, at: s[runStart].start, i: runStart }; } else runStart = -1;
   });
   if (best.len > T.abstractMax) leave.push({ code: "abstract", at: round1(best.at), quote: lead(s[best.i].text), why: both("voice.coach.abstract", { len: Math.round(best.len), at: clock(best.at), max: T.abstractMax }), tip: both("voice.coach.tipAbstract", { at: clock(best.at + 30) }) });
   // Payoff: promises opened, answers given.
-  const loops = s.filter((x) => x.loop).length, payoffs = s.filter((x) => x.payoff).length;
+  const loops = loopTimes.length, payoffs = s.filter((x) => x.payoff).length;
   if (loops > 0 && payoffs < Math.ceil(loops / 2)) leave.push({ code: "no-payoff", at: round1(total), quote: lead(s[s.length - 1].text), why: both("voice.coach.noPayoff", { loops, payoffs }), tip: both("voice.coach.tipPayoff", {}) });
   leave.sort((a, b) => a.at - b.at);
 
@@ -120,8 +247,8 @@ export function voiceCoach(o = {}) {
   for (const code of filler) if (tips.length < 5) tips.push(both(code, { quote: strongest?.quote ?? "", target: Math.round(T.firstNumberBy) }));
   return {
     version: 1, seconds: round1(total), sentences: s.length, targets: T,
-    measured: { firstNumberAt: firstNum ? round1(firstNum.start) : null, firstStakeAt: firstStake ? round1(firstStake.start) : null, longestLoopGap: Math.round(gap), longestAbstractRun: Math.round(best.len), loops, payoffs },
-    leavePoints: leave, strongest, tips: tips.slice(0, 5),
+    measured: { firstNumberAt: firstNum ? round1(firstNum.start) : null, firstStakeAt: firstStake ? round1(firstStake.start) : null, firstStakeBasis, firstExplicitQuestionAt: firstQuestion ? round1(firstQuestion.start) : null, firstExplicitQuestionCompleteAt: firstQuestion ? round1(firstQuestion.end) : null, openingQuestionEvidence: questionEvidence, longestLoopGap: Math.round(gap), longestAbstractRun: Math.round(best.len), loops, payoffs },
+    leavePoints: leave, strongest, tips: tips.slice(0, 5), openingArc: openingArcReview(s),
   };
 }
 
@@ -174,6 +301,17 @@ export function voiceCoachMarkdown(r, lang = "en") {
   for (const p of r.leavePoints) lines.push(`- **${clock(p.at)}** — ${L(p.why)} “${p.quote}”`);
   lines.push("", `## ${L(both("voice.coach.strongHead"))}`, "");
   lines.push(r.strongest ? `“${r.strongest.quote}” (${clock(r.strongest.at)}) — ${L(r.strongest.why)}${r.strongest.thumbText ? ` ${L(both("voice.coach.thumb", { text: r.strongest.thumbText }))}` : ""}` : L(both("voice.coach.strongNone")));
+  const arc = r.openingArc;
+  if (arc && r.seconds >= 120) {
+    lines.push("", lang === "bn" ? "## শুরুর প্রতিশ্রুতি থেকে শেষের উত্তর: সম্পাদকীয় যাচাই" : "## Opening promise to ending: editorial review", "");
+    lines.push(arc.opening ? `- **${clock(arc.opening.start)}** — ${arc.opening.text}` : (lang === "bn" ? "শুরুর মূল প্রতিশ্রুতি স্বয়ংক্রিয়ভাবে শনাক্ত হয়নি।" : "Opening promise not automatically identified."));
+    for (const c of arc.opening?.context??[]) lines.push(`  - **${clock(c.start)}** — ${c.text}`);
+    for (const p of arc.earlyProgress??[]) lines.push(`- **${clock(p.evidenceAt)}** — ${lang==="bn"?"প্রথম দুই মিনিটের সম্ভাব্য ব্যাখ্যা":"Early candidate evidence (first two minutes)"}: ${p.evidenceText} (${clock(p.start)}–${clock(p.end)}: ${p.text})`);
+    for (const p of arc.progress) lines.push(`- **${clock(p.start)}** — ${p.text}`);
+    lines.push("",lang === "bn" ? "শেষের বক্তব্য (মূল প্রশ্নের উত্তর মিলিয়ে দেখুন):" : "Ending (compare against the original promise):");
+    for (const p of arc.ending) lines.push(`- **${clock(p.start)}** — ${p.text}`);
+    lines.push("",lang === "bn" ? "এগুলো সম্ভাব্য প্রমাণ, উত্তর বা দর্শক ধরে রাখার স্বয়ংক্রিয় স্কোর নয়।" : "These are review candidates, not verified payoffs or a viewer-retention score.");
+  }
   lines.push("", `## ${L(both("voice.coach.tipsHead"))}`, "");
   r.tips.forEach((t, i) => lines.push(`${i + 1}. ${L(t)}`));
   lines.push("", `_${L(both("voice.coach.foot", { n: /** @type {any} */ (WATCH_MEASURED).n ?? 0 }))}_`, "");

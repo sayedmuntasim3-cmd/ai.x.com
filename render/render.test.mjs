@@ -844,3 +844,24 @@ test("a shot whose picture cannot be fetched holds the picture beside it, moving
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("opening overlay failure retains the sourced moving backdrop, not the opaque word card", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
+  const dir=mkdtempSync(join(tmpdir(),"zupona-hook-backdrop-")),old=process.env.PLAYWRIGHT_BROWSERS_PATH;
+  try {
+    const clip=join(dir,"event.mp4");
+    await run("ffmpeg",["-v","error","-f","lavfi","-i","color=c=orange:s=320x180:r=15:d=2","-pix_fmt","yuv420p",clip]);
+    const md='**SC0001** | 0:00:00-0:00:01 | C1 | b | E | — | NARR: 100 survivors escaped. | W 3/3 | ANCHOR: survivors | SHOTS: (1) R1 kinetic-type card "100 survivors"';
+    const t=buildTimeline({chapters:[{id:"C1",markdown:md}],width:320,height:180,fps:15});
+    Object.assign(t.video[0],{type:"card",text:"100 survivors",kinetic:true,coldOpen:true,backdrop:clip,backdropIn:0});
+    process.env.PLAYWRIGHT_BROWSERS_PATH=join(dir,"intentionally-missing-browser");
+    const out=join(dir,"out.mp4");
+    const r=await renderFilm({timeline:t,canonical:true,workDir:join(dir,"work"),outFile:out,fetchClip:async()=>clip,part:{index:0,count:1},concurrency:1});
+    const pixel=spawnSync("ffmpeg",["-v","error","-ss","0.5","-i",out,"-vf","crop=24:24:52:48,scale=1:1,format=rgb24","-frames:v","1","-f","rawvideo","-"]);
+    assert.equal(pixel.status,0);
+    assert.ok(pixel.stdout[0]>65 && pixel.stdout[0]>pixel.stdout[2]+30,"orange source stays visible outside the text, not a dark solid card: "+[...pixel.stdout].join(","));
+    assert.equal(r.frames,15);
+  } finally {
+    if(old===undefined)delete process.env.PLAYWRIGHT_BROWSERS_PATH;else process.env.PLAYWRIGHT_BROWSERS_PATH=old;
+    rmSync(dir,{recursive:true,force:true});
+  }
+});

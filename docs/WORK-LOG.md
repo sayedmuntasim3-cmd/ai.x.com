@@ -22,6 +22,33 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - It compared 151 shots with any design flag against 37 shots of seven card types, so it failed on almost every film whatever was drawn. It now takes the renderer's own planned and drawn cards (3D included), and a drawn card that the critic found empty does not count as drawn.
 - Not easier: Deepwater 51662354523 still fails it, now for a real reason (92 of 95, three sea maps found empty). The old count stays in the reason text, so older films can be compared.
 
+## 24 Dec 2026 UTC: long-form hook continuation (in progress)
+- Extends the existing cold-open/moments path; validates source identity, license, exact decoded moment/window and real source credits, protects title/fact graphics, and corrects the planned opening cut counter without changing its target. No second hook system.
+- Local targeted engine/adjacent tests: 57 pass; strict JSDoc typecheck passes; silent production picture-chunk fixture and timestamp tests green on the latest revision (2/2). Teton prior cut reviewed: 9:42, slow first minute; Surfside prior cut manifest: 33:31 and 5 first-30s editorial boundaries, QA HOLD. Neither is a passed new long-film result.
+- H1–H11 acceptance set not passed; checkpoint only, not production-ready. See [hook mission state](missions/hook10/STATE.md). Shorts #683 remains stopped/unmodified.
+
+- 25 Dec BD follow-up: broad-genre hooks and truthful re-hooks (nature, discovery, history, economics, human stories, disaster). Existing opening, script, curiosity and attention checks improved; title card does not prove sound, ordinary headcount does not prove deaths, everyday cuts do not prove re-hooks. New question types use the film's own answer. Public YouTube reference metadata and official retention guidance recorded in hook mission state; no invented watch counts or audience retention. No new full rendered film.
+
+- 25 Dec BD actual-film replay: 299-shot 33:31 prior Surfside manifest and 506 cues. Removed bogus warning-card and unrelated-answer credit; strict ledger flags 25 payoff checks as unverified, not definitively unpaid. Controlled same-material A/B moves the main question from 25.568s to 14.443s while keeping 5 first-30s cuts (B2); no new media, no score claim. 129 targeted checks and strict typecheck pass; prior checkpoint CI green. Actual full B2 mux: same 2011.541583s, all 48277 source video packets preserved in exact expected order, sampled audio correlation ≥0.9999 and zero observed offset within matched segments; overall quality HOLD; see mission state. No merge.
+
+- 25 Dec BD review checkpoint: third CI passed; 63 new targeted checks + typecheck passed; actual 299-shot playback manifest identifies two bounded multi-sentence explanations for review, without awarding unverified payoff credit. Original clean narration/source pack still needed for end-to-end acceptance. No merge.
+
+- 25 Dec BD integration: latest main #698 conflicts resolved on hook draft only, keeping both teams’ options and log. 280 local checks, strict typecheck and two real silent renderer fixtures passed; matched PBS transcript pair reviewed, no claims about actual retention. Ivy source notes lack clean narration and raw footage. No merge to main.
+
+- 25 Dec BD: fixed the existing real YouTube storyboard parser (pipe levels, signed sheet name, exact interval) and stopped missing/coarse frames becoming false cut metrics. Measured 560 public first-minute stills across 40 matched pairs; coarse visual-change proxy did not favor high-view films. Actual Surfside A/B replayed; no retention claim. 134 targeted tests + typecheck pass; full quality still HOLD.
+
+- 25 Dec BD: exact storyboard-fix CI green; visual-only role-masked review of 20 opening storyboard sequences (140 samples) found no early subject advantage for high-view group. Recorded semantic sample and limits; no new runtime code, no full proof or merge. Original voice/source assets still needed.
+
+- 25 Dec BD: synced hook draft with latest main e798a21; shared work-log conflict resolved, both teams’ renderer paths preserved. 307 joint tests + typecheck and two actual silent renderer fixtures passed. Original Ivy work files not available from this session. No new film or merge.
+
+- 25 Dec BD: recovered actual 29-minute Deepwater run 722 original narration, plan/source images & clips, final MP4 and timing reports (all artifact digests matched); one-time source retrieval job succeeded, removed temporary workflow from draft. Local aligned speech edit uses only original material, 1779.698435 s. Actual hook replay next; H1–H11 HOLD, no merge.
+
+- 25 Dec BD: on the recovered real 722 word list, fixed negated physical-event credit, dangling clause teaser endings and human action recognition in the existing selector. Same original audio now picks real survival stakes (967.65–975.19 s), instead of the previous negated/speculative line. 15 teaser tests and strict typecheck pass; actual picture/voice-only comparison underway. Still HOLD.
+
+- 25 Dec BD: actual 722 full B same-body review: 52986 unchanged video-packet hashes, six voice comparisons >= .999856, user rated first minute moderate. C preview uses actual survivor rescue source, original question 7.85–12.23s (was 62.45s). Added honest explicit-question timing to existing coach and shared human-risk signal; fixed the actual wrong-phase controlled oil burn promoted into rig opening. Actual previous-speech full CLI plan 445 shots, empty 14 -> 0, visual gate remains FAILED. Latest main 8abc693 integrated; browser mirrors synchronized. 135 final combined checks + strict typecheck pass, pre-phase CI 51726377973 green; final exact CI pending. HOLD.
+
+- 25 Dec BD: actual existing teaserRecording/understand path now supports the same two original excerpts used by C with a strict 60s repeat gap. 722: first question 7.85–12.23s, body offset 13.84s, all 4399 original body words and whole decoded PCM hash unchanged, 228 scenes through full voice end; exact two-source pack roundtrip. 79 joint hook/edit-pack/worker tests and strict typecheck clean; new picture plan/render and full H1–H11 still HOLD.
+
 ## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
 
 - **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.
@@ -711,6 +738,13 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
 
+- **25 Dec 2026 (BD), hook continuation #697:** Whole-film study: four published transcripts + 348 seek-preview images across openings, progression and endings (~114 minutes). Added bounded, source-timed opening-to-ending editorial review to existing voice coach, including actual 722 question and closing evidence; not an automated payoff verdict. See docs/missions/hook10/full-film-arc-2026-12-25.md. Draft; no merge or production publish.
+
+- **25 Dec 2026 (BD), hook #697:** Fresh 228-scene original 722 replay, 452-shot/53,560-frame production plan. Visual gate failed; real opening source caption revealed cleanup instead of event and static kill under the opening question. Existing cold-open now checks selected sources' actual primary caption and repairs known mismatches. Three exact-clock source corrections, no new voice/music, draft HOLD.
+
+- 25 Dec 2026 · hook #697 · actual 59.83s picture render was technically time-correct but had graphics fallback and wrong-phase imagery; corrected source 13.033s A/B review rendered and privately delivered. Fixed opaque-card fallback to preserve the real backdrop and disabled human-count animation on first-15s factual cards. Verified exact spoken qualifier and full decoded 391-frame sample. Film's 452-shot preflight visual gate remains FAIL; keep draft, no release.
+
+- 25 Dec 2026 · hook #697 · recovered actual licensed 5-second event/rescue clips from the existing owner bank; verified all bytes and visual content. Two 5s+ still slots became four source-window cuts preserving 391 opening frames and 53,560 full-plan frames. Actual 13.033s 1080p review with original voice delivered, 62 focused tests pass. Full quality/H1–H11 remain HOLD.
 ## 25 Dec 2026: Picture Down 10 (stored banks)
 Cut bank builds are now weighed by usable pictures; newspaper search capped at 6 min; kinds refused after looking at 48 pictures of each live bank; 53 Teton report pictures added. No upload, no film has used them. Notes: docs/missions/pictures10/d10.md.
 
@@ -719,6 +753,19 @@ Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip re
 still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
 Left: prove on the next full film.
 
+- 25 Dec 2026 · hook #697 · integrated main d637120 with the existing hook source-window correction; retained both hook and picture-team logs. Full-film quality still HOLD.
+
+- 25 Dec 2026 · hook #697 · hard A/B source-voice review moved concrete question completion 12.23s → 4.92s; human stakes move later (6.24s). Existing voice coach now refuses a naked choice question and preserves timed observations for editorial review. Actual 290-frame 540p B proof, same owner speech; no viewer pass or merge.
+
+- 25 Dec 2026 · hook #697 · actual 36-minute Old River 705 master report falsely presented 10/10 technical hook despite 88.25s question completion. Corrected existing critic to count distinct known timeline cuts, hard 15s title/promise evidence and separate audience quality as unverified. Same exact report timeline now technical 7/10 (not audience score), gate BLOCK; 125 joint tests pass.
+
+- 25 Dec 2026 · hook #697 · full 60s native controlled B render 1,800 frames/18 shots/8 graphics, no render fallback, original voice. Honest visual review remains HOLD; mechanics alone do not certify audience quality. Holding now refuses photo-search text as proof of visible full thumbnail promise, critic distinguishes early exact topic anchor from cinematic title sting. 154 joint tests + strict typecheck.
+
+## 25 Dec 2026 · hook #697 · complete controlled documentary review
+A full 8:34 original-voice review (100 actual 1080p/24 shots) from 97 verified archive sources, not a new production system. Reordered test sequence at 186.16→91.91s; exact early evidence 101.73–106.65s. Fixed the existing voice coach's omission of pre-120s evidence, keeping it a candidate only; 56 joint tests and strict JSDoc passed. 306.71s still designed graphics, insufficient visual quality for 8/10 or H1–H11. Draft HOLD, no merge/publish. See hook10 checkpoint 17.
+
+## 25 Dec 2026 · hook #697 · Old River actual word-clock proof
+New live bank 356 records but still lacks a passing full film. Prior 705 actual words exposed the 9.74s Low Sill stat blocking its own question; bounded source-linked setup fallback preserves existing clocks and places actual question complete at ~10.17s. 125 joint tests; raw voice not in retrieved artifact, no render or audience claim. Full 8:34 Deepwater review delivered for owner review, still 6.5/10 editorial. No merge.
 ## 25 Dec 2026: Picture Down 10 (report pictures)
 
 Johnstown +35 (ASCE 1891 report, McLaurin 1890) and St. Francis +26 (1928 commission report) public-domain report pictures; Teton refuses 1872 views and old paintings. Local picks builds clean; no live bank build yet. Details: docs/missions/pictures10/d10.md.
@@ -726,8 +773,13 @@ Johnstown +35 (ASCE 1891 report, McLaurin 1890) and St. Francis +26 (1928 commis
 ## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
 Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.
 
+- 25 Dec 2026 · hook #697 · integrated latest-main picture/cinema code in isolated replay: 197 joint focused tests and strict typecheck passed. 14 new verified public source files, 88 distinct in 457-shot Old River plan; full guard still failed (121 plain cards; longest run 41). Draft HOLD; not a full render, release, or audience pass.
+
+- 25 Dec 2026 · hook #697 · full actual 154/154 speech source independently decoded; automatic 13.51s teaser and byte-exact original 32:38 body preserved; actual question 13.3s, grounded physical risk 10.1s. Refused false re-hook payoffs (signpost, horizontal/depth mismatch, speculative future); 295 integrated tests and strict typecheck. 35/274 matching picture scenes, H1–H11 still HOLD. No release.
 ## 25 Dec 2026: Picture Down 10 (print pages, AI library order, Old River)
 
 Banks refuse pages of print; the owner's AI library comes after real pictures; Old River +15 public-domain Corps figures (picks build 70/70). No live build with these yet. docs/missions/pictures10/d10.md.
 
 Same day: Johnstown +17 pictures without people (LOC, HABS/HAER, Sanborn 1886), for lines that name a person. Picks build 52/52; no film yet.
+
+- 25 Dec 2026 · hook #697 · full exact 295-test draft CI passed. Current bank 722 test: 8% actual metadata-matched scenes, not sufficient. Actual 13.033s 1080p/30 controlled source review, five verified moving Coast Guard windows, 391 decoded frames and original source speech with zero lag; no music, no full-film/market-score claim. Historical moment at==duration refused, no fabricated score; hook phase guards and human-scale source priority under test. HOLD, no main release.

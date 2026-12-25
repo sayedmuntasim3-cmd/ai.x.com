@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { checkRemakeVoice, joinRemake, packFromRun, writeRunFromPack } from "./edit-pack.mjs";
-import { changedParts } from "../engine/src/edit-pack.mjs";
+import { changedParts, checkEditPack } from "../engine/src/edit-pack.mjs";
 
 const ID = "11111111-2222-3333-4444-555555555555";
 
@@ -146,4 +146,19 @@ test("a re-make keeps the film's teaser, so the pack it saves can be re-made aga
   const none = mkdtempSync(join(tmpdir(), "edit-pack-plain-"));
   writeRunFromPack({ ...pack, teaser: undefined }, [], none);
   assert.equal(packFromRun(none, { filmId: ID, parts: 2 }).teaser, undefined, "no teaser: none is made up");
+});
+
+
+test("the exact two-source opening contract survives pack and remake without guessing",()=>{
+ const dir=runFolder();
+ const teaser={from:967.65,to:975.19,seconds:12.41,offset:13.84,gapSeconds:1.43,segments:[{from:967.65,to:975.19,at:0,wordFrom:2486,wordTo:2505},{from:53.95,to:58.57,at:7.79,wordFrom:134,wordTo:146}]};
+ writeFileSync(join(dir,"teaser.json"),JSON.stringify(teaser));
+ const pack=packFromRun(dir,{filmId:ID,parts:2});
+ assert.deepEqual(pack.teaser,teaser);
+ assert.equal(checkEditPack(pack).ok,true);
+ assert.equal(checkEditPack({...pack,teaser:{...teaser,offset:10}}).ok,false);
+ const next=mkdtempSync(join(tmpdir(),"edit-pack-remake-composite-"));
+ writeRunFromPack(pack,[],next);
+ assert.deepEqual(packFromRun(next,{filmId:ID,parts:2}).teaser,teaser);
+ assert.throws(()=>writeRunFromPack({...pack,teaser:{...teaser,offset:10}},[],mkdtempSync(join(tmpdir(),"bad-composite-"))),/Invalid opening teaser/);
 });

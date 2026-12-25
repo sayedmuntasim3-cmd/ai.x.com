@@ -8,7 +8,8 @@
  * times together by one constant keeps every later time (captions, chapters, music cues, moments) true without a second clock.
  */
 
-import { sentencesOf as coachSentences, voiceCoach } from "./voice-coach.mjs";
+import { sentencesOf as coachSentences, substantiveQuestion, voiceCoach } from "./voice-coach.mjs";
+import { openingStorySignal, humanRiskEvents, physicalThreatCue, namesPhysicalReferent } from "./opening-hook.mjs";
 
 export const TEASER = Object.freeze({
   minSeconds: 5,
@@ -37,11 +38,36 @@ const THING = /\b(dam|crest|wall|embankment|bridge|span|deck|towers?|walkways?|r
 /** The clock running: "at 11:55 in the morning", "two minutes later", "within seconds". */
 const CLOCK = /\b(\d{1,2}[:.]\d{2}|\d{1,2} ?[ap]\.?m\.?|o'clock|noon|midnight|seconds?|minutes?|suddenly|all at once|moments? later)\b/i;
 /** Paperwork, money, aftermath and study: true, but nobody stays for it. */
-const PAPER = /\b(contracts?|awarded|costs?|worth|dollars|\$|budget|lawsuit|suit|settle\w*|estimated|official|toll|reports?|reported\w*|stud(?:y|ied|ies)|researchers?|investigat\w*|conclu\w*|inspect\w*|agency|administration|commission|board|law|codes?|years? (?:later|before|after)|until the|traced)\b|\$/i;
+const PAPER = /\b(contracts?|awarded|costs?|worth|dollars|\$|budget|lawsuit|suit|settle\w*|estimated|official|toll|reports?|reported\w*|stud(?:y|ied|ies)|researchers?|investigat\w*|conclu\w*|inspect\w*|agency|administration|commission|board|law|codes?|years? (?:later|before|after)|until the|traced|recorded|alarm system|log (?:entry|showed)|trouble signal|test (?:rig|specimen))\b|\$/i;
 /** Somebody else's disaster, brought in to compare. */
 const ELSEWHERE = /\b(another|this time|elsewhere|years (?:later|before|earlier)|in history|ever since)\b/i;
-const SUPPOSED = /\b(if|could|would|might|may|should|had (?:never|not)|imagine|think about|suppose)\b/i;
+const SUPPOSED = /\b(if|could|would|might|may|should|had (?:never|not)|possible|possibly|perhaps|maybe|imagine|think about|suppose)\b/i;
 const NUMBER = /\d/;
+/** Specific discovery or striking outcome can anchor a non-disaster documentary.
+ * The existing opening checker supplies the genre-independent narrative signal. */
+const DISCOVERY = /\b(?:discovered|revealed|uncovered|found evidence|survived|adapted|transformed|invented|became the first|changed how|worked by|recovered)\b/i;
+/** A reference to the event in a subordinate time clause is not the event happening
+ * in the selected sentence. Surfside replay: "Before the tower fell, the alarm recorded..."
+ * was incorrectly boosted as a collapse. @param {string} text */
+function eventClause(text) {
+  const t = String(text ?? "");
+  // If no comma separates the clause, decline the event bonus rather than guess.
+  if (/^\s*(?:(?:about|roughly|nearly|just|only)\s+)?(?:[\w:-]+\s+){0,6}(?:before|after)\b/i.test(t)) {
+    const comma = t.indexOf(",");
+    return comma < 0 ? "" : t.slice(comma + 1);
+  }
+  return t;
+}
+/** Count asserted events only. A real replay opened on "the rig never let go":
+ * the negated event received the same climax bonus as a real failure.
+ * Keep the actual sentence eligible for other story/stakes signals, but never
+ * turn a denial into proof of an event. @param {string} text */
+function assertedEvents(text) {
+  const negative = /\b(?:never|not(?!\s+only\b)|no longer|(?:did|does|do|had|has|have|was|were|could|would|can)n['’]t)\b(?:\s+[\w'’-]+){0,2}\s*$/i;
+  const events = [...text.matchAll(new RegExp(EVENT.source, "gi"))];
+  events.push(...humanRiskEvents(text));
+  return events.filter((m) => !negative.test(text.slice(0, m.index))).length;
+}
 const CONNECTOR = /^(but|and|so|then|or|because|which|that|this|these|those|he|she|they|it)\b/i;
 const END = /[.!?]["'”’)]*$/;
 
@@ -96,18 +122,26 @@ export function pickTeaser(words, o = {}) {
       // The pause inside a two-sentence line must be a breath, not a gap in the story.
       if (b > a && num(ws[sentences[b].i].start) - num(ws[sentences[a].j].end) > 1.2) continue;
       const text = sentences.slice(a, b + 1).map((s) => s.text).join(" ");
+      // A long ASR pause can split a sentence at a comma, not at its end.
+      // Run 722: "..., called the riser," was picked as the end of a teaser.
+      // Leave the qualifier in the body rather than opening on a dangling clause.
+      if (/[,;:—–-]["'”’)]*$/.test(sentences[b].text.trim())) continue;
       const drama = (text.match(new RegExp(DRAMA.source, "gi")) ?? []).length;
       const flags = coachSentences(ws.slice(sentences[a].i, sentences[b].j + 1).map((w) => ({ text: String(w.text ?? ""), start: num(w.start), end: num(w.end) })));
       const stake = flags.some((x) => x.stake), number = flags.some((x) => x.number);
       const agrees = Boolean(strongest) && Number(strongest?.at) >= from - 0.5 && Number(strongest?.at) < to;
       const paper = PAPER.test(text) || SUPPOSED.test(text);
-      const events = sentences.slice(a, b + 1).filter((x) => (x.text.match(EVENT) ?? []).length > 0 && THING.test(x.text) && !SUPPOSED.test(x.text) && !ELSEWHERE.test(x.text)).length;
-      const verbs = (text.match(EVENT) ?? []).length;
+      const eventTexts = sentences.slice(a, b + 1).map((x) => eventClause(x.text)).filter((t) => assertedEvents(t) > 0 && (THING.test(t) || humanRiskEvents(t).length > 0) && !SUPPOSED.test(t) && !ELSEWHERE.test(t) && !PAPER.test(t));
+      const events = eventTexts.length;
+      const verbs = eventTexts.reduce((n, t) => n + assertedEvents(t), 0);
       // The film's own failure is told before its last quarter; after that, a collapse is a comparison or a lesson.
       const happens = events && from <= total * TEASER.eventBefore ? 14 + Math.min(verbs, 3) + (events > 1 ? 2 : 0) + (CLOCK.test(text) ? 3 : 0) : 0;
       // The failure as it happens, then the stake (deaths, collapse, failure), then the number, then drama words; the coach's own pick breaks the tie in favour of agreement.
-      const score = (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? (paper ? 2 : 8) : 0) + happens + (paper ? -5 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
-      if (drama === 0 && !stake && !happens) continue; // a teaser must show the disaster or its stake, not a bare number
+      const discovery = !SUPPOSED.test(text) && !ELSEWHERE.test(text) && !CONNECTOR.test(sentences[a].text) &&
+        DISCOVERY.test(text) && openingStorySignal(text) === "action";
+      const score = (discovery ? 8 : 0) + (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? (paper ? 2 : 8) : 0) + happens + (paper ? -5 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
+      if (drama === 0 && !stake && !happens && !discovery) continue;
+      if (!happens && /\b(?:alarm system|trouble signal|log entry|recorded a signal)\b/i.test(text)) continue; // a teaser must show the disaster or its stake, not a bare number
       if (!best || score > best.score || (score === best.score && from < best.from)) best = { from, to, seconds, text, score, wordFrom: sentences[a].i, wordTo: sentences[b].j };
     }
   }
@@ -119,24 +153,149 @@ export function pickTeaser(words, o = {}) {
   return { ...best, from: Math.round(from * 1000) / 1000, to: Math.round(to * 1000) / 1000, seconds: Math.round((to - from) * 1000) / 1000 };
 }
 
+/** @typedef {{ from: number, to: number, wordFrom: number, wordTo: number, at: number }} TeaserSource */
+/** @typedef {NonNullable<ReturnType<typeof pickTeaser>> & { segments?: TeaserSource[], gapSeconds?: number, offset?: number }} OpeningTeaser */
+const msRound = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
+
+/**
+ * Extend the existing source-bound teaser when the recording itself contains a
+ * specific event and a complete but late opening question. Never invent a line
+ * or choose a far-later re-hook. Keep the original body and its one offset; the
+ * question is heard again only after >=60 s, like the original teaser rule.
+ * If the authentic question is already early, do not delay it beyond the target.
+ * @param {{ text: string, start: number, end: number }[]} words
+ * @param {{ totalSeconds?: number }} [o]
+ * @returns {OpeningTeaser | null}
+ */
+export function pickOpeningTeaser(words, o = {}) {
+  // The base selector's indices are for a timed word list; reject corrupted or
+  // out-of-order lists before choosing slices of the original recording.
+  if (!Array.isArray(words) || words.some((w,i) => !w || !Number.isFinite(w.start) || !Number.isFinite(w.end) || w.start < 0 || w.end < w.start || (i > 0 && w.start < words[i-1].start))) return null;
+  const base = pickTeaser(words, o);
+  if (!base) return null;
+  const total = o.totalSeconds ?? num(words.at(-1)?.end);
+  if (!Number.isFinite(total) || total < 120) return base;
+  const goal = 15, between = 0.25, maxGap = 1.5;
+  const sentences = teaserSentences(words);
+  const questionIndex = sentences.findIndex((s) => substantiveQuestion(s.text, s.j - s.i + 1));
+  const question = sentences[questionIndex];
+  if (!question || question.from > 90) return base;
+  if (question.to <= goal) return question.to + base.seconds + TEASER.gapSeconds > goal ? null : base;
+  // A pause-split, context-less or speculative fragment must not become the purpose.
+  if (question.i < 1 || question.j + 1 >= words.length || question.to - question.from < 2 || question.to - question.from > 7) return base;
+  /** @param {NonNullable<ReturnType<typeof pickTeaser>>} setup @param {typeof question} [q] */
+  const pair=(setup,q=question)=>{
+    if(!q||q.i<1||q.j+1>=words.length||q.to-q.from<2||q.to-q.from>7)return null;
+    const from = msRound(Math.max(num(words[q.i - 1].end) + 0.01, q.from - TEASER.padStart));
+    const to = msRound(Math.min(num(words[q.j + 1].start) - 0.01, q.to + TEASER.padEnd));
+    if(!openingStorySignal(setup.text)||openingStorySignal(setup.text)==="question"||(q.from<setup.to&&q.to>setup.from))return null;
+    const at=msRound(setup.seconds+between),seconds=msRound(at+to-from);
+    if(!(to>from)||at+q.to-from>goal||seconds>goal-TEASER.gapSeconds)return null;
+    // Same 60s repeat floor, including the setup source.
+    const gapSeconds=Math.max(TEASER.gapSeconds,Math.ceil((TEASER.afterSeconds-to)*1000)/1000);
+    const offset=msRound(seconds+gapSeconds);
+    if(gapSeconds>maxGap||offset>goal||offset+from-at<TEASER.afterSeconds-0.001||offset+setup.from<TEASER.afterSeconds-0.001)return null;
+    return {...setup,text:`${setup.text} ${q.text}`,seconds,offset,gapSeconds,segments:[
+      {from:setup.from,to:setup.to,wordFrom:setup.wordFrom,wordTo:setup.wordTo,at:0},
+      {from,to,wordFrom:q.i,wordTo:q.j,at}
+    ]};
+  };
+  const original=pair(base);
+  if(original)return original;
+  // Old River 705: the 9.74s "Low Sill" record flow left no room for
+  // the direct question. Its own earlier complete statement ("Mississippi
+  // River ... leave its own bed") makes a shorter, self-contained setup.
+  // Only use nearby, fact-stated, explicitly overlapping topic words.
+  const stop=new Set("what when where which would could should might there their these those about because before after more than this that they them then were been have with from into most want own make really years year every biggest".split(" "));
+  const terms=(/** @type {string} */ t)=>new Set((t.toLowerCase().match(/[a-z]{3,}/g)??[]).filter(w=>!stop.has(w)));
+  const qTerms=terms(question.text);
+  // Fresh same-script 705 read: the exact factual setup began at 56.13s
+  // and occupied 4.84s of spoken words; the measured quiet edge made the
+  // excerpt at least 5s. The body offset still delayed its recurrence past
+  // 60s. Use the existing pair's repeat-floor check, not an overly strict
+  // pre-padding timestamp/duration prefilter.
+  const linked=sentences.filter(s=>s.from>=TEASER.afterSeconds-goal&&s.to<=question.from&&question.from-s.to<=18&&
+    s.to-s.from>=TEASER.minSeconds-TEASER.padStart-TEASER.padEnd&&s.to-s.from<=TEASER.maxSeconds&&END.test(s.text.trim())&&!/\?$/.test(s.text.trim())&&!CONNECTOR.test(s.text)&&!SUPPOSED.test(s.text))
+    .map(s=>({s,overlap:[...terms(s.text)].filter(w=>qTerms.has(w)).length})).filter(x=>x.overlap>=2)
+    .sort((a,b)=>b.overlap-a.overlap||b.s.to-a.s.to);
+  for(const {s,overlap} of linked){
+    const f=msRound(Math.max(s.i?num(words[s.i-1].end)+0.01:0,s.from-TEASER.padStart));
+    const e=msRound(Math.min(s.j+1<words.length?num(words[s.j+1].start)-0.01:total,s.to+TEASER.padEnd));
+    if(e-f<TEASER.minSeconds||e-f>TEASER.maxSeconds+0.24)continue;
+    const alternative=pair({from:f,to:e,seconds:msRound(e-f),text:s.text,score:overlap,wordFrom:s.i,wordTo:s.j});
+    if(!alternative)continue;
+    // A linked question can repeat the opening fact without exposing the
+    // reason it matters. If the very next question adds a concrete near-loss
+    // or failure, admit the complete contiguous factual chain before it only
+    // when that chain names the physical thing it is asking about. Actual
+    // fresh Old River 705 source fits the three-sentence setup and near-loss
+    // question in 15s; the older slower read does not. Do not force this on
+    // other films, skip a question with no new risk, or cut a deictic question
+    // away from its spoken referent.
+    const next=sentences[questionIndex+1];
+    const a=sentences.indexOf(s);
+    const chain=a>=0?sentences.slice(a,questionIndex):[];
+    const tail=chain.at(-1);
+    if(next&&substantiveQuestion(next.text,next.j-next.i+1)&&next.from-question.to<=2&&next.from<=90&&physicalThreatCue(next.text)&&!physicalThreatCue(question.text)&&
+       chain.length>=2&&chain.length<=3&&tail&&namesPhysicalReferent(tail.text)&&
+       chain.every((c,k)=>END.test(c.text.trim())&&!/\?$/.test(c.text.trim())&&!SUPPOSED.test(c.text)&&(k===0||c.from-chain[k-1].to<=1.2))&&
+       question.from-tail.to<=1.2){
+      const end=msRound(Math.min(num(words[tail.j+1].start)-.01,tail.to+TEASER.padEnd));
+      if(end-f>=TEASER.minSeconds&&end-f<=TEASER.maxSeconds+.24){
+        const richer=pair({from:f,to:end,seconds:msRound(end-f),text:chain.map(c=>c.text).join(" "),score:overlap,wordFrom:s.i,wordTo:tail.j},next);
+        if(richer)return richer;
+      }
+    }
+    return alternative;
+  }
+  return base;
+}
+
+/** Validate the persisted two-excerpt recipe; legacy single excerpts keep their old contract.
+ * Throw instead of silently pretending a malformed two-cut recipe is a single cut. @param {any} t @returns {TeaserSource[] | null} */
+export function validatedTeaserSources(t) {
+  if (t?.segments === undefined) return null;
+  if (!Array.isArray(t.segments) || t.segments.length !== 2 || ![t.from,t.to,t.seconds,t.gapSeconds,t.offset].every(Number.isFinite)) throw new Error("Invalid opening teaser sources");
+  /** @type {TeaserSource[]} */
+  const a = t.segments.map((/** @type {any} */ s) => ({ from: Number(s.from), to: Number(s.to), at: Number(s.at), wordFrom: Number(s.wordFrom), wordTo: Number(s.wordTo) }));
+  let end = 0;
+  for (const s of a) {
+    if (![s.from,s.to,s.at,s.wordFrom,s.wordTo].every(Number.isFinite) || s.from < 0 || s.to <= s.from || s.at < end - 0.001 || !Number.isInteger(s.wordFrom) || !Number.isInteger(s.wordTo) || s.wordFrom < 0 || s.wordTo < s.wordFrom) throw new Error("Invalid opening teaser cut");
+    end = s.at + s.to - s.from;
+  }
+  if (a[0].at !== 0 || Math.abs(a[0].from - Number(t.from)) > 0.001 || Math.abs(a[0].to - Number(t.to)) > 0.001 || Math.abs(a[1].at - (a[0].to - a[0].from) - 0.25) > 0.002 || a[0].to-a[0].from < 5 || a[0].to-a[0].from > 10.25 || a[1].to-a[1].from < 2 || a[1].to-a[1].from > 7.25 || (a[0].wordFrom <= a[1].wordTo && a[1].wordFrom <= a[0].wordTo) || (a[0].from < a[1].to && a[1].from < a[0].to) || Math.abs(end - Number(t.seconds)) > 0.002 || t.seconds > 15 || !Number.isFinite(t.gapSeconds) || t.gapSeconds < 0.9 || t.gapSeconds > 1.5 || !Number.isFinite(t.offset) || Math.abs(t.offset - end - t.gapSeconds) > 0.002 || t.offset > 15.001) throw new Error("Invalid opening teaser clock");
+  return a;
+}
+
 /**
  * The words of the film with the teaser in front: the teaser's own words re-timed from 0, every later word moved by
  * one constant. Nothing is added to what the owner said.
  * @param {{ text: string, start: number, end: number }[]} words
- * @param {NonNullable<ReturnType<typeof pickTeaser>>} teaser
+ * @param {OpeningTeaser} teaser
  * @param {{ gapSeconds?: number }} [o]
  */
 export function withTeaser(words, teaser, o = {}) {
-  const gap = o.gapSeconds ?? TEASER.gapSeconds;
+  const gap = o.gapSeconds ?? teaser.gapSeconds ?? TEASER.gapSeconds;
   const offset = Math.round((teaser.seconds + gap) * 1000) / 1000;
   const r = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
-  const head = words.slice(teaser.wordFrom, teaser.wordTo + 1).map((w) => ({ ...w, start: r(Math.max(0, num(w.start) - teaser.from)), end: r(num(w.end) - teaser.from) }));
+  const segments = validatedTeaserSources(teaser) ?? [{ from: teaser.from, to: teaser.to, wordFrom: teaser.wordFrom, wordTo: teaser.wordTo, at: 0 }];
+  if (teaser.segments && Math.abs(gap - (teaser.gapSeconds ?? 0)) > 0.001) throw new Error("Opening teaser gap does not match its saved recipe");
+  if (teaser.segments && segments.some((s) => !words[s.wordFrom] || !words[s.wordTo] || words[s.wordFrom].start < s.from - 0.001 || words[s.wordTo].end > s.to + 0.001)) throw new Error("Opening teaser words do not match its source window");
+  const head = segments.flatMap((s) => words.slice(s.wordFrom, s.wordTo + 1).map((w) => ({ ...w, start: r(s.at + Math.max(0, num(w.start) - s.from)), end: r(s.at + num(w.end) - s.from) })));
   const rest = words.map((w) => ({ ...w, start: r(num(w.start) + offset), end: r(num(w.end) + offset) }));
-  return { words: [...head, ...rest], offset, teaserSeconds: teaser.seconds, gapSeconds: gap };
+  return { words: [...head, ...rest], offset, teaserSeconds: teaser.seconds, gapSeconds: gap, headWords: head.length };
 }
 
-/** The ffmpeg filter graph that lays the teaser cut, a pause and the whole recording end to end (no overlap, 25 ms fades). @param {NonNullable<ReturnType<typeof pickTeaser>>} t @param {number} gap */
-export function teaserFilter(t, gap = TEASER.gapSeconds) {
+/** The ffmpeg filter graph that lays the teaser cut, a pause and the whole recording end to end (no overlap, 25 ms fades). @param {OpeningTeaser} t @param {number} [gap] */
+export function teaserFilter(t, gap = t.gapSeconds ?? TEASER.gapSeconds) {
+  const segments = validatedTeaserSources(t);
+  if (segments) {
+    if (Math.abs(gap - (t.gapSeconds ?? 0)) > 0.001) throw new Error("Opening teaser gap does not match its saved recipe");
+    const filters = segments.map((s,i) => `[0:a]atrim=start=${s.from}:end=${s.to},asetpts=PTS-STARTPTS,afade=t=in:d=0.025,afade=t=out:st=${Math.max(0,s.to-s.from-0.04).toFixed(3)}:d=0.04,adelay=${Math.round(s.at*1000)}:all=1[t${i}]`);
+    filters.push(`[0:a]asetpts=PTS-STARTPTS,adelay=${Math.round((t.seconds + gap)*1000)}:all=1[m]`);
+    filters.push(`${segments.map((_,i)=>`[t${i}]`).join("")}[m]amix=inputs=${segments.length+1}:normalize=0:duration=longest[o]`);
+    return filters.join(";");
+  }
   const d = t.seconds;
   const ms = Math.round((d + gap) * 1000);
   return `[0:a]atrim=start=${t.from}:end=${t.to},asetpts=PTS-STARTPTS,afade=t=in:d=0.025,afade=t=out:st=${Math.max(0, d - 0.04).toFixed(3)}:d=0.04[t];[0:a]asetpts=PTS-STARTPTS,adelay=${ms}:all=1[m];[t][m]amix=inputs=2:normalize=0:duration=longest[o]`;

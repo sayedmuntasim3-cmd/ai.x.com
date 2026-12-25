@@ -92,3 +92,74 @@ test("a denial or a missed warning opens a loop; a plain fact or number does not
   assert.ok(!opensLoop("114 people were dead."));
   assert.equal(identifyLoops([{ sc: "SC0004", start: 24, end: 28, narration: "And the cause was not a storm or an earthquake." }]).length, 1);
 });
+
+test("real-film replay regression: unrelated because and repeated subject are not an answer", () => {
+  const s=(start,narration)=>({sc:"S"+start,start,end:start+10,narration});
+  for (const sentence of [
+    "The work continued because the rules changed.",
+    "The building stood for decades.",
+    "The question was how it survived?",
+    "In June they published a new report.",
+  ]) {
+    const [loop]=identifyLoops([s(0,"Why did the floor stop there?"),s(45,sentence)]);
+    assert.equal(loop.paid,false,sentence);
+  }
+  const [linked]=identifyLoops([s(0,"Why did the floor stop there?"),s(10,"The floor stopped because the steel connections held.")]);
+  assert.equal(linked.paid,true);
+  const [separate]=identifyLoops([s(0,"Why did the floor stop there?"),s(10,"What happened to the roof?"),s(20,"The answer was the roof shifted.")]);
+  assert.equal(separate.paid,false);
+});
+
+test("multisentence mechanism gets exact review bounds, not automatic payoff credit", () => {
+  const s=(start,narration)=>({sc:"S"+start,start,end:start+5,narration});
+  const scenes=[
+    s(0,"Why is extra thickness above the steel a problem for the concrete?"),
+    s(6,"Steel near the top takes tension."),
+    s(12,"Concrete below takes compression."),
+    s(18,"Moving the steel down shortens the lever. The section can lose strength."),
+  ];
+  const [loop]=identifyLoops(scenes);
+  assert.equal(loop.paid,false);
+  assert.deepEqual(loop.reviewSpan?.scenes,["S6","S12","S18"]);
+  assert.equal(loop.reviewSpan?.start,6);
+  assert.equal(loop.reviewSpan?.end,23);
+  assert.match(formatLedger([loop]),/review 6.0–23.0s/);
+  assert.equal(checkLoops([loop]).count,1);
+});
+
+test("review span does not cross another question, long silence or unrelated facts", () => {
+  const s=(start,narration)=>({sc:"S"+start,start,end:start+5,narration});
+  const question=s(0,"Why is extra thickness above the steel a problem for the concrete?");
+  const answer=s(16,"Concrete can lose strength as the steel moves.");
+  for(const scenes of [
+    [question,s(6,"Where did the crew go?"),answer],
+    [question,s(6,"Steel was observed."),s(40,answer.narration)],
+    [question,s(6,"The town sold houses."),s(12,"That can lose money.")],
+    [s(0,question.narration+" What happened to the garage?"),s(6,"Steel was observed."),answer],
+  ]) {
+    const [loop]=identifyLoops(scenes);
+    assert.equal(loop.paid,false);
+    assert.equal(loop.reviewSpan,undefined);
+  }
+});
+
+test("actual Old River answer signpost and wrong axis cannot earn a payoff", () => {
+  const at=(start,narration)=>({sc:`S${start}`,start,end:start+5,narration});
+  const a=identifyLoops([at(0,"If the river could do that in an ordinary year, what would it do in a great one?"),at(6,"The answer was already in plain sight if you knew where to look.")]);
+  assert.equal(a[0].paid,false);
+  const b=identifyLoops([at(0,"They did not know how deep the hole was."),at(205,"And between the hole on the riverside and the larger one on the far side, there were about 150 feet left.")]);
+  assert.equal(b[0].paid,false);
+  const c=identifyLoops([at(0,"They did not know how deep the hole was."),at(205,"The hole was 50 feet deep.")]);
+  assert.equal(c[0].paid,true);
+  const d=identifyLoops([at(0,"What happens next time?"),at(27,"The professor believed what happens next time would be terrible because the river had more time.")]);
+  assert.equal(d[0].paid,false);
+});
+
+test("real sentence clocks admit a same-scene answer without inventing times for script-only scenes",()=>{
+  const text="Why did the well fail? The answer was the test.";
+  const words=text.split(" ").map((text,i)=>({text,start:i*.4,end:i*.4+.3}));
+  const q={sc:"S1",start:0,end:5,narration:text,words};
+  const [a]=identifyLoops([q]);assert.equal(a.openedAt,0);assert.equal(a.paidAt,2);assert.equal(a.paid,true);assert.equal(a.paidIn,"S1");
+  assert.equal(identifyLoops([{...q,words:[]}])[0].paid,false);
+  assert.equal(identifyLoops([{...q,words:words.map((w,i)=>i===3?{...w,text:"wrong"}:w)}])[0].paid,false);
+});

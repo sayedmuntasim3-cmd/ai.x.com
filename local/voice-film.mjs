@@ -55,7 +55,7 @@ import { measureWavFile } from "../engine/src/wav.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
-import { pickTeaser, withTeaser, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
+import { pickOpeningTeaser, withTeaser, teaserFilter, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
 import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../engine/src/quran-meaning.mjs";
@@ -571,7 +571,7 @@ export async function intake(o) {
  * @param {{ out: string, audio: string, words: any[], totalSeconds: number }} o
  */
 export async function teaserRecording(o) {
-  const t = pickTeaser(o.words, { totalSeconds: o.totalSeconds });
+  const t = pickOpeningTeaser(o.words, { totalSeconds: o.totalSeconds });
   if (!t) return null;
   const file = join(o.out, "teaser-voice.wav");
   try {
@@ -581,8 +581,8 @@ export async function teaserRecording(o) {
   const moved = withTeaser(o.words, t);
   // The new recording must be the old one plus the teaser and the pause (within a frame); otherwise keep the original.
   if (!(Math.abs(spoken - (o.totalSeconds + moved.offset)) < 0.25)) return null;
-  await writeFile(join(o.out, "teaser.json"), JSON.stringify({ text: t.text, from: t.from, to: t.to, seconds: t.seconds, score: t.score, offset: moved.offset, gapSeconds: TEASER.gapSeconds, newSeconds: spoken, source: basename(o.audio) }, null, 1));
-  return { file, words: moved.words, seconds: spoken, offset: moved.offset, teaser: t };
+  await writeFile(join(o.out, "teaser.json"), JSON.stringify({ text: t.text, from: t.from, to: t.to, seconds: t.seconds, score: t.score, offset: moved.offset, gapSeconds: moved.gapSeconds, ...(t.segments ? { segments: t.segments } : {}), newSeconds: spoken, source: basename(o.audio) }, null, 1));
+  return { file, words: moved.words, seconds: spoken, offset: moved.offset, headWords: moved.headWords, teaser: t };
 }
 
 /**
@@ -1215,21 +1215,21 @@ export async function pictures(o) {
       planMessages.push(msg("voice.attention", { score: attention.score, weak: attention.weak.length, changes: Math.round(attention.changedShare * 100) }));
     }
     // The attention rules (BIG-5 part 4, engine/src/attention.mjs): craft-ledger checks on the shot plan —
-    // first-30s picture change every 2-3s, disaster by 10s, concrete number by 20s, no 15s gap, re-hook every 2-3 min.
+    // first-30s picture-change gap, evidenced story beat by 10s, number target, no 15s gap, paid-loop cadence.
     // attention-rules.json is the machine record; failures feed the Boss round as findings.
     const _aw = attentionWindows({
       duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
       shots: plan.shots,
       words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
       sfx: [],
-      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? 0) })),
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? NaN), paid: l?.paid, paidAt: l?.paidAt })),
     });
     const _ar = attentionRules({
       duration: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
       shots: plan.shots,
       words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []),
       sfx: [],
-      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? 0) })),
+      openLoops: loops.map((/** @type {any} */ l) => ({ time: Number(l?.openedAt ?? l?.time ?? l?.at ?? NaN), paid: l?.paid, paidAt: l?.paidAt })),
     });
     await writeFile(join(o.out, "attention-rules.json"), JSON.stringify({ windows: _aw.windows, totalScore: _aw.totalScore, avgScore: _aw.avgScore, rules: _ar, failures: _ar.failures }, null, 1));
     if (crew && _ar.failures.length) {
@@ -1240,7 +1240,7 @@ export async function pictures(o) {
     {
       const _dur = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
       const _rec = filmRecipe();
-      const _dev = recipeDeviations(recipeMeasures({ shots: plan.shots, narration: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []), durationSeconds: _dur, reveals: (u.structure?.reveals ?? []).map(Number).filter(Number.isFinite), openLoops: loops.map((/** @type {any} */ l) => Number(l?.openedAt ?? l?.time ?? l?.at ?? 0)) }), _rec);
+      const _dev = recipeDeviations(recipeMeasures({ shots: plan.shots, narration: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []), durationSeconds: _dur, reveals: (u.structure?.reveals ?? []).map(Number).filter(Number.isFinite), openLoops: loops.filter((/** @type {any} */ l) => l?.paid === true && Number.isFinite(l?.openedAt) && Number.isFinite(l?.paidAt) && l.paidAt > l.openedAt && l.paidAt <= _dur).map((/** @type {any} */ l) => Number(l.openedAt)) }), _rec);
       await writeFile(join(o.out, "recipe-deviations.json"), JSON.stringify({ recipe: recipeRows(_rec), ..._dev }, null, 1));
       planMessages.push(msg("voice.recipe", { known: _dev.known, off: _dev.off, films: _rec.films, hookFilms: _rec.hookFilms }));
       if (crew) crew.shotFindings = [...(crew.shotFindings ?? []), ..._dev.rows.filter((r) => r.route).map((r) => ({ code: "recipe.deviation", severity: "warn", note: `${r.id} is ${r.value} ${r.unit}, the winners' recipe wants ${r.lo ?? "up"}${r.hi !== null ? ` to ${r.hi}` : "+"} (${r.source})` }))];
@@ -1523,7 +1523,7 @@ async function main() {
       const tz = await teaserRecording({ out, audio: current, words: step2.words, totalSeconds: secs });
       if (tz) {
         if (mastered) mastered = tz.file; else voicePath = tz.file;
-        step2 = { ...step2, words: tz.words, teaser: { offset: tz.offset, head: tz.teaser.wordTo - tz.teaser.wordFrom + 1 } };
+        step2 = { ...step2, words: tz.words, teaser: { offset: tz.offset, head: tz.headWords } };
         await writeFile(join(out, "words.json"), JSON.stringify(step2, null, 1));
         understanding = await understand({ out, transcript: step2, totalSeconds: tz.seconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
         if (!understanding.ok) process.exit(1);

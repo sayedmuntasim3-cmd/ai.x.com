@@ -99,3 +99,10 @@ test("a namesake in another state is not the subject", () => {
   assert.equal(elsewhere("Hoover Dam Ohio", "Hoover Dam", "It is a dam."), false);
   assert.equal(elsewhere("Hoover Dam columns", "Hoover Dam", said), false);
 });
+
+test("a generic archive title keeps the description and tags that identify its actual event", () => {
+  const { films } = momentSources([{ mediaUrl: "https://a/news.mp4", sourcePageUrl: "https://a/catalog/4", kind: "video", title: "Newsreel 1976", description: "Teton Dam breach in Idaho", caption: "dam breach", tags: ["Teton Dam"], categories: ["Idaho"], durationSeconds: 40, width: 640 }], { topic: "Teton Dam", seed: TETON });
+  assert.equal(films.length, 1);
+  assert.equal(films[0].description, "Teton Dam breach in Idaho");
+  assert.deepEqual(films[0].tags, ["Teton Dam"]);
+});

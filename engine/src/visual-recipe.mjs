@@ -58,31 +58,45 @@ export function classOfKind(kind, o = {}) {
  *
  *   <sheet url with $L for the level and $N for the sheet>|w#h#frames#cols#rows#intervalMs#name#sigh[#w#h#...]
  *
- * The base URL is before the first `|`; after it, every level is eight `#`-separated fields. An interval in
- * seconds (a small number) is taken as seconds; a large one is milliseconds. A malformed level is dropped,
+ * The base URL is before the first `|`; after it, every level is eight `#`-separated fields. The interval is milliseconds; untimed preview grids are not evidence. A malformed level is dropped,
  * never guessed.
  * @param {string} text
- * @returns {{ url: string, index: number, width: number, height: number, frames: number, cols: number, rows: number, intervalSeconds: number }[]}
+ * @returns {{ url: string, index: number, width: number, height: number, frames: number, cols: number, rows: number, intervalSeconds: number, sheetName?: string }[]}
  */
 export function storyboardSpec(text) {
   const raw = String(text ?? "").trim();
   const bar = raw.indexOf("|");
   if (bar <= 0) return [];
   const url = raw.slice(0, bar);
-  const fields = raw.slice(bar + 1).split("#");
-  /** @type {any[]} */
+  // The public player serializes each resolution as its own pipe-delimited
+  // row. Keep the original level index even when the zero-time preview row
+  // is skipped; its level number is part of the actual image URL.
+  const rows = raw.slice(bar + 1).split("|").flatMap((row) => {
+    const fields = row.split("#");
+    if (fields.length % 8 !== 0) return [[]];
+    return Array.from({ length: fields.length / 8 }, (_, i) => fields.slice(i * 8, i * 8 + 8));
+  });
+  /** @type {{ url: string, index: number, width: number, height: number, frames: number, cols: number, rows: number, intervalSeconds: number, sheetName?: string }[]} */
   const levels = [];
-  for (let i = 0; i + 6 < fields.length; i += 8) {
-    const [width, height, frames, cols, rows, interval] = fields.slice(i, i + 6).map(Number);
-    if (!(width > 0 && height > 0 && frames > 0 && cols > 0 && rows > 0 && interval > 0)) continue;
-    levels.push({ url, index: levels.length, width, height, frames, cols, rows, intervalSeconds: interval >= 1000 ? interval / 1000 : interval });
-  }
+  rows.forEach((fields, index) => {
+    const [width, height, frames, cols, rows, interval] = fields.slice(0, 6).map(Number);
+    const sheetName = fields[6], signature = fields[7];
+    if (!(width > 0 && height > 0 && frames > 0 && cols > 0 && rows > 0 && interval > 0)
+      || !sheetName || !signature || (frames > cols * rows && !sheetName.includes("$M"))) return;
+    let signed;
+    try {
+      const base = new URL(url);
+      base.searchParams.set("sigh", signature);
+      signed = base.href;
+    } catch { return; }
+    levels.push({ url: signed, index, width, height, frames, cols, rows, intervalSeconds: interval / 1000, sheetName });
+  });
   return levels;
 }
 
 /**
  * Every frame of one storyboard level: which sheet it sits on, its cell, and its second in the film.
- * @param {{ url: string, index: number, width: number, height: number, frames: number, cols: number, rows: number, intervalSeconds: number }} level
+ * @param {{ url: string, index: number, width: number, height: number, frames: number, cols: number, rows: number, intervalSeconds: number, sheetName?: string }} level
  * @param {{ from?: number, to?: number }} [o] a time window (seconds), so a measurement can sample a film's opening
  * @returns {{ index: number, at: number, sheet: number, sheetUrl: string, x: number, y: number, w: number, h: number }[]}
  */
@@ -99,7 +113,7 @@ export function storyboardFrames(level, o = {}) {
       index: i,
       at: Math.round(at * 100) / 100,
       sheet,
-      sheetUrl: level.url.replace(/\$L/g, String(level.index)).replace(/\$N/g, String(sheet)),
+      sheetUrl: level.url.replace(/\$L/g, String(level.index)).replace(/\$N/g, () => (level.sheetName ?? "$M").replace(/\$M/g, String(sheet - 1))),
       x: (i % level.cols) * level.width,
       y: Math.floor((i % per) / level.cols) * level.height,
       w: level.width,
@@ -210,7 +224,7 @@ export function recipeOf(o) {
     archiveShare: shareOf((c) => ARCHIVE_CLASSES.includes(c)),
     stockShare: shareOf((c) => c === "stock"),
     firstNumberAtSec: cues ? firstNumberAt(cues) : null,
-    disasterShownAtSec: Number.isFinite(Number(o.disasterAt)) ? Math.round(Number(o.disasterAt) * 10) / 10 : null,
+    disasterShownAtSec: o.disasterAt != null && Number.isFinite(Number(o.disasterAt)) ? Math.round(Number(o.disasterAt) * 10) / 10 : null,
     wordsPerMinute: cues ? wordsPerMinuteOf(cues) : null,
     // BIG-8 part 1: the same film read for how it holds a viewer (the same stills, the same caption track).
     ...holdRecipeOf({ cuts: o.cuts ?? null, diffs: o.diffs ?? null, classes: o.classes ?? null, cues, durationSeconds: o.durationSeconds ?? null, title: o.title, chapterStarts: o.chapterStarts ?? null, chapterCards: o.chapterCards }),
@@ -383,7 +397,7 @@ export function holdRecipeOf(o) {
   const paid = loops.filter((l) => l.paid && l.paidAt !== null && Number.isFinite(Number(l.paidAt))).map((l) => Number(l.paidAt) - Number(l.openedAt));
   const chapters = Number(o.chapterCards ?? 0) || (Array.isArray(o.chapterStarts) ? o.chapterStarts.length : 0);
   const ending = endingOf(cues ?? [], duration);
-  const interrupts = minutes > 0 ? big.length / minutes : null;
+  const interrupts = minutes > 0 && Array.isArray(o.cuts) && Array.isArray(o.diffs) ? big.length / minutes : null;
   return {
     firstStakeAtSec: cues ? firstStakeAt(cues) : null,
     promiseKeptAtSec: cues ? promiseKeptAt(cues, String(o.title ?? "")) : null,

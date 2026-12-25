@@ -25,13 +25,15 @@ import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
 import { onScreen } from "./film-agents.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
-import { REPEAT_RULE, footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
+import { REPEAT_RULE, footageReturns, sameLookRuns, continuousSource } from "../engine/src/footage-variety.mjs";
 import { lookForShot } from "./look.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
 import { designedEventNear, transitionBetween } from "./designed-events.mjs";
 import { footageKey } from "../engine/src/footage-key.mjs";
 import { biggestStep } from "./clip-probe.mjs";
+import { voiceCoach } from "../engine/src/voice-coach.mjs";
+import { HOUSE_HOLD } from "../engine/src/holding.mjs";
 
 /**
  * The house standard. Numbers, not taste: each one is a failure the owner's
@@ -194,29 +196,73 @@ export function cutsPerMinute(video) {
 }
 
 /**
- * The hook in numbers, from the timeline itself (not from the plan): picture
- * changes in the first 30 s, when the title lands, designed moments in the
- * first minute, the length of the first spoken sentence, and whether every
- * hook shot turns before it settles. 0-10, so a weak opening is sent back.
+ * Technical hook screen from the rendered timeline. Distinct source/caption
+ * boundaries, title, designed moment and actual timed opening promise are
+ * evidence to review, never a viewer-quality or viral score. Old River 705
+ * reported 10/10 with its title at 21.2s and explicit question at 84.1s.
  * @param {any} timeline
  */
 export function hookReport(timeline) {
   const video = (timeline?.video ?? []).filter((/** @type {any} */ v) => v.type !== "black");
   const hook = video.filter((/** @type {any} */ v) => Number(v.start) < 30);
   const beats = hook.length;
-  const titled = video.find((/** @type {any} */ v) => String(v.title ?? "").trim() || (v.moment?.kind === "title" && !v.moment.failed));
+  // A list of shots is not a list of changes. The first image is not a cut;
+  // repeating the same source or identical data is not another observed idea.
+  const key=(/** @type {any} */ v)=>{
+    if(v.graphic?.template)return "graphic:"+JSON.stringify([v.graphic.template,v.graphic.data??null]);
+    if(v.type==="card"||v.type==="title")return "card:"+JSON.stringify([v.text??"",v.title??"",v.map??null,v.counter??false,v.backdrop??null]);
+    return v.url?footageKey(v):null;
+  };
+  let distinctCuts=0, unknownCuts=0;
+  for(let i=1;i<hook.length;i++){
+    const a=key(hook[i-1]),b=key(hook[i]);
+    if(!a||!b){unknownCuts++;continue;}
+    if(a!==b&&!continuousSource(hook[i-1],hook[i],timeline?.fps??30))distinctCuts++;
+  }
+  // The plan's cinematic title sting can be later than the 15s promise.
+  // A real title phrase already visible on a card/graphic can anchor it earlier;
+  // arbitrary place-name lower thirds and stock-search briefs do not count.
+  const titleText=(/** @type {any} */ v)=>String(v?.moment?.kind==="title"?v.moment.text??v.moment.title??v.text??v.title??"":v?.text||v?.title||"").trim();
+  const titled = video.find((/** @type {any} */ v) => v.shotType==="title"||v.type==="title"||(v.moment?.kind==="title"&&!v.moment.failed));
   const titleAt = titled ? round(designedAt(titled.moment?.kind === "title" ? titled : { start: titled.start }), 1) : null;
+  const normal=(/** @type {any} */ v)=>String(v??"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const titlePhrase=normal(titleText(titled));
+  const anchor=titlePhrase?video.find((/** @type {any} */ v)=>{
+    if(v.start>=HOUSE_HOLD.promiseBy)return false;
+    const shown=[v.title,...(v.type==="card"||v.shotType==="title"?[v.text]:[]),...(v.graphic?.template?[v.graphic.data?.title]:[])].map(normal).filter(Boolean);
+    return shown.some(text=>(` ${text} `).includes(` ${titlePhrase} `));
+  }):null;
+  const topicAnchorAt=anchor?round(anchor.start,1):null;
   const designed = designedMoments(video).filter((/** @type {any} */ v) => designedAt(v) < 60).length;
   const first = (timeline?.narration ?? []).find((/** @type {any} */ n) => String(n.text ?? "").replace(/\[[^\]]*\]/g, "").trim());
   const sentence = first ? String(first.text).replace(/\[[^\]]*\]/g, "").trim().split(/(?<=[.!?])\s+/)[0] : "";
   const firstSentenceWords = sentence ? sentence.split(/\s+/).filter(Boolean).length : 0;
+  const words=(timeline?.captions??[]).flatMap((/** @type {any} */ c)=>Array.isArray(c.words)?c.words:[]);
+  const timedWordsUsable=words.length>0 && words.every((/** @type {any} */ w,/** @type {number} */ i)=>w && typeof w.text==="string" && Number.isFinite(w.start) && Number.isFinite(w.end) && w.start>=0 && w.end>=w.start && (!i||w.start>=words[i-1].start));
+  const coach=timedWordsUsable?voiceCoach({words}):null;
+  const opening=coach?.openingArc.opening??null;
+  const earlyPromise=Boolean(opening&&opening.end<=HOUSE_HOLD.promiseBy);
+  const timingStatus=earlyPromise?"early-explicit-or-promise":opening?"late-explicit-or-promise":"unverified";
+  const checkedPhase=Array.isArray(timeline?.hookPhaseUnverified);
+  const oldPhaseNote=(timeline?.notes??[]).map((/** @type {any} */ x)=>String(x)).find((/** @type {string} */ x)=>/^cold open: \d+ known opening source phase/.test(x));
+  const sourcePhaseUnverified=checkedPhase?timeline.hookPhaseUnverified.length:Number(/^cold open: (\d+)/.exec(oldPhaseNote??"")?.[1]??0);
+  const sourcePhaseStatus=sourcePhaseUnverified>0?"unresolved":checkedPhase?"checked":"not-checked";
   let score = 0;
-  score += Math.min(4, (beats / 6) * 4);
-  score += titleAt !== null && titleAt <= 40 ? 2 : 0;
-  score += Math.min(2, designed);
+  score += Math.min(4, (distinctCuts / 6) * 4);
+  score += (topicAnchorAt!==null||titlePhrase && titleAt !== null && titleAt <= HOUSE_HOLD.promiseBy) ? 2 : 0;
+  score += Math.min(1, designed);
+  score += earlyPromise ? 1 : 0;
   score += firstSentenceWords > 0 && firstSentenceWords <= 15 ? 1 : 0;
-  score += hook.length > 0 && hook.every((/** @type {any} */ v) => Number(v.end) - Number(v.start) <= 8.5) ? 1 : 0;
-  return { score: round(score, 1), beats, titleAt, designedFirstMinute: designed, firstSentenceWords };
+  let longestOpeningHold=0,holdStart=Number(hook[0]?.start??0);
+  for(let i=0;i<hook.length;i++){if(i===0||!continuousSource(hook[i-1],hook[i],timeline?.fps??30))holdStart=Number(hook[i].start);longestOpeningHold=Math.max(longestOpeningHold,Number(hook[i].end)-holdStart);}
+  score += hook.length > 0 && longestOpeningHold<=8.5 ? 1 : 0;
+  // A source that is known to show the wrong event/phase cannot earn a
+  // strong technical opening screen from pacing and titles alone.
+  if(sourcePhaseUnverified>0)score=Math.min(score,5);
+  return { score: round(score, 1), beats, distinctCuts, unknownCuts, titleAt, topicAnchorAt, designedFirstMinute: designed, firstSentenceWords, longestOpeningHold:round(longestOpeningHold,1), sourcePhaseUnverified, sourcePhaseStatus,
+    timingStatus, timedWordsUsable, opening, firstExplicitQuestionAt:coach?.measured.firstExplicitQuestionAt??null,
+    firstExplicitQuestionCompleteAt:coach?.measured.firstExplicitQuestionCompleteAt??null,
+    audienceQuality:null, audienceEvidence:"not-reviewed" };
 }
 
 /**
@@ -358,7 +404,13 @@ export function critique(timeline, report = {}, evidence = {}) {
   const hook = hookReport(timeline);
   // A wordless film (a recitation) is judged on picture alone: the spoken hook needs words to measure.
   if (seconds >= 120 && hook.firstSentenceWords > 0 && hook.score < STANDARD.hookWarn) {
-    add({ ...msg("critic.hook", { score: hook.score, beats: hook.beats, titleAt: hook.titleAt ?? "-", designed: hook.designedFirstMinute, words: hook.firstSentenceWords }), severity: hook.score < STANDARD.hookBlock ? "block" : "warn", value: hook.score });
+    add({ ...msg("critic.hook", { score: hook.score, beats: hook.distinctCuts, titleAt: hook.titleAt ?? "-", designed: hook.designedFirstMinute, words: hook.firstSentenceWords }), severity: hook.score < STANDARD.hookBlock ? "block" : "warn", value: hook.score });
+  }
+  // A non-interrogative hook can work; missing/late literal evidence requests
+  // editorial review rather than declaring that an audience will leave.
+  if(hook.sourcePhaseUnverified>0) add({...msg("critic.hookSourcePhase",{count:hook.sourcePhaseUnverified}),severity:"block",value:hook.sourcePhaseUnverified});
+  if(seconds>=120 && hook.firstSentenceWords>0 && hook.timingStatus!=="early-explicit-or-promise"){
+    add({...msg("critic.hookEvidence",{at:hook.opening?.end??"-",target:HOUSE_HOLD.promiseBy}),severity:"warn",value:hook.opening?.end??null});
   }
   const firstShot = lengths.length ? lengths[0] : 0;
   if (firstShot > STANDARD.firstShotMax) {
@@ -410,7 +462,7 @@ export function critique(timeline, report = {}, evidence = {}) {
 
   /** @type {Map<string, number>} */
   const uses = new Map();
-  for (const v of video) if (v.url) uses.set(footageKey(v), (uses.get(footageKey(v)) ?? 0) + 1);
+  for (let i=0;i<video.length;i++){const v=video[i];if(v.url&&!continuousSource(video[i-1],v,timeline?.fps??30))uses.set(footageKey(v), (uses.get(footageKey(v)) ?? 0) + 1);}
   const repeated = [...uses].filter(([, n]) => n > STANDARD.repeatLimit);
   if (repeated.length) {
     add({ ...msg("critic.repeats", { count: repeated.length, limit: STANDARD.repeatLimit }), severity: "warn", value: repeated.length });
@@ -858,8 +910,8 @@ export function reportCritic(result) {
   const m = result.measures;
   lines.push(`Critic: ${result.verdict.toUpperCase()} — ${m.shots} shots, average ${m.avgShot} s, ${Math.round(m.movingShare * 100)}% moving, ${m.designedPerMinute} designed moments a minute, ${m.lufs} LUFS, LRA ${m.lra} LU, ${m.channels} channel(s).`);
   lines.push(`ক্রিটিক: ${result.verdict === "pass" ? "পাস" : "ব্লক"} — ${m.shots}টি শট, গড় ${m.avgShot} সেকেন্ড, ${Math.round(m.movingShare * 100)}% নড়ছে, মিনিটে ${m.designedPerMinute}টি ডিজাইন করা মুহূর্ত, ${m.lufs} LUFS, LRA ${m.lra} LU, ${m.channels} চ্যানেল।`);
-  lines.push(`Hook ${m.hookScore}/10 — ${m.hook.beats} picture changes in the first 30 s, title ${m.hook.titleAt === null ? "none" : `at ${m.hook.titleAt} s`}, ${m.hook.designedFirstMinute} designed moment(s) in the first minute, first sentence ${m.hook.firstSentenceWords} word(s).`);
-  lines.push(`হুক ${m.hookScore}/১০ — প্রথম ৩০ সেকেন্ডে ${m.hook.beats}টি ছবি-বদল, টাইটেল ${m.hook.titleAt === null ? "নেই" : `${m.hook.titleAt} সেকেন্ডে`}, প্রথম মিনিটে ${m.hook.designedFirstMinute}টি ডিজাইন করা মুহূর্ত, প্রথম বাক্য ${m.hook.firstSentenceWords} শব্দের।`);
+  lines.push(`Technical opening screen ${m.hookScore}/10 (audience quality unverified) — ${m.hook.distinctCuts??"unverified"} distinct timeline-source changes in first 30 s, title ${m.hook.titleAt === null ? "none" : `at ${m.hook.titleAt} s`}, topic anchor ${m.hook.topicAnchorAt??"unverified"} s, spoken opening promise ${m.hook.opening ? `complete at ${m.hook.opening.end} s` : "not verified"}, ${m.hook.designedFirstMinute} designed moment(s) in first minute.`);
+  lines.push(`হুকের কারিগরি যাচাই ${m.hookScore}/১০ (দর্শকের কাছে মান যাচাই হয়নি) — প্রথম ৩০ সেকেন্ডে ${m.hook.distinctCuts??"অযাচাইকৃত"}টি পৃথক উৎস-বদল, টাইটেল ${m.hook.titleAt === null ? "নেই" : `${m.hook.titleAt} সেকেন্ডে`}, বিষয়ের নাম ${m.hook.topicAnchorAt??"অযাচাইকৃত"} সেকেন্ডে, মূল প্রশ্ন বা প্রতিশ্রুতি ${m.hook.opening ? `${m.hook.opening.end} সেকেন্ডে পূর্ণ` : "যাচাই হয়নি"}, প্রথম মিনিটে ${m.hook.designedFirstMinute}টি ডিজাইন করা মুহূর্ত।`);
   lines.push(`Rhythm: busiest minute ${m.busiestMinute} cuts, ${m.deadMinutes} held minute(s); music marks ${m.chapterTurns - m.unmarkedTurns} of ${m.chapterTurns} chapter turn(s), score under ${Math.round((m.scoreCoveredShare ?? 0) * 100)}% of the film; longest quiet ${m.longestQuiet} s.`);
   lines.push(`ছন্দ: ব্যস্ততম মিনিটে ${m.busiestMinute}টি কাট, ${m.deadMinutes}টি মিনিট কাট ছাড়া; মিউজিক ${m.chapterTurns}টি চ্যাপ্টার-টার্নের ${m.chapterTurns - m.unmarkedTurns}টি চিহ্নিত করেছে, স্কোর ফিল্মের ${Math.round((m.scoreCoveredShare ?? 0) * 100)}% জুড়ে; সবচেয়ে দীর্ঘ নীরবতা ${m.longestQuiet} সেকেন্ড।`);
   return lines.join("\n");

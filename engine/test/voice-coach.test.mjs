@@ -44,3 +44,108 @@ test("thumbnail text reads spelled-out numbers: one hundred fourteen ... dead ->
   assert.equal(thumbWords("Two walkways fell, and one hundred fourteen people were dead."), "114 DEAD");
   assert.equal(thumbWords("Fourteen and a half million cubic meters of water rushed downhill."), "14 MILLION CUBIC");
 });
+
+
+test("real 722 timing: an empty question announcement must not pass the early central-question evidence", () => {
+  const words = [...timed("More than a hundred survivors escaped by lifeboat and raft.", 0.06), ...timed("Here is the question that makes this story so disturbing.", 47.9), ...timed("How did experienced people read a warning and talk themselves out of it?", 62.45), ...timed("The investigation carried on.", 90)];
+  const r = voiceCoach({ words });
+  assert.equal(r.measured.firstExplicitQuestionAt, 62.5);
+  assert.equal(r.measured.firstStakeAt, 0.1);
+  assert.equal(r.measured.openingQuestionEvidence, "late-explicit");
+  assert.ok(r.leavePoints.some((p) => p.code === "opening-question-late"));
+  const good = voiceCoach({ words: [...timed("How did experienced people read a warning and talk themselves out of it?", 8), ...timed("The investigation carried on.", 90)] });
+  assert.equal(good.measured.openingQuestionEvidence, "early-explicit");
+  assert.ok(!good.leavePoints.some((p) => p.code === "opening-question-late"));
+  const implicit = voiceCoach({ words: timed(FLAT) });
+  assert.equal(implicit.measured.firstExplicitQuestionAt, null);
+  assert.equal(implicit.measured.openingQuestionEvidence, "unverified");
+});
+
+test("full-film editorial evidence follows a real opening question past the local-loop window, without automatic credit", () => {
+  const question="Why did experienced operators dismiss a warning?";
+  const words=[...timed(question,3),...timed(question,65),
+    ...timed("The operators found a warning in the first gauge reading.",330),
+    ...timed("Researchers discovered something about a distant planet.",560),
+    ...timed("The warning became ordinary because previous alarms had not led to danger.",850),
+    ...timed("The operators had confused a familiar reading with a safe one.",1000)];
+  const r=voiceCoach({words});
+  assert.equal(r.openingArc.opening.text,question);
+  assert.equal(r.openingArc.status,"editor-review");
+  assert.ok(r.openingArc.progress.some(p=>p.start===330));
+  assert.ok(r.openingArc.progress.some(p=>p.start===850));
+  assert.ok(!r.openingArc.progress.some(p=>p.start===560 || p.start===65));
+  assert.equal(r.openingArc.ending.at(-1).start,1000);
+  assert.match(voiceCoachMarkdown(r,"en"),/not verified payoffs/);
+});
+test("an implicit explanatory promise is a review candidate, not a required rhetorical question",()=>{
+  const r=voiceCoach({words:[...timed("This looks like an ordinary garbage site.",2),...timed("We will show you how waste becomes an electricity source.",15),...timed("The electricity source changed the economics.",500),...timed("The facility supplies power to homes.",800)]});
+  assert.equal(r.openingArc.opening.kind,"promise");
+  assert.equal(r.measured.openingQuestionEvidence,"unverified");
+  assert.equal(r.openingArc.status,"editor-review");
+  const flat=voiceCoach({words:[...timed("Here is the question.",2),...timed("A new building was constructed.",200)]});
+  assert.equal(flat.openingArc.status,"unverified");
+  assert.equal(flat.openingArc.opening,null);
+});
+
+test("a bare choice cannot pass the early question gate; its two explicit source observations can", () => {
+  const bare=voiceCoach({words:timed("Which one would you believe? This is only a generic announcement.")});
+  assert.equal(bare.measured.openingQuestionEvidence,"unverified");
+  assert.equal(bare.openingArc.opening,null);
+  assert.equal(bare.measured.loops,0);
+  const words=[...timed("One gauge said pressure. The other said zero. Which one would you believe? Eleven men working on or near the drill floor were killed."),...timed("The pressure built back up and those readings meant the well was not sealed.",330),...timed("The pressure test showed why the two readings differed.",690),...timed("The warnings were there to be read.",1000)];
+  const r=voiceCoach({words});
+  assert.equal(r.measured.openingQuestionEvidence,"early-explicit");
+  assert.equal(r.openingArc.opening.kind,"question");
+  assert.deepEqual(r.openingArc.opening.context.map(c=>c.text),["One gauge said pressure.","The other said zero."]);
+  assert.ok(r.openingArc.progress.some(c=>c.start===330));
+  assert.match(voiceCoachMarkdown(r),/One gauge said pressure\./);
+  assert.equal(r.openingArc.status,"editor-review");
+});
+
+test("one matching antecedent, repeated observations, or a distant setup is not a grounded choice", () => {
+  for (const words of [
+    timed("One gauge said pressure. A man spoke. Which one would you believe?"),
+    timed("One gauge said pressure. The other said pressure. Which one would you believe?"),
+    [...timed("One gauge said pressure. The other said zero."),...timed("Which one would you believe?",35)]
+  ]) assert.equal(voiceCoach({words}).measured.openingQuestionEvidence,"unverified");
+});
+
+test("real early 722 explanation remains visible when the editor moves it before 120 seconds",()=>{
+  const intro=timed("One gauge said pressure. The other said zero. Which one would you believe?",0);
+  const words=[...intro,...timed("One gauge said pressure. The other said zero. Which one would you believe?",20),
+    ...timed("This time, the kill line read zero.",101.5),
+    ...timed("The drill pipe still showed high pressure.",105),
+    ...timed("The test was declared a success.",124),
+    ...timed("The Board found pressure bent the pipe.",350),
+    ...timed("The warnings were there to be read.",505)];
+  const r=voiceCoach({words});
+  assert.equal(r.openingArc.earlyProgress.length,1);
+  const ep=r.openingArc.earlyProgress[0];
+  assert.equal(ep.evidenceAt,105);
+  assert.equal(ep.evidenceText,"The drill pipe still showed high pressure.");
+  assert.match(ep.text,/kill line read zero/);
+  assert.ok(ep.end<=120);
+  assert.ok(r.openingArc.progress.some(p=>p.start>=330));
+  assert.equal(r.openingArc.status,"editor-review");
+  assert.match(voiceCoachMarkdown(r,"en"),/Early candidate evidence/);
+  assert.match(voiceCoachMarkdown(r,"bn"),/প্রথম দুই মিনিটের সম্ভাব্য ব্যাখ্যা/);
+  const late=voiceCoach({words:[...intro,...timed("The drill pipe still showed high pressure.",155),...timed("The investigation continued.",550)]});
+  assert.deepEqual(late.openingArc.earlyProgress,[]);
+  assert.ok(late.openingArc.progress.length>0);
+});
+
+test("actual Old River near-loss question keeps its spoken physical referent, not a casualty claim",()=>{
+  const words=[...timed("The Mississippi River had been trying to leave its own bed for more than 100 years.",.06),
+    ...timed("It had found a shorter way to the sea.",6.6),...timed("This one structure was in the way.",10.5),
+    ...timed("And why did the one thing holding it there nearly wash away?",14),
+    ...timed("The river dug under a dam in the Louisiana wilderness.",23),...timed("Solid ground was disappearing.",37),
+    ...timed("The river had eaten out the ground beneath the front of the structure.",1250),...timed("The work continues.",1900)];
+  const r=voiceCoach({words});assert.equal(r.measured.firstStakeAt,14);assert.equal(r.measured.firstStakeBasis,"grounded-physical-risk-question");
+  assert.ok(r.openingArc.opening.context.some(s=>s.text.includes("structure")));assert.equal(r.openingArc.status,"editor-review");
+  assert.ok(r.openingArc.earlyProgress.some(s=>s.matched.includes("physical-process")));
+  assert.ok(r.openingArc.progress.some(s=>s.text.includes("eaten out the ground")));
+  const generic=voiceCoach({words:timed("And why did the one thing holding it there nearly wash away? It was a story.")});
+  assert.equal(generic.measured.firstStakeAt,null);
+  const hypothetical=voiceCoach({words:timed("This one structure was in the way. How could the structure nearly wash away?")});
+  assert.equal(hypothetical.measured.firstStakeAt,null);
+});

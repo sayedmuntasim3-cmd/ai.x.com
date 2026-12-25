@@ -23,6 +23,7 @@ import { parseArgs, promisify } from "node:util";
 import { elsewhere, isDisaster, MOMENT, momentPrompts, momentSources, subjectNoun } from "../engine/src/moments.mjs";
 import { findThumbPictures } from "./thumb-pictures.mjs";
 import { filmTopic, topicSeed } from "./voice-thumbnails.mjs";
+import { clipDuration } from "./clip-probe.mjs";
 
 const exec = promisify(execFile);
 const LOOK = fileURLToPath(new URL("./moments/look.py", import.meta.url));
@@ -45,6 +46,25 @@ export function mediaRecords(o, out = []) {
     for (const x of Object.values(o)) if (x && typeof x === "object") mediaRecords(x, out);
   }
   return out;
+}
+
+/**
+ * Sample actual decoded video frames and keep their original relative timestamps.
+ * Do not guess a frame's location from its ordinal or the requested interval.
+ * A missing/mismatched timestamp record is unusable for a source-bound cold open.
+ * @param {{ movie: string, frames: string, ffmpeg?: string, everySeconds?: number }} o
+ */
+export async function sampleMomentFrames(o) {
+  const every = Number(o.everySeconds ?? LIMITS.everySeconds);
+  if (!Number.isFinite(every) || every <= 0) throw Error("invalid moment sampling interval");
+  mkdirSync(o.frames, { recursive: true });
+  const { stderr } = await exec(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", "-v", "info", "-y", "-i", o.movie,
+    "-an", "-vf", `setpts=PTS-STARTPTS,select='isnan(prev_selected_t)+gte(t-prev_selected_t,${every})',scale=512:-2,showinfo`,
+    "-fps_mode", "vfr", "-q:v", "4", join(o.frames, "%05d.jpg")], { timeout: 420e3, maxBuffer: 16e6 });
+  const files = readdirSync(o.frames).filter((n) => /^\d{5}\.jpg$/.test(n)).sort();
+  const times = [...String(stderr).matchAll(/Parsed_showinfo_.*?\bn:\s*\d+.*?\bpts_time:\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/gi)].map((m) => Number(m[1]));
+  if (!files.length || files.length !== times.length || times.some((t, i) => !Number.isFinite(t) || t < 0 || i > 0 && t <= times[i - 1])) throw Error("decoded moment timestamp proof missing or mismatched");
+  return files.map((n, i) => ({ file: join(o.frames, n), at: times[i] }));
 }
 
 /** @param {string} url @param {string} file @param {number} max bytes @param {number} seconds */
@@ -125,10 +145,10 @@ export async function findMoments(o) {
     for (const [i, f] of films.entries()) {
       const movie = join(work, `film-${i}.mp4`), frames = join(work, `frames-${i}`);
       if (f.seconds > LIMITS.filmSeconds || !(await download(f.url, movie, LIMITS.filmBytes, 420))) { log(`moments: "${f.title}" could not be read`); continue; }
-      mkdirSync(frames, { recursive: true });
-      await exec(ffmpeg, ["-v", "error", "-y", "-i", movie, "-vf", `fps=1/${LIMITS.everySeconds},scale=512:-2`, "-q:v", "4", join(frames, "%05d.jpg")], { timeout: 420e3 }).catch(() => log(`moments: "${f.title}" stopped early`));
-      // fps=1/n gives frame k the middle of its own n seconds: (k - 0.5) * n.
-      for (const name of readdirSync(frames)) from.set(join(frames, name), { ...f, movie, at: Math.max(0, (Number.parseInt(name, 10) - 0.5) * LIMITS.everySeconds) });
+      const seconds = await clipDuration({ file: movie, ffmpeg });
+      if (seconds === null || !Number.isFinite(seconds) || seconds <= 0 || seconds > LIMITS.filmSeconds) { log(`moments: "${f.title}" has no usable measured duration`); continue; }
+      const sampled = await sampleMomentFrames({ movie, frames, ffmpeg }).catch(() => { log(`moments: "${f.title}" has no trustworthy decoded timestamps`); return []; });
+      for (const frame of sampled) if (frame.at < seconds) from.set(frame.file, { ...f, movie, seconds, at: frame.at });
     }
     if (!from.size) return done("no picture or film of the event could be read");
     const request = { ...momentPrompts(noun, disaster), files: [...from.keys()], keep: MOMENT.keep };

@@ -40,13 +40,17 @@ test("the thumbnail's promise is on screen by 15 s when it was not", () => {
   assert.ok(card.start < 15, `it starts at ${card.start}`);
   assert.match(String(card.subject), /The Plate That Broke/);
   assert.ok(r.changes.some((c) => c.rule === "promise"));
-  // A plan that already says it needs no card.
+  // A search brief with one shared noun is not actual title/promise words.
   const already = shots();
   already[0].subject = "the Hyatt walkway";
   const again = applyHolding({ shots: already, scenes, promise: "The Hyatt Walkway Collapse", durationSeconds: 120 });
-  // The cold open on the collapsed walkway already keeps that promise, so the card is not needed.
-  assert.ok(again.notes.some((n) => n.rule === "promise"));
-  assert.equal(again.shots.some((s) => s.boss === "hold-promise"), false, "the promise already shows");
+  assert.ok(again.changes.some((n) => n.rule === "promise"));
+  assert.ok(again.shots.some((s) => s.boss === "hold-promise"), "a picture query is not the promised title");
+  // A genuine designated visible title needs no duplicate card.
+  const visible=shots();visible[1].type="title";visible[1].subject="The Hyatt Walkway Collapse";
+  const covered=applyHolding({shots:visible,scenes,promise:"The Hyatt Walkway Collapse",durationSeconds:120});
+  assert.ok(covered.notes.some(n=>n.rule==="promise"&&n.at===visible[1].start));
+  assert.equal(covered.shots.some(s=>s.boss==="hold-promise"),false);
 });
 
 test("the flash-forward opens on the disaster's true picture when the opening lines tell the backstory", () => {
@@ -61,13 +65,14 @@ test("the flash-forward opens on the disaster's true picture when the opening li
   assert.equal(direct.shots.some((s) => s.boss === "flash-forward"), false);
 });
 
-test("every open loop gets a marker, and an unpaid loop is named for the script coach", () => {
+test("paid questions get an extra marker; unanswered ones are named for the script coach", () => {
   const r = applyHolding({ shots: shots(), scenes, durationSeconds: 120 });
   assert.ok(r.loops.length >= 1, "the question opens a loop");
   const markers = r.shots.filter((s) => s.boss === "hold-loop");
-  assert.equal(markers.length, r.loops.length);
+  assert.equal(markers.length, r.loops.filter(l=>l.paid).length);
   const unanswered = applyHolding({ shots: shots(), scenes: [{ ...scenes[0], narration: "A walkway hung over a lobby." }, { ...scenes[1], narration: "But why did it fall?" }, { ...scenes[2], narration: "A plate half as thick." }], durationSeconds: 120 });
   assert.ok(unanswered.unpaid.length >= 1, "a loop the film never pays is named");
+  assert.equal(unanswered.shots.filter(s=>s.boss==="hold-loop").length,0);
   assert.match(holdMarkdown(unanswered), /go to the script coach/);
 });
 

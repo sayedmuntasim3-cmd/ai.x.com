@@ -11,7 +11,7 @@
  *   1. thumbnail continuity: the promise the thumbnail makes is on screen in words by the measured second;
  *   2. flash-forward cold open: when the opening lines tell the backstory, the first 3-8 s show the disaster's
  *      strongest TRUE picture the plan already found, then the film returns to its own order;
- *   3. a visible marker for every open loop, and the unpaid ones named for the script coach;
+ *   3. a visible marker for eligible complete, evidenced paid loops, and unverified ones named for the script coach;
  *   4. an on-screen clock when the narration counts time toward the disaster;
  *   5. a chapter card at every chapter, with the re-hook the upload kit already planned;
  *   6. no slow zone: no stretch longer than the target without a new fact on screen;
@@ -27,6 +27,7 @@
  * invented, and no face is ever made up (pictures come only from the subjects the plan already found).
  */
 import { filmLoops } from "./curiosity.mjs";
+import { questionLine } from "./loop-reminders.mjs";
 import { DESIGNED_TYPES } from "./shot-plan.mjs";
 
 /** The house floor for each holding rule. A measured target never loosens one: the stricter of the two runs. */
@@ -223,10 +224,19 @@ export function applyHolding(o) {
 
   // 2. Thumbnail continuity: the thumbnail's promise is on screen in words by the measured second.
   {
-    const words = promise.toLowerCase().split(/[^a-z0-9$%,.]+/).filter((w) => w.length > 3);
-    const onScreen = shots.some((s) => s.start < t.promiseBy && (String(s.subject ?? "").toLowerCase().split(/[^a-z0-9$%,.]+/).some((w) => words.includes(w)) || (DESIGNED_TYPES.includes(s.type) && words.some((w) => said(s.subject).toLowerCase().includes(w)))));
+    // A search brief is not words on screen. Old River 705 scored a late
+    // title as perfect; the planner similarly claimed one shared word in a
+    // photo brief had already displayed the entire thumbnail promise.
+    // Count only explicit intended visible words, never a generic noun.
+    const normal=(/** @type {any} */ v)=>String(v??"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    const phrase=normal(promise);
+    const onScreen=phrase?shots.find(s=>{
+      if(!(Number(s.start)<t.promiseBy))return false;
+      const displayed=[s.title,s.chapterTitle,...(CARD_TYPES.includes(s.type)?[s.subject]:[])].map(normal).filter(Boolean);
+      return displayed.some(text=>(` ${text} `).includes(` ${phrase} `));
+    }):null;
     if (!promise) skipped.push({ rule: "promise", at: 0, detail: "no title or topic to carry" });
-    else if (onScreen) notes.push({ rule: "promise", at: shots.find((s) => s.start < t.promiseBy)?.start ?? 0, detail: `the thumbnail's promise already shows by ${t.promiseBy} s` });
+    else if (onScreen) notes.push({ rule: "promise", at: onScreen.start, detail: `the full thumbnail promise is planned as visible words by ${t.promiseBy} s; actual rendering still needs review` });
     else {
       const at = openedFor ? Math.min(t.promiseBy - 1, openedFor + 1) : 1.5;
       const put = place(shots, at, 3.5, card("kinetic-type", promise, "impact", "hold-promise"));
@@ -235,15 +245,30 @@ export function applyHolding(o) {
     }
   }
 
-  // 3. A visible marker for every open loop: the ones the narration opens, and the questions the curiosity engine
-  // plants before the film's own answers (engine/src/curiosity.mjs). The shot plan's own cards count.
+  // 3. Only an evidence-linked complete question may get an additional visible marker.
+  // The voice stays as recorded, even when a question needs an editorial answer check.
   const loops = filmLoops(scenes, { duration, planted: o.planted !== false });
   for (const loop of loops) {
     if (duration > 0 && loop.openedAt > duration - t.endScreenSeconds) continue; // the end-screen area stays clear
-    const marked = shots.some((s) => Math.abs(s.start - loop.openedAt) <= t.loopMarkerWindow && CARD_TYPES.includes(s.type));
+    const q = questionLine(loop.question);
+    if (!loop.paid || !q || typeof loop.paidAt !== "number" || loop.paidAt - loop.openedAt < 3.2) {
+      skipped.push({ rule: "loop", at: loop.openedAt, detail: `${loop.id}: no additional marker without a complete question and evidenced later answer` });
+      continue;
+    }
+    const marked = shots.some((s) => Math.abs(s.start - loop.openedAt) <= t.loopMarkerWindow && CARD_TYPES.includes(s.type)
+      && questionLine(String(s.subject ?? ""))?.toLowerCase() === q.toLowerCase());
     if (marked) continue;
-    const put = place(shots, loop.openedAt + 0.2, 3, card("kinetic-type", loop.question, "whoosh", "hold-loop"));
-    if (put) changes.push({ rule: "loop", at: put.at, detail: `${loop.id} marked on screen: "${loop.question}"` });
+    const at = loop.openedAt + 0.2;
+    const slot = shots.find((v) => at >= v.start && at < v.end);
+    // Do not replace another designed fact/title, or let place() slide a marker to
+    // before the question. Require a plain 3-second window before the answer.
+    if (!slot || CARD_TYPES.includes(slot.type) || DESIGNED_TYPES.includes(slot.type) ||
+        slot.end - at < 3 || at + 3 > loop.paidAt + 1e-6) {
+      skipped.push({ rule: "loop", at: loop.openedAt, detail: `${loop.id}: no unoccupied 3-second question window` });
+      continue;
+    }
+    const put = place(shots, at, 3, card("kinetic-type", q, "whoosh", "hold-loop"));
+    if (put) changes.push({ rule: "loop", at: put.at, detail: `${loop.id} marked on screen: "${q}"` });
     else skipped.push({ rule: "loop", at: loop.openedAt, detail: `${loop.id} has no picture time for its marker` });
   }
   const unpaid = loops.filter((l) => !l.paid);
@@ -367,7 +392,7 @@ export function holdMarkdown(r) {
   for (const c of r.changes) lines.push(`- ${/** @type {any} */ (said)[c.rule] ?? c.rule} at ${c.at} s: ${c.detail}`);
   for (const n of r.notes ?? []) lines.push(`- already in place (${n.rule}): ${n.detail}`);
   for (const s of r.skipped) lines.push(`- not done (${s.rule}): ${s.detail}`);
-  if (r.unpaid.length) lines.push("", `Loops the narration opens and the film never pays: ${r.unpaid.map((l) => `${l.id} "${l.question}"`).join("; ")}. These go to the script coach.`);
+  if (r.unpaid.length) lines.push("", `Loops the narration opens but whose payoff the checker could not substantiate: ${r.unpaid.map((l) => `${l.id} "${l.question}"`).join("; ")}. These go to the script coach.`);
   lines.push("", `Targets: a new fact every ${r.targets.noFactMax} s at most, an interrupt every ${r.targets.interruptEvery} s, the promise by ${r.targets.promiseBy} s (${r.targets.source}).`, "");
   return lines.join("\n");
 }

@@ -12,7 +12,7 @@ import {
 import { buildLedger, measureReference, parseLedger, targetsOf } from "../src/craft-ledger.mjs";
 
 /* A real storyboard spec shape: the base URL, then eight fields per level (w#h#frames#cols#rows#intervalMs#name#sigh). */
-const SPEC = "https://i.ytimg.com/sb/JsBZOcqZerk/storyboard3_L$L/$N.jpg?sqp=abc&sigh=xyz|48#27#100#10#10#1000#default#rs$A#80#45#101#5#5#2000#mq#rs$B";
+const SPEC = "https://i.ytimg.com/sb/JsBZOcqZerk/storyboard3_L$L/$N.jpg?sqp=abc&sigh=xyz|48#27#100#10#10#1000#default#rs$A|80#45#101#5#5#2000#M$M#rs$B";
 
 test("the storyboard spec: every level, its grid and its interval, and a malformed level dropped", () => {
   const levels = storyboardSpec(SPEC);
@@ -26,6 +26,13 @@ test("the storyboard spec: every level, its grid and its interval, and a malform
   assert.equal(storyboardSpec("https://i.ytimg.com/sb/x/storyboard3_L$L/$N.jpg?v=1|48#27#100#10#10#0#default#rs$A").length, 0);
   assert.deepEqual(storyboardSpec("no pipe here"), [], "a spec without a base URL measures nothing");
   assert.deepEqual(storyboardSpec(""), []);
+  const current = storyboardSpec("https://i.ytimg.com/sb/x/storyboard3_L$L/$N.jpg?sqp=abc|48#27#100#10#10#0#default#rs$A|79#45#325#10#10#10000#M$M#rs$B|159#90#325#5#5#10000#M$M#rs$C");
+  assert.deepEqual(current.map(x=>[x.index,x.intervalSeconds]),[[1,10],[2,10]]);
+  const f=storyboardFrames(current[1],{to:60});
+  assert.equal(f.length,7);
+  assert.equal(new URL(f[0].sheetUrl).pathname,"/sb/x/storyboard3_L2/M0.jpg");
+  assert.equal(new URL(f[0].sheetUrl).searchParams.get("sigh"),"rs$C");
+  assert.equal(new URL(storyboardFrames(current[1])[25].sheetUrl).pathname,"/sb/x/storyboard3_L2/M1.jpg");
 });
 
 test("the frames of a level: the sheet, the cell and the second the player would show", () => {
@@ -42,7 +49,7 @@ test("the frames of a level: the sheet, the cell and the second the player would
   assert.equal(frames[5].y, 45);
   // The 26th frame starts the second sheet.
   assert.equal(frames[25].sheet, 2);
-  assert.match(frames[25].sheetUrl, /L1\/2\.jpg/, "the sheet URL takes the level and the sheet number");
+  assert.match(frames[25].sheetUrl, /L1\/M1\.jpg/, "the sheet URL takes the original level and zero-based sheet name");
   // A time window keeps only the frames inside it.
   const window = storyboardFrames(level, { from: 10, to: 20 });
   assert.ok(window.every((f) => f.at >= 10 && f.at <= 20));
@@ -238,4 +245,12 @@ test("the craft ledger stores the holding targets, and stores none that no film 
   assert.equal(ledger.targets.chapterCardsPerMinute, 0.2, "3 chapter cards over 20 minutes");
   assert.equal(targetsOf([]).firstStakeAtSec, null, "no film read: no holding target, never a made-up one");
   assert.equal(targetsOf([]).chapterCardsPerMinute, null);
+});
+
+
+test("unread storyboard data is not a measured zero-second event or zero interrupts", () => {
+  const missing = recipeOf({ durationSeconds: 600, disasterAt: null, cuts: null, diffs: null });
+  assert.equal(missing.disasterShownAtSec, null);
+  assert.equal(missing.interruptsPerMinute, null);
+  assert.equal(missing.shotSeconds, null);
 });

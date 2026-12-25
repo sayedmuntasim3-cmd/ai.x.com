@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pickTeaser, withTeaser, teaserSentences, teaserFilter, TEASER, withoutTeaser, wordsFitRecording, inferTeaser } from "../src/teaser-voice.mjs";
+import { pickTeaser, pickOpeningTeaser, withTeaser, teaserSentences, teaserFilter, TEASER, withoutTeaser, wordsFitRecording, inferTeaser } from "../src/teaser-voice.mjs";
 
 /** A narration told at 2.5 words a second: each line is a sentence. */
 function narrate(lines) {
@@ -157,4 +157,171 @@ test("another disaster told as a comparison, or a lesson at the end, never opens
     ...calmLines(14, 95),
   ]);
   assert.match(String(pickTeaser(words)?.text), /the first chain snapped/);
+});
+
+test("Surfside replay: a before-the-collapse alarm log is not the actual collapse", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "About seven minutes before the tower fell, the fire alarm system recorded a trouble signal.",
+    ...calmLines(8,40),
+    "At noon the deck collapsed and the floors tore away from the tower columns.",
+    ...calmLines(22,70),
+  ]);
+  const t=pickTeaser(words);
+  assert.ok(t);
+  assert.match(t.text,/deck collapsed and the floors tore away/);
+  assert.doesNotMatch(t.text,/trouble signal/);
+});
+
+test("a nature or science film can open on an actual standalone discovery rather than a false disaster", () => {
+ const words=narrate([
+   ...calmLines(14),
+   "The researchers discovered a new species living in the dark water beneath the ice.",
+   ...calmLines(24,40)
+ ]);
+ assert.match(pickTeaser(words)?.text??"",/researchers discovered a new species/);
+});
+
+
+test("real run 722: a negated failure plus a possible explanation loses to an asserted event", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "The rig never let go.",
+    "It is possible that the first explosion had already damaged the cables to the sea floor.",
+    ...calmLines(9,40),
+    "The pipe ruptured and the gas erupted into the open air in seconds.",
+    ...calmLines(24,80)
+  ]);
+  assert.match(pickTeaser(words)?.text ?? "", /pipe ruptured/);
+});
+
+
+test("pause-split clause ending with comma cannot be the last words of a teaser", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "At noon the rig tilted, rolled over and sank into the deep water with its deck still burning,",
+    "on the evening after the people from the crew had already been rescued.",
+    ...calmLines(9,40),
+    "The pipe ruptured and the gas erupted into the open air in seconds.",
+    ...calmLines(24,80)
+  ]);
+  const comma = words.findIndex((w) => w.text === "burning,");
+  for (const w of words.slice(comma + 1)) { w.start += 0.2; w.end += 0.2; }
+  assert.ok(teaserSentences(words).some((s) => s.text.endsWith("burning,")));
+  const t = pickTeaser(words);
+  assert.ok(t);
+  assert.doesNotMatch(t.text, /,$/);
+  assert.match(t.text, /pipe ruptured/);
+});
+
+
+test("actual human stakes and action qualify without a specialist mechanism word", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "The drill pipe had buckled and moved off center during the test.",
+    ...calmLines(9,40),
+    "More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea.",
+    ...calmLines(24,80)
+  ]);
+  assert.match(pickTeaser(words)?.text ?? "", /survivors escaped/);
+});
+
+
+// 722: the first explicit question was late, yet it and the human stakes already exist in the voice.
+test("a source-bound two-cut opening fits question by 15s, keeps every body word and repeats after 60s", () => {
+ const question = narrate(["How did experienced people read a warning and talk themselves out of it?"]).map(w=>({...w,start:Math.round((w.start+55)*1000)/1000,end:Math.round((w.end+55)*1000)/1000}));
+ const human = narrate(["More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea."]).map(w=>({...w,start:Math.round((w.start+967.7)*1000)/1000,end:Math.round((w.end+967.7)*1000)/1000}));
+ const begin = narrate(["The story began on a quiet evening at sea.","There was a question that needed attention."]);
+ const tail = narrate(["The investigation examined what had happened."]).map(w=>({...w,start:w.start+1600,end:w.end+1600}));
+ const words = [...begin,...question,...human,...tail];
+ const teaser=pickOpeningTeaser(words,{totalSeconds:1800});
+ assert.ok(teaser?.segments, "two exact excerpts");
+ const placed=withTeaser(words,teaser);
+ const firstQuestion=placed.words.find(w=>w.text==="How");
+ const repeats=placed.words.filter(w=>w.text==="How");
+ assert.ok(firstQuestion.start<15);
+ assert.ok(repeats[1].start-repeats[0].start>=60-0.001);
+ assert.deepEqual(withoutTeaser(placed.words,{offset:placed.offset,head:placed.headWords}).map(w=>[w.text,w.start,w.end]),words.map(w=>[w.text,Math.round(w.start*1000)/1000,Math.round(w.end*1000)/1000]));
+ assert.match(teaserFilter(teaser),/amix=inputs=3/);
+ assert.throws(()=>teaserFilter({...teaser,segments:[teaser.segments[0],{...teaser.segments[1],at:0}]}),/Invalid opening teaser/);
+});
+
+test("do not delay an already early substantive question or force a repeat too soon",()=>{
+ const q=narrate(["Why did the experienced crew ignore the warning?"]);
+ const event=narrate(["More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea."]).map(w=>({...w,start:w.start+130,end:w.end+130}));
+ const tail=narrate(["The record was examined."]).map(w=>({...w,start:w.start+400,end:w.end+400}));
+ const early=pickOpeningTeaser([...q.map(w=>({...w,start:w.start+10,end:w.end+10})),...event,...tail],{totalSeconds:500});
+ assert.equal(early,null);
+ const tooSoon=pickOpeningTeaser([...q.map(w=>({...w,start:w.start+25,end:w.end+25})),...event,...tail],{totalSeconds:500});
+ assert.ok(tooSoon && !tooSoon.segments);
+});
+
+test("Old River 705: a long, context-poor flow statistic does not crowd out its own linked central question",()=>{
+  const spread=(text,start,end)=>{const w=text.split(" ");const d=(end-start)/w.length;return w.map((text,i)=>({text,start:Math.round((start+i*d)*1000)/1000,end:Math.round((start+(i+1)*d-0.01)*1000)/1000}));};
+  const intro=spread("In April of 1973 a concrete wall fell into the Mississippi River.",0,10.2);
+  const setup=spread("The Mississippi River had been trying to leave its own bed for more than 100 years.",62.07,67.55);
+  const middle=spread("It had found a shorter way to the sea.",68.31,70.11);
+  const question=spread("Why would the biggest river in America want to leave its own bed?",73.47,77.61);
+  const flow=spread("The Low Sill was taking more water than it had ever taken. Around half a million cubic feet every second went through those gates.",1001,1010.74);
+  const end=spread("The river is still pushing.",2000,2004);
+  const source=[...intro,...setup,...middle,...question,...flow,...end];
+  const r=pickOpeningTeaser(source,{totalSeconds:2150.52});
+  assert.ok(r?.segments,"a bounded setup plus the original question");
+  assert.match(r.text,/Mississippi River had been trying/);
+  assert.match(r.text,/Why would the biggest river/);
+  assert.ok(r.seconds<15 && r.offset<=15);
+  const placed=withTeaser(source,r);
+  assert.equal(placed.words.length,source.length+placed.headWords);
+  assert.ok(placed.words.find(w=>w.text==="Why").end<15);
+  for(const seg of r.segments) assert.ok(r.offset+seg.from-seg.at>=60-.001);
+  assert.match(teaserFilter(r),/amix=inputs=3/);
+  // An unrelated nearby stat must not be substituted just because it fits.
+  const unrelated=spread("A company had been discussing really large sums of money for more than 100 years.",62.07,67.55);
+  const other=pickOpeningTeaser([...intro,...unrelated,...middle,...question,...flow,...end],{totalSeconds:2150.52});
+  assert.ok(!other?.segments || !/company had been discussing/.test(other.text));
+});
+
+test("fresh 705 source-clock regression: quiet padding and the actual body offset permit the 56s setup without an early repeat",()=>{
+  const spread=(text,start,end)=>{const w=text.split(" ");const d=(end-start)/w.length;return w.map((text,i)=>({text,start:Math.round((start+i*d)*1000)/1000,end:Math.round((start+(i+1)*d-0.001)*1000)/1000}));};
+  const intro=spread("In April of 1973, a concrete wall fell into the Mississippi River.",0,9.03);
+  const setup=spread("The Mississippi River had been trying to leave its own bed for more than 100 years.",56.134,60.973);
+  const middle=spread("It had found a shorter way to the sea.",61.694,63.394);
+  const question=spread("Why would the biggest river in America want to leave its own bed?",66.373,70.053);
+  const flow=spread("The Low Sill was taking more water than it had ever taken. Around half a million cubic feet every second went through those gates.",1001,1010.74);
+  const end=spread("The river is still pushing.",2000,2004);
+  const r=pickOpeningTeaser([...intro,...setup,...middle,...question,...flow,...end],{totalSeconds:2150.52});
+  assert.ok(r?.segments);
+  assert.match(r.text,/Mississippi River had been trying/);
+  assert.ok(r.segments[0].from<60 && r.segments[0].to-r.segments[0].from>=5);
+  assert.ok(r.offset+r.segments[0].from>=60 && r.offset<=15);
+  for(const s of r.segments) assert.ok(r.offset+s.from-s.at>=60-.001);
+  const earlier=[...setup,...middle,...question].map(w=>({...w,start:w.start-10,end:w.end-10}));
+  const rejected=pickOpeningTeaser([...intro,...earlier,...flow,...end],{totalSeconds:2150.52});
+  assert.ok(!rejected?.segments || rejected.offset+rejected.segments[0].from>=60);
+});
+
+test("fresh Old River 705: a second question adding real near-loss stakes wins only with its complete spoken context",()=>{
+  const spread=(text,start,end)=>{const w=text.split(" ");const d=(end-start)/w.length;return w.map((text,i)=>({text,start:Math.round((start+i*d)*1000)/1000,end:Math.round((start+(i+1)*d-.001)*1000)/1000}));};
+  const intro=spread("In April of 1973 a concrete wall fell into the Mississippi River.",0,9.03);
+  const premise=spread("The Mississippi River had been trying to leave its own bed for more than 100 years.",56.134,60.973);
+  const route=spread("It had found a shorter way to the sea.",61.694,63.394);
+  const referent=spread("This one structure was in the way.",64.134,65.714);
+  const first=spread("Why would the biggest river in America want to leave its own bed?",66.373,70.053);
+  const second=spread("And why did the one thing holding it there nearly wash away?",70.873,74.073);
+  const flow=spread("The Low Sill was taking more water than it had ever taken. Around half a million cubic feet every second went through those gates.",1001,1010.74);
+  const end=spread("The river is still pushing.",2000,2004);
+  const make=(r=referent,q=second)=>[...intro,...premise,...route,...r,...first,...q,...flow,...end];
+  const words=make();
+  const chosen=pickOpeningTeaser(words,{totalSeconds:2150.52});
+  assert.ok(chosen?.segments);
+  assert.match(chosen.text,/shorter way to the sea.*structure was in the way.*nearly wash away/);
+  assert.doesNotMatch(chosen.text,/Why would the biggest river/);
+  assert.ok(chosen.offset<=15);
+  assert.ok(chosen.segments.every(s=>chosen.offset+s.from-s.at>=60-.001));
+  const moved=withTeaser(words,chosen);
+  assert.deepEqual(withoutTeaser(moved.words,{offset:moved.offset,head:moved.headWords}),words);
+  const ungrounded=spread("This was a strange and unexpected decision.",64.134,65.714);
+  assert.match(pickOpeningTeaser(make(ungrounded),{totalSeconds:2150.52}).text,/Why would the biggest river/);
+  const noNewRisk=spread("And why did it keep moving that way?",70.873,74.073);
+  assert.match(pickOpeningTeaser(make(referent,noNewRisk),{totalSeconds:2150.52}).text,/Why would the biggest river/);
 });

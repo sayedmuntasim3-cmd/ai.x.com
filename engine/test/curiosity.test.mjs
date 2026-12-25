@@ -79,3 +79,32 @@ test("planted questions get a whoosh as they open and an impact where the film a
   const none = planRetentionBeats({ shots, words: [], duration: 60, loops: [{ ...loops[0], planted: false }] });
   assert.equal(none.edit.scenes.flatMap((e) => e.hits ?? []).length, 0);
 });
+
+test("cross-niche planted questions are supported by the actual answer, not a headcount, revenue or unrelated discovery", () => {
+  const q = narration => plantQuestions([
+    { sc:"Intro", start:0, end:60, narration:"The story begins here." },
+    { sc:"Proof", start:60, end:90, narration },
+  ], {duration:150});
+  for (const line of [
+    "Ten people visited the museum.",
+    "Five workers crossed the road.",
+    "The rainforest contains 3 million insects.",
+    "The company reported revenue of 20 million dollars.",
+    "The archaeologists lowered a camera.",
+    "Scientists found a fossil.",
+    "The fossil contained cracks.",
+    "Three workers were not killed.",
+    "The company might have spent 5 million dollars.",
+  ]) {
+    const loops = q(line);
+    assert.ok(!loops.some(l => ["toll","cost","warning","blame"].includes(l.kind)), line);
+  }
+  assert.equal(q("Ten workers died.")[0]?.kind, "toll");
+  assert.equal(q("The restoration cost 5 million dollars.")[0]?.kind, "cost");
+  assert.equal(q("The biologist discovered a new species.")[0]?.kind, "found");
+  assert.equal(q("Researchers discovered a new species.")[0]?.kind, "found");
+  assert.equal(q("The creature survives by producing its own light.")[0]?.kind, "adaptation");
+  assert.equal(q("The machine works by concentrating sunlight.")[0]?.kind, "mechanism");
+  assert.equal(q("The forest adapted by growing deeper roots.")[0]?.kind, "adapted");
+  assert.equal(q("The cave extends 20 kilometers.")[0]?.kind, "scale");
+});

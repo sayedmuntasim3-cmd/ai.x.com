@@ -7,6 +7,8 @@
  * and what to re-check, so the picture and the voice stay as recorded.
  */
 
+import { openingStorySignal } from "./opening-hook.mjs";
+
 /** @typedef {{ sc: string, start?: number, end?: number, narration: string }} Line */
 /** @typedef {{ role: string, scene: string, code: string, severity: "warn" | "block", detail: string, fix: string }} AgentFinding */
 
@@ -173,7 +175,7 @@ export function storyExposition(lines, o = {}) {
 
 /**
  * audience-first-minute: the opening must earn the viewer's stay. A first sentence that opens with an
- * announcement ("In this video", "Today we") or carries no concrete number, name or place is a finding:
+ * announcement ("In this video", "Today we") or has no concrete story beat is a finding:
  * the hook has to land on something specific in the first breath.
  * @param {Line[]} lines
  * @returns {AgentFinding[]}
@@ -185,9 +187,9 @@ export function audienceFirstMinute(lines) {
   if (!first) return out;
   const s = sentencesOf(first.narration)[0] ?? "";
   const announce = /^\s*(in this (?:video|film|documentary)|today we (?:look|explore|tell)|welcome to|let me (?:tell|show)|in this episode|hello (?:and welcome|everyone))/i;
-  if (announce.test(s)) out.push({ role: "audience-first-minute", scene: first.sc, code: "announcing-opener", severity: "warn", detail: `the opening announces instead of landing ("${s.slice(0, 90)}")`, fix: "Open on a concrete number, name or place; cut the announcement." });
-  const concrete = /\b\d[\d,.]*\b|[A-Z][a-z]+ (?:Dam|Bridge|Space|Center|City|Island|Mountain|River|Canal|Plant|Tower|Ship|Station)/.test(s);
-  if (!concrete) out.push({ role: "audience-first-minute", scene: first.sc, code: "no-concrete-hook", severity: "warn", detail: `the first sentence carries no number, name or place ("${s.slice(0, 90)}")`, fix: "Give the viewer one specific thing in the first breath." });
+  if (announce.test(s)) out.push({ role: "audience-first-minute", scene: first.sc, code: "announcing-opener", severity: "warn", detail: `the opening announces instead of landing ("${s.slice(0, 90)}")`, fix: "Open on the subject’s specific action, discovery, stakes, contrast or question; cut the announcement." });
+  const concrete = openingStorySignal(s);
+  if (!concrete) out.push({ role: "audience-first-minute", scene: first.sc, code: "no-concrete-hook", severity: "warn", detail: `the first sentence has no specific action, quantity, contrast or question ("${s.slice(0, 90)}")`, fix: "Give the viewer a concrete reason to stay in the first breath: the real stakes, a discovery, a surprising specific fact, or an answerable question." });
   return out;
 }
 

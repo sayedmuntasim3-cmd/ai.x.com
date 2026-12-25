@@ -18,7 +18,7 @@ test("box 12: the proof numbers of a fixture film, each miss naming the file tha
   assert.equal(by.blackFrames.value, 1);
   assert.equal(by.freezes.ok, true);
   assert.equal(by.cardsDrawn.ok, false, "3 planned, 2 drawn");
-  assert.equal(by.firstThirtyCuts.value, 10);
+  assert.equal(by.firstThirtyCuts.value, 9);
   assert.equal(by.syncOffsets.ok, true);
   assert.equal(by.masterGate.ok, true);
   assert.equal(by.softPictures.ok, false);
@@ -61,6 +61,21 @@ test("distinctPictures: a held picture (contiguous) shows no new picture and is 
   assert.equal(d?.value, 1);
   const r = p.numbers.find((n) => n.id === "repeatsWithin60");
   assert.equal(r?.value, 0);
+});
+
+test("opening cuts do not count the opening frame or a continuous take split into beats", () => {
+  const video = [
+    { start: 0, end: 3, type: "clip", url: "a", still: true },
+    { start: 3, end: 6, type: "clip", url: "a", still: true },
+    { start: 6, end: 9, type: "clip", url: "b", sourceIn: 10 },
+    { start: 9, end: 12, type: "clip", url: "b", sourceIn: 13 },
+    { start: 12, end: 31, type: "clip", url: "c", sourceIn: 0 },
+    { start: 31, end: 35, type: "clip", url: "d" },
+  ];
+  const n = proofNumbers({ video }).numbers.find(n => n.id === "firstThirtyCuts");
+  assert.equal(n.value, 2);
+  assert.equal(n.ok, false);
+  assert.match(n.reason, /not a rendered cut count/);
 });
 
 test("cards drawn: the renderer's own planned and drawn counts, 3D included, and a card found empty is not a drawn card", () => {
