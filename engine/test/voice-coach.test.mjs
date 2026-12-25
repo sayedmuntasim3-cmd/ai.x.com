@@ -60,3 +60,29 @@ test("real 722 timing: an empty question announcement must not pass the early ce
   assert.equal(implicit.measured.firstExplicitQuestionAt, null);
   assert.equal(implicit.measured.openingQuestionEvidence, "unverified");
 });
+
+test("full-film editorial evidence follows a real opening question past the local-loop window, without automatic credit", () => {
+  const question="Why did experienced operators dismiss a warning?";
+  const words=[...timed(question,3),...timed(question,65),
+    ...timed("The operators found a warning in the first gauge reading.",330),
+    ...timed("Researchers discovered something about a distant planet.",560),
+    ...timed("The warning became ordinary because previous alarms had not led to danger.",850),
+    ...timed("The operators had confused a familiar reading with a safe one.",1000)];
+  const r=voiceCoach({words});
+  assert.equal(r.openingArc.opening.text,question);
+  assert.equal(r.openingArc.status,"editor-review");
+  assert.ok(r.openingArc.progress.some(p=>p.start===330));
+  assert.ok(r.openingArc.progress.some(p=>p.start===850));
+  assert.ok(!r.openingArc.progress.some(p=>p.start===560 || p.start===65));
+  assert.equal(r.openingArc.ending.at(-1).start,1000);
+  assert.match(voiceCoachMarkdown(r,"en"),/not verified payoffs/);
+});
+test("an implicit explanatory promise is a review candidate, not a required rhetorical question",()=>{
+  const r=voiceCoach({words:[...timed("This looks like an ordinary garbage site.",2),...timed("We will show you how waste becomes an electricity source.",15),...timed("The electricity source changed the economics.",500),...timed("The facility supplies power to homes.",800)]});
+  assert.equal(r.openingArc.opening.kind,"promise");
+  assert.equal(r.measured.openingQuestionEvidence,"unverified");
+  assert.equal(r.openingArc.status,"editor-review");
+  const flat=voiceCoach({words:[...timed("Here is the question.",2),...timed("A new building was constructed.",200)]});
+  assert.equal(flat.openingArc.status,"unverified");
+  assert.equal(flat.openingArc.opening,null);
+});

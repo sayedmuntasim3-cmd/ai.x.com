@@ -708,3 +708,5 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
+
+- **25 Dec 2026 (BD), hook continuation #697:** Whole-film study: four published transcripts + 348 seek-preview images across openings, progression and endings (~114 minutes). Added bounded, source-timed opening-to-ending editorial review to existing voice coach, including actual 722 question and closing evidence; not an automated payoff verdict. See docs/missions/hook10/full-film-arc-2026-12-25.md. Draft; no merge or production publish.

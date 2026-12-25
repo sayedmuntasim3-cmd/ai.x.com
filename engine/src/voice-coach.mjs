@@ -64,6 +64,49 @@ export function substantiveQuestion(text, wordCount) {
   return wordCount >= 5 && /\?\s*$/.test(text) && /^(?:(?:and|but|so)\s+)?(?:why|how|what|when|where|which|who)\b/i.test(text) && !/^(?:(?:and|but|so)\s+)?(?:what happens next|what happened next|what does that mean)\s*\?$/i.test(text);
 }
 
+/** Explicit invitations or future explanations can carry a film without an interrogative.
+ * These are candidates for editorial review, never a score or proof of a completed promise. */
+const ARC_PROMISE = /\b(?:show (?:you|us) (?:how|why|what)|(?:find|figure) out (?:why|how|what)|(?:to understand|to (?:really )?appreciate)\b[^.!?]{0,140}\b(?:need|have) to|what (?:the )?(?:investigations?|researchers?|scientists?) (?:found|discovered)\b[^.!?]{0,90}\bwould)\b/i;
+const ARC_GENERIC = new Set("about after again around because before being could every first going happened have here looked might people really should something still their there these thing those through today under very was were what where which while will with would years your from into than them themselves hundred thousands million billion theirs ourselves yourself many much that this they".split(" "));
+const arcTerms = (/** @type {string} */ text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !ARC_GENERIC.has(w)).map((w) => w.slice(0,4)) ?? []);
+const ARC_PROGRESS = /\b(?:because|as a result|therefore|meant|means|found|discovered|revealed|showed|explained|instead|changed|led to|made (?:it|the)|allowed|enabled|so that|became|explanation|decision|treated|interpreted|assumed|dismissed|accepted|decided|concluded|mistook|ignored)\b/i;
+/**
+ * Full-film check of the opening's promise. It scans the actual timed voice from
+ * beginning to end, preserving source text; candidates are not semantic proof.
+ * A long-arc answer can arrive well after the local-loop 240s window and can
+ * consist of several sections rather than one magic "because" sentence.
+ * @param {ReturnType<typeof sentencesOf>} sentences
+ */
+export function openingArcReview(sentences) {
+  const total = sentences.at(-1)?.end ?? 0;
+  const opening = sentences.filter((s) => s.start < 120).find((s) => substantiveQuestion(s.text,s.wordCount) || ARC_PROMISE.test(s.text));
+  const ending = sentences.filter((s) => s.end > total - 90).map(({text,start,end}) => ({text,start,end}));
+  if (!opening) return { status: "unverified", opening: null, progress: [], ending };
+  const context = sentences.filter((s) => s.start <= opening.start && s.end > opening.start - 30);
+  const exact = opening.text.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const terms = arcTerms(opening.text);
+  const supporting = arcTerms(context.map((s) => s.text).join(" "));
+  const start = Math.max(120,opening.end);
+  if (total <= start) return {status:"editor-review",opening:{text:opening.text,start:opening.start,end:opening.end,kind:substantiveQuestion(opening.text,opening.wordCount)?"question":"promise"},progress:[],ending};
+  /** @type {{start:number,end:number,text:string,matched:string[]}[]} */
+  const progress = [];
+  // One candidate from each third of the remaining narrative; an absent
+  // candidate is not a claim that no answer exists (synonyms and visuals matter).
+  for(let k=0;k<3;k++) {
+    const lo = start+(total-start)*k/3, hi = start+(total-start)*(k+1)/3;
+    const choices = sentences.filter((s) => s.start >= lo && s.start < hi && !s.question &&
+      s.text.toLowerCase().replace(/[^a-z0-9]/g,"") !== exact && ARC_PROGRESS.test(s.text)).map((s) => ({
+      s, matched:[...arcTerms(s.text)].filter((w)=>terms.has(w)), support:[...arcTerms(s.text)].filter((w)=>supporting.has(w))
+    })).filter((x)=>x.matched.length>0).sort((a,b)=>b.matched.length-a.matched.length || b.support.length-a.support.length || a.s.start-b.s.start);
+    const choice=choices[0];
+    if(choice) {
+      const passage=sentences.filter((s)=>s.start >= choice.s.start-12 && s.end <= choice.s.end+30);
+      progress.push({text:passage.map((s)=>s.text).join(" "),start:passage[0]?.start ?? choice.s.start,end:passage.at(-1)?.end ?? choice.s.end,matched:choice.matched});
+    }
+  }
+  return {status:"editor-review",opening:{text:opening.text,start:opening.start,end:opening.end,kind:substantiveQuestion(opening.text,opening.wordCount)?"question":"promise"},progress,ending};
+}
+
 /** The first 8 words of a sentence, for a quote. @param {string} t */
 const lead = (t) => { const w = t.split(/\s+/); return w.slice(0, 10).join(" ") + (w.length > 10 ? "…" : ""); };
 /** @param {number} s */
@@ -139,7 +182,7 @@ export function voiceCoach(o = {}) {
   return {
     version: 1, seconds: round1(total), sentences: s.length, targets: T,
     measured: { firstNumberAt: firstNum ? round1(firstNum.start) : null, firstStakeAt: firstStake ? round1(firstStake.start) : null, firstExplicitQuestionAt: firstQuestion ? round1(firstQuestion.start) : null, firstExplicitQuestionCompleteAt: firstQuestion ? round1(firstQuestion.end) : null, openingQuestionEvidence: questionEvidence, longestLoopGap: Math.round(gap), longestAbstractRun: Math.round(best.len), loops, payoffs },
-    leavePoints: leave, strongest, tips: tips.slice(0, 5),
+    leavePoints: leave, strongest, tips: tips.slice(0, 5), openingArc: openingArcReview(s),
   };
 }
 
@@ -192,6 +235,15 @@ export function voiceCoachMarkdown(r, lang = "en") {
   for (const p of r.leavePoints) lines.push(`- **${clock(p.at)}** — ${L(p.why)} “${p.quote}”`);
   lines.push("", `## ${L(both("voice.coach.strongHead"))}`, "");
   lines.push(r.strongest ? `“${r.strongest.quote}” (${clock(r.strongest.at)}) — ${L(r.strongest.why)}${r.strongest.thumbText ? ` ${L(both("voice.coach.thumb", { text: r.strongest.thumbText }))}` : ""}` : L(both("voice.coach.strongNone")));
+  const arc = r.openingArc;
+  if (arc && r.seconds >= 120) {
+    lines.push("", lang === "bn" ? "## শুরুর প্রতিশ্রুতি থেকে শেষের উত্তর: সম্পাদকীয় যাচাই" : "## Opening promise to ending: editorial review", "");
+    lines.push(arc.opening ? `- **${clock(arc.opening.start)}** — ${arc.opening.text}` : (lang === "bn" ? "শুরুর মূল প্রতিশ্রুতি স্বয়ংক্রিয়ভাবে শনাক্ত হয়নি।" : "Opening promise not automatically identified."));
+    for (const p of arc.progress) lines.push(`- **${clock(p.start)}** — ${p.text}`);
+    lines.push("",lang === "bn" ? "শেষের বক্তব্য (মূল প্রশ্নের উত্তর মিলিয়ে দেখুন):" : "Ending (compare against the original promise):");
+    for (const p of arc.ending) lines.push(`- **${clock(p.start)}** — ${p.text}`);
+    lines.push("",lang === "bn" ? "এগুলো সম্ভাব্য প্রমাণ, উত্তর বা দর্শক ধরে রাখার স্বয়ংক্রিয় স্কোর নয়।" : "These are review candidates, not verified payoffs or a viewer-retention score.");
+  }
   lines.push("", `## ${L(both("voice.coach.tipsHead"))}`, "");
   r.tips.forEach((t, i) => lines.push(`${i + 1}. ${L(t)}`));
   lines.push("", `_${L(both("voice.coach.foot", { n: /** @type {any} */ (WATCH_MEASURED).n ?? 0 }))}_`, "");
