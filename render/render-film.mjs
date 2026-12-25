@@ -82,7 +82,7 @@ import { exactShots, keepClock } from "./picture-clock.mjs";
 import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
-import { keepToNamedLines, picturePlainCards, seatBankOnLines } from "../engine/src/bank-lines.mjs";
+import { keepToNamedLines, picturePlainCards, seatBankOnLines, seatNamedDrawings } from "../engine/src/bank-lines.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
@@ -935,7 +935,9 @@ export async function guardTimeline(t, o) {
   const log = o.log ?? (() => {});
   // A newspaper page is never lent from the bank: holds, backdrops and fills copied three 1928 pages onto 24 shots of the St. Francis
   // plan (the pools never asked). A shot that had one on a line about the news keeps it (render/press-pages.mjs).
-  const wholeBank = (o.bank ?? []).filter((/** @type {any} */ e) => !isPressPage(e));
+  // The drawings with their own words (`says`) are no filler: they come last, by the words alone.
+  const wholeBank = (o.bank ?? []).filter((/** @type {any} */ e) => !isPressPage(e) && !e?.says);
+  const drawings = (o.bank ?? []).filter((/** @type {any} */ e) => e?.says);
   // Another structure's picture (`elsewhere`) is in no shared pool: only the line matcher may give it, to a line that names the place.
   if (o.bank) o = { ...o, bank: wholeBank.filter((/** @type {any} */ e) => !e.elsewhere) };
 // J1: no empty shot. Every picture is downloaded and decoded BEFORE any shot is drawn; the ones that cannot be used (missing, over
@@ -1117,6 +1119,9 @@ export async function guardTimeline(t, o) {
   { const pc = picturePlainCards(t.video, wholeBank, { captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
     if (pc.length) log(`Other places: ${pc.length} card(s) of plain words took a picture again, the film's own being few (${pc.slice(0, 4).map((x) => x.id).join(", ")}).`);
     /** @type {any} */ (sum).cardsPictured = pc.length; }
+  { const nd = seatNamedDrawings(t.video, drawings, { captions: t.captions });
+    if (nd.length) log(`Report drawings: ${nd.length} shot(s) show the drawing of the part their words name (${nd.slice(0, 6).map((x) => x.id).join(", ")}).`);
+    /** @type {any} */ (sum).reportDrawings = nd.map((x) => x.id); }
   // Which shots show a thing of the kind and not the film's own: whoever watches the film checks that none can be read as this event.
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }

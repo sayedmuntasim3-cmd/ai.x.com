@@ -114,6 +114,40 @@ export function picturePlainCards(video, bank, o = {}) {
   return out;
 }
 
+/** A drawing shows at most this often: a second time only for another line far from the first. */
+const DRAWING_USES = 2;
+
+/**
+ * The investigation's drawings sit on the lines that name their part (an entry's `says`), and nowhere else: no likeness score decides.
+ * Takes a photograph or a card of plain words; a cold open, an event moment, the first 30 seconds and another drawing stay.
+ * Changes `video` in place. @param {any[]} video @param {any[]} drawings bank entries with `says` @param {{ captions?: any[] }} [o]
+ * @returns {{ id: string, url: string }[]}
+ */
+export function seatNamedDrawings(video, drawings, o = {}) {
+  const rows = (drawings ?? []).filter((e) => e?.says?.length && e.url);
+  /** @type {{ id: string, url: string }[]} */ const out = [];
+  if (!rows.length) return out;
+  const moves = video.filter((v) => v?.move).map((v) => v.move);
+  for (const v of video) {
+    if (Number(v.start) < 30 || v.coldOpen || v.moment) continue;
+    if (!(v.type === "clip" || (v.type === "card" && strategyKind(v) === "kinetic"))) continue;
+    const line = plain(`${v.said ?? ""} ${spokenOver(o.captions, Number(v.start), Number(v.end))}`);
+    const near = (/** @type {string} */ url) => video.some((x) => x !== v && x.url === url && Number(x.start) < Number(v.end) + NO_REPEAT_SECONDS && Number(x.end) > Number(v.start) - NO_REPEAT_SECONDS);
+    const uses = (/** @type {string} */ url) => video.filter((x) => x.url === url).length;
+    // The longest words the line says first: "blind shear ram" before "blowout preventer".
+    const found = rows.map((e) => ({ e, n: Math.max(0, ...e.says.filter((/** @type {string} */ w) => line.includes(plain(w))).map((/** @type {string} */ w) => w.length)) }))
+      .filter((x) => x.n > 0 && uses(x.e.url) < DRAWING_USES && !near(x.e.url)).sort((a, b) => b.n - a.n || uses(a.e.url) - uses(b.e.url));
+    const pick = found[0]?.e;
+    if (!pick || rows.some((e) => e.url === v.url)) continue;
+    for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "mechFill", "backdrop", "eyes", "relevance", "bankLine", "crop", "focus", "frame", "speed", "colour", "colourised", "detail", "punchIns"]) delete v[f];
+    Object.assign(v, { type: "clip", shotType: "document", url: pick.url, sourceIn: 0, still: true, motion: "push", held: false, smallDocument: true });
+    wearRecord(v, pick);
+    if (!v.move) fillMove(v, moves);
+    out.push({ id: String(v.id), url: pick.url });
+  }
+  return out;
+}
+
 const dot = (/** @type {ArrayLike<number>} */ a, /** @type {ArrayLike<number>} */ b) => { let n = 0; for (let k = 0; k < a.length; k += 1) n += a[k] * b[k]; return n; };
 
 /**

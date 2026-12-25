@@ -175,20 +175,20 @@ export const BANK_TOPICS = Object.freeze([
     // The investigation's own drawings (U.S. Chemical Safety Board, a federal agency), one region of a page each, looked at one by one (25 Dec):
     // most lines of this film speak of a part of the well or the blowout preventer that no camera saw. [id, pdf, page, [x, y, w, h] of the page, title, caption]
     figures: [
-      ["dwh-csb-bop", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 29, [0.2, 0.135, 0.62, 0.645], "The Deepwater Horizon blowout preventer", "CSB drawing of the blowout preventer, the five-story stack of valves on the sea floor, with its blind shear ram, pipe rams and control pods."],
-      ["dwh-csb-riser", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 18, [0.08, 0.066, 0.86, 0.754], "Rig, riser and blowout preventer", "CSB drawing of the floating rig joined by a long riser to the blowout preventer on the sea floor, a mile of water below."],
-      ["dwh-csb-mud", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 20, [0.17, 0.07, 0.68, 0.73], "Drilling mud goes down the pipe and back up", "CSB drawing of drilling mud pumped down the drill pipe, through the drill bit and back up to the rig; the weight of the mud column holds back the oil and gas."],
-      ["dwh-csb-cement", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 24, [0.27, 0.07, 0.46, 0.5], "Cementing the casing at the bottom of the well", "CSB drawing of the cement job: cement slurry pumped down the casing and up around it to seal the well."],
-      ["dwh-csb-abandon", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 26, [0.33, 0.155, 0.34, 0.52], "Replacing mud with seawater to leave the well", "CSB drawing of temporary abandonment: the heavy mud taken out and replaced with seawater above a cement plug."],
-      ["dwh-csb-map", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 12, [0.11, 0.205, 0.79, 0.28], "Where the Macondo well is", "CSB map of the Gulf of Mexico with the Macondo well, Mississippi Canyon Block 252, off the coast of Louisiana."],
-      ["dwh-csb-annular", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 19, [0.11, 0.13, 0.2, 0.49], "The annular preventer closes around the pipe", "CSB drawing of an annular preventer, a rubber ring that squeezes shut around the drill pipe or an open hole."],
-      ["dwh-csb-ram", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 20, [0.3, 0.232, 0.4, 0.29], "Pipe rams close around the drill pipe", "CSB drawing of a pipe ram, open and closed, sealing the space around the drill pipe."],
-      ["dwh-csb-panel", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 24, [0.1, 0.09, 0.82, 0.64], "The button, the cables and the control pods", "CSB drawing: a pushbutton on a control panel on the rig sends an electronic signal down the cable to the blue and yellow control pods."],
-      ["dwh-csb-battery", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 26, [0.29, 0.2, 0.42, 0.575], "Batteries and solenoid valve inside a control pod", "CSB drawing of the batteries, computers and solenoid valve inside a control pod of the blowout preventer."],
-      ["dwh-csb-timeline", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 29, [0.11, 0.065, 0.78, 0.335], "The night of April 20: gas rising to the rig", "CSB chart of oil and gas rising up the well after the negative pressure test, from the first flow to the explosion at 9:49."],
-      ["dwh-csb-wires", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 37, [0.13, 0.42, 0.75, 0.21], "A miswired solenoid valve", "CSB photograph and drawing of the miswired solenoid valve from a control pod: a critical valve wired wrong."],
-      ["dwh-csb-shear", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 43, [0.2, 0.115, 0.62, 0.45], "The blind shear ram and the off-center drill pipe", "CSB drawing of the blind shear ram blades: they cut a centered drill pipe and seal the well, but miss a buckled pipe."],
-      ["dwh-csb-buckle", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 45, [0.11, 0.065, 0.8, 0.45], "How pressure bent the drill pipe", "CSB drawing of pipe buckling: a large difference between the pressure inside and outside bends the drill pipe."],
+      ["dwh-csb-bop", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 29, [0.2, 0.135, 0.62, 0.645], "The Deepwater Horizon blowout preventer", "CSB drawing of the blowout preventer, the five-story stack of valves on the sea floor, with its blind shear ram, pipe rams and control pods.", ["blowout preventer", "last line of defense", "five-story machine"]],
+      ["dwh-csb-riser", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 18, [0.08, 0.066, 0.86, 0.754], "Rig, riser and blowout preventer", "CSB drawing of the floating rig joined by a long riser to the blowout preventer on the sea floor, a mile of water below.", ["riser", "mile deep", "mile under"]],
+      ["dwh-csb-mud", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 20, [0.17, 0.07, 0.68, 0.73], "Drilling mud goes down the pipe and back up", "CSB drawing of drilling mud pumped down the drill pipe, through the drill bit and back up to the rig; the weight of the mud column holds back the oil and gas.", ["column of mud", "drilling mud", "mud is heavy"]],
+      ["dwh-csb-cement", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 24, [0.27, 0.07, 0.46, 0.5], "Cementing the casing at the bottom of the well", "CSB drawing of the cement job: cement slurry pumped down the casing and up around it to seal the well.", ["cement job", "cement"]],
+      ["dwh-csb-abandon", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 26, [0.33, 0.155, 0.34, 0.52], "Replacing mud with seawater to leave the well", "CSB drawing of temporary abandonment: the heavy mud taken out and replaced with seawater above a cement plug.", ["temporary abandonment", "seawater"]],
+      ["dwh-csb-map", "https://csb.gov/assets/1/6/Vol_1_Final.pdf", 12, [0.11, 0.205, 0.79, 0.28], "Where the Macondo well is", "CSB map of the Gulf of Mexico with the Macondo well, Mississippi Canyon Block 252, off the coast of Louisiana.", ["macondo well", "miles off"]],
+      ["dwh-csb-annular", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 19, [0.11, 0.13, 0.2, 0.49], "The annular preventer closes around the pipe", "CSB drawing of an annular preventer, a rubber ring that squeezes shut around the drill pipe or an open hole.", ["annular"]],
+      ["dwh-csb-ram", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 20, [0.3, 0.232, 0.4, 0.29], "Pipe rams close around the drill pipe", "CSB drawing of a pipe ram, open and closed, sealing the space around the drill pipe.", ["pipe ram", "pipe rams"]],
+      ["dwh-csb-panel", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 24, [0.1, 0.09, 0.82, 0.64], "The button, the cables and the control pods", "CSB drawing: a pushbutton on a control panel on the rig sends an electronic signal down the cable to the blue and yellow control pods.", ["button", "control pod", "control pods", "cables"]],
+      ["dwh-csb-battery", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 26, [0.29, 0.2, 0.42, 0.575], "Batteries and solenoid valve inside a control pod", "CSB drawing of the batteries, computers and solenoid valve inside a control pod of the blowout preventer.", ["battery", "batteries", "solenoid"]],
+      ["dwh-csb-timeline", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 29, [0.11, 0.065, 0.78, 0.335], "The night of April 20: gas rising to the rig", "CSB chart of oil and gas rising up the well after the negative pressure test, from the first flow to the explosion at 9:49.", ["gas alarms", "half past nine"]],
+      ["dwh-csb-wires", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 37, [0.13, 0.42, 0.75, 0.21], "A miswired solenoid valve", "CSB photograph and drawing of the miswired solenoid valve from a control pod: a critical valve wired wrong.", ["miswired", "miswiring"]],
+      ["dwh-csb-shear", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 43, [0.2, 0.115, 0.62, 0.45], "The blind shear ram and the off-center drill pipe", "CSB drawing of the blind shear ram blades: they cut a centered drill pipe and seal the well, but miss a buckled pipe.", ["shear ram", "shear rams", "blades"]],
+      ["dwh-csb-buckle", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 45, [0.11, 0.065, 0.8, 0.45], "How pressure bent the drill pipe", "CSB drawing of pipe buckling: a large difference between the pressure inside and outside bends the drill pipe.", ["bent", "buckled", "buckling", "differences in pressure"]],
     ],
     picks: [
       // Quiet pictures without a person in view, each looked at (25 Dec): a line that names somebody may not show strangers
@@ -854,7 +854,17 @@ export function bankFillList(assets, topicId, filmText = "") {
     // A picture of another structure of the story is left out of a film that never names it, and stands last in one that does.
     .filter(({ elsewhere }) => !elsewhere || !film || film.includes(shortPlace(elsewhere)))
     .sort((x, y) => Number(Boolean(x.elsewhere)) - Number(Boolean(y.elsewhere)))
-    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
+    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), ...(drawingSays(topicId, r.sourcePageUrl) ? { says: drawingSays(topicId, r.sourcePageUrl) } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
+}
+
+/**
+ * The words a line must say before a bank drawing may stand under it (a seed's `figures`), or nothing for any other picture.
+ * Chosen by likeness alone the blind shear ram stood under "he swam to a rescue boat, got a knife".
+ * @param {string} topicId @param {unknown} sourceUrl @returns {string[] | undefined}
+ */
+export function drawingSays(topicId, sourceUrl) {
+  const id = /[#&]figure=([^&]+)$/.exec(String(sourceUrl ?? ""))?.[1];
+  return id ? BANK_TOPICS.find((t) => t.id === topicId)?.figures?.find((/** @type {any[]} */ f) => f[0] === id)?.[6] : undefined;
 }
 
 /**
@@ -1027,7 +1037,9 @@ export function bankProvider(o = {}) {
       const illustrate = wantsIllustration(query) && !quran;
       // Dec 17: the owner's Meta AI clips (ai-clip) were made to fill the film's shots, so they may serve any shot their
       // name matches, not only a reconstruction; each stays marked aiGenerated, never real archive, and is disclosed.
-      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic) && (illustrate || (a?.kind === "ai-clip" && !quran) || !(a?.aiGenerated === true || a?.kind === "ai-illustration" || a?.kind === "ai-clip")));
+      const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic) && (illustrate || (a?.kind === "ai-clip" && !quran) || !(a?.aiGenerated === true || a?.kind === "ai-illustration" || a?.kind === "ai-clip")))
+        // A drawing with its own words is seated by them (bank-lines.mjs seatNamedDrawings), never by a search.
+        .filter((/** @type {any} */ a) => !drawingSays(topic, a?.sourceUrl));
       if (!assets.length) return [];
       return rankBankAssets(assets.filter(bankLicenceSafe), query, { kind, limit: o.limit ?? 24 })
         .filter((x) => x.relevance > 0)

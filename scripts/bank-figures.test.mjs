@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BANK_TOPICS } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, bankFillList } from "../engine/src/topic-banks.mjs";
+import { seatNamedDrawings } from "../engine/src/bank-lines.mjs";
 import { figureAssets } from "./build-bank.mjs";
 
 const rows = BANK_TOPICS.flatMap((t) => (t.figures ?? []).map((f) => ({ t, f })));
@@ -17,4 +18,17 @@ test("every report drawing names a federal PDF, a page, a region inside it and a
 
 test("a topic without figures asks for nothing", async () => {
   assert.deepEqual(await figureAssets({ id: "x" }, "/nonexistent", { errors: [] }), []);
+});
+
+test("a drawing stands only under the words of its part, never by likeness", () => {
+  const [e] = bankFillList([{ id: "x", file: "x.jpg", title: "The blind shear ram", sourceUrl: "https://csb.gov/a.pdf#page=43&figure=dwh-csb-shear", licence: "US-GOV-PD", kind: "report-figure" }], "deepwater-horizon");
+  assert.ok(e.says.includes("shear ram"));
+  const video = [
+    { id: "a", type: "clip", start: 40, end: 44, url: "raft.jpg" },
+    { id: "b", type: "clip", start: 50, end: 54, url: "beach.jpg" },
+  ];
+  const captions = [{ start: 40, end: 44, text: "got a knife and cut the raft free" }, { start: 50, end: 54, text: "the blind shear ram, a pair of blades" }];
+  assert.deepEqual(seatNamedDrawings(video, [e], { captions }).map((x) => x.id), ["b"]);
+  assert.equal(video[0].url, "raft.jpg");
+  assert.equal(video[1].url, e.url);
 });
