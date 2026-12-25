@@ -1,5 +1,9 @@
 # Picture Boss: where it stands (25 Dec 2026, 04:15 UTC). Resume here; only this first section is needed
 
+## 25 Dec, 04:20 UTC: one boss again
+- By the owner's order the other boss session stopped; this one leads alone. Its waits are taken over (the five bank builds).
+- Down 3 is open again on `claude/pic-d3-own-pictures`: own pictures for Silver Bridge, then Old River. No other Down (limit: two sessions).
+
 ## Newest (true where older lines differ)
 - **#703 (names rule, two judges, subjects, banks of #700) and #702 (BOSS 2) are merged and live** (main 8abc693a). Site checked: health 200, pages load. The last check, "platform", on 8abc693a was still running: look once. PR #700 needs nothing more.
 - **Five bank builds run from main since 04:05 UTC** (limit 300, --no-owner-library): Johnstown 51721615123, St. Francis 51721628764, Oroville 51721642056, Molasses 51721656314, Vajont 51721670745. About an hour each; each stores itself live. When done: conclusion, "stored" or "the stored bank stays" in the log, the sheet in the artifact by eye (how many of 48 are real; trials: 44, 39, 40, 40, 48), and that /api/banks/index.json lists all five (they write the index in parallel: one can lose its entry; then build that one again).
