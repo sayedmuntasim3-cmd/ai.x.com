@@ -10,6 +10,8 @@
 import { IMPACT_TOKENS } from "./motion.mjs";
 import { isKitCard } from "./pacing.mjs";
 
+const GRAPHIC_HIT = "a finished graphic is not shaken";
+
 export const IMPACT_SHAKE = Object.freeze({
   /** An existing shake this close to the hit already covers it (the finish report's window). */
   window: 0.1,
@@ -39,11 +41,24 @@ export function shakeOnImpacts(video, sfx) {
     let cut = false;
     if (shot && Number(shot.end) - at < IMPACT_SHAKE.tail) { const next = out[out.indexOf(shot) + 1]; if (next && next.type !== "black" && Number(next.start) - at <= IMPACT_SHAKE.window) { shot = next; cut = true; } }
     if (!shot) { skipped.push({ token: String(h.token), at, why: "no picture under the hit" }); continue; }
-    if (isKitCard(shot)) { skipped.push({ token: String(h.token), at, why: "a finished graphic is not shaken" }); continue; }
+    if (isKitCard(shot)) { skipped.push({ token: String(h.token), at, why: GRAPHIC_HIT }); continue; }
     const rel = cut ? 0 : Math.round((at - Number(shot.start)) * 1000) / 1000;
     if ((shot.shakes ?? []).some((/** @type {number} */ s) => Math.abs(s - rel) < IMPACT_SHAKE.gap)) { skipped.push({ token: String(h.token), at, why: "a shake already sits within 1 s in the shot" }); continue; }
     shot.shakes = [...(shot.shakes ?? []), rel].sort((a, b) => a - b);
     added += 1;
   }
   return { video: out, report: { hits: hits.length, added, covered, skipped } };
+}
+
+/**
+ * A finished graphic is never shaken, so a drawing does not land with an impact either: its hit becomes the whoosh a drawing arrives with
+ * (Deepwater 51599706635: 6 of 40 impacts fell on drawings). The place, the scene and the level's class stay. Changes `sfx` in place.
+ * @param {any[]} sfx @param {any[]} video @returns {number} how many hits were changed
+ */
+export function softenGraphicHits(sfx, video) {
+  const { report } = shakeOnImpacts(video, sfx);
+  const on = report.skipped.filter((s) => s.why === GRAPHIC_HIT);
+  let n = 0;
+  for (const s of sfx ?? []) if (/^AUTO-/.test(String(s?.token)) && on.some((h) => h.token === s.token && h.at === Number(s.start))) { s.token = "AUTO-WHOOSH"; s.end = Math.round((Number(s.start) + 0.55) * 1000) / 1000; n += 1; }
+  return n;
 }
