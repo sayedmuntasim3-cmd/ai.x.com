@@ -722,3 +722,5 @@ Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered serie
 ## 25 Dec 2026: Picture Down 10 (print pages, AI library order, Old River)
 
 Banks refuse pages of print; the owner's AI library comes after real pictures; Old River +15 public-domain Corps figures (picks build 70/70). No live build with these yet. docs/missions/pictures10/d10.md.
+
+Same day: Johnstown +17 pictures without people (LOC, HABS/HAER, Sanborn 1886), for lines that name a person. Picks build 52/52; no film yet.
