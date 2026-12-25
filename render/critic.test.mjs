@@ -167,13 +167,16 @@ test("v2: every chapter turn must be marked by a new cue or a riser that lands o
 });
 
 test("v2: the hook is scored from the picture and the words, and a weak opening is sent back", () => {
-  const shots = Array.from({ length: 8 }, (_, i) => ({ start: i * 3, end: (i + 1) * 3, type: "clip" }));
+  const shots = Array.from({ length: 8 }, (_, i) => ({ start: i * 3, end: (i + 1) * 3, type: "clip",url:`https://example.invalid/${i}.mp4` }));
   const strong = timeline(shots, { narration: [{ scene: "SC1", start: 0, end: 12, text: "At nineteen he had forty-seven dollars." }] });
+  strong.captions=[{words:"Why did his business survive when others failed?".split(" ").map((text,i)=>({text,start:5+i*.35,end:5+i*.35+.3}))}];
   strong.video[3].counter = true;
-  strong.video[6].title = "The Barber of Memphis";
+  strong.video[4].title = "The Barber of Memphis";
   const good = hookReport(strong);
   assert.ok(good.score >= 9, `a hook with 8 beats, an early title and a short first sentence scores ${good.score}`);
-  assert.equal(good.titleAt, 18);
+  assert.equal(good.titleAt, 12);
+  assert.equal(good.distinctCuts,7);
+  assert.equal(good.audienceQuality,null);
   assert.equal(good.firstSentenceWords, 6);
 
   const slow = timeline(Array.from({ length: 5 }, (_, i) => ({ start: i * 6, end: (i + 1) * 6, type: "clip" })),
@@ -479,4 +482,26 @@ test("a leak, zoom or whip between two samples is not flicker; the same jump lat
   assert.equal(run([at(5.5, 140), at(6, 95)]), 0, "the glow leaving");
   assert.equal(run([at(7.5, 140), at(8, 95)]), 1, "a jump after the glow is flicker");
   assert.equal(run([at(5.5, 140), at(6, 95)], [video[0], { ...video[1], transition: undefined }]), 1, "no transition, flicker");
+});
+
+
+test("hard screen: real Old River 705 pattern (late title/question) is not a 10; repeats and missing timing earn no credit",()=>{
+  const shots=Array.from({length:10},(_,i)=>({start:i*3,end:(i+1)*3,type:"clip",url:`https://example.invalid/${i}.mp4`}));
+  const t=timeline(shots,{narration:[{scene:"SC1",start:0,end:10,text:"The Low Sill was taking more water than ever."}]});
+  t.video[7].title="Old River Control";t.video[1].counter=true;t.video[4].counter=true;
+  t.durationSeconds=2161;
+  t.captions=[{words:"Why would the biggest river in America want to leave its own bed?".split(" ").map((text,i)=>({text,start:84.11+i*.32,end:84.11+i*.32+.3}))}];
+  const h=hookReport(t);assert.equal(h.score,7);assert.equal(h.timingStatus,"late-explicit-or-promise");assert.equal(h.audienceQuality,null);
+  const r=critique(t,{master:{integratedLufs:-14,truePeakDbtp:-2,loudnessRangeLu:8,black:[]}},{channels:2});
+  assert.ok(r.findings.some(f=>f.code==="critic.hookEvidence"));
+  const repeated={...t,video:t.video.map(v=>({...v,url:"https://example.invalid/same.mp4"})),captions:[]};
+  const q=hookReport(repeated);assert.equal(q.distinctCuts,0);assert.equal(q.timingStatus,"unverified");assert.ok(q.score<h.score);assert.equal(q.audienceQuality,null);
+});
+
+test("the hard screen refuses corrupted word clocks without guessing a spoken question",()=>{
+  const t=timeline([{start:0,end:5,type:"clip",url:"https://example.invalid/a.mp4"}],{narration:[{scene:"SC1",start:0,end:8,text:"Why did they choose the wrong reading?"}]});
+  const words="Why did they choose the wrong reading?".split(" ").map((text,i)=>({text,start:i,end:i+.8}));
+  words[3].start=0;
+  t.captions=[{words}];
+  const h=hookReport(t);assert.equal(h.timedWordsUsable,false);assert.equal(h.timingStatus,"unverified");assert.equal(h.audienceQuality,null);
 });
