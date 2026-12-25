@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AGENT_LIMITS, agentsOfFrames, castOf, frameDiff, isBeamFlash, inkOf, lumaStats, neonShare, storyPlace, tiltOf, grayOfRgb } from "./film-agents.mjs";
+import { AGENT_LIMITS, agentsOfFrames, castOf, frameDiff, isBeamFlash, inkOf, lumaStats, neonShare, onScreen, storyPlace, tiltOf, grayOfRgb } from "./film-agents.mjs";
 
 const W = 96, H = 54;
 /** A busy colour picture (deterministic texture) with a base tint. */
@@ -207,4 +207,14 @@ test("a photograph on a kinetic-flagged clip is not read as a drawn card; an emp
   const busy = solid(10, 10, 10); for (let i = 0; i < W * H; i += 1) { const v = (i % 2) * 200 + 20; busy[i * 3] = busy[i * 3 + 1] = busy[i * 3 + 2] = v; }
   const r = film(5, (i) => (i === 1 ? solid(10, 10, 10) : i === 2 ? busy : clean(i)), on);
   assert.deepEqual(role(r, "animation-diagram-builder").findings.map((/** @type {any} */ f) => f.shot), ["S2"]);
+});
+
+test("a plan's out-of-place finding holds only while a picture is on screen for that shot; posture words name nothing", () => {
+  const f = (shot) => ({ shot, code: "critic.pictureOutOfPlace", severity: "block" });
+  const video = [{ id: "S1-1.2", url: "https://x.example.org/a.jpg" }, { id: "S2-1", url: null, type: "card" }, { id: "S3-1-V4", url: null }];
+  assert.deepEqual(onScreen([f("S1-1"), f("S2-1"), f("S3-1"), f("S4-1"), { shot: "S4-1", code: "critic.tilted" }], video).map((x) => `${x.shot} ${x.code}`), ["S1-1 critic.pictureOutOfPlace", "S4-1 critic.tilted"]);
+  const lines = [{ start: 0, end: 10, narration: "The oil had stopped." }, { start: 200, end: 210, narration: "He was standing beside the astronaut." }];
+  const at = (subject) => storyPlace([{ id: "A", start: 0, end: 5, subject, type: "live-video" }], lines, { far: 60, near: 5 }).findings.length;
+  assert.equal(at("oil rig standing beside"), 0);
+  assert.equal(at("astronaut standing beside"), 1, "a word that names something, said only far away, still blocks");
 });

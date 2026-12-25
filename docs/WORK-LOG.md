@@ -9,6 +9,10 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **Later the same day:** held scenes take a free shot beside them and second showings give way: Johnstown 28 of 70, Deepwater 29, Teton 18 of the 19 its script says. Repeat shots still open for new scenes: 58, 42, 73 (`commission/needed.json`). St. Francis and Old River have no replayable run.
 - **Not proven:** no real ordered file matched, checked or drawn; floor and margin are guesses.
 
+## 25 Dec 2026, one picture six times after #703 (claude/pic-distinct, not merged)
+
+- Cause: the names rule had four quiet pictures for 17 shots (Deepwater 725). Most showings 6 -> 4 on a replay; distinct stays 220 (main) of 279. Details and what is not proven: `docs/missions/pictures10/distinct.md`.
+
 ## 25 Dec 2026: Maya voice, owner's explicit choice
 
 - Existing Ember `zupona-narrator-f2` now visible as Maya, female #1; Rim #2. No recipe, original audio file, synthesis backend, or male choice changed. Owner auditioned the actual Ember 722 hook review. Verify picker, preview bytes and API dispatch; no new synthesis needed.
@@ -707,7 +711,13 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
 
+## 25 Dec 2026: Picture Down 10 (stored banks)
+Cut bank builds are now weighed by usable pictures; newspaper search capped at 6 min; kinds refused after looking at 48 pictures of each live bank; 53 Teton report pictures added. No upload, no film has used them. Notes: docs/missions/pictures10/d10.md.
+
 ## 2026-12-25: broken-frame blockers of films 724 and 725 (branch claude/pic-gate-frames)
 Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
 still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
 Left: prove on the next full film.
+
+## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
+Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.
