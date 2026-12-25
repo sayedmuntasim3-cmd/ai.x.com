@@ -796,3 +796,8 @@ Same day: Johnstown +17 pictures without people (LOC, HABS/HAER, Sanborn 1886), 
 Film 728's thumbnails drawn again with main's code (thumbs-redo run 51835178889): one real fault, the white-hot middle of the fire went grey-green
 inside a yellow edge. Fixed in `storm()` (`render/thumb-panel.py`). New full film with the new look started on main: run 51835145964 (id 751,
 Deepwater v5, self-test). Its own thumbnails are drawn without this fix; redo them with thumbs-redo when it ends.
+
+## 25 Dec 2026: the five v5 scripts open by the YouTube rules (claude/adoring-hopper-fn9f79)
+First question at 0:18-0:20 (was 0:25-1:17), one question and not three, stakes first, a named person inside a minute in four of five. Same facts in a new
+order. `local/script-check.mjs` now reports the opening rules with times; a test holds the five scripts to them. No film has been made from the
+new openings yet, and no viewer number proves them.
