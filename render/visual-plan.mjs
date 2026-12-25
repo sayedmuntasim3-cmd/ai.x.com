@@ -93,14 +93,18 @@ export function applyVisualPlan(video, plan, o = {}) {
     // A reconstruction is a moving picture of the event itself: it may stand in the opening, and the one its place marks `opens` is the first shot.
     if (cinemaIn(m) ? m.at < 3 && !m.opens : inOpening({ start: m.at }, out)) { skip("the film's opening"); continue; }
     const template = String(m.graphic?.template ?? "");
-    const times = [...(shown[template] ?? []), m.at].sort((a, b) => a - b);
-    if (!cinemaIn(m) && times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) { skip("same drawing kind too often"); continue; }
     let first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
     if (first < 0) { skip("no shot there"); continue; }
     // Two reconstructions told in one breath: the second starts when the first leaves, never dropped for a second they share.
     if (cinemaIn(m) && cinemaIn(out[first]) && m.at > out[first].start + 1 && out[first].end - m.at < 2.5 && out[first + 1]) { m.at = out[first].end; first += 1; }
     // A sliver before the word goes to the card, not to a flash of picture.
     const from = m.at - out[first].start < PLAN.keep ? out[first].start : m.at;
+    // Enforce the existing variety law on the actual placed start, including
+    // absorbed lead slivers. Only inspect windows containing THIS proposal:
+    // an old crowded window elsewhere cannot forbid all later explanations.
+    const times = [...(shown[template] ?? []), from].sort((a,b)=>a-b);
+    if (!cinemaIn(m) && times.some(a=>a<=from && from<a+LAW.templateWindow &&
+        times.filter(t=>t>=a&&t<a+LAW.templateWindow).length>LAW.templateCount)) { skip("same drawing kind too often"); continue; }
     const seconds = planSeconds(m, from, words);
     let to = from + seconds;
     let last = first;

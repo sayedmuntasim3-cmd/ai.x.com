@@ -232,3 +232,33 @@ test("Old River eddy and scour never draw the wing wall's failure before the spo
   assert.equal(fall.graphic.data.parts.filter(p=>p.failAt===1).length,1);
   assert.ok(plan.moments.indexOf(eddy)<plan.moments.indexOf(sand)&&plan.moments.indexOf(sand)<plan.moments.indexOf(fall));
 });
+
+test("variety rule uses final placed start and does not block unrelated windows forever",()=>{
+  const video=Array.from({length:110},(_,i)=>({id:`v${i}`,type:"clip",url:`u${i}`,still:true,start:i*5,end:i*5+5,frames:150}));
+  const g={template:"mechanism",data:{title:"Mechanism",steps:["Hold","Move"],parts:[]}};
+  // An already-crowded window from the initial timeline must not reject
+  // a later unrelated authored drawing.
+  for(const i of [8,10,12,14])video[i]={...video[i],type:"card",graphic:g};
+  const later=applyVisualPlan(video,{moments:[{at:400,seconds:5,quote:"later",graphic:g}]});
+  assert.equal(later.placed.length,1);
+  const inside=applyVisualPlan(video,{moments:[{at:100,seconds:5,quote:"inside",graphic:g}]});
+  assert.equal(inside.placed.length,0);assert.equal(inside.left[0].why,"same drawing kind too often");
+  const clean=Array.from({length:100},(_,i)=>({id:`p${i}`,type:"clip",url:`u${i}`,start:i*5,end:i*5+5,frames:150}));
+  // Same first window: nominal would lie beyond 300s, but absorbing its
+  // short lead sliver moves the actual start to 339.8, inside [40,340).
+  for(const i of [8,10,12])clean[i]={...clean[i],type:"card",graphic:g};
+  const k=68;clean[k]={...clean[k],start:339.8,end:345};clean[k-1]={...clean[k-1],end:339.8};
+  const shifted=applyVisualPlan(clean,{moments:[{at:340.3,seconds:5,quote:"shifted",graphic:g}]});
+  assert.equal(shifted.placed.length,0);assert.equal(shifted.left[0].why,"same drawing kind too often");
+});
+
+test("Old River camera and cement reveals are authored to the actual spoken discovery and completion",()=>{
+  const plan=JSON.parse(readFileSync(new URL("22-old-river-control-v5.visuals.json",dir),"utf8"));
+  const camera=plan.moments.find(m=>m.graphic?.data?.title==="Under the floor");
+  const cement=plan.moments.find(m=>m.graphic?.data?.title==="Filling the hollow");
+  assert.equal(camera.actionQuote,"were fish");
+  assert.equal(cement.actionQuote,"solid block");
+  assert.ok(camera.graphic.data.parts.filter(p=>p.to?.step===0).length===2,"cable and camera body travel together in first phase");
+  assert.ok(camera.graphic.data.parts.filter(p=>p.step===1).length===2,"only the fish appear in the discovery phase");
+  assert.ok(cement.graphic.data.parts.some(p=>p.to?.step===1),"partial fill expands at the completion cue");
+});
