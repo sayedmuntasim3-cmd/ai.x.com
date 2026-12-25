@@ -8,7 +8,7 @@
  * times together by one constant keeps every later time (captions, chapters, music cues, moments) true without a second clock.
  */
 
-import { sentencesOf as coachSentences, voiceCoach } from "./voice-coach.mjs";
+import { sentencesOf as coachSentences, substantiveQuestion, voiceCoach } from "./voice-coach.mjs";
 import { openingStorySignal, humanRiskEvents } from "./opening-hook.mjs";
 
 export const TEASER = Object.freeze({
@@ -153,24 +153,94 @@ export function pickTeaser(words, o = {}) {
   return { ...best, from: Math.round(from * 1000) / 1000, to: Math.round(to * 1000) / 1000, seconds: Math.round((to - from) * 1000) / 1000 };
 }
 
+/** @typedef {{ from: number, to: number, wordFrom: number, wordTo: number, at: number }} TeaserSource */
+/** @typedef {NonNullable<ReturnType<typeof pickTeaser>> & { segments?: TeaserSource[], gapSeconds?: number, offset?: number }} OpeningTeaser */
+const msRound = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
+
+/**
+ * Extend the existing source-bound teaser when the recording itself contains a
+ * specific event and a complete but late opening question. Never invent a line
+ * or choose a far-later re-hook. Keep the original body and its one offset; the
+ * question is heard again only after >=60 s, like the original teaser rule.
+ * If the authentic question is already early, do not delay it beyond the target.
+ * @param {{ text: string, start: number, end: number }[]} words
+ * @param {{ totalSeconds?: number }} [o]
+ * @returns {OpeningTeaser | null}
+ */
+export function pickOpeningTeaser(words, o = {}) {
+  // The base selector's indices are for a timed word list; reject corrupted or
+  // out-of-order lists before choosing slices of the original recording.
+  if (!Array.isArray(words) || words.some((w,i) => !w || !Number.isFinite(w.start) || !Number.isFinite(w.end) || w.start < 0 || w.end < w.start || (i > 0 && w.start < words[i-1].start))) return null;
+  const base = pickTeaser(words, o);
+  if (!base) return null;
+  const total = o.totalSeconds ?? num(words.at(-1)?.end);
+  if (!Number.isFinite(total) || total < 120) return base;
+  const goal = 15, between = 0.25, maxGap = 1.5;
+  const question = teaserSentences(words).find((s) => substantiveQuestion(s.text, s.j - s.i + 1));
+  if (!question || question.from > 90) return base;
+  if (question.to <= goal) return question.to + base.seconds + TEASER.gapSeconds > goal ? null : base;
+  if (!openingStorySignal(base.text) || openingStorySignal(base.text) === "question" || (question.from < base.to && question.to > base.from)) return base;
+  // A pause-split, context-less or speculative fragment must not become the purpose.
+  if (question.i < 1 || question.j + 1 >= words.length || question.to - question.from < 2 || question.to - question.from > 7) return base;
+  const from = msRound(Math.max(num(words[question.i - 1].end) + 0.01, question.from - TEASER.padStart));
+  const to = msRound(Math.min(num(words[question.j + 1].start) - 0.01, question.to + TEASER.padEnd));
+  const at = msRound(base.seconds + between), seconds = msRound(at + to - from);
+  if (!(to > from) || at + question.to - from > goal || seconds > goal - TEASER.gapSeconds) return base;
+  // Same 60 s repeat floor as a single teaser, not a guessed new threshold.
+  const gapSeconds = Math.max(TEASER.gapSeconds, Math.ceil((TEASER.afterSeconds - to) * 1000) / 1000);
+  const offset = msRound(seconds + gapSeconds);
+  if (gapSeconds > maxGap || offset > goal || offset + from - at < TEASER.afterSeconds - 0.001) return base;
+  return { ...base, text: `${base.text} ${question.text}`, seconds, offset, gapSeconds, segments: [
+    { from: base.from, to: base.to, wordFrom: base.wordFrom, wordTo: base.wordTo, at: 0 },
+    { from, to, wordFrom: question.i, wordTo: question.j, at },
+  ] };
+}
+
+/** Validate the persisted two-excerpt recipe; legacy single excerpts keep their old contract.
+ * Throw instead of silently pretending a malformed two-cut recipe is a single cut. @param {any} t @returns {TeaserSource[] | null} */
+export function validatedTeaserSources(t) {
+  if (t?.segments === undefined) return null;
+  if (!Array.isArray(t.segments) || t.segments.length !== 2 || ![t.from,t.to,t.seconds,t.gapSeconds,t.offset].every(Number.isFinite)) throw new Error("Invalid opening teaser sources");
+  /** @type {TeaserSource[]} */
+  const a = t.segments.map((/** @type {any} */ s) => ({ from: Number(s.from), to: Number(s.to), at: Number(s.at), wordFrom: Number(s.wordFrom), wordTo: Number(s.wordTo) }));
+  let end = 0;
+  for (const s of a) {
+    if (![s.from,s.to,s.at,s.wordFrom,s.wordTo].every(Number.isFinite) || s.from < 0 || s.to <= s.from || s.at < end - 0.001 || !Number.isInteger(s.wordFrom) || !Number.isInteger(s.wordTo) || s.wordFrom < 0 || s.wordTo < s.wordFrom) throw new Error("Invalid opening teaser cut");
+    end = s.at + s.to - s.from;
+  }
+  if (a[0].at !== 0 || Math.abs(a[0].from - Number(t.from)) > 0.001 || Math.abs(a[0].to - Number(t.to)) > 0.001 || Math.abs(a[1].at - (a[0].to - a[0].from) - 0.25) > 0.002 || a[0].to-a[0].from < 5 || a[0].to-a[0].from > 10.25 || a[1].to-a[1].from < 2 || a[1].to-a[1].from > 7.25 || (a[0].wordFrom <= a[1].wordTo && a[1].wordFrom <= a[0].wordTo) || (a[0].from < a[1].to && a[1].from < a[0].to) || Math.abs(end - Number(t.seconds)) > 0.002 || t.seconds > 15 || !Number.isFinite(t.gapSeconds) || t.gapSeconds < 0.9 || t.gapSeconds > 1.5 || !Number.isFinite(t.offset) || Math.abs(t.offset - end - t.gapSeconds) > 0.002 || t.offset > 15.001) throw new Error("Invalid opening teaser clock");
+  return a;
+}
+
 /**
  * The words of the film with the teaser in front: the teaser's own words re-timed from 0, every later word moved by
  * one constant. Nothing is added to what the owner said.
  * @param {{ text: string, start: number, end: number }[]} words
- * @param {NonNullable<ReturnType<typeof pickTeaser>>} teaser
+ * @param {OpeningTeaser} teaser
  * @param {{ gapSeconds?: number }} [o]
  */
 export function withTeaser(words, teaser, o = {}) {
-  const gap = o.gapSeconds ?? TEASER.gapSeconds;
+  const gap = o.gapSeconds ?? teaser.gapSeconds ?? TEASER.gapSeconds;
   const offset = Math.round((teaser.seconds + gap) * 1000) / 1000;
   const r = (/** @type {number} */ v) => Math.round(v * 1000) / 1000;
-  const head = words.slice(teaser.wordFrom, teaser.wordTo + 1).map((w) => ({ ...w, start: r(Math.max(0, num(w.start) - teaser.from)), end: r(num(w.end) - teaser.from) }));
+  const segments = validatedTeaserSources(teaser) ?? [{ from: teaser.from, to: teaser.to, wordFrom: teaser.wordFrom, wordTo: teaser.wordTo, at: 0 }];
+  if (teaser.segments && Math.abs(gap - (teaser.gapSeconds ?? 0)) > 0.001) throw new Error("Opening teaser gap does not match its saved recipe");
+  if (teaser.segments && segments.some((s) => !words[s.wordFrom] || !words[s.wordTo] || words[s.wordFrom].start < s.from - 0.001 || words[s.wordTo].end > s.to + 0.001)) throw new Error("Opening teaser words do not match its source window");
+  const head = segments.flatMap((s) => words.slice(s.wordFrom, s.wordTo + 1).map((w) => ({ ...w, start: r(s.at + Math.max(0, num(w.start) - s.from)), end: r(s.at + num(w.end) - s.from) })));
   const rest = words.map((w) => ({ ...w, start: r(num(w.start) + offset), end: r(num(w.end) + offset) }));
-  return { words: [...head, ...rest], offset, teaserSeconds: teaser.seconds, gapSeconds: gap };
+  return { words: [...head, ...rest], offset, teaserSeconds: teaser.seconds, gapSeconds: gap, headWords: head.length };
 }
 
-/** The ffmpeg filter graph that lays the teaser cut, a pause and the whole recording end to end (no overlap, 25 ms fades). @param {NonNullable<ReturnType<typeof pickTeaser>>} t @param {number} gap */
-export function teaserFilter(t, gap = TEASER.gapSeconds) {
+/** The ffmpeg filter graph that lays the teaser cut, a pause and the whole recording end to end (no overlap, 25 ms fades). @param {OpeningTeaser} t @param {number} [gap] */
+export function teaserFilter(t, gap = t.gapSeconds ?? TEASER.gapSeconds) {
+  const segments = validatedTeaserSources(t);
+  if (segments) {
+    if (Math.abs(gap - (t.gapSeconds ?? 0)) > 0.001) throw new Error("Opening teaser gap does not match its saved recipe");
+    const filters = segments.map((s,i) => `[0:a]atrim=start=${s.from}:end=${s.to},asetpts=PTS-STARTPTS,afade=t=in:d=0.025,afade=t=out:st=${Math.max(0,s.to-s.from-0.04).toFixed(3)}:d=0.04,adelay=${Math.round(s.at*1000)}:all=1[t${i}]`);
+    filters.push(`[0:a]asetpts=PTS-STARTPTS,adelay=${Math.round((t.seconds + gap)*1000)}:all=1[m]`);
+    filters.push(`${segments.map((_,i)=>`[t${i}]`).join("")}[m]amix=inputs=${segments.length+1}:normalize=0:duration=longest[o]`);
+    return filters.join(";");
+  }
   const d = t.seconds;
   const ms = Math.round((d + gap) * 1000);
   return `[0:a]atrim=start=${t.from}:end=${t.to},asetpts=PTS-STARTPTS,afade=t=in:d=0.025,afade=t=out:st=${Math.max(0, d - 0.04).toFixed(3)}:d=0.04[t];[0:a]asetpts=PTS-STARTPTS,adelay=${ms}:all=1[m];[t][m]amix=inputs=2:normalize=0:duration=longest[o]`;

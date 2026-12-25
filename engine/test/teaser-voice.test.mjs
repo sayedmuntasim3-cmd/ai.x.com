@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pickTeaser, withTeaser, teaserSentences, teaserFilter, TEASER, withoutTeaser, wordsFitRecording, inferTeaser } from "../src/teaser-voice.mjs";
+import { pickTeaser, pickOpeningTeaser, withTeaser, teaserSentences, teaserFilter, TEASER, withoutTeaser, wordsFitRecording, inferTeaser } from "../src/teaser-voice.mjs";
 
 /** A narration told at 2.5 words a second: each line is a sentence. */
 function narrate(lines) {
@@ -224,4 +224,34 @@ test("actual human stakes and action qualify without a specialist mechanism word
     ...calmLines(24,80)
   ]);
   assert.match(pickTeaser(words)?.text ?? "", /survivors escaped/);
+});
+
+
+// 722: the first explicit question was late, yet it and the human stakes already exist in the voice.
+test("a source-bound two-cut opening fits question by 15s, keeps every body word and repeats after 60s", () => {
+ const question = narrate(["How did experienced people read a warning and talk themselves out of it?"]).map(w=>({...w,start:Math.round((w.start+55)*1000)/1000,end:Math.round((w.end+55)*1000)/1000}));
+ const human = narrate(["More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea."]).map(w=>({...w,start:Math.round((w.start+967.7)*1000)/1000,end:Math.round((w.end+967.7)*1000)/1000}));
+ const begin = narrate(["The story began on a quiet evening at sea.","There was a question that needed attention."]);
+ const tail = narrate(["The investigation examined what had happened."]).map(w=>({...w,start:w.start+1600,end:w.end+1600}));
+ const words = [...begin,...question,...human,...tail];
+ const teaser=pickOpeningTeaser(words,{totalSeconds:1800});
+ assert.ok(teaser?.segments, "two exact excerpts");
+ const placed=withTeaser(words,teaser);
+ const firstQuestion=placed.words.find(w=>w.text==="How");
+ const repeats=placed.words.filter(w=>w.text==="How");
+ assert.ok(firstQuestion.start<15);
+ assert.ok(repeats[1].start-repeats[0].start>=60-0.001);
+ assert.deepEqual(withoutTeaser(placed.words,{offset:placed.offset,head:placed.headWords}).map(w=>[w.text,w.start,w.end]),words.map(w=>[w.text,Math.round(w.start*1000)/1000,Math.round(w.end*1000)/1000]));
+ assert.match(teaserFilter(teaser),/amix=inputs=3/);
+ assert.throws(()=>teaserFilter({...teaser,segments:[teaser.segments[0],{...teaser.segments[1],at:0}]}),/Invalid opening teaser/);
+});
+
+test("do not delay an already early substantive question or force a repeat too soon",()=>{
+ const q=narrate(["Why did the experienced crew ignore the warning?"]);
+ const event=narrate(["More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea."]).map(w=>({...w,start:w.start+130,end:w.end+130}));
+ const tail=narrate(["The record was examined."]).map(w=>({...w,start:w.start+400,end:w.end+400}));
+ const early=pickOpeningTeaser([...q.map(w=>({...w,start:w.start+10,end:w.end+10})),...event,...tail],{totalSeconds:500});
+ assert.equal(early,null);
+ const tooSoon=pickOpeningTeaser([...q.map(w=>({...w,start:w.start+25,end:w.end+25})),...event,...tail],{totalSeconds:500});
+ assert.ok(tooSoon && !tooSoon.segments);
 });

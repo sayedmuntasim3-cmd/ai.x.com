@@ -22,7 +22,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { inferTeaser } from "../engine/src/teaser-voice.mjs";
+import { inferTeaser, validatedTeaserSources } from "../engine/src/teaser-voice.mjs";
 import { applySwaps, buildEditPack, changedParts, mediaFromPack } from "../engine/src/edit-pack.mjs";
 
 /** @param {string[]} argv */
@@ -72,7 +72,8 @@ export function packFromRun(dir, o = {}) {
     shots: Array.isArray(shots) ? shots : [],
   });
   // The cold-open teaser (W16) the film's words were timed with: a re-make lays the same teaser in front of its re-mastered voice.
-  if (teaser && Number.isFinite(Number(teaser.offset))) pack.teaser = { from: Number(teaser.from), to: Number(teaser.to), seconds: Number(teaser.seconds), offset: Number(teaser.offset), gapSeconds: Number(teaser.gapSeconds) };
+  if (teaser?.segments !== undefined) validatedTeaserSources(teaser);
+  if (teaser && Number.isFinite(Number(teaser.offset))) pack.teaser = { from: Number(teaser.from), to: Number(teaser.to), seconds: Number(teaser.seconds), offset: Number(teaser.offset), gapSeconds: Number(teaser.gapSeconds), ...(teaser.segments !== undefined ? { segments: validatedTeaserSources(teaser) } : {}) };
   return pack;
 }
 
@@ -170,9 +171,10 @@ export function checkRemakeVoice(words, seconds) {
 /** run/teaser.json in the film's own shape (local/voice-film.mjs teaserRecording), read back by packFromRun. @param {string} dir @param {any} t */
 export function writeTeaser(dir, t) {
   const n = (/** @type {any} */ v) => Number(v);
+  if (t?.segments !== undefined) validatedTeaserSources(t);
   if (![t?.from, t?.to, t?.seconds, t?.offset].every((v) => Number.isFinite(n(v)))) return;
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "teaser.json"), JSON.stringify({ from: n(t.from), to: n(t.to), seconds: n(t.seconds), offset: n(t.offset), gapSeconds: Number.isFinite(n(t.gapSeconds)) ? n(t.gapSeconds) : 0.9, source: "edit-pack" }, null, 1));
+  writeFileSync(join(dir, "teaser.json"), JSON.stringify({ from: n(t.from), to: n(t.to), seconds: n(t.seconds), offset: n(t.offset), gapSeconds: Number.isFinite(n(t.gapSeconds)) ? n(t.gapSeconds) : 0.9, ...(t.segments !== undefined ? { segments: validatedTeaserSources(t) } : {}), source: "edit-pack" }, null, 1));
 }
 
 async function main() {
@@ -206,7 +208,14 @@ async function main() {
       // recording clock, so every word and shot sits where it did (Champlain re-make ended mid-story: 5.4 s of teaser missing).
       const { teaserFilter } = await import("../engine/src/teaser-voice.mjs");
       const file = join(out, "teaser-voice.wav");
+      const recipe = validatedTeaserSources(pack.teaser);
+      const rawSeconds = recipe ? Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", done.file], { encoding: "utf8" }).stdout) : null;
+      if (recipe && (!rawSeconds || recipe.some((s) => s.to > rawSeconds + 0.001))) throw new Error("Saved opening teaser source is outside the re-mastered recording");
       run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-i", done.file, "-filter_complex", teaserFilter(pack.teaser, Number.isFinite(pack.teaser.gapSeconds) ? pack.teaser.gapSeconds : undefined), "-map", "[o]", "-c:a", "pcm_f32le", file]);
+      if (recipe && rawSeconds !== null) {
+        const editedSeconds = Number(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }).stdout);
+        if (!Number.isFinite(editedSeconds) || Math.abs(editedSeconds - (rawSeconds + pack.teaser.offset)) >= 0.25) throw new Error("Saved opening teaser clock did not match the re-mastered recording");
+      }
       finalFile = file;
       writeTeaser(out, pack.teaser);
     }

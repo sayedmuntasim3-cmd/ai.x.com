@@ -27,6 +27,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 25 Dec BD: actual 722 full B same-body review: 52986 unchanged video-packet hashes, six voice comparisons >= .999856, user rated first minute moderate. C preview uses actual survivor rescue source, original question 7.85–12.23s (was 62.45s). Added honest explicit-question timing to existing coach and shared human-risk signal; fixed the actual wrong-phase controlled oil burn promoted into rig opening. Actual previous-speech full CLI plan 445 shots, empty 14 -> 0, visual gate remains FAILED. Latest main 8abc693 integrated; browser mirrors synchronized. 135 final combined checks + strict typecheck pass, pre-phase CI 51726377973 green; final exact CI pending. HOLD.
 
+- 25 Dec BD: actual existing teaserRecording/understand path now supports the same two original excerpts used by C with a strict 60s repeat gap. 722: first question 7.85–12.23s, body offset 13.84s, all 4399 original body words and whole decoded PCM hash unchanged, 228 scenes through full voice end; exact two-source pack roundtrip. 79 joint hook/edit-pack/worker tests and strict typecheck clean; new picture plan/render and full H1–H11 still HOLD.
+
 ## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
 
 - **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.

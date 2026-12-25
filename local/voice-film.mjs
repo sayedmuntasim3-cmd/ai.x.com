@@ -55,7 +55,7 @@ import { measureWavFile } from "../engine/src/wav.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
-import { pickTeaser, withTeaser, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
+import { pickOpeningTeaser, withTeaser, teaserFilter, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
 import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../engine/src/quran-meaning.mjs";
@@ -571,7 +571,7 @@ export async function intake(o) {
  * @param {{ out: string, audio: string, words: any[], totalSeconds: number }} o
  */
 export async function teaserRecording(o) {
-  const t = pickTeaser(o.words, { totalSeconds: o.totalSeconds });
+  const t = pickOpeningTeaser(o.words, { totalSeconds: o.totalSeconds });
   if (!t) return null;
   const file = join(o.out, "teaser-voice.wav");
   try {
@@ -581,8 +581,8 @@ export async function teaserRecording(o) {
   const moved = withTeaser(o.words, t);
   // The new recording must be the old one plus the teaser and the pause (within a frame); otherwise keep the original.
   if (!(Math.abs(spoken - (o.totalSeconds + moved.offset)) < 0.25)) return null;
-  await writeFile(join(o.out, "teaser.json"), JSON.stringify({ text: t.text, from: t.from, to: t.to, seconds: t.seconds, score: t.score, offset: moved.offset, gapSeconds: TEASER.gapSeconds, newSeconds: spoken, source: basename(o.audio) }, null, 1));
-  return { file, words: moved.words, seconds: spoken, offset: moved.offset, teaser: t };
+  await writeFile(join(o.out, "teaser.json"), JSON.stringify({ text: t.text, from: t.from, to: t.to, seconds: t.seconds, score: t.score, offset: moved.offset, gapSeconds: moved.gapSeconds, ...(t.segments ? { segments: t.segments } : {}), newSeconds: spoken, source: basename(o.audio) }, null, 1));
+  return { file, words: moved.words, seconds: spoken, offset: moved.offset, headWords: moved.headWords, teaser: t };
 }
 
 /**
@@ -1523,7 +1523,7 @@ async function main() {
       const tz = await teaserRecording({ out, audio: current, words: step2.words, totalSeconds: secs });
       if (tz) {
         if (mastered) mastered = tz.file; else voicePath = tz.file;
-        step2 = { ...step2, words: tz.words, teaser: { offset: tz.offset, head: tz.teaser.wordTo - tz.teaser.wordFrom + 1 } };
+        step2 = { ...step2, words: tz.words, teaser: { offset: tz.offset, head: tz.headWords } };
         await writeFile(join(out, "words.json"), JSON.stringify(step2, null, 1));
         understanding = await understand({ out, transcript: step2, totalSeconds: tz.seconds, kind: /** @type {any} */ (hasGiven ? "quran" : args.kind), ...about });
         if (!understanding.ok) process.exit(1);

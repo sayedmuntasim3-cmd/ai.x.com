@@ -59,6 +59,11 @@ export function sentencesOf(words) {
   return out;
 }
 
+/** An explicit substantive question candidate, not proof of the film's central promise. @param {string} text @param {number} wordCount */
+export function substantiveQuestion(text, wordCount) {
+  return wordCount >= 5 && /\?\s*$/.test(text) && /^(?:(?:and|but|so)\s+)?(?:why|how|what|when|where|which|who)\b/i.test(text) && !/^(?:(?:and|but|so)\s+)?(?:what happens next|what happened next|what does that mean)\s*\?$/i.test(text);
+}
+
 /** The first 8 words of a sentence, for a quote. @param {string} t */
 const lead = (t) => { const w = t.split(/\s+/); return w.slice(0, 10).join(" ") + (w.length > 10 ? "…" : ""); };
 /** @param {number} s */
@@ -87,7 +92,7 @@ export function voiceCoach(o = {}) {
   // timing of a substantive, complete explicit question is evidence to review;
   // implicit narrative promises can also work, so absence is unverified, not a
   // failed or perfectly timed hook. A literal question alone proves no payoff.
-  const firstQuestion = s.find((x) => x.question && x.wordCount >= 5 && /^(?:(?:and|but|so)\s+)?(?:why|how|what|when|where|which|who)\b/i.test(x.text) && !/^(?:(?:and|but|so)\s+)?(?:what happens next|what happened next|what does that mean)\s*\?$/i.test(x.text));
+  const firstQuestion = s.find((x) => substantiveQuestion(x.text, x.wordCount));
   const questionEvidence = firstQuestion ? firstQuestion.end <= T.openingQuestionBy ? "early-explicit" : "late-explicit" : "unverified";
   if (firstQuestion && questionEvidence === "late-explicit" && firstQuestion.start < 120 && total >= 60) {
     // Warn on the first real question in the opening, not a far-later re-hook.

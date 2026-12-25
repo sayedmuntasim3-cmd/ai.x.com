@@ -15,6 +15,7 @@
  * FREE_LICENCES is the film media step's own list.
  */
 import { FREE_LICENCES, isImageUrl } from "./film-media.mjs";
+import { validatedTeaserSources } from "./teaser-voice.mjs";
 
 /** The pack's own format number; a page that reads another number says so instead of guessing. */
 export const EDIT_PACK_VERSION = 1;
@@ -401,6 +402,9 @@ export function checkEditPack(raw, bytes = 0) {
   const script = Array.isArray(pack.script) ? pack.script : [];
   if (script.some((/** @type {any} */ c) => !c || typeof c.markdown !== "string")) return { ok: false, error: "Every chapter of the edit pack needs its words (markdown)." };
   if (!Array.isArray(pack.parts) || !pack.parts.length) return { ok: false, error: "The edit pack needs its render parts." };
+  if (pack.teaser?.segments !== undefined) {
+    try { validatedTeaserSources(pack.teaser); } catch { return { ok: false, error: "The two-source opening teaser has an invalid recorded clock." }; }
+  }
   return { ok: true, value: pack };
 }
 
