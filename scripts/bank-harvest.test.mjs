@@ -627,3 +627,24 @@ test("a build the deadline cut never replaces a bigger bank", () => {
   assert.equal(keepStored({ assets: 100 }, 267, true), false);
   assert.equal(keepStored(undefined, 0, true), false);
 });
+
+// Down 3 (25 Dec): pictures cut out of public-domain reports, listed as data (engine/data/report-pictures.json).
+import { pickAssets, reportPicks } from "./build-bank.mjs";
+import { assetOnTopic, BANK_TOPICS } from "../engine/src/topic-banks.mjs";
+test("a listed report picture names its page and its report, passes the topic's wall, and is nobody else's", async () => {
+  const topic = BANK_TOPICS.find((t) => t.id === "silver-bridge");
+  const rows = await reportPicks("silver-bridge");
+  const assets = pickAssets({ ...topic, picks: rows });
+  assert.ok(assets.length >= 30);
+  assert.equal(new Set(assets.map((a) => a.id)).size, assets.length);
+  assert.equal(new Set(assets.map((a) => a.sourceUrl)).size, assets.length);
+  for (const a of assets) {
+    assert.match(a.fileUrl, /#page=\d+$/);
+    assert.equal(a.source, "report");
+    assert.ok(a.crop.length === 4 && a.crop[0] < a.crop[2] && a.crop[1] < a.crop[3], a.title);
+    assert.ok(assetOnTopic(a, topic), a.title);
+  }
+  assert.equal(assetOnTopic({ title: "Gallipolis, Ohio, main street 1943" }, topic), false, "another town");
+  assert.equal(assetOnTopic({ title: "Eyebar bridge over another river" }, topic), false, "another bridge");
+  assert.deepEqual(await reportPicks("no-such-topic"), []);
+});

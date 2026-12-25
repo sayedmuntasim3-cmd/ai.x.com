@@ -455,13 +455,14 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["silver bridge", "point pleasant bridge", "gallipolis bridge", "eyebar bridge"],
     year: "1967",
     place: "Point Pleasant, West Virginia",
-    mustSay: ["silver bridge", "point pleasant", "gallipolis", "kanauga", "eyebar", "silver memorial"],
+    // Not "gallipolis" (another town) and not "eyebar" (every other eyebar bridge): run 51610008922 kept 22 of Gallipolis.
+    mustSay: ["silver bridge", "point pleasant", "kanauga", "silver memorial"],
     refuse: ["point pleasant beach", "point pleasant, n.j", "point pleasant, new jersey"],
     things: ["suspension bridge", "eyebar", "chain", "rocker tower", "Ohio River"],
-    commonsCategories: ["Category:Silver Bridge", "Category:Point Pleasant, West Virginia"],
-    commonsQueries: ["Silver Bridge Point Pleasant", "Silver Bridge collapse 1967", "Point Pleasant West Virginia bridge", "eyebar chain suspension bridge", "Silver Memorial Bridge", "Gallipolis Ohio bridge", "Ohio River Point Pleasant"],
+    commonsCategories: ["Category:Silver Bridge"],
+    commonsQueries: ["Silver Bridge Point Pleasant", "Silver Bridge collapse 1967", "Point Pleasant West Virginia bridge", "Silver Memorial Bridge", "Ohio River Point Pleasant"],
     nasaQueries: [],
-    locQueries: ["Point Pleasant West Virginia", "Gallipolis Ohio", "Ohio River"],
+    locQueries: ["Point Pleasant West Virginia", "Silver Bridge collapse"],
     footageQueries: ["suspension bridge river", "river traffic dusk", "steel chain link close up"],
   },
   {

@@ -699,6 +699,36 @@ export function showsEvent(asset, topic) {
   return names.some((n) => title.includes(n)) && /\b(?:on fire|fire|burning|burnt|collaps\w*|explo\w*|wreck\w*|ruins?|remains|sinking|sank|fallen|broken|breach\w*|failure|damaged?|destroyed|debris|rescue\w*|survivors?|medevac)\b/.test(title);
 }
 
+/** The photographs and figures listed out of public-domain government reports (engine/data/report-pictures.json), per topic id. */
+const REPORT_PICTURES = new URL("../engine/data/report-pictures.json", import.meta.url);
+
+/** A page of a report: "<pdf>#page=12". Such a picture is rendered from the page, then cut by its crop. */
+const PDF_PAGE = /#page=(\d+)/;
+
+/**
+ * The listed report pictures of a topic as pick rows (see pickAssets). One row per figure: the report's page, the part of it that is
+ * the picture, and what it shows. A topic with none answers [].
+ * @param {string} topicId @param {any} [data]
+ */
+export async function reportPicks(topicId, data) {
+  const docs = (data ?? JSON.parse(await readFile(REPORT_PICTURES, "utf8"))).topics?.[topicId] ?? [];
+  return docs.flatMap((/** @type {any} */ d) => d.figures.map((/** @type {any[]} */ [page, crop, caption], /** @type {number} */ i) => [
+    `${topicId}-p${createHash("sha1").update(`${d.doc} ${page} ${crop}`).digest("hex").slice(0, 10)}`,
+    `${d.doc}#page=${page}`, `${d.item}#page=${page}&n=${i + 1}`, d.year, crop, caption, `${caption}. ${d.report}, page ${page} of the PDF.`, d.agency,
+  ]));
+}
+
+/** One page of a report PDF as a JPEG (poppler's pdftoppm; the report is downloaded once a build). @param {string} url @param {string} dir @param {string} name @param {any} stats */
+async function renderPage(url, dir, name, stats) {
+  const page = PDF_PAGE.exec(url)?.[1] ?? "1";
+  const pdf = await fetchSource(url.replace(/#.*$/, ""), dir, stats);
+  const out = join(dir, `page-${name}`);
+  await run("pdftoppm", ["-f", page, "-l", page, "-singlefile", "-jpeg", "-jpegopt", "quality=92", "-scale-to", "3200", pdf, out], { timeout: 180_000 });
+  const buf = await readFile(`${out}.jpg`);
+  await rm(`${out}.jpg`, { force: true });
+  return buf;
+}
+
 /**
  * A seed's hand-picked pictures (`picks`): each one looked at one by one before it was added, its own page as the source, its caption
  * naming the place, and the crop that cuts the photograph out of the printed page.
@@ -713,11 +743,12 @@ export function pickAssets(topic) {
     // A Commons original refuses a crowd: the 1920 px copy is asked first, as the harvest does, the original last.
     const files = commons ? [commonsThumbUrl(fileUrl), commonsThumbUrl(fileUrl, 1280), fileUrl].filter(Boolean) : [fileUrl];
     const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
+    const report = PDF_PAGE.test(fileUrl);
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
+      credit: report ? `${agency} — US government report` : loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
+      source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
@@ -1304,7 +1335,9 @@ export async function fetchAsset(asset, dir, o, stats) {
   for (const candidate of [asset.fileUrl, ...(asset.fileCandidates ?? []), ...(asset.source === "nasa" ? [asset.fileUrl.replace("~large.jpg", "~orig.jpg"), asset.fileUrl.replace("~large.jpg", "~medium.jpg")] : [])]) {
     try {
       // ScienceBase serves the USGS originals (7-9 MB) slowly: 90 s lost four of eighteen.
-      const res = await http(candidate, {}, { timeoutMs: asset.source === "usgs" ? 300_000 : 90_000 });
+      const res = PDF_PAGE.test(candidate)
+        ? new Response(await renderPage(candidate, dir, asset.id, stats), { headers: { "content-type": "image/jpeg" } })
+        : await http(candidate, {}, { timeoutMs: asset.source === "usgs" ? 300_000 : 90_000 });
       if (!res.ok) { asset.lost = `HTTP ${res.status}`; continue; }
       const length = Number(res.headers.get("content-length") ?? "0");
       // Oversized is no longer a refusal: a picture over the file cap is shrunk below. Only a file too big to be worth fetching is skipped.
@@ -1459,6 +1492,8 @@ async function buildOne(o, seed) {
   const facts = o.download === false && o.source && o.source !== "wikimedia" ? null : await wikiFacts(seed.title).catch((e) => { console.log(`  wikipedia: ${e?.message ?? e}`); return null; });
   if (facts) { topic = withWiki(seed, facts); console.log(`  wikipedia: "${facts.article}", ${facts.images.length} article pictures, category ${facts.categories.join(", ") || "none"}`); }
   else console.log("  wikipedia: no article of this subject found");
+  const listed = await reportPicks(topic.id);
+  if (listed.length) topic = { ...topic, picks: [...(topic.picks ?? []), ...listed] };
   const stats = { resized: 0, refusedLicence: 0, refusedSmall: 0, refusedDuplicate: 0, refusedLogo: 0, refusedKind: 0, refusedSize: 0, refusedNotPicture: 0, refusedUnrelated: 0, errors: [] };
   const work = join(o.out, topic.id);
   const dir = join(work, "files");
