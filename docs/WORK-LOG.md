@@ -129,6 +129,8 @@ shows them, wears the chosen one on the player and keeps looking until the deliv
 Not yet seen: a new film whose thumbnails arrive before it. The judge now counts the thumbnails' photographs, not their files: Deepwater 51495794150 has 2, not 3, so its thumbnail score of 8.7 was too high.
 25 Dec: full self-test films draw their thumbnails before the film is sent (run 51599706635; a self-test sends nothing, so arrival at the studio is unproven). Deepwater 51698831831 wore "11 DEAD"
 on a photo titled "BSEE 10 Years After Deepwater Horizon"; a title that says "years after" now goes last, like a later date. Redrawn from that film's own pictures: three of the real fire.
+Next film (51779704511, with that rule): the third thumbnail was a labelled diagram titled only "Deepwater-july-contain". The picture eyes now measure "drawn" (diagram, map, chart, newspaper, cartoon) and
+from 0.4 on it is no thumbnail. Over 174 real candidates of 24 runs: drawings and printed pages 0.49-0.99, photographs 0.33 at most (a captioned Tacoma print), nearly all under 0.05.
 
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
