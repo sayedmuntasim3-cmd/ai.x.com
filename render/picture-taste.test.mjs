@@ -454,3 +454,27 @@ test("a tilted strip on black is told from a night picture and from bars", async
   assert.equal(tiltedStrip(make((x, y) => Math.abs(x - w / 2) / (w * 0.55) + Math.abs(y - h / 2) / (h * 0.8) <= 1), w, h), true, "a strip with its corners on the sides");
   assert.equal(tiltedStrip(make((x, y) => Math.hypot(x - w / 2, y - h / 2) <= h * 0.55), w, h), false, "a round light on black");
 });
+
+/** A frame under the film's own vignette: the scene's detail on a flat sea, darker to the sides. */
+function seen(detail, { zoom = 1, dx = 0, dy = 0 } = {}) {
+  const g = new Uint8Array(W * H);
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+    const X = (x - W / 2) * zoom + W / 2 + dx, Y = (y - H / 2) * zoom + H / 2 + dy;
+    const fade = 1 - 0.6 * ((x - W / 2) / (W / 2)) ** 2 - 0.2 * ((y - H / 2) / (H / 2)) ** 2;
+    g[y * W + x] = Math.max(0, Math.min(255, Math.round((110 + detail(X, Y)) * fade)));
+  }
+  return { gray: g, w: W, h: H };
+}
+const boat = (x, y) => (Math.hypot(x - 40, y - 30) < 7 ? 70 : 0) + 6 * Math.sin(x / 5) * Math.sin(y / 3);
+const page = (x, y) => (Math.floor(y / 6) % 2 && x > 20 && x < 110 && Math.sin(x * 1.3 + Math.floor(y / 6) * 2) > 0 ? -50 : 0);
+
+test("a hash match of two files must also look the same: the vignette alone is no repeat, a copy still is", () => {
+  const row = (id, file, frame) => ({ id, url: `https://a.example.org/${file}.jpg`, keys: [`page:${file}`], frame, hash: dHash(frame.gray, W, H) });
+  const sea = row("A", "a", seen(boat)), text = row("B", "b", seen(page));
+  assert.ok(hamming(sea.hash, text.hash) <= 3, "the hash alone calls them one picture");
+  assert.deepEqual(repeatedPictures([sea, text]), []);
+  assert.equal(repeatedPictures([sea, row("C", "c", seen(boat, { zoom: 0.95, dx: 2, dy: 1 }))]).length, 1, "the same photograph, cropped and moved, under another file");
+  // The same file or a record that names one picture needs no look.
+  assert.equal(repeatedPictures([sea, { ...text, keys: ["page:a"] }]).length, 1);
+  assert.equal(repeatedPictures([sea, { ...text, url: sea.url }]).length, 1);
+});

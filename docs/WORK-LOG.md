@@ -681,3 +681,6 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
+
+## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
+Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.

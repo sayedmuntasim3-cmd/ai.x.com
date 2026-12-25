@@ -23,6 +23,7 @@ import { msg } from "../engine/src/messages.mjs";
 import { isCommentCard } from "./comment-cards.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
+import { onScreen } from "./film-agents.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
 import { REPEAT_RULE, footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { lookForShot } from "./look.mjs";
@@ -542,7 +543,7 @@ export function critique(timeline, report = {}, evidence = {}) {
 
   // The crew's picture and edit agents (render/film-agents.mjs): every failing shot is named with the reason, one finding per
   // kind. A block here is about one shot's own picture, so the auto-fix loop can re-pick it before the film is stopped.
-  const crew = [...(evidence.agents?.results ?? []).flatMap((r) => (r.findings ?? []).map((f) => ({ ...f, role: r.role }))), ...(evidence.agents?.plan ?? [])];
+  const crew = [...(evidence.agents?.results ?? []).flatMap((r) => (r.findings ?? []).map((f) => ({ ...f, role: r.role }))), ...onScreen(evidence.agents?.plan ?? [], video)];
   /** @type {Map<string, any[]>} */
   const byCode = new Map();
   // A crew finding with no code of its own (test film 13 printed "BLOCK undefined: undefined") is named by its role.
