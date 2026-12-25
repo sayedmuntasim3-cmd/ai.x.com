@@ -42,7 +42,7 @@ export function yearOfText(text) {
 /**
  * The year of one shot, in the order the picture's own record gives it: the frame's metadata first, then the shot's
  * brief, subject and on-screen words. A missing year is null, never a guess.
- * @param {{ year?: number | string, date?: string, era?: string, text?: string, brief?: string, subject?: string, chapterTitle?: string, title?: string }} v
+ * @param {{ year?: number | string, date?: string, era?: string, text?: string, brief?: string, subject?: string, chapterTitle?: string, title?: string, sourceTitle?: string }} v
  * @returns {number | null}
  */
 export function yearOfShot(v) {
@@ -51,5 +51,8 @@ export function yearOfShot(v) {
   if (Number.isFinite(direct)) return direct;
   const dated = /\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(String(v.date ?? ""));
   if (dated) return Number(dated[1]);
+  // An archive's own title that ends in the whole date of the photograph: "Drilling outfit, Belchertown, Mass., Mar. 22, 1930".
+  const titled = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}, (1[89]\d\d|20[0-2]\d)\W*$/i.exec(String(v.sourceTitle ?? ""));
+  if (titled) return Number(titled[1]);
   return yearOfText(`${v.era ?? ""} ${v.brief ?? ""} ${v.subject ?? ""} ${v.title ?? ""} ${v.text ?? ""} ${v.chapterTitle ?? ""}`);
 }
