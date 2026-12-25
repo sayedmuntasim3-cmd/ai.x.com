@@ -1142,14 +1142,14 @@ export async function guardTimeline(t, o) {
   const ordered = loadOrdered();
   if (ordered) {
     const repeats = freshPictures(structuredClone(t.video), {}).kept.flat();
-    const before = structuredClone(t.video);
+    // Rehoming is off: looked at, 8 rehomed pictures were 1 right, 6 weak, 1 wrong (commission/SEATING.md). The switch is for measuring.
+    const before = process.env.ZUPONA_ORDERED_REHOME === "on" ? structuredClone(t.video) : null;
     const r = seatOrdered(t.video, { scenes: ordered.scenes, sets: ordered.sets, captions: t.captions, bad, repeats, ...(o.bankLines?.length ? { bankLines: o.bankLines } : {}) });
     const why = r.out.reduce((/** @type {any} */ n, x) => ({ ...n, [x.why]: (n[x.why] ?? 0) + 1 }), {});
     if (r.films.length) log(`Ordered pictures (${r.films.join(", ")}): ${new Set(r.seated.map((x) => x.scene)).size} scene(s) on ${r.seated.length} shot(s); not seated ${r.out.length} ${JSON.stringify(why)}.`);
-    // A real picture that lost its only shot to one of these is offered a shot that still shows a picture again.
-    const rehomed = rehomeDisplaced(t.video, before, { bank: wholeBank, lines: o.bankLines ?? [], bad, refuse: repairOpts.refuse, accept: repairOpts.accept, captions: t.captions, keep: repicked });
-    if (rehomed.displaced.length) log(`Ordered pictures: ${rehomed.displaced.length} real picture(s) lost their shot; ${rehomed.displaced.length - rehomed.left.length} took a shot that showed a picture again, ${rehomed.left.length} left the film.`);
-    /** @type {any} */ (t).ordered = { ...r, repeats, rehomed };
+    const rehomed = before && rehomeDisplaced(t.video, before, { bank: wholeBank, lines: o.bankLines ?? [], bad, refuse: repairOpts.refuse, accept: repairOpts.accept, captions: t.captions, keep: repicked });
+    if (rehomed?.displaced.length) log(`Ordered pictures: ${rehomed.displaced.length} real picture(s) lost their shot; ${rehomed.displaced.length - rehomed.left.length} took a shot that showed a picture again, ${rehomed.left.length} left the film.`);
+    /** @type {any} */ (t).ordered = { ...r, repeats, ...(rehomed ? { rehomed } : {}) };
     if (r.seated.length) /** @type {any} */ (t).aiIllustrations = Math.max(Number(/** @type {any} */ (t).aiIllustrations) || 0, t.video.filter((/** @type {any} */ v) => v.ai).length);
   }
   const cards = plainCardShare(t.video);
