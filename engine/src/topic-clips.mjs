@@ -39,6 +39,10 @@ const DW_AIR = dw("1312/DOD_101058563/DOD_101058563-720x480-800k.mp4", "315602")
 const DW_FLARE = dw("1312/DOD_101058307/DOD_101058307-720x480-800k.mp4", "315421");
 const DW_BURN = dw("1312/DOD_101056350/DOD_101056350-640x480-800k.mp4", "315094");
 const DW_BEACH = dw("1312/DOD_101058322/DOD_101058322-720x480-800k.mp4", "315432");
+const DW_BOP = dw("1312/DOD_101058908/DOD_101058908.mp4", "315809");
+const DW_WALTON = dw("1312/DOD_101058474/DOD_101058474.mp4", "315539");
+const DW_BOOM = dw("1312/DOD_101058467/DOD_101058467.mp4", "315533");
+const DW_JUNIPER = dw("1312/DOD_101058450/DOD_101058450.mp4", "315518");
 
 const VX_FILE = "https://d34w7g4gy10iej.cloudfront.net/video/1105/DOD_100175083/DOD_100175083.mp4";
 const VX_PAGE = "https://www.dvidshub.net/video/115476";
@@ -115,6 +119,26 @@ export const TOPIC_CLIPS = Object.freeze({
     DW_BEACH("beach-oil", 59.5, 4, "Patches of oil on the sand", "Dark patches of washed-up oil lie on the sand at Grand Isle, May 2010."),
     DW_BEACH("beach-work", 66, 5, "Workers bagging oiled sand", "Workers with shovels and bags clear oiled sand along the surf at Grand Isle, May 2010."),
     DW_BEACH("beach-sacks", 87, 5, "Bags of oiled sand on the beach", "Filled bags of oiled sand lie in a row on the Grand Isle beach, May 2010."),
+    DW_BOP("bop-rise", 4, 5, "The blowout preventer breaks the surface of the Gulf", "The damaged blowout preventer of the Deepwater Horizon well is lifted out of the Gulf by the vessel Q4000, September 2010."),
+    DW_BOP("bop-cap", 15, 5, "The top of the recovered blowout preventer rises from the water", "Crews of the Q4000 raise the damaged blowout preventer from the sea, September 2010."),
+    DW_BOP("bop-lower", 23.5, 5, "The lower pipes of the blowout preventer come out of the sea", "The damaged blowout preventer, hoses and frame hanging below it, is lifted clear of the Gulf, September 2010."),
+    DW_BOP("bop-surface", 37, 5, "The blowout preventer stack at the waterline", "The frame of the recovered blowout preventer at the waterline beside the Q4000, September 2010."),
+    DW_BOP("bop-derrick", 62.5, 5, "The crane derrick at night during the lift", "The derrick of the Q4000 works at night during the recovery of the blowout preventer, September 2010."),
+    DW_BOP("bop-crew", 80.5, 5, "Crew on deck secure the recovered equipment", "Crew members of the Q4000 work on deck around the recovered blowout preventer, September 2010."),
+    DW_BOP("bop-deck", 89, 5, "Workers around the blowout preventer on deck", "Workers gather around the blowout preventer on the deck of the Q4000, September 2010."),
+    DW_BOP("bop-stack", 101, 5, "The recovered blowout preventer standing on deck", "The blowout preventer taken from the Deepwater Horizon well stands on the deck of the Q4000, September 2010."),
+    DW_WALTON("fwb-lines", 8, 5, "A line of washed-up oil on a Florida beach", "A dark line of washed-up oil on the sand at Fort Walton Beach, Florida, June 2010."),
+    DW_WALTON("fwb-shovel", 29, 5, "Workers in boots clear oil from Fort Walton Beach", "Workers scoop oil from the sand at Fort Walton Beach, Florida, June 2010."),
+    DW_WALTON("fwb-oil", 40, 5, "A net scoop lifts tar from the sand", "A worker scoops tar patches from the beach sand, Fort Walton Beach, June 2010."),
+    DW_WALTON("fwb-shore", 60, 5, "A response team stands at the water on a Florida beach", "Cleanup workers and a Coast Guard member at the waterline, Fort Walton Beach, June 2010."),
+    DW_BOOM("boom-boat", 17, 5, "A Coast Guard boat crew lays orange boom", "Coast Guard and contract crews set oil boom off Raccoon Island, Louisiana, June 2010."),
+    DW_BOOM("boom-line", 30, 5, "A long line of boom behind a Coast Guard boat", "A Coast Guard boat tows orange boom off Raccoon Island, Louisiana, June 2010."),
+    DW_BOOM("boom-hands", 48, 5, "A crew member reaches down to the boom", "A crew member works on an oil boom from the side of a small boat, Raccoon Island, June 2010."),
+    DW_BOOM("boom-crew", 60, 5, "A boat crew works beside the boom", "Coast Guard crew in a small boat beside the orange oil boom, Louisiana, June 2010."),
+    DW_BOOM("boom-deck", 89, 5, "Hands tie a section of boom", "Crew tie together a section of oil boom on deck off Raccoon Island, June 2010."),
+    DW_BOOM("boom-skiff", 186, 5, "A skiff crew works the boom in oily water", "A small boat crew handles the boom in stained water off Raccoon Island, June 2010."),
+    DW_JUNIPER("juniper-oil", 24, 4.8, "Brown oil gathered in a skimming net from a Coast Guard cutter", "Oil collects in a skimming rig beside the Coast Guard cutter Juniper, June 13, 2010."),
+    DW_JUNIPER("juniper-slick", 33, 4.8, "A patch of oil held in the boom beside the cutter", "A brown patch of oil held beside the cutter Juniper during skimming, June 2010."),
   ],
   "old-river-control": [
     usgs("gates", 40.8, 4.1, "A long flood control gate structure in Louisiana, 2011", "A long concrete flood control structure with rows of gate bays, filmed during the 2011 Mississippi flood."),

@@ -84,9 +84,11 @@ jobs:
 
       # The owner's Meta AI clips need ffmpeg/ffprobe for their frame and size (scripts/owner-library-harvest.mjs clipFrame,
       # shrinkClip). The runner has none: bank run 50648555328 refused all 441 clips as "not a picture"/"oversized" (20 Dec).
-      - name: Install ffmpeg (the owner's clips)
+      - name: Install ffmpeg (the owner's clips) and poppler (report pictures)
         timeout-minutes: 10
-        run: bash .github/scripts/install.sh ffmpeg || echo "::warning::ffmpeg could not be installed; the owner's clips are skipped."
+        run: |
+          bash .github/scripts/install.sh ffmpeg || echo "::warning::ffmpeg could not be installed; the owner's clips are skipped."
+          bash .github/scripts/install.sh poppler-utils || echo "::warning::poppler could not be installed; pictures from report pages are left out."
 
       - name: Sign in with GitHub's own identity (no stored studio key)
         id: oidc

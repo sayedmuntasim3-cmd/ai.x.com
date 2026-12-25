@@ -22,6 +22,7 @@ import { STANDARD, lastLookActs, surelyWrong } from "./critic.mjs";
 import { footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { partRange } from "./render-film.mjs";
 import { samePictureRecord } from "../engine/src/picture-identity.mjs";
+import { onScreen } from "./film-agents.mjs";
 import { BORROWED, isBorrowed } from "./asset-rank/rerank.mjs";
 import { footageKey } from "../engine/src/footage-key.mjs";
 
@@ -115,7 +116,7 @@ export function failingShots(report) {
   for (const r of taste.repeats ?? []) add(r.b, "critic.samePicture");
   // The crew's picture agents name the failing shot and its code themselves; only blocks are re-picked.
   for (const r of report?.agents?.results ?? []) for (const f of r.findings ?? []) if (f.severity === "block" && SHOT_CODES.includes(String(f.code))) add(f.shot, String(f.code));
-  for (const f of report?.agents?.plan ?? []) if (f.severity === "block" && SHOT_CODES.includes(String(f.code))) add(f.shot, String(f.code));
+  for (const f of onScreen(report?.agents?.plan ?? [], shots)) if (f.severity === "block" && SHOT_CODES.includes(String(f.code))) add(f.shot, String(f.code));
   // The same picture used more than the limit, and the same picture back inside the window.
   /** @type {Map<string, any[]>} */
   const uses = new Map();

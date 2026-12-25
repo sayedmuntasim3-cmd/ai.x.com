@@ -41,6 +41,14 @@ export const SAME_PICTURE_BITS = 6;
  * bits was a Commons photo and the bank's copy of it, which the records now name as one.
  */
 export const OTHER_RECORD_BITS = 3;
+/**
+ * What a hash alone says is checked on the pictures themselves (sameSight). Measured on Deepwater 51662354523 and Johnstown
+ * 51658502740 (25 Dec 2026), every pair looked at by eye: the film's own vignette is darker at both sides, so every flat
+ * picture (sea, haze, a page of text) hashed like every other, 62 of 137 Deepwater "repeats". Two different photographs
+ * scored at most 0.33 here; one photograph twice (two files, two crops, a locator drawn on one) at least 0.93.
+ */
+export const SAME_SIGHT = 0.6;
+
 /** The cut chooser refuses a picture this close to one it already used (looser than the gate: it must also catch crops). */
 export const NEAR_COPY_BITS = 14;
 
@@ -390,9 +398,59 @@ export function hamming(a, b) {
 }
 
 /**
+ * How alike two gray frames of one size are once soft shading (vignette, haze, a gradient sky) is taken out: each pixel less the
+ * mean around it, then the best normalised correlation over a zoom and a shift (the two showings move differently, and two files
+ * may be cropped differently). The bottom-left, where the film writes its own title and source, is left out. 1 is the same detail.
+ * @param {{ gray: Uint8Array, w: number, h: number }} a @param {{ gray: Uint8Array, w: number, h: number }} b @returns {number} -1..1
+ */
+export function sameSight(a, b) {
+  const W = 64, H = 36, R = 4;
+  const detail = (/** @type {{ gray: Uint8Array, w: number, h: number }} */ f) => {
+    const small = new Float64Array(W * H), out = new Float64Array(W * H);
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+      const xa = Math.floor((x * f.w) / W), xb = Math.max(xa + 1, Math.floor(((x + 1) * f.w) / W));
+      const ya = Math.floor((y * f.h) / H), yb = Math.max(ya + 1, Math.floor(((y + 1) * f.h) / H));
+      let s = 0;
+      for (let j = ya; j < yb; j += 1) for (let i = xa; i < xb; i += 1) s += f.gray[j * f.w + i];
+      small[y * W + x] = s / ((xb - xa) * (yb - ya));
+    }
+    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
+      let s = 0, n = 0;
+      for (let j = Math.max(0, y - R); j <= Math.min(H - 1, y + R); j += 1) for (let i = Math.max(0, x - R); i <= Math.min(W - 1, x + R); i += 1) { s += small[j * W + i]; n += 1; }
+      out[y * W + x] = small[y * W + x] - s / n;
+    }
+    return out;
+  };
+  const p = detail(a), q = detail(b);
+  const score = (/** @type {number} */ zoom, /** @type {number} */ dx, /** @type {number} */ dy) => {
+    let sp = 0, sq = 0, pp = 0, qq = 0, pq = 0, n = 0;
+    for (let y = 2; y < H - 2; y += 1) for (let x = 2; x < W - 2; x += 1) {
+      if (y > H * 0.78 && x < W * 0.5) continue;
+      const X = (x - (W - 1) / 2) * zoom + (W - 1) / 2 + dx, Y = (y - (H - 1) / 2) * zoom + (H - 1) / 2 + dy;
+      if (X < 0 || Y < 0 || X >= W - 1 || Y >= H - 1) continue;
+      const x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, i = y0 * W + x0;
+      const u = p[y * W + x], v = q[i] * (1 - fx) * (1 - fy) + q[i + 1] * fx * (1 - fy) + q[i + W] * (1 - fx) * fy + q[i + W + 1] * fx * fy;
+      sp += u; sq += v; pp += u * u; qq += v * v; pq += u * v; n += 1;
+    }
+    if (n < W * H * 0.5) return -1;
+    const vp = pp - (sp * sp) / n, vq = qq - (sq * sq) / n;
+    return vp > 0 && vq > 0 ? (pq - (sp * sq) / n) / Math.sqrt(vp * vq) : -1;
+  };
+  let best = -1, at = [1, 0, 0];
+  for (const z of [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.11, 1.18, 1.25]) for (let dx = -8; dx <= 8; dx += 2) for (let dy = -6; dy <= 6; dy += 2) {
+    const v = score(z, dx, dy);
+    if (v > best) { best = v; at = [z, dx, dy]; }
+  }
+  const [z0, x0, y0] = at;
+  for (const z of [-0.025, -0.012, 0, 0.012, 0.025]) for (let dx = x0 - 1.5; dx <= x0 + 1.5; dx += 0.5) for (let dy = y0 - 1.5; dy <= y0 + 1.5; dy += 0.5) best = Math.max(best, score(z0 + z, dx, dy));
+  return best;
+}
+
+/**
  * Pictures that appear twice: every pair of items whose hashes are within `bits`. An item with a `held` flag (a shot that
- * deliberately holds the nearest strong pick) and one with no hash are not compared.
- * @template {{ id: string, hash?: string | null, held?: boolean, url?: string | null, window?: number[] | null, keys?: string[] }} T
+ * deliberately holds the nearest strong pick) and one with no hash are not compared. A pair that only the hash calls the same
+ * (two files, no record that names one picture) must also look the same (sameSight), where the frames are at hand.
+ * @template {{ id: string, hash?: string | null, held?: boolean, url?: string | null, window?: number[] | null, keys?: string[], frame?: { gray: Uint8Array, w: number, h: number } }} T
  * @param {T[]} items in film order @param {number} [bits]
  * @returns {{ a: string, b: string, bits: number, consecutive: boolean, sameFile?: boolean, sameRecord?: boolean }[]}
  */
@@ -416,7 +474,8 @@ export function repeatedPictures(items, bits = SAME_PICTURE_BITS) {
       const ka = a.keys ?? [], kb = b.keys ?? [];
       const sameRecord = ka.length > 0 && kb.some((k) => ka.includes(k));
       const otherRecord = !sameRecord && ka.length > 0 && kb.length > 0;
-      if (sameFile || sameRecord || d <= (otherRecord ? Math.min(bits, OTHER_RECORD_BITS) : bits)) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1, ...(sameFile ? { sameFile } : {}), ...(sameRecord && !sameFile ? { sameRecord } : {}) });
+      const byHash = () => d <= (otherRecord ? Math.min(bits, OTHER_RECORD_BITS) : bits) && (!a.frame || !b.frame || sameSight(a.frame, b.frame) >= SAME_SIGHT);
+      if (sameFile || sameRecord || byHash()) out.push({ a: a.id, b: b.id, bits: d, consecutive: j === i + 1, ...(sameFile ? { sameFile } : {}), ...(sameRecord && !sameFile ? { sameRecord } : {}) });
     }
   }
   return out;
@@ -597,7 +656,7 @@ export function tasteOfFrames(video, count, frame, fps) {
   const logos = [];
   /** @type {{ id: string, at: number, text?: string }[]} */
   const cards = [];
-  /** @type {{ id: string, hash: string | null, held: boolean, url: string | null, window: number[] | null, keys: string[] }[]} */
+  /** @type {{ id: string, hash: string | null, held: boolean, url: string | null, window: number[] | null, keys: string[], frame: { gray: Uint8Array, w: number, h: number } }[]} */
   const hashes = [];
   let measured = 0;
   for (const v of video) {
@@ -622,7 +681,7 @@ export function tasteOfFrames(video, count, frame, fps) {
     let sum = 0, sq = 0;
     for (let i = 0; i < f.gray.length; i += 1) { sum += f.gray[i]; sq += f.gray[i] * f.gray[i]; }
     const mean = sum / f.gray.length, sd = Math.sqrt(Math.max(0, sq / f.gray.length - mean * mean));
-    hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused || v.contiguous), url: v.url ?? null, window: sourceWindow(v), keys: pictureKeys({ sourcePageUrl: v.sourcePageUrl, title: v.sourceTitle, mediaUrl: v.url }) });
+    hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused || v.contiguous), url: v.url ?? null, window: sourceWindow(v), keys: pictureKeys({ sourcePageUrl: v.sourcePageUrl, title: v.sourceTitle, mediaUrl: v.url }), frame: f });
     if (!v.still && idx.length >= 3 && !unmarkedStock(v.url)) {
       const picks = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]].map(frame);
       const also = Array.from({ length: Math.min(LOGO_FRAMES, idx.length) }, (_, k) => frame(idx[Math.round((k * (idx.length - 1)) / (Math.min(LOGO_FRAMES, idx.length) - 1))]));
