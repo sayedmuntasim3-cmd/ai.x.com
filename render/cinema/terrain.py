@@ -91,13 +91,18 @@ def match(far, near, share):
     return Image.fromarray(np.clip(g * 0.85 + f * 0.15, 0, 255).astype(np.uint8))
 
 
-def main(spec_file, out):
+def main(spec_file, out, adopt=False):
     s = json.load(open(spec_file))
     os.makedirs(out, exist_ok=True)
     lat, lon, half = s["lat"], s["lon"], s["half"]
     fh, fz = s.get("far", {}).get("half", 16000), s.get("far", {}).get("zoom", 13)
     # The same ground is fetched once: a kept copy (the workflow's cache) is used while the place has not moved.
     want = json.dumps([lat, lon, half, fh, fz])
+    if adopt:  # an earlier run's ground, of the same place by its own record
+        g = np.load(f"{out}/ground.npz")
+        if (float(g["half"]), float(g["farHalf"])) != (half, fh):
+            raise RuntimeError("that run filmed another piece of ground")
+        open(f"{out}/ground.json", "w").write(want)
     if os.path.exists(f"{out}/ground.json") and open(f"{out}/ground.json").read() == want and os.path.exists(f"{out}/far.jpg"):
         return print("ground kept from before")
     with ThreadPoolExecutor(4) as p:
@@ -112,4 +117,4 @@ def main(spec_file, out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], adopt="--adopt" in sys.argv)

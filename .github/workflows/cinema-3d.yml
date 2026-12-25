@@ -12,6 +12,7 @@ on:
       samples: { description: "Samples per pixel", type: string, default: "16" }
       step: { description: "Render every n-th frame (a look, not a film)", type: string, default: "1" }
       runners: { description: "Runners sharing the frames (1-20)", type: string, default: "18" }
+      groundRun: { description: "Run id whose ground to use again (empty = kept copy, else USGS)", type: string, default: "" }
   # A session's own branch asks for a render by changing its request file (the form above needs the file on main).
   push:
     branches: ["claude/pensive-hawking-gogriu"]
@@ -19,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # the ground of an earlier run
 
 concurrency:
   group: cinema-3d-${{ github.ref }}
@@ -41,10 +43,21 @@ jobs:
         run: python render/cinema/plan.py >> "$GITHUB_OUTPUT"
       - run: pip install -q numpy pillow scipy numba
       # USGS's servers are often busy (run 51735532825: 504 four times): a place's ground is kept once it is here.
-      - uses: actions/cache@v4
+      - id: kept
+        uses: actions/cache@v4
         with:
           path: world
           key: cinema-ground-${{ fromJSON(steps.plan.outputs.ask).place }}-${{ hashFiles('render/cinema/terrain.py', 'render/cinema/library.py') }}
+      # Or it comes from an earlier run of this workflow, named in the request ("groundRun").
+      - if: steps.kept.outputs.cache-hit != 'true' && fromJSON(steps.plan.outputs.ask).groundRun
+        uses: actions/download-artifact@v4
+        with: { name: world, path: world, run-id: "${{ fromJSON(steps.plan.outputs.ask).groundRun }}", github-token: "${{ github.token }}" }
+      - if: steps.kept.outputs.cache-hit != 'true' && fromJSON(steps.plan.outputs.ask).groundRun
+        env:
+          PLACE: ${{ fromJSON(steps.plan.outputs.ask).place }}
+        run: |
+          rm -rf world/water
+          python render/cinema/terrain.py "engine/data/cinema/$PLACE.json" world --adopt
       - name: Ground and sky
         env:
           PLACE: ${{ fromJSON(steps.plan.outputs.ask).place }}

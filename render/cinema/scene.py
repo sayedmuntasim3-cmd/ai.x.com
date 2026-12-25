@@ -257,7 +257,7 @@ class Spray:
         self.p[k] = np.stack([X.ravel()[c] + j[:, 0] * 5, Y.ravel()[c] + j[:, 1] * 5, top.ravel()[c] + 0.2], -1)
         up = np.abs(self.g.normal(0, 1, m)) * (1.5 + 0.22 * st["speed"].ravel()[c])
         self.v[k] = np.stack([st["u"].ravel()[c] * self.g.uniform(.6, 1.25, m) + self.g.normal(0, 1.6, m), st["v"].ravel()[c] * self.g.uniform(.6, 1.25, m) + self.g.normal(0, 1.6, m), up], -1)
-        self.r[k] = 0.04 + 0.15 * self.g.random(m) ** 4
+        self.r[k] = 0.025 + 0.07 * self.g.random(m) ** 4
 
 
 class Mist:
@@ -443,8 +443,11 @@ def main():
             # Past its edge the sheet goes on level for a few cells, so the ground cuts a clean shoreline.
             e = np.where(wet, eta, 0); c = uniform_filter(wet.astype(np.float32), 7)
             around = uniform_filter(e, 7) / np.maximum(c, 1e-3)
-            return np.where(wet, eta, np.where(c > 0.01, np.minimum(around, bed - 0.35), bed - 6)), wet
-        spray = Spray(shot.get("drops", 240000), 7); st_t = max(ts[0], t0 - 5)
+            # A calm shore is a level line on the slope: the sheet simply runs on into the bank.
+            calm = (WC > 5) & (uniform_filter(m["speed"] * wet, 7) / np.maximum(c, 1e-3) < 2.5) & (around < bed + 0.6)
+            past = np.where(calm, around, np.minimum(around, bed - 0.35))
+            return np.where(wet, eta, np.where(c > 0.01, past, bed - 6)), wet
+        spray = Spray(shot.get("drops", 420000), 7); st_t = max(ts[0], t0 - 5)
         drops = points("spray", len(spray.r), spray_mat(look))
         mist = Mist(2600, 9, shot.get("wind", [3.5, 2.0])); cloud = points("mist", len(mist.age), mist_mat(look), volume=4.0)
         wetmap = np.zeros_like(wz)
@@ -468,7 +471,7 @@ def main():
             T = t0 + t * rate
             while st_t < T - 1e-6:
                 dt = min(0.0417, T - st_t); st_t += dt
-                m = state(st_t); spray.step(dt, WX, WY, m["bed"] + m["h"], m, shot.get("rate", 45000)); mist.step(dt, WX, WY, m["bed"] + m["h"], m, shot.get("mistRate", 220))
+                m = state(st_t); spray.step(dt, WX, WY, m["bed"] + m["h"], m, shot.get("rate", 95000)); mist.step(dt, WX, WY, m["bed"] + m["h"], m, shot.get("mistRate", 220))
             m = state(T); eta, wet = surface(m); wetmap = np.maximum(wetmap * 0.999, maximum_filter(wet, 5) * 1.0)
             move(water, eta)
             for k in ("foam", "mud", "speed"): put(water.data, k, m[k])
