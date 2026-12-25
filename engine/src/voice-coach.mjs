@@ -104,6 +104,21 @@ export function questionContext(sentences,i) {
 
 /** Explicit invitations or future explanations can carry a film without an interrogative.
  * These are candidates for editorial review, never a score or proof of a completed promise. */
+// A real audience-facing comparator (user's non-Zupona Deepwater clip)
+// opens with two incompatible observations, their shared system, then the
+// accepted decision. No literal question is necessary to make a promise.
+// Keep all four sentences as source evidence, not a generated question.
+ /** @param {ReturnType<typeof sentencesOf>} ss @param {number} i */
+function contrastPromiseContext(ss,i){
+  const group=ss.slice(i-3,i+1);
+  if(group.length!==4||group[0].start>8||group[3].end>15||group.some((p,j)=>p.question||(j>0&&(p.start<group[j-1].end-.05||p.start-group[j-1].end>2))))return null;
+  const [a,b,c,d]=group;
+  const first=/^one\s+([a-z-]+)\s+(?:said|showed|read|reported|measured|recorded)\s+(.+?)[.!]$/i.exec(a.text);
+  const second=/^(?:another|the other)(?:\s+[a-z-]+)?\s+(?:said|showed|read|reported|measured|recorded)\s+(.+?)[.!]$/i.exec(b.text);
+  if(!first||!second||first[2].toLowerCase()===second[1].toLowerCase())return null;
+  if(!/^both\b[^.!?]{0,90}\b(?:same|one)\b/i.test(c.text)||!/^but\b[^.!?]{0,120}\b(?:treated|accepted|explained|interpreted|considered|judged|declared|dismissed)\b/i.test(d.text))return null;
+  return group.slice(0,3).map(({text,start,end})=>({text,start,end}));
+}
 const ARC_PROMISE = /\b(?:show (?:you|us) (?:how|why|what)|(?:find|figure) out (?:why|how|what)|(?:to understand|to (?:really )?appreciate)\b[^.!?]{0,140}\b(?:need|have) to|what (?:the )?(?:investigations?|researchers?|scientists?) (?:found|discovered)\b[^.!?]{0,90}\bwould)\b/i;
 const ARC_GENERIC = new Set("about after again around because before being could every first going happened have here looked might people really should something still their there these thing those through today under very was were what where which while will with would years your from into than them themselves hundred thousands million billion theirs ourselves yourself many much that this they said other".split(" "));
 const arcTerms = (/** @type {string} */ text) => new Set(text.toLowerCase().match(/[a-z]{4,}/g)?.filter((w) => !ARC_GENERIC.has(w)).map((w) => w.slice(0,4)) ?? []);
@@ -117,17 +132,18 @@ const ARC_PROGRESS = /\b(?:because|as a result|therefore|meant|means|found|disco
  */
 export function openingArcReview(sentences) {
   const total = sentences.at(-1)?.end ?? 0;
-  const openingIndex = sentences.findIndex((s,i) => s.start < 120 && (questionContext(sentences,i)!==null || ARC_PROMISE.test(s.text)));
+  const openingIndex = sentences.findIndex((s,i) => s.start < 120 && (questionContext(sentences,i)!==null || ARC_PROMISE.test(s.text) || contrastPromiseContext(sentences,i)!==null));
   const opening = sentences[openingIndex];
   const ending = sentences.filter((s) => s.end > total - 90).map(({text,start,end}) => ({text,start,end}));
-  if (!opening) return { status: "unverified", opening: null, earlyProgress: [], progress: [], ending };
+  if (!opening) return { status: "unverified", opening: null, earlyProgress: [], progress: [], ending,progressTiming:null };
   const context = sentences.filter((s) => s.start <= opening.start && s.end > opening.start - 30);
   const exact = opening.text.toLowerCase().replace(/[^a-z0-9]/g,"");
   const choiceContext=questionContext(sentences,openingIndex);
   const riskContext=physicalRiskContext(sentences,openingIndex);
-  const evidenceContext=choiceContext?.length?choiceContext:riskContext?.length?riskContext:[];
+  const contrastContext=contrastPromiseContext(sentences,openingIndex);
+  const evidenceContext=choiceContext?.length?choiceContext:riskContext?.length?riskContext:contrastContext??[];
   const terms = arcTerms(evidenceContext.length?evidenceContext.map(s=>s.text).join(" ")+" "+opening.text:opening.text);
-  const openingResult={text:opening.text,start:opening.start,end:opening.end,kind:choiceContext!==null?"question":"promise",...(evidenceContext.length?{context:evidenceContext}:{})};
+  const openingResult={text:opening.text,start:opening.start,end:opening.end,kind:choiceContext!==null?"question":contrastContext?"implicit-contrast":"promise",...(evidenceContext.length?{context:evidenceContext}:{})};
   const supporting = arcTerms(context.map((s) => s.text).join(" "));
   const start = Math.max(120,opening.end);
   // A fast explanation is not a failure to pay off the hook. The previous
@@ -150,7 +166,12 @@ export function openingArcReview(sentences) {
     const passage=sentences.filter(s=>s.start>=Math.max(opening.end,early.s.start-12)&&s.end<=Math.min(120,early.s.end+10));
     return {start:passage[0]?.start??early.s.start,end:passage.at(-1)?.end??early.s.end,text:passage.map(s=>s.text).join(" "),matched:early.matched,evidenceAt:early.s.start,evidenceEnd:early.s.end,evidenceText:early.s.text};
   })()]:[];
-  if (total <= start) return {status:"editor-review",opening:openingResult,earlyProgress,progress:[],ending};
+  // A house editorial check, not a universal YouTube retention threshold:
+  // the short cut should deliver a concrete intermediate answer earlier.
+  const progressBy=Math.min(60,Math.max(25,total*.15));
+  const firstCandidate=earlyChoices.slice().sort((a,b)=>a.s.start-b.s.start)[0];
+  const progressTiming={targetSeconds:round1(progressBy),firstCandidateAt:firstCandidate?round1(firstCandidate.s.start):null,status:firstCandidate?(firstCandidate.s.end<=progressBy?"candidate-in-window":"late-candidate"):"unverified"};
+  if (total <= start) return {status:"editor-review",opening:openingResult,earlyProgress,progress:[],ending,progressTiming};
   /** @type {{start:number,end:number,text:string,matched:string[]}[]} */
   const progress = [];
   // One candidate from each third of the remaining narrative; an absent
@@ -167,7 +188,7 @@ export function openingArcReview(sentences) {
       progress.push({text:passage.map((s)=>s.text).join(" "),start:passage[0]?.start ?? choice.s.start,end:passage.at(-1)?.end ?? choice.s.end,matched:choice.matched});
     }
   }
-  return {status:"editor-review",opening:openingResult,earlyProgress,progress,ending};
+  return {status:"editor-review",opening:openingResult,earlyProgress,progress,ending,progressTiming};
 }
 
 /** The first 8 words of a sentence, for a quote. @param {string} t */
@@ -218,7 +239,7 @@ export function voiceCoach(o = {}) {
     leave.push({ code: "stake-late", at: round1(at), quote: q, why: both("voice.coach.stakeLate", { at: clock(at), target: Math.round(T.firstStakeBy), none: firstStake ? 0 : 1 }), tip: both("voice.coach.tipStake", { quote: q, target: Math.round(T.firstStakeBy) }) });
   }
   // Open loops: the longest stretch with no question or promise.
-  const hasLoop=(/** @type {ReturnType<typeof sentencesOf>[number]} */ x,/** @type {number} */ i)=>x.loop && (!CHOICE_QUESTION.test(x.text)||questionContext(s,i)!==null);
+  const hasLoop=(/** @type {ReturnType<typeof sentencesOf>[number]} */ x,/** @type {number} */ i)=>Boolean(contrastPromiseContext(s,i)) || x.loop && (!CHOICE_QUESTION.test(x.text)||questionContext(s,i)!==null);
   const loopTimes = s.filter(hasLoop).map((x) => x.start);
   const marks = [0, ...loopTimes, total];
   let gap = 0, gapAt = 0;
@@ -306,6 +327,10 @@ export function voiceCoachMarkdown(r, lang = "en") {
     lines.push("", lang === "bn" ? "## শুরুর প্রতিশ্রুতি থেকে শেষের উত্তর: সম্পাদকীয় যাচাই" : "## Opening promise to ending: editorial review", "");
     lines.push(arc.opening ? `- **${clock(arc.opening.start)}** — ${arc.opening.text}` : (lang === "bn" ? "শুরুর মূল প্রতিশ্রুতি স্বয়ংক্রিয়ভাবে শনাক্ত হয়নি।" : "Opening promise not automatically identified."));
     for (const c of arc.opening?.context??[]) lines.push(`  - **${clock(c.start)}** — ${c.text}`);
+    if(arc.progressTiming) {
+      const p=arc.progressTiming;
+      lines.push(lang==="bn"?`- শুরুর প্রতিশ্রুতির পর প্রথম সম্ভাব্য প্রমাণ: ${p.firstCandidateAt===null?"অযাচাইকৃত":clock(p.firstCandidateAt)}; সম্পাদকীয় লক্ষ্য ${clock(p.targetSeconds)}। এটি দর্শক ধরে রাখার মাপ নয়।`:`- First potential progress: ${p.firstCandidateAt===null?"unverified":clock(p.firstCandidateAt)}; editorial target ${clock(p.targetSeconds)}. Not a measured viewer result.`);
+    }
     for (const p of arc.earlyProgress??[]) lines.push(`- **${clock(p.evidenceAt)}** — ${lang==="bn"?"প্রথম দুই মিনিটের সম্ভাব্য ব্যাখ্যা":"Early candidate evidence (first two minutes)"}: ${p.evidenceText} (${clock(p.start)}–${clock(p.end)}: ${p.text})`);
     for (const p of arc.progress) lines.push(`- **${clock(p.start)}** — ${p.text}`);
     lines.push("",lang === "bn" ? "শেষের বক্তব্য (মূল প্রশ্নের উত্তর মিলিয়ে দেখুন):" : "Ending (compare against the original promise):");

@@ -171,6 +171,7 @@ export function timelineHoldEvents(video) {
     if (Number.isFinite(at) && weight) out.push({ at, kind, weight });
   };
   let run = 0;
+  let previousPicture="";
   for (const v of video ?? []) {
     const at = Number(v?.start);
     if (!Number.isFinite(at)) continue;
@@ -178,16 +179,26 @@ export function timelineHoldEvents(video) {
     const drawn = Boolean((v.graphic && !v.graphic.alpha) || v.chart || v.counter || v.map || v.chapterTitle || v.moment);
     const picture = type !== "card" && type !== "title" && Boolean(v.url);
     if (drawn) {
-      run = 0;
+      run = 0; previousPicture="";
       push(at, v.chapterTitle ? "hold-chapter" : v.map ? "map" : "designed");
     } else if (picture) {
       run = 0;
-      push(at, "new-picture");
-      push(at, FOOTAGE.has(type) ? "motion" : "still-move");
+      // The canonical renderer uses type=clip for photographs too. Actual
+      // Teton 727 had 197 still clips rewarded as motion. A repeated or
+      // split source is not a new visual just because the shot ID changed.
+      const url=String(v.url);
+      const still=v.still===true||/\.(?:jpe?g|png|webp|avif|gif)(?:[?#]|$)/i.test(url);
+      if(url!==previousPicture){
+        push(at, "new-picture");
+        push(at, !still&&FOOTAGE.has(type) ? "motion" : "still-move");
+      }
+      previousPicture=url;
     } else if (type === "card" && v.backdrop) {
       run = 0;
       push(at, "word-over-picture");
+      previousPicture=String(v.backdrop);
     } else {
+      previousPicture="";
       run += 1;
       push(at, run === 1 ? "word-card" : "repeat-card");
     }

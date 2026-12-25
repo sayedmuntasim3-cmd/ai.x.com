@@ -23,3 +23,12 @@ test("footage, drawn graphics and words over pictures hold; the curve rewards wh
   // The plan-time events are untouched.
   assert.equal(holdEvents([{ start: 0, type: "kinetic-type" }]).length, 2);
 });
+
+test("actual rendered still clips and split repeats are not moving footage or new content",()=>{
+  const v=[{start:0,end:4,type:"clip",url:"https://x/a.jpg",still:true},
+    {start:4,end:8,type:"clip",url:"https://x/a.jpg",still:true},
+    {start:8,end:12,type:"clip",url:"https://x/b.mp4",still:false},
+    {start:12,end:16,type:"clip",url:"https://x/b.mp4",still:false}];
+  const e=timelineHoldEvents(v);
+  assert.deepEqual(e.map(x=>[x.at,x.kind]),[[0,"new-picture"],[0,"still-move"],[8,"new-picture"],[8,"motion"]]);
+});

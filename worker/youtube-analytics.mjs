@@ -85,6 +85,22 @@ export async function retentionData(o) {
   return data;
 }
 
+/** Same read-only Analytics scope, no Data API key or upload permissions.
+ * Approximate the published duration from rounded aggregate measurements
+ * only to detect a grossly mismatched cut, never to establish exact identity.
+ * @param {{ accessToken:string, videoId:string, fetch?:typeof fetch, today?:string }} o */
+export async function summaryData(o) {
+  const params=new URLSearchParams({ids:"channel==MINE",startDate:"2005-02-14",endDate:o.today??new Date().toISOString().slice(0,10),metrics:"views,averageViewDuration,averageViewPercentage",filters:`video==${o.videoId}`});
+  const res=await (o.fetch??fetch)(`https://youtubeanalytics.googleapis.com/v2/reports?${params}`,{headers:{authorization:`Bearer ${o.accessToken}`}});
+  if(!res.ok)return null;
+  const data=/** @type {any} */ (await res.json().catch(()=>null));
+  const row=data?.rows?.[0];
+  if(!Array.isArray(row)||row.length!==3||row.some(v=>v===null||v===""||!Number.isFinite(Number(v))||Number(v)<0))return null;
+  const [views,averageSeconds,averagePercent]=row.map(Number);
+  if(views<=0||averageSeconds<=0||averagePercent<=0)return null;
+  return {views,averageSeconds,averagePercent,inferredDuration:averageSeconds/(averagePercent/100)};
+}
+
 /**
  * Learn from one published film: read its retention curve, tie the drops to
  * its scenes, save retention.json with the film and add the lessons to the
@@ -106,8 +122,15 @@ export async function learnFromVideo(o) {
   const token = await accessToken({ clientId: o.clientId, clientSecret: o.clientSecret, refreshToken: oauth.refreshToken, fetch: o.fetch });
   const curve = curveFromReport(await retentionData({ accessToken: token, videoId, fetch: o.fetch, today: o.today }));
   if (curve.length < 10) return { ok: false, status: 422, error: "YouTube has no retention curve for this video yet; it appears a day or two after publishing, once enough people have watched." };
-  const report = retentionReport({ filmId: o.filmId, title, videoId, curve, durationSeconds: film.durationSeconds, chapters });
-  await o.store.put("retention.json", JSON.stringify(report, null, 1));
+  const summary=await summaryData({accessToken:token,videoId,fetch:o.fetch,today:o.today}).catch(()=>null);
+  // A 3:27 external cut cannot train a 29-minute platform timeline just
+  // because its YouTube link was pasted on the wrong film page.
+  if(summary&&Math.abs(summary.inferredDuration-film.durationSeconds)>Math.max(4,film.durationSeconds*.02))
+    return {ok:false,status:422,error:"The published video duration inferred from Analytics differs from this platform film. Select the actual published cut; no retention lesson was saved."};
+  const fullCoverage=curve.length>=90&&curve[0].ratio<=.02&&curve[curve.length-1].ratio>=.98;
+  const learningEligible=Boolean(summary&&summary.views>=100&&fullCoverage);
+  const report = retentionReport({ filmId: o.filmId, title, videoId, curve, durationSeconds: film.durationSeconds, chapters, sampleViews:summary?.views??null,sceneClock:summary?"duration-matched script plan, not verified rendered shot":"script plan, published duration unverified",learningEligible });
+  await o.store.put("retention.json", JSON.stringify({...report,summary}, null, 1));
   /** @type {any[]} */
   const lessons = JSON.parse((await o.channel.get("channel/lessons.json")) ?? "[]");
   await o.channel.put("channel/lessons.json", JSON.stringify([...lessons.filter((l) => l.filmId !== o.filmId), report].slice(-30)));

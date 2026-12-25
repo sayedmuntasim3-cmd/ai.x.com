@@ -15,6 +15,7 @@
 /** @typedef {{ code: string, label: { en: string, bn: string } }} Classification */
 
 export const CLASSIFICATIONS = Object.freeze({
+  "unknown": { code: "unknown", label: { en: "cause unverified", bn: "কারণ অযাচাইকৃত" } },
   "picture-mismatch": { code: "picture-mismatch", label: { en: "picture mismatch", bn: "ছবি মিল নেই" } },
   "long-hold": { code: "long-hold", label: { en: "long hold", bn: "দীর্ঘ ধরে রাখা" } },
   "text-card": { code: "text-card", label: { en: "text card", bn: "টেক্সট কার্ড" } },
@@ -43,7 +44,7 @@ export function classifyDip(o = {}) {
   if (o.musicGain !== null && o.musicGain !== undefined && o.musicGain < 0.1) return "music-drop";
   if (o.shotSeconds !== null && o.shotSeconds !== undefined && o.shotSeconds > 8) return "long-hold";
   if (o.narrationWordsPerSec !== null && o.narrationWordsPerSec !== undefined && o.narrationWordsPerSec < 2.0) return "slow-line";
-  return "picture-mismatch";
+  return "unknown";
 }
 
 /**
@@ -66,15 +67,15 @@ export function classifyDips(dips, contextFor) {
  * @returns {{ type: string, at: number, lossPct: number, perMinute: number, lesson: { en: string, bn: string } }}
  */
 export function lessonFromDip(o) {
-  const cls = CLASSIFICATIONS[/** @type {keyof typeof CLASSIFICATIONS} */ (o.classification)] ?? CLASSIFICATIONS["picture-mismatch"];
+  const cls = CLASSIFICATIONS[/** @type {keyof typeof CLASSIFICATIONS} */ (o.classification)] ?? CLASSIFICATIONS["unknown"];
   return {
     type: o.classification,
     at: o.dip.start,
     lossPct: o.dip.lossPct,
     perMinute: o.dip.perMinute,
     lesson: {
-      en: `Viewers left at ${Math.round(o.dip.start)}s: ${cls.label.en} (${o.dip.lossPct}% lost, ${o.dip.perMinute}%/min).`,
-      bn: `${Math.round(o.dip.start)} সেকেন্ডে দর্শক চলে গেছে: ${cls.label.bn} (${o.dip.lossPct}% হার, ${o.dip.perMinute}%/মিনিট)।`,
+      en: `Observed watch-ratio drop around ${Math.round(o.dip.start)}s: ${cls.label.en} (possible factor, not proven cause; ${o.dip.lossPct} percentage points, ${o.dip.perMinute} points/min).`,
+      bn: `${Math.round(o.dip.start)} সেকেন্ডের কাছে দেখার অনুপাত কমেছে: ${cls.label.bn} (সম্ভাব্য কারণ, প্রমাণিত নয়; ${o.dip.lossPct} শতাংশ পয়েন্ট)।`,
     },
   };
 }

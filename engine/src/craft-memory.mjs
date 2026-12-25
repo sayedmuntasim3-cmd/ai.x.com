@@ -150,6 +150,8 @@ export const AUDIENCE = Object.freeze({ at30: 55, end: 25 });
  * @property {number | null} at30 share still watching at 0:30 (%)
  * @property {number | null} half share still watching at the middle (%)
  * @property {number | null} end share still watching at the end (%)
+ * @property {number | null} [sampleViews] actual view count, never inferred
+ * @property {boolean} [learningEligible] usable sample and matching duration
  * @property {string} videoId
  * @property {string} at when the curve was read
  * @property {{ scene: string, start: number, perMinute: number, said: string }[]} drops the scenes viewers left fastest
@@ -299,7 +301,7 @@ export function emptyLedger() {
  * @returns {Audience | null} null when the report carries no curve reading
  */
 export function audienceFromRetention(report, at) {
-  const num = (/** @type {unknown} */ v) => (Number.isFinite(Number(v)) ? Number(v) : null);
+  const num = (/** @type {unknown} */ v) => ((typeof v==="number"||typeof v==="string"&&v.trim()!=="")&&Number.isFinite(Number(v))&&Number(v)>=0 ? Number(v) : null);
   const at30 = num(report?.at30);
   const half = num(report?.half);
   const end = num(report?.end);
@@ -310,6 +312,7 @@ export function audienceFromRetention(report, at) {
     at30,
     half,
     end,
+    sampleViews:num(report?.sampleViews),learningEligible:report?.learningEligible===true,
     videoId: String(report?.videoId ?? ""),
     at: String(at ?? report?.at ?? new Date(0).toISOString()),
     drops: (Array.isArray(report?.drops) ? report.drops : []).slice(0, 6).map(moment),
@@ -324,7 +327,7 @@ export function audienceFromRetention(report, at) {
  * @param {Audience | null | undefined} audience
  */
 export function audienceHolds(audience) {
-  if (!audience) return false;
+  if (!audience || audience.learningEligible!==true || (audience.sampleViews??0)<100) return false;
   return Number(audience.at30 ?? 0) >= AUDIENCE.at30 && Number(audience.end ?? 0) >= AUDIENCE.end;
 }
 

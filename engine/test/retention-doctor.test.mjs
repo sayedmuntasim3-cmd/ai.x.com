@@ -43,7 +43,13 @@ describe("retention-doctor", () => {
     assert.ok(lesson.lesson.bn.includes("দীর্ঘ"));
   });
 
-  it("has 6 classifications", () => {
-    assert.equal(Object.keys(CLASSIFICATIONS).length, 6);
+  it("has 7 classifications including unknown", () => {
+    assert.equal(Object.keys(CLASSIFICATIONS).length, 7);
   });
+});
+
+it("without shot evidence no invented picture mismatch or causal blame",()=>{
+  assert.equal(classifyDip({}),"unknown");
+  const lesson=lessonFromDip({classification:"unknown",dip:{scene:"S1",start:52,lossPct:2,perMinute:3}});
+  assert.match(lesson.lesson.en,/not proven cause/);
 });

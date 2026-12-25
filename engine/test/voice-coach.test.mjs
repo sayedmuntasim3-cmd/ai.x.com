@@ -149,3 +149,27 @@ test("actual Old River near-loss question keeps its spoken physical referent, no
   const hypothetical=voiceCoach({words:timed("This one structure was in the way. How could the structure nearly wash away?")});
   assert.equal(hypothetical.measured.firstStakeAt,null);
 });
+
+test("owner's separate Deepwater comparison: incompatible observations plus shared system and contrary decision are an implicit promise",()=>{
+  const cues=[
+    [0.12,1.905,"One gauge said zero."],
+    [1.94,5.095,"Another said fourteen hundred pounds per square inch."],
+    [5.13,7.525,"Both belonged to the same oil well."],
+    [7.56,10.355,"But the test was treated as a success."],
+    [10.39,15.025,"On April 20th, 2010, the Deepwater Horizon exploded."],
+    [37.86,40.45,"The pressure inside the well changes."],
+    [74.98,81.6,"An explanation that came to be known as the bladder effect was used to account for the difference."],
+    [81.65,88.5,"Although the Commission found the well had failed the test, the contradiction had not been adequately resolved."],
+    [188.1,195.55,"The most important number may be neither zero nor fourteen hundred. It may be the unresolved difference between them."],
+    [204,206.565,"It is the moment to stop and ask why."]
+  ];
+  const words=cues.flatMap(([a,b,t])=>{const w=t.split(" ");return w.map((text,i)=>({text,start:a+(b-a)*i/w.length,end:a+(b-a)*(i+1)/w.length}));});
+  const r=voiceCoach({words});
+  assert.equal(r.openingArc.opening.kind,"implicit-contrast");
+  assert.equal(r.openingArc.opening.context.length,3);
+  assert.equal(r.openingArc.status,"editor-review");
+  assert.equal(r.openingArc.progressTiming.status,"late-candidate");
+  assert.equal(r.measured.openingQuestionEvidence,"unverified","do not pretend an explicit question");
+  const unrelated=voiceCoach({words:timed("One analyst said something. Another said something. Both belonged to the same team. But the test was treated as a success.")});
+  assert.equal(unrelated.openingArc.opening,null);
+});

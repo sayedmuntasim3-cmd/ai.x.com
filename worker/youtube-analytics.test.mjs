@@ -30,6 +30,7 @@ test("a published film's retention is fetched, tied to its scenes and added to t
     asked.push(String(url));
     if (String(url).startsWith("https://oauth2.googleapis.com/token")) { assert.match(String(init?.body), /grant_type=refresh_token/); return Response.json({ access_token: "AT" }); }
     assert.equal(/** @type {any} */ (init?.headers).authorization, "Bearer AT");
+    if(String(url).includes("averageViewDuration"))return Response.json({rows:[[150,60,50]]});
     return Response.json({ rows: Array.from({ length: 101 }, (_, i) => [i / 100, i < 50 ? 1 - i * 0.002 : 0.9 - (i - 50) * 0.01, 0.5]) });
   });
   const missing = await learnFromVideo({ store: store(film), channel: store(channel), filmId: "f1", video: "https://youtu.be/dQw4w9WgXcQ", clientId: "c", clientSecret: "s", fetch: fake });
@@ -40,9 +41,20 @@ test("a published film's retention is fetched, tied to its scenes and added to t
   assert.ok(asked[1].includes("filters=video%3D%3DdQw4w9WgXcQ") && asked[1].includes("dimensions=elapsedVideoTimeRatio"));
   const saved = JSON.parse(String(film.get("retention.json")));
   assert.equal(saved.title, "The Barber Who Owns 400 Cars");
+  assert.equal(saved.sampleViews,150);assert.equal(saved.learningEligible,true);
   assert.deepEqual([saved.at30, saved.at60], [95, 90]);
   assert.deepEqual(r.ok && r.report.at60, 90);
   assert.equal(JSON.parse(String(channel.get("channel/lessons.json"))).length, 1);
   await learnFromVideo({ store: store(film), channel: store(channel), filmId: "f1", video: "dQw4w9WgXcQ", clientId: "c", clientSecret: "s", fetch: fake });
   assert.equal(JSON.parse(String(channel.get("channel/lessons.json"))).length, 1, "learning from the same film again replaces its lessons");
+});
+
+test("a separate ChatGPT clip's measurements cannot be applied to a long platform film",async()=>{
+  const film=new Map([["film.json",JSON.stringify({durationSeconds:1771})],["s3-chapters.json",JSON.stringify([{id:"C1"}])]]);
+  const channel=new Map([["channel/youtube-oauth.json",JSON.stringify({refreshToken:"RT"})]]);
+  const store=m=>({get:async k=>m.get(k)??null,put:async(k,v)=>m.set(k,v)});
+  const fake=async url=>String(url).includes("oauth2")?Response.json({access_token:"AT"}):String(url).includes("averageViewDuration")?Response.json({rows:[[20,52,25.1]]}):Response.json({rows:Array.from({length:100},(_,i)=>[(i+1)/100,.98-i*.006,.5])});
+  const r=await learnFromVideo({store:store(film),channel:store(channel),filmId:"long",video:"https://studio.youtube.com/video/0ccTTdJtPqA/analytics",clientId:"c",clientSecret:"s",fetch:fake});
+  assert.equal(r.ok,false);assert.match(r.error,/differs/);
+  assert.equal(film.has("retention.json"),false);assert.equal(channel.has("channel/lessons.json"),false);
 });

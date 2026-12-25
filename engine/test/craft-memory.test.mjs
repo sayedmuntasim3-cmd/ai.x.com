@@ -286,7 +286,7 @@ test("the doctrine is data a reader can check, not a magic number", () => {
 
 test("a published film's retention becomes its audience, and a film the audience held is evidence", () => {
   let ledger = addRecord(emptyLedger(), rec("held", HOUSE, { verdict: "review", at: "2026-11-02T00:00:00Z" })).ledger;
-  const curve = { videoId: "abc12345678", at30: 71.4, half: 44.2, end: 31.8, at: "2026-11-10T00:00:00Z", drops: [{ scene: "SC0007", start: 61.2, perMinute: 4.1, said: "the gears" }], holds: [{ scene: "SC0004", start: 30.1, said: "the size of a shoebox" }] };
+  const curve = { sampleViews:200,learningEligible:true,videoId: "abc12345678", at30: 71.4, half: 44.2, end: 31.8, at: "2026-11-10T00:00:00Z", drops: [{ scene: "SC0007", start: 61.2, perMinute: 4.1, said: "the gears" }], holds: [{ scene: "SC0004", start: 30.1, said: "the size of a shoebox" }] };
   const audience = audienceFromRetention(curve, "2026-11-10T00:00:00Z");
   assert.equal(audience?.at30, 71.4);
   assert.equal(audienceHolds(audience), true);
@@ -348,4 +348,10 @@ test("the shot plan's rhythm only gets tighter from the ledger", async () => {
   assert.equal(rep.index, 100);
   assert.deepEqual(rep.below, []);
   assert.equal(rep.films, 3);
+});
+
+test("missing numbers and very small or unverified samples cannot certify an audience pass",()=>{
+  assert.equal(audienceFromRetention({at30:null,half:null,end:null}),null);
+  assert.equal(audienceHolds(audienceFromRetention({at30:90,end:70,sampleViews:5,learningEligible:false})),false);
+  assert.equal(audienceHolds(audienceFromRetention({at30:90,end:70})),false);
 });

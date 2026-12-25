@@ -84,7 +84,7 @@ export function collectFindings(o) {
       const scene = c.dip?.scene;
       if (!scene) continue;
       const cls = /** @type {any} */ (CLASSIFICATIONS)[c.classification];
-      out.push({ scene, source: "retention-doctor", code: c.classification, detail: `${cls?.label?.en ?? c.classification}: ${Math.round(c.dip?.lossPct ?? 0)}% lost at ${Math.round(c.dip?.start ?? 0)}s`, stiff: false });
+      out.push({ scene, source: "retention-doctor", code: c.classification, detail: `Observed dip, possible factor (not proven): ${cls?.label?.en ?? c.classification}; ${Math.round(c.dip?.lossPct ?? 0)} points around ${Math.round(c.dip?.start ?? 0)}s`, stiff: false });
     }
   }
   const add = (/** @type {string} */ source, /** @type {any} */ f, /** @type {string} */ code, /** @type {string} */ detail) => {

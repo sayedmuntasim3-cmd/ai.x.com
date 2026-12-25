@@ -637,7 +637,7 @@ export async function runFilm(o) {
   try {
     // What the channel's own published films taught: where its viewers left and where they stayed.
     const lessons = o.lessons ? await o.lessons.load().catch(() => "") : "";
-    const learned = lessons ? "\n\n" + ctx("CHANNEL_LESSONS", lessons) + "\nCHANNEL_LESSONS is our own audience's retention on recent films (LEFT: where viewers left fast; HELD: where they stayed). Avoid the patterns that lost them and use the ones that held them; never copy a line." : "";
+    const learned = lessons ? "\n\n" + ctx("CHANNEL_LESSONS", lessons) + "\nCHANNEL_LESSONS records measured watch-ratio windows. Drops and holds are associations, not causal findings; only verified-cut samples qualify for learning. Review the spoken/seen context and offer hypotheses, never invent a viewer exit, add a fake re-hook, or copy a line." : "";
 
     // The market desk: what already works on this topic on YouTube (titles that beat their own channels).
     if (o.market) {
