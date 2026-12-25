@@ -21,6 +21,7 @@ import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs"
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
+import { CINEMA_LABEL, cinemaFilter, cinemaFor, cinemaMoments, cinemaOf } from "./cinema/cinema-shots.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
@@ -1194,6 +1195,13 @@ export async function renderFilm(o) {
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
   // The script's planned drawings come first: the planner, the joins and the explain pass work around them.
+  if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).cinema) {
+    const c = /** @type {any} */ (t).cinema;
+    const pv = applyVisualPlan(t.video, { moments: cinemaMoments(c.place, c.manifest, t.captions, { url: (f) => c.base + f }) }, { captions: t.captions, fps: t.fps });
+    t.video.splice(0, t.video.length, ...pv.video);
+    delete /** @type {any} */ (t).cinema;
+    log(`3D reconstructions: ${pv.placed.length} on their lines (${pv.placed.map((x) => `${x.at.toFixed(0)} s "${x.quote}"`).join("; ")})${pv.left.length ? `, ${pv.left.length} left (${pv.left.map((x) => `"${x.quote}": ${x.why}`).join("; ")})` : ""}.`);
+  }
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).visualPlan) {
     const pv = applyVisualPlan(t.video, /** @type {any} */ (t).visualPlan, { captions: t.captions, fps: t.fps });
     t.video.splice(0, t.video.length, ...pv.video);
@@ -1703,6 +1711,20 @@ export async function renderFilm(o) {
     }
     // BIG-5 Part 2: every card the plan designs is counted, drawn or not, so the report shows planned vs drawn.
     if (type === "card" && !mapped) { const g = graphicFor(v, { counterParts }); if (g && !g.alpha) stats.designedPlanned += 1; }
+    // Cinema 3D: the filmed reconstruction of the event (render/cinema/), its own colours, said to be one in the corner.
+    const cinema = designed && !mapped ? cinemaOf(v) : null;
+    if (cinema) {
+      try {
+        const clip = await fetchClip(String(cinema.url));
+        input = ["-i", clip];
+        chain.push(cinemaFilter({ frames: v.frames, fps: t.fps, width: t.width, height: t.height }, Number(cinema.seconds) || 5));
+        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(CINEMA_LABEL.toUpperCase(), "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
+        mapped = true;
+        /** @type {any} */ (stats).cinemaShots = (/** @type {any} */ (stats).cinemaShots ?? 0) + 1;
+      } catch (error) {
+        warnings.push(`${v.id}: the 3D reconstruction could not be fetched (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
+      }
+    }
     // BIG-9: a mechanism shot shows its rendered 3D reconstruction when one rendered and passed the animation
     // check (render/three-d/qc.mjs). When none exists, or it failed, the flat drawing below is drawn exactly as
     // before: the film never loses a shot to a missing clip, and never shows a blank.
@@ -2797,6 +2819,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!canonical && placePoints.length) /** @type {any} */ (timeline).mapPoints = placePoints;
   // The script's planned drawings (voice-film.mjs puts the file in the run folder) travel with the timeline.
   if (!canonical && args.run && existsSync(join(args.run, "visual-plan.json"))) /** @type {any} */ (timeline).visualPlan = JSON.parse(readFileSync(join(args.run, "visual-plan.json"), "utf8"));
+  // Cinema 3D: a film about a place that has filmed reconstructions shows each on the line that names it (render/cinema/cinema-shots.mjs).
+  if (!canonical && process.env.ZUPONA_CINEMA !== "off") {
+    const topic = [filmInfo.topic, filmInfo.film?.topic, filmInfo.about?.topic, process.env.TOPIC].find((x) => String(x ?? "").trim());
+    /** @type {any} */ (timeline).cinema = await cinemaFor(topic, { log: (l) => console.log(l) });
+  }
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (!canonical && oneTrack && typeof args.words === "string") {

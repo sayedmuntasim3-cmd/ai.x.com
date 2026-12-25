@@ -98,3 +98,19 @@ jobs:
         run: python render/cinema/join.py "engine/data/cinema/$PLACE.json" frames clips
       - uses: actions/upload-artifact@v4
         with: { name: cinema-clips, path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
+
+  # The clips go where every film finds them. The site takes a bank only from main, by GitHub's own identity.
+  keep:
+    needs: [ground, join]
+    if: always() && needs.join.result == 'success' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: cinema-clips, path: clips }
+      - name: Into the bank
+        env:
+          PLACE: ${{ fromJSON(needs.ground.outputs.ask).place }}
+        run: node render/cinema/keep.mjs "$PLACE" clips

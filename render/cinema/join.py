@@ -2,10 +2,11 @@
 
   python join.py <spec.json> <frames-dir> <clips-dir>
 """
-import glob, json, os, subprocess, sys
+import glob, hashlib, json, os, subprocess, sys
 import numpy as np
 from PIL import Image
 FPS = 24
+MOST = 11_500_000  # bytes: the bank takes files up to 12 MB (worker/banks-api.mjs)
 
 
 def check(files, want):
@@ -31,9 +32,16 @@ def main(spec_file, frames, out):
         why = check(files, len(range(0, round(s["seconds"] * FPS), step)))
         lst = f"{out}/{s['id']}.txt"
         open(lst, "w").write("".join(f"file '{os.path.abspath(f)}'\nduration {step / FPS:.6f}\n" for f in files))
-        subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-r", str(FPS), "-c:v", "libx264", "-crf", "14", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", f"{out}/{s['id']}.mp4"])
+        made = f"{out}/{s['id']}.part.mp4"
+        for crf in (15, 17, 19, 21, 23, 26):
+            subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-r", str(FPS), "-frames:v", str(len(files) * step), "-c:v", "libx264", "-crf", str(crf), "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", made])
+            if os.path.getsize(made) <= MOST:
+                break
         os.remove(lst)
-        clips[s["id"]] = {"ok": not why, "why": why, "file": f"{s['id']}.mp4", "seconds": len(files) * step / FPS, "frames": len(files)}
+        # A bank file is cached for good under its name, so a clip filmed again needs a name of its own.
+        name = f"{s['id']}-{hashlib.sha256(open(made, 'rb').read()).hexdigest()[:10]}.mp4"
+        os.replace(made, f"{out}/{name}")
+        clips[s["id"]] = {"ok": not why, "why": why, "file": name, "seconds": len(files) * step / FPS, "frames": len(files), "bytes": os.path.getsize(f"{out}/{name}")}
         print(s["id"], "ok" if not why else f"LEFT OUT: {why}")
     json.dump({"place": spec["id"], "title": spec["title"], "clips": clips}, open(f"{out}/manifest.json", "w"), indent=1)
 

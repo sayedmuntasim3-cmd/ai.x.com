@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cinemaFilter, cinemaMoments, cinemaOf, cinemaPlaces, placeForTopic } from "./cinema-shots.mjs";
+import { keepClips } from "./keep.mjs";
 import { applyVisualPlan } from "../visual-plan.mjs";
 
 const spoken = (/** @type {string} */ s, from = 0) => [{ start: from, end: from + 99, text: s, words: s.split(" ").map((text, i) => ({ text, start: from + i * 0.4, end: from + i * 0.4 + 0.35 })) }];
@@ -42,4 +43,17 @@ test("it goes through the planned drawings' own door and stays a cinema shot", (
 test("a slot longer than the clip slows it, never loops it", () => {
   assert.match(cinemaFilter({ frames: 180, fps: 30, width: 1920, height: 1080 }, 5), /setpts=\(PTS-STARTPTS\)\*1\.20000/);
   assert.match(cinemaFilter({ frames: 90, fps: 30, width: 1920, height: 1080 }, 10), /\*1\.00000/);
+});
+
+test("the clips go into the bank, the manifest last, and the shots kept before stay", async () => {
+  /** @type {string[]} */ const puts = [];
+  let last = "";
+  const files = { "manifest.json": JSON.stringify({ place: "x-dam", clips: { fall: { ok: true, file: "fall-1.mp4" }, bad: { ok: false, file: "bad.mp4" } } }), "fall-1.mp4": "film" };
+  const r = await keepClips("x-dam", "d", {
+    token: async () => "t", base: "https://b", read: (/** @type {string} */ f) => Buffer.from(/** @type {any} */ (files)[f.split("/").pop() ?? ""]),
+    fetch: /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ i) => { if (!i) return Response.json({ clips: { lake: { ok: true, file: "lake-9.mp4" } } }); puts.push(url); last = String(i.body); return Response.json({ ok: true }); }),
+  });
+  assert.deepEqual(puts, ["https://b/api/banks/cinema-x-dam/files/fall-1.mp4", "https://b/api/banks/cinema-x-dam/manifest.json"]);
+  assert.deepEqual(r.all, ["lake", "fall"]);
+  assert.deepEqual(Object.keys(JSON.parse(last).clips), ["lake", "fall"]);
 });

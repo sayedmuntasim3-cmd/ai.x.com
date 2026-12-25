@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../../engine/src/topic-banks.mjs";
 
 const DIR = fileURLToPath(new URL("../../engine/data/cinema/", import.meta.url));
 /** What a viewer reads in the corner: a reconstruction is never passed off as footage. */
@@ -51,12 +52,33 @@ export function cinemaMoments(place, manifest, captions, o) {
       if (!mark) continue;
       moments.push({
         at: mark.start, quote: m[0], source: "cinema", seconds: Math.min(8, Number(clip.seconds)),
-        graphic: { template: "mechanism", data: { title: "", steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds) } } },
+        graphic: { template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds) } } },
       });
       break;
     }
   }
   return moments.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * The reconstructions a film's topic has, ready to place: its spec, the clips' manifest and where they are. Null when there
+ * are none; a silent server costs a film nothing but the shots.
+ * @param {unknown} topic @param {{ log?: (l: string) => void, fetch?: typeof fetch, bank?: string }} [o]
+ */
+export async function cinemaFor(topic, o = {}) {
+  const place = placeForTopic(topic);
+  if (!place) return null;
+  const base = bankFileUrl(cinemaBank(place.id), "", o.bank ?? DEFAULT_BANK_BASE_URL);
+  try {
+    const r = await (o.fetch ?? fetch)(bankManifestUrl(cinemaBank(place.id), o.bank ?? DEFAULT_BANK_BASE_URL), { signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const manifest = await r.json();
+    o.log?.(`3D reconstructions of ${place.title}: ${Object.values(manifest?.clips ?? {}).filter((/** @type {any} */ c) => c.ok).length} clip(s) ready.`);
+    return { place, manifest, base };
+  } catch (e) {
+    o.log?.(`3D reconstructions of ${place.title}: none this time (${e instanceof Error ? e.message : e}).`);
+    return null;
+  }
 }
 
 /** The clip behind a shot, or null. @param {any} v */

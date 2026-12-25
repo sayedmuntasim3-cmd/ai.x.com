@@ -71,8 +71,20 @@ def breach_bed(s, bed, rough, a, c, t, natural):
     floor = b["top"] - (b["top"] - b["bottom"]) * down
     off = np.maximum(np.abs(a - b["at"] + rough * 9) - width / 2, 0)
     cut = floor + off / b["side"] + np.abs(c) * 0.03 + rough * 3.5
+    # The maintenance benches are steps in the face: the cut follows them, or its edge comes out as a comb.
+    d = s["dam"]; w = d["crestWidth"] / 2
+    if d["downSlope"] and d.get("berm", True):
+        m = np.mod((-c - w).clip(0) / d["downSlope"], 24)
+        cut = cut + np.where((c < -w) & (m < 2.2), 2.2 - m, 0)
     # Only the embankment goes: the canyon's own rock stays where it is.
-    return np.where(bed > natural + 0.5, np.minimum(bed, np.maximum(cut, natural)), bed)
+    new = np.where(bed > natural + 0.5, np.minimum(bed, np.maximum(cut, natural)), bed)
+    # One hole, not a spatter of pits: only what is joined to the main notch is gone.
+    from scipy.ndimage import label
+    gone = new < bed - 0.05
+    lab, n = label(gone)
+    if n > 1:
+        new = np.where(gone & (lab != 1 + int(np.argmax(np.bincount(lab[gone])[1:]))), bed, new)
+    return new
 
 
 @njit(parallel=True, fastmath=True, cache=True)
