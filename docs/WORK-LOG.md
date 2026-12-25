@@ -11,6 +11,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Teton replay on main: returns within 600 s (holds not counted) 33 -> 2; the 196 same-picture pairs were one file.
 - **Not proven:** no finished film with this code or with the new banks. Next: store the five good banks from main, then a film from `claude/pictures-joint-4` (shot length and camera moves) against Deepwater 51662354523.
 
+
 ## 24 Dec 2026, Deepwater with 77 drawings, the real film (run 51599706635), and what it broke
 
 - 7.89 (6.99 without the four counted scores), a hair under film 711 (7.94 / 7.02). Up: animation 2.8 -> 5 (drawings 36% of the screen), safety 6 -> 10, sync 10. Down: hook 8.6 -> 6, grade 7 -> 3. Still low: pictures 4.6 (225 different pictures for 286 shots; 72.5% show their words).

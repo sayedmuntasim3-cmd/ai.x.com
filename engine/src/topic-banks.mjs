@@ -138,9 +138,12 @@ export function pickFromBank(bank, usedIds = new Set()) {
 // never a mood, so an archive answers with the event and not with whatever the words name.
 // ---------------------------------------------------------------------------------------------------
 
+// `draws`: what kind of thing the topic is, for the mechanism drawings (render/design-fill.mjs drawingSubject); "" = no family of
+// drawings belongs to it (a spacecraft, a reactor, a walkway).
 export const BANK_TOPICS = Object.freeze([
   {
     id: "deepwater-horizon",
+    draws: "oil well",
     title: "Deepwater Horizon",
     aliases: ["deepwater horizon", "bp oil spill", "gulf oil spill", "macondo", "transocean", "gulf of mexico oil spill"],
     year: "2010",
@@ -183,6 +186,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "old-river-control",
+    draws: "dam",
     title: "Old River Control Structure",
     aliases: ["old river control", "old river low sill", "low sill structure", "old river overbank structure", "old river auxiliary structure", "sidney a. murray"],
     year: "1973",
@@ -222,6 +226,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "francis-scott-key-bridge",
+    draws: "bridge",
     title: "Francis Scott Key Bridge",
     aliases: ["francis scott key bridge", "key bridge", "baltimore bridge", "dali container ship"],
     year: "2024",
@@ -236,6 +241,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "challenger",
+    draws: "",
     title: "Space Shuttle Challenger",
     aliases: ["challenger", "space shuttle challenger", "sts-51-l", "rogers commission"],
     year: "1986",
@@ -251,6 +257,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "tacoma-narrows",
+    draws: "bridge",
     title: "Tacoma Narrows Bridge",
     aliases: ["tacoma narrows", "galloping gertie", "tacoma bridge"],
     year: "1940",
@@ -267,6 +274,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "i-35w-bridge",
+    draws: "bridge",
     title: "I-35W Mississippi River bridge",
     aliases: ["i-35w", "i35w", "minneapolis bridge", "i-35w bridge collapse"],
     year: "2007",
@@ -281,6 +289,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "quebec-bridge",
+    draws: "bridge",
     title: "Quebec Bridge collapse",
     aliases: ["quebec bridge", "pont de quebec", "pont de qu\u00e9bec", "quebec bridge collapse", "quebec bridge disaster", "saint lawrence bridge"],
     year: "1907",
@@ -296,6 +305,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "hyatt-regency-walkway",
+    draws: "",
     title: "Hyatt Regency walkway collapse",
     aliases: ["hyatt regency", "hyatt walkway", "kansas city walkway"],
     year: "1981",
@@ -314,6 +324,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "apollo-11",
+    draws: "",
     title: "Apollo 11",
     aliases: ["apollo 11", "apollo", "armstrong", "aldrin", "saturn v"],
     year: "1969",
@@ -328,6 +339,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "sl-1",
+    draws: "",
     title: "SL-1 reactor",
     aliases: ["sl-1", "stationary low-power reactor", "idaho falls reactor"],
     year: "1961",
@@ -342,6 +354,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "big-dig",
+    draws: "tunnel",
     title: "Big Dig ceiling collapse",
     aliases: ["big dig", "central artery tunnel", "boston tunnel"],
     year: "2006",
@@ -356,6 +369,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "champlain-towers",
+    draws: "",
     title: "Champlain Towers South",
     aliases: ["champlain towers", "surfside", "surfside collapse"],
     year: "2021",
@@ -370,6 +384,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "st-francis-dam",
+    draws: "dam",
     title: "St. Francis Dam",
     aliases: ["st francis dam", "saint francis dam", "san francisquito", "mulholland dam"],
     year: "1928",
@@ -419,6 +434,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "teton-dam",
+    draws: "dam",
     title: "Teton Dam",
     aliases: ["teton dam", "teton river", "rexburg flood"],
     year: "1976",
@@ -434,6 +450,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "silver-bridge",
+    draws: "bridge",
     title: "Silver Bridge, Point Pleasant",
     aliases: ["silver bridge", "point pleasant bridge", "gallipolis bridge", "eyebar bridge"],
     year: "1967",
@@ -449,6 +466,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "boston-molasses-flood",
+    draws: "tank",
     title: "Great Boston Molasses Flood",
     aliases: ["boston molasses", "molasses flood", "purity distilling", "great molasses"],
     year: "1919",
@@ -467,6 +485,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "oroville-dam",
+    draws: "dam",
     title: "Oroville Dam spillways",
     aliases: ["oroville", "oroville dam", "feather river spillway"],
     year: "2017",
@@ -481,6 +500,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "hoover-dam",
+    draws: "dam",
     title: "Hoover Dam",
     aliases: ["hoover dam", "boulder dam", "black canyon dam"],
     year: "1936",
@@ -496,6 +516,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "golden-gate-bridge",
+    draws: "bridge",
     title: "Golden Gate Bridge",
     aliases: ["golden gate bridge", "golden gate strait bridge"],
     year: "1937",
@@ -511,6 +532,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "panama-canal",
+    draws: "",
     title: "Panama Canal",
     aliases: ["panama canal", "culebra cut", "gatun dam", "gatun locks"],
     year: "1914",
@@ -526,6 +548,7 @@ export const BANK_TOPICS = Object.freeze([
   },
   {
     id: "johnstown-flood",
+    draws: "dam",
     title: "Johnstown Flood",
     aliases: ["johnstown", "south fork dam", "conemaugh", "1889 flood"],
     year: "1889",
@@ -732,6 +755,18 @@ export function topicForQuery(index, text) {
       score = Math.max(score, name.length);
     }
     if (score > bestScore) { best = topic; bestScore = score; }
+  }
+  return best;
+}
+
+/** The seed a script speaks of most (at least twice), or null: "built Hoover Dam" once does not make a Teton film a Hoover film. @param {string} text */
+export function seedSpokenOf(text) {
+  const t = String(text ?? "").toLowerCase();
+  let best = null, most = 1;
+  for (const seed of BANK_TOPICS) {
+    const names = [...new Set([seed.title, ...(seed.aliases ?? [])].map((n) => String(n).toLowerCase()))].sort((a, b) => b.length - a.length);
+    const n = (t.match(new RegExp(`\\b(?:${names.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "g")) ?? []).length;
+    if (n > most) { best = seed; most = n; }
   }
   return best;
 }
