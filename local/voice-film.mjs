@@ -1202,7 +1202,7 @@ export async function pictures(o) {
       firstNumberAt: firstNumber ? Number(firstNumber.start) : null,
       durationSeconds: plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0),
     });
-    await writeFile(join(o.out, "attention.json"), JSON.stringify({ score: attention.score, changedShare: attention.changedShare, first30: attention.first30, gaps: attention.gaps, curve: attention.curve, weak: attention.weak, findings: attention.findings }, null, 1));
+    await writeFile(join(o.out, "attention.json"), JSON.stringify({ score: attention.score, basis: attention.basis, plannedIntents: attention.plannedIntents, changedShare: attention.changedShare, first30: attention.first30, gaps: attention.gaps, curve: attention.curve, weak: attention.weak, findings: attention.findings }, null, 1));
     if (crew) {
       const syncReport = syncFindings(sync);
       const attentionReport = { role: "audience-retention", file: "engine/src/retention-proxy.mjs", ran: true, ranBy: "code", pass: attention.pass !== false, found: attention.findings.length, note: `attention ${attention.score}/100 over ${attention.windows.length} five-second windows; ${attention.changedShare * 100} % carry a change; ${attention.gaps.length} stretch over ${ATTENTION.maxGapSeconds} s`, findings: attention.findings };

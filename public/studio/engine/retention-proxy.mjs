@@ -397,7 +397,7 @@ export const ATTENTION = Object.freeze({
 /** @param {string} text */
 const hasFigure = (text) => /\d/.test(String(text ?? ""));
 
-/** An unpaid open question holds a viewer this long; after that it is a broken promise, not suspense. */
+/** Legacy compatibility constant. Unpaid loops no longer earn attention credit. */
 export const LOOP_HOLD_SECONDS = 120;
 /** When a loop opened: the ledger's openedAt, or an older caller's openAt/start/time. @param {any} l */
 const loopOpenAt = (l) => Number(l?.openedAt ?? l?.openAt ?? l?.start ?? l?.time ?? NaN);
@@ -411,10 +411,10 @@ const ANIMATED = new Set(["mechanism", "geomap", "datachart", "callout", "counte
 function moves(v) {
   if (v.move && v.move.kind && v.move.kind !== "hold") return true;
   if (v.still === false) return true;
-  if (FOOTAGE.has(String(v.shotType ?? ""))) return true;
+  if (FOOTAGE.has(String(v.shotType ?? "")) && v.still !== true && !/\.(?:jpe?g|png|webp|avif|gif)(?:[?#]|$)/i.test(String(v.url ?? ""))) return true;
   if (v.graphic && ANIMATED.has(String(v.graphic.template ?? ""))) return true;
   if (v.counter || v.chart || v.map) return true;
-  return v.type === "clip" && !v.shotType && v.still !== true;
+  return v.type === "clip" && !v.shotType && v.still !== true && !/\.(?:jpe?g|png|webp|avif|gif)(?:[?#]|$)/i.test(String(v.url ?? ""));
 }
 
 /**
@@ -429,7 +429,32 @@ export function attentionCurve(o = {}) {
   const loops = Array.isArray(o.loops) ? o.loops : [];
   const duration = Number(o.durationSeconds) || video.reduce((m, v) => Math.max(m, Number(v.end ?? v.start) || 0), 0);
   if (!(duration > 0)) return { windows: [], weak: [], score: 0, findings: [], gaps: [], curve: [] };
-  const changes = video.map((v) => Number(v.start)).sort((a, b) => a - b);
+  // A split shot, a black frame, or an unreadable flash is not a new
+  // meaningful picture. On a plan the subject is merely a search brief;
+  // repeat detection is conservative, never pixel or audience evidence.
+  const ordered=video.filter(v=>Number(v.start)>=0&&Number(v.start)<duration&&Number(v.end??duration)>Number(v.start)).sort((a,b)=>Number(a.start)-Number(b.start));
+  const planOnly=ordered.some(v=>typeof v.move==="string"&&typeof v.subject==="string"&&!v.url);
+  const visualKey=(/** @type {any} */ v)=>v.url&&!v.graphic&&!v.map&&!v.chart&&!v.counter?`source:${v.url}`:planOnly&&v.subject?`brief:${String(v.subject).trim().toLowerCase()}`:"";
+  let previous="";
+  /** @type {number[]} */
+  const changes=[];
+  for(const v of ordered){
+    if(v.type==="black"||Number(v.end??duration)-Number(v.start)<0.5)continue;
+    const k=visualKey(v);
+    if(!k||k!==previous)changes.push(Number(v.start));
+    previous=k;
+  }
+  const validLoops=loops.filter(l=>{
+    const at=loopOpenAt(l),until=l?.paidAt;
+    return l?.paid!==false&&Number.isFinite(at)&&at>=0&&typeof until==="number"&&Number.isFinite(until)&&until>at;
+  });
+  // Keep unrendered movement/sound requests separate. The actual old
+  // plan uses string moves and sound labels; none prove media exists.
+  const plannedIntents=planOnly?{
+    motionRequests:ordered.filter(v=>typeof v.move==="string"&&/push|pull|pan|drift|zoom/i.test(v.move)).length,
+    designRequests:ordered.filter(v=>v.move==="graphic").length,
+    soundRequests:ordered.filter(v=>typeof v.sound==="string"&&v.sound.trim()&&v.sound!=="none").length,
+  }:null;
   const designed = video.filter((v) => v.chart || v.counter || v.kinetic || v.map || v.chapterTitle || String(v.type) === "card" || v.moment);
   const figures = [...designed.filter((v) => hasFigure(v.text ?? v.counter?.text ?? v.subject)), ...video.filter((v) => hasFigure(v.text))]
     .map((v) => Number(v.start))
@@ -450,7 +475,7 @@ export function attentionCurve(o = {}) {
     // A sound EVENT is a hit; an ambience bed under the scene is not one.
     if (sfx.some((s) => s?.kind !== "bed" && Number(s.start) >= start && Number(s.start) < end)) reasons.push("a sound event");
     // The ledger writes openedAt (engine/src/open-loops.mjs); an unpaid question holds a viewer for LOOP_HOLD_SECONDS at most.
-    if (loops.some((l) => { const at = loopOpenAt(l); const until = Number.isFinite(Number(l.paidAt)) && l.paidAt !== null ? Number(l.paidAt) : at + LOOP_HOLD_SECONDS; return at <= start && until >= end; })) reasons.push("an open question");
+    if (validLoops.some(l=>loopOpenAt(l)<=start&&l.paidAt>=end&&l.paidAt<=duration)) reasons.push("an open question");
     windows.push({ start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10, points: reasons.length, reasons, changed });
   }
   // Gaps between changes: the film must not sit on one picture for 15 s.
@@ -463,17 +488,20 @@ export function attentionCurve(o = {}) {
   }
   const hookChanges = changes.filter((c) => c < ATTENTION.hookSeconds).length;
   const hookNeeded = Math.max(1, Math.ceil(ATTENTION.hookSeconds / ATTENTION.hookEvery) - 1);
+  const hookEdges=[0,...changes.filter(c=>c<ATTENTION.hookSeconds),Math.min(duration,ATTENTION.hookSeconds)];
+  const maxOpeningGap=Math.max(0,...hookEdges.slice(1).map((end,i)=>end-hookEdges[i]));
   const first30 = {
     changes: hookChanges,
     needed: hookNeeded,
-    ok: hookChanges >= hookNeeded,
+    ok: hookChanges >= hookNeeded && maxOpeningGap<=ATTENTION.hookEvery+0.4,
+    maxGap:Math.round(maxOpeningGap*10)/10,
     // Number(null) is 0, so a film that never shows a number must not be read as showing one at second zero.
     disasterAt: o.disasterAt === null || o.disasterAt === undefined || !Number.isFinite(Number(o.disasterAt)) ? null : Number(o.disasterAt),
     firstNumberAt: o.firstNumberAt === null || o.firstNumberAt === undefined || !Number.isFinite(Number(o.firstNumberAt)) ? null : Number(o.firstNumberAt),
   };
   /** @type {any[]} */
   const findings = [];
-  if (!first30.ok) findings.push({ shot: "film", code: "attention.hookCuts", severity: /** @type {const} */ ("warn"), reason: `${hookChanges} picture changes in the first ${ATTENTION.hookSeconds} s (the best films cut every ${ATTENTION.hookEvery} s: ${hookNeeded} needed)` });
+  if (!first30.ok) findings.push({ shot: "film", code: "attention.hookCuts", severity: /** @type {const} */ ("warn"), reason: `${hookChanges} picture changes in the first ${ATTENTION.hookSeconds} s (the best films cut every ${ATTENTION.hookEvery} s: ${hookNeeded} needed); longest opening gap ${first30.maxGap}s` });
   if (first30.disasterAt === null) findings.push({ shot: "film", code: "attention.disaster", severity: /** @type {const} */ ("warn"), reason: `the disaster is not named in the first ${ATTENTION.disasterBy} s` });
   else if (first30.disasterAt > ATTENTION.disasterBy) findings.push({ shot: "film", code: "attention.disaster", severity: /** @type {const} */ ("warn"), reason: `the disaster is first seen at ${first30.disasterAt} s (needed by ${ATTENTION.disasterBy} s)` });
   if (first30.firstNumberAt === null || first30.firstNumberAt > ATTENTION.numberBy) findings.push({ shot: "film", code: "attention.number", severity: /** @type {const} */ ("warn"), reason: first30.firstNumberAt === null ? `no concrete number in the first ${ATTENTION.numberBy} s` : `the first number lands at ${first30.firstNumberAt} s (needed by ${ATTENTION.numberBy} s)` });
@@ -483,6 +511,8 @@ export function attentionCurve(o = {}) {
   const score = windows.length ? Math.round((windows.reduce((n, w) => n + w.points, 0) / (windows.length * 5)) * 100) : 0;
   return {
     windowSeconds: step,
+    basis:planOnly?"planned-brief-proxy":"timeline-proxy",
+    plannedIntents,
     windows,
     weak,
     gaps,
@@ -526,7 +556,7 @@ export function winnerAttention(measured = WATCH_MEASURED) {
   const chapter = Number(s.chapterGapSeconds) || 280;
   const reveal = Number(s.revealGapSeconds) || 380;
   const loops = [];
-  for (let t = stake; t < duration; t += chapter) loops.push({ openedAt: t, paidAt: t + reveal });
+  for (let t = stake; t < duration; t += chapter) loops.push({ openedAt: t, paidAt: Math.min(duration,t + reveal) });
   return attentionCurve({ video, sfx, loops, durationSeconds: duration });
 }
 
@@ -557,5 +587,5 @@ export function renderedAttention(t) {
   for (const w of curve.windows) { if (w.points < ATTENTION.weakBelow) run.push(w); else flush(); }
   flush();
   boring.sort((a, b) => b.seconds - a.seconds);
-  return { seen: true, score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
+  return { seen: true, basis:"timeline-proxy", referenceBasis:"synthetic-house-reference-not-viewer-data", score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
 }

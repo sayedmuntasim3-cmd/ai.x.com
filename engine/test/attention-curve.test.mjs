@@ -86,3 +86,36 @@ test("the rules are the task's own and frozen", () => {
   assert.equal(ATTENTION.numberBy, 20);
   assert.ok(Object.isFrozen(ATTENTION));
 });
+
+test("a planned pre-explosion brief, repeated shot and 0.2s card cannot masquerade as opening visual variety",()=>{
+  const video=[
+    {start:0,end:.2,type:"diagram",subject:"Two minutes later",move:"graphic",sound:"whoosh"},
+    {start:.2,end:5,type:"live-video",subject:"Teton reservoir historic photograph",move:"slow push-in"},
+    {start:5,end:10,type:"live-video",subject:"Teton reservoir historic photograph",move:"slow push-in"},
+    {start:10,end:20,type:"photo-2.5D",subject:"Monitoring wells",move:"slow pan left"},
+    {start:20,end:30,type:"photo-2.5D",subject:"Monitoring wells",move:"slow pan left"}
+  ];
+  const a=attentionCurve({video,durationSeconds:30,loops:[{openedAt:0,paid:false,paidAt:null}]});
+  assert.equal(a.basis,"planned-brief-proxy");
+  assert.equal(a.first30.changes,2);
+  assert.equal(a.plannedIntents.motionRequests,4);
+  assert.equal(a.plannedIntents.soundRequests,1);
+  assert.equal(a.first30.ok,false);
+  assert.ok(a.windows.every(w=>!w.reasons.includes("an open question")&&!w.reasons.includes("a sound event")));
+});
+test("a crowded cluster of 10 cuts cannot hide a long opening hold",()=>{
+  const video=Array.from({length:10},(_,i)=>({start:i*.6,end:i===9?30:(i+1)*.6,type:"clip"}));
+  const a=attentionCurve({video,durationSeconds:30});
+  assert.equal(a.first30.changes,10);
+  assert.ok(a.first30.maxGap>20);
+  assert.equal(a.first30.ok,false);
+});
+test("rendered split still, black frame and invalid loop receive no motion or repeated picture credit",()=>{
+  let a=attentionCurve({video:[
+    {start:0,end:5,type:"clip",shotType:"live-video",still:true,url:"same.jpg"},
+    {start:5,end:10,type:"clip",shotType:"live-video",still:true,url:"same.jpg"},
+    {start:10,end:15,type:"black"}
+  ],durationSeconds:15,loops:[{openedAt:0,paid:true,paidAt:80},{openedAt:0,paid:false,paidAt:10}]});
+  assert.equal(a.first30.changes,1);
+  assert.ok(a.windows.every(w=>!w.reasons.includes("movement")&&!w.reasons.includes("an open question")));
+});

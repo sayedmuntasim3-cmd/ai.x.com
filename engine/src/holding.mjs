@@ -29,6 +29,7 @@
 import { filmLoops } from "./curiosity.mjs";
 import { questionLine } from "./loop-reminders.mjs";
 import { DESIGNED_TYPES } from "./shot-plan.mjs";
+import { sentencesOf as timedVoiceSentences } from "./voice-coach.mjs";
 
 /** The house floor for each holding rule. A measured target never loosens one: the stricter of the two runs. */
 export const HOUSE_HOLD = Object.freeze({
@@ -121,17 +122,21 @@ function place(shots, at, seconds, make) {
   const s = shots[k];
   const len = s.end - s.start;
   if (!(len >= 2.5)) return null;
-  const card = r3(Math.min(seconds, Math.max(1.2, len * 0.6)));
-  const start = r3(Math.max(s.start, Math.min(at, s.end - card)));
+  let card = r3(Math.min(seconds, Math.max(1.2, len * 0.6)));
+  let start = r3(Math.max(s.start, Math.min(at, s.end - card)));
+  // Do not leave 0.2–0.4s unreadable fragments (actual 728/741).
+  // Snap shallow splits to the existing shot edges and conserve its full time.
+  if(start-s.start<0.5){card=r3(card+start-s.start);start=s.start;}
+  if(s.end-start-card<0.5)card=r3(s.end-start);
   /** @type {any[]} */
   const out = [];
-  if (start > s.start + 0.15) out.push({ ...s, end: start, seconds: r3(start - s.start) });
+  if (start > s.start) out.push({ ...s, end: start, seconds: r3(start - s.start) });
   const made = make({ id: nextId([...shots, ...out], s.scene), scene: s.scene, start, end: r3(start + card), seconds: card });
   made.start = start;
   made.end = r3(start + card);
   made.seconds = card;
   out.push(made);
-  if (start + card < s.end - 0.15) out.push({ ...s, id: nextId([...shots, ...out], s.scene), start: r3(start + card), seconds: r3(s.end - start - card) });
+  if (r3(start + card) < r3(s.end)) out.push({ ...s, id: nextId([...shots, ...out], s.scene), start: r3(start + card), seconds: r3(s.end - start - card) });
   shots.splice(k, 1, ...out);
   return { shot: made, at: start, seconds: card };
 }
@@ -209,15 +214,19 @@ export function applyHolding(o) {
     const first = scenes[0];
     const opening = said(first?.narration);
     const backstory = opening && !EVENT_WORDS.test(opening);
-    const striking = shots.find((s) => s.start > 20 && DISASTER_PICTURE.test(said(s.subject)) && !DESIGNED_TYPES.includes(s.type) && s.type !== "title");
+    // Search descriptions are not footage. Do not promote a pre-event
+    // shot just because its query says "explosion" (actual 728).
+    // The existing cold-open source/phase gate still must verify the media.
+    const preEvent=(/** @type {string} */ text)=>/\b(?:before|prior to|pre[- ]event|pre[- ]disaster|pre[- ]collapse|pre[- ]explosion)\b/i.test(text);
+    const striking = shots.find((s) => s.start > 20 && DISASTER_PICTURE.test(said(s.subject)) && !preEvent(said(s.subject)) && !DESIGNED_TYPES.includes(s.type) && s.type !== "title");
     const alreadyOpen = shots.some((s) => s.start < 1 && DISASTER_PICTURE.test(said(s.subject)) && !DESIGNED_TYPES.includes(s.type));
     if (!opening) skipped.push({ rule: "flash-forward", at: 0, detail: "no opening line to read" });
     else if (!backstory) notes.push({ rule: "flash-forward", at: 0, detail: "the opening lines already report the event; no flash-forward needed" });
     else if (alreadyOpen) notes.push({ rule: "flash-forward", at: 0, detail: "the film already opens on the disaster" });
     else if (!striking) skipped.push({ rule: "flash-forward", at: 0, detail: "the plan holds no true picture of the disaster to open on" });
     else {
-      const put = place(shots, 0.4, t.flashForward, (/** @type {any} */ c) => ({ ...c, type: striking.type === "live-video" || striking.type === "archival-video" ? striking.type : "photo-2.5D", rung: striking.rung ?? "R3", subject: striking.subject, move: "push-in", sound: "impact", boss: "flash-forward" }));
-      if (put) { openedFor = put.seconds; changes.push({ rule: "flash-forward", at: put.at, detail: `opens on "${striking.subject}" for ${put.seconds} s, then returns to the film's own order` }); }
+      const put = place(shots, 0, t.flashForward, (/** @type {any} */ c) => ({ ...c, type: striking.type === "live-video" || striking.type === "archival-video" ? striking.type : "photo-2.5D", rung: striking.rung ?? "R3", subject: striking.subject, move: "push-in", sound: "impact", boss: "flash-forward" }));
+      if (put) { openedFor = put.seconds; changes.push({ rule: "flash-forward", at: put.at, detail: `requests "${striking.subject}" for ${put.seconds} s; source and event phase require verification` }); }
       else skipped.push({ rule: "flash-forward", at: 0.4, detail: "no picture time at the very start" });
     }
   }
@@ -277,6 +286,11 @@ export function applyHolding(o) {
   for (const scene of scenes) {
     const m = CLOCK.exec(said(scene.narration));
     if (!m) continue;
+    // Teton 741 opened on an isolated "two minutes later". No additional
+    // time card is useful until the actual antecedent has been established.
+    if(Number(scene.start)<1&&m.index===0&&/\b(?:later|earlier|after|before)\b/i.test(m[0])){
+      skipped.push({rule:"clock",at:Number(scene.start),detail:"opening relative time has no prior context"});continue;
+    }
     const marked = shots.some((s) => s.scene === scene.sc && ["timeline", "stat"].includes(s.type) && s.start < Number(scene.start) + t.loopMarkerWindow);
     if (marked) continue;
     const put = place(shots, Number(scene.start) + 0.2, 3.5, card("timeline", m[0], "whoosh", "hold-clock"));
@@ -299,23 +313,38 @@ export function applyHolding(o) {
   // 6 and 7. No slow zone, and a pattern interrupt at the measured rate: walk the pictures in order.
   {
     let lastFact = 0;
+    let lastMissing=-Infinity;
+    const usedFacts=new Set();
     for (const s of shots) {
       const designed = DESIGNED_TYPES.includes(s.type);
       if (duration > 0 && s.start > duration - t.endScreenSeconds) break; // the end-screen area stays clear
       if (designed || s.type === "map") lastFact = s.start;
       else if (s.start - lastFact > t.noFactMax) {
         const scene = scenes.find((x) => Number(x.start) <= s.start && Number(x.end) > s.start);
-        const figure = /(\d[\d,.]*\s*(?:percent|%|million|billion|thousand|feet|metres|meters|tonnes?|tons?|people|hours?|minutes?|seconds?)?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b)/i.exec(said(scene?.narration));
-        const put = place(shots, s.start + 0.2, 3.5, card(figure ? "stat" : "kinetic-type", figure ? figure[0] : said(scene?.narration).slice(0, 60), "impact", "hold-fact"));
-        if (put) { changes.push({ rule: "no-slow-zone", at: put.at, detail: `a ${figure ? "number card" : "word card"} breaks a ${Math.round(s.start - lastFact)} s gap at ${put.at} s` }); lastFact = put.at; }
-        else skipped.push({ rule: "no-slow-zone", at: s.start, detail: `a ${Math.round(s.start - lastFact)} s gap with no new fact and no picture time to break it` });
+        // A card has to advance the story, not repeat the first words of a
+        // 30-second scene or steal its number out of context. Use the recorded
+        // sentence and its actual word clock; an editorial gap remains a gap
+        // when no suitable fact is available.
+        const timed=Array.isArray(scene?.words)&&scene.words.length>0
+          ?timedVoiceSentences(scene.words):[];
+        const fact=timed.find(x=>x.start>=s.start-.1&&x.start<s.start+1.5&&x.end<=s.end&&x.wordCount>=5&&x.wordCount<=14&&x.number&&!x.question&&
+          /\b(?:feet|metres|meters|tonnes?|tons?|percent|seconds?|minutes?|hours?|days?|miles?|kilometres?|kilometers?|pounds?|gallons?|watts?|pascal|psi|degrees)\b|%/i.test(x.text)&&
+          !/\b(?:could|might|would|perhaps|possibly|if)\b/i.test(x.text)&&/[.!]$/.test(x.text)&&!usedFacts.has(x.text.toLowerCase()));
+        if(fact){
+          const put=place(shots,Math.max(s.start,fact.start),3.5,card("stat",fact.text,"impact","hold-fact"));
+          if(put){usedFacts.add(fact.text.toLowerCase());changes.push({rule:"no-slow-zone",at:put.at,detail:"source-clocked complete fact: "+fact.text});lastFact=put.at;continue;}
+        }
+        if(s.start-lastMissing>=t.noFactMax){
+          skipped.push({rule:"no-slow-zone",at:s.start,detail:"no new short source-clocked fact here; review footage, explanation or story progression rather than repeat a text card"});
+          lastMissing=s.start;
+        }
       }
     }
     shots.sort((a, b) => a.start - b.start || String(a.id).localeCompare(String(b.id)));
     let lastInterrupt = 0;
     for (const s of shots) {
       if (DESIGNED_TYPES.includes(s.type) || s.sound) lastInterrupt = s.start;
-      else if (s.start - lastInterrupt > t.interruptEvery && !s.boss) {
+      else if (s.start - lastInterrupt >= t.interruptEvery && !s.boss) {
         s.sound = "impact";
         s.boss = "hold-interrupt";
         changes.push({ rule: "interrupt", at: s.start, detail: `sound hit on "${said(s.subject).slice(0, 40)}" after ${Math.round(s.start - lastInterrupt)} s of quiet` });

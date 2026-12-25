@@ -87,9 +87,10 @@ test("an on-screen clock when the narration counts time, and a chapter card at e
   assert.equal(chapter.subject, "The Plate");
 });
 
-test("no slow zone: a long gap with no new fact gets a card, and a long quiet picture gets a sound hit", () => {
+test("no slow zone: no timed fact means editorial review, not a repeated card; a long quiet picture gets a sound hit", () => {
   const r = applyHolding({ shots: shots(), scenes: [{ sc: "SC0001", start: 0, end: 120, narration: "The lobby." }], durationSeconds: 120 });
-  assert.ok(r.shots.some((s) => s.boss === "hold-fact"), "a card breaks the gap");
+  assert.ok(!r.shots.some((s) => s.boss === "hold-fact"), "generic words are not a new fact");
+  assert.ok(r.skipped.some(s=>s.rule==="no-slow-zone"));
   assert.ok(r.shots.some((s) => s.boss === "hold-interrupt" && s.sound), "a sound hit lands after the quiet run");
   assert.ok(r.changes.some((c) => c.rule === "interrupt"));
 });
@@ -107,4 +108,28 @@ test("a plan with nothing to work with does nothing and says why", () => {
   assert.equal(r.shots.length, 0);
   assert.ok(r.skipped.length >= 1);
   assert.ok(r.changes.length === 0);
+});
+
+test("actual 728 scenario: don't promote a pre-event safety test or create a 0.4s front sliver",()=>{
+  const p=shots();p[0].type="kinetic-type";p[2].subject="crew running safety test before explosion";p[3].subject="actual collapsed walkway under debris";
+  const a=applyHolding({shots:p,scenes,durationSeconds:120});
+  const f=a.shots.find(s=>s.boss==="flash-forward");
+  assert.equal(f.start,0);assert.equal(f.subject,p[3].subject);
+  assert.ok(a.shots.every(s=>s.end-s.start>=.499));
+  const q=[...a.shots].sort((x,y)=>x.start-y.start);
+  for(let i=1;i<q.length;i++)assert.ok(Math.abs(q[i].start-q[i-1].end)<.0011);
+});
+test("actual 741 scenario: an unintroduced relative opening clock is not a new graphic",()=>{
+  const a=applyHolding({shots:shots(),scenes:[{...scenes[0],narration:"Two minutes later, the reservoir broke through."},...scenes.slice(1)],durationSeconds:120});
+  assert.ok(a.skipped.some(s=>s.rule==="clock"&&s.at===0));
+  assert.ok(!a.shots.some(s=>s.boss==="hold-clock"&&s.start<1));
+});
+
+
+test("a later fact card must use the complete actual spoken sentence near its own time",()=>{
+  const text="The beam weighed twenty tonnes.";
+  const words=text.split(" ").map((text,i)=>({text,start:30+i*.4,end:30+i*.4+.35}));
+  const r=applyHolding({shots:shots(),scenes:[{sc:"SC0001",start:0,end:30,narration:"The lobby."},{sc:"SC0002",start:30,end:70,narration:text,words},{sc:"SC0003",start:70,end:120,narration:"The work continued."}],durationSeconds:120});
+  const fact=r.shots.find(s=>s.boss==="hold-fact");
+  assert.ok(fact);assert.equal(fact.subject,text);assert.equal(fact.start,30);
 });
