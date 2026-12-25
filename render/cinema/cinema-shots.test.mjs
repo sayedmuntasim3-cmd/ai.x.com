@@ -106,7 +106,8 @@ test("only ground the free survey covers is filmed, and a silent Wikipedia is no
   assert.match(busy.why, /did not answer \(HTTP 429\)/);
 });
 
-test("Teton reconstruction never crosses the actual 741 pre-failure chronology reset", () => {
+test("Teton reconstruction never crosses the actual 741 pre-failure chronology reset", async () => {
+  const { applyVisualPlan } = await import("../visual-plan.mjs");
   const place = placeForTopic("Teton Dam Failure");
   // Relevant exact 741 ASR word starts; synthetic 0.1s ends unused by the matcher.
   const words = [
@@ -125,8 +126,14 @@ test("Teton reconstruction never crosses the actual 741 pre-failure chronology r
     low:{ok:true,file:"low.mp4",seconds:7},
     start:{ok:true,file:"start.mp4",seconds:5}
   } }, [{start:0,end:850,words}], {url});
-  assert.ok(m.every(x => x.at>=8.97),JSON.stringify(m));
-  assert.deepEqual(m.map(x=>x.graphic.data.cinema.shot),["start"]);
+  assert.ok(m.every(x => x.opens ? x.at===0 && x.graphic.data.cinema.phaseEnd===8.97 : x.at>=8.97),JSON.stringify(m));
+  assert.deepEqual(m.map(x=>x.graphic.data.cinema.shot),["collapse","start"]);
+  const timeline = Array.from({length:214},(_,i)=>({id:`s${i}`,scene:`s${i}`,type:"clip",url:`u${i}`,still:true,start:i*4,end:(i+1)*4,frames:96}));
+  const r = applyVisualPlan(timeline,{moments:m},{captions:[{start:0,end:850,words}],fps:24});
+  const early = r.video.filter(v=>cinemaOf(v) && v.start<8.97);
+  assert.equal(early.length,1);
+  assert.equal(early[0].start,0);
+  assert.ok(early[0].end<=8.97,JSON.stringify(early));
 });
 
 test("a repeated failure phrase skips a phase-reset crossing and keeps the safe later cue", () => {
@@ -136,4 +143,38 @@ test("a repeated failure phrase skips a phase-reset crossing and keeps the safe 
   assert.equal(m.length,1);
   assert.equal(m[0].at,21);
   assert.equal(m[0].graphic.data.cinema.shot,"fall");
+});
+
+test("the event itself is the film's first picture, and comes back on its own line", async () => {
+  const { applyVisualPlan } = await import("../visual-plan.mjs");
+  const { applyColdOpen } = await import("../render-film.mjs");
+  const teton = cinemaPlaces().find((p) => p.id === "teton-dam");
+  const clips = { clips: Object.fromEntries(teton.shots.map((/** @type {any} */ s) => [s.id, { ok: true, file: `${s.id}.mp4`, seconds: s.seconds }])) };
+  const captions = [...spoken("two minutes later the reservoir broke through and more than a million cubic feet of water poured through the gap"), ...spoken("by noon the dam was gone", 400)];
+  const video = Array.from({ length: 150 }, (_, i) => ({ id: `S${i}`, scene: `S${i}`, type: "clip", url: `u${i}`, still: true, start: i * 4, end: i * 4 + 4, frames: 120 }));
+  const r = applyVisualPlan(video, { moments: cinemaMoments(teton, clips, captions, { url }) }, { captions, fps: 30 });
+  const seen = r.video.filter((v) => cinemaOf(v)).map((v) => [cinemaOf(v).shot, v.start]);
+  assert.deepEqual(seen[0], ["collapse", 0]);
+  assert.equal(seen[1][0], "low");
+  assert.ok(seen.some(([s, at]) => s === "collapse" && Number(at) >= 398), JSON.stringify(seen));
+  // The cold open that looks for old tape leaves it alone.
+  const t = { video: r.video, captions };
+  await applyColdOpen(t, { moments: { moments: [{ url: "tape", kind: "video", at: 5, score: 1, width: 1280 }] } }, () => {});
+  assert.equal(cinemaOf(t.video[0]).shot, "collapse");
+});
+
+// The phrase matcher cannot foresee a later visual-plan overlap shift. A bounded
+// moment must not take the pre-failure narration after that shift or frame rounding.
+test("final cinema placement rejects an overlap shift past a spoken phase reset", async () => {
+  const { applyVisualPlan } = await import("../visual-plan.mjs");
+  const clip = (id,start,end,phaseEnd)=>({id,scene:id,type:"card",visualPlan:true,start,end,frames:Math.round((end-start)*24),graphic:{template:"mechanism",data:{cinema:{shot:id,url:id+".mp4",phaseEnd}}}});
+  const video = [clip("opening",0,6,8.97),...Array.from({length:4},(_,i)=>({id:`p${i}`,scene:`p${i}`,type:"clip",url:`u${i}`,still:true,start:6+4*i,end:10+4*i,frames:96}))];
+  const m={at:4.5,quote:"failure phase",seconds:5,graphic:{template:"mechanism",data:{title:"Failure",cinema:{shot:"low",url:"low.mp4",phaseEnd:10}}}};
+  const r=applyVisualPlan(video,{moments:[m]},{fps:24});
+  assert.equal(r.placed.length,0);
+  assert.equal(r.left[0].why,"past the spoken phase reset");
+  assert.equal(r.video[1].start,6);
+  const safe=applyVisualPlan(video,{moments:[{...m,graphic:{...m.graphic,data:{...m.graphic.data,cinema:{...m.graphic.data.cinema,phaseEnd:14}}}}]},{fps:24});
+  assert.equal(safe.placed[0].at,6);
+  assert.equal(safe.video[1].end,11);
 });

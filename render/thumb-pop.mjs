@@ -41,6 +41,9 @@ const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|brea
  * a queen's speech at the opening ("10 DEAD" stood on it). */
 const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|toy|lego|medals?|medallion|medagli\w*|coins?|stamps?|banknote|expo \d{4}|pavilion|souvenir|book cover|poster|mural|plans? (?:for|of)|statue|profile of|handbook|speech|queen|president|(?:prime )?minister|portrait|ceremony|unveiling|inauguration|remembers?|memorial|commemorat\w*|celebrat\w*)\b/i;
 
+/** From here on the eyes (render/moments/look.py) call a picture drawn or printed, not photographed; see docs/WORK-LOG.md, 25 Dec. */
+const DRAWN = 0.4;
+
 /**
  * How good a moment is as a thumbnail's picture: sure to be the failure, in colour, large and with real contrast.
  * Black and white is worn by 1-3 % of the niche's thumbnails, so it is a last choice. Pure.
@@ -51,7 +54,7 @@ const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|
 export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
   const kind = pictureKind({ title: m.title });
-  if (kind !== "photo" || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
+  if (kind !== "photo" || Number(m.drawn) >= DRAWN || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
   // A photograph under 640 px is a smear at thumbnail size (Teton film 704, "A CRACK" from 350 px): a large one goes first.
   // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
   // Not on a frame of small old film: its outline is as soft as the rest (Teton film 684: "A CRACK" on a 480-line frame beat a sharp photograph).

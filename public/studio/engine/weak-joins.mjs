@@ -12,12 +12,13 @@
  * `keep` names shots a repair round re-picked: they are never taken over, or the new picture would not be in the plan the
  * repair reads (`render/segment-reuse.mjs` pinPlan) and the old one would stay, silently. A cut piece follows its shot.
  */
-import { SPLIT_OVER, quotedComment } from "./split-shots.mjs";
+import { SPLIT_OVER, isVideoUrl, quotedComment } from "./split-shots.mjs";
 
 export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: 7, runSeconds: 9 });
 
-/** Footage holds longer than a still: the proof counts any still over SPLIT_OVER (engine/src/proof-numbers.mjs longestStillSeconds). */
-const longest = (/** @type {any} */ p) => (p.still ? SPLIT_OVER : WEAK_JOIN.clipSeconds);
+/** Footage holds longer than a still: the proof counts any still over SPLIT_OVER (engine/src/proof-numbers.mjs longestStillSeconds).
+ * A photograph is known by its file too: one without the `still` mark ran to 6.23 s (Deepwater 51698831831, SC0095-1). */
+const longest = (/** @type {any} */ p) => (p.still || !isVideoUrl(p.url) ? SPLIT_OVER : WEAK_JOIN.clipSeconds);
 const picture = (/** @type {any} */ v) => v?.type === "clip" && Boolean(v.url);
 const under = (/** @type {any} */ v) => Number.isFinite(v?.relevance) && v.relevance < WEAK_JOIN.floor;
 const ownWork = (/** @type {any} */ v) => Boolean(v.chapterTitle || v.title || v.text || v.graphic || v.map || v.chart || v.split || v.counter || v.dateStamp || v.coldOpen);

@@ -27,6 +27,30 @@ export function spokenAt(words, quote) {
 }
 
 /**
+ * An opt-in authored action is tied to one exact, actually heard phrase in
+ * the final placed slot, not the estimated script time or an arbitrary repeat.
+ * Return null if the renderer would have to clamp its motion cue.
+ * @param {any[]} words @param {string} quote @param {number} from @param {number} to
+ */
+export function authoredActionAt(words, quote, from, to) {
+  if (!Array.isArray(words) || !Number.isFinite(from) || !Number.isFinite(to) || to - from <= 2) return null;
+  const wanted = norm(quote);
+  if (wanted.length < 2 || wanted.length > 12) return null;
+  const said = words.flatMap(w => norm(w.text).map(t => ({t,start:w.start,end:w.end,heard:w.timing === "heard" && w.estimated !== true})));
+  const hits = [];
+  for (let i = 0; i + wanted.length <= said.length; i += 1) {
+    const span = said.slice(i, i + wanted.length);
+    if (!span.every((w, j) => w.t === wanted[j])) continue;
+    const first = span[0], last = span[span.length - 1];
+    if (!Number.isFinite(first.start) || !Number.isFinite(last.end) || first.start < from || last.end > to) continue;
+    hits.push(span);
+  }
+  if (hits.length !== 1 || !hits[0].every((w,j,a) => w.heard && Number.isFinite(w.start) && Number.isFinite(w.end) && w.start >= from && w.end <= to && w.end >= w.start && (j === 0 || w.start >= a[j-1].start))) return null;
+  const at = hits[0][0].start - from;
+  return at >= 0.65 && at <= to - from - 0.85 ? at : null;
+}
+
+/**
  * How long a planned drawing stays: a mechanism that steps through three stages stays while the voice still explains it, to the end of
  * the sentence, never past PLAN.most (no shot over 8 s, engine/src/proof-numbers.mjs; film 51495794150 had two of 8.4 s). Anything else keeps the plan's own seconds.
  * @param {any} m @param {number} from @param {{ text: string, start: number, end?: number }[]} words
@@ -66,13 +90,15 @@ export function applyVisualPlan(video, plan, o = {}) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }
     // The first seconds belong to a real picture of the thing: no drawing opens a film, planned or not.
-    // A reconstruction is a moving picture of the event itself: it may stand in the opening, once the first shot has been seen.
-    if (cinemaIn(m) ? m.at < 3 : inOpening({ start: m.at }, out)) { skip("the film's opening"); continue; }
+    // A reconstruction is a moving picture of the event itself: it may stand in the opening, and the one its place marks `opens` is the first shot.
+    if (cinemaIn(m) ? m.at < 3 && !m.opens : inOpening({ start: m.at }, out)) { skip("the film's opening"); continue; }
     const template = String(m.graphic?.template ?? "");
     const times = [...(shown[template] ?? []), m.at].sort((a, b) => a - b);
     if (!cinemaIn(m) && times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) { skip("same drawing kind too often"); continue; }
-    const first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
+    let first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
     if (first < 0) { skip("no shot there"); continue; }
+    // Two reconstructions told in one breath: the second starts when the first leaves, never dropped for a second they share.
+    if (cinemaIn(m) && cinemaIn(out[first]) && m.at > out[first].start + 1 && out[first].end - m.at < 2.5 && out[first + 1]) { m.at = out[first].end; first += 1; }
     // A sliver before the word goes to the card, not to a flash of picture.
     const from = m.at - out[first].start < PLAN.keep ? out[first].start : m.at;
     const seconds = planSeconds(m, from, words);
@@ -85,6 +111,9 @@ export function applyVisualPlan(video, plan, o = {}) {
     const gives = m.written && [last, last + 1].find((i) => ownCard(out[i]) && out[i].end > to - 0.05 && out[i].end - from <= PLAN.most);
     if (gives) { last = gives; to = out[last].end; }
     to = Math.min(to, out[last].end, gives ? from + PLAN.most : from + Math.max(7, seconds));
+    // The narration has returned to an earlier event phase. Check the FINAL placed frame, including any overlap shift or absorption of a short tail.
+    const phaseEnd = cinemaIn(m)?.phaseEnd;
+    if (Number.isFinite(phaseEnd) && Math.round(to * fps) / fps > phaseEnd) { skip("past the spoken phase reset"); continue; }
     const taken = out.slice(first, last + 1);
     if (to - from < PLAN.least) { skip("too short"); continue; }
     // The film's title card is never covered: run 51599706635 drew "eleven people" over it, and the title came at 191 s.
@@ -101,11 +130,16 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (!cinemaIn(m) && (left1 + 1 + right1 > LAW.cardRun || [before, after].some((v) => designed(v) && v.graphic?.template === template))) { skip("next to a card"); continue; }
     const frame = (/** @type {number} */ t) => Math.round(t * fps);
     const piece = (/** @type {any} */ v, /** @type {number} */ a, /** @type {number} */ b) => ({ ...v, start: a, end: b, frames: frame(b) - frame(a), ...(v.type === "clip" && !v.still ? { sourceIn: (Number(v.sourceIn) || 0) + (a - v.start) * (Number(v.speed) || 1) } : {}), punchIns: [], shakes: [] });
+    // Opt-in only: old plans retain their existing clock. If the action is
+    // not genuinely heard inside this slot, leave the original picture alone.
+    const actionAt = m.actionQuote === undefined ? undefined : template === "mechanism" && !cinemaIn(m) ? authoredActionAt(words, m.actionQuote, from, to) : null;
+    if (actionAt === null) { skip("action not uniquely heard in placed slot"); continue; }
+    const graphic = planGraphic(m);
     const id = `${out[first].id}-V${placed.length}`;
     const text = String(m.graphic.data?.title ?? m.graphic.data?.label ?? "");
     const card = { id, scene: out[first].scene, type: "card", shotType: template === "mechanism" ? "diagram" : template === "geomap" ? "map" : "chart",
       start: from, end: to, frames: frame(to) - frame(from), url: null, sourcePageUrl: null, licence: null, motion: "none", title: "", chip: "", text,
-      said: m.quote, style: "plain", visualPlan: true, graphic: { ...planGraphic(m), signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
+      said: m.quote, style: "plain", visualPlan: true, graphic: { ...graphic, ...(actionAt !== undefined ? {data:{...graphic.data,actionAt}} : {}), signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
     const head = from > out[first].start ? [piece(out[first], out[first].start, from)] : [];
     const tail = to < out[last].end ? [{ ...piece(out[last], to, out[last].end), transition: undefined, ...(first === last && head.length ? { id: `${out[last].id}-after` } : {}) }] : [];
     // A rest shorter than half a frame is no shot: its empty file broke the clock of a whole part (Old River, 23 Dec).

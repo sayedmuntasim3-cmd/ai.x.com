@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
-import { applyVisualPlan, keepSceneCuts, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
+import { applyVisualPlan, authoredActionAt, keepSceneCuts, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
@@ -181,4 +181,32 @@ test("a weak first picture given to the shot before leaves its transition to the
   assert.deepEqual(video.map((v) => v.id), ["A-1", "B-2"]);
   keepSceneCuts(was, video);
   assert.equal(video[1].transition, "whip");
+});
+
+test("authored action uses only an exact heard phrase and its final placed time", () => {
+  const quote = "lifted the gates";
+  const clock = (start) => quote.split(" ").map((text,i)=>({text,timing:"heard",start:start+i*.2,end:start+(i+1)*.2}));
+  assert.equal(authoredActionAt(clock(2.2),quote,0,4.5),2.2);
+  assert.equal(authoredActionAt(clock(3),quote,1,5.5),2);
+  for (const timing of ["placed","near","estimated",undefined]) {
+    assert.equal(authoredActionAt(clock(2.2).map((w,i)=>i===1?{...w,timing}:w),quote,0,5),null);
+  }
+  assert.equal(authoredActionAt([...clock(1),...clock(2.5)],quote,0,5),null);
+  assert.equal(authoredActionAt(clock(.3),quote,0,5),null);
+  assert.equal(authoredActionAt(clock(4.4),quote,0,5),null);
+  assert.equal(authoredActionAt(clock(2).map((w,i)=>i===1?{...w,estimated:true}:w),quote,0,5),null);
+});
+test("opt-in authored action passes heard time to existing motion kit, refuses uncertain words", () => {
+  const video=Array.from({length:4},(_,i)=>({id:`p${i}`,scene:`s${i}`,type:"clip",url:`u${i}`,still:true,start:30+4*i,end:34+4*i,frames:96}));
+  const words=[{text:"the",start:34.6,end:34.8,timing:"heard"},{text:"crane",start:34.8,end:35,timing:"heard"},{text:"lifted",start:36.2,end:36.4,timing:"heard"},{text:"the",start:36.4,end:36.6,timing:"heard"},{text:"gates",start:36.6,end:36.8,timing:"heard"}];
+  const g={template:"mechanism",data:{title:"Gate lift",steps:["Hold","Lift"],parts:[]}};
+  const moment={at:34.6,quote:"the crane lifted the gates",seconds:4.25,actionQuote:"lifted the gates",graphic:g};
+  const r=applyVisualPlan(video,{moments:[moment]},{captions:[{words}],fps:24});
+  const shot=r.video.find(v=>v.visualPlan);
+  assert.equal(shot.start,34); // short lead sliver absorbed; cue relative to actual start
+  assert.ok(Math.abs(shot.graphic.data.actionAt-2.2)<1e-9);
+  const uncertain=applyVisualPlan(video,{moments:[moment]},{captions:[{words:words.map(w=>({...w,timing:"placed"}))}],fps:24});
+  assert.equal(uncertain.placed.length,0);
+  assert.equal(uncertain.left[0].why,"action not uniquely heard in placed slot");
+  assert.deepEqual(uncertain.video,video);
 });
