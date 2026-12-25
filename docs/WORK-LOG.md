@@ -154,6 +154,8 @@ Not yet seen: a new film whose thumbnails arrive before it. The judge now counts
 on a photo titled "BSEE 10 Years After Deepwater Horizon"; a title that says "years after" now goes last, like a later date. Redrawn from that film's own pictures: three of the real fire.
 Next film (51779704511, with that rule): the third thumbnail was a labelled diagram titled only "Deepwater-july-contain". The picture eyes now measure "drawn" (diagram, map, chart, newspaper, cartoon) and
 from 0.4 on it is no thumbnail. Over 174 real candidates of 24 runs: drawings and printed pages 0.49-0.99, photographs 0.33 at most (a captioned Tacoma print), nearly all under 0.05.
+A count of the dead on a calm picture of today ("22,000 DEAD" on a modern freighter, "10 DEAD" on a cooling plant) is no longer made: in a film about a work that stands it needs a black and white picture or a title that
+shows harm (`deadBelong`). A picture no line may stand on takes no place, so Panama still gets three, all of the canal being built. Redrawn and looked at: Panama, Channel Tunnel, Hoover; Deepwater, Morandi and Surfside keep theirs.
 
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
