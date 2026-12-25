@@ -756,7 +756,7 @@ export function pickAssets(topic) {
     const report = PDF_PAGE.test(fileUrl);
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
+      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? `Library of Congress, ${/sanborn/.test(sourceUrl) ? "Geography and Map Division" : "Prints and Photographs Division"}` : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
       source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
@@ -1364,6 +1364,8 @@ export async function fetchAsset(asset, dir, o, stats) {
       let buf = Buffer.from(await res.arrayBuffer());
       const type = String(res.headers.get("content-type") ?? "");
       const isVideo = /^video\//.test(type) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(candidate);
+      // A library's TIFF master (LOC's HABS/HAER sheets have no large JPEG): made a JPEG here, then handled like any picture.
+      if (/\.tiff?$/i.test(candidate) && !isVideo && (await hasFfmpeg())) buf = (await cropImage(buf, "scale='min(2600,iw)':-2", { maxBytes: MAX_SOURCE_BYTES }))?.buf ?? buf;
       let probe = isVideo ? null : probeImage(buf);
       if (!probe && !isVideo) { stats.refusedNotPicture += 1; return null; }
       if (isVideo && buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
