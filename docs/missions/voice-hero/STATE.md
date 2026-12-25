@@ -29,6 +29,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, the owner sent 19 s of an animated explainer he expects to go viral ("not thick", then "thick also works; do not pick by pitch, I want world class"). Measured, for its traits only, never
+  to copy the voice: speech mostly 160-230 Hz, 152 words a minute, 8.9 st inside a phrase, 2.16 phrase to phrase, 0.5-1.0 s after a sentence, short dry funny sentences. Music lies under it and there are
+  few phrases, so rough. Its phrases are almost equally loud (0.26): **levelled loudness alone is not what makes a voice robotic**, so judge first by melody, pauses and script, loudness last. Miles (172 Hz, 10.3 st) is near it.
 - 25 Dec, **the owner's taste, plainly:** the woman light, soft and cute ("cute is best") for a US audience; the man not thick, medium. No drama: explain beautifully, a voice people remember
   and come back for. Then put it on the landing page and merge, take out what does not fit, no more questions. Round 9 stopped before it began; round 10 designs to this (f22-f24, m18, m19).
 - 25 Dec, site engine: the C engine at int8 read the man flatter (pauses 0.27, loudness 1.04) than Qwen's own package (0.45-0.51, 1.4-1.7), which is also faster on GitHub's machine (about 2 s a
