@@ -1,0 +1,542 @@
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ bash render/qwen-jisan-setup.sh
+make: Entering directory '/home/runner/.cache/zupona/qwen-jisan/qwen3-tts-ef339be58a778b062e1c14382347964552eae007'
+make -C third_party/ingot lib
+make[1]: Entering directory '/home/runner/.cache/zupona/qwen-jisan/qwen3-tts-ef339be58a778b062e1c14382347964552eae007/third_party/ingot'
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/dtype.c -o src/dtype.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/gguf.c -o src/gguf.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/safetensors.c -o src/safetensors.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/wfile.c -o src/wfile.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/write.c -o src/write.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/cpu.c -o src/cpu.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/dequant.c -o src/dequant.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/dequant_iq.c -o src/dequant_iq.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/kernels.c -o src/kernels.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/generic.c -o src/generic.o
+cc -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wvla -O2 -Iinclude -MMD -MP -c src/quantize.c -o src/quantize.o
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o main.o main.c
+main.c: In function ‘qwen_split_sentences’:
+main.c:442:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  442 |     for (int i = 0; i < n; i++) free(arr[i]); free(arr); return -1;
+      |     ^~~
+main.c:442:47: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  442 |     for (int i = 0; i < n; i++) free(arr[i]); free(arr); return -1;
+      |                                               ^~~~
+main.c: In function ‘qwen_split_text_for_batch’:
+main.c:478:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  478 |     for (int i = 0; i < ns; i++) free(sent[i]); free(sent);
+      |     ^~~
+main.c:478:49: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  478 |     for (int i = 0; i < ns; i++) free(sent[i]); free(sent);
+      |                                                 ^~~~
+main.c:482:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  482 |     for (int i = 0; i < ns; i++) free(sent[i]); free(sent);
+      |     ^~~
+main.c:482:49: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  482 |     for (int i = 0; i < ns; i++) free(sent[i]); free(sent);
+      |                                                 ^~~~
+main.c:483:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  483 |     for (int i = 0; i < nc; i++) free(chunks[i]); free(chunks);
+      |     ^~~
+main.c:483:51: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  483 |     for (int i = 0; i < nc; i++) free(chunks[i]); free(chunks);
+      |                                                   ^~~~
+main.c: In function ‘run_batch’:
+main.c:510:13: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  510 |             for (int i = 0; i < nc; i++) free(chunks[i]); free(chunks);
+      |             ^~~
+main.c:510:59: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  510 |             for (int i = 0; i < nc; i++) free(chunks[i]); free(chunks);
+      |                                                           ^~~~
+main.c:525:5: warning: this ‘for’ clause does not guard... [-Wmisleading-indentation]
+  525 |     for (int i = 0; i < nc; i++) free(chunks[i]); free(chunks);
+      |     ^~~
+main.c:525:51: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘for’
+  525 |     for (int i = 0; i < nc; i++) free(chunks[i]); free(chunks);
+      |                                                   ^~~~
+main.c: In function ‘main’:
+main.c:2457:33: warning: variable ‘is_f32’ set but not used [-Wunused-but-set-variable]
+ 2457 |                             int is_f32 = 0;
+      |                                 ^~~~~~
+main.c:2444:29: warning: unused variable ‘kv_dim’ [-Wunused-variable]
+ 2444 |                         int kv_dim = ctx->config.num_kv_heads * ctx->config.head_dim;
+      |                             ^~~~~~
+main.c:2443:29: warning: unused variable ‘q_dim’ [-Wunused-variable]
+ 2443 |                         int q_dim = ctx->config.num_heads * ctx->config.head_dim;
+      |                             ^~~~~
+main.c:2441:29: warning: unused variable ‘th’ [-Wunused-variable]
+ 2441 |                         int th = ctx->config.text_hidden_size;
+      |                             ^~
+main.c:2409:29: warning: variable ‘wdelta_has_target_h’ set but not used [-Wunused-but-set-variable]
+ 2409 |                         int wdelta_has_target_h = 0;
+      |                             ^~~~~~~~~~~~~~~~~~~
+main.c:793:38: warning: variable ‘gpu_batch_B’ set but not used [-Wunused-but-set-variable]
+  793 |     int run_gpu_batch_bench = 0; int gpu_batch_B = 4;
+      |                                      ^~~~~~~~~~~
+main.c:744:9: warning: variable ‘speaker_id’ set but not used [-Wunused-but-set-variable]
+  744 |     int speaker_id = -1;
+      |         ^~~~~~~~~~
+main.c:2266:25: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2266 |                         fread(&meta_lang_id, sizeof(uint32_t), 1, vf);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2267:25: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2267 |                         fread(meta_lang_name, 1, 16, vf);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2269:25: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2269 |                         fread(&meta_model_size, sizeof(uint32_t), 1, vf);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2271:25: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2271 |                         fread(&meta_enc_dim, sizeof(uint32_t), 1, vf);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2272:25: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2272 |                         fread(&meta_ref_dur, sizeof(float), 1, vf);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2273:25: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2273 |                         fread(meta_voice_name, 1, 64, vf);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2276:25: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2276 |                         fread(&meta_flags, sizeof(uint32_t), 1, vf);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2300:29: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2300 |                             fread(ctx->cached_tts_pad_embed, sizeof(float), h, vf);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2301:29: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2301 |                             fread(ctx->cached_tts_bos_embed, sizeof(float), h, vf);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2302:29: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2302 |                             fread(ctx->cached_tts_eos_embed, sizeof(float), h, vf);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2329:33: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2329 |                                 fread(fc1, sizeof(uint16_t), (size_t)th * th, vf);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2330:33: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2330 |                                 fread(fc1_b, sizeof(float), th, vf);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2331:33: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2331 |                                 fread(fc2, sizeof(uint16_t), (size_t)h * th, vf);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2332:33: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2332 |                                 fread(fc2_b, sizeof(float), h, vf);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2333:33: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2333 |                                 fread(ce, sizeof(uint16_t), (size_t)cv * h, vf);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2436:25: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2436 |                         fread(&n_tensors, sizeof(uint32_t), 1, vf);
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2452:29: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2452 |                             fread(tname, 1, name_len, vf);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2454:29: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2454 |                             fread(&data_bytes, sizeof(uint32_t), 1, vf);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2566:29: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2566 |                             fread(&dtype_flag, 1, 1, vf);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2567:29: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2567 |                             fread(&compressed_size, sizeof(uint32_t), 1, vf);
+      |                             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2848:33: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2848 |                                 fread(&cv_hs, 8, 1, cv_sf);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:2850:33: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2850 |                                 fread(cv_hdr_json, 1, cv_hs, cv_sf);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c: In function ‘print_qvoice_info’:
+main.c:98:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+   98 |             fread(&lang_id, sizeof(uint32_t), 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:99:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+   99 |             fread(meta_lang_name, 1, 16, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:101:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  101 |             fread(&meta_model_size, sizeof(uint32_t), 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:103:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  103 |             fread(&enc_dim_meta, sizeof(uint32_t), 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:104:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  104 |             fread(&meta_ref_dur, sizeof(float), 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c:105:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  105 |             fread(meta_voice_name, 1, 64, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+main.c: In function ‘write_tensor_impl’:
+main.c:253:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  253 |             fread(cv_buf, 1, raw, cv_sf);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ar rcs libingot.a src/dtype.o src/gguf.o src/safetensors.o src/wfile.o src/write.o src/cpu.o src/dequant.o src/dequant_iq.o src/kernels.o src/generic.o src/quantize.o
+make[1]: Leaving directory '/home/runner/.cache/zupona/qwen-jisan/qwen3-tts-ef339be58a778b062e1c14382347964552eae007/third_party/ingot'
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_kleidi.o qwen_tts_kleidi.c
+qwen_tts_kleidi.c: In function ‘qwen_kleidi_stats_by_kind’:
+qwen_tts_kleidi.c:1234:5: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 1234 |     if (a) *a = 0; if (b) *b = 0; if (c) *c = 0; if (d) *d = 0; if (e) *e = 0; if (f) *f = 0;
+      |     ^~
+qwen_tts_kleidi.c:1234:20: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 1234 |     if (a) *a = 0; if (b) *b = 0; if (c) *c = 0; if (d) *d = 0; if (e) *e = 0; if (f) *f = 0;
+      |                    ^~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_q8repack.o qwen_tts_q8repack.c
+main.c: In function ‘run_batch’:
+main.c:517:33: warning: argument 1 range [18446744071562067968, 18446744073709551615] exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+  517 |     cspan_t *spans = (cspan_t *)calloc((size_t)nc, sizeof(cspan_t));
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from qwen_tts_kernels.h:7,
+                 from qwen_tts.h:11,
+                 from main.c:10:
+/usr/include/stdlib.h:679:14: note: in a call to allocation function ‘calloc’ declared here
+  679 | extern void *calloc (size_t __nmemb, size_t __size)
+      |              ^~~~~~
+qwen_tts_q8repack.c: In function ‘qwen_q8r_matmul’:
+qwen_tts_q8repack.c:340:28: warning: unused parameter ‘Y’ [-Wunused-parameter]
+  340 | int qwen_q8r_matmul(float *Y, const void *key, const float *X, int rows, int cols, int B) {
+      |                     ~~~~~~~^
+qwen_tts_q8repack.c:340:61: warning: unused parameter ‘X’ [-Wunused-parameter]
+  340 | int qwen_q8r_matmul(float *Y, const void *key, const float *X, int rows, int cols, int B) {
+      |                                                ~~~~~~~~~~~~~^
+qwen_tts_q8repack.c: At top level:
+qwen_tts_q8repack.c:338:31: warning: ‘g_q8r_act_cap’ defined but not used [-Wunused-variable]
+  338 | static __thread size_t        g_q8r_act_cap;
+      |                               ^~~~~~~~~~~~~
+qwen_tts_q8repack.c:337:31: warning: ‘g_q8r_act’ defined but not used [-Wunused-variable]
+  337 | static __thread q8_0_block_t *g_q8r_act;
+      |                               ^~~~~~~~~
+qwen_tts_q8repack.c:325:13: warning: ‘q8r_task’ defined but not used [-Wunused-function]
+  325 | static void q8r_task(size_t tid, size_t nt, void *ctx) {
+      |             ^~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_q4export.o qwen_tts_q4export.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts.o qwen_tts.c
+qwen_tts.c: In function ‘qwen_tts_generate_batch’:
+qwen_tts.c:2087:18: warning: argument 2 null where non-null expected [-Wnonnull]
+ 2087 |         if (src) memcpy(out + out_n, (src), _c * sizeof(float));               \
+      |                  ^~~~~~
+qwen_tts.c:2229:63: note: in expansion of macro ‘BG_APPEND’
+ 2229 |             if ((g0 + b) > 0 && out_n > 0 && chunk_pause > 0) BG_APPEND(NULL, (size_t)(chunk_pause * SR));
+      |                                                               ^~~~~~~~~
+In file included from /usr/include/features.h:539,
+                 from /usr/include/x86_64-linux-gnu/bits/libc-header-start.h:33,
+                 from /usr/include/stdint.h:26,
+                 from /usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h:11,
+                 from qwen_tts.h:6,
+                 from qwen_tts.c:2:
+/usr/include/x86_64-linux-gnu/bits/string_fortified.h:26:1: note: in a call to function ‘memcpy’ declared ‘nonnull’
+   26 | __NTH (memcpy (void *__restrict __dest, const void *__restrict __src,
+      | ^~~~~
+qwen_tts.c: In function ‘qwen_tts_serve_continuous’:
+qwen_tts.c:3171:7: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 3171 |       if (ttfa_prio < 0) ttfa_prio = 0; if (ttfa_prio > 8) ttfa_prio = 8; }
+      |       ^~
+qwen_tts.c:3171:41: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 3171 |       if (ttfa_prio < 0) ttfa_prio = 0; if (ttfa_prio > 8) ttfa_prio = 8; }
+      |                                         ^~
+qwen_tts.c:4062:17: warning: variable ‘sm_c0’ set but not used [-Wunused-but-set-variable]
+ 4062 |             int sm_c0 = 0, sm_stop = 0;
+      |                 ^~~~~
+qwen_tts.c:4274:21: warning: variable ‘_m_c0’ set but not used [-Wunused-but-set-variable]
+ 4274 |                 int _m_c0 = 0, _m_stop = 0;
+      |                     ^~~~~
+qwen_tts.c:3034:9: warning: unused variable ‘metal_batch’ [-Wunused-variable]
+ 3034 |     int metal_batch = 0;
+      |         ^~~~~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_gguf.o qwen_tts_gguf.c
+qwen_tts_gguf.c: In function ‘qwen_gguf_override_rest’:
+qwen_tts_gguf.c:391:35: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  391 |                     *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr8 * sizeof(q8_0_block_t)); \
+      |                                   ^
+qwen_tts_gguf.c:474:9: note: in expansion of macro ‘REST_ONE’
+  474 |         REST_ONE(name, ctx->config.codebook_size, h, bff, q4f, 0, 0, &unused, NULL);
+      |         ^~~~~~~~
+qwen_tts_gguf.c:426:43: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  426 |                             *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr * 18);      \
+      |                                           ^
+qwen_tts_gguf.c:474:9: note: in expansion of macro ‘REST_ONE’
+  474 |         REST_ONE(name, ctx->config.codebook_size, h, bff, q4f, 0, 0, &unused, NULL);
+      |         ^~~~~~~~
+qwen_tts_gguf.c:391:35: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  391 |                     *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr8 * sizeof(q8_0_block_t)); \
+      |                                   ^
+qwen_tts_gguf.c:479:9: note: in expansion of macro ‘REST_ONE’
+  479 |         REST_ONE("codec_head.weight", ctx->config.codec_vocab_size, ctx->config.hidden_size,
+      |         ^~~~~~~~
+qwen_tts_gguf.c:426:43: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  426 |                             *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr * 18);      \
+      |                                           ^
+qwen_tts_gguf.c:479:9: note: in expansion of macro ‘REST_ONE’
+  479 |         REST_ONE("codec_head.weight", ctx->config.codec_vocab_size, ctx->config.hidden_size,
+      |         ^~~~~~~~
+qwen_tts_gguf.c:391:35: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  391 |                     *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr8 * sizeof(q8_0_block_t)); \
+      |                                   ^
+qwen_tts_gguf.c:481:9: note: in expansion of macro ‘REST_ONE’
+  481 |         REST_ONE("text_proj.fc1.weight", ctx->config.text_hidden_size, ctx->config.text_hidden_size,
+      |         ^~~~~~~~
+qwen_tts_gguf.c:426:43: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  426 |                             *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr * 18);      \
+      |                                           ^
+qwen_tts_gguf.c:481:9: note: in expansion of macro ‘REST_ONE’
+  481 |         REST_ONE("text_proj.fc1.weight", ctx->config.text_hidden_size, ctx->config.text_hidden_size,
+      |         ^~~~~~~~
+qwen_tts_gguf.c:391:35: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  391 |                     *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr8 * sizeof(q8_0_block_t)); \
+      |                                   ^
+qwen_tts_gguf.c:483:9: note: in expansion of macro ‘REST_ONE’
+  483 |         REST_ONE("text_proj.fc2.weight", ctx->config.hidden_size, ctx->config.text_hidden_size,
+      |         ^~~~~~~~
+qwen_tts_gguf.c:426:43: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  426 |                             *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr * 18);      \
+      |                                           ^
+qwen_tts_gguf.c:483:9: note: in expansion of macro ‘REST_ONE’
+  483 |         REST_ONE("text_proj.fc2.weight", ctx->config.hidden_size, ctx->config.text_hidden_size,
+      |         ^~~~~~~~
+qwen_tts_gguf.c:391:35: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  391 |                     *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr8 * sizeof(q8_0_block_t)); \
+      |                                   ^
+qwen_tts_gguf.c:486:13: note: in expansion of macro ‘REST_ONE’
+  486 |             REST_ONE("cp.mtp_proj.weight", h, ctx->cp_emb_dim,
+      |             ^~~~~~~~
+qwen_tts_gguf.c:426:43: warning: allocation of insufficient size ‘0’ for type ‘uint8_t’ {aka ‘unsigned char’} with size ‘1’ [-Walloc-size]
+  426 |                             *(FUSE_BUF) = (uint8_t *)malloc((size_t)(FUSE_ROWS) * bpr * 18);      \
+      |                                           ^
+qwen_tts_gguf.c:486:13: note: in expansion of macro ‘REST_ONE’
+  486 |             REST_ONE("cp.mtp_proj.weight", h, ctx->cp_emb_dim,
+      |             ^~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_talker.o qwen_tts_talker.c
+qwen_tts_talker.c: In function ‘prefill_chunk_tokens’:
+qwen_tts_talker.c:854:18: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  854 |                  if (c < 16) c = 16; if (c > 64) c = 64;
+      |                  ^~
+qwen_tts_talker.c:854:38: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  854 |                  if (c < 16) c = 16; if (c > 64) c = 64;
+      |                                      ^~
+qwen_tts_talker.c: At top level:
+qwen_tts_talker.c:2256:13: warning: ‘batch_proj’ defined but not used [-Wunused-function]
+ 2256 | static void batch_proj(qwen_batch_t *bb, float *dst, const uint16_t *W,
+      |             ^~~~~~~~~~
+qwen_tts.c:2613:70: warning: ‘%s’ directive output may be truncated writing up to 255 bytes into a region of size 240 [-Wformat-truncation=]
+ 2613 |         char path[256]; snprintf(path, sizeof path, "/proc/self/task/%s/stat", e->d_name);
+      |                                                                      ^~
+In file included from /usr/include/stdio.h:974,
+                 from qwen_tts.h:7:
+In function ‘snprintf’,
+    inlined from ‘lane_cpu_by_team’ at qwen_tts.c:2613:25,
+    inlined from ‘qwen_tts_serve_continuous’ at qwen_tts.c:4472:13:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:68:10: note: ‘__builtin___snprintf_chk’ output between 22 and 277 bytes into a destination of size 256
+   68 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   69 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   70 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_code_predictor.o qwen_tts_code_predictor.c
+qwen_tts_code_predictor.c: In function ‘cp_transformer_step’:
+qwen_tts_code_predictor.c:627:18: warning: unused variable ‘g_gpu_fused_owner’ [-Wunused-variable]
+  627 |     extern void *g_gpu_fused_owner;
+      |                  ^~~~~~~~~~~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_speech_decoder.o qwen_tts_speech_decoder.c
+qwen_tts_speech_decoder.c: In function ‘causal_conv_transpose1d_blas’:
+qwen_tts_speech_decoder.c:1109:13: warning: ‘_cx’ may be used uninitialized [-Wmaybe-uninitialized]
+ 1109 |         _cb = sd_ph_now() - _cx;
+      |         ~~~~^~~~~~~~~~~~~~~~~~~
+qwen_tts_speech_decoder.c:1078:81: note: ‘_cx’ was declared here
+ 1078 |     double _cg = 0, _cm = 0, _cs = 0, _cb = 0, _ct0 = _cph ? sd_ph_now() : 0.0, _cx;
+      |                                                                                 ^~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_kernels.o qwen_tts_kernels.c
+qwen_tts_kernels.c: In function ‘qwen_matmat_int8_qkv’:
+qwen_tts_kernels.c:5087:15: warning: unused variable ‘nt’ [-Wunused-variable]
+ 5087 |     const int nt = g_n_threads;
+      |               ^~
+qwen_tts_kernels.c:5083:21: warning: unused variable ‘c’ [-Wunused-variable]
+ 5083 |     int8_qkv_mm_ctx c = {
+      |                     ^
+qwen_tts_kernels.c:5068:15: warning: unused variable ‘kt_B’ [-Wunused-variable]
+ 5068 |     const int kt_B = B;
+      |               ^~~~
+qwen_tts_kernels.c:5067:18: warning: unused variable ‘kt_t0’ [-Wunused-variable]
+ 5067 |     const double kt_t0 = kt_on ? qwen_mm_now_s() : 0.0;
+      |                  ^~~~~
+qwen_tts_kernels.c: In function ‘qwen_matmat_bf16_qkv’:
+qwen_tts_kernels.c:5234:15: warning: unused variable ‘nt’ [-Wunused-variable]
+ 5234 |     const int nt = g_n_threads;
+      |               ^~
+qwen_tts_kernels.c:5230:21: warning: unused variable ‘c’ [-Wunused-variable]
+ 5230 |     bf16_qkv_mm_ctx c = {
+      |                     ^
+qwen_tts_kernels.c:5207:15: warning: unused variable ‘kt_B’ [-Wunused-variable]
+ 5207 |     const int kt_B = B;
+      |               ^~~~
+qwen_tts_kernels.c:5206:18: warning: unused variable ‘kt_t0’ [-Wunused-variable]
+ 5206 |     const double kt_t0 = kt_on ? qwen_mm_now_s() : 0.0;
+      |                  ^~~~~
+qwen_tts_kernels.c: At top level:
+qwen_tts_kernels.c:10118:12: warning: ‘sd_conv_nc’ defined but not used [-Wunused-function]
+10118 | static int sd_conv_nc(int length, int nt) {
+      |            ^~~~~~~~~~
+qwen_tts_kernels.c:9060:12: warning: ‘quant_simd_off’ defined but not used [-Wunused-function]
+ 9060 | static int quant_simd_off(void) {
+      |            ^~~~~~~~~~~~~~
+qwen_tts_kernels.c:9020:12: warning: ‘sd_nta_enabled’ defined but not used [-Wunused-function]
+ 9020 | static int sd_nta_enabled(void) {
+      |            ^~~~~~~~~~~~~~
+qwen_tts_kernels.c:2576:12: warning: ‘qwen_x86_nchunk’ defined but not used [-Wunused-function]
+ 2576 | static int qwen_x86_nchunk(int mmk, int B) {
+      |            ^~~~~~~~~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_dispatch.o qwen_tts_dispatch.c
+qwen_tts_dispatch.c:75:20: warning: conflicting types for built-in function ‘yn’; expected ‘double(int,  double)’ [-Wbuiltin-declaration-mismatch]
+   75 | static const char *yn(int v) { return v ? "yes" : "no"; }
+      |                    ^~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_costmap.o qwen_tts_costmap.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_sd_gemm.o qwen_tts_sd_gemm.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_thread.o qwen_tts_thread.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_kernels_generic.o qwen_tts_kernels_generic.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_kernels_neon.o qwen_tts_kernels_neon.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_kernels_avx.o qwen_tts_kernels_avx.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_audio.o qwen_tts_audio.c
+qwen_tts_audio.c: In function ‘qwen_tts_write_wav’:
+qwen_tts_audio.c:132:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  132 |         if (s < -1) s = -1; if (s > 1) s = 1;
+      |         ^~
+qwen_tts_audio.c:132:29: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  132 |         if (s < -1) s = -1; if (s > 1) s = 1;
+      |                             ^~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_emotion.o qwen_tts_emotion.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_compose.o qwen_tts_compose.c
+qwen_tts_compose.c: In function ‘qwen_compose_render_buffer’:
+qwen_tts_compose.c:334:18: warning: argument 2 null where non-null expected [-Wnonnull]
+  334 |         if (src) memcpy(out + out_len, (src), _c * sizeof(float));         \
+      |                  ^~~~~~
+qwen_tts_compose.c:341:39: note: in expansion of macro ‘RS_APPEND’
+  341 |             if (spans[i].pause_s > 0) RS_APPEND(NULL, (size_t)(spans[i].pause_s * SR));
+      |                                       ^~~~~~~~~
+In file included from /usr/include/features.h:539,
+                 from /usr/include/x86_64-linux-gnu/bits/libc-header-start.h:33,
+                 from /usr/include/stdint.h:26,
+                 from /usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h:11,
+                 from qwen_tts.h:6,
+                 from qwen_tts_compose.c:3:
+/usr/include/x86_64-linux-gnu/bits/string_fortified.h:26:1: note: in a call to function ‘memcpy’ declared ‘nonnull’
+   26 | __NTH (memcpy (void *__restrict __dest, const void *__restrict __src,
+      | ^~~~~
+qwen_tts_compose.c:334:18: warning: argument 2 null where non-null expected [-Wnonnull]
+  334 |         if (src) memcpy(out + out_len, (src), _c * sizeof(float));         \
+      |                  ^~~~~~
+qwen_tts_compose.c:347:62: note: in expansion of macro ‘RS_APPEND’
+  347 |         if (last_spoken && default_pause > 0 && !xfade_seam) RS_APPEND(NULL, (size_t)(default_pause * SR));
+      |                                                              ^~~~~~~~~
+/usr/include/x86_64-linux-gnu/bits/string_fortified.h:26:1: note: in a call to function ‘memcpy’ declared ‘nonnull’
+   26 | __NTH (memcpy (void *__restrict __dest, const void *__restrict __src,
+      | ^~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_sampling.o qwen_tts_sampling.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_tokenizer.o qwen_tts_tokenizer.c
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_json.o qwen_json.c
+qwen_json.c: In function ‘qwen_json_decode_string’:
+qwen_json.c:183:33: warning: ‘u’ may be used uninitialized [-Wmaybe-uninitialized]
+  183 |                 if (u >= 0xD800 && u <= 0xDBFF) {
+      |                     ~~~~~~~~~~~~^~~~~~~~~~~~~~
+qwen_json.c:179:26: note: ‘u’ was declared here
+  179 |                 uint16_t u, lo = 0;
+      |                          ^
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_server.o qwen_tts_server.c
+qwen_tts_server.c: In function ‘server_default_memory_levers’:
+qwen_tts_server.c:3354:21: warning: the comparison will always evaluate as ‘true’ for the address of ‘layers’ will never be NULL [-Waddress]
+ 3354 |     int quantized = ctx->layers && (ctx->layers[0].wq_int8 || ctx->layers[0].wq_q4 || ctx->layers[0].wq_q6);
+      |                     ^~~
+In file included from qwen_tts_server.h:5,
+                 from qwen_tts_server.c:7:
+qwen_tts.h:444:25: note: ‘layers’ declared here
+  444 |     qwen_talker_layer_t layers[QWEN_TTS_MAX_TALKER_LAYERS];
+      |                         ^~~~~~
+qwen_tts_server.c: In function ‘reader_main’:
+qwen_tts_server.c:2767:13: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 2767 |             write(fd, cors, strlen(cors)); srv_conn_close(fd);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+qwen_tts_server.c: In function ‘handle_connection’:
+qwen_tts_server.c:1630:9: warning: ignoring return value of ‘write’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+ 1630 |         write(client_fd, cors, strlen(cors));
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o qwen_tts_voice_clone.o qwen_tts_voice_clone.c
+qwen_tts_voice_clone.c: In function ‘qwen_read_wav’:
+qwen_tts_voice_clone.c:98:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+   98 |             fread(&audio_format, 2, 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+qwen_tts_voice_clone.c:100:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  100 |             fread(&ch, 2, 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~
+qwen_tts_voice_clone.c:103:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  103 |             fread(&sr, 4, 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~
+qwen_tts_voice_clone.c:106:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  106 |             fread(&byte_rate, 4, 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~
+qwen_tts_voice_clone.c:108:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  108 |             fread(&block_align, 2, 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+qwen_tts_voice_clone.c:110:13: warning: ignoring return value of ‘fread’ declared with attribute ‘warn_unused_result’ [-Wunused-result]
+  110 |             fread(&bps, 2, 1, f);
+      |             ^~~~~~~~~~~~~~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include -MMD -MP -c -o qwen_tts_speech_encoder.o qwen_tts_speech_encoder.c
+qwen_tts_speech_encoder.c: In function ‘qwen_speech_encoder_encode’:
+qwen_tts_speech_encoder.c:532:31: warning: argument 1 range [18446743523953738240, 18446744073709551615] exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+  532 |         float *out = (float *)calloc((int64_t)cur_ch * out_len, sizeof(float));
+      |                               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from qwen_tts_kernels.h:7,
+                 from qwen_tts.h:11,
+                 from qwen_tts_speech_encoder.c:2:
+/usr/include/stdlib.h:679:14: note: in a call to allocation function ‘calloc’ declared here
+  679 | extern void *calloc (size_t __nmemb, size_t __size)
+      |              ^~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -MMD -MP -c -o vendor/lz4.o vendor/lz4.c
+qwen_tts_kernels.c: In function ‘qwen_matmat_tune’:
+qwen_tts_kernels.c:13334:79: warning: ‘%s’ directive output may be truncated writing up to 47 bytes into a region of size 40 [-Wformat-truncation=]
+13334 |                         snprintf(agg_name[fmt][k], sizeof(agg_name[fmt][k]), "%s", tail);
+      |                                                                               ^~   ~~~~
+In file included from /usr/include/stdio.h:974,
+                 from qwen_tts_kernels.c:18:
+In function ‘snprintf’,
+    inlined from ‘qwen_matmat_tune’ at qwen_tts_kernels.c:13334:25:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:68:10: note: ‘__builtin_snprintf’ output between 1 and 48 bytes into a destination of size 40
+   68 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   69 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   70 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+qwen_tts_kernels.c: In function ‘qwen_matmat_tune’:
+qwen_tts_kernels.c:13335:67: warning: ‘%s’ directive output may be truncated writing up to 47 bytes into a region of size 40 [-Wformat-truncation=]
+13335 |                         snprintf(kr[k].name, sizeof(kr[k].name), "%s", tail);
+      |                                                                   ^~   ~~~~
+In function ‘snprintf’,
+    inlined from ‘qwen_matmat_tune’ at qwen_tts_kernels.c:13335:25:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:68:10: note: ‘__builtin_snprintf’ output between 1 and 48 bytes into a destination of size 40
+   68 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   69 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   70 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+gcc -Wall -Wextra -O3 -mavx2 -mfma -ffast-math -DQWEN_SIMD_PROFILE=\"portable\" -Ivendor -DUSE_BLAS -DUSE_OPENBLAS -I/usr/include/openblas -Ithird_party/ingot/include   -o qwen_tts main.o qwen_tts_kleidi.o qwen_tts_q8repack.o qwen_tts_q4export.o qwen_tts.o qwen_tts_gguf.o qwen_tts_talker.o qwen_tts_code_predictor.o qwen_tts_speech_decoder.o qwen_tts_kernels.o qwen_tts_dispatch.o qwen_tts_costmap.o qwen_tts_sd_gemm.o qwen_tts_thread.o qwen_tts_kernels_generic.o qwen_tts_kernels_neon.o qwen_tts_kernels_avx.o qwen_tts_audio.o qwen_tts_emotion.o qwen_tts_compose.o qwen_tts_sampling.o qwen_tts_tokenizer.o qwen_json.o qwen_tts_server.o qwen_tts_voice_clone.o qwen_tts_speech_encoder.o vendor/lz4.o  third_party/ingot/libingot.a -lm -lpthread -lopenblas
+make: Leaving directory '/home/runner/.cache/zupona/qwen-jisan/qwen3-tts-ef339be58a778b062e1c14382347964552eae007'
++ node render/qwen-jisan.mjs docs/voices/audit-2026-12-25/passage.txt out/q.mp3
+file:///home/runner/work/ai.x.com/ai.x.com/render/qwen-jisan.mjs:57
+  if (!input || !out || !bin || !model) throw new Error("Qwen Jisan: input, output and pinned engine setup are required");
+                                              ^
+
+Error: Qwen Jisan: input, output and pinned engine setup are required
+    at file:///home/runner/work/ai.x.com/ai.x.com/render/qwen-jisan.mjs:57:47
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.24.0
