@@ -113,7 +113,7 @@ export function failurePhoto(v) {
  * first second, even over a card (the captions keep its words), and the next ones over the weak pictures of the
  * first 12 s. Without them the older rule below runs.
  * @param {{ moments?: any, topic?: string, narration?: string, seed?: any, lock?: any, narrationAt?: (a: number, b: number) => string, records?: any[], withinSeconds?: number, minClimaxAt?: number }} [o]
- * @returns {{ video: any[], change: { id: string, from: string | null, climax: string, at: number, sourceIn: number, moments?: any[], phaseRepairs?: {id:string,start:number,from:string|null,source:string,sourceIn:number}[] } | null, why: string, phaseUnverified: {id:string,start:number,source:string}[] }}
+ * @returns {{ video: any[], change: { id: string, from: string | null, climax: string, at: number, sourceIn: number, moments?: any[], phaseRepairs?: {id:string,start:number,from:string|null,source:string,sourceIn:number}[] } | null, why: string, phaseUnverified: {id:string,start:number,source:string}[], factualCounts:{id:string,before:string,after:string}[] }}
  */
 export function coldOpen(video, o = {}) {
   const promoted = (video ?? []).some((v)=>v.coldOpen && Number(v.start)<15)
@@ -123,13 +123,33 @@ export function coldOpen(video, o = {}) {
   // the promotion itself is right. Check the first 15 seconds after promotion,
   // including the setup of the central question, without moving the voice clock.
   const fixed = repairOpeningPhases(promoted.video, o);
+  const factualCounts = keepOpeningHumanCounts(promoted.video,o);
   const previous = promoted.change;
   const first = fixed.repairs[0];
   return {
     ...promoted,
     ...(first ? { change: { ...(previous ?? { id:first.id, from:first.from, climax:first.source, at:first.start, sourceIn:first.sourceIn }), phaseRepairs:fixed.repairs } } : {}),
-    phaseUnverified:fixed.unverified,
+    phaseUnverified:fixed.unverified, factualCounts,
   };
+}
+
+/** A count of human lives must appear as the stated fact, not a series of
+ * invented intermediary counts; preserve a spoken inequality when present.
+ * @param {any[]} video @param {any} o */
+function keepOpeningHumanCounts(video,o) {
+  const changes=[];
+  for(const v of video) {
+    if(v.type!=="card" || !v.counter || Number(v.start)>=15) continue;
+    const before=String(v.text??"");
+    const human=/\b(survivors?|people|workers|passengers|victims?|men|women|children|people killed|deaths?)\b/i.exec(before);
+    if(!human) continue;
+    const said=String(o.narrationAt?.(Number(v.start),Math.min(15,Number(v.end)+3))??"");
+    const qualifier=/(?:more than|fewer than|less than|at least|over|about|around|nearly|almost)\s+(?:[a-z]+(?:[- ]+[a-z]+){0,3}|\d[\d,.]*)\s+(?:survivors?|people|workers|passengers|victims?|men|women|children|deaths?)\b/i.exec(said)?.[0];
+    if(qualifier && new RegExp("\\b"+human[1]+"\\b","i").test(qualifier)) v.text=qualifier;
+    v.counter=false;v.kinetic=true;
+    changes.push({id:String(v.id),before,after:String(v.text??"")});
+  }
+  return changes;
 }
 
 /** @param {any[]} video @param {any} o */
@@ -205,7 +225,7 @@ function coldOpenPromotion(video, o = {}) {
 
 /**
  * @param {any[]} out @param {any} opener @param {(v: any) => string} said @param {any} o
- * @returns {Omit<ReturnType<typeof coldOpen>,"phaseUnverified">}
+ * @returns {Omit<ReturnType<typeof coldOpen>,"phaseUnverified"|"factualCounts">}
  */
 function openOnPhoto(out, opener, said, o) {
   const none = { video: out, change: null, why: "no real footage or photograph of the disaster moment in the film" };

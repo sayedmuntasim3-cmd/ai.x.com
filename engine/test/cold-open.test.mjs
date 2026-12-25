@@ -182,6 +182,14 @@ test("actual archive caption describes cleanup boats rather than the explosion i
   const correct=shot("later",100,106,{still:true,sourceTitle:"Deepwater Horizon on fire, supply vessels around it",url:"https://upload.wikimedia.org/fire.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Fire",licence:"CC0"});
   const rescue={id:"rescue",kind:"video",title:"U.S. Coast Guard survivor rescue near Deepwater Horizon",page:"https://www.dvidshub.net/video/315069",url:"https://archive.org/rescue.mp4",licence:"PD",width:960,score:0.95,at:0,seconds:5.005};
   const r=coldOpen([card,wrong,correct],{topic:"Deepwater Horizon",records:[{url,title:wrong.sourceTitle,caption:"Response boats work to clean up oil where the rig sank. The mobile drilling platform was engulfed in flames after an explosion."}],moments:{moments:[rescue]},narrationAt:()=>"More than a hundred survivors escaped by lifeboat."});
-  assert.equal(r.video[0].text,"100 survivors");assert.equal(r.video[0].backdrop,rescue.url);
+  assert.equal(r.video[0].text,"More than a hundred survivors");assert.equal(r.video[0].backdrop,rescue.url);
   assert.equal(r.video[1].url,correct.url);assert.equal(r.change.phaseRepairs.length,2);assert.equal(r.phaseUnverified.length,0);
+});
+
+test("the real 722 spoken inequality is never rendered as an exact growing survivor count",()=>{
+  const card={id:"N",type:"card",start:0,end:2.533,text:"100 survivors",counter:true};
+  const r=coldOpen([card],{topic:"Deepwater Horizon",narrationAt:()=>"More than a hundred survivors escaped by lifeboat."});
+  assert.equal(r.video[0].text,"More than a hundred survivors");
+  assert.equal(r.video[0].counter,false);assert.equal(r.video[0].kinetic,true);
+  assert.equal(r.factualCounts.length,1);assert.equal(card.counter,true);
 });

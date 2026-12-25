@@ -818,8 +818,10 @@ export async function applyColdOpen(t, o, log) {
       const line = `cold open: ${r.phaseUnverified.length} known opening source phase(s) remain unverified: ${r.phaseUnverified.map((x)=>x.id+" "+x.source).join("; ")}`;
       log(line); (t.notes ??= []).push(line);
     }
-    if (!r.change) { log(`cold open: not used (${r.why})`); return; }
+    if (!r.change && !r.factualCounts.length) { log(`cold open: not used (${r.why})`); return; }
     t.video.splice(0, t.video.length, ...r.video);
+    if (r.factualCounts.length) log(`cold open: ${r.factualCounts.length} human count(s) show the stated fact without invented interim values.`);
+    if (!r.change) return;
     if (r.change.phaseRepairs?.length) log(`cold open: repaired ${r.change.phaseRepairs.length} already selected later-phase source(s): ${r.change.phaseRepairs.map((x)=>x.id+" <- "+x.source).join("; ")}`);
     if (r.change.moments) { log(`cold open: the film opens on the event's own moments: ${r.change.moments.map((m) => `${m.id} at ${m.start.toFixed(1)} s <- ${m.moment}${m.at !== undefined ? ` (${m.at} s into its film)` : ""}`).join("; ")}`); return; }
     log(`cold open: ${r.change.id} now shows the real footage of the disaster from ${r.change.climax} (at ${Math.round(r.change.at)} s), from ${r.change.sourceIn} s into the clip`);
@@ -1737,6 +1739,10 @@ export async function renderFilm(o) {
     // Kinetic type that has a picture behind it (card-text.mjs backdropCards) is drawn see-through over it: the opaque
     // graphic used to hide the picture, leaving words on an empty black screen (run 51131939625, SC0074-1). A date stamp
     // is the same: its small plate in the corner left the rest of the frame black (run 51286365009, SC0051-1).
+    // An opening overlay failure must not be replaced with an opaque browser
+    // card: that silently erases the sourced event behind the words. The
+    // existing FFmpeg fallback below can draw the words over the same source.
+    let overlayFailed = false;
     if (overItsPicture(designed, v) && type === "card" && !mapped) {
       try {
         const over = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, bar, fps: t.fps, v: version, a: 1 })}-graphic.mov`);
@@ -1747,15 +1753,16 @@ export async function renderFilm(o) {
         const bd = await fetchClip(String(v.backdrop));
         const moving = isVideoUrl(bd);
         input = [...(moving ? ["-stream_loop", "-1", "-ss", String(Math.max(0, Number(v.backdropIn) || 0)), "-i", bd] : ["-loop", "1", "-framerate", String(t.fps), "-i", bd]), "-i", over];
-        chain.push(`[0:v]scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=${v.coldOpen ? 5 : 14},eq=brightness=-0.2:saturation=0.8,fps=${t.fps},setsar=1[b];[1:v]format=yuva444p10le[m];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p,setsar=1`);
+        chain.push(`[0:v]scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=${v.coldOpen ? 1.2 : 14},eq=brightness=${v.coldOpen ? -0.04 : -0.2}:saturation=${v.coldOpen ? 0.95 : 0.8},fps=${t.fps},setsar=1[b];[1:v]format=yuva444p10le[m];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p,setsar=1`);
         complex = true;
         mapped = true;
         stats.designedShots += 1;
       } catch (error) {
-        warnings.push(`${v.id}: the words could not be laid over their picture (${error instanceof Error ? error.message.slice(0, 160) : error}); the drawn card stands in.`);
+        overlayFailed = true;
+        warnings.push(`${v.id}: the animated overlay could not be drawn (${error instanceof Error ? error.message.slice(0, 160) : error}); trying the same picture with the FFmpeg words instead.`);
       }
     }
-    if (designed && type === "card" && !mapped) {
+    if (designed && type === "card" && !mapped && !overlayFailed) {
       try {
         const shot = join(dirs.cards, `${hash({ g: designed, n: v.frames, w: t.width, h: t.height, bar, fps: t.fps, v: version })}-graphic.mp4`);
         if (!existsSync(shot)) {
@@ -1799,7 +1806,7 @@ export async function renderFilm(o) {
           const bd = await fetchClip(String(v.backdrop));
           // A neighbour's picture may be a film: it plays behind the words (-loop is a still's option and ffmpeg refuses it on an mp4).
           input = /\.(mp4|webm|ogv|mov|m4v)$/i.test(bd) ? ["-stream_loop", "-1", "-ss", String(Math.max(0, Number(v.backdropIn) || 0)), "-i", bd] : ["-loop", "1", "-framerate", String(t.fps), "-i", bd];
-          chain.push(`scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},${v.coldOpen ? "gblur=sigma=5,eq=brightness=-0.24:saturation=0.9" : "gblur=sigma=22,eq=brightness=-0.32:saturation=0.75"},fps=${t.fps},setsar=1`);
+          chain.push(`scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},${v.coldOpen ? "gblur=sigma=1.2,eq=brightness=-0.04:saturation=0.95" : "gblur=sigma=22,eq=brightness=-0.32:saturation=0.75"},fps=${t.fps},setsar=1`);
           backdropOn = true;
         } catch { /* the plain dark card */ }
       }
