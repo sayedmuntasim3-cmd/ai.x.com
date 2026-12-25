@@ -27,9 +27,10 @@ import { measureCast, whiteFilter } from "./white-balance.mjs";
 import { encodeShot } from "./safe-encode.mjs";
 import { OWNER_LICENCE, OWN_MEDIA_LICENCE } from "./own-pictures.mjs";
 import { exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS, STILL_CRISP } from "./look.mjs";
-import { handheldFilter, handheldMove, stillMoves } from "../engine/src/motion.mjs";
-import { shakeOnImpacts } from "../engine/src/impact-shake.mjs";
-import { ensureStillMoves } from "../engine/src/still-moves.mjs";
+import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
+import { shakeOnImpacts, softenGraphicHits } from "../engine/src/impact-shake.mjs";
+import { nameWornPictures } from "../engine/src/shot-look-name.mjs";
+import { ensureStillMoves, movedStill } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
@@ -82,11 +83,15 @@ import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
 import { seatBankOnLines } from "../engine/src/bank-lines.mjs";
+import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { applyVisualPlan } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
+import { replaceRepeats } from "../engine/src/owner-repeat.mjs";
+import { filmNames } from "../engine/src/owner-choice.mjs";
+import { labelAiShots, moveAiLabel } from "../engine/src/owner-library.mjs";
 import { afterPicturesToTheirLines } from "./after-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
 import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
@@ -934,7 +939,7 @@ export async function guardTimeline(t, o) {
 // text card with the spoken words (engine/src/blank-shots.mjs). Hyatt film 477c6f27 had 35 blank frames from one 416 MB clip.
   const dlPre = o.fetchClip ?? ((/** @type {string} */ url) => downloadClip(url, o.clipDir));
   // D1/bank quality: the bank's own pictures are probed too (the fill draws from them), and a page with next to nothing on it is not a picture.
-  const urls = [...new Set([...t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url).map((/** @type {any} */ v) => String(v.url)), ...((o.bank ?? []).map((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "")).filter(Boolean))])];
+  const urls = [...new Set([...t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url).map((/** @type {any} */ v) => String(v.url)), ...((o.bank ?? []).map((/** @type {any} */ e) => String(e?.url ?? e?.mediaUrl ?? "")).filter(Boolean)), ...(o.libraryPicks ?? o.bankAi ?? []).filter((/** @type {any} */ e) => e?.for && e.url).map((/** @type {any} */ e) => String(e.url))])];
   /** @type {Set<string>} */
   const bad = new Set();
   /** @type {Map<string, string>} */
@@ -1013,6 +1018,11 @@ export async function guardTimeline(t, o) {
     const seated = seatBankOnLines(t.video, o.bankLines, bankFile, { empty: emptyShots(t.video, bad), bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
     log(`Bank by line: ${seated.length} empty shot(s) took the bank picture that fits their line (${seated.slice(0, 4).map((x) => x.id).join(", ")}).`);
   }
+  // The owner's library pictures chosen for a line (local/library-lines.mjs) sit down after the bank's real ones (a real record beats an illustration) and before the repair, which leaves no shot empty.
+  const mine = (o.libraryPicks ?? o.bankAi ?? []).filter((/** @type {any} */ e) => e?.for);
+  { if (mine.length) {
+    const seated = seatForLines(t.video, mine, { empty: emptyShots(t.video, bad), bad, narrationAt: (a, b) => spokenOver(t.captions, a, b) });
+    log(`Owner library: ${seated.length} of ${mine.length} picture(s) chosen for a line sit on it (${seated.slice(0, 4).map((x) => x.id).join(", ")}).`); } }
   const fixed = repairEmptyShots(t.video, repairOpts);
   const sum = { unusablePictures: bad.size - lockOff.length, offTopicPictures: lockOff.length, emptyBefore: fixed.before, emptyAfter: fixed.after, returnsBefore: fixed.returnsBefore, returnsAfter: fixed.returnsAfter, repaired: fixed.to };
   /** @type {any} */ (t).blankShots = sum;
@@ -1092,6 +1102,10 @@ export async function guardTimeline(t, o) {
   { const fp = freshPictures(t.video, { bank: o.bank ?? [], lines: o.bankLines ?? [], bad, refuse: repairOpts.refuse, accept: repairOpts.accept, captions: t.captions, keep: repicked });
     log(`Fresh pictures: ${fp.repeats} showing(s) of a picture already shown; ${fp.repeats - fp.left} took one not yet shown that fits the line (${fp.changed.filter((c) => c.by === "line").length} shot(s) by what it shows, ${fp.changed.filter((c) => c.by === "words").length} by its title), ${fp.left} kept: nothing fitting was free.`);
     /** @type {any} */ (sum).freshPictures = { repeats: fp.repeats, left: fp.left, changed: fp.changed }; }
+  // After it, only for the third and later showings the bank could not replace: the owner's library picture made for that line.
+  if (mine.length) { const said = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
+    const r = replaceRepeats(t.video, mine, { bad, names: filmNames((t.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? ""))), narrationAt: said, keep: repicked });
+    log(`Owner library repeats: ${r.over} showing(s) past the second within 600 s; ${r.changed.length} shot(s) took a library picture made for their line.`); /** @type {any} */ (sum).libraryRepeats = { over: r.over, changed: r.changed.length }; }
   // Which shots show a thing of the kind and not the film's own: whoever watches the film checks that none can be read as this event.
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }
@@ -1112,6 +1126,7 @@ function holdPicture(v, donor, why) {
   v.url = donor.url;
   wearRecord(v, donor);
   recolour(v, donor);
+  moveAiLabel(v, donor);
   delete v.relevance; // measured for the donor's own line, not this one
   delete v.still; delete v.speed; delete v.frame; delete v.focus; delete v.crop;
   Object.assign(v, heldFootage(donor, v), { held: true, motion: "push", move: { kind: donor.move?.kind === "push" ? "pull" : "push", amount: 0.06, dir: donor.move?.dir === 1 ? -1 : 1, ease: "inOut", why } });
@@ -1153,7 +1168,7 @@ export async function renderFilm(o) {
   }
   const decisions = willDraw && !o.canonical && !o.joinParts ? planAnimations(t) : null;
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
-  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.bankLines ? { bankLines: o.bankLines } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
+  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.bankLines ? { bankLines: o.bankLines } : {}), ...(o.bankAi?.some((/** @type {any} */ e) => e?.for) ? { libraryPicks: o.bankAi.filter((/** @type {any} */ e) => e?.for) } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
   if (!o.canonical) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
@@ -1177,6 +1192,7 @@ export async function renderFilm(o) {
     if (s.corrected.length) log(`Credits: ${s.corrected.length} shot(s) carried another picture's credit or no author; now their own (${s.corrected.slice(0, 6).join(", ")}).`);
     if (s.unnamed.length) log(`Credits: ${s.unnamed.length} CC BY picture(s) name no author on record: ${s.unnamed.slice(0, 4).join(", ")}.`);
   }
+  { const lost = labelAiShots(t.video, [...(o.bank ?? []), ...(o.bankAi ?? [])]); if (lost.length) log(`AI pictures: ${lost.length} shot(s) had lost the "Illustration" label; labelled again (${lost.slice(0, 4).join(", ")}).`); }
   const font = o.fontFile ?? FONT_CANDIDATES.find((f) => existsSync(f));
   /** @type {string[]} */
   const warnings = [...t.notes];
@@ -1185,7 +1201,8 @@ export async function renderFilm(o) {
   // out/*.timeline.json, the critic and the frames cannot describe different films (PR #335, Hyatt run 47777311874:
   // 116 cards in the saved timeline for pictures the parts had already fixed).
   // The saved plan carries the same still moves and impact shakes the drawing step gives, so the judge and the critic read the film that is drawn (W8).
-  if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
+  nameWornPictures(t.video);
+  if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); softenGraphicHits(t.sfx ?? [], t.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
   const auditPlan = () => {
     if (!decisions) return;
     const audit = animationAudit(t, decisions, v => graphicFor(v, {counterParts}));
@@ -1295,7 +1312,7 @@ export async function renderFilm(o) {
   // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
   // Retention: no stretch over 20 s without a pattern break (engine/src/film-motion.mjs breakLongPatterns).
   { const broken = breakLongPatterns(t.video, { sfx: t.sfx ?? [], duration: t.durationSeconds }); t.video.splice(0, t.video.length, ...broken.video); if (broken.added.length) warnings.push(`pattern breaks: ${broken.added.length} long stretch(es) given a ${broken.added.map((b) => b.transition).join("/")} at ${broken.added.map((b) => b.at + " s").join(", ")}.`); }
-  { const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
+  { softenGraphicHits(t.sfx ?? [], t.video); const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
   const segments = new Array(t.video.length);
@@ -1383,11 +1400,11 @@ export async function renderFilm(o) {
       v.url = s.url;
       wearRecord(v, s);
       recolour(v);
+      moveAiLabel(v, s, [...(o.bank ?? []), ...(o.bankAi ?? [])]);
       if (Number.isFinite(s.relevance)) v.relevance = s.relevance; else delete v.relevance;
       v.sourceIn = s.still ? 0 : Number(s.sourceIn) || 0;
       delete v.playsOn; // it carried the first picture on; the spare is another one
-      // A photograph in a clip's place gets its own camera move, like every other still (it was left frozen before).
-      if (s.still) { v.still = true; delete v.speed; if (!v.move) stillMoves(t.video.slice(Math.max(0, i - 3), i + 1), { fps: t.fps, level: /** @type {any} */ (t.motion?.level ?? undefined) }); } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
+      if (s.still) { v.still = true; delete v.speed; if (!v.move?.kind) Object.assign(v, movedStill(v, t.fps)); } else { delete v.still; delete v.move; delete v.frame; delete v.focus; }
       input = [];
       chain.length = 0;
       type = v.type;
@@ -2014,6 +2031,7 @@ export async function renderFilm(o) {
       holdPicture(v, donor, "held: its own shot came out blank");
       continue;
     }
+    moveAiLabel(v, null);
     Object.assign(v, { type: "card", url: null, still: undefined, spares: undefined, motion: "none", shotType: "kinetic-type", graphic: undefined, text: spokenOver(t.captions, Number(v.start), Number(v.end)) || String(t.title ?? "Engineering disasters") });
   }
   }

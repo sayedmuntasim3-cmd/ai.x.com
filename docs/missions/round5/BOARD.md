@@ -166,3 +166,9 @@ its empty file made ffmpeg's concat collapse the time stamps of the rest of part
 41 frames of 140. Fixed in `render/picture-clock.mjs` (#652: every shot holds its planned frames; a joined picture that does not fit is mended or
 refused) and, where they began, in `space-zoom.mjs` and `visual-plan.mjs` (#655). The scores for pictures, flicker, glitch, transitions of that film measure the shift, so do not tune anything by them.
 Cloudflare: the red builds of main are those of a second account (254c..., sayedmuntasim4); the live site's account (b0a8...) had none.
+
+## 24 Dec: NEXT-3-STEPS, tasks 2 to 7
+- 2 and 3 (AI-picture licence, short-voice note): merged in #687. Not yet seen on a film with AI drawings: self-tests draw none.
+- 4: run 51534959760 read, #667 and #685 merged.
+- 5 (Deepwater, all 13 at 8): #691 merged; its film 51599706635 gave 7.89 / 6.99 (711: 7.94 / 7.02). Five causes fixed since, the next film shows them. Pictures (4.6) wait for more different pictures of the topic.
+- 6 (hook within 0.3) and 7 (8 and 60 minutes): scripts ready (`docs/voices/v3/30-*`, `31-*`), films not run.

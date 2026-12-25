@@ -34,3 +34,9 @@ export function ensureStillMoves(video, o = {}) {
   });
   return { video: out, report: { stills, given, repeatsTurned } };
 }
+
+/** The move of one still that took a shot's place while it was being drawn (a spare photograph for a refused clip: Deepwater SC0028-2 stood frozen).
+ * @param {any} v @param {number} [fps] @returns {{ move: any, motion: string }} */
+export function movedStill(v, fps = 30) {
+  return { move: nextStillMove(v.move, null, Number(v.frames) / fps || Number(v.end) - Number(v.start)), motion: !v.motion || v.motion === "none" ? "push" : v.motion };
+}
