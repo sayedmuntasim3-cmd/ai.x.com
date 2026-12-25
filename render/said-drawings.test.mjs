@@ -51,3 +51,16 @@ test("each is placed on its own words, once, and the film keeps its length", () 
   assert.equal(r.placed.length, 1);
   assert.equal(r.video.reduce((a, v) => a + v.frames, 0), 1800);
 });
+
+test("a date, a distance in miles and a volume are read out of the words; rates, areas, ranges and depths are not", () => {
+  const of = (/** @type {string} */ line) => saidDrawings(line).filter((d) => ["calpage", "distance", "cube"].includes(d.template)).map((d) => d.data);
+  assert.deepEqual(of("And on June fifth, nineteen seventy-six, it washed away."), [{ month: 6, day: 5, year: 1976 }]);
+  assert.deepEqual(of("On December twenty-second, he wrote again."), [{ month: 12, day: 22 }]);
+  assert.deepEqual(of("And on May 14, the gates went up."), [{ month: 5, day: 14 }]);
+  assert.deepEqual(of("It sat fourteen miles up the valley."), [{ miles: 14, about: "", text: "up the valley" }]);
+  assert.deepEqual(of("More than three and a half billion gallons of water went into a narrow valley."), [{ value: 3.5e9, unit: "gallons", about: "more than" }]);
+  assert.deepEqual(of("Scientists estimated about four point nine million barrels."), [{ value: 4.9e6, unit: "barrels", about: "about" }]);
+  assert.deepEqual(of("It would hold thirty-eight thousand acre-feet."), [{ value: 38000, unit: "acre-feet", about: "" }]);
+  for (const line of ["The gates passed 2 million cubic feet every second.", "Water covered 27,000 square miles.", "It moved at ten to fifteen miles an hour.", "They repaired eighty-eight miles of canals.",
+    "It ran ten to twelve miles that day.", "Gas two miles down can fill a huge volume.", "They may first look at it.", "It was running at forty gallons a minute.", "It was not June fifth.", "On April thirty-first it fell."]) assert.deepEqual(of(line), [], line);
+});

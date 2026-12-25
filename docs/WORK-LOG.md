@@ -64,10 +64,17 @@ Not yet seen: a new film whose thumbnails arrive before it. The judge now counts
 - `rerank.mjs` and `clip-probe.mjs` passed their own limit of 12 rows; they use the default now.
 - Measured on live answers of 24 Dec (titles): Deepwater 0 -> the fire film first; Tacoma Narrows 2 -> 4 of 4 of the bridge; Hindenburg 1 -> 4 of 4 of the airship; Teton (1 hit) and St. Francis (2 copies of one film) unchanged; Johnstown the same facts, a 1926 drama now fourth instead of fifth.
 - Limit: the archive's mp4 of the fire is 320x240 (its 640x480 original is a wmv the search does not read). The 7 clips from DVIDS (docs/research/FOOTAGE-DEEPWATER.md on claude/boss-resume) are the better copies. Not seen in a film yet.
+Johnstown's plan got 13 more drawings (5 timelines, 5 charts, 3 maps: 25 -> 38), and its climax ("the center of the South Fork Dam gave way") now comes first in the list, because the three-in-five-minutes law had left it out. Counted on a made-up picture list at 150 words a minute: 26 planned + 15 said drawings, 244 of 1,728 s (14 %); the target is 35-55 %.
+Teton's plan got 10 more the same way (18 -> 28): 26 planned + 14 said, 185 -> 235 of 1742 s (13.5%).
+With the five kinds of PR #691 (gauges, trace, barriers, depth, links; merged into this branch) Johnstown's plan has 82 drawings; on the same made-up list 57 + 11 are placed, 24 % of the time. Teton's plan the same way: 66 drawings, 56 + 11 placed, 23 %. Every drawing was looked at; no film yet.
 - An acted film is refused at the source (`archiveDrama`), not only sorted last: the 1926 Johnstown drama and the 1946 cartoon are out, the three factual Johnstown films and the Coast Guard fire film stay, and the next hit takes the place. The 1926 record says no word of drama, so "Name (year)" by a private person without a factual word is refused too.
 
 - 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 
+## 24 Dec 2026, dates, miles and volumes are drawn too
+Three kit templates (`render/graphics/motion-kit.mjs`): `calpage` (a tear-off calendar turns to the day), `distance` (miles along a line, with a car's time at 60 mph) and `cube` (gallons, barrels, acre-feet or cubic yards in one cube beside the Statue of Liberty or the Empire State Building; the sizes are computed, 1 cubic foot = 7.48 gallons).
+`render/said-drawings.mjs` reads them from the spoken words; a rate, square miles, a range, a depth in miles and "miles of canals" draw nothing. What is said in the film's first 12 seconds is no longer lost for later. Laws unchanged.
+On finished plans: St. Francis 247 -> 296 of 1,806 s (with the clocks and sizes of #667), Deepwater film 711 224 -> 240 of 1,780 s. Not seen in a film yet.
 ## 24 Dec 2026, Deepwater comparison film 51495794150: 7.6 (7.0 without the four counted scores), before 7.9 / 7.0
 Pictures 4.7 -> 4.4, animation 2.1 -> 2.4, retention 10 -> 6, the rest the same. Retention fell because two planned drawings stood 8.4 s against the 8 s limit: a planned drawing now ends at 8 s (`render/visual-plan.mjs`).
 Pictures: 270 -> 240 different ones, held shots 29 -> 83: a picture of the days after that has no better one free now holds its neighbour. The bank has run dry (406 pictures, 186 unused, about 35 of them neither clean-up nor a view from space), so only more drawings or real rig pictures help.

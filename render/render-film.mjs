@@ -99,7 +99,7 @@ import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
-import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures } from "./card-laws.mjs";
+import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures, readingTime } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { limitHolds } from "./hold-limit.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
@@ -412,6 +412,16 @@ export function clipFileName(url) {
 }
 
 /**
+ * The same stock clip in its next smaller size ("" when there is none): Pixabay keeps every clip as large, medium and small,
+ * and a 435 MB 4K file (film 721: five shots lost it) has a 267 MB copy that is still sharper than the film.
+ * @param {string} url
+ */
+export function smallerStockFile(url) {
+  const m = /^(https:\/\/cdn\.pixabay\.com\/video\/.+)_(large|medium)\.mp4$/.exec(String(url));
+  return m ? `${m[1]}_${m[2] === "large" ? "medium" : "small"}.mp4` : "";
+}
+
+/**
  * Download a clip once into the cache.
  * @param {string} url @param {string} dir
  */
@@ -437,6 +447,7 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
     if (known) throw known;
     let lastError;
     const deadline = Date.now() + limits.totalMs;
+    let from = url;
     for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS && Date.now() < deadline; attempt += 1) {
       // Cut on silence, not on length: a slow server that keeps sending is let finish, within one total for all tries.
       const abort = new AbortController();
@@ -445,7 +456,7 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
       const total = setTimeout(stop, Math.max(1, deadline - Date.now()), "the download took too long");
       const alive = () => { clearTimeout(stall); stall = setTimeout(stop, limits.stallMs, "the download stalled"); };
       try {
-        const res = await fetch(url, { redirect: "follow", headers: { "user-agent": DOWNLOAD_UA }, signal: abort.signal });
+        const res = await fetch(from, { redirect: "follow", headers: { "user-agent": DOWNLOAD_UA }, signal: abort.signal });
         alive();
         if (!res.ok) {
           const err = /** @type {Error & { wait?: number }} */ (new Error(`HTTP ${res.status} for ${url}`));
@@ -456,7 +467,7 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
         }
         // An archive master of several GB (seen: 3.6 GB) takes many minutes and cannot be held: a text card stands in at once.
         const bytes = Number(res.headers.get("content-length"));
-        if (bytes > MAX_CLIP_BYTES) { await res.body?.cancel(); lastError = new Error(`the file is ${Math.round(bytes / 1e6)} MB, over the ${MAX_CLIP_BYTES / 1e6} MB limit`); break; }
+        if (bytes > MAX_CLIP_BYTES) { await res.body?.cancel(); lastError = new Error(`the file is ${Math.round(bytes / 1e6)} MB, over the ${MAX_CLIP_BYTES / 1e6} MB limit`); const less = smallerStockFile(from); if (less) { from = less; continue; } break; }
         // M4: an error page saved under a picture's name is not a picture; the file is streamed to disk with a size cap
         // (a server that sends no length is cut at the cap too), never held whole in memory.
         const type = notMediaType(res.headers.get("content-type"));
@@ -1168,6 +1179,7 @@ export async function renderFilm(o) {
     const ds = dropSlivers(t.video);
     if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
   }
+  if (!o.canonical && !o.joinParts) { const longer = readingTime(t.video, t.fps); if (longer.length) log(`Cards: ${longer.length} given the time to be read (${longer.slice(0, 6).join(", ")}).`); }
   playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
   {
     // Every step that may swap a picture has run: each shot now wears the credit of the picture it really shows.
@@ -1377,7 +1389,10 @@ export async function renderFilm(o) {
     let heldClip = false;
     /** @param {unknown} error @returns {boolean} true when a spare took the shot's place (try again) */
     const nextSpare = (error) => {
-      const s = spares.shift();
+      // The first spare no other shot of this render shows: many shots of one subject share the same best spare, and
+      // film 721 showed one photograph 23 times because every refused clip fell on it.
+      const free = spares.findIndex((x) => !t.video.some((/** @type {any} */ o2) => o2 !== v && o2.url === x.url));
+      const s = spares.splice(Math.max(0, free), 1)[0];
       if (!s) return false;
       const counts = /** @type {any} */ (stats);
       counts.sparesUsed = (counts.sparesUsed ?? 0) + 1;
