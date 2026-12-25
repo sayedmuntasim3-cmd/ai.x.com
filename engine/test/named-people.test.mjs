@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { keepNamesTrue, peopleNamed, quietRank, recordNames, sentencesOf, showsPeople } from "../src/named-people.mjs";
+import { keepNamesTrue, peopleNamed, quietRank, recordNames, sentencesOf, showingsOf, showsPeople } from "../src/named-people.mjs";
 import { namedCheck, peopleCheck, peopleEyes } from "../../render/last-look.mjs";
 
 const say = (/** @type {string[]} */ lines) => lines.map((text, i) => ({ text, start: i * 4, end: i * 4 + 4 }));
@@ -95,4 +95,22 @@ test("an office-holder's picture leaves a line that does not speak of them", () 
   assert.equal(run("What failed was the willingness to believe them."), "s.jpg");
   assert.equal(run("The President came to the coast that week."), "o.jpg");
   assert.equal(run("Obama came to the coast that week."), "o.jpg");
+});
+
+test("a bank with few quiet pictures: none past the limit while the neighbour can stay on", () => {
+  const who = say(["Jason Anderson said no.", "Anderson said it again.", "Anderson told him once more."]);
+  const entry = (/** @type {string} */ id, /** @type {string} */ title, /** @type {object} */ more = {}) => ({ url: `https://x.test/${id}.jpg`, title, caption: "", ...more });
+  // A hand-picked full-size photograph the bank marks as a small document is still a photograph; a small one is not.
+  assert.ok(quietRank(entry("fire", "Fire boats and the burning drilling rig", { document: true, width: 1920 })) >= 0);
+  assert.equal(quietRank(entry("small", "A drilling platform", { document: true, width: 640 })), -1);
+  assert.equal(quietRank(entry("tanks", "Tanks help oil and water separate")), -1, "people at work, though the title says none");
+  assert.ok(showsPeople(entry("medics", "Medics run to the helicopter")));
+  const bank = [entry("rig", "A drilling platform"), entry("sea", "Calm sea")];
+  const others = (/** @type {number} */ n, /** @type {number} */ from) => Array.from({ length: n }, (_, i) => [{ id: `O${i}`, type: "clip", start: from + i * 100, end: from + i * 100 + 3, url: bank[0].url, sourceTitle: bank[0].title }, { id: `C${i}`, type: "card", start: from + i * 100 + 3, end: from + i * 100 + 6 }]).flat();
+  const shot = (/** @type {number} */ n) => ({ id: `S${n}`, type: "clip", start: n * 4, end: n * 4 + 4, url: `https://x.test/own${n}.jpg`, sourceTitle: "ASPECT team members" });
+  // Both quiet pictures are on screen already: the rig five times, the sea once.
+  const video = [shot(0), shot(1), ...others(5, 100), { id: "Z", type: "clip", start: 900, end: 903, url: bank[1].url, sourceTitle: bank[1].title }];
+  keepNamesTrue(video, { captions: who, bank, put: (v, e) => { v.url = e.url; v.sourceTitle = e.title; } });
+  assert.deepEqual([video[0].url, video[1].url], [bank[1].url, bank[1].url], "one takes the sea, the next holds it");
+  assert.equal(showingsOf(video, bank[0].url), 5, "no sixth showing");
 });
