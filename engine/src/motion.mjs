@@ -209,8 +209,9 @@ export function governTransitions(video, profile, level) {
     if (t === "flash" || t === "glitch") {
       const allowed = level !== "reduced" && profile.allow[t] && v.start - lastFlash >= Math.max(10, profile.flashGap);
       if (allowed) lastFlash = v.start;
-      else { delete v.transition; changed[t] += 1; }
-    } else if (t === "whip" && (level === "reduced" || level === "calm")) { v.transition = "slide"; changed.whip += 1; }
+      // What was asked and refused stays on the shot, so the critic tells a rationed flash from a lost transition.
+      else { delete v.transition; /** @type {any} */ (v).governed = t; changed[t] += 1; }
+    } else if (t === "whip" && (level === "reduced" || level === "calm")) { v.transition = "slide"; /** @type {any} */ (v).governed = "whip"; changed.whip += 1; }
     if (v.shakes?.length && (level === "reduced" || !profile.allow.shake)) { changed.shakes += v.shakes.length; delete v.shakes; }
     if (v.punchIns?.length && level === "reduced") { changed.punchIns += v.punchIns.length; delete v.punchIns; }
   }

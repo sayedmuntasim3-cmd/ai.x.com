@@ -766,6 +766,8 @@ export function buildTimeline(o) {
         const asked = edit?.transition;
         const into = lead && !dip ? (asked === "cut" ? null : asked ?? transitionFor(s.fields.TRANS ?? "")) : null;
         if (into && video.length) base.transition = into;
+        // A dip at the scene's start wins over the edit's named transition: recorded, so it is not counted as lost.
+        else if (lead && dip && asked && asked !== "cut") /** @type {any} */ (base).governed = asked;
         if (lead && chapterStart && chapter.title) base.chapterTitle = `${chapter.id.replace(/^C/, "Chapter ")} · ${chapter.title}`;
         if (lead) chapterStart = false;
         if (rung === "R1") {

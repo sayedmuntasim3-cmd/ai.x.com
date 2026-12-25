@@ -515,7 +515,8 @@ export function critique(timeline, report = {}, evidence = {}) {
   for (const plan of evidence.edits ?? []) for (const s of plan?.scenes ?? []) if (s?.transition && s.transition !== "cut") required.push({ scene: String(s.scene), want: String(s.transition) });
   const lost = required.filter((r) => {
     const first = video.find((/** @type {any} */ v) => String(v.scene) === r.scene);
-    return !first || String(first.transition ?? "") !== r.want;
+    // A flash the photosensitivity ration refused, or a dip the script wrote, was decided, not lost (engine/src/motion.mjs governTransitions).
+    return !first || (String(first.transition ?? "") !== r.want && String(first.governed ?? "") !== r.want);
   });
   if (lost.length) {
     add({ ...msg("critic.transition", { count: lost.length, required: required.length }), severity: lost.length / required.length > STANDARD.transitionMiss ? "block" : "warn", value: lost.length });

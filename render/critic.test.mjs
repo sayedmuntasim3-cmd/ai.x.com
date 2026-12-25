@@ -299,6 +299,8 @@ test("footage reused inside ten minutes is a loop; a shot with no media and a lo
   assert.deepEqual([lost.measures.transitionsRequired, lost.measures.transitionsMissing], [2, 2]);
   const kept = codesOf({ video: timeline(Array.from({ length: 30 }, (_, i) => ({ start: i * 6, end: (i + 1) * 6, ...(i === 2 ? { transition: "whip" } : {}), ...(i === 3 ? { transition: "slide" } : {}) }))).video }, { edits });
   assert.ok(!kept.codes.includes("critic.transition"), "what the editor asked for is in the film");
+  const rationed = codesOf({ video: timeline(Array.from({ length: 30 }, (_, i) => ({ start: i * 6, end: (i + 1) * 6, ...(i === 2 ? { governed: "whip" } : {}), ...(i === 3 ? { transition: "slide" } : {}) }))).video }, { edits });
+  assert.equal(rationed.measures.transitionsMissing, 0, "a transition the motion rules refused on purpose is decided, not lost");
 });
 
 test("a still's own soft backdrop is design, not a blurred copy; a dark shot is unusable picture", () => {

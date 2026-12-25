@@ -88,3 +88,10 @@ test("a drawing planned with the script is never cut in two, however long; any o
   assert.equal(splitLongShots([{ ...card, id: "P", visualPlan: true }]).split.length, 0);
   assert.equal(splitLongShots([{ ...card, id: "D" }]).split.length, 1);
 });
+test("a split designed moment keeps the edit's transition and dip on the cut into the scene, not inside it", () => {
+  const map = { id: "SC2-1", type: "card", shotType: "locator", map: { lat: 39, lon: -94, label: "Kansas City" }, transition: "whip", fadeIn: 0.4, start: 0, end: 10.55, frames: 317, scene: "SC2", shot: 1 };
+  const { video } = splitLongShots([map], { fps: 30 });
+  assert.equal(video[0].transition, "whip");
+  assert.equal(video[0].fadeIn, 0.4);
+  assert.ok(video.slice(1).every((v) => !v.transition && !v.fadeIn), "nothing named inside the scene");
+});

@@ -69,7 +69,10 @@ export function splitLongShots(video, o = {}) {
       if (i !== 0) delete part.transition;
       if (Array.isArray(part.punchIns)) part.punchIns = part.punchIns.filter((/** @type {number} */ t) => t < (cuts[i + 1] - cuts[i]) - 0.3);
       if (Array.isArray(part.shakes)) part.shakes = part.shakes.filter((/** @type {number} */ t) => t < (cuts[i + 1] - cuts[i]) - 0.3);
-      if (i === keepAt && keepAt !== 0) { delete part.transition; }
+      // A designed moment keeps its graphic on the last part, but the cut INTO the scene is the first part's: the edit's
+      // transition and a chapter dip move there (they were lost: Deepwater 726 lost transitions this way).
+      if (i === 0 && keepAt !== 0) { if (v.transition) part.transition = v.transition; if (v.fadeIn) part.fadeIn = v.fadeIn; if (v.governed) part.governed = v.governed; }
+      if (i === keepAt && keepAt !== 0) { delete part.transition; delete part.fadeIn; }
       out.push(part);
     }
     split.push({ id: String(v.id), parts: k });
