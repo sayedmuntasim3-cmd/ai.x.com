@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { coldOpen } from "../src/cold-open.mjs";
+import { coldOpen, failurePhoto } from "../src/cold-open.mjs";
 
 const shot = (id, start, end, x = {}) => ({ id, start, end, type: "clip", url: `https://cdn.pixabay.com/${id}.mp4`, sourcePageUrl: `https://pixabay.com/videos/${id}`, brief: "", ...x });
 
@@ -309,4 +309,29 @@ test("actual full 722 first minute refuses spill animation/press briefing under 
   const narrationAt=(a)=>a<25?'At about nine forty-five on April twentieth, mud began shooting out of the drill floor.':a<40?'The rig burned for two days and sank into water a mile deep.':'It became the largest marine oil spill in American history.';
   const r=coldOpen([a,b,c,later],{topic:'deepwater-horizon',narrationAt});assert.deepEqual(r.phaseUnverified.map(x=>x.id),['sat','press','skim']);assert.equal(r.video[3].url,later.url);
   const past=coldOpen([{...c,start:61,end:66}],{topic:'Deepwater Horizon',narrationAt});assert.equal(past.phaseUnverified.length,0);
+});
+
+test("Teton 727: known dry-reservoir and flood phase mismatches cannot stand in for rising readings or design",()=>{
+  const dry=shot("dry",8.27,13.5,{coldOpen:true,sourceTitle:"dam, drought, dry reservoir, empty lake, cracked earth"});
+  const flood=shot("flood",18.28,24.01,{sourceTitle:"The flood pouring out through the Teton Dam",url:"https://archive.org/flood.mp4",licence:"PD"});
+  const homes=shot("homes",31.91,39.26,{sourceTitle:"Homes under flood water after the Teton Dam failed"});
+  const proper=shot("proper",39.26,47.52,{sourceTitle:"Homes damaged by the Teton Dam flood"});
+  const narrationAt=(s)=>s<14?"For about a month before the Teton Dam failed, the water in monitoring wells beside it was rising fast.":s<25?"Those readings were on their way to the dam's designers in Denver.":s<39?"It had been designed by the Bureau of Reclamation.":"It was being filled for the very first time. On June fifth, it washed away.";
+  const r=coldOpen([dry,flood,homes,proper],{topic:"Teton Dam failure 1976",narrationAt});
+  assert.deepEqual(r.phaseUnverified.map(x=>x.id),["dry","flood","homes"]);
+  assert.equal(r.video[0].url,dry.url); assert.equal(r.video[3].url,proper.url);
+});
+
+test("Teton fresh cinema replay: an eight-second reconstruction must not certify the next pre-failure narration",()=>{
+  const card={id:"cinema",start:6.48,end:14.48,type:"card",graphic:{data:{cinema:{place:"teton-dam",shot:"collapse"}}}};
+  const r=coldOpen([card],{topic:"Teton Dam failure 1976",narrationAt:(a)=>a>10?"the water in monitoring wells beside it was rising fast":"the reservoir broke through"});
+  assert.equal(r.phaseUnverified.length,1);
+  assert.match(r.phaseUnverified[0].source,/3D reconstruction/);
+  assert.deepEqual(r.video[0],card);
+});
+
+test("Teton fresh bank: a technical cross-section cannot be promoted as archive evidence of the actual failure",()=>{
+  const base=shot("report",700,704,{url:"https://archive.org/report.jpg",sourcePageUrl:"https://archive.org/details/teton-report",licence:"PD",still:true});
+  assert.equal(failurePhoto({...base,sourceTitle:"Cross section of Teton Dam along the path of the failure"}),false);
+  assert.equal(failurePhoto({...base,sourceTitle:"Breach of Teton Dam"}),true);
 });

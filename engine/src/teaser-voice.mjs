@@ -34,7 +34,7 @@ const DRAMA = /\b(collaps\w*|fell|fall\w*|crash\w*|explo\w*|burn\w*|fire|flood\w
  */
 const EVENT = /\b(collapsed|sagged|gave way|crumbled|breached|wall of water|broke (?:through|apart|away|open|loose|in (?:two|half))|(?:was|were) (?:torn|ripped|swept|blown)|tore|ripped|snapped|burst|ruptured|exploded|blew (?:out|up|apart)|buckled|toppled|crashed|capsized|sank|plunged|dropped (?:into|onto|toward)|fell(?! (?:to|by|behind|under|short|within))|came down|washed away|swept (?:away|through|over|down)|slammed|roared|split (?:open|apart|in)|let go|poured (?:through|out|over|down)|gives way|breaks (?:apart|away|open|loose)|bursts|snaps|explodes|sweeps (?:away|through|over|down)|crashes|(?:falls|drops|plunges) (?:into|onto|toward)|tears (?:apart|open|loose|through)|slams|rips)\b/gi;
 /** What fails or strikes. */
-const THING = /\b(dam|crest|wall|embankment|bridge|span|deck|towers?|walkways?|roof|floors?|building|columns?|slab|garage|tank|chain|eyebar|link|cable|hanger|rig|platform|drill|ship|hull|vessel|tunnel|crane|levee|gate|spillway|pipe|plant|reactor|train|track|station|steel|concrete|mast|section|side|water|wave|flood|mud|oil|gas|molasses|fire|cars?|trucks?|houses?|town)\b/i;
+const THING = /\b(dam|reservoir|crest|wall|embankment|bridge|span|deck|towers?|walkways?|roof|floors?|building|columns?|slab|garage|tank|chain|eyebar|link|cable|hanger|rig|platform|drill|ship|hull|vessel|tunnel|crane|levee|gate|spillway|pipe|plant|reactor|train|track|station|steel|concrete|mast|section|side|water|wave|flood|mud|oil|gas|molasses|fire|cars?|trucks?|houses?|town)\b/i;
 /** The clock running: "at 11:55 in the morning", "two minutes later", "within seconds". */
 const CLOCK = /\b(\d{1,2}[:.]\d{2}|\d{1,2} ?[ap]\.?m\.?|o'clock|noon|midnight|seconds?|minutes?|suddenly|all at once|moments? later)\b/i;
 /** Paperwork, money, aftermath and study: true, but nobody stays for it. */
@@ -69,6 +69,11 @@ function assertedEvents(text) {
   return events.filter((m) => !negative.test(text.slice(0, m.index))).length;
 }
 const CONNECTOR = /^(but|and|so|then|or|because|which|that|this|these|those|he|she|they|it)\b/i;
+// A standalone cold open cannot start a countdown relative to a scene the
+// viewer has not seen. Teton 727 selected "Two minutes later" over its own
+// preceding absolute-clock collapse line. A relative continuation is fine
+// inside the excerpt (or after a grounded opening), never as its first line.
+const RELATIVE_CLOCK = /^(?:\s*(?:at its peak|by then|at (?:about )?the same time|at that moment)\b|\s*(?:(?:about|roughly|nearly|just|only)\s+)?(?:\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|sixty|a|an|a few|a couple of|several|half an?)\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|moments?)\s+later\b)/i;
 const END = /[.!?]["'”’)]*$/;
 
 /** @param {any} w */
@@ -116,6 +121,7 @@ export function pickTeaser(words, o = {}) {
   for (let a = 0; a < sentences.length; a += 1) {
     for (let b = a; b <= Math.min(a + 1, sentences.length - 1); b += 1) {
       const from = sentences[a].from, to = sentences[b].to;
+      if (RELATIVE_CLOCK.test(sentences[a].text)) continue;
       const seconds = to - from;
       if (seconds < TEASER.minSeconds || seconds > TEASER.maxSeconds) continue;
       if (from < TEASER.afterSeconds || to > total - TEASER.beforeEndSeconds) continue;
@@ -139,7 +145,11 @@ export function pickTeaser(words, o = {}) {
       // The failure as it happens, then the stake (deaths, collapse, failure), then the number, then drama words; the coach's own pick breaks the tie in favour of agreement.
       const discovery = !SUPPOSED.test(text) && !ELSEWHERE.test(text) && !CONNECTOR.test(sentences[a].text) &&
         DISCOVERY.test(text) && openingStorySignal(text) === "action";
-      const score = (discovery ? 8 : 0) + (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? (paper ? 2 : 8) : 0) + happens + (paper ? -5 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
+      // A complete actual event followed by its timed consequence is an
+      // intelligible mini-story, not a free-standing peak statistic.
+      const timedConsequence = b>a && events===2 && RELATIVE_CLOCK.test(sentences[b].text) &&
+        namesPhysicalReferent(sentences[a].text) && !CONNECTOR.test(sentences[a].text);
+      const score = (timedConsequence ? 4 : 0) + (discovery ? 8 : 0) + (stake ? 6 : 0) + (number ? 3 : 0) + Math.min(drama, 4) + (agrees ? (paper ? 2 : 8) : 0) + happens + (paper ? -5 : 0) + (CONNECTOR.test(sentences[a].text) ? -3 : 1) + (/\?\s*$/.test(text) ? -1 : 0) + (b === a ? 0.5 : 0);
       if (drama === 0 && !stake && !happens && !discovery) continue;
       if (!happens && /\b(?:alarm system|trouble signal|log entry|recorded a signal)\b/i.test(text)) continue; // a teaser must show the disaster or its stake, not a bare number
       if (!best || score > best.score || (score === best.score && from < best.from)) best = { from, to, seconds, text, score, wordFrom: sentences[a].i, wordTo: sentences[b].j };
@@ -215,7 +225,7 @@ export function pickOpeningTeaser(words, o = {}) {
   // 60s. Use the existing pair's repeat-floor check, not an overly strict
   // pre-padding timestamp/duration prefilter.
   const linked=sentences.filter(s=>s.from>=TEASER.afterSeconds-goal&&s.to<=question.from&&question.from-s.to<=18&&
-    s.to-s.from>=TEASER.minSeconds-TEASER.padStart-TEASER.padEnd&&s.to-s.from<=TEASER.maxSeconds&&END.test(s.text.trim())&&!/\?$/.test(s.text.trim())&&!CONNECTOR.test(s.text)&&!SUPPOSED.test(s.text))
+    s.to-s.from>=TEASER.minSeconds-TEASER.padStart-TEASER.padEnd&&s.to-s.from<=TEASER.maxSeconds&&END.test(s.text.trim())&&!/\?$/.test(s.text.trim())&&!CONNECTOR.test(s.text)&&!RELATIVE_CLOCK.test(s.text)&&!SUPPOSED.test(s.text))
     .map(s=>({s,overlap:[...terms(s.text)].filter(w=>qTerms.has(w)).length})).filter(x=>x.overlap>=2)
     .sort((a,b)=>b.overlap-a.overlap||b.s.to-a.s.to);
   for(const {s,overlap} of linked){

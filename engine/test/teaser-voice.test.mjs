@@ -325,3 +325,22 @@ test("fresh Old River 705: a second question adding real near-loss stakes wins o
   const noNewRisk=spread("And why did it keep moving that way?",70.873,74.073);
   assert.match(pickOpeningTeaser(make(referent,noNewRisk),{totalSeconds:2150.52}).text,/Why would the biggest river/);
 });
+
+test("Teton 727: an absolute-clock event establishes the relative continuation; unintroduced peak/relative clocks cannot open", () => {
+  const at = (text, start) => narrate([text]).map(w => ({...w,start:w.start+start,end:w.end+start}));
+  const words = [
+    ...at("At eleven fifty-five, the crest of the dam sagged and dropped into the water.", 836.28),
+    ...at("Two minutes later, the reservoir broke through.", 842.54),
+    ...at("At its peak, more than a million cubic feet of water poured through the gap every second.", 846),
+    ...at("Some estimates put it above two million.", 853.75),
+    ...at("Eleven people died. One, a young man named David Benson, was fishing on the river below the dam when the wall of water reached him.", 1026.96),
+    ...at("The investigation continued in a different place with a number of technical studies and reports.", 1610),
+  ];
+  // The synthetic clock here exercises ranking; the independent 727 artifact
+  // replay uses all 4356 actual words, not these approximated test timings.
+  const r = pickOpeningTeaser(words,{totalSeconds:1620});
+  assert.ok(r);
+  assert.match(r.text,/^At eleven fifty-five, the crest of the dam sagged/);
+  assert.match(r.text,/Two minutes later, the reservoir broke through/);
+  assert.equal(pickOpeningTeaser(words.filter(w=>w.start>=842.54&&w.start<860),{totalSeconds:1620}),null);
+});

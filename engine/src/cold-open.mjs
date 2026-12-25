@@ -24,7 +24,7 @@ export function realFootage(v) {
 }
 
 /** A record that names the failure but shows something else about it. */
-const NOT_THE_EVENT = /\b(memorial|museum|monument|marker|plaque|map|portrait|anniversary|diagram|model)\b/i;
+const NOT_THE_EVENT = /\b(memorial|museum|monument|marker|plaque|map|portrait|anniversary|diagram|model|cross[- ]section|schematic)\b/i;
 
 /** Archive records are evidence, not the narrator's words. A source saying only "flood" or
  * a different dam cannot become the event's visual simply because a later line says collapse.
@@ -70,6 +70,14 @@ const RESCUE_LINE = /\b(?:survivors?|rescu\w*|lifeboats?|evacuat\w*|escaped (?:b
 const RESCUE_SOURCE = /\b(?:hoist\w*|survivor rescue|rescue helicopter|rescuing|rescue of|survivor (?:from|to safety))\b/i;
 /** Actual 722 bank replay contains dated response and press footage in the first minute. @param {any} o */
 function deepwaterOpening(o){return /deepwater[ -]horizon|macondo/i.test(String(o.topic??o.moments?.topic??""));}
+/** Actual Teton 727 source/bank replay. @param {any} o */
+function tetonOpening(o){return /teton[ -]dam/i.test(String(o.topic??o.moments?.topic??""));}
+/** Exact warning clauses can cross cut boundaries. @param {any} shot @param {any} o @param {string} said */
+function tetonEvidenceSetup(shot,o,said){
+  return /\b(?:monitoring wells?|readings|dam.s designers|bureau of reclamation|being filled|first filling|designed by)\b/i.test(said) ||
+    /\b(?:rising fast|faster than the reservoir|in places faster)\b/i.test(said) &&
+    /\bmonitoring wells?\b/i.test(String(o.narrationAt?.(Math.max(0,Number(shot.start)-7),Number(shot.end))??""));
+}
 
 /** An event's source can name the correct accident but depict a different phase.
  * 722 replay: a controlled oil fire weeks later was promoted into the explosion.
@@ -106,6 +114,26 @@ function phaseFits(source, shot, o) {
     const genericSpill=/\b(?:gulf of mexico oil spill|oil spill short video)\b/i.test(title)&&!/\b(?:rig on fire|burning rig|rescue|survivors?)\b/i.test(title);
     if((genericSpill||/\b(?:oil skimmer|skimming oil|oily water|skimming boom|skimmer head|oil cleanup|spill cleanup)\b/i.test(namedSource))&&!spillContext)return false;
     if(/\b(?:Robert Gibbs|press briefing|press conference|take your questions)\b/i.test(namedSource)&&!/\b(?:Robert Gibbs|press briefing|press conference|press secretary|media questions)\b/i.test(said))return false;
+  }
+  // Teton 727 showed a generic drought reservoir under the rapidly rising
+  // monitoring-well claim. The new bank then chose breach/after-flood
+  // pictures for pre-failure readings and design. Actual disaster footage
+  // is not a record of those earlier observations.
+  if(tetonOpening(o)){
+    const namedSource=`${title} ${record?.title??""} ${primary}`;
+    const dry=/\b(?:drought|dry (?:lakebed|reservoir|riverbed)|empty reservoir|cracked earth|water scarcity)\b/i;
+    if(dry.test(namedSource)&&!dry.test(said))return false;
+    const evidenceSetup=tetonEvidenceSetup(shot,o,said);
+    const floodAfter=/\b(?:flooded houses|homes under flood|homes damaged|rooftops in the flood|flooded town|flood water|flood pouring|breach widens|collapsing|tears through the breach)\b/i.test(namedSource);
+    const downstream=/\b(?:flood(?:ing|ed) (?:of )?rexburg|flooding caused by teton dam failure|flooded houses|rooftops in the flood|homes under flood|homes damaged|flooded town)\b/i.test(namedSource);
+    const eventContext=Number(shot.start)<3?String(o.narrationAt?.(Number(shot.start),Number(shot.end)+1.5)??said):said;
+    if(downstream&&/\b(?:crest of the dam|reservoir broke through)\b/i.test(eventContext)&&!/\b(?:town|homes?|houses?|rexburg|downstream|valley)\b/i.test(eventContext))return false;
+    // The report's June 6 aerial is genuine aftermath, explicitly one day
+    // after the crest/failure. It cannot be promoted as the June 5 instant.
+    if(/\bjune 6(?:,? 1976)?\b/i.test(title)&&/\b(?:crest of the dam|reservoir broke through)\b/i.test(eventContext)&&
+       !/\b(?:june sixth|june 6|next day|day after)\b/i.test(eventContext))return false;
+    const currentFailure=/\b(?:washed away|broke through|crest.{0,40}sagged|collapsed|burst)\b/i.test(said)&&!/\b(?:before|prior to)\b/i.test(said);
+    if(evidenceSetup&&floodAfter&&!currentFailure)return false;
   }
   // Actual Old River live bank (25 Dec): the moving excerpts show the
   // 2011 Mississippi flood, not the 1973 Low Sill emergency. The date in a
@@ -310,11 +338,22 @@ function repairOpeningPhases(video, o) {
   // 705 actual: unrelated Prado Dam at 28.9s, Bonnet Carré at 43.6s,
   // and Swift River, Massachusetts at 83.7s. Extend only this evidenced
   // historical opening's phase screen, not every film's edit window.
-  const opening = video.filter((v) => Number(v.start) < (historicalOpening?90:deepwaterOpening(o)?60:15));
+  const opening = video.filter((v) => Number(v.start) < (historicalOpening?90:(deepwaterOpening(o)||tetonOpening(o))?60:15));
   const used = new Set(opening.flatMap((v) => [v.url,v.backdrop]).filter(Boolean));
   // Existing picked photos are evidence only when their own record names the
   // event, not when the old narration just happened to say "explosion".
   for (const v of opening) {
+    // The newly available Teton 3D collapse is a reconstruction, not archive
+    // evidence. Its eight seconds can extend past a short teaser into the
+    // pre-event monitoring narration. Keep the animation team's design;
+    // report this measured phase spill rather than certify it.
+    if(tetonOpening(o)&&v.graphic?.data?.cinema?.place==="teton-dam"&&
+       /^(?:collapse|start|crest|low|above)$/.test(String(v.graphic.data.cinema.shot??""))){
+      const tail=String(o.narrationAt?.((Number(v.start)+Number(v.end))/2,Number(v.end))??"");
+      if(/\b(?:monitoring wells?|readings|dam.s designers|bureau of reclamation|being filled)\b/i.test(tail)&&
+         !/\b(?:crest.{0,40}sagged|reservoir broke through|collapsed|washed away)\b/i.test(tail))
+        unverified.push({id:String(v.id),start:Number(v.start),source:`3D reconstruction: ${v.graphic.data.cinema.shot} continues over pre-failure evidence`});
+    }
     // A verified short source window may fit behind a 2.5s fact even when
     // neither of the longer picture slots can carry the full moving clip.
     if (v.type==="card" && v.backdrop) {
@@ -346,7 +385,8 @@ function repairOpeningPhases(video, o) {
     eligible.sort((a,b)=>Number(realFootage(b))-Number(realFootage(a)) || (Number(b.relevance)||0)-(Number(a.relevance)||0));
     const oldRiver=historicalOpening;
     const bankEvidence=oldRiver?historicalEvidence(v,o,used):[];
-    const picked=bankEvidence[0]??(oldRiver ? (Number(v.start)<15 ? eligible.find(s=>/old river|low sill/i.test(String(s.sourceTitle??""))) : undefined) : eligible[0]);
+    const tetonSetup=tetonOpening(o)&&tetonEvidenceSetup(v,o,String(o.narrationAt?.(v.start,v.end)??v.brief??""));
+    const picked=bankEvidence[0]??(oldRiver ? (Number(v.start)<15 ? eligible.find(s=>/old river|low sill/i.test(String(s.sourceTitle??""))) : undefined) : tetonSetup ? undefined : eligible[0]);
     if (!picked) { unverified.push({id:String(v.id),start:Number(v.start),source:String(v.sourceTitle ?? v.url)});continue; }
     const moving=realFootage(picked), sourceIn=moving?Number(picked.sourceIn):0;
     const from=takeSource(v,picked,sourceIn,moving);
