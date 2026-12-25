@@ -575,3 +575,25 @@ test("graphicFor: a counter card with a date is designed type, a real count stil
   assert.equal(card("On the morning of Saturday, June 5th")?.template, "kinetic");
   assert.equal(card("111,000 acres")?.template, "counter");
 });
+
+test("authored Deepwater explanations keep phase evidence and existing timing requests", async () => {
+  const {readFileSync}=await import("node:fs");
+  const {planGraphic}=await import("../visual-plan.mjs");
+  const p=JSON.parse(readFileSync(new URL("../../docs/voices/v5/26-deepwater-horizon-v5.visuals.json",import.meta.url),"utf8"));
+  for (const [quote,title] of [
+    ["Then came the centralizers", "Casing centralizers"],
+    ["The idea is simple. You reduce the pressure","Negative pressure test"],
+    ["The drill pipe had buckled and moved off center","Pipe buckling"],
+  ]) {
+    const m=p.moments.find(x=>x.quote.startsWith(quote));
+    assert.ok(m);
+    assert.equal(m.seconds,6);
+    const g=planGraphic(m);
+    assert.equal(g.template,"mechanism");
+    assert.equal(g.data.title,title);
+    assert.equal(g.data.steps.length,3);
+    assert.ok(g.data.actionAt>0 && g.data.actionAt<6);
+    assert.equal(layoutReport(g.data,{width:1280,height:720}).ok,true);
+    assert.doesNotMatch(JSON.stringify(g.data),/No cement|Cement misses gap|A leak enters|Leak builds pressure|Cannot seal|Blades miss center/i);
+  }
+});

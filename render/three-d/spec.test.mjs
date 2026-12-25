@@ -182,3 +182,20 @@ test("W9: every topic pack's 3D preset is its own mechanism, and the voice-scrip
   const crack = eb.parts.find((p) => p.id === "crack");
   assert.ok(crack.from[1] < -0.55 - 0.08, "the crack sits on the face toward the camera (it used to sit on the back face)");
 });
+
+test("a full-failure 3D bank clip cannot override a partial-phase mechanism",async()=>{
+  const {threeDClipForShot,MANIFEST}=await import("./spec.mjs");
+  const dir=mkdtempSync(join(tmpdir(),"zupona-phase-3d-"));
+  try {
+    const clips={};for(const preset of ["well","cement"]) {
+      writeFileSync(join(dir,preset+".mp4"),Buffer.alloc(4096));
+      clips[preset]={ok:true,file:preset+".mp4",seconds:6,qc:{passed:true}};
+    }
+    writeFileSync(join(dir,MANIFEST),JSON.stringify({clips}));
+    for (const [preset,fillPhase] of [["well","inflow"],["cement","placement"]]) {
+      const v={type:"card",graphic:{template:"mechanism",preset}};
+      assert.ok(threeDClipForShot(v,{dir}),"full-sequence clip remains usable");
+      assert.equal(threeDClipForShot({...v,graphic:{...v.graphic,data:{fillPhase}}},{dir}),null);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});

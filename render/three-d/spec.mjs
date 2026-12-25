@@ -264,7 +264,10 @@ export function threeDClipFor(preset, o = {}) {
 export function threeDClipForShot(v, o = {}) {
   if (!v || v.type !== "card") return null;
   const g = v.graphic;
-  if (!g || g.template !== "mechanism" || !g.preset) return null;
+  // A partial-phase drawing keeps the same preset for repeat limits, but
+  // the bank clip depicts the entire failure sequence. Never substitute it
+  // for an explicitly limited phase (cement placement or well inflow).
+  if (!g || g.template !== "mechanism" || !g.preset || g.data?.fillPhase) return null;
   return threeDClipFor(String(g.preset), o);
 }
 
