@@ -68,6 +68,82 @@
      [14, [0.25, 0.1, 0.86, 0.87], "Silver Bridge: the eyebar chain and hanger joint (drawing)"]
     ]
    }
+  ],
+  "old-river-control": [
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-b342-4ef8-e053-411ac80adeb3/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3",
+    "agency": "US Army Engineer Waterways Experiment Station",
+    "report": "Prototype tests, Old River Low-Sill Control Structure, April 1973-June 1975",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "1973",
+    "figures": [
+     [7, [0.086, 0.098, 0.953, 0.855], "The Old River Low Sill structure from the air before the 1973 flood"],
+     [17, [0.165, 0.071, 0.864, 0.325], "The instrument van on the bridge of the Old River Low Sill structure, April 1973"],
+     [17, [0.165, 0.462, 0.862, 0.802], "Engineers recording the shaking of the Old River Low Sill structure from inside a van, April 1973"],
+     [20, [0.125, 0.055, 0.816, 0.394], "Large vortices behind the south upstream wing wall of the Old River Low Sill structure, April 1973"],
+     [20, [0.127, 0.508, 0.817, 0.803], "A standing wave along the south upstream wing wall of the Old River Low Sill structure, April 1973"],
+     [21, [0.176, 0.053, 0.871, 0.388], "The north upstream wing wall of the Old River Low Sill structure, April 1973"],
+     [21, [0.175, 0.459, 0.868, 0.798], "Water breaking over the south downstream guide wall of the Old River Low Sill structure, April 1973"],
+     [27, [0.174, 0.048, 0.873, 0.387], "Building a protective rock dike beside the broken wing wall of the Old River Low Sill structure, April 1973"],
+     [27, [0.175, 0.46, 0.873, 0.801], "The stub of the collapsed wing wall at the Old River Low Sill structure, 19 April 1973"],
+     [30, [0.11, 0.513, 0.847, 0.841], "A boil in the water in front of a gate bay of the Old River Low Sill structure, 19 April 1973"],
+     [32, [0.113, 0.477, 0.853, 0.833], "Sounding the scour hole at the Old River Low Sill structure from the gantry crane, 5 May 1973"],
+     [38, [0.115, 0.052, 0.453, 0.359], "Flood monitoring at the Old River Low Sill structure: the rock dike and crane"],
+     [38, [0.561, 0.052, 0.899, 0.359], "Flood monitoring at the Old River Low Sill structure: work on the bank"],
+     [38, [0.56, 0.445, 0.897, 0.748], "Boats and a derrick working at the rock dike of the Old River Low Sill structure"],
+     [54, [0.137, 0.071, 0.827, 0.407], "The gantry crane that lifts the gates of the Old River Low Sill structure"],
+     [54, [0.14, 0.48, 0.828, 0.815], "A gate of the Old River Low Sill structure hanging from the gantry crane's lifting beam"]
+    ]
+   },
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-8e9f-4ef8-e053-411ac80adeb3/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-80e3-4ef8-e053-411ac80adeb3",
+    "agency": "US Army Engineer Waterways Experiment Station",
+    "report": "Grouting of scoured foundation, Old River Low Sill Structure",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "1978",
+    "figures": [
+     [8, [0.159, 0.354, 0.822, 0.67], "The Old River Low Sill structure seen across the water"],
+     [9, [0.171, 0.545, 0.844, 0.803], "The rock dike and what was left of the collapsed wing wall at the Old River Low Sill structure"]
+    ]
+   },
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-9a5c-4ef8-e053-411ac80adeb3/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-8751-4ef8-e053-411ac80adeb3",
+    "agency": "US Army Engineer Waterways Experiment Station",
+    "report": "Old River existing Low-Sill Control Structure: hydraulic model investigation",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "1977",
+    "figures": [
+     [14, [0.06, 0.263, 0.881, 0.653], "A scale model of the Old River Low Sill structure in the laboratory, with all gates open"],
+     [15, [0.096, 0.072, 0.914, 0.468], "A scale model of the Old River Overbank structure in the laboratory"]
+    ]
+   },
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/46fec101-d353-4053-a5ad-c47165175be1/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/ac1e4d3f-cddf-43df-883a-3e17cadf6ba5",
+    "agency": "US Army Engineer Research and Development Center",
+    "report": "Stability analysis of Old River Low Sill Structure (ERDC/GSL TR-22-22)",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "2022",
+    "figures": [
+     [1, [0.231, 0.445, 0.933, 0.808], "The Old River Low Sill structure and its gantry crane in recent years"],
+     [31, [0.176, 0.42, 0.824, 0.7], "Building the rock dike at the Old River Low Sill structure from the air, 18 April 1973"],
+     [32, [0.224, 0.4, 0.776, 0.727], "Rock being placed in front of the Old River Low Sill structure, 18 May 1973"]
+    ]
+   },
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/2d70e887-758f-4d40-9950-485fd7f170de/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/23f91d8c-0dea-403a-9d86-bdecc5d93e99",
+    "agency": "US Army Engineer Research and Development Center",
+    "report": "Waterborne geophysical investigation, Old River Control Complex (ERDC/GSL TR-22-9)",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "2022",
+    "figures": [
+     [1, [0.231, 0.448, 0.89, 0.79], "A survey boat in front of the gates of the Old River Low Sill structure"]
+    ]
+   }
   ]
  }
 }

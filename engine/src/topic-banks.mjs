@@ -457,7 +457,8 @@ export const BANK_TOPICS = Object.freeze([
     place: "Point Pleasant, West Virginia",
     // Not "gallipolis" (another town) and not "eyebar" (every other eyebar bridge): run 51610008922 kept 22 of Gallipolis.
     mustSay: ["silver bridge", "point pleasant", "kanauga", "silver memorial"],
-    refuse: ["point pleasant beach", "point pleasant, n.j", "point pleasant, new jersey"],
+    // Looked at (25 Dec, run 51723588842): other places of the same name, another bridge, and 1943 farm and family scenes of the town.
+    refuse: ["point pleasant beach", "point pleasant, n.j", "point pleasant, new jersey", "bucks county", "hickory run", "clermont county", "mothman", "hi carpenter", "c.c. lewis", "fergusen", "porcelain frog", "long underwear", "small child", "moose temple", "sun bath", "chicken", "marietta manufacturing", "lt boat", "coast guardsm"],
     things: ["suspension bridge", "eyebar", "chain", "rocker tower", "Ohio River"],
     commonsCategories: ["Category:Silver Bridge"],
     commonsQueries: ["Silver Bridge Point Pleasant", "Silver Bridge collapse 1967", "Point Pleasant West Virginia bridge", "Silver Memorial Bridge", "Ohio River Point Pleasant"],
