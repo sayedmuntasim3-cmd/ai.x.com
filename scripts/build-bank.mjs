@@ -1737,7 +1737,7 @@ export function separateKind(list, topic) {
 }
 
 /** Pictures kept of each other structure a story names, once the subject has enough of its own. */
-const ELSEWHERE_MOST = 20;
+const ELSEWHERE_MOST = 12;
 /**
  * Another structure of the same story must not drown the subject: Old River, run 51725742264, kept 219 of 300 files of the
  * Morganza Spillway. Changes the list in place; hand-picked pictures always stay. Returns how many were left out.

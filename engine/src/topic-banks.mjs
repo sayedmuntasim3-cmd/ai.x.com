@@ -192,10 +192,10 @@ export const BANK_TOPICS = Object.freeze([
     year: "1973",
     place: "Louisiana",
     // Other structures the story names: their pictures belong under the lines that name them (topic-gate.mjs).
-    others: ["Bonnet Carre Spillway", "Morganza Spillway"],
+    others: ["Bonnet Carre Spillway", "Morganza Spillway", "Atchafalaya River", "Morgan City"],
     things: ["control structure", "spillway", "floodgates", "levee", "river flood", "hydroelectric station", "meander map"],
-    commonsCategories: ["Category:Old River Control Structure", "Category:Morganza Spillway", "Category:Bonnet Carré Spillway", "Category:Atchafalaya River", "Category:Great Mississippi Flood of 1927", "Category:2011 Mississippi River floods in Louisiana", "Category:2019 Mississippi River floods", "Category:Morgan City, Louisiana"],
-    commonsQueries: ["Old River Control Structure", "Morganza Spillway", "Old River Lock Louisiana", "Atchafalaya River aerial", "Bonnet Carre Spillway", "1927 Mississippi flood Louisiana", "Harold Fisk Mississippi meander map", "2011 Mississippi flood Morganza", "Sidney A. Murray hydroelectric station", "Atchafalaya Basin", "Morgan City Louisiana floodwall", "Henry Miller Shreve"],
+    commonsCategories: ["Category:Old River Control Structure", "Category:Morganza Spillway", "Category:Bonnet Carré Spillway", "Category:Atchafalaya River", "Category:Great Mississippi Flood of 1927", "Category:2011 Mississippi River floods in Louisiana", "Category:2019 Mississippi River floods"],
+    commonsQueries: ["Old River Control Structure", "Morganza Spillway", "Old River Lock Louisiana", "Atchafalaya River aerial", "Bonnet Carre Spillway", "1927 Mississippi flood Louisiana", "Harold Fisk Mississippi meander map", "2011 Mississippi flood Morganza", "Sidney A. Murray hydroelectric station", "Morgan City Louisiana floodwall", "Henry Miller Shreve"],
     nasaQueries: ["Atchafalaya River", "Morganza Spillway", "Mississippi River flood Louisiana", "Bonnet Carre Spillway", "Atchafalaya delta"],
     locQueries: ["Mississippi River flood 1927 Louisiana", "Atchafalaya River", "Old River Louisiana levee", "Henry Shreve"],
     footageQueries: [],
@@ -203,7 +203,7 @@ export const BANK_TOPICS = Object.freeze([
     mustSay: ["old river control", "old river lock", "old river low sill", "old river, la", "sidney a. murray", "morganza", "bonnet carr", "atchafalaya", "turnbull's bend", "henry miller shreve", "henry m. shreve", "harold fisk", "fisk map", "fisk meander", "1927 mississippi", "mississippi flood of 1927", "flood of 1927", "great mississippi flood", "1973 mississippi", "2011 mississippi", "mississippi river flood", "morgan city", "simmesport"],
     // Looked at one by one (23 Dec 2026, bank run 51281594826): meeting room and close-ups of officials, a clip that opens on a
     // rocket, a whole-coast space shot with the spacecraft in it, a repeat of another frame, a map with modern red circles.
-    refuse: ["17 june 2024 - 2", "17 june 2024 - 3", "17 june 2024 - 4", "land changes in atchafalaya bay", "apalachicola seen from gemini", "atchafalaya basin near patterson", "john lyons atchafalaya"],
+    refuse: ["sanborn", "census enumeration", "warbler", "sherburne wma", "street view", "day beacon", "boats and houseboats", "basketball", "17 june 2024 - 2", "17 june 2024 - 3", "17 june 2024 - 4", "land changes in atchafalaya bay", "apalachicola seen from gemini", "atchafalaya basin near patterson", "john lyons atchafalaya"],
     // Second pass (23 Dec 2026), each looked at: figures out of the US Army Corps of Engineers' own reports on the Internet
     // Archive (Old River Control, 1981, a public library scan) and Library of Congress
     // 1927 photographs marked "no known restrictions". [id, file, page, year, crop x0 y0 x1 y1, title, caption]

@@ -677,8 +677,8 @@ test("another structure of the story cannot drown a subject that has pictures of
   const own = Array.from({ length: 40 }, (_, i) => ({ id: `own${i}` }));
   const other = Array.from({ length: 50 }, (_, i) => ({ id: `m${i}`, elsewhere: "Morganza Spillway" }));
   const list = [...own, ...other];
-  assert.equal(capElsewhere(list, new Set(["m49"])), 29);
-  assert.equal(list.length, 61);
+  assert.equal(capElsewhere(list, new Set(["m49"])), 37);
+  assert.equal(list.length, 53);
   assert.ok(list.some((a) => a.id === "m49"), "a hand-picked one stays");
   const poor = [...own.slice(0, 5), ...other];
   assert.equal(capElsewhere(poor), 0, "a subject with little of its own keeps them");
