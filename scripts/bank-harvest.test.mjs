@@ -1,3 +1,4 @@
+import { printedPage } from "./bank-card.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -698,4 +699,23 @@ test("teton dam refuses the 1872 survey views and the old paintings of another T
   assert.equal(assetOnTopic({ title: "1872 View on the Teton River. Teton County, Wyoming. 1872.", year: "1872" }, "teton-dam"), false);
   assert.equal(assetOnTopic({ title: "Beggar's Dance, Mouth of Teton River" }, "teton-dam"), false);
   assert.equal(assetOnTopic({ title: "Teton Dam embankment under construction, April 1975", year: "1975" }, "teton-dam"), true);
+});
+
+/** A 360x480 page: paper, then what `draw` puts on it. @param {(set: (x: number, y: number, v: number) => void) => void} draw */
+const page = (draw) => { const g = Buffer.alloc(360 * 480, 230); draw((x, y, v) => { g[y * 360 + x] = v; }); return g; };
+
+test("a page of print is told from a drawing and from a photograph on a page", () => {
+  const text = page((set) => { for (let line = 0; line < 30; line += 1) for (let x = 40; x < 320; x += 8) for (let dy = 0; dy < 5; dy += 1) for (let dx = 0; dx < 4; dx += 1) set(x + dx, 40 + line * 13 + dy, 20); });
+  const drawing = page((set) => { for (let x = 20; x < 340; x += 1) { set(x, 60, 20); set(x, 400, 20); } for (let y = 60; y < 400; y += 1) { set(20, y, 20); set(339, y, 20); } });
+  const photo = page((set) => { for (let y = 100; y < 300; y += 1) for (let x = 60; x < 300; x += 1) set(x, y, 90); });
+  assert.equal(printedPage(text), true);
+  assert.equal(printedPage(drawing), false);
+  assert.equal(printedPage(photo), false);
+  assert.equal(printedPage(page(() => {})), true);
+  assert.equal(printedPage(Buffer.alloc(360 * 480, 15)), false, "a night view is not paper");
+});
+
+test("the owner's library files are not counted as usable pictures", () => {
+  const real = { title: "Teton Dam breaking, June 1976", year: "1976" };
+  assert.equal(usableCount([real, { ...real, library: "owner" }], "teton-dam"), 1);
 });
