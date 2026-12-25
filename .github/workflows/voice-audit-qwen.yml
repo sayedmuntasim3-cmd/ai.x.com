@@ -1,0 +1,35 @@
+# One-off voice audit (25 Dec 2026): the signature Jisan (Qwen 0.6B, the Text to Voice path) reads the bench passage. Branch only.
+name: Voice audit qwen jisan
+on:
+  push:
+    branches: [claude/voice-audit]
+    paths: ['.github/workflows/voice-audit-qwen.yml']
+permissions:
+  contents: write
+env:
+  D: docs/voices/audit-2026-12-25
+jobs:
+  qwen-jisan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Engine
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
+          bash render/qwen-jisan-setup.sh > setup.log 2>&1 || { tail -20 setup.log; exit 1; }
+      - name: Read
+        shell: bash
+        run: |
+          set -x; mkdir -p out; exec > >(tee -a out/qwen-jisan.log) 2>&1
+          node render/qwen-jisan.mjs $D/passage.txt out/q.mp3
+          ffmpeg -nostdin -loglevel error -y -i out/q.mp3 -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k $D/samples/zupona-qwen-jisan.mp3
+      - name: Commit this sample and its log
+        if: always()
+        run: |
+          mkdir -p $D/logs && cp out/*.log $D/logs/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"; git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add $D/samples $D/logs; git commit -m "Voice audit: qwen-jisan" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((RANDOM % 20 + 5)); done
