@@ -171,4 +171,5 @@ Cloudflare: the red builds of main are those of a second account (254c..., sayed
 - 2 and 3 (AI-picture licence, short-voice note): merged in #687. Not yet seen on a film with AI drawings: self-tests draw none.
 - 4: run 51534959760 read, #667 and #685 merged.
 - 5 (Deepwater, all 13 at 8): #691 merged; its film 51599706635 gave 7.89 / 6.99 (711: 7.94 / 7.02). Five causes fixed since, the next film shows them. Pictures (4.6) wait for more different pictures of the topic.
+- 5, second film 51662354523: 8.47 / 7.82, #699 merged. Under 8: pictures 5.8, hook 6, animation 6, grade 7, thumbnail 7.8.
 - 6 (hook within 0.3) and 7 (8 and 60 minutes): scripts ready (`docs/voices/v3/30-*`, `31-*`), films not run.

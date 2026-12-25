@@ -58,6 +58,8 @@ export function thumbRank(m) {
 
 /** Another work of the same story: the aqueduct that the St. Francis Dam fed is not the dam. */
 const OTHER_WORK = /\b(?:aqueduct|canal|penstocks?|power ?house|viaduct)\b/i;
+/** The title itself says it was taken years later, with no year in it: "BSEE 10 Years After Deepwater Horizon", another rig's floor, wore "11 DEAD" (run 51698831831). */
+const YEARS_ON = /\b(?:(?:\d+|one|two|three|four|five|ten|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|many|several)[ -](?:years?|decades?)[ -](?:after|later|since|on)|(?:a )?(?:decade|century)[ -](?:after|later|since|on)|(?:years?|decades?) (?:after|later)|anniversary)\b/i;
 /**
  * How far a picture is from the event's own hour. The St. Francis film (run 51416961984) wore a lump of concrete in dry
  * grass, photographed in 2006, three times over: it is in colour, and the photographs of March 1928 are not. In a film about a
@@ -72,7 +74,7 @@ export function offTheHour(m, o) {
   // The date of an old grey print is often the day it was scanned; a colour picture's date is its own.
   const years = (`${Number(m.colour) >= 9 ? m.date ?? "" : ""} ${title}`.match(/\b(?:1[89]\d\d|20\d\d)\b/g) ?? []).map(Number);
   const other = OTHER_WORK.exec(title)?.[0];
-  return (o.year && years.length && Math.min(...years) >= o.year + 10 ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0);
+  return (YEARS_ON.test(title) || (o.year && years.length && Math.min(...years) >= o.year + 10) ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0);
 }
 
 /** A picture this far under the film's best one (thumbRank) is a weaker thumbnail than a second look at the best. */

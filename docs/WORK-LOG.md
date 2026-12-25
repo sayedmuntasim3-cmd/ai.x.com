@@ -49,6 +49,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - 54 % of the pictured lines are things no photograph can show; the drawing plan for any script is BOSS 2's work.
 - **Not proven:** the names rule in a finished film; open: the Texas City line shows the Deepwater fire.
 
+## 25 Dec 2026, second Deepwater film (run 51662354523, code 0c03095b), #699 merged
+
+- 8.47 (7.82 without the four counted scores); before it 7.89 / 6.99 and 7.94 / 7.02. Motion 6 -> 8.2, grade 3 -> 7, animation 5 -> 6, pictures 4.6 -> 5.8, thumbnail 8.7 -> 7.8. Hook still 6. Not Ready. The picture team's third join (#698) was not in it.
+- Hook: the title card "Deepwater Horizon well" was widened to a whole sentence, judged too long and replaced by a picture, so the first title came at 1463 s. A title its brief wrote is now left alone (`writtenTitle`). Replayed on this film's own files: title at 23.9 s. Not yet seen on a film.
+- Maps of a place at sea ended on empty dark water ("Gulf of Mexico" at 12 s) or on a coast too dark to see; the last stage now opens to the nearest coast and lights it. Seen on stills of this film's three maps.
+- Left: animation is capped by the proof number "151 designed cards drawn of 37 planned"; the render also reports a 7.8 s shot against its limit of 6 s, 37 brightness jumps and 233 different pictures for 287 shots.
+
 ## 24 Dec 2026, picture team, banks of real pictures (after #698)
 
 - **#698 merged and live** (64dc7f53).
@@ -101,6 +108,8 @@ shows them, wears the chosen one on the player and keeps looking until the deliv
 
 24 Dec, later: live (#688). The live site's own list gives a thumbnail for 29 of 97 films (the rest have no thumbnail file); the page was opened over the real Teton film and shows its three.
 Not yet seen: a new film whose thumbnails arrive before it. The judge now counts the thumbnails' photographs, not their files: Deepwater 51495794150 has 2, not 3, so its thumbnail score of 8.7 was too high.
+25 Dec: full self-test films draw their thumbnails before the film is sent (run 51599706635; a self-test sends nothing, so arrival at the studio is unproven). Deepwater 51698831831 wore "11 DEAD"
+on a photo titled "BSEE 10 Years After Deepwater Horizon"; a title that says "years after" now goes last, like a later date. Redrawn from that film's own pictures: three of the real fire.
 
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
@@ -725,3 +734,9 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - 25 Dec 2026 · hook #697 · actual 59.83s picture render was technically time-correct but had graphics fallback and wrong-phase imagery; corrected source 13.033s A/B review rendered and privately delivered. Fixed opaque-card fallback to preserve the real backdrop and disabled human-count animation on first-15s factual cards. Verified exact spoken qualifier and full decoded 391-frame sample. Film's 452-shot preflight visual gate remains FAIL; keep draft, no release.
 
 - 25 Dec 2026 · hook #697 · recovered actual licensed 5-second event/rescue clips from the existing owner bank; verified all bytes and visual content. Two 5s+ still slots became four source-window cuts preserving 391 opening frames and 53,560 full-plan frames. Actual 13.033s 1080p review with original voice delivered, 62 focused tests pass. Full quality/H1–H11 remain HOLD.
+## 2026-12-25: broken-frame blockers of films 724 and 725 (branch claude/pic-gate-frames)
+Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
+still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
+Left: prove on the next full film.
+
+- 25 Dec 2026 · hook #697 · integrated main d637120 with the existing hook source-window correction; retained both hook and picture-team logs. Full-film quality still HOLD.
