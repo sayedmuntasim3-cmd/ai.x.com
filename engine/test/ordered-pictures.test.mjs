@@ -20,6 +20,8 @@ test("a line is found in the captions, a misheard word allowed", () => {
   assert.deepEqual(findLine(words, "the old canal ran dry"), { start: 0, end: 4 });
   assert.deepEqual(findLine(words, "then the old canals ran dry"), { start: 0, end: 4 });
   assert.equal(findLine(words, "the new canal stayed full"), null);
+  assert.deepEqual(findLine(words, "canal ran"), { start: 0, end: 4 });
+  assert.equal(findLine(words, "old ran"), null);
 });
 
 test("a file takes the scene it looks most like, and only when clearly", () => {
@@ -96,6 +98,19 @@ test("a second showing of a real picture gives way, its first showing stays", ()
   assert.equal(seatOrdered(structuredClone(t.video), { scenes, sets, captions: t.captions }).out.find((x) => x.scene === "TOWN-IMG-2").why, "real");
   assert.deepEqual(seatOrdered(t.video, { scenes, sets, captions: t.captions, repeats: ["S1"] }).seated.map((x) => x.id), ["S1"]);
   assert.equal(t.video[9].url, "bank.jpg");
+  // Its first showing gone, the second is the picture's only one and stays.
+  const only = film([...LINES.slice(0, 5), ...FILL]);
+  Object.assign(only.video[1], { type: "clip", url: "bank.jpg", bankLine: true, text: "" });
+  assert.equal(seatOrdered(only.video, { scenes, sets, captions: only.captions, repeats: ["S1"] }).out.find((x) => x.scene === "TOWN-IMG-2").why, "real");
+});
+
+test("two scenes of one shot: the second takes the free shot beside it in the same sentence", () => {
+  const t = film([...LINES, ...FILL]);
+  t.captions.splice(0, 1, { start: 0, end: 4, text: "x", words: `${LINES[0]} and the old mill stood.`.split(" ").map((w, i) => ({ text: w, start: i * 0.4, end: (i + 1) * 0.4 })) });
+  t.video.splice(0, 1, { id: "A", type: "card", start: 0, end: 2, text: "x" }, { id: "B", type: "card", start: 2, end: 4, text: "y" });
+  const two = { films: [{ ...scenes.films[0], images: [...scenes.films[0].images, { id: "TOWN-IMG-8", line: "old canal ran", scene: "s" }] }] };
+  const r = seatOrdered(t.video, { scenes: two, sets: { "1A-IMAGES-TOWN": files(["TOWN-IMG-1", "TOWN-IMG-8"]) }, captions: t.captions });
+  assert.deepEqual(r.seated.map((x) => [x.id, x.beside]).sort(), [["A", undefined], ["B", "sentence"]]);
 });
 
 test("nothing under a line of deaths or a named person, at most 30 % of the shots", () => {

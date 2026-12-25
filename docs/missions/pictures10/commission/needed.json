@@ -1,5 +1,5 @@
 {
- "note": "Replays with stand-in files (a picture for every scene), code of claude/pic-commission-seat. notPlaced: why. repeats: shots that show a picture again because nothing fitting was free (before seating); filled = an ordered scene took it; allowed = an ordered picture may stand there; maybe = an unplaced scene that shares words with the sentence (a suggestion, not seated). Order new scenes for the 'heard' words of allowed repeats. TETON's run reads an older script: 51 of the 70 scene lines are not in it.",
+ "note": "Replays with stand-in files (a picture for every scene), code of claude/pic-commission-seat. notPlaced: why. repeats: shots that show a picture again because nothing fitting was free (before seating); filled = an ordered scene took it; allowed = an ordered picture may stand there; maybe = an unplaced scene that shares words with the sentence (a suggestion, not seated). Order new scenes for the 'heard' words of allowed repeats. TETON's run reads an older script: 51 of the 70 scene lines are not in it; its entry is from the first scene list and the code before the second. JOHNSTOWN and DEEPWATER: the second list.",
  "noRun": {
   "ST-FRANCIS": "no run with a prep or plan artifact left",
   "OLD-RIVER": "no run with a prep or plan artifact left"
@@ -7,12 +7,11 @@
  "films": {
   "JOHNSTOWN": {
    "run": 51658502740,
-   "shots": 403,
-   "aiShots": 28,
-   "aiIllustrations": 28,
-   "aiShareRoom": 92,
-   "scenes": 70,
-   "placedScenes": 28,
+   "shots": 404,
+   "aiShots": 72,
+   "aiShareRoom": 49,
+   "scenes": 120,
+   "placedScenes": 66,
    "placed": {
     "JOHNSTOWN-CLIP-02": [
      {
@@ -55,6 +54,45 @@
       "half": 1
      }
     ],
+    "JOHNSTOWN-CLIP-31": [
+     {
+      "shot": "SC0087-1",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-32": [
+     {
+      "shot": "SC0093-1",
+      "half": 1
+     },
+     {
+      "shot": "SC0093-2",
+      "half": 2
+     }
+    ],
+    "JOHNSTOWN-CLIP-33": [
+     {
+      "shot": "SC0097-1",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-34": [
+     {
+      "shot": "SC0097-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-36": [
+     {
+      "shot": "SC0099-1"
+     }
+    ],
+    "JOHNSTOWN-CLIP-37": [
+     {
+      "shot": "SC0107-2",
+      "half": 1
+     }
+    ],
     "JOHNSTOWN-CLIP-20": [
      {
       "shot": "SC0108-1"
@@ -66,9 +104,37 @@
       "half": 1
      }
     ],
+    "JOHNSTOWN-CLIP-38": [
+     {
+      "shot": "SC0117-1",
+      "half": 1
+     },
+     {
+      "shot": "SC0118-1",
+      "half": 2
+     }
+    ],
+    "JOHNSTOWN-CLIP-39": [
+     {
+      "shot": "SC0125-2",
+      "half": 1
+     }
+    ],
     "JOHNSTOWN-CLIP-27": [
      {
       "shot": "SC0146-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-40": [
+     {
+      "shot": "SC0155-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-41": [
+     {
+      "shot": "SC0160-2",
       "half": 1
      }
     ],
@@ -76,6 +142,69 @@
      {
       "shot": "SC0164-3",
       "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-42": [
+     {
+      "shot": "SC0166-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-43": [
+     {
+      "shot": "SC0175-1"
+     }
+    ],
+    "JOHNSTOWN-CLIP-44": [
+     {
+      "shot": "SC0182-2",
+      "half": 2
+     },
+     {
+      "shot": "SC0182-1.2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-45": [
+     {
+      "shot": "SC0195-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-46": [
+     {
+      "shot": "SC0197-1",
+      "half": 1
+     },
+     {
+      "shot": "SC0197-2",
+      "half": 2
+     }
+    ],
+    "JOHNSTOWN-CLIP-48": [
+     {
+      "shot": "SC0205-1",
+      "half": 1
+     },
+     {
+      "shot": "SC0205-2",
+      "half": 2
+     }
+    ],
+    "JOHNSTOWN-CLIP-49": [
+     {
+      "shot": "SC0207-1",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-50": [
+     {
+      "shot": "SC0208-1",
+      "half": 1
+     },
+     {
+      "shot": "SC0208-2",
+      "half": 2
      }
     ],
     "JOHNSTOWN-IMG-03": [
@@ -93,19 +222,19 @@
       "shot": "SC0029-1"
      }
     ],
-    "JOHNSTOWN-IMG-14": [
+    "JOHNSTOWN-IMG-70": [
      {
-      "shot": "SC0033-1"
+      "shot": "SC0033-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-41": [
+     {
+      "shot": "SC0035-1"
      }
     ],
     "JOHNSTOWN-IMG-15": [
      {
       "shot": "SC0035-2"
-     }
-    ],
-    "JOHNSTOWN-IMG-16": [
-     {
-      "shot": "SC0036-1"
      }
     ],
     "JOHNSTOWN-IMG-21": [
@@ -128,20 +257,124 @@
       "shot": "SC0101-2"
      }
     ],
+    "JOHNSTOWN-IMG-42": [
+     {
+      "shot": "SC0111-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-43": [
+     {
+      "shot": "SC0116-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-44": [
+     {
+      "shot": "SC0124-3"
+     }
+    ],
+    "JOHNSTOWN-IMG-45": [
+     {
+      "shot": "SC0129-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-46": [
+     {
+      "shot": "SC0136-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-47": [
+     {
+      "shot": "SC0137-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-48": [
+     {
+      "shot": "SC0141-3"
+     }
+    ],
+    "JOHNSTOWN-IMG-49": [
+     {
+      "shot": "SC0155-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-51": [
+     {
+      "shot": "SC0159-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-54": [
+     {
+      "shot": "SC0161-2"
+     }
+    ],
     "JOHNSTOWN-IMG-38": [
      {
       "shot": "SC0164-2"
      }
     ],
+    "JOHNSTOWN-IMG-55": [
+     {
+      "shot": "SC0166-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-57": [
+     {
+      "shot": "SC0169-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-58": [
+     {
+      "shot": "SC0172-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-60": [
+     {
+      "shot": "SC0176-3"
+     }
+    ],
+    "JOHNSTOWN-IMG-61": [
+     {
+      "shot": "SC0178-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-62": [
+     {
+      "shot": "SC0181-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-63": [
+     {
+      "shot": "SC0184-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-64": [
+     {
+      "shot": "SC0184-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-65": [
+     {
+      "shot": "SC0188-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-66": [
+     {
+      "shot": "SC0190-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-67": [
+     {
+      "shot": "SC0193-3"
+     }
+    ],
+    "JOHNSTOWN-IMG-68": [
+     {
+      "shot": "SC0194-2"
+     }
+    ],
     "JOHNSTOWN-IMG-04": [
      {
       "shot": "SC0008-2",
-      "beside": "sentence"
-     }
-    ],
-    "JOHNSTOWN-IMG-07": [
-     {
-      "shot": "SC0014-1",
       "beside": "sentence"
      }
     ],
@@ -154,12 +387,6 @@
     "JOHNSTOWN-IMG-17": [
      {
       "shot": "SC0038-2",
-      "beside": "sentence"
-     }
-    ],
-    "JOHNSTOWN-IMG-33": [
-     {
-      "shot": "SC0096-2",
       "beside": "sentence"
      }
     ],
@@ -183,6 +410,7 @@
     "JOHNSTOWN-CLIP-15": "drawing",
     "JOHNSTOWN-CLIP-17": "names",
     "JOHNSTOWN-CLIP-18": "real",
+    "JOHNSTOWN-CLIP-35": "run",
     "JOHNSTOWN-CLIP-22": "drawing",
     "JOHNSTOWN-CLIP-24": "drawing",
     "JOHNSTOWN-CLIP-23": "drawing",
@@ -190,13 +418,17 @@
     "JOHNSTOWN-CLIP-26": "drawing",
     "JOHNSTOWN-CLIP-28": "real",
     "JOHNSTOWN-CLIP-30": "real",
+    "JOHNSTOWN-CLIP-47": "real",
     "JOHNSTOWN-IMG-01": "real",
     "JOHNSTOWN-IMG-02": "drawing",
     "JOHNSTOWN-IMG-05": "real",
     "JOHNSTOWN-IMG-06": "real",
+    "JOHNSTOWN-IMG-07": "drawing",
     "JOHNSTOWN-IMG-09": "real",
     "JOHNSTOWN-IMG-11": "drawing",
     "JOHNSTOWN-IMG-12": "real",
+    "JOHNSTOWN-IMG-14": "real",
+    "JOHNSTOWN-IMG-16": "run",
     "JOHNSTOWN-IMG-18": "taken",
     "JOHNSTOWN-IMG-19": "drawing",
     "JOHNSTOWN-IMG-20": "drawing",
@@ -209,10 +441,17 @@
     "JOHNSTOWN-IMG-30": "names",
     "JOHNSTOWN-IMG-31": "drawing",
     "JOHNSTOWN-IMG-32": "real",
+    "JOHNSTOWN-IMG-33": "real",
     "JOHNSTOWN-IMG-35": "names",
     "JOHNSTOWN-IMG-36": "real",
     "JOHNSTOWN-IMG-37": "names",
-    "JOHNSTOWN-IMG-39": "drawing"
+    "JOHNSTOWN-IMG-50": "taken",
+    "JOHNSTOWN-IMG-52": "run",
+    "JOHNSTOWN-IMG-53": "taken",
+    "JOHNSTOWN-IMG-56": "run",
+    "JOHNSTOWN-IMG-39": "drawing",
+    "JOHNSTOWN-IMG-59": "taken",
+    "JOHNSTOWN-IMG-69": "taken"
    },
    "repeats": [
     {
@@ -220,18 +459,7 @@
      "at": 269.4,
      "seconds": 4.1,
      "heard": "The club's repairs did not put back the puddled Clay. The gap was",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-06"
-     ]
-    },
-    {
-     "shot": "SC0048-2",
-     "at": 359.5,
-     "seconds": 3.6,
-     "heard": "that he and his people were in no danger from the club's work.",
-     "allowed": false,
-     "barredBy": "names"
+     "filled": "JOHNSTOWN-IMG-41"
     },
     {
      "shot": "SC0081-2",
@@ -253,53 +481,45 @@
      "at": 654.9,
      "seconds": 4,
      "heard": "Around the middle of the day, a man arrived, very excited,",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-31"
     },
     {
      "shot": "SC0093-1",
      "at": 701.8,
      "seconds": 3.7,
      "heard": "At about a quarter to three came a third. Another",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-32"
     },
     {
      "shot": "SC0097-1",
      "at": 731.3,
      "seconds": 4,
      "heard": "People did not believe it, the railroad man said later.",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-33"
     },
     {
      "shot": "SC0097-2",
      "at": 735.3,
      "seconds": 4,
      "heard": "They had heard it so often that they placed no confidence in it.",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-34"
     },
     {
      "shot": "SC0098-1",
      "at": 739.4,
      "seconds": 3.4,
      "heard": "He told Deckert to get his own family out.",
-     "allowed": true
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-CLIP-35"
+     ]
     },
     {
      "shot": "SC0099-1",
      "at": 745.8,
      "seconds": 5.9,
      "heard": "Everybody merely supposed, he testified, that it would raise the water a couple of feet higher.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-CLIP-15",
-      "JOHNSTOWN-CLIP-22"
-     ]
-    },
-    {
-     "shot": "SC0101-2",
-     "at": 761.7,
-     "seconds": 5.1,
-     "heard": "newspaper later wrote that the town sat down with its hands in its pockets.",
-     "filled": "JOHNSTOWN-IMG-34"
+     "filled": "JOHNSTOWN-CLIP-36"
     },
     {
      "shot": "SC0102-1",
@@ -322,63 +542,49 @@
      "at": 810.2,
      "seconds": 1.4,
      "heard": "At about that same hour,",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-37"
     },
     {
      "shot": "SC0111-2",
      "at": 841.6,
      "seconds": 1.2,
      "heard": "looked up the valley.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-32"
-     ]
+     "filled": "JOHNSTOWN-IMG-42"
     },
     {
      "shot": "SC0116-1",
      "at": 874.2,
      "seconds": 2.2,
      "heard": "What did it meet on the way down?",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-43"
     },
     {
      "shot": "SC0117-1",
      "at": 884.5,
      "seconds": 2.4,
      "heard": "stone railroad arch across the river.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-CLIP-26"
-     ]
+     "filled": "JOHNSTOWN-CLIP-38"
     },
     {
      "shot": "SC0124-3",
      "at": 934.7,
      "seconds": 5.7,
      "heard": "in the safest position they could be put in. His own train got away to a signal tower,",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-32",
-      "JOHNSTOWN-IMG-36"
-     ]
+     "filled": "JOHNSTOWN-IMG-44"
     },
     {
      "shot": "SC0125-2",
      "at": 940.4,
      "seconds": 2.7,
      "heard": "and from there he watched the flood come.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-32",
-      "JOHNSTOWN-IMG-36"
-     ]
+     "filled": "JOHNSTOWN-CLIP-39"
     },
     {
      "shot": "SC0129-1",
      "at": 965.6,
      "seconds": 1.5,
      "heard": "for the hills and lived.",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-45"
     },
     {
      "shot": "SC0132-2",
@@ -393,29 +599,14 @@
      "at": 1011.5,
      "seconds": 5.5,
      "heard": "And Johnstown, fourteen miles below the dam: how much time did it have left?",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-46"
     },
     {
      "shot": "SC0137-1",
      "at": 1017,
      "seconds": 2,
      "heard": "None that anyone could use.",
-     "allowed": true
-    },
-    {
-     "shot": "SC0138-1",
-     "at": 1027,
-     "seconds": 3.2,
-     "heard": "rolling ahead of it, which some called the death mist.",
-     "allowed": false,
-     "barredBy": "loss"
-    },
-    {
-     "shot": "SC0140-2",
-     "at": 1040.6,
-     "seconds": 3.4,
-     "heard": "horses. He heard the roar, saw his father at",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-47"
     },
     {
      "shot": "SC0141-1",
@@ -429,12 +620,7 @@
      "at": 1056.5,
      "seconds": 4.4,
      "heard": "Alma Hall, where about two hundred people found shelter for the night.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-30",
-      "JOHNSTOWN-IMG-24",
-      "JOHNSTOWN-CLIP-17"
-     ]
+     "filled": "JOHNSTOWN-IMG-48"
     },
     {
      "shot": "SC0142-1",
@@ -457,20 +643,14 @@
      "at": 1161.2,
      "seconds": 3.1,
      "heard": "Within two days the railroad was running to",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-CLIP-28"
-     ]
+     "filled": "JOHNSTOWN-IMG-49"
     },
     {
      "shot": "SC0155-2",
      "at": 1164.2,
      "seconds": 3,
      "heard": "Pittsburgh again, and relief trains followed.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-CLIP-28"
-     ]
+     "filled": "JOHNSTOWN-CLIP-40"
     },
     {
      "shot": "SC0156-1",
@@ -484,32 +664,32 @@
      "at": 1190.8,
      "seconds": 2.7,
      "heard": "seven thousand relief workers were in the valley.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-CLIP-22",
-      "JOHNSTOWN-CLIP-28"
-     ]
+     "filled": "JOHNSTOWN-IMG-51"
     },
     {
      "shot": "SC0160-1",
      "at": 1193.5,
      "seconds": 3.9,
      "heard": "The Red Cross put up large shelters that people called Red",
-     "allowed": true
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-53",
+      "JOHNSTOWN-IMG-52"
+     ]
     },
     {
      "shot": "SC0160-2",
      "at": 1197.4,
      "seconds": 4,
      "heard": "Cross hotels, and some of them still stood the following winter.",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-41"
     },
     {
      "shot": "SC0161-2",
      "at": 1204,
      "seconds": 2.6,
      "heard": "than two hundred cases by the end of July.",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-54"
     },
     {
      "shot": "SC0164-2",
@@ -531,22 +711,14 @@
      "at": 1241.3,
      "seconds": 3.9,
      "heard": "Two months after the flood, a leading law journal wrote of a",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-09",
-      "JOHNSTOWN-IMG-30"
-     ]
+     "filled": "JOHNSTOWN-IMG-55"
     },
     {
      "shot": "SC0166-2",
      "at": 1245.3,
      "seconds": 4,
      "heard": "company of gentlemen who had kept a vast reservoir behind a rotten",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-09",
-      "JOHNSTOWN-IMG-30"
-     ]
+     "filled": "JOHNSTOWN-CLIP-42"
     },
     {
      "shot": "SC0166-3",
@@ -555,6 +727,7 @@
      "heard": "dam, for the mere pleasure of using it as a fishing pond.",
      "allowed": true,
      "maybe": [
+      "JOHNSTOWN-IMG-56",
       "JOHNSTOWN-IMG-09",
       "JOHNSTOWN-IMG-30"
      ]
@@ -572,7 +745,7 @@
      "at": 1269.4,
      "seconds": 3.6,
      "heard": "its members stood behind it. Its lawyers, two of them",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-57"
     },
     {
      "shot": "SC0170-2",
@@ -587,7 +760,7 @@
      "at": 1288,
      "seconds": 3.6,
      "heard": "No one bringing a case is known to have gained anything from",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-58"
     },
     {
      "shot": "SC0172-2",
@@ -616,63 +789,56 @@
      "at": 1316.1,
      "seconds": 5.8,
      "heard": "Those statements are why we know so much about that afternoon. There was one more blow.",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-43"
     },
     {
      "shot": "SC0176-3",
      "at": 1330.2,
      "seconds": 3.3,
      "heard": "one of the most respected water engineers in the country.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-25"
-     ]
+     "filled": "JOHNSTOWN-IMG-60"
     },
     {
      "shot": "SC0178-2",
      "at": 1348.2,
      "seconds": 3.1,
      "heard": "spillway, and that these changes made it less safe.",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-61"
     },
     {
      "shot": "SC0181-1",
      "at": 1366.7,
      "seconds": 5.6,
      "heard": "For more than a century, that was the official engineering answer. Was it right?",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-62"
     },
     {
      "shot": "SC0182-2",
      "at": 1380.2,
      "seconds": 1.4,
      "heard": "went back to the dam.",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-44"
     },
     {
      "shot": "SC0184-1",
      "at": 1388.3,
      "seconds": 4.1,
      "heard": "Even the stones told them something. On the part of the old dam",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-63"
     },
     {
      "shot": "SC0184-2",
      "at": 1392.3,
      "seconds": 4.7,
      "heard": "that was never touched, the big rocks of the original face still stand about",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-09",
-      "JOHNSTOWN-CLIP-22"
-     ]
+     "filled": "JOHNSTOWN-IMG-64"
     },
     {
      "shot": "SC0188-1",
      "at": 1424.8,
      "seconds": 1.2,
      "heard": "as the club's version.",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-65"
     },
     {
      "shot": "SC0189-3",
@@ -687,7 +853,7 @@
      "at": 1440.9,
      "seconds": 3.1,
      "heard": "The committee, they said, had relied on estimates",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-66"
     },
     {
      "shot": "SC0190-2",
@@ -701,35 +867,21 @@
      "at": 1475.5,
      "seconds": 2.9,
      "heard": "harm, even if no one can prove you were careless.",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-09",
-      "JOHNSTOWN-CLIP-10"
-     ]
+     "filled": "JOHNSTOWN-IMG-67"
     },
     {
      "shot": "SC0194-2",
      "at": 1481.1,
      "seconds": 2.7,
      "heard": "itself about a reservoir that burst.",
-     "allowed": true
+     "filled": "JOHNSTOWN-IMG-68"
     },
     {
      "shot": "SC0195-2",
      "at": 1488.8,
      "seconds": 2,
      "heard": "and began to apply it.",
-     "allowed": true
-    },
-    {
-     "shot": "SC0196-1",
-     "at": 1490.9,
-     "seconds": 5.2,
-     "heard": "A historian of the law, Jed Shugerman, argues that the Johnstown Flood",
-     "allowed": true,
-     "maybe": [
-      "JOHNSTOWN-IMG-39"
-     ]
+     "filled": "JOHNSTOWN-CLIP-45"
     },
     {
      "shot": "SC0196-2",
@@ -746,14 +898,14 @@
      "at": 1499,
      "seconds": 3.1,
      "heard": "Johnstown rebuilt. The great ironworks",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-46"
     },
     {
      "shot": "SC0197-2",
      "at": 1502.2,
      "seconds": 3.1,
      "heard": "was back in full production within about eighteen months.",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-46"
     },
     {
      "shot": "SC0199-2",
@@ -766,18 +918,11 @@
      ]
     },
     {
-     "shot": "SC0204-2",
-     "at": 1553.1,
-     "seconds": 3,
-     "heard": "The railroad inherited it and let it break.",
-     "allowed": true
-    },
-    {
      "shot": "SC0205-1",
      "at": 1556.1,
      "seconds": 2.6,
      "heard": "One owner stripped out its pipes. The",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-48"
     },
     {
      "shot": "SC0206-1",
@@ -791,37 +936,54 @@
      "at": 1570.6,
      "seconds": 4.3,
      "heard": "A structure's safety is not settled on the day it is built.",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-49"
     },
     {
      "shot": "SC0208-1",
      "at": 1580.4,
      "seconds": 2.7,
      "heard": "And a warning only works if someone with",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-50"
     },
     {
      "shot": "SC0208-2",
      "at": 1583.1,
      "seconds": 2.6,
      "heard": "the power to act decides to believe it.",
-     "allowed": true
+     "filled": "JOHNSTOWN-CLIP-50"
     }
    ],
    "notSaidInThisRun": 0
   },
   "DEEPWATER": {
    "run": 51662354523,
-   "shots": 409,
-   "aiShots": 33,
-   "aiIllustrations": 33,
-   "aiShareRoom": 89,
-   "scenes": 70,
-   "placedScenes": 29,
+   "shots": 412,
+   "aiShots": 64,
+   "aiShareRoom": 59,
+   "scenes": 111,
+   "placedScenes": 62,
    "placed": {
+    "DEEPWATER-CLIP-31": [
+     {
+      "shot": "SC0007-3",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-32": [
+     {
+      "shot": "SC0014-1",
+      "half": 1
+     }
+    ],
     "DEEPWATER-CLIP-06": [
      {
       "shot": "SC0028-2",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-33": [
+     {
+      "shot": "SC0032-1",
       "half": 1
      }
     ],
@@ -858,19 +1020,73 @@
       "half": 1
      }
     ],
+    "DEEPWATER-CLIP-34": [
+     {
+      "shot": "SC0121-2",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-35": [
+     {
+      "shot": "SC0126-1",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-36": [
+     {
+      "shot": "SC0151-1",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-38": [
+     {
+      "shot": "SC0167-3",
+      "half": 1
+     }
+    ],
     "DEEPWATER-CLIP-28": [
      {
       "shot": "SC0170-2",
       "half": 1
-     },
+     }
+    ],
+    "DEEPWATER-CLIP-39": [
      {
-      "shot": "SC0171-1",
-      "half": 2
+      "shot": "SC0171-2",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-40": [
+     {
+      "shot": "SC0180-2",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-41": [
+     {
+      "shot": "SC0186-2",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-42": [
+     {
+      "shot": "SC0191-1",
+      "half": 1
      }
     ],
     "DEEPWATER-CLIP-30": [
      {
       "shot": "SC0205-1"
+     }
+    ],
+    "DEEPWATER-CLIP-43": [
+     {
+      "shot": "SC0207-3"
+     }
+    ],
+    "DEEPWATER-CLIP-44": [
+     {
+      "shot": "SC0209-2"
      }
     ],
     "DEEPWATER-IMG-01": [
@@ -886,6 +1102,11 @@
     "DEEPWATER-IMG-05": [
      {
       "shot": "SC0013-2"
+     }
+    ],
+    "DEEPWATER-IMG-43": [
+     {
+      "shot": "SC0027-2"
      }
     ],
     "DEEPWATER-IMG-10": [
@@ -923,6 +1144,16 @@
       "shot": "SC0087-1"
      }
     ],
+    "DEEPWATER-IMG-45": [
+     {
+      "shot": "SC0089-2"
+     }
+    ],
+    "DEEPWATER-IMG-46": [
+     {
+      "shot": "SC0093-2"
+     }
+    ],
     "DEEPWATER-IMG-29": [
      {
       "shot": "SC0095-2"
@@ -933,14 +1164,94 @@
       "shot": "SC0103-1"
      }
     ],
+    "DEEPWATER-IMG-47": [
+     {
+      "shot": "SC0105-1"
+     }
+    ],
+    "DEEPWATER-IMG-48": [
+     {
+      "shot": "SC0114-1"
+     }
+    ],
+    "DEEPWATER-IMG-49": [
+     {
+      "shot": "SC0117-1.2"
+     }
+    ],
+    "DEEPWATER-IMG-50": [
+     {
+      "shot": "SC0123-1"
+     }
+    ],
+    "DEEPWATER-IMG-53": [
+     {
+      "shot": "SC0124-2"
+     }
+    ],
+    "DEEPWATER-IMG-51": [
+     {
+      "shot": "SC0130-2"
+     }
+    ],
     "DEEPWATER-IMG-40": [
      {
       "shot": "SC0139-1"
      }
     ],
+    "DEEPWATER-IMG-52": [
+     {
+      "shot": "SC0145-1"
+     }
+    ],
+    "DEEPWATER-IMG-54": [
+     {
+      "shot": "SC0149-1"
+     }
+    ],
+    "DEEPWATER-IMG-55": [
+     {
+      "shot": "SC0151-2"
+     }
+    ],
+    "DEEPWATER-IMG-58": [
+     {
+      "shot": "SC0162-1"
+     }
+    ],
+    "DEEPWATER-IMG-67": [
+     {
+      "shot": "SC0167-2"
+     }
+    ],
+    "DEEPWATER-IMG-59": [
+     {
+      "shot": "SC0176-3"
+     }
+    ],
+    "DEEPWATER-IMG-61": [
+     {
+      "shot": "SC0183-1"
+     }
+    ],
+    "DEEPWATER-IMG-62": [
+     {
+      "shot": "SC0186-1"
+     }
+    ],
+    "DEEPWATER-IMG-63": [
+     {
+      "shot": "SC0191-2"
+     }
+    ],
     "DEEPWATER-IMG-38": [
      {
       "shot": "SC0192-1"
+     }
+    ],
+    "DEEPWATER-IMG-64": [
+     {
+      "shot": "SC0206-1"
      }
     ],
     "DEEPWATER-CLIP-01": [
@@ -955,10 +1266,6 @@
       "shot": "SC0031-2",
       "half": 1,
       "beside": "next"
-     },
-     {
-      "shot": "SC0031-2.2",
-      "half": 2
      }
     ],
     "DEEPWATER-CLIP-20": [
@@ -982,6 +1289,12 @@
     "DEEPWATER-IMG-08": [
      {
       "shot": "SC0026-1",
+      "beside": "sentence"
+     }
+    ],
+    "DEEPWATER-IMG-44": [
+     {
+      "shot": "SC0032-2",
       "beside": "sentence"
      }
     ],
@@ -1015,10 +1328,13 @@
     "DEEPWATER-CLIP-23": "drawing",
     "DEEPWATER-CLIP-24": "real",
     "DEEPWATER-CLIP-25": "drawing",
+    "DEEPWATER-CLIP-37": "real",
     "DEEPWATER-CLIP-27": "drawing",
     "DEEPWATER-CLIP-29": "real",
     "DEEPWATER-IMG-03": "drawing",
     "DEEPWATER-IMG-04": "drawing",
+    "DEEPWATER-IMG-41": "taken",
+    "DEEPWATER-IMG-42": "real",
     "DEEPWATER-IMG-06": "drawing",
     "DEEPWATER-IMG-07": "drawing",
     "DEEPWATER-IMG-09": "drawing",
@@ -1038,8 +1354,13 @@
     "DEEPWATER-IMG-33": "taken",
     "DEEPWATER-IMG-34": "real",
     "DEEPWATER-IMG-35": "drawing",
+    "DEEPWATER-IMG-56": "real",
+    "DEEPWATER-IMG-57": "real",
     "DEEPWATER-IMG-36": "drawing",
-    "DEEPWATER-IMG-39": "taken"
+    "DEEPWATER-IMG-60": "taken",
+    "DEEPWATER-IMG-39": "taken",
+    "DEEPWATER-IMG-65": "taken",
+    "DEEPWATER-IMG-66": "taken"
    },
    "repeats": [
     {
@@ -1047,52 +1368,37 @@
      "at": 49.7,
      "seconds": 3.6,
      "heard": "ran a test designed to tell them whether the well was safe.",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-31"
     },
     {
      "shot": "SC0014-1",
      "at": 107.9,
      "seconds": 4.6,
      "heard": "Every day mattered. And that fact runs through this whole story.",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-32"
     },
     {
      "shot": "SC0014-2",
      "at": 112.5,
      "seconds": 3.4,
      "heard": "To understand the disaster, you need to picture the well.",
-     "allowed": true
-    },
-    {
-     "shot": "SC0027-2",
-     "at": 217.5,
-     "seconds": 3.4,
-     "heard": "water and two and a half miles of rock below their feet?",
      "allowed": true,
      "maybe": [
-      "DEEPWATER-IMG-04",
-      "DEEPWATER-CLIP-13"
+      "DEEPWATER-IMG-42"
      ]
-    },
-    {
-     "shot": "SC0031-2.2",
-     "at": 246.6,
-     "seconds": 1.7,
-     "heard": "drink sprays out of the bottle.",
-     "filled": "DEEPWATER-CLIP-07"
     },
     {
      "shot": "SC0032-1",
      "at": 248.3,
      "seconds": 5,
      "heard": "A deep oil reservoir is like that bottle, but at a scale that is hard to",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-33"
     },
     {
-     "shot": "SC0075-2",
-     "at": 571.4,
-     "seconds": 3.3,
-     "heard": "on the shoulder and asked if everything was under control.",
+     "shot": "SC0085-1",
+     "at": 635.8,
+     "seconds": 3.5,
+     "heard": "One man leaving his shift, a toolpusher named Wyman",
      "allowed": false,
      "barredBy": "names"
     },
@@ -1124,7 +1430,7 @@
      "at": 672.2,
      "seconds": 3.8,
      "heard": "commission later found no sound basis for that explanation.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-45"
     },
     {
      "shot": "SC0090-1",
@@ -1145,7 +1451,7 @@
      "at": 699.1,
      "seconds": 2.6,
      "heard": "good. And there was no standard procedure",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-46"
     },
     {
      "shot": "SC0095-1",
@@ -1174,7 +1480,7 @@
      "at": 797.5,
      "seconds": 2.5,
      "heard": "a sign that fluid was coming into the well.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-47"
     },
     {
      "shot": "SC0106-2",
@@ -1211,21 +1517,7 @@
      "at": 860.8,
      "seconds": 3.2,
      "heard": "A mud covered seagull and an egret dropped out of the",
-     "allowed": true
-    },
-    {
-     "shot": "SC0117-1.2",
-     "at": 881.4,
-     "seconds": 3,
-     "heard": "When he saw water, then gas, blowing from the rig's pipes,",
-     "allowed": true
-    },
-    {
-     "shot": "SC0118-1",
-     "at": 887.3,
-     "seconds": 3,
-     "heard": "Their boat was pulling away as the lights went out.",
-     "filled": "DEEPWATER-CLIP-21"
+     "filled": "DEEPWATER-IMG-48"
     },
     {
      "shot": "SC0119-2",
@@ -1237,9 +1529,9 @@
     },
     {
      "shot": "SC0120-2",
-     "at": 903.5,
-     "seconds": 3.3,
-     "heard": "on or near the drill floor were killed. More than",
+     "at": 903.2,
+     "seconds": 3.6,
+     "heard": "working on or near the drill floor were killed. More than",
      "allowed": false,
      "barredBy": "loss"
     },
@@ -1248,7 +1540,7 @@
      "at": 910.8,
      "seconds": 2.4,
      "heard": "jumped from the burning rig into the sea.",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-34"
     },
     {
      "shot": "SC0122-1",
@@ -1263,21 +1555,14 @@
      "at": 918.2,
      "seconds": 2.8,
      "heard": "That alarm had been set so that it would not sound",
-     "allowed": true
-    },
-    {
-     "shot": "SC0124-2",
-     "at": 929.8,
-     "seconds": 1.9,
-     "heard": "before sounding it.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-50"
     },
     {
      "shot": "SC0126-1",
      "at": 941.9,
      "seconds": 1.8,
      "heard": "This is the Deepwater Horizon.",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-35"
     },
     {
      "shot": "SC0129-2",
@@ -1292,7 +1577,7 @@
      "at": 973.1,
      "seconds": 3.2,
      "heard": "member coaxed the man down and into the lifeboat.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-51"
     },
     {
      "shot": "SC0131-1",
@@ -1334,14 +1619,6 @@
      "barredBy": "loss"
     },
     {
-     "shot": "SC0135-2",
-     "at": 1002,
-     "seconds": 4.1,
-     "heard": "rubble they found one of the visiting managers, badly injured.",
-     "allowed": false,
-     "barredBy": "loss"
-    },
-    {
      "shot": "SC0136-2",
      "at": 1009.6,
      "seconds": 3.4,
@@ -1377,13 +1654,6 @@
      "filled": "DEEPWATER-IMG-40"
     },
     {
-     "shot": "SC0145-1",
-     "at": 1071.9,
-     "seconds": 2.9,
-     "heard": "the managers had taken a final count.",
-     "allowed": true
-    },
-    {
      "shot": "SC0146-1",
      "at": 1078.8,
      "seconds": 3.4,
@@ -1412,86 +1682,49 @@
      "at": 1102.2,
      "seconds": 5.6,
      "heard": "The crew's own closing of valves had come too late. But there was still one more weapon.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-54"
     },
     {
      "shot": "SC0151-1",
      "at": 1117,
      "seconds": 1.2,
      "heard": "ram, a pair",
-     "allowed": true,
-     "maybe": [
-      "DEEPWATER-IMG-04",
-      "DEEPWATER-IMG-09",
-      "DEEPWATER-IMG-25"
-     ]
+     "filled": "DEEPWATER-CLIP-36"
     },
     {
      "shot": "SC0151-2",
      "at": 1118.2,
      "seconds": 4.2,
      "heard": "of blades designed to cut through the drill pipe and seal the well shut.",
-     "allowed": true,
-     "maybe": [
-      "DEEPWATER-IMG-04",
-      "DEEPWATER-IMG-09",
-      "DEEPWATER-IMG-25"
-     ]
-    },
-    {
-     "shot": "SC0157-2",
-     "at": 1164.3,
-     "seconds": 4.5,
-     "heard": "work. In the other, a critical valve was also miswired. The",
-     "allowed": true
-    },
-    {
-     "shot": "SC0159-2",
-     "at": 1180.7,
-     "seconds": 2.8,
-     "heard": "When the blowout preventer was raised from the sea floor",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-55"
     },
     {
      "shot": "SC0162-1",
      "at": 1206.5,
      "seconds": 4.8,
      "heard": "The last line of defense had a weakness that matched the disaster perfectly.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-58"
     },
     {
      "shot": "SC0167-2",
      "at": 1246.3,
      "seconds": 3.1,
      "heard": "Columns of black smoke rose hundreds of feet into the sky,",
-     "allowed": true,
-     "maybe": [
-      "DEEPWATER-CLIP-27",
-      "DEEPWATER-CLIP-29"
-     ]
+     "filled": "DEEPWATER-IMG-67"
     },
     {
      "shot": "SC0167-3",
      "at": 1249.4,
      "seconds": 3.8,
      "heard": "and the fire was fed from below by the well itself.",
-     "allowed": true,
-     "maybe": [
-      "DEEPWATER-CLIP-27",
-      "DEEPWATER-CLIP-29"
-     ]
+     "filled": "DEEPWATER-CLIP-38"
     },
     {
      "shot": "SC0171-2",
      "at": 1283.4,
      "seconds": 4.2,
      "heard": "Day after day, pictures from the sea floor showed oil billowing out of",
-     "allowed": true,
-     "maybe": [
-      "DEEPWATER-CLIP-03",
-      "DEEPWATER-CLIP-02",
-      "DEEPWATER-IMG-04"
-     ]
+     "filled": "DEEPWATER-CLIP-39"
     },
     {
      "shot": "SC0174-2",
@@ -1506,42 +1739,42 @@
      "at": 1333.2,
      "seconds": 4.3,
      "heard": "of three point one nine million barrels discharged into the Gulf.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-59"
     },
     {
      "shot": "SC0180-2",
      "at": 1367.9,
      "seconds": 3.5,
      "heard": "surface at all. So who was responsible?",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-40"
     },
     {
      "shot": "SC0183-1",
      "at": 1388.3,
      "seconds": 3.4,
      "heard": "But on the main points, the story was the same.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-61"
     },
     {
      "shot": "SC0186-1",
      "at": 1413.7,
      "seconds": 3.9,
      "heard": "And it said those failures were rooted in systemic problems",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-62"
     },
     {
      "shot": "SC0186-2",
      "at": 1417.6,
      "seconds": 3.9,
      "heard": "in how the industry and its regulators managed safety.",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-41"
     },
     {
      "shot": "SC0191-1",
      "at": 1448.1,
      "seconds": 2.3,
      "heard": "And a blowout preventer that could not",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-42"
     },
     {
      "shot": "SC0191-1.2",
@@ -1555,7 +1788,7 @@
      "at": 1452.7,
      "seconds": 4.6,
      "heard": "barriers, working as intended, might have stopped the blowout or reduced it.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-63"
     },
     {
      "shot": "SC0192-1",
@@ -1582,8 +1815,8 @@
     },
     {
      "shot": "SC0199-3",
-     "at": 1533.6,
-     "seconds": 2.7,
+     "at": 1533.3,
+     "seconds": 3,
      "heard": "and to pay four billion dollars.",
      "allowed": false,
      "barredBy": "loss"
@@ -1607,21 +1840,21 @@
      "at": 1585.2,
      "seconds": 5.7,
      "heard": "The sociologist Diane Vaughan gave this a name, the normalization of deviance.",
-     "allowed": true
+     "filled": "DEEPWATER-IMG-64"
     },
     {
      "shot": "SC0207-3",
      "at": 1603.7,
      "seconds": 5.7,
      "heard": "normal. The odd reading becomes expected. The shortcut becomes the procedure.",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-43"
     },
     {
      "shot": "SC0209-2",
      "at": 1617.2,
      "seconds": 5.6,
      "heard": "the next one easier. No single decision looked reckless at the time it was made.",
-     "allowed": true
+     "filled": "DEEPWATER-CLIP-44"
     },
     {
      "shot": "SC0212-3",

@@ -93,11 +93,16 @@ export function saidWords(captions) {
 
 /**
  * When the narrator says `line`: the stretch holding at least 4 of 5 of its words in order (the transcript mishears a word now and then).
+ * A line of two words must be heard exactly, one after the other; a single word is no line.
  * @param {{ t: string, start: number, end: number }[]} words @param {string} line @returns {{ start: number, end: number } | null}
  */
 export function findLine(words, line) {
   const want = tokens(line);
-  if (want.length < 3) return null;
+  if (want.length < 2) return null;
+  if (want.length === 2) {
+    const i = words.findIndex((w, j) => w.t === want[0] && words[j + 1]?.t === want[1]);
+    return i < 0 ? null : { start: words[i].start, end: words[i + 1].end };
+  }
   const need = Math.ceil(want.length * 0.8);
   let best = null, most = need - 1;
   for (let i = 0; i < words.length && most < want.length; i += 1) {
@@ -171,6 +176,9 @@ export function filmsSaid(scenes, words) {
   }).map((/** @type {any} */ f) => String(f.id));
 }
 
+/** What on its own shot lets a scene try the shot beside it. */
+const BESIDE = new Set(["drawing", "real", "taken", "run"]);
+
 const WEAR = ["punchIns", "beat", "beats", "credit", "elsewhere", "held", "text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "spares", "smallDocument", "bankLine", "eyes", "relevance", "crop", "move", "author", "backdrop", "floated", "frame", "contiguous"];
 
 /**
@@ -210,15 +218,19 @@ export function seatOrdered(video, o) {
   const shown = new Set(video.map((v) => String(v.url ?? "")));
   const taken = new Set();
   const overlap = (/** @type {any} */ v, /** @type {{ start: number, end: number }} */ at) => Math.min(Number(v.end), at.end) - Math.max(Number(v.start), at.start);
+  /** A real picture something tied to the words under this shot. */
+  const tied = (/** @type {any} */ v) => fitsForReal(v, o.bankLines?.length ? new Set(o.bankLines.filter((l) => overlap(v, l) >= (Number(v.end) - Number(v.start)) / 2).flatMap((l) => l.options.map((x) => String(x.url)))) : null);
+  const tiedUrls = new Set(video.filter(tied).map((v) => String(v.url)));
   /** Why shot `i` may not take an ordered picture, or "". */
   const refuses = (/** @type {number} */ i, /** @type {string} */ line) => {
     const v = video[i];
     if (!v || v.type === "black" || v.coldOpen) return "opening";
     if (taken.has(i)) return "taken";
     if (isDrawing(v)) return "drawing";
-    const matched = o.bankLines?.length ? new Set(o.bankLines.filter((l) => overlap(v, l) >= (Number(v.end) - Number(v.start)) / 2).flatMap((l) => l.options.map((x) => String(x.url)))) : null;
     // A later showing of a picture already shown keeps no place: the picture has had its turn and stays where it first stood.
-    if (!repeat.has(String(v.id)) && fitsForReal(v, matched)) return "real";
+    if (!repeat.has(String(v.id)) && tied(v)) return "real";
+    // A real picture tied to words somewhere never leaves the film: its last showing stays.
+    if (v.url && tiedUrls.has(String(v.url)) && !video.some((x, j) => j !== i && x.url === v.url)) return "real";
     if (isLossLine(line)) return "loss";
     if (bars[i]) return bars[i];
     if (used >= max) return "share";
@@ -257,11 +269,11 @@ export function seatOrdered(video, o) {
     if (at >= 0) { wear(at, job, file, job.clip && !long(at, ORDERED_RULE.halfSeconds) ? 1 : undefined); if (job.clip && !long(at, ORDERED_RULE.halfSeconds)) halves.push({ job, file, at, k, rec: seated[seated.length - 1] }); }
     else held.push({ job, file, k, under: under.map((x) => x.i), why: why || "noShot" });
   }
-  // A scene whose own shot a drawing or a real picture holds takes a shot beside it: in the same sentence, else in the next sentence
+  // A scene whose own shot is held (a drawing, a real picture, another scene, or a third AI shot in a row) takes a shot beside it: in the same sentence, else in the next sentence
   // when that one still speaks of what the scene shows. The picture that is there stays.
   for (const { job, file, k, under, why } of held) {
     let at = -1;
-    if ((why === "drawing" || why === "real") && k >= 0 && under.length) {
+    if (BESIDE.has(why) && k >= 0 && under.length) {
       const from = (/** @type {number} */ i) => Math.min(...under.map((u) => Math.abs(u - i)));
       const stillShows = k + 1 < sentences.length && sharedWords(`${job.scene.line} ${job.scene.scene}`, sentences[k + 1].text) >= ORDERED_RULE.nextShares;
       const free = video.map((_, i) => i).filter((i) => !under.includes(i) && (sentenceOf(i) === k || (stillShows && sentenceOf(i) === k + 1)) && !no(i, job));

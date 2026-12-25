@@ -2,6 +2,11 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, picture team: second scene list replayed, and a plan that ended early on a full disk
+
+- Stand-ins: Johnstown 66 of 120 scenes, repeat shots 71 -> 23; Deepwater 62 of 111, 69 -> 31; no tied real picture leaves either film (`commission/SEATING.md`).
+- `streamToFile` hung on any write error and the plan exited 13; fixed with a test. No real ordered file and no render yet.
+
 ## 25 Dec 2026, picture team: ordered pictures can be seated (`claude/pic-commission-seat`, not merged)
 
 - Index step (`local/commissioned-index.mjs`) and seating (`engine/src/ordered-pictures.mjs`); how to use: `missions/pictures10/commission/SEATING.md`.
