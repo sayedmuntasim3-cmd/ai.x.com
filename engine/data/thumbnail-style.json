@@ -1,6 +1,6 @@
 {
   "name": "The Seam",
-  "version": 4,
+  "version": 5,
   "source": "docs/research/THUMBNAIL-STYLE.md (Section 10: 2,570 films against their own channels, 23 Dec 2026. 72 thumbnails coded by hand on 3 Dec 2026; small sample, one coder; no view counts promised). Section 8: market study of 15 Dec 2026 (the owner's reference channel Lifeder and 15 high-view engineering-disaster films, re-counted from the eye-coded data; the images could not be viewed that day). Section 9: 680 real thumbnails of 38 niche channels, looked at and measured on 22 Dec 2026 (top half against weak half of each channel).",
   "canvas": { "width": 1280, "height": 720, "maxBytes": 2000000 },
   "palette": { "navy": "#0B1220", "paper": "#F7F3EA", "cyan": "#35E0D2", "orange": "#FF6A1A", "grid": "#142236" },
@@ -37,6 +37,13 @@
         "luma": 114
       }
     }
+  },
+  "panel": {
+    "about": "The first look since 25 Dec 2026 (the owner's yes of 25 Dec; THUMBNAIL-STYLE.md section 13, YOUTUBE-RULES.md): 2-4 huge narrow words on a dark, empty left side, one real picture of the failure large on the right, fading into the dark. Drawn by render/thumb-panel.py. A picture or a line that does not fit takes the pop look above. At most one closer look in a circle, only for a small part that the picture's own title names.",
+    "words": "Anton (SIL OFL 1.1)",
+    "lastLineColor": "orange",
+    "wordsSide": "left",
+    "circleMax": 1
   },
   "topBaseline": { "at": "2026-12-05", "films": 30, "subjectPct": 44.4, "contrast": 59.4, "saturation": 38.7, "tolerance": { "subjectPct": 10, "contrast": 8, "saturation": 8 }, "method": "tools/research/thumb-drift.mjs: the craft ledger's 30 films, hqdefault cropped to 16:9, saliency subject box (engine/src/thumb-hero.mjs), luma sd, mean saturation; medians. The Monday ledger job re-measures and only REPORTS drift." },
   "rules": [

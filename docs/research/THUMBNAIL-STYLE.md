@@ -445,3 +445,39 @@ cast by the middle of the picture; where fire fills most of it, that middle is t
 colour is no longer read as a cast, and a pixel that comes out too bright is brought down whole, so an orange flame stays orange.
 That picture was also not the explosion but gas flared off weeks later: such titles are refused, like the controlled burns. The
 same film had two lines for three pictures while it said that the rig "burned for two days": BURNED 2 DAYS is now a line, used when stronger ones run out.
+
+## 13. Words on the dark, the failure in the light (25 Dec 2026, the owner's yes)
+
+**Why.** The owner looked at our nine latest thumbnails with YouTube's adviser: the words stood on bright water with nothing behind them, the eye did
+not know where to land, small orange rings circled nothing, death counts were everywhere, and Teton's three were one photograph. He asked for
+the system to be made again, taking the best of every adviser (`YOUTUBE-RULES.md` holds every rule with its verdict).
+
+**The look** (`render/thumb-panel.py`, first choice since 25 Dec):
+1. The left side is dark blue-black and empty. The words stand there, each line as wide as the column, the shortest word the largest. Anton, white,
+   the last line orange, small print wear. No line under 15 % of the height.
+2. The failure is a true picture on the right, about half to two thirds of the frame, warm and bright, its world cold. Where the picture ends, it fades into the dark.
+3. **The drawn part (owner, 25 Dec, "this system"):** one of the three shows the true photograph plus the broken part drawn close in a round window,
+   two lines running to the place. `render/cause-details.mjs` picks the part, only when a sentence of the film says that part broke; the drawings
+   come from `render/three-d/cause_details.py` (column joint, eyebar, gusset plate, bent pipe, rod and nut, water under a dam). No matching part, no
+   window. A new cause is one new function there. Why one of three: in our own study 3 of 15 strong thumbnails marked the failed part, so it is
+   promising, not proven; YouTube's own test decides.
+   Without a drawing, a circle with a closer look only when the line is about a small part and the picture's own title names one. Otherwise none. No rings.
+4. A stereo card gives one of its two views without the yellow mount; the mat of a print is cut; a brown print becomes black and white.
+5. What does not fit takes the look of section 9 (`thumb-pop.py`), and then the older ones. Nothing was removed.
+
+**The words** (`thumb-claims.mjs`, `popWords`): new lines, each with its sentence in the film: MISSED FOR 40 YEARS, WIRED WRONG, A DESIGN
+MISTAKE, TOO THIN, RICE-SIZED CRACK, HIDDEN FLAW, IGNORED 8 YEARS, NO WARNING. A death count now comes after all of them. A line that shares a word
+with the title goes behind the others. I-35W had one line before ("13 DEAD") and has five now.
+
+**The owner's two reference thumbnails** (25 Dec, "DECLARED SAFE" and "1 FATAL FLAW") are the bar to stand beside: open them next to ours. What
+makes them strong: two short words, the last one huge; a storm-dark cold world; one warm light on the break; every edge crisp; nothing else. So:
+`storm()` in `thumb-panel.py` gives a true photograph that light (never new content). The first version burnt the colours (purple nights,
+orange earth) and the owner saw it at once; now the photograph stays natural, only fire keeps its full colour, and the world goes dark and cool, and a line with a word over 8 letters loses to a short
+one. What we still lack: their pictures are drawn by AI, so they are sharper than any 1976 slide, and the second has a drawn close-up of the
+break. A close-up from the film's **own** labelled drawing is the next step; a dam that never existed is not.
+
+**The pictures:** a stock library's clip is never the event unless its own record says the event's name (`assetOnTopic`). Ten of the fourteen best moments
+of the Johnstown film were a dry lake on another continent and a camp site on another river.
+
+**Checked by eye** on the real pictures of three finished films (Teton, Deepwater, Johnstown), nine thumbnails, also at 168x94.
+**Not proven:** a click. Only YouTube's own test on a published film can show it.
