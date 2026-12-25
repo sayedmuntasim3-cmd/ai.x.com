@@ -14,14 +14,14 @@
  *   chunked: --part 3/8 renders the picture of part 3 of 8; --join p1.mp4,...,p8.mp4 joins them and mixes the sound once
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
-import { creditFaults, creditRecord, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
+import { creditFaults, creditRecord, screenChip, screenCreditTop, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropOffPicture, cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
-import { cinemaFilter, cinemaFor, cinemaLabel, cinemaMoments, cinemaOf, cinemaSounds } from "./cinema/cinema-shots.mjs";
+import { cinemaAll, cinemaFilter, cinemaLabel, cinemaOf, cinemaSounds, filmMoments } from "./cinema/cinema-shots.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
@@ -823,6 +823,7 @@ export async function applyHookFloor(t, o, log) {
  */
 export async function applyColdOpen(t, o, log) {
   if (o.coldOpen === false || process.env.NO_COLD_OPEN) return;
+  if (t.video[0] && cinemaOf(t.video[0])) { log("cold open: the film opens on the filmed reconstruction of the event."); return; }
   try {
     const { coldOpen } = await import("../engine/src/cold-open.mjs");
     const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
@@ -1229,7 +1230,7 @@ export async function renderFilm(o) {
   // The script's planned drawings come first: the planner, the joins and the explain pass work around them.
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).cinema) {
     const c = /** @type {any} */ (t).cinema;
-    const pv = applyVisualPlan(t.video, { moments: cinemaMoments(c.place, c.manifest, t.captions, { url: (f) => c.base + f }) }, { captions: t.captions, fps: t.fps });
+    const pv = applyVisualPlan(t.video, { moments: filmMoments(c, t.captions) }, { captions: t.captions, fps: t.fps });
     t.video.splice(0, t.video.length, ...pv.video);
     delete /** @type {any} */ (t).cinema;
     /** @type {any} */ (t).sfx = [...(t.sfx ?? []), ...cinemaSounds(t.video)];
@@ -1441,7 +1442,7 @@ export async function renderFilm(o) {
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 26, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 26, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1763,7 +1764,7 @@ export async function renderFilm(o) {
         const clip = await fetchClip(String(cinema.url));
         input = ["-i", clip];
         chain.push(cinemaFilter({ frames: v.frames, fps: t.fps, width: t.width, height: t.height }, Number(cinema.seconds) || 5));
-        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(cinemaLabel(cinema).toUpperCase(), cinema.today ? "cinema-today" : "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
+        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(cinemaLabel(cinema).toUpperCase(), cinema.room ? "cinema-room" : cinema.today ? "cinema-today" : "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
         mapped = true;
         /** @type {any} */ (stats).cinemaShots = (/** @type {any} */ (stats).cinemaShots ?? 0) + 1;
       } catch (error) {
@@ -1999,10 +2000,10 @@ export async function renderFilm(o) {
     // A title over the scene's first clip, as a lower third; the source chip with the scene's first shot.
     if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));
     if (BARS) chain.push(BARS);
-    if (v.chip && type !== "black" && mono && !kitShot) chain.push(text(v.chip, "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
+    if (screenChip(v) && type !== "black" && mono && !kitShot) chain.push(text(screenChip(v), "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
     // A borrowed picture whose every showing carries a lower-third title names its source top left instead
     // (engine/src/credit-chips.mjs placeCredits, creditTop): never on the title, never on a chapter opener.
-    if (v.creditTop && type === "clip" && mono && !kitShot && !v.chapterTitle) chain.push(text(v.creditTop, "credittop", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.03))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.07`));
+    if (screenCreditTop(v) && type === "clip" && mono && !kitShot && !v.chapterTitle) chain.push(text(screenCreditTop(v), "credittop", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.03))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.07`));
     // A time jump carries its date (BIG-11 Part 3): the year on a small plate, top right, fading in with the wipe.
     if (v.dateStamp && font && mono && type !== "black") {
       const show = Math.min(3, (v.frames / t.fps) * 0.75);
@@ -2873,7 +2874,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // Cinema 3D: a film about a place that has filmed reconstructions shows each on the line that names it (render/cinema/cinema-shots.mjs).
   if (!canonical && process.env.ZUPONA_CINEMA !== "off") {
     const topic = [filmInfo.topic, filmInfo.film?.topic, filmInfo.about?.topic, process.env.TOPIC].find((x) => String(x ?? "").trim());
-    /** @type {any} */ (timeline).cinema = await cinemaFor(topic, { log: (l) => console.log(l) });
+    /** @type {any} */ (timeline).cinema = await cinemaAll(topic, { log: (l) => console.log(l) });
   }
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);

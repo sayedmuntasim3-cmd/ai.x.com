@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+
+// These tests check the corner credits themselves, so they run with screen credits on (off is the default, credit-chips.mjs screenCredits).
+process.env.ZUPONA_SCREEN_CREDITS = "on";
 import { creditFaults, creditRecord, settleCredits, shotAuthor, wearRecord } from "../src/credit-chips.mjs";
 import { finishCredits } from "../src/kit-credits.mjs";
 import { bankFillList, bankMediaResult } from "../src/topic-banks.mjs";

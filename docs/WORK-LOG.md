@@ -8,6 +8,23 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - `true-credits.test.mjs` used a Teton photograph that is now left out on purpose (men reading documents); it uses a kept one.
 - No film has been made with this yet. After the merge: rebuild the banks St. Francis, Johnstown, Teton, Deepwater and Old River.
 
+## 25 Dec 2026, the morning the dam broke, filmed shot by shot (branch `claude/pensive-hawking-gogriu`)
+
+- **Measured on the owner's Teton film (run 51775456023):** 49% stills, 20% moving footage, 28% cards that hardly move (change per quarter second 0.3, footage 5.8). Three stretches of 76 to 99 s had no moving picture at all: 10:39 (the leak itself, the tensest minute), 23:32, 25:17.
+- **Water that is no flood** (`render/cinema/seep.py`): a leak finds its own way down by steepest descent, soaks the earth, eats a gully, clouds the still water below. `dry` shows a dam as it stood afterwards.
+- **Five new Teton shots:** `night` (no one kept watch), `muddy`, `spot`, `hole`, `gap` (never rebuilt). A close-up of the muddy spring looked painted and was thrown out.
+- **St. Francis Dam, from its name alone: done** (run 51835901258): three clips, no jump between frames, looked at.
+- **Renders** of other shots or places, and storing clips, no longer cancel each other.
+- **Still open:** 23:32 and 25:17 (hearings, money, laws) have no place to film; they need moving pictures of another kind.
+
+## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
+
+- **Owner, after watching the Teton film (run 51775456023):** the hook and the retention are bad, and "Internet Archive" stands on the pictures. He is right: the first minute was 6 s of blurred tape, 18.6 s of cards and a tourist film titled "Utah!"; over the whole film only 8 to 27% of each 3 minutes was moving footage. **Our retention score gave that 9.4: do not trust it** (hook team, #697).
+- **Opening:** a place's spec marks one shot `opens`; it is the film's first picture and comes back on its own line. Two 3D shots told in one breath no longer push each other out.
+- **Four new Teton shots** for the first minute (`tall`, `filling`, `morning`, `rock`). On that film's own timeline 36.6 s of the first minute are 3D shots, before 7.
+- **Names:** #714 brought in (it had a conflict, and `process` broke its engine check). Credits stay in the description and the credits files.
+- **Checked:** 87 tests of the touched parts, typecheck, `npm run check`, stills of the four shots. Not proven yet: a new film with them.
+
 ## 25 Dec 2026, Cinema 3D for any place, from its name alone (branch `claude/pensive-hawking-gogriu`)
 
 - **What:** `cinema-3d.yml` with `name: St. Francis Dam` finds the coordinate (our fact packs, then Wikipedia), builds the ground, and three camera moves find their own path over it (`auto_camera.py`). A film with that topic finds the clips in the bank by itself; no code change for a new place. The corner says "The place today · 3D view", and the shots take quiet lines about the land, never the event.
@@ -60,6 +77,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - Cause: the names rule had four quiet pictures for 17 shots (Deepwater 725). Most showings 6 -> 4 on a replay; distinct stays 220 (main) of 279. Details and what is not proven: `docs/missions/pictures10/distinct.md`.
 
+## 25 Dec 2026, voices: Miles and Clara join the Text → Voice list, Emon and Maya leave it (branch `claude/clever-allen-jr5bwu`)
+
+- The owner gave the choice away (CLAUDE.md, owner's decisions). Two new designed voices, no real person: Miles (medium man, 107-116 Hz) and Clara (light, soft woman, 214-225 Hz). Chosen from the designed voices by melody,
+  phrase change, pauses and words over three full readings each; measured, not heard. Nothing deleted: Emon's and Maya's recipes, ids and previews still work for old jobs.
+- All studio voices, New Documentary too, are now read by Qwen's own package at full precision (the C engine at int8 flattened them). GitHub's EPYC 7763 machines have no built-in bfloat16
+  and took 90 minutes for four paragraphs, so the maker uses float32 there. Details: `docs/missions/voice-hero/STATE.md`.
+
 ## 25 Dec 2026: Maya voice, owner's explicit choice
 
 - Existing Ember `zupona-narrator-f2` now visible as Maya, female #1; Rim #2. No recipe, original audio file, synthesis backend, or male choice changed. Owner auditioned the actual Ember 722 hook review. Verify picker, preview bytes and API dispatch; no new synthesis needed.
@@ -79,6 +103,21 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **Subject of a topic** chosen right: Deepwater was "collapse", Silver Bridge "tower".
 - 54 % of the pictured lines are things no photograph can show; the drawing plan for any script is BOSS 2's work.
 - **Not proven:** the names rule in a finished film; open: the Texas City line shows the Deepwater fire.
+
+## 25 Dec 2026, third Deepwater film (run 51698831831, code aadad1c5), #701 and #705 merged
+
+- 8.6 (7.99 without the four counted scores); before it 8.47 / 7.82. Hook 6 -> 8.6 (title at 23.9 s), thumbnail 7.8 -> 8.7, pictures 5.8 -> 6, animation 6, grade 7. Motion fell 8.2 -> 6. Not Ready.
+- Motion: one photograph without the `still` mark was joined up to 6.23 s against the limit of 6. The join now knows a photograph by its file.
+- Short number cards ("2 miles", 1 s) could be read for about 0.4 s. The build now shortens with the card, the way out is shorter and short words are larger. Seen on stills.
+- Three maps called "nothing drawn" were drawn: the check read them in mid-flight over open sea. A map is now read four fifths through. On this film's master the three are gone and the faint "2 miles" card is still caught, so cards drawn stays honest.
+- The last three are not yet seen on a film.
+
+## 25 Dec 2026, fourth Deepwater film (run 51779704511, voice 728, code c76b6a61 = #708 on main 9b2daa89)
+
+- 8.64 (8.07 without the four counted scores); before it 8.59 / 7.99. Animation 6 -> 8.2 (103 of 103 cards drawn, 39 % drawings). Pictures fell 6 -> 4.5, motion 6, grade 7, the rest the same. Not Ready.
+- Hook 8.6 on this film and on the one before it (not the same code).
+- Pictures: 165 distinct of 260 (before: 225 of 280). Not from #708: a replay of the plan gives 171 of 285 pictures with it and without it. On main 9be8f10b with #708 it is 171 of 283, so the newer picture work does not bring them back yet.
+- Motion: the plan keeps every still to 6 s. One 5 s clip had been joined up to 6.8 s, its file was too short, and a photograph took the whole 6.77 s. Next: a clip is never joined past its own length. One frozen stretch: maps and counted cards stand still once settled.
 
 ## 25 Dec 2026, second Deepwater film (run 51662354523, code 0c03095b), #699 merged
 
@@ -141,6 +180,10 @@ shows them, wears the chosen one on the player and keeps looking until the deliv
 Not yet seen: a new film whose thumbnails arrive before it. The judge now counts the thumbnails' photographs, not their files: Deepwater 51495794150 has 2, not 3, so its thumbnail score of 8.7 was too high.
 25 Dec: full self-test films draw their thumbnails before the film is sent (run 51599706635; a self-test sends nothing, so arrival at the studio is unproven). Deepwater 51698831831 wore "11 DEAD"
 on a photo titled "BSEE 10 Years After Deepwater Horizon"; a title that says "years after" now goes last, like a later date. Redrawn from that film's own pictures: three of the real fire.
+Next film (51779704511, with that rule): the third thumbnail was a labelled diagram titled only "Deepwater-july-contain". The picture eyes now measure "drawn" (diagram, map, chart, newspaper, cartoon) and
+from 0.4 on it is no thumbnail. Over 174 real candidates of 24 runs: drawings and printed pages 0.49-0.99, photographs 0.33 at most (a captioned Tacoma print), nearly all under 0.05.
+A count of the dead on a calm picture of today ("22,000 DEAD" on a modern freighter, "10 DEAD" on a cooling plant) is no longer made: in a film about a work that stands it needs a black and white picture or a title that
+shows harm (`deadBelong`). A picture no line may stand on takes no place, so Panama still gets three, all of the canal being built. Redrawn and looked at: Panama, Channel Tunnel, Hoover; Deepwater, Morandi and Surfside keep theirs.
 
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
@@ -783,3 +826,17 @@ Same day: Johnstown +17 pictures without people (LOC, HABS/HAER, Sanborn 1886), 
 Film 728's thumbnails drawn again with main's code (thumbs-redo run 51835178889): one real fault, the white-hot middle of the fire went grey-green
 inside a yellow edge. Fixed in `storm()` (`render/thumb-panel.py`). New full film with the new look started on main: run 51835145964 (id 751,
 Deepwater v5, self-test). Its own thumbnails are drawn without this fix; redo them with thumbs-redo when it ends.
+
+## 25 Dec 2026: the five v5 scripts open by the YouTube rules (claude/adoring-hopper-fn9f79)
+First question at 0:18-0:20 (was 0:25-1:17), one question and not three, stakes first, a named person inside a minute in four of five. Same facts in a new
+order. `local/script-check.mjs` now reports the opening rules with times; a test holds the five scripts to them. No film has been made from the
+new openings yet, and no viewer number proves them.
+
+## 25 Dec 2026: Cinema 3D rooms, for lines nobody has a picture of
+Film 741 stood still for 99 s at 23:32 and 76 s at 25:17: a Senate panel, claims, a new law, with a waterfall and mountains on screen. No archive
+has those pictures, so the platform films five rooms of its own (`render/cinema/rooms.py`, `engine/data/cinema/rooms.json`; Poly Haven CC0 props):
+hearing, report, claims, law, drawings. Filmed once by `cinema-3d.yml` (place `rooms`), kept in bank `cinema-rooms`, used by every film. Each keeps to
+its own time (the middle of the years the voice says; Johnstown 1889 gets none) and stays 9 s away from the place's own shots; the corner reads
+"3D illustration". On the v5 scripts: Teton 5, Deepwater 2, Old River 1, St. Francis 1, Johnstown 0. The law's page is a made-up example, not a real act.
+Also: a report page now shows the whole sentence (741 read "Lawyers concluded the federal"). Seen as stills only; not yet in a film.
+All 16 Teton shots are in the bank; film 752 (run 51852643566) is the first with them and the new opening.

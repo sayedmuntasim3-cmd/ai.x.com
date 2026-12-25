@@ -66,13 +66,15 @@ export function applyVisualPlan(video, plan, o = {}) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }
     // The first seconds belong to a real picture of the thing: no drawing opens a film, planned or not.
-    // A reconstruction is a moving picture of the event itself: it may stand in the opening, once the first shot has been seen.
-    if (cinemaIn(m) ? m.at < 3 : inOpening({ start: m.at }, out)) { skip("the film's opening"); continue; }
+    // A reconstruction is a moving picture of the event itself: it may stand in the opening, and the one its place marks `opens` is the first shot.
+    if (cinemaIn(m) ? m.at < 3 && !m.opens : inOpening({ start: m.at }, out)) { skip("the film's opening"); continue; }
     const template = String(m.graphic?.template ?? "");
     const times = [...(shown[template] ?? []), m.at].sort((a, b) => a - b);
     if (!cinemaIn(m) && times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) { skip("same drawing kind too often"); continue; }
-    const first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
+    let first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
     if (first < 0) { skip("no shot there"); continue; }
+    // Two reconstructions told in one breath: the second starts when the first leaves, never dropped for a second they share.
+    if (cinemaIn(m) && cinemaIn(out[first]) && m.at > out[first].start + 1 && out[first].end - m.at < 2.5 && out[first + 1]) { m.at = out[first].end; first += 1; }
     // A sliver before the word goes to the card, not to a flash of picture.
     const from = m.at - out[first].start < PLAN.keep ? out[first].start : m.at;
     const seconds = planSeconds(m, from, words);

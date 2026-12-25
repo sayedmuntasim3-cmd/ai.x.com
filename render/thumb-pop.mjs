@@ -41,6 +41,9 @@ const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|brea
  * a queen's speech at the opening ("10 DEAD" stood on it). */
 const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|toy|lego|medals?|medallion|medagli\w*|coins?|stamps?|banknote|expo \d{4}|pavilion|souvenir|book cover|poster|mural|plans? (?:for|of)|statue|profile of|handbook|speech|queen|president|(?:prime )?minister|portrait|ceremony|unveiling|inauguration|remembers?|memorial|commemorat\w*|celebrat\w*)\b/i;
 
+/** From here on the eyes (render/moments/look.py) call a picture drawn or printed, not photographed; see docs/WORK-LOG.md, 25 Dec. */
+const DRAWN = 0.4;
+
 /**
  * How good a moment is as a thumbnail's picture: sure to be the failure, in colour, large and with real contrast.
  * Black and white is worn by 1-3 % of the niche's thumbnails, so it is a last choice. Pure.
@@ -51,7 +54,7 @@ const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|
 export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
   const kind = pictureKind({ title: m.title });
-  if (kind !== "photo" || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
+  if (kind !== "photo" || Number(m.drawn) >= DRAWN || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
   // A photograph under 640 px is a smear at thumbnail size (Teton film 704, "A CRACK" from 350 px): a large one goes first.
   // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
   // Not on a frame of small old film: its outline is as soft as the rest (Teton film 684: "A CRACK" on a 480-line frame beat a sharp photograph).
@@ -124,6 +127,15 @@ export function namesIt(m, topic, aliases = []) {
   if (/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(String(m.title ?? "")) && !/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(topic)) return false;
   return (key.length > 0 && key.every((w) => new RegExp(`\\b${w}\\b`).test(record))) || aliases.some((a) => record.includes(a.toLowerCase().replace(/\bsaint\b/g, "st")));
 }
+/**
+ * A count of the dead on a calm picture of today says that this ship or this building killed them ("22,000 DEAD" on a modern freighter in the
+ * Panama film, 25 Dec). In a film about a disaster the pictures are the event's. In any other, the count needs a picture
+ * whose title shows harm, or a black and white one, from the years of the work (0 to 2 of colour; a ship
+ * on a grey day of our own time has 8). Pure.
+ * @param {{ device: string, words: string }} w @param {{ title?: string, colour?: number }} m @param {{ disaster?: boolean }} o
+ */
+export const deadBelong = (w, m, o) => !(w.device === "toll" || /\b(?:DEAD|DIED|KILLED|DEATHS?)\b/.test(w.words)) || Boolean(o.disaster) || SHOWS_IT.test(String(m.title ?? "")) || (m.colour !== undefined && Number(m.colour) < 4);
+
 /** May this claim stand on this picture? Pure. @param {{ device: string }} w @param {{ people?: number, title?: string }} m */
 export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >= 0.06 || PEOPLE.test(String(m.title ?? ""))));
 
@@ -198,7 +210,9 @@ export async function popThumbnails(o) {
   const taken = new Set(o.taken ?? []);
   // Three thumbnails from one strong picture beat one strong and two weak (lead, 23 Dec): the same archive picture
   // comes round again, closer and laid out differently.
-  const shown = ranked.slice(0, o.pictures ? 12 : 7);
+  // A picture that no line of the film may stand on takes no place from one that can carry them.
+  const mayWear = (/** @type {any} */ x, /** @type {any} */ m) => fairWords(x, m) && deadBelong(x, m, hour) && (!ABOUT_IT.has(x.device) || namesIt(m, o.topic, o.aliases));
+  const shown = ranked.slice(0, o.pictures ? 12 : 7).filter((/** @type {any} */ m) => words.some((x) => mayWear(x, m)));
   const turns = o.pictures ? [0, 1, 2].flatMap((vary) => shown.map((/** @type {any} */ m) => ({ ...m, vary }))) : pictureTurns(shown);
   // Three thumbnails for every film (23 Dec: ten of sixteen subjects had fewer than three lines). When the lines run out,
   // a picture not shown yet wears the strongest line again: a fair test of two pictures. Never a line the film does not say.
@@ -214,7 +228,7 @@ export async function popThumbnails(o) {
     if (used.has(`${m.id}/${m.vary ?? 0}`)) continue;
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;
     const file = join(o.out, `film.${id}.jpg`);
-    for (const w of words.filter((x) => (m.repeat || !taken.has(x.words)) && fairWords(x, m) && (!ABOUT_IT.has(x.device) || namesIt(m, o.topic, o.aliases))).slice(0, o.pictures ? 6 : 3)) {
+    for (const w of words.filter((x) => (m.repeat || !taken.has(x.words)) && mayWear(x, m)).slice(0, o.pictures ? 6 : 3)) {
       const req = join(o.out, `.pop-${id}.json`);
       // A closer look in a circle only where the film's line is about a small part and the picture's own title names one: a circle on
       // nothing was the owner's complaint of 25 Dec.

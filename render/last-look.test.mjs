@@ -93,7 +93,8 @@ test("a second judge, when given, judges with the shot's record title instead of
 test("T19: a swapped picture carries or drops the Illustration label with it", () => {
   const v = { id: "1-1", url: "https://x/owner-ai-1.jpg", ai: true, aiGenerated: true, chip: "Illustration" };
   swap(v, { url: "https://x/real.jpg", credit: "USGS" });
-  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [undefined, undefined, "USGS"]);
+  // Screen credits off (the default): the real picture carries no label and no source name on screen.
+  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [undefined, undefined, ""]);
   swap(v, fromBank([{ still: true, url: "https://x/gen.jpg", title: "broken levee", ai: true }], "the levee broke", new Set())[0]);
   assert.deepEqual([v.ai, v.aiGenerated, v.chip], [true, true, "Illustration"]);
   // By address (a spare carries no flag), by the file's name, and off again when the shot turns into a card.

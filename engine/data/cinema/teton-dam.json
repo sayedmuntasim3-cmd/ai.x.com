@@ -87,6 +87,22 @@
    "sat": 1.15,
    "albedo": 0.72,
    "hazeStrength": 0.8
+  },
+  "dusk": {
+   "hdri": "belfast_sunset_puresky.exr",
+   "turn": 200,
+   "sky": 0.55,
+   "haze": 7000,
+   "hazeColor": [
+    0.1,
+    0.13,
+    0.22
+   ],
+   "exposure": -0.6,
+   "grade": "AgX - High Contrast",
+   "sat": 0.85,
+   "albedo": 0.72,
+   "hazeStrength": 0.7
   }
  },
  "shots": [
@@ -253,7 +269,8 @@
     "whole north side is caving in",
     "third of the dam broke apart"
    ],
-   "sound": "AUTO-AMB-FLOOD"
+   "sound": "AUTO-AMB-FLOOD",
+   "opens": true
   },
   {
    "id": "low",
@@ -372,6 +389,374 @@
     "the flood swept through the town"
    ],
    "sound": "AUTO-AMB-FLOOD"
+  },
+  {
+   "id": "tall",
+   "look": "gold",
+   "seconds": 7,
+   "simAt": 0,
+   "speed": 0.3,
+   "camera": [
+    [
+     0,
+     -30,
+     -455,
+     1556,
+     60,
+     -60,
+     1600,
+     24
+    ],
+    [
+     3.5,
+     -34,
+     -450,
+     1610,
+     70,
+     -20,
+     1606,
+     24
+    ],
+    [
+     7,
+     -40,
+     -440,
+     1745,
+     80,
+     120,
+     1600,
+     24
+    ]
+   ],
+   "say": [
+    "feet tall in eastern idaho",
+    "dam stood in eastern idaho",
+    "feet tall"
+   ]
+  },
+  {
+   "id": "filling",
+   "look": "noon",
+   "seconds": 6,
+   "simAt": 0,
+   "speed": 0.3,
+   "camera": [
+    [
+     0,
+     300,
+     900,
+     1690,
+     60,
+     120,
+     1605,
+     28
+    ],
+    [
+     6,
+     210,
+     740,
+     1665,
+     40,
+     60,
+     1600,
+     28
+    ]
+   ],
+   "say": [
+    "filled for the (?:very )?first time",
+    "first filling"
+   ]
+  },
+  {
+   "id": "morning",
+   "look": "gold",
+   "seconds": 6,
+   "simAt": 38,
+   "speed": 1.6,
+   "camera": [
+    [
+     0,
+     -420,
+     -700,
+     1860,
+     20,
+     -20,
+     1560,
+     30
+    ],
+    [
+     6,
+     -300,
+     -760,
+     1830,
+     10,
+     -40,
+     1560,
+     30
+    ]
+   ],
+   "say": [
+    "washed away in (?:a single|one) morning",
+    "single morning"
+   ],
+   "sound": "AUTO-AMB-FLOOD"
+  },
+  {
+   "id": "rock",
+   "look": "gold",
+   "seconds": 5,
+   "simAt": 0,
+   "speed": 0.3,
+   "camera": [
+    [
+     0,
+     60,
+     -330,
+     1650,
+     -150,
+     20,
+     1588,
+     32
+    ],
+    [
+     5,
+     0,
+     -250,
+     1634,
+     -130,
+     50,
+     1588,
+     32
+    ]
+   ],
+   "say": [
+    "hiding in the rock",
+    "rock under (?:that|the) dam"
+   ]
+  },
+  {
+   "id": "night",
+   "look": "dusk",
+   "seconds": 7,
+   "simAt": 0,
+   "speed": 0.2,
+   "camera": [
+    [
+     0,
+     -150,
+     -560,
+     1700,
+     60,
+     20,
+     1590,
+     30
+    ],
+    [
+     7,
+     -120,
+     -510,
+     1680,
+     60,
+     20,
+     1592,
+     30
+    ]
+   ],
+   "say": [
+    "no one kept watch through the night",
+    "kept watch through the night",
+    "too dark to see"
+   ]
+  },
+  {
+   "id": "muddy",
+   "look": "noon",
+   "adjust": {
+    "turn": 60
+   },
+   "seconds": 6,
+   "simAt": 0,
+   "speed": 0.2,
+   "seeps": [
+    {
+     "a": 172,
+     "c": -207,
+     "width": 7,
+     "foam": 0.85,
+     "soak": 1.2,
+     "gully": 2,
+     "plume": 48
+    }
+   ],
+   "camera": [
+    [
+     0,
+     70,
+     -300,
+     1640,
+     -52,
+     -120,
+     1550,
+     34
+    ],
+    [
+     6,
+     40,
+     -290,
+     1628,
+     -52,
+     -125,
+     1548,
+     34
+    ]
+   ],
+   "say": [
+    "muddy water pouring from the rock",
+    "muddy water means soil is moving",
+    "twenty to thirty cubic feet every second"
+   ]
+  },
+  {
+   "id": "spot",
+   "look": "noon",
+   "seconds": 7,
+   "simAt": 0,
+   "speed": 0.2,
+   "seeps": [
+    {
+     "a": 163,
+     "c": -101,
+     "width": 4,
+     "foam": 0.55,
+     "soak": 2.6,
+     "open": 0.05,
+     "seconds": 7
+    },
+    {
+     "a": 172,
+     "c": -207,
+     "width": 7,
+     "foam": 0.85,
+     "soak": 1.2,
+     "gully": 2,
+     "plume": 48
+    }
+   ],
+   "camera": [
+    [
+     0,
+     34,
+     -200,
+     1672,
+     -26,
+     -84,
+     1562,
+     32
+    ],
+    [
+     7,
+     14,
+     -178,
+     1660,
+     -24,
+     -80,
+     1564,
+     32
+    ]
+   ],
+   "say": [
+    "wet spot appeared on the face",
+    "wet spot appeared"
+   ]
+  },
+  {
+   "id": "hole",
+   "look": "noon",
+   "seconds": 7,
+   "simAt": 0,
+   "speed": 0.2,
+   "seeps": [
+    {
+     "a": 163,
+     "c": -101,
+     "width": 8,
+     "foam": 0.85,
+     "soak": 2.6,
+     "gully": 2.2,
+     "mouth": 0.6
+    },
+    {
+     "a": 172,
+     "c": -207,
+     "width": 7,
+     "foam": 0.85,
+     "soak": 1.2,
+     "gully": 2,
+     "plume": 48
+    }
+   ],
+   "camera": [
+    [
+     0,
+     30,
+     -120,
+     1650,
+     -20,
+     -66,
+     1572,
+     30
+    ],
+    [
+     7,
+     8,
+     -104,
+     1636,
+     -18,
+     -62,
+     1573,
+     30
+    ]
+   ],
+   "say": [
+    "looked into the hole",
+    "saw a tunnel about six feet",
+    "rushed? (?:to|into) the hole"
+   ]
+  },
+  {
+   "id": "gap",
+   "look": "gold",
+   "seconds": 8,
+   "simAt": 60,
+   "speed": 0,
+   "dry": true,
+   "camera": [
+    [
+     0,
+     -260,
+     -520,
+     1720,
+     30,
+     10,
+     1575,
+     28
+    ],
+    [
+     8,
+     -120,
+     -480,
+     1690,
+     30,
+     10,
+     1575,
+     28
+    ]
+   ],
+   "say": [
+    "dam was never rebuilt",
+    "left standing in the canyon",
+    "huge gap where"
+   ]
   }
  ],
  "aliases": [
