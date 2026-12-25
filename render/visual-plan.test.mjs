@@ -285,3 +285,18 @@ test("Deepwater deck gas illustration does not assign an engine location or igni
   assert.equal(m.graphic.data.steps.length,1);
   assert.ok(m.graphic.data.flows.length===2);
 });
+
+test("Deepwater foam cement illustrates equal sample volumes without invented gauge values",()=>{
+  const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
+  const m=plan.moments.find(m=>m.graphic?.data?.title==="Nitrogen foam cement");
+  assert.equal(m.actionQuote,"a lighter mixture");
+  assert.equal(m.graphic.template,"mechanism");
+  const d=m.graphic.data;
+  const samples=d.parts.filter(p=>p.kind==="rect");
+  assert.equal(samples.length,2);
+  assert.equal(samples[0].width,samples[1].width);
+  assert.equal(samples[0].height,samples[1].height);
+  assert.ok(d.parts.filter(p=>p.kind==="circle").every(p=>p.cx>samples[1].x&&p.cx<samples[1].x+samples[1].width));
+  assert.ok(d.parts.some(p=>p.step===1&&p.label?.text==="Lower density"));
+  assert.doesNotMatch(JSON.stringify(d),/stability|likely poor|gauge/i);
+});
