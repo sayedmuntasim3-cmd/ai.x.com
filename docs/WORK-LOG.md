@@ -30,6 +30,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **Wrong pictures:** 10 of 14 best moments of the Johnstown film were stock clips of other places; a stock clip is no longer the event unless its record names it. The same list feeds the opening.
 - **Not proven:** the look in a new finished film; any click.
 
+## 25 Dec 2026, Picture Down 10: one photograph once, and cards cut to the picture (branch `claude/pic-d10-reports`)
+
+- **What:** bank builds compare photographs by what they show and keep the larger scan (`scripts/same-picture.mjs`); small stereo cards are read from the Library of Congress master and cut to one view; prints on a mount are cut to the print.
+- **Proof:** on local copies of four live banks, 40 second copies left out (Johnstown 30 looked at, all true); 20 Johnstown mounts cut. Engine 1796/1796; render 1301/1312 (the 11 known browser tests); typecheck 0 errors; check passes.
+- **Not proven:** no full bank build or film with it yet.
+
 ## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
 
 - **What:** `render/cinema/` builds the real ground of an event (USGS heights and aerial photographs, public domain), puts the structure on it, computes the flood (shallow-water equations) and films it in Blender on free runners: `cinema-3d.yml`, one spec for each place in `engine/data/cinema/`. No model call, no key, no money. First place: Teton Dam, 7 shots, 47 s.
