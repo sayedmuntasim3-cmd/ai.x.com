@@ -114,3 +114,16 @@ not move, out of place 1 (SC0159-2). Best Teton stays 51247132161 (8.0).
 - The account runs only a limited number of sessions at once. A new session may stay PENDING: archive the finished one, then send "Please start your job".
   Never open a second session for the same job. Two parts (5 and 8) run as background agents inside the previous boss session because of this.
 - Locally 11 render/graphics tests fail (browser version), on main too; CI is green.
+
+## State, 25 Dec 2026, 11:35 UTC (newest)
+- Merged today: #707 #710 #712 #713 #715 #716. Open, previews seen, waiting for CI: #717 (a picture under kinetic words gets the
+  film's grade), #718 (Deepwater drawings on named lines, Old River and Johnstown pictures, one picture once), #719 (no second of a
+  clip twice, longer Deepwater footage). After #718 and #719: rebuild deepwater-horizon, old-river-control and johnstown-flood, one
+  topic per run, from main, then look at 48 real photographs of each.
+- Bank builds running on main: teton-dam, boston-molasses-flood, johnstown-flood, old-river-control.
+- Teton film 727 (code before these fixes): 8.3 in all, pictures 4.7, still a draft. On today's code a replay shows the top picture 4
+  times, not 17; about 17 shots still show another dam (Down 13 builds that rule).
+- Deepwater by eye on a replay: 7 right, 16 weak, 54 wrong of 77. The bank alone will not bring it to 7; it needs the ordered scenes.
+- Next film: St. Francis Dam (Boss 2), on main after #717 and #704. Down 10 matches its script to the bank line by line.
+- Ordered pictures and clips: v3, 128 scenes. Seating code on claude/pic-commission-seat is ready, tested with stand-ins only, not
+  merged; it waits for the owner's test files (1B first 2 scenes, 1A first 5, 5B first 2).
