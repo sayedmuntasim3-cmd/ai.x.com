@@ -51,7 +51,7 @@ async function download(url, file, max) {
 /** @param {string} file */
 async function probeClip(file) {
   try {
-    const { stdout } = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate:format=duration", "-of", "json", file]);
+    const { stdout } = await run("ffprobe", ["-v", "error", "-user_agent", "Mozilla/5.0", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate:format=duration", "-of", "json", file], { timeout: 90_000 });
     const j = JSON.parse(stdout), s = j.streams?.[0] ?? {}, [n, d] = String(s.r_frame_rate ?? "0/1").split("/").map(Number);
     return { seconds: Math.round(Number(j.format?.duration ?? 0) * 10) / 10, width: s.width ?? 0, height: s.height ?? 0, fps: d ? Math.round((n / d) * 10) / 10 : 0 };
   } catch { return null; }
@@ -72,17 +72,24 @@ export async function fetchShard(o) {
       const r = mine[n++], m = (meta[r.id] = { id: r.id });
       /** @type {string[]} */ const frames = [];
       if (r.video) {
-        const vf = join(dir, `${r.id}.mp4`), bytes = await download(videoUrl(r.id), vf, 80e6);
-        m.bytes = bytes;
-        const p = bytes > 0 ? await probeClip(vf) : null;
+        // ffmpeg reads the clip at its address and seeks with ranges: no full download, so a large clip costs no more than a small one.
+        let src = videoUrl(r.id), p = await probeClip(src), local = "";
+        if (!p || !(p.seconds > 0)) {
+          local = join(dir, `${r.id}.mp4`);
+          const bytes = await download(videoUrl(r.id), local, 200e6);
+          m.bytes = bytes;
+          p = bytes > 0 ? await probeClip(local) : null;
+          src = local;
+          if (!p || !(p.seconds > 0)) m.clipError = bytes < 0 ? "over 200 MB" : bytes === 0 ? "download failed" : "not a playable video";
+        }
         if (p && p.seconds > 0) {
           Object.assign(m, p);
           for (const [k, at] of [0.15, 0.5, 0.85].entries()) {
             const out = join(dir, `${r.id}-${k}.jpg`);
-            try { await run("ffmpeg", ["-v", "error", "-y", "-ss", String(p.seconds * at), "-i", vf, "-frames:v", "1", "-vf", "scale=768:-2", out]); frames.push(out); } catch { /* a frame less */ }
+            try { await run("ffmpeg", ["-v", "error", "-y", "-ss", String(p.seconds * at), "-i", src, "-frames:v", "1", "-vf", "scale=768:-2", out], { timeout: 120_000 }); frames.push(out); } catch { /* a frame less */ }
           }
-          await run("rm", ["-f", vf]);
-        } else m.clipError = bytes < 0 ? "over 80 MB" : bytes === 0 ? "download failed" : "not a playable video";
+        }
+        if (local) await run("rm", ["-f", local]);
       }
       if (!frames.length) {
         const out = join(dir, `${r.id}.jpg`);
@@ -157,19 +164,17 @@ export function gradeFile(f) {
   if (!f.caption) return { grade: 0, usable: false, why: [f.error || f.clipError || f.thumbError || "the eyes could not see it"] };
   let g = 6;
   if (f.aesthetic != null) g += Math.max(-2, Math.min(2, (f.aesthetic - 5) * 1.5));
-  if (f.sharp != null) { if (f.sharp < 60) { g -= 2; why.push("blurry"); } else if (f.sharp > 400) g += 0.5; }
+  if (f.sharp != null) { if (f.sharp < 150) { g -= 2; why.push("blurry"); } else if (f.sharp > 400) g += 0.5; }
   if (f.contrast != null && f.contrast < 25) { g -= 1; why.push("flat, low contrast"); }
   if (f.bright != null && (f.bright < 35 || f.bright > 225)) { g -= 1; why.push(f.bright < 35 ? "very dark" : "washed out"); }
-  if (f.text?.boxes) {
-    if (f.text.area > 0.04) { g -= 2; why.push(`written text over the picture ("${f.text.words}")`); }
-    else if (f.text.corner) why.push("small text in a corner (watermark or credit): crop it off");
-    else { g -= 0.5; why.push("a little text in the picture"); }
-  }
+  if (f.text?.mark) { g -= 2; why.push(`a credit, logo or watermark ("${f.text.words}")`); }
+  else if (f.text?.area > 0.04) { g -= 2; why.push(`written text over the picture ("${f.text.words}")`); }
+  else if (f.text?.boxes) { g -= 0.3; why.push("signs or labels inside the scene"); }
   if (f.video) { if (f.seconds && f.seconds < 2) { g -= 1; why.push("clip under 2 s"); } if (f.motion != null && f.motion < 1) why.push("clip barely moves"); }
   if (f.duplicateOf) why.push(`same picture as #${f.duplicateOf}`);
   const grade = Math.round(Math.max(1, Math.min(10, g)) * 10) / 10;
-  const usable = grade >= 4.5 && !f.duplicateOf && !why.includes("blurry") && !(f.text?.area > 0.04);
-  return { grade, usable, why, ...(f.text?.corner ? { cropCorner: true } : {}) };
+  const usable = grade >= 4.5 && !f.duplicateOf && !why.includes("blurry") && !f.text?.mark && !(f.text?.area > 0.04);
+  return { grade, usable, why, ...(f.text?.mark ? { mark: true } : {}) };
 }
 
 /** @param {{ looks: string, topics: string, out: string, md?: string }} o */

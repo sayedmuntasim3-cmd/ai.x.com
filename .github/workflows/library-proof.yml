@@ -43,10 +43,12 @@ jobs:
         run: |
           RUN=$(grep -E '^run=[0-9]+$' .library-proof-run | cut -d= -f2); TOPIC=$(grep -E '^topic=[a-z0-9-]+$' .library-proof-run | cut -d= -f2)
           echo "RUN=$RUN" >> "$GITHUB_ENV"; echo "TOPIC=$TOPIC" >> "$GITHUB_ENV"
-          NAME=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '[.artifacts[] | select(.name|test("^voice-.*-film$"))][0].name')
-          echo "artifact: $NAME"; gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D film
+          # The plan is in voice-<id> (run/*.json); the timeline may be there or in voice-<id>-film.
+          for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+(-film)?$")) | .name'); do
+            echo "artifact: $NAME"; gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
+          done
           M=$(find film -name media-C1.json | head -1); T=$(find film -name timeline.json | head -1)
-          [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or timeline.json in $NAME"; find film -maxdepth 3 | head -50; exit 1; }
+          [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or timeline.json"; find film -maxdepth 3 -name "*.json" | head -80; exit 1; }
           echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
       - name: What the film's own picks carry (for the "ours only when better" rule)
         run: |
