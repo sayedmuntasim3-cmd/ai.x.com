@@ -5,6 +5,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 ## 25 Dec 2026, picture team: second scene list replayed, and a plan that ended early on a full disk
 
 - Stand-ins: Johnstown 66 of 120 scenes, repeat shots 71 -> 23; Deepwater 62 of 111, 69 -> 31; no tied real picture leaves either film (`commission/SEATING.md`).
+- An untied real picture that loses its shot is first offered a repeat shot: full replan places all 128 scenes (J 66, D 62); 8 moved, 37 left; by eye 1 right, 6 weak, 1 wrong.
 - `streamToFile` hung on any write error and the plan exited 13; fixed with a test. No real ordered file and no render yet.
 
 ## 25 Dec 2026, picture team: ordered pictures can be seated (`claude/pic-commission-seat`, not merged)

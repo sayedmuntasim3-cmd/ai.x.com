@@ -26,16 +26,16 @@
 - Always `ai`, chip "Illustration", counted in `aiIllustrations`. SHARED sets (no line) are not indexed or seated.
 
 ## Replay with stand-in files (25 Dec, lists in `needed.json`)
-Johnstown and Deepwater with the second scene list, final seating code on the plan's state at the seating step:
+Full replan of Johnstown and Deepwater, a stand-in file for each of the 128 scenes the lists now hold:
 
-| Film | scenes placed | new ones placed | AI shots | repeat shots before -> after | real pictures gone: tied / untied |
+| Film | scenes placed | AI shots | repeat shots without -> with | tied real pictures gone | untied: lost their shot / took a repeat shot / left |
 |---|---|---|---|---|---|
-| Johnstown (51658502740) | 66 of 120 | 42 of 50 | 72 of 404 (17.8 %) | 71 -> 23 | 0 / 21 of 214 |
-| Deepwater (51662354523) | 62 of 111 | 33 of 41 | 64 of 412 (15.5 %) | 69 -> 31 | 0 / 25 of 222 |
+| Johnstown (51658502740) | 66 of 66 | 72 of 403 (17.9 %) | 71 -> 19 | 0 | 21 / 4 / 17 |
+| Deepwater (51662354523) | 62 of 62 | 64 of 409 (15.6 %) | 69 -> 26 | 0 | 23 / 4 / 20 |
 
-- "Untied" pictures are real ones nothing matched to their words; an ordered picture may replace them. Keeping every real picture on
-  screen instead would place only 46 (Johnstown) and 39 (Deepwater).
-- Unplaced new scenes: mostly two scenes quoting one shot; also a third AI shot in a row, a tied real picture, a two-word line.
+- "Untied" pictures are real ones nothing matched to their words; an ordered picture may replace them.
+- The 8 rehomed pictures, looked at: 1 right, 6 weak, 1 wrong (a containment diagram under "eleven men never came home").
+  One oil slick picture took two neighbouring shots. Counting shared words is a weak test of fit.
 - Teton (51591905593, older script, first list only): 18 of the 19 lines it says.
 - St. Francis and Old River: **no run with a prep or plan artifact is left**, so not replayed.
 - A replay that ended early (unsettled top-level await): `streamToFile` waited for ever when a write failed (full disk). Reproduced
