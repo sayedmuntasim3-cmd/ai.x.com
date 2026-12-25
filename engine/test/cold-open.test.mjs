@@ -335,3 +335,11 @@ test("Teton fresh bank: a technical cross-section cannot be promoted as archive 
   assert.equal(failurePhoto({...base,sourceTitle:"Cross section of Teton Dam along the path of the failure"}),false);
   assert.equal(failurePhoto({...base,sourceTitle:"Breach of Teton Dam"}),true);
 });
+
+test("verified archive clip selection prefers another original recording instead of a consecutive excerpt of the same fire view",()=>{
+  const m=(id,page,rank)=>({id,kind:"video",title:"Deepwater Horizon rig burning",page,url:"https://archive.org/"+id+".mp4",licence:"PD",width:960,seconds:12,at:4,score:.95,rank});
+  const a=m("night-a","https://www.dvidshub.net/video/315074#t=35.4",.99),b=m("night-b","https://www.dvidshub.net/video/315074#t=47.9",.98),c=m("day","https://www.dvidshub.net/video/315073#t=90.3",.90);
+  const v=[shot("a",0,3),shot("b",3,6)];
+  const r=coldOpen(v,{topic:"Deepwater Horizon",moments:{moments:[a,b,c]},narrationAt:()=>"The Deepwater Horizon rig was burning."});
+  assert.deepEqual(r.video.map(x=>x.url),[a.url,c.url]);
+});

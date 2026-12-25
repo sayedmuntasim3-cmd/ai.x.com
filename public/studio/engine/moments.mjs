@@ -9,6 +9,7 @@ import { otherOfTopic } from "./topic-gate.mjs";
 import { KINDS } from "./bank-seed-auto.mjs";
 import { pictureKind, pictureRole, topicKeys } from "./thumb-variants.mjs";
 import { assetOnTopic } from "./topic-banks.mjs";
+import { checkLicense } from "./license-check.mjs";
 
 /** The thing a topic is about, most exact word first (a "walkway" in a hotel is the walkway, not the hotel). */
 const THINGS = Object.freeze([
@@ -157,6 +158,36 @@ export function onRecord(record, topic, seed) {
   return noun.some((w) => re(w).test(text)) || (text.match(DISASTER) ?? []).length > 0;
 }
 
+/** One original archive recording may have many separately downloaded
+ * excerpts. Its timestamp fragment is not a different source.
+ * @param {any} m */
+export function momentSourceFamily(m) {
+  const page=String(m?.page??m?.sourcePageUrl??m?.url??"");
+  try {
+    const u=new URL(page);u.hash="";
+    for(const k of ["t","start","end","time","timestamp"])u.searchParams.delete(k);
+    return u.toString();
+  } catch { return page.split("#")[0]; }
+}
+
+/** A disaster's own active event or immediate rescue is a better candidate
+ * for the scarce eye-sampling slots than a high-resolution press briefing,
+ * satellite overview or a planned later response. This ranks archive
+ * descriptions for inspection only; decoded frames still decide the moment.
+ * @param {any} p */
+function incidentTier(p){
+  const primary=String(p.caption??p.title??"").split(/(?<=[.!?])\s+|;/)[0]??"";
+  const title=String(p.title??"");
+  const text=`${title} ${primary}`;
+  if(/\b(?:press briefing|press conference|take your questions|satellite|space[- ]based|orbital|MODIS|controlled (?:oil )?(?:burn|fire)|flaring|flare burning|oil skimmer|skimming|cleanup|clean[- ]up|spill response|oil sheen|oil slick|memorial|anniversary|before (?:the )?(?:failure|collapse|explosion|disaster))\b/i.test(text))return 3;
+  // Keep active failure ahead of downstream damage. Actual Teton's second
+  // clip is the flood pouring through the breach, not flooded houses.
+  if(/\b(?:flooded houses|homes under flood|homes damaged|wreckage|after (?:the )?(?:failure|collapse|event|disaster)|aftermath)\b/i.test(text))return 1;
+  if(/\b(?:rescu\w*|evacuat\w*|survivors?|hoist\w*|burning|burns|flames?|on fire|fire boats?|breach\w*|collapsed|collapsing|gave way|flooding|flood pouring|water (?:pouring|rushing|surging)|broke through|exploded|sank|crashed)\b/i.test(primary+" "+title))return 0;
+  if(/\b(?:oil spill|investigation|response)\b/i.test(text))return 3;
+  return 2;
+}
+
 /**
  * Every picture and film of the event the run already found (its search answers and the topic's bank): each file once,
  * only what its own record names, never something made. Pure.
@@ -185,9 +216,29 @@ export function momentSources(found, o) {
   }
   const all = [...byUrl.values()];
   const role = (/** @type {any} */ p) => ({ event: 0, detail: 1, place: 2 })[pictureRole({ title: p.title }, o.topic).role];
+  const disaster=isDisaster(o.topic);
+  const movies=all.filter(p=>{
+    // Quoted or unknown rights cannot supply a release-ready opening. Do
+    // not spend the eye-sampling budget downloading those videos.
+    if(p.kind!=="video")return false;
+    const rights=checkLicense({license:p.license});
+    return (rights.safe||String(p.license).toUpperCase()==="PD")&&(!rights.needsAttribution||(p.creator&& !/^(?:unknown|uncredited|anonymous|n\/a)$/i.test(p.creator.trim())));
+  }).sort((a,b)=>
+    (disaster?incidentTier(a)-incidentTier(b):0)||role(a)-role(b)||b.width-a.width);
+  /** @type {any[]} */
+  const selected=[];
+  const families=new Set();
+  // Within each priority class prefer a different original recording. If
+  // there is only one, keep the other eligible excerpts, not unrelated media.
+  for(const tier of disaster?[0,1,2,3]:[0]){
+    const group=movies.filter(p=>!disaster||incidentTier(p)===tier);
+    const repeat=[];
+    for(const p of group){const k=momentSourceFamily(p);if(k&&families.has(k))repeat.push(p);else{selected.push(p);families.add(k);}}
+    selected.push(...repeat);
+  }
   return {
     stills: all.filter((p) => p.kind === "image").sort((a, b) => role(a) - role(b) || b.width - a.width).slice(0, o.stills ?? 80),
-    films: all.filter((p) => p.kind === "video").sort((a, b) => role(a) - role(b) || b.width - a.width).slice(0, o.films ?? 3),
+    films:selected.slice(0,o.films??3),
   };
 }
 

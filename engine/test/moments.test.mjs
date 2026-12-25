@@ -38,7 +38,7 @@ test("sources: each file once, on record, never a render, films apart from still
     { mediaUrl: "https://a/teton1.jpg?x=2", kind: "image", title: "Teton Dam flood", width: 900 },
     { mediaUrl: "https://a/teton2.jpg", kind: "image", title: "Teton Dam 3D model rendering", width: 3000 },
     { mediaUrl: "https://a/h.jpg", kind: "image", title: "Hoover Dam", width: 3000 },
-    { mediaUrl: "https://a/film.mp4", kind: "video", title: "Teton Dam disaster film", durationSeconds: 1268, width: 640 },
+    { mediaUrl: "https://a/film.mp4", kind: "video", title: "Teton Dam disaster film", durationSeconds: 1268, width: 640, licence:"PD" },
   ], { topic: "Teton Dam", seed: TETON });
   assert.deepEqual(stills.map((s) => s.title), ["Teton Dam flood"]);
   assert.deepEqual(films.map((s) => s.url), ["https://a/film.mp4"]);
@@ -101,8 +101,41 @@ test("a namesake in another state is not the subject", () => {
 });
 
 test("a generic archive title keeps the description and tags that identify its actual event", () => {
-  const { films } = momentSources([{ mediaUrl: "https://a/news.mp4", sourcePageUrl: "https://a/catalog/4", kind: "video", title: "Newsreel 1976", description: "Teton Dam breach in Idaho", caption: "dam breach", tags: ["Teton Dam"], categories: ["Idaho"], durationSeconds: 40, width: 640 }], { topic: "Teton Dam", seed: TETON });
+  const { films } = momentSources([{ mediaUrl: "https://a/news.mp4", sourcePageUrl: "https://a/catalog/4", kind: "video", title: "Newsreel 1976", description: "Teton Dam breach in Idaho", caption: "dam breach", tags: ["Teton Dam"], categories: ["Idaho"], durationSeconds: 40, width: 640, licence:"PD" }], { topic: "Teton Dam", seed: TETON });
   assert.equal(films.length, 1);
   assert.equal(films[0].description, "Teton Dam breach in Idaho");
   assert.deepEqual(films[0].tags, ["Teton Dam"]);
+});
+
+test("actual Deepwater new bank: three eye slots choose separate incident/rescue sources instead of HD press and satellite",()=>{
+  const m=(title,caption,page,width)=>({mediaUrl:"https://archive.org/"+encodeURIComponent(title)+".mp4",sourcePageUrl:page,kind:"video",title,caption,width,height:480,durationSeconds:10,licence:"PD"});
+  const base="https://www.dvidshub.net/video/";
+  const clips=[
+    m("Robert Gibbs To Take Your Questions on BP Oil Spill","Deepwater Horizon press briefing", "https://archive.org/press",1280),
+    m("Gulf of Mexico Oil Spill Short Video","Deepwater Horizon spill satellite overview","https://archive.org/satellite",1280),
+    m("Gulf of Mexico Oil Spill","Deepwater Horizon oil slick","https://archive.org/slick",1280),
+    m("Coast Guard hoists a survivor from a ship near the burning Deepwater Horizon","Deepwater Horizon rescue",base+"315069#t=8",960),
+    m("A rescue basket is hauled up to the helicopter","Coast Guard rescue basket near the burning Deepwater Horizon, April 2010.",base+"315069#t=20.3",960),
+    m("Deepwater Horizon burning at night, boats spraying water","Rig burning",base+"315070#t=10",960),
+    m("Fire boats beside the burning rig by day","Boats spray water into the fire and smoke of the Deepwater Horizon, April 2010.",base+"315073#t=90.3",640)
+  ];
+  const out=momentSources(clips,{topic:"Deepwater Horizon",seed:BANK_TOPICS.find(t=>t.id==="deepwater-horizon")}).films;
+  assert.equal(out.length,3);
+  assert.equal(new Set(out.map(x=>x.page.split("#")[0])).size,3);
+  assert.ok(out.every(x=>/dvidshub/.test(x.page)));
+  assert.ok(out.some(x=>/survivor|rescue basket/.test(x.title)));
+});
+
+test("actual Teton source ranking keeps direct breach footage ahead of different-source downstream aftermath",()=>{
+  const m=(title,page,width)=>({mediaUrl:"https://archive.org/"+encodeURIComponent(title)+".mp4",sourcePageUrl:"https://archive.org/"+page,kind:"video",title,width,height:480,durationSeconds:10,caption:title,licence:"PD"});
+  const a=m("The Teton Dam collapsing, dust in the breach","film#t=1",1280),b=m("The flood pouring out through the Teton Dam","film#t=20",960),c=m("Homes under flood water after the Teton Dam failed","other",1280);
+  const out=momentSources([a,b,c],{topic:"Teton Dam",seed:TETON,films:2}).films;
+  assert.deepEqual(out.map(x=>x.title),[a.title,b.title]);
+});
+
+
+test("the Teton bank's quoted newsreel and unknown rights are not downloaded for a release hook",()=>{
+  const m=licence=>({mediaUrl:"https://archive.org/"+licence+".mp4",sourcePageUrl:"https://archive.org/"+licence,kind:"video",title:"Teton Dam breach",width:1280,durationSeconds:8,licence});
+  const x=momentSources([m("QUOTED"),m("unknown"),m("CC BY 4.0"),m("PD")],{topic:"Teton Dam",seed:TETON}).films;
+  assert.deepEqual(x.map(p=>p.license),["PD"]);
 });

@@ -11,7 +11,7 @@ import { BANK_TOPICS } from "./topic-banks.mjs";
 import { topicLocked } from "./topic-lock.mjs";
 import { ARCHIVE_HOSTS } from "./frame-judge.mjs";
 import { offItsLine } from "./after-event.mjs";
-import { MOMENT, momentWindow, onRecord, elsewhere, isDisaster } from "./moments.mjs";
+import { MOMENT, momentWindow, momentSourceFamily, onRecord, elsewhere, isDisaster } from "./moments.mjs";
 
 export const COLD_OPEN = Object.freeze({ withinSeconds: 8, minClimaxAt: 60, leadSeconds: 3, minLeadIn: 20 });
 
@@ -67,7 +67,7 @@ function oldRiverOpening(o,said="") {
 // A concrete evacuation line calls for human-scale evidence when it is
 // available. A satellite view of a spill is geography, not a survivor rescue.
 const RESCUE_LINE = /\b(?:survivors?|rescu\w*|lifeboats?|evacuat\w*|escaped (?:by|from|through|into)|jumped (?:from|off|overboard|into the sea))\b/i;
-const RESCUE_SOURCE = /\b(?:hoist\w*|survivor rescue|rescue helicopter|rescuing|rescue of|survivor (?:from|to safety))\b/i;
+const RESCUE_SOURCE = /\b(?:hoist\w*|survivor rescue|rescue helicopter|rescuing|rescue of|survivor (?:from|to safety)|rescue basket)\b/i;
 /** Actual 722 bank replay contains dated response and press footage in the first minute. @param {any} o */
 function deepwaterOpening(o){return /deepwater[ -]horizon|macondo/i.test(String(o.topic??o.moments?.topic??""));}
 /** Actual Teton 727 source/bank replay. @param {any} o */
@@ -474,6 +474,7 @@ function openOnMoments(video, moments, o) {
   const first = video.find((v) => Number(v.start) < MOMENT_OPEN.firstBy && ["clip", "card"].includes(v.type) && spare(v));
   if (!first) return [];
   const others = video.filter((v) => v !== first && v.type === "clip" && spare(v) && Number(v.start) > Number(first?.start ?? 0) && Number(v.start) < MOMENT_OPEN.untilSeconds);
+  const usedFamilies=new Set();
   for (const v of [first, ...others]) {
     if (!v || !queue.length || done.length >= MOMENT_OPEN.max) continue;
     const need = Number(v.end) - Number(v.start);
@@ -485,9 +486,14 @@ function openOnMoments(video, moments, o) {
     // Use the already verified human-scale moving source first on that line,
     // not for the later question about a warning or a fact about the well.
     const humanPick=RESCUE_LINE.test(spoken)?queue.findIndex((/** @type {any} */ m)=>m.kind==="video"&&RESCUE_SOURCE.test(String(m.title??""))&&fits(m)):-1;
-    const pick=humanPick>=0?humanPick:queue.findIndex(fits);
+    // The bank can hold two adjacent excerpts of one original recording
+    // (new Deepwater night/day clips). Don't use them as two fresh views if
+    // another suitable verified moving source fits. Rescue relevance wins.
+    const fresh=queue.findIndex(m=>m.kind==="video"&&fits(m)&&!usedFamilies.has(momentSourceFamily(m)));
+    const pick=humanPick>=0?humanPick:fresh>=0?fresh:queue.findIndex(fits);
     if (pick < 0) continue;
     const m = queue.splice(pick, 1)[0], moving = m.kind === "video";
+    if(moving)usedFamilies.add(momentSourceFamily(m));
     const sourceIn = moving ? /** @type {number} */ (momentWindow(m, need)) : 0;
     const from = takeSource(v, m, sourceIn, moving);
     done.push({ id: String(v.id), start: Number(v.start), from, moment: String(m.id), ...(moving ? { at: Number(m.at) } : {}), sourceIn });
