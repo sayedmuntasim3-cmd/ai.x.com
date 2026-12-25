@@ -15,6 +15,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **Later the same day:** held scenes take a free shot beside them and second showings give way: Johnstown 28 of 70, Deepwater 29, Teton 18 of the 19 its script says. Repeat shots still open for new scenes: 58, 42, 73 (`commission/needed.json`). St. Francis and Old River have no replayable run.
 - **Not proven:** no real ordered file matched, checked or drawn; floor and margin are guesses.
 
+## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
+
+- **What:** `render/cinema/` builds the real ground of an event (USGS heights and aerial photographs, public domain), puts the structure on it, computes the flood (shallow-water equations) and films it in Blender on free runners: `cinema-3d.yml`, one spec for each place in `engine/data/cinema/`. No model call, no key, no money. First place: Teton Dam, 7 shots, 47 s.
+- **In a film:** a film whose topic is that place shows each shot once, on the line that says it (`render/cinema/cinema-shots.mjs`, through the planned drawings' own door), with "3D RECONSTRUCTION" in the corner, the flood heard under it, and the kit telling the owner to answer Yes to "Altered or synthetic content". The clips live in the bank `cinema-teton-dam`; without them a film is made as before.
+- **Checked:** computed peak about 79,600 m3/s (the script's sources: one to more than two million cubic feet a second, 28,000 to 57,000 m3/s; ours opens in 30 s for the screen, so it is higher; the kit says the timing is shortened). A 30 s test film put the shot on "the crest of the dam sagged" with its label and sound.
+- **Not proven yet:** a whole Teton film with the shots in it.
+
 ## 25 Dec 2026, one picture six times after #703 (claude/pic-distinct, not merged)
 
 - Cause: the names rule had four quiet pictures for 17 shots (Deepwater 725). Most showings 6 -> 4 on a replay; distinct stays 220 (main) of 279. Details and what is not proven: `docs/missions/pictures10/distinct.md`.
