@@ -2877,7 +2877,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // the Edit Director come first), a journey flies on the map, a jump in time wipes with its date, an impact gets one
   // rationed flash, and the count is kept against the film's own target.
   if (!canonical && !process.argv.includes("--no-transitions")) {
-    const { planTransitions } = await import("../engine/src/transitions.mjs");
+    const { planTransitions, restoreAskedTransitions } = await import("../engine/src/transitions.mjs");
+    // What the Edit Director asked for comes first: put back where a later pass took the scene's first shot away.
+    const back = restoreAskedTransitions(timeline.video, chapters.map((c) => c.edit).filter(Boolean));
+    if (back.restored.length) console.log(`transitions the edit asked for, put back: ${back.restored.map((r) => `${r.shot} ${r.kind}`).join(", ")}`);
     const plan = planTransitions(timeline.video, { sfx: timeline.sfx });
     if (plan.changes.length) console.log(`transitions: ${plan.changes.map((c) => `${c.shot} ${c.kind}`).join(", ")}`);
     if (plan.tooMany) timeline.notes.push(`transitions: ${plan.named} named transitions in ${Math.round(timeline.durationSeconds)} s (${plan.perMinute} a minute); the target is at most ${plan.target.max}. A hard cut is the default.`);
