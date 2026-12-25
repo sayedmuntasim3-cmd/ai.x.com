@@ -134,7 +134,7 @@ def ground_mat(name, image, look, near):
     if near:
         P = pos.outputs["Position"]
         fine, mid = k.noise(P, 0.9, 5), k.noise(P, 0.11, 8, 0.62)
-        slope = k.n("ShaderNodeSeparateXYZ", i={0: pos.outputs["True Normal"]}).outputs["Z"]
+        slope = k.n("ShaderNodeSeparateXYZ", i={0: pos.outputs["Normal"]}).outputs["Z"]
         steep = k.math("SUBTRACT", 1.0, k.step(slope, 0.62, 0.84))
         def scan(name, metres, gain=1.0):
             """A photographed surface (Poly Haven, CC0), laid at its real size on any slope."""
