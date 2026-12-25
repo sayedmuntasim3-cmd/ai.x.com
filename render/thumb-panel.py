@@ -344,6 +344,12 @@ def storm(im, f, lay):
     strong = np.where(most > 0.02, (most - a.min(2, keepdims=True)) / np.maximum(most, 0.02), 0)
     # Fire is the colour of the picture; every other loud colour comes down to the calm of a news photograph.
     fire = np.clip((strong - 0.55) / 0.2, 0, 1) * np.clip((a[..., :1] - a[..., 2:] - 0.35) / 0.2, 0, 1) * np.clip((a[..., :1] - a[..., 1:2] - 0.08) / 0.15, 0, 1)
+    # The hottest heart of a flame is nearly white, so by its colour alone it is no fire: it went grey-green inside a hard yellow edge
+    # (film 728, 25 Dec). What is bright, not blue, and has flame around it belongs to the flame.
+    around = np.asarray(Image.fromarray((fire[..., 0] * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(22))).astype(np.float32)[..., None] / 255
+    heart = np.clip((most - 0.6) / 0.2, 0, 1) * np.clip(around * 4 - 0.25, 0, 1) * np.clip((a[..., :1] - a[..., 2:]) / 0.12, 0, 1)
+    fire = np.maximum(fire, heart)
+    fire = np.maximum(fire, np.asarray(Image.fromarray((fire[..., 0] * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(4))).astype(np.float32)[..., None] / 255)
     keep = np.maximum(0.5 + 0.42 * k - 0.22 * np.clip((strong - 0.45) / 0.4, 0, 1), fire)
     o = t + c * keep
     # Bright sky comes down most; the shadows lean blue-green, the failure a little warm.

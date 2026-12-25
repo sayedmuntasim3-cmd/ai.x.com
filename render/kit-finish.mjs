@@ -51,7 +51,8 @@ export function kitFinish(o) {
   const disclosure = ai && !said.includes("Altered or synthetic content") ? `\n\nAltered or synthetic content: ${ai} illustration shot(s) in this film are AI-generated reconstructions, labelled "Illustration" on screen.` : "";
   // Cinema 3D (render/cinema/): a filmed reconstruction looks like footage, so YouTube's rule asks for the same answer.
   const rebuilt = (timeline?.video ?? []).filter((/** @type {any} */ v) => cinemaOf(v)).length;
-  const rebuiltLine = rebuilt && !said.includes("3D reconstruction") ? `\n\n${ai ? "" : "Altered or synthetic content: "}${rebuilt} shot(s) are 3D reconstructions, labelled "3D reconstruction" on screen: the present ground from U.S. Geological Survey heights and aerial photographs, the water computed; its timing is shortened.` : "";
+  const today = (timeline?.video ?? []).filter((/** @type {any} */ v) => cinemaOf(v)?.today).length;
+  const rebuiltLine = rebuilt && !said.includes("3D reconstruction") ? `\n\n${ai ? "" : "Altered or synthetic content: "}${rebuilt} shot(s) are 3D reconstructions, labelled on screen (${today === rebuilt ? "" : `"3D reconstruction"${today ? ' or ' : ""}`}${today ? `"The place today"` : ""}): the present ground from U.S. Geological Survey heights and aerial photographs${today === rebuilt ? "" : ", the water computed; its timing is shortened"}.` : "";
   const description = withCredits(said + disclosure + rebuiltLine, fin.block);
   const advice = [...(kit.advice ?? [])];
   if (rebuilt) advice.push(`${rebuilt} 3D reconstruction shot(s): set "Altered or synthetic content" to Yes in YouTube Studio`);
