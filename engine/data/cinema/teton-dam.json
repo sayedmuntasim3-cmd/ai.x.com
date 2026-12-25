@@ -250,7 +250,8 @@
     "the reservoir broke through",
     "wall disintegrated",
     "the dam was gone",
-    "whole north side is caving in"
+    "whole north side is caving in",
+    "third of the dam broke apart"
    ],
    "sound": "AUTO-AMB-FLOOD"
   },
@@ -331,7 +332,7 @@
     "cubic yards of the dam with it",
     "in less than six hours it was gone",
     "two[- ]thirds of the dam wall",
-    "acre[- ]feet"
+    "cubic yards of the dam"
    ],
    "sound": "AUTO-AMB-FLOOD"
   },
@@ -367,7 +368,8 @@
     "out of the canyon,? it spread",
     "wall of water reached him",
     "flood hit the small farm towns",
-    "the flood (?:headed|raced|moved) down"
+    "the flood (?:headed|raced|moved) down",
+    "the flood swept through the town"
    ],
    "sound": "AUTO-AMB-FLOOD"
   }

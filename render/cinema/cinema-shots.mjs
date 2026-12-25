@@ -10,6 +10,8 @@ import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../../engin
 const DIR = fileURLToPath(new URL("../../engine/data/cinema/", import.meta.url));
 /** What a viewer reads in the corner: a reconstruction is never passed off as footage. */
 export const CINEMA_LABEL = "3D reconstruction";
+/** The shortest time a reconstruction is on screen, seconds. */
+const LEAST = 4.5;
 /** Where a place's clips live among the topic banks (worker/banks-api.mjs). */
 export const cinemaBank = (/** @type {string} */ place) => `cinema-${place}`;
 
@@ -57,7 +59,14 @@ export function cinemaMoments(place, manifest, captions, o) {
       break;
     }
   }
-  return moments.sort((a, b) => a.at - b.at);
+  moments.sort((a, b) => a.at - b.at);
+  // The breaking is told in a few quick lines: each shot gives way to the next one's words, and none is too short to be seen.
+  moments.forEach((m, i) => {
+    const before = moments[i - 1];
+    if (before && m.at < before.at + LEAST) m.at = before.at + LEAST;
+    if (before) before.seconds = Math.min(before.seconds, m.at - before.at);
+  });
+  return moments;
 }
 
 /**

@@ -58,3 +58,9 @@ test("the clips go into the bank, the manifest last, and the shots kept before s
   assert.deepEqual(r.all, ["lake", "fall"]);
   assert.deepEqual(Object.keys(JSON.parse(last).clips), ["lake", "fall"]);
 });
+
+test("shots whose lines come fast follow each other without covering one another", () => {
+  const m = cinemaMoments(place, { clips: { fall: manifest.clips.fall, lake: { ok: true, file: "lake.mp4", seconds: 6 } } }, spoken("the crest of the dam sagged and the reservoir was full"), { url });
+  assert.deepEqual(m.map((x) => x.graphic.data.cinema.shot), ["fall", "lake"]);
+  assert.ok(m[1].at - m[0].at >= 4.5 - 1e-9 && Math.abs(m[0].at + m[0].seconds - m[1].at) < 1e-9, JSON.stringify(m.map((x) => [x.at, x.seconds])));
+});
