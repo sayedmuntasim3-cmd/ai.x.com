@@ -740,6 +740,16 @@ async function renderPage(url, dir, name, stats) {
 }
 
 /**
+ * The kept rows with one picture only once: rows with the same bytes (sha1) are one, and a hand-picked row wins.
+ * @param {any[]} rows @param {Set<string>} [picked]
+ */
+export function onceOnly(rows, picked = new Set()) {
+  const first = new Map();
+  for (const a of [...rows.filter((r) => picked.has(r.id)), ...rows.filter((r) => !picked.has(r.id))]) if (a.sha1 && !first.has(a.sha1)) first.set(a.sha1, a);
+  return rows.filter((a) => !a.sha1 || first.get(a.sha1) === a);
+}
+
+/**
  * A seed's hand-picked pictures (`picks`): each one looked at one by one before it was added, its own page as the source, its caption
  * naming the place, and the crop that cuts the photograph out of the printed page.
  * @param {any} topic
@@ -763,6 +773,46 @@ export function pickAssets(topic) {
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
   });
+}
+
+/**
+ * A seed's hand-picked report drawings (`figures`): one region of one page of a federal investigation's PDF, rendered as a picture
+ * (pdfimages finds no drawing made of vectors, and takes a page's photographs without their labels).
+ * @param {any} topic @param {string} work @param {any} stats
+ */
+export async function figureAssets(topic, work, stats) {
+  /** @type {any[]} */ const found = [];
+  if (!topic.figures?.length) return found;
+  const dir = join(work, "figures");
+  await mkdir(dir, { recursive: true });
+  /** @type {Map<string, string | null>} */ const pdfs = new Map();
+  for (const [id, url, page, [x, y, w, h], title, caption] of topic.figures) {
+    try {
+      if (!pdfs.has(url)) {
+        pdfs.set(url, null);
+        const res = await http(url);
+        if (!res.ok) throw new Error(String(res.status));
+        const file = join(dir, `${pdfs.size}.pdf`);
+        await writeFile(file, Buffer.from(await res.arrayBuffer()));
+        pdfs.set(url, file);
+      }
+      const pdf = pdfs.get(url);
+      if (!pdf) continue;
+      // A letter page at 220 dots per inch.
+      const W = 1870, H = 2420, px = (/** @type {number} */ n) => String(Math.round(n));
+      await run("pdftoppm", ["-f", String(page), "-l", String(page), "-scale-to-x", String(W), "-scale-to-y", String(H), "-x", px(x * W), "-y", px(y * H), "-W", px(w * W), "-H", px(h * H), "-jpeg", "-singlefile", pdf, join(dir, id)]);
+      const buf = await readFile(join(dir, `${id}.jpg`));
+      const probe = probeImage(buf);
+      found.push({
+        id, topic: topic.id, kind: "report-figure", title, caption, categories: [topic.title, "U.S. Chemical Safety Board"],
+        credit: `U.S. Chemical Safety Board investigation report, page ${page} — US government work, public domain`, creator: "U.S. Chemical Safety Board",
+        licence: "US-GOV-PD", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/", source: "report", sourceUrl: `${url}#page=${page}&figure=${id}`, fileUrl: null,
+        pageNumber: page, bankTrusted: true, buffer: buf, width: probe?.width ?? null, height: probe?.height ?? null, durationSeconds: null,
+        year: topic.year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ k) => k.length > 3))].slice(0, 30), names: [],
+      });
+    } catch (error) { stats.errors.push(`figure ${id}: ${error.message}`); }
+  }
+  return found;
 }
 
 /**
@@ -1575,7 +1625,7 @@ async function buildOne(o, seed) {
   // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
   if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
-  await step("picks", () => Promise.resolve([...pickAssets(topic), ...clipAssets(topic)]));
+  await step("picks", async () => [...pickAssets(topic), ...clipAssets(topic), ...(await figureAssets(topic, work, stats))]);
   // Moving footage without hands: a topic with no hand clip gets moments our own eyes accepted from the videos found above.
   await footageMoments(topic, o, stats, harvested, dir);
 
@@ -1589,16 +1639,17 @@ async function buildOne(o, seed) {
 
   for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
-  const crowd = capElsewhere(harvested, new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => p[0])));
+  const crowd = capElsewhere(harvested, new Set([...(topic.picks ?? []), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0])));
   if (crowd) console.log(`  pictures of another structure of the story: ${crowd} left out (the subject has enough of its own)`);
 
-  const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
+  const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0]));
   stats.picked = pickIds;
 
   // The same file found again by a search: the hand-picked record stays.
   const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };
-  const pickPages = new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => pageOf(p[2])));
-  harvested.splice(0, harvested.length, ...harvested.filter((a) => !a || pickIds.has(a.id) || !pickPages.has(pageOf(a.sourceUrl))));
+  const samePage = (/** @type {any} */ x) => pageOf(x).replace("loc.gov/pictures/item/", "loc.gov/item/");
+  const pickPages = new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => samePage(p[2])));
+  harvested.splice(0, harvested.length, ...harvested.filter((a) => !a || pickIds.has(a.id) || !pickPages.has(samePage(a.sourceUrl))));
 
   // Exact duplicates (the same bytes under two names) and near-duplicates (the same file title).
   const byHash = new Map();
@@ -1694,6 +1745,11 @@ async function buildOne(o, seed) {
     for (const a of kept) delete a.lost;
     console.log(`  picks kept: ${chosen.filter((a) => have().has(a.id)).length} of ${pickIds.size}`);
   }
+
+  // The same bytes under two names (a museum files one stereograph several times) is known only after the download.
+  const once = onceOnly(kept, pickIds);
+  stats.refusedDuplicate += kept.length - once.length;
+  kept.splice(0, kept.length, ...once);
 
   const manifest = {
     version: 1,

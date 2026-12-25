@@ -281,6 +281,33 @@
   ],
   "old-river-control": [
       {
+        "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-9d06-4ef8-e053-411ac80adeb3/content",
+        "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-a511-4ef8-e053-411ac80adeb3",
+        "agency": "US Army Engineer Waterways Experiment Station",
+        "report": "H. N. Fisk, Geological Investigation of the Alluvial Valley of the Lower Mississippi River (1944)",
+        "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+        "year": "1944",
+        "figures": [
+          [104, [0.06, 0.03, 0.94, 0.935], "A Harold Fisk map of the Atchafalaya and Mississippi River drainage, one stage in the river's history"],
+          [107, [0.038, 0.05, 0.975, 0.795], "Harold Fisk's air photograph map of old bends and cut-offs of the Mississippi River near Greenville"],
+          [161, [0.15, 0.03, 0.97, 0.915], "Harold Fisk's air view of the Mississippi River flood plain with traces of its ancient bends"],
+          [162, [0.035, 0.035, 0.965, 0.81], "Scars of old Mississippi River bends in Louisiana farmland, traced in Harold Fisk's study"]
+        ]
+      },
+      {
+        "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f9-0e51-4ef8-e053-411ac80adeb3/content",
+        "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-a2c1-4ef8-e053-411ac80adeb3",
+        "agency": "US Army Engineer Waterways Experiment Station",
+        "report": "Geological Investigation of the Atchafalaya Basin and the Problem of Mississippi River Diversion (1952)",
+        "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+        "year": "1952",
+        "figures": [
+          [16, [0.1, 0.07, 0.93, 0.88], "Map of the Atchafalaya basin beside the Mississippi River, from the 1952 study of the diversion"],
+          [22, [0.19, 0.11, 0.9, 0.93], "William Darby's 1816 map of Louisiana showing the Atchafalaya and the Mississippi"],
+          [129, [0.2, 0.11, 0.91, 0.925], "How the banks moved at Old River, where the Atchafalaya takes water from the Mississippi, 1914 to 1951"]
+        ]
+      },
+      {
         "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7069-4ef8-e053-411ac80adeb3/content",
         "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-617d-4ef8-e053-411ac80adeb3",
         "agency": "US Army Engineer Waterways Experiment Station",

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TOPIC_CLIPS } from "../src/topic-clips.mjs";
-import { BANK_TOPICS, EVENT_CLIP_SECONDS, bankLicenceSafe, bankMediaResult, clipRows, isHandClip, qualityOk } from "../src/topic-banks.mjs";
+import { BANK_TOPICS, EVENT_CLIP_SECONDS, HAND_CLIP_SECONDS, bankLicenceSafe, bankMediaResult, clipRows, isHandClip, qualityOk } from "../src/topic-banks.mjs";
 import { classifyLicense } from "../src/documentary-media-fetch.mjs";
 import { FREE_LICENCES } from "../src/film-media.mjs";
 import { clipAssets } from "../../scripts/build-bank.mjs";
@@ -17,7 +17,7 @@ test("every hand-picked moment belongs to a topic, has its own id, a source page
       assert.ok(isHandClip(`topic-bank:${topic}:${id}`), id);
       assert.match(file, /^https:\/\/.+\.mp4$/);
       assert.match(page, /^https:\/\//);
-      assert.ok(Number(year) > 1900 && at > 0 && seconds >= 4 && seconds <= EVENT_CLIP_SECONDS, id);
+      assert.ok(Number(year) > 1900 && at > 0 && seconds >= 4 && seconds <= (from.licence === "QUOTED" ? EVENT_CLIP_SECONDS : HAND_CLIP_SECONDS), id);
       assert.ok(title && caption && credit && from.source && ["PUBLIC-DOMAIN", "CC0-1.0", "QUOTED"].includes(from.licence), id);
     }
   }
@@ -25,7 +25,7 @@ test("every hand-picked moment belongs to a topic, has its own id, a source page
 
 test("a seed's own clips stay beside the list's", () => {
   const dwh = BANK_TOPICS.find((t) => t.id === "deepwater-horizon");
-  assert.equal(clipRows(dwh).length, 51);
+  assert.equal(clipRows(dwh).length, 72);
   assert.ok(isHandClip("dwh-clip-hoist"));
 });
 
