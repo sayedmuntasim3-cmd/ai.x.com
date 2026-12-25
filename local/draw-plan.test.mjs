@@ -1,14 +1,14 @@
 // @ts-check
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MEND, PLAN, checkDrawing, drawingLine, planDrawings, sentences } from "./draw-plan.mjs";
+import { MEND, PLAN, checkBoxes, drawingLine, planDrawings, sentences } from "./draw-plan.mjs";
 import { MOTION_TEMPLATES } from "../render/graphics/motion-kit.mjs";
 import { spokenAt } from "../render/visual-plan.mjs";
 
 const TEXT = "Witnesses believe a steel band on the cable had slipped. After that, the deck stops rising and falling. Instead, it begins to twist. Engineers tied the deck down with heavy cables. Those cables snapped. The steel did not fail because it was weak. The cables held for a day. If the deck had been open, the wind would have passed through. Did anyone listen? The deck was cheaper for two reasons. It used less steel. It was quicker to build.";
 const S = sentences(TEXT);
 const steps = (/** @type {[string, number][]} */ b) => ({ k: "steps", boxes: b.map(([t, s]) => ({ t, s })) });
-const why = (/** @type {any} */ d) => { const c = checkDrawing(d, S); return typeof c === "string" ? c : `kept ${drawingLine(c)}`; };
+const why = (/** @type {any} */ d) => { const c = checkBoxes(d, S); return typeof c === "string" ? c : `kept ${drawingLine(c)}`; };
 
 test("a box stays only when the voice says its words in the sentence it names", () => {
   assert.equal(why(steps([["Steel band slipped", 0], ["Deck stops rising", 1], ["Deck begins to twist", 2]])), "kept Steel band slipped → Deck stops rising → Deck begins to twist");

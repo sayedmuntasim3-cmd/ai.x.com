@@ -55,7 +55,7 @@ function denied(box, s) {
  * One proposed drawing against the voice: the drawing, or the reason it is refused.
  * @param {any} d @param {string[]} S @returns {string | { k: string, head: { t: string, s: number } | null, boxes: { t: string, s: number, held?: boolean }[], lo: number, hi: number }}
  */
-export function checkDrawing(d, S) {
+export function checkBoxes(d, S) {
   if (!d || !["steps", "parts", "barriers"].includes(d.k)) return "not one of the three kinds";
   const boxes = (Array.isArray(d.boxes) ? d.boxes : []).map((/** @type {any} */ b) => ({ t: tidy(b?.t), s: Number(b?.s), ...(d.k === "barriers" ? { held: b?.held } : {}) }));
   const head = d.k === "parts" ? { t: tidy(d.head?.t), s: Number(d.head?.s) } : null;
@@ -109,7 +109,7 @@ const read = (/** @type {string} */ text) => { const a = text.indexOf("{"), b = 
 export async function planDrawings(text, ask) {
   const S = sentences(text), parts = Math.max(1, Math.ceil(S.length / 55)), n = Math.ceil(S.length / parts);
   /** @type {any[]} */ const kept = []; /** @type {[string, any][]} */ const bad = []; /** @type {string[]} */ const refused = [];
-  const take = (/** @type {any} */ d, /** @type {(why: string) => void} */ no) => { const c = checkDrawing(d, S); if (typeof c === "string") no(c); else kept.push(c); };
+  const take = (/** @type {any} */ d, /** @type {(why: string) => void} */ no) => { const c = checkBoxes(d, S); if (typeof c === "string") no(c); else kept.push(c); };
   const list = async (/** @type {string} */ sys, /** @type {string} */ user, /** @type {string} */ key) => { const r = read(await ask(sys, user, true))?.[key]; return Array.isArray(r) ? r : []; };
   for (let a = 0; a < S.length; a += n) for (const d of await list(PLAN, S.slice(a, a + n).map((s, i) => `${a + i}. ${s}`).join("\n"), "d")) take(d, (why) => bad.push([why, d]));
   for (let a = 0; a < bad.length; a += 9) {
