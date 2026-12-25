@@ -110,6 +110,24 @@ function phaseFits(source, shot, o) {
   // selected video record has no separate caption in the timeline.
   if(deepwaterOpening(o)){
     const namedSource=`${title} ${primary}`;
+    // The decoded 728 opening showed a NIST reference-material bottle for
+    // 5.2 s while the voice described the drill-floor incident. The record
+    // is about analytical sampling, not an incident photograph.
+    const labSample=/\b(?:NIST SRM|standard reference material|reference[- ]material|environmental impact analyses|quality control for environmental)\b/i;
+    const labContext=/\b(?:oil sample|crude sample|sample of (?:oil|crude)|reference material|laborator\w*|NIST|chemical analys\w*|environmental impact analys\w*)\b/i;
+    const nistGulfBottle=/^Gulf Oil \(6962088889\)$/i.test(title);
+    if((labSample.test(namedSource)||nistGulfBottle)&&!labContext.test(said))return false;
+    // Do not illustrate a test conducted before the accident with the
+    // aftermath simply because the same sentence mentions the explosion.
+    const recent = String(o.narrationAt?.(Math.max(0,Number(shot.start)-7),Number(shot.end))??said);
+    const preTest=/\b(?:hours? before the explosion|before the (?:explosion|blowout)|negative pressure test|crew ran a test|test designed to|whether the well was safe|the test said)\b/i;
+    const activeIncident=/\b(?:burning|on fire|fire ?boats?|flames?|black smoke|explosion|exploded|sank|sinking)\b/i;
+    const explicitAfter=/\b(?:then (?:came|the rig|it)|the explosion killed|after the explosion|the rig burned|burst into flames|the gas found a spark)\b/i;
+    if(preTest.test(recent)&&preTest.test(said)&&activeIncident.test(namedSource)&&!explicitAfter.test(said))return false;
+    const adjacent=String(o.narrationAt?.(Math.max(0,Number(shot.start)-2),Number(shot.end)+4)??said);
+    const firstMud=/\b(?:mud (?:began |started )?(?:shooting|erupting|gushing|pouring)|mud (?:shot|erupted|gushed|poured))\b/i;
+    if(firstMud.test(adjacent)&&activeIncident.test(namedSource)&&!explicitAfter.test(said)&&
+       !/\b(?:flames?|on fire|burning rig|explosion killed)\b/i.test(said))return false;
     const spillContext=/\b(?:oil spill|oil slick|spilled oil|marine spill|spill extent|satellite|space[- ]based|clean\w*|response|skimm\w*|boom|pollution|surface oil)\b/i.test(said);
     const genericSpill=/\b(?:gulf of mexico oil spill|oil spill short video)\b/i.test(title)&&!/\b(?:rig on fire|burning rig|rescue|survivors?)\b/i.test(title);
     if((genericSpill||/\b(?:oil skimmer|skimming oil|oily water|skimming boom|skimmer head|oil cleanup|spill cleanup)\b/i.test(namedSource))&&!spillContext)return false;

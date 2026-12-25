@@ -343,3 +343,19 @@ test("verified archive clip selection prefers another original recording instead
   const r=coldOpen(v,{topic:"Deepwater Horizon",moments:{moments:[a,b,c]},narrationAt:()=>"The Deepwater Horizon rig was burning."});
   assert.deepEqual(r.video.map(x=>x.url),[a.url,c.url]);
 });
+
+test("decoded 728: reference oil sample and active rig fire are not evidence of the drill-floor incident or earlier safety test",()=>{
+  const sample=shot("bottle",7.333,12.533,{sourceTitle:"Gulf Oil (6962088889)",still:true,licence:"PD",coldOpen:true});
+  const flame=shot("flame",46.133,49.733,{sourceTitle:"Fire boats spray the burning Deepwater Horizon, close view",licence:"PD"});
+  const night=shot("night",49.733,53.333,{sourceTitle:"Flames over the Deepwater Horizon at night, close view",licence:"PD"});
+  const later=shot("later",80,84,{sourceTitle:"Black smoke hides the burning Deepwater Horizon rig",licence:"PD"});
+  const records=[{url:sample.url,caption:"Gulf Oil: collected from the Macondo well and measured by NIST. NIST SRM 2779 provides reference material."}];
+  const narrationAt=(a,b)=>b<20?"At about nine forty-five, mud began shooting out of the drill floor.":b<53?"In the hours before the explosion, the crew ran a test designed to tell them whether the well was safe.":b<60?"The crew ran a test designed to tell them whether the well was safe.":"The rig burned for two days.";
+  const r=coldOpen([sample,flame,night,later],{topic:"deepwater-horizon",records,narrationAt});
+  assert.ok(r.phaseUnverified.some(v=>v.id==="flame"));assert.ok(r.phaseUnverified.some(v=>v.id==="night"));
+  assert.ok(r.phaseUnverified.some(v=>v.id==="bottle"));
+  const lab=coldOpen([sample],{topic:"deepwater-horizon",records,narrationAt:()=>"NIST measured an oil sample for environmental impact analyses."});
+  assert.equal(lab.phaseUnverified.length,0);assert.equal(lab.video[0].url,sample.url);
+  const fire=coldOpen([{...flame,coldOpen:true}],{topic:"deepwater-horizon",narrationAt:()=>"The test said it was safe. Then the gas found a spark."});
+  assert.equal(fire.phaseUnverified.length,0);
+});
