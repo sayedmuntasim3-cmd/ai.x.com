@@ -29,6 +29,10 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, round 7 complete (`round7.jsonl`, all words right in the best readings): **man = m02-209, seed 6** (`pure-m02-209.mp3`: 10.3 st inside a phrase, 2.58 phrase to phrase, loudness 1.68, pauses 0.51,
+  172 Hz, mos 3.91: the first clip inside the human range on all four). New Documentary untouched 6.8-7.5 / 1.5-2.2 / 1.5-1.8, mos 3.96-4.25: stays strong. Women f18-320, f02-209, f18-310 only
+  4.6-7.4, mos 3.6-3.8: not good enough yet. Kokoro voices (Jisan, Rim, Maya, Cedar, Finn, Wren) all have loudness 0.4-0.6 and pauses 0.2-0.3: same force every phrase, the likely "robot" in a long film. Emon 6.0 / 2.12 / 1.11 / 0.29.
+  Next: the woman (round 9, and 96 designs made on the session's machine), then one PR: new voices are only a reference file + its row, `render/documentary-voice.mjs` already reads this way.
 - 25 Dec, round 7 so far: **man m02-203 is alive on every reading** (4 seeds: 8.4-10.0 st inside a phrase, 1.6-2.1 from phrase to phrase, loudness 1.1-1.7, pauses varied 0.5; two human
   narrators 5.9-11.1 / 2.5-2.7 / 1.5-1.6), 160 Hz, so light, mos 3.81-3.89. m02-209 (same persona, a public radio storyteller) is alike. So round 9 designs women on that persona.
   Women so far: f18-320 6.6 / 1.9 / 2.1; the voice-audit session's design f1 is also lively (7.6). The owner wants men AND women AND the old favourites decided together.
