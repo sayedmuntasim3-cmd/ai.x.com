@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isFragment, wholePhrase, wholeCardText, wordsOf } from "../src/card-text.mjs";
+import { isFragment, shortenCards, wholePhrase, wholeCardText, wordsOf } from "../src/card-text.mjs";
 
 const w = (s, t0 = 0) => s.split(" ").map((text, i) => ({ text, start: t0 + i * 0.4, end: t0 + i * 0.4 + 0.35 }));
 const WORDS = [...w("The rods were arranged so that each held one walkway."), ...w("Let's start with the engineering of the connection, because that is where it failed.", 5)];
@@ -44,4 +44,16 @@ test("two cards in a row that widen to the same sentence become one held card", 
   assert.equal(video.length, 2);
   assert.equal(video[0].end, 3.4);
   assert.equal(video[0].frames, 60);
+});
+
+test("the title its brief wrote stays the title: never widened to the sentence, never given up as a cut phrase (Deepwater 51662354523)", () => {
+  const card = () => ({ id: "SC0004-1", type: "card", shotType: "title", brief: 'R1 title card "Deepwater Horizon well"', text: "Deepwater Horizon well", start: 0, end: 3.5 });
+  const captions = [{ start: 0, end: 5, text: "The Deepwater Horizon well burned for two days and sank into water a mile deep." }];
+  const video = [card()];
+  assert.equal(wholeCardText(video, captions).fixed.length, 0);
+  shortenCards(video);
+  assert.equal(video[0].text, "Deepwater Horizon well");
+  assert.equal(video[0].noPhrase, undefined);
+  // The same words as an ordinary card of words are still widened.
+  assert.equal(wholeCardText([{ ...card(), shotType: "kinetic-type" }], captions).fixed.length, 1);
 });

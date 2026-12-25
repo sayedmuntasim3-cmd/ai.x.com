@@ -125,3 +125,15 @@ test("a print's colour is faint or warm; a sea seen from the air is neither", as
   assert.ok(printTint(flat(150, 120, 80)), "a strong sepia print");
   assert.ok(!printTint(flat(70, 110, 140)), "a blue sea is a colour photograph");
 });
+
+test("a shot as long as its clip, to a hundredth, is clean, not refused with no reason (Deepwater run 51662354523)", () => {
+  // 4.97 s clip, 145 frames: the renderer asks for (4.97 - 4.8333) rounded to 0.14, past 4.97 - 4.8333.
+  const probe = { regions: [], frames: [], duration: 4.97, span: 30 };
+  const at = planStart(probe, { from: 0.14, need: 145 / 30 });
+  assert.deepEqual([at.clean, at.start, at.problem], [true, 0.14, ""]);
+  const past = planStart(probe, { from: 3, need: 145 / 30 });
+  assert.equal(past.clean, false);
+  assert.ok(past.problem, "a refusal always says why");
+  const black = planStart({ ...probe, regions: [{ start: 1, end: 2 }] }, { from: 0.14, need: 145 / 30 });
+  assert.equal(black.clean, false, "black inside is still refused");
+});
