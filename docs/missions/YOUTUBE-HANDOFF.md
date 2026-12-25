@@ -25,9 +25,10 @@ A 3.5-minute Deepwater video **made with ChatGPT, not here**. What it did wrong:
 same as deleting and can be undone.
 
 ## Open, in order
-1. **The hook in code.** Rules are written, code is not: one question inside 20 s, no 15 s of explanation without a person, a danger or a clock. The
+1. **The hook in the finished film.** The scripts and `local/script-check.mjs` follow the rules since 25 Dec (question inside 20 s in all five v5
+   scripts; Old River still names no person before 5:12, and lectures of 16-25 s remain near 1:15-2:00). The film's own critic does not yet: one question inside 20 s, no 15 s of explanation without a person, a danger or a clock. The
    session of #697 owns `opening-hook.mjs`; after it merges, measure "seconds to the first question" and "longest lecture" in `story-brief` or the critic.
-2. **Look at the thumbnails of the next finished film.** So far they were drawn again from old films' pictures, never in a new full run.
+2. **Look at the thumbnails of the next finished film:** run 51835145964 (id 751, Deepwater v5 with the OLD opening), started 25 Dec 19:12 UTC.
 3. **More drawn parts** when a film needs one: a dam's foundation sliding (St. Francis), a tank wall (Boston molasses), a deck twisting (Tacoma).
 4. Studio's rulebook, sections 7-12, was never pasted. He types "continue" there; put each line in the rules with a verdict.
 5. After 5-10 uploads with 500 impressions or more each: our own numbers replace the guesses.

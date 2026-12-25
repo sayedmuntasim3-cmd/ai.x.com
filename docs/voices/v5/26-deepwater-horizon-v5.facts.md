@@ -44,3 +44,5 @@ The Coast Guard report (Volume I, dco.uscg.mil) refused the download (403) and w
 | Halliburton destroyed evidence plea; over $20bn settlement; $65bn+ costs | S4 | confirmed (Wikipedia only) |
 | Drilling pause of about six months (May to October 2010); agency split into revenue, leasing and enforcement | S8, S9 | confirmed |
 | 'Normalization of deviance': Diane Vaughan, Challenger (the soda and straw lines are analogies, not facts) | S10 | confirmed |
+
+Opening re-ordered on 25 Dec 2026 by `docs/research/YOUTUBE-RULES.md` section 4: the stakes and one question inside 20 seconds. It uses only facts of this table.

@@ -122,6 +122,13 @@ test("a designed card with nothing drawn fails the diagram builder; real text pa
   assert.ok(inkOf(text, W, H).ink > 0.05);
 });
 
+test("a flying map is read once its pin has landed; one that never draws anything still fails", () => {
+  const dark = solid(10, 10, 10), pin = solid(10, 10, 10);
+  for (let y = 20; y < 26; y += 1) for (let x = 20; x < 50; x += 1) { const i = (y * W + x) * 3; pin[i] = pin[i + 1] = pin[i + 2] = 240; }
+  const r = film(5, (i, k) => (i === 1 ? (k >= 5 ? pin : dark) : i === 2 ? dark : clean(i)), (i) => (i === 1 || i === 2 ? { type: "card", url: null, graphic: { template: "geomap", data: {} } } : {}));
+  assert.deepEqual(role(r, "animation-diagram-builder").findings.map((f) => f.shot), ["S3"]);
+});
+
 test("storyPlace: a Moon picture on the launch lines belongs to the landing", () => {
   const lines = [
     { start: 0, end: 30, narration: "The Saturn V stood on the pad. Ignition. The engines lit and the rocket began to rise." },

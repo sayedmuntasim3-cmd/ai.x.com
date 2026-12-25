@@ -2,6 +2,15 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, the morning the dam broke, filmed shot by shot (branch `claude/pensive-hawking-gogriu`)
+
+- **Measured on the owner's Teton film (run 51775456023):** 49% stills, 20% moving footage, 28% cards that hardly move (change per quarter second 0.3, footage 5.8). Three stretches of 76 to 99 s had no moving picture at all: 10:39 (the leak itself, the tensest minute), 23:32, 25:17.
+- **Water that is no flood** (`render/cinema/seep.py`): a leak finds its own way down by steepest descent, soaks the earth, eats a gully, clouds the still water below. `dry` shows a dam as it stood afterwards.
+- **Five new Teton shots:** `night` (no one kept watch), `muddy`, `spot`, `hole`, `gap` (never rebuilt). A close-up of the muddy spring looked painted and was thrown out.
+- **St. Francis Dam, from its name alone: done** (run 51835901258): three clips, no jump between frames, looked at.
+- **Renders** of other shots or places, and storing clips, no longer cancel each other.
+- **Still open:** 23:32 and 25:17 (hearings, money, laws) have no place to film; they need moving pictures of another kind.
+
 ## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
 
 - **Owner, after watching the Teton film (run 51775456023):** the hook and the retention are bad, and "Internet Archive" stands on the pictures. He is right: the first minute was 6 s of blurred tape, 18.6 s of cards and a tourist film titled "Utah!"; over the whole film only 8 to 27% of each 3 minutes was moving footage. **Our retention score gave that 9.4: do not trust it** (hook team, #697).
@@ -83,6 +92,21 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - 54 % of the pictured lines are things no photograph can show; the drawing plan for any script is BOSS 2's work.
 - **Not proven:** the names rule in a finished film; open: the Texas City line shows the Deepwater fire.
 
+## 25 Dec 2026, third Deepwater film (run 51698831831, code aadad1c5), #701 and #705 merged
+
+- 8.6 (7.99 without the four counted scores); before it 8.47 / 7.82. Hook 6 -> 8.6 (title at 23.9 s), thumbnail 7.8 -> 8.7, pictures 5.8 -> 6, animation 6, grade 7. Motion fell 8.2 -> 6. Not Ready.
+- Motion: one photograph without the `still` mark was joined up to 6.23 s against the limit of 6. The join now knows a photograph by its file.
+- Short number cards ("2 miles", 1 s) could be read for about 0.4 s. The build now shortens with the card, the way out is shorter and short words are larger. Seen on stills.
+- Three maps called "nothing drawn" were drawn: the check read them in mid-flight over open sea. A map is now read four fifths through. On this film's master the three are gone and the faint "2 miles" card is still caught, so cards drawn stays honest.
+- The last three are not yet seen on a film.
+
+## 25 Dec 2026, fourth Deepwater film (run 51779704511, voice 728, code c76b6a61 = #708 on main 9b2daa89)
+
+- 8.64 (8.07 without the four counted scores); before it 8.59 / 7.99. Animation 6 -> 8.2 (103 of 103 cards drawn, 39 % drawings). Pictures fell 6 -> 4.5, motion 6, grade 7, the rest the same. Not Ready.
+- Hook 8.6 on this film and on the one before it (not the same code).
+- Pictures: 165 distinct of 260 (before: 225 of 280). Not from #708: a replay of the plan gives 171 of 285 pictures with it and without it. On main 9be8f10b with #708 it is 171 of 283, so the newer picture work does not bring them back yet.
+- Motion: the plan keeps every still to 6 s. One 5 s clip had been joined up to 6.8 s, its file was too short, and a photograph took the whole 6.77 s. Next: a clip is never joined past its own length. One frozen stretch: maps and counted cards stand still once settled.
+
 ## 25 Dec 2026, second Deepwater film (run 51662354523, code 0c03095b), #699 merged
 
 - 8.47 (7.82 without the four counted scores); before it 7.89 / 6.99 and 7.94 / 7.02. Motion 6 -> 8.2, grade 3 -> 7, animation 5 -> 6, pictures 4.6 -> 5.8, thumbnail 8.7 -> 7.8. Hook still 6. Not Ready. The picture team's third join (#698) was not in it.
@@ -144,6 +168,10 @@ shows them, wears the chosen one on the player and keeps looking until the deliv
 Not yet seen: a new film whose thumbnails arrive before it. The judge now counts the thumbnails' photographs, not their files: Deepwater 51495794150 has 2, not 3, so its thumbnail score of 8.7 was too high.
 25 Dec: full self-test films draw their thumbnails before the film is sent (run 51599706635; a self-test sends nothing, so arrival at the studio is unproven). Deepwater 51698831831 wore "11 DEAD"
 on a photo titled "BSEE 10 Years After Deepwater Horizon"; a title that says "years after" now goes last, like a later date. Redrawn from that film's own pictures: three of the real fire.
+Next film (51779704511, with that rule): the third thumbnail was a labelled diagram titled only "Deepwater-july-contain". The picture eyes now measure "drawn" (diagram, map, chart, newspaper, cartoon) and
+from 0.4 on it is no thumbnail. Over 174 real candidates of 24 runs: drawings and printed pages 0.49-0.99, photographs 0.33 at most (a captioned Tacoma print), nearly all under 0.05.
+A count of the dead on a calm picture of today ("22,000 DEAD" on a modern freighter, "10 DEAD" on a cooling plant) is no longer made: in a film about a work that stands it needs a black and white picture or a title that
+shows harm (`deadBelong`). A picture no line may stand on takes no place, so Panama still gets three, all of the canal being built. Redrawn and looked at: Panama, Channel Tunnel, Hoover; Deepwater, Morandi and Surfside keep theirs.
 
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
@@ -786,3 +814,8 @@ Same day: Johnstown +17 pictures without people (LOC, HABS/HAER, Sanborn 1886), 
 Film 728's thumbnails drawn again with main's code (thumbs-redo run 51835178889): one real fault, the white-hot middle of the fire went grey-green
 inside a yellow edge. Fixed in `storm()` (`render/thumb-panel.py`). New full film with the new look started on main: run 51835145964 (id 751,
 Deepwater v5, self-test). Its own thumbnails are drawn without this fix; redo them with thumbs-redo when it ends.
+
+## 25 Dec 2026: the five v5 scripts open by the YouTube rules (claude/adoring-hopper-fn9f79)
+First question at 0:18-0:20 (was 0:25-1:17), one question and not three, stakes first, a named person inside a minute in four of five. Same facts in a new
+order. `local/script-check.mjs` now reports the opening rules with times; a test holds the five scripts to them. No film has been made from the
+new openings yet, and no viewer number proves them.
