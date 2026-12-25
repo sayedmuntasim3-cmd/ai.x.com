@@ -29,6 +29,8 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, round 5 done: `round5-site.jsonl` (12 voices, whole passage), `round5-takes.jsonl` (456 single lines of four voices). `pick.py` joins the best reading of each line.
+  Round 5b = run 51730418857. PR 706 (Ember back as "Maya") is merged, so the platform now offers five voices.
 - 25 Dec, round 5 = run 51726443115 (12 voices on `passage-long.txt` plus the director's takes). The owner: "there are many more voices on my platform, look for them all".
   Found and queued as round 5b: the warm voice A (`render/warm-voice`, his own pick of 22 Dec, on no picker), Jasper, Atlas, Sage, Ivy, the 22 unused Kokoro blends
   (`engine/src/voice-candidates.mjs`), and all American voices of the licensed Phonon catalogue (Emon and Zoey come from it).
