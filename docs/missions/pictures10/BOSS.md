@@ -1,4 +1,10 @@
-# Picture Boss: where it stands (24 Dec 2026, 20:50 UTC). Resume here
+# Picture Boss: where it stands (25 Dec 2026, 02:35 UTC). Resume here
+
+## Newest (replaces what differs below)
+- **Proof film 726: 8.2, pictures 5.3; film 725: 8.5, pictures 5.8.** Longer shots (d8) are taken back out; they stay on their branch.
+- **#703 (`claude/pictures-truth`, 3721d1ac) = #700 + names rule + two judges + subject of a topic.** One click brings in both; #700 closes itself then. After the merge: production check, then build from main, one topic a run: johnstown-flood, st-francis-dam, oroville-dam, vajont, molasses, and look at each sheet.
+- Drawings, also the automatic plan for any script, belong to BOSS 2 (their PR #702; then a Teton film from main). Start no film before theirs ends. Teton is then the next measure for pictures too: 40 shots by eye, never the machine's number alone.
+- All Downs (1-9) closed. Open for my team: own pictures for Silver Bridge and Old River; quiet pictures without people for Deepwater; another event named in a line (Texas City); 140 same-picture pairs.
 
 ## Now (this section replaces older lines below where they differ)
 - Rules: `AGENTS.md` on main (at most 2 working sessions, done = merged, `docs/WORK-LOG.md` entry with every join).
