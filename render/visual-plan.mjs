@@ -119,10 +119,11 @@ export function applyVisualPlan(video, plan, o = {}) {
 
 /**
  * The transition the editor asked for into a scene goes to the first shot that scene has left, when a drawing took its first one or ran
- * over its start (Johnstown, run 51658502740: 19 of 54 transitions gone, most of them so).
+ * over its start (Johnstown, run 51658502740: 19 of 54 transitions gone, most of them so), or when a weak first picture gave its seconds to
+ * the shot before (engine/src/weak-joins.mjs; Teton 727: 16 of 60).
  * @param {any[]} was @param {any[]} out changed in place
  */
-function keepSceneCuts(was, out) {
+export function keepSceneCuts(was, out) {
   const seen = new Set();
   for (const v of was) {
     const scene = String(v.scene ?? "");

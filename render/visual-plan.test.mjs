@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
-import { applyVisualPlan, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
+import { applyVisualPlan, keepSceneCuts, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
+import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
 // The script writes its numbers out for the voice: "ninety-six million", "nine forty-one", "half past nine" are 96, 9:41 and 9:30 on a drawing.
@@ -168,4 +169,16 @@ test("the editor's transition into a scene stays when a drawing takes the scene'
   const flashes = video.map((v, i) => (i === 11 || i === 12 ? { ...v, transition: "flash" } : v));
   const r = plan("one two three four", flashes).video.filter((v) => v.transition === "flash");
   assert.ok(r.every((v, i) => i === 0 || v.start - r[i - 1].start >= 10 || v.start === 72), "no flash is moved next to another");
+});
+
+test("a weak first picture given to the shot before leaves its transition to the scene's next shot", () => {
+  const was = [
+    { id: "A-1", scene: "A", type: "clip", url: "a", start: 40, end: 43, frames: 90, relevance: 0.5 },
+    { id: "B-1", scene: "B", type: "clip", url: "b", start: 43, end: 45, frames: 60, relevance: 0.1, transition: "whip" },
+    { id: "B-2", scene: "B", type: "clip", url: "c", start: 45, end: 49, frames: 120, relevance: 0.5 },
+  ];
+  const { video } = joinWeakShots(was);
+  assert.deepEqual(video.map((v) => v.id), ["A-1", "B-2"]);
+  keepSceneCuts(was, video);
+  assert.equal(video[1].transition, "whip");
 });
