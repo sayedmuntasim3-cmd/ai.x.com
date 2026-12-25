@@ -366,11 +366,11 @@ def main():
         r0 = b["width1"] / 2 + 190
         i0, i1 = np.searchsorted(ax, [by - r0, by + r0]); j0, j1 = np.searchsorted(ax, [bx - r0, bx + r0])
         i0, i1, j0, j1 = max(0, i0), min(n - 1, i1), max(0, j0), min(n - 1, j1)
-        hole[i0 + 1:i1, j0 + 1:j1] = True
+        hole[i0 + 2:i1 - 1, j0 + 2:j1 - 1] = True
         ay, axx = np.linspace(ax[i0], ax[i1], (i1 - i0) * 2 + 1), np.linspace(ax[j0], ax[j1], (j1 - j0) * 2 + 1)
         PX, PY = np.meshgrid(axx, ay); pn = F.sample(g["near"], half, PX, PY); pz, pd = F.with_dam(s, pn, PX, PY); PA, PC = F.dam_axes(s, PX, PY)
-        e = np.zeros_like(pz); e[0], e[-1], e[:, 0], e[:, -1] = 1, 1, 1, 1  # the rim lies a hair under its neighbour: no crack
-        pz = pz - e * 0.6
+        e = np.zeros_like(pz); e[:2], e[-2:], e[:, :2], e[:, -2:] = 1, 1, 1, 1  # the rim runs on a hair under its neighbour: no crack
+        pz = pz - e * 0.12
         q = np.meshgrid((ay + half) / (2 * half) * sn - 0.5, (axx + half) / (2 * half) * sn - 0.5, indexing="ij")
         fr = F.smooth_noise(*pz.shape, 5, 21) * 0.10 + F.smooth_noise(*pz.shape, 2, 22) * 0.06
         prough = map_coordinates(rough0, q, order=1, mode="nearest") + fr

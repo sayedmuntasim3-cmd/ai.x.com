@@ -52,7 +52,7 @@
  "sim": {
   "cell": 2.5,
   "warm": 1,
-  "seconds": 64,
+  "seconds": 66,
   "every": 0.125,
   "manning": 0.045
  },
@@ -117,6 +117,13 @@
      1590,
      26
     ]
+   ],
+   "say": [
+    "reservoir began to fill",
+    "creating a reservoir",
+    "farmland of southeastern idaho",
+    "reservoir was (?:nearly|almost) full",
+    "passed one foot a day"
    ]
   },
   {
@@ -146,6 +153,13 @@
      1592,
      26
     ]
+   ],
+   "say": [
+    "design was an earth fill dam",
+    "earthen dam is",
+    "dam itself was essentially complete",
+    "dam was finished",
+    "three hundred (?:and )?(?:five|ten) feet high"
    ]
   },
   {
@@ -175,6 +189,12 @@
      1594,
      38
     ]
+   ],
+   "say": [
+    "crest of the dam sagged",
+    "crest (?:sagged|fell|collapsed)",
+    "began to carry away the dam",
+    "embankment was washing out"
    ]
   },
   {
@@ -204,13 +224,19 @@
      1572,
      32
     ]
+   ],
+   "say": [
+    "the reservoir broke through",
+    "wall disintegrated",
+    "the dam was gone",
+    "whole north side is caving in"
    ]
   },
   {
    "id": "low",
    "look": "noon",
    "seconds": 7,
-   "simAt": 28,
+   "simAt": 36,
    "speed": 1.5,
    "camera": [
     [
@@ -233,6 +259,11 @@
      1588,
      24
     ]
+   ],
+   "say": [
+    "cubic feet of (?:water|water per second) poured",
+    "million cubic feet of water",
+    "flow of niagara"
    ]
   },
   {
@@ -262,6 +293,12 @@
      1572,
      28
     ]
+   ],
+   "say": [
+    "cubic yards of the dam with it",
+    "in less than six hours it was gone",
+    "two[- ]thirds of the dam wall",
+    "acre[- ]feet"
    ]
   },
   {
@@ -291,7 +328,20 @@
      1550,
      34
     ]
+   ],
+   "say": [
+    "out of the canyon,? it spread",
+    "wall of water reached him",
+    "flood hit the small farm towns",
+    "the flood (?:headed|raced|moved) down"
    ]
   }
+ ],
+ "aliases": [
+  "teton dam",
+  "teton dam failure",
+  "teton dam collapse",
+  "teton dam disaster",
+  "teton dam flood"
  ]
 }

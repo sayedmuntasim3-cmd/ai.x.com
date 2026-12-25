@@ -202,10 +202,10 @@ def main(spec_file, d):
             gy, gx = np.gradient(np.where(wet, h + bed, 0) * 1.0, dx)
             steep = np.where(wet, np.hypot(gx, gy), 0).clip(0, 1.2)
             front = np.where(wet & (h < 2.5) & (sp > 4), 1.0, 0)
-            src = ((sp - 5) / 22).clip(0, 1) ** 2 * (0.12 + steep * 0.9) + 0.25 * front
+            src = ((sp - 5) / 22).clip(0, 1) ** 2 * (0.22 + steep * 1.0) + 0.25 * front
             carry(foam, u, v, dx, tick, tmp); foam, tmp = tmp, foam
             carry(mud, u, v, dx, tick, tmp); mud, tmp = tmp, mud
-            mud = np.clip(mud + ((sp > 5) & (c < 40)) * tick * 0.8, 0, 1) * wet
+            mud = np.clip(mud + ((sp > 5) & (c < 6)) * tick * 0.45, 0, 1) * wet
             foam = np.clip(foam * math.exp(-tick / 6) + src * tick * 1.5, 0, 1) * wet
             for k in range(2):
                 ph[k] += tick
