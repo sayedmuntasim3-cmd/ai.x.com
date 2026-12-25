@@ -1,0 +1,37 @@
+name: Hook proof source recovery (one time)
+on:
+  push:
+    branches: ['codex/longform-hook-evidence-continuation-24dec']
+    paths: ['.github/workflows/hook-proof-recovery.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/longform-hook-evidence-continuation-24dec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 51599706635
+          github-token: ${{ github.token }}
+          name: prep-00000000-0000-4000-8000-000000000722
+          path: existing-source
+      - name: Copy only the existing narration, without synthesis or mixing
+        run: |
+          set -eu
+          test -s existing-source/in.wav
+          mkdir recovery
+          cp existing-source/in.wav recovery/in.wav
+          if test -s existing-source/run/master/dry.wav; then
+            cp existing-source/run/master/dry.wav recovery/dry.wav
+          fi
+          (cd recovery && sha256sum *.wav > SHA256SUMS)
+          ls -lh recovery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hook-proof-existing-narration-722
+          path: recovery/
+          retention-days: 1
+          if-no-files-found: error
