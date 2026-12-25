@@ -178,3 +178,24 @@ test("final cinema placement rejects an overlap shift past a spoken phase reset"
   assert.equal(safe.placed[0].at,6);
   assert.equal(safe.video[1].end,11);
 });
+
+test("every shot of every place can be filmed: its look exists, its path has a clock, its words are a pattern", () => {
+  for (const p of cinemaPlaces()) for (const s of p.shots) {
+    assert.ok(p.looks[s.look], `${p.id} ${s.id}: look ${s.look}`);
+    assert.ok(s.seconds >= 4.5 && s.seconds <= 10, `${s.id}: ${s.seconds} s`);
+    if (Array.isArray(s.camera)) { assert.equal(s.camera[0][0], 0, s.id); assert.equal(s.camera.at(-1)[0], s.seconds, s.id); assert.ok(s.camera.every((/** @type {any[]} */ k) => k.length === 8), s.id); }
+    assert.ok(s.say.length > 0 && s.say.every((/** @type {string} */ w) => new RegExp(w)), s.id);
+    if (s.seeps || s.dry) assert.ok("simAt" in s, `${s.id}: only the ground round the breach can change, so it needs simAt`);
+  }
+});
+
+test("every post-failure Teton state including the new gap respects the rewind; new intact states remain usable", () => {
+  const teton = placeForTopic("Teton Dam Failure");
+  const guarded = new Set(teton.phaseStops.flatMap(r=>r.shots));
+  assert.deepEqual(teton.shots.filter(s=>s.simAt>0 && !guarded.has(s.id)).map(s=>s.id),[]);
+  for (const id of ["night","muddy","spot","hole"]) assert.equal(guarded.has(id),false);
+  const selected={clips:{gap:{ok:true,file:"gap.mp4",seconds:7},night:{ok:true,file:"night.mp4",seconds:7}}};
+  const captions=[...spoken("the dam was never rebuilt",4),...spoken("for about a month before the Teton Dam failed",8),...spoken("no one kept watch through the night",25),...spoken("the dam was never rebuilt",60)];
+  const m=cinemaMoments(teton,selected,captions,{url});
+  assert.deepEqual(m.map(x=>[x.graphic.data.cinema.shot,x.at]),[["night",25],["gap",60.4]]);
+});
