@@ -3,8 +3,9 @@
  *
  * Saved films of 25 Dec 2026: 8 of 29 moving shots of Deepwater (run 51662354523) and 23 of 115 of Teton (run 51591905593) replayed
  * seconds already shown, mostly because every pass gives a clip the same in-point. This is the last pass that reads in-points, so it sees
- * what is really on screen. In this order: another piece of the same file; an unused spare the picture step ranked for that shot; the shot
- * beside it runs on. A spare may also be a bank picture already looked at for these words. With none of these the shot stays and is named: an empty or a wrong picture is worse.
+ * what is really on screen. In this order: another piece of the same file; a spare or bank picture that fits the words at least as well as
+ * the clip did and has not been shown (a weak still is no gain); the clip itself once more, when its first showing is at least three
+ * minutes back; the shot beside it runs on. With none of these the shot stays and is named: an empty or a wrong picture is worse.
  */
 import { offeredTo } from "./bank-lines.mjs";
 import { offItsLine } from "./after-event.mjs";
@@ -12,10 +13,13 @@ import { fillMove, spokenOver } from "./blank-shots.mjs";
 import { SPLIT_OVER, isVideoUrl, quotedComment } from "./split-shots.mjs";
 import { WEAK_JOIN } from "./weak-joins.mjs";
 import { wearRecord } from "./credit-chips.mjs";
+import { pictureKeys } from "./picture-identity.mjs";
 import { WINDOW_GAP } from "./footage-variety.mjs";
 
 /** Overlap below this is a cut on the same frame, not a replay. */
 const SLACK = 0.1;
+/** A clip with no unshown piece may be seen a second time, once, this long after it was first seen. */
+export const RETURN_AFTER = 180;
 const fileOf = (/** @type {any} */ url) => String(url ?? "").replace(/[?#].*$/, "");
 export const movingShot = (/** @type {any} */ v) => Boolean(v && v.type === "clip" && v.url && !v.still && isVideoUrl(v.url));
 const seconds = (/** @type {any} */ v) => Number(v.end) - Number(v.start);
@@ -58,7 +62,7 @@ export function replayedShots(video) {
  * @param {any[]} video the shots in time order (not changed)
  * @param {{ duration: (url: string) => Promise<number | null>, firstSecond?: (url: string, length: number) => number, fps?: number, keep?: string[],
  *   refuse?: (url: string) => boolean, onSpare?: (v: any, spare: any) => void }} o
- * @returns {Promise<{ video: any[], changed: { id: string, how: "piece" | "spare" | "before" | "after", from: string, to: string }[], left: string[] }>}
+ * @returns {Promise<{ video: any[], changed: { id: string, how: "piece" | "spare" | "return" | "before" | "after", from: string, to: string }[], left: string[] }>}
  */
 export async function ownSeconds(video, o) {
   const fps = o.fps ?? 30;
@@ -68,23 +72,29 @@ export async function ownSeconds(video, o) {
   const moves = out.filter((v) => v.move).map((v) => v.move);
   /** @type {Map<string, number[][]>} seconds of each file already on screen */
   const used = new Map();
-  const onScreen = new Set(out.filter((v) => v.url).map((v) => fileOf(v.url)));
+  const namesOf = (/** @type {any} */ c) => [fileOf(c.url ?? c.mediaUrl), ...pictureKeys({ url: c.url ?? c.mediaUrl, sourcePageUrl: c.sourcePageUrl })];
+  const onScreen = new Set(out.filter((v) => v.url).flatMap(namesOf));
+  /** @type {Map<string, number>} when each file is first on screen */
+  const first = new Map();
+  for (const v of out) if (movingShot(v) && !first.has(fileOf(v.url))) first.set(fileOf(v.url), Number(v.start));
+  /** @type {Set<string>} files that have had their one return */
+  const returned = new Set();
   const free = (/** @type {string} */ url, /** @type {number} */ a, /** @type {number} */ b, gap = 0) => !(used.get(fileOf(url)) ?? []).some(([x, y]) => Math.min(b + gap, y) - Math.max(a - gap, x) > SLACK);
   const take = (/** @type {any} */ v) => { const k = fileOf(v.url); used.set(k, [...(used.get(k) ?? []), rangeOf(v)]); };
   /** A piece of `need` seconds not yet shown, well apart from the others if there is one; null: there is none. */
   const piece = async (/** @type {string} */ url, /** @type {number} */ need) => {
     const length = Number(await o.duration(url)) || 0;
-    const first = length ? o.firstSecond?.(url, length) ?? 0 : 0;
+    const open = length ? o.firstSecond?.(url, length) ?? 0 : 0;
     for (const gap of [WINDOW_GAP, 0]) {
-      for (let t = first; t + need <= length + 0.001; t = r2(t + 0.5)) if (free(url, t, t + need, gap)) return t;
+      for (let t = open; t + need <= length + 0.001; t = r2(t + 0.5)) if (free(url, t, t + need, gap)) return t;
     }
     return null;
   };
-  /** @type {{ id: string, how: "piece" | "spare" | "before" | "after", from: string, to: string }[]} */
+  /** @type {{ id: string, how: "piece" | "spare" | "return" | "before" | "after", from: string, to: string }[]} */
   const changed = [];
   /** @type {string[]} */
   const left = [];
-  const note = (/** @type {any} */ v, /** @type {"piece" | "spare" | "before" | "after"} */ how, /** @type {string} */ from, /** @type {string} */ to) => changed.push({ id: String(v.id), how, from, to });
+  const note = (/** @type {any} */ v, /** @type {"piece" | "spare" | "return" | "before" | "after"} */ how, /** @type {string} */ from, /** @type {string} */ to) => changed.push({ id: String(v.id), how, from, to });
 
   for (let i = 0; i < out.length; i += 1) {
     const v = out[i];
@@ -101,22 +111,33 @@ export async function ownSeconds(video, o) {
     for (const s of [...(v.spares ?? []), ...lineStills(v, o)]) {
       const next = String(s?.url ?? "");
       if (!next || o.refuse?.(next)) continue;
+      // Only what fits the words at least as well as the clip did; with no score on either side there is nothing to say it does.
+      if (!(Number.isFinite(s.relevance) && Number.isFinite(v.relevance) && s.relevance >= v.relevance)) continue;
       const still = s.still === true || !isVideoUrl(next);
-      if (still && onScreen.has(fileOf(next))) continue;
+      // A still not shown anywhere in the film; another clip only by a piece not shown.
+      if (still && namesOf(s).some((k) => onScreen.has(k))) continue;
       const start = still ? 0 : await piece(next, need);
       if (start === null) continue;
       v.url = next;
       wearRecord(v, s);
       v.sourceIn = start;
       for (const k of ["playsOn", "still", "move", "frame", "focus", "relevance", "eyes", "speed", "held", "bankLine"]) delete v[k];
-      if (Number.isFinite(s.relevance)) v.relevance = s.relevance;
+      v.relevance = s.relevance;
       if (still) { v.still = true; fillMove(v, moves); } else { v.playsOn = true; v.motion = "none"; take(v); }
-      onScreen.add(fileOf(next));
+      for (const k of namesOf(s)) onScreen.add(k);
       note(v, "spare", url, next);
       done = true;
       break;
     }
     if (done) continue;
+    const file = fileOf(url);
+    if (!returned.has(file) && Number(v.start) - (first.get(file) ?? Number(v.start)) >= RETURN_AFTER) {
+      returned.add(file);
+      v.playsOn = true;
+      take(v);
+      note(v, "return", url, url);
+      continue;
+    }
     // The shot before runs on over these seconds, the shot after starts that much earlier, or they share them: a still never past
     // the split limit, a clip only over seconds its file has and the film has not shown.
     const joins = (/** @type {any} */ p, /** @type {any} */ edge) => p && p.type === "clip" && p.url && !ownWork(p) && !quotedComment(p) && !p.counter && Math.abs(edge) < 0.05 && !v.chapterTitle && !v.title && !v.coldOpen;
