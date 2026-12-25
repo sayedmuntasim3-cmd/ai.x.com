@@ -37,6 +37,8 @@ export const SYNTH = Object.freeze({
   "AUTO-AMB-OCEAN": { seconds: 24, src: "anoisesrc=c=brown:a=0.6:s=48000", chain: "highpass=f=40,lowpass=f=1100,volume='0.5*(0.55+0.45*sin(2*PI*0.083*t))':eval=frame" },
   "AUTO-AMB-RIG": { seconds: 24, src: "anoisesrc=c=brown:a=0.5:s=48000", chain: "highpass=f=35,lowpass=f=420,aecho=0.7:0.5:60:0.35,volume='0.42*(0.85+0.15*sin(2*PI*0.5*t))':eval=frame" },
   "AUTO-AMB-INDUSTRIAL": { seconds: 24, src: "anoisesrc=c=pink:a=0.4:s=48000", chain: "highpass=f=60,lowpass=f=1300,tremolo=f=6:d=0.25,volume='0.3*(0.8+0.2*sin(2*PI*0.06*t))':eval=frame" },
+  // Flood water close by: a heavy low body, the hiss of broken water over it, never quite still.
+  "AUTO-AMB-FLOOD": { seconds: 24, src: "anoisesrc=c=brown:a=0.9:s=48000", chain: "highpass=f=28,lowpass=f=2600,equalizer=f=70:t=q:w=0.8:g=5,equalizer=f=900:t=q:w=0.9:g=7,volume='0.7*(0.8+0.12*sin(2*PI*0.25*t)+0.08*sin(2*PI*0.7083333*t))':eval=frame" },
   // A low rumble for a chapter turn or a reveal: a sub tone that wells up and decays slowly.
   "AUTO-RUMBLE": { seconds: 3.2, expr: "0.8*sin(2*PI*34*t)*pow(sin(PI*min(t/3.2,1)),1.5)+0.3*(random(0)*2-1)*pow(sin(PI*min(t/3.2,1)),2)", chain: "lowpass=f=140" },
   // Steel under strain: a falling, wobbling tone over a band of noise, for a structure about to fail.
