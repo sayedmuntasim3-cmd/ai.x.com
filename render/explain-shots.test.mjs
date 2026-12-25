@@ -60,7 +60,7 @@ test("an oil well film: a line that says how the well holds or fails is drawn, a
 test("partial-phase explanation carries only the aligned verb time, including after JSON reload",async()=>{
   const {graphicFor}=await import("./graphics/from-shot.mjs");
   const line="Cement is pumped down to seal the bottom of the hole.";
-  const words=line.split(" ").map((text,i)=>({text,start:44+i*.3}));
+  const words=line.split(" ").map((text,i)=>({text,start:44+i*.3,timing:"heard"}));
   const v={id:"a",type:"clip",url:"u",relevance:.1,start:44,end:49,frames:150};
   const result=explainWeakShots([v],{captions:[{words}],topic:"Deepwater Horizon oil rig"});
   assert.equal(result.drawn.length,1);
@@ -73,4 +73,14 @@ test("partial-phase explanation carries only the aligned verb time, including af
   const fallback=explainWeakShots([v],{captions:[{words:estimated}],topic:"Deepwater Horizon oil rig"});
   assert.equal(fallback.video[0].graphic.data.fillPhase,"placement");
   assert.equal(fallback.video[0].graphic.data.actionAt,undefined);
+  // The actual script aligner uses timing:"placed", not estimated:true,
+  // when an unheard word is spread between neighboring anchors.
+  for(const timing of ["placed","near","estimated",null,undefined]){
+    const changed=words.map(w=>w.text==="pumped"?{...w,timing}:w);
+    const r=explainWeakShots([v],{captions:[{words:changed}],topic:"Deepwater Horizon oil rig"});
+    assert.equal(r.video[0].graphic.data.fillPhase,"placement");
+    assert.equal(r.video[0].graphic.data.actionAt,undefined,`unverified verb timing ${timing}`);
+  }
+  const unheardNoun=words.map(w=>/^cement$/i.test(w.text)?{...w,timing:"placed"}:w);
+  assert.equal(explainWeakShots([v],{captions:[{words:unheardNoun}],topic:"Deepwater Horizon oil rig"}).video[0].graphic.data.actionAt,undefined,"heard verb with inserted substance does not qualify");
 });

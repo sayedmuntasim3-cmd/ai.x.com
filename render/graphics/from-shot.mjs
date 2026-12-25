@@ -144,7 +144,8 @@ function supportedPartialPhase(/** @type {string} */ preset, /** @type {string} 
       ? /\b(?:oil and gas|gas and oil|gas|oil)\b[^.!?;]{0,35}\b(flowing|flowed|entered|entering|slipping|slipped)\s+into the well\b/d.exec(t)
       : null;
     if (m) {
-      return { phase: preset === "cement" ? "placement" : "inflow", at:Number(sentence.index)+m.indices[1][0] };
+      return { phase: preset === "cement" ? "placement" : "inflow", at:Number(sentence.index)+m.indices[1][0],
+        from:Number(sentence.index)+m.index,to:Number(sentence.index)+m.index+m[0].length };
     }
   }
   return null;
@@ -160,12 +161,19 @@ export function fillPhaseActionAt(/** @type {any} */ graphic, /** @type {any[]} 
     const text=String(w?.text??"").trim().replace(/\s+/g," ");
     if(!text) continue;
     if(line) line+=" ";
-    const at=line.length;line+=text;spans.push({at,end:line.length,time:Number(w.start),estimated:w.estimated === true});
+    const at=line.length;line+=text;
+    // alignScript marks exact recognizer matches "heard", fuzzy matches
+    // "near", and interpolated words "placed". An absent per-word flag is
+    // not affirmative evidence of a heard verb, even if the number is finite.
+    spans.push({at,end:line.length,time:w.start,heard:w.timing==="heard"&&w.estimated!==true});
   }
   const match=supportedPartialPhase(String(graphic.preset??""),line);
   if(!match || match.phase!==phase)return null;
   const hit=spans.find(w=>w.at<=match.at && match.at<w.end);
-  return hit && !hit.estimated && Number.isFinite(hit.time) && hit.time>=start ? hit.time-start : null;
+  const clause=spans.filter(w=>w.at<match.to&&w.end>match.from);
+  // A correctly timed verb alone is not enough if the substance or its
+  // destination was inserted from an unheard script. Keep the 2D fallback.
+  return hit && clause.length>0 && clause.every(w=>w.heard&&Number.isFinite(w.time)) && Number.isFinite(hit.time) && hit.time>=start ? hit.time-start : null;
 }
 
 // The generic oil-well presets show a complete failure sequence, not just a
