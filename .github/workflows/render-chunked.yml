@@ -194,8 +194,10 @@ jobs:
       # onnxruntime; without them every photo keeps the flat still move, which is what the owner's films showed.
       - name: Install the depth camera (Python)
         run: |
-          python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
-            || python3 -m pip install -q --user numpy pillow onnxruntime \
+          # Into the system site, with sudo: the depth step runs `python3 -I` (render/depth/depth.mjs), which never reads the
+          # user site, and pip without sudo quietly falls back to it on the 26.04 runners. That kept every film's 2.5D off.
+          sudo -H python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
+            || python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
             || echo "::warning::The depth camera is off on this part (numpy or onnxruntime could not be installed); photos keep the still move."
           # Stage 3: the platform's own upscaler (render/sharpen) writes its network with the onnx package; without it stills keep their pixels.
           python3 -m pip install -q --break-system-packages onnx || python3 -m pip install -q --user onnx || echo "::warning::The upscaler is off (onnx could not be installed); stills keep their own pixels."
@@ -210,7 +212,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: |
-          python3 -m pip install -q --break-system-packages torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu \
+          # torch 2.7.1 is gone from the CPU index for this runner's Python (2.9.0 is the oldest): the plan job's 2.9.1 pair.
+          python3 -m pip install -q --break-system-packages torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu \
             && python3 -m pip install -q --break-system-packages open_clip_torch==2.29.0 pillow numpy \
             || echo "::warning::OpenCLIP could not be installed: clips keep their timeline in-points."
       # The designed graphics (M4) are drawn by a real browser; without it every card falls back to plain
@@ -283,8 +286,8 @@ jobs:
       - name: Install the depth camera (only when a part may be drawn again)
         if: inputs.autofix > 0
         run: |
-          python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
-            || python3 -m pip install -q --user numpy pillow onnxruntime \
+          sudo -H python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
+            || python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
             || echo "::warning::The depth camera is off on this re-draw (numpy or onnxruntime could not be installed); photos keep the still move."
           # Stage 3: the platform's own upscaler (render/sharpen) writes its network with the onnx package; without it stills keep their pixels.
           python3 -m pip install -q --break-system-packages onnx || python3 -m pip install -q --user onnx || echo "::warning::The upscaler is off (onnx could not be installed); stills keep their own pixels."
