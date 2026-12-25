@@ -83,7 +83,9 @@ export function applyVisualPlan(video, plan, o = {}) {
   const left = /** @type {{ quote: string, why: string }[]} */ ([]);
   /** @type {Record<string, number[]>} */
   const shown = {};
-  for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
+  // Cinema is a moving picture, not a mechanism card. Do not charge it to
+  // the authored mechanism variety budget when the renderer calls this pass again.
+  for (const v of out) if (v.graphic?.template && !cinemaIn(v)) (shown[v.graphic.template] ??= []).push(v.start);
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
   const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, written: !Number.isFinite(m.at) || Boolean(cinemaIn(m)), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {

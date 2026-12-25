@@ -105,6 +105,16 @@ test("a report page shows the sentence that cites the report, not the scrap befo
   assert.equal(designFor("The geologist J. David Rogers concluded that the slide came first.")?.data.text, "The geologist J. David Rogers concluded that the slide came first");
 });
 
+test("a report page over half a sentence shows the whole of it (film 741 read 'Lawyers concluded the federal')", () => {
+  const words = "Who paid? Lawyers concluded the federal government was not legally required to pay. President Ford decided it had a moral duty.".split(" ").map((text, i) => ({ text, start: i * 0.4, end: i * 0.4 + 0.35 }));
+  const captions = [{ start: 0, end: 2.35, text: "Who paid? Lawyers concluded the federal", words: words.slice(0, 6) }, { start: 2.4, end: 9, text: "government was", words: words.slice(6) }];
+  const v = { id: "x", type: "card", shotType: "kinetic-type", start: 0.8, end: 2.3, text: "" };
+  designFill([v], { captions });
+  assert.equal(/** @type {any} */ (v).graphic.data.text, "Lawyers concluded the federal government was not legally required to pay");
+  const long = designFor(`The commission concluded that ${"the water had been rising in the wells for weeks and ".repeat(5)}nobody looked.`)?.data.text;
+  assert.ok(long.length <= 140 && /\w\u2026$/.test(long), long);
+});
+
 test("drawingSubject: the topic's seed names the kind; a tower on a bridge does not hide the bridge; a wrong family stays refused", () => {
   const dwh = "Deepwater Horizon was drilling. The crew of Deepwater Horizon pumped cement into the well.";
   assert.equal(drawingSubject(null, dwh), "oil well");

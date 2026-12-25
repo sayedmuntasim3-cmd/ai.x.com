@@ -1,0 +1,13 @@
+{
+ "id": "rooms",
+ "title": "",
+ "rooms": true,
+ "props": ["desk_lamp_arm_01", "round_spectacles", "stationery_supplies", "magnifying_glass_01", "book_encyclopedia_set_01", "drawer_cabinet", "cardboard_box_01", "hanging_industrial_lamp", "dining_chair_02", "modern_arm_chair_01", "wall_clock"],
+ "shots": [
+  {"id": "hearing", "room": "hearing", "from": 1940, "say": ["told an? (?:house|senate|congressional) (?:panel|committee|subcommittee)", "testified (?:before|to) (?:the |an? )?(?:house|senate|congress|congressional|panel|committee|subcommittee)", "(?:congressional|senate|house|public) hearings?", "hearings? (?:began|opened|followed|were held)", "an? (?:panel|committee|subcommittee) of the (?:house of representatives|senate)", "asked congress"], "seconds": 7, "fstop": 2.0, "focus": [[0, 2.55], [3, 2.2], [6, 6.3], [7, 6.3]], "camera": [[0, 0.95, -2.1, 1.42, 0.05, 2.5, 1.12, 28], [7, 0.42, -1.25, 1.38, 0, 4, 1.2, 28]]},
+  {"id": "report", "room": "report", "from": 1890, "say": ["(?:commission|panel|committee|board)(?: s)? report was (?:published|released|finished)", "(?:finished|signed|published|released) its report", "an independent panel", "the (?:panel|commission|investigators) (?:concluded|found)", "board of inquiry"], "seconds": 6, "fstop": 2.2, "focus": [-0.01, 0.03, 0.055], "camera": [[0, 0.2, -0.5, 0.24, 0.03, -0.01, 0.04, 50], [6, 0.05, -0.45, 0.31, 0.01, 0.01, 0.04, 50]]},
+  {"id": "claims", "room": "claims", "from": 1930, "say": ["claims offices?", "thousand (?:\\w+ ){0,3}claims", "claims (?:program|officer)", "settle(?:d)? (?:the |all |their )?claims", "lawsuits? (?:were|was|came|piled|followed)", "lawyers concluded"], "seconds": 7, "fstop": 2.8, "focus": [[0, 3.0], [7, 3.0]], "camera": [[0, 0.18, -0.9, 1.35, -0.12, 5, 1.2, 28], [7, -0.05, 1.7, 1.5, 0.05, 8, 1.25, 28]]},
+  {"id": "law", "room": "law", "from": 1930, "say": ["congress passed", "signed (?:\\w+ ){0,4}into law", "safety (?:of dams )?act", "federal guidelines"], "seconds": 6, "fstop": 2.4, "focus": [0, 0.09, 0.012], "camera": [[0, -0.2, -0.44, 0.24, 0.0, 0.02, 0, 50], [6, -0.05, -0.36, 0.31, 0, 0.04, 0, 50]]},
+  {"id": "drawings", "room": "drawings", "from": 1880, "about": "dam|dams|levee|levees|bridge|canal|tunnel|reservoir|river|highway", "say": ["(?:chief|senior|lead) designers?", "the designers made", "a well designed", "(?:was|were|had been) designed to", "the design(?:ers)? (?:called|said)", "the plan (?:called|had)"], "seconds": 6, "fstop": 2.8, "focus": [0, -0.05, 0.01], "camera": [[0, 0.55, -0.62, 0.34, 0.05, -0.02, 0.0, 40], [6, 0.18, -0.66, 0.46, -0.02, 0.0, 0.0, 40]]}
+ ]
+}

@@ -300,3 +300,22 @@ test("Deepwater foam cement illustrates equal sample volumes without invented ga
   assert.ok(d.parts.some(p=>p.step===1&&p.label?.text==="Lower density"));
   assert.doesNotMatch(JSON.stringify(d),/stability|likely poor|gauge/i);
 });
+
+test("cinema footage from an earlier planning pass does not consume the authored mechanism quota",()=>{
+  const fps=30;
+  const video=Array.from({length:70},(_,i)=>({id:`s${i}`,scene:`SC${i}`,type:"clip",url:"fixture.mp4",start:i*5,end:i*5+5,frames:150}));
+  const phrases=[["show the gate move",40],["the sand is eroded",120],["the room has drawings",150],["the wall went away",200],["the fourth mechanical action",250]];
+  const captions=[{words:phrases.flatMap(([q,t])=>say(q,t))}];
+  const mechanism=(quote,title)=>({quote,seconds:5,graphic:{template:"mechanism",data:{title}}});
+  const plan={moments:[mechanism(phrases[0][0],"Gate"),mechanism(phrases[1][0],"Sand"),mechanism(phrases[3][0],"Wall"),mechanism(phrases[4][0],"Fourth")]};
+  const room={quote:phrases[2][0],at:150,seconds:5,graphic:{template:"mechanism",data:{title:"Room",cinema:{room:true,place:"rooms",shot:"drawings",url:"fixture-room.mp4",seconds:5}}}};
+  const first=applyVisualPlan(video,{moments:[room]},{captions,fps});
+  assert.equal(first.placed.length,1);
+  const baseline=applyVisualPlan(video,plan,{captions,fps});
+  const after=applyVisualPlan(first.video,plan,{captions,fps});
+  assert.deepEqual(after.placed.map(x=>x.quote),baseline.placed.map(x=>x.quote));
+  assert.deepEqual(after.placed.map(x=>x.quote),phrases.filter((_,i)=>[0,1,3].includes(i)).map(x=>x[0]));
+  assert.equal(after.left[0].why,"same drawing kind too often");
+  assert.equal(after.video.filter(v=>v.graphic?.data?.cinema).length,1);
+  assert.equal(after.video.reduce((n,v)=>n+v.frames,0),video.reduce((n,v)=>n+v.frames,0));
+});
