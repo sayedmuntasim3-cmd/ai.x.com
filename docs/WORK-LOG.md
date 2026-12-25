@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, BOSS 2: #702 merged and live; more of what the voice says is drawn
+
+- **#702 merged (6327aa0f), live account's build passed, pages 200 at 1366 and 390 px.** Johnstown (run 51658502740) = 8.6, 8.2 without the four counted scores, best so far (before: 8.0 / 7.1). Blank small-region maps, cards too quick to read and one spare photograph used many times are fixed after that film, so no film has shown those three yet.
+- **New, `render/said-drawings.mjs`:** money, weights, speeds, percentages and large counts said in words are drawn, for any topic. Six scripts without a hand plan: 61 -> about 76 drawings. Not yet seen in a film.
+- Tried and dropped: our own small model as an automatic drawing planner (Tacoma, 22 passages: 1 answer passed the checks, and it was wrong).
+- Next: Teton film (voice 727) with this code, after the running Deepwater film 51698831831.
+
 ## 24 Dec 2026, Deepwater with 77 drawings, the real film (run 51599706635), and what it broke
 
 - 7.89 (6.99 without the four counted scores), a hair under film 711 (7.94 / 7.02). Up: animation 2.8 -> 5 (drawings 36% of the screen), safety 6 -> 10, sync 10. Down: hook 8.6 -> 6, grade 7 -> 3. Still low: pictures 4.6 (225 different pictures for 286 shots; 72.5% show their words).
