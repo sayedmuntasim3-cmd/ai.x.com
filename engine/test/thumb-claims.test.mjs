@@ -94,7 +94,7 @@ test("the fault itself is a line (25 Dec): said as a fact, of this thing, never 
     ["It was a design error, made in the nineteen sixties.", "A DESIGN MISTAKE"],
     ["The bridge carried traffic with critical plates that were too thin.", "TOO THIN"],
     ["The cause turned out to be a crack smaller than a grain of rice, in a place no inspector could see.", "RICE-SIZED CRACK"],
-    ["You will understand the hidden flaw in the rock.", "THE HIDDEN FLAW"],
+    ["You will understand the hidden flaw in the rock.", "HIDDEN FLAW"],
     ["Woodvale, a town of mill families, had no warning at all.", "NO WARNING"],
   ]) assert.ok(said(text).includes(words), `${text} -> ${said(text).join(" | ")}`);
   for (const no of ["The cause was different, a set of steel plates that were too thin.", "If the plates were too thin, it would bend.", "The pods were not wired wrongly.", "They had almost no warning.", "Imagine a hidden crack in the steel."])

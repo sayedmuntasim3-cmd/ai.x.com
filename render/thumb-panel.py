@@ -108,7 +108,7 @@ def wear(size, seed):
     rng = np.random.default_rng(seed)
     coarse = np.asarray(Image.fromarray((rng.random((size[1] // 60 + 2, size[0] // 60 + 2)) * 255).astype("uint8")).resize(size, Image.BICUBIC)).astype(np.float32) / 255
     fine = np.asarray(Image.fromarray((rng.random((size[1] // 3 + 1, size[0] // 3 + 1)) * 255).astype("uint8")).resize(size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(1.1))).astype(np.float32) / 255
-    return 1 - np.clip((fine - (0.93 - 0.17 * np.clip((coarse - 0.45) * 2.2, 0, 1))) * 16, 0, 1) * 0.8
+    return 1 - np.clip((fine - (0.90 - 0.19 * np.clip((coarse - 0.45) * 2.2, 0, 1))) * 18, 0, 1) * 0.9
 
 
 def letters(im, block, path):
@@ -230,7 +230,7 @@ def main():
     g = {"x": (max(clear, x) + fx * cw) / W, "y": fy * chh / H, "rx": float(np.clip(1.75 * sx * cw / W, 0.2, 0.34)), "ry": float(np.clip(1.75 * sy * chh / H, 0.32, 0.5))}
     # Graded without the plain ground, which would be read as the picture's own shadow.
     graded = pop.grade(Image.composite(field, field.resize((W, H)), Image.new("L", (W, H), 255)) if x0 == 0 else spreadout(field, W - pic.width), g, lay)
-    a = np.asarray(graded).astype(np.float32)
+    a = storm(graded, g, lay)
     # The dark side: solid under the words, gone before the failure begins.
     xx = np.arange(W, dtype=np.float32)
     end = min(W * 0.72, right + 210)
@@ -266,6 +266,35 @@ def main():
         "zoom": round(s, 2), "failureSeen": round(seen, 2), "callout": ring,
         "colour": round(float(np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())), 1), "luma": round(float(lum.mean()), 1), "spread": round(float(lum.std()), 1),
     }))
+
+
+def storm(im, f, lay):
+    """The mood of the owner's two reference thumbnails, by light alone: every edge crisp, the world as dark and cold as under a
+    storm, one warm light on the failure. Nothing is painted in; a grey photograph gets the same warm light and stays a photograph."""
+    a = np.asarray(im).astype(np.float32) / 255
+    y = a @ LUMA
+    # Local contrast: concrete, wreckage and smoke show their surface at phone size.
+    wide = np.asarray(Image.fromarray((y * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(26))).astype(np.float32) / 255
+    y2 = np.clip(y + (y - wide) * 0.55, 0, 1)
+    a = a * (y2 / np.maximum(y, 0.02))[..., None]
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.sqrt(((xx - f["x"] * W) / (f["rx"] * 0.95 * W)) ** 2 + ((yy - f["y"] * H) / (f["ry"] * 0.95 * H)) ** 2)
+    k = np.clip(1.45 - d, 0, 1)
+    k = k * k * (3 - 2 * k)
+    if lay is not None:
+        near = np.asarray(lay.filter(ImageFilter.GaussianBlur(20))).astype(np.float32) / 255
+        k = np.clip(np.maximum(k * 0.7, near), 0, 1)
+    k = k[..., None]
+    grey = (a @ LUMA)[..., None]
+    colour = float(np.abs(a - grey).mean())
+    # A bright pale sky is what made the old ones look like a holiday picture: the brighter the world, the more it comes down.
+    world = (grey + (a - grey) * 0.8) * (0.74 - 0.3 * np.clip(grey - 0.45, 0, 0.5)) * np.array([0.86, 1.0, 1.1], np.float32)
+    # Fire has its own light; earth, steel and grey prints get a warm one.
+    warm = 1 - np.clip((colour - 0.09) / 0.06, 0, 1)
+    lit = a * (1 + warm * np.array([0.2, -0.02, -0.26], np.float32) * (0.35 + 0.65 * (1 - np.abs(2 * grey - 0.9))))
+    o = np.maximum(lit * 1.06 * k + world * (1 - k), 0)
+    o = o / np.maximum(o.max(2, keepdims=True), 1)
+    return np.clip(o * 255, 0, 255)
 
 
 def spreadout(field, x0):

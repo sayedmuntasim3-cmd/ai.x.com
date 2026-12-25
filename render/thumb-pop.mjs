@@ -130,7 +130,7 @@ export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >
  * worse than their channel's other films (0.82 of the usual views, 95 % range 0.57-0.96; YOUTUBE-RULES.md) and YouTube's adviser says the same.
  * How much is at stake in a claim's words (23 Dec 2026): a distance or a verdict beats a count, a count beats a cause, and a fact
  * only this event has ("BULLDOZERS SWALLOWED") beats a line any disaster could wear ("THEY KNEW"; THUMBNAIL-STYLE.md section 10). */
-const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, burned: 5.4, size: 5, gone: 8, anyway: 8, missed: 9.1, wrong: 9, thin: 8.3, hidden: 8.8, sudden: 7.6, knew: 7.5, warned: 7.5, toll: 5.1, nobody: 6, never: 6, share: 5 });
+const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, burned: 5.4, size: 4.8, gone: 8, anyway: 8, missed: 9.1, wrong: 9, thin: 8.3, hidden: 8.8, sudden: 7.6, knew: 7.5, warned: 7.5, toll: 4.9, nobody: 6, never: 6, share: 5 });
 /** "THEY WERE WARNED" needs a sentence that says who was told: a party, or somebody who had been warned. */
 const TOLD = /\b(?:(?:been|was|were) warned (?:that|of|about)|warned (?:them|the (?:company|owners?|managers?|city|agency|bureau|builders?|engineers?|officials|club|government|men|crew)))\b/i;
 /** Warned by hindsight ("writing 6 years after the explosion") is no warning. */
@@ -144,13 +144,13 @@ const STAKE_LINE = /\d.*\b(?:DEAD|DIED|KILLED|DROWNED|FEET|INCHES|SECONDS|MINUTE
 const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
 
 /**
- * The words the three thumbnails may wear, strongest first: the film's claims with a stake or a contradiction, then
+ * The words the three thumbnails may wear, strongest first (short words before long ones: they are drawn larger): the film's claims with a stake or a contradiction, then
  * its own lines that carry a number of the danger. "A LEAK" or "A DECISION" alone say nothing and are never worn. Pure.
  * @param {{ narration: string, topic: string, title?: string }} o
  * @returns {{ words: string, device: string, proof: string }[]}
  */
 export function popWords(o) {
-  const strength = (/** @type {{ device: string, words: string }} */ c) => (/** @type {Record<string, number>} */ (STRENGTH)[c.device] ?? (SMALL.test(c.words) ? 6.5 : 0));
+  const strength = (/** @type {{ device: string, words: string }} */ c) => (/** @type {Record<string, number>} */ (STRENGTH)[c.device] ?? (SMALL.test(c.words) ? 6.5 : 0)) - (/[A-Z]{9,}/.test(c.words) ? 1 : 0);
   const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0 && (c.words !== "THEY WERE WARNED" || (TOLD.test(c.proof) && !HINDSIGHT.test(c.proof)))).sort((a, b) => strength(b) - strength(a));
   const lines = o.narration ? filmThumbWords(inDigits(o.narration), o.topic).filter((w) => STAKE_LINE.test(w) && !BARE_SIZE.test(w) && !DENIAL.test(w) && !(/\b(?:DEAD|DIED|KILLED)\b/.test(w) && claims.some((c) => c.device === "toll"))).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
   const seen = new Set();

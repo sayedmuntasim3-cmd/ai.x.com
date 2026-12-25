@@ -157,7 +157,7 @@ export function storyTitles(o) {
   // mistake, an error or a flaw did 1.24 times its channel's usual views and one with a death count 0.82. The structure keeps its name (1.10).
   const fault = new Map((o.claims ?? []).map((c) => [String(c.device), c]));
   const hid = fault.get("hidden"), fell = known && t.did ? `${t.thing} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"}` : t.isEvent ? t.name : "";
-  const tiny = hid && /^(\w+)-SIZED (\w+)$/.exec(hid.words), flaw = hid && /^THE HIDDEN (\w+)$/.exec(hid.words);
+  const tiny = hid && /^(\w+)-SIZED (\w+)$/.exec(hid.words), flaw = hid && /^HIDDEN (\w+)$/.exec(hid.words);
   if (tiny && known && t.did && /\bcause/i.test(hid.proof)) add(`The ${tc(tiny[1].toLowerCase())}-Sized ${tc(tiny[2].toLowerCase())} That Broke the ${t.thing}`, TITLE_LIFT.nobody + 0.06, hid.proof);
   if (flaw && known) add(`The Hidden ${tc(flaw[1].toLowerCase())} in the ${t.thing}`, TITLE_LIFT.why + 0.06, hid.proof);
   if (fault.get("wrong")?.words === "A DESIGN MISTAKE" && known && t.did) add(`The Design Mistake Behind the ${fell}`, TITLE_LIFT.why + 0.2, fault.get("wrong")?.proof);

@@ -140,7 +140,7 @@ export function thumbClaims(narration) {
     const speck = /\b(crack|hole|gap|flaw|leak) (?:that was |only )?smaller than (?:a |an )?(?:grain of )?([a-z]{3,8})\b/i.exec(s);
     if (speck && !HEDGE.test(s) && !/\b(?:if|imagine|suppose|not|would|could)\b/i.test(s.slice(0, speck.index)) && !/^(?:the|this|that|those|any|one|expected|usual|normal)$/i.test(speck[2])) add("hidden", `${speck[2]}-SIZED ${speck[1]}`, s);
     const hid = /\bhidden (crack|flaw|mistake|fault|defect|weakness)s?\b/i.exec(s) ?? /\b(crack|flaw|mistake|fault|defect) (?:was |had been |stayed |lay )?hidden\b/i.exec(s);
-    if (hid && !DENY.test(s) && !/\b(if|imagine|suppose)\b/i.test(s)) add("hidden", `THE HIDDEN ${hid[1]}`, s);
+    if (hid && !DENY.test(s) && !/\b(if|imagine|suppose)\b/i.test(s)) add("hidden", `HIDDEN ${hid[1]}`, s);
     if (/\b(?:(?:had|there was|got|came with|with) (?:almost )?no warning(?: at all)?|(?:fell|collapsed|broke|failed|gave way|exploded) without (?:any )?warning)\b/i.test(s) && !/\b(?:if|almost no|imagine|nearly)\b/i.test(s)) add("sudden", "NO WARNING", s);
     let m = /\b(they|engineers?|officials|managers?|inspectors?|executives|the company|the owners?|the builders?|the designers?|geologists)\s+(?:already |had |all )?(?:knew|had known)\b/i.exec(s);
     if (m && (!/^they$/i.test(m[1]) || WHO.test(sentences[i - 1] ?? "")) && !DENY.test(s.slice(0, m.index + m[0].length)) && !/\b(that|who|which|ideas?|methods?|what)\s+(?:the\s+)?$/i.test(s.slice(0, m.index)) && (TROUBLE.test(s) || (/\b(it|this)\b/i.test(s.slice(m.index)) && TROUBLE.test(sentences[i - 1] ?? ""))) && !afterTheEvent(s, m.index, "", false)) add("knew", "THEY KNEW", s);

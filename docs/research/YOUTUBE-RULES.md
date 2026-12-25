@@ -86,6 +86,20 @@ PRESSURE TOO HIGH, NEVER TESTED, SILENT FAILURE, 1 INCH OFF, CHEAP CONCRETE, THE
 **Eight openings:** the late warning; the impossible number; the first-day failure; the everyday object; the countdown; the secret fix; the
 scale shock; the ignored insider. Model line: *"The warning arrived one day too late. On June 5, 1976, ..."*
 
+**A real case: the channel's first upload, watched frame by frame (25 Dec).** "Why Engineers Ignored a 1,400 PSI Warning", 3.5 minutes. The average
+viewer left at 0:57. Too few viewers to prove why, but this is what those 57 seconds hold:
+- **0-5 s:** "One gauge said zero, another said 1,400 pounds per square inch." Two numbers before anyone knows what is at stake. A stranger cannot feel them.
+- **10-18 s:** the explosion and the eleven dead, told flat. By 0:18 the ending is known, and the voice has asked no question (one stood on screen only).
+- **18-53 s: the hole.** 35 seconds of lecture: end of the drilling phase, heavy fluid, lighter fluid, pressure, cement, hydrocarbons, isolation. No
+  person, no danger, no clock. The average viewer leaves right after it.
+- **All film:** nobody has a name. The voice hardly rises or falls (loudness range 1.8 LU). Words like "the contradiction had not been adequately resolved".
+- **Good, keep:** a new picture every 3.4 s, the 3D well, true Coast Guard film with its date.
+
+*The same story, opened as it should be:* "That evening, a gauge on this rig told the crew the truth. They found a reason not to believe it.
+Before ten o'clock, eleven men were gone. The gauge should have read zero. It read fourteen hundred. So why did they believe it was fine?" Stakes first,
+then the number, then ONE question; the fluids come later, when the viewer wants the answer. **Rule: no explanation before the question is asked,
+and never more than 15 s of explanation without a person, a danger or a clock.**
+
 **Hook code** is one session's work at a time (see `docs/missions/hook10/`); that session applies this table.
 
 ## 5. Story and retention
