@@ -17,7 +17,7 @@ NAIP = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/Ima
 TILES = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}"
 
 
-def fetch(url, tries=4, timeout=90):
+def fetch(url, tries=9, timeout=90):
     err = None
     for n in range(tries):
         try:
@@ -25,7 +25,7 @@ def fetch(url, tries=4, timeout=90):
             return urllib.request.urlopen(req, timeout=timeout).read()
         except Exception as e:  # noqa: BLE001 - a busy public server; tried again, then said
             err = e
-            time.sleep(2 * (n + 1))
+            time.sleep(min(45, 3 * 1.6 ** n))
     raise RuntimeError(f"{url[:120]}: {err}")
 
 
@@ -54,13 +54,13 @@ def heights(lat, lon, half, size):
     return d
 
 
-def photo_near(lat, lon, half, quads=2, size=4000):
+def photo_near(lat, lon, half, quads=4, size=2000):
     """The aerial photograph in quads x quads pieces, so the ground stays sharp close to the camera."""
     x0, y0, x1, y1 = bbox(lat, lon, half)
     s = (x1 - x0) / quads
     jobs = [(i, j) for i in range(quads) for j in range(quads)]
     out = Image.new("RGB", (size * quads, size * quads))
-    with ThreadPoolExecutor(4) as p:
+    with ThreadPoolExecutor(3) as p:
         for (i, j), im in zip(jobs, p.map(lambda t: export(NAIP, (x0 + t[0] * s, y1 - (t[1] + 1) * s, x0 + (t[0] + 1) * s, y1 - t[1] * s), size, format="jpg"), jobs)):
             out.paste(im.convert("RGB"), (i * size, j * size))
     return out
@@ -96,6 +96,10 @@ def main(spec_file, out):
     os.makedirs(out, exist_ok=True)
     lat, lon, half = s["lat"], s["lon"], s["half"]
     fh, fz = s.get("far", {}).get("half", 16000), s.get("far", {}).get("zoom", 13)
+    # The same ground is fetched once: a kept copy (the workflow's cache) is used while the place has not moved.
+    want = json.dumps([lat, lon, half, fh, fz])
+    if os.path.exists(f"{out}/ground.json") and open(f"{out}/ground.json").read() == want and os.path.exists(f"{out}/far.jpg"):
+        return print("ground kept from before")
     with ThreadPoolExecutor(4) as p:
         dn, df = p.submit(heights, lat, lon, half, 2048), p.submit(heights, lat, lon, fh, 1024)
         pn, pf = p.submit(photo_near, lat, lon, half), p.submit(photo_far, lat, lon, fh, fz)
@@ -103,6 +107,7 @@ def main(spec_file, out):
         np.savez_compressed(f"{out}/ground.npz", near=dn.result(), far=df.result(), half=half, farHalf=fh)
     near.save(f"{out}/near.jpg", quality=94)
     match(far, near, half / fh).save(f"{out}/far.jpg", quality=94)
+    open(f"{out}/ground.json", "w").write(want)
     print("ground", near.size, far.size)
 
 

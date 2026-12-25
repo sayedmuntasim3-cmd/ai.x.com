@@ -195,7 +195,8 @@
     "crest (?:sagged|fell|collapsed)",
     "began to carry away the dam",
     "embankment was washing out"
-   ]
+   ],
+   "sound": "AUTO-AMB-FLOOD"
   },
   {
    "id": "collapse",
@@ -240,7 +241,8 @@
     "wall disintegrated",
     "the dam was gone",
     "whole north side is caving in"
-   ]
+   ],
+   "sound": "AUTO-AMB-FLOOD"
   },
   {
    "id": "low",
@@ -284,7 +286,8 @@
     "cubic feet of (?:water|water per second) poured",
     "million cubic feet of water",
     "flow of niagara"
-   ]
+   ],
+   "sound": "AUTO-AMB-FLOOD"
   },
   {
    "id": "crest",
@@ -319,7 +322,8 @@
     "in less than six hours it was gone",
     "two[- ]thirds of the dam wall",
     "acre[- ]feet"
-   ]
+   ],
+   "sound": "AUTO-AMB-FLOOD"
   },
   {
    "id": "above",
@@ -354,7 +358,8 @@
     "wall of water reached him",
     "flood hit the small farm towns",
     "the flood (?:headed|raced|moved) down"
-   ]
+   ],
+   "sound": "AUTO-AMB-FLOOD"
   }
  ],
  "aliases": [

@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cinemaFilter, cinemaMoments, cinemaOf, cinemaPlaces, placeForTopic } from "./cinema-shots.mjs";
+import { cinemaFilter, cinemaMoments, cinemaOf, cinemaPlaces, cinemaSounds, placeForTopic } from "./cinema-shots.mjs";
 import { keepClips } from "./keep.mjs";
 import { applyVisualPlan } from "../visual-plan.mjs";
 
 const spoken = (/** @type {string} */ s, from = 0) => [{ start: from, end: from + 99, text: s, words: s.split(" ").map((text, i) => ({ text, start: from + i * 0.4, end: from + i * 0.4 + 0.35 })) }];
-const place = { id: "x-dam", shots: [{ id: "fall", say: ["crest of the dam sagged", "the dam was gone"] }, { id: "lake", say: ["reservoir was full"] }] };
+const place = { id: "x-dam", shots: [{ id: "fall", sound: "AUTO-AMB-FLOOD", say: ["crest of the dam sagged", "the dam was gone"] }, { id: "lake", say: ["reservoir was full"] }] };
 const manifest = { clips: { fall: { ok: true, file: "fall.mp4", seconds: 10 }, lake: { ok: false, file: "lake.mp4", seconds: 6 } } };
 const url = (/** @type {string} */ f) => `https://a/${f}`;
 
@@ -37,6 +37,7 @@ test("it goes through the planned drawings' own door and stays a cinema shot", (
   assert.equal(r.placed.length, 1, JSON.stringify(r.left));
   const v = r.video.find((x) => cinemaOf(x));
   assert.equal(cinemaOf(v).shot, "fall");
+  assert.deepEqual(cinemaSounds(r.video).map((s) => [s.token, s.kind, s.start === v.start && s.end === v.end]), [["AUTO-AMB-FLOOD", "bed", true]]);
   assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 12000);
 });
 

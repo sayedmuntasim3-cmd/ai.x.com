@@ -21,7 +21,7 @@ import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs"
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
-import { CINEMA_LABEL, cinemaFilter, cinemaFor, cinemaMoments, cinemaOf } from "./cinema/cinema-shots.mjs";
+import { CINEMA_LABEL, cinemaFilter, cinemaFor, cinemaMoments, cinemaOf, cinemaSounds } from "./cinema/cinema-shots.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
@@ -1200,6 +1200,7 @@ export async function renderFilm(o) {
     const pv = applyVisualPlan(t.video, { moments: cinemaMoments(c.place, c.manifest, t.captions, { url: (f) => c.base + f }) }, { captions: t.captions, fps: t.fps });
     t.video.splice(0, t.video.length, ...pv.video);
     delete /** @type {any} */ (t).cinema;
+    /** @type {any} */ (t).sfx = [...(t.sfx ?? []), ...cinemaSounds(t.video)];
     log(`3D reconstructions: ${pv.placed.length} on their lines (${pv.placed.map((x) => `${x.at.toFixed(0)} s "${x.quote}"`).join("; ")})${pv.left.length ? `, ${pv.left.length} left (${pv.left.map((x) => `"${x.quote}": ${x.why}`).join("; ")})` : ""}.`);
   }
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).visualPlan) {
@@ -2324,7 +2325,7 @@ export async function renderFilm(o) {
   const synth = needsSynth ? await synthSounds(join(dirs.audio, "synth"), ffmpeg) : {};
   const sfxFiles = { ...synth, ...effects };
   // An ambience the script asks for without a recording becomes synthesised room tone, never dead silence.
-  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !effects[e.token]).map((e) => e.token))];
+  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !(/** @type {any} */ (e).timed && synth[/** @type {keyof typeof synth} */ (e.token)]) && !effects[e.token]).map((e) => e.token))];
   for (const token of roomTone) sfxFiles[token] = synth["AUTO-ROOM"];
   if (roomTone.length) warnings.push(`Ambience without a recording, played as synthesised room tone: ${roomTone.sort().join(", ")}.`);
   const sounds = (t.sfx ?? []).filter((e) => sfxFiles[e.token]);
@@ -2374,7 +2375,7 @@ export async function renderFilm(o) {
    * @param {typeof sounds} events @param {number} start @param {number} samples
    */
   async function scenePiece(events, start, samples) {
-    const key = hash({ sfx: events.map((e) => [e.token, resolve(String(sfxFiles[e.token])), e.kind, Math.round((e.start - start) * 1000)]), quiet: silences.map((w) => [w.start, w.end]), samples });
+    const key = hash({ sfx: events.map((e) => [e.token, resolve(String(sfxFiles[e.token])), e.kind, Math.round((e.start - start) * 1000), ...(/** @type {any} */ (e).timed ? [e.end] : [])]), quiet: silences.map((w) => [w.start, w.end]), samples });
     const out = join(dirs.audio, `s-${key}.wav`);
     if (existsSync(out)) return out;
     /** @type {string[]} */
@@ -2385,7 +2386,13 @@ export async function renderFilm(o) {
       const file = /** @type {string} */ (sfxFiles[e.token]);
       // Synthesised edit sounds sit a little lower than the script's own effects, so they support rather than shout.
       const gain = (AUTO_GAIN[/** @type {keyof typeof AUTO_GAIN} */ (e.token)] ?? 0.45) * (/** @type {any} */ (e).under ? UNDER_SPEECH_GAIN : 1);
-      if (e.kind === "bed") {
+      if (/** @type {any} */ (e).timed) {
+        // A sound that belongs to one shot (the flood under its reconstruction): there with the picture, gone with it.
+        const ms = Math.max(0, Math.round((e.start - start) * 1000)), seconds = Math.max(0.2, e.end - Math.max(start, e.start));
+        inputs.push("-stream_loop", "-1", "-i", file);
+        chains.push(`[${i}:a]aresample=${SAMPLE_RATE},aformat=channel_layouts=stereo,atrim=0:${seconds.toFixed(3)},afade=t=in:d=0.25,afade=t=out:st=${Math.max(0, seconds - 0.5).toFixed(3)}:d=0.5,volume=0.34,adelay=${ms}:all=1[s${i}]`);
+      }
+      else if (e.kind === "bed") {
         // The bed runs at a low level, and goes quiet where the film holds its breath before a reveal.
         inputs.push("-stream_loop", "-1", "-i", file);
         chains.push(`[${i}:a]aresample=${SAMPLE_RATE},aformat=channel_layouts=stereo,volume='${quietExpression(silences, 0.12, { offset: start })}':eval=frame[s${i}]`);

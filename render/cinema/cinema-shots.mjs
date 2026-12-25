@@ -52,7 +52,7 @@ export function cinemaMoments(place, manifest, captions, o) {
       if (!mark) continue;
       moments.push({
         at: mark.start, quote: m[0], source: "cinema", seconds: Math.min(8, Number(clip.seconds)),
-        graphic: { template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds) } } },
+        graphic: { template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds), ...(shot.sound ? { sound: shot.sound } : {}) } } },
       });
       break;
     }
@@ -83,6 +83,9 @@ export async function cinemaFor(topic, o = {}) {
 
 /** The clip behind a shot, or null. @param {any} v */
 export const cinemaOf = (v) => (v?.type === "card" && v.graphic?.data?.cinema?.url ? v.graphic.data.cinema : null);
+
+/** What is heard over the reconstructions: a flood is not silent. One bed for each shot whose spec names a sound. @param {any[]} video */
+export const cinemaSounds = (video) => (video ?? []).filter((v) => cinemaOf(v)?.sound).map((v) => ({ token: String(cinemaOf(v).sound), kind: "bed", timed: true, scene: v.scene, start: v.start, end: v.end }));
 
 /** The ffmpeg picture chain of a cinema shot: its own colours with a light film finish, slowed (never looped) when the slot is longer. @param {{ frames: number, fps: number, width: number, height: number }} s @param {number} clipSeconds */
 export function cinemaFilter(s, clipSeconds) {
