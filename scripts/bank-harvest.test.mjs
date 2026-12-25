@@ -10,7 +10,7 @@ import {
   chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount, onceOnly } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -718,4 +718,25 @@ test("a page of print is told from a drawing and from a photograph on a page", (
 test("the owner's library files are not counted as usable pictures", () => {
   const real = { title: "Teton Dam breaking, June 1976", year: "1976" };
   assert.equal(usableCount([real, { ...real, library: "owner" }], "teton-dam"), 1);
+});
+
+test("the same bytes under two names are kept once, the hand-picked row winning", () => {
+  const rows = [{ id: "a", sha1: "1" }, { id: "b", sha1: "1" }, { id: "c", sha1: "2" }, { id: "d" }, { id: "e" }];
+  assert.deepEqual(onceOnly(rows).map((r) => r.id), ["a", "c", "d", "e"]);
+  assert.deepEqual(onceOnly(rows, new Set(["b"])).map((r) => r.id), ["b", "c", "d", "e"]);
+});
+
+test("no page or plate of a report is listed twice for a topic", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const data = JSON.parse(await readFile(new URL("../engine/data/report-pictures.json", import.meta.url), "utf8"));
+  for (const topic of Object.keys(data.topics)) {
+    const rows = await reportPicks(topic, data);
+    const areas = rows.map((r) => ({ page: r[1], crop: r[4] }));
+    for (const [i, a] of areas.entries()) for (const b of areas.slice(i + 1)) {
+      if (a.page !== b.page) continue;
+      const w = Math.min(a.crop[2], b.crop[2]) - Math.max(a.crop[0], b.crop[0]), h = Math.min(a.crop[3], b.crop[3]) - Math.max(a.crop[1], b.crop[1]);
+      const small = Math.min(...[a, b].map((x) => (x.crop[2] - x.crop[0]) * (x.crop[3] - x.crop[1])));
+      assert.ok(w <= 0 || h <= 0 || w * h < small / 2, `${topic}: ${a.page} is listed twice (${a.crop} and ${b.crop})`);
+    }
+  }
 });

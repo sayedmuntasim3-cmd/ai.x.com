@@ -31,7 +31,7 @@ async function rank(req) {
 /** @param {{ run: string, log?: (s: string) => void, rank?: (req: any) => Promise<any> }} o */
 export async function bankLinesRun(o) {
   const log = o.log ?? (() => {});
-  const bank = (await json(join(o.run, "topic-bank.json"), [])).filter((/** @type {any} */ e) => e?.url && e.still !== false && e.aiGenerated !== true);
+  const bank = (await json(join(o.run, "topic-bank.json"), [])).filter((/** @type {any} */ e) => e?.url && e.still !== false && e.aiGenerated !== true && !e.says);
   const lines = askedLines((await json(join(o.run, "media-C1.json"))).shots);
   if (!bank.length || !lines.length) { log(`Bank by line: nothing to do (${bank.length} bank picture(s), ${lines.length} line(s) of the film).`); return null; }
   const said = [...new Set(lines.map((l) => l.line))];
