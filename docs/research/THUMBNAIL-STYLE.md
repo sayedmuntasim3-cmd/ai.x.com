@@ -456,7 +456,12 @@ the system to be made again, taking the best of every adviser (`YOUTUBE-RULES.md
 1. The left side is dark blue-black and empty. The words stand there, each line as wide as the column, the shortest word the largest. Anton, white,
    the last line orange, small print wear. No line under 15 % of the height.
 2. The failure is a true picture on the right, about half to two thirds of the frame, warm and bright, its world cold. Where the picture ends, it fades into the dark.
-3. A circle with a closer look only when the line is about a small part and the picture's own title names one. Otherwise none. No rings.
+3. **The drawn part (owner, 25 Dec, "this system"):** one of the three shows the true photograph plus the broken part drawn close in a round window,
+   two lines running to the place. `render/cause-details.mjs` picks the part, only when a sentence of the film says that part broke; the drawings
+   come from `render/three-d/cause_details.py` (column joint, eyebar, gusset plate, bent pipe, rod and nut, water under a dam). No matching part, no
+   window. A new cause is one new function there. Why one of three: in our own study 3 of 15 strong thumbnails marked the failed part, so it is
+   promising, not proven; YouTube's own test decides.
+   Without a drawing, a circle with a closer look only when the line is about a small part and the picture's own title names one. Otherwise none. No rings.
 4. A stereo card gives one of its two views without the yellow mount; the mat of a print is cut; a brown print becomes black and white.
 5. What does not fit takes the look of section 9 (`thumb-pop.py`), and then the older ones. Nothing was removed.
 
@@ -466,7 +471,8 @@ with the title goes behind the others. I-35W had one line before ("13 DEAD") and
 
 **The owner's two reference thumbnails** (25 Dec, "DECLARED SAFE" and "1 FATAL FLAW") are the bar to stand beside: open them next to ours. What
 makes them strong: two short words, the last one huge; a storm-dark cold world; one warm light on the break; every edge crisp; nothing else. So:
-`storm()` in `thumb-panel.py` gives a true photograph that light (never new content), and a line with a word over 8 letters loses to a short
+`storm()` in `thumb-panel.py` gives a true photograph that light (never new content). The first version burnt the colours (purple nights,
+orange earth) and the owner saw it at once; now the photograph stays natural, only fire keeps its full colour, and the world goes dark and cool, and a line with a word over 8 letters loses to a short
 one. What we still lack: their pictures are drawn by AI, so they are sharper than any 1976 slide, and the second has a drawn close-up of the
 break. A close-up from the film's **own** labelled drawing is the next step; a dam that never existed is not.
 

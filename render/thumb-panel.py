@@ -137,6 +137,40 @@ def letters(im, block, path):
     return Image.fromarray(np.clip(a, 0, 255).astype("uint8")), box, behind
 
 
+def detail(im, path, f, right):
+    """The broken part, drawn close, in a round window by the words; two thin lines run to the place on the photograph (owner, 25 Dec)."""
+    px, py = f["x"] * W, f["y"] * H
+    # Low or high beside the words, a little smaller when that keeps the failure's own middle open.
+    spots = [(right + r + 22, cy, r) for r in (176, 150) for cy in (H - r - 22, r + 22) if np.hypot(px - right - r - 22, py - cy) > r + 26]
+    if not spots:
+        return im, None
+    # The calm part of the photograph gives way (the sea, the night sky), never the fire or the wreck: light and strong colour count.
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(2))).astype(np.float32)
+    busy = a @ LUMA * 0.4 + (a.max(2) - a.min(2))
+    cx, cy, r = min(spots, key=lambda c: float((busy[max(0, c[1] - c[2]):c[1] + c[2], round(c[0] - c[2]):round(c[0] + c[2])]).mean()) * (1 if c[2] > 160 else 1.15))
+    look = Image.open(path).convert("RGB")
+    edge = look.width * 0.05
+    look = look.crop((edge, edge, look.width - edge, look.height - edge)).resize((2 * r, 2 * r), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
+    ang = np.arctan2(py - cy, px - cx)
+    big = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    for side in (1, -1):
+        t = ang + side * 1.2
+        d.line([(2 * (cx + r * np.cos(t)), 2 * (cy + r * np.sin(t))), (2 * px, 2 * py)], fill=(*ORANGE, 255), width=9)
+    d.ellipse([2 * (cx - r), 2 * (cy - r), 2 * (cx + r), 2 * (cy + r)], outline=(*ORANGE, 255), width=18)
+    lines = big.resize((W, H), Image.LANCZOS)
+    shade = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(shade).ellipse([cx - r - 12, cy - r - 12, cx + r + 12, cy + r + 12], fill=190)
+    out = Image.composite(Image.new("RGB", (W, H), (2, 5, 9)), im, shade.filter(ImageFilter.GaussianBlur(16))).convert("RGBA")
+    out = Image.alpha_composite(Image.alpha_composite(out, lines.filter(ImageFilter.GaussianBlur(12))), lines)
+    mask = Image.new("L", (4 * r, 4 * r), 0)
+    ImageDraw.Draw(mask).ellipse([10, 10, 4 * r - 11, 4 * r - 11], fill=255)
+    out.paste(look, (round(cx - r), round(cy - r)), mask.resize((2 * r, 2 * r), Image.LANCZOS))
+    rim = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
+    ImageDraw.Draw(rim).ellipse([2 * (cx - r), 2 * (cy - r), 2 * (cx + r), 2 * (cy + r)], outline=(*ORANGE, 255), width=16)
+    return Image.alpha_composite(out, rim.resize((W, H), Image.LANCZOS)).convert("RGB"), [round(cx - r), round(cy - r), round(cx + r), round(cy + r)]
+
+
 def circle(im, src, s, x, y, f, right):
     """One closer look at the picture's own failure: a round window with an orange edge and two thin lines to the place."""
     r = 172
@@ -229,8 +263,7 @@ def main():
     cw, chh = cells.shape[1] / mw * w * s, cells.shape[0] / mh * h * s
     g = {"x": (max(clear, x) + fx * cw) / W, "y": fy * chh / H, "rx": float(np.clip(1.75 * sx * cw / W, 0.2, 0.34)), "ry": float(np.clip(1.75 * sy * chh / H, 0.32, 0.5))}
     # Graded without the plain ground, which would be read as the picture's own shadow.
-    graded = pop.grade(Image.composite(field, field.resize((W, H)), Image.new("L", (W, H), 255)) if x0 == 0 else spreadout(field, W - pic.width), g, lay)
-    a = storm(graded, g, lay)
+    a = storm(field if x0 == 0 else spreadout(field, W - pic.width), g, lay)
     # The dark side: solid under the words, gone before the failure begins.
     xx = np.arange(W, dtype=np.float32)
     end = min(W * 0.72, right + 210)
@@ -243,7 +276,12 @@ def main():
     tint = GROUND * (1 + 0.5 * (1 - yy[..., None] * 2))
     out = Image.fromarray(np.clip(a * (1 - k) + tint * k, 0, 255).astype("uint8"))
     ring = None
-    if r.get("callout"):
+    if r.get("detail") and os.path.exists(r["detail"]):
+        out, ring = detail(out, r["detail"], g, right)
+        if ring is None:
+            print(json.dumps({"ok": False, "why": "no room beside the failure for the drawn part"}))
+            return
+    elif r.get("callout"):
         out, ring = circle(out, im, s, x, y, g, right)
         if ring is None:
             print(json.dumps({"ok": False, "why": "no room or too few pixels for a closer look"}))
@@ -269,30 +307,49 @@ def main():
 
 
 def storm(im, f, lay):
-    """The mood of the owner's two reference thumbnails, by light alone: every edge crisp, the world as dark and cold as under a
-    storm, one warm light on the failure. Nothing is painted in; a grey photograph gets the same warm light and stays a photograph."""
+    """The light of the owner's two reference thumbnails: the photograph stays natural and crisp, its world goes dark, cool and a little
+    grey as under a storm, and the failure keeps its own colour in one warm light. Nothing is painted in.
+
+    It replaces the full-frame look's grade here (25 Dec): that one was made to shout from a white page and burnt the colours, purple
+    on night scenes and orange on earth, which is what made ours look cheap beside the references."""
     a = np.asarray(im).astype(np.float32) / 255
+    seen = a.max(2) > 0.06
+    m = np.median(a[seen], 0) if seen.any() else np.full(3, 0.4, np.float32)
+    # Half of a mild cast is taken out; a scene lit by lamps or by fire keeps its light.
+    cast = float((m.max() - m.min()) / max(float(m.max()), 0.01))
+    a = a * np.clip(1 + (m.mean() / np.maximum(m, 0.08) - 1) * 0.5 * float(np.clip((0.6 - cast) / 0.3, 0, 1)), 0.8, 1.25)
     y = a @ LUMA
-    # Local contrast: concrete, wreckage and smoke show their surface at phone size.
-    wide = np.asarray(Image.fromarray((y * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(26))).astype(np.float32) / 255
-    y2 = np.clip(y + (y - wide) * 0.55, 0, 1)
-    a = a * (y2 / np.maximum(y, 0.02))[..., None]
+    lo, hi = np.percentile(y[seen], 1), np.percentile(y[seen], 99.3)
+    a = np.clip((a - lo * 0.85) / max(hi - lo * 0.85, 0.12), 0, 1.2)
     yy, xx = np.mgrid[0:H, 0:W]
-    d = np.sqrt(((xx - f["x"] * W) / (f["rx"] * 0.95 * W)) ** 2 + ((yy - f["y"] * H) / (f["ry"] * 0.95 * H)) ** 2)
-    k = np.clip(1.45 - d, 0, 1)
+    d = np.sqrt(((xx - f["x"] * W) / (f["rx"] * 1.05 * W)) ** 2 + ((yy - f["y"] * H) / (f["ry"] * 1.05 * H)) ** 2)
+    k = np.clip(1.5 - d, 0, 1)
     k = k * k * (3 - 2 * k)
     if lay is not None:
-        near = np.asarray(lay.filter(ImageFilter.GaussianBlur(20))).astype(np.float32) / 255
-        k = np.clip(np.maximum(k * 0.7, near), 0, 1)
-    k = k[..., None]
-    grey = (a @ LUMA)[..., None]
-    colour = float(np.abs(a - grey).mean())
-    # A bright pale sky is what made the old ones look like a holiday picture: the brighter the world, the more it comes down.
-    world = (grey + (a - grey) * 0.8) * (0.74 - 0.3 * np.clip(grey - 0.45, 0, 0.5)) * np.array([0.86, 1.0, 1.1], np.float32)
-    # Fire has its own light; earth, steel and grey prints get a warm one.
-    warm = 1 - np.clip((colour - 0.09) / 0.06, 0, 1)
-    lit = a * (1 + warm * np.array([0.2, -0.02, -0.26], np.float32) * (0.35 + 0.65 * (1 - np.abs(2 * grey - 0.9))))
-    o = np.maximum(lit * 1.06 * k + world * (1 - k), 0)
+        near = np.asarray(lay.filter(ImageFilter.GaussianBlur(22))).astype(np.float32) / 255
+        k = np.clip(np.maximum(k * 0.75, near), 0, 1)
+    # Exposed for the failure.
+    y = np.clip(a @ LUMA, 0, 1)
+    middle = float((y * k).sum() / max(1e-6, float(k.sum())))
+    g = float(np.clip(np.log(0.47) / np.log(np.clip(middle, 0.06, 0.9)), 0.6, 1.7))
+    t = np.clip(y, 1e-4, 1) ** g
+    # Surface: concrete, wreckage and smoke keep their grain at phone size.
+    wide = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(30))).astype(np.float32) / 255
+    fine = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255
+    t = np.clip(t + (t - wide) * 0.38 + (t - fine) * 0.35, 0, 1)
+    a = np.clip(a, 0, None) * (t / np.maximum(y, 0.03))[..., None]
+    k, t = k[..., None], t[..., None]
+    c = a - t
+    most = a.max(2, keepdims=True)
+    strong = np.where(most > 0.02, (most - a.min(2, keepdims=True)) / np.maximum(most, 0.02), 0)
+    # Fire is the colour of the picture; every other loud colour comes down to the calm of a news photograph.
+    fire = np.clip((strong - 0.55) / 0.2, 0, 1) * np.clip((a[..., :1] - a[..., 2:] - 0.35) / 0.2, 0, 1) * np.clip((a[..., :1] - a[..., 1:2] - 0.08) / 0.15, 0, 1)
+    keep = np.maximum(0.5 + 0.42 * k - 0.22 * np.clip((strong - 0.45) / 0.4, 0, 1), fire)
+    o = t + c * keep
+    # Bright sky comes down most; the shadows lean blue-green, the failure a little warm.
+    dim = 1 - (1 - k) * (0.36 + 0.3 * np.clip((t - 0.4) / 0.5, 0, 1)) * (1 - 0.8 * fire)
+    o = o * dim * (np.array([0.86, 1.0, 1.08], np.float32) * (1 - k) + np.array([1.1, 1.0, 0.85], np.float32) * k)
+    o = np.maximum(o, 0)
     o = o / np.maximum(o.max(2, keepdims=True), 1)
     return np.clip(o * 255, 0, 255)
 

@@ -19,6 +19,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 ## 25 Dec 2026, YouTube's own rules kept for good, and the thumbnails made again (branch `claude/adoring-hopper-fn9f79`)
 
+- **The broken part drawn in a round window** (same day, the owner's pick): `render/cause-details.mjs`, six drawings. Tried on Surfside and I-35W photographs.
+  Night scenes no longer turn purple. Handoff for every later session: `docs/missions/YOUTUBE-HANDOFF.md`.
 - **The owner's two reference thumbnails and his first upload (same day):** `storm()` gives our true photographs the references' light. The upload was
   watched frame by frame: 35 s of lecture before any question (`YOUTUBE-RULES.md` section 4). Orders for every area: section 13.
 - **Fixed:** a title typed as the topic gave "What Really Happened at the Why 2?" (film 726's redo).

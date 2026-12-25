@@ -5,6 +5,7 @@
  * made here is left to the older hero path (render/voice-thumbnails.mjs), which is unchanged.
  */
 import { execFile } from "node:child_process";
+import { causeDetail } from "./cause-details.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -182,6 +183,14 @@ export async function popThumbnails(o) {
   // the strongest is said again on another picture instead.
   const stakes = all.filter((w) => w.device !== "size");
   const words = hour.disaster && stakes.length >= 2 ? stakes : all;
+  // One of the three shows why it broke: the true photograph with the broken part drawn close in a round window (the owner's pick of
+  // 25 Dec 2026). YouTube's own test then tells which of the looks is clicked.
+  const part = causeDetail(o.narration);
+  if (part) {
+    const at = words.findIndex((w) => part.fits(w.words));
+    if (at > 1) words.splice(1, 0, ...words.splice(at, 1));
+    else if (at < 0 && checkThumbnailWords(part.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok) words.splice(1, 0, { words: part.words, device: "part", proof: part.proof });
+  }
   if (!ranked.length || !words.length) { log(`pop thumbnails: ${ranked.length} moment(s), ${words.length} line(s) of words; none drawn`); return []; }
   const model = o.model !== undefined ? o.model : await sharpenModel({ python: o.python, log }).catch(() => null);
   /** @type {any[]} */
@@ -210,7 +219,9 @@ export async function popThumbnails(o) {
       // A closer look in a circle only where the film's line is about a small part and the picture's own title names one: a circle on
       // nothing was the owner's complaint of 25 Dec.
       const callout = ["cause", "hidden", "thin"].includes(w.device) && SMALL_PART.test(String(m.title ?? "")) && !made.some((t) => t.callout);
-      writeFileSync(req, JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model, vary: m.vary ?? 0, callout }));
+      const drawn = part && part.fits(w.words) && !made.some((t) => t.callout) ? part.file : null;
+      const ask = (/** @type {string | null} */ detail) => JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model, vary: m.vary ?? 0, callout: callout && !drawn, detail });
+      writeFileSync(req, ask(drawn));
       /** @type {any} */
       let r;
       const draw = async (/** @type {string} */ script) => { try { return JSON.parse(String((await exec(o.python ?? "python3", [script, req], { timeout: 150e3 })).stdout).trim().split("\n").pop() ?? "{}"); } catch (e) { return { ok: false, why: String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160) }; } };
@@ -219,6 +230,7 @@ export async function popThumbnails(o) {
       let look = "panel";
       r = await draw(PANEL);
       if (r.ok && Number(r.coversPct) > WORDS_OFF) r = { ok: false, why: `the words would hide ${r.coversPct}% of the failure` };
+      if (!r.ok && drawn) { log(`pop thumbnail ${id}: ${part?.part} drawing on ${m.id}: ${r.why}; without it`); writeFileSync(req, ask(null)); r = await draw(PANEL); }
       if (!r.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id}, dark side: ${r.why}; the full-frame look instead`); look = "photo"; r = await draw(DRAW); }
       if (!r.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id}: ${r.why}`); continue; }
       const box = (/** @type {number[]} */ b) => ({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
@@ -233,7 +245,7 @@ export async function popThumbnails(o) {
       taken.add(w.words);
       used.add(`${m.id}/${m.vary ?? 0}`);
       made.push({
-        id, file, words: r.words, source: "hero", layout: "pop", look, ...(r.callout ? { callout: r.callout } : {}), device: w.device, wordsProof: w.proof, picture: m.title || m.page, moment: m.id, momentScore: m.score, quality: Math.round((m.thumb - 0.12 * words.indexOf(w)) * 1000) / 1000,
+        id, file, words: r.words, source: "hero", layout: "pop", look, ...(r.callout ? { callout: r.callout, ...(drawn ? { drawnPart: part?.part, drawnProof: part?.proof } : {}) } : {}), device: w.device, wordsProof: w.proof, picture: m.title || m.page, moment: m.id, momentScore: m.score, quality: Math.round((m.thumb - 0.12 * words.indexOf(w)) * 1000) / 1000,
         heroFrom: m.kind === "video" ? `event film at ${m.at} s` : o.pictures ? "archive photograph of the topic" : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
         colour: r.colour, plan, style: { score: gate.score }, frameFrom: `${m.page || m.title}${m.at !== undefined ? `@${m.at}` : ""}`, credit: { title: m.title, page: m.page, license: m.license, creator: m.creator }, path: m.path,
       });
