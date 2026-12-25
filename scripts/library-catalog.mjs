@@ -16,6 +16,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { thumbUrl, videoUrl } from "../engine/src/owner-index.mjs";
 import { loadOwnerIndex } from "./owner-library-index.mjs";
+import { smallPicture } from "../render/asset-rank/own-eyes.mjs";
+import { SEEN_QUESTION } from "../engine/src/owner-choice.mjs";
 
 const run = promisify(execFile);
 
@@ -89,9 +91,42 @@ export async function fetchShard(o) {
       items.push({ id: r.id, frames });
     }
   }));
-  await writeFile(join(o.work, "req.json"), JSON.stringify({ model: "HuggingFaceTB/SmolVLM-500M-Instruct", batch: 4, size: 384, deadline: Date.now() / 1000 + 5.0 * 3600, items }));
+  await writeFile(join(o.work, "req.json"), JSON.stringify({ model: "none", batch: 4, size: 384, deadline: Date.now() / 1000 + 5.0 * 3600, items }));
   await writeFile(join(o.work, "meta.json"), JSON.stringify(meta));
   console.log(`library-catalog: shard ${o.shard}/${o.of}: ${mine.length} files, ${items.filter((i) => i.frames.length).length} with frames, ${mine.filter((r) => r.video).length} clips.`);
+}
+
+/**
+ * Our own eyes (Qwen3-VL-2B on this runner, scripts/own-models.sh) describe each file in one sentence: the very question a film's
+ * second look asks (owner-choice.mjs SEEN_QUESTION), so the catalog's words can stand in for it. Written into out.json as it goes.
+ * @param {{ work: string, base: string, hours?: number }} o
+ */
+export async function lookShard(o) {
+  const req = JSON.parse(await readFile(join(o.work, "req.json"), "utf8")), file = join(o.work, "out.json");
+  const out = JSON.parse(await readFile(file, "utf8").catch(() => "{\"items\":[]}"));
+  const byId = new Map(out.items.map((/** @type {any} */ r) => [r.id, r]));
+  const ends = Date.now() + (o.hours ?? 5) * 3600_000, t0 = Date.now();
+  let done = 0, failed = 0;
+  for (const it of req.items) {
+    if (Date.now() > ends) { console.log(`library-catalog: time is up after ${done}; the rest stay undescribed.`); break; }
+    const row = byId.get(it.id) ?? { id: it.id };
+    byId.set(it.id, row);
+    if (row.caption || !it.frames.length) continue;
+    try {
+      const image = await smallPicture(it.frames[Math.floor(it.frames.length / 2)], { size: 448 });
+      const res = await fetch(`${o.base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
+        body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: image } }, { type: "text", text: SEEN_QUESTION }] }], temperature: 0, max_tokens: 48 }) });
+      if (!res.ok) throw new Error(`own eyes ${res.status}`);
+      row.caption = String((await res.json())?.choices?.[0]?.message?.content ?? "").replace(/\s+/g, " ").trim() || null;
+      done += 1;
+    } catch (e) { failed += 1; row.error = String(/** @type {any} */ (e)?.message ?? e).slice(0, 120); }
+    if ((done + failed) % 20 === 0) {
+      await writeFile(file, JSON.stringify({ ...out, items: [...byId.values()] }));
+      console.log(`library-catalog: ${done} described, ${failed} failed (${Math.round((Date.now() - t0) / 1000)}s)`);
+    }
+  }
+  await writeFile(file, JSON.stringify({ ...out, items: [...byId.values()] }));
+  console.log(`library-catalog: ${done} described, ${failed} failed in ${Math.round((Date.now() - t0) / 1000)}s.`);
 }
 
 /** Bits that differ between two 16-hex-digit picture hashes. @param {string} a @param {string} b */
@@ -169,7 +204,7 @@ export async function mergeCatalog(o) {
     files.push(f);
   }
   const looked = files.filter((f) => f.caption).length;
-  await writeFile(o.out, JSON.stringify({ made: new Date().toISOString(), model: "SmolVLM-500M + OpenCLIP ViT-B-32", files: files.length, looked, folders: Object.values(FOLDER_NAMES), items: files }).replace(/\},\{/g, "},\n{"));
+  await writeFile(o.out, JSON.stringify({ made: new Date().toISOString(), model: "Qwen3-VL-2B (own eyes) + RapidOCR + OpenCLIP ViT-B-32", files: files.length, looked, folders: Object.values(FOLDER_NAMES), items: files }).replace(/\},\{/g, "},\n{"));
   console.log(`library-catalog: ${files.length} files, ${looked} looked at, ${files.filter((f) => f.usable).length} usable, ${files.filter((f) => f.duplicateOf).length} duplicates.`);
 }
 
@@ -177,8 +212,9 @@ async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
   const { values: a } = parseArgs({ args: rest, options: { limit: { type: "string" }, shard: { type: "string" }, of: { type: "string" }, work: { type: "string" }, looks: { type: "string" }, topics: { type: "string" }, out: { type: "string" } } });
   if (cmd === "fetch") await fetchShard({ shard: Number(a.shard), of: Number(a.of), work: String(a.work), limit: Number(a.limit ?? 0) });
+  else if (cmd === "look") await lookShard({ work: String(a.work), base: String(process.env.ZUPONA_OWN_VISION_URL ?? "http://127.0.0.1:8091/v1") });
   else if (cmd === "merge") await mergeCatalog({ looks: String(a.looks), topics: String(a.topics), out: String(a.out) });
-  else throw new Error("library-catalog: fetch | merge");
+  else throw new Error("library-catalog: fetch | look | merge");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Library look: the local eyes (SmolVLM, CPU, no key) look at every file of the owner's Drive library once and say in plain words
+Library look: measured numbers and OCR (and, if a model is named, a SmolVLM caption; CPU, no key) for every file of the owner's Drive library once and say in plain words
 what it shows, so the catalog (scripts/library-catalog.mjs) can list, sort and match each file by what is really in it.
 
 For each item it reads one to three local frames (a still: its thumbnail; a clip: frames at 15%, 50% and 85%) and writes:
@@ -71,20 +71,22 @@ def motion(frames):
 
 
 def run(req_path, out_path):
-    import torch
     from PIL import Image
-    from transformers import AutoModelForVision2Seq, AutoProcessor
     spec = json.load(open(req_path))
-    name = spec.get("model") or "HuggingFaceTB/SmolVLM-500M-Instruct"
+    # "none": only the measured numbers and OCR here; the description comes from our own eyes (scripts/library-catalog.mjs look).
+    name = spec.get("model") or "none"
     size = int(spec.get("size") or 384)
     batch = max(1, int(spec.get("batch") or 4))
     deadline = float(spec.get("deadline") or 0)
     items = spec.get("items") or []
     t0 = time.time()
-    torch.set_num_threads(max(1, os.cpu_count() or 2))
-    processor = AutoProcessor.from_pretrained(name, size={"longest_edge": size})
-    processor.tokenizer.padding_side = "left"
-    model = AutoModelForVision2Seq.from_pretrained(name, torch_dtype=torch.float32).eval()
+    if name != "none":
+        import torch
+        from transformers import AutoModelForVision2Seq, AutoProcessor
+        torch.set_num_threads(max(1, os.cpu_count() or 2))
+        processor = AutoProcessor.from_pretrained(name, size={"longest_edge": size})
+        processor.tokenizer.padding_side = "left"
+        model = AutoModelForVision2Seq.from_pretrained(name, torch_dtype=torch.float32).eval()
     try:
         from rapidocr_onnxruntime import RapidOCR
         ocr = RapidOCR()
@@ -113,7 +115,10 @@ def run(req_path, out_path):
             out[it["id"]] = row
             mid = frames[len(frames) // 2]
             mid.thumbnail((size, size))
-            todo.append((it["id"], mid))
+            if name != "none":
+                todo.append((it["id"], mid))
+            else:
+                row["ok"] = True
         except Exception as e:  # a file that cannot be read is listed as unreadable, never guessed
             out[it["id"]] = {"id": it["id"], "ok": False, "error": str(e)[:160]}
 

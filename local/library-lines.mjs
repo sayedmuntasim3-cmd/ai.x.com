@@ -13,6 +13,7 @@ import { parseArgs, promisify } from "node:util";
 import { searchIndex, thumbUrl, videoUrl } from "../engine/src/owner-index.mjs";
 import { SEEN_QUESTION, THING_PROMPTS, filmThings, aboutTheReal, filmNames, isLossLine, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
 import { OWNER_LICENCE } from "../engine/src/owner-library.mjs";
+import { catalogById, rankScore, withCatalog } from "../engine/src/owner-catalog.mjs";
 import { STRATEGY_RULE, claimsFact } from "../engine/src/photo-poor.mjs";
 import { matchQuestion } from "../render/asset-rank/own-eyes.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
@@ -79,13 +80,14 @@ export async function pickForLines(lines, rows, o) {
     if (!fits.length) { stats.noSubject += 1; continue; }
     const hits = searchIndex(fits, l.vector, { floor: LINE_FLOOR, top: 60 })
       .filter((h) => !used.some((u) => u.id === h.id || apart(u.phash, h.row.phash) <= 6))
-      .sort((a, b) => b.sim + (b.video ? CLIP_BONUS : 0) - a.sim - (a.video ? CLIP_BONUS : 0)).slice(0, LOOKS_A_LINE);
+      .sort((a, b) => rankScore(b, CLIP_BONUS) - rankScore(a, CLIP_BONUS)).slice(0, LOOKS_A_LINE);
     let got = null;
     for (const h of hits) {
       stats.looked += 1;
       const said = await o.look(matchQuestion(l.line), thumbUrl(h.id)).catch(() => "");
       // A yes is not enough: what else is in the picture must belong under the line too.
-      const seen = /^\W*yes\b/i.test(said) ? await o.look(SEEN_QUESTION, thumbUrl(h.id)).catch(() => "") : "";
+      // The catalog's description was written by the same eyes to the same question, once for every file (scripts/library-catalog.mjs).
+      const seen = /^\W*yes\b/i.test(said) ? (h.row.caption || await o.look(SEEN_QUESTION, thumbUrl(h.id)).catch(() => "")) : "";
       let ok = Boolean(seen) && seenFits(`${said} ${seen}`.replace(/^\W*yes\b/i, ""), l.line, o.topic);
       for (const q of ok ? settingQuestions(String(o.topic ?? ""), sentences, h.row.thing, l.line) : []) {
         const a = await o.look(q.ask, thumbUrl(h.id)).catch(() => "");
@@ -135,7 +137,11 @@ export async function libraryForLines(o) {
   const said = await lineVectors([...whole, ...THING_PROMPTS, ...RECORD_LOOKS, SCENE_LOOK], join(o.run, ".owner-index"));
   if (said.model !== index.model) throw new Error(`the index was made with ${index.model}, the lines with ${said.model}`);
   const extra = said.vectors.splice(whole.length), things = extra.slice(0, THING_PROMPTS.length);
-  const near = libraryNearFilm(all.filter((/** @type {any} */ r) => r.ai), said.vectors);
+  // The catalog drops blurry pictures, writing over a picture, copies and broken files, and gives each its description and grade.
+  const catalog = await readFile(join("engine", "data", "owner-library-catalog.json"), "utf8").then(JSON.parse, () => null);
+  const graded = catalog ? withCatalog(all, catalogById(catalog)) : { rows: all, refused: 0, known: 0 };
+  if (catalog) log(`Owner library catalog: ${graded.known} of ${all.length} files described; ${graded.refused} refused (blurry, writing, copies, broken).`);
+  const near = libraryNearFilm(graded.rows.filter((/** @type {any} */ r) => r.ai), said.vectors);
   const rows = withoutRecords(near, extra.slice(THING_PROMPTS.length, -1), extra[extra.length - 1]).map((/** @type {any} */ r) => ({ ...r, thing: thingOf(r.vector, things) }));
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
   const { list, stats } = await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,

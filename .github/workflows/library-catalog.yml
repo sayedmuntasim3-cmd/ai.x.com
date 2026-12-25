@@ -1,5 +1,5 @@
-# The catalog of the owner's Drive library (Meta AI pictures and reels): every file looked at once by the local eyes (SmolVLM, CPU)
-# and OCR, then sorted by folder and serial number with what it shows, its grade, duplicates and topics (scripts/library-catalog.mjs).
+# The catalog of the owner's Drive library (Meta AI pictures and reels): every file looked at once by our own eyes (Qwen3-VL-2B on the
+# runner's CPU, scripts/own-models.sh) and OCR, then sorted by folder and serial number with what it shows, its grade, duplicates and topics (scripts/library-catalog.mjs).
 # Drive is only read (public thumbnail and download addresses). No key, no cost. Runs on a push to claude/library-catalog-run*
 # (the branch's tip decides shards and limit) or by hand.
 name: Library catalog
@@ -59,25 +59,22 @@ jobs:
         with: { python-version: "3.11" }
       - uses: actions/download-artifact@v4
         with: { name: plan }
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/zupona
-          key: library-look-v1
-          restore-keys: asset-rank-v3
-      - name: Install the local eyes, OCR and ffmpeg
+      - name: Install OCR and ffmpeg; start our own eyes
         run: |
           bash .github/scripts/install.sh ffmpeg
-          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
-          pip install -q "transformers>=4.49,<5" accelerate pillow numpy num2words rapidocr-onnxruntime==1.2.3
+          pip install -q pillow numpy rapidocr-onnxruntime==1.2.3
+          bash scripts/own-models.sh start eyes
       - name: Fetch this shard's frames from Drive (read only)
         run: |
           . ./of.txt
           node scripts/library-catalog.mjs fetch --shard ${{ matrix.shard }} --of "$of" --work work --limit ${{ needs.plan.outputs.limit }}
-      - name: The eyes look at every file
+      - name: Measure, OCR
+        run: python render/asset-rank/library-look.py --req work/req.json --out work/out.json || echo "::warning::measuring stopped; what was seen is kept"
+      - name: Our own eyes describe every file
         run: |
-          export HF_HOME="$HOME/.cache/zupona/hf"
-          timeout 19200 python render/asset-rank/library-look.py --req work/req.json --out work/out.json || echo "::warning::stopped; what was seen is kept"
-          python3 -c "import json;d=json.load(open('work/out.json'));i=d['items'];print(len(i),'items,',sum(1 for x in i if x.get('caption')),'captioned,',d['seconds'],'s')"
+          [ -n "${ZUPONA_OWN_VISION_URL:-}" ] || { echo "::error::our own eyes did not start"; exit 1; }
+          timeout 17400 node scripts/library-catalog.mjs look --work work || echo "::warning::stopped; what was described is kept"
+          python3 -c "import json;i=json.load(open('work/out.json'))['items'];print(len(i),'items,',sum(1 for x in i if x.get('caption')),'described')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
