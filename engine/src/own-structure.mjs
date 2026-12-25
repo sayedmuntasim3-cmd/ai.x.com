@@ -43,9 +43,10 @@ export function filmStructure(narration) {
   return most && most.n >= SAID_ENOUGH ? { family: most.f, name: "" } : null;
 }
 
-const STOCK_HOST = /^https?:\/\/[^/]*(?:pixabay|pexels|unsplash|coverr|videvo|mixkit)\./i;
+/** Libraries of made-to-sell pictures and clips. One list: a bank's own gate (PR #720, assetOnTopic) is to read this one. */
+export const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
 /** A shot whose picture is a stock library's. @param {any} v */
-export const isStock = (v) => [v?.url, v?.sourcePageUrl].some((u) => STOCK_HOST.test(String(u ?? ""))) || /^(?:pixabay|pexels|unsplash)\b/i.test(String(v?.licence ?? ""));
+export const isStock = (v) => [v?.url, v?.sourcePageUrl, v?.licence].some((u) => STOCK_LIBRARY.test(String(u ?? "")));
 
 const MATERIAL = /\b(earth(?:en|[- ]?fill(?:ed)?)?|embankment|rock[- ]?fill(?:ed)?|clay|concrete|masonry|arch|gravity|steel|suspension|wooden|stone)\b/i;
 const materialOf = (/** @type {string} */ word) => (/^(?:earth|embankment|rock|clay)/i.test(word) ? "earth" : /^(?:concrete|arch|gravity)/i.test(word) ? "concrete" : word.toLowerCase());
@@ -87,6 +88,8 @@ const placeRank = (e, built) => {
   if (quietRank(e) < 0 && !built.test(t)) return -1;
   return NOT_PLACE.test(t) ? -1 : built.test(t) ? 0 : PLACE.test(t) ? 1 : -1;
 };
+/** A photograph is on screen this often and returns this far apart where the bank has enough true ones (docs/research/YOUTUBE-RULES.md 6). */
+const BEST = Object.freeze({ showings: 3, apart: 300 });
 const DECOR = ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "smallDocument", "speed", "frame", "focus", "crop", "colour", "colourised", "eyes", "relevance", "bankLine", "mechFill", "backdrop", "punchIns", "detail", "spares", "author", "sourceTitle", "beat", "beats"];
 
 /**
@@ -125,9 +128,12 @@ export function keepStockOffOwn(video, o = {}) {
   const built = filmStructure(sentencesOf(o.captions ?? []).map((x) => x.text).join(" "))?.family.record ?? /\bdam\b/i;
   const by = new Map(own.map((e) => [urlOf(e), e]));
   const moves = video.filter((v) => v?.move).map((v) => v.move);
-  const near = (/** @type {any} */ v, /** @type {string} */ url) => video.some((x) => x !== v && x.url === url && Number(x.start) < Number(v.end) + NO_REPEAT_SECONDS && Number(x.end) > Number(v.start) - NO_REPEAT_SECONDS);
+  const near = (/** @type {any} */ v, /** @type {string} */ url, /** @type {number} */ window) => video.some((x) => x !== v && x.url === url && Number(x.start) < Number(v.end) + window && Number(x.end) > Number(v.start) - window);
   const uses = (/** @type {string} */ url) => showingsOf(video, url);
-  const free = (/** @type {any} */ v, /** @type {any} */ e) => e && uses(urlOf(e)) < NAMES_LIMIT.showings && !near(v, urlOf(e)) && offeredTo(e, "");
+  // A true picture a fourth time, or a minute later, is still better than another dam; never more often or sooner than that.
+  const free = (/** @type {any} */ v, /** @type {any} */ e) => e && uses(urlOf(e)) < NAMES_LIMIT.showings && !near(v, urlOf(e), NO_REPEAT_SECONDS) && offeredTo(e, "");
+  /** 0 within the aim, 1 allowed. */
+  const late = (/** @type {any} */ v, /** @type {any} */ e) => Number(uses(urlOf(e)) >= BEST.showings || near(v, urlOf(e), BEST.apart));
   /** @type {{ id: string, from: string, to: string, by: any }[]} */ const changed = [];
   const put = (/** @type {any} */ v, /** @type {any} */ e, /** @type {string} */ how) => {
     const from = String(v.url);
@@ -139,9 +145,9 @@ export function keepStockOffOwn(video, o = {}) {
   };
   const fitting = (/** @type {any} */ v, /** @type {string} */ line) => {
     const a = Number(v.start), b = Number(v.end), need = new Set(topicWords(line));
-    const looked = (o.lines ?? []).filter((l) => Math.min(b, l.end) - Math.max(a, l.start) >= (b - a) / 2).flatMap((l) => l.options.map((x) => by.get(String(x.url)))).filter((e) => free(v, e) && uses(urlOf(e)) < 2);
+    const looked = (o.lines ?? []).filter((l) => Math.min(b, l.end) - Math.max(a, l.start) >= (b - a) / 2).flatMap((l) => l.options.map((x) => by.get(String(x.url)))).filter((e) => free(v, e) && !late(v, e));
     if (looked.length) return { e: looked.find((e) => !uses(urlOf(e))) ?? looked[0], how: "line" };
-    const worded = own.map((e) => ({ e, n: topicWords(`${e.title ?? ""} ${e.caption ?? ""}`).filter((w) => need.has(w)).length })).filter((x) => x.n > 1 && free(v, x.e) && uses(urlOf(x.e)) < 2).sort((x, y) => uses(urlOf(x.e)) - uses(urlOf(y.e)) || y.n - x.n);
+    const worded = own.map((e) => ({ e, n: topicWords(`${e.title ?? ""} ${e.caption ?? ""}`).filter((w) => need.has(w)).length })).filter((x) => x.n > 1 && free(v, x.e) && !late(v, x.e)).sort((x, y) => uses(urlOf(x.e)) - uses(urlOf(y.e)) || y.n - x.n);
     return worded.length ? { e: worded[0].e, how: "words" } : null;
   };
   /** @type {{ v: any, line: string }[]} */ const rest = [];
@@ -156,8 +162,8 @@ export function keepStockOffOwn(video, o = {}) {
     // The drawer replaces the shot's object in `video`, so it is looked up again.
     const now = video.find((x) => String(x.id) === String(v.id));
     if (drawn.has(String(v.id))) { changed.push({ id: String(v.id), from: String(v.url), to: String(now?.graphic?.template ?? (now?.map ? "map" : "drawing")), by: "drawing" }); continue; }
-    // A quiet view of the place: the least shown, the structure's own before the land around it.
-    const quiet = own.filter((e) => free(now, e)).map((e) => ({ e, rank: placeRank(e, built), n: uses(urlOf(e)) })).filter((x) => x.rank >= 0).sort((a, b) => a.n - b.n || a.rank - b.rank)[0];
+    // A quiet view of the place: within the aim first, then the least shown, the structure's own before the land around it.
+    const quiet = own.filter((e) => free(now, e)).map((e) => ({ e, rank: placeRank(e, built), n: uses(urlOf(e)), late: late(now, e) })).filter((x) => x.rank >= 0).sort((a, b) => a.late - b.late || a.n - b.n || a.rank - b.rank)[0];
     if (quiet) { put(now, quiet.e, "quiet"); continue; }
     // Few pictures of its own: the true one beside it stays on, within the hold limit.
     const i = video.indexOf(now);
