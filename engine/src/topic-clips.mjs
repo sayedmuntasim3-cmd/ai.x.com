@@ -47,6 +47,11 @@ const DW_WALTON = dw("1312/DOD_101058474/DOD_101058474.mp4", "315539");
 const DW_BOOM = dw("1312/DOD_101058467/DOD_101058467.mp4", "315533");
 const DW_JUNIPER = dw("1312/DOD_101058450/DOD_101058450.mp4", "315518");
 
+/** "The Valley of the Giant", U.S. Army Corps of Engineers, about 1950: 27 minutes, 1.3 GB, so each moment is cut from the address. */
+const VG_FILE = "https://archive.org/download/gov.archives.arc.12767/gov.archives.arc.12767.mpeg";
+const VG_PAGE = "https://archive.org/details/gov.archives.arc.12767";
+const VG = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "Mississippi River" });
+const vg = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-vg-${id}`, VG_FILE, VG_PAGE, "1950", at, seconds, title, `${caption} From the U.S. Army Corps of Engineers film The Valley of the Giant.`, "U.S. Army Corps of Engineers, The Valley of the Giant, National Archives", VG];
 const VX_FILE = "https://d34w7g4gy10iej.cloudfront.net/video/1105/DOD_100175083/DOD_100175083.mp4";
 const VX_PAGE = "https://www.dvidshub.net/video/115476";
 const VX = Object.freeze({ source: "dvids", licence: "PUBLIC-DOMAIN", category: "2011 Mississippi flood" });
@@ -165,6 +170,28 @@ export const TOPIC_CLIPS = Object.freeze({
     DW_JUNIPER("juniper-watch", 5.3, 12, "A crew member watches the oil from the bridge", "A crew member looks out from the bridge of a Coast Guard cutter at oil on the water, 2010.")
   ],
   "old-river-control": [
+    vg("flood-water", 391, 9, "A Mississippi flood running over the land", "Flood water runs fast over low land along the Mississippi in an early flood."),
+    vg("sandbags", 400.6, 11.6, "Men carry sandbags up a Mississippi levee", "A line of men carries sandbags along the top of a levee during an early Mississippi flood."),
+    vg("rail-bridge", 412.6, 11.8, "Flood water up to the deck of a long bridge", "A long steel bridge stands with the flood water just below its deck."),
+    vg("washout", 429, 10, "Flood water tearing through a town and a road", "Rushing water and a washed-out line in an early flood."),
+    vg("wrecked", 442, 7, "Houses wrecked by a flood", "Houses broken open and thrown down by flood water."),
+    vg("drowned-town", 463.8, 11, "A town under flood water behind a low wall", "Roofs and trees stand out of the flood water."),
+    vg("boat", 479.3, 8.3, "A boat rows between flooded houses", "A small boat moves between flooded houses, then past a drowned bridge."),
+    vg("relief", 497, 7.8, "Children receive milk in a flood relief camp", "Children line up for milk at a relief station after an early Mississippi flood."),
+    vg("bonnet", 603.4, 12, "The Bonnet Carre Spillway near New Orleans", "The sign and the long concrete piers of the Bonnet Carre Spillway, about 1950."),
+    vg("jets", 916, 12, "Water jets cut away a river bank", "High pressure jets and a dredge cut into a high bank to move the river, about 1950."),
+    vg("dredge", 934, 12, "A dredge and its pipeline on the Mississippi", "A large dredge and its floating pipeline work on the river, about 1950."),
+    vg("dredge-bluff", 967, 11, "A dredge working under a cut bank", "A dredge works beside a freshly cut river bank, about 1950."),
+    vg("blast", 991.5, 11, "A charge blows open a new river channel", "An explosion throws up earth where engineers open a cutoff channel, about 1950."),
+    vg("breach", 1002.9, 4.7, "The river breaks through the new cut", "Water rushes through the opening of a new channel, about 1950."),
+    vg("new-channel", 1012.3, 7, "The river pouring into its new channel", "The river widens a new channel between raw banks, about 1950."),
+    vg("fallen-trees", 1028.3, 10, "Trees falling into the river from a caving bank", "Trees lie in the water where the river has eaten its bank."),
+    vg("caving", 1038.7, 10, "The river eating into a high bank", "A high bank caves into the fast Mississippi."),
+    vg("mat-crane", 1240.7, 10, "A crane lifts concrete mats for the river bank", "Crews load jointed concrete mats that protect the river bank, about 1950."),
+    vg("mat-crew", 1254, 9.5, "A crew hauls on the concrete mat", "A large crew works the concrete mat on the deck of a mat-laying barge, about 1950."),
+    vg("mat-sink", 1300.7, 9, "A concrete mat slides into the Mississippi", "The jointed concrete mat slides off the barge to cover the river bed, about 1950."),
+    vg("mat-tow", 1310, 9, "The mat laying barge at work on the river", "Workers ride the mat as it goes down, with a steam boat behind, about 1950."),
+    vg("mat-deck", 1378.2, 11, "Men spread concrete mats on a barge deck", "Dozens of workers and cranes assemble the mats that hold the river in place, about 1950."),
     usgs("gates", 40.8, 4.1, "A long flood control gate structure in Louisiana, 2011", "A long concrete flood control structure with rows of gate bays, filmed during the 2011 Mississippi flood."),
     usgs("trees", 97, 4.5, "Flood water up into the trees, 2011", "Brown flood water stands high in the trees during the 2011 flood in Louisiana."),
     usgs("churn", 105, 4, "The muddy river running fast", "Fast muddy water churns on the river during the 2011 Mississippi flood."),

@@ -111,7 +111,7 @@ export function groqModel(o) {
           const res = await get("https://api.groq.com/openai/v1/chat/completions", {
             method: "POST",
             headers: { authorization: `Bearer ${o.apiKey}`, "content-type": "application/json" },
-            body: JSON.stringify({ model: id, messages, max_tokens: reply, reasoning_effort: id.startsWith("openai/") ? "low" : undefined, ...(id.startsWith("qwen/") ? { reasoning_format: "hidden" } : {}) }),
+            body: JSON.stringify({ model: id, messages, max_tokens: reply, reasoning_effort: id.startsWith("openai/") ? (req.reasoning === "medium" ? "medium" : "low") : undefined, ...(id.startsWith("qwen/") ? { reasoning_format: "hidden" } : {}) }),
           });
           if (res.ok) {
             const data = /** @type {any} */ (await res.json());

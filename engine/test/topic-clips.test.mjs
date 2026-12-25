@@ -15,7 +15,7 @@ test("every hand-picked moment belongs to a topic, has its own id, a source page
       assert.ok(!ids.has(id), id);
       ids.add(id);
       assert.ok(isHandClip(`topic-bank:${topic}:${id}`), id);
-      assert.match(file, /^https:\/\/.+\.mp4$/);
+      assert.match(file, /^https:\/\/.+\.(mp4|mpeg)$/);
       assert.match(page, /^https:\/\//);
       assert.ok(Number(year) > 1900 && at > 0 && seconds >= 4 && seconds <= (from.licence === "QUOTED" ? EVENT_CLIP_SECONDS : HAND_CLIP_SECONDS), id);
       assert.ok(title && caption && credit && from.source && ["PUBLIC-DOMAIN", "CC0-1.0", "QUOTED"].includes(from.licence), id);

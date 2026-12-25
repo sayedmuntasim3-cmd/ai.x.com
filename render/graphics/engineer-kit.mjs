@@ -133,7 +133,9 @@ const LINKS = {
     const box = (/** @type {string} */ text, /** @type {number} */ i, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w) => {
       const words = text.split(/\s+/).slice(0, 5), half = text.length * 2.55 > w - 4 && words.length > 1 ? Math.ceil(words.length / 2) : words.length;
       const ls = [words.slice(0, half).join(" "), words.slice(half).join(" ")].filter(Boolean);
-      return `<g class="bx" data-i="${i}" data-plate="1"><rect x="${f2(x - w / 2)}" y="${f2(y - 7.6)}" width="${f2(w)}" height="15.2" rx="1.6" fill="${i === 0 ? c : "#16314b"}" stroke="${i === 0 ? c : TONE.cyan}" stroke-width=".7"/>${ls.map((l, k) => `<text x="${f2(x)}" y="${f2(y + 1.7 + (k - (ls.length - 1) / 2) * 6)}" text-anchor="middle"${i === 0 ? ` style="fill:#0a1626"` : ""}>${esc(l)}</text>`).join("")}</g>`;
+      // A long word pair in a narrow box is set smaller, never past the box's edge.
+      const size = Math.min(4.8, (4.8 * (w - 3)) / (Math.max(...ls.map((l) => l.length)) * 2.75));
+      return `<g class="bx" data-i="${i}" data-plate="1"><rect x="${f2(x - w / 2)}" y="${f2(y - 7.6)}" width="${f2(w)}" height="15.2" rx="1.6" fill="${i === 0 ? c : "#16314b"}" stroke="${i === 0 ? c : TONE.cyan}" stroke-width=".7"/>${ls.map((l, k) => `<text x="${f2(x)}" y="${f2(y + 1.7 + (k - (ls.length - 1) / 2) * 6)}" text-anchor="middle" style="${size < 4.8 ? `font-size:${f2(size)}px;` : ""}${i === 0 ? "fill:#0a1626" : ""}">${esc(l)}</text>`).join("")}</g>`;
     };
     /** @type {[number, number, number, number][]} */
     const lines = [];

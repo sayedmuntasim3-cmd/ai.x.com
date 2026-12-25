@@ -113,7 +113,27 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (!cinemaIn(m)) (shown[template] ??= []).push(from);
     placed.push({ quote: m.quote, at: from, id });
   }
+  keepSceneCuts(video ?? [], out);
   return { video: out, placed: placed.sort((a, b) => a.at - b.at), left };
+}
+
+/**
+ * The transition the editor asked for into a scene goes to the first shot that scene has left, when a drawing took its first one or ran
+ * over its start (Johnstown, run 51658502740: 19 of 54 transitions gone, most of them so), or when a weak first picture gave its seconds to
+ * the shot before (engine/src/weak-joins.mjs; Teton 727: 16 of 60).
+ * @param {any[]} was @param {any[]} out changed in place
+ */
+export function keepSceneCuts(was, out) {
+  const seen = new Set();
+  for (const v of was) {
+    const scene = String(v.scene ?? "");
+    if (!scene || seen.has(scene)) continue;
+    seen.add(scene);
+    const first = v.transition ? out.findIndex((x) => String(x.scene ?? "") === scene) : -1;
+    // Two flashes never stand within 10 s of each other (engine/src/motion.mjs governTransitions).
+    const close = v.transition === "flash" && first > 0 && out.some((x) => x.transition === "flash" && Math.abs(x.start - out[first].start) < 10);
+    if (first > 0 && !close && !out[first].transition && out[first].type !== "black") out[first].transition = v.transition;
+  }
 }
 
 /** Drawings that still change until they leave the screen (measured frame by frame, the whole frame's own drift taken off: a mechanism paces its
@@ -177,5 +197,6 @@ export function stayToSentenceEnd(video, o = {}) {
     Object.assign(v, { end: to, frames: frame(to) - frame(v.start) });
     held.push({ id: String(v.id), by });
   }
+  keepSceneCuts(video ?? [], out);
   return { video: out, held };
 }

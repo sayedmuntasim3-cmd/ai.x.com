@@ -11,6 +11,11 @@ import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../../engin
 const DIR = fileURLToPath(new URL("../../engine/data/cinema/", import.meta.url));
 /** What a viewer reads in the corner: a reconstruction is never passed off as footage. */
 export const CINEMA_LABEL = "3D reconstruction";
+/** The same corner over a place shown as it stands now (render/cinema/new-place.mjs): nothing that happened there is rebuilt. */
+export const TODAY_LABEL = "The place today · 3D view";
+export const cinemaLabel = (/** @type {any} */ c) => (c?.today ? TODAY_LABEL : CINEMA_LABEL);
+/** No reconstruction stands in a film's first seconds (visual-plan.mjs keeps them for the first real picture). */
+export const CINEMA_FROM = 3;
 /** The shortest time a reconstruction is on screen, seconds. */
 const LEAST = 4.5;
 /** Where a place's clips live among the topic banks (worker/banks-api.mjs). */
@@ -23,6 +28,12 @@ export function cinemaPlaces(dir = DIR) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
 }
+
+/** @param {string} name */
+export const placeId = (name) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+
+/** The place's own name in a film's topic: "The St. Francis Dam failure, 1928" is about St. Francis Dam. @param {unknown} topic */
+export const placeName = (topic) => String(topic ?? "").replace(/\b(?:the|failure|collapse|disaster|catastrophe|tragedy|1[6-9]\d\d|20\d\d|of|in)\b/gi, " ").replace(/[,:;()]+/g, " ").replace(/\s+/g, " ").trim();
 
 /** The place a film is about, by its typed topic only: a film that merely names a place never borrows its disaster. @param {unknown} topic @param {any[]} [places] */
 export function placeForTopic(topic, places = cinemaPlaces()) {
@@ -44,24 +55,6 @@ export function cinemaMoments(place, manifest, captions, o) {
   /** @type {{ at: number, start: number }[]} */
   const marks = [];
   for (const w of words) for (const p of plain(w.text).split(" ").filter(Boolean)) { marks.push({ at: line.length, start: Number(w.start) }); line += `${p} `; }
-  const moments = [];
-  for (const shot of place?.shots ?? []) {
-    const clip = manifest?.clips?.[shot.id];
-    if (!clip?.ok || !clip.file) continue;
-    for (const say of shot.say ?? []) {
-      const m = new RegExp(`\\b(?:${say.replace(/,\??/g, "").replace(/\[- \]/g, " ")})\\b`, "i").exec(line);
-      if (!m) continue;
-      const mark = marks.filter((x) => x.at <= m.index).pop();
-      if (!mark) continue;
-      moments.push({
-        at: mark.start, quote: m[0], source: "cinema", seconds: Math.min(8, Number(clip.seconds)),
-        graphic: { template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds), ...(shot.sound ? { sound: shot.sound } : {}) } } },
-      });
-      break;
-    }
-  }
-  moments.sort((a, b) => a.at - b.at);
-  // The breaking is told in a few quick lines: each shot gives way to the next one's words, and none is too short to be seen.
   // A reconstruction of a failure is not the monitoring period before it.
   // A place can declare explicit chronology resets from the spoken words.
   // The downstream visual plan may lengthen a graphic up to its own maximum
@@ -73,14 +66,36 @@ export function cinemaMoments(place, manifest, captions, o) {
         const mark = marks.filter((x) => x.at <= m.index).pop();
         return mark ? [{ at: mark.start, shots: rule.shots ?? [] }] : [];
       })));
+  // A repeated phrase may have an unsafe early hit and a valid later hit:
+  // reject the known reset before picking one candidate, then check the
+  // actual scheduled window again after spacing neighboring moments.
+  const crossesStop = (/** @type {string} */ shot, /** @type {number} */ spokenAt, /** @type {number} */ placedAt = spokenAt) =>
+    stops.some((s) => s.at > spokenAt && s.shots.includes(shot) && placedAt + PLAN.most + 0.5 / 24 > s.at);
+  const moments = [];
+  for (const shot of place?.shots ?? []) {
+    const clip = manifest?.clips?.[shot.id];
+    if (!clip?.ok || !clip.file) continue;
+    for (const say of shot.say ?? []) {
+      // Said in the first seconds and again later, it waits for the later time: film 741 lost its breaking of the dam to the opening line.
+      const re = new RegExp(`\\b(?:${say.replace(/,\??/g, "").replace(/\[- \]/g, " ")})\\b`, "gi");
+      const hit = [...line.matchAll(re)].map((m) => ({ m, mark: marks.filter((x) => x.at <= m.index).pop() })).find((x) => x.mark && x.mark.start >= CINEMA_FROM && !crossesStop(shot.id, x.mark.start));
+      if (!hit?.mark) continue;
+      const { m, mark } = hit;
+      moments.push({
+        at: mark.start, quote: m[0], source: "cinema", seconds: Math.min(8, Number(clip.seconds)),
+        graphic: { template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds), ...(place.today ? { today: true } : {}), ...(shot.sound ? { sound: shot.sound } : {}) } } },
+      });
+      break;
+    }
+  }
+  moments.sort((a, b) => a.at - b.at);
+  // The breaking is told in a few quick lines: each shot gives way to the next one's words, and none is too short to be seen.
   const accepted = [];
   for (const m of moments) {
     const spokenAt = m.at;
     const before = accepted[accepted.length - 1];
     if (before && m.at < before.at + LEAST) m.at = before.at + LEAST;
-    const stop = stops.find((s) => s.at > spokenAt && s.shots.includes(m.graphic.data.cinema.shot) &&
-      m.at + PLAN.most + 0.5 / 24 > s.at);
-    if (stop) continue;
+    if (crossesStop(m.graphic.data.cinema.shot, spokenAt, m.at)) continue;
     if (before) before.seconds = Math.min(before.seconds, m.at - before.at);
     accepted.push(m);
   }
@@ -93,13 +108,18 @@ export function cinemaMoments(place, manifest, captions, o) {
  * @param {unknown} topic @param {{ log?: (l: string) => void, fetch?: typeof fetch, bank?: string }} [o]
  */
 export async function cinemaFor(topic, o = {}) {
-  const place = placeForTopic(topic);
-  if (!place) return null;
-  const base = bankFileUrl(cinemaBank(place.id), "", o.bank ?? DEFAULT_BANK_BASE_URL);
+  const planned = placeForTopic(topic);
+  // A place filmed from its name alone has no spec in the code: its bank carries it.
+  const id = planned?.id ?? placeId(placeName(topic));
+  if (id.length < 4) return null;
+  const base = bankFileUrl(cinemaBank(id), "", o.bank ?? DEFAULT_BANK_BASE_URL);
+  let place = planned ?? { title: placeName(topic) };
   try {
-    const r = await (o.fetch ?? fetch)(bankManifestUrl(cinemaBank(place.id), o.bank ?? DEFAULT_BANK_BASE_URL), { signal: AbortSignal.timeout(20_000) });
+    const r = await (o.fetch ?? fetch)(bankManifestUrl(cinemaBank(id), o.bank ?? DEFAULT_BANK_BASE_URL), { signal: AbortSignal.timeout(20_000) });
+    if (!planned && r.status === 404) return null;
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const manifest = await r.json();
+    if (!planned) { if (!manifest?.spec?.shots?.length) return null; place = manifest.spec; }
     o.log?.(`3D reconstructions of ${place.title}: ${Object.values(manifest?.clips ?? {}).filter((/** @type {any} */ c) => c.ok).length} clip(s) ready.`);
     return { place, manifest, base };
   } catch (e) {
