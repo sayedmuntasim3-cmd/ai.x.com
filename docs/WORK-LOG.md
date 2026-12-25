@@ -819,3 +819,12 @@ Deepwater v5, self-test). Its own thumbnails are drawn without this fix; redo th
 First question at 0:18-0:20 (was 0:25-1:17), one question and not three, stakes first, a named person inside a minute in four of five. Same facts in a new
 order. `local/script-check.mjs` now reports the opening rules with times; a test holds the five scripts to them. No film has been made from the
 new openings yet, and no viewer number proves them.
+
+## 25 Dec 2026: Cinema 3D rooms, for lines nobody has a picture of
+Film 741 stood still for 99 s at 23:32 and 76 s at 25:17: a Senate panel, claims, a new law, with a waterfall and mountains on screen. No archive
+has those pictures, so the platform films five rooms of its own (`render/cinema/rooms.py`, `engine/data/cinema/rooms.json`; Poly Haven CC0 props):
+hearing, report, claims, law, drawings. Filmed once by `cinema-3d.yml` (place `rooms`), kept in bank `cinema-rooms`, used by every film. Each keeps to
+its own time (the middle of the years the voice says; Johnstown 1889 gets none) and stays 9 s away from the place's own shots; the corner reads
+"3D illustration". On the v5 scripts: Teton 5, Deepwater 2, Old River 1, St. Francis 1, Johnstown 0. The law's page is a made-up example, not a real act.
+Also: a report page now shows the whole sentence (741 read "Lawyers concluded the federal"). Seen as stills only; not yet in a film.
+All 16 Teton shots are in the bank; film 752 (run 51852643566) is the first with them and the new opening.
