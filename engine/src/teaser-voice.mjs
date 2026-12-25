@@ -206,8 +206,13 @@ export function pickOpeningTeaser(words, o = {}) {
   const stop=new Set("what when where which would could should might there their these those about because before after more than this that they them then were been have with from into most want own make really years year every biggest".split(" "));
   const terms=(/** @type {string} */ t)=>new Set((t.toLowerCase().match(/[a-z]{3,}/g)??[]).filter(w=>!stop.has(w)));
   const qTerms=terms(question.text);
-  const linked=teaserSentences(words).filter(s=>s.from>=TEASER.afterSeconds&&s.to<=question.from&&question.from-s.to<=18&&
-    s.to-s.from>=TEASER.minSeconds&&s.to-s.from<=TEASER.maxSeconds&&END.test(s.text.trim())&&!/\?$/.test(s.text.trim())&&!CONNECTOR.test(s.text)&&!SUPPOSED.test(s.text))
+  // Fresh same-script 705 read: the exact factual setup began at 56.13s
+  // and occupied 4.84s of spoken words; the measured quiet edge made the
+  // excerpt at least 5s. The body offset still delayed its recurrence past
+  // 60s. Use the existing pair's repeat-floor check, not an overly strict
+  // pre-padding timestamp/duration prefilter.
+  const linked=teaserSentences(words).filter(s=>s.from>=TEASER.afterSeconds-goal&&s.to<=question.from&&question.from-s.to<=18&&
+    s.to-s.from>=TEASER.minSeconds-TEASER.padStart-TEASER.padEnd&&s.to-s.from<=TEASER.maxSeconds&&END.test(s.text.trim())&&!/\?$/.test(s.text.trim())&&!CONNECTOR.test(s.text)&&!SUPPOSED.test(s.text))
     .map(s=>({s,overlap:[...terms(s.text)].filter(w=>qTerms.has(w)).length})).filter(x=>x.overlap>=2)
     .sort((a,b)=>b.overlap-a.overlap||b.s.to-a.s.to);
   for(const {s,overlap} of linked){

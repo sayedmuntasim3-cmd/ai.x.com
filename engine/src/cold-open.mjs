@@ -37,7 +37,9 @@ function recordOf(v, moment = false) {
 
 /** @param {any} v @param {any} o @param {boolean} [moment] */
 function ownEvent(v, o, moment = false) {
-  const topic = String(o.topic ?? o.moments?.topic ?? "").trim();
+  const rawTopic = String(o.topic ?? o.moments?.topic ?? "").trim();
+  // Job slugs and display names identify the same source bank.
+  const topic = /^[a-z0-9]+(?:-[a-z0-9]+)+$/i.test(rawTopic) ? rawTopic.replace(/-/g," ") : rawTopic;
   if (!topic || !v?.url || v.ai || v.illustration || v.aiGenerated || v.origin === "owner-library") return false;
   const record = recordOf(v, moment);
   if (!record.sourcePageUrl || !/^https?:\/\//i.test(String(record.sourcePageUrl)) || elsewhere(String(record.title ?? ""), topic, String(o.narration ?? ""))) return false;
@@ -50,6 +52,16 @@ function ownEvent(v, o, moment = false) {
     if (!named.ok || named.why.startsWith("general picture:")) return false;
   }
   return true;
+}
+
+/** The Old River 705 hook covers the emergency and its river-choice setup,
+ * not just the first 15 seconds. Recognize the platform slug as well as the
+ * display title; the event year must be anchored by the spoken opening.
+ * @param {any} o @param {string} [said] */
+function oldRiverOpening(o,said="") {
+  const topic=String(o.topic??o.moments?.topic??"");
+  return /old[ -]river(?:[ -]control)?/i.test(topic) &&
+    /\b(?:1973|nineteen seventy[- ]three)\b/i.test(`${topic} ${said} ${o.narrationAt?.(0,90)??""}`);
 }
 
 /** An event's source can name the correct accident but depict a different phase.
@@ -77,9 +89,7 @@ function phaseFits(source, shot, o) {
   // 2011 Mississippi flood, not the 1973 Low Sill emergency. The date in a
   // report's metadata may be its publication date, so use the source's own
   // title or first descriptive caption, not a generic record.year.
-  const topic=String(o.topic??o.moments?.topic??"");
-  const oldRiver1973=/old river(?: control)?/i.test(topic)&&(/\b1973\b/.test(topic)||/\b(?:1973|nineteen seventy[- ]three)\b/i.test(said));
-  if(oldRiver1973){
+  if(oldRiverOpening(o,said)){
     const namedSource=`${title} ${record?.title??""} ${primary}`;
     if(/\b2011\b/.test(namedSource)&&/\b(?:flood\w*|spillway|river|gate\w*|levee\w*|barrier\w*)\b/i.test(namedSource)&&
        !/\b(?:2011|twenty eleven|two thousand (?:and )?eleven)\b/i.test(said))return false;
@@ -88,7 +98,7 @@ function phaseFits(source, shot, o) {
     // Actual 705 opening: two 2016 Bonnet Carré photos and a 1973
     // Bonnet Carré crowd were used for the Low Sill flow. A real image of
     // another flood-control structure is not evidence of this structure.
-    const otherSites=[/\bbonnet carr[eé](?![a-z])/i,/\bmorganza (?:spillway|floodway)\b/i,/\bcaernarvon\b/i,/\bprado dam\b/i];
+    const otherSites=[/\bbonnet carr[eé](?![a-z])/i,/\bmorganza (?:spillway|floodway)\b/i,/\bcaernarvon\b/i,/\bprado dam\b/i,/\bswift river\b/i,/\b(?:auxiliary|auxillary) (?:control )?structure\b/i];
     if(otherSites.some(site=>site.test(namedSource)&&!site.test(said)))return false;
     // Undated generic historical flood/crevasse prints in the actual bank
     // are not evidence of a particular gate or its 1973 damage.
@@ -234,12 +244,50 @@ function keepOpeningHumanCounts(video,o) {
   return changes;
 }
 
+/** Direct archive evidence for a known wrong early phase, including a card's
+ * background. Reuse the exact source records and phase predicate.
+ * @param {any} v @param {any} o @param {Set<string>} used */
+function historicalEvidence(v,o,used) {
+    // An exact dated archive record may be present in the source bank but
+    // absent from the assembled timeline. Prefer the physical evidence of
+    // the spoken Old River phase over recycling an unrelated flood print.
+  const said=String(o.narrationAt?.(Math.max(0,Number(v.start)-1),Number(v.end)+4)??v.brief??"");
+  const bankEvidence=oldRiverOpening(o,said) ? (o.records??[]).flatMap((/** @type {any} */ r)=>{
+      const title=String(r.title??r.sourceTitle??"");
+      const geographic=/\b(?:shorter way|shorter route|leave (?:its |the )?own bed|old path|new path)\b/i.test(said);
+      const phase=/\b(?:wall (?:fell|collapsed|broke)|collapsed wall|broken wall)\b/i.test(said)
+        ? /collapsed wing wall|broken wing wall/i
+        : /\b(?:shake|shaking|shook|vibration|foreman)\b/i.test(said)
+          ? /recording the shaking|instrument van/i
+          : /\b(?:dig\w*|scour|hole|underneath|under the dam)\b/i.test(said)
+            ? /scour hole|boil in the water/i
+            : geographic ? /map of the old river control project|old river control system from the air/i
+            : /\b(?:water|flow|gates?)\b/i.test(said)
+              ? /vortices|standing wave|water breaking over/i : null;
+      const namedHistoric=/old river low sill/i.test(title)&&/\b1973\b/.test(title);
+      const namedGeography=geographic && /old river control (?:project|system)/i.test(title);
+      if(!phase || !phase.test(title) || !(namedHistoric || namedGeography) ||
+         !(r.still || r.kind==="photo"||r.kind==="image") || used.has(r.url))return [];
+      const candidate={...r,id:r.id??r.url,type:"clip",still:true,sourceTitle:title,sourcePageUrl:r.sourcePageUrl??r.sourceUrl,licence:r.licence??r.license};
+      return ownEvent(candidate,o)&&phaseFits(candidate,v,o)?[candidate]:[];
+    }) : [];
+  const weights=(/** @type {any} */ r)=>Number(/collapsed wing wall/i.test(String(r.sourceTitle)))*3+
+    Number(/sounding the scour hole/i.test(String(r.sourceTitle)) && /\b(?:feet|depth|deep|hole)\b/i.test(said))*2+
+    Number(/recording the shaking/i.test(String(r.sourceTitle)) && /\b(?:shake|shaking|shook|vibration)\b/i.test(said))*2;
+  bankEvidence.sort((/** @type {any} */ a,/** @type {any} */ b)=>weights(b)-weights(a));
+  return bankEvidence;
+}
+
 /** @param {any[]} video @param {any} o */
 function repairOpeningPhases(video, o) {
   /** @type {{id:string,start:number,from:string|null,source:string,sourceIn:number}[]} */ const repairs = [];
   /** @type {{id:string,start:number,source:string}[]} */ const unverified = [];
   if (!String(o.topic ?? o.moments?.topic ?? "").trim()) return { repairs, unverified };
-  const opening = video.filter((v) => Number(v.start) < 15);
+  const historicalOpening=oldRiverOpening(o);
+  // 705 actual: unrelated Prado Dam at 28.9s, Bonnet Carré at 43.6s,
+  // and Swift River, Massachusetts at 83.7s. Extend only this evidenced
+  // historical opening's phase screen, not every film's edit window.
+  const opening = video.filter((v) => Number(v.start) < (historicalOpening?90:15));
   const used = new Set(opening.flatMap((v) => [v.url,v.backdrop]).filter(Boolean));
   // Existing picked photos are evidence only when their own record names the
   // event, not when the old narration just happened to say "explosion".
@@ -256,36 +304,26 @@ function repairOpeningPhases(video, o) {
         available.sort((/** @type {any} */ a,/** @type {any} */ b)=>Number(human&&/survivor|rescue/i.test(String(b.title)))-Number(human&&/survivor|rescue/i.test(String(a.title)))+(Number(b.rank??b.score)-Number(a.rank??a.score))*0.1);
         const m=available[0];
         if(m) { const from=v.backdrop, sourceIn=Number(momentWindow(m,need));Object.assign(v,{backdrop:m.url,backdropIn:sourceIn,coldOpen:true});used.add(m.url);repairs.push({id:String(v.id),start:Number(v.start),from,source:String(m.id),sourceIn}); }
-        else unverified.push({id:String(v.id),start:Number(v.start),source:String(source.title??v.backdrop)});
+        else {
+          const photo=historicalOpening?historicalEvidence(v,o,used)[0]:null;
+          if(photo) {
+            const from=v.backdrop;Object.assign(v,{backdrop:photo.url,backdropIn:0,coldOpen:true});used.add(photo.url);
+            repairs.push({id:String(v.id),start:Number(v.start),from,source:String(photo.id),sourceIn:0});
+          } else unverified.push({id:String(v.id),start:Number(v.start),source:String(source.title??v.backdrop)});
+        }
       }
     }
     if (v.type !== "clip" || !v.url || phaseFits(v,v,o)) continue;
     const need = Number(v.end)-Number(v.start);
-    if (!canReplace(v) || !(need>0)) { unverified.push({id:String(v.id),start:Number(v.start),source:String(v.sourceTitle ?? v.url)});continue; }
+    const plainHistoricalClip=historicalOpening && v.type==="clip" && v.shotType==="archival-video" && canReplace({...v,title:""});
+    if ((!canReplace(v)&&!plainHistoricalClip) || !(need>0)) { unverified.push({id:String(v.id),start:Number(v.start),source:String(v.sourceTitle ?? v.url)});continue; }
     const eligible = video.filter((s)=>s!==v && s.type==="clip" && s.url && !used.has(s.url) && ownEvent(s,o) && phaseFits(s,v,o) &&
       (failurePhoto(s) || (s.still && /\b(?:on fire|burning (?:rig|platform|deepwater horizon)|rescue(?:s|d)?|survivor rescue)\b/i.test(String(s.sourceTitle??"")) && !NOT_THE_EVENT.test(String(s.sourceTitle??""))) || (realFootage(s) && Number(s.end)-Number(s.start)>=need && Number.isFinite(s.sourceIn) && s.sourceIn>=0 &&
       (String(s.sourceTitle ?? "").match(CLIMAX)??[]).length>0 && !NOT_THE_EVENT.test(String(s.sourceTitle??"")))));
     eligible.sort((a,b)=>Number(realFootage(b))-Number(realFootage(a)) || (Number(b.relevance)||0)-(Number(a.relevance)||0));
-    // An exact dated archive record may be present in the source bank but
-    // absent from the assembled timeline. Prefer the physical evidence of
-    // the spoken Old River phase over recycling an unrelated flood print.
-    const said=String(o.narrationAt?.(Math.max(0,Number(v.start)-1),Number(v.end)+4)??v.brief??"");
-    const oldRiver=/old river(?: control)?/i.test(String(o.topic??o.moments?.topic??""));
-    const bankEvidence=oldRiver ? (o.records??[]).flatMap((/** @type {any} */ r)=>{
-      const title=String(r.title??r.sourceTitle??"");
-      const phase=/\b(?:wall (?:fell|collapsed|broke)|collapsed wall|broken wall)\b/i.test(said)
-        ? /collapsed wing wall|broken wing wall/i
-        : /\b(?:dig\w*|scour|hole|underneath|under the dam)\b/i.test(said)
-          ? /scour hole|boil in the water/i
-          : /\b(?:water|flow|gates?)\b/i.test(said)
-            ? /vortices|standing wave|water breaking over/i : null;
-      if(!phase || !phase.test(title) || !/old river low sill/i.test(title) || !/\b1973\b/.test(title) ||
-         !(r.still || r.kind==="photo"||r.kind==="image") || used.has(r.url))return [];
-      const candidate={...r,id:r.id??r.url,type:"clip",still:true,sourceTitle:title,sourcePageUrl:r.sourcePageUrl??r.sourceUrl,licence:r.licence??r.license};
-      return ownEvent(candidate,o)&&phaseFits(candidate,v,o)?[candidate]:[];
-    }) : [];
-    bankEvidence.sort((/** @type {any} */ a,/** @type {any} */ b)=>Number(/collapsed wing wall/i.test(String(b.sourceTitle)))-Number(/collapsed wing wall/i.test(String(a.sourceTitle))));
-    const picked=bankEvidence[0]??(oldRiver ? eligible.find(s=>/old river|low sill/i.test(String(s.sourceTitle??""))) : eligible[0]);
+    const oldRiver=historicalOpening;
+    const bankEvidence=oldRiver?historicalEvidence(v,o,used):[];
+    const picked=bankEvidence[0]??(oldRiver ? (Number(v.start)<15 ? eligible.find(s=>/old river|low sill/i.test(String(s.sourceTitle??""))) : undefined) : eligible[0]);
     if (!picked) { unverified.push({id:String(v.id),start:Number(v.start),source:String(v.sourceTitle ?? v.url)});continue; }
     const moving=realFootage(picked), sourceIn=moving?Number(picked.sourceIn):0;
     const from=takeSource(v,picked,sourceIn,moving);
@@ -302,7 +340,9 @@ function coldOpenPromotion(video, o = {}) {
   const opened = openOnMoments(out, o.moments, o);
   if (opened.length) return { video: out, change: { id: opened[0].id, from: opened[0].from, climax: opened[0].moment, at: opened[0].at ?? 0, sourceIn: opened[0].sourceIn, moments: opened }, why: "" };
   const said = (/** @type {any} */ v) => (o.narrationAt ? o.narrationAt(Number(v.start), Number(v.end)) : "") || String(v.brief ?? "");
-  const topic = String(o.topic ?? o.moments?.topic ?? "").trim();
+  const rawTopic = String(o.topic ?? o.moments?.topic ?? "").trim();
+  // Job slugs and display names identify the same source bank.
+  const topic = /^[a-z0-9]+(?:-[a-z0-9]+)+$/i.test(rawTopic) ? rawTopic.replace(/-/g," ") : rawTopic;
   if (!topic || !isDisaster(topic, o.narration ?? "")) return { video: out, change: null, why: "no identified disaster moment to borrow; keep the existing opening" };
   const opener = out.find((v) => Number(v.start) < within && v.type === "clip" && v.url && !v.coldOpen && canReplace(v));
   if (!opener) return { video: out, change: null, why: `no picture shot in the first ${within} s` };

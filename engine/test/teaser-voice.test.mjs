@@ -280,3 +280,22 @@ test("Old River 705: a long, context-poor flow statistic does not crowd out its 
   const other=pickOpeningTeaser([...intro,...unrelated,...middle,...question,...flow,...end],{totalSeconds:2150.52});
   assert.ok(!other?.segments || !/company had been discussing/.test(other.text));
 });
+
+test("fresh 705 source-clock regression: quiet padding and the actual body offset permit the 56s setup without an early repeat",()=>{
+  const spread=(text,start,end)=>{const w=text.split(" ");const d=(end-start)/w.length;return w.map((text,i)=>({text,start:Math.round((start+i*d)*1000)/1000,end:Math.round((start+(i+1)*d-0.001)*1000)/1000}));};
+  const intro=spread("In April of 1973, a concrete wall fell into the Mississippi River.",0,9.03);
+  const setup=spread("The Mississippi River had been trying to leave its own bed for more than 100 years.",56.134,60.973);
+  const middle=spread("It had found a shorter way to the sea.",61.694,63.394);
+  const question=spread("Why would the biggest river in America want to leave its own bed?",66.373,70.053);
+  const flow=spread("The Low Sill was taking more water than it had ever taken. Around half a million cubic feet every second went through those gates.",1001,1010.74);
+  const end=spread("The river is still pushing.",2000,2004);
+  const r=pickOpeningTeaser([...intro,...setup,...middle,...question,...flow,...end],{totalSeconds:2150.52});
+  assert.ok(r?.segments);
+  assert.match(r.text,/Mississippi River had been trying/);
+  assert.ok(r.segments[0].from<60 && r.segments[0].to-r.segments[0].from>=5);
+  assert.ok(r.offset+r.segments[0].from>=60 && r.offset<=15);
+  for(const s of r.segments) assert.ok(r.offset+s.from-s.at>=60-.001);
+  const earlier=[...setup,...middle,...question].map(w=>({...w,start:w.start-10,end:w.end-10}));
+  const rejected=pickOpeningTeaser([...intro,...earlier,...flow,...end],{totalSeconds:2150.52});
+  assert.ok(!rejected?.segments || rejected.offset+rejected.segments[0].from>=60);
+});

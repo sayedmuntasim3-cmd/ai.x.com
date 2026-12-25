@@ -245,3 +245,36 @@ test("Old River: source bank has a directly dated still for the spoken gate flow
   assert.equal(r.video[0].url,exact.url);
   assert.deepEqual(r.phaseUnverified,[]);
 });
+
+test("actual 705 extended opening: the Old River slug checks known mismatched sites after 15s, using named physical evidence or HOLD",()=>{
+  const wrong=shot("Prado",28.9,34.5,{sourceTitle:"NORTH REAR, CONTROL TOWER - Prado Dam, Outlet Works",sourcePageUrl:"https://loc.gov/item/prado",url:"https://upload.wikimedia.org/prado.jpg",licence:"PD",still:true});
+  const wrong2=shot("Bonnet",43.6,47.5,{sourceTitle:"Bonnet Carre Spillway aerial view west",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Bonnet.jpg",url:"https://upload.wikimedia.org/bonnet.jpg",licence:"PD",still:true});
+  const wrong3=shot("Swift",83.7,88.7,{sourceTitle:"Swift River - looking upstream at outlet channel to diversion tunnel at dam site, flood photo, Mass., Mar. 19, 1936",sourcePageUrl:"https://loc.gov/item/swift",url:"https://upload.wikimedia.org/swift.jpg",licence:"PD",still:true});
+  const evidence=[
+    {id:"shaking",title:"Engineers recording the shaking of the Old River Low Sill structure from inside a van, April 1973",url:"https://upload.wikimedia.org/shaking.jpg",kind:"photo",licence:"Public domain",sourcePageUrl:"https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3"},
+    {id:"scour",title:"Sounding the scour hole at the Old River Low Sill structure from the gantry crane, 5 May 1973",url:"https://upload.wikimedia.org/scour.jpg",kind:"photo",licence:"Public domain",sourcePageUrl:"https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3"},
+    {id:"map",title:"Map of the Old River Control project",url:"https://upload.wikimedia.org/map.jpg",kind:"photo",licence:"Public domain",sourcePageUrl:"https://archive.org/details/OldRiverControl"}
+  ];
+  const options={topic:"old-river-control",records:evidence,narrationAt:(a,b)=>a===0&&b===90?"In April 1973 the wing wall fell.":a<40?"The dam shook; the foreman felt the vibration.":a<60?"The hole grew to the size of a football field.": "It had found a shorter way to the sea. Why would it leave its own bed?"};
+  const r=coldOpen([wrong,wrong2,wrong3],options);
+  assert.deepEqual(r.video.map(v=>v.url),evidence.map(v=>v.url));
+  assert.deepEqual(r.phaseUnverified,[]);
+  const missing=coldOpen([wrong,wrong2,wrong3],{...options,records:evidence.slice(0,2)});
+  assert.deepEqual(missing.phaseUnverified.map(v=>v.id),["Swift"]);
+  const contemporary=coldOpen([wrong],{topic:"old-river-control",narrationAt:()=>"A comparison with Prado Dam today"});
+  assert.equal(contemporary.video[0].url,wrong.url);
+});
+
+test("historical Old River: replace a wrong ordinary place-titled photo and a wrong number-card background without altering the number",()=>{
+  const wrong=shot("P",24,27,{shotType:"archival-video",title:"Louisiana",sourceTitle:"Prado Dam",sourcePageUrl:"https://loc.gov/item/prado",url:"https://upload.wikimedia.org/prado.jpg",licence:"PD",still:true});
+  const card={id:"C",type:"card",start:43,end:45,text:"50 feet",counter:true,backdrop:"https://upload.wikimedia.org/bonnet.jpg"};
+  const records=[
+    {url:card.backdrop,title:"Bonnet Carre Spillway",caption:"Bonnet Carré Spillway, Louisiana"},
+    {id:"shaking",title:"Engineers recording the shaking of the Old River Low Sill structure from inside a van, April 1973",url:"https://upload.wikimedia.org/shaking.jpg",kind:"photo",licence:"Public domain",sourcePageUrl:"https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3"},
+    {id:"scour",title:"Sounding the scour hole at the Old River Low Sill structure from the gantry crane, 5 May 1973",url:"https://upload.wikimedia.org/scour.jpg",kind:"photo",licence:"Public domain",sourcePageUrl:"https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3"}
+  ];
+  const r=coldOpen([wrong,card],{topic:"old-river-control",records,narrationAt:(a,b)=>a===0&&b===90?"In April 1973.":a<40?"The dam shook; engineers measured the vibration.":"The hole went down more than 50 feet."});
+  assert.equal(r.video[0].url,records[1].url);assert.equal(r.video[0].title,"");
+  assert.equal(r.video[1].backdrop,records[2].url);assert.equal(r.video[1].text,"50 feet");assert.equal(r.video[1].counter,true);
+  assert.deepEqual(r.phaseUnverified,[]);
+});
