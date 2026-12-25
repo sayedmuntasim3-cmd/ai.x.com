@@ -1324,7 +1324,10 @@ export async function fetchExcerpt(asset, dir, stats) {
   for (const source of candidates) {
     try {
       // Many hand-picked moments share one long archive film (20 of St. Francis, 21 of Teton): it is asked for once a build.
-      const kept = hand ? await fetchSource(String(source), dir, stats) : "";
+      // A hand-picked film too big to keep (1.3 GB) is cut from its address: ffmpeg seeks and reads only those seconds.
+      let remote = false;
+      const big = (/** @type {unknown} */ e) => { if (!/too big/.test(String(e))) throw e; remote = true; return String(source); };
+      const kept = hand ? await fetchSource(String(source), dir, stats).catch(big) : "";
       if (kept) raw = kept;
       if (!kept) {
         const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
@@ -1349,7 +1352,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       const at = Math.max(askedAt || sceneAt || skip, 0);
       await run(process.env.FFMPEG_PATH || "ffmpeg", [
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
-        "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
+        "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", remote ? "23" : size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
       ], { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
       if (!hand) await rm(raw, { force: true });
       const buf = await readFile(out);
@@ -1639,7 +1642,7 @@ async function buildOne(o, seed) {
 
   for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
-  const crowd = capElsewhere(harvested, new Set([...(topic.picks ?? []), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0])));
+  const crowd = capElsewhere(harvested, new Set([...(topic.picks ?? []), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0])), topic);
   if (crowd) console.log(`  pictures of another structure of the story: ${crowd} left out (the subject has enough of its own)`);
 
   const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0]));
@@ -1810,21 +1813,29 @@ export function separateKind(list, topic) {
 
 /** Pictures kept of each other structure a story names, once the subject has enough of its own. */
 const ELSEWHERE_MOST = 12;
+/** Words of a thing going wrong, as against a view of the place ("floodway" and "flood control" are not a flood). */
+const HAPPENING = /\b(?:flood(?:ed|ing|waters?|s)|flood (?!control)|crevasse|breach\w*|ruptur\w*|collaps\w*|wreck\w*|ruins?|submerged|explo\w*|on fire)\b/i;
 /**
  * Another structure of the same story must not drown the subject: Old River, run 51725742264, kept 219 of 300 files of the
- * Morganza Spillway. Changes the list in place; hand-picked pictures always stay. Returns how many were left out.
- * @param {any[]} list @param {Set<string>} keep ids that stay
+ * Morganza Spillway. Changes the list in place; hand-picked pictures always stay, and so do those of the event's own year (the
+ * 1973 flood at Morgan City lost its places to restaurants, 25 Dec). The places go first to pictures that show the event
+ * happening. Returns how many were left out.
+ * @param {any[]} list @param {Set<string>} keep ids that stay @param {any} [topic] its seed: the event's year
  */
-export function capElsewhere(list, keep = new Set()) {
+export function capElsewhere(list, keep = new Set(), topic = null) {
   if (list.filter((a) => a && !a.elsewhere).length < OWN_ENOUGH) return 0;
   /** @type {Map<string, number>} */
   const seen = new Map();
   const before = list.length;
-  list.splice(0, list.length, ...list.filter((a) => {
-    if (!a?.elsewhere || keep.has(a.id)) return true;
+  const stays = (/** @type {any} */ a) => !a?.elsewhere || keep.has(a.id) || Boolean(topic?.year && String(a.year ?? "").startsWith(String(topic.year)));
+  const asks = list.filter((a) => !stays(a));
+  const happening = (/** @type {any} */ a) => Number(HAPPENING.test(`${a.title ?? ""} ${a.caption ?? ""}`));
+  asks.sort((a, b) => happening(b) - happening(a));
+  const out = new Set(asks.filter((a) => {
     seen.set(a.elsewhere, (seen.get(a.elsewhere) ?? 0) + 1);
-    return /** @type {number} */ (seen.get(a.elsewhere)) <= ELSEWHERE_MOST;
+    return /** @type {number} */ (seen.get(a.elsewhere)) > ELSEWHERE_MOST;
   }));
+  list.splice(0, list.length, ...list.filter((a) => !out.has(a)));
   return before - list.length;
 }
 
