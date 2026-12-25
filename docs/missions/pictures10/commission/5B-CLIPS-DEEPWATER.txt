@@ -166,13 +166,6 @@ START (0-3 s): Two steel blades slide slowly towards each other in a clean test 
 MIDDLE (3-7 s): They touch a steel pipe.
 END (7-10 s): The pipe flattens and is cut through.
 
-DEEPWATER-CLIP-37
-Line: "... When the blowout preventer was raised ..."
-Time: 2010
-START (0-3 s): A thick cable runs over a deck winch.
-MIDDLE (3-7 s): The ship rolls gently, water streams from the cable.
-END (7-10 s): A dark wet steel edge comes up at the rail.
-
 DEEPWATER-CLIP-38
 Line: "... and the fire was fed from below ..."
 Kind of shot: Under water
@@ -222,4 +215,4 @@ START (0-3 s): A first domino falls against the second.
 MIDDLE (3-7 s): They tip slowly one after another round a curve.
 END (7-10 s): The last one falls against a glass that shakes.
 
-END. 26 scenes, 2 versions each, every clip 10 seconds. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 2.
+END. 25 scenes, 2 versions each, every clip 10 seconds. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 2.

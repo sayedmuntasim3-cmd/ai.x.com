@@ -1,5 +1,5 @@
 import json,os
-out='/tmp/claude-0/s/818221782232/scratchpad/audit/out2';os.makedirs(out,exist_ok=True)
+out='/tmp/claude-0/s/818221782232/scratchpad/audit/out3';os.makedirs(out,exist_ok=True)
 F=[('johnstown','JOHNSTOWN','24-johnstown-flood-v5','the Johnstown Flood of 31 May 1889 in western Pennsylvania, USA: an old earth dam above a steel town fails in heavy rain',
 '''1840s-1890 western Pennsylvania. Steep green wooded hills, narrow valleys, brown rivers, soot. Wooden houses with porches, church steeples, brick mills with tall chimneys. Oil and gas lamps, no electric street light. Men: wool jackets, waistcoats, braces, caps or bowler hats, moustaches; rich men: top hats, frock coats. Women: long dark dresses, high collars, hair up. Horses, wagons, American steam locomotives with tall funnels and wooden carriages. Telegraph, not telephone.
 NEVER: cars, asphalt, concrete, plastic, hard hats, safety vests, electric wires in streets, modern glass.'''),
@@ -108,8 +108,8 @@ def head(s):
     w,x=when(s);return (('Time: ' if re.match(r'\d|Today|Night|Long',w) else 'Kind of shot: ')+w+'\n' if w else ''),x
 def beats(s): a,b,c=[x.strip() for x in s.split('|')];return a,b,c
 tot=[0,0]
-need=json.load(open('/tmp/claude-0/s/818221782232/scratchpad/needed.json'))['films'];use=[0,0]
-want=lambda N,id,i,base: N not in('JOHNSTOWN','DEEPWATER') or i>base or id in need[N]['placed']
+need=json.load(open('/tmp/claude-0/s/818221782232/scratchpad/needed2.json'))['films'];use=[0,0]
+want=lambda N,id,i,base: N not in('JOHNSTOWN','DEEPWATER') or id in need[N]['placed']
 for n,(k,N,script,about,era) in enumerate(F,1):
     r=scenes(k);e={'id':N,'script':script,'images':[],'clips':[]}
     t=IMG.format(about=about,era=era)

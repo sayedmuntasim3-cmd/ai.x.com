@@ -119,16 +119,6 @@ Line: "... Pocket knives were not allowed on board ..."
 Time: 2010
 Picture: A grey plastic tray with pocket knives and keys left at a heliport check-in counter, no readable text.
 
-DEEPWATER-IMG-41
-Line: "... Every day mattered ..."
-Time: 2010
-Picture: A plain wall planner with coloured blocks and no readable words, a marker pen hanging on a string, office night light.
-
-DEEPWATER-IMG-42
-Line: "... you need to picture the well ..."
-Kind of shot: Cutaway look
-Picture: A deep narrow round shaft going down through dark layered rock, seen from above, a faint light far below, no labels.
-
 DEEPWATER-IMG-43
 Line: "... two and a half miles of rock below their feet ..."
 Kind of shot: Macro
@@ -194,16 +184,6 @@ Line: "... of blades designed to cut through the drill pipe ..."
 Kind of shot: Macro
 Picture: Two heavy V-shaped steel blades facing each other in a workshop, clean edges, hard side light.
 
-DEEPWATER-IMG-56
-Line: "... a critical valve was also miswired ..."
-Kind of shot: Macro
-Picture: An open electrical connector with small brass pins, two wires crossed, workshop lamp.
-
-DEEPWATER-IMG-57
-Line: "... was raised from the sea floor ..."
-Time: 2010
-Picture: Thick wet steel cable running over a large deck winch, sea water streaming from it, dawn.
-
 DEEPWATER-IMG-58
 Line: "... The last line of defense had a weakness ..."
 Kind of shot: Macro
@@ -213,11 +193,6 @@ DEEPWATER-IMG-59
 Line: "... million barrels discharged into the Gulf ..."
 Time: 2010
 Picture: Brown oil lines on calm blue water seen from a high aircraft window, wing edge in view.
-
-DEEPWATER-IMG-60
-Line: "... So who was responsible ..."
-Time: 2010
-Picture: A long empty meeting table with several closed folders, each at a different chair, evening.
 
 DEEPWATER-IMG-61
 Line: "... But on the main points, the story was the same ..."
@@ -239,19 +214,9 @@ Line: "... gave this a name ..."
 Time: 1990s
 Picture: A university study with a desk lamp, stacked papers and a half-open window, nobody there.
 
-DEEPWATER-IMG-65
-Line: "... The shortcut becomes the procedure ..."
-Kind of shot: Outdoors
-Picture: A worn dirt path cutting across a lawn beside a clean empty paved walkway that turns the corner.
-
-DEEPWATER-IMG-66
-Line: "... No single decision looked reckless ..."
-Kind of shot: Tabletop
-Picture: Small wooden blocks stacked into a slightly leaning tower on an office desk, a hand adding one more.
-
 DEEPWATER-IMG-67
 Line: "... Columns of black smoke rose ..."
 Time: 2010
 Picture: Heavy black smoke filling the sky above calm sea, seen from low on the water, no rig in the frame.
 
-END. 44 scenes, 3 pictures each. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 5.
+END. 37 scenes, 3 pictures each. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 5.

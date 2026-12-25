@@ -44,11 +44,6 @@ Line: "... to link Philadelphia with Pittsburgh ..."
 Time: 1840s
 Picture: A mule pulling a wooden canal boat along a narrow towpath through Pennsylvania woods, early mist.
 
-JOHNSTOWN-IMG-07
-Line: "... five iron pipes, worked from a tower ..."
-Time: 1850s
-Picture: Heavy cast-iron pipe mouths set in rough cut stone, clear water running out, moss and drips.
-
 JOHNSTOWN-IMG-08
 Line: "... The railroad had crossed the mountains ..."
 Time: 1850s
@@ -64,20 +59,10 @@ Line: "... They stocked the lake with black bass ..."
 Time: 1880s
 Picture: Men tipping a wooden barrel of live fish into a lake from a small jetty, silver fish in the falling water.
 
-JOHNSTOWN-IMG-14
-Line: "... The dining room could seat a hundred and fifty ..."
-Time: 1880s
-Picture: Long dining tables set with white linen, crystal and gas lamps in a wooden resort dining room, nobody there yet.
-
 JOHNSTOWN-IMG-15
 Line: "... waste material from mining ..."
 Time: 1880
 Picture: A horse cart dumping loose shale, mine waste and tree branches into a raw gap in an earth bank.
-
-JOHNSTOWN-IMG-16
-Line: "... The first patch washed away in heavy rain ..."
-Time: 1879
-Picture: Muddy water cutting a small gully through fresh loose earth in cold winter rain.
 
 JOHNSTOWN-IMG-17
 Line: "... which widened the road that ran across it ..."
@@ -98,11 +83,6 @@ JOHNSTOWN-IMG-27
 Line: "... He rowed to the head of the lake ..."
 Time: 1889
 Picture: A lone young man in a rowing boat on a wide grey lake, heavy rain, flooded trees around him, seen from far away.
-
-JOHNSTOWN-IMG-33
-Line: "... The agent there, a man named Deckert ..."
-Time: 1889
-Picture: A railway agent's hand holding a paper message slip in a dim station office, waiting people blurred behind.
 
 JOHNSTOWN-IMG-34
 Line: "... the town sat down with its hands in its pockets ..."
@@ -164,25 +144,10 @@ Line: "... the railroad was running to ..."
 Time: 1889
 Picture: Railway workers laying new rails on fresh timbers across a muddy gap, seen from behind, steam in the background.
 
-JOHNSTOWN-IMG-50
-Line: "... relief trains followed ..."
-Time: 1889
-Picture: Wooden crates, bread baskets and blankets stacked in an open railway goods wagon at dawn.
-
 JOHNSTOWN-IMG-51
 Line: "... seven thousand relief workers ..."
 Time: 1889
 Picture: Long rows of white tents on a muddy valley floor with cooking fires, small figures far away.
-
-JOHNSTOWN-IMG-52
-Line: "... The Red Cross put up large shelters ..."
-Time: 1889
-Picture: A new two-storey building of raw pine boards on a muddy plain, carpenters on ladders seen from behind, no signs.
-
-JOHNSTOWN-IMG-53
-Line: "... still stood the following winter ..."
-Time: 1889
-Picture: A plain long wooden building in snow, smoke from its chimney, one path to the door.
 
 JOHNSTOWN-IMG-54
 Line: "... by the end of July ..."
@@ -194,11 +159,6 @@ Line: "... a leading law journal wrote ..."
 Time: 1889
 Picture: An open leather-bound law journal with a magnifying glass under a green lamp, print too soft to read.
 
-JOHNSTOWN-IMG-56
-Line: "... for the mere pleasure of using it as a fishing pond ..."
-Time: 1880s
-Picture: A bamboo fishing rod, a wicker basket and a straw hat left on a small wooden jetty above still water.
-
 JOHNSTOWN-IMG-57
 Line: "... Its lawyers, two of them ..."
 Time: 1890
@@ -208,11 +168,6 @@ JOHNSTOWN-IMG-58
 Line: "... No one bringing a case is known to have gained anything ..."
 Time: 1890
 Picture: An old envelope tied with string on a bare kitchen table beside an empty purse, grey window light.
-
-JOHNSTOWN-IMG-59
-Line: "... Those statements are why we know so much ..."
-Time: 1889
-Picture: A hand writing on lined paper with a steel pen, a second chair across the table, only sleeves in view.
 
 JOHNSTOWN-IMG-60
 Line: "... one of the most respected water engineers ..."
@@ -259,14 +214,9 @@ Line: "... itself about a reservoir that burst ..."
 Time: 1860s
 Picture: An old English stone millpond wall with water seeping through its joints, moss, overcast sky.
 
-JOHNSTOWN-IMG-69
-Line: "... Johnstown rebuilt ..."
-Time: 1890
-Picture: New wooden houses with fresh boards going up along a muddy street, mill chimneys smoking behind.
-
 JOHNSTOWN-IMG-70
 Line: "... in the summer of ..."
 Time: 1977
 Picture: Heavy rain on a parked 1970s car in a small American street at night, brown water running along the kerb.
 
-END. 47 scenes, 3 pictures each. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 5.
+END. 37 scenes, 3 pictures each. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 5.

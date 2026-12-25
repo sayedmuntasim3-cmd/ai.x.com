@@ -145,13 +145,6 @@ START (0-3 s): Rain falls on an iron town bell hanging still under a small roof.
 MIDDLE (3-7 s): Water runs down the rope.
 END (7-10 s): The wind moves the rope a little, the bell stays silent.
 
-JOHNSTOWN-CLIP-35
-Line: "... He told Deckert to get his own family out ..."
-Time: 1889
-START (0-3 s): A house door opens on a rainy street.
-MIDDLE (3-7 s): A shawl and a lantern pass through, people seen from behind.
-END (7-10 s): They hurry uphill, the door swings behind them.
-
 JOHNSTOWN-CLIP-36
 Line: "... it would raise the water a couple of feet higher ..."
 Time: 1889
@@ -229,13 +222,6 @@ START (0-3 s): A dark rolling mill hall, red-hot steel bar on rollers.
 MIDDLE (3-7 s): It slides through and grows longer, sparks.
 END (7-10 s): It runs away glowing into the dark.
 
-JOHNSTOWN-CLIP-47
-Line: "... The railroad inherited it and let it break ..."
-Time: 1862
-START (0-3 s): An old earth bank with weeds beside a stream in rain.
-MIDDLE (3-7 s): A small slide of earth falls into the water.
-END (7-10 s): The stream turns brown around it.
-
 JOHNSTOWN-CLIP-48
 Line: "... One owner stripped out its pipes ..."
 Time: 1870s
@@ -257,4 +243,4 @@ START (0-3 s): A telegraph slip lies on a desk by an open window.
 MIDDLE (3-7 s): The wind lifts one corner.
 END (7-10 s): It slides off the desk and falls to the floor.
 
-END. 31 scenes, 2 versions each, every clip 10 seconds. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 2.
+END. 29 scenes, 2 versions each, every clip 10 seconds. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 2.
