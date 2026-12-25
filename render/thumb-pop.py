@@ -219,8 +219,9 @@ def grade(im, f, cut):
     a = np.asarray(im).astype(np.float32) / 255
     m = np.median(a.reshape(-1, 3), 0)
     # The median tells a cast only where there is light, and only a mild one: in a frame full of fire, or of night around it, the
-    # median is the fire's own orange, and taking that out made the flame green and cyan (Deepwater film, 24 Dec).
-    lit = float(np.clip((m.mean() - 0.06) / 0.08, 0, 1) * np.clip((0.8 - (m.max() - m.min()) / max(float(m.max()), 0.01)) / 0.25, 0, 1))
+    # median is the fire's own orange, and taking that out made the flame green and cyan (Deepwater film, 24 Dec). The same for rubble
+    # under amber or red rescue lamps, which turned purple (Surfside, 25 Dec).
+    lit = float(np.clip((m.mean() - 0.06) / 0.08, 0, 1) * np.clip((0.6 - (m.max() - m.min()) / max(float(m.max()), 0.01)) / 0.25, 0, 1))
     a = a * np.clip(1 + (m.mean() / np.maximum(m, 0.08) - 1) * 0.6 * lit, 0.75, 1.4)
     lo, hi = np.percentile(a.mean(2), 0.6), np.percentile(a.max(2), 99.6)
     a = np.clip((a - lo) / max(hi - lo, 0.05), 0, 1.15)

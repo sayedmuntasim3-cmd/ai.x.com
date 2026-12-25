@@ -61,7 +61,7 @@ hanger rod). A good shape with a false fact is a broken promise.
 | Bottom right corner empty (YouTube's time stamp) | TAKEN: no words or circle there |
 | Never the same word in title and thumbnail | TAKEN: such a line goes behind the others |
 | No death count | TAKEN: behind every fault or warning line |
-| Zoom circle: at most one, 10-15 % of the frame, only for a small flaw | TAKEN, and stricter: only when the line is about a small part and the picture's own title names it. **Never a ring around nothing** |
+| Zoom circle: at most one, 10-15 % of the frame, only for a small flaw | TAKEN: one of the three thumbnails shows the broken part **drawn** in a round window, when the film says which part broke (`cause-details.mjs`). **Never a ring around nothing** |
 | Three thumbnails = three ideas (fault, scale, warning), never three shades | TAKEN: three claims, three pictures when they exist |
 | Old and black-and-white photographs: keep them recognisable, light vignette, one cold tint, no invented fire | TAKEN |
 | No AI or invented damage | TAKEN. Its own sample "DECLARED SAFE" showed a dam that never existed: we took the layout, not the picture |
@@ -86,7 +86,7 @@ PRESSURE TOO HIGH, NEVER TESTED, SILENT FAILURE, 1 INCH OFF, CHEAP CONCRETE, THE
 **Eight openings:** the late warning; the impossible number; the first-day failure; the everyday object; the countdown; the secret fix; the
 scale shock; the ignored insider. Model line: *"The warning arrived one day too late. On June 5, 1976, ..."*
 
-**A real case: the channel's first upload, watched frame by frame (25 Dec).** "Why Engineers Ignored a 1,400 PSI Warning", 3.5 minutes. The average
+**A real case: the channel's first upload, watched frame by frame (25 Dec).** Made with ChatGPT, not on this platform; the lesson is for us all the same. "Why Engineers Ignored a 1,400 PSI Warning", 3.5 minutes. The average
 viewer left at 0:57. Too few viewers to prove why, but this is what those 57 seconds hold:
 - **0-5 s:** "One gauge said zero, another said 1,400 pounds per square inch." Two numbers before anyone knows what is at stake. A stranger cannot feel them.
 - **10-18 s:** the explosion and the eleven dead, told flat. By 0:18 the ending is known, and the voice has asked no question (one stood on screen only).
@@ -99,6 +99,17 @@ viewer left at 0:57. Too few viewers to prove why, but this is what those 57 sec
 Before ten o'clock, eleven men were gone. The gauge should have read zero. It read fourteen hundred. So why did they believe it was fine?" Stakes first,
 then the number, then ONE question; the fluids come later, when the viewer wants the answer. **Rule: no explanation before the question is asked,
 and never more than 15 s of explanation without a person, a danger or a clock.**
+
+**What the adviser said about this upload** (its answer, pasted by the owner):
+
+| It said | Verdict |
+|---|---|
+| Title and thumbnail both said "1,400 PSI", so the picture added nothing | TRUE. TAKEN: a thumbnail line that shares a word with the title goes last (`popWords`) |
+| The title is too long for a phone and the "\|" breaks it | TRUE. TAKEN: 60 characters at most, no "\|" |
+| Big channels already have 20-40 minute Deepwater films; a new channel loses beside them | LIKELY. RULE: first films on Old River Control, Teton, St. Francis, Hyatt |
+| Viewers leave inside the first minute; phones need large words and a twist | TRUE of this upload, on very few viewers. RULE: the table above |
+| 3.5 minutes disappoints people who came for a documentary | OPINION. Our films are 20 minutes and more anyway |
+| One upload and a dozen views decide nothing; judge after 5-10 films | TRUE. RULE |
 
 **Hook code** is one session's work at a time (see `docs/missions/hook10/`); that session applies this table.
 

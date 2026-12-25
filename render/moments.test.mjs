@@ -253,4 +253,9 @@ test("the dark side: words left, the failure right, corner clear; a stereo card 
   assert.equal(t.words, "A DESIGN MISTAKE");
   assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.contrast >= 4.5 && !t.callout);
   assert.ok(t.plan.wordsBox.x1 < 640 && t.plan.subjectBox.x0 >= t.plan.wordsBox.x1, JSON.stringify(t.plan));
+  // One of the set shows the broken part drawn in a round window, clear of the words, and only one (the owner's pick of 25 Dec).
+  const set = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error. Each chain was made of eyebars. The crack had been growing in the steel bar for years.", title: "How It Failed", model: null, count: 3 });
+  const drawn = set.filter((/** @type {any} */ x) => x.drawnPart);
+  assert.deepEqual(drawn.map((/** @type {any} */ x) => [x.drawnPart, x.look]), [["eyebar", "panel"]]);
+  assert.ok(drawn[0].callout[0] >= drawn[0].plan.wordsBox.x1 && drawn[0].callout[3] <= 720);
 });
