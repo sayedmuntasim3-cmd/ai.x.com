@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PLAN } from "../visual-plan.mjs";
 import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../../engine/src/topic-banks.mjs";
 
 const DIR = fileURLToPath(new URL("../../engine/data/cinema/", import.meta.url));
@@ -61,12 +62,29 @@ export function cinemaMoments(place, manifest, captions, o) {
   }
   moments.sort((a, b) => a.at - b.at);
   // The breaking is told in a few quick lines: each shot gives way to the next one's words, and none is too short to be seen.
-  moments.forEach((m, i) => {
-    const before = moments[i - 1];
+  // A reconstruction of a failure is not the monitoring period before it.
+  // A place can declare explicit chronology resets from the spoken words.
+  // The downstream visual plan may lengthen a graphic up to its own maximum
+  // (even if its requested seconds are shorter), so fail closed before that
+  // window would cross a known reset. Do not alter pictures or the voice.
+  const stops = (place?.phaseStops ?? []).flatMap((/** @type {any} */ rule) =>
+    (rule.say ?? []).flatMap((/** @type {string} */ phrase) =>
+      [...line.matchAll(new RegExp(`\\b(?:${phrase})\\b`, "gi"))].flatMap((m) => {
+        const mark = marks.filter((x) => x.at <= m.index).pop();
+        return mark ? [{ at: mark.start, shots: rule.shots ?? [] }] : [];
+      })));
+  const accepted = [];
+  for (const m of moments) {
+    const spokenAt = m.at;
+    const before = accepted[accepted.length - 1];
     if (before && m.at < before.at + LEAST) m.at = before.at + LEAST;
+    const stop = stops.find((s) => s.at > spokenAt && s.shots.includes(m.graphic.data.cinema.shot) &&
+      m.at + PLAN.most + 0.5 / 24 > s.at);
+    if (stop) continue;
     if (before) before.seconds = Math.min(before.seconds, m.at - before.at);
-  });
-  return moments;
+    accepted.push(m);
+  }
+  return accepted;
 }
 
 /**

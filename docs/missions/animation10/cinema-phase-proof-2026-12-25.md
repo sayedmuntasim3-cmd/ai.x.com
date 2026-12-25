@@ -1,0 +1,9 @@
+# Cinema phase guard — 25 December 2026
+
+A source-clock test of Teton run [51775456023](https://github.com/sayedmuntasim3-cmd/ai.x.com/actions/runs/51775456023), picture-only artifact 17853333879, SHA-256 e00f594b94cf00218a9195275e9ca834230dc13bd958acbd8a4bd3c49388a291. The original reconstruction occupied frames 167–376 at 30 fps (5.567–12.567 s). The existing aligned words switch back to the pre-failure period at 8.97 s, so 108 displayed frames tell the wrong phase.
+
+A controlled 15-second, 1920×1080/30 picture-only A/B test kept the same 450-frame source clock and replaced only frames 269–376 with an explicitly labeled editorial timeline. The two exported videos were decoded and inspected at both boundaries. Mean absolute grayscale differences (0–255) on the unchanged pre/post slices were 0.149/0.240, versus 106.49 on the replaced slice. No new music, narration or footage was obtained. This proves the visual phase boundary, not final film quality.
+
+The existing cinema scheduler now reads an explicit chronology-reset pattern from the Teton place's own spec and conservatively refuses a reconstruction if the downstream visual plan's maximum duration could cross that reset. It does not change the visual-plan, picture, voice, or scoring engine. On the complete real 741 ASR clock and the verified existing seven-clip cinema manifest, the two unsafe opening candidates were removed and all five later cues remained unchanged. This conservative fallback does not automatically reproduce the manual A/B's neutral timeline replacement.
+
+The scoped main-based suite passed 26 tests (including the new regression); engine strict typecheck passed. The broader browser-dependent layout test could not launch the default missing Chromium binary; it is not counted as a pass. No new full film, production merge, or release-quality claim.

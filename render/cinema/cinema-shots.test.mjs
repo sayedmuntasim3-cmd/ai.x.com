@@ -64,3 +64,26 @@ test("shots whose lines come fast follow each other without covering one another
   assert.deepEqual(m.map((x) => x.graphic.data.cinema.shot), ["fall", "lake"]);
   assert.ok(m[1].at - m[0].at >= 4.5 - 1e-9 && Math.abs(m[0].at + m[0].seconds - m[1].at) < 1e-9, JSON.stringify(m.map((x) => [x.at, x.seconds])));
 });
+
+test("Teton reconstruction never crosses the actual 741 pre-failure chronology reset", () => {
+  const place = placeForTopic("Teton Dam Failure");
+  // Relevant exact 741 ASR word starts; synthetic 0.1s ends unused by the matcher.
+  const words = [
+    ["Two",0.06],["minutes",0.24],["later,",0.44],["the",1.06],["reservoir",1.22],
+    ["broke",1.64],["through.",1.94],["At",2.77],["its",3.19],["peak,",3.39],
+    ["more",4.11],["than",4.17],["a",4.39],["million",4.57],["cubic",4.89],
+    ["feet",5.31],["of",5.65],["water",5.79],["poured",6.03],["through",6.41],
+    ["the",6.73],["gap",6.87],["every",7.11],["second.",7.47],
+    ["For",8.97],["about",9.15],["a",9.37],["month",9.55],["before",9.83],
+    ["the",10.21],["Teton",10.39],["Dam",10.71],["failed,",10.93],
+    ["the",11.97],["water",12.05],["in",12.33],["monitoring",12.59],["wells",13.11],
+    ["the",847.07],["crest",847.17],["of",847.39],["the",847.59],["dam",847.73],["sagged",848.01]
+  ].map(([text,start]) => ({text:String(text),start:Number(start),end:Number(start)+0.1}));
+  const m = cinemaMoments(place, { clips: {
+    collapse:{ok:true,file:"collapse.mp4",seconds:10},
+    low:{ok:true,file:"low.mp4",seconds:7},
+    start:{ok:true,file:"start.mp4",seconds:5}
+  } }, [{start:0,end:850,words}], {url});
+  assert.ok(m.every(x => x.at>=8.97),JSON.stringify(m));
+  assert.deepEqual(m.map(x=>x.graphic.data.cinema.shot),["start"]);
+});
