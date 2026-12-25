@@ -5,6 +5,16 @@ engineering-disaster and megaproject documentaries. Pictures and animation belon
 here: read your job, then `docs/missions/round5/<JOB>.md` on your branch (state, next step), and go on from the last push.
 
 ## State (newest first line, then 23 Dec 09:25 UTC on)
+- 25 Dec, 01:20 UTC: Johnstown film 724 (run 51658502740) = **8.6 / 8.2**, the best so far (before: 8.0 / 7.1); a draft still: animation 5 and pictures 5.2 are under 7. Grade 8, hook 8.8, motion 8.4. No photograph more than 4 times, no frozen still, title at 22 s.
+  Found in it and fixed with tests, not in a film yet: (a) four planned maps stood empty for half their time (the flight's shares were read as seconds); (b) two word cards too quick to read cost the animation score 5 points: a card now takes the time from the picture beside it.
+  Left for the picture team: stereograph cards show both halves; 62 of 206 pictures under the relevance floor; 16 pictures out of place. Next: PR of this branch, then Picture Boss 3's Deepwater film, then Teton.
+- 24 Dec, 20:10 UTC: #691, #692, #693 are in main. Two films ended, both drafts. Teton 721 (run 51591905593, without the new drawings) = **7.9 / 7.0**: animation 2 (9 %), pictures 4.3, grade 5, motion 6.
+  Deepwater 722 (run 51599706635, 77 planned drawings) = **7.9 / 7.0**: animation 2.8 -> 5 (about 32 % of the film drawn), pictures 4.6, but hook 6, grade 3, motion 6. Causes found and fixed on claude/modest-johnson-fh6ou8, with tests, not yet seen in a film:
+  (a) every refused clip fell on the same first spare: one photograph 23 times in 721 (replayed: 4 at most now); (b) a photograph that stood in for a clip had no camera move: 24 frozen stills in 721, 1 in 722, a blocking finding each time;
+  (c) a Pixabay clip over 400 MB is now taken in its smaller size; (d) a planned drawing covered the film's opening title (722: first title at 191 s, hook 6).
+  Same branch: three new kinds of drawing (calendar page, distance, cube), Johnstown plan 82 drawings, Teton plan 66. Running: Johnstown film 724 (run 51658502740) from that branch. No worse -> PR, CI, preview, merge. Then Picture Boss 3's Deepwater proof film, then Teton.
+- 24 Dec, 13:15 UTC: #667 merged (252668a4), production checked. Deepwater film 711 (run 51534959760) = **7.9 / 7.0**: animation 2.1 -> 2.8 (13 % drawn), pictures 4.5, retention 10. It ran without #684, so the 8 Coast Guard clips now in the bank are not judged yet.
+  #665 stays open: its content is in main through #667. The build check of the second Cloudflare account (254c7ef8) fails on main; the live account's (b0a8f487) passes. Next: more drawing kinds without loosening the law, then Johnstown and the final report. One full film at a time: 51591905593 (branch claude/pic-bank-in-films) is running.
 - 24 Dec, 07:10 UTC: Deepwater comparison film 51495794150 (planned drawings kept whole + #665) = **7.6 / 7.0**, against 7.9 / 7.0: #665 and #667 stay out until a film on #667's head is no worse. Causes and fixes: docs/WORK-LOG.md. Merged today: #666, #668-#671, #673.
   #667 also draws spoken times, sizes, people and spans (about 11 % drawn on finished plans, no film yet), installs packages past a hanging mirror, and keeps one silent server from losing a bank. Order: film on #667 -> #665, #667 -> the owner's Teton film from main (Image Boss 2) -> Johnstown -> final report.
 - 24 Dec, 02:50 UTC: Deepwater film 51461947355 = 7.9 (7.0 without the four counted scores); best Teton 8.0 / 7.1. #662 merges when green, then #661, then #664. **Next: animation (2.1; 9 % drawn, winners 35-55 %).** Measured on this film:
@@ -156,3 +166,9 @@ its empty file made ffmpeg's concat collapse the time stamps of the rest of part
 41 frames of 140. Fixed in `render/picture-clock.mjs` (#652: every shot holds its planned frames; a joined picture that does not fit is mended or
 refused) and, where they began, in `space-zoom.mjs` and `visual-plan.mjs` (#655). The scores for pictures, flicker, glitch, transitions of that film measure the shift, so do not tune anything by them.
 Cloudflare: the red builds of main are those of a second account (254c..., sayedmuntasim4); the live site's account (b0a8...) had none.
+
+## 24 Dec: NEXT-3-STEPS, tasks 2 to 7
+- 2 and 3 (AI-picture licence, short-voice note): merged in #687. Not yet seen on a film with AI drawings: self-tests draw none.
+- 4: run 51534959760 read, #667 and #685 merged.
+- 5 (Deepwater, all 13 at 8): #691 merged; its film 51599706635 gave 7.89 / 6.99 (711: 7.94 / 7.02). Five causes fixed since, the next film shows them. Pictures (4.6) wait for more different pictures of the topic.
+- 6 (hook within 0.3) and 7 (8 and 60 minutes): scripts ready (`docs/voices/v3/30-*`, `31-*`), films not run.

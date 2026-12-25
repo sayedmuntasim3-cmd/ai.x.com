@@ -2,9 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
-import { applyVisualPlan, planSeconds, spokenAt } from "./visual-plan.mjs";
+import { inDigits } from "../engine/src/spoken-digits.mjs";
+import { applyVisualPlan, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
+// The script writes its numbers out for the voice: "ninety-six million", "nine forty-one", "half past nine" are 96, 9:41 and 9:30 on a drawing.
+const HOUR = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve";
+const heard = (/** @type {string} */ s) => inDigits(s.replace(/[\s-](million|billion)\b/gi, " | $1").replace(new RegExp(`\\b(${HOUR}) (?=(?:ten|fifteen|twenty|thirty|forty|fifty)\\b)`, "gi"), "$1 | ").replace(/half past/gi, "30 |").replace(/o'clock/gi, "| 00"));
 const say = (text, from = 0) => text.split(/\s+/).map((t, i) => ({ text: t, start: from + i * 0.4 }));
 
 for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) test(`${file}: every planned line is in the script, past the opening, names a listed source, and every number it draws is said or checked`, () => {
@@ -14,7 +18,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) 
   const words = say(script);
   const ids = new Set([...facts.matchAll(/^- ([A-Z]\d*) /gm)].map((m) => m[1]));
   // the table's checked rows: a removed row is not a fact
-  const known = (script + facts.split("\n").filter((l) => /^\|.*\| *(ok|confirmed|fixed|corrected)/i.test(l)).join(" ")).replace(/(\d),(?=\d{3})/g, "$1");
+  const known = (`${script} ${inDigits(script)} ${heard(script)} ` + facts.split("\n").filter((l) => /^\|.*\| *(ok|confirmed|fixed|corrected)/i.test(l)).join(" ")).replace(/(\d),(?=\d{3})/g, "$1");
   for (const m of plan.moments) {
     const at = spokenAt(words, m.quote);
     // the fastest narrator says 2.5 words a second here: no drawing in the cold open's window
@@ -24,7 +28,10 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".visuals.json"))) 
     // American spelling in everything the viewer reads.
     assert.doesNotMatch(JSON.stringify(m.graphic), /\b(centres?|centred|modelled|modelling|metres?|litres?|fibres?|colours?|harbours?|neighbours?|labour|armour|behaviour|defences?|travell(ed|ing)|levelled|signalled|mould|analyse[ds]?|organis\w+|centralis\w+|catalogue|storey)\b/i, m.quote);
     const d = m.graphic.data;
-    const drawn = [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).flatMap((i) => [i.text, i.year, i.label])].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
+    // A row of steps is counted 1, 2, 3: an order, not a fact. Every other number is.
+    const steps = m.graphic.template === "timeline" && d.items.every((/** @type {any} */ i, /** @type {number} */ k) => String(i.year) === String(k + 1));
+    const kit = [d.value, d.feet, d.text, d.from, d.quote, d.by, ...[d.to ?? []].flat(), ...(d.layers ?? []).map((/** @type {any} */ l) => l.text), ...(d.marks ?? []).map((/** @type {any} */ x) => x.text)];
+    const drawn = [...kit, d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text), ...(d.items ?? []).flatMap((i) => [i.text, steps ? "" : i.year, i.label])].filter(Boolean).join(" ").replace(/(\d),(?=\d{3})/g, "$1");
     // the frame holds four words of a title, a step or a label: more is cut off mid-sentence
     for (const s of [d.title, d.label, d.context, ...(d.items ?? []).map((i) => i.label), ...(d.steps ?? []), ...(d.parts ?? []).map((p) => p.label?.text)].filter(Boolean)) assert.ok(s.split(/\s+/).length <= 4, s);
     for (const n of drawn.match(/\d+/g) ?? []) assert.ok(new RegExp(`\\b${n}\\b`).test(known), `${m.quote}: ${n}`) ;
@@ -67,14 +74,59 @@ test("a rest of less than half a frame after a drawing is no shot (Old River SC0
   assert.ok(r.video.every((/** @type {any} */ v) => v.frames > 0), JSON.stringify(r.video.map((/** @type {any} */ v) => [v.id, v.frames])));
 });
 
-test("a plain card of words does not push a planned drawing out; a designed card does", () => {
+test("a planned drawing may stand beside one designed card, never beside its own kind or two cards", () => {
   const video = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, type: "clip", url: `u${i}`, start: i * 5, end: i * 5 + 5, frames: 150 }));
   const words = say("the sand rolls along the bottom", 40);
   const plan = { moments: [{ quote: "the sand rolls along the bottom", graphic: { template: "mechanism", data: { title: "Sand" } } }] };
-  const beside = (card) => { const v = video.map((x) => ({ ...x })); v[7] = { ...v[7], type: "card", url: null, ...card }; return applyVisualPlan(v, plan, { captions: [{ words }] }); };
-  assert.equal(beside({ shotType: "kinetic-type", text: "Only words here" }).placed.length, 1);
-  assert.equal(beside({ shotType: "stat", counter: true, text: "400" }).left[0].why, "next to a card");
-  assert.equal(beside({ shotType: "diagram", graphic: { template: "timeline" } }).left[0].why, "next to a card");
+  const stat = { type: "card", url: null, shotType: "stat", counter: true, text: "400" };
+  const beside = (cards) => applyVisualPlan(video.map((x, i) => ({ ...x, ...cards[i] })), plan, { captions: [{ words }] });
+  assert.equal(beside({ 7: { type: "card", url: null, shotType: "kinetic-type", text: "Only words here" } }).placed.length, 1);
+  assert.equal(beside({ 7: stat }).placed.length, 1);
+  assert.equal(beside({ 7: stat, 6: stat }).left[0].why, "next to a card");
+  assert.equal(beside({ 7: { type: "card", url: null, shotType: "diagram", graphic: { template: "mechanism" } } }).left[0].why, "next to a card");
+});
+
+test("a moving drawing stays to the end of its sentence, never past 8 s; a settled chart and a designed neighbor are left alone", () => {
+  const words = say("the sand rolls along the bottom and the wall slowly gives way under it.", 40);
+  const captions = [{ words: words.map((w) => ({ ...w, end: w.start + 0.4 })) }];
+  // In the first 30 s nothing is held.
+  const early = [{ id: "c", type: "card", start: 10, end: 13, frames: 90, graphic: { template: "mechanism" } }, { id: "b", type: "clip", url: "v", start: 13, end: 20, frames: 210 }];
+  assert.equal(stayToSentenceEnd(early, { captions: [{ words: [{ text: "Gone.", start: 9, end: 19 }] }] }).held.length, 0);
+  // Never three cards together: the photo between two cards keeps at least PLAN.keep.
+  const tight = [{ id: "p", type: "card", start: 37, end: 40, frames: 90, graphic: { template: "quote" } }, { id: "c", type: "card", start: 40, end: 43, frames: 90, graphic: { template: "mechanism" } },
+    { id: "b", type: "clip", url: "v", start: 43, end: 45, frames: 60 }, { id: "q", type: "card", start: 45, end: 48, frames: 90, graphic: { template: "datachart" } }];
+  const t = stayToSentenceEnd(tight, { captions: [{ words: [{ text: "Gone.", start: 40, end: 52 }] }] });
+  assert.ok(t.video.some((v) => v.id === "b" && v.end - v.start >= 1.19), JSON.stringify(t.video.map((v) => [v.id, v.start, v.end])));
+  // A sliver between two cards does not break their run.
+  const sliver = [tight[0], { id: "s", type: "clip", url: "s", start: 40, end: 40.1, frames: 3 }, { ...tight[1], start: 40.1 }, tight[2], tight[3]];
+  assert.ok(stayToSentenceEnd(sliver, { captions: [{ words: [{ text: "Gone.", start: 40, end: 52 }] }] }).video.some((v) => v.id === "b"));
+  // The same when the sentence ends just short of the photo's end, which would take the whole photo.
+  const u = stayToSentenceEnd(tight, { captions: [{ words: [{ text: "Gone.", start: 40, end: 44.5 }] }] });
+  assert.ok(u.video.some((v) => v.id === "b"), JSON.stringify(u.video.map((v) => [v.id, v.start, v.end])));
+  const shots = (template) => [{ id: "a", type: "clip", url: "u", start: 35, end: 40, frames: 150 }, { id: "c", type: "card", start: 40, end: 43, frames: 90, graphic: { template } },
+    { id: "b", type: "clip", url: "v", start: 43, end: 46, frames: 90 }, { id: "d", type: "clip", url: "w", start: 46, end: 52, frames: 180, sourceIn: 0 }];
+  const r = stayToSentenceEnd(shots("mechanism"), { captions });
+  const c = r.video.find((v) => v.id === "c");
+  assert.ok(c.end > 45.5 && c.end - c.start <= 8, JSON.stringify(c));
+  assert.ok(r.video.every((v, i) => !i || Math.abs(v.start - r.video[i - 1].end) < 1e-6), "no gap");
+  assert.ok(r.video.every((v) => v.end - v.start >= 1.19), "no sliver");
+  assert.equal(stayToSentenceEnd(shots("datachart"), { captions }).held.length, 0);
+  assert.equal(stayToSentenceEnd(shots("mechanism").map((v) => (v.id === "b" ? { ...v, graphic: { template: "geomap" }, type: "card" } : v)), { captions }).held.length, 0);
+});
+
+test("a number card or a place map the film drew by itself gives way to the script's drawing, never to one the film found itself", () => {
+  const video = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, type: "clip", url: `u${i}`, start: i * 5, end: i * 5 + 5, frames: 150 }));
+  const words = say("the sand rolls along the bottom", 40);
+  const drawing = { quote: "the sand rolls along the bottom", graphic: { template: "mechanism", data: { title: "Sand" } } };
+  const over = (/** @type {any} */ card, /** @type {any} */ more = {}) => { const v = video.map((x) => ({ ...x })); v[8] = { ...v[8], type: "card", url: null, ...card }; return applyVisualPlan(v, { moments: [{ ...drawing, ...more }] }, { captions: [{ words }] }); };
+  for (const card of [{ shotType: "diagram", map: { lat: 1, lon: 2 } }, { shotType: "kinetic-type", counter: true, text: "400" }]) {
+    const r = over(card);
+    assert.equal(r.placed.length, 1, JSON.stringify(r.left));
+    assert.equal(r.video.filter((v) => v.type === "card").length, 1);
+    assert.equal(r.video.reduce((n, v) => n + v.frames, 0), 1800);
+    assert.equal(over(card, { at: 40 }).left.length, card.map ? 1 : 0);
+  }
+  assert.equal(over({ shotType: "diagram", map: { lat: 1, lon: 2 }, locked: true }).left[0].why, "another designed shot there");
 });
 
 test("a drawing with three steps stays to the end of its explanation, never past the hold limit; others keep the plan's seconds", () => {
@@ -84,4 +136,22 @@ test("a drawing with three steps stays to the end of its explanation, never past
   assert.ok(planSeconds(three, 0, words) <= 8);
   assert.equal(planSeconds({ seconds: 6, graphic: { template: "geomap", data: {} } }, 0, words), 6);
   assert.equal(planSeconds(three, 0, say("no stop anywhere in these words")), 6);
+});
+
+test("a drawing said just before the opening title leaves the title whole", () => {
+  const words = ["It", "killed", "eleven", "men.", "And", "it", "burned."].map((text, i) => ({ text, start: 24 + i * 0.5, end: 24.4 + i * 0.5 }));
+  const at = (/** @type {number} */ d) => {
+    const video = [{ id: "A-1", type: "clip", still: true, url: "a", start: 0, end: 18 + d }, { id: "A-2", type: "clip", still: true, url: "b", start: 18 + d, end: 26 + d }, { id: "B-1", type: "card", shotType: "title", text: "The Film", start: 26 + d, end: 29 + d }, { id: "C-1", type: "clip", still: true, url: "c", start: 29 + d, end: 40 + d }].map((v) => ({ ...v, frames: Math.round((v.end - v.start) * 30) }));
+    const captions = [{ words: words.map((w) => ({ ...w, start: w.start + d, end: w.end + d })) }];
+    return applyVisualPlan(video, { moments: [{ quote: "killed eleven men", graphic: { template: "people", data: { value: 11, text: "men" } } }] }, { captions, fps: 30 });
+  };
+  const opening = at(0);
+  assert.ok(opening.video.some((v) => v.shotType === "title" && v.start === 26), JSON.stringify(opening.left));
+});
+
+test("a drawing never covers the film's title card (Deepwater 51599706635 lost its title to \"eleven people\")", () => {
+  const video = [{ id: "A", type: "clip", url: "u", start: 0, end: 24.4 }, { id: "B", type: "card", shotType: "title", text: "Deepwater Horizon", start: 24.4, end: 28 }, { id: "C", type: "clip", url: "u", start: 28, end: 40 }];
+  const { video: out, placed } = applyVisualPlan(video, { moments: [{ at: 24.4, quote: "eleven people", seconds: 5, graphic: { template: "people", data: { value: 11 } } }] }, { captions: [] });
+  assert.equal(placed.length, 0);
+  assert.equal(out.some((v) => v.shotType === "title"), true);
 });

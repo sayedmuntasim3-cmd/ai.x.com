@@ -2,6 +2,63 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
+
+- **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.
+- **Proof film 51675879715 (all of the team's work, longer shots too): 8.2**, pictures 5.3, 51 % of spoken things on screen. The longer shots (`claude/pic-d8-presentation`) are therefore not in main; the code stays on its branch. 9 stills stood still and pulled motion and grade down: that is #699's fault, fixed in main, not in this film.
+- **By eye the fit is still poor:** 40 random shots each, 5 right in the first film and 4 in the second. The machine's "words shown" (81 % and 76 %) is far too kind.
+- **Names:** while a person is named, no other people on screen; for the dead a quiet picture without people. Deepwater replay: 18 of 37 shots with strangers -> 0. A known office-holder's face does not stand under a line that is not about them.
+- **Two free judges** (record title, then the picture) mark a wrong picture; they change nothing. 127 pictures judged by eye: 0 of 20 right ones refused, 34 of 67 wrong ones caught; 2.5 s a picture on a runner.
+- **Subject of a topic** chosen right: Deepwater was "collapse", Silver Bridge "tower".
+- 54 % of the pictured lines are things no photograph can show; the drawing plan for any script is BOSS 2's work.
+- **Not proven:** the names rule in a finished film; open: the Texas City line shows the Deepwater fire.
+
+## 24 Dec 2026, picture team, banks of real pictures (after #698)
+
+- **#698 merged and live** (64dc7f53).
+- **Banks:** a bank takes only pictures of its own subject; a new subject can be built by name. Trial builds, 48 random files looked at, real pictures before -> after: Johnstown 14 of 36 -> 44 of 48, St. Francis 7 of 36 -> 39 of 48, Oroville 9 of 36 -> 40 of 48, Vajont (new) 48 of 48, Molasses 40 of 48 of the period and place (8 the disaster itself). Silver Bridge failed (about 1 of 48 shows the bridge): not to be stored.
+- **Another structure's picture only on a line that names it.** Old River replay: 340 -> 2 shots, but distinct pictures 131 -> 38 and returns 44 -> 237, because only 33 of its 132 bank pictures are its own. No Old River film before it has more.
+- **AI count for the upload** is taken again from the shots as drawn.
+- Teton replay on main: returns within 600 s (holds not counted) 33 -> 2; the 196 same-picture pairs were one file.
+- **Not proven:** no finished film with this code or with the new banks. Next: store the five good banks from main, then a film from `claude/pictures-joint-4` (shot length and camera moves) against Deepwater 51662354523.
+
+
+## 24 Dec 2026, Deepwater with 77 drawings, the real film (run 51599706635), and what it broke
+
+- 7.89 (6.99 without the four counted scores), a hair under film 711 (7.94 / 7.02). Up: animation 2.8 -> 5 (drawings 36% of the screen), safety 6 -> 10, sync 10. Down: hook 8.6 -> 6, grade 7 -> 3. Still low: pictures 4.6 (225 different pictures for 286 shots; 72.5% show their words).
+- Causes fixed: a drawing covered the title card (the title came at 191 s); a photograph that replaced a refused clip while drawing stood still (motion 6, grade -3); impact sounds on drawings, which are never shaken, are now the whoosh; photographs on a former card's shot were read as text pages; an archive title that ends in the whole date now dates the picture. Not yet seen on a film.
+- The first film with task 1's thumbnails step: 4 h 20 min in all, 355 is the limit of one job and the longest took 128 min.
+
+## 24 Dec 2026, picture team (#692, #693 and the third join)
+
+- **#692, #693 merged and live.** Bank clips can be opened by the eyes (Deepwater 0 -> 11 of 11), the bank's line pairs reach the plan (#686 did nothing without it), no lock on a one-word topic ("Flood"), real colour photographs are not recoloured, stills lightly sharpened, no 2.39 bars by default, archive cards cut to the photograph, tilted satellite strips refused. The last look only marks and warns.
+- **Third join:** every AI picture says "Illustration", also after a swap while drawing (St. Francis plan 12 -> 34 of 34 shots). The nightly bank build ends in time and stores each topic when it is built (it had failed since 13 Dec; trial of two topics passed on a branch). The owner's library index holds 15,436 Drive files, but the library stays OFF in films: 14 hidden pairs, 8 better, 4 worse, 2 neither.
+- Choice (`pic-d5-subject-lock`): no picture of the event on a line about the time before it; a title with the film's own names is never refused as a stranger. 20 hidden pairs: 9 better, 1 worse, 10 same; shots with a picture Old River 105 -> 108 of 392, Deepwater 241 -> 235 of 359.
+- A bank build cut at its deadline never replaces a bigger stored bank.
+- Baseline before all this, Teton 51591905593: film 7.9, pictures 4.3; words shown 75 %, distinct 67 %, returns within 600 s 62.
+- New Deepwater bank stored (run 51621741374): 342 photographs, 34 clips.
+- **Not proven:** no finished film has run with this code. Left: a proof film (Deepwater), truer banks per topic (`claude/pic-d3-banks`), shot length and camera moves (`claude/pic-d8-presentation`). State: `docs/missions/pictures10/BOSS.md` on `claude/pic-boss-notes`.
+
+## 24 Dec 2026, Shorts handoff — stopped at the owner's request (draft PR #683)
+
+- **Status: HOLD / NOT READY.** [PR #683](https://github.com/sayedmuntasim3-cmd/ai.x.com/pull/683) is open, draft, unmerged and conflicts with `main`. The owner rejected the actual Shorts reviews and directed the session to stop and leave the PR as a draft. Do not merge, deploy or treat it as completed without a new owner decision and a passing end-to-end quality review.
+- Proof: the separate local follow-up patch passed 120 targeted software tests, but is not the remote PR head or an integrated main-branch CI result. The 32.91-second narration recut and 9.2-second 1080×1920 opening review were rendered; the owner rejected the visual/animation quality. The complete Short, voice quality and audience response remain unproven. No viral score or production-readiness claim.
+- The draft and review artifacts are retained; no runtime code, other teams' work or production was changed by this handoff note.
+
+## 24 Dec 2026, an engineering film explains with its own kinds of drawing (NEXT-3-STEPS task 5)
+
+- Deepwater's plan has 77 drawings (was 19). Five new kinds in `render/graphics/engineer-kit.mjs` for every film: `gauges`, `trace`, `barriers`, `depth` (painted section through sea and rock), `links`. A row of 2 or 3 steps now stands whole in the frame (`timeline`).
+- A number card or a place map the film drew by itself gives its place to the script's drawing (never the title map). No film law was changed. Replayed on film 711's own files: 10 drawings placed before, 77 now.
+- A joined still stops at 6 s (motion 6/10 came from 7 s ones). A company's own guilty plea counts as the finding behind the word (safety 6/10). A film of a recent event is no longer told it lost its old pictures (grade 7/10).
+- `docs/voices/v3/30-length-8-minutes` and `31-length-60-minutes` test the length range (task 7): parts of the checked Johnstown and St. Francis scripts, no new fact.
+- Where a film may draw AI pictures, up to 12% of its shots may change a real picture of something else for a labelled drawing of the line, worst first, never for a stated fact. A self-test draws none, so this is unproven.
+
+## 24 Dec 2026, AI drawings carry their licence, no topic borrows another's, short voices are warned about
+
+- The studio's own FLUX drawings had no known licence and no source, so the upload kit failed `pictures-licensed` and `licences-safe`; worse, `ai-disclosure` said "no AI illustration on screen" (it knew only the owner's library). `drawnRecord` (`engine/src/illustration.mjs`) now names the model and its Apache 2.0 licence; `kit-credits.mjs` adds the model's page and counts them for YouTube's "Altered or synthetic content". Replayed on the owner's Teton film (run 51515395274): 3 unlicensed -> 0, 6 AI shots disclosed.
+- A film takes only its own topic's AI pictures (`aiCandidates(topic, ...)`): that Teton film had been offered 38 made for the Hyatt walkway. Teton's bank has none of its own, so it now gets none.
+- The voice form warns below 8 minutes (English and Bangla) and never blocks; self-tests do not pass through it. Seen in a browser at 2.5 min (shown) and 8.3 min (not shown). None of the three was seen on a new film yet.
+
 ## 24 Dec 2026, thumbnails reach the film (NEXT-3-STEPS task 1)
 They were drawn 12 minutes after the film was sent, when the page had stopped looking (run 51515395274). Now drawn and sent before the film (drawing took 19 s there); the film page
 shows them, wears the chosen one on the player and keeps looking until the delivery checklist is there; the film list shows it too. Seen in a browser with a made-up film; not yet in a real one.
@@ -28,10 +85,17 @@ Not yet seen: a new film whose thumbnails arrive before it. The judge now counts
 - `rerank.mjs` and `clip-probe.mjs` passed their own limit of 12 rows; they use the default now.
 - Measured on live answers of 24 Dec (titles): Deepwater 0 -> the fire film first; Tacoma Narrows 2 -> 4 of 4 of the bridge; Hindenburg 1 -> 4 of 4 of the airship; Teton (1 hit) and St. Francis (2 copies of one film) unchanged; Johnstown the same facts, a 1926 drama now fourth instead of fifth.
 - Limit: the archive's mp4 of the fire is 320x240 (its 640x480 original is a wmv the search does not read). The 7 clips from DVIDS (docs/research/FOOTAGE-DEEPWATER.md on claude/boss-resume) are the better copies. Not seen in a film yet.
+Johnstown's plan got 13 more drawings (5 timelines, 5 charts, 3 maps: 25 -> 38), and its climax ("the center of the South Fork Dam gave way") now comes first in the list, because the three-in-five-minutes law had left it out. Counted on a made-up picture list at 150 words a minute: 26 planned + 15 said drawings, 244 of 1,728 s (14 %); the target is 35-55 %.
+Teton's plan got 10 more the same way (18 -> 28): 26 planned + 14 said, 185 -> 235 of 1742 s (13.5%).
+With the five kinds of PR #691 (gauges, trace, barriers, depth, links; merged into this branch) Johnstown's plan has 82 drawings; on the same made-up list 57 + 11 are placed, 24 % of the time. Teton's plan the same way: 66 drawings, 56 + 11 placed, 23 %. Every drawing was looked at; no film yet.
 - An acted film is refused at the source (`archiveDrama`), not only sorted last: the 1926 Johnstown drama and the 1946 cartoon are out, the three factual Johnstown films and the Coast Guard fire film stay, and the next hit takes the place. The 1926 record says no word of drama, so "Name (year)" by a private person without a factual word is refused too.
 
 - 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 
+## 24 Dec 2026, dates, miles and volumes are drawn too
+Three kit templates (`render/graphics/motion-kit.mjs`): `calpage` (a tear-off calendar turns to the day), `distance` (miles along a line, with a car's time at 60 mph) and `cube` (gallons, barrels, acre-feet or cubic yards in one cube beside the Statue of Liberty or the Empire State Building; the sizes are computed, 1 cubic foot = 7.48 gallons).
+`render/said-drawings.mjs` reads them from the spoken words; a rate, square miles, a range, a depth in miles and "miles of canals" draw nothing. What is said in the film's first 12 seconds is no longer lost for later. Laws unchanged.
+On finished plans: St. Francis 247 -> 296 of 1,806 s (with the clocks and sizes of #667), Deepwater film 711 224 -> 240 of 1,780 s. Not seen in a film yet.
 ## 24 Dec 2026, Deepwater comparison film 51495794150: 7.6 (7.0 without the four counted scores), before 7.9 / 7.0
 Pictures 4.7 -> 4.4, animation 2.1 -> 2.4, retention 10 -> 6, the rest the same. Retention fell because two planned drawings stood 8.4 s against the 8 s limit: a planned drawing now ends at 8 s (`render/visual-plan.mjs`).
 Pictures: 270 -> 240 different ones, held shots 29 -> 83: a picture of the days after that has no better one free now holds its neighbour. The bank has run dry (406 pictures, 186 unused, about 35 of them neither clean-up nor a view from space), so only more drawings or real rig pictures help.
@@ -599,3 +663,21 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Second Deepwater bank (run 51426428498, 386 files): the wall worked (530 refused), but none of the nine picks was in it and the log did not say so. Here the same
   originals came down (8 of 9; the diagram was refused as small), so the runner's crowd of downloads is the likely cause; the status was not logged, so it is not proven.
 - Now a Commons pick asks for the 1920 px copy first and the original last, is asked for again alone when missing, and its loss is printed with the reason (`picks kept: n of n`).
+
+## 24 Dec 2026: rules file every worker reads first
+- Added `AGENTS.md` at the repo root (English and Bangla): the owner's working rules for every person and AI (max 2 sessions, one owner per area,
+  check before building, prove one film first, work counts only when merged, merge when tested together, fix or revert breakage, always report,
+  measure on a real film, keep this log). Linked from the top of `CLAUDE.md` and `README.md`. No runtime code or landing page change.
+- 24 Dec 2026 · codex/animation-audit-24 · Spoken tank/lock levels, slab impacts, sampled text margins and section scheduling. 51 local passes, three browser launches blocked, static layouts 42/42. No new film score.
+
+## 24 Dec 2026: stuck PRs and branches sorted (rules in `AGENTS.md`)
+- Merged after testing together with main (engine 1761 tests, render/worker tests, layout, build): #694 (AGENTS.md), #687, #691, #690 (work-log conflict
+  resolved, both entries kept), #695 (stranded branches: `claude/r5-flash-reading` critic fix and notes from 9 branches). Live build on main failed twice
+  (also once at 15:48 on #692) with the same tree building as a preview; it passed again on #695, so production now runs all of these.
+- Not merged, with the reason: #693 and the `claude/pic-d*` branches (picture team, working now); `claude/modest-johnson-fh6ou8` (drawings, working now);
+  #611 and #674 (animation; conflict with the newer animation code, need their author); #683 and #675-#682 (Shorts test: drafts marked partial, #683
+  conflicts); #665 (author: needs a film first; conflicts); #646 (new voice: owner's yes needed); #612 (duplicate: already in main, merging would undo
+  newer edits); #610, #587 (old picture drafts, picture team's area); #95 (CI fails); #4, #6 (unmerged on the owner's order).
+- Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
+  voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
+  fails its own test on main). Nothing was closed or deleted.

@@ -111,7 +111,9 @@ export function parentOf(v) { return String(v?.id ?? "").replace(/\.\d+$/, ""); 
 
 /**
  * The returns the viewer sees: a shot showing the same footage (sameFootage) as an earlier shot of another parent that
- * started less than `seconds` before it. One count per returning shot. The beats of one shot are one take, never a return.
+ * started less than `seconds` before it. One count per returning shot. The beats of one shot are one take, never a return, and so
+ * is a picture that simply stays on over the next shot (a hold, `held` or `contiguous`, with the same footage just before it): of
+ * the 69 "returns" of Deepwater run 51534959760, 62 were such holds, which the viewer never saw leave.
  * @param {any[]} video @param {number} [seconds]
  * @returns {{ count: number, shots: string[] }}
  */
@@ -120,11 +122,13 @@ export function footageReturns(video, seconds = REPEAT_RULE.windowSeconds) {
   /** @type {Map<string, any[]>} */
   const byFile = new Map();
   const shots = [];
-  for (const v of clips) {
+  for (const [i, v] of clips.entries()) {
     const key = String(v.url).replace(/[?#].*$/, "");
     const earlier = byFile.get(key) ?? [];
     const own = (/** @type {any} */ x) => String(x?.id ?? x?.scene ?? "").replace(/\.\d+$/, "");
-    if (earlier.some((e) => (!own(e) || own(e) !== own(v)) && Number(v.start) - Number(e.start) < seconds && sameFootage(e, v))) shots.push(String(v.id ?? v.scene ?? ""));
+    const before = clips[i - 1];
+    const stays = (v.held || v.contiguous) && before && sameFootage(before, v) && !(Number(v.start) - Number(before.end) > 0.1);
+    if (!stays && earlier.some((e) => (!own(e) || own(e) !== own(v)) && Number(v.start) - Number(e.start) < seconds && sameFootage(e, v))) shots.push(String(v.id ?? v.scene ?? ""));
     byFile.set(key, [...earlier, v]);
   }
   return { count: shots.length, shots };

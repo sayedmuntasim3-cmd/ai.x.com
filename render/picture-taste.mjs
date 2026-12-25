@@ -15,7 +15,7 @@ import { wearRecord } from "../engine/src/credit-chips.mjs";
 import { heldFootage, quotedComment } from "../engine/src/split-shots.mjs";
 import { spawn } from "node:child_process";
 import { LETTERBOX_LOOKS } from "./look.mjs";
-import { logoSource } from "../engine/src/logo-source.mjs";
+import { logoSource, unmarkedStock } from "../engine/src/logo-source.mjs";
 import { WINDOW_GAP, sourceWindow } from "../engine/src/footage-variety.mjs";
 import { pictureKeys } from "../engine/src/picture-identity.mjs";
 
@@ -207,6 +207,83 @@ export function contentBox(gray, w, h, o = {}) {
   x1 = Math.max(x1, w - band.right - BAND_SLACK); y1 = Math.max(y1, h - band.bottom - BAND_SLACK);
   const box = { x: x0 / w, y: y0 / h, w: (x1 - x0) / w, h: (y1 - y0) / h, trimmed: x0 > 0 || y0 > 0 || x1 < w || y1 < h, void: total / (w * h) };
   return box;
+}
+
+/**
+ * A tilted satellite strip: the picture lies slanted on pure black, so black wedges stand at two or more corners and no
+ * crop of bars removes them (NASA ASTER pictures, Deepwater film 711). A night photograph's black is noisy and is not
+ * two flat wedges whose width changes from line to line.
+ * @param {Uint8Array} gray @param {number} w @param {number} h
+ */
+export function tiltedStrip(gray, w, h) {
+  let black = 0;
+  for (let i = 0; i < gray.length; i += 1) if (gray[i] <= 4) black += 1;
+  if (black / gray.length < 0.12 || black / gray.length > 0.65) return false;
+  // How far the black reaches in from a side, on a line near the top and on one near the bottom.
+  const reach = (/** @type {number} */ y, /** @type {boolean} */ right) => {
+    let n = 0;
+    while (n < w && gray[y * w + (right ? w - 1 - n : n)] <= 4) n += 1;
+    return n / w;
+  };
+  const top = Math.round(h * 0.08), mid = Math.round(h * 0.5), bottom = Math.round(h * 0.92);
+  // A slanted edge: the reach changes steadily from top to bottom; a bar's does not.
+  const slanted = [false, true].filter((right) => {
+    const [a, b, c] = [reach(top, right), reach(mid, right), reach(bottom, right)];
+    return Math.abs(a - c) >= 0.06 && Math.max(a, c) >= 0.1 && b >= Math.min(a, c) && b <= Math.max(a, c);
+  });
+  if (slanted.length === 2) return true;
+  // A straight wedge in a corner: the reach shrinks evenly going away from the corner. A round light on black bends it.
+  const wedges = [false, true].flatMap((right) => [false, true].filter((low) => {
+    const [a, b, c] = [0.04, 0.2, 0.36].map((k) => reach(Math.round((low ? 1 - k : k) * (h - 1)), right));
+    return a >= 0.1 && a < 0.9 && a - c >= 0.06 && b <= a && b >= c && Math.abs(b - (a + c) / 2) <= 0.015;
+  }));
+  return wedges.length >= 2;
+}
+
+/**
+ * A photograph scanned on its archive card: a flat dark mount all round, pale paper on it with handwriting and a typed
+ * caption, the photograph inside (Teton, Bureau of Reclamation scans: "CN 549-147-4491" stood on screen). Returns the
+ * photograph's box in fractions of the scan, or null for anything that is not clearly such a card.
+ * @param {Uint8Array} gray @param {number} w @param {number} h
+ * @returns {{ x: number, y: number, w: number, h: number } | null}
+ */
+export function mountedPrint(gray, w, h) {
+  const rim = Math.max(1, Math.round(Math.min(w, h) * 0.015));
+  const sides = [
+    (/** @type {number} */ i, /** @type {number} */ d) => gray[d * w + i], (i, d) => gray[(h - 1 - d) * w + i],
+    (i, d) => gray[i * w + d], (i, d) => gray[i * w + w - 1 - d],
+  ].map((at, s) => {
+    const out = [];
+    for (let d = 0; d < rim; d += 1) for (let i = 0; i < (s < 2 ? w : h); i += 1) out.push(at(i, d));
+    return out;
+  });
+  const lower = [...sides[1], ...sides[2], ...sides[3]].sort((a, b) => a - b);
+  const tone = lower[Math.floor(lower.length / 2)];
+  if (!(tone >= 20 && tone <= 110)) return null; // black is a border contentBox already trims; a light side is sky or paper
+  const mount = (/** @type {number} */ v) => Math.abs(v - tone) <= 18;
+  // Three sides: the fourth may carry binder holes or the scanner's white edge (the Teton cards' top).
+  if (sides.filter((px) => px.filter(mount).length / px.length >= 0.75).length < 3) return null;
+  const paper = (/** @type {number} */ v) => v >= 228; // cream and white card; a pale sky or flood water stays under it
+  if (gray.filter(paper).length / gray.length < 0.08) return null;
+  // The longest run of lines that are mostly photograph, first down, then across, then down again inside those columns.
+  const run = (/** @type {number} */ n, /** @type {(i: number) => number} */ share) => {
+    let best = [0, 0], from = -1;
+    for (let i = 0; i <= n; i += 1) {
+      if (i < n && share(i) >= 0.45) { if (from < 0) from = i; continue; }
+      if (from >= 0 && i - from > best[1] - best[0]) best = [from, i];
+      from = -1;
+    }
+    return best;
+  };
+  // A tighter tone than the sides': the mount is flat, and the dark streets of the photograph are not the mount.
+  const photo = (/** @type {number} */ x, /** @type {number} */ y) => Math.abs(gray[y * w + x] - tone) > 7 && !paper(gray[y * w + x]);
+  const share = (/** @type {number} */ a, /** @type {number} */ b, /** @type {(i: number) => boolean} */ is) => { let n = 0; for (let i = a; i < b; i += 1) if (is(i)) n += 1; return b > a ? n / (b - a) : 0; };
+  let [y0, y1] = run(h, (y) => share(0, w, (x) => photo(x, y)));
+  const [x0, x1] = run(w, (x) => share(y0, y1, (y) => photo(x, y)));
+  [y0, y1] = run(h, (y) => share(x0, x1, (x) => photo(x, y)));
+  const box = { x: x0 / w, y: y0 / h, w: (x1 - x0) / w, h: (y1 - y0) / h };
+  // Too small to be the card's photograph, or so large that there is no card to take away.
+  return box.w * box.h >= 0.2 && box.w * box.h <= 0.8 ? box : null;
 }
 
 /**
@@ -500,7 +577,7 @@ export function tasteOfFrames(video, count, frame, fps) {
     for (let i = 0; i < f.gray.length; i += 1) { sum += f.gray[i]; sq += f.gray[i] * f.gray[i]; }
     const mean = sum / f.gray.length, sd = Math.sqrt(Math.max(0, sq / f.gray.length - mean * mean));
     hashes.push({ id, hash: sd >= 14 ? dHash(f.gray, f.w, f.h) : null, held: Boolean(v.held || v.reused || v.contiguous), url: v.url ?? null, window: sourceWindow(v), keys: pictureKeys({ sourcePageUrl: v.sourcePageUrl, title: v.sourceTitle, mediaUrl: v.url }) });
-    if (!v.still && idx.length >= 3) {
+    if (!v.still && idx.length >= 3 && !unmarkedStock(v.url)) {
       const picks = [idx[0], idx[Math.floor(idx.length / 2)], idx[idx.length - 1]].map(frame);
       const also = Array.from({ length: Math.min(LOGO_FRAMES, idx.length) }, (_, k) => frame(idx[Math.round((k * (idx.length - 1)) / (Math.min(LOGO_FRAMES, idx.length) - 1))]));
       const logo = cornerLogo(picks, { skip: ownOverlayCorners(v), also });
@@ -564,7 +641,8 @@ export async function prepareStill(o) {
   const { existsSync } = await import("node:fs");
   const { join } = await import("node:path");
   const img = await grayOf(o.src, { ffmpeg });
-  const box = contentBox(img.gray, img.w, img.h);
+  const card = mountedPrint(img.gray, img.w, img.h);
+  const box = card ? { ...card, trimmed: true } : contentBox(img.gray, img.w, img.h);
   const [pw, ph] = (await bytes("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", o.src])).toString().trim().split("x").map(Number);
   const even = (/** @type {number} */ n) => Math.max(2, Math.round(n / 2) * 2);
   // Never wider than the file: 4757 px rounded up to 4758 and ffmpeg refused the crop, so a sound picture was lost ("could not be

@@ -43,10 +43,15 @@ export function kitFinish(o) {
   if (!kit || !report) return null;
   const timeline = readJson(join(o.out, "film.timeline.json"));
   const fin = finishCredits({ report, timeline, music: musicCreditsFromRun(o.music ?? join(o.run, "music")), musicAttribution });
-  const description = withCredits(String(kit.description ?? ""), fin.block);
+  // The higher of the counts: the kit's (before the render) and the film's own (the shots as drawn). A disclosure is never short.
+  const ai = Math.max(fin.aiIllustrations || 0, Number(kit.aiIllustrations) || 0, Number(timeline?.aiIllustrations) || 0);
+  const aiNote = ai ? `${ai} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : kit.aiNote || "";
+  const said = String(kit.description ?? "");
+  const disclosure = ai && !said.includes("Altered or synthetic content") ? `\n\nAltered or synthetic content: ${ai} illustration shot(s) in this film are AI-generated reconstructions, labelled "Illustration" on screen.` : "";
+  const description = withCredits(said + disclosure, fin.block);
   const advice = [...(kit.advice ?? [])];
-  if (fin.aiNote && !advice.includes(fin.aiNote)) advice.push(fin.aiNote);
-  const done = { ...kit, description, advice, aiIllustrations: fin.aiIllustrations || kit.aiIllustrations || 0, aiNote: fin.aiNote || kit.aiNote || "", safety: [...(kit.safety ?? []).filter((x) => x?.code !== "licence-unsafe"), ...fin.safety], credits: { unsafe: fin.licence.unsafe.length, safePictures: fin.licence.safe, pictures: fin.pictures.sources.length, unlicensed: fin.pictures.unlicensed.length, music: fin.musicLines.length }, finalChecks: fin.checks };
+  if (aiNote && !advice.includes(aiNote)) advice.push(aiNote);
+  const done = { ...kit, description, advice, aiIllustrations: ai, aiNote, safety: [...(kit.safety ?? []).filter((x) => x?.code !== "licence-unsafe"), ...fin.safety], credits: { unsafe: fin.licence.unsafe.length, safePictures: fin.licence.safe, pictures: fin.pictures.sources.length, unlicensed: fin.pictures.unlicensed.length, music: fin.musicLines.length }, finalChecks: fin.checks };
   writeFileSync(join(o.out, "upload-kit.json"), JSON.stringify(done, null, 1));
   writeFileSync(join(o.out, "credits.txt"), fin.creditsText);
   if (timeline) writeFileSync(join(o.out, "sources-by-time.tsv"), sourceLog(timeline));

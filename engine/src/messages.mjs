@@ -282,6 +282,7 @@ export const MESSAGES = Object.freeze({
   "critic.openBlack": { en: (p) => `${p.count} opening shot(s) held on black (${p.ids}). ${p.reason}`, bn: (p) => `${p.count}টি শুরুর শট কালো হয়ে আছে (${p.ids})। ${p.reason}` },
   "critic.closing": { en: (p) => `${p.count} closing shot(s) with no fade-out (${p.ids}). ${p.reason}`, bn: (p) => `${p.count}টি শেষ শটে ফেড-আউট নেই (${p.ids})। ${p.reason}` },
   "critic.diagram": { en: (p) => `${p.count} designed card(s) with nothing drawn or text cut at the edge (${p.ids}). ${p.reason}`, bn: (p) => `${p.count}টি ডিজাইন করা কার্ডে কিছু আঁকা নেই বা লেখা কিনারায় কাটা (${p.ids})। ${p.reason}` },
+  "critic.wrongPicture": { en: (p) => `${p.count} shot(s) whose picture our eyes say does not show the line, ${p.sure} of them surely (${p.ids}).`, bn: (p) => `${p.count}টি শটের ছবি আমাদের চোখের মতে কথার সঙ্গে মেলে না, ${p.sure}টি নিশ্চিতভাবে (${p.ids})।` },
   "critic.pictureOutOfPlace": { en: (p) => `${p.count} shot(s) showing a picture that belongs to another part of the story (${p.ids}). ${p.reason}`, bn: (p) => `${p.count}টি শটে এমন ছবি যা গল্পের অন্য অংশের (${p.ids})। ${p.reason}` },
   // The contact sheets and the weak-shot loop (M6)
   "sheet.summary": { en: (p) => `${p.sheets} contact sheets, ${p.shots} shots, ${p.weak} weak (${p.m3} to M3, ${p.m4} to M4); round ${p.round}, ${p.escalated} escalated.`, bn: (p) => `${p.sheets}টি কনটাক্ট শিট, ${p.shots}টি শট, ${p.weak}টি দুর্বল (M3-এ ${p.m3}টি, M4-এ ${p.m4}টি); রাউন্ড ${p.round}, ${p.escalated}টি উপরে পাঠানো হয়েছে।` },

@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { applyLooks, refusedLines, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { moveAiLabel } from "../engine/src/owner-library.mjs";
+import { critique } from "./critic.mjs";
+import { failingShots, SHOT_CODES } from "./autofix.mjs";
+
+const shot = (id, url, o = {}) => ({ id, scene: id.split("-")[0], type: "clip", url, start: 0, end: 4, still: true, sourcePageUrl: `page:${url}`, ...o });
+const spare = (url, relevance = 0.3) => ({ url, relevance, title: `title of ${url}`, credit: "NASA", still: true, sourcePageUrl: `page:${url}`, licence: "PD" });
+// The eyes: a picture fits when its address says "good"; "doubt" is a weak no.
+const look = async (_q, url) => JSON.stringify({ fits: url.includes("good"), sees: "x", why: `own eyes, ${url.includes("good") ? 90 : url.includes("doubt") ? 40 : url.includes("weak") ? 15 : 5}% sure of yes` });
+// The switch is off by default; these tests turn it on, and one checks the default.
+process.env.ZUPONA_LAST_LOOK_ACTS = "on";
+const run = (video, o = {}) => lastLook({ video, captions: [{ start: 0, end: 4, text: "the rig burned" }] }, { look, frame: async (v) => v.url, ...o }).then((r) => ({ ...r, video }));
+
+test("a refused picture gives way to another of the shot's own that the eyes accept, with its own credit", async () => {
+  const r = await run([shot("SC0001-1", "bad.jpg", { spares: [spare("also-bad.jpg"), spare("good.jpg")], colourised: true })]);
+  const v = r.video[0];
+  assert.equal(v.url, "good.jpg");
+  assert.equal(v.sourcePageUrl, "page:good.jpg");
+  assert.equal(v.credit, "NASA");
+  assert.equal(v.colourised, undefined);
+  assert.equal(v.eyes.fits, true);
+  assert.deepEqual([r.stats.refused, r.stats.swapped, r.stats.left], [1, 1, 0]);
+});
+
+test("a video, a weak-relevance picture and one already on screen are never the replacement", () => {
+  const v = shot("SC0001-1", "bad.jpg", { spares: [spare("clip.mp4"), spare("weak.jpg", 0.1), spare("used.jpg"), spare("good.jpg")] });
+  assert.deepEqual(others(v, [], new Set(["used.jpg"])).map((c) => c.url), ["good.jpg"]);
+});
+
+test("with no other, the picture stays marked: a sure refusal blocks the release, a doubtful one warns", async () => {
+  const sure = await run([shot("SC0001-1", "bad.jpg")]);
+  assert.equal(sure.video[0].url, "bad.jpg");
+  assert.equal(sure.video[0].eyes.fits, false);
+  const found = (video) => critique({ video, durationSeconds: 4 }).findings.find((f) => f.code === "critic.wrongPicture");
+  assert.equal(found(sure.video).severity, "block");
+  assert.ok(found(sure.video).en && found(sure.video).bn);
+  // A doubtful refusal is left as it is and only warns; so does a "no" that is not sure enough, after trying to replace it.
+  const doubt = await run([shot("SC0001-1", "doubt.jpg", { spares: [spare("good.jpg")] })]);
+  assert.equal(doubt.video[0].url, "doubt.jpg");
+  assert.equal(found(doubt.video).severity, "warn");
+  assert.equal(found((await run([shot("SC0001-1", "weak.jpg")])).video).severity, "warn");
+  assert.equal(found([shot("SC0001-1", "a.jpg", { eyes: { fits: false, sure: null } })]).severity, "warn");
+  assert.ok(SHOT_CODES.includes("critic.wrongPicture"));
+  assert.deepEqual(failingShots({ shots: sure.video }).get("SC0001-1"), ["critic.wrongPicture"]);
+});
+
+test("a surely wrong picture may take a neighbour's picture, and else a doubtful one", async () => {
+  const video = [shot("SC0001-1", "bad.jpg", { spares: [spare("doubt.jpg")] }), shot("SC0002-1", "good-other.jpg")];
+  const ranked = new Map([["SC0002-1", [{ relevance: 0.3, pick: { mediaUrl: "near-good.jpg", kind: "image", title: "near" } }]]]);
+  assert.equal((await run(video, { ranked })).video[0].url, "near-good.jpg");
+  const r = await run([shot("SC0001-1", "bad.jpg", { spares: [spare("doubt.jpg")] })]);
+  assert.equal(r.video[0].url, "doubt.jpg");
+  assert.equal(r.stats.doubtful, 1);
+  assert.equal(r.video[0].eyes.fits, false);
+});
+
+test("a plan made again gets the same swaps and marks without eyes", async () => {
+  const first = await run([shot("SC0001-1", "bad.jpg", { spares: [spare("good.jpg")] })]);
+  const again = { video: [shot("SC0001-1", "bad.jpg")] };
+  assert.deepEqual(applyLooks(again, first), { swapped: 1, marked: 1 });
+  assert.equal(again.video[0].url, "good.jpg");
+});
+
+test("the line is the shot's own sentence, and a part of a split shot speaks its parent's", () => {
+  assert.deepEqual(lineOf({ id: "SC0001-1.2", start: 0, end: 4 }, new Map([["SC0001-1", "The rig never let go."]]), [{ start: 0, end: 4, text: "never let go" }]), { sentence: "The rig never let go.", heard: "never let go" });
+});
+
+test("by default a refused picture is only marked and warned: no change, no block, no re-pick", async () => {
+  delete process.env.ZUPONA_LAST_LOOK_ACTS;
+  try {
+    const r = await run([shot("SC0001-1", "bad.jpg", { spares: [spare("good.jpg")] })]);
+    assert.equal(r.video[0].url, "bad.jpg");
+    assert.equal(r.video[0].eyes.fits, false);
+    assert.equal(critique({ video: r.video, durationSeconds: 4 }).findings.find((f) => f.code === "critic.wrongPicture").severity, "warn");
+    assert.equal(failingShots({ shots: r.video }).get("SC0001-1"), undefined);
+  } finally {
+    process.env.ZUPONA_LAST_LOOK_ACTS = "on";
+  }
+});
+
+test("a second judge, when given, judges with the shot's record title instead of the eyes", async () => {
+  const titles = [];
+  const timeline = { video: [{ id: "SC0001-1", type: "clip", still: true, url: "a.jpg", sourceTitle: "Teton breach", start: 0, end: 5 }], captions: [{ start: 0, end: 5, text: "The dam broke." }] };
+  const r = await lastLook(timeline, { look: async () => { throw new Error("not asked"); }, frame: async (v) => v.url, judge: async (s) => { titles.push(s.title); return { fits: false, sees: "", why: "two judges, 1% sure of yes" }; } });
+  assert.deepEqual(titles, ["Teton breach"]);
+  assert.equal(r.stats.refused, 1);
+  assert.equal(timeline.video[0].eyes.fits, false);
+  assert.match(refusedLines(r.looks)[0], /Refused SC0001-1: line "The dam broke." \| title "Teton breach" \| two judges/);
+});
+
+test("T19: a swapped picture carries or drops the Illustration label with it", () => {
+  const v = { id: "1-1", url: "https://x/owner-ai-1.jpg", ai: true, aiGenerated: true, chip: "Illustration" };
+  swap(v, { url: "https://x/real.jpg", credit: "USGS" });
+  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [undefined, undefined, "USGS"]);
+  swap(v, fromBank([{ still: true, url: "https://x/gen.jpg", title: "broken levee", ai: true }], "the levee broke", new Set())[0]);
+  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [true, true, "Illustration"]);
+  // By address (a spare carries no flag), by the file's name, and off again when the shot turns into a card.
+  const s = { id: "1-2", url: "u" };
+  moveAiLabel(s, { url: "u" }, [{ url: "u", aiGenerated: true }]);
+  assert.equal(s.chip, "Illustration");
+  moveAiLabel(s, null);
+  assert.equal("ai" in s || "chip" in s, false);
+  const dated = { chip: "1928" };
+  moveAiLabel(dated, { url: "https://x/real.jpg" });
+  assert.equal(dated.chip, "1928");
+});

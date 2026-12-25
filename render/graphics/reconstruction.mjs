@@ -100,16 +100,32 @@ export function reconstruction(canvas,kind,t,T,at,solve,look) {
   } else if(kind==="building"){
     // Support loss followed by inelastic slab contacts. Retain vertical
     // momentum of the moving stack when it picks up a stationary floor.
-    let z=9.6, speed=0,count=1;
-    for(let u=0;u<tau*1.65;u+=.005){
-      speed+=.005*9.81; z-=speed*.005;
-      if(count<8 && z<=9.6-count*.94){speed*=count/(count+1);count++;}
-      z=Math.max(.14+7*.26,z);
+    const floors=8, pitch=1.2, thickness=.25, gap=pitch-thickness, g=9.81;
+    let z=floors*pitch, speed=0, count=1, remaining=tau*1.65;
+    // Advance exactly to each contact. Rounding up to a whole simulation
+    // step made the stack jump ahead and overlap the next slab on impact.
+    while(remaining>0){
+      const ground=count===floors;
+      const target=ground ? (floors-.5)*thickness : floors*pitch-count*gap;
+      const impactSpeed=Math.sqrt(speed*speed+2*g*(z-target));
+      const dt=(impactSpeed-speed)/g;
+      if(remaining<dt){
+        z-=speed*remaining+fall(remaining);
+        break;
+      }
+      z=target;
+      if(ground) break;
+      remaining-=dt;
+      speed=impactSpeed*count/(count+1);
+      count++;
     }
-    for(let i=0;i<8;i++){
-      const h=i<count?z-i*.26:9.6-i*1.2;
-      box(0,0,h,10,5,.25,i===0?amber:concrete);
-      if(i>=count || (count===1 && i===0 && tau===0)) for(const x of [-4.5,-1.5,1.5,4.5]) for(const y of [-2,2]) box(x,y,h-.6,.27,.96/4,.96,steel);
+    for(let i=0;i<floors;i++){
+      const h=i<count?z-i*thickness:(floors-i)*pitch;
+      box(0,0,h,10,5,thickness,i===0?amber:concrete);
+      if(i>=count || (count===1 && i===0 && tau===0)){
+        const length=i===floors-1?h-thickness/2:gap;
+        for(const x of [-4.5,-1.5,1.5,4.5]) for(const y of [-2,2]) box(x,y,h-(thickness+length)/2,.27,.24,length,steel);
+      }
     }
   } else {
     const impact=kind==="surge";

@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       topic:
-        description: "Topic id (or all)"
+        description: "Topic id, several with commas, all, or a new subject by name ('Vajont Dam disaster')"
         required: true
         default: "deepwater-horizon"
       limit:
@@ -62,7 +62,8 @@ jobs:
           node-version: "22"
 
       # The owner's Drive library (engine/data/owner-library.json): downloaded pictures and their local tags are kept between runs.
-      - uses: actions/cache@v4
+      # Restore here, save after the harvest even when it failed: a killed run used to save nothing, so it was never found.
+      - uses: actions/cache/restore@v4
         with:
           path: banks/.owner-library
           key: owner-library-v1-${{ github.run_id }}
@@ -78,6 +79,8 @@ jobs:
         run: |
           pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy \
             || echo "::warning::The local eyes could not be installed; the owner library is tagged by file names."
+          pip install -q rapidocr-onnxruntime==1.2.3 pillow \
+            || echo "::warning::The text reader could not be installed; borrowed footage moments are left out."
 
       # The owner's Meta AI clips need ffmpeg/ffprobe for their frame and size (scripts/owner-library-harvest.mjs clipFrame,
       # shrinkClip). The runner has none: bank run 50648555328 refused all 441 clips as "not a picture"/"oversized" (20 Dec).
@@ -120,12 +123,19 @@ jobs:
           set -o pipefail
           node scripts/build-bank.mjs --topic "$TOPIC" --limit "$LIMIT" --base "$BASE" --out banks $EXTRA 2>&1 | tee bank.log
 
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: banks/.owner-library
+          key: owner-library-v1-${{ github.run_id }}
+
       - name: Keep the manifests and the log (the pictures stay in R2)
         if: always()
         run: |
           mkdir -p proof
           find banks -name manifest.json -exec cp --parents {} proof/ \; 2>/dev/null || true
           cp bank.log proof/ 2>/dev/null || true
+          node scripts/bank-sheet.mjs banks proof || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

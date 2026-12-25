@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { generalThings, topicLockFor, topicLocked, onTopicShare, lockQueries, stems } from "../src/topic-lock.mjs";
+import { generalThings, topicLockFor, topicLocked, onTopicShare, lockQueries, stems, strangerRecord, eventBeforeItsTime } from "../src/topic-lock.mjs";
+import { topicPackForQuery } from "../src/topic-packs.mjs";
 import { PACK_MECH } from "../../render/graphics/pack-mechanism.mjs";
 
 const pack = JSON.parse(readFileSync(new URL("../data/topic-packs/hyatt-regency-walkway.json", import.meta.url), "utf8"));
@@ -123,4 +124,42 @@ test("a general picture names a definite thing, not only an industry", () => {
   assert.equal(topicLocked({ title: "oil, gas, industry, business park" }, l).ok, false);
   assert.deepEqual(generalThings({ title: "drill, rig, oil, sky" }, l), ["drill", "rig"]);
   assert.equal(generalThings({ title: "Deepwater Horizon on fire" }, l), null);
+});
+
+test("A one-word title of a kind of event makes no lock; the subject's full name in a row is on topic", () => {
+  assert.equal(topicLockFor({ title: "Flood", shotScript: { aliases: ["flood"] } }, PACK_MECH, "Old River Control Structure 1973 flood"), null);
+  const dw = topicLockFor({ title: "Deepwater Horizon explosion" }, PACK_MECH, "Deepwater Horizon");
+  assert.equal(topicLocked({ title: "Deepwater Horizon offshore drilling unit on fire" }, dw).ok, true);
+  assert.equal(topicLocked({ title: "Coast Guard Cutter James on patrol" }, dw).ok, false);
+});
+
+test("Another subject's archive record is a stranger; a view of the film's own river is not", () => {
+  const said = "In 1973 the Mississippi nearly left its bed in Louisiana. Captain Shreve cut the loop.";
+  for (const t of ["Chicopee River, Red Bridge dam, Ludlow", "VIEW OF INTERIOR AND CENTRAL CONTROL PANEL, OLD KEOKUK LOCK", "A-3 Test Stand construction update", "Home Movie: Norma Sanders Collection"]) assert.equal(strangerRecord({ title: t }, said), true, t);
+  for (const t of ["Mississippi River Delta", "Ancient Courses Mississippi River Meander Belt", "View of Louisiana from orbit"]) assert.equal(strangerRecord({ title: t }, said), false, t);
+});
+
+test("A generic one-word pack is not the pack of a longer topic", () => {
+  assert.equal(topicPackForQuery("Old River Control Structure 1973 flood"), null);
+  assert.equal(topicPackForQuery("Flood")?.slug, "flood");
+  assert.equal(topicPackForQuery("Chernobyl disaster 1986")?.slug, "chernobyl-disaster");
+});
+
+test("time: the event's footage never sits on a line about an earlier year or what came before it", () => {
+  const teton = "Teton Dam failure 1976";
+  const line = "In 1973, the rock showed its hand.";
+  for (const t of ["Teton 1976 flood", "Teton Dam collapse, June 5", "Aftermath of the 1976 flood in Rexburg", "Teton Dam, 1976"]) assert.equal(eventBeforeItsTime({ title: t }, line, teton), true, t);
+  for (const t of ["Teton Dam under construction", "Teton River canyon", "Flood control outlet works", "The 1927 flood in Mississippi", "Geologists drilling, 1973"]) assert.equal(eventBeforeItsTime({ title: t }, line, teton), false, t);
+  assert.equal(eventBeforeItsTime({ title: "Teton Dam collapse" }, "Months before the dam failed, engineers saw wet rock.", teton), true);
+  for (const l of ["On June 5, 1976, the wall gave way.", "From 1973 to 1976 the rock kept leaking.", "The water tore through the dam."]) assert.equal(eventBeforeItsTime({ title: "Teton 1976 flood" }, l, teton), false, l);
+  assert.equal(eventBeforeItsTime({ title: "Teton 1976 flood" }, line, "Teton Dam"), false, "a topic with no year has no guard");
+});
+
+test("a record that names the film's own structure is not a stranger, though it is one built thing", () => {
+  const own = ["Old River Control Structure", "low sill structure", "old river control"];
+  const said = "In 1973 the Mississippi nearly left its bed in Louisiana.";
+  assert.equal(strangerRecord({ title: "Low Sill Structure and lock, aerial" }, said, own), false);
+  assert.equal(strangerRecord({ title: "Old River Auxillary Control Structure" }, said, own), false);
+  assert.equal(strangerRecord({ title: "OLD CENTRAL CONTROL STATION, LOCK - Mississippi River" }, said, own), true);
+  assert.equal(strangerRecord({ title: "OLD KEOKUK LOCK" }, said, own), true);
 });

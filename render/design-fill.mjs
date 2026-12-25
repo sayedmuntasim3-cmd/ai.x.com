@@ -6,6 +6,7 @@ import { fillGraphicFor } from "./graphics/from-shot.mjs";
 import { dateLabel } from "./graphics/date-label.mjs";
 import { mechanismPresetFor, presetSpec } from "./graphics/motion-kit.mjs";
 import { spokenOver } from "../engine/src/blank-shots.mjs";
+import { seedSpokenOf } from "../engine/src/topic-banks.mjs";
 
 const YEAR = /\b(1[5-9]\d\d|20[0-4]\d)\b/g;
 const DATE = /\b\d{1,2}\s+[A-Z][a-z]+\s+\d{4}\b|\b[A-Z][a-z]+\s+\d{1,2},\s*\d{4}\b/;
@@ -165,22 +166,28 @@ export function capMechanisms(video, o = {}) {
 }
 
 /**
- * The film's subject as words for the drawings (not engine/src/voice-visuals.mjs filmSubject, which names the subject with a model): the topic lock's own words, plus what
- * the narration itself keeps saying when nobody typed a topic (Jeddah film 25646314 has none: "tower" said again and again
- * makes it a tower film; "collapse" said again and again makes it a collapse film). Never a guess from one word.
+ * The film's subject as words for the drawings (not engine/src/voice-visuals.mjs filmSubject, which names the subject with a model): the topic lock's own words, then
+ * the kind of thing the topic is. A script that speaks of a topic seed takes the seed's `draws`; otherwise the structure the narration keeps naming
+ * (Jeddah film 25646314 has no topic: "tower" said again and again makes it a tower film). Never a guess from one word.
  * @param {any} lock @param {string} narration
  */
 export function drawingSubject(lock, narration) {
   const own = lock ? [...(lock.entities ?? []), ...(lock.phrases ?? []), ...(lock.place ?? []), ...(lock.mechanism ?? [])].join(" ") : "";
   const t = String(narration ?? "");
   const count = (/** @type {RegExp} */ re) => (t.match(re) ?? []).length;
+  const seed = seedSpokenOf(t);
   const said = [];
-  if (count(/\b(tower|towers|skyscrapers?|supertall|megatall|high-rise)\b/gi) >= 3) said.push("tower");
-  // The structure the narration names most, five times or more. The Teton film said "dam" on every page, yet with no topic typed its subject
-  // was only "collapse", so every drawing of a dam was refused as another film's (run 51227907365).
-  const built = [["dam", /\b(dams?|embankment)\b/gi], ["bridge", /\b(bridges?|viaduct)\b/gi], ["tunnel", /\btunnels?\b/gi], ["levee", /\blevees?\b/gi], ["tank", /\btanks?\b/gi]]
-    .map(([name, re]) => ({ name: String(name), n: count(/** @type {RegExp} */ (re)) })).sort((a, b) => b.n - a.n)[0];
-  if (built.n >= 5 && !said.includes("tower")) said.push(built.name);
+  // A seed with no family still names itself, so that no other family's drawing is taken for it.
+  if (seed) said.push(seed.draws || seed.title);
+  else {
+    // The structure the narration names most. A tower is a bridge's part too, so it wins only when it is named most
+    // (the Tacoma and Silver Bridge films were tagged "tower" and lost their bridge drawings; Johnstown its dam's).
+    // The Teton film said "dam" on every page, yet with no topic typed its subject was only "collapse" (run 51227907365).
+    const built = [["tower", 3, /\b(tower|towers|skyscrapers?|supertall|megatall|high-rise)\b/gi], ["dam", 5, /\b(dams?|embankment)\b/gi], ["bridge", 5, /\b(bridges?|viaduct)\b/gi],
+      ["tunnel", 5, /\btunnels?\b/gi], ["levee", 5, /\blevees?\b/gi], ["tank", 5, /\btanks?\b/gi], ["oil well", 5, /\b(oil wells?|oil rigs?|drilling rigs?|drill ?pipes?|wellhead|blowout|drilling mud)\b/gi]]
+      .map(([name, least, re]) => ({ name: String(name), least: Number(least), n: count(/** @type {RegExp} */ (re)) })).filter((x) => x.n >= x.least).sort((a, b) => b.n - a.n)[0];
+    if (built) said.push(built.name);
+  }
   if (count(/\b(collapsed?|collapsing|disaster)\b/gi) >= 3) said.push("collapse");
   return [own, ...said].filter(Boolean).join(" ");
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { KIT, VIEW_PROMISE, chaptersFor, kitMarkdown, midFilmRehook, pinnedComment, rankedTitles, tagsFor, titleCheck, titleContract, uploadKit } from "../src/upload-kit.mjs";
+import { ACCUSATION, FOUND_BY, KIT, VIEW_PROMISE, chaptersFor, kitMarkdown, midFilmRehook, pinnedComment, rankedTitles, tagsFor, titleCheck, titleContract, uploadKit } from "../src/upload-kit.mjs";
 
 /** A 60-second film in three parts, each with its own opening line. */
 const scenes = [
@@ -237,4 +237,9 @@ test("W5 uploadKit: a long film's kit has a chapter about every two and a half m
   assert.ok(kit.chapters.length >= 7 && kit.chapters.length <= 9, `${kit.chapters.length}`);
   assert.ok(kit.titleStyles && typeof kit.titleStyles.complete === "boolean");
   assert.match(kitMarkdown(kit), /Three title styles/);
+});
+
+test("a company's own guilty plea is the finding behind the word (Deepwater film 51534959760)", () => {
+  for (const line of ["BP agreed to plead guilty to criminal charges", "Transocean agreed to a four hundred million dollar criminal plea"]) { assert.match(line, ACCUSATION); assert.match(line, FOUND_BY); }
+  assert.doesNotMatch("The company was criminal", FOUND_BY);
 });

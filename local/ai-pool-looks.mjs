@@ -23,7 +23,7 @@ let asked = 0, failed = 0, n = 0;
 for (const topic of topics) {
   const res = await fetch(bankManifestUrl(topic));
   if (!res.ok) continue;
-  for (const c of aiCandidates([{ topic, manifest: await res.json() }])) {
+  for (const c of aiCandidates(topic, [{ topic, manifest: await res.json() }])) {
     if (n++ % parts !== part - 1 || looks[c.asset.id]) continue;
     try { looks[c.asset.id] = (await pool.look(VET_QUESTION, String(bankMediaResult(c.asset, { topic }).mediaUrl ?? ""))).replace(/\s+/g, " ").trim().slice(0, 90); asked += 1; }
     catch (e) { failed += 1; if (failed > 5 && !asked) throw e; }

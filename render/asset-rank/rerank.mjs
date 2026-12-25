@@ -25,12 +25,16 @@ import { join, relative } from "node:path";
 import { promisify } from "node:util";
 import { fitAdjust, planFit } from "../../engine/src/shot-fit.mjs";
 import { namesLine } from "../../engine/src/picture-engine.mjs";
-import { scoreShot, summariseMatch } from "../../engine/src/match-score.mjs";
+import { scoreShot, shotsToRedraw, summariseMatch } from "../../engine/src/match-score.mjs";
+import { claimsFact } from "../../engine/src/photo-poor.mjs";
+import { inDigits } from "../../engine/src/spoken-digits.mjs";
 import { SOFT_PENALTY, VISIBLE_SOFT_GAP, sharpScore, softPenalties } from "../../engine/src/sharpness.mjs";
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia, minWidthFor } from "../../engine/src/documentary-media-fetch.mjs";
-import { bankTrusted, otherEventOf, recordTrusted, isHandClip } from "../../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, bankTrusted, otherEventOf, recordTrusted, isHandClip, topicForQuery } from "../../engine/src/topic-banks.mjs";
+import { eventBeforeItsTime, strangerRecord } from "../../engine/src/topic-lock.mjs";
+import { centredScores } from "../../engine/src/bank-lines.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
 import { BUILT_THING, filmThing as thingOfFilm, namedQueries, subjectOf } from "../../engine/src/picture-ladder.mjs";
 import { archiveKeys } from "../../engine/src/open-archives.mjs";
@@ -45,7 +49,7 @@ import { ownBrainFromEnv, withOwnBrain } from "../../local/own-brain.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { RELEVANCE_FLOOR } from "../../engine/src/frame-judge.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
-import { elsewhereOf, topicGate } from "../../engine/src/topic-gate.mjs";
+import { elsewhereFits, elsewhereOf, otherOfTopic, topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { fillSizes } from "./size-probe.mjs";
 import { applyLessons, goodBonus, normalizeMemory, refuseKnownBad, remember, soundTargetFor } from "../picture-memory.mjs";
@@ -56,7 +60,7 @@ import { canonicalQuery, laneSearch } from "./search-lanes.mjs";
 import { earlySearch } from "./early-search.mjs";
 import { harvestIds, harvestLine, harvestsDone, startHarvest } from "../../engine/src/archive-harvest.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
-import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
+import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, drawnRecord, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
 import { samePictureRecord } from "../../engine/src/picture-identity.mjs";
 
 const run = promisify(execFile);
@@ -583,14 +587,15 @@ function descending(a, b) {
  * (licence, unknown or small size, portrait frame, another country's tags, green screen, wedding, a stranger
  * as the subject of a line about the film's own man, off-subject stock for a named shot), then the rest are
  * ordered by the shot's own words in their tags, video before stills, bigger before smaller, and only `cap`
- * are kept. A cap of 0 or less turns capping off (the old behaviour: look at everything).
+ * are kept. A cap of 0 or less turns capping off (the old behaviour: look at everything). `refuseRecord` is what the
+ * record's own words refuse for this shot later: asked here too, so a picture that cannot stand takes no place.
  * @param {any[]} list @param {any} shot @param {World} world @param {number} [cap]
  */
 /** A candidate already kept by this many earlier shots goes behind the shot's fresh ones (spread the film over more pictures). */
 export const CROWD = 3;
 /** Thumbnail hosts that refuse the runners (403 from www.artic.edu on every film since 18 Dec). */
 export const UNFETCHED_THUMBS = /^https?:\/\/(?:www\.)?artic\.edu\//i;
-export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null, crowd = null) {
+export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why = null, crowd = null, refuseRecord = null) {
   const queries = shot?.queries ?? (shot?.query ? [shot.query] : []);
   const heard = `${shot?.heard ?? ""} ${shot?.sentence ?? ""}`;
   const named = Boolean(shot?.named);
@@ -608,6 +613,8 @@ export function capCandidates(list, shot, world = {}, cap = CANDIDATE_CAP, why =
     if (strangerAsSubject(heard, c.title)) { out("a stranger as subject"); continue; }
     // An own-word line (namedQueries ownLine) takes stock of its own words: no name to be about.
     if (named && !shot?.ownLine && STOCK_SOURCES.includes(String(c.source)) && !aboutNames(c, shot?.names ?? [])) { out("stock, not about the name"); continue; }
+    const word = refuseRecord?.(c);
+    if (word) { out(word); continue; }
     seen.add(c.id);
     // An own-word line ranks by its own words only: with "Teton Dam" in the ranking, every shot's 40 places went to the same
     // bank photographs (selftest=teton, 19 Dec: 214 of 319 shots ran out of unused candidates and were filled from the film pool).
@@ -875,6 +882,25 @@ function lineSimilarity(sim, pos) {
 export function lineCandidates(own, pool, sim, pos, floor = RELEVANCE_FLOOR) {
   const ids = new Set(own.map(c => c.id));
   return own.concat(pool.filter(c => !ids.has(c.id) && sim[c.id] && lineSimilarity(sim[c.id], pos) >= floor));
+}
+
+/** What lineFit weighs in a candidate's total (in deviations; 10 × relevance is about 1 per deviation). */
+export const LINE_FIT = 1.5;
+
+/**
+ * How well each picture fits each whole sentence, the bank's way (engine/src/bank-lines.mjs) for every candidate: half what it shows,
+ * half what its archive title and caption say, each less that picture's mean over all sentences, so a picture near to everything
+ * (a clean-up crew, a satellite slick) stops winning every line. Replayed on the candidates of runs 51534959760 and 51360071052,
+ * sides hidden, one judge, 40 lines: better on 19, worse on 2, no difference on 19.
+ * @param {{ lines: { key: number, vector: number[] }[], pictures: { id: string, shown?: number[] | null, told: number[] }[] }} v
+ * @returns {Map<number, Map<string, number>>} per line, picture id -> deviations (a picture not seen is judged by its words alone)
+ */
+export function lineFit(v) {
+  const lines = v.lines.map((l) => l.vector), out = new Map();
+  if (lines.length < 2) return out;
+  const shown = centredScores(lines, v.pictures.map((p) => p.shown)), told = centredScores(lines, v.pictures.map((p) => p.told));
+  v.lines.forEach((l, i) => out.set(l.key, new Map(v.pictures.map((p, k) => [p.id, Number.isFinite(shown[i][k]) ? (shown[i][k] + told[i][k]) / 2 : told[i][k]]))));
+  return out;
 }
 
 /**
@@ -1656,6 +1682,25 @@ export async function rerankRun(o) {
     try { await writeFile(sizePath, JSON.stringify(sizeCache)); } catch { /* best effort */ }
     if (sp.asked) log(`Size probe: ${sp.asked} picture(s) with no stated size, ${sp.read} read (${sp.big} at 1600 px or more), ${sp.fromCache} from memory, ${sp.unreadable} unreadable, ${Math.round((Date.now() - t1) / 1000)} s.`);
   }
+  /** The whole narration, for the place check: a place the film names anywhere is its own place. */
+  const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
+  // A topic whose names many things share ("Old River", "Deepwater") has `mustSay` in its bank: other archive records are checked harder.
+  const namesake = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmTopic));
+  const namesakeTopic = Boolean(namesake?.mustSay?.length);
+  /** The film's own structure by the names its bank gives it: a record that says one is never a stranger. @type {string[]} */
+  const ownNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
+  // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
+  const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
+  /**
+   * What a record's own words refuse under this shot's line, before or after the download: the same answer both times.
+   * @param {any} c @param {any} s the shot @returns {string}
+   */
+  const recordRefusal = (c, s) => {
+    const line = `${s.heard ?? ""} ${s.sentence ?? ""}`;
+    const stock = STOCK_SOURCES.includes(String(c.source));
+    const trusted = bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic);
+    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, ownNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
+  };
   const cap = Number(env.ZUPONA_CANDIDATE_CAP ?? CANDIDATE_CAP);
   let offered = 0, cappedAway = 0;
   /** @type {Record<string, number>} */
@@ -1666,7 +1711,9 @@ export async function rerankRun(o) {
   const crowd = new Map();
   for (const s of shots) {
     const all = candidatesOf.get(s) ?? [];
-    const kept = capCandidates(all, s, world, cap, why, crowd);
+    // ZUPONA_CAP_RECORD=on asks the record's own refusals before the cap, so a refused record takes no place. Off: the Old
+    // River replay with it on showed fewer lines and more cards than without it (d5.md).
+    const kept = capCandidates(all, s, world, cap, why, crowd, env.ZUPONA_CAP_RECORD === "on" ? (/** @type {any} */ c) => recordRefusal(c, s) : null);
     for (const c of kept) crowd.set(String(c.id), (crowd.get(String(c.id)) ?? 0) + 1);
     const ref = referenceFor(all, s, world);
     if (ref) refOf.set(s, ref);
@@ -1691,12 +1738,17 @@ export async function rerankRun(o) {
     for (const s of shots) { const d = decisiveByText(candidatesOf.get(s) ?? [], s, world); if (d) textPicks.set(s, d); }
   }
   const images = previewOrder([...candidatesOf.values()]);
+  // The whole sentence of every shot, and what each candidate's own title and caption say (lineFit).
+  const lineRow = new Map(shots.map((/** @type {any} */ s) => [s, String(s.sentence || s.heard || "").slice(0, 300)]).filter(([, t]) => t).map(([s, t]) => [s, row(t)]));
+  const toldOf = [...new Map([...candidatesOf.values()].flat().map((/** @type {any} */ c) => [c.id, c])).values()];
+  const lineWeight = env.ZUPONA_LINE_FIT === undefined || env.ZUPONA_LINE_FIT === "" ? LINE_FIT : Math.max(0, Number(env.ZUPONA_LINE_FIT) || 0);
 
   const python = o.python ?? env.ZUPONA_RANK_PYTHON ?? env.ZUPONA_PYTHON ?? "python3";
   const dir = await mkdtemp(join(tmpdir(), "asset-rank-"));
   const budget = Math.max(60, Number(env.ZUPONA_RANK_BUDGET) || 1500);
   await writeFile(join(dir, "req.json"), JSON.stringify({
     texts, images, cache: env.ZUPONA_RANK_CACHE || undefined, budget_seconds: budget,
+    ...(lineWeight ? { vectors: true, told: toldOf.map((/** @type {any} */ c) => `${c.title ?? ""}. ${c.caption ?? ""}`.slice(0, 240)) } : {}),
     // Parallel thumbnail downloads with their own time limit, and the embedding batch size.
     fetch_workers: Math.max(1, Number(env.ZUPONA_FETCH_WORKERS) || 24),
     // 300 s was too short once every line's own words are asked: run 51244825434 left 1022 of 3554 pictures unseen, most of them stock clips.
@@ -1721,16 +1773,12 @@ export async function rerankRun(o) {
   // keptSoft: chosen pictures visibly softer (VISIBLE_SOFT_GAP) than a same-subject picture that was offered and lost.
   // That is the proof's "soft pictures kept"; penalised counts every demoted candidate, most of which were never shown.
   const sharpStats = { measured: 0, penalised: 0, replaced: 0, keptSoft: 0 };
-  /** The whole narration, for the place check: a place the film names anywhere is its own place. */
-  const filmText = shots.map((/** @type {any} */ s) => `${s.sentence || s.heard || ""}`).join(" ");
   /** The film's lines with their times, for the story-place cost of each candidate. */
   const spokenLines = shots.map((/** @type {any} */ s) => ({ start: Number(s.start) || 0, end: Number(s.end) || 0, words: new Set(storyWords(`${s.sentence || s.heard || ""}`)) }));
   /** Which off-world prompt beat the shot's own, counted for the log. @type {Record<string, number>} */
   const offWinners = {};
   // rank.py already compared each downloaded picture to every line. Share the
   // candidates before the eyes and critic, never their verdicts or scores.
-  // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
-  const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
   /** @param {any} c @param {any} pick */
   const markElsewhere = (c, pick) => { const e = elsewhereOf([c.title, c.caption].filter(Boolean).join(". "), filmHome); if (e) pick.elsewhere = e; return pick; };
   const filmPool = [...new Map([...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
@@ -1756,7 +1804,7 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
-      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || (stock ? neverSaid(c.title, filmText) : "") || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic) ? "" : topicGate(c, { topic: filmTopic, sentence: `${s.heard ?? ""} ${s.sentence ?? ""}`, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (low ? "low relevance" : "");
+      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);
@@ -1777,6 +1825,15 @@ export async function rerankRun(o) {
     ranked.sort((a, b) => b.total - a.total);
     return { s, beat, start: s.start, historic, ranked, near, refused, seen: candidates.length };
   });
+  if (lineWeight && ans.textVectors && ans.toldVectors) {
+    const fit = lineFit({ lines: [...new Set(lineRow.values())].map((r) => ({ key: r, vector: ans.textVectors[r] })), pictures: toldOf.map((/** @type {any} */ c, /** @type {number} */ i) => ({ id: String(c.id), shown: ans.vectors?.[c.id], told: ans.toldVectors[i] })) });
+    for (const p of plan) {
+      const of = fit.get(/** @type {number} */ (lineRow.get(p.s)));
+      if (!of) continue;
+      for (const x of p.ranked) x.total += lineWeight * (of.get(String(x.c.id)) ?? 0);
+      p.ranked.sort((a, b) => b.total - a.total);
+    }
+  }
   // After the download, what each candidate was refused for, summed over the film: run 49848015321 kept 269
   // candidates for 20 shots and chose none, and no line said why.
   {
@@ -2019,10 +2076,21 @@ export async function rerankRun(o) {
     // Eyes for the drawings: the film's own, or the drawing Worker's own look (o.draw.checks, the self-test's route).
     const canCheck = Boolean(o.look) || Boolean(/** @type {any} */ (o.draw).checks);
     if (illustrationStats.cap > 0 && canCheck) await mkdir(dir, { recursive: true });
-    for (let i = 0; canCheck && i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
+    // The empty shots first, then the real pictures that show something else than their line, worst first.
+    const weak = shotsToRedraw(plan.flatMap((/** @type {any} */ p, i) => {
+      const x = /** @type {any} */ (chosen[i]);
+      if (!x) return [];
+      const line = String(p.s.sentence || p.s.heard || "");
+      const m = scoreShot({ pick: { ...x.c, kind: x.c.mediaType }, held: false, similarity: Number.isFinite(Number(x.score?.relevance)) ? Number(x.score.relevance) : null, namesLine: namesLine(x.c, line), trusted: bankTrusted(x.c, filmTopic) || recordTrusted(x.c, filmTopic) });
+      return [{ index: i, line, shows: m.shows, similarity: m.similarity, fact: claimsFact(inDigits(line), p.s.names ?? []) }];
+    }), plan.length);
+    let redrawn = 0;
+    // A shot whose candidates the eyes all refused is as empty as one with none (run 50096589092: 16 of 18 shots became cards).
+    const empty = [...plan.keys()].filter((i) => !chosen[i]);
+    for (const i of canCheck ? [...empty, ...weak] : []) {
+      if (illustrationStats.made >= illustrationStats.cap) break;
       const p = plan[i];
-      // A shot whose candidates the eyes all refused is as empty as one with none (run 50096589092: 16 of 18 shots became cards).
-      if (chosen[i]) continue;
+      const over = Boolean(chosen[i]);
       const subject = String(p.s.query || p.s.queries?.[0] || "").trim();
       const prompt = scenePrompt({ subject, place: placeOf(p.beat ?? null, world), era: p.beat?.era || world.era || "", historic: p.historic });
       if (!prompt) continue;
@@ -2046,14 +2114,15 @@ export async function rerankRun(o) {
       if (!labelled) { illustrationStats.failed += 1; continue; }
       if (ill.referenced) vetted.referenced += 1;
       chosen[i] = /** @type {any} */ ({
-        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${subject.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: { licenseId: "AI-generated", name: `Illustration (Workers AI ${ill.model || "FLUX"})` }, illustration: true, prompt, label: ILLUSTRATION_LABEL },
+        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${subject.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: drawnRecord(ill.model).licence, illustration: true, prompt, label: ILLUSTRATION_LABEL },
         total: 0, score: {}, phash: null, col: null, scale: null, sequence: null,
       });
+      if (over) redrawn += 1;
       illustrationStats.made += 1;
       illustrations.push({ shot: String(p.s.id), sentence: line, subject, prompt, model: ill.model, reference: refOf.get(p.s) ?? null, eyes: answer.slice(0, 80), file: labelled, label: ILLUSTRATION_LABEL });
     }
     if (!canCheck) log("Drawings: none, because no eyes are connected to check them first.");
-    else log(`Drawings: ${illustrationStats.made} labelled drawing(s) for shots no free archive could fill (${vetted.referenced} following a real archive picture); the eyes refused ${vetted.refused}, could not look at ${vetted.unread}; ${illustrationStats.failed} not drawn; cap ${illustrationStats.cap} of ${plan.length} shots.`);
+    else log(`Drawings: ${illustrationStats.made} labelled drawing(s) for shots no free archive could fill (${vetted.referenced} following a real archive picture), ${redrawn} of them in place of a real picture of something else; the eyes refused ${vetted.refused}, could not look at ${vetted.unread}; ${illustrationStats.failed} not drawn; cap ${illustrationStats.cap} of ${plan.length} shots.`);
     await writeFile(join(o.run, "illustrations.json"), JSON.stringify({ style: ILLUSTRATION_LABEL, cap: illustrationStats.cap, shots: plan.length, made: illustrationStats.made, failed: illustrationStats.failed, ...vetted, illustrations }, null, 1));
   } else if (o.illustrate) {
     illustrationStats.cap = Math.floor(plan.length * ILLUSTRATION_CAP);
@@ -2076,7 +2145,7 @@ export async function rerankRun(o) {
       }
       // A synthetic pick in the cut's own shape: the report writes it like any other pick.
       chosen[i] = /** @type {any} */ ({
-        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${sentence.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: { licenseId: "AI-generated", name: "Illustration (Workers AI FLUX.1 schnell)" }, illustration: true, prompt: ill.prompt, label: ILLUSTRATION_LABEL },
+        c: { id: `illustration:${p.s.id}`, title: `${ILLUSTRATION_LABEL} — ${sentence.slice(0, 80)}`, mediaType: "image", source: "illustration", mediaUrl: illustrationUrl(labelled), previewUrl: illustrationUrl(labelled), licence: drawnRecord(ill.model).licence, illustration: true, prompt: ill.prompt, label: ILLUSTRATION_LABEL },
         total: 0, score: {}, phash: null, col: null, scale: null, sequence: null,
       });
       illustrationStats.made += 1;
@@ -2259,7 +2328,8 @@ export async function rerankRun(o) {
     const sim = Number.isFinite(Number(r.why?.relevance)) ? Number(r.why.relevance) : (r.why?.score?.relevance ?? null);
     const held = Boolean((media.shots ?? []).find((/** @type {any} */ m) => m.scene === r.scene && m.shot === r.shot)?.held);
     const kindMatch = pick ? (r.kind === "video" ? "footage" : "still") : "none";
-    const trusted = Boolean(pick) && (bankTrusted(pick, filmTopic) || recordTrusted(pick, filmTopic));
+    // A drawing is only ever used after the eyes said yes to "does it show this line" (drawingQuestion), so it shows its words.
+    const trusted = Boolean(pick) && (pick.illustration === true || bankTrusted(pick, filmTopic) || recordTrusted(pick, filmTopic));
     const m = scoreShot({ pick, held, similarity: sim, namesLine: names, wantKind: r.kind, trusted });
     const score = (typeof sim === "number" ? sim : 0) + (m.namesEvent ? 1 : 0);
     return { id: `${r.scene}-${r.shot}`, scene: r.scene, shot: r.shot, sentence: said.slice(0, 120), picture: String(pick?.title ?? pick?.id ?? "").slice(0, 120), source: pick?.source ?? null, seen: saw ? String(saw.kind).slice(0, 60) : null, namesLine: names, namesEvent: m.namesEvent, kindFit: m.kindFit, shows: m.shows, similarity: sim, held, kindMatch, score };

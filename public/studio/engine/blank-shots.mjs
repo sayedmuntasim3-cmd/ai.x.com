@@ -175,7 +175,7 @@ function repairOnce(video, o) {
         // No shared word: with a topic lock every picture here is on-topic, so a figure of the topic's own bank still beats a card (least used first).
         if (overlap < minOverlap && !o.accept) continue;
         // A real photograph of the event beats a scanned report page when both fit, and the film opens on one.
-        const score = overlap * 10 + (c.bank ? 3 : 0) + (c.photo ? 8 + (Number(v.start) < 30 ? 20 : 0) : 0) - (c.document ? 15 : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - (given.get(c.url) ?? 0) * 4;
+        const score = overlap * 10 + (c.bank ? 3 : 0) + (c.photo ? 8 + (Number(v.start) < 30 ? 20 : 0) : 0) - (c.document ? 15 : 0) + (Number.isFinite(c.relevance) ? c.relevance : 0) - ((held.get(c.url) ?? 0) + (given.get(c.url) ?? 0)) * 12;
         if (score > bestScore) { best = c; bestScore = score; }
       }
       if (best) {
@@ -227,4 +227,21 @@ export function plainCardShare(video) {
   const shots = (video ?? []).filter((v) => v && v.type !== "black");
   const plain = shots.filter((v) => v.type === "card" && !v.graphic && !v.counter && !v.map && !v.chart && !v.split?.length && !v.highlight && (!EARNED.has(String(v.shotType)) || plainQuote(v))).length;
   return { plain, total: shots.length, share: shots.length ? Math.round((plain / shots.length) * 1000) / 1000 : 0 };
+}
+
+/**
+ * A picture whose own title or page spells the site's full name ("St. Francis Dam") is this film's, though the topic lock kept only the
+ * common words of the topic ("dam", "failure"): St. Francis run 51416961984 lost the man at the crack, the HAER site views and both
+ * SFA photographs that way. Only a name made of a lock word AND a proper name counts; a barred or wrong-place picture stays refused.
+ * @param {any} c @param {any} lock @param {string} why topicLocked's reason
+ */
+export function namesTheSite(c, lock, why) {
+  if (/^(excluded|wrong place)/.test(why)) return false;
+  const flat = (/** @type {string} */ s) => ` ${s.toLowerCase().replace(/\bsaint\b/g, "st").replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const label = flat(String(lock?.mapPoint?.label ?? "")), words = label.trim().split(" ");
+  const known = (/** @type {string} */ w) => (lock?.entities ?? []).includes(w);
+  if (!words.some(known) || words.filter((w) => !known(w) && w.length > 2).length < 1) return false;
+  let page = String(c?.sourcePageUrl ?? "");
+  try { page = decodeURIComponent(page); } catch { /* the address as it stands */ }
+  return flat(`${c?.title ?? ""} ${page}`).includes(label);
 }

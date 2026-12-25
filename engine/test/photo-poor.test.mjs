@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyStrategy, strategyKind, strategyMeasure, claimsFact } from "../src/photo-poor.mjs";
+import { applyStrategy, seatForLines, strategyKind, strategyMeasure, claimsFact } from "../src/photo-poor.mjs";
 
 const card = (id, start, text = "The walkway swayed above the lobby") => ({ id, type: "card", shotType: "kinetic-type", start, end: start + 5, text });
 const photo = (id, start, url) => ({ id, type: "clip", still: true, url, start, end: start + 5, sourceTitle: "Lobby" });
@@ -45,4 +45,23 @@ test("the kit discloses the ceiling of AI illustrations as 'up to N'", () => {
   const scenes = [0, 1, 2, 3].map((n) => ({ sc: `S${n}`, start: n * 30, end: n * 30 + 30, narration: `Scene ${n} said something about the walkway.` }));
   const kit = uploadKit({ topic: "Hyatt walkway", scenes, durationSeconds: 120, aiIllustrations: 20, aiIllustrationsUpTo: true });
   assert.match(kit.description, /up to 20 illustration shot/);
+});
+
+test("a library picture sits on the empty shot it was chosen for, before the repair fills it", () => {
+  const video = [
+    { id: "a", type: "clip", url: "real.jpg", start: 0, end: 4 },
+    { id: "b1", type: "card", start: 4, end: 6 }, { id: "b2", type: "card", start: 6, end: 10, spares: [{ url: "s.jpg" }] },
+    { id: "c", type: "clip", url: "broken.jpg", start: 10, end: 14 },
+    { id: "d", type: "card", start: 14, end: 18 },
+    { id: "e", type: "clip", url: "real2.jpg", start: 18, end: 22 },
+    { id: "f", type: "clip", url: "real3.jpg", start: 22, end: 26 }, { id: "g", type: "clip", url: "real4.jpg", start: 26, end: 30 },
+  ];
+  const pic = (/** @type {string} */ url, /** @type {number} */ start, /** @type {number} */ end) => ({ url, title: url, for: { start, end } });
+  const picks = [pic("lib-b", 4, 10), pic("lib-a", 0, 4), pic("lost", 14, 18), pic("lib-d", 14, 18)];
+  const seated = seatForLines(video, picks, { empty: ["b1", "b2", "c", "d"], bad: new Set(["lost", "broken.jpg"]), aiShareMax: 1, narrationAt: (a) => (a === 14 ? "Eleven people died here" : "The river rose") });
+  assert.deepEqual(seated, [{ id: "b2", url: "lib-b" }], "the longest part; never over a real photo, never a lost file, never on a death");
+  assert.equal(video[2].chip, "Illustration");
+  assert.equal(video[2].spares, undefined);
+  assert.equal(video[0].url, "real.jpg");
+  assert.equal(seatForLines([{ id: "x", type: "card", start: 0, end: 4 }], [pic("p", 0, 4)], { empty: ["x"] }).length, 0, "30 % of one shot is none");
 });

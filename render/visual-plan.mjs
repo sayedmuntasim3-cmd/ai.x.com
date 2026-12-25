@@ -5,6 +5,7 @@ import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
 
+const HOOK_SECONDS = 30;
 export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8, keep: 1.2, match: 0.8, words: 8 });
 
 const norm = (/** @type {unknown} */ s) => String(s ?? "").toLowerCase().replace(/(\d),(?=\d{3})/g, "$1").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
@@ -40,6 +41,9 @@ export function planGraphic(m) {
   return g?.template === "mechanism" ? { ...g, data: { ...g.data, inset: true } } : g;
 }
 
+/** A card the film drew by itself from the words: a number on its picture, or the map of a place. @param {any} v */
+export const ownCard = (v) => Boolean(v?.type === "card" && !v.visualPlan && v.shotType !== "title" && !v.chapterTitle && !v.coldOpen && !v.locked && !v.owner && (v.counter ? !v.graphic : Number.isFinite(v.map?.lat) || (v.kit && v.graphic?.template === "geomap")));
+
 /**
  * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number }} o
  * @returns {{ video: any[], placed: { quote: string, at: number, id: string }[], left: { quote: string, why: string }[] }}
@@ -54,7 +58,7 @@ export function applyVisualPlan(video, plan, o = {}) {
   const shown = {};
   for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
-  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, written: !Number.isFinite(m.at), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }
@@ -72,16 +76,25 @@ export function applyVisualPlan(video, plan, o = {}) {
     let last = first;
     while (last < out.length - 1 && out[last].end < to) last += 1;
     if (out[last].end - to < PLAN.keep) to = out[last].end;
-    to = Math.min(to, out[last].end, from + Math.max(7, seconds));
+    // A number card or a place map the film drew by itself gives its time to the drawing the script asked for, whole or not at all (a rest of
+    // it would stand beside the drawing). What the film finds in the words itself (said-drawings.mjs, which gives `at`) has no such right: film 51534959760 lost seven planned drawings to such cards, five of them the same map again.
+    const gives = m.written && [last, last + 1].find((i) => ownCard(out[i]) && out[i].end > to - 0.05 && out[i].end - from <= PLAN.most);
+    if (gives) { last = gives; to = out[last].end; }
+    to = Math.min(to, out[last].end, gives ? from + PLAN.most : from + Math.max(7, seconds));
     const taken = out.slice(first, last + 1);
     if (to - from < PLAN.least) { skip("too short"); continue; }
-    if (taken.some((v) => v.type === "black" || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked)) { skip("another designed shot there"); continue; }
+    // The film's title card is never covered: run 51599706635 drew "eleven people" over it, and the title came at 191 s.
+    if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && (v.type === "black" || (v.type === "card" && v.shotType === "title") || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked))) { skip("another designed shot there"); continue; }
     const before = from > out[first].start ? out[first] : out[first - 1];
     const after = to < out[last].end ? out[last] : out[last + 1];
     // A plain card of words beside it is no designed card: the card laws give it a picture later. St. Francis (run 51416961984) lost 21 of
     // its 28 planned drawings to such cards, and the fill then drew looser ones in their room.
     const designed = (/** @type {any} */ v) => v?.type === "card" && !wordsOnly(v, true);
-    if (designed(before) || designed(after)) { skip("next to a card"); continue; }
+    // It may stand beside one designed card (film 51662354523 lost eight planned drawings here and showed a photo that could not show the line),
+    // never beside its own kind, and never making a run of more than LAW.cardRun.
+    const run = (/** @type {number} */ i, /** @type {number} */ step) => { let n = 0; while (designed(out[i + n * step])) n += 1; return n; };
+    const left1 = from > out[first].start ? 0 : run(first - 1, -1), right1 = to < out[last].end ? 0 : run(last + 1, 1);
+    if (left1 + 1 + right1 > LAW.cardRun || [before, after].some((v) => designed(v) && v.graphic?.template === template)) { skip("next to a card"); continue; }
     const frame = (/** @type {number} */ t) => Math.round(t * fps);
     const piece = (/** @type {any} */ v, /** @type {number} */ a, /** @type {number} */ b) => ({ ...v, start: a, end: b, frames: frame(b) - frame(a), ...(v.type === "clip" && !v.still ? { sourceIn: (Number(v.sourceIn) || 0) + (a - v.start) * (Number(v.speed) || 1) } : {}), punchIns: [], shakes: [] });
     const id = `${out[first].id}-V${placed.length}`;
@@ -97,4 +110,68 @@ export function applyVisualPlan(video, plan, o = {}) {
     placed.push({ quote: m.quote, at: from, id });
   }
   return { video: out, placed: placed.sort((a, b) => a.at - b.at), left };
+}
+
+/** Drawings that still change until they leave the screen (measured frame by frame, the whole frame's own drift taken off: a mechanism paces its
+ * steps over its length, the others push or trace to the end). A chart, a gauge or a scale settles in 2 to 3 s and is never held longer. */
+const MOVES_TO_THE_END = new Set(["mechanism", "callout", "timeline", "quote", "document", "geomap"]);
+
+/**
+ * A drawing stays to the end of its sentence instead of giving way to a photo half-way through it: the same drawing, one longer showing, at most
+ * PLAN.most. Only plain pictures give their time, and a rest under PLAN.keep is never left. The opening is not touched.
+ * @param {any[]} video not changed @param {{ captions?: any[], fps?: number }} o
+ * @returns {{ video: any[], held: { id: string, by: number }[] }}
+ */
+export function stayToSentenceEnd(video, o = {}) {
+  const fps = o.fps ?? 30;
+  const frame = (/** @type {number} */ t) => Math.round(t * fps);
+  /** @type {{ start: number, end: number }[]} */
+  const sentences = [];
+  let open = null;
+  for (const w of (o.captions ?? []).flatMap((c) => c.words ?? [])) {
+    open ??= Number(w.start);
+    if (/[.!?]["”']?$/.test(String(w.text))) { sentences.push({ start: open, end: Number(w.end ?? w.start) }); open = null; }
+  }
+  const out = (video ?? []).map((v) => ({ ...v }));
+  const held = /** @type {{ id: string, by: number }[]} */ ([]);
+  const plain = (/** @type {any} */ v) => Boolean(v && v.type === "clip" && v.url && !v.graphic && !v.map && !v.chapterTitle && !v.coldOpen && !v.locked && !v.owner);
+  const card = (/** @type {any} */ x) => x?.type === "card" && Boolean(x.graphic);
+  for (let i = 0; i < out.length; i += 1) {
+    const v = out[i];
+    // The first HOOK_SECONDS are the opening's own.
+    if (Number(v.start) < HOOK_SECONDS) continue;
+    if (v.type !== "card" || v.coldOpen || v.chapterTitle || v.locked || !MOVES_TO_THE_END.has(v.graphic?.template) || inOpening(v, out)) continue;
+    const s = sentences.find((x) => x.start < v.end && x.end > v.end);
+    // The drawing's own sentence: it has been on it for 2 s, or for the whole sentence so far.
+    if (!s || (v.end - Math.max(v.start, s.start) < 2 && s.start < v.start - 0.3)) continue;
+    let to = Math.min(s.end, v.start + PLAN.most);
+    let j = i + 1;
+    while (plain(out[j]) && out[j].end <= to + 0.001) j += 1;
+    const next = out[j];
+    if (!plain(next) || next.start >= to) to = Math.min(to, out[j - 1].end);
+    else if (next.end - to < PLAN.keep) to = next.end - v.start <= PLAN.most ? next.end : next.end - PLAN.keep;
+    // The last photo before another card stays, if without it more than LAW.cardRun cards would stand together. `m` is the first shot `to` leaves.
+    let m = i + 1;
+    while (out[m] && out[m].end <= to + 0.001) m += 1;
+    if (m > i + 1 && card(out[m])) {
+      let n = 1;
+      // A sliver under 0.2 s is no picture: a later step gives its time away (film 725 had 3 frames between two cards here).
+      const sliver = (/** @type {any} */ x) => Boolean(x) && x.type !== "card" && x.end - x.start < 0.2;
+      for (let k = i - 1; card(out[k]) || sliver(out[k]); k -= 1) n += card(out[k]) ? 1 : 0;
+      for (let k = m; card(out[k]) || sliver(out[k]); k += 1) n += card(out[k]) ? 1 : 0;
+      if (n > LAW.cardRun) to = Math.min(to, out[m - 1].end - PLAN.keep);
+    }
+    if (to - v.end < 0.5) continue;
+    const gone = out.slice(i + 1).findIndex((w) => w.end > to + 0.001);
+    const taken = gone < 0 ? out.length - i - 1 : gone;
+    const rest = out[i + 1 + taken];
+    const by = to - v.end;
+    if (rest && rest.start < to - 0.001) {
+      out[i + 1 + taken] = { ...rest, start: to, frames: frame(rest.end) - frame(to), transition: undefined, punchIns: [], shakes: [], ...(!rest.still ? { sourceIn: (Number(rest.sourceIn) || 0) + (to - rest.start) * (Number(rest.speed) || 1) } : {}) };
+    }
+    out.splice(i + 1, taken);
+    Object.assign(v, { end: to, frames: frame(to) - frame(v.start) });
+    held.push({ id: String(v.id), by });
+  }
+  return { video: out, held };
 }

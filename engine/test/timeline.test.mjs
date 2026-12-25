@@ -319,6 +319,15 @@ test("attachSpares: a picture shot carries its own other ranked pictures, never 
   assert.equal(video[1].spares, undefined);
 });
 
+test("attachSpares: shots of one subject do not all fall on the same first spare", async () => {
+  const { attachSpares } = await import("../src/timeline.mjs");
+  const ranked = ["own", "a", "b", "c", "d", "e"].map((n) => ({ pick: { mediaUrl: `https://a/${n}.jpg`, kind: "image" } }));
+  const video = [1, 2, 3, 4].map((n) => ({ id: `SC000${n}-1`, type: "clip", url: "https://a/own.jpg", frames: 90 }));
+  attachSpares(video, [{ candidates: { shots: video.map((v) => ({ id: v.id, ranked })) } }], 30);
+  const firsts = video.map((v) => v.spares[0].url);
+  assert.equal(new Set(firsts).size, 4, firsts.join(" "));
+});
+
 test("a spare from a long archive film starts at its own part, never on the film's title or dedication page", async () => {
   const { attachSpares, spareIn } = await import("../src/timeline.mjs");
   const film = (/** @type {any} */ o) => ({ pick: { mediaUrl: "https://archive.org/film.mp4", kind: "video", durationSeconds: 1268.65, ...o } });
