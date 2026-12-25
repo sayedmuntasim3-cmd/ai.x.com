@@ -16,6 +16,18 @@ export function cropFilter(c) {
   return `crop=trunc(iw*${f(c.w)}/2)*2:trunc(ih*${f(c.h)}/2)*2:trunc(iw*${f(c.x)}/2)*2:trunc(ih*${f(c.y)}/2)*2`;
 }
 
+/**
+ * Whether a framing falls mostly outside the picture on its page: the caption under a printed photograph. Cut to that
+ * strip, the paper is trimmed away and a few rows of the photograph are blown up to the whole screen (Johnstown run
+ * 51658502740, SC0067-2: "nothing drawn", a screen of coloured specks). Pure.
+ * @param {{ y: number, h: number, trimmed: boolean }} box the whole picture's content (picture-taste.mjs contentBox)
+ * @param {{ y: number, h: number }} crop
+ */
+export function cropOffPicture(box, crop) {
+  if (!box?.trimmed || !(crop?.h > 0)) return false;
+  return Math.max(0, Math.min(box.y + box.h, crop.y + crop.h) - Math.max(box.y, crop.y)) < crop.h / 2;
+}
+
 /** @param {string} src @param {any} crop @param {string} dir @param {string} [ffmpeg] @returns {Promise<string>} the cropped file (src itself when no crop) */
 export async function cropStill(src, crop, dir, ffmpeg = "ffmpeg") {
   if (!crop || !(crop.w > 0) || !(crop.h > 0)) return src;

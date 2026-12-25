@@ -242,6 +242,11 @@ export function planStart(probe, o) {
   const last = Math.min(from + limit, reach);
   let best = { start: from, clean: false, problem: windowProblem(probe, from, need), dark: Infinity };
   let tried = 0;
+  // The window asked for is judged itself even when it ends a hair past what was probed: a clip's length less the shot's,
+  // rounded to a hundredth, can land above `reach`, and no window was tried at all. Deepwater run 51662354523 refused two
+  // clean opening clips that way, with an empty reason, and held one still for 10 seconds instead.
+  if (!best.problem && from <= reach + 0.05) return { start: Math.round(from * 100) / 100, moved: false, clean: true, problem: "", tried: 1 };
+  if (!best.problem) best.problem = "the window runs past the end of the clip";
   for (let start = from; start <= Math.min(last, from + limit) + 1e-6; start += step) {
     tried += 1;
     const problem = windowProblem(probe, start, need);
