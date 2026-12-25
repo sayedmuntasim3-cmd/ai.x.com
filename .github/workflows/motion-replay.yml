@@ -42,3 +42,31 @@ jobs:
           find film -maxdepth 2 -name '*.json' | head -40
           find prep -name 'edit-C*.json' | head
           node tools/motion-audit.mjs film prep | tee -a "$GITHUB_STEP_SUMMARY"
+  # Why the depth camera (2.5D) and the clip window picker were off on the 26.04 runners (Deepwater 726 parts).
+  depth-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install as the render part does
+        run: |
+          python3 --version; which -a python3
+          python3 -m pip install -q --break-system-packages numpy pillow onnxruntime && echo "system install ok" \
+            || { python3 -m pip install -q --user numpy pillow onnxruntime && echo "user install ok"; } \
+            || echo "both installs failed"
+          python3 -c "import numpy, onnxruntime, PIL; print('imports ok', numpy.__version__, onnxruntime.__version__)" || true
+          python3 -m pip show numpy | head -3 || true
+      - name: Depth plate on one picture
+        run: |
+          mkdir -p /tmp/d && cd /tmp/d
+          curl -sSL -o m.onnx https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx
+          python3 -c "from PIL import Image; import numpy as n; Image.fromarray((n.random.rand(720,1280,3)*255).astype('uint8')).save('a.jpg')"
+          python3 $GITHUB_WORKSPACE/render/depth/depth.py m.onnx a.jpg out 1920 1080 2>&1 | tail -5 || true
+      - name: CPU torch for the clip picker
+        run: |
+          python3 -m pip index versions torch --index-url https://download.pytorch.org/whl/cpu 2>/dev/null | head -2 || true
+          python3 -m pip install -q --break-system-packages torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu \
+            && python3 -m pip install -q --break-system-packages open_clip_torch==2.29.0 pillow numpy && echo "openclip ok" || echo "openclip failed"
+          python3 -c "import open_clip, torch; print('open_clip', open_clip.__version__, torch.__version__)" || true
