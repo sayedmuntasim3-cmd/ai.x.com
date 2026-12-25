@@ -796,7 +796,7 @@ export async function figureAssets(topic, work, stats) {
   const dir = join(work, "figures");
   await mkdir(dir, { recursive: true });
   /** @type {Map<string, string | null>} */ const pdfs = new Map();
-  for (const [id, url, page, [x, y, w, h], title, caption] of topic.figures) {
+  for (const [id, url, page, [x, y, w, h], title, caption, , agency = "U.S. Chemical Safety Board"] of topic.figures) {
     try {
       if (!pdfs.has(url)) {
         pdfs.set(url, null);
@@ -814,8 +814,8 @@ export async function figureAssets(topic, work, stats) {
       const buf = await readFile(join(dir, `${id}.jpg`));
       const probe = probeImage(buf);
       found.push({
-        id, topic: topic.id, kind: "report-figure", title, caption, categories: [topic.title, "U.S. Chemical Safety Board"],
-        credit: `U.S. Chemical Safety Board investigation report, page ${page} — US government work, public domain`, creator: "U.S. Chemical Safety Board",
+        id, topic: topic.id, kind: "report-figure", title, caption, categories: [topic.title, agency],
+        credit: `${agency} investigation report, page ${page} — US government work, public domain`, creator: agency,
         licence: "US-GOV-PD", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/", source: "report", sourceUrl: `${url}#page=${page}&figure=${id}`, fileUrl: null,
         pageNumber: page, bankTrusted: true, buffer: buf, width: probe?.width ?? null, height: probe?.height ?? null, durationSeconds: null,
         year: topic.year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ k) => k.length > 3))].slice(0, 30), names: [],
@@ -1731,6 +1731,9 @@ async function buildOne(o, seed) {
   // has left (Old River, 25 Dec: 166 of 300 were library files, and films do not use them now).
   ordered.sort((a, b) => Number(a.library === "owner") - Number(b.library === "owner"));
 
+  const over = capCrowds(ordered, topic.crowds, pickIds);
+  if (over) console.log(`  pictures of one kind past its share: ${over} left out`);
+
   // Downloads run several at once and stop at the deadline: one at a time, 1,500 candidates ran past the
   // job's 90 minutes and the whole bank was lost (runs 47261862283, 4 Dec). What finished is kept and uploaded.
   /** @type {any[]} */
@@ -1874,6 +1877,23 @@ export function capElsewhere(list, keep = new Set(), topic = null) {
     return /** @type {number} */ (seen.get(a.elsewhere)) > ELSEWHERE_MOST;
   }));
   list.splice(0, list.length, ...list.filter((a) => !out.has(a)));
+  return before - list.length;
+}
+
+/**
+ * A seed's `crowds` ([words, most]): one kind of picture must not take the places of the rest. The first `most` in the
+ * list's order stay, and hand-picked ones always. Changes the list in place; returns how many were left out.
+ * @param {any[]} list @param {[string, number][] | undefined} crowds @param {Set<string>} keep ids that stay
+ */
+export function capCrowds(list, crowds, keep = new Set()) {
+  if (!crowds?.length) return 0;
+  const rules = crowds.map(([words, most]) => ({ words: new RegExp(words, "i"), most, seen: 0 }));
+  const before = list.length;
+  list.splice(0, list.length, ...list.filter((a) => {
+    if (keep.has(a?.id)) return true;
+    const rule = rules.find((r) => r.words.test(`${a?.title ?? ""} ${a?.caption ?? ""}`));
+    return !rule || ++rule.seen <= rule.most;
+  }));
   return before - list.length;
 }
 

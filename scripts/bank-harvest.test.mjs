@@ -582,8 +582,9 @@ test("a file whose title says what happened to the topic comes before its clean-
   assert.equal(showsEvent({ title: "Deepwater_Horizon_offshore_drilling_unit_on_fire_2010" }, rig), true);
   assert.equal(showsEvent({ title: "Deepwater Horizon Boom Decon (8743618599)" }, rig), false);
   assert.equal(showsEvent({ title: "House on fire" }, rig), false);
-  const picks = pickAssets(rig);
-  assert.ok(picks.length >= 9 && picks.every((p) => p.source === "wikimedia" && /Wikimedia Commons$/.test(p.credit)));
+  const all = pickAssets(rig), picks = all.filter((p) => p.source === "wikimedia");
+  assert.ok(picks.length >= 9 && picks.every((p) => /Wikimedia Commons$/.test(p.credit)));
+  assert.ok(all.every((p) => p.source === "wikimedia" || (p.source === "dvids" && /, via DVIDS$/.test(p.credit))));
   assert.ok(picks.every((p) => /\/thumb\/.*\/1920px-/.test(p.fileUrl) && p.fileCandidates.length === 2), "the light copy first, the original last");
 });
 
