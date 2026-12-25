@@ -155,3 +155,17 @@ test("a drawing never covers the film's title card (Deepwater 51599706635 lost i
   assert.equal(placed.length, 0);
   assert.equal(out.some((v) => v.shotType === "title"), true);
 });
+
+test("the editor's transition into a scene stays when a drawing takes the scene's first shot or runs over its start", () => {
+  const words = "one two three four five six seven eight nine ten".split(" ").map((text, i) => ({ text, start: 60 + i, end: 60.8 + i }));
+  const video = Array.from({ length: 20 }, (_, i) => ({ id: `S${i}-1`, scene: `S${i}`, type: "clip", url: "u", start: i * 6, end: i * 6 + 6, frames: 180, motion: "none", ...([10, 11].includes(i) ? { transition: i === 10 ? "whip" : "zoom" } : {}) }));
+  const into = (/** @type {any[]} */ v, /** @type {string} */ scene) => v.find((x) => x.scene === scene)?.transition;
+  const plan = (/** @type {string} */ quote, /** @type {any[]} */ v = video) => applyVisualPlan(v, { moments: [{ quote, seconds: 7, graphic: { template: "links", data: { from: "A", to: ["B"] } } }] }, { captions: [{ words }] });
+  const start = plan("one two three four");
+  assert.equal(start.placed.length, 1);
+  assert.equal(start.video.find((v) => v.visualPlan).transition, "whip");
+  assert.equal(into(start.video, "S11"), "zoom");
+  const flashes = video.map((v, i) => (i === 11 || i === 12 ? { ...v, transition: "flash" } : v));
+  const r = plan("one two three four", flashes).video.filter((v) => v.transition === "flash");
+  assert.ok(r.every((v, i) => i === 0 || v.start - r[i - 1].start >= 10 || v.start === 72), "no flash is moved next to another");
+});
