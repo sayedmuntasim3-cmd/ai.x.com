@@ -48,6 +48,14 @@ jobs:
           M=$(find film -name media-C1.json | head -1); T=$(find film -name timeline.json | head -1)
           [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or timeline.json in $NAME"; find film -maxdepth 3 | head -50; exit 1; }
           echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
+      - name: What the film's own picks carry (for the "ours only when better" rule)
+        run: |
+          mkdir -p out
+          node -e '
+            const m = JSON.parse(require("fs").readFileSync(process.argv[1] + "/media-C1.json", "utf8")), shots = m.shots ?? [], picks = shots.filter((s) => s.pick);
+            const count = {}; for (const s of picks) for (const k of Object.keys(s.pick)) count[k] = (count[k] ?? 0) + 1;
+            require("fs").writeFileSync("out/pick-fields.json", JSON.stringify({ shots: shots.length, picks: picks.length, shotKeys: Object.keys(shots[0] ?? {}), fields: count, sample: picks.slice(0, 4) }, null, 1));
+          ' "$PLAN"
       - name: Main's library (no catalog), then with the catalog
         run: |
           export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python
