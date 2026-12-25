@@ -1013,16 +1013,6 @@
        "tone": "cyan",
        "step": 2,
        "w": 0.5
-      },
-      {
-       "kind": "line",
-       "x1": 135,
-       "y1": 24,
-       "x2": 135,
-       "y2": 40,
-       "tone": "paper",
-       "step": 2,
-       "w": 0.6
       }
      ],
      "flows": []
@@ -1651,8 +1641,8 @@
        "w": 0.45,
        "label": {
         "text": "Original center",
-        "x": 105,
-        "y": 18,
+        "x": 125,
+        "y": 19,
         "anchor": "middle"
        }
       },
@@ -1710,7 +1700,7 @@
        "w": 0.6,
        "label": {
         "text": "Bent pipe",
-        "x": 50,
+        "x": 37,
         "y": 56,
         "anchor": "middle"
        }

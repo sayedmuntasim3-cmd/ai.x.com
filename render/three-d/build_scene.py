@@ -668,12 +668,19 @@ def build_labels(spec, seconds, fps, palette, camera):
     if spec.get("proportions") != "measured":
         cu = bpy.data.curves.new("note", type="FONT")
         cu.body = "Schematic, not to scale"
-        cu.size = 0.05
+        # Derive the safe area from the actual camera lens and render aspect.
+        # The former hard-coded position was off screen on a 16:9 camera.
+        depth = -2.0
+        corners = camera.data.view_frame(scene=bpy.context.scene)
+        xs = [v.x * depth / v.z for v in corners]
+        ys = [v.y * depth / v.z for v in corners]
+        left, right, bottom, top = min(xs), max(xs), min(ys), max(ys)
+        cu.size = min((right - left) * 0.035, (top - bottom) * 0.05)
         cu.align_x = "RIGHT"
         note = link(bpy.data.objects.new("note", cu))
         assign(note, mat)
         note.parent = camera
-        note.location = (0.92, -0.72, -2.0)
+        note.location = (right - (right - left) * 0.05, bottom + (top - bottom) * 0.08, depth)
         out.append(note)
     return out
 

@@ -1,0 +1,9 @@
+# 3D schematic label and framing proof
+
+A four-second limited cement-placement reconstruction was rendered through the existing Blender scene builder. The first 640×360 render passed the old motion/length QC but inspection showed almost exclusively a cropped rock face; the camera-parented schematic label was off frame. The same quality score cannot prove visual relevance.
+
+The builder's schematic note now uses the camera's own view frame (actual lens and render aspect). A local revised cutaway camera kept the central pipe in view, and the label was visible on actual 640×360 landscape and 360×640 portrait images. OCR of the bottom-right crop read “Schematic, not to scale” in both revised images and no text in the first old image. Python syntax passed. This change does not relabel any archive material or say a schematic is measured.
+
+The first revised cement render also exposed inherited gas-flow particles from the full-failure preset, despite removing its failure object. They were removed in the next local phase-only trial. Its visuals were correct but only 2 of 8 sampled changes moved sufficiently; this variant fails motion QC. Do not add a phase clip to the production bank based on an old passing numeric score or a low-resolution local proof. A matching high-quality, separately reviewed phase render is still needed. No production variant or full-film quality assertion.
+
+A fourth phase-only local trial used a wider orbit and mid-shot closer view, with the inherited gas flow explicitly removed. The native Blender render decoded 48/48 frames, 640×360 at 12 fps, four seconds; motion QC 8/8 sampled changes, no expected failure, no false gas flow in eight actual inspected samples. The image is a low-resolution geometric demonstration, not a production-grade cinematic clip. It proves that source-phase and camera checks must accompany the automatic motion test. The 3D phase bank remains unchanged.
