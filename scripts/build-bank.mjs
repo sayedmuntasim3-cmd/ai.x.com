@@ -776,7 +776,7 @@ export async function figureAssets(topic, work, stats) {
   const dir = join(work, "figures");
   await mkdir(dir, { recursive: true });
   /** @type {Map<string, string | null>} */ const pdfs = new Map();
-  for (const [id, url, page, [x, y, w, h], title, caption] of topic.figures) {
+  for (const [id, url, page, [x, y, w, h], title, caption, , agency = "U.S. Chemical Safety Board"] of topic.figures) {
     try {
       if (!pdfs.has(url)) {
         pdfs.set(url, null);
@@ -794,8 +794,8 @@ export async function figureAssets(topic, work, stats) {
       const buf = await readFile(join(dir, `${id}.jpg`));
       const probe = probeImage(buf);
       found.push({
-        id, topic: topic.id, kind: "report-figure", title, caption, categories: [topic.title, "U.S. Chemical Safety Board"],
-        credit: `U.S. Chemical Safety Board investigation report, page ${page} — US government work, public domain`, creator: "U.S. Chemical Safety Board",
+        id, topic: topic.id, kind: "report-figure", title, caption, categories: [topic.title, agency],
+        credit: `${agency} investigation report, page ${page} — US government work, public domain`, creator: agency,
         licence: "US-GOV-PD", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/", source: "report", sourceUrl: `${url}#page=${page}&figure=${id}`, fileUrl: null,
         pageNumber: page, bankTrusted: true, buffer: buf, width: probe?.width ?? null, height: probe?.height ?? null, durationSeconds: null,
         year: topic.year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ k) => k.length > 3))].slice(0, 30), names: [],
