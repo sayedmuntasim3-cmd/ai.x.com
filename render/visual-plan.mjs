@@ -135,11 +135,16 @@ export function applyVisualPlan(video, plan, o = {}) {
     const actionAt = m.actionQuote === undefined ? undefined : template === "mechanism" && !cinemaIn(m) ? authoredActionAt(words, m.actionQuote, from, to) : null;
     if (actionAt === null) { skip("action not uniquely heard in placed slot"); continue; }
     const graphic = planGraphic(m);
+    const graphicData={...graphic.data};
+    delete graphicData.actionEvidence;
+    const placedGraphic = actionAt!==undefined ? {...graphic,data:{...graphicData,actionAt,
+      actionEvidence:{timing:"heard",actionQuote:String(m.actionQuote),actionAt,slotSeconds:to-from}}}
+      : Object.hasOwn(graphic.data??{},"actionEvidence") ? {...graphic,data:graphicData} : graphic;
     const id = `${out[first].id}-V${placed.length}`;
     const text = String(m.graphic.data?.title ?? m.graphic.data?.label ?? "");
     const card = { id, scene: out[first].scene, type: "card", shotType: template === "mechanism" ? "diagram" : template === "geomap" ? "map" : "chart",
       start: from, end: to, frames: frame(to) - frame(from), url: null, sourcePageUrl: null, licence: null, motion: "none", title: "", chip: "", text,
-      said: m.quote, style: "plain", visualPlan: true, graphic: { ...graphic, ...(actionAt !== undefined ? {data:{...graphic.data,actionAt}} : {}), signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
+      said: m.quote, style: "plain", visualPlan: true, graphic: { ...placedGraphic, signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
     const head = from > out[first].start ? [piece(out[first], out[first].start, from)] : [];
     const tail = to < out[last].end ? [{ ...piece(out[last], to, out[last].end), transition: undefined, ...(first === last && head.length ? { id: `${out[last].id}-after` } : {}) }] : [];
     // A rest shorter than half a frame is no shot: its empty file broke the clock of a whole part (Old River, 23 Dec).

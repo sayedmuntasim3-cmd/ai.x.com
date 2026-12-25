@@ -238,7 +238,7 @@ test("opt-in 3D placement keeps the original preset list and requires exact revi
   assert.equal(inflow.flows[0].continuous,true);
   assert.equal(Object.keys(inflow.anchorTargets).length,2);
   assert.equal(threeDSpecForKey("cement--unknown"),null);
-  assert.equal(clipList().length,threeDSpecs().size,"default CI render count unchanged");
+  assert.equal(clipList().length,[...threeDSpecs().values()].filter(s=>!s.phaseOnly).length,"default CI renders only ordinary presets");
   assert.deepEqual(clipList(["cement--placement"]).map(x=>x.bankKey),["cement--placement"]);
   const dir=mkdtempSync(join(tmpdir(),"zupona-phase-asset-"));
   try {
@@ -366,4 +366,66 @@ test("reviewed well inflow route requires same-asset decoded continuous-flow aud
       put({...entry,flowAudit:bad});assert.equal(threeDClipForShot(shot,{dir}),null);
     }
   }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("optional rigid lift accepts only one grounded, collinear, non-collapsing anchored pair", async()=>{
+  const {normRigidLift}=await import("./spec.mjs");
+  const parts=[{id:"part",shape:"box",center:[0,0,1],size:[1,1,2],step:0},
+    {id:"cable",shape:"rod",from:[0,0,4],to:[0,0,2],step:0}];
+  const m={kind:"anchored-lift",part:"part",rod:"cable",actionAt:2.26,duration:1.15,delta:[0,0,1.22]};
+  assert.deepEqual(normRigidLift(m,parts),m);
+  const spec=norm3d("well",{parts,rigidMotion:m,surfaceStyle:"schematic-grain",labels:[{text:"Lift",at:[0,0,4],size:.30}]});
+  assert.deepEqual(spec.rigidMotion,m);assert.equal(spec.surfaceStyle,"schematic-grain");assert.equal(spec.labels[0].size,.30);
+  assert.equal(norm3d("well",{parts}).rigidMotion,undefined);
+  for(const bad of [{...m,kind:"scale"},{...m,part:"cable"},{...m,rod:"missing"},
+    {...m,actionAt:null},{...m,actionAt:"2.26"},{...m,duration:NaN},{...m,delta:[.1,0,1]},
+    {...m,delta:[0,0,2]},{...m,delta:[0,0,-1]},{...m,delta:[0,0,Infinity]}])
+    assert.throws(()=>normRigidLift(bad,parts),/3d rigid motion/);
+  assert.throws(()=>normRigidLift(m,[parts[0],{...parts[1],to:[0,0,1.8]}]),/touch/);
+  assert.throws(()=>normRigidLift(m,[parts[0],{...parts[1],from:[1,0,4]}]),/touch/);
+  assert.throws(()=>norm3d("well",{parts,rigidMotion:m,failure:{kind:"rigid-break",part:"part"}}),/cannot mix/);
+  assert.throws(()=>norm3d("well",{parts,surfaceStyle:"schematic-grain"}),/surface style/);
+});
+test("the rigid lift audit uses exact Blender environment and full clip clock", async()=>{
+  const {rigidLiftAuditCommand}=await import("./render-3d.mjs");
+  const o={spec:"spec.json",seconds:4.25,fps:24};
+  const a=rigidLiftAuditCommand({...o,blender:"blender"});
+  assert.equal(a.cmd,"blender");assert.ok(a.args.some(x=>x.endsWith("rigid-lift-audit.py")));
+  assert.deepEqual(a.args.slice(-6),["--spec","spec.json","--seconds","4.25","--fps","24"]);
+  const b=rigidLiftAuditCommand({...o,python:"python"});
+  assert.equal(b.cmd,"python");assert.ok(b.args.some(x=>x.endsWith("rigid-lift-audit.py")));
+  assert.deepEqual(b.args.slice(-6),a.args.slice(-6));
+});
+
+test("gate lift decoded QC measures relative vertical motion, rejecting premature, absent or lost movement", async()=>{
+  const {gateLiftMeasure,gateLiftVerdict}=await import("./qc.mjs");
+  const frame=Buffer.alloc(640*360*3);
+  const rgb=(x,y,r,g,b)=>{const i=(y*640+x)*3;frame[i]=r;frame[i+1]=g;frame[i+2]=b;};
+  for(let y=170;y<240;y++)for(let x=310;x<330;x++)rgb(x,y,75,155,185);
+  for(let x=250;x<280;x++)rgb(x,172,120,255,255);
+  assert.deepEqual(gateLiftMeasure(frame),{relativeRise:2,support:30,panelHeight:70});
+  assert.equal(gateLiftMeasure(Buffer.alloc(frame.length)),null);
+  const rows=Array.from({length:102},(_,i)=>({relativeRise:i<62?2:2+Math.min(68,(i-61)*3),support:30,panelHeight:70}));
+  const o={rows,fps:24,phaseStartSeconds:2.26,expectedFrames:102};
+  assert.equal(gateLiftVerdict(o).passed,true);
+  for(const bad of [rows.map((x,i)=>i===40?{...x,relativeRise:20}:x),rows.map(x=>({...x,relativeRise:2})),rows.map((x,i)=>i>95?{...x,relativeRise:2}:x),rows.map((x,i)=>i===30?null:x),rows.slice(1)])assert.equal(gateLiftVerdict({...o,rows:bad}).passed,false);
+});
+
+test("a rigid lift review binds source cue, all-frame geometry and decoded pixels to exactly reviewed bytes",async()=>{
+  const {gateLiftProofMatches,requiresGateLiftAudit}=await import("./spec.mjs");
+  const sha="a".repeat(64),specSha="b".repeat(64);
+  const p={specSha256:specSha,slotSeconds:4.23,actionAt:2.26};
+  const base={seconds:4.25,fps:24,phaseStartSeconds:2.26,reviewedSha256:sha,
+    rigidLiftAudit:{passed:true,frames:102,specSha256:specSha,assetSha256:sha,maxConnectionError:4e-7,maxAnchorError:9e-8,maxScaleError:0,maxAxisError:0,preCueMaxRise:0,maxBackwards:0,finalRiseError:1e-7},
+    gateLiftAudit:{version:1,passed:true,frames:102,fps:24,phaseStartSeconds:2.26,phaseSpecSha256:specSha,assetSha256:sha,earlyMax:1,onsetSeconds:2.58,finalRise:68,minSupport:28}};
+  assert.ok(gateLiftProofMatches(base,p));
+  for(const bad of [{...base,rigidLiftAudit:undefined},{...base,rigidLiftAudit:{...base.rigidLiftAudit,assetSha256:"c"}},
+    {...base,rigidLiftAudit:{...base.rigidLiftAudit,maxConnectionError:.02}},
+    {...base,gateLiftAudit:{...base.gateLiftAudit,assetSha256:"c"}},
+    {...base,gateLiftAudit:{...base.gateLiftAudit,earlyMax:15}},
+    {...base,gateLiftAudit:{...base.gateLiftAudit,finalRise:1}}])assert.equal(gateLiftProofMatches(bad,p),false);
+  assert.equal(gateLiftProofMatches(base,{...p,actionAt:1.2}),false);
+  assert.equal(gateLiftProofMatches(base,{...p,specSha256:"c"}),false);
+  assert.equal(requiresGateLiftAudit({preset:"well",fillPhase:"inflow",rigidMotion:{kind:"anchored-lift"},surfaceStyle:"schematic-grain"}),false);
+  assert.equal(requiresGateLiftAudit({preset:"low-sill-gate",fillPhase:"lift",rigidMotion:{kind:"anchored-lift"},surfaceStyle:"schematic-grain"}),true);
 });

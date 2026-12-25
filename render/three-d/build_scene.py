@@ -368,13 +368,29 @@ def add_ground(palette, size=(80.0, 80.0)):
 # --------------------------------------------------------------------------------------------- primitives
 
 
-def build_part(p, palette):
+def build_part(p, palette, surface_style=None):
     """One parametric primitive, built at the origin, then placed. Returns the object."""
     shape = p["shape"]
     mat = material(p["material"], palette[p["material"]], metallic=0.65 if p["material"] == "steel" else 0.1,
                    rough=0.35 if p["material"] == "steel" else 0.75,
-                   emit=0.16 if p["material"] == "orange" and p.get("arcDegrees") is not None else (0.6 if p["material"] in ("cyan", "orange") else 0.0))
+                   emit=(0.08 if p["material"] in ("cyan", "orange") else 0.0) if surface_style == "schematic-grain" else (0.16 if p["material"] == "orange" and p.get("arcDegrees") is not None else (0.6 if p["material"] in ("cyan", "orange") else 0.0)))
 
+    if surface_style == "schematic-grain" and p["material"] in ("concrete", "water"):
+        # Procedural surface grain on this isolated schematic; no archival
+        # texture copied, no claim exact real site appearance.
+        nt=mat.node_tree
+        if not nt.nodes.get("Schematic Surface Detail"):
+            noise=nt.nodes.new("ShaderNodeTexNoise")
+            noise.name="Schematic Surface Detail"
+            noise.inputs["Scale"].default_value=5.0 if p["material"]=="concrete" else 1.8
+            noise.inputs["Detail"].default_value=2.0
+            bump=nt.nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value=.16 if p["material"]=="concrete" else .32
+            bump.inputs["Distance"].default_value=.025 if p["material"]=="concrete" else .065
+            nt.links.new(noise.outputs["Fac"],bump.inputs["Height"])
+            nt.links.new(bump.outputs["Normal"],nt.nodes.get("Principled BSDF").inputs["Normal"])
+            if p["material"]=="water":
+                nt.nodes.get("Principled BSDF").inputs["Roughness"].default_value=.33
     if shape == "pipe" and p.get("arcDegrees") is not None and p["material"] == "rock":
         # Keep the house palette but give the exposed schematic rock face a
         # subtle procedural relief; no external image or surveyed texture.
@@ -746,7 +762,7 @@ def build_labels(spec, seconds, fps, palette, camera):
         cu = bpy.data.curves.new("label-" + lab["text"], type="FONT")
         cu.body = lab["text"]
         cu.align_x = "LEFT"
-        cu.size = 0.22
+        cu.size = lab.get("size", 0.22)
         ob = link(bpy.data.objects.new("label-" + lab["text"], cu))
         ob.location = lab["at"]
         assign(ob, mat)
@@ -781,6 +797,36 @@ def build_labels(spec, seconds, fps, palette, camera):
         note.location = (right - (right - left) * 0.05, bottom + (top - bottom) * 0.08, depth)
         out.append(note)
     return out
+
+
+def animate_rigid_lift(spec, objects, fps, frames):
+    """One source-clock curve, a rigid translation and one fixed cable end."""
+    m = spec.get("rigidMotion")
+    if not m:
+        return
+    if m["kind"] != "anchored-lift":
+        raise ValueError("unsupported rigid motion")
+    start = math.ceil(float(m["actionAt"]) * fps) + 1
+    finish = round((float(m["actionAt"]) + float(m["duration"])) * fps) + 1
+    # Never silently clamp or compress the action to a different voice slot.
+    if not 2 <= start < finish <= frames - 1:
+        raise ValueError("rigid lift cue/duration outside render clock")
+    parts = {p["id"]:p for p in spec["parts"]}
+    moving, rod = objects[m["part"]], objects[m["rod"]]
+    p = parts[m["rod"]]
+    a, b = Vector(p["from"]), Vector(p["to"])
+    delta, base = Vector(m["delta"]), moving.location.copy()
+    initial = (b-a).length
+    for f in range(start-1, finish+1):
+        u = max(0.0, min(1.0, (f-start)/(finish-start)))
+        u = u*u*(3-2*u)
+        end = b+delta*u
+        moving.location = base+delta*u
+        rod.location = (a+end)/2
+        rod.scale.z = (end-a).length/initial
+        moving.keyframe_insert("location", frame=f)
+        rod.keyframe_insert("location", frame=f)
+        rod.keyframe_insert("scale", frame=f)
 
 
 # --------------------------------------------------------------------------------------------- main
@@ -818,7 +864,7 @@ def main():
     n = max(1, len(spec["steps"]))
     objects = {}
     for p in spec["parts"]:
-        ob = build_part(p, palette)
+        ob = build_part(p, palette, spec.get("surfaceStyle"))
         if p["shape"] == "crack":
             ob["is_crack"] = True
         objects[p["id"]] = ob
@@ -830,6 +876,7 @@ def main():
                 key_axial_reveal(ob, p, a, round(window[1] * o["fps"]))
             else:
                 key_visible(ob, a + round(p.get("delaySeconds", 0) * o["fps"]))
+    animate_rigid_lift(spec, objects, o["fps"], frames)
     build_flows(spec, o["seconds"], o["fps"], palette)
     build_labels(spec, o["seconds"], o["fps"], palette, cam)
     failure = animate_failure(spec, o["seconds"], o["fps"], objects, palette)

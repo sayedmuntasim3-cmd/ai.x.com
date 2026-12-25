@@ -205,6 +205,10 @@ test("opt-in authored action passes heard time to existing motion kit, refuses u
   const shot=r.video.find(v=>v.visualPlan);
   assert.equal(shot.start,34); // short lead sliver absorbed; cue relative to actual start
   assert.ok(Math.abs(shot.graphic.data.actionAt-2.2)<1e-9);
+  assert.deepEqual(shot.graphic.data.actionEvidence,{timing:"heard",actionQuote:"lifted the gates",actionAt:shot.graphic.data.actionAt,slotSeconds:shot.end-shot.start});
+  const raw={...moment,actionQuote:undefined,graphic:{...g,data:{...g.data,actionEvidence:shot.graphic.data.actionEvidence}}};
+  const unsourced=applyVisualPlan(video,{moments:[raw]},{captions:[{words:[]}],fps:24});
+  assert.equal(unsourced.video.find(v=>v.visualPlan).graphic.data.actionEvidence,undefined);
   const uncertain=applyVisualPlan(video,{moments:[moment]},{captions:[{words:words.map(w=>({...w,timing:"placed"}))}],fps:24});
   assert.equal(uncertain.placed.length,0);
   assert.equal(uncertain.left[0].why,"action not uniquely heard in placed slot");

@@ -17,11 +17,12 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOOK_3D, MANIFEST, framesFor, requiresContinuousCyanAudit, threeDSpecForKey, threeDSpecs } from "./spec.mjs";
-import { clipHash, countFrames, qcClip, qcContinuousCyan } from "./qc.mjs";
+import { LOOK_3D, MANIFEST, framesFor, requiresContinuousCyanAudit, requiresGateLiftAudit, gateLiftProofMatches, threeDSpecForKey, threeDSpecs } from "./spec.mjs";
+import { clipHash, countFrames, qcClip, qcContinuousCyan, qcGateLift } from "./qc.mjs";
 
 /** The builder script, beside this one. */
 export const BUILDER = fileURLToPath(new URL("./build_scene.py", import.meta.url));
+export const RIGID_LIFT_AUDITOR = fileURLToPath(new URL("./rigid-lift-audit.py", import.meta.url));
 export const ANCHOR_AUDITOR = fileURLToPath(new URL("./anchor-audit.py", import.meta.url));
 /** The launcher for Blender as a Python module (no Blender install on the machine). */
 export const BPY_LAUNCHER = fileURLToPath(new URL("./bpy_launcher.py", import.meta.url));
@@ -50,6 +51,13 @@ export function anchorAuditCommand(/** @type {any} */ o) {
   return {cmd:o.python??"python3",args:[BPY_LAUNCHER,ANCHOR_AUDITOR,...flags]};
 }
 
+/** Audit the same renderer's rigid lift matrix on every frame before encoding. */
+export function rigidLiftAuditCommand(/** @type {any} */ o) {
+  const flags=["--spec",o.spec,"--seconds",String(o.seconds),"--fps",String(o.fps)];
+  if(o.blender)return {cmd:o.blender,args:["-b","--factory-startup","--python-exit-code","1","--python",RIGID_LIFT_AUDITOR,"--",...flags]};
+  return {cmd:o.python??"python3",args:[BPY_LAUNCHER,RIGID_LIFT_AUDITOR,...flags]};
+}
+
 /** The report line the builder prints, or null when the build died before it. */
 export function parseReport(stdout) {
   const lines = String(stdout).split(/\r?\n/).filter((l) => l.startsWith("RENDER3D_REPORT "));
@@ -66,8 +74,8 @@ export function encodeArgs(dir, out, fps) {
 /** The clips a run renders: every preset with a 3D spec, or only the ones named. */
 export function clipList(only = []) {
   const specs = threeDSpecs();
-  const names = only.length ? only : [...specs.keys()];
-  return names.map((n) => threeDSpecForKey(n)).filter(Boolean);
+  const names = only.length ? only : [...specs.entries()].filter(([,s])=>!s.phaseOnly).map(([k])=>k);
+  return names.map((n) => threeDSpecForKey(n)).filter(s=>s&&!s.phaseOnly);
 }
 
 /** How many clips one runner can do in parallel (default: one per CPU, at most 4). */
@@ -96,8 +104,15 @@ export function renderClip(spec, o) {
   const entry = { preset: name, ok: false, file: `${name}.mp4`, seconds, frames, expectedFrames: frames,
     ...(spec.fillPhase ? { basePreset:spec.preset, fillPhase:spec.fillPhase, phaseSpecSha256:spec.phaseSpecSha256, width:o.width, height:o.height, fps:o.fps,
       // The step-one reveal uses the builder's existing equal-window timing.
-      phaseStartSeconds:0.5 + Math.max(0.1, (seconds - 1.3) / spec.steps.length) } : {}) };
+      phaseStartSeconds:spec.rigidMotion?.actionAt ?? (0.5 + Math.max(0.1, (seconds - 1.3) / spec.steps.length)) } : {}) };
   try {
+    if(spec.rigidMotion){
+      const audit=rigidLiftAuditCommand({...o,spec:specFile,seconds});
+      const line=run(audit.cmd,audit.args).split(/\r?\n/).find(x=>x.startsWith("RIGID_LIFT_AUDIT "));
+      const measured=line?JSON.parse(line.slice("RIGID_LIFT_AUDIT ".length)):null;
+      if(!measured||measured.passed!==true||measured.frames!==frames)throw new Error("3D rigid lift audit failed");
+      entry.rigidLiftAudit={...measured,specSha256:spec.phaseSpecSha256??createHash("sha256").update(JSON.stringify(spec)).digest("hex")};
+    }
     if (spec.fillPhase && Object.keys(spec.anchorTargets??{}).length) {
       const targets=join(o.work,`${name}-anchors.json`);
       writeFileSync(targets,JSON.stringify(spec.anchorTargets,null,2));
@@ -129,11 +144,17 @@ export function renderClip(spec, o) {
     entry.qc = qc;
     entry.bytes = statSync(file).size;
     entry.hash = clipHash(file);
-    if (spec.fillPhase) entry.sha256 = createHash("sha256").update(readFileSync(file)).digest("hex");
+    if (spec.fillPhase || spec.rigidMotion) entry.sha256 = createHash("sha256").update(readFileSync(file)).digest("hex");
+    if (entry.rigidLiftAudit) entry.rigidLiftAudit.assetSha256=entry.sha256;
     if(requiresContinuousCyanAudit(spec)){
       const flowAudit=qcContinuousCyan({file,expectedFrames:frames,fps:o.fps,phaseStartSeconds:entry.phaseStartSeconds,ffmpeg:o.ffmpeg});
       entry.flowAudit={...flowAudit,assetSha256:entry.sha256,phaseSpecSha256:spec.phaseSpecSha256};
       if(!flowAudit.passed)throw new Error(flowAudit.findings.join("; "));
+    }
+    if(requiresGateLiftAudit(spec)){
+      const gateLiftAudit=qcGateLift({file,expectedFrames:frames,fps:o.fps,phaseStartSeconds:entry.phaseStartSeconds,ffmpeg:o.ffmpeg});
+      entry.gateLiftAudit={...gateLiftAudit,assetSha256:entry.sha256,phaseSpecSha256:spec.phaseSpecSha256};
+      if(!gateLiftAudit.passed)throw new Error(gateLiftAudit.findings.join("; "));
     }
     // reviewedSha256 is intentionally not generated here. Once the exact
     // decoded clip is reviewed, its manifest/file must use the hash-versioned
@@ -246,8 +267,17 @@ export function reviewPhaseAsset(
     if(!measured.passed)throw new Error(`Phase clip failed continuous-flow QC: ${measured.findings.join("; ")}`);
     flowAudit={...measured,assetSha256:reviewedSha256,phaseSpecSha256:spec.phaseSpecSha256};
   }
+  let gateLiftAudit;
+  if(spec.rigidMotion){
+    if(!requiresGateLiftAudit(spec)||Math.abs(e.phaseStartSeconds-spec.rigidMotion.actionAt)>.001)throw new Error("Incorrect rigid lift phase");
+    const measured=qcGateLift({file:input,expectedFrames:framesFor(e.seconds,e.fps),fps:e.fps,phaseStartSeconds:e.phaseStartSeconds,ffmpeg:o.ffmpeg});
+    if(!measured.passed)throw new Error(`Phase clip failed gate lift QC: ${measured.findings.join("; ")}`);
+    gateLiftAudit={...measured,assetSha256:reviewedSha256,phaseSpecSha256:spec.phaseSpecSha256};
+    if(!gateLiftProofMatches({...e,reviewedSha256,gateLiftAudit},{specSha256:spec.phaseSpecSha256,slotSeconds:e.seconds,actionAt:spec.rigidMotion.actionAt}))
+      throw new Error("Missing or mismatched rigid lift geometry proof");
+  }
   if(e.file!==versioned)copyFileSync(input,join(dir,versioned));
-  const reviewed={...e,file:versioned,qc,reviewedSha256,...(flowAudit?{flowAudit}:{})};
+  const reviewed={...e,file:versioned,qc,reviewedSha256,...(flowAudit?{flowAudit}:{}),...(gateLiftAudit?{gateLiftAudit}:{})};
   manifest.clips[key]=reviewed;
   writeFileSync(manifestFile+".review-tmp",JSON.stringify(manifest,null,2));
   renameSync(manifestFile+".review-tmp",manifestFile);

@@ -122,6 +122,66 @@ export function qcContinuousCyan(o) {
   return continuousCyanVerdict({...o,counts});
 }
 
+// The reviewed Low Sill schematic keeps its cyan moving gate in the
+// center of the frame. Compare its top to the neighboring gate tops,
+// not absolute motion (the camera pushes in). This is deliberately a
+// layout-specific visual gate, not a general physical geometry predictor.
+const GATE_W=640,GATE_H=360;
+export const GATE_LIFT_AUDIT_VERSION=1;
+export function gateLiftMeasure(/** @type {Uint8Array} */ rgb) {
+  if(rgb.length!==GATE_W*GATE_H*3)return null;
+  let bestStart=-1,bestLen=0,start=-1,len=0;
+  for(let y=80;y<270;y++){
+    let n=0;
+    for(let x=310;x<330;x++){
+      const i=(y*GATE_W+x)*3,r=rgb[i],g=rgb[i+1],b=rgb[i+2];
+      if(g-r>50&&b-r>65&&r>55&&g>115)n++;
+    }
+    if(n>=12){if(len===0)start=y;len++;if(len>bestLen){bestLen=len;bestStart=start;}}
+    else len=0;
+  }
+  let neighbor=-1,support=0;
+  for(let y=151;y<220;y++){
+    let n=0;
+    for(const [a,z] of [[245,305],[335,395]])for(let x=a;x<z;x++){
+      const i=(y*GATE_W+x)*3,r=rgb[i],g=rgb[i+1],b=rgb[i+2];
+      if(g>200&&b>200&&b-r>55)n++;
+    }
+    if(n>support){support=n;neighbor=y;}
+  }
+  return bestLen>35&&support>=8?{relativeRise:neighbor-bestStart,support,panelHeight:bestLen}:null;
+}
+const median=(/** @type {number[]} */ a)=>{const s=[...a].sort((x,y)=>x-y),i=Math.floor(s.length/2);return s.length?s.length%2?s[i]:(s[i-1]+s[i])/2:NaN;};
+/** @param {{rows:({relativeRise:number,support:number,panelHeight:number}|null)[],fps:number,phaseStartSeconds:number,expectedFrames:number}} o */
+export function gateLiftVerdict(o){
+  const {rows,fps,phaseStartSeconds,expectedFrames}=o;
+  const findings=[];
+  if(rows.length!==expectedFrames||rows.some(r=>!r||!Number.isFinite(r.relativeRise)||r.support<8||r.panelHeight<=35))
+    findings.push("gate or neighboring reference missing in decoded frames");
+  const base=median(rows.flatMap((r,i)=>r&&i/fps>=.6&&i/fps<=phaseStartSeconds-.16?[r.relativeRise]:[]));
+  const early=rows.flatMap((r,i)=>r&&i/fps<phaseStartSeconds?[r.relativeRise-base]:[]);
+  const onset=rows.findIndex((r,i)=>r&&i/fps>phaseStartSeconds-.3&&r.relativeRise-base>=6);
+  const late=rows.slice(-8).flatMap(r=>r?[r.relativeRise-base]:[]);
+  const earlyMax=early.length?Math.max(...early):Infinity,final=median(late);
+  if(!Number.isFinite(base)||earlyMax>4)findings.push("gate visibly rises before spoken cue");
+  if(onset<0||onset/fps<phaseStartSeconds||onset/fps>phaseStartSeconds+.64)findings.push("gate lift onset outside spoken action");
+  if(late.length!==8||!Number.isFinite(final)||final<30||Math.min(...late)<25)findings.push("gate does not remain visibly lifted");
+  return {version:GATE_LIFT_AUDIT_VERSION,passed:findings.length===0,findings,frames:rows.length,fps,phaseStartSeconds,
+    baseline:base,earlyMax,onsetSeconds:onset<0?null:onset/fps,finalRise:final,minSupport:Math.min(...rows.flatMap(r=>r?[r.support]:[0]))};
+}
+/** Decode every frame of only this known illustrative layout. Cap decoding
+ * and fail if frames do not match; no guessed pixel evidence.
+ * @param {{file:string,expectedFrames:number,fps:number,phaseStartSeconds:number,ffmpeg?:string}} o
+ */
+export function qcGateLift(o){
+  if(!Number.isInteger(o.expectedFrames)||o.expectedFrames<24||o.expectedFrames>300)throw new Error("gate lift needs a bounded clip");
+  const stride=GATE_W*GATE_H*3;
+  const bytes=execFileSync(o.ffmpeg??"ffmpeg",["-v","error","-i",o.file,"-map","0:v:0","-frames:v",String(o.expectedFrames+1),"-vf",`scale=${GATE_W}:${GATE_H}`,"-pix_fmt","rgb24","-f","rawvideo","-"],{stdio:["ignore","pipe","pipe"],maxBuffer:stride*(o.expectedFrames+2)});
+  const rows=[];
+  for(let i=0;i+stride<=bytes.length;i+=stride)rows.push(gateLiftMeasure(bytes.subarray(i,i+stride)));
+  return gateLiftVerdict({...o,rows});
+}
+
 /**
  * How many video frames the file has. ffprobe when it is installed (fast and exact); otherwise ffmpeg
  * decodes the stream and prints its frame count, which is how a machine with only ffmpeg still checks a clip.

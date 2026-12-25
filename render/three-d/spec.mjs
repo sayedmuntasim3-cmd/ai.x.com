@@ -72,6 +72,32 @@ const SHAPE_FIELDS = Object.freeze({
 });
 
 /**
+ * A rigid box/plate translated towards a fixed rod's first end. The second
+ * end must initially touch the moving face and remain collinear; use one
+ * shared cue/curve instead of two independently animated objects.
+ * Schematic scene coordinates only; not a real hoisting specification.
+ * @param {any} m @param {any[]} parts
+ */
+export function normRigidLift(m, parts) {
+  if (!m || m.kind !== "anchored-lift") throw new Error("3d rigid motion: unknown kind");
+  const part = parts.find(p=>p.id===m.part), rod = parts.find(p=>p.id===m.rod);
+  if (!part || !rod || !["box","plate"].includes(part.shape) || rod.shape!=="rod" || part.step!==0 || rod.step!==0)
+    throw new Error("3d rigid motion: a visible box/plate and distinct rod are required");
+  const strict = (/** @type {unknown} */ v) => typeof v==="number" && Number.isFinite(v);
+  if (!strict(m.actionAt) || !strict(m.duration) || m.actionAt<0.65 || m.actionAt>8 || m.duration<0.4 || m.duration>4)
+    throw new Error("3d rigid motion: finite in-range action cue and duration required");
+  if (!Array.isArray(m.delta) || m.delta.length!==3 || !m.delta.every(strict) || m.delta[0]!==0 || m.delta[1]!==0 || m.delta[2]<=0)
+    throw new Error("3d rigid motion: positive vertical translation only");
+  const top = [part.center[0], part.center[1], part.center[2]+part.size[2]/2];
+  const almost = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(a-b)<1e-6;
+  if (!rod.to.every((/** @type {number} */ v, /** @type {number} */ i)=>almost(v,top[i])) ||
+      !almost(rod.from[0],rod.to[0]) || !almost(rod.from[1],rod.to[1]) ||
+      rod.from[2]-rod.to[2]-m.delta[2]<0.05)
+    throw new Error("3d rigid motion: rod must touch the moving face and keep a positive length");
+  return {kind:"anchored-lift",part:part.id,rod:rod.id,actionAt:m.actionAt,duration:m.duration,delta:[...m.delta]};
+}
+
+/**
  * One 3D spec, checked and completed. Throws with the reason, so a bad spec is a test failure or a film
  * that keeps its 2D drawing, never a broken render.
  * @param {string} id the motion-kit preset id this spec reconstructs
@@ -152,12 +178,16 @@ export function norm3d(id, d) {
     if (kind === "twist" && !TWIST_AXES.includes(axis)) throw new Error(`3d ${name}: twist axis "${axis}" is not one of ${TWIST_AXES.join(", ")}`);
     failure = { kind, part, host, at: range(d.failure.at ?? 0.7, `${name}.failure.at`, 0, 1), amount: range(d.failure.amount ?? 1, `${name}.failure.amount`, 0, 4), ...(kind === "twist" ? { axis } : {}) };
   }
+  const rigidMotion = d.rigidMotion===undefined?undefined:normRigidLift(d.rigidMotion,parts);
+  if (rigidMotion && failure) throw new Error("3d rigid motion: cannot mix a failure step with a lift");
+  if (d.surfaceStyle!==undefined && (d.surfaceStyle!=="schematic-grain" || !rigidMotion || d.proportions==="measured")) throw new Error("3d surface style: only an illustrative rigid motion may opt in");
   const labels = (d.labels ?? []).slice(0, 10).map((/** @type {any} */ l) => {
     const n=step(l?.step);
     const delay=l?.delaySeconds===undefined?undefined:range(l.delaySeconds,`${name}.label.delaySeconds`,0,2);
     if(delay>0 && n===0)throw new Error(`3d ${name}: a label delay needs a later step`);
     return {text:cap4(String(l?.text??"")),at:vec3(l?.at??[0,0,0],`${name}.label.at`),step:n,
-      ...(delay!==undefined?{delaySeconds:delay}:{})};
+      ...(delay!==undefined?{delaySeconds:delay}:{}),
+      ...(l?.size!==undefined && rigidMotion?{size:range(l.size,`${name}.label.size`,0.15,0.40)}:{})};
   }).filter((/** @type {any} */ l) => l.text);
   const flows = (d.flows ?? []).slice(0, 8).map((/** @type {any} */ f, /** @type {number} */ i) => {
     const material = String(f?.material ?? "water");
@@ -189,6 +219,9 @@ export function norm3d(id, d) {
     // The honest note: a reconstruction states whether its proportions are measured.
     proportions: d.proportions === "measured" ? "measured" : "schematic",
     palette: { ...PALETTE, ...(d.palette ?? {}) },
+    ...(rigidMotion?{rigidMotion}:{}),
+    ...(d.phaseOnly===true?{phaseOnly:true}:{}),
+    ...(d.surfaceStyle?{surfaceStyle:d.surfaceStyle}:{}),
   };
 }
 
@@ -230,9 +263,12 @@ export function threeDSpecForKey(/** @type {string} */ key) {
   if (phase === undefined) return threeDSpecFor(preset);
   if (!/^[a-z][a-z-]*$/.test(phase) || !(preset in MECH_PRESETS)) return null;
   const raw = JSON.parse(readFileSync(SPEC_FILE, "utf8"));
-  const d = raw.presets?.[preset]?.phases?.[phase];
+  const base=raw.presets?.[preset], d = base?.phases?.[phase];
   if (!d) return null;
-  const normalized = norm3d(preset, { ...d, preset });
+  // A phase-only preset can share its static geometry with the explicitly
+  // authored phase. Normalization still produces the complete render spec.
+  if(d.inheritBase===true && base.phaseOnly!==true)return null;
+  const normalized = norm3d(preset, { ...(d.inheritBase===true?base:{}), ...d, preset, ...(d.inheritBase===true?{phaseOnly:false}:{}) });
   // A phase is not a full failure. The placement phase also cannot show
   // an inherited gas flow that the narration hasn't established.
   if (normalized.failure || (phase === "placement" && normalized.flows.length)) return null;
@@ -289,10 +325,29 @@ export const MANIFEST = "manifest.json";
 export const requiresContinuousCyanAudit=(/** @type {any} */ spec)=>spec?.fillPhase==="inflow" && spec?.preset==="well" &&
   spec.flows?.some((/** @type {any} */ f)=>f.continuous===true&&f.material==="cyan");
 
+/** Only the separately reviewed Low Sill layout may use its specific pixel audit. */
+export const requiresGateLiftAudit=(/** @type {any} */ spec)=>spec?.preset==="low-sill-gate" && spec?.fillPhase==="lift" &&
+  spec?.rigidMotion?.kind==="anchored-lift" && spec?.surfaceStyle==="schematic-grain";
+
+/** Source-clock evidence and reviewed geometry/pixels must describe the same asset. */
+export function gateLiftProofMatches(/** @type {any} */ clip, /** @type {any} */ p) {
+  const a=clip?.rigidLiftAudit,g=clip?.gateLiftAudit;
+  const frames=Math.round(Number(clip?.seconds)*Number(clip?.fps));
+  const metrics=["maxConnectionError","maxAnchorError","maxScaleError","maxAxisError","preCueMaxRise","maxBackwards","finalRiseError"];
+  return a?.passed===true&&a.frames===frames&&a.specSha256===p.specSha256&&a.assetSha256===clip.reviewedSha256&&
+    metrics.every(k=>Number.isFinite(a[k])&&Math.abs(a[k])<1e-5)&&
+    g?.passed===true&&g.version===1&&g.frames===frames&&g.fps===clip.fps&&
+    g.phaseStartSeconds===clip.phaseStartSeconds&&g.phaseSpecSha256===p.specSha256&&
+    g.assetSha256===clip.reviewedSha256&&Number.isFinite(g.earlyMax)&&g.earlyMax<=4&&
+    Number.isFinite(g.onsetSeconds)&&g.onsetSeconds>=clip.phaseStartSeconds&&g.onsetSeconds<=clip.phaseStartSeconds+.64&&
+    Number.isFinite(g.finalRise)&&g.finalRise>=30&&Number.isFinite(g.minSupport)&&g.minSupport>=8&&
+    Math.abs(clip.phaseStartSeconds*p.slotSeconds/clip.seconds-p.actionAt)<=.15;
+}
+
 /**
  * A rendered clip for a preset, but only when it exists AND passed the animation check (a clip that froze
  * or lost its red failure is not used; the film keeps the 2D drawing). Null otherwise.
- * @param {string} preset @param {{ dir?: string, phase?: { basePreset: string, fillPhase: string, slotSeconds: number, actionAt: number, specSha256: string, anchorChecks: number, continuousCyan?: boolean } }} [o]
+ * @param {string} preset @param {{ dir?: string, phase?: { basePreset: string, fillPhase: string, slotSeconds: number, actionAt: number, specSha256: string, anchorChecks: number, continuousCyan?: boolean, gateLift?: boolean } }} [o]
  * @returns {{ file: string, seconds: number, qc: any } | null}
  */
 export function threeDClipFor(preset, o = {}) {
@@ -329,6 +384,7 @@ export function threeDClipFor(preset, o = {}) {
         clip.flowAudit?.frames!==Math.round(seconds*clip.fps)||clip.flowAudit?.fps!==clip.fps||
         clip.flowAudit?.phaseStartSeconds!==cue||clip.flowAudit?.phaseSpecSha256!==p.specSha256 ||
         clip.flowAudit?.assetSha256!==clip.reviewedSha256)) return null;
+    if (p.gateLift && !gateLiftProofMatches(clip,p)) return null;
     if (createHash("sha256").update(readFileSync(mp4)).digest("hex") !== clip.reviewedSha256) return null;
   }
   return { file: mp4, seconds: Number(clip.seconds) || 0, qc: clip.qc };
@@ -350,9 +406,18 @@ export function threeDClipForShot(v, o = {}) {
     const key = `${preset}--${phase}`;
     const phaseSpec = threeDSpecForKey(key);
     if (!phaseSpec || !Number.isFinite(g.data.actionAt)) return null;
+    const gateLift=requiresGateLiftAudit(phaseSpec);
+    if (phaseSpec.rigidMotion) {
+      const e=g.data.actionEvidence;
+      if(!gateLift || e?.timing!=="heard" || e.actionQuote!=="lifted the gates" || e.actionAt!==g.data.actionAt ||
+         !Number.isFinite(e.slotSeconds)||Math.abs(e.slotSeconds-(Number(v.end)-Number(v.start)))>.05) return null;
+    }
     return threeDClipFor(key, { ...o, phase: {basePreset:preset,fillPhase:phase,
-      slotSeconds:Number(v.end)-Number(v.start),actionAt:g.data.actionAt,specSha256:phaseSpec.phaseSpecSha256,anchorChecks:Object.keys(phaseSpec.anchorTargets).length*8,continuousCyan:requiresContinuousCyanAudit(phaseSpec)} });
+      slotSeconds:Number(v.end)-Number(v.start),actionAt:g.data.actionAt,specSha256:phaseSpec.phaseSpecSha256,anchorChecks:Object.keys(phaseSpec.anchorTargets).length*8,continuousCyan:requiresContinuousCyanAudit(phaseSpec),gateLift} });
   }
+  // Rigid motion is never allowed through the ordinary pre-rendered preset bank.
+  // A reviewed source-clock route must be explicit; until then keep 2D.
+  if (String(g.preset)==="low-sill-gate" || threeDSpecs().get(String(g.preset))?.phaseOnly || threeDSpecs().get(String(g.preset))?.rigidMotion) return null;
   return threeDClipFor(String(g.preset), o);
 }
 
