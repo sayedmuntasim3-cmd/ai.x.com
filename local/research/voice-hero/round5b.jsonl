@@ -33,3 +33,6 @@
 {"id": "site-zupona-narrator-f1", "pauses": 21.7, "pause": 0.58, "emph": 10.1, "ce": 6.409, "pq": 7.97, "mos": 3.51, "wer": 0.053, "wpm": 157, "pitch": 7.5, "hz": 189, "sec": 188.2}
 {"id": "site-zupona-narrator-f4", "pauses": 20.8, "pause": 0.58, "emph": 8.1, "ce": 6.266, "pq": 7.953, "mos": 3.4, "wer": 0.043, "wpm": 151, "pitch": 8.1, "hz": 186, "sec": 195.9}
 {"id": "warm-A", "pauses": 19.4, "pause": 0.76, "emph": 9.7, "ce": 6.53, "pq": 8.171, "mos": 3.99, "wer": 0.051, "wpm": 177, "pitch": 3.6, "hz": 130, "sec": 166.8}
+{"id": "male-B", "pauses": 19.3, "pause": 0.42, "emph": 8.3, "ce": 6.322, "pq": 8.093, "mos": 3.52, "wer": 0.089, "wpm": 130, "pitch": 8.2, "hz": 126, "sec": 77.8}
+{"id": "male-C", "pauses": 20.5, "pause": 0.45, "emph": 8.2, "ce": 6.409, "pq": 8.179, "mos": 3.83, "wer": 0.071, "wpm": 133, "pitch": 8.4, "hz": 107, "sec": 76.3}
+{"id": "male-D", "pauses": 22.0, "pause": 0.43, "emph": 8.8, "ce": 6.438, "pq": 8.117, "mos": 3.58, "wer": 0.071, "wpm": 133, "pitch": 8.4, "hz": 106, "sec": 76.3}
