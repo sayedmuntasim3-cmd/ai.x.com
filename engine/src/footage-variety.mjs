@@ -106,6 +106,20 @@ export function sameFootage(a, b) {
   return !(wa[1] + WINDOW_GAP <= wb[0] || wb[1] + WINDOW_GAP <= wa[0]);
 }
 
+/** Two adjacent planned windows can be one uninterrupted moving take, not
+ * repeated footage. Actual Old River opening: the two source-timed pieces of
+ * one ten-second route animation were treated as a repeat, so its second
+ * half became a static "100 years" card. Only accept real source adjacency
+ * within frame rounding, not stills, restarted/overlapping windows or a gap.
+ * @param {any} a @param {any} b @param {number} [fps] */
+export function continuousSource(a,b,fps=30) {
+  if(!a||!b||a.type!=="clip"||b.type!=="clip"||a.still||b.still||!a.url||a.url!==b.url||
+     !Number.isFinite(a.sourceIn)||!Number.isFinite(b.sourceIn)||a.fadeOut||b.fadeIn||b.transition)return false;
+  if(Math.abs(Number(a.end)-Number(b.start))>1/fps+.012||Number(a.speed??1)!==Number(b.speed??1))return false;
+  const wa=sourceWindow(a),wb=sourceWindow(b);
+  return Boolean(wa&&wb&&Math.abs(wa[1]-wb[0])<=1/fps+.016&&wb[1]>wa[1]);
+}
+
 /** The shot a beat belongs to: "SC0008-1.2" is the second beat of "SC0008-1". @param {any} v */
 export function parentOf(v) { return String(v?.id ?? "").replace(/\.\d+$/, ""); }
 
@@ -127,7 +141,7 @@ export function footageReturns(video, seconds = REPEAT_RULE.windowSeconds) {
     const earlier = byFile.get(key) ?? [];
     const own = (/** @type {any} */ x) => String(x?.id ?? x?.scene ?? "").replace(/\.\d+$/, "");
     const before = clips[i - 1];
-    const stays = (v.held || v.contiguous) && before && sameFootage(before, v) && !(Number(v.start) - Number(before.end) > 0.1);
+    const stays = continuousSource(before,v) || (v.held || v.contiguous) && before && sameFootage(before, v) && !(Number(v.start) - Number(before.end) > 0.1);
     if (!stays && earlier.some((e) => (!own(e) || own(e) !== own(v)) && Number(v.start) - Number(e.start) < seconds && sameFootage(e, v))) shots.push(String(v.id ?? v.scene ?? ""));
     byFile.set(key, [...earlier, v]);
   }
@@ -142,10 +156,10 @@ export function footageUse(video) {
   /** @type {Map<string, number[]>} */
   const starts = new Map();
   const clips = (video ?? []).filter((v) => v && v.url);
-  for (const v of clips) starts.set(String(v.url), [...(starts.get(String(v.url)) ?? []), Number(v.start)]);
+  for (let k=0;k<clips.length;k++) {const v=clips[k];if(!continuousSource(clips[k-1],v))starts.set(String(v.url), [...(starts.get(String(v.url)) ?? []), Number(v.start)]);}
   const within = footageReturns(clips).count;
   let adjacent = 0;
-  for (let k = 1; k < clips.length; k += 1) if (clips[k].url === clips[k - 1].url && parentOf(clips[k]) !== parentOf(clips[k - 1])) adjacent += 1;
+  for (let k = 1; k < clips.length; k += 1) if (clips[k].url === clips[k - 1].url && parentOf(clips[k]) !== parentOf(clips[k - 1]) && !continuousSource(clips[k-1],clips[k])) adjacent += 1;
   const counts = [...starts.values()].map((s) => s.length);
   // Box 8 (BIG-17 Part 1): what the viewer sees, by seconds. Footage moves; a still photo is still (a "still made to move" is
   // counted as a still: its movement is a camera move, not the event); a designed graphic or a card is neither.
@@ -333,6 +347,14 @@ export function enforceVariety(video, o = {}) {
     const seconds = Number(v.frames) / fps;
     const parent = parentOf(v);
     const url = String(v.url);
+    // Preserve an actual continuous source window across an opening scene
+    // boundary. Its source range is extended, not counted as a fresh use.
+    // Limit this exception to a short opening take; it cannot license an
+    // entire repeated shot/loop or an arbitrarily long opening hold.
+    const prior=uses.get(url),range=sourceWindow(v),prevRange=prior?.ranges.at(-1);
+    if(Number(v.start)<90&&continuousSource(last,v,fps)&&range&&prevRange&&range[1]-prevRange[0]<=12+.02){
+      prevRange[1]=range[1];v.contiguous=true;last=v;continue;
+    }
     const why = refusal(url, v, false);
     if (!why) { take(url, v, v.still ? null : [Number(v.sourceIn ?? 0), Number(v.sourceIn ?? 0) + seconds * (v.speed > 0 ? v.speed : 1)]); last = v; continue; }
     const own = byShot.get(parent) ?? byShot.get(String(v.id)) ?? [];

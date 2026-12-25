@@ -24,7 +24,7 @@ import { isCommentCard } from "./comment-cards.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
-import { REPEAT_RULE, footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
+import { REPEAT_RULE, footageReturns, sameLookRuns, continuousSource } from "../engine/src/footage-variety.mjs";
 import { lookForShot } from "./look.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
@@ -216,7 +216,7 @@ export function hookReport(timeline) {
   for(let i=1;i<hook.length;i++){
     const a=key(hook[i-1]),b=key(hook[i]);
     if(!a||!b){unknownCuts++;continue;}
-    if(a!==b)distinctCuts++;
+    if(a!==b&&!continuousSource(hook[i-1],hook[i],timeline?.fps??30))distinctCuts++;
   }
   // The plan's cinematic title sting can be later than the 15s promise.
   // A real title phrase already visible on a card/graphic can anchor it earlier;
@@ -252,11 +252,13 @@ export function hookReport(timeline) {
   score += Math.min(1, designed);
   score += earlyPromise ? 1 : 0;
   score += firstSentenceWords > 0 && firstSentenceWords <= 15 ? 1 : 0;
-  score += hook.length > 0 && hook.every((/** @type {any} */ v) => Number(v.end) - Number(v.start) <= 8.5) ? 1 : 0;
+  let longestOpeningHold=0,holdStart=Number(hook[0]?.start??0);
+  for(let i=0;i<hook.length;i++){if(i===0||!continuousSource(hook[i-1],hook[i],timeline?.fps??30))holdStart=Number(hook[i].start);longestOpeningHold=Math.max(longestOpeningHold,Number(hook[i].end)-holdStart);}
+  score += hook.length > 0 && longestOpeningHold<=8.5 ? 1 : 0;
   // A source that is known to show the wrong event/phase cannot earn a
   // strong technical opening screen from pacing and titles alone.
   if(sourcePhaseUnverified>0)score=Math.min(score,5);
-  return { score: round(score, 1), beats, distinctCuts, unknownCuts, titleAt, topicAnchorAt, designedFirstMinute: designed, firstSentenceWords, sourcePhaseUnverified, sourcePhaseStatus,
+  return { score: round(score, 1), beats, distinctCuts, unknownCuts, titleAt, topicAnchorAt, designedFirstMinute: designed, firstSentenceWords, longestOpeningHold:round(longestOpeningHold,1), sourcePhaseUnverified, sourcePhaseStatus,
     timingStatus, timedWordsUsable, opening, firstExplicitQuestionAt:coach?.measured.firstExplicitQuestionAt??null,
     firstExplicitQuestionCompleteAt:coach?.measured.firstExplicitQuestionCompleteAt??null,
     audienceQuality:null, audienceEvidence:"not-reviewed" };
@@ -459,7 +461,7 @@ export function critique(timeline, report = {}, evidence = {}) {
 
   /** @type {Map<string, number>} */
   const uses = new Map();
-  for (const v of video) if (v.url) uses.set(footageKey(v), (uses.get(footageKey(v)) ?? 0) + 1);
+  for (let i=0;i<video.length;i++){const v=video[i];if(v.url&&!continuousSource(video[i-1],v,timeline?.fps??30))uses.set(footageKey(v), (uses.get(footageKey(v)) ?? 0) + 1);}
   const repeated = [...uses].filter(([, n]) => n > STANDARD.repeatLimit);
   if (repeated.length) {
     add({ ...msg("critic.repeats", { count: repeated.length, limit: STANDARD.repeatLimit }), severity: "warn", value: repeated.length });

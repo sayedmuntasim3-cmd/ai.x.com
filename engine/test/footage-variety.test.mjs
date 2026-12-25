@@ -331,3 +331,18 @@ test("repeatsWithin: a held picture (contiguous, the shot beside it shows the sa
   // a real return inside the floor still counts
   assert.equal(repeatsWithin([...held, { start: 30, url: u }]), 1);
 });
+
+test("actual 705 opening: contiguous moving source windows crossing a scene are one take, not a static replacement",()=>{
+  const url="https://example.invalid/map-reveal.mp4";
+  const shots=[seg("SC0001-2",url,2.55,2.7,{sourceIn:0,illustration:true}),seg("SC0002-1",url,5.25,2.85,{sourceIn:2.7,illustration:true})];
+  const r=run(shots,{pool:[still("unrelated-static.jpg")]});
+  assert.equal(r.video[1].url,url);
+  assert.equal(r.video[1].sourceIn,2.7);
+  assert.equal(r.video[1].contiguous,true);
+  assert.equal(footageUse(r.video).maxUses,1);
+  assert.equal(footageReturns(r.video).count,0);
+  const restart=run([shots[0],{...shots[1],sourceIn:0}],{pool:[still("replacement.jpg")]});
+  assert.notEqual(restart.video[1].url,url,"a restart is not continuity");
+  const gap=run([shots[0],{...shots[1],start:6,end:8.85}],{pool:[still("replacement.jpg")]});
+  assert.notEqual(gap.video[1].url,url,"a timeline gap is not continuity");
+});
