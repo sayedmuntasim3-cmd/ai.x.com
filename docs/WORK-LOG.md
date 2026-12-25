@@ -766,3 +766,8 @@ Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered serie
 Banks refuse pages of print; the owner's AI library comes after real pictures; Old River +15 public-domain Corps figures (picks build 70/70). No live build with these yet. docs/missions/pictures10/d10.md.
 
 Same day: Johnstown +17 pictures without people (LOC, HABS/HAER, Sanborn 1886), for lines that name a person. Picks build 52/52; no film yet.
+
+## 25 Dec 2026: thumbnails on a finished film, and the heart of a flame
+Film 728's thumbnails drawn again with main's code (thumbs-redo run 51835178889): one real fault, the white-hot middle of the fire went grey-green
+inside a yellow edge. Fixed in `storm()` (`render/thumb-panel.py`). New full film with the new look started on main: run 51835145964 (id 751,
+Deepwater v5, self-test). Its own thumbnails are drawn without this fix; redo them with thumbs-redo when it ends.
