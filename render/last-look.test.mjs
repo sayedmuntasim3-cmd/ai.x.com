@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyLooks, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { applyLooks, refusedLines, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { critique } from "./critic.mjs";
 import { failingShots, SHOT_CODES } from "./autofix.mjs";
@@ -78,6 +78,16 @@ test("by default a refused picture is only marked and warned: no change, no bloc
   } finally {
     process.env.ZUPONA_LAST_LOOK_ACTS = "on";
   }
+});
+
+test("a second judge, when given, judges with the shot's record title instead of the eyes", async () => {
+  const titles = [];
+  const timeline = { video: [{ id: "SC0001-1", type: "clip", still: true, url: "a.jpg", sourceTitle: "Teton breach", start: 0, end: 5 }], captions: [{ start: 0, end: 5, text: "The dam broke." }] };
+  const r = await lastLook(timeline, { look: async () => { throw new Error("not asked"); }, frame: async (v) => v.url, judge: async (s) => { titles.push(s.title); return { fits: false, sees: "", why: "two judges, 1% sure of yes" }; } });
+  assert.deepEqual(titles, ["Teton breach"]);
+  assert.equal(r.stats.refused, 1);
+  assert.equal(timeline.video[0].eyes.fits, false);
+  assert.match(refusedLines(r.looks)[0], /Refused SC0001-1: line "The dam broke." \| title "Teton breach" \| two judges/);
 });
 
 test("T19: a swapped picture carries or drops the Illustration label with it", () => {

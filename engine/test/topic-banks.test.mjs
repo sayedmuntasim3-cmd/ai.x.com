@@ -47,7 +47,7 @@ const CLIP = { id: "c".repeat(16), topic: "deepwater-horizon", kind: "footage", 
 const WEAK = { id: "d".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "An unrelated beach", licence: "CC0-1.0", file: "ddd.jpg", width: 1920, height: 1080 };
 
 test("every topic has the harvest terms a builder needs", () => {
-  assert.equal(BANK_TOPICS.length, 18, "the ten banks plus the six the shot scripts added, plus the Quebec Bridge and Old River");
+  assert.equal(BANK_TOPICS.length, 21, "the ten banks plus the six the shot scripts added, plus the Quebec Bridge, Old River, Hoover, Golden Gate and Panama");
   for (const id of ["st-francis-dam", "teton-dam", "silver-bridge", "boston-molasses-flood", "oroville-dam", "johnstown-flood", "quebec-bridge", "old-river-control"]) {
     assert.ok(BANK_TOPICS.some((t) => t.id === id), `${id} needs its bank`);
   }
@@ -155,7 +155,9 @@ test("assetOnTopic: a namesake (another city's Hyatt Regency, algae, a contact s
   assert.equal(assetOnTopic(tahoe, "hyatt-regency-walkway"), false);
   assert.equal(assetOnTopic({ ...own, title: "Ford B1076 NLGRF photo contact sheet (1976-08-15)", caption: "Republican National Convention, Kansas City, Missouri", sourceUrl: "q" }, "hyatt-regency-walkway"), false, "the city alone is not the hotel");
   assert.equal(assetOnTopic(algae, "hyatt-regency-walkway"), false, "the copied keyword is not the picture's own record");
-  assert.equal(assetOnTopic(algae, "teton-dam"), true, "a topic without mustSay keeps every asset");
+  assert.equal(assetOnTopic(algae, { id: "bare" }), true, "a topic without mustSay keeps every asset");
+  assert.equal(assetOnTopic({ ...own, title: "Herbarium sheet, Teton River" }, "teton-dam"), false, "a specimen sheet that carries the place's name is not a scene");
+  assert.equal(assetOnTopic({ ...own, title: "Untitled view", caption: "", sourceUrl: "q", categories: [], fromArticle: true }, "teton-dam"), true, "the event article's own picture need not repeat the name");
   const p = bankProvider({ topic: "hyatt-regency-walkway", manifest: { topic: "hyatt-regency-walkway", assets: [own, tahoe, algae] } });
   const got = await p.search("Hyatt Regency walkway collapse", "image");
   assert.deepEqual(got.map((r) => r.id), ["topic-bank:hyatt-regency-walkway:a"]);
@@ -211,4 +213,17 @@ test("the Deepwater bank keeps the spill's own files, never cooking oil, spacecr
   assert.equal(on({ title: "SpaceX Demo-2 Splashdown", caption: "Gulf of Mexico" }), false);
   assert.equal(on({ title: "Aplysina fulva", caption: "The Mesophotic and Deep Benthic Communities (MDBC) project, Deepwater Horizon settlement" }), false);
   assert.equal(on({ title: "BP’s Deepwater Horizon rig on fire in the Gulf of Mexico. (15010938489)", caption: "" }), false, "it shows oil burnt on open water");
+});
+
+test("a neighbourhood's name counts only for a picture of the period", () => {
+  const at = (/** @type {string} */ year) => assetOnTopic({ title: "Hanover Street, North End", year }, "boston-molasses-flood");
+  assert.equal(at("1912"), true);
+  assert.equal(at("2011"), false);
+  assert.equal(at(""), false);
+  assert.equal(assetOnTopic({ title: "Boston molasses area map", year: "" }, "boston-molasses-flood"), false);
+  assert.equal(assetOnTopic({ title: "Great Molasses Flood marker", year: "2011" }, "boston-molasses-flood"), true);
+});
+
+test("a subject heading is not the street", () => {
+  assert.equal(assetOnTopic({ title: "Trafalgar Square", description: "plazas commercial streets England", year: "1908" }, "boston-molasses-flood"), false);
 });

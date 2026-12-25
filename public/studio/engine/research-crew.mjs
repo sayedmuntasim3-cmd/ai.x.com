@@ -191,7 +191,7 @@ const titleCase = (s) => s.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
  * Names in a line of narration: runs of capitalised words (with "of" and "the" inside); a sentence opener alone is not a name.
  * @param {string} text
  */
-function capitalisedRuns(text) {
+export function capitalisedRuns(text) {
   /** @type {string[]} */
   const out = [];
   for (const sentence of text.split(/(?<=[.!?])\s+/)) {
@@ -222,7 +222,7 @@ function capitalisedRuns(text) {
 }
 
 /** @param {string} name */
-function classify(name) {
+export function classify(name) {
   const low = name.toLowerCase();
   if (OBJECT_HEAD.test(name)) return /** @type {const} */ ("object");
   if (low in PLACE_COORDS || PLACE_HEAD.test(name)) return "place";

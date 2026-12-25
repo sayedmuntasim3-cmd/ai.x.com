@@ -1195,7 +1195,8 @@ function rawMechanismPresetFor(text, o = {}) {
   if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";
   if (/\b(abutment|schist|conglomerate|rock on either side)\b/i.test(t)) return "abutment-slide";
   if (oilOk && /\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
-  if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t)) return "buckling";
+  // A "column of mud" is a weight of liquid, not a strut: Deepwater drew a buckling column under it.
+  if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t) && !/\bcolumns? of (?:\w+ )?(?:mud|water|fluid|gas|oil|smoke|liquid)\b/i.test(t)) return "buckling";
   if (oilOk && /\b(cement|barrier|casing)\b/i.test(t)) return "cement";
   if (oilOk && /\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";
   return null;

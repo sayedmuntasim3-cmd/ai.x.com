@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bankOptions, centredScores, seatBankOnLines, BANK_LINE_FLOOR } from "../src/bank-lines.mjs";
+import { bankOptions, centredScores, keepToNamedLines, namesPlace, picturePlainCards, seatBankOnLines, BANK_LINE_FLOOR } from "../src/bank-lines.mjs";
 import { repairEmptyShots } from "../src/blank-shots.mjs";
 
 test("a picture near to every line does not win every line", () => {
@@ -50,4 +50,34 @@ test("the repair keeps what was seated and fills only the rest", () => {
   assert.equal(v[1].url, "crane.jpg");
   assert.equal(v[4].type, "clip");
   assert.notEqual(v[4].url, "dead.jpg");
+});
+
+test("another structure's picture goes only to a line that names it", () => {
+  const bank = [{ url: "bc.jpg", title: "Bonnet Carre bays opened", elsewhere: "Bonnet Carre Spillway" }, { url: "own.jpg", title: "Old River gates in the flood" }, { url: "own2.jpg", title: "low sill structure" }];
+  assert.equal(namesPlace("Bonnet Carre Spillway", "At Bonnet Carré they pulled the needles"), true);
+  assert.equal(namesPlace("Bonnet Carre Spillway", "a spillway carries the flood"), false);
+  const v = [{ id: "a", type: "card", start: 0, end: 4 }, { id: "b", type: "card", start: 700, end: 704 }];
+  const lines = [{ start: 0, end: 4, line: "The flood hit the gates.", options: [{ url: "bc.jpg", score: 9 }, { url: "own.jpg", score: 1 }] }, { start: 700, end: 704, line: "Bonnet Carre was opened.", options: [{ url: "bc.jpg", score: 3 }] }];
+  seatBankOnLines(v, lines, bank);
+  assert.deepEqual(v.map((x) => x.url), ["own.jpg", "bc.jpg"]);
+  // Held over onto the next line: it goes back to the film's own, and the line that names the place keeps it.
+  const film = [{ id: "c", type: "clip", url: "bc.jpg", still: true, start: 0, end: 4, said: "Bonnet Carre was opened." }, { id: "d", type: "clip", url: "bc.jpg", still: true, start: 4, end: 8, said: "The flood hit the gates." }];
+  const r = keepToNamedLines(film, bank);
+  assert.equal(r.wrong, 1);
+  assert.deepEqual(film.map((x) => x.url), ["bc.jpg", "own.jpg"]);
+  // With nothing of the film's own anywhere, the shot keeps its picture: never empty.
+  const alone = [{ id: "e", type: "clip", url: "bc.jpg", still: true, start: 0, end: 4, said: "the flood" }];
+  assert.equal(keepToNamedLines(alone, [bank[0]]).changed.length, 0);
+  assert.equal(alone[0].url, "bc.jpg");
+});
+
+test("with another structure's pictures held back, a card of plain words takes a picture again", () => {
+  const bank = [{ url: "bc.jpg", elsewhere: "Bonnet Carre Spillway" }, { url: "own.jpg" }, { url: "own2.jpg" }];
+  const card = (id, start, said) => ({ id, type: "card", shotType: "kinetic-type", text: said, start, end: start + 4 });
+  const v = [card("a", 0, "Bonnet Carre was opened."), card("b", 400, "The water rose.")];
+  assert.equal(picturePlainCards(v, bank).length, 2);
+  assert.equal(v[0].url, "bc.jpg");
+  assert.equal(v[1].url.startsWith("own"), true);
+  // A film with nothing held back is left as it was.
+  assert.equal(picturePlainCards([card("c", 0, "x")], [{ url: "own.jpg" }]).length, 0);
 });

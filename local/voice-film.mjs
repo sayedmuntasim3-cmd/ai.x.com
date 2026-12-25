@@ -981,7 +981,9 @@ export async function pictures(o) {
       if (bt) {
         const man = await (await fetch(bankManifestUrl(bt.id))).json();
         const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration"); // an AI illustration never fills a gap as archive (owner-library.mjs)
-        const list = bankFillList(assets, bt.id);
+        // Another structure of the story is offered only to a film that names it (engine/src/topic-banks.mjs placeElsewhere).
+        const script = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
+        const list = bankFillList(assets, bt.id, script);
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
         // W13: the owner's AI illustrations, kept apart (tagged, never archive): the photo-poor strategy may use them as "Illustration" (engine/src/photo-poor.mjs).
         // The pool is the topic's own AI pictures, never another topic's; each is looked at once by the free eyes and kept only if it
