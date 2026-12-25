@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { captionsAss, findFont, quranAss, renderShort, SHORTS, shortFilter } from "./shorts.mjs";
+import { captionsAss, findFont, quranAss, renderShort, shortsFromRun, SHORTS, shortFilter } from "./shorts.mjs";
 import { run } from "./render-film.mjs";
+import { auditShorts, measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 
 /** ffmpeg and ffprobe on this machine? */
 function hasFfmpeg() {
@@ -92,7 +93,7 @@ test("one 10-second Short is rendered 1080×1920, at -14 LUFS and no louder than
     const out = join(dir, "short-1.mp4");
     const r = await renderShort({
       film, start: 0, end: 10, out, id: "short-1", hook: "In 1974 the dam cracked",
-      mode: "blurred", ass, workDir: dir, fontFile, fontDir: fontFile ? dirname(fontFile) : undefined,
+      mode: "blurred", ass, workDir: dir, fontFile, fontDir: fontFile ? dirname(fontFile) : undefined, includeMasterEvidence: true,
     });
     assert.ok(existsSync(out));
     const [w, h] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", out]).toString().trim().split("x").map(Number);
@@ -102,6 +103,28 @@ test("one 10-second Short is rendered 1080×1920, at -14 LUFS and no louder than
     assert.ok(seconds > 9.4 && seconds < 10.6, `the Short is ${seconds} s, the stretch was 10 s`);
     assert.ok(r.lufs !== null && Math.abs(r.lufs + 14) <= 1, `loudness ${r.lufs} LUFS`);
     assert.ok(r.peak !== null && r.peak <= -1, `true peak ${r.peak} dBTP`);
+    assert.ok(r.masterEvidence, "the actual master is reused");
+    const probe = await probeShort(out);
+    assert.deepEqual([probe.width, probe.height], [1080, 1920]);
+    const ref = { estimated: false, words: WORDS };
+    const quality = await measureShortEvidence({file: out, span: {start: 0, end: 10}, rawWords: ref,
+      ass: readFileSync(ass, "utf8"), master: r.masterEvidence});
+    assert.ok(quality.failedChecks.includes("duration"));
+    assert.equal(quality.ready, false);
+    assert.equal(quality.dimensions.find(d => d.id === "captions").checks[0].value.matched, WORDS.length);
+    writeFileSync(join(dir, "words.json"), JSON.stringify(ref));
+    writeFileSync(join(dir, "shorts.json"), JSON.stringify({kind:"narration",shorts:[{id:"short-1",start:0,end:10},{id:"short-2",failed:"bad input"}]}));
+    const findings = await auditShorts(dir, dir);
+    assert.equal(findings[0].quality.ready, false);
+    assert.equal(findings[1].failed, "bad input");
+    const report = await shortsFromRun({run:dir,film,out:join(dir,"run-shorts"),kind:"narration",shorts:[
+      {id:"short-1",start:0,end:6,hook:"In 1974 the dam cracked",mode:"crop"},
+    ]});
+    assert.equal(report.count,1);
+    assert.deepEqual(report.limits,{min:45,max:58});
+    const delivered = JSON.parse(readFileSync(join(dir,"run-shorts","shorts.json"),"utf8"));
+    assert.equal(delivered.shorts[0].quality.ready,false);
+    assert.equal(delivered.shorts[0].quality.dimensions.find(d=>d.id==="captions").checks[0].value.matched,WORDS.length);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -131,4 +154,16 @@ test("the centre-crop filter has no unused split output (ffmpeg exit 234 on the 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("missing Short evidence stays nonfatal; inaccessible video is not a passing score", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "shorts-evidence-"));
+  try {
+    const file = join(dir,"missing.mp4");
+    await assert.rejects(probeShort(file));
+    const r = await measureShortEvidence({file,span:{start:0,end:52},rawWords:null,ass:null,master:null});
+    assert.equal(r.score,null);
+    assert.equal(r.ready,false);
+    assert.ok(r.unknownChecks.includes("duration"));
+  } finally { rmSync(dir,{recursive:true,force:true}); }
 });

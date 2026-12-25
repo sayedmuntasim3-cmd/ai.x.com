@@ -1,0 +1,165 @@
+/**
+ * Shorts-only judge foundation. No network, no model, no long-film changes.
+ * The external calibration set is incomplete: this version reports measured
+ * checks, NOT a calibrated overall score or a release verdict.
+ */
+import { rangeScore } from "./frame-judge.mjs";
+import { VOICE_SHORT_LIMITS, wordsOf, captionChunks } from "./shorts-pick.mjs";
+
+export const SHORTS_JUDGE_VERSION = "evidence-v1";
+export const SHORTS_DIMENSIONS = Object.freeze([
+  "grab", "hook", "story", "pictures", "framing", "motion",
+  "captions", "sound", "ending", "length", "flash",
+]);
+
+/** @param {unknown} value */
+const finite = (value) => typeof value === "number" && Number.isFinite(value);
+/** @param {string} s */
+const cleanAssWord = (s) => s.replace(/[{}]/g, "").replace(/\\/g, "/");
+
+/** @param {string} time the centisecond clock written by render/cuts.mjs */
+function assSeconds(time) {
+  const m = /^(\d+):([0-5]\d):([0-5]\d)\.(\d{2})$/.exec(time);
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 100 : null;
+}
+
+/**
+ * Read the exact Cap events emitted by the existing toAss renderer. The
+ * current token is the golden highlight; a one-word cue has no highlight.
+ * This is a sidecar audit, not OCR or a check of the final burned pixels.
+ * @param {string} ass
+ */
+export function readShortCaptionEvents(ass) {
+  /** @type {{start:number,end:number,word:string,text:string}[]} */
+  const events = [];
+  let malformed = 0;
+  for (const line of ass.split(/\r?\n/)) {
+    if (!line.startsWith("Dialogue:")) continue;
+    // Nine commas precede Text, which may itself contain commas.
+    const m = /^Dialogue:\s*[^,]+,([^,]+),([^,]+),Cap,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,(.*)$/.exec(line);
+    if (!m) { malformed++; continue; }
+    const start = assSeconds(m[1]), end = assSeconds(m[2]);
+    const text = m[3].replace(/\{[^}]*\}/g, "").trim();
+    const highlights = [...m[3].matchAll(/\{\\c&H0000D7FF&\}([^{}]+)\{\\c&H00FFFFFF&\}/g)];
+    const word = highlights.length === 1 ? highlights[0][1].trim()
+      : highlights.length === 0 && !/\s/.test(text) ? text : "";
+    if (start === null || end === null || end <= start || !word || !text) { malformed++; continue; }
+    events.push({ start, end, word, text });
+  }
+  return { events, malformed };
+}
+
+/**
+ * Compare every timed reference token with the actual ASS event highlighting
+ * it, in chronological order. Repeated words are separate occurrences. The
+ * reference is the source film ASR (not independent transcription of the
+ * rendered soundtrack); timing tolerance is one 30-fps frame plus ASS rounding.
+ * @param {any} raw source run/words.json, including its estimated flag
+ * @param {string|null} ass
+ * @param {{start:number,end:number}} span
+ */
+export function captionWordEvidence(raw, ass, span) {
+  if (!raw || raw.estimated !== false || typeof ass !== "string" ||
+      !finite(span?.start) || !finite(span?.end) || span.end <= span.start) return null;
+  const inside = wordsOf(raw).filter(w => w.end > span.start && w.start < span.end)
+    .map(w => ({ ...w, start: Math.max(0, w.start - span.start), end: Math.max(0, w.end - span.start) }));
+  const expected = captionChunks(inside).flatMap(c => c.words.map(w => ({
+    word: cleanAssWord(w.text), text: c.words.map(x => cleanAssWord(x.text)).join(" "), start: w.start, end: Math.min(w.end, span.end - span.start),
+  })));
+  if (!expected.length) return null;
+  const { events, malformed } = readShortCaptionEvents(ass);
+  const tolerance = 0.044;
+  // Match one event per token, in order, without treating duplicate words as
+  // coverage. An unmatched event is an extra; an omitted word stays missing.
+  let next = 0, matched = 0, extra = 0, unresolved = 0;
+  /** @type {{at:number,reason:string}[]} */
+  const findings = [];
+  for (const w of expected) {
+    while (next < events.length && events[next].start < w.start - tolerance) {
+      findings.push({ at: events[next].start, reason: "extra or early caption event" });
+      extra++; next++;
+    }
+    const e = events[next];
+    if (e && Math.abs(e.start - w.start) <= tolerance) {
+      // ASR sometimes assigns a token zero length and the renderer writes no
+      // separate highlight (the token may still be in the complete phrase).
+      // Do not consume the next word's event or call the token absent on screen.
+      if (w.end - w.start <= 0.01 && e.word !== w.word && e.text === w.text) {
+        unresolved++;
+        findings.push({ at: w.start, reason: "zero-duration reference token; phrase exists, individual highlight not established" });
+        continue;
+      }
+      next++;
+      if (e.word === w.word && e.text === w.text && e.end >= w.end - tolerance) { matched++; continue; }
+      findings.push({ at: w.start, reason: e.word !== w.word ? "caption token differs" : e.text !== w.text ? "caption phrase differs" : "highlight ends before reference word" });
+      extra++;
+    } else findings.push({ at: w.start, reason: "reference token has no timed caption" });
+  }
+  extra += events.length - next;
+  return { reference: "source-film measured ASR vs generated Cap ASS", expected: expected.length,
+    matched, missing: expected.length - matched - unresolved, unresolved, extra, malformed, toleranceSeconds: tolerance,
+    share: matched / expected.length, findings };
+}
+
+/** @typedef {{id:string, status:"pass"|"fail"|"unknown", value:unknown, reason:string}} Check */
+/** @param {string} id @param {boolean|null} ok @param {unknown} value @param {string} reason @returns {Check} */
+function check(id, ok, value, reason) {
+  return { id, status: ok === null ? "unknown" : ok ? "pass" : "fail", value: value ?? null, reason };
+}
+
+/**
+ * Provisional house-floor checks of measured fields. Missing, non-finite and
+ * plan-only fields are never treated as positive evidence. A dimension score
+ * is supplied only where its required evidence is complete (currently length).
+ * Hard check failure remains visible even when its dimension is unscored.
+ * @param {{probe?:{seconds?:number|null,width?:number|null,height?:number|null}|null,
+ * master?:{integratedLufs?:number|null,truePeakDbtp?:number|null,loudnessRangeLu?:number|null,black?:unknown[],freezes?:unknown[],empty?:unknown[]}|null,
+ * hook?:string|null, captionWords?:ReturnType<typeof captionWordEvidence>, loopProxy?:boolean|null,
+ * reframe?:string|null}} [e]
+ */
+export function scoreShort(e = {}) {
+  const p = e.probe ?? {}, m = e.master ?? {};
+  const seconds = finite(p.seconds) && Number(p.seconds) > 0 ? Number(p.seconds) : null;
+  const format = finite(p.width) && finite(p.height) && Number(p.width) > 0 && Number(p.height) > 0
+    ? { width: p.width, height: p.height } : null;
+  const hook = typeof e.hook === "string" ? e.hook.trim().split(/\s+/).filter(Boolean).length : null;
+  const lufs = finite(m.integratedLufs) ? Number(m.integratedLufs) : null;
+  const peak = finite(m.truePeakDbtp) ? Number(m.truePeakDbtp) : null;
+  const c = e.captionWords;
+  /** @type {Record<string,Check[]>} */
+  const checks = {
+    grab: [check("opening-pixels", null, null, "opening event, motion and text-card exclusion not measured")],
+    hook: [check("hook-words", hook === null ? null : hook >= 3 && hook <= 7, hook, "planned hook words, 3–7"),
+      check("hook-pixels", null, null, "actual first-second glyphs and source-word fidelity not measured")],
+    story: [check("setup-turn-payoff", null, null, "no independently reviewed meaning or self-contained payoff")],
+    pictures: [check("picture-fit-variety", null, null, "actual matched-pixel relevance and distinct sources not measured")],
+    framing: [check("portrait-format", format === null ? null : format.width === 1080 && format.height === 1920, format, "ffprobe raster size"),
+      check("crop-fallback", null, e.reframe ?? null, "renderer mode is not a subject-size or black-bar measurement"),
+      check("subject-bars", null, null, "subject geometry and all-frame edge bars not measured")],
+    motion: [check("black-intervals", Array.isArray(m.black) ? m.black.length === 0 : null, m.black ?? null, "existing master blackdetect ≥1.5 s, not every frame"),
+      check("freeze-intervals", Array.isArray(m.freezes) ? m.freezes.length === 0 : null, m.freezes ?? null, "existing master freezedetect ≥2 s; captions can mask freezes"),
+      check("dark-flat-flags", null, m.empty ?? null, "existing meter flags for review, not a black-frame verdict"),
+      check("source-holds", null, null, "source motion excluding overlays and holds >2.5 s not measured")],
+    captions: [check("reference-word-events", c == null ? null : (c.missing > 0 || c.extra > 0 || c.malformed > 0 ? false : c.unresolved > 0 || c.expected <= 0 ? null : true),
+      c ?? null, "timed source ASR versus ASS word events, not final pixels"),
+      check("phone-safe-pixels", null, null, "actual rendered words and 360x640 UI-safe glyph bounds not measured")],
+    sound: [check("integrated-lufs", lufs === null ? null : Math.abs(lufs + 14) <= 1, lufs, "ebur128 -14 ±1 LUFS"),
+      check("true-peak", peak === null ? null : peak <= -1, peak, "ebur128 true peak ≤-1 dBTP"),
+      check("voice-clarity", null, null, "actual rendered speech clarity not independently measured")],
+    ending: [check("loop-proxy", null, e.loopProxy ?? null, "punctuation/type proxy only; payoff or pixel continuity unmeasured")],
+    length: [check("duration", seconds === null ? null : seconds >= VOICE_SHORT_LIMITS.min && seconds <= VOICE_SHORT_LIMITS.max, seconds, "ffprobe 45–58 s")],
+    flash: [check("flash", null, null, "no all-frame flash analysis; no safety certification")],
+  };
+  const dimensions = SHORTS_DIMENSIONS.map(id => {
+    const list = checks[id];
+    const status = list.some(c => c.status === "fail") ? "fail" : list.every(c => c.status === "pass") ? "pass" : "unknown";
+    const score = id === "length" && seconds !== null
+      ? Math.round(10 * rangeScore(seconds, { lo: VOICE_SHORT_LIMITS.min, median: VOICE_SHORT_LIMITS.target, hi: VOICE_SHORT_LIMITS.max })) / 10 : null;
+    return { id, status, score, checks: list };
+  });
+  return { version: SHORTS_JUDGE_VERSION, basis: "uncalibrated measured checks; incomplete evidence",
+    calibration: "not measured", score: null, ready: false, dimensions,
+    measuredDimensions: dimensions.filter(d => d.score !== null).length,
+    failedChecks: dimensions.flatMap(d => d.checks.filter(c => c.status === "fail").map(c => c.id)),
+    unknownChecks: dimensions.flatMap(d => d.checks.filter(c => c.status === "unknown").map(c => c.id)) };
+}
