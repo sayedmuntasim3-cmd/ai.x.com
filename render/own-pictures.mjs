@@ -89,7 +89,8 @@ export function applyOwnPictures(timeline, folder) {
     }
     applied.push(v.id);
     if (own.licence === OWN_MEDIA_LICENCE) ownMediaShots.push(v.id);
-    const { split: _split, counter: _counter, map: _map, speed: _speed, chart: _chart, highlight: _highlight, ...rest } = v;
+    const { split: _split, counter: _counter, map: _map, speed: _speed, chart: _chart, highlight: _highlight, sourceTitle: _title, creator: _creator, author: _author, ...rest } = v;
+    // The old picture's title and maker go with it: a report page kept "Oiled island 2" and was counted as that photograph.
     // The file's content is part of the shot, so a replaced picture under the same name is rendered again.
     return { ...rest, type: "clip", url: own.file, sourcePageUrl: own.sourcePageUrl ?? null, licence: own.licence ?? OWNER_LICENCE, motion: own.kind === "image" ? "push" : "none", text: "", sourceIn: 0, still: own.kind === "image", fileHash };
   });

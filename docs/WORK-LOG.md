@@ -9,6 +9,10 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **Checked:** computed peak about 79,600 m3/s (the script's sources: one to more than two million cubic feet a second, 28,000 to 57,000 m3/s; ours opens in 30 s for the screen, so it is higher; the kit says the timing is shortened). A 30 s test film put the shot on "the crest of the dam sagged" with its label and sound.
 - **Not proven yet:** a whole Teton film with the shots in it.
 
+## 25 Dec 2026, one picture six times after #703 (claude/pic-distinct, not merged)
+
+- Cause: the names rule had four quiet pictures for 17 shots (Deepwater 725). Most showings 6 -> 4 on a replay; distinct stays 220 (main) of 279. Details and what is not proven: `docs/missions/pictures10/distinct.md`.
+
 ## 25 Dec 2026: Maya voice, owner's explicit choice
 
 - Existing Ember `zupona-narrator-f2` now visible as Maya, female #1; Rim #2. No recipe, original audio file, synthesis backend, or male choice changed. Owner auditioned the actual Ember 722 hook review. Verify picker, preview bytes and API dispatch; no new synthesis needed.
@@ -714,3 +718,6 @@ Cut bank builds are now weighed by usable pictures; newspaper search capped at 6
 Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
 still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
 Left: prove on the next full film.
+
+## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
+Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.
