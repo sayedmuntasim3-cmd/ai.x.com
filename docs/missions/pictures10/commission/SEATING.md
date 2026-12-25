@@ -15,6 +15,8 @@
 - A film's list applies when the captions say at least 5 of its lines. A line is found with 4 of 5 of its words in order.
 - Kept out: a drawing; a real record the line matcher or our eyes tie to those words (stock footage never counts); a sentence with
   deaths, or a named person, under the shot; the cold open; 30 % AI shots reached; a third AI shot in a row; no file.
+- A scene whose own shot is a drawing or a tied real picture takes a free shot of the same sentence (nearest first), else one of the
+  next sentence when that shares 2 telling words with the scene's line or description. All scenes take their own shots first.
 - A clip: 0-5 s and 5-10 s on the line's shot and a neighbour of the same or next sentence; one piece when the shot is over 5.2 s.
 - Always `ai`, chip "Illustration", counted in `aiIllustrations`. SHARED sets (no line) are not indexed or seated.
 

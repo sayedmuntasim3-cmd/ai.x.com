@@ -24,6 +24,8 @@ export const ORDERED_RULE = Object.freeze({
   blackSeconds: 0.5, frozenSeconds: 2,
   /** Bits two picture hashes differ in: at or under this they are one picture. */
   nearBits: 6,
+  /** Telling words the next sentence must share with a scene's line and description to still show it. */
+  nextShares: 2,
   /** Lines of one film's scene list a script must say before the list applies to it. */
   linesToApply: 5,
   /** A shot longer than this cannot take half a clip; longer than `clipSeconds` cannot take a clip at all. */
@@ -117,6 +119,14 @@ export function findLine(words, line) {
   return best;
 }
 
+const PLAIN = new Set("that this with from they them their there then than were have been into over only about after before would could which when what where while some more most very just also like each other does says said".split(" "));
+/** Telling words two texts share, by their first five letters. @param {string} a @param {string} b */
+export function sharedWords(a, b) {
+  const stems = (/** @type {string} */ t) => new Set(tokens(t).filter((w) => w.length >= 4 && !PLAIN.has(w) && !/^\d+s?$/.test(w)).map((w) => w.slice(0, 5)));
+  const other = stems(b);
+  return [...stems(a)].filter((w) => other.has(w)).length;
+}
+
 const STOCK = /(^|[./])(pixabay|pexels|coverr|mixkit|videvo)\./i;
 
 /**
@@ -155,12 +165,12 @@ const WEAR = ["punchIns", "beat", "beats", "credit", "elsewhere", "held", "text"
  * @param {any[]} video
  * @param {{ scenes: any, sets: Record<string, Record<string, any[]>>, captions: any[], bad?: Set<string>, max?: number, bankLines?: { start: number, end: number, options: { url: string }[] }[] }} o
  *   `sets`: set id -> scene id -> usable files, best first (commissioned-files.json)
- * @returns {{ films: string[], seated: { scene: string, id: string, url: string, half?: number }[], out: { scene: string, why: string }[] }}
+ * @returns {{ films: string[], seated: { scene: string, id: string, url: string, half?: number, beside?: "sentence" | "next" }[], out: { scene: string, why: string }[] }}
  */
 export function seatOrdered(video, o) {
   const words = saidWords(o.captions);
   const films = filmsSaid(o.scenes, words);
-  /** @type {{ scene: string, id: string, url: string, half?: number }[]} */ const seated = [];
+  /** @type {{ scene: string, id: string, url: string, half?: number, beside?: "sentence" | "next" }[]} */ const seated = [];
   /** @type {{ scene: string, why: string }[]} */ const out = [];
   const jobs = [];
   for (const [set, byScene] of Object.entries(o.sets ?? {})) {
@@ -212,33 +222,55 @@ export function seatOrdered(video, o) {
     kinds[i] = "ai";
     seated.push({ scene: job.scene.id, id: String(v.id), url, ...(half ? { half } : {}) });
   };
-  // Clips first (the films lack movement most), each in the order the narrator says it.
+  const long = (/** @type {number} */ i, /** @type {number} */ most) => Number(video[i].end) - Number(video[i].start) > most;
+  const sentenceOf = (/** @type {number} */ i) => sentenceAt((Number(video[i].start) + Number(video[i].end)) / 2);
+  const no = (/** @type {number} */ i, /** @type {any} */ job) => refuses(i, job.scene.line ?? "") || (job.clip && long(i, ORDERED_RULE.clipSeconds) ? "long" : "");
+  /** @type {any[]} */ const halves = [], held = [];
+  // Every scene takes its own shot first, so that no scene's stand-in costs another its place. Clips first (the films lack movement
+  // most), each in the order the narrator says it.
   for (const job of jobs.sort((a, b) => Number(b.clip) - Number(a.clip) || a.at.start - b.at.start)) {
     const file = job.files.find((f) => { const url = orderedUrl(f, job.clip); return !o.bad?.has(url) && !shown.has(url); });
     if (!file) { out.push({ scene: job.scene.id, why: "noFile" }); continue; }
     const need = Math.min(0.5, (job.at.end - job.at.start) / 2);
     const under = video.map((v, i) => ({ i, o: overlap(v, job.at) })).filter((x) => x.o >= need).sort((a, b) => b.o - a.o);
+    const k = sentenceAt((job.at.start + job.at.end) / 2);
     let at = -1, why = "";
     for (const { i } of under) {
-      const no = refuses(i, job.scene.line ?? "") || (job.clip && Number(video[i].end) - Number(video[i].start) > ORDERED_RULE.clipSeconds ? "long" : "");
-      if (!no) { at = i; break; }
-      why ||= no;
+      const r = no(i, job);
+      if (!r) { at = i; break; }
+      why ||= r;
     }
-    if (at < 0) { out.push({ scene: job.scene.id, why: why || "noShot" }); continue; }
     shown.add(orderedUrl(file, job.clip));
-    const long = (/** @type {number} */ i) => Number(video[i].end) - Number(video[i].start) > ORDERED_RULE.halfSeconds;
-    if (!job.clip || long(at)) { wear(at, job, file, undefined); continue; }
-    wear(at, job, file, 1);
-    const k = sentenceAt((job.at.start + job.at.end) / 2);
+    if (at >= 0) { wear(at, job, file, job.clip && !long(at, ORDERED_RULE.halfSeconds) ? 1 : undefined); if (job.clip && !long(at, ORDERED_RULE.halfSeconds)) halves.push({ job, file, at, k, rec: seated[seated.length - 1] }); }
+    else held.push({ job, file, k, under: under.map((x) => x.i), why: why || "noShot" });
+  }
+  // A scene whose own shot a drawing or a real picture holds takes a shot beside it: in the same sentence, else in the next sentence
+  // when that one still speaks of what the scene shows. The picture that is there stays.
+  for (const { job, file, k, under, why } of held) {
+    let at = -1;
+    if ((why === "drawing" || why === "real") && k >= 0 && under.length) {
+      const from = (/** @type {number} */ i) => Math.min(...under.map((u) => Math.abs(u - i)));
+      const stillShows = k + 1 < sentences.length && sharedWords(`${job.scene.line} ${job.scene.scene}`, sentences[k + 1].text) >= ORDERED_RULE.nextShares;
+      const free = video.map((_, i) => i).filter((i) => !under.includes(i) && (sentenceOf(i) === k || (stillShows && sentenceOf(i) === k + 1)) && !no(i, job));
+      at = free.sort((a, b) => sentenceOf(a) - sentenceOf(b) || from(a) - from(b) || a - b)[0] ?? -1;
+    }
+    if (at < 0) { shown.delete(orderedUrl(file, job.clip)); out.push({ scene: job.scene.id, why }); continue; }
+    wear(at, job, file, job.clip && !long(at, ORDERED_RULE.halfSeconds) ? 1 : undefined);
+    const rec = seated[seated.length - 1];
+    rec.beside = sentenceOf(at) === k ? "sentence" : "next";
+    if (job.clip && !long(at, ORDERED_RULE.halfSeconds)) halves.push({ job, file, at, k, rec });
+  }
+  // Last, a clip's other half, on a shot no scene needed.
+  for (const { job, file, at, k, rec } of halves) {
     const near = [at + 1, at - 1].find((i) => {
-      if (i < 0 || i >= video.length || long(i)) return false;
-      const s = sentenceAt((Number(video[i].start) + Number(video[i].end)) / 2);
+      if (i < 0 || i >= video.length || long(i, ORDERED_RULE.halfSeconds)) return false;
+      const s = sentenceOf(i);
       return k >= 0 && (s === k || (i > at && s === k + 1)) && !refuses(i, job.scene.line ?? "");
     });
     if (near === undefined) continue;
     wear(near, job, file, 2);
     // The earlier shot shows the first half.
-    if (near < at) { video[near].sourceIn = 0; video[at].sourceIn = 5; seated[seated.length - 1].half = 1; seated[seated.length - 2].half = 2; }
+    if (near < at) { video[near].sourceIn = 0; video[at].sourceIn = 5; seated[seated.length - 1].half = 1; rec.half = 2; }
   }
   return { films, seated, out };
 }

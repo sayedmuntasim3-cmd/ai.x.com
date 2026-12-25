@@ -63,7 +63,30 @@ test("a real record is in the way only when something matched it to these words"
   const sets = { "1A-IMAGES-TOWN": files(["TOWN-IMG-1", "TOWN-IMG-2"]) };
   const r = seatOrdered(t.video, { scenes, sets, captions: t.captions, bankLines: [{ start: 0, end: 4, options: [{ url: "bank0.jpg" }] }, { start: 4, end: 8, options: [{ url: "other.jpg" }] }] });
   assert.deepEqual(r.seated.map((x) => x.id), ["S1"]);
+  // The real picture stays, and with no free shot in its sentence the scene waits.
   assert.equal(r.out.find((x) => x.scene === "TOWN-IMG-1").why, "real");
+  assert.equal(t.video[0].url, "bank0.jpg");
+});
+
+test("a held scene takes the shot beside it: same sentence, or the next one only when it still speaks of it", () => {
+  const sets = { "1A-IMAGES-TOWN": files(["TOWN-IMG-1"]) };
+  const make = (next) => {
+    const t = film([...LINES, ...FILL]);
+    // Sentence 0: the line in its first two seconds, more talk in the next two, over two shots.
+    const at = (text, from, step) => text.split(" ").map((w, i) => ({ text: w, start: from + i * step, end: from + (i + 1) * step }));
+    t.captions.splice(0, 2, { start: 0, end: 4, text: "x", words: [...at(LINES[0], 0, 0.4), ...at("and stayed so.", 2, 0.6)] }, { start: 4, end: 8, text: `${next}.` });
+    t.video.splice(0, 1, { id: "A", type: "card", start: 0, end: 2, text: "x", graphic: { template: "mechanism" } }, { id: "B", type: "card", start: 2, end: 4, text: "y" });
+    return t;
+  };
+  const same = make("something else entirely");
+  const r = seatOrdered(same.video, { scenes, sets, captions: same.captions });
+  assert.deepEqual(r.seated.map((x) => [x.id, x.beside]), [["B", "sentence"]]);
+  for (const [next, ids] of [["a quiet canal scene stayed", ["S1"]], ["something else entirely", []]]) {
+    const t = make(next);
+    Object.assign(t.video[1], { graphic: { template: "mechanism" } });
+    assert.deepEqual(seatOrdered(t.video, { scenes, sets, captions: t.captions }).seated.map((x) => x.id), ids, next);
+    assert.equal(t.video[0].graphic.template, "mechanism");
+  }
 });
 
 test("nothing under a line of deaths or a named person, at most 30 % of the shots", () => {
