@@ -64,3 +64,16 @@ export async function twoJudges(shot, image, o) {
     return { fits: null, sees: "", why: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) };
   }
 }
+
+/** From this share on the picture judge says somebody is there (measured, docs/missions/pictures10/d9.md). */
+export const ANYONE_FROM = 0.5;
+
+/**
+ * "Is there any person?" asked of the picture judge, when the 2B eyes are not in the job (render/last-look.mjs).
+ * @param {string} question @param {string} url @param {{ see: string, fetch?: typeof fetch, picture?: (url: string) => Promise<string> }} o
+ */
+export async function seeAnyone(question, url, o) {
+  const small = await (o.picture ?? smallPicture)(url);
+  const p = await share(o.see, [{ type: "image_url", image_url: { url: small } }, { type: "text", text: question }], o.fetch ?? fetch);
+  return `${p >= ANYONE_FROM ? "Yes" : "No"}, ${Math.round(p * 1000) / 10}%`;
+}

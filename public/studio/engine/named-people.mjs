@@ -78,8 +78,21 @@ export const recordText = (r) => [r?.sourceTitle ?? r?.title, r?.caption, r?.eye
 /** Do the picture's own words say there are people in it? @param {any} r */
 export const showsPeople = (r) => PEOPLE.test(recordText(r)) || NAME_LIST.test(recordText(r));
 
-/** Does the record name one of these people, by the whole name or the surname? @param {any} r @param {string[]} people */
-export const recordNames = (r, people) => people.some((p) => whole(p).test(recordText(r)) || whole(p.split(" ").pop() ?? p).test(recordText(r)));
+/**
+ * Does the record name one of these people? By the whole name, or by the surname with no other first name before it:
+ * "Suni Williams" is not Mike Williams (an orbiting crew passed as him, Deepwater film 725, SC0136-2).
+ * @param {any} r @param {string[]} people
+ */
+export const recordNames = (r, people) => people.some((p) => {
+  const text = recordText(r), parts = p.split(" "), last = parts[parts.length - 1] ?? p;
+  if (whole(p).test(text)) return true;
+  // "President Obama": the narration gave no first name, so the record's ("Barack Obama") cannot tell against it.
+  if (new RegExp(`^(?:${ROLE})\\.?$`, "i").test(parts[0] ?? "")) return whole(last).test(text);
+  return [...text.matchAll(new RegExp(whole(last).source, "gu"))].some((m) => {
+    const before = /(\p{Lu}[\p{L}'’.-]*) $/u.exec(text.slice(0, m.index))?.[1];
+    return !before || before === parts[0] || new RegExp(`^(?:${ROLE}|the)\\.?$`, "i").test(before);
+  });
+});
 
 /** What may stand quietly over a name, best first. */
 const QUIET = [/\b(?:memorial|remembrance|wreath|candles?|monument|gravestones?)\b/i, /\b(?:sunset|sunrise|dusk|dawn|calm (?:water|sea))\b/i, /\b(?:rig|platform|drill ?ship|drilling unit)\b/i, /\b(?:sea|ocean|water|river|lake|sky|dam|bridge|tower|vessels?|ships?|boats?|tanker|cutter|helicopter|aircraft)\b/i];

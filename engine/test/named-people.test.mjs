@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { keepNamesTrue, peopleNamed, quietRank, sentencesOf, showsPeople } from "../src/named-people.mjs";
-import { peopleCheck } from "../../render/last-look.mjs";
+import { keepNamesTrue, peopleNamed, quietRank, recordNames, sentencesOf, showsPeople } from "../src/named-people.mjs";
+import { namedCheck, peopleCheck, peopleEyes } from "../../render/last-look.mjs";
 
 const say = (/** @type {string[]} */ lines) => lines.map((text, i) => ({ text, start: i * 4, end: i * 4 + 4 }));
 const captions = say([
@@ -42,4 +42,44 @@ test("the eyes catch a person the record does not mention", async () => {
   assert.equal(timeline.video[0].url, "https://x.test/sea.jpg");
   assert.equal(r.stats.changed, 1);
   assert.equal(r.swaps[0].from, "https://x.test/overflight.jpg");
+});
+
+const reply = (/** @type {string} */ token, /** @type {number} */ p) => ({ choices: [{ message: { content: "a woman" }, logprobs: { content: [{ top_logprobs: [{ token, logprob: Math.log(p) }, { token: token === "Yes" ? "No" : "Yes", logprob: Math.log(1 - p) }] }] } }] });
+/** A server that says yes about every picture, and notes who was asked. @param {string[]} asked */
+const server = (asked) => /** @type {any} */ (async (/** @type {string} */ url) => { asked.push(new URL(url).port); return { ok: true, json: async () => reply("Yes", 0.99) }; });
+const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+const film = () => ({ captions, video: [{ id: "S1", type: "clip", start: 4, end: 8, url: "https://x.test/a.jpg", sourceTitle: "RA overflight" }] });
+/** @param {Record<string, string>} env @param {string[]} asked @param {string[]} said */
+async function check(env, asked, said) {
+  const log = console.log;
+  console.log = (/** @type {any} */ m) => said.push(String(m));
+  try { return await namedCheck(film(), { eyes: peopleEyes(env, server(asked)), frame: async () => PIXEL, bank: [] }); } finally { console.log = log; }
+}
+
+test("the 2B eyes answer when they are there", async () => {
+  /** @type {string[]} */ const asked = [], said = [];
+  await check({ ZUPONA_OWN_VISION_URL: "http://127.0.0.1:8091/v1", ZUPONA_JUDGE_SEE_URL: "http://127.0.0.1:8095/v1" }, asked, said);
+  assert.ok(asked.length && asked.every((p) => p === "8091"), asked.join());
+  assert.match(said.join("\n"), /our own 2B eyes\): 1 shot\(s\) under a name, 1 picture\(s\) looked at, 1 showed a person/);
+});
+
+test("without them the picture judge answers", async () => {
+  /** @type {string[]} */ const asked = [], said = [];
+  await check({ ZUPONA_JUDGE_SEE_URL: "http://127.0.0.1:8095/v1" }, asked, said);
+  assert.deepEqual(asked, ["8095"]);
+  assert.match(said.join("\n"), /picture judge \(Gemma 4\)\): 1 shot.*1 showed a person/);
+});
+
+test("with neither, the job says how many shots nobody looked at", async () => {
+  /** @type {string[]} */ const asked = [], said = [];
+  assert.deepEqual(await check({}, asked, said), []);
+  assert.equal(asked.length, 0);
+  assert.match(said.join("\n"), /^::warning::Named people: 1 shot\(s\) .* not looked at/);
+});
+
+test("another first name before the surname is another person", () => {
+  const who = ["Mike Williams"];
+  assert.equal(recordNames({ sourceTitle: "Astronauts Mike Barratt, Butch Wilmore, and Suni Williams" }, who), false);
+  for (const title of ["Mike Williams testifies", "Technician Williams", "Williams at the hearing"]) assert.equal(recordNames({ sourceTitle: title }, who), true, title);
+  assert.equal(recordNames({ sourceTitle: "President Barack Obama speaks" }, ["President Obama"]), true);
 });

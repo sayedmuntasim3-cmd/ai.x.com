@@ -20,7 +20,7 @@ import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engine/src/named-people.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
-import { judgeUrls, twoJudges } from "./frame-judge-two.mjs";
+import { judgeUrls, seeAnyone, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 
@@ -170,7 +170,33 @@ export async function lastLook(timeline, o) {
 
 /** How many of the bank's pictures the eyes are shown for one shot with a stranger on it. */
 const PEOPLE_TRIES = 10;
+const PEOPLE_MINUTES = 10;
 const ANYONE = "Is there any person visible in this picture? Answer with one word, Yes or No.";
+
+/**
+ * Who answers "any person?" in this job: the 2B eyes, else the picture judge (Gemma 4). Never a third model. Null: nobody.
+ * @param {Record<string, string | undefined>} [env] @param {typeof fetch} [fetcher]
+ * @returns {{ name: string, look: (question: string, url: string) => Promise<string> } | null}
+ */
+export function peopleEyes(env = process.env, fetcher = fetch) {
+  const own = ownVisionUrl(env);
+  if (own) return { name: "our own 2B eyes", look: (q, url) => ownLook(q, url, { url: own, fetch: fetcher }) };
+  const see = String(env.ZUPONA_JUDGE_SEE_URL ?? "").trim().replace(/\/+$/, "");
+  return see ? { name: "the picture judge (Gemma 4)", look: (q, url) => seeAnyone(q, url, { see, fetch: fetcher }) } : null;
+}
+
+/** The people check of this job, said out loud either way. @param {any} timeline @param {{ eyes: ReturnType<typeof peopleEyes>, frame: (v: any) => Promise<string>, bank?: any[], over?: () => boolean }} o */
+export async function namedCheck(timeline, o) {
+  if (!o.eyes) {
+    const n = shotsUnderNames(timeline.video ?? [], timeline.captions).shots.filter((x) => x.dead || !recordNames(x.v, x.who)).length;
+    if (n) console.log(`::warning::Named people: ${n} shot(s) under a person's name were not looked at for other people (no eyes and no picture judge in this job).`);
+    return [];
+  }
+  const p = await peopleCheck(timeline, { look: o.eyes.look, frame: o.frame, bank: o.bank, over: o.over });
+  console.log(`Named people (${o.eyes.name}): ${p.stats.under} shot(s) under a name, ${p.stats.looked} picture(s) looked at, ${p.stats.strangers} showed a person the record does not name, ${p.stats.changed} changed for one with nobody, ${p.stats.left} left, ${p.stats.notReached} not reached.`);
+  if (p.stats.unread || p.stats.notReached) console.log(`::warning::Named people: ${p.stats.unread} picture(s) could not be read and ${p.stats.notReached} shot(s) were not reached.`);
+  return p.swaps;
+}
 
 /**
  * Truth first (engine/src/named-people.mjs): a picture's title does not always say there is a person in it ("RA overflight" is a
@@ -183,7 +209,7 @@ export async function peopleCheck(timeline, o) {
   const video = timeline.video ?? [];
   const { shots } = shotsUnderNames(video, timeline.captions);
   const at = timesShown(video);
-  const stats = { under: shots.length, looked: 0, strangers: 0, changed: 0, left: 0, notReached: 0 };
+  const stats = { under: shots.length, looked: 0, unread: 0, strangers: 0, changed: 0, left: 0, notReached: 0 };
   /** @type {any[]} */ const swaps = [];
   /** @type {Map<string, boolean | null>} */ const seen = new Map();
   const anyone = async (/** @type {any} */ v, /** @type {string} */ url) => {
@@ -191,6 +217,7 @@ export async function peopleCheck(timeline, o) {
     if (said === undefined) {
       stats.looked += 1;
       try { const a = await o.look(ANYONE, await o.frame({ ...v, url })); said = /^\s*yes\b/i.test(a) ? true : /^\s*no\b/i.test(a) ? false : null; } catch { said = null; }
+      if (said === null) stats.unread += 1;
       seen.set(url, said);
     }
     return said;
@@ -240,13 +267,16 @@ export function refusedLines(looks) {
 export async function frameOf(v) {
   if (!VIDEO.test(v.url)) return v.url;
   const at = Math.max(0, Number(v.sourceIn) || 0) + Math.min(1.5, Math.max(0, Number(v.end) - Number(v.start)) / 2);
-  const jpg = await new Promise((ok, no) => {
-    const p = spawn("ffmpeg", ["-v", "error", "-ss", String(at), "-i", v.url, "-frames:v", "1", "-vf", "scale='min(448,iw)':-2", "-f", "mjpeg", "pipe:1"], { timeout: 60_000 });
+  // A server that ignores range requests (the bank's) breaks a seek before the input: then the clip is read from its start.
+  const seek = ["-ss", String(at)], scale = ["-frames:v", "1", "-vf", "scale='min(448,iw)':-2", "-f", "mjpeg", "pipe:1"];
+  const cut = (/** @type {string[]} */ args) => new Promise((ok, no) => {
+    const p = spawn("ffmpeg", ["-v", "error", ...args, ...scale], { timeout: 60_000 });
     /** @type {Buffer[]} */ const out = [];
     p.stdout.on("data", (d) => out.push(d));
     p.on("error", no);
     p.on("close", () => (out.length ? ok(Buffer.concat(out)) : no(new Error("no frame of the clip could be read"))));
   });
+  const jpg = await cut([...seek, "-i", v.url]).catch(() => cut(["-i", v.url, ...seek]));
   return `data:image/jpeg;base64,${/** @type {Buffer} */ (jpg).toString("base64")}`;
 }
 
@@ -263,8 +293,9 @@ async function main() {
     console.log(`Last look (saved verdicts): ${r.swapped} picture(s) changed again, ${r.marked} shot(s) marked.`);
     return;
   }
-  const two = judgeUrls();
-  if (!two && !ownVisionUrl()) { console.log("::warning::Last look: our own eyes are not running in this job; no picture was looked at."); return; }
+  const two = judgeUrls(), eyes = peopleEyes();
+  const lineEyes = Boolean(two || ownVisionUrl());
+  if (!lineEyes) console.log("::warning::Last look: our own eyes are not running in this job; no picture was judged for its line.");
   const run = /** @type {string} */ (values.run);
   const media = read(join(run, "media-C1.json"));
   const sentences = new Map((media?.shots ?? []).map((/** @type {any} */ s) => [`${s.scene}-${s.shot}`, String(s.sentence ?? "")]).filter((/** @type {string[]} */ x) => x[1]));
@@ -273,18 +304,19 @@ async function main() {
   const beats = read(join(run, "beats.json"));
   const context = { about: String(beats?.topic ?? ""), place: [world?.city, world?.country].filter(Boolean).join(", "), era: String(world?.era ?? "") };
   const judge = two ? (/** @type {{ line: string, title: string }} */ s, /** @type {string} */ image) => twoJudges({ ...context, ...s }, image, two) : undefined;
-  console.log(two ? "Last look: judged by the record title and the picture (two judges)." : "Last look: judged by our own eyes (2B).");
-  const until = Date.now() + 60_000 * (Number(values.minutes) || 45);
-  const r = await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank: read(join(run, "topic-bank.json")) ?? [], known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until });
-  // After the line verdicts: nobody stands under another's name. Our own 2B eyes answer this one (the two judges read a line).
-  if (ownVisionUrl()) {
-    const p = await peopleCheck(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, bank: read(join(run, "topic-bank.json")) ?? [], over: () => Date.now() > until + 5 * 60_000 });
-    r.swaps.push(...p.swaps);
-    console.log(`Named people: ${p.stats.under} shot(s) under a name, ${p.stats.looked} picture(s) looked at, ${p.stats.strangers} showed a person the record does not name, ${p.stats.changed} changed for one with nobody, ${p.stats.left} left, ${p.stats.notReached} not reached.`);
-  }
+  if (lineEyes) console.log(two ? "Last look: judged by the record title and the picture (two judges)." : "Last look: judged by our own eyes (2B).");
+  const minutes = Number(values.minutes) || 45;
+  const until = Date.now() + 60_000 * minutes;
+  // The line verdicts leave the people check its own minutes, so a slow judge never starves it.
+  const bank = read(join(run, "topic-bank.json")) ?? [];
+  const r = lineEyes
+    ? await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
+    : { stats: null, looks: [], swaps: [] };
+  // After the line verdicts: nobody stands under another's name.
+  r.swaps.push(...await namedCheck(timeline, { eyes, frame: frameOf, bank, over: () => Date.now() > until }));
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
-  console.log(statsLine(r.stats));
+  if (r.stats) console.log(statsLine(r.stats));
   for (const l of refusedLines(r.looks)) console.log(l);
   for (const s of r.swaps.slice(0, 12)) console.log(`  ${s.shot}: now "${String(s.to.sourceTitle ?? "").slice(0, 60)}"`);
 }
