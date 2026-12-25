@@ -822,9 +822,9 @@ export async function figureAssets(topic, work, stats) {
  */
 export function clipAssets(topic) {
   return clipRows(topic).map(([id, fileUrl, page, year, at, seconds, title, caption, credit, from]) => ({
-    id, topic: topic.id, kind: "footage", title, caption, categories: [topic.title, from?.category ?? "U.S. Coast Guard"], credit, creator: credit,
+    id, topic: topic.id, kind: "footage", title, caption, categories: [...(from?.elsewhere ? [] : [topic.title]), from?.category ?? "U.S. Coast Guard"], credit, creator: credit,
     licence: from?.licence ?? "PUBLIC-DOMAIN", licenceUrl: page, source: from?.source ?? "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds,
-    year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30),
+    year, place: from?.elsewhere ? "" : topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30),
     names: [], bankTrusted: true, archiveSmall: false,
   }));
 }

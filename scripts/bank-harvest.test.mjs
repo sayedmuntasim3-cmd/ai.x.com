@@ -610,6 +610,17 @@ test("a seed's hand-picked moments of footage: their own page and second, a cred
   }
 });
 
+test("a clip of another dam never carries the topic's name: it is offered only where that dam is named", async () => {
+  const { clipAssets } = await import("./build-bank.mjs");
+  const { BANK_TOPICS, assetOnTopic, placeElsewhere } = await import("../engine/src/topic-banks.mjs");
+  const seed = BANK_TOPICS.find((t) => t.id === "st-francis-dam");
+  const clips = clipAssets(seed);
+  const other = clips.filter((c) => c.id.startsWith("hvd-"));
+  assert.ok(other.length >= 6);
+  for (const c of other) assert.ok(assetOnTopic(c, seed) && placeElsewhere(c, seed) === "Hoover Dam" && !JSON.stringify([c.categories, c.place, c.title, c.caption]).includes("Francis"), c.id);
+  for (const c of clips.filter((x) => x.id.startsWith("stf-"))) assert.equal(placeElsewhere(c, seed), "", c.id);
+});
+
 test("one server that goes silent does not hold the bank: the work is given up and said", async () => {
   const { within } = await import("./build-bank.mjs");
   await assert.rejects(within(new Promise(() => {}), 20, "download"), /download: given up after 0 s/);
