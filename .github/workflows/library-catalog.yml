@@ -1,0 +1,122 @@
+# The catalog of the owner's Drive library (Meta AI pictures and reels): every file looked at once by the local eyes (SmolVLM, CPU)
+# and OCR, then sorted by folder and serial number with what it shows, its grade, duplicates and topics (scripts/library-catalog.mjs).
+# Drive is only read (public thumbnail and download addresses). No key, no cost. Runs on a push to claude/library-catalog-run*
+# (the branch's tip decides shards and limit) or by hand.
+name: Library catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      shards: { description: "how many shards", default: "24" }
+      limit: { description: "files a shard (0 = all)", default: "0" }
+  push:
+    branches: ["claude/library-catalog-run*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: library-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SHARDS: ${{ inputs.shards || vars.LIBRARY_SHARDS || '24' }}
+  LIMIT: ${{ inputs.limit || '0' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+      limit: ${{ steps.p.outputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          S="$SHARDS"; L="$LIMIT"
+          # A run branch can carry its own settings in .library-catalog-run (e.g. "shards=2 limit=20").
+          [ -f .library-catalog-run ] && eval "$(grep -E '^(shards|limit)=[0-9]+$' .library-catalog-run | sed 's/^shards/S/;s/^limit/L/')"
+          echo "shards=$(python3 -c "import json;print(json.dumps(list(range($S))))")" >> "$GITHUB_OUTPUT"
+          echo "limit=$L" >> "$GITHUB_OUTPUT"
+          echo "of=$S" > of.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: plan, path: of.txt }
+
+  look:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/download-artifact@v4
+        with: { name: plan }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: library-look-v1
+          restore-keys: asset-rank-v3
+      - name: Install the local eyes, OCR and ffmpeg
+        run: |
+          bash .github/scripts/install.sh ffmpeg
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1
+          pip install -q "transformers>=4.49,<5" accelerate pillow numpy num2words rapidocr-onnxruntime==1.2.3
+      - name: Fetch this shard's frames from Drive (read only)
+        run: |
+          . ./of.txt
+          node scripts/library-catalog.mjs fetch --shard ${{ matrix.shard }} --of "$of" --work work --limit ${{ needs.plan.outputs.limit }}
+      - name: The eyes look at every file
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf"
+          timeout 19200 python render/asset-rank/library-look.py --req work/req.json --out work/out.json || echo "::warning::stopped; what was seen is kept"
+          python3 -c "import json;d=json.load(open('work/out.json'));i=d['items'];print(len(i),'items,',sum(1 for x in i if x.get('caption')),'captioned,',d['seconds'],'s')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-${{ matrix.shard }}
+          path: |
+            work/out.json
+            work/meta.json
+          if-no-files-found: warn
+
+  merge:
+    needs: look
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "look-*", path: looks }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: library-look-v1
+          restore-keys: asset-rank-v3
+      - name: Topics and look score from the index's vectors
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf"
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy
+          python render/asset-rank/library-topics.py --out topics.json
+      - name: Merge into the catalog
+        run: node scripts/library-catalog.mjs merge --looks looks --topics topics.json --out engine/data/owner-library-catalog.json
+      - uses: actions/upload-artifact@v4
+        with: { name: catalog, path: engine/data/owner-library-catalog.json }
+      - name: Keep the catalog on this branch
+        if: github.ref_type == 'branch' && startsWith(github.ref_name, 'claude/')
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine/data/owner-library-catalog.json
+          git commit -m "Library catalog: every Drive file looked at (run ${{ github.run_id }})" && git push origin HEAD:${{ github.ref_name }} || echo "nothing to keep"

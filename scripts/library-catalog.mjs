@@ -1,0 +1,184 @@
+/**
+ * The catalog of the owner's Drive library (Meta AI pictures and reels): every file listed once, by folder and serial number, with
+ * what it really shows in plain words (the local eyes looked at it: render/asset-rank/library-look.py), its length and motion if it
+ * is a clip, a quality grade, duplicates, and the topics it fits. The films read it (engine/src/owner-catalog.mjs) so a line gets the
+ * file that truly shows what it says, and only when it is better than the outside picture.
+ *
+ *   node scripts/library-catalog.mjs fetch --shard 3 --of 24 --work w     frames of that shard's files + w/req.json for library-look.py
+ *   node scripts/library-catalog.mjs merge --looks dir --topics t.json --out engine/data/owner-library-catalog.json
+ *
+ * Read only: Drive is only read through its public thumbnail and download addresses, never changed. No key, no cost.
+ */
+import { execFile } from "node:child_process";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { parseArgs, promisify } from "node:util";
+import { thumbUrl, videoUrl } from "../engine/src/owner-index.mjs";
+import { loadOwnerIndex } from "./owner-library-index.mjs";
+
+const run = promisify(execFile);
+
+/** Folder names as the owner named them on Drive (handoff DRIVE-MEDIA, 24 Dec). Public repo: names only, no account details. */
+export const FOLDER_NAMES = {
+  "1QyqWAWABNgkocxK4oPDHSKcQB3dS6fRi": "Engineering Disasters —", "1a8cG-ZjBVRo67AO_hmMogqtbC0Zy-_aQ": "Engineering Disasters —2",
+  "1xx0TgDgOIR9Z8LxAAV5GVB41_0RgcX8E": "Engineering Disasters —3 mega project 3", "1nPGsY92uEIV_GmYE4Q6YtSeKIecoQSJ6": " Engineering",
+  "1rdvTzgJUXQTJWa-0FA1wtGGW6ypou118": "Engineering clip", "1XUiYoeXVOuygSwVQpdE4yj0jO2FqS2As": "Engineering clip 2", "1JFM8o9OgBm2axSIq78Tw1dGwVRekKHL7": "Engineering clip 3",
+  "1GIWNMN7oQrdpcMZFJS6t1L9R_nbwew6X": "Engineering", "110f1aEsHAnlPeteIMQKAmp2sgCuwC19_": "Engineering 2", "1HBmgtYROmvQMFj3QHakYtDxvffgPsuQ5": "Engineering 3",
+  "1OJlWzZY7LGAJ9ikzlMb3qrxuvE321Izi": "Engineering 4", "1E7rhS50uHBb6xVIU8hJg91LcOhvuARju": "Engineering fight",
+  "1BUd1cEkTiJZqjQr4C_YY-I8HcemsPNZb": "Engineering 5", "1XszNQBDNHDaHesjCEusMAD4w16GAvm9H": "Engineering 6", "1dfBReWLJT5ugPX2wdSRHuHnO8tRgssD9": "Engineering 7",
+};
+
+/** @param {string} url @param {string} file @param {number} max */
+async function download(url, file, max) {
+  for (let tries = 0; tries < 3; tries += 1) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(90_000), redirect: "follow" });
+      if (res.ok && res.body) {
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length > 0 && buf.length <= max && !/^text\/html/.test(res.headers.get("content-type") ?? "")) { await writeFile(file, buf); return buf.length; }
+        if (buf.length > max) return -1;
+      }
+      if (res.status === 404) return 0;
+    } catch { /* tried again */ }
+    await new Promise((r) => setTimeout(r, 2000 * 2 ** tries));
+  }
+  return 0;
+}
+
+/** @param {string} file */
+async function probeClip(file) {
+  try {
+    const { stdout } = await run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate:format=duration", "-of", "json", file]);
+    const j = JSON.parse(stdout), s = j.streams?.[0] ?? {}, [n, d] = String(s.r_frame_rate ?? "0/1").split("/").map(Number);
+    return { seconds: Math.round(Number(j.format?.duration ?? 0) * 10) / 10, width: s.width ?? 0, height: s.height ?? 0, fps: d ? Math.round((n / d) * 10) / 10 : 0 };
+  } catch { return null; }
+}
+
+/** @param {{ shard: number, of: number, work: string, limit?: number }} o */
+export async function fetchShard(o) {
+  const { rows } = await loadOwnerIndex(), all = rows.filter((_, i) => i % o.of === o.shard);
+  // A trial takes a few stills and a few clips.
+  const mine = o.limit ? [...all.filter((r) => !r.video).slice(0, o.limit), ...all.filter((r) => r.video).slice(0, Math.ceil(o.limit / 4))] : all;
+  const dir = join(o.work, "frames");
+  await mkdir(dir, { recursive: true });
+  /** @type {any[]} */ const items = [];
+  /** @type {Record<string, any>} */ const meta = {};
+  let n = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (n < mine.length) {
+      const r = mine[n++], m = (meta[r.id] = { id: r.id });
+      /** @type {string[]} */ const frames = [];
+      if (r.video) {
+        const vf = join(dir, `${r.id}.mp4`), bytes = await download(videoUrl(r.id), vf, 80e6);
+        m.bytes = bytes;
+        const p = bytes > 0 ? await probeClip(vf) : null;
+        if (p && p.seconds > 0) {
+          Object.assign(m, p);
+          for (const [k, at] of [0.15, 0.5, 0.85].entries()) {
+            const out = join(dir, `${r.id}-${k}.jpg`);
+            try { await run("ffmpeg", ["-v", "error", "-y", "-ss", String(p.seconds * at), "-i", vf, "-frames:v", "1", "-vf", "scale=768:-2", out]); frames.push(out); } catch { /* a frame less */ }
+          }
+          await run("rm", ["-f", vf]);
+        } else m.clipError = bytes < 0 ? "over 80 MB" : bytes === 0 ? "download failed" : "not a playable video";
+      }
+      if (!frames.length) {
+        const out = join(dir, `${r.id}.jpg`);
+        if ((await download(thumbUrl(r.id, 768), out, 8e6)) > 0) frames.push(out); else m.thumbError = "thumbnail failed";
+      }
+      items.push({ id: r.id, frames });
+    }
+  }));
+  await writeFile(join(o.work, "req.json"), JSON.stringify({ model: "HuggingFaceTB/SmolVLM-500M-Instruct", batch: 4, size: 384, deadline: Date.now() / 1000 + 5.0 * 3600, items }));
+  await writeFile(join(o.work, "meta.json"), JSON.stringify(meta));
+  console.log(`library-catalog: shard ${o.shard}/${o.of}: ${mine.length} files, ${items.filter((i) => i.frames.length).length} with frames, ${mine.filter((r) => r.video).length} clips.`);
+}
+
+/** Bits that differ between two 16-hex-digit picture hashes. @param {string} a @param {string} b */
+export function hamming(a, b) {
+  if (!a || !b || a.length !== b.length) return 64;
+  let d = 0;
+  for (let i = 0; i < a.length; i += 4) { let x = parseInt(a.slice(i, i + 4), 16) ^ parseInt(b.slice(i, i + 4), 16); while (x) { d += x & 1; x >>= 1; } }
+  return d;
+}
+
+/** Five bands of a 64-bit hash: two hashes within 4 bits share at least one band whole (pigeonhole), so only those are compared. */
+const bands = (/** @type {string} */ h) => [0, 13, 26, 39, 52].map((at, i) => `${i}:${(BigInt("0x" + h) >> BigInt(at)) & ((1n << 13n) - 1n)}`);
+/** @param {Map<string, any[]>} m @param {string} h */
+function findNear(m, h) {
+  if (!/^[0-9a-f]{16}$/.test(h ?? "")) return null;
+  for (const b of bands(h)) for (const f of m.get(b) ?? []) if (hamming(f.phash, h) <= 4) return f;
+  return null;
+}
+/** @param {Map<string, any[]>} m @param {string} h @param {any} f */
+function addNear(m, h, f) { if (!/^[0-9a-f]{16}$/.test(h)) return; for (const b of bands(h)) { const l = m.get(b) ?? []; l.push(f); m.set(b, l); } }
+
+/**
+ * A grade from 1 to 10 and whether a film may use the file. Measured numbers only; the caption says what it shows.
+ * @param {any} f a merged catalog row @returns {{ grade: number, usable: boolean, why: string[] }}
+ */
+export function gradeFile(f) {
+  /** @type {string[]} */ const why = [];
+  if (!f.caption) return { grade: 0, usable: false, why: [f.error || f.clipError || f.thumbError || "the eyes could not see it"] };
+  let g = 6;
+  if (f.aesthetic != null) g += Math.max(-2, Math.min(2, (f.aesthetic - 5) * 1.5));
+  if (f.sharp != null) { if (f.sharp < 60) { g -= 2; why.push("blurry"); } else if (f.sharp > 400) g += 0.5; }
+  if (f.contrast != null && f.contrast < 25) { g -= 1; why.push("flat, low contrast"); }
+  if (f.bright != null && (f.bright < 35 || f.bright > 225)) { g -= 1; why.push(f.bright < 35 ? "very dark" : "washed out"); }
+  if (f.text?.boxes) {
+    if (f.text.area > 0.04) { g -= 2; why.push(`written text over the picture ("${f.text.words}")`); }
+    else if (f.text.corner) why.push("small text in a corner (watermark or credit): crop it off");
+    else { g -= 0.5; why.push("a little text in the picture"); }
+  }
+  if (f.video) { if (f.seconds && f.seconds < 2) { g -= 1; why.push("clip under 2 s"); } if (f.motion != null && f.motion < 1) why.push("clip barely moves"); }
+  if (f.duplicateOf) why.push(`same picture as #${f.duplicateOf}`);
+  const grade = Math.round(Math.max(1, Math.min(10, g)) * 10) / 10;
+  const usable = grade >= 4.5 && !f.duplicateOf && !why.includes("blurry") && !(f.text?.area > 0.04);
+  return { grade, usable, why, ...(f.text?.corner ? { cropCorner: true } : {}) };
+}
+
+/** @param {{ looks: string, topics: string, out: string, md?: string }} o */
+export async function mergeCatalog(o) {
+  const { rows } = await loadOwnerIndex();
+  /** @type {Record<string, any>} */ const seen = {};
+  for (const d of await readdir(o.looks)) {
+    const base = join(o.looks, d);
+    if (!(await stat(base)).isDirectory()) continue;
+    const meta = JSON.parse(await readFile(join(base, "meta.json"), "utf8").catch(() => "{}"));
+    const look = JSON.parse(await readFile(join(base, "out.json"), "utf8").catch(() => "{\"items\":[]}"));
+    for (const id of Object.keys(meta)) seen[id] = { ...meta[id] };
+    for (const l of look.items) seen[l.id] = { ...(seen[l.id] ?? {}), ...l };
+  }
+  const topics = JSON.parse(await readFile(o.topics, "utf8").catch(() => "{}"));
+  /** @type {Record<string, number>} */ const serialIn = {};
+  /** @type {any[]} */ const files = [];
+  /** @type {Map<string, any[]>} */ const byHash = new Map();
+  for (const r of rows) {
+    const folder = FOLDER_NAMES[r.folder] ?? r.folder, s = (serialIn[r.folder] = (serialIn[r.folder] ?? 0) + 1), t = topics.items?.[r.id] ?? {}, l = seen[r.id] ?? {};
+    const f = {
+      n: files.length + 1, folder, serial: s, id: r.id, type: r.video ? "clip" : "picture", ai: r.ai,
+      ...(r.video ? { seconds: l.seconds ?? null, fps: l.fps ?? null, motion: l.motion ?? null, clipWidth: l.width ?? null, clipHeight: l.height ?? null, bytes: l.bytes ?? null } : {}),
+      caption: l.caption ?? null, text: l.text ?? null, sharp: l.sharp ?? null, bright: l.bright ?? null, contrast: l.contrast ?? null, colour: l.colour ?? null,
+      aesthetic: t.aesthetic ?? null, subject: t.subject ?? null, films: t.films ?? [], phash: r.phash,
+      ...(l.error ? { error: l.error } : {}), ...(l.clipError ? { clipError: l.clipError } : {}), ...(l.thumbError ? { thumbError: l.thumbError } : {}),
+    };
+    // A near-same picture (hash within 4 bits) found earlier: this one is the duplicate.
+    const dup = findNear(byHash, r.phash);
+    if (dup) /** @type {any} */ (f).duplicateOf = dup.n; else if (r.phash) addNear(byHash, r.phash, f);
+    Object.assign(f, gradeFile(f));
+    files.push(f);
+  }
+  const looked = files.filter((f) => f.caption).length;
+  await writeFile(o.out, JSON.stringify({ made: new Date().toISOString(), model: "SmolVLM-500M + OpenCLIP ViT-B-32", files: files.length, looked, folders: Object.values(FOLDER_NAMES), items: files }).replace(/\},\{/g, "},\n{"));
+  console.log(`library-catalog: ${files.length} files, ${looked} looked at, ${files.filter((f) => f.usable).length} usable, ${files.filter((f) => f.duplicateOf).length} duplicates.`);
+}
+
+async function main() {
+  const [cmd, ...rest] = process.argv.slice(2);
+  const { values: a } = parseArgs({ args: rest, options: { limit: { type: "string" }, shard: { type: "string" }, of: { type: "string" }, work: { type: "string" }, looks: { type: "string" }, topics: { type: "string" }, out: { type: "string" } } });
+  if (cmd === "fetch") await fetchShard({ shard: Number(a.shard), of: Number(a.of), work: String(a.work), limit: Number(a.limit ?? 0) });
+  else if (cmd === "merge") await mergeCatalog({ looks: String(a.looks), topics: String(a.topics), out: String(a.out) });
+  else throw new Error("library-catalog: fetch | merge");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
