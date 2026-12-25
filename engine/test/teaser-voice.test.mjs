@@ -181,3 +181,47 @@ test("a nature or science film can open on an actual standalone discovery rather
  ]);
  assert.match(pickTeaser(words)?.text??"",/researchers discovered a new species/);
 });
+
+
+test("real run 722: a negated failure plus a possible explanation loses to an asserted event", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "The rig never let go.",
+    "It is possible that the first explosion had already damaged the cables to the sea floor.",
+    ...calmLines(9,40),
+    "The pipe ruptured and the gas erupted into the open air in seconds.",
+    ...calmLines(24,80)
+  ]);
+  assert.match(pickTeaser(words)?.text ?? "", /pipe ruptured/);
+});
+
+
+test("pause-split clause ending with comma cannot be the last words of a teaser", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "At noon the rig tilted, rolled over and sank into the deep water with its deck still burning,",
+    "on the evening after the people from the crew had already been rescued.",
+    ...calmLines(9,40),
+    "The pipe ruptured and the gas erupted into the open air in seconds.",
+    ...calmLines(24,80)
+  ]);
+  const comma = words.findIndex((w) => w.text === "burning,");
+  for (const w of words.slice(comma + 1)) { w.start += 0.2; w.end += 0.2; }
+  assert.ok(teaserSentences(words).some((s) => s.text.endsWith("burning,")));
+  const t = pickTeaser(words);
+  assert.ok(t);
+  assert.doesNotMatch(t.text, /,$/);
+  assert.match(t.text, /pipe ruptured/);
+});
+
+
+test("actual human stakes and action qualify without a specialist mechanism word", () => {
+  const words = narrate([
+    ...calmLines(14),
+    "The drill pipe had buckled and moved off center during the test.",
+    ...calmLines(9,40),
+    "More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea.",
+    ...calmLines(24,80)
+  ]);
+  assert.match(pickTeaser(words)?.text ?? "", /survivors escaped/);
+});
