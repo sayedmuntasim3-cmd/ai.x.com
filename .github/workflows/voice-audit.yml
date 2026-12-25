@@ -19,7 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Render every Kokoro voice
+        shell: bash
         run: |
+          set -x; exec > >(tee -a kokoro.log) 2>&1
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           mkdir -p ~/k out && (cd ~/k && for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -sSfL --retry 3 -o $f https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f; done)
           python3 -m venv ~/v && ~/v/bin/pip install -q kokoro-onnx==0.6.1 soundfile
@@ -28,8 +30,11 @@ jobs:
             node render/daily-voice.mjs --run run/$id --script run/script.json --out out/zupona-narrator-$id.mp3 --narrator zupona-narrator-$id $st --python ~/v/bin/python --models ~/k --workers 2 > run/$id.log 2>&1 || { echo "$id failed"; tail -3 run/$id.log; }
           done
           node $D/kokoro_pool.mjs out ~/v/bin/python ~/k 2>&1 | grep -E "made|failed" || true
+      - if: always()
+        run: mkdir -p out && cp kokoro.log run/*.log out/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
-        with: { name: a-kokoro, path: 'out/*.mp3', retention-days: 7 }
+        if: always()
+        with: { name: a-kokoro, path: 'out/', retention-days: 7 }
   qwen-jisan:
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -38,12 +43,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Signature Jisan (Qwen 0.6B, the Text to Voice path)
+        shell: bash
         run: |
+          set -x; mkdir -p out; exec > >(tee -a out/qwen.log) 2>&1
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
           bash render/qwen-jisan-setup.sh
-          mkdir out && node render/qwen-jisan.mjs $D/passage.txt out/zupona-qwen-jisan.mp3
+          node render/qwen-jisan.mjs $D/passage.txt out/zupona-qwen-jisan.mp3
       - uses: actions/upload-artifact@v4
-        with: { name: a-qwen, path: 'out/*.mp3', retention-days: 7 }
+        if: always()
+        with: { name: a-qwen, path: 'out/', retention-days: 7 }
   phonon:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -61,14 +69,39 @@ jobs:
           for n in e z; do [ -f out/$n.wav ] && ffmpeg -nostdin -loglevel error -y -i out/$n.wav -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k out/$n.mp3; done
           mv out/e.mp3 out/zupona-phonon-easton.mp3; [ -f out/z.mp3 ] && mv out/z.mp3 out/zupona-phonon-zoey.mp3 || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: a-phonon, path: 'out/*.mp3', retention-days: 7 }
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy: { fail-fast: false, max-parallel: 3, matrix: { v: [newdoc, f1, f2, f3, f4, f5, f6] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Design (female) or New Documentary, then read the passage
+        shell: bash
+        run: |
+          set -x; mkdir -p out; exec > >(tee -a out/design-${{ matrix.v }}.log) 2>&1
+          sudo apt-get update -qq && sudo apt-get install -y -qq sox libsox-dev ffmpeg > /dev/null
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts soundfile "huggingface_hub[cli]"
+          date; hf download Qwen/Qwen3-TTS-12Hz-1.7B-Base --local-dir models/qbase > /dev/null; date
+          [ "${{ matrix.v }}" = newdoc ] || hf download Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign --local-dir models/qvd > /dev/null; date
+          cp $D/passage.txt passage.txt
+          timeout 2400 python -u $D/design_read.py ${{ matrix.v }} out; date
+          [ -f out/${{ matrix.v }}.wav ] && ffmpeg -nostdin -loglevel error -y -i out/${{ matrix.v }}.wav -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k out/design-${{ matrix.v }}.mp3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'a-design-${{ matrix.v }}', path: 'out/*.[ml][po][3g]', retention-days: 7 }
   measure:
-    needs: [kokoro, qwen-jisan, phonon]
+    needs: [kokoro, qwen-jisan, phonon, design]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - uses: actions/download-artifact@v4
@@ -81,10 +114,12 @@ jobs:
           pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
           mkdir -p $D/samples
           for f in got/*.mp3; do ffmpeg -nostdin -loglevel error -y -i $f -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k $D/samples/$(basename $f); done
+          mkdir -p $D/logs && cp got/*.log $D/logs/ 2>/dev/null || true
+          rm -f $D/scores.jsonl
           for q in m1 m2 f1 f2; do cp docs/voices/bench-2026-12-23/samples/q1.7_${q}_s7.mp3 $D/samples/test-qwen17-$q.mp3; done
           python $D/measure.py $D/scores.jsonl $D/passage.txt $D/samples/*.mp3
       - name: Commit results to this branch
         if: always()
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898+github-actions[bot]@users.noreply.github.com"
-          git add $D/samples $D/scores.jsonl; git commit -m "Voice audit: samples and scores" && git push origin "HEAD:${GITHUB_REF_NAME}"
+          git add $D/samples $D/scores.jsonl $D/logs; git commit -m "Voice audit: samples and scores" && git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -23,5 +23,5 @@ for f in files:
     h=1600; db=20*np.log10(np.sqrt((y[:len(y)//h*h].reshape(-1,h)**2).mean(1))+1e-7); s=db[db>db.max()-30]; r['emph_db']=round(float(np.percentile(s,90)-np.percentile(s,20)),1)
     # MOS on 5 fixed 10 s windows across the clip, averaged
     n=10*sr; st=np.linspace(0,len(y)-n,5).astype(int); r['p808']=round(float(np.mean([dnsmos.run(np.clip(y[a:a+n],-1,1),sr)['p808_mos'] for a in st])),2)
-    t=time.time(); xs=[float(np.ravel(U.predict(data=y[a:a+n],sr=sr,num_repetitions=1,verbose=False,num_workers=0,device='cpu'))[0]) for a in st]; r['utmosv2']=round(float(np.mean(xs)),3); r['utmos_sd']=round(float(np.std(xs)),3)
+    t=time.time(); xs=[float(np.ravel(U.predict(data=y[a:a+n],sr=sr,num_repetitions=3,verbose=False,num_workers=0,device='cpu'))[0]) for a in st]; r['utmosv2']=round(float(np.mean(xs)),3); r['utmos_sd']=round(float(np.std(xs)),3)
     print(json.dumps(r),flush=True); open(out,'a').write(json.dumps(r)+'\n'); print('mos s',round(time.time()-t),file=sys.stderr)
