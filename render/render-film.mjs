@@ -21,7 +21,7 @@ import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs"
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
-import { CINEMA_LABEL, cinemaFilter, cinemaFor, cinemaMoments, cinemaOf, cinemaSounds } from "./cinema/cinema-shots.mjs";
+import { cinemaFilter, cinemaFor, cinemaLabel, cinemaMoments, cinemaOf, cinemaSounds } from "./cinema/cinema-shots.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
@@ -1731,7 +1731,7 @@ export async function renderFilm(o) {
         const clip = await fetchClip(String(cinema.url));
         input = ["-i", clip];
         chain.push(cinemaFilter({ frames: v.frames, fps: t.fps, width: t.width, height: t.height }, Number(cinema.seconds) || 5));
-        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(CINEMA_LABEL.toUpperCase(), "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
+        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(cinemaLabel(cinema).toUpperCase(), cinema.today ? "cinema-today" : "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
         mapped = true;
         /** @type {any} */ (stats).cinemaShots = (/** @type {any} */ (stats).cinemaShots ?? 0) + 1;
       } catch (error) {

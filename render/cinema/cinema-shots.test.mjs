@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cinemaFilter, cinemaMoments, cinemaOf, cinemaPlaces, cinemaSounds, placeForTopic } from "./cinema-shots.mjs";
+import { TODAY_LABEL, cinemaFilter, cinemaFor, cinemaLabel, cinemaMoments, cinemaOf, cinemaPlaces, cinemaSounds, placeForTopic, placeId, placeName } from "./cinema-shots.mjs";
+import { autoPlace, findPlace, onUsgs } from "./new-place.mjs";
 import { keepClips } from "./keep.mjs";
 import { applyVisualPlan } from "../visual-plan.mjs";
 
@@ -60,7 +61,47 @@ test("the clips go into the bank, the manifest last, and the shots kept before s
 });
 
 test("shots whose lines come fast follow each other without covering one another", () => {
-  const m = cinemaMoments(place, { clips: { fall: manifest.clips.fall, lake: { ok: true, file: "lake.mp4", seconds: 6 } } }, spoken("the crest of the dam sagged and the reservoir was full"), { url });
+  const m = cinemaMoments(place, { clips: { fall: manifest.clips.fall, lake: { ok: true, file: "lake.mp4", seconds: 6 } } }, spoken("the crest of the dam sagged and the reservoir was full", 10), { url });
   assert.deepEqual(m.map((x) => x.graphic.data.cinema.shot), ["fall", "lake"]);
   assert.ok(m[1].at - m[0].at >= 4.5 - 1e-9 && Math.abs(m[0].at + m[0].seconds - m[1].at) < 1e-9, JSON.stringify(m.map((x) => [x.at, x.seconds])));
+});
+
+test("a line said in the first seconds waits for the next time it is said", () => {
+  const m = cinemaMoments(place, manifest, spoken("the dam was gone and nobody knew why until much later that day when the dam was gone"), { url });
+  assert.equal(m.length, 1);
+  assert.ok(m[0].at > 5, String(m[0].at));
+});
+
+test("a place filmed from its name alone is found by the film's topic and says it is today", async () => {
+  assert.equal(placeName("The St. Francis Dam failure, 1928"), "St. Francis Dam");
+  assert.equal(placeId("St. Francis Dam"), "st-francis-dam");
+  const spec = autoPlace("Quiet Creek Dam", { lat: 40, lon: -110 });
+  const bank = { spec, clips: { arrive: { ok: true, file: "arrive-1.mp4", seconds: 7 } } };
+  /** @type {string[]} */ const asked = [];
+  const from = (/** @type {any} */ r) => /** @type {any} */ (async (/** @type {string} */ u) => { asked.push(u); return r; });
+  const c = await cinemaFor("The Quiet Creek Dam collapse 1931", { bank: "https://b", fetch: from(Response.json(bank)) });
+  assert.match(asked[0], /cinema-quiet-creek-dam/);
+  const m = cinemaMoments(c?.place, c?.manifest, spoken("one day in the spring he drove up a canyon north of the city to look at it", 10), { url });
+  assert.equal(m.length, 1);
+  assert.equal(cinemaLabel(m[0].graphic.data.cinema), TODAY_LABEL);
+  assert.equal(await cinemaFor("The Quiet Creek Dam collapse 1931", { bank: "https://b", fetch: from(new Response("", { status: 404 })) }), null);
+});
+
+test("no shot of the place today stands on a line of the event itself", () => {
+  const spec = autoPlace("Quiet Creek Dam", { lat: 40, lon: -110 });
+  const all = { clips: Object.fromEntries(spec.shots.map((s) => [s.id, { ok: true, file: "a.mp4", seconds: 6 }])) };
+  const said = spoken("then in the dark the dam broke and twelve billion gallons of water roared down the canyon and people died", 20);
+  assert.deepEqual(cinemaMoments(spec, all, said, { url }), []);
+});
+
+test("only ground the free survey covers is filmed, and a silent Wikipedia is not 'no such place'", async () => {
+  assert.ok(onUsgs(34.55, -118.51) && onUsgs(61.2, -149.9) && !onUsgs(46.27, 12.33));
+  const spot = (/** @type {number} */ lat, /** @type {number} */ lon) => /** @type {any} */ (async () => Response.json({ query: { pages: [{ title: "Vajont Dam", coordinates: [{ lat, lon }] }] } }));
+  assert.match((await findPlace("Vajont Dam", { fetch: spot(46.27, 12.33) })).why, /outside the United States/);
+  assert.equal((await findPlace("Vajont Dam", { fetch: spot(40, -110) })).ok, true);
+  const busy = await findPlace("Vajont Dam", { fetch: /** @type {any} */ (async () => new Response("", { status: 429 })), waits: [0] });
+  // Its own fact pack answers first: no question to anyone.
+  const own = await findPlace("St. Francis Dam", { fetch: /** @type {any} */ (async () => { throw new Error("asked"); }) });
+  assert.ok(own.ok && Math.abs((own.spec?.lat ?? 0) - 34.547) < 0.01, own.why);
+  assert.match(busy.why, /did not answer \(HTTP 429\)/);
 });

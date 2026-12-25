@@ -91,6 +91,15 @@ def match(far, near, share):
     return Image.fromarray(np.clip(g * 0.85 + f * 0.15, 0, 255).astype(np.uint8))
 
 
+RELIEF = 100  # metres between low and high ground: under this a place seen from the air is a flat photograph
+
+
+def flat(near):
+    """Why a place nobody planned cannot be filmed from its ground alone, or nothing."""
+    r = float(np.percentile(near, 95) - np.percentile(near, 5))
+    return f"only {r:.0f} m between its low and high ground (needs {RELIEF}); its bridges and buildings are not in the heights" if r < RELIEF else ""
+
+
 def main(spec_file, out, adopt=False):
     s = json.load(open(spec_file))
     os.makedirs(out, exist_ok=True)
@@ -118,3 +127,6 @@ def main(spec_file, out, adopt=False):
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2], adopt="--adopt" in sys.argv)
+    if json.load(open(sys.argv[1])).get("today"):
+        why = flat(np.load(f"{sys.argv[2]}/ground.npz")["near"])
+        if why: raise SystemExit(f"::error::This place is not filmed: {why}.")

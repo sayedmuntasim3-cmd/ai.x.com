@@ -2,12 +2,19 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, Cinema 3D for any place, from its name alone (branch `claude/pensive-hawking-gogriu`)
+
+- **What:** `cinema-3d.yml` with `name: St. Francis Dam` finds the coordinate (our fact packs, then Wikipedia), builds the ground, and three camera moves find their own path over it (`auto_camera.py`). A film with that topic finds the clips in the bank by itself; no code change for a new place. The corner says "The place today · 3D view", and the shots take quiet lines about the land, never the event.
+- **Left out by itself:** places outside the United States (no free USGS ground) and ground with under 100 m of relief, where bridges and buildings come out bent (South Fork 85 m, Silver Bridge 31 m).
+- **A shot whose words are said in a film's first 3 s** now waits for the next time they are said.
+- **Checked:** stills of St. Francis, and its three shots on the right lines of the v5 script. Not proven yet: the finished clips, and a film with them. Not built yet: a new topic asking for its place by itself.
+
 ## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
 
 - **What:** `render/cinema/` builds the real ground of an event (USGS heights and aerial photographs, public domain), puts the structure on it, computes the flood (shallow-water equations) and films it in Blender on free runners: `cinema-3d.yml`, one spec for each place in `engine/data/cinema/`. No model call, no key, no money. First place: Teton Dam, 7 shots, 47 s.
 - **In a film:** a film whose topic is that place shows each shot once, on the line that says it (`render/cinema/cinema-shots.mjs`, through the planned drawings' own door), with "3D RECONSTRUCTION" in the corner, the flood heard under it, and the kit telling the owner to answer Yes to "Altered or synthetic content". The clips live in the bank `cinema-teton-dam`; without them a film is made as before.
 - **Checked:** computed peak about 79,600 m3/s (the script's sources: one to more than two million cubic feet a second, 28,000 to 57,000 m3/s; ours opens in 30 s for the screen, so it is higher; the kit says the timing is shortened). A 30 s test film put the shot on "the crest of the dam sagged" with its label and sound.
-- **Not proven yet:** a whole Teton film with the shots in it.
+- **In a whole film** (run 51775456023, Teton v5, 27 min, on our own models only): 6 of 7 shots on their lines, sound 9.6. The film: 7.5, a draft (pictures 4.5, hook 6, motion 6, safety 0). The breaking of the dam itself was missing: its words are also said in the first second. Fixed in the entry above; not yet seen in a new film.
 
 ## 25 Dec 2026, one picture six times after #703 (claude/pic-distinct, not merged)
 

@@ -43,7 +43,9 @@ def main(spec_file, frames, out):
         os.replace(made, f"{out}/{name}")
         clips[s["id"]] = {"ok": not why, "why": why, "file": name, "seconds": len(files) * step / FPS, "frames": len(files), "bytes": os.path.getsize(f"{out}/{name}")}
         print(s["id"], "ok" if not why else f"LEFT OUT: {why}")
-    json.dump({"place": spec["id"], "title": spec["title"], "clips": clips}, open(f"{out}/manifest.json", "w"), indent=1)
+    # A place filmed from its name alone has no spec in the code: its bank carries what a film needs to place the shots.
+    own = {"spec": {k: spec[k] for k in ("id", "title", "today", "aliases")} | {"shots": [{"id": x["id"], "say": x["say"]} for x in spec["shots"]]}} if spec.get("today") else {}
+    json.dump({"place": spec["id"], "title": spec["title"], **own, "clips": clips}, open(f"{out}/manifest.json", "w"), indent=1)
 
 
 if __name__ == "__main__":

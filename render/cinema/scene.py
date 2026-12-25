@@ -10,6 +10,7 @@ import numpy as np
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import flood as F
+import auto_camera
 
 FPS = 24
 
@@ -345,12 +346,14 @@ def main():
     world(os.path.join(a.dir, look["hdri"]), look)
 
     g = np.load(f"{a.dir}/ground.npz"); half, fh = float(g["half"]), float(g["farHalf"])
+    if isinstance(shot["camera"], str):  # a place filmed from its name alone finds its own path over its own ground
+        shot["camera"] = auto_camera.path(shot["camera"], shot["seconds"], auto_camera.sampler(g["near"], half, g["far"], fh))
     n = 1400
     ax = np.linspace(-half, half, n); X, Y = np.meshgrid(ax, ax)
     nat = F.sample(g["near"], half, X, Y); z, dam = F.with_dam(s, nat, X, Y)
     A, C = F.dam_axes(s, X, Y) if "dam" in s else (X, Y)
     from scipy.ndimage import map_coordinates
-    sn = int(2 * half / s["sim"]["cell"])
+    sn = int(2 * half / s.get("sim", {}).get("cell", 2.5))
     rough0 = F.breach_rough(sn)
     q = (ax + half) / (2 * half) * sn - 0.5
     rough = map_coordinates(rough0, np.meshgrid(q, q, indexing="ij"), order=1, mode="nearest")
@@ -484,7 +487,7 @@ def main():
                 put(patch.data, "wet", map_coordinates(np.where(WC < 30, wetmap, 0), [(PY + half) / cell - 0.5, (PX + half) / cell - 0.5], order=1, mode="nearest"))
             place(drops, spray.p, spray.r); place(cloud, mist.p, mist.radius())
         out = f"{a.out}/{f:05d}.png"; r.filepath = out
-        cloud.hide_render = bool(os.environ.get("NOMIST")) if water else False
+        if water: cloud.hide_render = bool(os.environ.get("NOMIST"))
         T1 = time.time(); bpy.ops.render.render(write_still=True)
         print(f"frame {f} set {T1 - T0:.1f}s render {time.time() - T1:.1f}s", flush=True)
 
