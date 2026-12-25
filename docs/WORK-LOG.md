@@ -17,6 +17,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **Renders** of other shots or places, and storing clips, no longer cancel each other.
 - **Still open:** 23:32 and 25:17 (hearings, money, laws) have no place to film; they need moving pictures of another kind.
 
+## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
+
+- 1928 newsreel: 19 moments of about 5 s became 28, most of them longer. Two rows showed the wrong thing under their words ("car" showed houses, "store" showed the car): fixed. The film's first four minutes are a staged version of the collapse and are not used.
+- 6 moments of the Bureau of Reclamation's Hoover Dam film (public domain), marked as another dam: only for a line that names it. Start, middle and end of all 34 looked at.
+- Not proven: no bank build and no film with them yet; rebuild the St. Francis bank after the merge.
+
 ## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
 
 - **Owner, after watching the Teton film (run 51775456023):** the hook and the retention are bad, and "Internet Archive" stands on the pictures. He is right: the first minute was 6 s of blurred tape, 18.6 s of cards and a tourist film titled "Utah!"; over the whole film only 8 to 27% of each 3 minutes was moving footage. **Our retention score gave that 9.4: do not trust it** (hook team, #697).
