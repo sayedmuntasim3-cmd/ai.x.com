@@ -89,6 +89,14 @@ test("a planned drawing may stand beside one designed card, never beside its own
 test("a moving drawing stays to the end of its sentence, never past 8 s; a settled chart and a designed neighbor are left alone", () => {
   const words = say("the sand rolls along the bottom and the wall slowly gives way under it.", 40);
   const captions = [{ words: words.map((w) => ({ ...w, end: w.start + 0.4 })) }];
+  // In the first 30 s nothing is held.
+  const early = [{ id: "c", type: "card", start: 10, end: 13, frames: 90, graphic: { template: "mechanism" } }, { id: "b", type: "clip", url: "v", start: 13, end: 20, frames: 210 }];
+  assert.equal(stayToSentenceEnd(early, { captions: [{ words: [{ text: "Gone.", start: 9, end: 19 }] }] }).held.length, 0);
+  // Never three cards together: the photo between two cards keeps at least PLAN.keep.
+  const tight = [{ id: "p", type: "card", start: 37, end: 40, frames: 90, graphic: { template: "quote" } }, { id: "c", type: "card", start: 40, end: 43, frames: 90, graphic: { template: "mechanism" } },
+    { id: "b", type: "clip", url: "v", start: 43, end: 45, frames: 60 }, { id: "q", type: "card", start: 45, end: 48, frames: 90, graphic: { template: "datachart" } }];
+  const t = stayToSentenceEnd(tight, { captions: [{ words: [{ text: "Gone.", start: 40, end: 52 }] }] });
+  assert.ok(t.video.some((v) => v.id === "b" && v.end - v.start >= 1.19), JSON.stringify(t.video.map((v) => [v.id, v.start, v.end])));
   const shots = (template) => [{ id: "a", type: "clip", url: "u", start: 35, end: 40, frames: 150 }, { id: "c", type: "card", start: 40, end: 43, frames: 90, graphic: { template } },
     { id: "b", type: "clip", url: "v", start: 43, end: 46, frames: 90 }, { id: "d", type: "clip", url: "w", start: 46, end: 52, frames: 180, sourceIn: 0 }];
   const r = stayToSentenceEnd(shots("mechanism"), { captions });

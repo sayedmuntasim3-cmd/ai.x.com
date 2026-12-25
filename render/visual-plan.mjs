@@ -5,6 +5,7 @@ import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
 
+const HOOK_SECONDS = 30;
 export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8, keep: 1.2, match: 0.8, words: 8 });
 
 const norm = (/** @type {unknown} */ s) => String(s ?? "").toLowerCase().replace(/(\d),(?=\d{3})/g, "$1").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
@@ -133,8 +134,11 @@ export function stayToSentenceEnd(video, o = {}) {
   const out = (video ?? []).map((v) => ({ ...v }));
   const held = /** @type {{ id: string, by: number }[]} */ ([]);
   const plain = (/** @type {any} */ v) => Boolean(v && v.type === "clip" && v.url && !v.graphic && !v.map && !v.chapterTitle && !v.coldOpen && !v.locked && !v.owner);
+  const card = (/** @type {any} */ x) => x?.type === "card" && Boolean(x.graphic);
   for (let i = 0; i < out.length; i += 1) {
     const v = out[i];
+    // The first HOOK_SECONDS are the opening's own.
+    if (Number(v.start) < HOOK_SECONDS) continue;
     if (v.type !== "card" || v.coldOpen || v.chapterTitle || v.locked || !MOVES_TO_THE_END.has(v.graphic?.template) || inOpening(v, out)) continue;
     const s = sentences.find((x) => x.start < v.end && x.end > v.end);
     // The drawing's own sentence: it has been on it for 2 s, or for the whole sentence so far.
@@ -145,6 +149,14 @@ export function stayToSentenceEnd(video, o = {}) {
     const next = out[j];
     if (!plain(next) || next.start >= to) to = Math.min(to, out[j - 1].end);
     else if (next.end - to < PLAN.keep) to = next.end - v.start <= PLAN.most ? next.end : next.end - PLAN.keep;
+    // The last photo before another card stays, if without it more than LAW.cardRun cards would stand together.
+    const last = j - 1, joined = out[j] && card(out[j]) && to >= out[last].end - 0.001;
+    if (joined) {
+      let n = 1;
+      for (let k = i - 1; card(out[k]); k -= 1) n += 1;
+      for (let k = j; card(out[k]); k += 1) n += 1;
+      if (n > LAW.cardRun) to = Math.min(to, out[last].end - PLAN.keep);
+    }
     if (to - v.end < 0.5) continue;
     const gone = out.slice(i + 1).findIndex((w) => w.end > to + 0.001);
     const taken = gone < 0 ? out.length - i - 1 : gone;
