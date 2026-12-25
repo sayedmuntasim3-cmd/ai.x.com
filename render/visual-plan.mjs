@@ -154,8 +154,10 @@ export function stayToSentenceEnd(video, o = {}) {
     while (out[m] && out[m].end <= to + 0.001) m += 1;
     if (m > i + 1 && card(out[m])) {
       let n = 1;
-      for (let k = i - 1; card(out[k]); k -= 1) n += 1;
-      for (let k = m; card(out[k]); k += 1) n += 1;
+      // A sliver under 0.2 s is no picture: a later step gives its time away (film 725 had 3 frames between two cards here).
+      const sliver = (/** @type {any} */ x) => Boolean(x) && x.type !== "card" && x.end - x.start < 0.2;
+      for (let k = i - 1; card(out[k]) || sliver(out[k]); k -= 1) n += card(out[k]) ? 1 : 0;
+      for (let k = m; card(out[k]) || sliver(out[k]); k += 1) n += card(out[k]) ? 1 : 0;
       if (n > LAW.cardRun) to = Math.min(to, out[m - 1].end - PLAN.keep);
     }
     if (to - v.end < 0.5) continue;

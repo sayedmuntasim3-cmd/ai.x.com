@@ -97,6 +97,9 @@ test("a moving drawing stays to the end of its sentence, never past 8 s; a settl
     { id: "b", type: "clip", url: "v", start: 43, end: 45, frames: 60 }, { id: "q", type: "card", start: 45, end: 48, frames: 90, graphic: { template: "datachart" } }];
   const t = stayToSentenceEnd(tight, { captions: [{ words: [{ text: "Gone.", start: 40, end: 52 }] }] });
   assert.ok(t.video.some((v) => v.id === "b" && v.end - v.start >= 1.19), JSON.stringify(t.video.map((v) => [v.id, v.start, v.end])));
+  // A sliver between two cards does not break their run.
+  const sliver = [tight[0], { id: "s", type: "clip", url: "s", start: 40, end: 40.1, frames: 3 }, { ...tight[1], start: 40.1 }, tight[2], tight[3]];
+  assert.ok(stayToSentenceEnd(sliver, { captions: [{ words: [{ text: "Gone.", start: 40, end: 52 }] }] }).video.some((v) => v.id === "b"));
   // The same when the sentence ends just short of the photo's end, which would take the whole photo.
   const u = stayToSentenceEnd(tight, { captions: [{ words: [{ text: "Gone.", start: 40, end: 44.5 }] }] });
   assert.ok(u.video.some((v) => v.id === "b"), JSON.stringify(u.video.map((v) => [v.id, v.start, v.end])));
