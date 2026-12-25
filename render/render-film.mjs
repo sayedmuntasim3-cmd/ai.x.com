@@ -1105,7 +1105,11 @@ export async function guardTimeline(t, o) {
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }
   applySettledEffects(t, log);
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
-  { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { keepSceneCuts(t.video, jw.video); t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
+  /** @type {Map<string, number | null>} */
+  const fileSeconds = new Map();
+  const duration = async (/** @type {string} */ url) => { if (!fileSeconds.has(url)) fileSeconds.set(url, await dlPre(url).then((file) => clipDuration({ file, ffmpeg })).catch(() => null)); return fileSeconds.get(url) ?? null; };
+  for (const v of t.video) if (v.type === "clip" && v.url && !v.still && isVideoUrl(v.url)) await duration(v.url);
+  { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked, lengths: fileSeconds }); if (jw.joined.length) { keepSceneCuts(t.video, jw.video); t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
   { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
   { const nd = drawNumbers(t.video, { fps: t.fps, keep: repicked }); if (nd.drawn.length) { t.video.splice(0, t.video.length, ...nd.video); log(`Numbers drawn as what they count: ${nd.drawn.length} (${nd.drawn.slice(0, 5).map((d) => d.text).join(", ")}).`); } }
   { const np = varyNumberPairs(t.video, { keep: repicked }); if (np.drawn.length) log(`Number cards back to back: ${np.drawn.length} drawn as a callout (${np.drawn.slice(0, 4).join(", ")}).`); }
@@ -1145,9 +1149,7 @@ export async function guardTimeline(t, o) {
     if (st.held.length) { t.video.splice(0, t.video.length, ...st.video); log(`Drawings held to the end of their sentence: ${st.held.length} (+${st.held.reduce((n, x) => n + x.by, 0).toFixed(1)} s; ${st.held.slice(0, 6).map((x) => x.id).join(", ")}).`); }
     /** @type {any} */ (sum).drawingsHeld = st.held.length; }
   // No second of a clip twice (engine/src/own-seconds.mjs): after every pass that sets or moves an in-point.
-  { const lengths = new Map();
-    const duration = async (/** @type {string} */ url) => { if (!lengths.has(url)) lengths.set(url, await dlPre(url).then((file) => clipDuration({ file, ffmpeg })).catch(() => null)); return lengths.get(url); };
-    const own = await ownSeconds(t.video, { duration, fps: t.fps, keep: repicked, bank: wholeBank, lines: o.bankLines ?? [], captions: t.captions, firstSecond: (url, length) => (ARCHIVE_FILM.test(url) ? pastTitles(0, length) : 0), refuse: (u) => bad.has(u) || press.pages.has(u) });
+  { const own = await ownSeconds(t.video, { duration, fps: t.fps, keep: repicked, bank: wholeBank, lines: o.bankLines ?? [], captions: t.captions, firstSecond: (url, length) => (ARCHIVE_FILM.test(url) ? pastTitles(0, length) : 0), refuse: (u) => bad.has(u) || press.pages.has(u) });
     t.video.splice(0, t.video.length, ...own.video);
     const by = (/** @type {string} */ how) => own.changed.filter((c) => c.how === how).length;
     if (own.changed.length || own.left.length) log(`Own seconds: ${own.changed.length + own.left.length} shot(s) would have replayed a clip: ${by("piece")} took another piece, ${by("spare")} a fitting spare, ${by("return")} came back once after three minutes or more, ${by("before") + by("after")} gave their time to the shot beside them; ${own.left.length} stayed (${own.left.slice(0, 6).join(", ")}).`);
