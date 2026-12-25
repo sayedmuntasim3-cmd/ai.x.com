@@ -11,6 +11,7 @@ import { NO_REPEAT_SECONDS, fillMove, spokenOver, topicWords } from "./blank-sho
 import { wearRecord } from "./credit-chips.mjs";
 import { NAMES_LIMIT, quietRank, sentencesOf, showingsOf } from "./named-people.mjs";
 import { namedStructure } from "./picture-ladder.mjs";
+import { STOCK_LIBRARY } from "./topic-banks.mjs";
 
 /**
  * Kinds of built thing: `word` as the voice says it, `record` how a stock record's tags give one away. A reservoir, a spillway or a
@@ -43,8 +44,7 @@ export function filmStructure(narration) {
   return most && most.n >= SAID_ENOUGH ? { family: most.f, name: "" } : null;
 }
 
-/** Libraries of made-to-sell pictures and clips. One list: a bank's own gate (PR #720, assetOnTopic) is to read this one. */
-export const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
+export { STOCK_LIBRARY };
 /** A shot whose picture is a stock library's. @param {any} v */
 export const isStock = (v) => [v?.url, v?.sourcePageUrl, v?.licence].some((u) => STOCK_LIBRARY.test(String(u ?? "")));
 

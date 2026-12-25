@@ -727,8 +727,8 @@ const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype
  */
 const NOT_THE_EVENT = /\b(?:anniversary|commemoration|observance|remembers|montage|collage)\b/i;
 
-/** Libraries of made-to-sell pictures and clips. */
-const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
+/** Libraries of made-to-sell pictures and clips. The one list: own-structure.mjs reads it from here. */
+export const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
 
 /**
  * Whether a bank asset is this topic's own picture. A topic whose name is shared by other things (a hotel chain, a

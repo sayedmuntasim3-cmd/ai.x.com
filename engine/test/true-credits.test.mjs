@@ -4,8 +4,8 @@ import { creditFaults, creditRecord, settleCredits, shotAuthor, wearRecord } fro
 import { finishCredits } from "../src/kit-credits.mjs";
 import { bankFillList, bankMediaResult } from "../src/topic-banks.mjs";
 
-const flood = "https://commons.wikimedia.org/wiki/File:2119_Teton_Flood_(7006177219).jpg";
-const asset = { id: "a", kind: "image", title: "2119 Teton Flood", creator: "Upper Valley Historical Society", credit: "Upper Valley Historical Society — 2119 Teton Flood — Wikimedia Commons — CC BY 2.0", licence: "CC-BY", licenceVersion: "2.0", sourceUrl: flood, file: "a.jpg", source: "wikimedia" };
+const flood = "https://commons.wikimedia.org/wiki/File:2092_Teton_Flood_(6860050564).jpg";
+const asset = { id: "a", kind: "image", title: "2092 Teton Flood", creator: "Upper Valley Historical Society", credit: "Upper Valley Historical Society — 2092 Teton Flood — Wikimedia Commons — CC BY 2.0", licence: "CC-BY", licenceVersion: "2.0", sourceUrl: flood, file: "a.jpg", source: "wikimedia" };
 const bank = bankFillList([asset], "teton-dam");
 const url = bank[0].url;
 

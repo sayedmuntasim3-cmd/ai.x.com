@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, picture team: four finished branches joined (claude/pic-boss4-join)
+
+- Joined: one photograph once in a bank, cards cut to the picture (`scripts/same-picture.mjs`); no stock or other structure under the film's own (`own-structure.mjs`); true titles for the Teton photographs (`bank-captions.mjs`); Deepwater well drawings and Coast Guard pictures, clean-up pictures off lines about the well (`after-pictures.mjs`). One list of stock libraries, in `topic-banks.mjs`.
+- `true-credits.test.mjs` used a Teton photograph that is now left out on purpose (men reading documents); it uses a kept one.
+- No film has been made with this yet. After the merge: rebuild the banks St. Francis, Johnstown, Teton, Deepwater and Old River.
+
 ## 25 Dec 2026, BOSS 2: Teton field test (voice 727, run 51737397457) = 8.3, 8.0 without the four counted scores
 
 - Before (721): 7.9 / 7.0. Animation 2 -> 7.4, motion 8.1, sync 10, sound 9.6; still low: pictures 4.7, hook 6, retention 6, thumbnail 6.9. Not Ready. By eye (picture team, 40 shots): 10 right, 15 weak, 15 wrong; the film ran before #707-#713.
