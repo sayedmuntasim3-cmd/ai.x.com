@@ -5,15 +5,15 @@ export const QWEN_JISAN_ID = "zupona-qwen-jisan";
  * The Voice page's library, cut and re-ranked on 24 Dec 2026 (docs/voices/bench-2026-12-23/VOICE-RANKING.md).
  * score = UTMOSv2 naturalness (machine only, 1-5), the mean of two passages; noise is about 0.1-0.2, so close scores are a tie.
  * measured = the same two passages (wer: the first one; the second holds dates the recogniser writes in digits).
- * Order: best score first, except that the owner's own pick (the signature Jisan) leads the male list.
+ * Order: best score first after the owner's own picks (signature Jisan and Maya). Scores remain measurements, not owner rankings.
  * Previews are public/voices/<id>.mp3. All-rounders preview conversation style.
  * @typedef {{ id: string, name: string, gender: "female" | "male", rank: number, score: number | null, character: { en: string, bn: string }, measured: { wer: number, pitchMovement: number, medianHz: number, wpm: number } | null }} LibraryVoice
  * @type {Readonly<Record<"female" | "male", readonly LibraryVoice[]>>}
  */
 export const VOICE_LIBRARY = Object.freeze({
   female: Object.freeze([
-    { id: "zupona-narrator-rim", name: "Rim", gender: /** @type {const} */ ("female"), rank: 1, score: 3.71, character: { en: "All-rounder · warm and expressive", bn: "সব ধরনের লেখা · উষ্ণ ও প্রাণবন্ত" }, measured: { wer: 0.041, pitchMovement: 8.8, medianHz: 172, wpm: 165 } },
-    { id: "zupona-narrator-f2", name: "Ember", gender: /** @type {const} */ ("female"), rank: 2, score: 3.67, character: { en: "Dramatic · rich and low", bn: "নাটকীয় · গভীর ও সমৃদ্ধ" }, measured: { wer: 0.041, pitchMovement: 8.6, medianHz: 171, wpm: 148 } },
+    { id: "zupona-narrator-f2", name: "Maya", gender: /** @type {const} */ ("female"), rank: 1, score: 3.67, character: { en: "Dramatic · rich and low", bn: "নাটকীয় · গভীর ও সমৃদ্ধ" }, measured: { wer: 0.041, pitchMovement: 8.6, medianHz: 171, wpm: 148 } },
+    { id: "zupona-narrator-rim", name: "Rim", gender: /** @type {const} */ ("female"), rank: 2, score: 3.71, character: { en: "All-rounder · warm and expressive", bn: "সব ধরনের লেখা · উষ্ণ ও প্রাণবন্ত" }, measured: { wer: 0.041, pitchMovement: 8.8, medianHz: 172, wpm: 165 } },
     { id: "zupona-narrator-f3", name: "Wren", gender: /** @type {const} */ ("female"), rank: 3, score: 3.66, character: { en: "Storyteller · young", bn: "গল্পকার · তরুণ" }, measured: { wer: 0.053, pitchMovement: 7.8, medianHz: 177, wpm: 146 } },
   ]),
   male: Object.freeze([
@@ -57,11 +57,11 @@ const documentary = Object.freeze({
 /** @param {readonly LibraryVoice[]} list @param {string} id */
 const kept = (list, id) => /** @type {LibraryVoice} */ (list.find((v) => v.id === id));
 /**
- * The Voice page's visible list: exactly these four in the owner's order (24 Dec 2026: "no voice but these"), three male and one
- * female, kept as they sound. Every other voice keeps its recipe, preview and id for old jobs and films, but is not
+ * The Voice page's visible list: exactly these five in the owner's order (25 Dec 2026: Maya approved as first female),
+ * three male and two female, kept as they sound. Maya is the unchanged former Ember voice / ID. Every other voice keeps its recipe, preview and id for old jobs and films, but is not
  * offered and not accepted for a new voice. A new voice joins only with the owner's yes.
  */
 export const TEXT_VOICE_LIBRARY = Object.freeze({
-  female: Object.freeze([Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-rim"), rank: 1 })]),
+  female: Object.freeze([Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-f2"), rank: 1 }), Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-rim"), rank: 2 })]),
   male: Object.freeze([documentary, Object.freeze({ ...kept(VOICE_LIBRARY.male, "zupona-narrator-jisan"), rank: 2 }), Object.freeze({ ...EMON_VOICE, rank: 3 })]),
 });
