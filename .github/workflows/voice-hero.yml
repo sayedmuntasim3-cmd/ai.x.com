@@ -55,9 +55,9 @@ jobs:
             if [[ "$JOB" == slow-* ]]; then ffmpeg -v error -y -i "$ref" -af rubberband=tempo=0.86:formant=preserved -ar 24000 -ac 1 slow.flac && mv slow.flac "$ref"; fi
             bash render/documentary-voice-setup.sh
             python -m pip install -q faster-whisper==1.2.1 soundfile
-          elif [[ "$JOB" == cast-* ]]; then
+          elif [[ "$JOB" == cast-* && "$JOB" != cast-warm-* ]]; then
             bash render/documentary-voice-setup.sh
-          elif [[ "$JOB" == warm-* ]]; then
+          elif [[ "$JOB" == warm-* || "$JOB" == cast-warm-* ]]; then
             bash render/documentary-voice-setup.sh
             python -m pip install -q faster-whisper==1.2.1 soundfile
             ffmpeg -v error -y -i render/warm-voice/reference.wav -ar 24000 -ac 1 render/voices/documentary-reference.flac   # this checkout only
@@ -98,7 +98,7 @@ jobs:
             mkdir -p out; for d in pool/*/; do [ -f "$d/sample.mp3" ] || { echo "$d: its recipe could not be made"; continue; }; ffmpeg -v error -y -i "$d/sample.mp3" -ar 24000 -ac 1 "out/$(basename "$d").wav"; done; ls out
           elif [[ "$JOB" == cast-* ]]; then
             IFS=- read -r _ persona seed tempo takes <<< "$JOB"
-            ref="docs/voices/hero-2026-12-24/$persona-$seed.flac"; [[ "$persona" == doc ]] && ref=render/voices/documentary-reference.flac
+            ref="docs/voices/hero-2026-12-24/$persona-$seed.flac"; [[ "$persona" == doc || "$persona" == warm ]] && ref=render/voices/documentary-reference.flac
             node local/research/voice-hero/cast.mjs "$ref" "0.$tempo" "local/research/voice-hero/$PASSAGE" "${takes/_/,}" out
           elif [[ "$JOB" == site-* ]]; then
             id="${JOB#site-}"; mkdir -p out; cp "local/research/voice-hero/$PASSAGE" text.txt

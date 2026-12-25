@@ -29,6 +29,8 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, round 5b done (`round5b.jsonl`, 35 rows). His warm woman A: mos 3.99, ce 6.53, 177 wpm, only 3.6 st of pitch movement: the strongest woman not on any picker.
+  No unused Kokoro blend (best male-K 3.75) and no other Phonon voice (best Trevor 3.72) comes near the Qwen voices (3.9-4.1). Round 6: the director's method on warm A.
 - 25 Dec, the director's method measured (`round5-directed.jsonl`), whole passage, every word right: New Documentary 172 -> 152 wpm, emphasis 9.9 -> 11.7 dB, pitch 9.0 -> 9.3 st,
   mos 4.10 -> 4.07 (same). Man m03-203 162 -> 153 wpm, emphasis 9.7 -> 10.8, mos 3.96 -> 3.97. Woman f04-200 159 -> 150, 10.7 -> 11.2, 3.91 -> 3.87. f10-201 fell to 3.67: out.
   Human narrators: 121-149 wpm, emphasis median 10.5 dB. So the method moves a voice toward them at no loss in the naturalness mark.
