@@ -29,6 +29,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, round 7 so far: **man m02-203 is alive on every reading** (4 seeds: 8.4-10.0 st inside a phrase, 1.6-2.1 from phrase to phrase, loudness 1.1-1.7, pauses varied 0.5; two human
+  narrators 5.9-11.1 / 2.5-2.7 / 1.5-1.6), 160 Hz, so light, mos 3.81-3.89. m02-209 (same persona, a public radio storyteller) is alike. So round 9 designs women on that persona.
+  Women so far: f18-320 6.6 / 1.9 / 2.1; the voice-audit session's design f1 is also lively (7.6). The owner wants men AND women AND the old favourites decided together.
 - 25 Dec, **the owner's new order (full trust, no more questions):** I choose which voices stay, by what works on YouTube; the chosen ones go on the landing page, the rest leave the
   landing page and the whole platform. Not "thick" voices: he asks how many YouTubers have one (our 943 comments agree: praise for "calm" 53, "deep" 5; human narrators of the niche
   sit at 137 Hz, New Documentary at 88). He says I ruined New Documentary: my directed clip did, the live voice was never changed. Round 8 reads `spoken.txt` with every live voice.

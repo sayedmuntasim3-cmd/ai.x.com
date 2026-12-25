@@ -1,1 +1,1 @@
-{"round": "8", "jobs": ["read-doc", "site-zupona-narrator-jisan", "site-zupona-phonon-easton", "site-zupona-narrator-f2", "site-zupona-narrator-rim", "site-zupona-narrator-1", "site-zupona-qwen-jisan"], "seeds": "0-0", "passage": "spoken.txt"}
+{"round": "9", "jobs": ["qwen-f19", "qwen-f20", "qwen-f21", "qwen-f05", "qwen-f18"], "seeds": "400-423", "passage": "spoken.txt"}
