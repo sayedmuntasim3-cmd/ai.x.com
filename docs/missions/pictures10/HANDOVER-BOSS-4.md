@@ -60,7 +60,7 @@ St. Francis Dam, Boss 2 makes it, after #704. Script `docs/voices/v5/25-st-franc
 "the St. Francis Dam collapsed." Look at its plan by eye before the render is judged. This film measures today's work for the first time.
 
 ## The owner's own pictures (v3)
-128 scenes, 222 pictures, 108 clips of exactly 10 s, for Johnstown and Deepwater; files are with the owner. He should make only the test
+128 scenes, 222 pictures, 108 clips of exactly 10 s, for Johnstown and Deepwater; files are with the owner and in `commission-v3/` beside this file (the texts in the seat branch may be older). He should make only the test
 batch: 1B first 2 scenes, 1A first 5, 5B first 2, then a Drive link. Then: judge the quality, seat them, PR the seating code. Down 12's
 extra Deepwater scenes come after that.
 
@@ -76,3 +76,7 @@ owner one approval.
 - Do not subscribe to PR activity: every preview comment woke the boss and re-read the whole chat. Look once when there is a reason.
 - Few workers, sonnet, one report each, archived when done. No new worker while one can finish the task.
 - Short outputs; no whole files; no repeated checks.
+
+## Tools (beside this file, `tools/`)
+`node tools/pv.cjs <url>` opens `/` and `/studio/` in a browser (expect the "Private beta" key page, 200, errors []). `python3 tools/sheetbank.py <topic>`
+makes one sheet of 48 real photographs of a stored bank. `sheet727.py` makes a sheet of 40 film shots with the words spoken under them (paths inside to adapt).
