@@ -88,6 +88,12 @@ jobs:
         timeout-minutes: 10
         run: bash .github/scripts/install.sh ffmpeg || echo "::warning::ffmpeg could not be installed; the owner's clips are skipped."
 
+      # The official reports: pdfimages takes their photographs, pdftoppm their drawings. The runner has neither, so no bank held a
+      # report figure (the Deepwater bank of 24 Dec: "pdfimages (poppler-utils) is not installed").
+      - name: Install poppler (the investigation reports' pictures)
+        timeout-minutes: 10
+        run: bash .github/scripts/install.sh poppler-utils || echo "::warning::poppler could not be installed; report pictures are left out."
+
       - name: Sign in with GitHub's own identity (no stored studio key)
         id: oidc
         run: |
