@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026: St. Francis field test (750), and why its cuts went soft (branch `claude/modest-johnson-fh6ou8`)
+
+- **Film 750, run 51828715207:** 8.4, and 7.8 without the four counted lines (Teton 727: 8.3 / 8.0). Low: pictures 4.6 (35% distinct), animation 3.9 (17% against 35-55%), motion 6. Not Ready.
+- **Found:** 34 of 57 transitions were lost. The film was taken for a travel film (its script says river, canyon, map), and that style never flashes and turns every whip into a slide. Teton v5 and Old River v5 would have had the same.
+- **Fixed:** a motion style for the studio's own niche (`engine/src/motion.mjs`, "engineering"); rivers and maps no longer decide a film about what was built there. Replayed on the two films' own edit plans: 36 of 57 lost becomes 0, and 0 of 60 on Teton. All 13 v3-v5 scripts now get it. Not yet seen in a film.
+- **For a fair reading:** the run was past the day's share of self-tests, so outside eyes were off when its pictures were chosen.
+- **Seen by eye, for the picture team:** a bear at 11:40, and a modern crane site standing for the 1920s at 5:40 and 27:45.
+
 ## 25 Dec 2026, the morning the dam broke, filmed shot by shot (branch `claude/pensive-hawking-gogriu`)
 
 - **Measured on the owner's Teton film (run 51775456023):** 49% stills, 20% moving footage, 28% cards that hardly move (change per quarter second 0.3, footage 5.8). Three stretches of 76 to 99 s had no moving picture at all: 10:39 (the leak itself, the tensest minute), 23:32, 25:17.
