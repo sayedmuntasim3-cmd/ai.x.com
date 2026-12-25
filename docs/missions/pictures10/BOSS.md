@@ -2,6 +2,9 @@
 
 ## 25 Dec, 04:20 UTC: one boss again
 - By the owner's order the other boss session stopped; this one leads alone. Its waits are taken over (the five bank builds).
+- Owner's order (25 Dec, 04:15 UTC): FIRST a field test: one whole film with everything merged, judged on every dimension (Teton, voice 727, run by BOSS 2). Improve what fails,
+  then start the next jobs together. Keep two sessions, but each runs as many tasks at once as is safe (background tasks, subagents), failed ones are restarted from where they stopped;
+  a session near its limit is replaced by an identical one that goes on from its notes.
 - Down 3 is open again on `claude/pic-d3-own-pictures`: own pictures for Silver Bridge, then Old River. No other Down (limit: two sessions).
 
 ## Newest (true where older lines differ)
