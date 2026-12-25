@@ -1135,7 +1135,7 @@ const neighbourPicture = (video, i, tried, who) => [-1, 1, -2, 2, -3, 3].map((d)
  */
 function applyNamedPeople(t, o) {
   const r = keepNamesTrue(t.video, { captions: t.captions, bank: o.bank ?? [], bad: o.bad, refuse: o.refuse, accept: o.accept, put: (v, e) => holdBankPicture(v, e) });
-  if (!r.under) return;
+  if (!r.under && !r.changed.length) return;
   o.log(`Named people: ${r.under} shot(s) under ${r.people.length} named person(s), ${r.rollShots} under a reading of the dead; ${r.changed.length} showed other people and took a quiet picture (${r.changed.slice(0, 8).map((x) => `${x.id} "${x.from.slice(0, 30)}" -> "${x.to.slice(0, 30)}"`).join("; ")}), ${r.left.length} found none free (${r.left.slice(0, 6).map((x) => x.id).join(", ")}).`);
   if (o.sum) o.sum.namedPeople = { under: r.under, changed: r.changed.length, left: r.left.length };
 }

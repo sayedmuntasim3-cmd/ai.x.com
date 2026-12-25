@@ -157,6 +157,28 @@ export function quietChoices({ v, who, dead, line }, o) {
 /** Does the shot's own record already allow it under these names? @param {{ v: any, who: string[], dead: boolean }} shot */
 export const trueUnderNames = ({ v, who, dead }) => (dead ? [0, 1, 2].includes(quietRank(v)) || (recordNames(v, who) && !NAME_LIST.test(recordText(v))) : !showsPeople(v) || recordNames(v, who));
 
+/** A public office-holder as the subject of a picture: named at the start of its title or caption. */
+const OFFICE = /^.{0,40}?\b(President|Vice President|Prime Minister|Senator|Governor|Secretary(?: of (?:the )?\p{Lu}\p{Ll}+)?) +((?:\p{Lu}[\p{L}.'’-]* +){0,2}\p{Lu}[\p{L}'’-]+)/u;
+
+/**
+ * Shots showing an office-holder while neither the line nor the one before or after it names them or their office: a known
+ * face under somebody else's blame (Deepwater film 726, SC0205-1.2: President Obama under "What failed was the willingness").
+ * @param {any[]} video @param {any[]} captions @param {Map<string, any>} records bank entries by url
+ */
+export function officialsOffTheirLines(video, captions, records) {
+  const sentences = sentencesOf(captions);
+  return video.filter((v) => PICTURED.has(String(v.type)) && v.url).flatMap((v) => {
+    const found = [v.sourceTitle, records.get(String(v.url))?.caption, v.eyes?.sees].map((t) => OFFICE.exec(String(t ?? ""))).find(Boolean);
+    if (!found) return [];
+    const heard = sentences.map((s, i) => i).filter((i) => Math.min(Number(v.end), sentences[i].end) - Math.max(Number(v.start), sentences[i].start) > 0);
+    if (!heard.length) return [];
+    const around = sentences.slice(Math.max(0, heard[0] - 1), heard[heard.length - 1] + 2).map((s) => s.text).join(" ");
+    const office = found[1].split(" of ")[0], surname = found[2].split(" ").pop() ?? found[2];
+    if (whole(surname).test(around) || new RegExp(`\\b${office}\\b`, "i").test(around)) return [];
+    return [{ v, who: [], dead: false, official: true, line: heard.map((i) => sentences[i].text).join(" ") }];
+  });
+}
+
 /**
  * The last check on the finished plan: every shot under a named person is judged by the pictures' own words, a wrong one takes
  * a quiet picture of the bank. What the words do not say the eyes look for (render/last-look.mjs).
@@ -170,9 +192,10 @@ export function keepNamesTrue(video, o) {
   const out = { under: shots.length, rollShots: shots.filter((x) => x.dead).length, changed: /** @type {any[]} */ ([]), left: /** @type {any[]} */ ([]), people };
   const at = timesShown(video);
   const records = new Map((o.bank ?? []).map((e) => [urlOf(e), e]));
-  for (const shot of shots) {
+  const officials = officialsOffTheirLines(video, o.captions, records).filter((x) => !shots.some((y) => y.v === x.v));
+  for (const shot of [...shots, ...officials]) {
     // A bank picture's caption is part of its own words; the shot carries only the title.
-    if (trueUnderNames({ ...shot, v: { caption: records.get(String(shot.v.url))?.caption, ...shot.v } })) continue;
+    if (!(/** @type {any} */ (shot).official) && trueUnderNames({ ...shot, v: { caption: records.get(String(shot.v.url))?.caption, ...shot.v } })) continue;
     const v = shot.v;
     // Truth first: a quiet picture seen a moment ago is better than other people under this name.
     const pick = quietChoices(shot, { ...o, at, again: true })[0];

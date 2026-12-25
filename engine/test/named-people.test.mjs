@@ -83,3 +83,16 @@ test("another first name before the surname is another person", () => {
   for (const title of ["Mike Williams testifies", "Technician Williams", "Williams at the hearing"]) assert.equal(recordNames({ sourceTitle: title }, who), true, title);
   assert.equal(recordNames({ sourceTitle: "President Barack Obama speaks" }, ["President Obama"]), true);
 });
+
+test("an office-holder's picture leaves a line that does not speak of them", () => {
+  const captions = (t) => [{ words: t.split(" ").map((w, i) => ({ text: w, start: i * 0.4, end: i * 0.4 + 0.4 })) }];
+  const bank = [{ url: "o.jpg", title: "P050210PS-0167", caption: "President Barack Obama listens during a briefing." }, { url: "s.jpg", title: "Sunset over calm water", caption: "" }];
+  const run = (line) => {
+    const video = [{ id: "a", type: "clip", url: "o.jpg", sourceTitle: "P050210PS-0167", start: 0, end: 2 }];
+    keepNamesTrue(video, { captions: captions(line), bank, put: (v, e) => { v.url = e.url; v.sourceTitle = e.title; } });
+    return video[0].url;
+  };
+  assert.equal(run("What failed was the willingness to believe them."), "s.jpg");
+  assert.equal(run("The President came to the coast that week."), "o.jpg");
+  assert.equal(run("Obama came to the coast that week."), "o.jpg");
+});
