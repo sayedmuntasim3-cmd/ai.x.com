@@ -133,7 +133,8 @@ export function projectPoint(layer, lat, lon) {
 
 /**
  * An SVG map centred on a place.
- * @param {{ lat: number, lon: number, width: number, height: number, spanDeg?: number }} o
+ * `lit` draws the land of a place at sea like a lit country.
+ * @param {{ lat: number, lon: number, width: number, height: number, spanDeg?: number, lit?: boolean }} o
  */
 export function mapSvg(o) {
   const span = o.spanDeg ?? 34;
@@ -150,12 +151,13 @@ export function mapSvg(o) {
   const lines = [];
   for (let g = Math.ceil(view[0] / 10) * 10; g <= view[2]; g += 10) lines.push(`M${px([g, view[1]])}L${px([g, view[3]])}`);
   for (let g = Math.ceil(view[1] / 10) * 10; g <= view[3]; g += 10) lines.push(`M${px([view[0], g])}L${px([view[2], g])}`);
+  const sea = !home && o.lit === true;
   const land = countries().filter(near).filter((c) => c !== home).map(path).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${o.width}" height="${o.height}" viewBox="0 0 ${o.width} ${o.height}">`
     + `<defs><radialGradient id="sea" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#11252a"/><stop offset="1" stop-color="#070f11"/></radialGradient></defs>`
     + `<rect width="100%" height="100%" fill="url(#sea)"/>`
     + `<path d="${lines.join("")}" stroke="#ffffff" stroke-opacity="0.06" stroke-width="${stroke}" fill="none"/>`
-    + `<path d="${land}" fill="#1a2a23" stroke="#3b5a4a" stroke-width="${stroke}" stroke-linejoin="round" fill-rule="evenodd"/>`
+    + `<path d="${land}" fill="${sea ? "#26402f" : "#1a2a23"}" stroke="${sea ? "#bef264" : "#3b5a4a"}" stroke-width="${sea ? stroke * 2.4 : stroke}" stroke-linejoin="round" fill-rule="evenodd"/>`
     + (home ? `<path d="${path(home)}" fill="#26402f" stroke="#bef264" stroke-width="${stroke * 2.4}" stroke-linejoin="round" fill-rule="evenodd"/>` : "")
     + `<g transform="translate(${o.width / 2},${o.height / 2})"><circle r="${o.height * 0.085}" fill="none" stroke="#bef264" stroke-opacity="0.22" stroke-width="${stroke * 2}"/><circle r="${o.height * 0.05}" fill="#bef264" fill-opacity="0.12" stroke="#bef264" stroke-opacity="0.45" stroke-width="${stroke * 2}"/><circle r="${o.height * 0.016}" fill="#bef264" stroke="#ffffff" stroke-width="${stroke * 2.5}"/></g>`
     + `</svg>`;

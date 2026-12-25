@@ -15,12 +15,13 @@
  *   options: --voice <SC0001.mp3 ...> --music <M01.mp3 ...> --sfx <SND-FX-01.mp3 ...> --width 1920 --height 1080 --fps 30 --work .render --font /path/font.ttf
  */
 import { creditFaults, creditRecord, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
-import { cropStill } from "./crop-still.mjs";
+import { cropOffPicture, cropStill } from "./crop-still.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
+import { CINEMA_LABEL, cinemaFilter, cinemaFor, cinemaMoments, cinemaOf, cinemaSounds } from "./cinema/cinema-shots.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
@@ -52,12 +53,13 @@ import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindo
 import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
-import { holdOverCards, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
+import { contentBox, holdOverCards, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../engine/src/voice-moments.mjs";
 import { spawn, execFile } from "node:child_process";
+import { finished } from "node:stream/promises";
 import { createHash } from "node:crypto";
 import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
@@ -505,7 +507,10 @@ export function notMediaType(v) {
 export async function streamToFile(res, file, cap, onData) {
   if (!res.body) throw new Error("the answer has no body");
   const out = createWriteStream(file);
-  out.on("error", () => {});
+  // Settles once, when the file is written and closed or when writing it failed, however early: a full disk used to leave the wait for
+  // "drain" or "close" unanswered for ever, with nothing left to keep the process alive, and a plan ended in the middle (exit 13).
+  const written = finished(out);
+  written.catch(() => {});
   let n = 0;
   try {
     const reader = res.body.getReader();
@@ -515,12 +520,15 @@ export async function streamToFile(res, file, cap, onData) {
       onData?.();
       n += value.length;
       if (n > cap) { await reader.cancel(); throw Object.assign(new Error(`the file is over the ${cap / 1e6} MB limit`), { fatal: true }); }
-      if (!out.write(value)) await new Promise((r) => out.once("drain", r));
+      if (!out.write(value)) await Promise.race([new Promise((r) => out.once("drain", r)), written]);
+      if (out.errored) await written;
     }
-    await new Promise((r, j) => { out.once("error", j); out.end(r); });
+    out.end();
+    await written;
     return n;
   } catch (e) {
-    await new Promise((r) => { out.once("close", r); out.destroy(); });
+    out.destroy();
+    await written.catch(() => {});
     try { unlinkSync(file); } catch { /* nothing to remove */ }
     throw e;
   }
@@ -1199,6 +1207,14 @@ export async function renderFilm(o) {
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
   // The script's planned drawings come first: the planner, the joins and the explain pass work around them.
+  if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).cinema) {
+    const c = /** @type {any} */ (t).cinema;
+    const pv = applyVisualPlan(t.video, { moments: cinemaMoments(c.place, c.manifest, t.captions, { url: (f) => c.base + f }) }, { captions: t.captions, fps: t.fps });
+    t.video.splice(0, t.video.length, ...pv.video);
+    delete /** @type {any} */ (t).cinema;
+    /** @type {any} */ (t).sfx = [...(t.sfx ?? []), ...cinemaSounds(t.video)];
+    log(`3D reconstructions: ${pv.placed.length} on their lines (${pv.placed.map((x) => `${x.at.toFixed(0)} s "${x.quote}"`).join("; ")})${pv.left.length ? `, ${pv.left.length} left (${pv.left.map((x) => `"${x.quote}": ${x.why}`).join("; ")})` : ""}.`);
+  }
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).visualPlan) {
     const pv = applyVisualPlan(t.video, /** @type {any} */ (t).visualPlan, { captions: t.captions, fps: t.fps });
     t.video.splice(0, t.video.length, ...pv.video);
@@ -1405,7 +1421,7 @@ export async function renderFilm(o) {
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 24, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 25, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1465,7 +1481,7 @@ export async function renderFilm(o) {
       const donor = neighbourPicture(t.video, i, tried, under.get(v.id));
       if (!donor) return false;
       tried.add(String(donor.url));
-      warnings.push(`${v.id}: its own picture could not be downloaded (${error instanceof Error ? error.message.slice(0, 160) : error}); the picture of ${donor.id} is held, moving.`);
+      warnings.push(`${v.id}: its own picture could not be ${/** @type {any} */ (error)?.black ? "used" : "downloaded"} (${error instanceof Error ? error.message.slice(0, 160) : error}); the picture of ${donor.id} is held, moving.`);
       v.url = donor.url;
       holdPicture(v, donor, "held: its own picture could not be used");
       input = [];
@@ -1479,7 +1495,17 @@ export async function renderFilm(o) {
       try {
         // A photograph: framed once over a blurred copy of itself (so a portrait or odd shape fills the frame),
         // then moved slowly (push in, pull out or pan, in turn) so it lives on screen like footage.
-        const raw = v.crop ? await cropStill(await fetchClip(v.url), v.crop, dirs.cards, ffmpeg) : await fetchClip(v.url); // W13: a figure / line / detail framing
+        const whole = await fetchClip(v.url);
+        if (v.crop) {
+          const page = await grayOf(whole, { ffmpeg }).catch(() => null);
+          if (page && cropOffPicture(contentBox(page.gray, page.w, page.h), v.crop)) {
+            warnings.push(`${v.id}: the framing fell on the page's paper under the picture; the whole picture is shown.`);
+            delete v.crop; delete v.docMoment; delete v.highlight; delete v.framing;
+            if (v.frame === "print") delete v.frame;
+            if (v.style === "paper") delete v.style;
+          }
+        }
+        const raw = v.crop ? await cropStill(whole, v.crop, dirs.cards, ffmpeg) : whole; // W13: a figure / line / detail framing
         // Stage 3: a still that would be shown soft (enlarged to fill, a cut-out detail, a soft scan) is first enlarged by the
         // platform's own upscaler (render/sharpen); a sharp picture, or any failure, keeps its own pixels.
         const src = await sharpenStill(raw, { dir: dirs.cards, width: Math.round(t.width * 1.25), height: Math.round(t.height * 1.25), log });
@@ -1488,7 +1514,9 @@ export async function renderFilm(o) {
         if (look && !v.crop && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
         // W3 round 2: a still that is almost all black (an unexposed film-negative frame with a Kodak edge print, run 50332059096: SC0046-1,
         // SC0047-2, SC0056-1 = 11 "black or empty" stretches) gives way to the next ranked picture, like a night clip does. A dark photograph with a real bright part stays.
-        if (look && spares.length && darkStill(look.frames?.[0])) throw Object.assign(new Error(`the picture is almost black (median brightness ${look.frames?.[0]?.luma})`), { black: true });
+        // With no spare left the picture beside it is held instead: Deepwater run 51662354523 kept a night photograph
+        // that drew 5 s of nearly black screen. The owner's own picture and the opening shot are never swapped here.
+        if (look && (spares.length || !v.coldOpen && !v.fileHash && v.licence !== OWNER_LICENCE && neighbourPicture(t.video, i, tried, under.get(v.id))) && darkStill(look.frames?.[0])) throw Object.assign(new Error(`the picture is almost black (median brightness ${look.frames?.[0]?.luma})`), { black: true });
         // Its colour cast, taken back to the film's one white (render/white-balance.mjs); a picture the owner supplied keeps its own colours; a toned print is shown grey below and needs none.
         const grey = gradeAsArchive(v) && !v.colourised && isToned(look?.frames?.[0]) && (await oneTint(src, ffmpeg));
         const white = grey || ownColour(v) ? "" : whiteFilter(await measureCast({ file: src, still: true, ffmpeg }));
@@ -1708,6 +1736,20 @@ export async function renderFilm(o) {
     }
     // BIG-5 Part 2: every card the plan designs is counted, drawn or not, so the report shows planned vs drawn.
     if (type === "card" && !mapped) { const g = graphicFor(v, { counterParts }); if (g && !g.alpha) stats.designedPlanned += 1; }
+    // Cinema 3D: the filmed reconstruction of the event (render/cinema/), its own colours, said to be one in the corner.
+    const cinema = designed && !mapped ? cinemaOf(v) : null;
+    if (cinema) {
+      try {
+        const clip = await fetchClip(String(cinema.url));
+        input = ["-i", clip];
+        chain.push(cinemaFilter({ frames: v.frames, fps: t.fps, width: t.width, height: t.height }, Number(cinema.seconds) || 5));
+        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(CINEMA_LABEL.toUpperCase(), "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
+        mapped = true;
+        /** @type {any} */ (stats).cinemaShots = (/** @type {any} */ (stats).cinemaShots ?? 0) + 1;
+      } catch (error) {
+        warnings.push(`${v.id}: the 3D reconstruction could not be fetched (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
+      }
+    }
     // BIG-9: a mechanism shot shows its rendered 3D reconstruction when one rendered and passed the animation
     // check (render/three-d/qc.mjs). When none exists, or it failed, the flat drawing below is drawn exactly as
     // before: the film never loses a shot to a missing clip, and never shows a blank.
@@ -2307,7 +2349,7 @@ export async function renderFilm(o) {
   const synth = needsSynth ? await synthSounds(join(dirs.audio, "synth"), ffmpeg) : {};
   const sfxFiles = { ...synth, ...effects };
   // An ambience the script asks for without a recording becomes synthesised room tone, never dead silence.
-  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !effects[e.token]).map((e) => e.token))];
+  const roomTone = [...new Set((t.sfx ?? []).filter((e) => e.kind === "bed" && !(/** @type {any} */ (e).timed && synth[/** @type {keyof typeof synth} */ (e.token)]) && !effects[e.token]).map((e) => e.token))];
   for (const token of roomTone) sfxFiles[token] = synth["AUTO-ROOM"];
   if (roomTone.length) warnings.push(`Ambience without a recording, played as synthesised room tone: ${roomTone.sort().join(", ")}.`);
   const sounds = (t.sfx ?? []).filter((e) => sfxFiles[e.token]);
@@ -2357,7 +2399,7 @@ export async function renderFilm(o) {
    * @param {typeof sounds} events @param {number} start @param {number} samples
    */
   async function scenePiece(events, start, samples) {
-    const key = hash({ sfx: events.map((e) => [e.token, resolve(String(sfxFiles[e.token])), e.kind, Math.round((e.start - start) * 1000)]), quiet: silences.map((w) => [w.start, w.end]), samples });
+    const key = hash({ sfx: events.map((e) => [e.token, resolve(String(sfxFiles[e.token])), e.kind, Math.round((e.start - start) * 1000), ...(/** @type {any} */ (e).timed ? [e.end] : [])]), quiet: silences.map((w) => [w.start, w.end]), samples });
     const out = join(dirs.audio, `s-${key}.wav`);
     if (existsSync(out)) return out;
     /** @type {string[]} */
@@ -2368,7 +2410,13 @@ export async function renderFilm(o) {
       const file = /** @type {string} */ (sfxFiles[e.token]);
       // Synthesised edit sounds sit a little lower than the script's own effects, so they support rather than shout.
       const gain = (AUTO_GAIN[/** @type {keyof typeof AUTO_GAIN} */ (e.token)] ?? 0.45) * (/** @type {any} */ (e).under ? UNDER_SPEECH_GAIN : 1);
-      if (e.kind === "bed") {
+      if (/** @type {any} */ (e).timed) {
+        // A sound that belongs to one shot (the flood under its reconstruction): there with the picture, gone with it.
+        const ms = Math.max(0, Math.round((e.start - start) * 1000)), seconds = Math.max(0.2, e.end - Math.max(start, e.start));
+        inputs.push("-stream_loop", "-1", "-i", file);
+        chains.push(`[${i}:a]aresample=${SAMPLE_RATE},aformat=channel_layouts=stereo,atrim=0:${seconds.toFixed(3)},afade=t=in:d=0.25,afade=t=out:st=${Math.max(0, seconds - 0.5).toFixed(3)}:d=0.5,volume=0.11,adelay=${ms}:all=1[s${i}]`);
+      }
+      else if (e.kind === "bed") {
         // The bed runs at a low level, and goes quiet where the film holds its breath before a reveal.
         inputs.push("-stream_loop", "-1", "-i", file);
         chains.push(`[${i}:a]aresample=${SAMPLE_RATE},aformat=channel_layouts=stereo,volume='${quietExpression(silences, 0.12, { offset: start })}':eval=frame[s${i}]`);
@@ -2802,6 +2850,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!canonical && placePoints.length) /** @type {any} */ (timeline).mapPoints = placePoints;
   // The script's planned drawings (voice-film.mjs puts the file in the run folder) travel with the timeline.
   if (!canonical && args.run && existsSync(join(args.run, "visual-plan.json"))) /** @type {any} */ (timeline).visualPlan = JSON.parse(readFileSync(join(args.run, "visual-plan.json"), "utf8"));
+  // Cinema 3D: a film about a place that has filmed reconstructions shows each on the line that names it (render/cinema/cinema-shots.mjs).
+  if (!canonical && process.env.ZUPONA_CINEMA !== "off") {
+    const topic = [filmInfo.topic, filmInfo.film?.topic, filmInfo.about?.topic, process.env.TOPIC].find((x) => String(x ?? "").trim());
+    /** @type {any} */ (timeline).cinema = await cinemaFor(topic, { log: (l) => console.log(l) });
+  }
   if (timeline.timing) console.log(`timing: ${timeline.timing.plannedSeconds} s planned, ${timeline.timing.fittedSeconds} s fitted to the voice (${timeline.timing.stretched} scenes longer, ${timeline.timing.shortened} shorter)`);
   console.log(`look: ${look}`);
   if (!canonical && oneTrack && typeof args.words === "string") {

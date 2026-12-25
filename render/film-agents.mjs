@@ -19,7 +19,7 @@
  * nothing there is loosened. All the numbers below are new checks, none replaces a threshold of the critic.
  */
 import { spawn } from "node:child_process";
-import { voidMask } from "./picture-taste.mjs";
+import { drawnBorder, voidMask } from "./picture-taste.mjs";
 import { matchGate, pictureAudit } from "../engine/src/picture-engine.mjs";
 import { finishReport } from "../engine/src/finish-report.mjs";
 import { designedEventNear } from "./designed-events.mjs";
@@ -108,6 +108,8 @@ function fit(xs, ys) {
  */
 export function tiltOf(gray, w, h) {
   const mask = voidMask(gray, w, h);
+  // The dark of a night picture has edges too (a ladder, a flame): only a drawn ground makes a picture "tilted".
+  if (!drawnBorder(gray, mask, w, h)) return { tilted: false, slope: 0, side: "" };
   /** @type {{ side: string, pos: number[], run: number[] }[]} */
   const edges = [
     { side: "left", pos: [], run: [] }, { side: "right", pos: [], run: [] }, { side: "top", pos: [], run: [] }, { side: "bottom", pos: [], run: [] },
@@ -408,6 +410,21 @@ const STOP = new Set("the a an and or but of to in on at for with from by as is 
 /** @param {string} t */
 const stem = (t) => t.toLowerCase().replace(/[^a-z ]+/g, " ").split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w)).map((w) => w.replace(/(?:ing|ed|es|s)$/, ""));
 
+/** Words of place and posture ("standing beside", "spread across") name nothing, so they cannot say which part of the story a picture is from. */
+const PLACING = new Set("across along amid around beside behind between near through toward against above below stand stands standing spread spreading show shows showing visible with".split(" "));
+
+/**
+ * A plan finding "this shot shows <its brief>" holds only while a picture is on screen for that shot: a shot that became a
+ * drawn card, or was joined into its neighbour, shows nothing of the brief (16 of 20 such blocks on Deepwater and Johnstown
+ * were on a card, a gone shot or a picture the words above do not describe).
+ * @param {any[]} findings the plan's shot findings @param {any[]} video the film's shots
+ */
+export function onScreen(findings, video) {
+  if (!video?.length) return findings;
+  const pictured = new Set(video.filter((v) => v.url).map((v) => String(v.id).replace(/(?:\.(?:\d+|r))+$/, "")));
+  return findings.filter((f) => f.code !== "critic.pictureOutOfPlace" || pictured.has(String(f.shot)));
+}
+
 /**
  * A picture of the Moon on the lines about the launch: the shot's subject words appear in no sentence near it, but are
  * said somewhere far away in the film (more than `far` seconds). That picture belongs to another part of the story.
@@ -431,7 +448,7 @@ export function storyPlace(shots, lines, o = {}) {
   let checked = 0;
   for (const s of shots) {
     if (!s.subject || ["title", "card", "black", "kinetic-type", "quote", "timeline", "document"].includes(String(s.type)) || s.rung === "R1") continue;
-    const mine = new Set(stem(String(s.subject)));
+    const mine = new Set(stem(String(s.subject).split(/[^A-Za-z]+/).filter((w) => !PLACING.has(w.toLowerCase())).join(" ")));
     if (!mine.size) continue;
     checked += 1;
     const here = spoken.filter((l) => l.end > s.start - near && l.start < s.end + near);

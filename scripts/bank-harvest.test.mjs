@@ -1,3 +1,4 @@
+import { printedPage } from "./bank-card.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import {
   chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf , oldestFirst, keepStored } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -517,6 +518,7 @@ test("box 3: a file whose own category or archive series names the event is bank
 
 // W10d: the NIST landing page links the NBSIR only by DOI; the DOI is followed and accepted only when it is a PDF.
 import { doiPdf } from "./build-bank.mjs";
+import { assetOnTopic } from "../engine/src/topic-banks.mjs";
 test("doiPdf follows a DOI to the PDF, and refuses one that is not a PDF", async () => {
   const html = '<a href="https://doi.org/10.6028/NBS.IR.82-2465A">DOI</a><a href="http://dx.doi.org/https://doi.org/10.6028/NBS.IR.82-2465A">x</a>';
   const pdf = async () => ({ ok: true, url: "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir82-2465A.pdf", headers: new Headers({ "content-type": "application/pdf" }), body: null });
@@ -626,4 +628,94 @@ test("a build the deadline cut never replaces a bigger bank", () => {
   assert.equal(keepStored({ assets: 385 }, 267, false), false);
   assert.equal(keepStored({ assets: 100 }, 267, true), false);
   assert.equal(keepStored(undefined, 0, true), false);
+});
+
+test("a cut build is weighed by usable pictures, not by files", () => {
+  const topic = { id: "johnstown-flood", title: "Johnstown Flood", mustSay: ["johnstown"], others: ["Oil City"] };
+  const stored = [{ title: "Johnstown ruins 1889" }, { title: "Some other town" }, { title: "Johnstown street", kindOnly: true }, { title: "A card of nothing" }];
+  assert.equal(usableCount(stored, topic), 1);
+  const fresh = usableCount([{ title: "Johnstown stone bridge" }, { title: "Johnstown depot" }], topic);
+  assert.equal(keepStored({ assets: 385 }, fresh, true), true, "the stored manifest unread: the file count decides");
+  assert.equal(keepStored({ assets: 385, usable: usableCount(stored, topic) }, fresh, true), false, "two real beat four files");
+  assert.equal(keepStored({ assets: 4, usable: 3 }, fresh, true), true);
+});
+
+test("another story of the same place, a ceremony and a montage are not the event", () => {
+  const on = (title, year = "", topic = "oroville-dam") => assetOnTopic({ title, year }, topic);
+  assert.equal(on("A gold dredge at work, Oroville", "1905"), false);
+  assert.equal(on("Oroville cemetery", "1933"), false);
+  assert.equal(on("Oroville Dam spillway damage", "2017"), true);
+  assert.equal(on("Oroville Dam spillway damage"), true);
+  assert.equal(on("Vajont Dam 60th Anniversary (8062016)", "2023", { mustSay: [] }), false);
+  assert.equal(on("1963 Events montage 16-grid version", "", { mustSay: [] }), false);
+  assert.equal(on("HAER CA-298 (sheet 1 of 18) - Los Angeles Aqueduct", "", "st-francis-dam"), false);
+  assert.equal(on("HAER CA-298 (sheet 14 of 18) - Los Angeles Aqueduct", "", "st-francis-dam"), true);
+});
+
+// Down 3 (25 Dec): pictures cut out of public-domain reports, listed as data (engine/data/report-pictures.json).
+import { pickAssets, reportPicks } from "./build-bank.mjs";
+import { BANK_TOPICS } from "../engine/src/topic-banks.mjs";
+test("a listed report picture names its page and its report, passes the topic's wall, and is nobody else's", async () => {
+  const topic = BANK_TOPICS.find((t) => t.id === "silver-bridge");
+  const rows = await reportPicks("silver-bridge");
+  const assets = pickAssets({ ...topic, picks: rows });
+  assert.ok(assets.length >= 30);
+  assert.equal(new Set(assets.map((a) => a.id)).size, assets.length);
+  assert.equal(new Set(assets.map((a) => a.sourceUrl)).size, assets.length);
+  for (const a of assets) {
+    assert.match(a.fileUrl, /#page=\d+$/);
+    assert.equal(a.source, "report");
+    assert.ok(a.crop.length === 4 && a.crop[0] < a.crop[2] && a.crop[1] < a.crop[3], a.title);
+    assert.ok(assetOnTopic(a, topic), a.title);
+  }
+  assert.equal(assetOnTopic({ title: "Gallipolis, Ohio, main street 1943" }, topic), false, "another town");
+  assert.equal(assetOnTopic({ title: "Eyebar bridge over another river" }, topic), false, "another bridge");
+  assert.deepEqual(await reportPicks("no-such-topic"), []);
+});
+
+import { capElsewhere } from "./build-bank.mjs";
+test("another structure of the story cannot drown a subject that has pictures of its own", () => {
+  const own = Array.from({ length: 40 }, (_, i) => ({ id: `own${i}` }));
+  const other = Array.from({ length: 50 }, (_, i) => ({ id: `m${i}`, elsewhere: "Morganza Spillway" }));
+  const list = [...own, ...other];
+  assert.equal(capElsewhere(list, new Set(["m49"])), 37);
+  assert.equal(list.length, 53);
+  assert.ok(list.some((a) => a.id === "m49"), "a hand-picked one stays");
+  const poor = [...own.slice(0, 5), ...other];
+  assert.equal(capElsewhere(poor), 0, "a subject with little of its own keeps them");
+});
+
+test("Teton's report pictures: their own wall, a sideways page marked for turning", async () => {
+  const topic = BANK_TOPICS.find((t) => t.id === "teton-dam");
+  const assets = pickAssets({ ...topic, picks: await reportPicks("teton-dam") });
+  assert.ok(assets.length >= 50);
+  assert.equal(new Set(assets.map((a) => a.id)).size, assets.length);
+  for (const a of assets) assert.ok(assetOnTopic(a, topic), a.title);
+  assert.ok(assets.some((a) => /#page=413&turn=90$/.test(a.fileUrl)));
+  assert.ok(assets.some((a) => /#page=412$/.test(a.fileUrl)), "an upright page is not turned");
+});
+
+test("teton dam refuses the 1872 survey views and the old paintings of another Teton River", () => {
+  assert.equal(assetOnTopic({ title: "1872 View on the Teton River. Teton County, Wyoming. 1872.", year: "1872" }, "teton-dam"), false);
+  assert.equal(assetOnTopic({ title: "Beggar's Dance, Mouth of Teton River" }, "teton-dam"), false);
+  assert.equal(assetOnTopic({ title: "Teton Dam embankment under construction, April 1975", year: "1975" }, "teton-dam"), true);
+});
+
+/** A 360x480 page: paper, then what `draw` puts on it. @param {(set: (x: number, y: number, v: number) => void) => void} draw */
+const page = (draw) => { const g = Buffer.alloc(360 * 480, 230); draw((x, y, v) => { g[y * 360 + x] = v; }); return g; };
+
+test("a page of print is told from a drawing and from a photograph on a page", () => {
+  const text = page((set) => { for (let line = 0; line < 30; line += 1) for (let x = 40; x < 320; x += 8) for (let dy = 0; dy < 5; dy += 1) for (let dx = 0; dx < 4; dx += 1) set(x + dx, 40 + line * 13 + dy, 20); });
+  const drawing = page((set) => { for (let x = 20; x < 340; x += 1) { set(x, 60, 20); set(x, 400, 20); } for (let y = 60; y < 400; y += 1) { set(20, y, 20); set(339, y, 20); } });
+  const photo = page((set) => { for (let y = 100; y < 300; y += 1) for (let x = 60; x < 300; x += 1) set(x, y, 90); });
+  assert.equal(printedPage(text), true);
+  assert.equal(printedPage(drawing), false);
+  assert.equal(printedPage(photo), false);
+  assert.equal(printedPage(page(() => {})), true);
+  assert.equal(printedPage(Buffer.alloc(360 * 480, 15)), false, "a night view is not paper");
+});
+
+test("the owner's library files are not counted as usable pictures", () => {
+  const real = { title: "Teton Dam breaking, June 1976", year: "1976" };
+  assert.equal(usableCount([real, { ...real, library: "owner" }], "teton-dam"), 1);
 });

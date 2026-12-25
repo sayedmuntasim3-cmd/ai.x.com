@@ -242,10 +242,10 @@ export const BANK_TOPICS = Object.freeze([
     year: "1973",
     place: "Louisiana",
     // Other structures the story names: their pictures belong under the lines that name them (topic-gate.mjs).
-    others: ["Bonnet Carre Spillway", "Morganza Spillway"],
+    others: ["Bonnet Carre Spillway", "Morganza Spillway", "Atchafalaya River", "Morgan City"],
     things: ["control structure", "spillway", "floodgates", "levee", "river flood", "hydroelectric station", "meander map"],
-    commonsCategories: ["Category:Old River Control Structure", "Category:Morganza Spillway", "Category:Bonnet Carré Spillway", "Category:Atchafalaya River", "Category:Great Mississippi Flood of 1927", "Category:2011 Mississippi River floods in Louisiana", "Category:2019 Mississippi River floods", "Category:Morgan City, Louisiana"],
-    commonsQueries: ["Old River Control Structure", "Morganza Spillway", "Old River Lock Louisiana", "Atchafalaya River aerial", "Bonnet Carre Spillway", "1927 Mississippi flood Louisiana", "Harold Fisk Mississippi meander map", "2011 Mississippi flood Morganza", "Sidney A. Murray hydroelectric station", "Atchafalaya Basin", "Morgan City Louisiana floodwall", "Henry Miller Shreve"],
+    commonsCategories: ["Category:Old River Control Structure", "Category:Morganza Spillway", "Category:Bonnet Carré Spillway", "Category:Atchafalaya River", "Category:Great Mississippi Flood of 1927", "Category:2011 Mississippi River floods in Louisiana", "Category:2019 Mississippi River floods"],
+    commonsQueries: ["Old River Control Structure", "Morganza Spillway", "Old River Lock Louisiana", "Atchafalaya River aerial", "Bonnet Carre Spillway", "1927 Mississippi flood Louisiana", "Harold Fisk Mississippi meander map", "2011 Mississippi flood Morganza", "Sidney A. Murray hydroelectric station", "Morgan City Louisiana floodwall", "Henry Miller Shreve"],
     nasaQueries: ["Atchafalaya River", "Morganza Spillway", "Mississippi River flood Louisiana", "Bonnet Carre Spillway", "Atchafalaya delta"],
     locQueries: ["Mississippi River flood 1927 Louisiana", "Atchafalaya River", "Old River Louisiana levee", "Henry Shreve"],
     footageQueries: [],
@@ -253,7 +253,7 @@ export const BANK_TOPICS = Object.freeze([
     mustSay: ["old river control", "old river lock", "old river low sill", "old river, la", "sidney a. murray", "morganza", "bonnet carr", "atchafalaya", "turnbull's bend", "henry miller shreve", "henry m. shreve", "harold fisk", "fisk map", "fisk meander", "1927 mississippi", "mississippi flood of 1927", "flood of 1927", "great mississippi flood", "1973 mississippi", "2011 mississippi", "mississippi river flood", "morgan city", "simmesport"],
     // Looked at one by one (23 Dec 2026, bank run 51281594826): meeting room and close-ups of officials, a clip that opens on a
     // rocket, a whole-coast space shot with the spacecraft in it, a repeat of another frame, a map with modern red circles.
-    refuse: ["17 june 2024 - 2", "17 june 2024 - 3", "17 june 2024 - 4", "land changes in atchafalaya bay", "apalachicola seen from gemini", "atchafalaya basin near patterson", "john lyons atchafalaya"],
+    refuse: ["sanborn", "census enumeration", "warbler", "sherburne wma", "street view", "day beacon", "boats and houseboats", "basketball", "17 june 2024 - 2", "17 june 2024 - 3", "17 june 2024 - 4", "land changes in atchafalaya bay", "apalachicola seen from gemini", "atchafalaya basin near patterson", "john lyons atchafalaya"],
     // Second pass (23 Dec 2026), each looked at: figures out of the US Army Corps of Engineers' own reports on the Internet
     // Archive (Old River Control, 1981, a public library scan) and Library of Congress
     // 1927 photographs marked "no known restrictions". [id, file, page, year, crop x0 y0 x1 y1, title, caption]
@@ -442,7 +442,10 @@ export const BANK_TOPICS = Object.freeze([
     // Its live bank of 23 Dec 2026 held 269 files: "San Francisquito" plants, Saint Francis schools, streets of Seoul. 49 were its own.
     mustSay: ["st. francis dam", "st francis dam", "saint francis dam", "st. francis abutment", "francisquito canyon", "william mulholland", "los angeles aqueduct", "santa paula, calif", "santa clara river, calif", "santa clara valley", "owens river", "owens valley", "owens lake"],
     // Seen in the trial sheet of 24 Dec: the 1940s Manzanar camp, a cinder cone, a reservoir with cows, Edison's Big Creek plant, moraines.
-    refuse: ["enlistment", "manzanar", "relocation center", "fossil falls", "cinder cone", "crowley lake", "edison, calif", "glacial"],
+    refuse: ["enlistment", "manzanar", "relocation center", "fossil falls", "cinder cone", "crowley lake", "edison, calif", "glacial",
+      // 25 Dec, live sheet: a modern subdivision, a view from the space station, another reservoir, and 10 of 48 were construction
+      // detail drawings of the aqueduct (sheets 2 and 14, the route and the dams, stay).
+      "shangri-la", "iss035", "from iss", "dry canyon reservoir", "ca-298 (sheet 1 of", "ca-298 (sheet 3 of", "ca-298 (sheet 4 of", "ca-298 (sheet 5 of", "ca-298 (sheet 6 of", "ca-298 (sheet 7 of", "ca-298 (sheet 8 of", "ca-298 (sheet 9 of", "ca-298 (sheet 10 of", "ca-298 (sheet 11 of", "ca-298 (sheet 12 of", "ca-298 (sheet 13 of", "ca-298 (sheet 15 of", "ca-298 (sheet 16 of", "ca-298 (sheet 17 of"],
     things: ["concrete dam", "canyon", "flood", "aqueduct", "abutment"],
     commonsCategories: ["Category:St. Francis Dam", "Category:Los Angeles Aqueduct", "Category:William Mulholland"],
     commonsQueries: ["St Francis Dam", "St Francis Dam failure 1928", "St Francis Dam ruins", "San Francisquito Canyon dam", "Santa Clara River flood 1928", "William Mulholland", "Los Angeles Aqueduct 1928", "St Francis Dam Tombstone", "Santa Paula flood 1928"],
@@ -490,7 +493,8 @@ export const BANK_TOPICS = Object.freeze([
     year: "1976",
     place: "Teton River, Idaho",
     mustSay: ["teton dam", "teton river", "teton flood", "rexburg", "sugar city, id", "wilford, id"],
-    refuse: ["grand teton"],
+    since: 1960,
+    refuse: ["grand teton", "mouth of teton", "mouth of the teton", "autumn prairie"],
     things: ["earthen dam", "piping", "reservoir", "breach", "loess core"],
     commonsCategories: ["Category:Teton Dam", "Category:Teton Dam failure"],
     commonsQueries: ["Teton Dam", "Teton Dam failure 1976", "Teton Dam breach", "Rexburg Idaho flood 1976", "Teton River Idaho", "Bureau of Reclamation Teton Dam", "Teton Dam construction 1975", "Teton Dam reservoir"],
@@ -505,13 +509,15 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["silver bridge", "point pleasant bridge", "gallipolis bridge", "eyebar bridge"],
     year: "1967",
     place: "Point Pleasant, West Virginia",
-    mustSay: ["silver bridge", "point pleasant", "gallipolis", "kanauga", "eyebar", "silver memorial"],
-    refuse: ["point pleasant beach", "point pleasant, n.j", "point pleasant, new jersey"],
+    // Not "gallipolis" (another town) and not "eyebar" (every other eyebar bridge): run 51610008922 kept 22 of Gallipolis.
+    mustSay: ["silver bridge", "point pleasant", "kanauga", "silver memorial"],
+    // Looked at (25 Dec, run 51723588842): other places of the same name, another bridge, and 1943 farm and family scenes of the town.
+    refuse: ["point pleasant beach", "point pleasant, n.j", "point pleasant, new jersey", "bucks county", "hickory run", "clermont county", "mothman", "hi carpenter", "c.c. lewis", "fergusen", "porcelain frog", "long underwear", "small child", "moose temple", "sun bath", "chicken", "marietta manufacturing", "lt boat", "coast guardsm", "grand canyon", "boro", "moody branch", "boy with drag", "dragging the soil", "puppy", "kitten", "farm land", "cow barn", "pilot's wheel"],
     things: ["suspension bridge", "eyebar", "chain", "rocker tower", "Ohio River"],
-    commonsCategories: ["Category:Silver Bridge", "Category:Point Pleasant, West Virginia"],
-    commonsQueries: ["Silver Bridge Point Pleasant", "Silver Bridge collapse 1967", "Point Pleasant West Virginia bridge", "eyebar chain suspension bridge", "Silver Memorial Bridge", "Gallipolis Ohio bridge", "Ohio River Point Pleasant"],
+    commonsCategories: ["Category:Silver Bridge"],
+    commonsQueries: ["Silver Bridge Point Pleasant", "Silver Bridge collapse 1967", "Point Pleasant West Virginia bridge", "Silver Memorial Bridge", "Ohio River Point Pleasant"],
     nasaQueries: [],
-    locQueries: ["Point Pleasant West Virginia", "Gallipolis Ohio", "Ohio River"],
+    locQueries: ["Point Pleasant West Virginia", "Silver Bridge collapse"],
     footageQueries: ["suspension bridge river", "river traffic dusk", "steel chain link close up"],
   },
   {
@@ -541,6 +547,9 @@ export const BANK_TOPICS = Object.freeze([
     year: "2017",
     place: "Oroville, California",
     mustSay: ["oroville", "feather river", "hyatt power"],
+    // 25 Dec, live sheet: 1904 gold dredges, riffles in British Columbia, a temple, an orange tree and the old Bidwell Bar footbridge.
+    since: 1960,
+    refuse: ["atlin", "gold dredg", "pond dredg", "dredging lands", "hydraulic mine", "mining equipment", "temple", "orange tree", "tollhouse", "original bidwell bar", "historic bidwell", "near belden"],
     things: ["spillway", "weir", "reservoir", "erosion", "Feather River"],
     commonsCategories: ["Category:Oroville Dam", "Category:Lake Oroville"],
     commonsQueries: ["Oroville Dam", "Oroville Dam spillway damage 2017", "Lake Oroville", "Oroville emergency spillway", "Feather River Oroville", "Oroville evacuation 2017", "Oroville spillway repair 2018"],
@@ -607,6 +616,26 @@ export const BANK_TOPICS = Object.freeze([
     // Another Johnstown; a 1950s diner postcard and a Civil War handbill that only share the name.
     refuse: ["johnstown, n.y", "johnstown, n. y", "johnstown, new york", "tops diner", "amalgamationists"],
     things: ["earthen dam", "spillway", "flood wave", "Stone Bridge", "South Fork club"],
+    // Quiet pictures with no person in them (looked at one by one), for the lines that name somebody; a film showed photographs twice.
+    picks: [
+      ["jf-canal-1845", "https://tile.loc.gov/image-services/iiif/master:pnp:cph:3c30000:3c34000:3c34800:3c34838u/full/!2400,2400/0/default.jpg", "https://www.loc.gov/pictures/item/2004679022/", "1895", [0.085, 0.11, 0.925, 0.87], "The Pennsylvania Canal aqueduct at Johnstown, 1845", "An aqueduct on the old Pennsylvania Canal at Johnstown as it looked in 1845 (print of about 1895).", "G. W. Storm, Library of Congress"],
+      ["jf-portage-tunnel", "https://tile.loc.gov/storage-services/master/pnp/habshaer/pa/pa3600/pa3694/photos/131473pu.tif", "https://www.loc.gov/pictures/item/pa3694.photos.131473p/", "1965", [0.04, 0.06, 0.955, 0.935], "Staple Bend Tunnel above Johnstown", "The sealed west portal of the Staple Bend Tunnel of the Allegheny Portage Railroad, on the canal route above Johnstown, photographed for the Historic American Engineering Record.", "Historic American Engineering Record"],
+      ["jf-skew-arch", "https://tile.loc.gov/storage-services/master/pnp/habshaer/pa/pa3600/pa3693/photos/142680pu.tif", "https://www.loc.gov/pictures/item/pa3693.photos.142680p/", "1965", [0.17, 0.215, 0.82, 0.79], "Skew Arch Bridge of the Portage Railroad", "The stone Skew Arch Bridge of the Allegheny Portage Railroad, the canal route across the mountains to Johnstown, photographed in 1965.", "Historic American Engineering Record"],
+      ["jf-smith-shop", "https://tile.loc.gov/storage-services/master/pnp/habshaer/pa/pa2200/pa2288/photos/356642pu.tif", "https://www.loc.gov/pictures/item/pa2288.photos.356642p/", "1987", [0.025, 0.06, 0.945, 0.94], "Cambria Iron Company blacksmith shop", "The Cambria Iron Company's octagonal blacksmith shop in Johnstown, built about 1864, photographed in 1987.", "Historic American Engineering Record"],
+      ["jf-steam-hammer", "https://tile.loc.gov/storage-services/master/pnp/habshaer/pa/pa2200/pa2288/photos/356655pu.tif", "https://www.loc.gov/pictures/item/pa2288.photos.356655p/", "1987", [0.04, 0.055, 0.955, 0.965], "A steam hammer at Cambria Iron", "A five ton steam hammer of about 1885 in the Cambria Iron Company's blacksmith shop, Johnstown, photographed in 1987.", "Historic American Engineering Record"],
+      ["jf-axle-forge", "https://tile.loc.gov/storage-services/master/pnp/habshaer/pa/pa3000/pa3029/photos/358221pu.tif", "https://www.loc.gov/pictures/item/pa3029.photos.358221p/", "1987", [0.025, 0.05, 0.945, 0.945], "Forges inside the Cambria Iron works", "Axle forges inside the merchant mill of the Cambria Iron Company in Johnstown, photographed in the 1980s.", "Historic American Engineering Record"],
+      ["jf-cambria-stereo", "https://tile.loc.gov/storage-services/master/pnp/stereo/1s00000/1s08000/1s08800/1s08889u.tif", "https://www.loc.gov/pictures/item/2017651294/", "1870", [0.075, 0.07, 0.49, 0.93], "The Cambria Iron Works before the flood", "The Cambria Iron Works in Johnstown seen across the river, a stereograph made between 1860 and 1880.", "W. T. Purviance, Library of Congress"],
+      ["jf-cambria-1888", "https://tile.loc.gov/storage-services/master/pnp/cph/3b30000/3b34000/3b34500/3b34502u.tif", "https://www.loc.gov/pictures/item/2002716598/", "1888", [0.01, 0.015, 0.99, 0.985], "The Cambria Iron Works, 1888", "The Cambria Iron Works and Johnstown the year before the flood, a picture copyrighted in 1888.", "Library of Congress"],
+      ["jf-stone-bridge-today", "https://tile.loc.gov/storage-services/master/pnp/habshaer/pa/pa3700/pa3723/photos/361971pu.tif", "https://www.loc.gov/pictures/item/pa3723.photos.361971p/", "1999", [0.025, 0.055, 0.93, 0.94], "The stone railroad bridge at Johnstown today", "The Pennsylvania Railroad's stone bridge over the Conemaugh River at Johnstown, its original arches still standing, photographed in 1999.", "Historic American Engineering Record"],
+      ["jf-sanborn-01", "https://tile.loc.gov/image-services/iiif/service:gmd:gmd382m:g3824m:g3824jm:g3824jm_g077421886:07742_1886-0001/full/pct:40/0/default.jpg", "https://www.loc.gov/item/sanborn07742_001/?sp=1", "1886", [0.03, 0.03, 0.97, 0.97], "Map of Johnstown and its boroughs, 1886", "The index sheet of a fire insurance map of Johnstown and its boroughs between the rivers, February 1886.", "Sanborn Map Company, Library of Congress"],
+      ["jf-sanborn-04", "https://tile.loc.gov/image-services/iiif/service:gmd:gmd382m:g3824m:g3824jm:g3824jm_g077421886:07742_1886-0004/full/pct:40/0/default.jpg", "https://www.loc.gov/item/sanborn07742_001/?sp=4", "1886", [0.03, 0.03, 0.97, 0.97], "Main and Locust Streets, Johnstown, 1886", "Fire insurance map of Johnstown around Main and Locust Streets, house by house, 1886.", "Sanborn Map Company, Library of Congress"],
+      ["jf-sanborn-06", "https://tile.loc.gov/image-services/iiif/service:gmd:gmd382m:g3824m:g3824jm:g3824jm_g077421886:07742_1886-0006/full/pct:40/0/default.jpg", "https://www.loc.gov/item/sanborn07742_001/?sp=6", "1886", [0.03, 0.03, 0.97, 0.97], "Johnstown's houses by the river, 1886", "Fire insurance map of the closely built houses beside the river in Johnstown, 1886.", "Sanborn Map Company, Library of Congress"],
+      ["jf-sanborn-07", "https://tile.loc.gov/image-services/iiif/service:gmd:gmd382m:g3824m:g3824jm:g3824jm_g077421886:07742_1886-0007/full/pct:40/0/default.jpg", "https://www.loc.gov/item/sanborn07742_001/?sp=7", "1886", [0.03, 0.03, 0.97, 0.97], "Main Street and the park, Johnstown, 1886", "Fire insurance map of the shops on Main Street and the park in Johnstown, 1886.", "Sanborn Map Company, Library of Congress"],
+      ["jf-sanborn-08", "https://tile.loc.gov/image-services/iiif/service:gmd:gmd382m:g3824m:g3824jm:g3824jm_g077421886:07742_1886-0008/full/pct:40/0/default.jpg", "https://www.loc.gov/item/sanborn07742_001/?sp=8", "1886", [0.03, 0.03, 0.97, 0.97], "Washington Street and the railroad, Johnstown, 1886", "Fire insurance map of Washington Street and the railroad beside the Conemaugh River in Johnstown, 1886.", "Sanborn Map Company, Library of Congress"],
+      ["jf-sanborn-10", "https://tile.loc.gov/image-services/iiif/service:gmd:gmd382m:g3824m:g3824jm:g3824jm_g077421886:07742_1886-0010/full/pct:40/0/default.jpg", "https://www.loc.gov/item/sanborn07742_001/?sp=10", "1886", [0.03, 0.03, 0.97, 0.97], "Cambria Iron offices at the river, Johnstown, 1886", "Fire insurance map of the Cambria Iron Company's offices and houses at the Conemaugh River, Johnstown, 1886.", "Sanborn Map Company, Library of Congress"],
+      ["jf-sanborn-11", "https://tile.loc.gov/image-services/iiif/service:gmd:gmd382m:g3824m:g3824jm:g3824jm_g077421886:07742_1886-0011/full/pct:40/0/default.jpg", "https://www.loc.gov/item/sanborn07742_001/?sp=11", "1886", [0.03, 0.03, 0.97, 0.97], "Works and houses along the Conemaugh, 1886", "Fire insurance map of the fire brick works and houses along the Conemaugh River, Johnstown, 1886.", "Sanborn Map Company, Library of Congress"],
+      ["jf-sanborn-13", "https://tile.loc.gov/image-services/iiif/service:gmd:gmd382m:g3824m:g3824jm:g3824jm_g077421886:07742_1886-0013/full/pct:40/0/default.jpg", "https://www.loc.gov/item/sanborn07742_001/?sp=13", "1886", [0.03, 0.03, 0.97, 0.97], "Mills and a tannery on the Conemaugh, 1886", "Fire insurance map of the woolen mill, flour mill and tannery along the Conemaugh River, Johnstown, 1886.", "Sanborn Map Company, Library of Congress"],
+    ],
     commonsCategories: ["Category:Johnstown Flood", "Category:South Fork Dam"],
     commonsQueries: ["Johnstown Flood 1889", "South Fork Dam", "Lake Conemaugh", "Johnstown Pennsylvania 1889", "Stone Bridge Johnstown flood", "South Fork Fishing and Hunting Club", "Johnstown Flood National Memorial", "Conemaugh River"],
     nasaQueries: [],
@@ -651,6 +680,12 @@ export function topicSeed(id) {
 const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype|isotype|lectotype|syntype)\b|\b(?:herd|stud)[ -]?book\b|\b(?:account|animal|cattle) ledger\b/i;
 
 /**
+ * A title that says the picture is of remembering, not of the event: a ceremony, or a grid of many events. (25 Dec: 12 of 48 Vajont
+ * pictures were soldiers and bands at the 60th anniversary, one a 16-picture montage of the year 1963.) The title only.
+ */
+const NOT_THE_EVENT = /\b(?:anniversary|commemoration|observance|remembers|montage|collage)\b/i;
+
+/**
  * Whether a bank asset is this topic's own picture. A topic whose name is shared by other things (a hotel chain, a
  * common word) lists `mustSay`: the asset's OWN record (title, caption, description, source page, categories; never
  * the keywords the builder copies from the seed) must say one of them. A topic without `mustSay` keeps every asset.
@@ -662,7 +697,11 @@ export function assetOnTopic(asset, topic) {
   if (asset?.library === "owner") return true;
   // A specimen sheet or a breeder's ledger that carries the place's name is never the event.
   if (NOT_A_SCENE.test(`${asset?.title ?? ""} ${asset?.caption ?? ""} ${(asset?.categories ?? []).join(" ")}`)) return false;
+  if (NOT_THE_EVENT.test(String(asset?.title ?? ""))) return false;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
+  // A dated picture from before the story's own structure existed is another story of the same place (`since`: a year).
+  const dated = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
+  if (dated && dated < Number(seed?.since ?? 0)) return false;
   const must = /** @type {string[]} */ (seed?.mustSay ?? []);
   // Files a person looked at and refused for this topic (another river's lock, a painting, a fair): words in their record.
   const refused = /** @type {string[]} */ (seed?.refuse ?? []);

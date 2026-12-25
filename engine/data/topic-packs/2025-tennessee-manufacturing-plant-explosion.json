@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2025-tennessee-manufacturing-plant-explosion",
+  "topic": "2025-tennessee-manufacturing-plant-explosion",
+  "title": "2025-tennessee-manufacturing-plant-explosion",
+  "builtAt": "2026-12-25T10:44:36.403Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2025-tennessee-manufacturing-plant-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
