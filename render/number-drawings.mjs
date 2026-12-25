@@ -63,3 +63,35 @@ export function drawNumbers(video, o = {}) {
   }
   return { video: out, drawn };
 }
+
+/**
+ * Two number cards back to back, both long enough to be read, stay two numbers but not one look twice (Teton 727: "60,900 feet" then
+ * "60 gallons", "88 miles" then "400 million dollars"): the longer one becomes the kit's callout, which counts up to its number.
+ * @param {any[]} video changed in place @param {{ keep?: string[] }} [o] @returns {{ drawn: string[] }}
+ */
+export function varyNumberPairs(video, o = {}) {
+  /** @type {string[]} */
+  const drawn = [];
+  const keep = new Set((o.keep ?? []).map((id) => String(id).replace(/\..*$/, "")));
+  const plain = (/** @type {any} */ v) => Boolean(v && v.type === "card" && v.counter && !v.graphic && !v.map && !v.chart && !v.moment);
+  const list = video ?? [];
+  const at = list.filter((v) => v.graphic?.template === "callout").map((v) => Number(v.start));
+  for (let i = 1; i < list.length; i += 1) {
+    if (!plain(list[i - 1]) || !plain(list[i])) continue;
+    const pair = [i - 1, i].sort((a, b) => (list[b].end - list[b].start) - (list[a].end - list[a].start));
+    for (const k of pair) {
+      const v = list[k];
+      const m = /^\s*(\$?)(\d[\d,]*(?:\.\d+)?)\s*(thousand|million|billion)?\s+([a-z][a-z ]{1,24})$/i.exec(String(v.text ?? ""));
+      if (!m || v.end - v.start < 2.4 || v.locked || v.owner || keep.has(String(v.id).replace(/\..*$/, ""))) continue;
+      if (list[k - 1]?.graphic?.template === "callout" || list[k + 1]?.graphic?.template === "callout") continue;
+      const times = [...at, Number(v.start)];
+      if (times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) continue;
+      const data = { value: Number(m[2].replace(/,/g, "")), prefix: m[1], suffix: m[3] ? ` ${m[3].toLowerCase()}` : "", text: m[4].trim().toLowerCase() };
+      for (const key of ["counter", "kinetic", "backdrop", "backdropIn"]) delete v[key];
+      Object.assign(v, { shotType: "stat", graphic: { template: "callout", data, signature: `pair:${v.id}` }, punchIns: [], numberDrawing: true });
+      at.push(Number(v.start)); drawn.push(String(v.id));
+      break;
+    }
+  }
+  return { drawn };
+}
