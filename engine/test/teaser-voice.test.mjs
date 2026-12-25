@@ -255,3 +255,28 @@ test("do not delay an already early substantive question or force a repeat too s
  const tooSoon=pickOpeningTeaser([...q.map(w=>({...w,start:w.start+25,end:w.end+25})),...event,...tail],{totalSeconds:500});
  assert.ok(tooSoon && !tooSoon.segments);
 });
+
+test("Old River 705: a long, context-poor flow statistic does not crowd out its own linked central question",()=>{
+  const spread=(text,start,end)=>{const w=text.split(" ");const d=(end-start)/w.length;return w.map((text,i)=>({text,start:Math.round((start+i*d)*1000)/1000,end:Math.round((start+(i+1)*d-0.01)*1000)/1000}));};
+  const intro=spread("In April of 1973 a concrete wall fell into the Mississippi River.",0,10.2);
+  const setup=spread("The Mississippi River had been trying to leave its own bed for more than 100 years.",62.07,67.55);
+  const middle=spread("It had found a shorter way to the sea.",68.31,70.11);
+  const question=spread("Why would the biggest river in America want to leave its own bed?",73.47,77.61);
+  const flow=spread("The Low Sill was taking more water than it had ever taken. Around half a million cubic feet every second went through those gates.",1001,1010.74);
+  const end=spread("The river is still pushing.",2000,2004);
+  const source=[...intro,...setup,...middle,...question,...flow,...end];
+  const r=pickOpeningTeaser(source,{totalSeconds:2150.52});
+  assert.ok(r?.segments,"a bounded setup plus the original question");
+  assert.match(r.text,/Mississippi River had been trying/);
+  assert.match(r.text,/Why would the biggest river/);
+  assert.ok(r.seconds<15 && r.offset<=15);
+  const placed=withTeaser(source,r);
+  assert.equal(placed.words.length,source.length+placed.headWords);
+  assert.ok(placed.words.find(w=>w.text==="Why").end<15);
+  for(const seg of r.segments) assert.ok(r.offset+seg.from-seg.at>=60-.001);
+  assert.match(teaserFilter(r),/amix=inputs=3/);
+  // An unrelated nearby stat must not be substituted just because it fits.
+  const unrelated=spread("A company had been discussing really large sums of money for more than 100 years.",62.07,67.55);
+  const other=pickOpeningTeaser([...intro,...unrelated,...middle,...question,...flow,...end],{totalSeconds:2150.52});
+  assert.ok(!other?.segments || !/company had been discussing/.test(other.text));
+});

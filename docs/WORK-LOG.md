@@ -749,3 +749,6 @@ Left: prove on the next full film.
 
 ## 25 Dec 2026 · hook #697 · complete controlled documentary review
 A full 8:34 original-voice review (100 actual 1080p/24 shots) from 97 verified archive sources, not a new production system. Reordered test sequence at 186.16→91.91s; exact early evidence 101.73–106.65s. Fixed the existing voice coach's omission of pre-120s evidence, keeping it a candidate only; 56 joint tests and strict JSDoc passed. 306.71s still designed graphics, insufficient visual quality for 8/10 or H1–H11. Draft HOLD, no merge/publish. See hook10 checkpoint 17.
+
+## 25 Dec 2026 · hook #697 · Old River actual word-clock proof
+New live bank 356 records but still lacks a passing full film. Prior 705 actual words exposed the 9.74s Low Sill stat blocking its own question; bounded source-linked setup fallback preserves existing clocks and places actual question complete at ~10.17s. 125 joint tests; raw voice not in retrieved artifact, no render or audience claim. Full 8:34 Deepwater review delivered for owner review, still 6.5/10 editorial. No merge.

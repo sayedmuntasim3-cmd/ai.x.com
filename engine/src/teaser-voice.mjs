@@ -179,21 +179,45 @@ export function pickOpeningTeaser(words, o = {}) {
   const question = teaserSentences(words).find((s) => substantiveQuestion(s.text, s.j - s.i + 1));
   if (!question || question.from > 90) return base;
   if (question.to <= goal) return question.to + base.seconds + TEASER.gapSeconds > goal ? null : base;
-  if (!openingStorySignal(base.text) || openingStorySignal(base.text) === "question" || (question.from < base.to && question.to > base.from)) return base;
   // A pause-split, context-less or speculative fragment must not become the purpose.
   if (question.i < 1 || question.j + 1 >= words.length || question.to - question.from < 2 || question.to - question.from > 7) return base;
   const from = msRound(Math.max(num(words[question.i - 1].end) + 0.01, question.from - TEASER.padStart));
   const to = msRound(Math.min(num(words[question.j + 1].start) - 0.01, question.to + TEASER.padEnd));
-  const at = msRound(base.seconds + between), seconds = msRound(at + to - from);
-  if (!(to > from) || at + question.to - from > goal || seconds > goal - TEASER.gapSeconds) return base;
-  // Same 60 s repeat floor as a single teaser, not a guessed new threshold.
-  const gapSeconds = Math.max(TEASER.gapSeconds, Math.ceil((TEASER.afterSeconds - to) * 1000) / 1000);
-  const offset = msRound(seconds + gapSeconds);
-  if (gapSeconds > maxGap || offset > goal || offset + from - at < TEASER.afterSeconds - 0.001) return base;
-  return { ...base, text: `${base.text} ${question.text}`, seconds, offset, gapSeconds, segments: [
-    { from: base.from, to: base.to, wordFrom: base.wordFrom, wordTo: base.wordTo, at: 0 },
-    { from, to, wordFrom: question.i, wordTo: question.j, at },
-  ] };
+  /** @param {NonNullable<ReturnType<typeof pickTeaser>>} setup */
+  const pair=(setup)=>{
+    if(!openingStorySignal(setup.text)||openingStorySignal(setup.text)==="question"||(question.from<setup.to&&question.to>setup.from))return null;
+    const at=msRound(setup.seconds+between),seconds=msRound(at+to-from);
+    if(!(to>from)||at+question.to-from>goal||seconds>goal-TEASER.gapSeconds)return null;
+    // Same 60s repeat floor, including the setup source.
+    const gapSeconds=Math.max(TEASER.gapSeconds,Math.ceil((TEASER.afterSeconds-to)*1000)/1000);
+    const offset=msRound(seconds+gapSeconds);
+    if(gapSeconds>maxGap||offset>goal||offset+from-at<TEASER.afterSeconds-0.001||offset+setup.from<TEASER.afterSeconds-0.001)return null;
+    return {...setup,text:`${setup.text} ${question.text}`,seconds,offset,gapSeconds,segments:[
+      {from:setup.from,to:setup.to,wordFrom:setup.wordFrom,wordTo:setup.wordTo,at:0},
+      {from,to,wordFrom:question.i,wordTo:question.j,at}
+    ]};
+  };
+  const original=pair(base);
+  if(original)return original;
+  // Old River 705: the 9.74s "Low Sill" record flow left no room for
+  // the direct question. Its own earlier complete statement ("Mississippi
+  // River ... leave its own bed") makes a shorter, self-contained setup.
+  // Only use nearby, fact-stated, explicitly overlapping topic words.
+  const stop=new Set("what when where which would could should might there their these those about because before after more than this that they them then were been have with from into most want own make really years year every biggest".split(" "));
+  const terms=(/** @type {string} */ t)=>new Set((t.toLowerCase().match(/[a-z]{3,}/g)??[]).filter(w=>!stop.has(w)));
+  const qTerms=terms(question.text);
+  const linked=teaserSentences(words).filter(s=>s.from>=TEASER.afterSeconds&&s.to<=question.from&&question.from-s.to<=18&&
+    s.to-s.from>=TEASER.minSeconds&&s.to-s.from<=TEASER.maxSeconds&&END.test(s.text.trim())&&!/\?$/.test(s.text.trim())&&!CONNECTOR.test(s.text)&&!SUPPOSED.test(s.text))
+    .map(s=>({s,overlap:[...terms(s.text)].filter(w=>qTerms.has(w)).length})).filter(x=>x.overlap>=2)
+    .sort((a,b)=>b.overlap-a.overlap||b.s.to-a.s.to);
+  for(const {s,overlap} of linked){
+    const f=msRound(Math.max(s.i?num(words[s.i-1].end)+0.01:0,s.from-TEASER.padStart));
+    const e=msRound(Math.min(s.j+1<words.length?num(words[s.j+1].start)-0.01:total,s.to+TEASER.padEnd));
+    if(e-f<TEASER.minSeconds||e-f>TEASER.maxSeconds+0.24)continue;
+    const alternative=pair({from:f,to:e,seconds:msRound(e-f),text:s.text,score:overlap,wordFrom:s.i,wordTo:s.j});
+    if(alternative)return alternative;
+  }
+  return base;
 }
 
 /** Validate the persisted two-excerpt recipe; legacy single excerpts keep their old contract.
