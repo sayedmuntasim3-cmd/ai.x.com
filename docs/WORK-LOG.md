@@ -6,6 +6,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - Index step (`local/commissioned-index.mjs`) and seating (`engine/src/ordered-pictures.mjs`); how to use: `missions/pictures10/commission/SEATING.md`.
 - **Replay** of Johnstown run 51658502740's plan with stand-in files (403 shots): no list file = same plan as main (0 shots differ). With files: 21 of the 70 scenes on 22 shots (one clip on two); kept out 22 by a drawing, 21 by a real picture tied to the words, 5 by a name, 1 by a taken shot. 22 of 22 labelled; none under a name or a death.
+- **Later the same day:** held scenes take a free shot beside them and second showings give way: Johnstown 28 of 70, Deepwater 29, Teton 18 of the 19 its script says. Repeat shots still open for new scenes: 58, 42, 73 (`commission/needed.json`). St. Francis and Old River have no replayable run.
 - **Not proven:** no real ordered file matched, checked or drawn; floor and margin are guesses.
 
 ## 25 Dec 2026: Maya voice, owner's explicit choice

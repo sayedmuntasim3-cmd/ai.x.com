@@ -1,0 +1,2558 @@
+{
+ "note": "Replays with stand-in files (a picture for every scene), code of claude/pic-commission-seat. notPlaced: why. repeats: shots that show a picture again because nothing fitting was free (before seating); filled = an ordered scene took it; allowed = an ordered picture may stand there; maybe = an unplaced scene that shares words with the sentence (a suggestion, not seated). Order new scenes for the 'heard' words of allowed repeats. TETON's run reads an older script: 51 of the 70 scene lines are not in it.",
+ "noRun": {
+  "ST-FRANCIS": "no run with a prep or plan artifact left",
+  "OLD-RIVER": "no run with a prep or plan artifact left"
+ },
+ "films": {
+  "JOHNSTOWN": {
+   "run": 51658502740,
+   "shots": 403,
+   "aiShots": 28,
+   "aiIllustrations": 28,
+   "aiShareRoom": 92,
+   "scenes": 70,
+   "placedScenes": 28,
+   "placed": {
+    "JOHNSTOWN-CLIP-02": [
+     {
+      "shot": "SC0003-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-06": [
+     {
+      "shot": "SC0021-1"
+     }
+    ],
+    "JOHNSTOWN-CLIP-07": [
+     {
+      "shot": "SC0031-1",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-09": [
+     {
+      "shot": "SC0040-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-12": [
+     {
+      "shot": "SC0064-1",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-16": [
+     {
+      "shot": "SC0077-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-19": [
+     {
+      "shot": "SC0082-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-20": [
+     {
+      "shot": "SC0108-1"
+     }
+    ],
+    "JOHNSTOWN-CLIP-21": [
+     {
+      "shot": "SC0112-1",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-27": [
+     {
+      "shot": "SC0146-2",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-CLIP-29": [
+     {
+      "shot": "SC0164-3",
+      "half": 1
+     }
+    ],
+    "JOHNSTOWN-IMG-03": [
+     {
+      "shot": "SC0005-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-10": [
+     {
+      "shot": "SC0022-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-13": [
+     {
+      "shot": "SC0029-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-14": [
+     {
+      "shot": "SC0033-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-15": [
+     {
+      "shot": "SC0035-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-16": [
+     {
+      "shot": "SC0036-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-21": [
+     {
+      "shot": "SC0056-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-23": [
+     {
+      "shot": "SC0060-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-27": [
+     {
+      "shot": "SC0073-1"
+     }
+    ],
+    "JOHNSTOWN-IMG-34": [
+     {
+      "shot": "SC0101-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-38": [
+     {
+      "shot": "SC0164-2"
+     }
+    ],
+    "JOHNSTOWN-IMG-04": [
+     {
+      "shot": "SC0008-2",
+      "beside": "sentence"
+     }
+    ],
+    "JOHNSTOWN-IMG-07": [
+     {
+      "shot": "SC0014-1",
+      "beside": "sentence"
+     }
+    ],
+    "JOHNSTOWN-IMG-08": [
+     {
+      "shot": "SC0017-1",
+      "beside": "next"
+     }
+    ],
+    "JOHNSTOWN-IMG-17": [
+     {
+      "shot": "SC0038-2",
+      "beside": "sentence"
+     }
+    ],
+    "JOHNSTOWN-IMG-33": [
+     {
+      "shot": "SC0096-2",
+      "beside": "sentence"
+     }
+    ],
+    "JOHNSTOWN-IMG-40": [
+     {
+      "shot": "SC0177-2",
+      "beside": "sentence"
+     }
+    ]
+   },
+   "notPlaced": {
+    "JOHNSTOWN-CLIP-01": "real",
+    "JOHNSTOWN-CLIP-03": "drawing",
+    "JOHNSTOWN-CLIP-04": "real",
+    "JOHNSTOWN-CLIP-10": "real",
+    "JOHNSTOWN-CLIP-05": "drawing",
+    "JOHNSTOWN-CLIP-08": "real",
+    "JOHNSTOWN-CLIP-11": "drawing",
+    "JOHNSTOWN-CLIP-13": "drawing",
+    "JOHNSTOWN-CLIP-14": "drawing",
+    "JOHNSTOWN-CLIP-15": "drawing",
+    "JOHNSTOWN-CLIP-17": "names",
+    "JOHNSTOWN-CLIP-18": "real",
+    "JOHNSTOWN-CLIP-22": "drawing",
+    "JOHNSTOWN-CLIP-24": "drawing",
+    "JOHNSTOWN-CLIP-23": "drawing",
+    "JOHNSTOWN-CLIP-25": "drawing",
+    "JOHNSTOWN-CLIP-26": "drawing",
+    "JOHNSTOWN-CLIP-28": "real",
+    "JOHNSTOWN-CLIP-30": "real",
+    "JOHNSTOWN-IMG-01": "real",
+    "JOHNSTOWN-IMG-02": "drawing",
+    "JOHNSTOWN-IMG-05": "real",
+    "JOHNSTOWN-IMG-06": "real",
+    "JOHNSTOWN-IMG-09": "real",
+    "JOHNSTOWN-IMG-11": "drawing",
+    "JOHNSTOWN-IMG-12": "real",
+    "JOHNSTOWN-IMG-18": "taken",
+    "JOHNSTOWN-IMG-19": "drawing",
+    "JOHNSTOWN-IMG-20": "drawing",
+    "JOHNSTOWN-IMG-22": "real",
+    "JOHNSTOWN-IMG-24": "drawing",
+    "JOHNSTOWN-IMG-25": "drawing",
+    "JOHNSTOWN-IMG-26": "names",
+    "JOHNSTOWN-IMG-28": "real",
+    "JOHNSTOWN-IMG-29": "real",
+    "JOHNSTOWN-IMG-30": "names",
+    "JOHNSTOWN-IMG-31": "drawing",
+    "JOHNSTOWN-IMG-32": "real",
+    "JOHNSTOWN-IMG-35": "names",
+    "JOHNSTOWN-IMG-36": "real",
+    "JOHNSTOWN-IMG-37": "names",
+    "JOHNSTOWN-IMG-39": "drawing"
+   },
+   "repeats": [
+    {
+     "shot": "SC0035-1",
+     "at": 269.4,
+     "seconds": 4.1,
+     "heard": "The club's repairs did not put back the puddled Clay. The gap was",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-06"
+     ]
+    },
+    {
+     "shot": "SC0048-2",
+     "at": 359.5,
+     "seconds": 3.6,
+     "heard": "that he and his people were in no danger from the club's work.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0081-2",
+     "at": 608.4,
+     "seconds": 5.8,
+     "heard": "Parke mounted a horse and rode to the village of South Fork. He sent men on to the telegraph",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0084-1",
+     "at": 628,
+     "seconds": 0.5,
+     "heard": "",
+     "allowed": true
+    },
+    {
+     "shot": "SC0087-1",
+     "at": 654.9,
+     "seconds": 4,
+     "heard": "Around the middle of the day, a man arrived, very excited,",
+     "allowed": true
+    },
+    {
+     "shot": "SC0093-1",
+     "at": 701.8,
+     "seconds": 3.7,
+     "heard": "At about a quarter to three came a third. Another",
+     "allowed": true
+    },
+    {
+     "shot": "SC0097-1",
+     "at": 731.3,
+     "seconds": 4,
+     "heard": "People did not believe it, the railroad man said later.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0097-2",
+     "at": 735.3,
+     "seconds": 4,
+     "heard": "They had heard it so often that they placed no confidence in it.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0098-1",
+     "at": 739.4,
+     "seconds": 3.4,
+     "heard": "He told Deckert to get his own family out.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0099-1",
+     "at": 745.8,
+     "seconds": 5.9,
+     "heard": "Everybody merely supposed, he testified, that it would raise the water a couple of feet higher.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-CLIP-15",
+      "JOHNSTOWN-CLIP-22"
+     ]
+    },
+    {
+     "shot": "SC0101-2",
+     "at": 761.7,
+     "seconds": 5.1,
+     "heard": "newspaper later wrote that the town sat down with its hands in its pockets.",
+     "filled": "JOHNSTOWN-IMG-34"
+    },
+    {
+     "shot": "SC0102-1",
+     "at": 766.8,
+     "seconds": 1.9,
+     "heard": "Parke saw it differently.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0104-1",
+     "at": 781.9,
+     "seconds": 5.3,
+     "heard": "moved to the second floor. Around three o'clock, she passed the warning on to Pittsburgh.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0107-2",
+     "at": 810.2,
+     "seconds": 1.4,
+     "heard": "At about that same hour,",
+     "allowed": true
+    },
+    {
+     "shot": "SC0111-2",
+     "at": 841.6,
+     "seconds": 1.2,
+     "heard": "looked up the valley.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-32"
+     ]
+    },
+    {
+     "shot": "SC0116-1",
+     "at": 874.2,
+     "seconds": 2.2,
+     "heard": "What did it meet on the way down?",
+     "allowed": true
+    },
+    {
+     "shot": "SC0117-1",
+     "at": 884.5,
+     "seconds": 2.4,
+     "heard": "stone railroad arch across the river.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-CLIP-26"
+     ]
+    },
+    {
+     "shot": "SC0124-3",
+     "at": 934.7,
+     "seconds": 5.7,
+     "heard": "in the safest position they could be put in. His own train got away to a signal tower,",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-32",
+      "JOHNSTOWN-IMG-36"
+     ]
+    },
+    {
+     "shot": "SC0125-2",
+     "at": 940.4,
+     "seconds": 2.7,
+     "heard": "and from there he watched the flood come.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-32",
+      "JOHNSTOWN-IMG-36"
+     ]
+    },
+    {
+     "shot": "SC0129-1",
+     "at": 965.6,
+     "seconds": 1.5,
+     "heard": "for the hills and lived.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0132-2",
+     "at": 982.1,
+     "seconds": 5.2,
+     "heard": "choice, he said it would have been best to get the trains onto higher ground, only about a",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0136-1",
+     "at": 1011.5,
+     "seconds": 5.5,
+     "heard": "And Johnstown, fourteen miles below the dam: how much time did it have left?",
+     "allowed": true
+    },
+    {
+     "shot": "SC0137-1",
+     "at": 1017,
+     "seconds": 2,
+     "heard": "None that anyone could use.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0138-1",
+     "at": 1027,
+     "seconds": 3.2,
+     "heard": "rolling ahead of it, which some called the death mist.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0140-2",
+     "at": 1040.6,
+     "seconds": 3.4,
+     "heard": "horses. He heard the roar, saw his father at",
+     "allowed": true
+    },
+    {
+     "shot": "SC0141-1",
+     "at": 1047.3,
+     "seconds": 4.2,
+     "heard": "He survived. His mother and father did not.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0141-3",
+     "at": 1056.5,
+     "seconds": 4.4,
+     "heard": "Alma Hall, where about two hundred people found shelter for the night.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-30",
+      "JOHNSTOWN-IMG-24",
+      "JOHNSTOWN-CLIP-17"
+     ]
+    },
+    {
+     "shot": "SC0142-1",
+     "at": 1060.9,
+     "seconds": 4.6,
+     "heard": "A man named William Varner saved an eighteen-month-old child, and",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0154-1.2",
+     "at": 1154.1,
+     "seconds": 2.4,
+     "heard": "Pitcairn, a club member himself, called a",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0155-1",
+     "at": 1161.2,
+     "seconds": 3.1,
+     "heard": "Within two days the railroad was running to",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-CLIP-28"
+     ]
+    },
+    {
+     "shot": "SC0155-2",
+     "at": 1164.2,
+     "seconds": 3,
+     "heard": "Pittsburgh again, and relief trains followed.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-CLIP-28"
+     ]
+    },
+    {
+     "shot": "SC0156-1",
+     "at": 1167.3,
+     "seconds": 1.5,
+     "heard": "Clara Barton arrived",
+     "allowed": true
+    },
+    {
+     "shot": "SC0159-1",
+     "at": 1190.8,
+     "seconds": 2.7,
+     "heard": "seven thousand relief workers were in the valley.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-CLIP-22",
+      "JOHNSTOWN-CLIP-28"
+     ]
+    },
+    {
+     "shot": "SC0160-1",
+     "at": 1193.5,
+     "seconds": 3.9,
+     "heard": "The Red Cross put up large shelters that people called Red",
+     "allowed": true
+    },
+    {
+     "shot": "SC0160-2",
+     "at": 1197.4,
+     "seconds": 4,
+     "heard": "Cross hotels, and some of them still stood the following winter.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0161-2",
+     "at": 1204,
+     "seconds": 2.6,
+     "heard": "than two hundred cases by the end of July.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0164-2",
+     "at": 1220.5,
+     "seconds": 3.3,
+     "heard": "committee. They also agreed among themselves",
+     "filled": "JOHNSTOWN-IMG-38"
+    },
+    {
+     "shot": "SC0165-4",
+     "at": 1237.5,
+     "seconds": 3.8,
+     "heard": "wealth and station, and most of the victims were working people.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0166-1",
+     "at": 1241.3,
+     "seconds": 3.9,
+     "heard": "Two months after the flood, a leading law journal wrote of a",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-09",
+      "JOHNSTOWN-IMG-30"
+     ]
+    },
+    {
+     "shot": "SC0166-2",
+     "at": 1245.3,
+     "seconds": 4,
+     "heard": "company of gentlemen who had kept a vast reservoir behind a rotten",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-09",
+      "JOHNSTOWN-IMG-30"
+     ]
+    },
+    {
+     "shot": "SC0166-3",
+     "at": 1249.2,
+     "seconds": 4,
+     "heard": "dam, for the mere pleasure of using it as a fishing pond.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-09",
+      "JOHNSTOWN-IMG-30"
+     ]
+    },
+    {
+     "shot": "SC0168-2",
+     "at": 1262.5,
+     "seconds": 3.3,
+     "heard": "did not. Families and business owners sued.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0169-2",
+     "at": 1269.4,
+     "seconds": 3.6,
+     "heard": "its members stood behind it. Its lawyers, two of them",
+     "allowed": true
+    },
+    {
+     "shot": "SC0170-2",
+     "at": 1279.4,
+     "seconds": 2.8,
+     "heard": "victim had to prove who had been careless, and how.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0172-1",
+     "at": 1288,
+     "seconds": 3.6,
+     "heard": "No one bringing a case is known to have gained anything from",
+     "allowed": true
+    },
+    {
+     "shot": "SC0172-2",
+     "at": 1295.4,
+     "seconds": 2,
+     "heard": "says, they were against the",
+     "allowed": true
+    },
+    {
+     "shot": "SC0172-3",
+     "at": 1297.4,
+     "seconds": 2.7,
+     "heard": "Pennsylvania Railroad, over lost property.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0174-1",
+     "at": 1305.6,
+     "seconds": 3.5,
+     "heard": "it began taking statements from its own employees, about",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0175-1",
+     "at": 1316.1,
+     "seconds": 5.8,
+     "heard": "Those statements are why we know so much about that afternoon. There was one more blow.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0176-3",
+     "at": 1330.2,
+     "seconds": 3.3,
+     "heard": "one of the most respected water engineers in the country.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-25"
+     ]
+    },
+    {
+     "shot": "SC0178-2",
+     "at": 1348.2,
+     "seconds": 3.1,
+     "heard": "spillway, and that these changes made it less safe.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0181-1",
+     "at": 1366.7,
+     "seconds": 5.6,
+     "heard": "For more than a century, that was the official engineering answer. Was it right?",
+     "allowed": true
+    },
+    {
+     "shot": "SC0182-2",
+     "at": 1380.2,
+     "seconds": 1.4,
+     "heard": "went back to the dam.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0184-1",
+     "at": 1388.3,
+     "seconds": 4.1,
+     "heard": "Even the stones told them something. On the part of the old dam",
+     "allowed": true
+    },
+    {
+     "shot": "SC0184-2",
+     "at": 1392.3,
+     "seconds": 4.7,
+     "heard": "that was never touched, the big rocks of the original face still stand about",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-09",
+      "JOHNSTOWN-CLIP-22"
+     ]
+    },
+    {
+     "shot": "SC0188-1",
+     "at": 1424.8,
+     "seconds": 1.2,
+     "heard": "as the club's version.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0189-3",
+     "at": 1437.9,
+     "seconds": 3,
+     "heard": "and thousands of lives would have been saved.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0190-1",
+     "at": 1440.9,
+     "seconds": 3.1,
+     "heard": "The committee, they said, had relied on estimates",
+     "allowed": true
+    },
+    {
+     "shot": "SC0190-2",
+     "at": 1444,
+     "seconds": 3.2,
+     "heard": "of the incoming water that were far too high.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0193-3",
+     "at": 1475.5,
+     "seconds": 2.9,
+     "heard": "harm, even if no one can prove you were careless.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-09",
+      "JOHNSTOWN-CLIP-10"
+     ]
+    },
+    {
+     "shot": "SC0194-2",
+     "at": 1481.1,
+     "seconds": 2.7,
+     "heard": "itself about a reservoir that burst.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0195-2",
+     "at": 1488.8,
+     "seconds": 2,
+     "heard": "and began to apply it.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0196-1",
+     "at": 1490.9,
+     "seconds": 5.2,
+     "heard": "A historian of the law, Jed Shugerman, argues that the Johnstown Flood",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-39"
+     ]
+    },
+    {
+     "shot": "SC0196-2",
+     "at": 1496.1,
+     "seconds": 2.9,
+     "heard": "was the most direct reason the rule spread.",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-IMG-39"
+     ]
+    },
+    {
+     "shot": "SC0197-1",
+     "at": 1499,
+     "seconds": 3.1,
+     "heard": "Johnstown rebuilt. The great ironworks",
+     "allowed": true
+    },
+    {
+     "shot": "SC0197-2",
+     "at": 1502.2,
+     "seconds": 3.1,
+     "heard": "was back in full production within about eighteen months.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0199-2",
+     "at": 1518.6,
+     "seconds": 4.4,
+     "heard": "free of floods. In the summer of nineteen seventy-seven,",
+     "allowed": true,
+     "maybe": [
+      "JOHNSTOWN-CLIP-15"
+     ]
+    },
+    {
+     "shot": "SC0204-2",
+     "at": 1553.1,
+     "seconds": 3,
+     "heard": "The railroad inherited it and let it break.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0205-1",
+     "at": 1556.1,
+     "seconds": 2.6,
+     "heard": "One owner stripped out its pipes. The",
+     "allowed": true
+    },
+    {
+     "shot": "SC0206-1",
+     "at": 1561.2,
+     "seconds": 4,
+     "heard": "The people who made those choices mostly lived somewhere else.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0207-1",
+     "at": 1570.6,
+     "seconds": 4.3,
+     "heard": "A structure's safety is not settled on the day it is built.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0208-1",
+     "at": 1580.4,
+     "seconds": 2.7,
+     "heard": "And a warning only works if someone with",
+     "allowed": true
+    },
+    {
+     "shot": "SC0208-2",
+     "at": 1583.1,
+     "seconds": 2.6,
+     "heard": "the power to act decides to believe it.",
+     "allowed": true
+    }
+   ],
+   "notSaidInThisRun": 0
+  },
+  "DEEPWATER": {
+   "run": 51662354523,
+   "shots": 409,
+   "aiShots": 33,
+   "aiIllustrations": 33,
+   "aiShareRoom": 89,
+   "scenes": 70,
+   "placedScenes": 29,
+   "placed": {
+    "DEEPWATER-CLIP-06": [
+     {
+      "shot": "SC0028-2",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-12": [
+     {
+      "shot": "SC0064-2",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-15": [
+     {
+      "shot": "SC0090-1"
+     }
+    ],
+    "DEEPWATER-CLIP-17": [
+     {
+      "shot": "SC0099-1",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-19": [
+     {
+      "shot": "SC0107-2",
+      "half": 2
+     },
+     {
+      "shot": "SC0107-1",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-21": [
+     {
+      "shot": "SC0118-1",
+      "half": 1
+     }
+    ],
+    "DEEPWATER-CLIP-28": [
+     {
+      "shot": "SC0170-2",
+      "half": 1
+     },
+     {
+      "shot": "SC0171-1",
+      "half": 2
+     }
+    ],
+    "DEEPWATER-CLIP-30": [
+     {
+      "shot": "SC0205-1"
+     }
+    ],
+    "DEEPWATER-IMG-01": [
+     {
+      "shot": "SC0004-2"
+     }
+    ],
+    "DEEPWATER-IMG-02": [
+     {
+      "shot": "SC0007-2"
+     }
+    ],
+    "DEEPWATER-IMG-05": [
+     {
+      "shot": "SC0013-2"
+     }
+    ],
+    "DEEPWATER-IMG-10": [
+     {
+      "shot": "SC0030-1"
+     }
+    ],
+    "DEEPWATER-IMG-12": [
+     {
+      "shot": "SC0039-2"
+     }
+    ],
+    "DEEPWATER-IMG-15": [
+     {
+      "shot": "SC0044-1"
+     }
+    ],
+    "DEEPWATER-IMG-18": [
+     {
+      "shot": "SC0052-1"
+     }
+    ],
+    "DEEPWATER-IMG-19": [
+     {
+      "shot": "SC0053-2"
+     }
+    ],
+    "DEEPWATER-IMG-23": [
+     {
+      "shot": "SC0066-2"
+     }
+    ],
+    "DEEPWATER-IMG-28": [
+     {
+      "shot": "SC0087-1"
+     }
+    ],
+    "DEEPWATER-IMG-29": [
+     {
+      "shot": "SC0095-2"
+     }
+    ],
+    "DEEPWATER-IMG-31": [
+     {
+      "shot": "SC0103-1"
+     }
+    ],
+    "DEEPWATER-IMG-40": [
+     {
+      "shot": "SC0139-1"
+     }
+    ],
+    "DEEPWATER-IMG-38": [
+     {
+      "shot": "SC0192-1"
+     }
+    ],
+    "DEEPWATER-CLIP-01": [
+     {
+      "shot": "SC0002-1",
+      "half": 1,
+      "beside": "sentence"
+     }
+    ],
+    "DEEPWATER-CLIP-07": [
+     {
+      "shot": "SC0031-2",
+      "half": 1,
+      "beside": "next"
+     },
+     {
+      "shot": "SC0031-2.2",
+      "half": 2
+     }
+    ],
+    "DEEPWATER-CLIP-20": [
+     {
+      "shot": "SC0113-2",
+      "half": 1,
+      "beside": "sentence"
+     }
+    ],
+    "DEEPWATER-CLIP-26": [
+     {
+      "shot": "SC0160-2",
+      "half": 1,
+      "beside": "next"
+     },
+     {
+      "shot": "SC0160-3",
+      "half": 2
+     }
+    ],
+    "DEEPWATER-IMG-08": [
+     {
+      "shot": "SC0026-1",
+      "beside": "sentence"
+     }
+    ],
+    "DEEPWATER-IMG-21": [
+     {
+      "shot": "SC0059-2",
+      "beside": "sentence"
+     }
+    ],
+    "DEEPWATER-IMG-37": [
+     {
+      "shot": "SC0178-2",
+      "beside": "next"
+     }
+    ]
+   },
+   "notPlaced": {
+    "DEEPWATER-CLIP-02": "real",
+    "DEEPWATER-CLIP-03": "real",
+    "DEEPWATER-CLIP-04": "drawing",
+    "DEEPWATER-CLIP-05": "drawing",
+    "DEEPWATER-CLIP-08": "drawing",
+    "DEEPWATER-CLIP-09": "drawing",
+    "DEEPWATER-CLIP-11": "drawing",
+    "DEEPWATER-CLIP-10": "drawing",
+    "DEEPWATER-CLIP-13": "drawing",
+    "DEEPWATER-CLIP-14": "drawing",
+    "DEEPWATER-CLIP-16": "drawing",
+    "DEEPWATER-CLIP-18": "drawing",
+    "DEEPWATER-CLIP-22": "names",
+    "DEEPWATER-CLIP-23": "drawing",
+    "DEEPWATER-CLIP-24": "real",
+    "DEEPWATER-CLIP-25": "drawing",
+    "DEEPWATER-CLIP-27": "drawing",
+    "DEEPWATER-CLIP-29": "real",
+    "DEEPWATER-IMG-03": "drawing",
+    "DEEPWATER-IMG-04": "drawing",
+    "DEEPWATER-IMG-06": "drawing",
+    "DEEPWATER-IMG-07": "drawing",
+    "DEEPWATER-IMG-09": "drawing",
+    "DEEPWATER-IMG-11": "drawing",
+    "DEEPWATER-IMG-13": "drawing",
+    "DEEPWATER-IMG-14": "drawing",
+    "DEEPWATER-IMG-16": "drawing",
+    "DEEPWATER-IMG-17": "drawing",
+    "DEEPWATER-IMG-20": "drawing",
+    "DEEPWATER-IMG-22": "drawing",
+    "DEEPWATER-IMG-24": "drawing",
+    "DEEPWATER-IMG-25": "drawing",
+    "DEEPWATER-IMG-26": "drawing",
+    "DEEPWATER-IMG-27": "names",
+    "DEEPWATER-IMG-30": "taken",
+    "DEEPWATER-IMG-32": "real",
+    "DEEPWATER-IMG-33": "taken",
+    "DEEPWATER-IMG-34": "real",
+    "DEEPWATER-IMG-35": "drawing",
+    "DEEPWATER-IMG-36": "drawing",
+    "DEEPWATER-IMG-39": "taken"
+   },
+   "repeats": [
+    {
+     "shot": "SC0007-3",
+     "at": 49.7,
+     "seconds": 3.6,
+     "heard": "ran a test designed to tell them whether the well was safe.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0014-1",
+     "at": 107.9,
+     "seconds": 4.6,
+     "heard": "Every day mattered. And that fact runs through this whole story.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0014-2",
+     "at": 112.5,
+     "seconds": 3.4,
+     "heard": "To understand the disaster, you need to picture the well.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0027-2",
+     "at": 217.5,
+     "seconds": 3.4,
+     "heard": "water and two and a half miles of rock below their feet?",
+     "allowed": true,
+     "maybe": [
+      "DEEPWATER-IMG-04",
+      "DEEPWATER-CLIP-13"
+     ]
+    },
+    {
+     "shot": "SC0031-2.2",
+     "at": 246.6,
+     "seconds": 1.7,
+     "heard": "drink sprays out of the bottle.",
+     "filled": "DEEPWATER-CLIP-07"
+    },
+    {
+     "shot": "SC0032-1",
+     "at": 248.3,
+     "seconds": 5,
+     "heard": "A deep oil reservoir is like that bottle, but at a scale that is hard to",
+     "allowed": true
+    },
+    {
+     "shot": "SC0075-2",
+     "at": 571.4,
+     "seconds": 3.3,
+     "heard": "on the shoulder and asked if everything was under control.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0085-2",
+     "at": 639.3,
+     "seconds": 5.8,
+     "heard": "Wheeler, was convinced that something was not right. But his shift was over.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0086-3",
+     "at": 652,
+     "seconds": 1.6,
+     "heard": "called the kill line.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0089-1",
+     "at": 668.4,
+     "seconds": 3.8,
+     "heard": "Exactly what was said is disputed. The presidential",
+     "allowed": true
+    },
+    {
+     "shot": "SC0089-2",
+     "at": 672.2,
+     "seconds": 3.8,
+     "heard": "commission later found no sound basis for that explanation.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0090-1",
+     "at": 676,
+     "seconds": 5.4,
+     "heard": "One gauge said pressure. The other said zero. Which one would you believe?",
+     "filled": "DEEPWATER-CLIP-15"
+    },
+    {
+     "shot": "SC0092-1",
+     "at": 691.3,
+     "seconds": 0.3,
+     "heard": "sense?",
+     "allowed": true
+    },
+    {
+     "shot": "SC0093-2",
+     "at": 699.1,
+     "seconds": 2.6,
+     "heard": "good. And there was no standard procedure",
+     "allowed": true
+    },
+    {
+     "shot": "SC0095-1",
+     "at": 716,
+     "seconds": 3.7,
+     "heard": "Nobody in the room meant to take a risk with their own lives.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0095-2",
+     "at": 719.7,
+     "seconds": 2.5,
+     "heard": "They believed the well was sealed.",
+     "filled": "DEEPWATER-IMG-29"
+    },
+    {
+     "shot": "SC0099-1",
+     "at": 755.4,
+     "seconds": 3.2,
+     "heard": "Outside, the night was warm, the water calm, and there were",
+     "filled": "DEEPWATER-CLIP-17"
+    },
+    {
+     "shot": "SC0105-1",
+     "at": 797.5,
+     "seconds": 2.5,
+     "heard": "a sign that fluid was coming into the well.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0106-2",
+     "at": 806.4,
+     "seconds": 4.6,
+     "heard": "on the drill pipe and the kill line, and the pumps were stopped to look at it.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0107-1",
+     "at": 811,
+     "seconds": 2.8,
+     "heard": "When the crew finally realized what was happening,",
+     "filled": "DEEPWATER-CLIP-19"
+    },
+    {
+     "shot": "SC0107-2",
+     "at": 813.8,
+     "seconds": 2.8,
+     "heard": "the gas was already rising fast.",
+     "filled": "DEEPWATER-CLIP-19"
+    },
+    {
+     "shot": "SC0109-2.2",
+     "at": 833.8,
+     "seconds": 3.9,
+     "heard": "set of rams. Ezell's phone rang. It was an assistant",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0114-1",
+     "at": 860.8,
+     "seconds": 3.2,
+     "heard": "A mud covered seagull and an egret dropped out of the",
+     "allowed": true
+    },
+    {
+     "shot": "SC0117-1.2",
+     "at": 881.4,
+     "seconds": 3,
+     "heard": "When he saw water, then gas, blowing from the rig's pipes,",
+     "allowed": true
+    },
+    {
+     "shot": "SC0118-1",
+     "at": 887.3,
+     "seconds": 3,
+     "heard": "Their boat was pulling away as the lights went out.",
+     "filled": "DEEPWATER-CLIP-21"
+    },
+    {
+     "shot": "SC0119-2",
+     "at": 896.4,
+     "seconds": 5.8,
+     "heard": "first explosion threw him across the hall. A second followed. The lights went out.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0120-2",
+     "at": 903.5,
+     "seconds": 3.3,
+     "heard": "on or near the drill floor were killed. More than",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0121-2",
+     "at": 910.8,
+     "seconds": 2.4,
+     "heard": "jumped from the burning rig into the sea.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0122-1",
+     "at": 913.2,
+     "seconds": 5,
+     "heard": "On the bridge, a young officer, Andrea Fleytas, hit the general alarm.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0123-1",
+     "at": 918.2,
+     "seconds": 2.8,
+     "heard": "That alarm had been set so that it would not sound",
+     "allowed": true
+    },
+    {
+     "shot": "SC0124-2",
+     "at": 929.8,
+     "seconds": 1.9,
+     "heard": "before sounding it.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0126-1",
+     "at": 941.9,
+     "seconds": 1.8,
+     "heard": "This is the Deepwater Horizon.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0129-2",
+     "at": 969.1,
+     "seconds": 1.1,
+     "heard": "told him.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0130-2",
+     "at": 973.1,
+     "seconds": 3.2,
+     "heard": "member coaxed the man down and into the lifeboat.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0131-1",
+     "at": 976.3,
+     "seconds": 2.7,
+     "heard": "Ezell was buried under fallen walls and ceilings.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0133-1",
+     "at": 987.4,
+     "seconds": 2.7,
+     "heard": "Then, with another man's flashlight, he",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0133-2",
+     "at": 990.1,
+     "seconds": 5.2,
+     "heard": "and others found Wyman Wheeler, badly hurt. Set me down, Wheeler told them.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0134-2",
+     "at": 995.3,
+     "seconds": 2.6,
+     "heard": "Y'all go on. Save yourself.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0135-1",
+     "at": 997.9,
+     "seconds": 4.1,
+     "heard": "No, Ezell said, we're not going to leave you. Under the same",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0135-2",
+     "at": 1002,
+     "seconds": 4.1,
+     "heard": "rubble they found one of the visiting managers, badly injured.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0136-2",
+     "at": 1009.6,
+     "seconds": 3.4,
+     "heard": "electronics technician, Mike Williams, crawled out",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0136-3",
+     "at": 1013,
+     "seconds": 3.4,
+     "heard": "of the wreckage with blood pouring from a wound in his forehead.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0137-1",
+     "at": 1016.5,
+     "seconds": 2.7,
+     "heard": "A little later, he and the chief engineer",
+     "allowed": true,
+     "maybe": [
+      "DEEPWATER-CLIP-05",
+      "DEEPWATER-CLIP-22",
+      "DEEPWATER-CLIP-23"
+     ]
+    },
+    {
+     "shot": "SC0139-1",
+     "at": 1031.6,
+     "seconds": 3.3,
+     "heard": "Nobody had a knife. Pocket knives were not allowed",
+     "filled": "DEEPWATER-IMG-40"
+    },
+    {
+     "shot": "SC0145-1",
+     "at": 1071.9,
+     "seconds": 2.9,
+     "heard": "the managers had taken a final count.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0146-1",
+     "at": 1078.8,
+     "seconds": 3.4,
+     "heard": "Donald Clark, Stephen Curtis, Roy Kemp,",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0146-2.2",
+     "at": 1082.2,
+     "seconds": 2.8,
+     "heard": "Gordon Jones, Karl Dale Kleppinger, Blair Manuel,",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0146-3",
+     "at": 1085,
+     "seconds": 3.3,
+     "heard": "Dewey Revette, Shane Roshto and Adam Weise.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0149-1",
+     "at": 1102.2,
+     "seconds": 5.6,
+     "heard": "The crew's own closing of valves had come too late. But there was still one more weapon.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0151-1",
+     "at": 1117,
+     "seconds": 1.2,
+     "heard": "ram, a pair",
+     "allowed": true,
+     "maybe": [
+      "DEEPWATER-IMG-04",
+      "DEEPWATER-IMG-09",
+      "DEEPWATER-IMG-25"
+     ]
+    },
+    {
+     "shot": "SC0151-2",
+     "at": 1118.2,
+     "seconds": 4.2,
+     "heard": "of blades designed to cut through the drill pipe and seal the well shut.",
+     "allowed": true,
+     "maybe": [
+      "DEEPWATER-IMG-04",
+      "DEEPWATER-IMG-09",
+      "DEEPWATER-IMG-25"
+     ]
+    },
+    {
+     "shot": "SC0157-2",
+     "at": 1164.3,
+     "seconds": 4.5,
+     "heard": "work. In the other, a critical valve was also miswired. The",
+     "allowed": true
+    },
+    {
+     "shot": "SC0159-2",
+     "at": 1180.7,
+     "seconds": 2.8,
+     "heard": "When the blowout preventer was raised from the sea floor",
+     "allowed": true
+    },
+    {
+     "shot": "SC0162-1",
+     "at": 1206.5,
+     "seconds": 4.8,
+     "heard": "The last line of defense had a weakness that matched the disaster perfectly.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0167-2",
+     "at": 1246.3,
+     "seconds": 3.1,
+     "heard": "Columns of black smoke rose hundreds of feet into the sky,",
+     "allowed": true,
+     "maybe": [
+      "DEEPWATER-CLIP-27",
+      "DEEPWATER-CLIP-29"
+     ]
+    },
+    {
+     "shot": "SC0167-3",
+     "at": 1249.4,
+     "seconds": 3.8,
+     "heard": "and the fire was fed from below by the well itself.",
+     "allowed": true,
+     "maybe": [
+      "DEEPWATER-CLIP-27",
+      "DEEPWATER-CLIP-29"
+     ]
+    },
+    {
+     "shot": "SC0171-2",
+     "at": 1283.4,
+     "seconds": 4.2,
+     "heard": "Day after day, pictures from the sea floor showed oil billowing out of",
+     "allowed": true,
+     "maybe": [
+      "DEEPWATER-CLIP-03",
+      "DEEPWATER-CLIP-02",
+      "DEEPWATER-IMG-04"
+     ]
+    },
+    {
+     "shot": "SC0174-2",
+     "at": 1316.7,
+     "seconds": 5,
+     "heard": "permanently killed the well with cement. The oil had stopped. But who would pay for",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0176-3",
+     "at": 1333.2,
+     "seconds": 4.3,
+     "heard": "of three point one nine million barrels discharged into the Gulf.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0180-2",
+     "at": 1367.9,
+     "seconds": 3.5,
+     "heard": "surface at all. So who was responsible?",
+     "allowed": true
+    },
+    {
+     "shot": "SC0183-1",
+     "at": 1388.3,
+     "seconds": 3.4,
+     "heard": "But on the main points, the story was the same.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0186-1",
+     "at": 1413.7,
+     "seconds": 3.9,
+     "heard": "And it said those failures were rooted in systemic problems",
+     "allowed": true
+    },
+    {
+     "shot": "SC0186-2",
+     "at": 1417.6,
+     "seconds": 3.9,
+     "heard": "in how the industry and its regulators managed safety.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0191-1",
+     "at": 1448.1,
+     "seconds": 2.3,
+     "heard": "And a blowout preventer that could not",
+     "allowed": true
+    },
+    {
+     "shot": "SC0191-1.2",
+     "at": 1450.4,
+     "seconds": 2.3,
+     "heard": "cut the pipe. Any one of those",
+     "allowed": true
+    },
+    {
+     "shot": "SC0191-2",
+     "at": 1452.7,
+     "seconds": 4.6,
+     "heard": "barriers, working as intended, might have stopped the blowout or reduced it.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0192-1",
+     "at": 1457.2,
+     "seconds": 6,
+     "heard": "Every one of them failed on the same night. If it was avoidable, who was supposed to be watching?",
+     "filled": "DEEPWATER-IMG-38"
+    },
+    {
+     "shot": "SC0199-1",
+     "at": 1524.8,
+     "seconds": 3.8,
+     "heard": "BP's exploration company agreed to plead guilty",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0199-1.2",
+     "at": 1528.7,
+     "seconds": 3.6,
+     "heard": "to criminal charges, including manslaughter counts for",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0199-3",
+     "at": 1533.6,
+     "seconds": 2.7,
+     "heard": "and to pay four billion dollars.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0203-2.2",
+     "at": 1571.4,
+     "seconds": 1.9,
+     "heard": "The test worked.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0205-1",
+     "at": 1579.3,
+     "seconds": 5.9,
+     "heard": "be read. What failed was the willingness to believe bad news when good news was easier.",
+     "filled": "DEEPWATER-CLIP-30"
+    },
+    {
+     "shot": "SC0206-1",
+     "at": 1585.2,
+     "seconds": 5.7,
+     "heard": "The sociologist Diane Vaughan gave this a name, the normalization of deviance.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0207-3",
+     "at": 1603.7,
+     "seconds": 5.7,
+     "heard": "normal. The odd reading becomes expected. The shortcut becomes the procedure.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0209-2",
+     "at": 1617.2,
+     "seconds": 5.6,
+     "heard": "the next one easier. No single decision looked reckless at the time it was made.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0212-3",
+     "at": 1640.7,
+     "seconds": 4.1,
+     "heard": "that let them keep going. And eleven men never came home.",
+     "allowed": true,
+     "maybe": [
+      "DEEPWATER-IMG-22"
+     ]
+    }
+   ],
+   "notSaidInThisRun": 0
+  },
+  "TETON": {
+   "run": 51591905593,
+   "shots": 353,
+   "aiShots": 21,
+   "aiIllustrations": 21,
+   "aiShareRoom": 84,
+   "scenes": 70,
+   "placedScenes": 18,
+   "placed": {
+    "TETON-CLIP-02": [
+     {
+      "shot": "SC0012-1",
+      "half": 1
+     },
+     {
+      "shot": "SC0012-2",
+      "half": 2
+     }
+    ],
+    "TETON-CLIP-06": [
+     {
+      "shot": "SC0034-1",
+      "half": 1
+     }
+    ],
+    "TETON-CLIP-10": [
+     {
+      "shot": "SC0063-1",
+      "half": 1
+     }
+    ],
+    "TETON-CLIP-14": [
+     {
+      "shot": "SC0075-1"
+     }
+    ],
+    "TETON-CLIP-17": [
+     {
+      "shot": "SC0089-1"
+     }
+    ],
+    "TETON-CLIP-27": [
+     {
+      "shot": "SC0117-3",
+      "half": 1
+     },
+     {
+      "shot": "SC0118-1",
+      "half": 2
+     }
+    ],
+    "TETON-CLIP-30": [
+     {
+      "shot": "SC0165-3",
+      "half": 1
+     },
+     {
+      "shot": "SC0166-1",
+      "half": 2
+     }
+    ],
+    "TETON-IMG-05": [
+     {
+      "shot": "SC0018-3"
+     }
+    ],
+    "TETON-IMG-20": [
+     {
+      "shot": "SC0029-2"
+     }
+    ],
+    "TETON-IMG-12": [
+     {
+      "shot": "SC0034-2"
+     }
+    ],
+    "TETON-IMG-14": [
+     {
+      "shot": "SC0042-2"
+     }
+    ],
+    "TETON-IMG-17": [
+     {
+      "shot": "SC0058-1"
+     }
+    ],
+    "TETON-IMG-22": [
+     {
+      "shot": "SC0063-2"
+     }
+    ],
+    "TETON-IMG-27": [
+     {
+      "shot": "SC0076-2"
+     }
+    ],
+    "TETON-IMG-29": [
+     {
+      "shot": "SC0080-2"
+     }
+    ],
+    "TETON-IMG-40": [
+     {
+      "shot": "SC0172-1"
+     }
+    ],
+    "TETON-CLIP-28": [
+     {
+      "shot": "SC0138-3",
+      "half": 1,
+      "beside": "next"
+     }
+    ],
+    "TETON-IMG-38": [
+     {
+      "shot": "SC0130-2.2",
+      "beside": "next"
+     }
+    ]
+   },
+   "notPlaced": {
+    "TETON-IMG-01": "notSaid",
+    "TETON-IMG-02": "notSaid",
+    "TETON-IMG-03": "notSaid",
+    "TETON-IMG-04": "notSaid",
+    "TETON-IMG-06": "notSaid",
+    "TETON-IMG-07": "notSaid",
+    "TETON-IMG-08": "notSaid",
+    "TETON-IMG-09": "notSaid",
+    "TETON-IMG-10": "notSaid",
+    "TETON-IMG-13": "notSaid",
+    "TETON-IMG-15": "notSaid",
+    "TETON-IMG-16": "notSaid",
+    "TETON-IMG-18": "notSaid",
+    "TETON-IMG-19": "notSaid",
+    "TETON-IMG-21": "notSaid",
+    "TETON-IMG-23": "notSaid",
+    "TETON-IMG-24": "notSaid",
+    "TETON-IMG-25": "notSaid",
+    "TETON-IMG-26": "notSaid",
+    "TETON-IMG-28": "notSaid",
+    "TETON-IMG-30": "notSaid",
+    "TETON-IMG-31": "notSaid",
+    "TETON-IMG-32": "notSaid",
+    "TETON-IMG-33": "notSaid",
+    "TETON-IMG-34": "notSaid",
+    "TETON-IMG-35": "notSaid",
+    "TETON-IMG-36": "notSaid",
+    "TETON-IMG-37": "notSaid",
+    "TETON-IMG-39": "notSaid",
+    "TETON-CLIP-01": "notSaid",
+    "TETON-CLIP-03": "notSaid",
+    "TETON-CLIP-04": "notSaid",
+    "TETON-CLIP-05": "notSaid",
+    "TETON-CLIP-07": "notSaid",
+    "TETON-CLIP-08": "notSaid",
+    "TETON-CLIP-09": "notSaid",
+    "TETON-CLIP-11": "notSaid",
+    "TETON-CLIP-12": "notSaid",
+    "TETON-CLIP-13": "notSaid",
+    "TETON-CLIP-15": "notSaid",
+    "TETON-CLIP-16": "notSaid",
+    "TETON-CLIP-18": "notSaid",
+    "TETON-CLIP-19": "notSaid",
+    "TETON-CLIP-20": "notSaid",
+    "TETON-CLIP-21": "notSaid",
+    "TETON-CLIP-22": "notSaid",
+    "TETON-CLIP-23": "notSaid",
+    "TETON-CLIP-24": "notSaid",
+    "TETON-CLIP-25": "notSaid",
+    "TETON-CLIP-26": "notSaid",
+    "TETON-CLIP-29": "notSaid",
+    "TETON-IMG-11": "taken"
+   },
+   "repeats": [
+    {
+     "shot": "SC0051-3",
+     "at": 394.8,
+     "seconds": 3,
+     "heard": "canyon, workers found large open fissures.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-10",
+      "TETON-IMG-13",
+      "TETON-IMG-16"
+     ]
+    },
+    {
+     "shot": "SC0098-2",
+     "at": 731.6,
+     "seconds": 3.7,
+     "heard": "side of a huge gap where the right end used to be.",
+     "allowed": true,
+     "maybe": [
+      "TETON-CLIP-12"
+     ]
+    },
+    {
+     "shot": "SC0102-2",
+     "at": 755.4,
+     "seconds": 3.6,
+     "heard": "a gasoline storage tank, and the water caught fire.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-34",
+      "TETON-CLIP-23",
+      "TETON-CLIP-24"
+     ]
+    },
+    {
+     "shot": "SC0104-1",
+     "at": 764,
+     "seconds": 4.8,
+     "heard": "On higher ground above the town stood Ricks College. It became a shelter,",
+     "allowed": true
+    },
+    {
+     "shot": "SC0104-2",
+     "at": 768.9,
+     "seconds": 4.9,
+     "heard": "supplying food and housing to people who had lost everything.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0107-2",
+     "at": 790,
+     "seconds": 2.8,
+     "heard": "let more water out, and that dam held.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-37",
+      "TETON-CLIP-07"
+     ]
+    },
+    {
+     "shot": "SC0108-1",
+     "at": 792.8,
+     "seconds": 4.7,
+     "heard": "Eleven people lost their lives. That is the official count.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0109-1",
+     "at": 797.5,
+     "seconds": 1.9,
+     "heard": "Six of them drowned.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0109-2",
+     "at": 799.4,
+     "seconds": 5,
+     "heard": "The others died of heart attacks, accidents and other causes in the hours and days",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0113-2",
+     "at": 835.5,
+     "seconds": 3.1,
+     "heard": "Why did a modern dam, built by the best dam builders",
+     "allowed": true
+    },
+    {
+     "shot": "SC0116-1",
+     "at": 851.8,
+     "seconds": 5.8,
+     "heard": "Both reached the same basic conclusion. The most probable cause was piping.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0117-3",
+     "at": 865.2,
+     "seconds": 3.8,
+     "heard": "slips through, and it carries a few grains of sand with it.",
+     "filled": "TETON-CLIP-27"
+    },
+    {
+     "shot": "SC0118-2",
+     "at": 872.4,
+     "seconds": 3.4,
+     "heard": "through, moving faster, and it carries more sand.",
+     "allowed": true,
+     "maybe": [
+      "TETON-CLIP-01",
+      "TETON-IMG-15",
+      "TETON-CLIP-07"
+     ]
+    },
+    {
+     "shot": "SC0119-2",
+     "at": 879.6,
+     "seconds": 5.2,
+     "heard": "And because the water moves faster as the tunnel grows, the erosion speeds up.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-07",
+      "TETON-CLIP-01",
+      "TETON-CLIP-15"
+     ]
+    },
+    {
+     "shot": "SC0120-1",
+     "at": 884.8,
+     "seconds": 3.3,
+     "heard": "That is piping. It feeds on itself,",
+     "allowed": true
+    },
+    {
+     "shot": "SC0120-2",
+     "at": 888.2,
+     "seconds": 3.3,
+     "heard": "and once it starts, it is very hard to stop.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0121-1",
+     "at": 891.5,
+     "seconds": 4,
+     "heard": "By the time you can see it, it may be too late. At",
+     "allowed": true
+    },
+    {
+     "shot": "SC0124-1",
+     "at": 912.8,
+     "seconds": 6.9,
+     "heard": "Near the top of the curtain, just below the bottom of the key trench, the rock was still full of open joints.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-13",
+      "TETON-IMG-10",
+      "TETON-IMG-16"
+     ]
+    },
+    {
+     "shot": "SC0126-1",
+     "at": 927.3,
+     "seconds": 2.2,
+     "heard": "There was nothing between the soil",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-03",
+      "TETON-CLIP-18"
+     ]
+    },
+    {
+     "shot": "SC0126-1.2",
+     "at": 929.4,
+     "seconds": 6.6,
+     "heard": "and the cracks. The water could pick up the loess, grain by grain, and carry it away through the rock.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-15",
+      "TETON-CLIP-16",
+      "TETON-IMG-07"
+     ]
+    },
+    {
+     "shot": "SC0128-1",
+     "at": 941.5,
+     "seconds": 4.1,
+     "heard": "The key trench was narrow, with steep rock walls. When the",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-13",
+      "TETON-CLIP-16"
+     ]
+    },
+    {
+     "shot": "SC0128-2",
+     "at": 945.6,
+     "seconds": 4.1,
+     "heard": "loess was packed into it, the rock walls held some of the weight.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-09",
+      "TETON-IMG-13",
+      "TETON-IMG-15"
+     ]
+    },
+    {
+     "shot": "SC0129-1",
+     "at": 949.7,
+     "seconds": 4.5,
+     "heard": "That left zones in the soil that were less tightly squeezed than the rest.",
+     "allowed": true,
+     "maybe": [
+      "TETON-CLIP-04"
+     ]
+    },
+    {
+     "shot": "SC0130-3.2",
+     "at": 965.1,
+     "seconds": 2.2,
+     "heard": "hard as it would in a wide bowl.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-13",
+      "TETON-CLIP-01"
+     ]
+    },
+    {
+     "shot": "SC0131-1",
+     "at": 967.3,
+     "seconds": 6.5,
+     "heard": "When reservoir water pushed on those looser zones, the pressure could open a crack in the soil itself.",
+     "allowed": true,
+     "maybe": [
+      "TETON-CLIP-01",
+      "TETON-CLIP-04",
+      "TETON-CLIP-18"
+     ]
+    },
+    {
+     "shot": "SC0132-1",
+     "at": 973.9,
+     "seconds": 1.7,
+     "heard": "This is called hydraulic",
+     "allowed": true
+    },
+    {
+     "shot": "SC0134-1",
+     "at": 985.7,
+     "seconds": 3.3,
+     "heard": "The panel could not say which of the two happened.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0134-2",
+     "at": 989,
+     "seconds": 3.3,
+     "heard": "It may have been one, or the other, or both.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0135-1",
+     "at": 992.3,
+     "seconds": 2.7,
+     "heard": "What mattered was that either one was enough.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0135-2",
+     "at": 995,
+     "seconds": 2.7,
+     "heard": "So why was there nothing to stop it?",
+     "allowed": true
+    },
+    {
+     "shot": "SC0136-1",
+     "at": 997.7,
+     "seconds": 5.7,
+     "heard": "The panel found something else that made it fatal. There were no proper filters.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0137-1",
+     "at": 1003.4,
+     "seconds": 6.6,
+     "heard": "In a well-designed earth dam, the core is protected by layers of sand and gravel called filters.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0138-3",
+     "at": 1017.9,
+     "seconds": 3.3,
+     "heard": "A filter lets water through, but not the soil.",
+     "filled": "TETON-CLIP-28"
+    },
+    {
+     "shot": "SC0139-1",
+     "at": 1021.2,
+     "seconds": 4.3,
+     "heard": "It is like a sieve that saves the dam from itself. Teton did",
+     "allowed": true
+    },
+    {
+     "shot": "SC0139-2",
+     "at": 1025.5,
+     "seconds": 4.3,
+     "heard": "not have adequate filter protection where it was needed most.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0140-1",
+     "at": 1029.7,
+     "seconds": 4.2,
+     "heard": "So the dam had a material that erodes easily, placed in a trench",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-15",
+      "TETON-CLIP-09",
+      "TETON-IMG-07"
+     ]
+    },
+    {
+     "shot": "SC0140-2",
+     "at": 1033.9,
+     "seconds": 4.1,
+     "heard": "that left it vulnerable, on rock that delivered water straight to",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-15",
+      "TETON-CLIP-09",
+      "TETON-IMG-07"
+     ]
+    },
+    {
+     "shot": "SC0140-3",
+     "at": 1038,
+     "seconds": 4.2,
+     "heard": "it, with nothing to catch the soil once it began to move.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-15",
+      "TETON-CLIP-09",
+      "TETON-IMG-07"
+     ]
+    },
+    {
+     "shot": "SC0141-1",
+     "at": 1042.2,
+     "seconds": 5.5,
+     "heard": "The panel said the design did not adequately account for the geology of the site. The",
+     "allowed": true
+    },
+    {
+     "shot": "SC0141-2.2",
+     "at": 1047.7,
+     "seconds": 1.9,
+     "heard": "failure came from a combination of",
+     "allowed": true
+    },
+    {
+     "shot": "SC0141-3",
+     "at": 1049.6,
+     "seconds": 3.7,
+     "heard": "the geology and the design decisions made to deal with it.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0142-1",
+     "at": 1053.3,
+     "seconds": 3.1,
+     "heard": "Each choice might have been defended alone.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0144-1",
+     "at": 1065.3,
+     "seconds": 4.2,
+     "heard": "It found that the dam had been built to its specifications.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0144-2",
+     "at": 1069.5,
+     "seconds": 2.5,
+     "heard": "The workmanship was not the problem.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0145-1",
+     "at": 1072,
+     "seconds": 6.3,
+     "heard": "The flaw was in the design: the core had not been protected well enough against internal erosion.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0146-2",
+     "at": 1082,
+     "seconds": 3.6,
+     "heard": "It said that a safe dam could have been built at this site,",
+     "allowed": true
+    },
+    {
+     "shot": "SC0147-1",
+     "at": 1089.1,
+     "seconds": 3.5,
+     "heard": "Even the Bureau's own leadership later pointed to the",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-13"
+     ]
+    },
+    {
+     "shot": "SC0147-2",
+     "at": 1092.6,
+     "seconds": 3.5,
+     "heard": "deep, narrow key trench as a main reason for the failure.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-13"
+     ]
+    },
+    {
+     "shot": "SC0148-1",
+     "at": 1096.1,
+     "seconds": 4.6,
+     "heard": "So the cause was known. But a cause does not rebuild a town.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0149-1",
+     "at": 1100.6,
+     "seconds": 2.8,
+     "heard": "Who paid, and what changed?",
+     "allowed": true
+    },
+    {
+     "shot": "SC0150-2",
+     "at": 1111.5,
+     "seconds": 1,
+     "heard": "dollars for the",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0150-2.2",
+     "at": 1112.5,
+     "seconds": 2.9,
+     "heard": "victims, without waiting to assign blame.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0151-1",
+     "at": 1115.4,
+     "seconds": 3.9,
+     "heard": "In September of nineteen seventy-six, Congress passed",
+     "allowed": true
+    },
+    {
+     "shot": "SC0152-2",
+     "at": 1128.3,
+     "seconds": 2.7,
+     "heard": "hundred claims, to people and",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-39"
+     ]
+    },
+    {
+     "shot": "SC0153-2",
+     "at": 1139.3,
+     "seconds": 5.1,
+     "heard": "The claims program did not close until January of nineteen eighty-seven.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0154-1",
+     "at": 1144.4,
+     "seconds": 4,
+     "heard": "Volunteers came by the busload to help clean out the mud,",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0154-2",
+     "at": 1148.4,
+     "seconds": 4.1,
+     "heard": "and trailers were brought in for families who had nowhere to live.",
+     "allowed": false,
+     "barredBy": "loss"
+    },
+    {
+     "shot": "SC0155-1",
+     "at": 1152.5,
+     "seconds": 4,
+     "heard": "The Bureau of Reclamation was shaken. The independent panel",
+     "allowed": true
+    },
+    {
+     "shot": "SC0155-3",
+     "at": 1162.3,
+     "seconds": 4.9,
+     "heard": "about a foot a day, with instruments downstream of the dam to warn of trouble.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0156-1",
+     "at": 1167.2,
+     "seconds": 3.8,
+     "heard": "The Bureau began to look hard at its other dams.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0156-2",
+     "at": 1171,
+     "seconds": 5,
+     "heard": "Under its new safety program, it found two more that were dangerous, the Fontenelle",
+     "allowed": true
+    },
+    {
+     "shot": "SC0157-1",
+     "at": 1178.7,
+     "seconds": 4.8,
+     "heard": "In April of nineteen seventy-seven, President Jimmy Carter ordered the",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0157-2",
+     "at": 1183.4,
+     "seconds": 4.7,
+     "heard": "federal agencies that build and run dams to make dam safety a priority.",
+     "allowed": false,
+     "barredBy": "names"
+    },
+    {
+     "shot": "SC0158-1",
+     "at": 1188.2,
+     "seconds": 3.3,
+     "heard": "That order led to the first federal guidelines for",
+     "allowed": true
+    },
+    {
+     "shot": "SC0158-2",
+     "at": 1191.4,
+     "seconds": 3.3,
+     "heard": "dam safety, published in nineteen seventy-nine.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0159-3",
+     "at": 1202.1,
+     "seconds": 3.7,
+     "heard": "programme to review and repair the Bureau's existing dams.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0160-1",
+     "at": 1205.7,
+     "seconds": 5,
+     "heard": "Across the country, dam safety programmes were strengthened, and independent",
+     "allowed": true
+    },
+    {
+     "shot": "SC0160-2",
+     "at": 1210.7,
+     "seconds": 3.6,
+     "heard": "review of major dam designs became far more common.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0161-1",
+     "at": 1214.3,
+     "seconds": 4.6,
+     "heard": "Engineers began to insist on something that sounds simple:",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-15",
+      "TETON-IMG-18",
+      "TETON-CLIP-07"
+     ]
+    },
+    {
+     "shot": "SC0161-2",
+     "at": 1218.9,
+     "seconds": 4.6,
+     "heard": "assume water will get through, and design the dam to survive it anyway.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-15",
+      "TETON-IMG-18",
+      "TETON-CLIP-07"
+     ]
+    },
+    {
+     "shot": "SC0162-1",
+     "at": 1223.5,
+     "seconds": 5.2,
+     "heard": "Filters, drains and multiple lines of defence became standard thinking.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0163-1",
+     "at": 1228.6,
+     "seconds": 5.9,
+     "heard": "First filling, too, came to be treated as the most dangerous moment in a dam's life.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0164-2",
+     "at": 1242.3,
+     "seconds": 1.2,
+     "heard": "water pressure,",
+     "allowed": true,
+     "maybe": [
+      "TETON-CLIP-09",
+      "TETON-IMG-01",
+      "TETON-IMG-24"
+     ]
+    },
+    {
+     "shot": "SC0164-3",
+     "at": 1243.5,
+     "seconds": 4.5,
+     "heard": "and engineers compare every reading against what they expected to see.",
+     "allowed": true,
+     "maybe": [
+      "TETON-CLIP-09",
+      "TETON-IMG-01",
+      "TETON-IMG-24"
+     ]
+    },
+    {
+     "shot": "SC0165-1",
+     "at": 1248,
+     "seconds": 2.9,
+     "heard": "The Teton Dam was never rebuilt.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0165-3",
+     "at": 1253.7,
+     "seconds": 2.8,
+     "heard": "gap where the right side used to be.",
+     "filled": "TETON-CLIP-30"
+    },
+    {
+     "shot": "SC0166-1",
+     "at": 1256.6,
+     "seconds": 3,
+     "heard": "As recently as two thousand eight, Idaho's",
+     "filled": "TETON-CLIP-30"
+    },
+    {
+     "shot": "SC0167-2",
+     "at": 1264.9,
+     "seconds": 4.7,
+     "heard": "So what is the lesson of Teton? It is not that the engineers were",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-19"
+     ]
+    },
+    {
+     "shot": "SC0168-1.2",
+     "at": 1269.6,
+     "seconds": 2.7,
+     "heard": "careless. They knew the rock was cracked.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-10",
+      "TETON-IMG-16",
+      "TETON-CLIP-05"
+     ]
+    },
+    {
+     "shot": "SC0169-1",
+     "at": 1272.3,
+     "seconds": 3.7,
+     "heard": "They grouted it. They designed for it. The lesson",
+     "allowed": true
+    },
+    {
+     "shot": "SC0169-2",
+     "at": 1276,
+     "seconds": 3.7,
+     "heard": "is that a dam must not depend on one thing going right.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0170-2",
+     "at": 1283.2,
+     "seconds": 3.5,
+     "heard": "When it did not, there was nothing behind it.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0171-1",
+     "at": 1286.7,
+     "seconds": 4,
+     "heard": "A dam's real test is the first time it holds water.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0171-2",
+     "at": 1290.6,
+     "seconds": 4,
+     "heard": "And the signs of trouble are a clear spring, then a muddy one.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-04",
+      "TETON-IMG-24",
+      "TETON-CLIP-13"
+     ]
+    },
+    {
+     "shot": "SC0172-1",
+     "at": 1294.6,
+     "seconds": 5,
+     "heard": "A safe structure assumes its first defence will fail, and asks what happens",
+     "filled": "TETON-IMG-40"
+    },
+    {
+     "shot": "SC0173-1",
+     "at": 1300.7,
+     "seconds": 3.3,
+     "heard": "At Teton, nobody had an answer to that question.",
+     "allowed": true
+    },
+    {
+     "shot": "SC0173-2",
+     "at": 1304.1,
+     "seconds": 3.4,
+     "heard": "And the water found it in a single morning.",
+     "allowed": true,
+     "maybe": [
+      "TETON-IMG-24"
+     ]
+    }
+   ],
+   "notSaidInThisRun": 51
+  }
+ }
+}

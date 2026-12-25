@@ -22,8 +22,17 @@
 - A clip: 0-5 s and 5-10 s on the line's shot and a neighbour of the same or next sentence; one piece when the shot is over 5.2 s.
 - Always `ai`, chip "Illustration", counted in `aiIllustrations`. SHARED sets (no line) are not indexed or seated.
 
-## Replay (24 Dec plan of run 51658502740, stand-in files)
-Counts are in `docs/WORK-LOG.md`. Re-run: the plan from `prep-<voice>` (as `tools/bench.mjs --replan`) with `ZUPONA_ORDERED_FILES=<files.json>`.
+## Replay with stand-in files (25 Dec, lists in `needed.json`)
+| Film (run) | scenes placed of 70 | kept out | repeat shots: filled / still open and allowed / barred |
+|---|---|---|---|
+| Johnstown (51658502740) | 28 | drawing 19, real 17, names 5, taken 1 | 2 / 58 / 13 |
+| Deepwater (51662354523) | 29 | drawing 30, real 6, names 2, taken 3 | 10 / 42 / 24 |
+| Teton (51591905593, older script) | 18 of the 19 it says | not in the script 51, taken 1 | 5 / 73 / 9 |
+
+- `aiIllustrations` equals the AI shots of the plan (28, 33, 21); no ordered shot unlabelled.
+- St. Francis and Old River: **no run with a prep or plan artifact is left**, so not replayed.
+- One Teton replay ended early (node: unsettled top-level await while planning); the same command then finished. Cause not found.
+- Re-run: the plan from `prep-<voice>` (as `tools/bench.mjs --replan`) with `ZUPONA_ORDERED_FILES=<files.json>`; the plan's `ordered` holds the result.
 
 ## Not proven
 No real ordered file has been matched, checked or rendered. The floor 0.2 and margin 0.01 are guesses. No film has been drawn with them.
