@@ -1,0 +1,149 @@
+{
+ "_": "Photographs and figures cut out of public-domain government reports, per topic id. Each was looked at before it was listed. figures: [PDF page, crop x0 y0 x1 y1 as parts of the page, caption].",
+ "topics": {
+  "silver-bridge": [
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-c115-4ef8-e053-411ac80adeb3/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-a54f-4ef8-e053-411ac80adeb3",
+    "agency": "US Army Corps of Engineers, Huntington District",
+    "report": "After-action report, Silver Bridge collapse (1968)",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "1968",
+    "figures": [
+     [123, [0.116, 0.118, 0.92, 0.938], "Recovery and search operations begin at the fallen Silver Bridge, seen from the air, 16 December 1967"],
+     [124, [0.091, 0.041, 0.921, 0.948], "Equipment working where the Silver Bridge fell, from the air on 16 December 1967; the railroad bridge stands beside it"],
+     [125, [0.109, 0.066, 0.917, 0.935], "Silver Bridge wreckage on the Ohio shore from the air, 16 December 1967"],
+     [126, [0.122, 0.191, 0.907, 0.945], "Silver Bridge wreckage on the Ohio shore, with the concrete deck on corrugated metal"],
+     [127, [0.104, 0.308, 0.899, 0.903], "Silver Bridge wreckage with crushed cars, looking toward the Ohio land pier"],
+     [128, [0.095, 0.083, 0.901, 0.943], "A crew in a boat removing Silver Bridge wreckage from the Ohio River"],
+     [129, [0.122, 0.191, 0.907, 0.938], "Part of the Silver Bridge's center section still hanging from the pier on the West Virginia side"],
+     [130, [0.087, 0.105, 0.904, 0.936], "Cutting Silver Bridge steel on the West Virginia side from a pan lowered by a crane"],
+     [131, [0.094, 0.078, 0.902, 0.931], "Wrecked vehicles from the Silver Bridge collapse in a barge"],
+     [132, [0.105, 0.072, 0.916, 0.93], "A clamshell removing the Silver Bridge's superstructure from the river"],
+     [133, [0.108, 0.311, 0.918, 0.945], "A crane moving a section of the fallen Silver Bridge"],
+     [134, [0.098, 0.066, 0.905, 0.903], "Contractor cranes recovering Silver Bridge sections from the Ohio River"],
+     [135, [0.097, 0.091, 0.906, 0.939], "Recovering and identifying vehicles after the Silver Bridge collapse"],
+     [136, [0.101, 0.094, 0.906, 0.935], "An Army Engineers towboat and workboat moving a Silver Bridge tower member into a barge"],
+     [137, [0.102, 0.093, 0.909, 0.937], "A vehicle that lay under the Silver Bridge steel is lifted from the river"],
+     [138, [0.13, 0.074, 0.83, 0.941], "A vehicle from the Silver Bridge collapse lifted to a salvage barge"],
+     [139, [0.101, 0.084, 0.909, 0.941], "A clamshell lifting a vehicle from the Silver Bridge collapse"],
+     [140, [0.104, 0.347, 0.909, 0.936], "Derrick boats removing Silver Bridge wreckage from the river, 29 December 1967"],
+     [141, [0.103, 0.101, 0.916, 0.94], "A National Guard amphibious Duck and crew that helped recover Silver Bridge victims"],
+     [142, [0.101, 0.247, 0.913, 0.93], "Recovered Silver Bridge steel at the storage site in Henderson, West Virginia"],
+     [143, [0.094, 0.251, 0.911, 0.944], "Silver Bridge steel at Henderson, West Virginia, with an eyebar chain section laid out"],
+     [144, [0.099, 0.083, 0.909, 0.938], "Preparing a diver to search the river after the Silver Bridge collapse"],
+     [145, [0.1, 0.27, 0.933, 0.936], "Dragging operations on the Ohio River beside the fallen Silver Bridge"],
+     [146, [0.102, 0.523, 0.953, 0.916], "An Army Engineers boat sounding the river for Silver Bridge wreckage with fathometers"],
+     [147, [0.106, 0.172, 0.912, 0.917], "River traffic tied up below the mouth of the Kanawha after the Silver Bridge collapse, 18 December 1967"],
+     [148, [0.132, 0.493, 0.924, 0.916], "A commuter train between Kanauga and Point Pleasant, put in service after the Silver Bridge fell"]
+    ]
+   },
+   {
+    "doc": "https://archive.org/download/metallurgicalex9981benn_0/metallurgicalex9981benn_0.pdf",
+    "item": "https://archive.org/details/metallurgicalex9981benn_0",
+    "agency": "National Bureau of Standards",
+    "report": "Metallurgical examination of the Point Pleasant Bridge, part 1",
+    "rights": "National Bureau of Standards report (US government work), scanned by the NIST Research Library",
+    "year": "1970",
+    "figures": [
+     [23, [0.144, 0.083, 0.864, 0.508], "The broken eye of Silver Bridge eyebar 330 as the laboratory received it"],
+     [23, [0.128, 0.628, 0.856, 0.875], "The other piece of the broken eye of Silver Bridge eyebar 330"],
+     [25, [0.159, 0.091, 0.887, 0.378], "The fracture in the lower side of the eye of Silver Bridge eyebar 330, before cleaning"],
+     [25, [0.157, 0.526, 0.905, 0.835], "The fracture in the upper side of the eye of Silver Bridge eyebar 330, before cleaning"],
+     [27, [0.209, 0.084, 0.793, 0.424], "The fracture surface from the Silver Bridge eyebar after cleaning"],
+     [27, [0.141, 0.543, 0.822, 0.902], "The Silver Bridge eyebar fracture surface at higher magnification"],
+     [29, [0.325, 0.087, 0.744, 0.491], "The bore of the eye beside the Silver Bridge fracture"],
+     [29, [0.154, 0.567, 0.896, 0.923], "The bore surface of the Silver Bridge eyebar at higher magnification"]
+    ]
+   },
+   {
+    "doc": "https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR7101.pdf",
+    "item": "https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR7101.pdf",
+    "agency": "National Transportation Safety Board",
+    "report": "Highway Accident Report NTSB-HAR-71-1, Collapse of U.S. 35 Highway Bridge",
+    "rights": "NTSB report (US government work)",
+    "year": "1970",
+    "figures": [
+     [13, [0.36, 0.09, 0.82, 0.87], "Silver Bridge: how the truss met the eyebar chain at a joint (drawing)"],
+     [14, [0.25, 0.1, 0.86, 0.87], "Silver Bridge: the eyebar chain and hanger joint (drawing)"]
+    ]
+   }
+  ],
+  "old-river-control": [
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-b342-4ef8-e053-411ac80adeb3/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3",
+    "agency": "US Army Engineer Waterways Experiment Station",
+    "report": "Prototype tests, Old River Low-Sill Control Structure, April 1973-June 1975",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "1973",
+    "figures": [
+     [7, [0.086, 0.098, 0.953, 0.855], "The Old River Low Sill structure from the air before the 1973 flood"],
+     [17, [0.165, 0.071, 0.864, 0.325], "The instrument van on the bridge of the Old River Low Sill structure, April 1973"],
+     [17, [0.165, 0.462, 0.862, 0.802], "Engineers recording the shaking of the Old River Low Sill structure from inside a van, April 1973"],
+     [20, [0.125, 0.055, 0.816, 0.394], "Large vortices behind the south upstream wing wall of the Old River Low Sill structure, April 1973"],
+     [20, [0.127, 0.508, 0.817, 0.803], "A standing wave along the south upstream wing wall of the Old River Low Sill structure, April 1973"],
+     [21, [0.176, 0.053, 0.871, 0.388], "The north upstream wing wall of the Old River Low Sill structure, April 1973"],
+     [21, [0.175, 0.459, 0.868, 0.798], "Water breaking over the south downstream guide wall of the Old River Low Sill structure, April 1973"],
+     [27, [0.174, 0.048, 0.873, 0.387], "Building a protective rock dike beside the broken wing wall of the Old River Low Sill structure, April 1973"],
+     [27, [0.175, 0.46, 0.873, 0.801], "The stub of the collapsed wing wall at the Old River Low Sill structure, 19 April 1973"],
+     [30, [0.11, 0.513, 0.847, 0.841], "A boil in the water in front of a gate bay of the Old River Low Sill structure, 19 April 1973"],
+     [32, [0.113, 0.477, 0.853, 0.833], "Sounding the scour hole at the Old River Low Sill structure from the gantry crane, 5 May 1973"],
+     [38, [0.115, 0.052, 0.453, 0.359], "Flood monitoring at the Old River Low Sill structure: the rock dike and crane"],
+     [38, [0.561, 0.052, 0.899, 0.359], "Flood monitoring at the Old River Low Sill structure: work on the bank"],
+     [38, [0.56, 0.445, 0.897, 0.748], "Boats and a derrick working at the rock dike of the Old River Low Sill structure"],
+     [54, [0.137, 0.071, 0.827, 0.407], "The gantry crane that lifts the gates of the Old River Low Sill structure"],
+     [54, [0.14, 0.48, 0.828, 0.815], "A gate of the Old River Low Sill structure hanging from the gantry crane's lifting beam"]
+    ]
+   },
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-8e9f-4ef8-e053-411ac80adeb3/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-80e3-4ef8-e053-411ac80adeb3",
+    "agency": "US Army Engineer Waterways Experiment Station",
+    "report": "Grouting of scoured foundation, Old River Low Sill Structure",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "1978",
+    "figures": [
+     [8, [0.159, 0.354, 0.822, 0.67], "The Old River Low Sill structure seen across the water"],
+     [9, [0.171, 0.545, 0.844, 0.803], "The rock dike and what was left of the collapsed wing wall at the Old River Low Sill structure"]
+    ]
+   },
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-9a5c-4ef8-e053-411ac80adeb3/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-8751-4ef8-e053-411ac80adeb3",
+    "agency": "US Army Engineer Waterways Experiment Station",
+    "report": "Old River existing Low-Sill Control Structure: hydraulic model investigation",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "1977",
+    "figures": [
+     [14, [0.06, 0.263, 0.881, 0.653], "A scale model of the Old River Low Sill structure in the laboratory, with all gates open"],
+     [15, [0.096, 0.072, 0.914, 0.468], "A scale model of the Old River Overbank structure in the laboratory"]
+    ]
+   },
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/46fec101-d353-4053-a5ad-c47165175be1/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/ac1e4d3f-cddf-43df-883a-3e17cadf6ba5",
+    "agency": "US Army Engineer Research and Development Center",
+    "report": "Stability analysis of Old River Low Sill Structure (ERDC/GSL TR-22-22)",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "2022",
+    "figures": [
+     [1, [0.231, 0.445, 0.933, 0.808], "The Old River Low Sill structure and its gantry crane in recent years"],
+     [31, [0.176, 0.42, 0.824, 0.7], "Building the rock dike at the Old River Low Sill structure from the air, 18 April 1973"],
+     [32, [0.224, 0.4, 0.776, 0.727], "Rock being placed in front of the Old River Low Sill structure, 18 May 1973"]
+    ]
+   },
+   {
+    "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/2d70e887-758f-4d40-9950-485fd7f170de/content",
+    "item": "https://erdc-library.erdc.dren.mil/items/23f91d8c-0dea-403a-9d86-bdecc5d93e99",
+    "agency": "US Army Engineer Research and Development Center",
+    "report": "Waterborne geophysical investigation, Old River Control Complex (ERDC/GSL TR-22-9)",
+    "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+    "year": "2022",
+    "figures": [
+     [1, [0.231, 0.448, 0.89, 0.79], "A survey boat in front of the gates of the Old River Low Sill structure"]
+    ]
+   }
+  ]
+ }
+}

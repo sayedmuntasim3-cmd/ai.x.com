@@ -650,3 +650,36 @@ test("another story of the same place, a ceremony and a montage are not the even
   assert.equal(on("HAER CA-298 (sheet 1 of 18) - Los Angeles Aqueduct", "", "st-francis-dam"), false);
   assert.equal(on("HAER CA-298 (sheet 14 of 18) - Los Angeles Aqueduct", "", "st-francis-dam"), true);
 });
+
+// Down 3 (25 Dec): pictures cut out of public-domain reports, listed as data (engine/data/report-pictures.json).
+import { pickAssets, reportPicks } from "./build-bank.mjs";
+import { BANK_TOPICS } from "../engine/src/topic-banks.mjs";
+test("a listed report picture names its page and its report, passes the topic's wall, and is nobody else's", async () => {
+  const topic = BANK_TOPICS.find((t) => t.id === "silver-bridge");
+  const rows = await reportPicks("silver-bridge");
+  const assets = pickAssets({ ...topic, picks: rows });
+  assert.ok(assets.length >= 30);
+  assert.equal(new Set(assets.map((a) => a.id)).size, assets.length);
+  assert.equal(new Set(assets.map((a) => a.sourceUrl)).size, assets.length);
+  for (const a of assets) {
+    assert.match(a.fileUrl, /#page=\d+$/);
+    assert.equal(a.source, "report");
+    assert.ok(a.crop.length === 4 && a.crop[0] < a.crop[2] && a.crop[1] < a.crop[3], a.title);
+    assert.ok(assetOnTopic(a, topic), a.title);
+  }
+  assert.equal(assetOnTopic({ title: "Gallipolis, Ohio, main street 1943" }, topic), false, "another town");
+  assert.equal(assetOnTopic({ title: "Eyebar bridge over another river" }, topic), false, "another bridge");
+  assert.deepEqual(await reportPicks("no-such-topic"), []);
+});
+
+import { capElsewhere } from "./build-bank.mjs";
+test("another structure of the story cannot drown a subject that has pictures of its own", () => {
+  const own = Array.from({ length: 40 }, (_, i) => ({ id: `own${i}` }));
+  const other = Array.from({ length: 50 }, (_, i) => ({ id: `m${i}`, elsewhere: "Morganza Spillway" }));
+  const list = [...own, ...other];
+  assert.equal(capElsewhere(list, new Set(["m49"])), 29);
+  assert.equal(list.length, 61);
+  assert.ok(list.some((a) => a.id === "m49"), "a hand-picked one stays");
+  const poor = [...own.slice(0, 5), ...other];
+  assert.equal(capElsewhere(poor), 0, "a subject with little of its own keeps them");
+});
