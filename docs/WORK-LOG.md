@@ -697,3 +697,8 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
+
+## 2026-12-25: broken-frame blockers of films 724 and 725 (branch claude/pic-gate-frames)
+Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
+still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
+Left: prove on the next full film.
