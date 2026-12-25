@@ -107,7 +107,7 @@ test("catalog: a blurry picture, writing over a picture and a copy are never off
     { id: "good", usable: true, grade: 7, caption: "A concrete dam holding back a reservoir." },
     { id: "copy", usable: false, grade: 7, duplicateOf: 1 },
     { id: "low", usable: true, grade: 3 },
-    { id: "corner", usable: true, grade: 6, cropCorner: true },
+    { id: "corner", usable: false, grade: 4, mark: true },
   ] };
   const rows = ["good", "copy", "low", "corner", "new"].map((id) => ({ id }));
   const { rows: kept, refused, known } = withCatalog(rows, catalogById(cat));
@@ -129,9 +129,12 @@ test("catalog: grades from what was measured", () => {
   assert.ok(sharp.grade >= 7 && sharp.usable);
   const blur = gradeFile({ caption: "a dam", aesthetic: 5, sharp: 20, contrast: 50, bright: 120 });
   assert.equal(blur.usable, false);
-  const text = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 3, area: 0.1, corner: false, words: "BREAKING NEWS" } });
+  const text = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 3, area: 0.1, mark: false, words: "BREAKING NEWS" } });
   assert.equal(text.usable, false);
-  const mark = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 1, area: 0.002, corner: true, words: "Imagined with AI" } });
-  assert.equal(mark.cropCorner, true);
+  const mark = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 1, area: 0.002, mark: true, words: "Wikimedia Commons" } });
+  assert.equal(mark.usable, false);
+  assert.equal(mark.mark, true);
+  const sign = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 2, area: 0.01, mark: false, words: "GATE 3" } });
+  assert.equal(sign.usable, true);
   assert.equal(hamming("ffff000000000000", "fff0000000000000"), 4);
 });

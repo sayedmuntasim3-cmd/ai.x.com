@@ -18,10 +18,17 @@ out.json is written after every batch, so a stopped shard keeps what it saw.
 """
 import json
 import os
+import re
 import sys
 import time
 
 CAPTION_PROMPT = "Describe what this picture shows in one short plain sentence."
+
+
+# A credit or a mark, not text that belongs to the scene: a library's or agency's name, a copyright, a web address, an AI maker's tag.
+MARK_WORDS = re.compile(r"wikimedia|wikipedia|commons|getty|shutterstock|alamy|istock|dreamstime|depositphotos|adobe ?stock|pexels|pixabay|unsplash|flickr|"
+                        r"©|\(c\)|copyright|www\.|\.com\b|\.org\b|\.net\b|photo ?by|credit|courtesy|imagined with|meta ?ai|made with ai|"
+                        r"reuters|associated press|afp\b|watermark|cc[- ]by|licen[cs]e", re.I)
 
 
 def ocr_text(engine, img):
@@ -32,18 +39,21 @@ def ocr_text(engine, img):
     small.thumbnail((768, 768))
     res, _ = engine(np.asarray(small)[:, :, ::-1])
     w, h = small.size
-    boxes, area, corner, words = 0, 0.0, False, []
+    boxes, area, edge, words = 0, 0.0, False, []
     for box, word, conf in res or []:
         if float(conf) < 0.6 or len(str(word).strip()) < 2:
             continue
         xs, ys = [p[0] for p in box], [p[1] for p in box]
+        x0, x1, y0, y1 = min(xs) / w, max(xs) / w, min(ys) / h, max(ys) / h
         boxes += 1
-        area += (max(xs) - min(xs)) * (max(ys) - min(ys)) / (w * h)
-        cx, cy = sum(xs) / 4 / w, sum(ys) / 4 / h
-        if (cx < 0.3 or cx > 0.7) and (cy < 0.18 or cy > 0.82):
-            corner = True
+        area += (x1 - x0) * (y1 - y0)
+        # A mark hugs the frame: wholly inside its outer 8 %, and small (scene signs sit inside the picture).
+        if (y1 - y0) < 0.06 and (x0 < 0.08 or x1 > 0.92 or y0 < 0.08 or y1 > 0.92) and ((y1 < 0.1 or y0 > 0.9) or (x1 < 0.1 or x0 > 0.9) or (x1 - x0) < 0.35):
+            edge = True
         words.append(str(word))
-    return {"boxes": boxes, "area": round(area, 4), "corner": corner, "words": " ".join(words)[:60]}
+    said = " ".join(words)
+    mark = bool(MARK_WORDS.search(said)) or (edge and boxes <= 2)
+    return {"boxes": boxes, "area": round(area, 4), "edge": edge, "mark": mark, "words": said[:80]}
 
 
 def stats(img):
