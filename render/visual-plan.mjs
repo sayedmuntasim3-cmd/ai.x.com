@@ -149,13 +149,14 @@ export function stayToSentenceEnd(video, o = {}) {
     const next = out[j];
     if (!plain(next) || next.start >= to) to = Math.min(to, out[j - 1].end);
     else if (next.end - to < PLAN.keep) to = next.end - v.start <= PLAN.most ? next.end : next.end - PLAN.keep;
-    // The last photo before another card stays, if without it more than LAW.cardRun cards would stand together.
-    const last = j - 1, joined = out[j] && card(out[j]) && to >= out[last].end - 0.001;
-    if (joined) {
+    // The last photo before another card stays, if without it more than LAW.cardRun cards would stand together. `m` is the first shot `to` leaves.
+    let m = i + 1;
+    while (out[m] && out[m].end <= to + 0.001) m += 1;
+    if (m > i + 1 && card(out[m])) {
       let n = 1;
       for (let k = i - 1; card(out[k]); k -= 1) n += 1;
-      for (let k = j; card(out[k]); k += 1) n += 1;
-      if (n > LAW.cardRun) to = Math.min(to, out[last].end - PLAN.keep);
+      for (let k = m; card(out[k]); k += 1) n += 1;
+      if (n > LAW.cardRun) to = Math.min(to, out[m - 1].end - PLAN.keep);
     }
     if (to - v.end < 0.5) continue;
     const gone = out.slice(i + 1).findIndex((w) => w.end > to + 0.001);
