@@ -26,7 +26,7 @@ export function withCatalog(rows, byId) {
     const f = byId.get(r.id);
     if (!f) { out.push(r); continue; }
     known += 1;
-    if (!f.usable || f.duplicateOf || (f.grade ?? 0) < GRADE_FLOOR || f.cropCorner) { refused += 1; continue; }
+    if (!f.usable || f.duplicateOf || (f.grade ?? 0) < GRADE_FLOOR || f.mark) { refused += 1; continue; }
     out.push({ ...r, caption: f.caption ?? "", grade: f.grade ?? null, seconds: f.seconds ?? null, motion: f.motion ?? null });
   }
   return { rows: out, refused, known };

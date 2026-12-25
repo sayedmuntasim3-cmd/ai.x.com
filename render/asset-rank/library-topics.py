@@ -44,10 +44,14 @@ def main(out_path):
     lo, hi = np.percentile(look, 2), np.percentile(look, 98)
     items = {}
     for i, f in enumerate(meta["files"]):
-        top = np.argsort(-s_film[i])[:3]
+        # A film only when the picture leans clearly to it: most of the library is general engineering, true for many films.
+        z = 100 * s_film[i]
+        prob = np.exp(z - z.max())
+        prob /= prob.sum()
+        top = [k for k in np.argsort(-prob)[:3] if prob[k] >= 0.25]
         items[f[0]] = {
             "subject": vocab[int(np.argmax(s_sub[i]))],
-            "films": [{"id": films[k][0], "sim": round(float(s_film[i, k]), 3)} for k in top],
+            "films": [{"id": films[k][0], "p": round(float(prob[k]), 2)} for k in top],
             "aesthetic": round(float(3 + 5 * np.clip((look[i] - lo) / (hi - lo + 1e-9), 0, 1)), 2),
         }
     json.dump({"model": MODEL, "items": items}, open(out_path, "w"))
