@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
-import { fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -266,4 +266,17 @@ test("a drawing or a printed page is never a thumbnail's picture, whatever its t
   assert.equal(thumbRank({ ...m, drawn: 0.571 }), -1, "the labelled diagram of run 51779704511");
   assert.equal(thumbRank({ ...m, drawn: 0.492 }), -1, "the front page of the Boston Daily Globe");
   assert.ok(thumbRank({ ...m, title: "Torsional motion, 7 November 1940", drawn: 0.326 }) > 0, "a photograph on its captioned card");
+});
+
+test("a count of the dead never stands on a calm picture of today, unless the film is about the disaster", () => {
+  const dead = { device: "toll", words: "22,000 DEAD" };
+  const canal = { disaster: false };
+  assert.equal(deadBelong(dead, { title: "Panamakanal (154895735)", colour: 47 }, canal), false);
+  assert.equal(deadBelong(dead, { title: "An archive picture nobody measured" }, canal), false);
+  assert.equal(deadBelong(dead, { title: "Panama (4161206280)", colour: 8 }, canal), false, "a grey day, not an old print");
+  assert.equal(deadBelong({ device: "line", words: "10 WORKERS DIED" }, { title: "Channel Tunnel fans Dover", colour: 66 }, canal), false);
+  assert.equal(deadBelong(dead, { title: "Panama Canal construction LCCN2006680089", colour: 0 }, canal), true);
+  assert.equal(deadBelong(dead, { title: "Culebra Cut after the premature explosion", colour: 30 }, canal), true);
+  assert.equal(deadBelong({ device: "toll", words: "43 DEAD" }, { title: "Ponte Morandi", colour: 40 }, { disaster: true }), true);
+  assert.equal(deadBelong({ device: "size", words: "50 MILES LONG" }, { title: "Panamakanal", colour: 47 }, canal), true);
 });
