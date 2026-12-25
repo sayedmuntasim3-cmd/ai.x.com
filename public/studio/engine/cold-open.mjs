@@ -284,7 +284,7 @@ function repairOpeningPhases(video, o) {
       const candidate={...r,id:r.id??r.url,type:"clip",still:true,sourceTitle:title,sourcePageUrl:r.sourcePageUrl??r.sourceUrl,licence:r.licence??r.license};
       return ownEvent(candidate,o)&&phaseFits(candidate,v,o)?[candidate]:[];
     }) : [];
-    bankEvidence.sort((a,b)=>Number(/collapsed wing wall/i.test(String(b.sourceTitle)))-Number(/collapsed wing wall/i.test(String(a.sourceTitle))));
+    bankEvidence.sort((/** @type {any} */ a,/** @type {any} */ b)=>Number(/collapsed wing wall/i.test(String(b.sourceTitle)))-Number(/collapsed wing wall/i.test(String(a.sourceTitle))));
     const picked=bankEvidence[0]??(oldRiver ? eligible.find(s=>/old river|low sill/i.test(String(s.sourceTitle??""))) : eligible[0]);
     if (!picked) { unverified.push({id:String(v.id),start:Number(v.start),source:String(v.sourceTitle ?? v.url)});continue; }
     const moving=realFootage(picked), sourceIn=moving?Number(picked.sourceIn):0;
