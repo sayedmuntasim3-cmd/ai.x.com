@@ -430,6 +430,7 @@
    ],
    "say": [
     "feet tall in eastern idaho",
+    "dam stood in eastern idaho",
     "feet tall"
    ]
   },
@@ -495,7 +496,7 @@
     ]
    ],
    "say": [
-    "washed away in a single morning",
+    "washed away in (?:a single|one) morning",
     "single morning"
    ],
    "sound": "AUTO-AMB-FLOOD"
