@@ -450,4 +450,7 @@ test("a tilted strip on black is told from a night picture and from bars", async
   assert.equal(tiltedStrip(make((x, y) => x >= 50 - y * 0.35 && x < 125 - y * 0.35), w, h), true, "a slanted swath");
   assert.equal(tiltedStrip(make((x) => x >= 30 && x < 130), w, h), false, "straight bars are trimmed elsewhere");
   assert.equal(tiltedStrip(make((x, y) => x > 60 && y > 40, 2), w, h), false, "a dark night around one lit part");
+  // Turned about 40 degrees, one corner in the middle of each side: black wedges in all four corners (film 725, SC0189-2).
+  assert.equal(tiltedStrip(make((x, y) => Math.abs(x - w / 2) / (w * 0.55) + Math.abs(y - h / 2) / (h * 0.8) <= 1), w, h), true, "a strip with its corners on the sides");
+  assert.equal(tiltedStrip(make((x, y) => Math.hypot(x - w / 2, y - h / 2) <= h * 0.55), w, h), false, "a round light on black");
 });

@@ -82,3 +82,11 @@ test("a part's swapped picture reaches the join: its file, record and score, nev
   assert.deepEqual(film[1], { id: "b", type: "card", url: null, start: 3 });
   assert.equal(applyPictureChanges(film, changes), 0, "a shot that no longer shows the planned file is left alone");
 });
+
+test("T19: an AI picture drawn in a part keeps its flags in the joined plan, and a real one drops them", () => {
+  const planned = [{ url: "a", type: "clip" }, { url: "b", type: "clip" }];
+  const drawn = [{ id: "1", type: "clip", url: "ai.jpg", ai: true, aiGenerated: true, chip: "Illustration" }, { id: "2", type: "clip", url: "real.jpg" }];
+  const joined = [{ id: "1", type: "clip", url: "a" }, { id: "2", type: "clip", url: "b", ai: true, aiGenerated: true }];
+  assert.equal(applyPictureChanges(joined, pictureChanges(drawn, planned, { start: 0, end: 2 })), 2);
+  assert.deepEqual([joined[0].ai, joined[0].aiGenerated, joined[1].ai], [true, true, undefined]);
+});

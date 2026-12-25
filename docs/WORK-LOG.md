@@ -2,6 +2,27 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
+
+- **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.
+- **Proof film 51675879715 (all of the team's work, longer shots too): 8.2**, pictures 5.3, 51 % of spoken things on screen. The longer shots (`claude/pic-d8-presentation`) are therefore not in main; the code stays on its branch. 9 stills stood still and pulled motion and grade down: that is #699's fault, fixed in main, not in this film.
+- **By eye the fit is still poor:** 40 random shots each, 5 right in the first film and 4 in the second. The machine's "words shown" (81 % and 76 %) is far too kind.
+- **Names:** while a person is named, no other people on screen; for the dead a quiet picture without people. Deepwater replay: 18 of 37 shots with strangers -> 0. A known office-holder's face does not stand under a line that is not about them.
+- **Two free judges** (record title, then the picture) mark a wrong picture; they change nothing. 127 pictures judged by eye: 0 of 20 right ones refused, 34 of 67 wrong ones caught; 2.5 s a picture on a runner.
+- **Subject of a topic** chosen right: Deepwater was "collapse", Silver Bridge "tower".
+- 54 % of the pictured lines are things no photograph can show; the drawing plan for any script is BOSS 2's work.
+- **Not proven:** the names rule in a finished film; open: the Texas City line shows the Deepwater fire.
+
+## 24 Dec 2026, picture team, banks of real pictures (after #698)
+
+- **#698 merged and live** (64dc7f53).
+- **Banks:** a bank takes only pictures of its own subject; a new subject can be built by name. Trial builds, 48 random files looked at, real pictures before -> after: Johnstown 14 of 36 -> 44 of 48, St. Francis 7 of 36 -> 39 of 48, Oroville 9 of 36 -> 40 of 48, Vajont (new) 48 of 48, Molasses 40 of 48 of the period and place (8 the disaster itself). Silver Bridge failed (about 1 of 48 shows the bridge): not to be stored.
+- **Another structure's picture only on a line that names it.** Old River replay: 340 -> 2 shots, but distinct pictures 131 -> 38 and returns 44 -> 237, because only 33 of its 132 bank pictures are its own. No Old River film before it has more.
+- **AI count for the upload** is taken again from the shots as drawn.
+- Teton replay on main: returns within 600 s (holds not counted) 33 -> 2; the 196 same-picture pairs were one file.
+- **Not proven:** no finished film with this code or with the new banks. Next: store the five good banks from main, then a film from `claude/pictures-joint-4` (shot length and camera moves) against Deepwater 51662354523.
+
+
 ## 24 Dec 2026, Deepwater with 77 drawings, the real film (run 51599706635), and what it broke
 
 - 7.89 (6.99 without the four counted scores), a hair under film 711 (7.94 / 7.02). Up: animation 2.8 -> 5 (drawings 36% of the screen), safety 6 -> 10, sync 10. Down: hook 8.6 -> 6, grade 7 -> 3. Still low: pictures 4.6 (225 different pictures for 286 shots; 72.5% show their words).

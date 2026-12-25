@@ -8,6 +8,7 @@
  * A second showing is replaced only by a picture that fits its line: the pair local/bank-lines.mjs found (what it shows and what its archive
  * says), else two telling words of the line in its title or caption. With nothing that fits, the repeat stays: a repeat beats a wrong picture.
  */
+import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { fillMove, spokenOver, topicWords } from "../engine/src/blank-shots.mjs";
 import { offItsLine } from "../engine/src/after-event.mjs";
 import { pictureKeys } from "../engine/src/picture-identity.mjs";
@@ -57,7 +58,7 @@ export function freshPictures(video, o = {}) {
   const free = new Map();
   for (const e of o.bank ?? []) {
     const url = urlOf(e);
-    if (!lendable(url) || e.still === false || e.document === true || e.elsewhere || e.aiGenerated || e.origin === "owner-library") continue;
+    if (!lendable(url) || e.still === false || e.document === true || e.aiGenerated || e.origin === "owner-library") continue;
     if (o.bad?.has(url) || files.has(url.replace(/[?#].*$/, "")) || namesOf(e).some((k) => seen.has(k)) || o.refuse?.(url) || (o.accept && !o.accept(e))) continue;
     free.set(url, e);
   }
@@ -73,7 +74,9 @@ export function freshPictures(video, o = {}) {
   for (const s of repeats) {
     if (s.some((v) => fixed(v) || keep.has(String(v.id)))) continue;
     const a = Number(s[0].start), b = Number(s[s.length - 1].end), line = lineOf(s);
-    const fits = (/** @type {string} */ url) => free.has(url) && !offItsLine(free.get(url), line);
+    // Another structure's picture only under words that name it, and there it goes before the film's own shared words.
+    const fits = (/** @type {string} */ url) => free.has(url) && offeredTo(free.get(url), line) && !offItsLine(free.get(url), line);
+    for (const [url, e] of free) if (e.elsewhere && fits(url)) pairs.push({ s, url, score: 50, by: "words" });
     for (const l of o.lines ?? []) {
       if (Math.min(b, l.end) - Math.max(a, l.start) < Math.min(b - a, l.end - l.start) / 2) continue;
       // A looked-at pair goes before any shared word.
@@ -83,7 +86,7 @@ export function freshPictures(video, o = {}) {
     for (const [url, set] of words) {
       let n = 0;
       for (const w of set) if (need.has(w)) n += 1;
-      if (n >= 2 && fits(url)) pairs.push({ s, url, score: n, by: "words" });
+      if (n >= 2 && fits(url) && !free.get(url).elsewhere) pairs.push({ s, url, score: n, by: "words" });
     }
   }
   const moves = video.filter((v) => v?.move).map((v) => v.move);
