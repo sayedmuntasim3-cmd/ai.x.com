@@ -1,0 +1,2044 @@
+{
+ "version": 1,
+ "note": "Commissioned illustrations: every scene was ordered for one line of one script. Always labelled Illustration.",
+ "films": [
+  {
+   "id": "JOHNSTOWN",
+   "script": "24-johnstown-flood-v5",
+   "images": [
+    {
+     "id": "JOHNSTOWN-IMG-01",
+     "line": "warned the owners of a dam, in writing",
+     "scene": "1880. A gentleman's hand finishing a long business letter with a steel dip pen, inkwell and blotter beside it, warm oil lamp light"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-02",
+     "line": "It offered to help make the dam safe",
+     "scene": "1880. A folded letter lying unopened in the wooden pigeonhole of a dark roll-top desk, dust in a beam of daylight"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-03",
+     "line": "a private club of some of the richest men",
+     "scene": "1880s. Top hats, silver-headed canes and leather gloves left on a polished hall table, wealthy men blurred in the parlour behind"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-04",
+     "line": "to link Philadelphia with Pittsburgh",
+     "scene": "1840s. A mule pulling a wooden canal boat along a narrow towpath through Pennsylvania woods, early mist"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-05",
+     "line": "Canals run dry in summer",
+     "scene": "1840s. A wooden canal boat stranded on cracked mud in an almost empty canal, hot still summer day"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-06",
+     "line": "The earth was puddled",
+     "scene": "1840s. Close view of labourers' boots and hand tampers packing wet clay in thin layers, buckets of water beside them"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-07",
+     "line": "five iron pipes, worked from a tower",
+     "scene": "1850s. Heavy cast-iron pipe mouths set in rough cut stone, clear water running out, moss and drips"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-08",
+     "line": "The railroad had crossed the mountains",
+     "scene": "1850s. An early American steam locomotive climbing a forested mountain grade beside an abandoned canal"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-09",
+     "line": "A railroad had no use for a reservoir",
+     "scene": "1860s. A rusted iron valve wheel overgrown by weeds and brambles, still grey water out of focus behind it"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-10",
+     "line": "They were worth something as scrap",
+     "scene": "1870s. Old cast-iron pipes chained on a horse-drawn wagon, two workmen seen from behind, muddy track"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-11",
+     "line": "He had a plan for a summer resort",
+     "scene": "1879. A hand-drawn plan of lakeside cottages on a table with a brass compass and a pencil, no readable writing"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-12",
+     "line": "a row of fine cottages along the shore",
+     "scene": "1880s. Empty rocking chairs on a wide wooden Victorian porch above a calm wooded lake, golden evening"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-13",
+     "line": "They stocked the lake with black bass",
+     "scene": "1880s. Men tipping a wooden barrel of live fish into a lake from a small jetty, silver fish in the falling water"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-14",
+     "line": "The dining room could seat a hundred and fifty",
+     "scene": "1880s. Long dining tables set with white linen, crystal and gas lamps in a wooden resort dining room, nobody there yet"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-15",
+     "line": "waste material from mining",
+     "scene": "1880. A horse cart dumping loose shale, mine waste and tree branches into a raw gap in an earth bank"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-16",
+     "line": "The first patch washed away in heavy rain",
+     "scene": "1879. Muddy water cutting a small gully through fresh loose earth in cold winter rain"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-17",
+     "line": "which widened the road that ran across it",
+     "scene": "1880s. Two horse carriages passing each other on a narrow dirt road along the top of a grassy bank, water on one side only"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-18",
+     "line": "fish screens were strung under it",
+     "scene": "1880s. Close view of an iron mesh screen under a low wooden bridge, leaves and twigs collecting on it, water pressing through"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-19",
+     "line": "leaving a sag in the center",
+     "scene": "1889. Low view along the top of a long earth bank where the middle dips slightly, lake water almost level with the dip"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-20",
+     "line": "Johnstown lived on iron and steel",
+     "scene": "1880s. Men silhouetted by a glowing Bessemer converter in a dark iron works, sparks and steam"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-21",
+     "line": "So the warning went into a file",
+     "scene": "1880s. A hand closing a wooden filing drawer full of folded letters, low lamp light"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-22",
+     "line": "houses, churches, shops and mills were packed tightly",
+     "scene": "1880s. Crowded wooden houses, church steeples and smoking mill chimneys squeezed between steep green hills"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-23",
+     "line": "someone said the South Fork dam was going to break",
+     "scene": "1880s. Working men laughing over coffee in a small-town general store, one of them shrugging, rain on the window"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-24",
+     "line": "By nine at night it was pouring",
+     "scene": "1889. Rain hammering an unpaved small-town street at night, one gas lamp, wagon ruts full of water"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-25",
+     "line": "The ironworks sent its morning shift home",
+     "scene": "1889. Mill workers in caps walking home through ankle-deep water, seen from behind, grey morning rain"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-26",
+     "line": "the manager, Hettie Ogle, was reporting the river level",
+     "scene": "1889. A woman's hand on a brass telegraph key, long dark sleeve, paper forms, water light moving on the wall, face not shown"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-27",
+     "line": "He rowed to the head of the lake",
+     "scene": "1889. A lone young man in a rowing boat on a wide grey lake, heavy rain, flooded trees around him, seen from far away"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-28",
+     "line": "They ran a plow along the top",
+     "scene": "1889. Labourers with a horse-drawn plough throwing up a low ridge of mud along the top of an earth bank in heavy rain"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-29",
+     "line": "A few feet down, they hit solid rock",
+     "scene": "1889. Picks and shovels in a shallow muddy trench, the steel point stopped by bare flat rock"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-30",
+     "line": "Parke mounted a horse and rode",
+     "scene": "1889. A young rider galloping down a flooded forest road in the rain, mud flying, seen from behind"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-31",
+     "line": "from one operator to the next",
+     "scene": "1880s. Telegraph poles and wires beside a wet single railway line vanishing into rain and mist"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-32",
+     "line": "The operator at the South Fork tower was Emma Ehrenfeld",
+     "scene": "1889. Inside a small wooden railway signal tower: levers, a telegraph set, a wall clock, rain on every window, an empty chair"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-33",
+     "line": "The agent there, a man named Deckert",
+     "scene": "1889. A railway agent's hand holding a paper message slip in a dim station office, waiting people blurred behind"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-34",
+     "line": "the town sat down with its hands in its pockets",
+     "scene": "1889. Townspeople standing on a wooden sidewalk looking at a flooded street, hands in pockets, calm, seen from behind"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-35",
+     "line": "She passed the warning on to Pittsburgh",
+     "scene": "1889. Water creeping over the floor boards of a telegraph office towards the legs of a desk, papers floating"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-36",
+     "line": "The railroad clock in the signal tower there stopped",
+     "scene": "1889. A broken wooden wall clock hanging crooked on a splintered plank wall, mud marks, hands at nineteen minutes to four"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-37",
+     "line": "get the trains onto higher ground",
+     "scene": "1889. Two passenger trains with lit windows waiting side by side in a small wet railway yard under steep hills"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-38",
+     "line": "They formed a relief committee",
+     "scene": "1889. A closed parlour door with warm light under it, a hallway with wet umbrellas and top hats, silence"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-39",
+     "line": "argued that the flood was an act of God",
+     "scene": "1890. An empty nineteenth-century courtroom, wooden benches, tall windows, storm light"
+    },
+    {
+     "id": "JOHNSTOWN-IMG-40",
+     "line": "The report was sealed",
+     "scene": "1890. A thick report tied with ribbon and closed with red wax, being laid in an iron safe"
+    }
+   ],
+   "clips": [
+    {
+     "id": "JOHNSTOWN-CLIP-01",
+     "line": "warned the owners of a dam, in writing",
+     "scene": "1880. A dip pen writing on heavy paper by lamp light | the hand lifts, signs with a slow flourish | the letter is blotted and folded"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-02",
+     "line": "No reply has ever been found",
+     "scene": "1880s. An empty letter tray on a desk by a window | light slides slowly over the desk as clouds pass | dusk falls, the tray is still empty"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-03",
+     "line": "to feed the western end of the line",
+     "scene": "1840s. A canal boat glides past, mule on the towpath | camera drifts along with it | the boat moves away into morning mist"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-04",
+     "line": "worked into dense layers",
+     "scene": "1840s. Men tamp wet clay in a slow steady rhythm | camera moves low along the line of tampers | water is poured, the next layer is spread"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-05",
+     "line": "The lake drained over about half a day",
+     "scene": "1862. Water slides steadily through a gap in an old earth bank | the edge crumbles a little at a time | the stream grows wider and browner"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-06",
+     "line": "he pulled out the five iron pipes",
+     "scene": "1870s. A team of horses strains on chains tied to a heavy iron pipe | the pipe slides out of the stone and mud | it lies on the ground, brown water dripping from it"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-07",
+     "line": "It was a quiet, expensive world",
+     "scene": "1880s. A small white sailing boat crosses a calm wooded lake at evening | ripples reach a wooden jetty | a lantern is lit on the jetty by a figure in the distance"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-08",
+     "line": "They tried again",
+     "scene": "1880. A horse cart tips loose earth and rock into a gap | shovels spread it | rain begins to fall and small streams run down the fresh fill"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-09",
+     "line": "fish screens were strung under it",
+     "scene": "1880s. Clear water runs through an iron screen under a wooden bridge | leaves and branches gather on it | the water in front slowly rises"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-10",
+     "line": "dense layers that water struggles to get through",
+     "scene": "1840s. A bead of water stands on dense packed clay | it creeps sideways but does not sink in | more water gathers, the clay holds"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-11",
+     "line": "Johnstown lived on iron and steel",
+     "scene": "1880s. Molten iron pours from a ladle in a dark mill | sparks fall across the floor, men in silhouette | the glow slowly fades to orange"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-12",
+     "line": "That afternoon it began to rain",
+     "scene": "1889. First drops darken a dusty street hung with small flags | the rain thickens, people hurry past | the street turns into running mud"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-13",
+     "line": "Johnstown's streets were filling by morning",
+     "scene": "1889. Brown water creeps along a street of wooden shops | it lifts a wooden crate and turns it | it reaches the first doorstep"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-14",
+     "line": "Rain gauge carried away",
+     "scene": "1889. A wooden river gauge post stands in a fast brown river | the water climbs, the post begins to shake | it leans and is taken by the current"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-15",
+     "line": "the lake was rising about nine inches an hour",
+     "scene": "1889. Grey lake water laps against a grassy earth bank in rain | wave after wave reaches a little higher | the first thin sheet slides over the top"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-16",
+     "line": "raise the sagging middle",
+     "scene": "1889. A line of men shovel mud onto a low ridge in pouring rain | water touches the other side of the ridge | a small stream finds a way through between their boots"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-17",
+     "line": "Parke mounted a horse and rode",
+     "scene": "1889. A rider gallops towards us on a flooded forest road | he passes close, mud and spray in the air | he disappears round a bend in the rain"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-18",
+     "line": "while the storm was washing out track",
+     "scene": "1889. A stream runs under a railway line in rain | stones and earth wash away beneath the sleepers | the rails hang free over the water"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-19",
+     "line": "get messages down the valley",
+     "scene": "1889. A hand taps quickly on a brass telegraph key | camera drifts to the wire going out through a wet window | the wire shakes in wind and rain outside"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-20",
+     "line": "stripping away the downstream face",
+     "scene": "1889. Water pours down a grassy earth slope | it cuts a notch, brown lumps fall away | the notch deepens and the flow roars"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-21",
+     "line": "It just seemed like a mountain coming",
+     "scene": "1889. A narrow green valley in rain, quiet | mist and dust rise at the far end, treetops begin to shake | a dark wall of debris appears far away and grows"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-22",
+     "line": "big trees, seventy-five feet tall",
+     "scene": "1889. Tall trees stand at the edge of a flooded valley | brown water and logs strike them | one after another they lean and go down"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-23",
+     "line": "I pulled the whistle wide open",
+     "scene": "1889. A steam locomotive runs backwards fast through rain, steam screaming from its whistle | camera moves alongside, wheels and spray | it rushes past towards the town"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-24",
+     "line": "where trains were waiting",
+     "scene": "1889. Rain on the lit windows of a standing passenger train, shapes of passengers inside | someone wipes the glass from inside | the lamps in the carriage start to swing"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-25",
+     "line": "The front was not clean water",
+     "scene": "1889. A rolling front of timber, wire, planks and mud moves along a valley floor | the camera holds still as it fills more and more of the frame | dark mist covers the view"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-26",
+     "line": "piled against it until it covered about thirty acres",
+     "scene": "1889. Broken timber drifts against heavy stone arches | it packs tighter and climbs | the river backs up behind it"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-27",
+     "line": "Around six o'clock, it caught fire",
+     "scene": "1889. Dusk, a great heap of wet timber in front of stone arches | a small flame shows deep inside | smoke spreads and the glow grows"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-28",
+     "line": "Help came fast",
+     "scene": "1889. A relief train steams slowly into a ruined valley at dawn, boxes and barrels on flat cars | men pass crates hand to hand | the smoke drifts over tents"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-29",
+     "line": "to say nothing in public",
+     "scene": "1889. A gentleman's gloved hand slowly closes a heavy panelled door | the light on the floor narrows to a line | the line disappears"
+    },
+    {
+     "id": "JOHNSTOWN-CLIP-30",
+     "line": "the old clubhouse still looks out over an empty lake bed",
+     "scene": "Today. A wide grassy valley where a lake once was, early mist | camera glides low over the grass | wind moves through the meadow, silence"
+    }
+   ]
+  },
+  {
+   "id": "ST-FRANCIS",
+   "script": "25-st-francis-dam-v5",
+   "images": [
+    {
+     "id": "ST-FRANCIS-IMG-01",
+     "line": "drove up a canyon north of Los Angeles",
+     "scene": "1928. A black 1920s sedan climbing a dusty dirt road in a dry California canyon, morning light, seen from above"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-02",
+     "line": "the self-taught engineer",
+     "scene": "1880s. A young workman reading a thick engineering book by candle light in a wooden cabin, shovel by the wall, face in shadow"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-03",
+     "line": "a small, dusty town that drew its water",
+     "scene": "1870s. An open earth water ditch running beside adobe houses and a dirt road, dry hills behind"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-04",
+     "line": "took a job as a ditch tender",
+     "scene": "1880s. A man with a long hoe clearing weeds from an open irrigation ditch at sunrise, seen from behind"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-05",
+     "line": "pulled along by gravity alone",
+     "scene": "1913. A huge riveted steel pipe crossing a desert valley, tiny men beside it for scale"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-06",
+     "line": "Tens of thousands of people came to watch",
+     "scene": "1913. A large crowd in 1910s hats and parasols on a dry hillside, dust and early cars, seen from behind"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-07",
+     "line": "had been bought up quietly",
+     "scene": "1905. A hand signing a land deed on the hood of an early motor car, a farmer's worn hands waiting beside it"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-08",
+     "line": "began to dynamite the aqueduct",
+     "scene": "1920s. Dynamite sticks and a coil of fuse in an open wooden box on desert sand beside a concrete channel, dusk"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-09",
+     "line": "exposed line across earthquake country",
+     "scene": "1920s. A single concrete water channel running through empty desert towards far mountains, no people"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-10",
+     "line": "A reserve that could carry Los Angeles",
+     "scene": "1920s. Downtown Los Angeles street with streetcars and early cars, a man filling a glass at a public drinking fountain"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-11",
+     "line": "Picture a heavy book standing on a table",
+     "scene": "Simple tabletop. One thick old leather book standing upright on a plain wooden table, a finger about to push it, dark background"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-12",
+     "line": "A tall, narrow book falls over",
+     "scene": "Simple tabletop. The same kind of old book, tall and thin, tipping over on a wooden table, caught in mid fall"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-13",
+     "line": "its height was raised twice",
+     "scene": "1925. Close view of carpenters nailing one more row of wooden forms on top of fresh concrete, cables and canyon behind, no full dam shown"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-14",
+     "line": "the concrete itself was lighter",
+     "scene": "1925. Close view of wet concrete with coarse river stones falling from a wooden chute into a form"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-15",
+     "line": "under one man",
+     "scene": "1920s. A single office with a lit lamp at the end of a long dark corridor, frosted glass door without writing"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-16",
+     "line": "walk the canyon briefly with a geology professor",
+     "scene": "1922. Two men in 1920s field clothes and hats walking away along a rocky dry stream bed, one holding a rock hammer"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-17",
+     "line": "A widely used engineering textbook",
+     "scene": "1923. An open technical book on a wooden desk with a pencil across the page, spectacles beside it, the print too soft to read"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-18",
+     "line": "at least twenty feet deep",
+     "scene": "1920s. A small hand-turned core drill on a rocky slope, rock cores laid in a wooden tray"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-19",
+     "line": "a flaky rock layered like the pages of a book",
+     "scene": "Macro. Grey-green mica schist splitting in thin shining layers, a hand lifting one flake"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-20",
+     "line": "a rock made of pebbles and sand cemented together",
+     "scene": "Macro. Dry reddish conglomerate rock with rounded pebbles, hard side light"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-21",
+     "line": "Think of a sugar cube",
+     "scene": "Macro. A white sugar cube standing in a shallow glass dish of water, its lower edge already dissolving"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-22",
+     "line": "A piece the size of an orange",
+     "scene": "1928. A lump of red rock crumbling in a glass jar of water on a plain table, the water turning red"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-23",
+     "line": "workers had blasted a tunnel",
+     "scene": "1920s. The dark mouth of a small rough tunnel in flaky rock, a wooden wheelbarrow and an oil lantern in front"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-24",
+     "line": "before all the loose rock was cleared",
+     "scene": "1924. Loose broken rock and dust on a steep canyon slope next to a fresh concrete edge, close view"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-25",
+     "line": "Workers packed cracks with oakum",
+     "scene": "1926. Close view of hands with a caulking iron and mallet driving tarred rope fibre into a thin crack in concrete"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-26",
+     "line": "carried down to the dam keeper's cottage",
+     "scene": "1926. A thin iron pipe dripping into a bucket beside the wooden steps of a small cottage in a canyon"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-27",
+     "line": "the subject was the dam",
+     "scene": "1928. Two ranch neighbours talking over a wire fence beside a stream that runs too full, canyon behind"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-28",
+     "line": "The wind could now push waves",
+     "scene": "1928. Small wind waves on a full reservoir, water almost level with a concrete edge, close and low"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-29",
+     "line": "The water running from it was muddy",
+     "scene": "1928. A brown trickle running down over grey rock beside clean wet stone, boots at the edge of the picture"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-30",
+     "line": "Harnischfeger picked up the phone",
+     "scene": "1928. A wall-mounted wooden crank telephone in a simple cottage, a man's hand lifting the receiver, face not shown"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-31",
+     "line": "looking at one leak after another",
+     "scene": "1928. Three men in dark suits and hats, small, seen from behind, looking up at wet rock in a canyon"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-32",
+     "line": "But looking is not measuring",
+     "scene": "1928. A pocket watch and a folded paper in a man's hand, a wet rock wall out of focus behind"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-33",
+     "line": "slept in tents",
+     "scene": "1928. Rows of white canvas work tents beside a dry river at night, one lantern, stars"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-34",
+     "line": "the gauge readings showed something strange",
+     "scene": "1928. A brass water-level recorder with a paper drum and a thin ink line in lamp light, the line bending down, no readable text"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-35",
+     "line": "riding his motorcycle up the canyon road",
+     "scene": "1928. A 1920s motorcycle with one headlamp on a dark canyon road, seen from behind"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-36",
+     "line": "a power line that ran past the east end",
+     "scene": "1928. Wooden power poles on a steep dark hillside, a wire hanging broken, faint blue spark"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-37",
+     "line": "the night telephone operator",
+     "scene": "1928. A woman's hands with plug cords at a small-town telephone switchboard at night, one lamp, seen from behind"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-38",
+     "line": "trapped air let the tents float",
+     "scene": "1928. White canvas tents half floating on dark water under moonlight, no people visible"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-39",
+     "line": "When the sun came up",
+     "scene": "1928. An orchard buried in grey mud and branches at sunrise, a farmhouse leaning in the distance"
+    },
+    {
+     "id": "ST-FRANCIS-IMG-40",
+     "line": "sole judgment of one man",
+     "scene": "1928. An empty witness chair in a 1920s courtroom, afternoon light through blinds"
+    }
+   ],
+   "clips": [
+    {
+     "id": "ST-FRANCIS-CLIP-01",
+     "line": "to look at a leak in his dam",
+     "scene": "1928. A 1920s sedan drives along a canyon road, dust behind it | camera follows from above | it rounds a bend and climbs towards the shadow of the canyon"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-02",
+     "line": "drew its water from one modest river",
+     "scene": "1870s. Water runs along an open earth ditch past adobe walls | a bucket is dipped and lifted | the ripples settle, the slow flow goes on"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-03",
+     "line": "the first water arrive",
+     "scene": "1913. A dry concrete channel in the sun, silence | a thin sheet of water arrives | it grows into a white rushing stream"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-04",
+     "line": "began to dynamite the aqueduct",
+     "scene": "1920s. Night desert, a fuse burns slowly along the sand | the spark creeps behind a concrete wall | a flash lights the hills and dust rolls out"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-05",
+     "line": "it takes a lot of force to tip it over",
+     "scene": "Tabletop. A finger pushes slowly on a thick standing book | the book moves a little and settles back | the finger pushes again, the book stays"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-06",
+     "line": "A tall, narrow book falls over",
+     "scene": "Tabletop. A finger touches a tall thin standing book | it starts to lean slowly | it falls flat and dust rises from the table"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-07",
+     "line": "The base was not widened to match",
+     "scene": "1925. Buckets of wet concrete swing on a cable over wooden forms | concrete slides down and is spread by shovels | the next bucket arrives"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-08",
+     "line": "it can soften, and some of it falls apart",
+     "scene": "Macro. A dry red pebble rock is lowered into clear water | small bubbles rise and grains begin to fall | the lump slumps and the water turns red"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-09",
+     "line": "Drop it in a glass of water",
+     "scene": "Macro. A sugar cube drops into a glass of water | its edges slowly blur and sink | it falls apart into a soft heap"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-10",
+     "line": "a mass of rock that had slid down the hillside",
+     "scene": "Long ago, no people. A high canyon slope, a few stones roll | the whole slope slowly slides as one mass | dust hangs over the valley"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-11",
+     "line": "the gates were closed and the reservoir began to fill",
+     "scene": "1926. A dry canyon floor with brush | water creeps in around stones and bushes | it covers them and reflects the sky"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-12",
+     "line": "There were cracks in the concrete",
+     "scene": "1926. A smooth grey concrete face in side light | a hairline crack darkens with moisture | drops form along it and run down"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-13",
+     "line": "Dams leak",
+     "scene": "1927. A drop swells on wet concrete and falls | more drops follow, a thin stream forms | the stream runs away between stones"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-14",
+     "line": "Heavy rains came",
+     "scene": "1928. Rain falls on a full mountain reservoir | rings cover the surface | wind pushes small waves against a concrete edge"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-15",
+     "line": "The water running from it was muddy",
+     "scene": "1928. Clear water trickles over rock | it slowly turns brown | grains of soil roll along with it"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-16",
+     "line": "Twice, they saw it surge",
+     "scene": "1928. A small muddy stream runs from between rocks | it swells suddenly and pushes stones | it drops back but stays higher than before"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-17",
+     "line": "went to bed in the cottage",
+     "scene": "1928. A small wooden cottage in a dark canyon, one lit window | a shadow crosses the curtain | the lamp goes out, only moonlight stays"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-18",
+     "line": "The level of the reservoir had begun to drop",
+     "scene": "1928. A pen draws a line on a slowly turning paper drum by lamp light | the line runs level | it begins to bend down"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-19",
+     "line": "slowly lifted off the canyon floor",
+     "scene": "Close view, no whole dam. Water seeps along the dark joint between concrete and rock | the joint opens by a hair | water starts to spray thinly from it"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-20",
+     "line": "heard something like rocks rolling",
+     "scene": "1928. A motorcycle headlamp moves along a dark canyon road | it stops, the lamp trembles on the rock wall | small stones roll into the light"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-21",
+     "line": "a transformer exploded",
+     "scene": "1928. A small brick electrical substation at night, humming | a blue-white arc jumps, sparks fall | everything goes dark, thin smoke"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-22",
+     "line": "water roared down the canyon in the dark",
+     "scene": "1928. A moonlit canyon with a small stream | wind bends the bushes, spray appears | a black wall of water fills the canyon from side to side"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-23",
+     "line": "turned into a whirlpool",
+     "scene": "1928. Dark flood water runs between rocks in moonlight | it begins to turn, carrying canvas and planks | the turning grows wider"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-24",
+     "line": "She stayed at her switchboard",
+     "scene": "1928. A woman's hands plug cords into a switchboard at night | small lamps light one after another | the hands move faster"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-25",
+     "line": "rode through the low streets with their sirens",
+     "scene": "1928. Two old police motorcycles ride down a dark small-town street | their lamps sweep over houses, windows light up | doors open as they pass on"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-26",
+     "line": "until he met the water",
+     "scene": "1928. View over the hood of a 1920s car at night | the headlamps catch moving water on the road | the car stops and backs away"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-27",
+     "line": "Fields were buried in mud",
+     "scene": "1928. Dawn over a grey mud plain where an orchard stood | camera drifts past broken trees | the sun lights a farmhouse roof in the mud"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-28",
+     "line": "a piece of that rock coming apart in water",
+     "scene": "1928. A glass jar with a red rock stands on a courtroom table | grains fall, the water turns cloudy red | the rock collapses, men in suits blurred behind"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-29",
+     "line": "seeps into the tiny cracks",
+     "scene": "Macro. Water stands above a dark rock surface | it runs into thin cracks and follows them down | drops push out from below"
+    },
+    {
+     "id": "ST-FRANCIS-CLIP-30",
+     "line": "still lie scattered in the canyon",
+     "scene": "Today. Big weathered concrete blocks lie in a dry green canyon | camera moves slowly past them | wind moves the grass, the canyon is quiet"
+    }
+   ]
+  },
+  {
+   "id": "TETON",
+   "script": "23-teton-dam-v5",
+   "images": [
+    {
+     "id": "TETON-IMG-01",
+     "line": "the water in monitoring wells beside it",
+     "scene": "1976. A hand lowering a steel measuring tape into a narrow capped well pipe on a dry rocky slope, field notebook beside it"
+    },
+    {
+     "id": "TETON-IMG-02",
+     "line": "on the usual schedule",
+     "scene": "1976. A stack of brown envelopes in a government mail tray, a wall clock and a 1970s typewriter behind"
+    },
+    {
+     "id": "TETON-IMG-03",
+     "line": "save it for dry summers",
+     "scene": "1960s. A farmer's hand holding dry cracked soil in an Idaho potato field, low sun"
+    },
+    {
+     "id": "TETON-IMG-04",
+     "line": "catch the spring snowmelt",
+     "scene": "Snow melting into a clear fast stream below the Teton-like sharp mountains, spring light, no buildings"
+    },
+    {
+     "id": "TETON-IMG-05",
+     "line": "went to federal court to stop it",
+     "scene": "1971. The empty steps and columns of an American federal courthouse, two people with briefcases seen from behind"
+    },
+    {
+     "id": "TETON-IMG-06",
+     "line": "Clearing started in February",
+     "scene": "1972. A yellow 1970s bulldozer pushing snow and brush on the floor of a narrow canyon, breath steaming"
+    },
+    {
+     "id": "TETON-IMG-07",
+     "line": "the river was turned aside into a tunnel",
+     "scene": "1973. River water running into the dark mouth of a concrete-lined tunnel in a rock wall"
+    },
+    {
+     "id": "TETON-IMG-08",
+     "line": "A strike by the union workers",
+     "scene": "1974. Parked earthmoving machines in a row on a silent site, hard hats hanging on a fence, nobody working"
+    },
+    {
+     "id": "TETON-IMG-09",
+     "line": "a giant, carefully packed hill of soil and rock",
+     "scene": "1974. A sheepsfoot roller packing brown soil in layers, its spiked drum close to the camera"
+    },
+    {
+     "id": "TETON-IMG-10",
+     "line": "a volcanic rock formed from hot ash",
+     "scene": "Macro. Pale grey-pink volcanic rock with dark open cracks running through it, hard side light"
+    },
+    {
+     "id": "TETON-IMG-11",
+     "line": "Workers drilled deep holes along the line",
+     "scene": "1973. A 1970s rotary drill on a rock bench, two workers in plain hard hats and denim, no hi-vis vests"
+    },
+    {
+     "id": "TETON-IMG-12",
+     "line": "pumped in grout, a cement mixture",
+     "scene": "1973. Grey cement grout running from a hose into a drill hole in cracked rock, close view"
+    },
+    {
+     "id": "TETON-IMG-13",
+     "line": "deep slots into both walls",
+     "scene": "1974. Looking down a narrow, steep-sided trench cut in rock, a tiny worker at the bottom for scale"
+    },
+    {
+     "id": "TETON-IMG-14",
+     "line": "a wind-blown silt called loess",
+     "scene": "Macro. Fine pale-brown silt running through a hand like flour, a small heap below"
+    },
+    {
+     "id": "TETON-IMG-15",
+     "line": "Loess washes away easily",
+     "scene": "Macro. A thin stream of water cutting a deep groove through a block of packed fine soil"
+    },
+    {
+     "id": "TETON-IMG-16",
+     "line": "they were really caves",
+     "scene": "1974. A worker's lamp lighting a tall dark open crack in volcanic rock, wide enough to walk into"
+    },
+    {
+     "id": "TETON-IMG-17",
+     "line": "sent the Bureau a memo",
+     "scene": "1973. A typed memo beside a rock sample and a coffee cup on a 1970s metal office desk, text not readable"
+    },
+    {
+     "id": "TETON-IMG-18",
+     "line": "began to leak badly",
+     "scene": "1965. Muddy water breaking out at the foot of a grassy earth slope, men in 1960s work clothes running, small in frame"
+    },
+    {
+     "id": "TETON-IMG-19",
+     "line": "wrote down the lesson",
+     "scene": "1967. An older engineer's hand writing in a notebook under a green desk lamp, slide rule beside it, face not shown"
+    },
+    {
+     "id": "TETON-IMG-20",
+     "line": "there was a problem with the calendar",
+     "scene": "1976. A desk with a plain wall calendar without readable text, circled days, a slide rule and an ashtray"
+    },
+    {
+     "id": "TETON-IMG-21",
+     "line": "Its gate had not arrived",
+     "scene": "1976. An empty concrete gate chamber with bare steel guide rails and hanging chains, nothing installed"
+    },
+    {
+     "id": "TETON-IMG-22",
+     "line": "brought heavy snow to the mountains",
+     "scene": "1976. Deep heavy snow on pine trees and mountain slopes, still blue morning"
+    },
+    {
+     "id": "TETON-IMG-23",
+     "line": "The readings were taken twice a week",
+     "scene": "1976. A 1970s clipboard with columns of handwritten numbers, too soft to read, on the seat of a pickup truck"
+    },
+    {
+     "id": "TETON-IMG-24",
+     "line": "two small springs appeared",
+     "scene": "1976. Clear water bubbling up between rocks and grass on a canyon floor, morning light"
+    },
+    {
+     "id": "TETON-IMG-25",
+     "line": "until it was too dark to see",
+     "scene": "1976. Two men with flashlights walking along the foot of a dark canyon wall at dusk"
+    },
+    {
+     "id": "TETON-IMG-26",
+     "line": "No one kept watch through the night",
+     "scene": "1976. An empty folding chair and a cold thermos beside a pickup truck on a canyon rim at night"
+    },
+    {
+     "id": "TETON-IMG-27",
+     "line": "muddy water pouring from the rock",
+     "scene": "1976. Brown water spurting from a crack in a grey rock wall, spray and stones below"
+    },
+    {
+     "id": "TETON-IMG-28",
+     "line": "the phone rang at a house",
+     "scene": "1976. A 1970s rotary telephone on a kitchen wall, morning sun, breakfast table behind, a hand reaching for it"
+    },
+    {
+     "id": "TETON-IMG-29",
+     "line": "a wet spot appeared on the face",
+     "scene": "1976. A dark damp patch spreading on a dry slope of packed soil and stones, close view"
+    },
+    {
+     "id": "TETON-IMG-30",
+     "line": "called a radio station",
+     "scene": "1976. A small-town 1970s radio studio, reel-to-reel tapes turning, microphone, empty chair"
+    },
+    {
+     "id": "TETON-IMG-31",
+     "line": "There was no plan for warning the towns",
+     "scene": "1976. An empty metal filing drawer standing open in a 1970s county office"
+    },
+    {
+     "id": "TETON-IMG-32",
+     "line": "the family lifting the piano up onto the couch",
+     "scene": "1976. An upright piano standing on a couch in a 1970s living room, curtains moving, nobody in the room"
+    },
+    {
+     "id": "TETON-IMG-33",
+     "line": "went back for some medicine",
+     "scene": "1976. An open bathroom cabinet with small bottles, a hand reaching, evening-dark hallway behind"
+    },
+    {
+     "id": "TETON-IMG-34",
+     "line": "picked up its logs",
+     "scene": "1976. Stacked timber in a lumber yard with brown water rising between the stacks"
+    },
+    {
+     "id": "TETON-IMG-35",
+     "line": "It stayed dry",
+     "scene": "1976. Rows of folding beds and blankets in a college gymnasium, volunteers seen from behind"
+    },
+    {
+     "id": "TETON-IMG-36",
+     "line": "lift dead animals out of the canals",
+     "scene": "1976. A military helicopter with a long sling line over a flooded farm field, no animals visible"
+    },
+    {
+     "id": "TETON-IMG-37",
+     "line": "held hearings",
+     "scene": "1976. Empty wooden hearing room with microphones, water glasses and name plates without writing, 1970s lamps"
+    },
+    {
+     "id": "TETON-IMG-38",
+     "line": "Think of sand in a tall, narrow glass",
+     "scene": "Tabletop. A tall narrow glass packed with damp sand that sticks to the sides and leaves a small gap, dark background"
+    },
+    {
+     "id": "TETON-IMG-39",
+     "line": "not sure they should list things",
+     "scene": "1976. An old leather baseball glove on a wet wooden floor next to a claims form that cannot be read"
+    },
+    {
+     "id": "TETON-IMG-40",
+     "line": "its first defense will fail",
+     "scene": "1976. A lone engineer seen from behind on a canyon rim looking down at an empty river valley at sunset"
+    }
+   ],
+   "clips": [
+    {
+     "id": "TETON-CLIP-01",
+     "line": "rising fast, in places faster than the reservoir itself",
+     "scene": "1976. View down a narrow well pipe, dark water far below | the water climbs steadily | it comes near the top and the light shakes on it"
+    },
+    {
+     "id": "TETON-CLIP-02",
+     "line": "A river and a promise",
+     "scene": "1960s. A clear mountain river runs through dry farmland at sunrise | camera glides above the water | it reaches green fields and turning sprinklers"
+    },
+    {
+     "id": "TETON-CLIP-03",
+     "line": "Clearing started in February",
+     "scene": "1972. A 1970s bulldozer pushes rock and snow in a canyon | it reverses, tracks grinding | a second one passes in front"
+    },
+    {
+     "id": "TETON-CLIP-04",
+     "line": "packed tight, so dense",
+     "scene": "1974. A sheepsfoot roller moves over loose brown soil | the soil is pressed flat behind it | the next thin layer is spread"
+    },
+    {
+     "id": "TETON-CLIP-05",
+     "line": "hard, but it was full of cracks",
+     "scene": "Macro. Water is poured over pale volcanic rock | it does not run off, it sinks into the cracks | the cracks go dark one after another"
+    },
+    {
+     "id": "TETON-CLIP-06",
+     "line": "pumped in grout",
+     "scene": "1973. Grey grout flows into a drill hole | the hose jumps with the pump's rhythm | grout rises from a crack some way off"
+    },
+    {
+     "id": "TETON-CLIP-07",
+     "line": "If water ever starts to flow through it",
+     "scene": "Macro. A drop runs down a block of fine soil | it cuts a thin line | the line opens into a channel and the edge falls in"
+    },
+    {
+     "id": "TETON-CLIP-08",
+     "line": "It showed them plenty",
+     "scene": "1974. A lamp moves into a dark crack in rock | the light finds a tall empty cave behind it | dust floats in the beam"
+    },
+    {
+     "id": "TETON-CLIP-09",
+     "line": "the reservoir began to fill",
+     "scene": "1975. A dry canyon floor with sagebrush | still water creeps up around the bushes | only the tips are left above water"
+    },
+    {
+     "id": "TETON-CLIP-10",
+     "line": "brought heavy snow to the mountains",
+     "scene": "1976. Thick snow falls on pine woods | it slides from a branch | the sun breaks through and drops start to fall"
+    },
+    {
+     "id": "TETON-CLIP-11",
+     "line": "the melting snow was more than",
+     "scene": "1976. Snow edges drip in the sun | drops join into small streams | the streams run into a brown fast river"
+    },
+    {
+     "id": "TETON-CLIP-12",
+     "line": "the numbers were still on their way",
+     "scene": "1976. A mail truck drives a long empty highway across Idaho farmland | camera follows from the side | it grows small towards the horizon"
+    },
+    {
+     "id": "TETON-CLIP-13",
+     "line": "two small springs appeared",
+     "scene": "1976. Dry stones on a canyon floor | clear water wells up between them | it spreads into a small running stream"
+    },
+    {
+     "id": "TETON-CLIP-14",
+     "line": "The water was clear",
+     "scene": "Macro. Clear water runs over clean gravel | sunlight moves on it | a single thread of brown appears in it"
+    },
+    {
+     "id": "TETON-CLIP-15",
+     "line": "a tunnel about six feet across",
+     "scene": "1976. A dark wet hole in a slope of packed soil, water running out | pieces of the edge fall in | the hole is much wider now"
+    },
+    {
+     "id": "TETON-CLIP-16",
+     "line": "Two bulldozers were sent",
+     "scene": "1976. Two 1970s bulldozers push rock down a steep slope towards a muddy hole | the water takes the rock away | the machines back up as the edge cracks"
+    },
+    {
+     "id": "TETON-CLIP-17",
+     "line": "a whirlpool formed",
+     "scene": "1976. Smooth green reservoir water near a rocky shore | the surface begins to turn slowly | a funnel opens and pulls in foam and sticks"
+    },
+    {
+     "id": "TETON-CLIP-18",
+     "line": "both machines went in",
+     "scene": "1976. The edge of a soil slope cracks behind an empty yellow bulldozer | the ground sinks | the machine slides down into brown water"
+    },
+    {
+     "id": "TETON-CLIP-19",
+     "line": "sent a deputy to look",
+     "scene": "1976. A 1970s county patrol car drives fast on a gravel road, dust behind | camera follows low | it brakes at a canyon rim"
+    },
+    {
+     "id": "TETON-CLIP-20",
+     "line": "Its taped programming",
+     "scene": "1976. Reels turn on a 1970s tape machine in an empty radio studio | the level needles swing | a red telephone lamp starts to blink behind it"
+    },
+    {
+     "id": "TETON-CLIP-21",
+     "line": "wiped it from the map",
+     "scene": "1976. A quiet farm road with wooden houses and fences, dust wind | brown water appears across the far field | it reaches the fences and lifts them"
+    },
+    {
+     "id": "TETON-CLIP-22",
+     "line": "lifting the piano",
+     "scene": "1976. A 1970s living room, a roast in the oven glows through the kitchen door | curtains blow inward | thin brown water slides in under the front door"
+    },
+    {
+     "id": "TETON-CLIP-23",
+     "line": "The logs became battering rams",
+     "scene": "1976. Big logs float fast on brown water between buildings | one turns and strikes a wall | planks break off and join the current"
+    },
+    {
+     "id": "TETON-CLIP-24",
+     "line": "flaming fuel drifted",
+     "scene": "1976. Brown flood water between sheds, a film of fuel on it | a flame runs along the surface | fire drifts slowly with the current"
+    },
+    {
+     "id": "TETON-CLIP-25",
+     "line": "sand dunes with trees growing out of them",
+     "scene": "1976. View from a small aircraft over what looks like brown dunes with treetops | the plane banks | the light flashes, it is water everywhere"
+    },
+    {
+     "id": "TETON-CLIP-26",
+     "line": "opened its outlets all the way",
+     "scene": "1976. Gates of an old concrete dam, a thin flow | the gates lift one by one | white water thunders out"
+    },
+    {
+     "id": "TETON-CLIP-27",
+     "line": "It carries a few grains away",
+     "scene": "Macro. Water finds a tiny gap in a sandcastle | the gap grows into a tunnel | the roof of the tunnel falls in"
+    },
+    {
+     "id": "TETON-CLIP-28",
+     "line": "the filters catch the soil",
+     "scene": "Macro. Muddy water runs into a layer of clean sand and gravel | grains stop between the stones | clear water comes out below"
+    },
+    {
+     "id": "TETON-CLIP-29",
+     "line": "Water was back on three quarters",
+     "scene": "1976. Volunteers seen from behind shovel mud from an irrigation canal | camera moves along the line | water starts to run again"
+    },
+    {
+     "id": "TETON-CLIP-30",
+     "line": "with a huge gap where the right side used to be",
+     "scene": "Today. Wind moves dry grass on a canyon rim | camera rises over the edge | an empty canyon with a small calm river far below"
+    }
+   ]
+  },
+  {
+   "id": "OLD-RIVER",
+   "script": "22-old-river-control-v5",
+   "images": [
+    {
+     "id": "OLD-RIVER-IMG-01",
+     "line": "a 67-foot concrete wall fell",
+     "scene": "1973. Broken edge of a thick concrete wall with bent steel bars just above fast brown water, close view, no whole structure"
+    },
+    {
+     "id": "OLD-RIVER-IMG-02",
+     "line": "swing a car door shut",
+     "scene": "1973. The open door of a 1970s American sedan parked on a concrete roadway above a wide brown river"
+    },
+    {
+     "id": "OLD-RIVER-IMG-03",
+     "line": "solid ground was disappearing",
+     "scene": "Under water. Sand grains lifting off a dark river bed in brown water, a steel pile beside it"
+    },
+    {
+     "id": "OLD-RIVER-IMG-04",
+     "line": "trying to leave its own bed",
+     "scene": "A wide brown river bend with a low sandy bank caving in, willow trees leaning, no buildings"
+    },
+    {
+     "id": "OLD-RIVER-IMG-05",
+     "line": "some of the busiest ports",
+     "scene": "1970s. Grain barges and cargo ships on a wide brown river at a port, evening haze, no readable names"
+    },
+    {
+     "id": "OLD-RIVER-IMG-06",
+     "line": "A river that carries mud",
+     "scene": "Macro. A glass jar of brown river water on a wooden dock, a thick layer of silt settled at the bottom"
+    },
+    {
+     "id": "OLD-RIVER-IMG-07",
+     "line": "new land pushes out into the sea",
+     "scene": "From above. Fresh mud banks and small channels spreading like fingers into shallow blue-green sea"
+    },
+    {
+     "id": "OLD-RIVER-IMG-08",
+     "line": "finds a steeper, shorter road",
+     "scene": "From above. A wide brown river breaking through its low bank into a green forested basin"
+    },
+    {
+     "id": "OLD-RIVER-IMG-09",
+     "line": "Bayous that look like quiet streams",
+     "scene": "A still Louisiana bayou with cypress trees and Spanish moss, green reflections, dawn mist"
+    },
+    {
+     "id": "OLD-RIVER-IMG-10",
+     "line": "Three rivers come close together",
+     "scene": "From above. Three brown rivers of different width meeting in flat green forest, no roads, no text"
+    },
+    {
+     "id": "OLD-RIVER-IMG-11",
+     "line": "the loop was a waste of time",
+     "scene": "1830. A wooden side-wheel steamboat rounding a long river bend, dark smoke, forest banks"
+    },
+    {
+     "id": "OLD-RIVER-IMG-12",
+     "line": "Shreve cut a canal through the narrow neck",
+     "scene": "1831. Labourers with shovels and mule carts digging a straight channel through a wooded neck of land"
+    },
+    {
+     "id": "OLD-RIVER-IMG-13",
+     "line": "the river was choked with logs",
+     "scene": "1830s. A river filled from bank to bank with old jammed tree trunks, grass growing on them"
+    },
+    {
+     "id": "OLD-RIVER-IMG-14",
+     "line": "In 1839 they set fire to it",
+     "scene": "1839. Night, a huge raft of logs burning on a river, small figures with torches on the bank"
+    },
+    {
+     "id": "OLD-RIVER-IMG-15",
+     "line": "the logs were pulled out piece by piece",
+     "scene": "1850s. A steam snag boat with chains lifting a long tree trunk out of brown water"
+    },
+    {
+     "id": "OLD-RIVER-IMG-16",
+     "line": "He had mapped the ghosts",
+     "scene": "1940s. A geologist's hands colouring a large hand-drawn map of winding river bends with pencils, no readable words"
+    },
+    {
+     "id": "OLD-RIVER-IMG-17",
+     "line": "borings in the ground",
+     "scene": "1940s. Two men in field clothes turning a hand auger on a muddy river bank, a core of grey clay on a board"
+    },
+    {
+     "id": "OLD-RIVER-IMG-18",
+     "line": "The sea would come up it",
+     "scene": "A wide slow river at low water with white salt marks on wooden piles, gulls, haze"
+    },
+    {
+     "id": "OLD-RIVER-IMG-19",
+     "line": "after months of rain",
+     "scene": "1927. Rain on a flooded cotton field, only the tops of the plants above water, a wooden cabin far away"
+    },
+    {
+     "id": "OLD-RIVER-IMG-20",
+     "line": "men with dynamite blew a hole in a levee",
+     "scene": "1927. A blast of mud and earth on a grass levee beside a brown river, men small and far away, seen from behind"
+    },
+    {
+     "id": "OLD-RIVER-IMG-21",
+     "line": "cut a new channel",
+     "scene": "1950s. A 1950s dragline crane digging a wide earth channel in flat land, dump trucks lined up"
+    },
+    {
+     "id": "OLD-RIVER-IMG-22",
+     "line": "How does moving water carry sand",
+     "scene": "1950s. A long glass water flume in a laboratory, ripples of sand on its floor, a scientist's hands with a notebook"
+    },
+    {
+     "id": "OLD-RIVER-IMG-23",
+     "line": "sand, silt and clay",
+     "scene": "Macro. Layers of grey sand, silt and dark clay in a cut river bank, a small hand trowel for scale"
+    },
+    {
+     "id": "OLD-RIVER-IMG-24",
+     "line": "They drove steel piles deep into the mud",
+     "scene": "1950s. A steam pile driver hammering a steel H-pile into wet mud, crew in plain work clothes and simple hard hats"
+    },
+    {
+     "id": "OLD-RIVER-IMG-25",
+     "line": "like a table on hundreds of thin legs",
+     "scene": "Tabletop. A small heavy table model standing on many thin rods pushed into wet sand, one side of the sand washed away"
+    },
+    {
+     "id": "OLD-RIVER-IMG-26",
+     "line": "farmers and fishermen",
+     "scene": "1960s. An old pickup truck with fishing rods in the back crossing a concrete roadway over water, seen from behind"
+    },
+    {
+     "id": "OLD-RIVER-IMG-27",
+     "line": "Crews filled it with stone",
+     "scene": "1960s. A barge crane dropping big grey rocks into brown water, splash frozen"
+    },
+    {
+     "id": "OLD-RIVER-IMG-28",
+     "line": "And then it began to rain",
+     "scene": "1973. Heavy low clouds and rain over a flat brown field and a swollen creek, late winter"
+    },
+    {
+     "id": "OLD-RIVER-IMG-29",
+     "line": "An eddy formed",
+     "scene": "1973. A slow heavy whirlpool with foam and branches on brown water beside a plain concrete wall"
+    },
+    {
+     "id": "OLD-RIVER-IMG-30",
+     "line": "the foreman's panicked radio call",
+     "scene": "1973. A hand gripping a 1970s two-way radio microphone inside a truck, rain on the windscreen"
+    },
+    {
+     "id": "OLD-RIVER-IMG-31",
+     "line": "it would just quiver",
+     "scene": "1973. Two hands pressed flat on a wet concrete rail, water drops trembling on it"
+    },
+    {
+     "id": "OLD-RIVER-IMG-32",
+     "line": "There were farms in the floodway",
+     "scene": "1973. Cattle on dry green pasture beside a long low levee, spring morning"
+    },
+    {
+     "id": "OLD-RIVER-IMG-33",
+     "line": "over land that had been dry for a generation",
+     "scene": "1973. A thin brown sheet of water running across a ploughed field towards a fence"
+    },
+    {
+     "id": "OLD-RIVER-IMG-34",
+     "line": "loaded on barges",
+     "scene": "1973. A line of river barges full of grey rock pushed by a towboat on a brown river, no readable names"
+    },
+    {
+     "id": "OLD-RIVER-IMG-35",
+     "line": "They lowered a camera into the hole",
+     "scene": "1973. A small underwater camera in a steel housing lowered on a cable into a round hole in a concrete floor"
+    },
+    {
+     "id": "OLD-RIVER-IMG-36",
+     "line": "there were fish",
+     "scene": "1973. A grainy round black-and-white monitor picture of river catfish swimming between steel piles"
+    },
+    {
+     "id": "OLD-RIVER-IMG-37",
+     "line": "a report with a very plain title",
+     "scene": "1980. A plain bound report on a university desk with a slide rule and river photographs, cover without writing"
+    },
+    {
+     "id": "OLD-RIVER-IMG-38",
+     "line": "Then the salt would come",
+     "scene": "Macro. Clear water above a darker heavier layer sliding under it in a glass tank, a sharp wedge shape"
+    },
+    {
+     "id": "OLD-RIVER-IMG-39",
+     "line": "hold the Mississippi in place for one more day",
+     "scene": "Night. A single worker with a lamp seen from behind on a concrete walkway above rushing dark water"
+    },
+    {
+     "id": "OLD-RIVER-IMG-40",
+     "line": "It is a promise, and it has to be kept again",
+     "scene": "Today. A worn brass key and a log book on a steel desk at dawn in a small control room, water light on the ceiling, no readable text"
+    }
+   ],
+   "clips": [
+    {
+     "id": "OLD-RIVER-CLIP-01",
+     "line": "the river began to dig",
+     "scene": "Under water. Brown water rushes over a sandy river bed | a small hollow forms behind a stone | the hollow deepens and the stone drops in"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-02",
+     "line": "strong enough to swing a car door shut",
+     "scene": "1973. A 1970s car stands on a concrete roadway with its door open | the door trembles, a cup on the dashboard shakes | the door slowly swings shut"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-03",
+     "line": "Where the water slows down, the soil drops",
+     "scene": "Macro. Cloudy brown water in a glass tank slows down | grains sink in soft clouds | a small bank grows on the floor"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-04",
+     "line": "the river breaks through its own bank",
+     "scene": "From above. Brown water lies high against a low green bank | a thin stream runs over, then cuts | the gap opens and the river pours through"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-05",
+     "line": "Bayous that look like quiet streams",
+     "scene": "A still cypress bayou at dawn | camera drifts slowly between the trees | a white egret lifts off and crosses the water"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-06",
+     "line": "For a steamboat",
+     "scene": "1830s. A wooden side-wheel steamboat comes round a river bend | the paddle wheel throws white water | smoke drifts over the forest"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-07",
+     "line": "The river would run straight across",
+     "scene": "1831. Men step back from a narrow new earth channel | river water enters as a thin stream | it fills from side to side and tears at the banks"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-08",
+     "line": "a floating mass that filled the channel",
+     "scene": "1830s. Jammed logs cover a river from bank to bank | they rise and fall slowly like breathing | one trunk rolls and the water shows"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-09",
+     "line": "they set fire to it",
+     "scene": "1839. A torch touches dry logs at dusk | flames run along the raft | the whole river glows under rolling smoke"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-10",
+     "line": "A deeper channel carries more water",
+     "scene": "Macro. A thin stream runs through wet sand | it cuts deeper and wider | the sand walls fall in and the flow doubles"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-11",
+     "line": "they drew them, one on top of another",
+     "scene": "1940s. A hand draws a winding river line on tracing paper | a second line in another colour crosses it | the sheets are laid over each other"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-12",
+     "line": "the levees broke",
+     "scene": "1927. Brown water stands at the top of a grass levee in rain | a wet crack opens | the bank slumps and the river bursts through"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-13",
+     "line": "cut a new channel",
+     "scene": "1950s. A dragline bucket swings out and bites into earth | it lifts, water streaming | a dump truck pulls away with the load"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-14",
+     "line": "drove steel piles deep into the mud",
+     "scene": "1950s. A pile hammer rises | it falls, steam puffs, the steel sinks a little | again, mud wells up around the pile"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-15",
+     "line": "lifted the gates one at a time",
+     "scene": "1960s. A steel gate edge under a crane cable, close view | the gate rises slowly, dripping | white water breaks out below it"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-16",
+     "line": "the water was already digging",
+     "scene": "Under water. Fast brown water pours over a concrete edge | it spins sand off the river bed | bigger stones begin to roll away"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-17",
+     "line": "And then it began to rain",
+     "scene": "1973. First drops fall in a muddy field | puddles join together | a brown creek runs over its banks"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-18",
+     "line": "falling, twisting and digging",
+     "scene": "1973. White brown water boils below plain concrete piers, close view | waves climb and collapse | spray covers the lens side"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-19",
+     "line": "the water began to turn",
+     "scene": "1973. Brown water passes a concrete wall | branches start to circle | a slow heavy whirlpool stands in one place"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-20",
+     "line": "it would just quiver",
+     "scene": "1973. A tin cup of coffee stands on a concrete rail | rings run over the coffee | the cup creeps towards the edge"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-21",
+     "line": "the wall went",
+     "scene": "1973. A thick concrete wall end stands in fast brown water | it leans slowly | it goes under in a cloud of spray, water rushes through the gap"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-22",
+     "line": "let loose across the land",
+     "scene": "1973. Dry grass and a wooden fence | a low brown sheet of water comes through the grass | it passes the fence posts and spreads"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-23",
+     "line": "crews dropped it into the brown water",
+     "scene": "1973. A crane bucket full of rocks swings over brown water | the rocks fall with heavy splashes | the water closes over them"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-24",
+     "line": "On the screen, where there should have been solid earth",
+     "scene": "1973. A black-and-white monitor shows drifting silt | a steel pile comes into view | catfish swim past behind it"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-25",
+     "line": "They pumped in a thick mixture of cement",
+     "scene": "1973. Grey cement runs down a pipe into a hole in a concrete floor | the pipe jerks with the pump | cement rises slowly in the hole"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-26",
+     "line": "The river would open them like a zipper",
+     "scene": "From above. A narrow gap in a sandy river bank, water rushing | both sides cave in again and again | the gap is a wide river"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-27",
+     "line": "it would slide up the bottom of the channel like a wedge",
+     "scene": "Macro. A glass tank with clear water | dark salt water slides in along the floor as a wedge | it reaches the far wall under the clear water"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-28",
+     "line": "towed 208 miles up the Mississippi",
+     "scene": "1980s. Several towboats push against a wide brown river current | camera drifts back slowly | a very large plain steel box shape follows behind them in the haze"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-29",
+     "line": "the gates went up and the gates went down",
+     "scene": "Night. A worker's hand turns a control switch | steel cable runs over a drum | dark water starts to foam below"
+    },
+    {
+     "id": "OLD-RIVER-CLIP-30",
+     "line": "The river is leaning on the wall",
+     "scene": "Today. High calm brown water against a concrete edge at sunset | camera moves slowly across the edge | white water runs far below on the other side"
+    }
+   ]
+  },
+  {
+   "id": "DEEPWATER",
+   "script": "26-deepwater-horizon-v5",
+   "images": [
+    {
+     "id": "DEEPWATER-IMG-01",
+     "line": "an oil well that nobody could close",
+     "scene": "2010. Deep sea floor in robot lamp light, dark silt drifting, a dim steel shape at the edge of the light"
+    },
+    {
+     "id": "DEEPWATER-IMG-02",
+     "line": "In the hours before the explosion",
+     "scene": "2010. A plain round wall clock in a steel ship corridor, evening light through a porthole"
+    },
+    {
+     "id": "DEEPWATER-IMG-03",
+     "line": "a warning and talk themselves out of it",
+     "scene": "2010. Two analogue pressure gauges side by side, one needle at zero, the other high, no readable brand"
+    },
+    {
+     "id": "DEEPWATER-IMG-04",
+     "line": "miles of rock",
+     "scene": "Cutaway look. Deep layers of dark rock with a thin steel pipe going down through them, photographic, no labels"
+    },
+    {
+     "id": "DEEPWATER-IMG-05",
+     "line": "wells that cost hundreds of thousands of dollars every day",
+     "scene": "2010. A supply desk with stacked invoices, a calculator and a cold coffee in a ship office, no readable text"
+    },
+    {
+     "id": "DEEPWATER-IMG-06",
+     "line": "six computer controlled thrusters",
+     "scene": "Under water. A large ship thruster propeller turning in deep blue water, bubbles"
+    },
+    {
+     "id": "DEEPWATER-IMG-07",
+     "line": "Most worked twelve hour shifts",
+     "scene": "2010. Work boots, folded coveralls and a duffel bag beside a narrow bunk in a small ship cabin"
+    },
+    {
+     "id": "DEEPWATER-IMG-08",
+     "line": "a badly corroded BP pipeline",
+     "scene": "2006. A rusted pitted pipeline section on snowy tundra, close view, no brand"
+    },
+    {
+     "id": "DEEPWATER-IMG-09",
+     "line": "holds them down with heavy drilling mud",
+     "scene": "2010. Thick brown-grey drilling mud flowing through a steel trough, close view"
+    },
+    {
+     "id": "DEEPWATER-IMG-10",
+     "line": "Think of a bottle of soda",
+     "scene": "Tabletop. A plain glass soda bottle without label, cap just being loosened, bubbles rising, dark background"
+    },
+    {
+     "id": "DEEPWATER-IMG-11",
+     "line": "oil and gas start to slip in",
+     "scene": "Macro. Small gas bubbles creeping out of a crack in dark wet rock into grey fluid"
+    },
+    {
+     "id": "DEEPWATER-IMG-12",
+     "line": "engines, lights and electrical equipment",
+     "scene": "2010. A ship engine room with running diesel generators, warm lamps, nobody in view"
+    },
+    {
+     "id": "DEEPWATER-IMG-13",
+     "line": "Steel pipe called casing lines the hole",
+     "scene": "2010. Rows of steel casing pipes stacked on a deck, round ends towards the camera"
+    },
+    {
+     "id": "DEEPWATER-IMG-14",
+     "line": "Cement is pumped down",
+     "scene": "Macro. Grey cement slurry moving inside a clear test pipe around a steel pipe"
+    },
+    {
+     "id": "DEEPWATER-IMG-15",
+     "line": "the seal you cannot see",
+     "scene": "Macro. A steel seal ring between two pipe surfaces, one tiny wet gap, hard side light"
+    },
+    {
+     "id": "DEEPWATER-IMG-16",
+     "line": "several in a row",
+     "scene": "Tabletop. Five plain steel doors standing one behind another in a dark room, all slightly open, light passing through them all"
+    },
+    {
+     "id": "DEEPWATER-IMG-17",
+     "line": "until a hurricane battered that rig",
+     "scene": "2009. Huge grey storm waves and spray at sea under low black clouds, no rig close"
+    },
+    {
+     "id": "DEEPWATER-IMG-18",
+     "line": "the well from hell",
+     "scene": "2010. A tired rig worker seen from behind at a rail at night, dark sea, hands on the steel"
+    },
+    {
+     "id": "DEEPWATER-IMG-19",
+     "line": "it had been a nightmare well",
+     "scene": "2010. A laptop glowing in a dark office late at night, a rubbed-out drawing pad beside it, screen not readable"
+    },
+    {
+     "id": "DEEPWATER-IMG-20",
+     "line": "nitrogen foam cement",
+     "scene": "Macro. Grey foamy cement in a laboratory beaker, bubbles joining together on the surface"
+    },
+    {
+     "id": "DEEPWATER-IMG-21",
+     "line": "devices that keep the casing in the middle",
+     "scene": "Macro. A steel pipe with bow-spring centralizers inside a larger pipe, even gap all around"
+    },
+    {
+     "id": "DEEPWATER-IMG-22",
+     "line": "they were sent home on the eleven o'clock helicopter",
+     "scene": "2010. Three men with bags seen from behind walking to a helicopter on a deck, morning light"
+    },
+    {
+     "id": "DEEPWATER-IMG-23",
+     "line": "sent an email to his team",
+     "scene": "2010. Hands on a laptop keyboard in a bright office, coffee beside, screen turned away"
+    },
+    {
+     "id": "DEEPWATER-IMG-24",
+     "line": "slips, falls, cuts",
+     "scene": "2010. A yellow wet-floor cone on a clean steel deck, safety gloves on a rail, no readable text"
+    },
+    {
+     "id": "DEEPWATER-IMG-25",
+     "line": "The drill shack grew crowded",
+     "scene": "2010. A small steel control cabin seen through its window, several men in coveralls from behind, screens glowing"
+    },
+    {
+     "id": "DEEPWATER-IMG-26",
+     "line": "The pressure built back up",
+     "scene": "Macro. The needle of an analogue pressure gauge climbing out of the low range, lamp light on the glass"
+    },
+    {
+     "id": "DEEPWATER-IMG-27",
+     "line": "his shift was over",
+     "scene": "2010. A man in coveralls seen from behind walking away down a long steel corridor, hard hat in his hand"
+    },
+    {
+     "id": "DEEPWATER-IMG-28",
+     "line": "the kill line read zero",
+     "scene": "Macro. A pressure gauge with its needle resting on zero, a drop of water on the glass"
+    },
+    {
+     "id": "DEEPWATER-IMG-29",
+     "line": "They believed the well was sealed",
+     "scene": "2010. A gloved hand closing the cover of a clipboard on a steel table, no readable text"
+    },
+    {
+     "id": "DEEPWATER-IMG-30",
+     "line": "Outside, the night was warm",
+     "scene": "2010. Calm dark sea under many stars seen from a high steel rail, warm lamp light on the deck"
+    },
+    {
+     "id": "DEEPWATER-IMG-31",
+     "line": "He went to his cabin",
+     "scene": "2010. A small ship cabin at night, television light on the wall, boots on the floor, nobody in view"
+    },
+    {
+     "id": "DEEPWATER-IMG-32",
+     "line": "mud falling on his deck",
+     "scene": "2010. Drops of grey-brown mud hitting a ship's steel deck at night in lamp light"
+    },
+    {
+     "id": "DEEPWATER-IMG-33",
+     "line": "The lights went out",
+     "scene": "2010. A dark steel corridor lit only by one red emergency lamp, dust in the air"
+    },
+    {
+     "id": "DEEPWATER-IMG-34",
+     "line": "still tied by a rope",
+     "scene": "2010. A taut wet rope running from an orange life raft into darkness, fire glow on the water, nobody in view"
+    },
+    {
+     "id": "DEEPWATER-IMG-35",
+     "line": "The Coast Guard searched for the missing",
+     "scene": "2010. An empty calm sea at first light seen from an aircraft window"
+    },
+    {
+     "id": "DEEPWATER-IMG-36",
+     "line": "Think of trying to cut a straw",
+     "scene": "Tabletop. Scissors closing on a bent plastic drinking straw pushed against one blade, macro, dark background"
+    },
+    {
+     "id": "DEEPWATER-IMG-37",
+     "line": "Fishing was closed",
+     "scene": "2010. Empty shrimp boats tied up at a quiet Louisiana dock, dry nets hanging, no readable names"
+    },
+    {
+     "id": "DEEPWATER-IMG-38",
+     "line": "who was supposed to be watching",
+     "scene": "2010. An empty government office at evening, one desk lamp on, files on a chair"
+    },
+    {
+     "id": "DEEPWATER-IMG-39",
+     "line": "when good news was easier",
+     "scene": "2010. Two gauges in shadow, a hand already turned away from them, holding a pen"
+    },
+    {
+     "id": "DEEPWATER-IMG-40",
+     "line": "Pocket knives were not allowed on board",
+     "scene": "2010. A grey plastic tray with pocket knives and keys left at a heliport check-in counter, no readable text"
+    }
+   ],
+   "clips": [
+    {
+     "id": "DEEPWATER-CLIP-01",
+     "line": "mud began shooting out of the drill floor",
+     "scene": "2010. A dark steel drill floor at night, quiet | grey mud wells up around a pipe | it shoots up past the lamps and rains down"
+    },
+    {
+     "id": "DEEPWATER-CLIP-02",
+     "line": "Then the gas found a spark",
+     "scene": "2010. Thin haze drifts through a lit engine room | the lamps grow brighter and the engine note seems to race | a blue spark jumps, white light fills the picture"
+    },
+    {
+     "id": "DEEPWATER-CLIP-03",
+     "line": "pouring crude into the Gulf",
+     "scene": "2010. Dark sea floor in lamp light | a brown cloud rolls up out of a broken pipe | it fills the light and drifts away"
+    },
+    {
+     "id": "DEEPWATER-CLIP-04",
+     "line": "It floated on huge pontoons",
+     "scene": "2010. View at sea level under a floating rig, massive round steel columns, no name | waves rise and fall on them | light moves on the steel"
+    },
+    {
+     "id": "DEEPWATER-CLIP-05",
+     "line": "six computer controlled thrusters",
+     "scene": "Under water. A big thruster stands still in blue water | it starts to turn slowly | it pushes a cone of bubbles away"
+    },
+    {
+     "id": "DEEPWATER-CLIP-06",
+     "line": "The oil and gas want to rush up",
+     "scene": "Macro. Dark porous rock with a small crack | bubbles press out one by one | a steady stream runs upward"
+    },
+    {
+     "id": "DEEPWATER-CLIP-07",
+     "line": "Loosen the cap even a little",
+     "scene": "Tabletop. A hand slowly turns the cap of a glass soda bottle | bubbles rise all through the drink | foam pushes out under the cap"
+    },
+    {
+     "id": "DEEPWATER-CLIP-08",
+     "line": "Gas expands enormously as it rises",
+     "scene": "Under water. A small bubble rises in dark water | it grows and splits | a wide shining cloud of gas passes the camera"
+    },
+    {
+     "id": "DEEPWATER-CLIP-09",
+     "line": "Cement is pumped down",
+     "scene": "Macro. Grey cement moves down a clear pipe | it turns at the end and comes up around the outside | it slows and stands still"
+    },
+    {
+     "id": "DEEPWATER-CLIP-10",
+     "line": "the danger of gas channeling",
+     "scene": "Macro. A steel pipe lies off centre in a clear tube of cement | bubbles find the narrow side | they cut a thin channel to the top"
+    },
+    {
+     "id": "DEEPWATER-CLIP-11",
+     "line": "leaked away into the surrounding rock",
+     "scene": "Macro. Grey fluid stands in a rock hole | it sinks into side cracks | the level keeps falling"
+    },
+    {
+     "id": "DEEPWATER-CLIP-12",
+     "line": "they were sent home on the eleven o'clock helicopter",
+     "scene": "2010. A helicopter stands on a deck, rotor turning | three men seen from behind board it | it lifts and flies away over blue sea"
+    },
+    {
+     "id": "DEEPWATER-CLIP-13",
+     "line": "without a single injury",
+     "scene": "2010. A worker's gloved hand slides along a clean yellow handrail | boots go down steel steps with care | below the grating dark water moves"
+    },
+    {
+     "id": "DEEPWATER-CLIP-14",
+     "line": "The pressure built back up",
+     "scene": "Macro. A gauge needle drops to zero | it trembles | it climbs slowly and stays high"
+    },
+    {
+     "id": "DEEPWATER-CLIP-15",
+     "line": "The other said zero",
+     "scene": "Macro. Two gauges side by side, both needles moving | one falls to zero | the other keeps climbing"
+    },
+    {
+     "id": "DEEPWATER-CLIP-16",
+     "line": "The crew began replacing the heavy mud with seawater",
+     "scene": "Macro. Thick grey mud flows in a clear pipe | a border passes and clear seawater follows | the heavy mud is gone"
+    },
+    {
+     "id": "DEEPWATER-CLIP-17",
+     "line": "Outside, the night was warm",
+     "scene": "2010. Calm dark sea under stars from a deck rail | camera moves slowly along the rail | far lights of a ship pass"
+    },
+    {
+     "id": "DEEPWATER-CLIP-18",
+     "line": "the pressure on the drill pipe slowly rose",
+     "scene": "2010. A thin line runs across a dark monitor, no readable text | it starts to bend upward | nobody is in the chair in front of it"
+    },
+    {
+     "id": "DEEPWATER-CLIP-19",
+     "line": "the gas was already rising fast",
+     "scene": "Under water. Darkness, a steel pipe | fast bubbles stream up inside a clear section | the pipe begins to shake"
+    },
+    {
+     "id": "DEEPWATER-CLIP-20",
+     "line": "like a black rain",
+     "scene": "2010. A ship deck in lamp light, dry | dark drops hit the steel, few, then many | mud runs to the edge of the deck"
+    },
+    {
+     "id": "DEEPWATER-CLIP-21",
+     "line": "Their boat was pulling away as the lights went out",
+     "scene": "2010. A small fishing boat speeds away over dark sea, white wake | behind it the far lights of a rig go out | an orange glow rises on the horizon"
+    },
+    {
+     "id": "DEEPWATER-CLIP-22",
+     "line": "hit the general alarm",
+     "scene": "2010. A finger hovers over a covered red switch | it lifts the cover and presses | red light starts to turn on the wall"
+    },
+    {
+     "id": "DEEPWATER-CLIP-23",
+     "line": "it would not turn over",
+     "scene": "2010. A flashlight beam shakes over a dead generator | gloved hands press a starter again and again | the machine jerks once and stays silent"
+    },
+    {
+     "id": "DEEPWATER-CLIP-24",
+     "line": "swam for the",
+     "scene": "2010. Night sea with fire glow | an orange life ring drifts on the waves | a rescue boat's lamp sweeps over the water"
+    },
+    {
+     "id": "DEEPWATER-CLIP-25",
+     "line": "Its two control pods",
+     "scene": "Macro. A hand joins two wires in an open control box | one wire sits in the wrong terminal | the small lamp stays dark"
+    },
+    {
+     "id": "DEEPWATER-CLIP-26",
+     "line": "The drill pipe had buckled",
+     "scene": "Macro. A steel pipe stands straight between two blades | it bends slowly to one side | the blades close and stop short"
+    },
+    {
+     "id": "DEEPWATER-CLIP-27",
+     "line": "the rig tilted, rolled over and sank",
+     "scene": "2010. A tall column of black smoke stands on a calm sea at the horizon | the smoke turns white with steam | it thins out and only empty water is left"
+    },
+    {
+     "id": "DEEPWATER-CLIP-28",
+     "line": "clogged with ice-like crystals",
+     "scene": "Under water. A steel dome opening in lamp light | white crystals grow along its rim | they close the opening"
+    },
+    {
+     "id": "DEEPWATER-CLIP-29",
+     "line": "Workers burned oil on the water",
+     "scene": "2010. A ring of floating boom on calm sea holds dark oil | a flame spreads inside the ring | black smoke leans with the wind"
+    },
+    {
+     "id": "DEEPWATER-CLIP-30",
+     "line": "the willingness to believe bad news",
+     "scene": "2010. A single lamp over two gauges | camera pulls back slowly, the chair in front is empty | the lamp goes out"
+    }
+   ]
+  },
+  {
+   "id": "SHARED",
+   "script": null,
+   "images": [
+    {
+     "id": "SHARED-IMG-01",
+     "scene": "A hand signing a letter on a wooden desk"
+    },
+    {
+     "id": "SHARED-IMG-02",
+     "scene": "A sealed envelope on a doormat, morning light"
+    },
+    {
+     "id": "SHARED-IMG-03",
+     "scene": "A telephone of the period ringing on an office desk at night, nobody there"
+    },
+    {
+     "id": "SHARED-IMG-04",
+     "scene": "A hand lifting a telephone receiver, face not shown"
+    },
+    {
+     "id": "SHARED-IMG-05",
+     "scene": "A wall clock and an empty chair in a plain office"
+    },
+    {
+     "id": "SHARED-IMG-06",
+     "scene": "A pocket watch or wrist watch in a worker's palm"
+    },
+    {
+     "id": "SHARED-IMG-07",
+     "scene": "A thick report lying unopened on a desk"
+    },
+    {
+     "id": "SHARED-IMG-08",
+     "scene": "Filing cabinets in a dim basement archive, one drawer open"
+    },
+    {
+     "id": "SHARED-IMG-09",
+     "scene": "An engineer's drawing table with pencils, scale ruler and rolled plans, nobody there"
+    },
+    {
+     "id": "SHARED-IMG-10",
+     "scene": "Two engineers seen from behind arguing over a drawing"
+    },
+    {
+     "id": "SHARED-IMG-11",
+     "scene": "An engineer alone at a desk late at night, lamp on, seen from behind"
+    },
+    {
+     "id": "SHARED-IMG-12",
+     "scene": "A meeting table after the meeting: papers, ashtrays or cups, chairs pushed back"
+    },
+    {
+     "id": "SHARED-IMG-13",
+     "scene": "Men and women at a long meeting table seen from outside through glass"
+    },
+    {
+     "id": "SHARED-IMG-14",
+     "scene": "A hand crossing out a line on a paper of figures"
+    },
+    {
+     "id": "SHARED-IMG-15",
+     "scene": "A coin purse, bills and a budget sheet on a desk, text not readable"
+    },
+    {
+     "id": "SHARED-IMG-16",
+     "scene": "A typist's hands on the writing machine of the period"
+    },
+    {
+     "id": "SHARED-IMG-17",
+     "scene": "A newspaper press running, pages blurred by speed"
+    },
+    {
+     "id": "SHARED-IMG-18",
+     "scene": "A folded newspaper on wet steps, headline not readable"
+    },
+    {
+     "id": "SHARED-IMG-19",
+     "scene": "A radio on a kitchen shelf, a family listening, seen from behind"
+    },
+    {
+     "id": "SHARED-IMG-20",
+     "scene": "A family dinner table with one empty chair"
+    },
+    {
+     "id": "SHARED-IMG-21",
+     "scene": "A child's coat and school bag on a hook by the door"
+    },
+    {
+     "id": "SHARED-IMG-22",
+     "scene": "A bedroom window at night with rain on the glass"
+    },
+    {
+     "id": "SHARED-IMG-23",
+     "scene": "An ordinary street of the period in the evening, windows lit"
+    },
+    {
+     "id": "SHARED-IMG-24",
+     "scene": "Shift workers walking home at dusk, seen from behind"
+    },
+    {
+     "id": "SHARED-IMG-25",
+     "scene": "Work boots and a lunch box beside a factory gate"
+    },
+    {
+     "id": "SHARED-IMG-26",
+     "scene": "A row of time cards beside a punch clock, names not readable"
+    },
+    {
+     "id": "SHARED-IMG-27",
+     "scene": "A foreman pointing up at something outside the picture, crew looking, seen from behind"
+    },
+    {
+     "id": "SHARED-IMG-28",
+     "scene": "A hand on a cold steel beam with one missing bolt"
+    },
+    {
+     "id": "SHARED-IMG-29",
+     "scene": "A thin crack in paint over steel, macro"
+    },
+    {
+     "id": "SHARED-IMG-30",
+     "scene": "A gauge in the red part of its scale, macro, no brand"
+    },
+    {
+     "id": "SHARED-IMG-31",
+     "scene": "A valve wheel with a paper tag, tag not readable"
+    },
+    {
+     "id": "SHARED-IMG-32",
+     "scene": "A flashlight beam on wet concrete in a dark passage"
+    },
+    {
+     "id": "SHARED-IMG-33",
+     "scene": "An inspector's boots on a ladder, seen from below"
+    },
+    {
+     "id": "SHARED-IMG-34",
+     "scene": "Test samples of steel or concrete with chalk marks on a laboratory bench"
+    },
+    {
+     "id": "SHARED-IMG-35",
+     "scene": "An empty courtroom or hearing room, sun through tall windows"
+    },
+    {
+     "id": "SHARED-IMG-36",
+     "scene": "A row of microphones on a hearing table, nobody there"
+    },
+    {
+     "id": "SHARED-IMG-37",
+     "scene": "An ambulance or fire engine of the period waiting with its lamps on, empty street"
+    },
+    {
+     "id": "SHARED-IMG-38",
+     "scene": "Blankets and coffee on a church hall table, volunteers seen from behind"
+    },
+    {
+     "id": "SHARED-IMG-39",
+     "scene": "A single candle and flowers on a stone, no name"
+    },
+    {
+     "id": "SHARED-IMG-40",
+     "scene": "A new structure of plain design at sunrise, small people crossing, seen from far"
+    }
+   ],
+   "clips": [
+    {
+     "id": "SHARED-CLIP-01",
+     "scene": "A letter is signed | folded | slid into an envelope and sealed"
+    },
+    {
+     "id": "SHARED-CLIP-02",
+     "scene": "A telephone rings on a dark office desk | the light of a passing car crosses it | it stops ringing, nobody came"
+    },
+    {
+     "id": "SHARED-CLIP-03",
+     "scene": "A clock on a plain wall, the second hand moves | camera comes closer | the minute hand jumps"
+    },
+    {
+     "id": "SHARED-CLIP-04",
+     "scene": "An engineer's pencil draws a line along a ruler | stops | rubs a part out and draws it thinner"
+    },
+    {
+     "id": "SHARED-CLIP-05",
+     "scene": "A report is placed on a pile | another falls on top of it | the pile grows, the first is hidden"
+    },
+    {
+     "id": "SHARED-CLIP-06",
+     "scene": "Rain runs down a window at night, lit house behind | a shadow passes | the light goes out"
+    },
+    {
+     "id": "SHARED-CLIP-07",
+     "scene": "Workers walk through a gate at dawn, seen from behind | the gate closes | steam or mist drifts over it"
+    },
+    {
+     "id": "SHARED-CLIP-08",
+     "scene": "A bolt under load trembles | rust flakes fall | the nut turns by itself a little"
+    },
+    {
+     "id": "SHARED-CLIP-09",
+     "scene": "A hairline crack in painted steel | the paint lifts | the crack creeps forward"
+    },
+    {
+     "id": "SHARED-CLIP-10",
+     "scene": "A gauge needle moves slowly up | trembles | crosses into the red"
+    },
+    {
+     "id": "SHARED-CLIP-11",
+     "scene": "A drop falls from a ceiling joint | a second, faster | a thin stream begins"
+    },
+    {
+     "id": "SHARED-CLIP-12",
+     "scene": "A hand turns a big valve wheel | it sticks | it gives and turns"
+    },
+    {
+     "id": "SHARED-CLIP-13",
+     "scene": "Newspapers run through a press | they stack up | a bundle is tied and thrown on a cart or truck"
+    },
+    {
+     "id": "SHARED-CLIP-14",
+     "scene": "A radio dial glows in a dark kitchen | a hand turns it | someone sits down slowly, seen from behind"
+    },
+    {
+     "id": "SHARED-CLIP-15",
+     "scene": "A flashlight moves along a dark tunnel wall | finds water running | stops"
+    },
+    {
+     "id": "SHARED-CLIP-16",
+     "scene": "Dust hangs in sunlight in an empty hearing room | camera glides past the chairs | rests on one microphone"
+    },
+    {
+     "id": "SHARED-CLIP-17",
+     "scene": "A fire engine or ambulance of the period drives off through an evening street | lamps sweep the houses | the street is empty again"
+    },
+    {
+     "id": "SHARED-CLIP-18",
+     "scene": "Volunteers pass boxes hand to hand, seen from behind | camera moves along the line | the last box is set down"
+    },
+    {
+     "id": "SHARED-CLIP-19",
+     "scene": "A candle burns on a stone in the wind | the flame bends | it stands up again"
+    },
+    {
+     "id": "SHARED-CLIP-20",
+     "scene": "Morning light moves over an old steel bridge, plain design | first cars or carts cross | the river below catches the sun"
+    }
+   ]
+  }
+ ]
+}

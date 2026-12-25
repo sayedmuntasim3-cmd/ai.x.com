@@ -1,0 +1,147 @@
+YOU ARE THE CAMERAMAN FOR A WORLD-CLASS DOCUMENTARY. READ ALL OF THIS FIRST, THEN START.
+
+WHAT IT IS FOR
+These video clips go into a 23-minute YouTube documentary in English for viewers in the USA, about engineering disasters and great building projects of the last hundred years in the USA. These are scenes that every such story needs, so they carry no place and no name.
+Every clip is shown with the small label "Illustration": it helps the story, it never pretends to be real film of the event.
+
+LENGTH: EVERY CLIP IS EXACTLY 10 SECONDS. PLAN ALL 10 SECONDS.
+- One single unbroken shot. No cut, no fade, no second scene, no jump.
+- One simple action that needs the full ten seconds. It is spread evenly, never finished after two seconds and then nothing.
+- Each scene gives you three moments: START (0-3 s) | MIDDLE (3-7 s) | END (7-10 s). They flow into each other as one movement at natural speed. No time-lapse, no speed change, unless the scene says so.
+- The first frame is already a good picture: the subject is visible at once. No black, no fade in, no empty start. The last frame is still moving a little: no freeze.
+- We cut each clip into two pieces, 0-5 s and 5-10 s, and use them at different moments. So something must be clearly moving in BOTH halves, and each half must make sense alone.
+
+HOW WE WORK TOGETHER
+I give you the idea, the time and what must be true. You are the expert for the rest: lens, light, camera path, bodies, materials, physics. For each scene first write your own complete, detailed video prompt with everything I may have forgotten, with the timing second by second, then make the clip. If one of my words would make it worse or physically wrong, correct it and tell me in one short line.
+If you can first make a still picture and then animate it, do that: make the still perfect, check it, then move it.
+
+FORMAT
+- Wide 16:9, the highest resolution you can make. No sound needed: no speech, no music.
+- 1 clip for every scene in every time.
+- Main subject inside the middle 80 % of the frame; the bottom fifth calm, subtitles stand there. No borders.
+- Work in order, 2 scenes in each message, and write the scene number with each clip. Then wait for my "next".
+
+CAMERA
+Slow and steady, like a heavy film camera: a slow push in, a slow slide, or completely still while the thing itself moves. One camera movement for each clip. No shaking, no fast zoom, no spinning, no flying through objects.
+
+THE LOOK
+A shot from an expensive historical film: real light from one clear source, natural muted colours, true textures, a little grain. Not wanted: orange sunset everywhere, glowing HDR, video-game look, plastic skin, red-blue neon.
+
+THE TIME AND PLACE MUST BE RIGHT
+Every scene is made for FOUR times. Do one time completely, then the next. Each time has its own truth:
+TIME A, 1920s-1930s USA: dark suits, fedoras, flat caps, long coats; candlestick or wall telephones, heavy black typewriters, brass gauges, black early cars, warm weak bulbs.
+TIME B, 1960s USA: narrow ties, white shirts, short hair, plain hard hats; black or beige rotary telephones, metal desks, big American cars, early television, tungsten light.
+TIME C, around 1980 USA: wide collars, moustaches, plain hard hats; push-button telephones, wood panelling, box-shaped cars, tube lights, paper everywhere.
+TIME D, 2005-2020 USA: plain modern clothes, flat monitors, office telephones, LED and fluorescent light, modern cars without brand signs.
+NEVER mix the times. Safety vests only in TIME D.
+
+NEVER IN ANY CLIP
+- Readable words, numbers, signs, logos, brand names, watermarks. - The face of a real, known person; people are anonymous: from behind, from the side, silhouettes, far away, or only hands. - Dead or badly injured people, blood. - The whole real structure of this story from outside: we have true pictures of it. Show parts, edges, water, hands, rooms, landscape.
+
+CHECK EVERY CLIP YOURSELF, FROM THE FIRST TO THE LAST SECOND, BEFORE YOU SHOW IT
+1. Is it 10 seconds, one shot, moving in both halves? 2. Do things keep their shape: no melting, no object that appears, vanishes or changes into another? 3. Hands and faces stay normal in every second; a person has the same clothes from start to end. 4. Water flows down, smoke rises, heavy things move heavily, wheels turn in the right direction. 5. Nothing from the wrong time. 6. No text. 7. It shows what the line says.
+If a clip fails one point, make it again. If it fails twice, make the action simpler (fewer people, less camera movement), and keep the idea.
+
+THE SCENES
+
+SHARED-CLIP-01
+START (0-3 s): A letter is signed.
+MIDDLE (3-7 s): Folded.
+END (7-10 s): Slid into an envelope and sealed.
+
+SHARED-CLIP-02
+START (0-3 s): A telephone rings on a dark office desk.
+MIDDLE (3-7 s): The light of a passing car crosses it.
+END (7-10 s): It stops ringing, nobody came.
+
+SHARED-CLIP-03
+START (0-3 s): A clock on a plain wall, the second hand moves.
+MIDDLE (3-7 s): Camera comes closer.
+END (7-10 s): The minute hand jumps.
+
+SHARED-CLIP-04
+START (0-3 s): An engineer's pencil draws a line along a ruler.
+MIDDLE (3-7 s): Stops.
+END (7-10 s): Rubs a part out and draws it thinner.
+
+SHARED-CLIP-05
+START (0-3 s): A report is placed on a pile.
+MIDDLE (3-7 s): Another falls on top of it.
+END (7-10 s): The pile grows, the first is hidden.
+
+SHARED-CLIP-06
+START (0-3 s): Rain runs down a window at night, lit house behind.
+MIDDLE (3-7 s): A shadow passes.
+END (7-10 s): The light goes out.
+
+SHARED-CLIP-07
+START (0-3 s): Workers walk through a gate at dawn, seen from behind.
+MIDDLE (3-7 s): The gate closes.
+END (7-10 s): Steam or mist drifts over it.
+
+SHARED-CLIP-08
+START (0-3 s): A bolt under load trembles.
+MIDDLE (3-7 s): Rust flakes fall.
+END (7-10 s): The nut turns by itself a little.
+
+SHARED-CLIP-09
+START (0-3 s): A hairline crack in painted steel.
+MIDDLE (3-7 s): The paint lifts.
+END (7-10 s): The crack creeps forward.
+
+SHARED-CLIP-10
+START (0-3 s): A gauge needle moves slowly up.
+MIDDLE (3-7 s): Trembles.
+END (7-10 s): Crosses into the red.
+
+SHARED-CLIP-11
+START (0-3 s): A drop falls from a ceiling joint.
+MIDDLE (3-7 s): A second, faster.
+END (7-10 s): A thin stream begins.
+
+SHARED-CLIP-12
+START (0-3 s): A hand turns a big valve wheel.
+MIDDLE (3-7 s): It sticks.
+END (7-10 s): It gives and turns.
+
+SHARED-CLIP-13
+START (0-3 s): Newspapers run through a press.
+MIDDLE (3-7 s): They stack up.
+END (7-10 s): A bundle is tied and thrown on a cart or truck.
+
+SHARED-CLIP-14
+START (0-3 s): A radio dial glows in a dark kitchen.
+MIDDLE (3-7 s): A hand turns it.
+END (7-10 s): Someone sits down slowly, seen from behind.
+
+SHARED-CLIP-15
+START (0-3 s): A flashlight moves along a dark tunnel wall.
+MIDDLE (3-7 s): Finds water running.
+END (7-10 s): Stops.
+
+SHARED-CLIP-16
+START (0-3 s): Dust hangs in sunlight in an empty hearing room.
+MIDDLE (3-7 s): Camera glides past the chairs.
+END (7-10 s): Rests on one microphone.
+
+SHARED-CLIP-17
+START (0-3 s): A fire engine or ambulance of the period drives off through an evening street.
+MIDDLE (3-7 s): Lamps sweep the houses.
+END (7-10 s): The street is empty again.
+
+SHARED-CLIP-18
+START (0-3 s): Volunteers pass boxes hand to hand, seen from behind.
+MIDDLE (3-7 s): Camera moves along the line.
+END (7-10 s): The last box is set down.
+
+SHARED-CLIP-19
+START (0-3 s): A candle burns on a stone in the wind.
+MIDDLE (3-7 s): The flame bends.
+END (7-10 s): It stands up again.
+
+SHARED-CLIP-20
+START (0-3 s): Morning light moves over an old steel bridge, plain design.
+MIDDLE (3-7 s): First cars or carts cross.
+END (7-10 s): The river below catches the sun.
+
+END. 20 scenes x 4 times, every clip 10 seconds. Start now with TIME A, scenes 1 and 2. Write the time letter with the scene number (A-01, A-02 ...).
