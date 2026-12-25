@@ -1,0 +1,92 @@
++ sudo apt-get update -qq
++ sudo apt-get install -y -qq sox libsox-dev ffmpeg
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
++ pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
++ pip install -q qwen-tts soundfile 'huggingface_hub[cli]'
++ date
+Fri Dec 25 06:49:09 UTC 2026
++ timeout 900 hf download Qwen/Qwen3-TTS-12Hz-1.7B-Base --local-dir models/qbase
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Downloading 'README.md' to 'models/qbase/.cache/huggingface/download/Xn7B-BWUGOee2Y6hCZtEhtFu4BE=.ec53071d0e37736a91918b25b201080ba7776be4.incomplete'
+Download complete. Moving file to models/qbase/README.md
+Downloading 'merges.txt' to 'models/qbase/.cache/huggingface/download/PtHk0z_I45atnj23IIRhTExwT3w=.20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0.incomplete'
+Downloading 'model.safetensors' to 'models/qbase/.cache/huggingface/download/xGOKKLRSlIhH692hSVvI1-gpoa8=.38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c.incomplete'
+Downloading 'speech_tokenizer/config.json' to 'models/qbase/.cache/huggingface/download/speech_tokenizer/8_PA_wEVGiVa2goH2H4KQOQpvVY=.06cc8dc4c5ec8a1929086b71b98c313020d9268b.incomplete'
+Downloading 'preprocessor_config.json' to 'models/qbase/.cache/huggingface/download/PYH5dHjks7Ei0Yd3X0Z8xIwsCNQ=.0525dd953bb9241912f7147666f0d535165d5d4f.incomplete'
+Download complete. Moving file to models/qbase/speech_tokenizer/config.json
+Download complete. Moving file to models/qbase/preprocessor_config.json
+Downloading 'speech_tokenizer/model.safetensors' to 'models/qbase/.cache/huggingface/download/speech_tokenizer/xGOKKLRSlIhH692hSVvI1-gpoa8=.836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258.incomplete'
+Downloading 'speech_tokenizer/configuration.json' to 'models/qbase/.cache/huggingface/download/speech_tokenizer/pOL2LEBeNWU9Y3bTUNO_khibHs8=.ab58e2eaf53cd14a1a2a7527d9261ceea93a24cd.incomplete'
+Download complete. Moving file to models/qbase/merges.txt
+Download complete. Moving file to models/qbase/speech_tokenizer/configuration.json
+Still waiting to acquire lock on models/qbase/.cache/huggingface/.gitignore.lock (elapsed: 0.1 seconds)
+Downloading 'speech_tokenizer/preprocessor_config.json' to 'models/qbase/.cache/huggingface/download/speech_tokenizer/PYH5dHjks7Ei0Yd3X0Z8xIwsCNQ=.ba40914f4f49ab98a8ca545d4892ef7291a39592.incomplete'
+Downloading '.gitattributes' to 'models/qbase/.cache/huggingface/download/wPaCkH-WbT7GsmxMKKrNZTV4nSM=.a6344aac8c09253b3b630fb776ae94478aa0275b.incomplete'
+Download complete. Moving file to models/qbase/speech_tokenizer/preprocessor_config.json
+Download complete. Moving file to models/qbase/.gitattributes
+Downloading 'tokenizer_config.json' to 'models/qbase/.cache/huggingface/download/vzaExXFZNBay89bvlQv-ZcI6BTg=.6ff9fd60cc623bb54bbd603cbd418c97a11528d7.incomplete'
+Downloading 'vocab.json' to 'models/qbase/.cache/huggingface/download/j3m-Hy6QvBddw8RXA1uSWl1AJ0c=.4783fe10ac3adce15ac8f358ef5462739852c569.incomplete'
+Download complete. Moving file to models/qbase/tokenizer_config.json
+Fetching 13 files:  62%|██████▏   | 8/13 [00:00<00:00, 55.72it/s]Downloading 'generation_config.json' to 'models/qbase/.cache/huggingface/download/3EVKVggOldJcKSsGjSdoUCN1AyQ=.1872b16d4535564abf2db5d6debe6cddd82b7f2e.incomplete'
+Downloading 'config.json' to 'models/qbase/.cache/huggingface/download/8_PA_wEVGiVa2goH2H4KQOQpvVY=.81b57e8e790c07e8fa7f82d8bdfd7574d485c396.incomplete'
+Download complete. Moving file to models/qbase/generation_config.json
+Download complete. Moving file to models/qbase/config.json
+Download complete. Moving file to models/qbase/vocab.json
+Download complete. Moving file to models/qbase/speech_tokenizer/model.safetensors
+Download complete. Moving file to models/qbase/model.safetensors
+Fetching 13 files: 100%|██████████| 13/13 [00:13<00:00,  1.04s/it]
++ date
+Fri Dec 25 06:49:24 UTC 2026
++ '[' f4 = newdoc ']'
++ timeout 900 hf download Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign --local-dir models/qvd
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Downloading 'model.safetensors' to 'models/qvd/.cache/huggingface/download/xGOKKLRSlIhH692hSVvI1-gpoa8=.391e8db219f292c515297cdceeb43e4eae67cdde35fa57e79a6a8a532fca0522.incomplete'
+Downloading 'preprocessor_config.json' to 'models/qvd/.cache/huggingface/download/PYH5dHjks7Ei0Yd3X0Z8xIwsCNQ=.0525dd953bb9241912f7147666f0d535165d5d4f.incomplete'
+Download complete. Moving file to models/qvd/preprocessor_config.json
+Downloading 'config.json' to 'models/qvd/.cache/huggingface/download/8_PA_wEVGiVa2goH2H4KQOQpvVY=.2c2c027c574a85c0d5a5d48e3cfed1a8a051ff9d.incomplete'
+Downloading 'merges.txt' to 'models/qvd/.cache/huggingface/download/PtHk0z_I45atnj23IIRhTExwT3w=.20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0.incomplete'
+Download complete. Moving file to models/qvd/config.json
+Downloading 'speech_tokenizer/config.json' to 'models/qvd/.cache/huggingface/download/speech_tokenizer/8_PA_wEVGiVa2goH2H4KQOQpvVY=.06cc8dc4c5ec8a1929086b71b98c313020d9268b.incomplete'
+Download complete. Moving file to models/qvd/speech_tokenizer/config.json
+Downloading 'speech_tokenizer/model.safetensors' to 'models/qvd/.cache/huggingface/download/speech_tokenizer/xGOKKLRSlIhH692hSVvI1-gpoa8=.836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258.incomplete'
+Downloading 'speech_tokenizer/preprocessor_config.json' to 'models/qvd/.cache/huggingface/download/speech_tokenizer/PYH5dHjks7Ei0Yd3X0Z8xIwsCNQ=.ba40914f4f49ab98a8ca545d4892ef7291a39592.incomplete'
+Downloading 'speech_tokenizer/configuration.json' to 'models/qvd/.cache/huggingface/download/speech_tokenizer/pOL2LEBeNWU9Y3bTUNO_khibHs8=.ab58e2eaf53cd14a1a2a7527d9261ceea93a24cd.incomplete'
+Download complete. Moving file to models/qvd/merges.txt
+Download complete. Moving file to models/qvd/speech_tokenizer/preprocessor_config.json
+Download complete. Moving file to models/qvd/speech_tokenizer/configuration.json
+Downloading 'generation_config.json' to 'models/qvd/.cache/huggingface/download/3EVKVggOldJcKSsGjSdoUCN1AyQ=.1872b16d4535564abf2db5d6debe6cddd82b7f2e.incomplete'
+Download complete. Moving file to models/qvd/generation_config.json
+Downloading 'tokenizer_config.json' to 'models/qvd/.cache/huggingface/download/vzaExXFZNBay89bvlQv-ZcI6BTg=.6ff9fd60cc623bb54bbd603cbd418c97a11528d7.incomplete'
+Downloading 'vocab.json' to 'models/qvd/.cache/huggingface/download/j3m-Hy6QvBddw8RXA1uSWl1AJ0c=.4783fe10ac3adce15ac8f358ef5462739852c569.incomplete'
+Download complete. Moving file to models/qvd/tokenizer_config.json
+Fetching 13 files:  62%|██████▏   | 8/13 [00:00<00:00, 53.90it/s]Downloading 'README.md' to 'models/qvd/.cache/huggingface/download/Xn7B-BWUGOee2Y6hCZtEhtFu4BE=.7474784d52d29a8d370e1d6bbd6044a7af61e3e8.incomplete'
+Downloading '.gitattributes' to 'models/qvd/.cache/huggingface/download/wPaCkH-WbT7GsmxMKKrNZTV4nSM=.a6344aac8c09253b3b630fb776ae94478aa0275b.incomplete'
+Download complete. Moving file to models/qvd/README.md
+Download complete. Moving file to models/qvd/.gitattributes
+Download complete. Moving file to models/qvd/vocab.json
+Download complete. Moving file to models/qvd/speech_tokenizer/model.safetensors
+Download complete. Moving file to models/qvd/model.safetensors
+Fetching 13 files: 100%|██████████| 13/13 [00:12<00:00,  1.03it/s]
++ date
+Fri Dec 25 06:49:37 UTC 2026
++ cp docs/voices/audit-2026-12-25/passage.txt passage.txt
++ timeout 1200 python -u docs/voices/audit-2026-12-25/design_read.py f4 out
+
+********
+Warning: flash-attn is not installed. Will only run the manual PyTorch version. Please install flash-attn for faster inference.
+********
+ 
+[0;93m2026-12-25 06:49:42.857122629 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+design s 701
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
