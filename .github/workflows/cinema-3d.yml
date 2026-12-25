@@ -25,7 +25,8 @@ permissions:
   actions: read # the ground of an earlier run
 
 concurrency:
-  group: cinema-3d-${{ github.ref }}
+  # A second ask for the same shots replaces the first; another place, or storing clips, never stops a render.
+  group: cinema-3d-${{ github.ref }}-${{ inputs.clipsRun && 'keep' || format('{0}-{1}', inputs.name || inputs.place, inputs.shots) }}
   cancel-in-progress: true
 
 jobs:

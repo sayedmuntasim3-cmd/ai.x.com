@@ -11,6 +11,7 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import flood as F
 import auto_camera
+import seep
 
 FPS = 24
 
@@ -391,7 +392,7 @@ def main():
     grid("far", FX, FY, far_z, ((FX + fh) / (2 * fh), (FY + fh) / (2 * fh)), ground_mat("far", f"{a.dir}/far.jpg", look, False))
 
     wm = water_mat(look)
-    if "reservoir" in s and shot.get("lake", True):
+    if "reservoir" in s and shot.get("lake", True) and not shot.get("dry"):
         from scipy.ndimage import label
         dz, _ = F.with_dam(s, fz, FX, FY); _, FC = F.dam_axes(s, FX, FY)
         low = (dz < s["reservoir"]) & (FC > 0); lab, _ = label(low)
@@ -402,7 +403,16 @@ def main():
         grid("lake", FX, FY, np.full_like(FX, s["reservoir"] - 0.05), None, wm, {"foam": o, "mud": o, "speed": o, "blend": o}, keep=lake)
 
     water = None
-    if os.path.exists(f"{a.dir}/water/index.json") and "simAt" in shot:
+    # Water that is no flood: leaks that run down the face or the canyon wall (seep.py).
+    leaks, height = [], seep.on_grid(axx, ay, pz) if patch else None
+    if patch:  # nothing the leaks paint may end on the patch's own straight edge
+        rim = (np.minimum(np.minimum(PX - PX.min(), PX.max() - PX), np.minimum(PY - PY.min(), PY.max() - PY)) / 18).clip(0, 1)
+    for i, q in enumerate(shot.get("seeps", []) if patch else []):
+        l = seep.Seep(s, q, height, 5 + i)
+        under = height(l.x, l.y)
+        leaks.append((l, under, grid(f"seep{i}", l.x, l.y, under - 6, None, wm, {k: v for k, v in l.flow(0).items()})))
+    dry = shot.get("dry")  # the dam as it stood afterwards: the breach full grown, the lake gone
+    if os.path.exists(f"{a.dir}/water/index.json") and "simAt" in shot and not dry:
         N = json.load(open(f"{a.dir}/water/index.json")); ts = np.array(N["t"]); cell, wn = N["cell"], N["n"]
         t0, rate = shot["simAt"], shot.get("speed", 1.0)
         held = {}
@@ -481,11 +491,19 @@ def main():
             put(water.data, "blend", np.full_like(wz, m["blend"]))
             for k in ("d0", "d1"): put(water.data, k, np.stack([m[k][0], m[k][1], np.zeros_like(wz)], -1))
             put(water.data, "drift", np.stack([np.full_like(wz, t * .8), np.full_like(wz, t * .5), np.full_like(wz, t * .4)], -1))
-            if patch:
+            if patch and not leaks:
                 nz = F.breach_bed(s, pz, prough, PA, PC, T, pn); move(patch, nz)
                 put(patch.data, "cut", ((pz - nz) / 1.5).clip(0, 1))
                 put(patch.data, "wet", map_coordinates(np.where(WC < 30, wetmap, 0), [(PY + half) / cell - 0.5, (PX + half) / cell - 0.5], order=1, mode="nearest"))
             place(drops, spray.p, spray.r); place(cloud, mist.p, mist.radius())
+        if patch and (leaks or dry):
+            T = shot["simAt"] + t * shot.get("speed", 1.0)
+            nz = F.breach_bed(s, pz, prough, PA, PC, T, pn); wet, brown = np.zeros_like(pz), np.zeros_like(pz)
+            for l, under, o in leaks:
+                w1, eaten = l.soak(PX, PY, t); nz = nz - eaten; wet = np.maximum(wet, w1); brown = np.maximum(brown, l.plume(PX, PY, t) * (pd < 0.5) * rim)
+                move(o, l.surface(under - l.spec.get("gully", 0.0) * 0.9, t))
+                for k, v in l.flow(t).items(): put(o.data, k, v)
+            move(patch, nz); put(patch.data, "cut", np.maximum(((pz - nz) / 1.5).clip(0, 1), brown)); put(patch.data, "wet", wet)
         out = f"{a.out}/{f:05d}.png"; r.filepath = out
         if water: cloud.hide_render = bool(os.environ.get("NOMIST"))
         T1 = time.time(); bpy.ops.render.render(write_still=True)
