@@ -137,3 +137,18 @@ test("author attribution must be real and cached moments cannot override an expl
   const title = {...first,title:"The first filling"};
   assert.equal(coldOpen([title],{topic:"Teton Dam",moments:{moments:[{...m,creator:"Example archive author"}]}}).change,null);
 });
+
+
+test("actual 722 replay: later controlled oil burn cannot be promoted into the explosion opening", () => {
+  const actual = { id: "actual", kind: "video", title: "Black smoke hides the burning Deepwater Horizon rig", page: "https://www.dvidshub.net/video/315073", url: "https://archive.org/actual.mp4", licence: "PD", width: 960, score: 0.95, at: 4, seconds: 15 };
+  const response = { id: "response", kind: "image", title: "Smoke from controlled oil fire in Gulf of Mexico after Deepwater Horizon Oil Spill, May 5, 2010", page: "https://commons.wikimedia.org/wiki/File:Response.jpg", url: "https://commons.wikimedia.org/response.jpg", licence: "PD", width: 1920, score: 1 };
+  const matching = { ...response, id: "rig", title: "Deepwater Horizon rig on fire", url: "https://commons.wikimedia.org/rig.jpg", score: 0.91 };
+  const video = [shot("A",0,4),shot("B",4,8,{still:true})];
+  const options = { topic:"Deepwater Horizon", narrationAt: () => "The rig caught fire during the first explosion", moments:{topic:"Deepwater Horizon",moments:[actual,response,{ ...response, id:"response2", title:"NIOSH Deepwater Horizon Emergency Response Efforts", url:"https://commons.wikimedia.org/response2.jpg" },matching]} };
+  const result = coldOpen(video,options);
+  assert.ok(result.change);
+  assert.equal(result.video[0].url, actual.url);
+  assert.equal(result.video[1].url, matching.url);
+  const appropriate = coldOpen(video,{...options,narrationAt: () => "The controlled oil fire removed spilled oil after the explosion"});
+  assert.equal(appropriate.video[1].url,response.url);
+});

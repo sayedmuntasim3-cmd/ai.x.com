@@ -11,6 +11,7 @@
  */
 import { msg } from "./messages.mjs";
 import { WATCH_MEASURED } from "./watch-measured.mjs";
+import { humanRiskEvents } from "./opening-hook.mjs";
 
 const round1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
 const both = (/** @type {string} */ code, /** @type {Record<string, any>} */ p = {}) => { const m = msg(code, p); return { en: m.en, bn: m.bn }; };
@@ -44,7 +45,7 @@ export function sentencesOf(words) {
       if (b === "one") return /^(hundred|thousand|million|billion)$/i.test(bareWords[i + 1] ?? "");
       return NUMBER_WORDS.has(b.replace(/-.*/, ""));
     });
-    const stake = bareWords.some((b) => STAKE.test(b));
+    const stake = bareWords.some((b) => STAKE.test(b)) || humanRiskEvents(text).length > 0;
     const name = cur.some((w, i) => i > 0 && /^\p{Lu}[\p{L}'-]+$/u.test(bare(w.text)) && !/^(I|The|It|But|And|Then|They|He|She|We|This|That|There|In|On|At)$/.test(bare(w.text)));
     out.push({ text, start: cur[0].start, end: cur[cur.length - 1].end, number, stake, name, loop: /\?\s*$/.test(text) || LOOP.test(text), payoff: PAYOFF.test(text), question: /\?\s*$/.test(text), wordCount: cur.length });
     cur = [];
@@ -64,13 +65,14 @@ const lead = (t) => { const w = t.split(/\s+/); return w.slice(0, 10).join(" ") 
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /**
- * @param {{ words?: { text: string, start: number, end: number }[], topic?: string, targets?: { firstNumberBy?: number, firstStakeBy?: number, loopEvery?: number, abstractMax?: number } }} o
+ * @param {{ words?: { text: string, start: number, end: number }[], topic?: string, targets?: { firstNumberBy?: number, firstStakeBy?: number, openingQuestionBy?: number, loopEvery?: number, abstractMax?: number } }} o
  */
 export function voiceCoach(o = {}) {
   const sum = /** @type {any} */ (WATCH_MEASURED).summary ?? {};
   const T = {
     firstNumberBy: o.targets?.firstNumberBy ?? Number(sum.firstNumberAtSec),
     firstStakeBy: o.targets?.firstStakeBy ?? Number(sum.firstStakeAtSec),
+    openingQuestionBy: o.targets?.openingQuestionBy ?? 15,
     loopEvery: o.targets?.loopEvery ?? 90,
     abstractMax: o.targets?.abstractMax ?? 60,
   };
@@ -81,6 +83,17 @@ export function voiceCoach(o = {}) {
   const leave = [];
   const firstNum = s.find((x) => x.number);
   const firstStake = s.find((x) => x.stake);
+  // A bare "here is the question" is not the central question. Exact spoken
+  // timing of a substantive, complete explicit question is evidence to review;
+  // implicit narrative promises can also work, so absence is unverified, not a
+  // failed or perfectly timed hook. A literal question alone proves no payoff.
+  const firstQuestion = s.find((x) => x.question && x.wordCount >= 5 && /^(?:(?:and|but|so)\s+)?(?:why|how|what|when|where|which|who)\b/i.test(x.text) && !/^(?:(?:and|but|so)\s+)?(?:what happens next|what happened next|what does that mean)\s*\?$/i.test(x.text));
+  const questionEvidence = firstQuestion ? firstQuestion.end <= T.openingQuestionBy ? "early-explicit" : "late-explicit" : "unverified";
+  if (firstQuestion && questionEvidence === "late-explicit" && firstQuestion.start < 120 && total >= 60) {
+    // Warn on the first real question in the opening, not a far-later re-hook.
+    const q = lead(firstQuestion.text);
+    leave.push({ code: "opening-question-late", at: round1(firstQuestion.start), quote: q, why: both("voice.coach.questionLate", { start: round1(firstQuestion.start), end: round1(firstQuestion.end), target: T.openingQuestionBy }), tip: both("voice.coach.tipQuestion", { quote: q, target: T.openingQuestionBy }) });
+  }
   if (s.length && (!firstNum || firstNum.start > T.firstNumberBy)) {
     const at = firstNum ? firstNum.start : total;
     const q = firstNum ? lead(firstNum.text) : lead(s[0].text);
@@ -120,7 +133,7 @@ export function voiceCoach(o = {}) {
   for (const code of filler) if (tips.length < 5) tips.push(both(code, { quote: strongest?.quote ?? "", target: Math.round(T.firstNumberBy) }));
   return {
     version: 1, seconds: round1(total), sentences: s.length, targets: T,
-    measured: { firstNumberAt: firstNum ? round1(firstNum.start) : null, firstStakeAt: firstStake ? round1(firstStake.start) : null, longestLoopGap: Math.round(gap), longestAbstractRun: Math.round(best.len), loops, payoffs },
+    measured: { firstNumberAt: firstNum ? round1(firstNum.start) : null, firstStakeAt: firstStake ? round1(firstStake.start) : null, firstExplicitQuestionAt: firstQuestion ? round1(firstQuestion.start) : null, firstExplicitQuestionCompleteAt: firstQuestion ? round1(firstQuestion.end) : null, openingQuestionEvidence: questionEvidence, longestLoopGap: Math.round(gap), longestAbstractRun: Math.round(best.len), loops, payoffs },
     leavePoints: leave, strongest, tips: tips.slice(0, 5),
   };
 }

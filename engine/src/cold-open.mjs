@@ -10,6 +10,7 @@ import { checkLicense } from "./license-check.mjs";
 import { BANK_TOPICS } from "./topic-banks.mjs";
 import { topicLocked } from "./topic-lock.mjs";
 import { ARCHIVE_HOSTS } from "./frame-judge.mjs";
+import { offItsLine } from "./after-event.mjs";
 import { MOMENT, momentWindow, onRecord, elsewhere, isDisaster } from "./moments.mjs";
 
 export const COLD_OPEN = Object.freeze({ withinSeconds: 8, minClimaxAt: 60, leadSeconds: 3, minLeadIn: 20 });
@@ -49,6 +50,24 @@ function ownEvent(v, o, moment = false) {
     if (!named.ok || named.why.startsWith("general picture:")) return false;
   }
   return true;
+}
+
+/** An event's source can name the correct accident but depict a different phase.
+ * 722 replay: a controlled oil fire weeks later was promoted into the explosion.
+ * Reuse the shared aftermath classifier and demand the specific operation be
+ * spoken before promoting purposeful response footage. No guessing from smoke.
+ * Contextual rescue/aftermath remains available when appropriate. @param {any} source @param {any} shot @param {any} o */
+function phaseFits(source, shot, o) {
+  const said = String((o.narrationAt ? o.narrationAt(Number(shot.start), Number(shot.end)) : "") || shot.brief || "");
+  const title = String(source.sourceTitle ?? source.title ?? "").replace(/_/g, " ");
+  const phases = [
+    /\b(?:controlled (?:oil )?(?:fire|burn)\w*|in[- ]situ burn\w*)\b/i,
+    /\b(?:gas flares?|flaring|burning gas)\b/i,
+    /\b(?:static kill|top kill|relief wells?)\b/i,
+  ];
+  for (const phase of phases) if (phase.test(title) && !phase.test(said)) return false;
+  if (/\b(?:emergency response efforts?|oil spill response|spill response efforts?)\b/i.test(title) && !/\b(?:response|rescu\w*|emergency|evacuat\w*|firefighters?|coast guard)\b/i.test(said)) return false;
+  return !offItsLine(source, said);
 }
 
 /** Keep the selected picture's record, never the abandoned picture's crop, author or caption chip.
@@ -95,7 +114,7 @@ export function coldOpen(video, o = {}) {
   if (!opener) return { video: out, change: null, why: `no picture shot in the first ${within} s` };
   const need = Number(opener.end) - Number(opener.start);
   const saysFailure = (/** @type {any} */ v) => (String(v.sourceTitle ?? "").match(CLIMAX) ?? []).length > 0 && !NOT_THE_EVENT.test(String(v.sourceTitle ?? ""));
-  const climaxes = out.filter((v) => realFootage(v) && Number(v.start) >= after && ownEvent(v, o) && saysFailure(v)
+  const climaxes = out.filter((v) => realFootage(v) && Number(v.start) >= after && ownEvent(v, o) && phaseFits(v, opener, o) && saysFailure(v)
     && Number(v.end) - Number(v.start) >= need && typeof v.sourceIn === "number" && Number.isFinite(v.sourceIn) && v.sourceIn >= 0
     && !(Number(v.speed) > 0 && Number(v.speed) < 1))
     .map((v) => ({ v, hits: (said(v).match(CLIMAX) ?? []).length }))
@@ -103,7 +122,7 @@ export function coldOpen(video, o = {}) {
     .sort((a, b) => b.hits - a.hits || (Number(b.v.relevance) || 0) - (Number(a.v.relevance) || 0));
   // Without an on-topic moving candidate, a real photo of this event can still ground the opening.
   if (!climaxes.length) return openOnPhoto(out, opener, said, o);
-  if (realFootage(opener) && ownEvent(opener, o) && saysFailure(opener) && (said(opener).match(CLIMAX) ?? []).length) return { video: out, change: null, why: "the film already opens on footage whose record names the event" };
+  if (realFootage(opener) && ownEvent(opener, o) && phaseFits(opener, opener, o) && saysFailure(opener) && (said(opener).match(CLIMAX) ?? []).length) return { video: out, change: null, why: "the film already opens on footage whose record names the event" };
   const c = climaxes[0].v;
   // Borrow only an already selected window, not unseen seconds before it.
   const sourceIn = c.sourceIn;
@@ -119,9 +138,9 @@ function openOnPhoto(out, opener, said, o) {
   const none = { video: out, change: null, why: "no real footage or photograph of the disaster moment in the film" };
   // "Breach of the dam" before "the flood": the failure itself before what it left behind.
   const itself = (/** @type {any} */ v) => Number(/breach|collaps|burst|gave way|fail|explo|crash|sink|sank/i.test(String(v.sourceTitle)));
-  const photo = out.filter((v) => failurePhoto(v) && ownEvent(v, o))
+  const photo = out.filter((v) => failurePhoto(v) && ownEvent(v, o) && phaseFits(v, opener, o))
     .sort((a, b) => itself(b) - itself(a) || (said(b).match(CLIMAX) ?? []).length - (said(a).match(CLIMAX) ?? []).length || (Number(b.relevance) || 0) - (Number(a.relevance) || 0))[0];
-  const already = opener && failurePhoto(opener) && ownEvent(opener, o);
+  const already = opener && failurePhoto(opener) && ownEvent(opener, o) && phaseFits(opener, opener, o);
   if (!photo || !opener || already) return already ? { video: out, change: null, why: "the film already opens on its event's photograph" } : none;
   const from = takeSource(opener, photo, 0, false);
   return { video: out, change: { id: String(opener.id), from, climax: String(photo.id), at: Number(photo.start), sourceIn: 0 }, why: "" };
@@ -162,7 +181,7 @@ function openOnMoments(video, moments, o) {
     if (!v || !queue.length || done.length >= MOMENT_OPEN.max) continue;
     const need = Number(v.end) - Number(v.start);
     if (!Number.isFinite(need) || need <= 0) continue;
-    const pick = queue.findIndex((/** @type {any} */ m) => m.kind === "image" || momentWindow(m, need) !== null);
+    const pick = queue.findIndex((/** @type {any} */ m) => phaseFits(m, v, o) && (m.kind === "image" || momentWindow(m, need) !== null));
     if (pick < 0) continue;
     const m = queue.splice(pick, 1)[0], moving = m.kind === "video";
     const sourceIn = moving ? /** @type {number} */ (momentWindow(m, need)) : 0;
@@ -172,7 +191,7 @@ function openOnMoments(video, moments, o) {
   // A number card in the opening keeps its number, over the event itself: black behind it is the moment a viewer leaves.
   if (done.length) for (const v of video) if (v.type === "card" && Number(v.start) < MOMENT_OPEN.untilSeconds && !v.graphic && !v.map && !v.chart && v.shotType !== "title") {
     const need = Number(v.end) - Number(v.start);
-    const behind = films.find((m) => momentWindow(m, need) !== null);
+    const behind = films.find((m) => phaseFits(m, v, o) && momentWindow(m, need) !== null);
     if (behind) Object.assign(v, { backdrop: behind.url, backdropIn: momentWindow(behind, need), coldOpen: true });
   }
   return done;

@@ -14,6 +14,21 @@ const STRONG_OPEN = new Set(["live-video", "archival-video", "photo-2.5D", "phot
 // A designed visual is not sound. Planned cues and timed speech are separate evidence.
 import { opensLoop } from "./open-loops.mjs";
 
+// Human relevance is a concrete story beat, not a mandatory disaster motif.
+// These patterns are deliberately conservative; they recognize explicit action
+// in a danger context rather than claiming any number of people is at risk.
+const HUMAN_EVENT = /\b(?:escaped (?:by|from|through|into)|jumped (?:from|into|off|overboard)|pulled (?:him|her|them|people|workers) (?:out|free|to safety)|carried (?:him|her|them|people|workers) to safety)\b/gi;
+const HUMAN_AT_RISK = /\b(?:survivors?|crew|workers?|people|passengers?|rescuers?|men|women|children|families|residents)\b/i;
+const DANGER_CONTEXT = /\b(?:burning|fire|smoke|water|sea|lifeboats?|rafts?|trapped|rubble|flood|collapsed|explosion|danger|safety)\b/i;
+const NEGATED_OR_UNCERTAIN = /\b(?:if|could|would|might|may|should|possible|possibly|perhaps|maybe|imagine|suppose)\b/i;
+/** Return source-text matches for direct human risk actions. No asserted story is invented. @param {string} text */
+export function humanRiskEvents(text) {
+  const s = String(text ?? "");
+  if (!HUMAN_AT_RISK.test(s) || !DANGER_CONTEXT.test(s) || NEGATED_OR_UNCERTAIN.test(s)) return [];
+  const negative = /\b(?:never|not(?!\s+only\b)|no longer|(?:did|does|do|had|has|have|was|were|could|would|can)n['’]t)\b(?:\s+[\w'’-]+){0,2}\s*$/i;
+  return [...s.matchAll(new RegExp(HUMAN_EVENT.source, "gi"))].filter((m) => !negative.test(s.slice(0, m.index)));
+}
+
 /** A conservative narrative cue, not a verified claim, title payment or viewer retention.
  * Accept a specific action, discovered contrast, meaningful quantity, or concrete
  * curiosity question. Applies to nature, science, history, human stories and engineering.

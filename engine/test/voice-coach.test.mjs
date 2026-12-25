@@ -44,3 +44,19 @@ test("thumbnail text reads spelled-out numbers: one hundred fourteen ... dead ->
   assert.equal(thumbWords("Two walkways fell, and one hundred fourteen people were dead."), "114 DEAD");
   assert.equal(thumbWords("Fourteen and a half million cubic meters of water rushed downhill."), "14 MILLION CUBIC");
 });
+
+
+test("real 722 timing: an empty question announcement must not pass the early central-question evidence", () => {
+  const words = [...timed("More than a hundred survivors escaped by lifeboat and raft.", 0.06), ...timed("Here is the question that makes this story so disturbing.", 47.9), ...timed("How did experienced people read a warning and talk themselves out of it?", 62.45), ...timed("The investigation carried on.", 90)];
+  const r = voiceCoach({ words });
+  assert.equal(r.measured.firstExplicitQuestionAt, 62.5);
+  assert.equal(r.measured.firstStakeAt, 0.1);
+  assert.equal(r.measured.openingQuestionEvidence, "late-explicit");
+  assert.ok(r.leavePoints.some((p) => p.code === "opening-question-late"));
+  const good = voiceCoach({ words: [...timed("How did experienced people read a warning and talk themselves out of it?", 8), ...timed("The investigation carried on.", 90)] });
+  assert.equal(good.measured.openingQuestionEvidence, "early-explicit");
+  assert.ok(!good.leavePoints.some((p) => p.code === "opening-question-late"));
+  const implicit = voiceCoach({ words: timed(FLAT) });
+  assert.equal(implicit.measured.firstExplicitQuestionAt, null);
+  assert.equal(implicit.measured.openingQuestionEvidence, "unverified");
+});

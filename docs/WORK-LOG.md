@@ -25,6 +25,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 25 Dec BD: on the recovered real 722 word list, fixed negated physical-event credit, dangling clause teaser endings and human action recognition in the existing selector. Same original audio now picks real survival stakes (967.65–975.19 s), instead of the previous negated/speculative line. 15 teaser tests and strict typecheck pass; actual picture/voice-only comparison underway. Still HOLD.
 
+- 25 Dec BD: actual 722 full B same-body review: 52986 unchanged video-packet hashes, six voice comparisons >= .999856, user rated first minute moderate. C preview uses actual survivor rescue source, original question 7.85–12.23s (was 62.45s). Added honest explicit-question timing to existing coach and shared human-risk signal; fixed the actual wrong-phase controlled oil burn promoted into rig opening. Actual previous-speech full CLI plan 445 shots, empty 14 -> 0, visual gate remains FAILED. Latest main 8abc693 integrated; browser mirrors synchronized. 135 final combined checks + strict typecheck pass, pre-phase CI 51726377973 green; final exact CI pending. HOLD.
+
 ## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
 
 - **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.
