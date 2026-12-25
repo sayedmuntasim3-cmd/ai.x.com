@@ -29,6 +29,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, second fault the check caught: the paragraph "The Atchafalaya." is two words, the recogniser cannot spell the name, so 1 wrong word of 2 stopped Clara's whole voice. One wrong word no longer stops a voice
+  (`unreadable` in `render/documentary-voice.mjs`); two wrong words above 30 %, or an impossible length, still do. Miles passed: 0.4 % wrong, same voice 0.996-0.998, 175 words a minute, 16 minutes.
+  Clara's takes on a machine in float32 took 24 minutes for 4 minutes of voice.
 - 25 Dec, **the slow machine explained** (PR #727's own check caught it): GitHub's EPYC 7763 has no built-in bfloat16; four takes took 90 minutes there. The first fix (time a matrix product, take the faster)
   did not work, because the product is equally fast in both; the sound codec is what crawls (copied here with AVX2 only: reading the reference 42 s in bfloat16, 2.7 s in float32). `fast_dtype` now asks the
   processor's flags and uses float32 there. Clara's 700-word read passed: 0.1 % words wrong, the same voice 0.995-0.998 to the end, 165 words a minute, made in 14 minutes on a fast machine.

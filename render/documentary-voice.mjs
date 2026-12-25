@@ -23,7 +23,7 @@ export const REFERENCE_TEXT = "At four in the morning, the water reached the top
 const MAX_WORDS = 40, ROUNDS = 3, SEED = 42, MAX_TEXT_WORDS = 6000;
 /** Silence after a take, seconds: a new paragraph, and a cut inside one long paragraph. */
 const PARAGRAPH_GAP = 0.7, INNER_GAP = 0.5;
-/** A take above RETRY is made again; the best take above BLOCK stops the voice. */
+/** A take above RETRY is made again; the best take above BLOCK, with more than one wrong word, stops the voice. */
 const RETRY = 0.08, BLOCK = 0.3;
 
 /** @param {string} s */
@@ -52,6 +52,11 @@ export function takeFault(text, seconds, wer) {
   if (!(seconds > 0) || (n >= 8 && (wpm < 85 || wpm > 235)) || (n < 8 && seconds > 9)) return 1;
   return Math.min(1, wer);
 }
+/**
+ * Must this take stop the voice? One wrong word never does: the recogniser cannot spell every name, and in "The Atchafalaya." that one name is half the take (25 Dec 2026).
+ * @param {string} text @param {number} seconds @param {{ wer: number, wrong: number }} heard
+ */
+export const unreadable = (text, seconds, heard) => takeFault(text, seconds, 0) === 1 || (heard.wer > BLOCK && heard.wrong > 1);
 /** The longest a take may run, seconds (about 75 words a minute): a take that never ends is stopped there. @param {string} text */
 export const takeCap = (text) => Math.ceil(5 + words(text).length * 0.8);
 
@@ -78,8 +83,8 @@ export function renderDocumentary(o) {
   try {
     const ref = join(work, "reference.wav"), python = o.python ?? "python3";
     run("ffmpeg", ["-v", "error", "-y", "-i", reference, ...wav, ref]);
-    /** @type {{ fault: number, file: string }[]} */
-    const best = takes.map(() => ({ fault: 2, file: "" }));
+    /** @type {{ fault: number, file: string, stop: boolean, heard: string }[]} */
+    const best = takes.map(() => ({ fault: 2, file: "", stop: true, heard: "" }));
     let todo = takes.map((_, i) => i);
     for (let round = 0; round < ROUNDS && todo.length; round += 1) {
       const jobs = join(work, "make.json");
@@ -93,15 +98,15 @@ export function renderDocumentary(o) {
       });
       const list = join(work, "hear.json");
       writeFileSync(list, JSON.stringify(made.map((m) => ({ wav: m.file, text: takes[m.i].text }))));
-      const wer = JSON.parse(run(python, [here("./documentary-voice-hear.py"), list], 60 * 60_000).trim().split("\n").at(-1) ?? "[]");
+      const heard = JSON.parse(run(python, [here("./documentary-voice-hear.py"), list], 60 * 60_000).trim().split("\n").at(-1) ?? "[]");
       made.forEach((m, k) => {
-        const fault = takeFault(takes[m.i].text, m.seconds, wer[k]);
-        if (fault < best[m.i].fault) best[m.i] = { fault, file: m.file };
+        const fault = takeFault(takes[m.i].text, m.seconds, heard[k].wer), stop = unreadable(takes[m.i].text, m.seconds, heard[k]);
+        if (fault < best[m.i].fault || (best[m.i].stop && !stop)) best[m.i] = { fault, file: m.file, stop, heard: heard[k].heard };
       });
       todo = todo.filter((i) => best[i].fault > RETRY);
-      if (todo.length) console.log(`round ${round + 1}: ${todo.length} of ${takes.length} takes heard with mistakes (${todo.map((i) => `${i + 1}: ${best[i].fault}`).join(", ")})`);
+      if (todo.length) console.log(`round ${round + 1}: ${todo.length} of ${takes.length} takes heard with mistakes (${todo.map((i) => `${i + 1}: ${best[i].fault} "${best[i].heard.slice(0, 60)}"`).join(", ")})`);
     }
-    const bad = best.findIndex((b) => b.fault > BLOCK);
+    const bad = best.findIndex((b) => b.stop);
     if (bad >= 0) throw new Error(`BLOCK: part ${bad + 1} of the text could not be read clearly: "${takes[bad].text.slice(0, 80)}"`);
     const list = takes.map((t, i) => {
       const file = `take-${i}.wav`;
