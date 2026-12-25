@@ -53,14 +53,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Before: the install the render part does today
+      - name: "Before, the install the render part does today"
         run: |
           python3 --version
           python3 -m pip install -q --break-system-packages numpy pillow onnxruntime 2>&1 | tail -2; echo "exit $?"
           python3 -m pip show numpy | grep -i location || true
           python3 -c "import numpy; print('plain python3: numpy ok')" || true
           python3 -I -c "import numpy; print('python3 -I: numpy ok')" || echo "python3 -I: numpy NOT found (the depth step's way)"
-      - name: After: the same install with sudo
+      - name: "After, the same install with sudo"
         run: |
           sudo -H python3 -m pip install -q --break-system-packages numpy pillow onnxruntime 2>&1 | tail -2
           python3 -I -c "import numpy, onnxruntime; print('python3 -I: numpy', numpy.__version__, 'onnxruntime', onnxruntime.__version__)"
