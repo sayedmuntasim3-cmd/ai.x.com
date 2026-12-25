@@ -23,12 +23,13 @@ import { msg } from "../engine/src/messages.mjs";
 import { isCommentCard } from "./comment-cards.mjs";
 import { MIN_FILLED } from "./picture-taste.mjs";
 import { filmLaws } from "./film-laws.mjs";
+import { onScreen } from "./film-agents.mjs";
 import { placeholderTokens } from "../engine/src/claim-values.mjs";
 import { REPEAT_RULE, footageReturns, sameLookRuns } from "../engine/src/footage-variety.mjs";
 import { lookForShot } from "./look.mjs";
 import { METRICS, craftReport } from "../engine/src/craft-memory.mjs";
 import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs";
-import { designedEventNear } from "./designed-events.mjs";
+import { designedEventNear, transitionBetween } from "./designed-events.mjs";
 import { footageKey } from "../engine/src/footage-key.mjs";
 import { biggestStep } from "./clip-probe.mjs";
 
@@ -452,7 +453,7 @@ export function critique(timeline, report = {}, evidence = {}) {
   const allEmpty = report?.master?.empty ?? [];
   const drawn = video.filter((/** @type {any} */ v) => isCommentCard(v) || v.type === "card" && Boolean(String(v.text ?? "").trim() || v.map || v.chart || v.counter || v.kinetic || v.graphic || v.shotType));
   const inside = (/** @type {any} */ e) => drawn.reduce((n, /** @type {any} */ v) => n + Math.max(0, Math.min(Number(v.end), Number(e.end)) - Math.max(Number(v.start), Number(e.start))), 0) / Math.max(0.5, Number(e.seconds ?? (Number(e.end) - Number(e.start))));
-  const empty = allEmpty.filter((/** @type {any} */ e) => inside(e) < 0.6);
+  const empty = allEmpty.filter((/** @type {any} */ e) => inside(e) < 0.6 && !designedDip(e, video, drawn));
   if (empty.length) {
     add({ ...msg("critic.empty", { count: empty.length, at: empty.slice(0, 3).map((/** @type {any} */ e) => `${round(Number(e.start), 1)} s`).join(", ") }), severity: "block", value: empty.length });
   }
@@ -542,7 +543,7 @@ export function critique(timeline, report = {}, evidence = {}) {
 
   // The crew's picture and edit agents (render/film-agents.mjs): every failing shot is named with the reason, one finding per
   // kind. A block here is about one shot's own picture, so the auto-fix loop can re-pick it before the film is stopped.
-  const crew = [...(evidence.agents?.results ?? []).flatMap((r) => (r.findings ?? []).map((f) => ({ ...f, role: r.role }))), ...(evidence.agents?.plan ?? [])];
+  const crew = [...(evidence.agents?.results ?? []).flatMap((r) => (r.findings ?? []).map((f) => ({ ...f, role: r.role }))), ...onScreen(evidence.agents?.plan ?? [], video)];
   /** @type {Map<string, any[]>} */
   const byCode = new Map();
   // A crew finding with no code of its own (test film 13 printed "BLOCK undefined: undefined") is named by its role.
@@ -715,6 +716,25 @@ function median(xs) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
+/** A dip the edit draws is one half-second sample long: a longer stretch is never excused by it. */
+const DIP_SECONDS = 0.5;
+/** Luma at or above which an empty sample is a white flash, and under which a dip is real black (16 is video black). */
+const WHITE_FLASH_LUMA = 200;
+const BLACK_DIP_LUMA = 24;
+
+/**
+ * One empty half-second the edit drew on purpose, seen frame by frame in the two films above: the white of a "flash"
+ * cut, or a designed card fading in or out at its own start or end. A black frame, and anything longer, is not this.
+ * @param {any} e the stretch @param {any[]} video @param {any[]} drawn the designed cards
+ */
+export function designedDip(e, video, drawn) {
+  const from = Number(e.start), to = Number(e.end), light = Number(e.brightness);
+  if (!(to - from <= DIP_SECONDS + 1e-3)) return false;
+  const here = (/** @type {number} */ at) => at >= from - 0.25 && at <= to + 0.25;
+  if (light >= WHITE_FLASH_LUMA) return video.some((v) => v.transition === "flash" && here(Number(v.start)));
+  return light >= BLACK_DIP_LUMA && drawn.some((v) => here(Number(v.start)) || here(Number(v.end)));
+}
+
 /**
  * Blurred shots and flicker, from the samples and the shot times. A shot is
  * blurred when its median blur score passes the standard (a soft background is
@@ -769,7 +789,8 @@ export function blurAndFlicker(samples, video, o = {}) {
       // W3: a night shot (a lighthouse beam sweeping a dark sea) swings its average luma by the picture's own light: the bar is doubled there,
       // so only a violent swing counts. A day shot keeps the plain bar.
       const night = Math.min(acc.luma[k].y, acc.luma[k - 1].y) < STANDARD.nightLuma;
-      if (jump > (night ? flickerJump * 2 : flickerJump) && !designedEventNear(video, video.findIndex((/** @type {any} */ x) => String(x.id) === acc.id), acc.luma[k].t)) flicker.push({ id: acc.id, at: round(acc.luma[k].t, 2), from: round(acc.luma[k - 1].y, 1), to: round(acc.luma[k].y, 1) });
+      if (jump > (night ? flickerJump * 2 : flickerJump) && !designedEventNear(video, video.findIndex((/** @type {any} */ x) => String(x.id) === acc.id), acc.luma[k].t)
+        && !transitionBetween(video.find((/** @type {any} */ x) => String(x.id) === acc.id), acc.luma[k - 1].t, acc.luma[k].t)) flicker.push({ id: acc.id, at: round(acc.luma[k].t, 2), from: round(acc.luma[k - 1].y, 1), to: round(acc.luma[k].y, 1) });
     }
   }
   return { blurred, blurredDesigned, flicker, dark, samples: samples.length, shots: shots.length };

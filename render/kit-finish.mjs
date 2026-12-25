@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { finishCredits, withCredits } from "../engine/src/kit-credits.mjs";
 import { shotAuthor } from "../engine/src/credit-chips.mjs";
+import { cinemaOf } from "./cinema/cinema-shots.mjs";
 import { musicAttribution, musicCreditsFromRun } from "./music-kit.mjs";
 
 /** @param {string} file */
@@ -48,10 +49,14 @@ export function kitFinish(o) {
   const aiNote = ai ? `${ai} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : kit.aiNote || "";
   const said = String(kit.description ?? "");
   const disclosure = ai && !said.includes("Altered or synthetic content") ? `\n\nAltered or synthetic content: ${ai} illustration shot(s) in this film are AI-generated reconstructions, labelled "Illustration" on screen.` : "";
-  const description = withCredits(said + disclosure, fin.block);
+  // Cinema 3D (render/cinema/): a filmed reconstruction looks like footage, so YouTube's rule asks for the same answer.
+  const rebuilt = (timeline?.video ?? []).filter((/** @type {any} */ v) => cinemaOf(v)).length;
+  const rebuiltLine = rebuilt && !said.includes("3D reconstruction") ? `\n\n${ai ? "" : "Altered or synthetic content: "}${rebuilt} shot(s) are 3D reconstructions, labelled "3D reconstruction" on screen: the present ground from U.S. Geological Survey heights and aerial photographs, the water computed; its timing is shortened.` : "";
+  const description = withCredits(said + disclosure + rebuiltLine, fin.block);
   const advice = [...(kit.advice ?? [])];
+  if (rebuilt) advice.push(`${rebuilt} 3D reconstruction shot(s): set "Altered or synthetic content" to Yes in YouTube Studio`);
   if (aiNote && !advice.includes(aiNote)) advice.push(aiNote);
-  const done = { ...kit, description, advice, aiIllustrations: ai, aiNote, safety: [...(kit.safety ?? []).filter((x) => x?.code !== "licence-unsafe"), ...fin.safety], credits: { unsafe: fin.licence.unsafe.length, safePictures: fin.licence.safe, pictures: fin.pictures.sources.length, unlicensed: fin.pictures.unlicensed.length, music: fin.musicLines.length }, finalChecks: fin.checks };
+  const done = { ...kit, description, advice, aiIllustrations: ai, reconstructions: rebuilt, aiNote, safety: [...(kit.safety ?? []).filter((x) => x?.code !== "licence-unsafe"), ...fin.safety], credits: { unsafe: fin.licence.unsafe.length, safePictures: fin.licence.safe, pictures: fin.pictures.sources.length, unlicensed: fin.pictures.unlicensed.length, music: fin.musicLines.length }, finalChecks: fin.checks };
   writeFileSync(join(o.out, "upload-kit.json"), JSON.stringify(done, null, 1));
   writeFileSync(join(o.out, "credits.txt"), fin.creditsText);
   if (timeline) writeFileSync(join(o.out, "sources-by-time.tsv"), sourceLog(timeline));

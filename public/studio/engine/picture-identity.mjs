@@ -9,6 +9,9 @@
 
 const SIZE = /^(?:lossy-page\d+-)?\d{2,4}px-/i;
 
+/** A crop of a file is named after it: "X (cropped)", "X (cropped 3 to 2).jpg", "X cropped". The same photograph. */
+const uncropped = (/** @type {string} */ s) => s.replace(/[_ ]*\((?:cropped|crop)\b[^()]*\)|[_ ]+cropped(?=\.[a-z0-9]{2,4}$|$)/gi, "");
+
 /** @param {unknown} s */
 const plain = (s) => {
   let t = String(s ?? "");
@@ -23,7 +26,7 @@ const plain = (s) => {
  */
 export function pictureKeys(c) {
   const keys = new Set();
-  const page = plain(c?.sourcePageUrl).trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase();
+  const page = uncropped(plain(c?.sourcePageUrl).trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase());
   // A bank's own file address is not a source page: every bank file would share its folder's pattern.
   // One film's page holds many moments: a link that names its second ("#t=67") is that moment, not the whole film.
   const moment = /#t=(\d+)/.exec(String(c?.sourcePageUrl ?? ""))?.[1];
@@ -31,7 +34,9 @@ export function pictureKeys(c) {
   const words = [plain(c?.title), plain(String(c?.mediaUrl ?? c?.url ?? "").replace(/[?#].*$/, "").split("/").pop()), page.split("/").pop()].join(" ");
   // A long archive number (Flickr 7006616533, a NARA id): eight digits or more, never a year or a size.
   for (const n of words.match(/(?<!\d)\d{8,}(?!\d)/g) ?? []) keys.add(`num:${n}`);
-  const title = plain(c?.title).replace(/^file:/i, "").replace(SIZE, "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_\s]+/g, " ").replace(/\(\d{6,}\)/g, "").trim().toLowerCase();
+  const title = uncropped(plain(c?.title).trim()).replace(/^file:/i, "").replace(SIZE, "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_\s]+/g, " ").trim().toLowerCase();
+  // The archive number stays in the title: "May 6 Open Water Oil Burn (4592119243)" and "(4592738608)" are two photographs of one
+  // series, and they were counted as one picture (Deepwater 51662354523). The same number still matches by itself (num:).
   // A title of a few words ("thumbnail", "Teton Dam") names a subject, not one picture.
   if (title.split(/\s+/).filter((w) => w.length > 1).length >= 4 && title.length >= 20) keys.add(`title:${title}`);
   return [...keys];

@@ -36,7 +36,7 @@ import {
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
 import { eyeSims, harvestOwnerLibrary } from "./owner-library-harvest.mjs";
-import { LEFT_VIEW, cardKind, greyGrid } from "./bank-card.mjs";
+import { LEFT_VIEW, cardKind, greyGrid, pageGrid, printedPage } from "./bank-card.mjs";
 import { momentsFromVideos } from "./bank-moments.mjs";
 import { nameWords, wikiFacts, withWiki } from "./bank-wiki.mjs";
 import { KINDS } from "../engine/src/bank-seed-auto.mjs";
@@ -428,6 +428,9 @@ export async function harvestLoc(topic, o, stats) {
   return found;
 }
 
+/** The newspaper search and its page reading together. */
+export const NEWSPAPER_MS = 6 * 60_000;
+
 /**
  * The papers of the day (BIG-10 Part 1): front pages from the Library of Congress's Chronicling America
  * collection for the event's year, cut to the headline that names it. Free, no key, public domain to 1963.
@@ -447,7 +450,10 @@ export async function harvestNewspapers(topic, o, stats) {
   // Four queries name the same page often: it is kept once, and its OCR is read once.
   const seen = new Set();
   let pagesRead = 0;
+  // 25 Dec: a slow loc.gov held this search 22 and 24 minutes and the downloads were cut at the deadline. What was read is kept.
+  const ends = Date.now() + (o.newspaperMs ?? NEWSPAPER_MS);
   for (const q of queries) {
+    if (Date.now() >= ends) { stats.errors.push(`newspapers: its ${Math.round((o.newspaperMs ?? NEWSPAPER_MS) / 60_000)} minutes are used, "${q}" not asked`); break; }
     try {
       const url = `${BASE}?q=${encodeURIComponent(q)}&dates=${year}/${year}&fo=json&c=25&at=results`;
       const res = await http(url, {}, { timeoutMs: 45_000, attempts: 4 });
@@ -455,7 +461,7 @@ export async function harvestNewspapers(topic, o, stats) {
       for (const c of parseChroniclingAmerica(await res.json(), topic, stats)) {
         if (seen.has(c.id)) continue;
         seen.add(c.id);
-        if (pagesRead < 30 && c.ocrUrl) {
+        if (pagesRead < 30 && c.ocrUrl && Date.now() < ends) {
           pagesRead += 1;
           try {
             const ocr = await http(String(c.ocrUrl), {}, { timeoutMs: 45_000, attempts: 2 });
@@ -699,6 +705,40 @@ export function showsEvent(asset, topic) {
   return names.some((n) => title.includes(n)) && /\b(?:on fire|fire|burning|burnt|collaps\w*|explo\w*|wreck\w*|ruins?|remains|sinking|sank|fallen|broken|breach\w*|failure|damaged?|destroyed|debris|rescue\w*|survivors?|medevac)\b/.test(title);
 }
 
+/** The photographs and figures listed out of public-domain government reports (engine/data/report-pictures.json), per topic id. */
+const REPORT_PICTURES = new URL("../engine/data/report-pictures.json", import.meta.url);
+
+/** A page of a report: "<pdf>#page=12". Such a picture is rendered from the page, then cut by its crop. */
+const PDF_PAGE = /#page=(\d+)/;
+
+/**
+ * The listed report pictures of a topic as pick rows (see pickAssets). One row per figure: the report's page, the part of it that is
+ * the picture, and what it shows. A topic with none answers [].
+ * @param {string} topicId @param {any} [data]
+ */
+export async function reportPicks(topicId, data) {
+  const docs = (data ?? JSON.parse(await readFile(REPORT_PICTURES, "utf8"))).topics?.[topicId] ?? [];
+  return docs.flatMap((/** @type {any} */ d) => d.figures.map((/** @type {any[]} */ [page, crop, caption, turn], /** @type {number} */ i) => [
+    `${topicId}-p${createHash("sha1").update(`${d.doc} ${page} ${crop}`).digest("hex").slice(0, 10)}`,
+    `${d.doc}#page=${page}${turn === 90 ? "&turn=90" : ""}`, `${d.item}#page=${page}&n=${i + 1}`, d.year, crop, caption, `${caption}. ${d.report}, page ${page} of the PDF.`, d.agency,
+  ]));
+}
+
+/** One page of a report PDF as a JPEG (poppler's pdftoppm; the report is downloaded once a build). @param {string} url @param {string} dir @param {string} name @param {any} stats */
+async function renderPage(url, dir, name, stats) {
+  const page = PDF_PAGE.exec(url)?.[1] ?? "1";
+  const pdf = await fetchSource(url.replace(/#.*$/, ""), dir, stats);
+  const out = join(dir, `page-${name}`);
+  await run("pdftoppm", ["-f", page, "-l", page, "-singlefile", "-jpeg", "-jpegopt", "quality=92", "-scale-to", "3200", pdf, out], { timeout: 180_000 });
+  const buf = await readFile(`${out}.jpg`);
+  await rm(`${out}.jpg`, { force: true });
+  // A photograph printed sideways is stood upright (a quarter turn clockwise) before its crop.
+  if (!url.includes("&turn=90")) return buf;
+  const turned = await cropImage(buf, "transpose=1", { maxBytes: MAX_SOURCE_BYTES });
+  if (!turned) throw new Error("the page could not be turned");
+  return turned.buf;
+}
+
 /**
  * A seed's hand-picked pictures (`picks`): each one looked at one by one before it was added, its own page as the source, its caption
  * naming the place, and the crop that cuts the photograph out of the printed page.
@@ -713,11 +753,12 @@ export function pickAssets(topic) {
     // A Commons original refuses a crowd: the 1920 px copy is asked first, as the harvest does, the original last.
     const files = commons ? [commonsThumbUrl(fileUrl), commonsThumbUrl(fileUrl, 1280), fileUrl].filter(Boolean) : [fileUrl];
     const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
+    const report = PDF_PAGE.test(fileUrl);
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
+      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
+      source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
@@ -1277,6 +1318,14 @@ export async function fetchExcerpt(asset, dir, stats) {
   return null;
 }
 
+/** A scan of print is no photograph, unless a person picked it (scripts/bank-card.mjs). @param {Buffer} buf @param {any} asset @param {any} stats */
+async function isPrint(buf, asset, stats) {
+  if (stats.picked?.has(asset.id) || !(await hasFfmpeg()) || !printedPage(await pageGrid(buf))) return false;
+  stats.refusedNotPicture += 1;
+  stats.printPages = (stats.printPages ?? 0) + 1;
+  return true;
+}
+
 /**
  * One asset downloaded, verified (it is an image or a clip, it is big enough) and named by its hash.
  * @param {any} asset @param {string} dir @param {any} o @param {any} stats
@@ -1285,6 +1334,7 @@ export async function fetchAsset(asset, dir, o, stats) {
   if (asset.buffer) {
     const buf = asset.buffer;
     const probe = asset.thumbBuffer ? null : probeImage(buf);
+    if (probe && asset.library !== "owner" && (await isPrint(buf, asset, stats))) return null;
     const ext = probe?.ext ?? asset.ext ?? "jpg";
     const name = `${asset.id}.${ext}`;
     await writeFile(join(dir, name), buf);
@@ -1304,7 +1354,9 @@ export async function fetchAsset(asset, dir, o, stats) {
   for (const candidate of [asset.fileUrl, ...(asset.fileCandidates ?? []), ...(asset.source === "nasa" ? [asset.fileUrl.replace("~large.jpg", "~orig.jpg"), asset.fileUrl.replace("~large.jpg", "~medium.jpg")] : [])]) {
     try {
       // ScienceBase serves the USGS originals (7-9 MB) slowly: 90 s lost four of eighteen.
-      const res = await http(candidate, {}, { timeoutMs: asset.source === "usgs" ? 300_000 : 90_000 });
+      const res = PDF_PAGE.test(candidate)
+        ? new Response(await renderPage(candidate, dir, asset.id, stats), { headers: { "content-type": "image/jpeg" } })
+        : await http(candidate, {}, { timeoutMs: asset.source === "usgs" ? 300_000 : 90_000 });
       if (!res.ok) { asset.lost = `HTTP ${res.status}`; continue; }
       const length = Number(res.headers.get("content-length") ?? "0");
       // Oversized is no longer a refusal: a picture over the file cap is shrunk below. Only a file too big to be worth fetching is skipped.
@@ -1334,6 +1386,7 @@ export async function fetchAsset(asset, dir, o, stats) {
           if (cut) { buf = cut.buf; probe = { width: cut.width, height: cut.height, ext: "jpg" }; oneView = true; stats.stereoCut = (stats.stereoCut ?? 0) + 1; }
         }
       }
+      if (probe && !asset.crop && asset.kind !== "newspaper" && (await isPrint(buf, asset, stats))) return null;
       // A hand-picked figure is the photograph, not the printed page around it: no crop, no picture.
       if (asset.crop && probe) {
         const [x0, y0, x1, y1] = asset.crop;
@@ -1459,6 +1512,8 @@ async function buildOne(o, seed) {
   const facts = o.download === false && o.source && o.source !== "wikimedia" ? null : await wikiFacts(seed.title).catch((e) => { console.log(`  wikipedia: ${e?.message ?? e}`); return null; });
   if (facts) { topic = withWiki(seed, facts); console.log(`  wikipedia: "${facts.article}", ${facts.images.length} article pictures, category ${facts.categories.join(", ") || "none"}`); }
   else console.log("  wikipedia: no article of this subject found");
+  const listed = await reportPicks(topic.id);
+  if (listed.length) topic = { ...topic, picks: [...(topic.picks ?? []), ...listed] };
   const stats = { resized: 0, refusedLicence: 0, refusedSmall: 0, refusedDuplicate: 0, refusedLogo: 0, refusedKind: 0, refusedSize: 0, refusedNotPicture: 0, refusedUnrelated: 0, errors: [] };
   const work = join(o.out, topic.id);
   const dir = join(work, "files");
@@ -1532,7 +1587,11 @@ async function buildOne(o, seed) {
 
   for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
+  const crowd = capElsewhere(harvested, new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => p[0])));
+  if (crowd) console.log(`  pictures of another structure of the story: ${crowd} left out (the subject has enough of its own)`);
+
   const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
+  stats.picked = pickIds;
 
   // The same file found again by a search: the hand-picked record stays.
   const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };
@@ -1581,6 +1640,9 @@ async function buildOne(o, seed) {
     }
     if (!added) break;
   }
+  // The owner's AI library never takes a real picture's place: it comes after all of them, and fills only what the limit
+  // has left (Old River, 25 Dec: 166 of 300 were library files, and films do not use them now).
+  ordered.sort((a, b) => Number(a.library === "owner") - Number(b.library === "owner"));
 
   // Downloads run several at once and stop at the deadline: one at a time, 1,500 candidates ran past the
   // job's 90 minutes and the whole bank was lost (runs 47261862283, 4 Dec). What finished is kept and uploaded.
@@ -1650,12 +1712,23 @@ async function buildOne(o, seed) {
     assets: kept,
   };
   await writeFile(join(work, "manifest.json"), JSON.stringify(manifest, null, 1));
-  return { manifest, stats, cut: stoppedAtDeadline };
+  return { manifest, stats, cut: stoppedAtDeadline, topic };
 }
 
-/** A build the deadline cut, with less than the stored bank, never replaces it. @param {any} stored its index entry @param {number} kept @param {boolean} cut */
+/**
+ * A build the deadline cut, with less to use than the stored bank, never replaces it.
+ * @param {any} stored its index entry, with `usable` when its manifest was read @param {number} kept the new build's usable pictures @param {boolean} cut
+ */
 export function keepStored(stored, kept, cut) {
-  return Boolean(cut) && (stored?.assets ?? 0) > kept;
+  return Boolean(cut) && (stored?.usable ?? stored?.assets ?? 0) > kept;
+}
+
+/**
+ * The pictures of a bank a film may use for its own event under today's walls: not files. (25 Dec: cut builds of 248 and 46 lost to
+ * stored banks of 385 and 118 files, of which only 223 and 14 passed the walls.) @param {any[]} assets @param {any} topic
+ */
+export function usableCount(assets, topic) {
+  return (assets ?? []).filter((a) => a && !a.kindOnly && a.library !== "owner" && assetOnTopic(a, topic) && !placeElsewhere(a, topic)).length;
 }
 
 /** Fewer own pictures than this and pictures of the same kind of structure may stand in. */
@@ -1677,6 +1750,26 @@ export function separateKind(list, topic) {
   return { kindOnly: others.length, dropped };
 }
 
+/** Pictures kept of each other structure a story names, once the subject has enough of its own. */
+const ELSEWHERE_MOST = 12;
+/**
+ * Another structure of the same story must not drown the subject: Old River, run 51725742264, kept 219 of 300 files of the
+ * Morganza Spillway. Changes the list in place; hand-picked pictures always stay. Returns how many were left out.
+ * @param {any[]} list @param {Set<string>} keep ids that stay
+ */
+export function capElsewhere(list, keep = new Set()) {
+  if (list.filter((a) => a && !a.elsewhere).length < OWN_ENOUGH) return 0;
+  /** @type {Map<string, number>} */
+  const seen = new Map();
+  const before = list.length;
+  list.splice(0, list.length, ...list.filter((a) => {
+    if (!a?.elsewhere || keep.has(a.id)) return true;
+    seen.set(a.elsewhere, (seen.get(a.elsewhere) ?? 0) + 1);
+    return /** @type {number} */ (seen.get(a.elsewhere)) <= ELSEWHERE_MOST;
+  }));
+  return before - list.length;
+}
+
 /** @param {any} o @param {any[]} built the banks to store @param {any[]} [indexed] every bank of this run stored so far, these included */
 async function upload(o, built, indexed = built) {
   const token = process.env.STUDIO_TOKEN;
@@ -1689,10 +1782,18 @@ async function upload(o, built, indexed = built) {
     const { manifest } = b;
     const topic = manifest.topic;
     const old = (stored?.topics ?? []).find((/** @type {any} */ t) => t.id === topic);
-    if (keepStored(old, manifest.assets.length, b.cut)) {
+    // The stored manifest is read only when its file count alone would keep it; unread, the file count decides.
+    let weighed = old;
+    const seed = b.topic ?? topic;
+    const fresh = usableCount(manifest.assets, seed);
+    if (keepStored(old, fresh, b.cut)) {
+      const there = await fetch(bankManifestUrl(topic, o.base), { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (Array.isArray(there?.assets)) weighed = { ...old, usable: usableCount(there.assets, seed) };
+    }
+    if (keepStored(weighed, fresh, b.cut)) {
       // Only the time of this try is noted, so the next night starts with another topic.
       b.kept = { ...old, triedAt: manifest.builtAt };
-      console.log(`  ${topic}: cut at the deadline with ${manifest.assets.length}, the stored bank has ${old.assets}: the stored bank stays`);
+      console.log(`  ${topic}: cut at the deadline with ${fresh} usable, the stored bank has ${weighed.usable ?? old.assets}: the stored bank stays`);
       continue;
     }
     let files = 0;
@@ -1786,7 +1887,7 @@ async function main() {
       console.error(`  ${topic.id} failed: ${error instanceof Error ? error.message : error}`); process.exitCode = 1; continue;
     }
     const { manifest, stats, cut } = result;
-    const item = { manifest, cut };
+    const item = { manifest, cut, topic: result.topic };
     built.push(item);
     console.log(`  kept ${manifest.counts.assets} (${manifest.counts.photos} photos, ${manifest.counts.footage} footage) from ${manifest.sources.join(", ") || "no source answered"}`);
     console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);
