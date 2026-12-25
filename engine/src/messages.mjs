@@ -201,6 +201,7 @@ export const MESSAGES = Object.freeze({
   "attention.hookCuts": { en: (p) => `The opening is slow: ${p.reason ?? "too few picture changes in the first 30 s"}.`, bn: (p) => `শুরুটা ধীর: ${p.reason ?? "প্রথম ৩০ সেকেন্ডে ছবি বদলাচ্ছে খুব কম"}।` },
   "attention.disaster": { en: (p) => `The stakes arrive late: ${p.reason ?? "the disaster is not named in the first 10 s"}.`, bn: (p) => `ঝুঁকিটা দেরিতে আসছে: ${p.reason ?? "প্রথম ১০ সেকেন্ডে বিপর্যয়ের নাম নেই"}।` },
   "attention.number": { en: (p) => `No hard figure early: ${p.reason ?? "no concrete number in the first 20 s"}.`, bn: (p) => `শুরুতে কোনো নির্দিষ্ট সংখ্যা নেই: ${p.reason ?? "প্রথম ২০ সেকেন্ডে নির্দিষ্ট সংখ্যা নেই"}।` },
+  "attention.rejectedPicture": { en: (p) => `The picture was rejected for its own line: ${p.reason ?? "source and scene do not match"}.`, bn: (p) => `ছবিটি তার বক্তব্যের সঙ্গে মেলেনি: ${p.reason ?? "উৎস ও দৃশ্য এক নয়"}।` },
   "attention.gap": { en: (p) => `The picture sits still too long: ${p.reason ?? "nothing changes for 15 s"}.`, bn: (p) => `ছবি অনেকক্ষণ স্থির: ${p.reason ?? "১৫ সেকেন্ড ধরে কিছুই বদলাচ্ছে না"}।` },
   "critic.short": { en: (p) => `The film is ${p.value} s; a documentary is at least ${p.min} s.`, bn: (p) => `ফিল্মটি ${p.value} সেকেন্ড; ডকুমেন্টারি কমপক্ষে ${p.min} সেকেন্ড হওয়া দরকার।` },
   "finish.still-frozen": { en: (p) => `${p.reason ?? "A still picture does not move."}`, bn: (p) => `ফিনিশ: ${p.reason ?? "একটি স্থির ছবি নড়ছে না।"}` },

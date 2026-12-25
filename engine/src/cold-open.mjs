@@ -383,11 +383,11 @@ function repairOpeningPhases(video, o) {
         const human=/\b(?:survivors?|escape\w*|rescu\w*|lifeboats?)\b/i.test(said);
         available.sort((/** @type {any} */ a,/** @type {any} */ b)=>Number(human&&/survivor|rescue/i.test(String(b.title)))-Number(human&&/survivor|rescue/i.test(String(a.title)))+(Number(b.rank??b.score)-Number(a.rank??a.score))*0.1);
         const m=available[0];
-        if(m) { const from=v.backdrop, sourceIn=Number(momentWindow(m,need));Object.assign(v,{backdrop:m.url,backdropIn:sourceIn,coldOpen:true});used.add(m.url);repairs.push({id:String(v.id),start:Number(v.start),from,source:String(m.id),sourceIn}); }
+        if(m) { const from=v.backdrop, sourceIn=Number(momentWindow(m,need));Object.assign(v,{backdrop:m.url,backdropIn:sourceIn,coldOpen:true});delete v.eyes;used.add(m.url);repairs.push({id:String(v.id),start:Number(v.start),from,source:String(m.id),sourceIn}); }
         else {
           const photo=historicalOpening?historicalEvidence(v,o,used)[0]:null;
           if(photo) {
-            const from=v.backdrop;Object.assign(v,{backdrop:photo.url,backdropIn:0,coldOpen:true});used.add(photo.url);
+            const from=v.backdrop;Object.assign(v,{backdrop:photo.url,backdropIn:0,coldOpen:true});delete v.eyes;used.add(photo.url);
             repairs.push({id:String(v.id),start:Number(v.start),from,source:String(photo.id),sourceIn:0});
           } else unverified.push({id:String(v.id),start:Number(v.start),source:String(source.title??v.backdrop)});
         }
@@ -471,7 +471,8 @@ function canReplace(v) {
 }
 
 /** What a card or a still leaves on a shot that becomes a clip. */
-const CARD_KEYS = ["still", "move", "focus", "frame", "highlight", "shotType", "relevance", "held", "kinetic", "counter", "graphic", "map", "chart", "split", "style", "punchIns", "crop", "docMoment", "framing", "detail", "spares", "illustration", "ai", "backdrop", "backdropIn", "speed", "contiguous", "smallDocument", "elsewhere"];
+// A visual verdict belongs to the abandoned source, never its replacement.
+const CARD_KEYS = ["eyes", "still", "move", "focus", "frame", "highlight", "shotType", "relevance", "held", "kinetic", "counter", "graphic", "map", "chart", "split", "style", "punchIns", "crop", "docMoment", "framing", "detail", "spares", "illustration", "ai", "backdrop", "backdropIn", "speed", "contiguous", "smallDocument", "elsewhere"];
 
 /**
  * Put the moments into the opening shots, in place. @param {any[]} video @param {any} moments run/moments.json @param {any} o

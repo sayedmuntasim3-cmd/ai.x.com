@@ -34,3 +34,12 @@ test("the ledger's openedAt counts; an ambience bed is not a sound event; an unp
   const open = c.windows.filter((w) => w.reasons.includes("an open question")).length * 5;
   assert.ok(open <= LOOP_HOLD_SECONDS, `unpaid loop held ${open} s`);
 });
+
+test("known rejected source veto is visible on the attention report even when every cut moves",()=>{
+  const video=shots(20,3,{shotType:"live-video"}).map((v,i)=>({...v,id:"s"+i,url:"https://example.org/"+i+".mp4",eyes:{fits:i!==4}}));
+  const r=renderedAttention({video,durationSeconds:60});
+  assert.equal(r.visualReview.rejectedCount,1);
+  assert.equal(r.visualReview.hold,true);
+  assert.equal(r.pass,false);
+  assert.equal(r.visualReview.basis,"known-rejections-only-not-complete-visual-audit");
+});

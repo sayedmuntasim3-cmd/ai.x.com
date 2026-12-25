@@ -124,3 +124,15 @@ test("scorecard: a wordless test variant beside a chosen hero caps the thumbnail
   const d = scorecard({ "thumbnails.json": thumbs }).dimensions.find((x) => x.id === "thumbnail");
   assert.ok(d.score <= 7 && d.score > 3, String(d.score));
 });
+
+test("an explicitly rejected visual source cannot be averaged into a release-ready attention score",()=>{
+  const seen={outOf10:9.5,score:67,winner:71,visualReview:{hold:true,rejectedCount:1,rejected:[{start:719.7,reason:"response image under pre-incident line"}]}};
+  const input={"attention-seen.json":seen,"sync-audit.json":{share:1},"sound-score.json":{score:10}};
+  const simple=scoreFilm(input);
+  assert.ok(simple.score>8);
+  assert.equal(simple.ready,false);
+  assert.ok(simple.behind.some(x=>x.includes("visual evidence HOLD")));
+  assert.equal(simple.weakest[0].at,719.7);
+  const d=scorecard(input).dimensions.find(x=>x.id==="retention");
+  assert.equal(d.score,6);
+});

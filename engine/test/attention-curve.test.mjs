@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ATTENTION, attentionCurve, retentionCurve, sceneRetention } from "../src/retention-proxy.mjs";
+import { ATTENTION, attentionCurve, retentionCurve, sceneRetention, timelineHoldEvents } from "../src/retention-proxy.mjs";
 
 test("the old per-scene proxy is untouched", () => {
   assert.equal(sceneRetention({ start: 0, end: 4, hasDesigned: true, hasNumber: true }), 100);
@@ -118,4 +118,25 @@ test("rendered split still, black frame and invalid loop receive no motion or re
   ],durationSeconds:15,loops:[{openedAt:0,paid:true,paidAt:80},{openedAt:0,paid:false,paidAt:10}]});
   assert.equal(a.first30.changes,1);
   assert.ok(a.windows.every(w=>!w.reasons.includes("movement")&&!w.reasons.includes("an open question")));
+});
+
+test("a rejected moving source earns no picture or motion credit; reviewed source and clock must match",()=>{
+  const video=Array.from({length:12},(_,i)=>({id:"shot"+i,start:i*5,end:i*5+5,type:"clip",url:"https://example.org/"+i+".mp4",still:false}));
+  video[1].eyes={fits:false};
+  video[2].eyes={fits:true};
+  const rejected={id:"shot2",source:video[2].url,start:10,end:15,verdict:"rejected",reason:"later response rig shown during the pre-incident safety test"};
+  const stale={...rejected,id:"shot3",source:video[3].url,start:16,end:20};
+  const curve=attentionCurve({video,visualReviews:[rejected,stale],durationSeconds:60});
+  assert.equal(curve.visualReview.rejectedCount,2);
+  assert.equal(curve.visualReview.rejectedSeconds,10);
+  assert.equal(curve.visualReview.hold,true);
+  assert.equal(curve.pass,false);
+  assert.deepEqual(curve.windows[1].reasons,[]);
+  assert.deepEqual(curve.windows[2].reasons,[]);
+  assert.ok(curve.windows[3].reasons.includes("picture change"));
+  assert.equal(curve.findings.filter(f=>f.code==="attention.rejectedPicture").length,2);
+  assert.equal(curve.visualReview.rejected[1].basis,"independent-frame-review");
+  const events=timelineHoldEvents(video,[rejected,stale]);
+  assert.ok(!events.some(e=>(e.at===5||e.at===10)&&["new-picture","motion","still-move"].includes(e.kind)));
+  assert.ok(events.some(e=>e.at===15&&e.kind==="motion"));
 });

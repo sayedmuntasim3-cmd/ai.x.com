@@ -359,3 +359,13 @@ test("decoded 728: reference oil sample and active rig fire are not evidence of 
   const fire=coldOpen([{...flame,coldOpen:true}],{topic:"deepwater-horizon",narrationAt:()=>"The test said it was safe. Then the gas found a spark."});
   assert.equal(fire.phaseUnverified.length,0);
 });
+
+test("a replaced opening picture never inherits the abandoned source's positive or negative eyes verdict",()=>{
+  const source={id:"real",kind:"video",title:"Deepwater Horizon rig burning",page:"https://www.dvidshub.net/video/315074",url:"https://archive.org/real-fire.mp4",licence:"PD",width:960,seconds:12,at:4,score:.95,rank:.99};
+  for(const fits of [true,false]){
+    const v=shot("old",0,3,{eyes:{fits,sure:1},sourceTitle:"Unrelated context"});
+    const r=coldOpen([v],{topic:"Deepwater Horizon",moments:{moments:[source]},narrationAt:()=>"The Deepwater Horizon rig was burning."});
+    assert.equal(r.video[0].url,source.url);
+    assert.equal(r.video[0].eyes,undefined);
+  }
+});

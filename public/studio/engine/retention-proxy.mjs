@@ -154,6 +154,27 @@ const EVENT_WEIGHT = Object.freeze({
 /** Footage that moves on its own (render types). */
 const FOOTAGE = new Set(["clip", "live-video", "archival-video"]);
 
+/** A negative source-specific visual verdict is evidence AGAINST attention
+ * credit, not a reason to count the change merely because pixels move.
+ * Optional independent actual-frame reviews must bind to the same shot,
+ * source URL and exact timeline interval; stale or anonymous notes do not
+ * override a new edit. A positive model verdict is not human verification.
+ * @param {any[]} video @param {any[]} [reviews]
+ */
+function rejectedPictures(video,reviews=[]){
+  const result=new Map();
+  for(const v of video??[]){
+    const source=String(v?.url??v?.backdrop??"");
+    if(!source||!Number.isFinite(Number(v?.start))||!(Number(v?.end)>Number(v?.start)))continue;
+    const exact=(reviews??[]).find(r=>r?.verdict==="rejected"&&typeof r.reason==="string"&&r.reason.trim()&&
+      typeof v.id==="string"&&v.id===r.id&&r.source===source&&Number.isFinite(r.start)&&Number.isFinite(r.end)&&
+      Math.abs(r.start-Number(v.start))<0.001&&Math.abs(r.end-Number(v.end))<0.001);
+    if(exact||v.eyes?.fits===false)result.set(v,{id:String(v.id??""),source,start:Number(v.start),end:Number(v.end),basis:exact?"independent-frame-review":"recorded-visual-verdict",
+      reason:exact?String(exact.reason).slice(0,240):"the recorded visual check rejected this source for its own line"});
+  }
+  return result;
+}
+
 /**
  * Phase 3 (16 Dec 2026): the hold events of the film as RENDERED, not as planned. The plan's curve counts every planned
  * card as a designed moment (+1.4) and every shot as a new picture, so the 16 Dec film (run 49814109695: 110 of 130 shots
@@ -161,9 +182,10 @@ const FOOTAGE = new Set(["clip", "live-video", "archival-video"]);
  * blocked its first second. Here a shot earns what is really on screen: footage, a still with a move, a drawn graphic,
  * words over a picture, or a plain word card; a run of plain cards in a row costs viewers.
  * @param {any[]} video the renderer's timeline
+ * @param {any[]} [visualReviews] exact independent negative source reviews
  * @returns {{ at: number, kind: string, weight: number }[]}
  */
-export function timelineHoldEvents(video) {
+export function timelineHoldEvents(video, visualReviews=[]) {
   /** @type {{ at: number, kind: string, weight: number }[]} */
   const out = [];
   const push = (/** @type {number} */ at, /** @type {string} */ kind) => {
@@ -172,13 +194,17 @@ export function timelineHoldEvents(video) {
   };
   let run = 0;
   let previousPicture="";
+  const rejected=rejectedPictures(video,visualReviews);
   for (const v of video ?? []) {
     const at = Number(v?.start);
     if (!Number.isFinite(at)) continue;
     const type = String(v.type ?? "");
     const drawn = Boolean((v.graphic && !v.graphic.alpha) || v.chart || v.counter || v.map || v.chapterTitle || v.moment);
     const picture = type !== "card" && type !== "title" && Boolean(v.url);
-    if (drawn) {
+    if(rejected.has(v)){
+      // The soundtrack/real narrative can still contribute separately.
+      run=0; previousPicture=String(v.url??v.backdrop??"");
+    } else if (drawn) {
       run = 0; previousPicture="";
       push(at, v.chapterTitle ? "hold-chapter" : v.map ? "map" : "designed");
     } else if (picture) {
@@ -421,7 +447,7 @@ function moves(v) {
  * The attention curve of one film, in 5-second windows.
  * Each window scores 0-5: a picture change in it, a new figure on screen, movement in the frame, a sound
  * event, and an open question the voice has raised and not yet paid.
- * @param {{ video?: any[], sfx?: any[], loops?: any[], hook?: any, disasterAt?: number | null, firstNumberAt?: number | null, targets?: any, durationSeconds?: number }} o
+ * @param {{ video?: any[], sfx?: any[], loops?: any[], hook?: any, disasterAt?: number | null, firstNumberAt?: number | null, targets?: any, durationSeconds?: number, visualReviews?: any[] }} o
  */
 export function attentionCurve(o = {}) {
   const video = (Array.isArray(o.video) ? o.video : []).filter((v) => v && Number.isFinite(Number(v.start)));
@@ -435,13 +461,17 @@ export function attentionCurve(o = {}) {
   const ordered=video.filter(v=>Number(v.start)>=0&&Number(v.start)<duration&&Number(v.end??duration)>Number(v.start)).sort((a,b)=>Number(a.start)-Number(b.start));
   const planOnly=ordered.some(v=>typeof v.move==="string"&&typeof v.subject==="string"&&!v.url);
   const visualKey=(/** @type {any} */ v)=>v.url&&!v.graphic&&!v.map&&!v.chart&&!v.counter?`source:${v.url}`:planOnly&&v.subject?`brief:${String(v.subject).trim().toLowerCase()}`:"";
+  const rejected=rejectedPictures(ordered,o.visualReviews);
+  const eligibleVideo=video.filter(v=>!rejected.has(v));
+  const visualReview={basis:"known-rejections-only-not-complete-visual-audit",rejected:[...rejected.values()],rejectedCount:rejected.size,
+    rejectedSeconds:Math.round([...rejected.values()].reduce((n,r)=>n+r.end-r.start,0)*10)/10,hold:rejected.size>0};
   let previous="";
   /** @type {number[]} */
   const changes=[];
   for(const v of ordered){
     if(v.type==="black"||Number(v.end??duration)-Number(v.start)<0.5)continue;
     const k=visualKey(v);
-    if(!k||k!==previous)changes.push(Number(v.start));
+    if(!rejected.has(v)&&(!k||k!==previous))changes.push(Number(v.start));
     previous=k;
   }
   const validLoops=loops.filter(l=>{
@@ -455,8 +485,8 @@ export function attentionCurve(o = {}) {
     designRequests:ordered.filter(v=>v.move==="graphic").length,
     soundRequests:ordered.filter(v=>typeof v.sound==="string"&&v.sound.trim()&&v.sound!=="none").length,
   }:null;
-  const designed = video.filter((v) => v.chart || v.counter || v.kinetic || v.map || v.chapterTitle || String(v.type) === "card" || v.moment);
-  const figures = [...designed.filter((v) => hasFigure(v.text ?? v.counter?.text ?? v.subject)), ...video.filter((v) => hasFigure(v.text))]
+  const designed = eligibleVideo.filter((v) => v.chart || v.counter || v.kinetic || v.map || v.chapterTitle || String(v.type) === "card" || v.moment);
+  const figures = [...designed.filter((v) => hasFigure(v.text ?? v.counter?.text ?? v.subject)), ...eligibleVideo.filter((v) => hasFigure(v.text))]
     .map((v) => Number(v.start))
     .filter((n) => Number.isFinite(n));
   /** @type {{ start: number, end: number, points: number, reasons: string[], changed: boolean }[]} */
@@ -471,7 +501,7 @@ export function attentionCurve(o = {}) {
     if (figures.some((f) => f >= start && f < end)) reasons.push("a figure");
     // Movement is what the eye sees move in the window, with or without a cut in it: footage, a camera move, a drawn
     // animation (a cut onto a frozen still is a change, not movement).
-    if (video.some((v) => Number(v.start) < end && Number(v.end ?? v.start) > start && moves(v))) reasons.push("movement");
+    if (eligibleVideo.some((v) => Number(v.start) < end && Number(v.end ?? v.start) > start && moves(v))) reasons.push("movement");
     // A sound EVENT is a hit; an ambience bed under the scene is not one.
     if (sfx.some((s) => s?.kind !== "bed" && Number(s.start) >= start && Number(s.start) < end)) reasons.push("a sound event");
     // The ledger writes openedAt (engine/src/open-loops.mjs); an unpaid question holds a viewer for LOOP_HOLD_SECONDS at most.
@@ -501,6 +531,7 @@ export function attentionCurve(o = {}) {
   };
   /** @type {any[]} */
   const findings = [];
+  for(const r of visualReview.rejected)findings.push({shot:r.id||"film",code:"attention.rejectedPicture",severity:"warn",reason:`${r.start.toFixed(2)}–${r.end.toFixed(2)}s: ${r.reason}`});
   if (!first30.ok) findings.push({ shot: "film", code: "attention.hookCuts", severity: /** @type {const} */ ("warn"), reason: `${hookChanges} picture changes in the first ${ATTENTION.hookSeconds} s (the best films cut every ${ATTENTION.hookEvery} s: ${hookNeeded} needed); longest opening gap ${first30.maxGap}s` });
   if (first30.disasterAt === null) findings.push({ shot: "film", code: "attention.disaster", severity: /** @type {const} */ ("warn"), reason: `the disaster is not named in the first ${ATTENTION.disasterBy} s` });
   else if (first30.disasterAt > ATTENTION.disasterBy) findings.push({ shot: "film", code: "attention.disaster", severity: /** @type {const} */ ("warn"), reason: `the disaster is first seen at ${first30.disasterAt} s (needed by ${ATTENTION.disasterBy} s)` });
@@ -513,6 +544,7 @@ export function attentionCurve(o = {}) {
     windowSeconds: step,
     basis:planOnly?"planned-brief-proxy":"timeline-proxy",
     plannedIntents,
+    visualReview,
     windows,
     weak,
     gaps,
@@ -521,7 +553,7 @@ export function attentionCurve(o = {}) {
     score,
     curve: windows.map((w) => ({ at: w.start, points: w.points })),
     findings,
-    pass: !gaps.length && first30.ok && changedShare >= ATTENTION.changeShare,
+    pass: !visualReview.hold && !gaps.length && first30.ok && changedShare >= ATTENTION.changeShare,
   };
 }
 
@@ -571,10 +603,10 @@ export function signalShares(curve) {
  * The attention of the film as rendered, against the winners: score 0-10 (the winners' level is 10), each signal's
  * share beside theirs, and the boring stretches (two or more weak windows in a row) with their times, so the editor
  * knows exactly where a viewer would leave.
- * @param {{ video?: any[], sfx?: any[], loops?: any[], durationSeconds?: number }} t the rendered timeline (and the loop ledger)
+ * @param {{ video?: any[], sfx?: any[], loops?: any[], durationSeconds?: number, visualReviews?: any[] }} t the rendered timeline (and the loop ledger)
  */
 export function renderedAttention(t) {
-  const curve = attentionCurve({ video: t.video ?? [], sfx: t.sfx ?? [], loops: t.loops ?? [], durationSeconds: t.durationSeconds });
+  const curve = attentionCurve({ video: t.video ?? [], sfx: t.sfx ?? [], loops: t.loops ?? [], durationSeconds: t.durationSeconds, visualReviews:t.visualReviews });
   const win = winnerAttention();
   const ours = signalShares(curve);
   const theirs = signalShares(win);
@@ -587,5 +619,5 @@ export function renderedAttention(t) {
   for (const w of curve.windows) { if (w.points < ATTENTION.weakBelow) run.push(w); else flush(); }
   flush();
   boring.sort((a, b) => b.seconds - a.seconds);
-  return { seen: true, basis:"timeline-proxy", referenceBasis:"synthetic-house-reference-not-viewer-data", score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
+  return { seen: true, basis:"timeline-proxy", visualReview:curve.visualReview??null, pass:curve.pass??false, referenceBasis:"synthetic-house-reference-not-viewer-data", score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
 }

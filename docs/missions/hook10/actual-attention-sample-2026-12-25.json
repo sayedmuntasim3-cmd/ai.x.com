@@ -1,0 +1,424 @@
+{
+  "basis": "same actual canonical timeline, exact decoded midpoint review for two chunks, same planned sfx, no loop ledger supplied, not viewer data",
+  "artifactIds": {
+    "728-8": 17854941103,
+    "728-15": 17854868934,
+    "741-8": 17854896052,
+    "741-16": 17855323660
+  },
+  "parts": [
+    {
+      "chunk": "728-8",
+      "sha256": "bb8c81b1c8548ff9297ea7c8b795aa315e8d9abc7c7c1affac3ecc98b7bfb86a",
+      "shotIndexRange": [
+        179,
+        200
+      ],
+      "declaredFrames": 3164,
+      "segmentMidpointsDecoded": 21,
+      "segmentDuration": 105.465667
+    },
+    {
+      "chunk": "728-15",
+      "sha256": "d6fa623306aa5857db40e414fc4fd2cf4ac0af1d2300c476146e8ff413f9877e",
+      "shotIndexRange": [
+        345,
+        368
+      ],
+      "declaredFrames": 2987,
+      "segmentMidpointsDecoded": 23,
+      "segmentDuration": 99.56666699999998
+    },
+    {
+      "chunk": "741-8",
+      "sha256": "6efaf3c3e4f01a335d9a94d425dea58138c258fa63b313a69c19e38d9fefa86c",
+      "shotIndexRange": [
+        186,
+        213
+      ],
+      "declaredFrames": 3126,
+      "segmentMidpointsDecoded": 27,
+      "segmentDuration": 104.197998
+    },
+    {
+      "chunk": "741-16",
+      "sha256": "4332823975f88dab59f71766f93ed93cca697d7102f0f99838a9d8da3fde32c5",
+      "shotIndexRange": [
+        395,
+        419
+      ],
+      "declaredFrames": 3016,
+      "segmentMidpointsDecoded": 24,
+      "segmentDuration": 100.53300000000002
+    }
+  ],
+  "scope": "four nonrandom picture-only chunks, one inspected midpoint per segment; no audio or viewers, not whole-film picture review",
+  "canonical728Sha256": "8e6efe4ddaed6ecfd7d9c7a5e1ab2b26d2e2acaf2e281821d85ea7c3fefb3235",
+  "independentRejected728": [
+    {
+      "index": 179,
+      "id": "SC0095-2",
+      "start": 719.7333333333333,
+      "end": 722.2333333333333,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/6c2f03b328370659.jpg",
+      "verdict": "rejected",
+      "reason": "boots being washed during response, not proof that the crew believed the well sealed",
+      "priorEyes": {
+        "fits": false,
+        "sure": 0,
+        "sees": ""
+      }
+    },
+    {
+      "index": 181,
+      "id": "SC0096-2",
+      "start": 728.2333333333333,
+      "end": 733.9666666666667,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/edf771403db80572.mp4",
+      "verdict": "rejected",
+      "reason": "burning rig during the earlier meeting after dinner",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.9,
+        "sees": ""
+      }
+    },
+    {
+      "index": 183,
+      "id": "SC0098-1",
+      "start": 741.3333333333334,
+      "end": 744.2666666666667,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/24bf5773485b1bf9.jpg",
+      "verdict": "rejected",
+      "reason": "post-incident response vessels shown as visitors go to bridge",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.92,
+        "sees": ""
+      }
+    },
+    {
+      "index": 185,
+      "id": "SC0098-4",
+      "start": 751.7666666666667,
+      "end": 758.533,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/443393b576c74d7d.mp4",
+      "verdict": "rejected",
+      "reason": "relief well rig during pre-incident simulator exercise",
+      "priorEyes": {
+        "fits": false,
+        "sure": 0.02,
+        "sees": ""
+      }
+    },
+    {
+      "index": 186,
+      "id": "SC0099-1.2",
+      "start": 758.533,
+      "end": 761.733,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/c2899678ddd8e0c6.mp4",
+      "verdict": "rejected",
+      "reason": "later drillship flaring during pre-incident nighttime telephone call",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.57,
+        "sees": ""
+      }
+    },
+    {
+      "index": 187,
+      "id": "SC0099-2",
+      "start": 761.7333333333333,
+      "end": 766.5666666666667,
+      "source": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Q4000-Discoverer-Enterprise.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "verdict": "rejected",
+      "reason": "post-incident Q4000 and Discoverer Enterprise for negative-test conversation",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.81,
+        "sees": ""
+      }
+    },
+    {
+      "index": 188,
+      "id": "SC0100-2",
+      "start": 766.5666666666667,
+      "end": 768.87,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/251d534306144760.jpg",
+      "verdict": "rejected",
+      "reason": "May 6 controlled oil burn during earlier negative-test response",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.95,
+        "sees": ""
+      }
+    },
+    {
+      "index": 190,
+      "id": "SC0101-2",
+      "start": 774.1333333333333,
+      "end": 779.6666666666666,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/b608c017c5147006.jpg",
+      "verdict": "rejected",
+      "reason": "burning rig under crew conversation before the explosion",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.97,
+        "sees": ""
+      }
+    },
+    {
+      "index": 191,
+      "id": "SC0102-2",
+      "start": 779.6666666666666,
+      "end": 785.0666666666667,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/141fdcd958fe9ee1.jpg",
+      "verdict": "rejected",
+      "reason": "response drillship during cabin and family call",
+      "priorEyes": null
+    },
+    {
+      "index": 192,
+      "id": "SC0103-2",
+      "start": 785.0666666666667,
+      "end": 790.04,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/f26ec34708bfb14c.jpg",
+      "verdict": "rejected",
+      "reason": "oil containment booms during cabin and rising downhole warning",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.91,
+        "sees": ""
+      }
+    },
+    {
+      "index": 194,
+      "id": "SC0105-1",
+      "start": 797.54,
+      "end": 801.8333333333334,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/39e8df9bc0310a38.jpg",
+      "verdict": "rejected",
+      "reason": "post-incident controlled burn while pre-incident pressure warning described",
+      "priorEyes": {
+        "fits": false,
+        "sure": 0.02,
+        "sees": ""
+      }
+    },
+    {
+      "index": 195,
+      "id": "SC0106-1",
+      "start": 801.8333333333334,
+      "end": 806.4,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/59e09f591dd2d79f.jpg",
+      "verdict": "rejected",
+      "reason": "later containment fleet diagram used to illustrate pressure difference",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.94,
+        "sees": ""
+      }
+    },
+    {
+      "index": 196,
+      "id": "SC0106-2",
+      "start": 806.4,
+      "end": 810.9666666666667,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/badeb2f259bf06ec.jpg",
+      "verdict": "rejected",
+      "reason": "later relief well rig under pressure-check/pump stop",
+      "priorEyes": {
+        "fits": true,
+        "sure": 1,
+        "sees": ""
+      }
+    },
+    {
+      "index": 197,
+      "id": "SC0107-1",
+      "start": 810.9666666666667,
+      "end": 816.6,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/c2aa5fc2c57c4793.jpg",
+      "verdict": "rejected",
+      "reason": "post-incident capping stack diagram while gas was rising before blowout",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.98,
+        "sees": ""
+      }
+    },
+    {
+      "index": 198,
+      "id": "SC0108-1",
+      "start": 816.6,
+      "end": 818.2,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/56e4d009a6d3c150.jpg",
+      "verdict": "rejected",
+      "reason": "later diver imagery presented under crew actions on rig",
+      "priorEyes": {
+        "fits": false,
+        "sure": 0,
+        "sees": ""
+      }
+    },
+    {
+      "index": 350,
+      "id": "SC0193-2",
+      "start": 1467,
+      "end": 1470.8,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/5e33a47afbc398fb.jpg",
+      "verdict": "rejected",
+      "reason": "aerial spill scene under discussion of regulatory agency",
+      "priorEyes": {
+        "fits": false,
+        "sure": 0,
+        "sees": ""
+      }
+    },
+    {
+      "index": 351,
+      "id": "SC0193-3",
+      "start": 1470.8,
+      "end": 1474.6333333333334,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/258a5ccde8f68961.jpg",
+      "verdict": "rejected",
+      "reason": "aerial response vessel with oil under discussion of lease revenue collection",
+      "priorEyes": {
+        "fits": false,
+        "sure": 0.02,
+        "sees": ""
+      }
+    },
+    {
+      "index": 355,
+      "id": "SC0196-1",
+      "start": 1490.7333333333333,
+      "end": 1493.33,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/29cf5fcec460c8e4.jpg",
+      "verdict": "rejected",
+      "reason": "shrimp boats outfitted with oil boom, not idle rig workers",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.46,
+        "sees": ""
+      }
+    },
+    {
+      "index": 357,
+      "id": "SC0196-3",
+      "start": 1500.83,
+      "end": 1504.2333333333333,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/ae1fb34dc68c4e7d.jpg",
+      "verdict": "rejected",
+      "reason": "coastal berm work under division of revenue and safety regulation",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.36,
+        "sees": ""
+      }
+    },
+    {
+      "index": 361,
+      "id": "SC0198-2",
+      "start": 1518.29,
+      "end": 1520.0666666666666,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/84d3e33c7c25fa41.jpg",
+      "verdict": "rejected",
+      "reason": "later containment box diagram used for internal blowout preventer fault",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.59,
+        "sees": ""
+      }
+    },
+    {
+      "index": 362,
+      "id": "SC0198-3",
+      "start": 1520.067,
+      "end": 1524.833,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/84d3e33c7c25fa41.jpg",
+      "verdict": "rejected",
+      "reason": "same containment box against blowout preventer fault",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.69,
+        "sees": ""
+      }
+    },
+    {
+      "index": 366,
+      "id": "SC0199-3",
+      "start": 1533.6333333333332,
+      "end": 1536.3,
+      "source": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/887046f418668559.jpg",
+      "verdict": "rejected",
+      "reason": "controlled oil-burn scene while criminal penalty sum described",
+      "priorEyes": {
+        "fits": true,
+        "sure": 0.87,
+        "sees": ""
+      }
+    }
+  ],
+  "pairedProxy": {
+    "base": {
+      "score": 52,
+      "outOf10": 7.3,
+      "signals": {
+        "change": 0.85,
+        "figure": 0.04,
+        "movement": 0.94,
+        "sound": 0.79,
+        "question": 0
+      }
+    },
+    "automatic": {
+      "score": 45,
+      "outOf10": 6.3,
+      "signals": {
+        "change": 0.68,
+        "figure": 0.04,
+        "movement": 0.76,
+        "sound": 0.79,
+        "question": 0
+      }
+    },
+    "independent": {
+      "score": 44,
+      "outOf10": 6.2,
+      "signals": {
+        "change": 0.65,
+        "figure": 0.04,
+        "movement": 0.71,
+        "sound": 0.79,
+        "question": 0
+      }
+    }
+  },
+  "knownRejections": {
+    "automatic": {
+      "rejectedCount": 97,
+      "rejectedSeconds": 334.8,
+      "hold": true
+    },
+    "independent": {
+      "rejectedCount": 113,
+      "rejectedSeconds": 399.7,
+      "hold": true
+    }
+  },
+  "holdingProxy": {
+    "old": {
+      "first30": 83.9,
+      "midpoint": 51.9
+    },
+    "automatic": {
+      "first30": 83.9,
+      "midpoint": 41.6
+    },
+    "independent": {
+      "first30": 83.9,
+      "midpoint": 38.2
+    }
+  }
+}

@@ -45,6 +45,11 @@ export function scoreFilm(files) {
 
   /** @type {{ at: number, kind: string, why: string, weight: number }[]} */
   const cand = [];
+  const pictureHold=attSeen?.visualReview?.hold===true;
+  if(pictureHold){
+    behind.unshift(`attention: ${attSeen.visualReview.rejectedCount??"known"} rejected source pictures, visual evidence HOLD`);
+    for(const row of attSeen.visualReview.rejected??[])if(Number.isFinite(row.start))cand.push({at:row.start,kind:"attention",why:String(row.reason??"rejected picture").slice(0,140),weight:6});
+  }
   const starts = new Map((f("shots.json")?.shots ?? f("shots.json") ?? []).map((/** @type {any} */ s) => [s.id, s.start]));
   for (const x of match?.findings ?? []) {
     const at = starts.get(x.shot);
@@ -61,7 +66,7 @@ export function scoreFilm(files) {
     weakest.push({ at: Math.round(c.at * 10) / 10, kind: c.kind, why: c.why });
     if (weakest.length === 5) break;
   }
-  return { score, ready: score !== null && score >= READY_SCORE, parts, behind, weakest, measured: parts.length };
+  return { score, ready: !pictureHold && score !== null && score >= READY_SCORE, parts, behind, weakest, measured: parts.length };
 }
 
 /** @param {ReturnType<typeof scoreFilm>} r */
@@ -179,6 +184,7 @@ export function scorecard(files) {
   const att = f("attention.json");
   if (typeof attSeen?.outOf10 === "number") read("retention", "attention every 5 s, as rendered, against the winners", attSeen.outOf10, `${attSeen.score} of 100 against the winners' ${attSeen.winner}${attSeen.lacking?.length ? `; short on ${attSeen.lacking.join(", ")}` : ""}`);
   else if (typeof att?.score === "number") read("retention", "attention every 5 s", att.score / 10, `${att.score} of 100`);
+  if(attSeen?.visualReview?.hold===true)cap("retention","attention visual evidence",SCORECARD.failedProofCap,`${attSeen.visualReview.rejectedCount??"known"} explicitly rejected source pictures; no release-ready attention score`);
   const sync = f("sync-audit.json");
   if (typeof sync?.share === "number") read("sync", "sync audit", (10 * sync.share) / 0.95, `${Math.round(sync.share * 100)} % within 0.3 s against 95 %`);
   const snd = f("sound-score.json");
