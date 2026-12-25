@@ -158,7 +158,7 @@ def ground_mat(name, image, look, near):
         earth = k.mix(0.5, k.n("ShaderNodeHueSaturation", i={"Saturation": 0.55, "Color": stone}).outputs[0], k.mix(broad, (0.17, 0.145, 0.115, 1), (0.31, 0.275, 0.225, 1)))
         # Built in level lifts: faint lines that follow the height, as on every rolled embankment.
         lift = k.noise(k.vec("MULTIPLY", P, (0.004, 0.004, 0.55)), 1.0, 5, 0.7)
-        earth = k.mix(k.math("MULTIPLY", k.step(lift, 0.46, 0.60), 0.42), earth, (0.105, 0.09, 0.07, 1))
+        earth = k.mix(k.math("MULTIPLY", k.step(lift, 0.44, 0.66), 0.24), earth, (0.105, 0.09, 0.07, 1))
         col = k.mix(k.attr("dam"), col, earth)
         raw = k.mix(k.noise(k.vec("MULTIPLY", P, (0.05, 0.05, 0.5)), 1.0, 8, 0.7), (0.07, 0.04, 0.022, 1), (0.25, 0.155, 0.088, 1))
         col = k.mix(k.attr("cut"), col, raw)
@@ -351,7 +351,7 @@ def main():
     A, C = F.dam_axes(s, X, Y) if "dam" in s else (X, Y)
     from scipy.ndimage import map_coordinates
     sn = int(2 * half / s["sim"]["cell"])
-    rough0 = F.smooth_noise(sn, sn, 6, 3) * 0.6 + F.smooth_noise(sn, sn, 3, 4) * 0.4
+    rough0 = F.breach_rough(sn)
     q = (ax + half) / (2 * half) * sn - 0.5
     rough = map_coordinates(rough0, np.meshgrid(q, q, indexing="ij"), order=1, mode="nearest")
     uv = ((X + half) / (2 * half), (Y + half) / (2 * half))
@@ -372,7 +372,7 @@ def main():
         e = np.zeros_like(pz); e[:2], e[-2:], e[:, :2], e[:, -2:] = 1, 1, 1, 1  # the rim runs on a hair under its neighbour: no crack
         pz = pz - e * 0.12
         q = np.meshgrid((ay + half) / (2 * half) * sn - 0.5, (axx + half) / (2 * half) * sn - 0.5, indexing="ij")
-        fr = F.smooth_noise(*pz.shape, 5, 21) * 0.10 + F.smooth_noise(*pz.shape, 2, 22) * 0.06
+        fr = F.smooth_noise(*pz.shape, 5, 21) * 0.06 + F.smooth_noise(*pz.shape, 2, 22) * 0.03
         prough = map_coordinates(rough0, q, order=1, mode="nearest") + fr
         o1 = np.zeros_like(pz)
         patch = grid("patch", PX, PY, pz, ((PX + half) / (2 * half), (PY + half) / (2 * half)), near_m, {"dam": pd, "cut": o1, "wet": o1})

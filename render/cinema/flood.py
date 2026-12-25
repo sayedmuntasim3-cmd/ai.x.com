@@ -165,6 +165,11 @@ def smooth_noise(ny, nx, cell, seed):
     return zoom(r, cell, order=3)[:ny, :nx].astype(np.float32)
 
 
+def breach_rough(n):
+    """How the broken edge wanders: wide bites with a little crumble, not a saw."""
+    return smooth_noise(n, n, 15, 3) * 0.72 + smooth_noise(n, n, 5, 4) * 0.13
+
+
 def main(spec_file, d):
     s = json.load(open(spec_file))
     os.makedirs(f"{d}/water", exist_ok=True)
@@ -177,7 +182,7 @@ def main(spec_file, d):
     z0, _ = with_dam(s, natural, x, y)
     bed0 = z0.astype(np.float64)
     a, c = dam_axes(s, x, y)
-    rough = smooth_noise(n, n, 6, 3) * 0.6 + smooth_noise(n, n, 3, 4) * 0.4
+    rough = breach_rough(n)
     # The full reservoir: what lies below its level, upstream of the crest and joined to the lake.
     from scipy.ndimage import label
     low = (bed0 < s["reservoir"]) & (c > 0)
