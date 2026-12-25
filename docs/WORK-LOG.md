@@ -88,6 +88,8 @@ shows them, wears the chosen one on the player and keeps looking until the deliv
 
 24 Dec, later: live (#688). The live site's own list gives a thumbnail for 29 of 97 films (the rest have no thumbnail file); the page was opened over the real Teton film and shows its three.
 Not yet seen: a new film whose thumbnails arrive before it. The judge now counts the thumbnails' photographs, not their files: Deepwater 51495794150 has 2, not 3, so its thumbnail score of 8.7 was too high.
+25 Dec: full self-test films draw their thumbnails before the film is sent (run 51599706635; a self-test sends nothing, so arrival at the studio is unproven). Deepwater 51698831831 wore "11 DEAD"
+on a photo titled "BSEE 10 Years After Deepwater Horizon"; a title that says "years after" now goes last, like a later date. Redrawn from that film's own pictures: three of the real fire.
 
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
@@ -704,6 +706,9 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
+
+## 25 Dec 2026: Picture Down 10 (stored banks)
+Cut bank builds are now weighed by usable pictures; newspaper search capped at 6 min; kinds refused after looking at 48 pictures of each live bank; 53 Teton report pictures added. No upload, no film has used them. Notes: docs/missions/pictures10/d10.md.
 
 ## 2026-12-25: broken-frame blockers of films 724 and 725 (branch claude/pic-gate-frames)
 Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
