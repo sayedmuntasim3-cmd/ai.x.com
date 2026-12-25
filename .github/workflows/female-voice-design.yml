@@ -1,0 +1,62 @@
+# One-off bench (25 Dec 2026): six designed female documentary voices plus the New Documentary voice, all reading the same
+# 167-word Johnstown passage, measured by the 23 Dec bench (UTMOSv2, words heard back, pace, pitch). Results are committed to
+# this branch only. Runs on push to this branch; not part of the platform.
+name: Female voice design bench
+on:
+  push:
+    branches: [claude/female-voice-design]
+    paths: ['.github/workflows/female-voice-design.yml', 'docs/voices/female-design-2026-12-25/*.py']
+permissions:
+  contents: write
+concurrency: { group: female-voice-design, cancel-in-progress: true }
+env:
+  D: docs/voices/female-design-2026-12-25
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy: { fail-fast: false, matrix: { v: [f1, f2, f3, f4, f5, f6, newdoc] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Engine and models
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sox libsox-dev ffmpeg > /dev/null
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts soundfile "huggingface_hub[cli]"
+          hf download Qwen/Qwen3-TTS-12Hz-1.7B-Base --local-dir models/qbase > /dev/null
+          [ "${{ matrix.v }}" = newdoc ] || hf download Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign --local-dir models/qvd > /dev/null
+      - name: Design and read
+        run: |
+          mkdir out && cp $D/passage.txt passage.txt
+          python $D/design_read.py ${{ matrix.v }} out
+      - uses: actions/upload-artifact@v4
+        with: { name: 'v-${{ matrix.v }}', path: out/, retention-days: 7 }
+  measure:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/download-artifact@v4
+        with: { path: got, pattern: 'v-*', merge-multiple: true }
+      - name: Measure (the 23 Dec bench tool)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q soundfile faster-whisper "av<16" librosa speechmos "git+https://github.com/sarulab-speech/UTMOSv2.git"
+          pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          mkdir -p $D/samples
+          for w in got/*.wav; do n=$(basename $w .wav); case $n in *-reference) continue;; esac
+            ffmpeg -nostdin -loglevel error -y -i $w -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k $D/samples/$n.mp3; done
+          cp docs/voices/bench-2026-12-23/samples/k_rim_story.mp3 $D/samples/anchor-rim.mp3
+          cp docs/voices/bench-2026-12-23/samples/k_jisan_story.mp3 $D/samples/anchor-jisan.mp3
+          python $D/measure.py $D/scores.jsonl $D/passage.txt $D/samples/*.mp3
+      - name: Commit results to this branch
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add $D/samples $D/scores.jsonl && git commit -m "Female voice design bench: samples and scores" && git push origin "HEAD:${GITHUB_REF_NAME}"
