@@ -53,6 +53,17 @@ export function wholePhrase(words, start, end) {
 }
 
 /**
+ * A title card that shows the very title its brief wrote ("title card \"Deepwater Horizon well\""): a name, not a piece of a sentence. Widening it
+ * to the spoken sentence made it too long, a picture took its place, and the film had no title (Deepwater 51662354523, hook 6).
+ * @param {any} v @param {number} [max] @returns {boolean}
+ */
+export function writtenTitle(v, max = 7) {
+  if (v?.type !== "card" || v.shotType !== "title") return false;
+  const told = /title card\s+["\u201c]([^"\u201d]+)["\u201d]/i.exec(String(v.brief ?? ""))?.[1]?.trim();
+  return Boolean(told) && told === String(v.text ?? "").trim() && told.split(/\s+/).length <= max;
+}
+
+/**
  * Give every text card a whole phrase, in place.
  * @param {any[]} video @param {any[]} captions
  * @returns {{ fixed: { id: string, from: string, to: string }[], merged: { id: string, into: string }[] }}
@@ -64,7 +75,7 @@ export function wholeCardText(video, captions) {
   for (const v of video ?? []) {
     if (!v || v.type !== "card" || v.graphic || v.counter || v.map || v.chart || v.chapterTitle || v.split?.length) continue;
     const text = String(v.text ?? "").trim();
-    if (!text || !isFragment(text)) continue;
+    if (!text || writtenTitle(v) || !isFragment(text)) continue;
     // Only a card that is made of the shot's own spoken words is widened: a title or a label that merely sits on the shot is left alone.
     const spoken = new Set(words.filter((w) => w.end > Number(v.start) && w.start < Number(v.end)).map((w) => w.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")));
     const mine = text.toLowerCase().split(/\s+/).map((x) => x.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
@@ -187,7 +198,7 @@ const wordsCard = (v) => Boolean(v && v.type === "card" && String(v.text ?? "").
 export function shortenCards(video, max = MAX_CARD_WORDS_SHORT) {
   /** @type {{ id: string, from: string, to: string }[]} */ const shortened = [];
   for (const v of video ?? []) {
-    if (!wordsCard(v)) continue;
+    if (!wordsCard(v) || writtenTitle(v, max)) continue;
     const text = String(v.text).trim();
     const clean = cleanCardText(text, max);
     // No whole phrase fits: the card is marked, and unphrasedToPictures gives its moment to a picture (the captions carry the words).
