@@ -29,6 +29,11 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, round 5 = run 51726443115 (12 voices on `passage-long.txt` plus the director's takes). The owner: "there are many more voices on my platform, look for them all".
+  Found and queued as round 5b: the warm voice A (`render/warm-voice`, his own pick of 22 Dec, on no picker), Jasper, Atlas, Sage, Ivy, the 22 unused Kokoro blends
+  (`engine/src/voice-candidates.mjs`), and all American voices of the licensed Phonon catalogue (Emon and Zoey come from it).
+  Another session is designing six female voices on `claude/female-voice-design` and PR 706 brings Ember back as "Maya": add their voices to the ranking, touch neither branch.
+- He does not want many clips: ONE ranking, then at most the top man and woman to hear.
 - 25 Dec: the owner heard about the two finalists and has not yet said yes or no to either. I cannot listen; every ranking must say it is measured, not heard.
 - 24 Dec, round 4 (run 51658280621) done, marks in `round4.jsonl`, choice and reasons in `docs/voices/hero-2026-12-24/README.md`: woman f04-200, man m03-203, both from
   the slowed reference. If he says no to one: next woman f10-201, then f13-323; next man m13-319; or new personas from what he says about the sound.
