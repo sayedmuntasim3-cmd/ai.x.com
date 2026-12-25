@@ -278,8 +278,10 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
   for (const s of shots) {
     const v = s.v;
     const designed = isDesigned(v);
-    const f = frame(s.mid);
-    const st = /** @type {ReturnType<typeof lumaStats>} */ (lumas.get(s.id));
+    // A map flies in and only then sets its pin and name, so it is read settled, four fifths through: in mid-flight over open sea three maps
+    // were called empty that end on a coast, a pin and a name (Deepwater 51698831831).
+    const f = frame(v.graphic?.template === "geomap" ? s.idx[Math.floor((s.idx.length - 1) * 0.8)] : s.mid);
+    const st =/** @type {ReturnType<typeof lumaStats>} */ (lumas.get(s.id));
     if (designed) {
       // animation-diagram-builder: a card must carry something drawn, inside the frame.
       const graphic = Boolean(v.chart || v.map || v.counter || v.kinetic || v.chapterTitle || v.graphic || v.moment) || ["kinetic-type", "timeline", "document", "title"].includes(String(v.type));
