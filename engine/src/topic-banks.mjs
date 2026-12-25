@@ -392,7 +392,10 @@ export const BANK_TOPICS = Object.freeze([
     // Its live bank of 23 Dec 2026 held 269 files: "San Francisquito" plants, Saint Francis schools, streets of Seoul. 49 were its own.
     mustSay: ["st. francis dam", "st francis dam", "saint francis dam", "st. francis abutment", "francisquito canyon", "william mulholland", "los angeles aqueduct", "santa paula, calif", "santa clara river, calif", "santa clara valley", "owens river", "owens valley", "owens lake"],
     // Seen in the trial sheet of 24 Dec: the 1940s Manzanar camp, a cinder cone, a reservoir with cows, Edison's Big Creek plant, moraines.
-    refuse: ["enlistment", "manzanar", "relocation center", "fossil falls", "cinder cone", "crowley lake", "edison, calif", "glacial"],
+    refuse: ["enlistment", "manzanar", "relocation center", "fossil falls", "cinder cone", "crowley lake", "edison, calif", "glacial",
+      // 25 Dec, live sheet: a modern subdivision, a view from the space station, another reservoir, and 10 of 48 were construction
+      // detail drawings of the aqueduct (sheets 2 and 14, the route and the dams, stay).
+      "shangri-la", "iss035", "from iss", "dry canyon reservoir", "ca-298 (sheet 1 of", "ca-298 (sheet 3 of", "ca-298 (sheet 4 of", "ca-298 (sheet 5 of", "ca-298 (sheet 6 of", "ca-298 (sheet 7 of", "ca-298 (sheet 8 of", "ca-298 (sheet 9 of", "ca-298 (sheet 10 of", "ca-298 (sheet 11 of", "ca-298 (sheet 12 of", "ca-298 (sheet 13 of", "ca-298 (sheet 15 of", "ca-298 (sheet 16 of", "ca-298 (sheet 17 of"],
     things: ["concrete dam", "canyon", "flood", "aqueduct", "abutment"],
     commonsCategories: ["Category:St. Francis Dam", "Category:Los Angeles Aqueduct", "Category:William Mulholland"],
     commonsQueries: ["St Francis Dam", "St Francis Dam failure 1928", "St Francis Dam ruins", "San Francisquito Canyon dam", "Santa Clara River flood 1928", "William Mulholland", "Los Angeles Aqueduct 1928", "St Francis Dam Tombstone", "Santa Paula flood 1928"],
@@ -491,6 +494,9 @@ export const BANK_TOPICS = Object.freeze([
     year: "2017",
     place: "Oroville, California",
     mustSay: ["oroville", "feather river", "hyatt power"],
+    // 25 Dec, live sheet: 1904 gold dredges, riffles in British Columbia, a temple, an orange tree and the old Bidwell Bar footbridge.
+    since: 1960,
+    refuse: ["atlin", "gold dredg", "pond dredg", "dredging lands", "hydraulic mine", "mining equipment", "temple", "orange tree", "tollhouse", "original bidwell bar", "historic bidwell", "near belden"],
     things: ["spillway", "weir", "reservoir", "erosion", "Feather River"],
     commonsCategories: ["Category:Oroville Dam", "Category:Lake Oroville"],
     commonsQueries: ["Oroville Dam", "Oroville Dam spillway damage 2017", "Lake Oroville", "Oroville emergency spillway", "Feather River Oroville", "Oroville evacuation 2017", "Oroville spillway repair 2018"],
@@ -601,6 +607,12 @@ export function topicSeed(id) {
 const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype|isotype|lectotype|syntype)\b|\b(?:herd|stud)[ -]?book\b|\b(?:account|animal|cattle) ledger\b/i;
 
 /**
+ * A title that says the picture is of remembering, not of the event: a ceremony, or a grid of many events. (25 Dec: 12 of 48 Vajont
+ * pictures were soldiers and bands at the 60th anniversary, one a 16-picture montage of the year 1963.) The title only.
+ */
+const NOT_THE_EVENT = /\b(?:anniversary|commemoration|observance|remembers|montage|collage)\b/i;
+
+/**
  * Whether a bank asset is this topic's own picture. A topic whose name is shared by other things (a hotel chain, a
  * common word) lists `mustSay`: the asset's OWN record (title, caption, description, source page, categories; never
  * the keywords the builder copies from the seed) must say one of them. A topic without `mustSay` keeps every asset.
@@ -612,7 +624,11 @@ export function assetOnTopic(asset, topic) {
   if (asset?.library === "owner") return true;
   // A specimen sheet or a breeder's ledger that carries the place's name is never the event.
   if (NOT_A_SCENE.test(`${asset?.title ?? ""} ${asset?.caption ?? ""} ${(asset?.categories ?? []).join(" ")}`)) return false;
+  if (NOT_THE_EVENT.test(String(asset?.title ?? ""))) return false;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
+  // A dated picture from before the story's own structure existed is another story of the same place (`since`: a year).
+  const dated = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
+  if (dated && dated < Number(seed?.since ?? 0)) return false;
   const must = /** @type {string[]} */ (seed?.mustSay ?? []);
   // Files a person looked at and refused for this topic (another river's lock, a painting, a fair): words in their record.
   const refused = /** @type {string[]} */ (seed?.refuse ?? []);

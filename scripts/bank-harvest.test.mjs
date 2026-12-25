@@ -517,6 +517,7 @@ test("box 3: a file whose own category or archive series names the event is bank
 
 // W10d: the NIST landing page links the NBSIR only by DOI; the DOI is followed and accepted only when it is a PDF.
 import { doiPdf } from "./build-bank.mjs";
+import { assetOnTopic } from "../engine/src/topic-banks.mjs";
 test("doiPdf follows a DOI to the PDF, and refuses one that is not a PDF", async () => {
   const html = '<a href="https://doi.org/10.6028/NBS.IR.82-2465A">DOI</a><a href="http://dx.doi.org/https://doi.org/10.6028/NBS.IR.82-2465A">x</a>';
   const pdf = async () => ({ ok: true, url: "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir82-2465A.pdf", headers: new Headers({ "content-type": "application/pdf" }), body: null });
@@ -636,4 +637,16 @@ test("a cut build is weighed by usable pictures, not by files", () => {
   assert.equal(keepStored({ assets: 385 }, fresh, true), true, "the stored manifest unread: the file count decides");
   assert.equal(keepStored({ assets: 385, usable: usableCount(stored, topic) }, fresh, true), false, "two real beat four files");
   assert.equal(keepStored({ assets: 4, usable: 3 }, fresh, true), true);
+});
+
+test("another story of the same place, a ceremony and a montage are not the event", () => {
+  const on = (title, year = "", topic = "oroville-dam") => assetOnTopic({ title, year }, topic);
+  assert.equal(on("A gold dredge at work, Oroville", "1905"), false);
+  assert.equal(on("Oroville cemetery", "1933"), false);
+  assert.equal(on("Oroville Dam spillway damage", "2017"), true);
+  assert.equal(on("Oroville Dam spillway damage"), true);
+  assert.equal(on("Vajont Dam 60th Anniversary (8062016)", "2023", { mustSay: [] }), false);
+  assert.equal(on("1963 Events montage 16-grid version", "", { mustSay: [] }), false);
+  assert.equal(on("HAER CA-298 (sheet 1 of 18) - Los Angeles Aqueduct", "", "st-francis-dam"), false);
+  assert.equal(on("HAER CA-298 (sheet 14 of 18) - Los Angeles Aqueduct", "", "st-francis-dam"), true);
 });
