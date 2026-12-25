@@ -8,6 +8,9 @@ import { inOpening } from "./graphics/voice-scenes.mjs";
 const HOOK_SECONDS = 30;
 export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8, keep: 1.2, match: 0.8, words: 8 });
 
+/** A filmed 3D reconstruction (render/cinema/): a moving picture that is planned like a drawing, not a card. @param {any} m a moment or a shot */
+const cinemaIn = (m) => m?.graphic?.data?.cinema ?? null;
+
 const norm = (/** @type {unknown} */ s) => String(s ?? "").toLowerCase().replace(/(\d),(?=\d{3})/g, "$1").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
 
 /** When the quoted line starts to be said, or null: four in five of its first words, in order (speech-to-text mishears some). @param {{ text: string, start: number }[]} words @param {string} quote */
@@ -58,15 +61,16 @@ export function applyVisualPlan(video, plan, o = {}) {
   const shown = {};
   for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
-  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, written: !Number.isFinite(m.at), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, written: !Number.isFinite(m.at) || Boolean(cinemaIn(m)), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {
     const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
     if (m.at === null) { skip("not said"); continue; }
     // The first seconds belong to a real picture of the thing: no drawing opens a film, planned or not.
-    if (inOpening({ start: m.at }, out)) { skip("the film's opening"); continue; }
+    // A reconstruction is a moving picture of the event itself: it may stand in the opening, once the first shot has been seen.
+    if (cinemaIn(m) ? m.at < 3 : inOpening({ start: m.at }, out)) { skip("the film's opening"); continue; }
     const template = String(m.graphic?.template ?? "");
     const times = [...(shown[template] ?? []), m.at].sort((a, b) => a - b);
-    if (times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) { skip("same drawing kind too often"); continue; }
+    if (!cinemaIn(m) && times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) { skip("same drawing kind too often"); continue; }
     const first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
     if (first < 0) { skip("no shot there"); continue; }
     // A sliver before the word goes to the card, not to a flash of picture.
@@ -89,12 +93,12 @@ export function applyVisualPlan(video, plan, o = {}) {
     const after = to < out[last].end ? out[last] : out[last + 1];
     // A plain card of words beside it is no designed card: the card laws give it a picture later. St. Francis (run 51416961984) lost 21 of
     // its 28 planned drawings to such cards, and the fill then drew looser ones in their room.
-    const designed = (/** @type {any} */ v) => v?.type === "card" && !wordsOnly(v, true);
+    const designed = (/** @type {any} */ v) => v?.type === "card" && !cinemaIn(v) && !wordsOnly(v, true);
     // It may stand beside one designed card (film 51662354523 lost eight planned drawings here and showed a photo that could not show the line),
     // never beside its own kind, and never making a run of more than LAW.cardRun.
     const run = (/** @type {number} */ i, /** @type {number} */ step) => { let n = 0; while (designed(out[i + n * step])) n += 1; return n; };
     const left1 = from > out[first].start ? 0 : run(first - 1, -1), right1 = to < out[last].end ? 0 : run(last + 1, 1);
-    if (left1 + 1 + right1 > LAW.cardRun || [before, after].some((v) => designed(v) && v.graphic?.template === template)) { skip("next to a card"); continue; }
+    if (!cinemaIn(m) && (left1 + 1 + right1 > LAW.cardRun || [before, after].some((v) => designed(v) && v.graphic?.template === template))) { skip("next to a card"); continue; }
     const frame = (/** @type {number} */ t) => Math.round(t * fps);
     const piece = (/** @type {any} */ v, /** @type {number} */ a, /** @type {number} */ b) => ({ ...v, start: a, end: b, frames: frame(b) - frame(a), ...(v.type === "clip" && !v.still ? { sourceIn: (Number(v.sourceIn) || 0) + (a - v.start) * (Number(v.speed) || 1) } : {}), punchIns: [], shakes: [] });
     const id = `${out[first].id}-V${placed.length}`;
@@ -106,7 +110,7 @@ export function applyVisualPlan(video, plan, o = {}) {
     const tail = to < out[last].end ? [{ ...piece(out[last], to, out[last].end), transition: undefined, ...(first === last && head.length ? { id: `${out[last].id}-after` } : {}) }] : [];
     // A rest shorter than half a frame is no shot: its empty file broke the clock of a whole part (Old River, 23 Dec).
     out.splice(first, last - first + 1, ...head.filter((v) => v.frames > 0), card, ...tail.filter((v) => v.frames > 0));
-    (shown[template] ??= []).push(from);
+    if (!cinemaIn(m)) (shown[template] ??= []).push(from);
     placed.push({ quote: m.quote, at: from, id });
   }
   return { video: out, placed: placed.sort((a, b) => a.at - b.at), left };
