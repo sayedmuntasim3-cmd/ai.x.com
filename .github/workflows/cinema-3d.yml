@@ -13,6 +13,7 @@ on:
       step: { description: "Render every n-th frame (a look, not a film)", type: string, default: "1" }
       runners: { description: "Runners sharing the frames (1-20)", type: string, default: "18" }
       groundRun: { description: "Run id whose ground to use again (empty = kept copy, else USGS)", type: string, default: "" }
+      clipsRun: { description: "Only store the finished clips of this earlier run in the bank; nothing is rendered", type: string, default: "" }
   # A session's own branch asks for a render by changing its request file (the form above needs the file on main).
   push:
     branches: ["claude/pensive-hawking-gogriu"]
@@ -28,6 +29,7 @@ concurrency:
 
 jobs:
   ground:
+    if: ${{ !inputs.clipsRun }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -126,15 +128,15 @@ jobs:
   # The clips go where every film finds them. The site takes a bank only from main, by GitHub's own identity.
   keep:
     needs: [ground, join]
-    if: always() && needs.join.result == 'success' && github.ref == 'refs/heads/main'
+    if: always() && (needs.join.result == 'success' || inputs.clipsRun) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions: { contents: read, id-token: write }
+    permissions: { contents: read, actions: read, id-token: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: cinema-clips, path: clips }
+        with: { name: cinema-clips, path: clips, run-id: "${{ inputs.clipsRun || github.run_id }}", github-token: "${{ github.token }}" }
       - name: Into the bank
         env:
-          PLACE: ${{ fromJSON(needs.ground.outputs.ask).place }}
+          PLACE: ${{ inputs.clipsRun && inputs.place || fromJSON(needs.ground.outputs.ask || '{}').place }}
         run: node render/cinema/keep.mjs "$PLACE" clips
