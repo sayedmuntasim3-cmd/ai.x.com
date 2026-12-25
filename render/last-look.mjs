@@ -175,14 +175,14 @@ const ANYONE = "Is there any person visible in this picture? Answer with one wor
 
 /**
  * Who answers "any person?" in this job: the 2B eyes, else the picture judge (Gemma 4). Never a third model. Null: nobody.
- * @param {Record<string, string | undefined>} [env] @param {typeof fetch} [fetcher]
+ * @param {Record<string, string | undefined>} [env] @param {typeof fetch} [fetcher] @param {(url: string) => Promise<string>} [picture] makes the picture small (ffmpeg when left out)
  * @returns {{ name: string, look: (question: string, url: string) => Promise<string> } | null}
  */
-export function peopleEyes(env = process.env, fetcher = fetch) {
+export function peopleEyes(env = process.env, fetcher = fetch, picture = undefined) {
   const own = ownVisionUrl(env);
-  if (own) return { name: "our own 2B eyes", look: (q, url) => ownLook(q, url, { url: own, fetch: fetcher }) };
+  if (own) return { name: "our own 2B eyes", look: (q, url) => ownLook(q, url, { url: own, fetch: fetcher, picture }) };
   const see = String(env.ZUPONA_JUDGE_SEE_URL ?? "").trim().replace(/\/+$/, "");
-  return see ? { name: "the picture judge (Gemma 4)", look: (q, url) => seeAnyone(q, url, { see, fetch: fetcher }) } : null;
+  return see ? { name: "the picture judge (Gemma 4)", look: (q, url) => seeAnyone(q, url, { see, fetch: fetcher, picture }) } : null;
 }
 
 /** The people check of this job, said out loud either way. @param {any} timeline @param {{ eyes: ReturnType<typeof peopleEyes>, frame: (v: any) => Promise<string>, bank?: any[], over?: () => boolean }} o */

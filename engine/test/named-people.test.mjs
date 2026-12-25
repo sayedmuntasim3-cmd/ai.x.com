@@ -53,7 +53,7 @@ const film = () => ({ captions, video: [{ id: "S1", type: "clip", start: 4, end:
 async function check(env, asked, said) {
   const log = console.log;
   console.log = (/** @type {any} */ m) => said.push(String(m));
-  try { return await namedCheck(film(), { eyes: peopleEyes(env, server(asked)), frame: async () => PIXEL, bank: [] }); } finally { console.log = log; }
+  try { return await namedCheck(film(), { eyes: peopleEyes(env, server(asked), async (url) => url), frame: async () => PIXEL, bank: [] }); } finally { console.log = log; }
 }
 
 test("the 2B eyes answer when they are there", async () => {
