@@ -33,6 +33,10 @@ const DRAMA = /\b(collaps\w*|fell|fall\w*|crash\w*|explo\w*|burn\w*|fire|flood\w
  * storyteller's present), never the noun ("within days of the collapse") and never a supposing.
  */
 const EVENT = /\b(collapsed|sagged|gave way|crumbled|breached|wall of water|broke (?:through|apart|away|open|loose|in (?:two|half))|(?:was|were) (?:torn|ripped|swept|blown)|tore|ripped|snapped|burst|ruptured|exploded|blew (?:out|up|apart)|buckled|toppled|crashed|capsized|sank|plunged|dropped (?:into|onto|toward)|fell(?! (?:to|by|behind|under|short|within))|came down|washed away|swept (?:away|through|over|down)|slammed|roared|split (?:open|apart|in)|let go|poured (?:through|out|over|down)|gives way|breaks (?:apart|away|open|loose)|bursts|snaps|explodes|sweeps (?:away|through|over|down)|crashes|(?:falls|drops|plunges) (?:into|onto|toward)|tears (?:apart|open|loose|through)|slams|rips)\b/gi;
+/** Concrete human action can also be a genuine narrative event. */
+const HUMAN_EVENT = /\b(?:escaped (?:by|from|through|into)|jumped (?:from|into|off|overboard)|pulled (?:him|her|them|people|workers) (?:out|free|to safety)|carried (?:him|her|them|people|workers) to safety)\b/gi;
+const HUMAN_AT_RISK = /\b(?:survivors?|crew|workers?|people|passengers?|rescuers?|men|women|children|families|residents)\b/i;
+const DANGER_CONTEXT = /\b(?:burning|fire|smoke|water|sea|lifeboats?|rafts?|trapped|rubble|flood|collapsed|explosion|danger|safety)\b/i;
 /** What fails or strikes. */
 const THING = /\b(dam|crest|wall|embankment|bridge|span|deck|towers?|walkways?|roof|floors?|building|columns?|slab|garage|tank|chain|eyebar|link|cable|hanger|rig|platform|drill|ship|hull|vessel|tunnel|crane|levee|gate|spillway|pipe|plant|reactor|train|track|station|steel|concrete|mast|section|side|water|wave|flood|mud|oil|gas|molasses|fire|cars?|trucks?|houses?|town)\b/i;
 /** The clock running: "at 11:55 in the morning", "two minutes later", "within seconds". */
@@ -41,7 +45,7 @@ const CLOCK = /\b(\d{1,2}[:.]\d{2}|\d{1,2} ?[ap]\.?m\.?|o'clock|noon|midnight|se
 const PAPER = /\b(contracts?|awarded|costs?|worth|dollars|\$|budget|lawsuit|suit|settle\w*|estimated|official|toll|reports?|reported\w*|stud(?:y|ied|ies)|researchers?|investigat\w*|conclu\w*|inspect\w*|agency|administration|commission|board|law|codes?|years? (?:later|before|after)|until the|traced|recorded|alarm system|log (?:entry|showed)|trouble signal|test (?:rig|specimen))\b|\$/i;
 /** Somebody else's disaster, brought in to compare. */
 const ELSEWHERE = /\b(another|this time|elsewhere|years (?:later|before|earlier)|in history|ever since)\b/i;
-const SUPPOSED = /\b(if|could|would|might|may|should|had (?:never|not)|imagine|think about|suppose)\b/i;
+const SUPPOSED = /\b(if|could|would|might|may|should|had (?:never|not)|possible|possibly|perhaps|maybe|imagine|think about|suppose)\b/i;
 const NUMBER = /\d/;
 /** Specific discovery or striking outcome can anchor a non-disaster documentary.
  * The existing opening checker supplies the genre-independent narrative signal. */
@@ -57,6 +61,16 @@ function eventClause(text) {
     return comma < 0 ? "" : t.slice(comma + 1);
   }
   return t;
+}
+/** Count asserted events only. A real replay opened on "the rig never let go":
+ * the negated event received the same climax bonus as a real failure.
+ * Keep the actual sentence eligible for other story/stakes signals, but never
+ * turn a denial into proof of an event. @param {string} text */
+function assertedEvents(text) {
+  const negative = /\b(?:never|not(?!\s+only\b)|no longer|(?:did|does|do|had|has|have|was|were|could|would|can)n['’]t)\b(?:\s+[\w'’-]+){0,2}\s*$/i;
+  const events = [...text.matchAll(new RegExp(EVENT.source, "gi"))];
+  if (HUMAN_AT_RISK.test(text) && DANGER_CONTEXT.test(text)) events.push(...text.matchAll(new RegExp(HUMAN_EVENT.source, "gi")));
+  return events.filter((m) => !negative.test(text.slice(0, m.index))).length;
 }
 const CONNECTOR = /^(but|and|so|then|or|because|which|that|this|these|those|he|she|they|it)\b/i;
 const END = /[.!?]["'”’)]*$/;
@@ -112,14 +126,18 @@ export function pickTeaser(words, o = {}) {
       // The pause inside a two-sentence line must be a breath, not a gap in the story.
       if (b > a && num(ws[sentences[b].i].start) - num(ws[sentences[a].j].end) > 1.2) continue;
       const text = sentences.slice(a, b + 1).map((s) => s.text).join(" ");
+      // A long ASR pause can split a sentence at a comma, not at its end.
+      // Run 722: "..., called the riser," was picked as the end of a teaser.
+      // Leave the qualifier in the body rather than opening on a dangling clause.
+      if (/[,;:—–-]["'”’)]*$/.test(sentences[b].text.trim())) continue;
       const drama = (text.match(new RegExp(DRAMA.source, "gi")) ?? []).length;
       const flags = coachSentences(ws.slice(sentences[a].i, sentences[b].j + 1).map((w) => ({ text: String(w.text ?? ""), start: num(w.start), end: num(w.end) })));
       const stake = flags.some((x) => x.stake), number = flags.some((x) => x.number);
       const agrees = Boolean(strongest) && Number(strongest?.at) >= from - 0.5 && Number(strongest?.at) < to;
       const paper = PAPER.test(text) || SUPPOSED.test(text);
-      const eventTexts = sentences.slice(a, b + 1).map((x) => eventClause(x.text)).filter((t) => (t.match(EVENT) ?? []).length > 0 && THING.test(t) && !SUPPOSED.test(t) && !ELSEWHERE.test(t) && !PAPER.test(t));
+      const eventTexts = sentences.slice(a, b + 1).map((x) => eventClause(x.text)).filter((t) => assertedEvents(t) > 0 && (THING.test(t) || (HUMAN_AT_RISK.test(t) && DANGER_CONTEXT.test(t))) && !SUPPOSED.test(t) && !ELSEWHERE.test(t) && !PAPER.test(t));
       const events = eventTexts.length;
-      const verbs = eventTexts.reduce((n, t) => n + (t.match(EVENT) ?? []).length, 0);
+      const verbs = eventTexts.reduce((n, t) => n + assertedEvents(t), 0);
       // The film's own failure is told before its last quarter; after that, a collapse is a comparison or a lesson.
       const happens = events && from <= total * TEASER.eventBefore ? 14 + Math.min(verbs, 3) + (events > 1 ? 2 : 0) + (CLOCK.test(text) ? 3 : 0) : 0;
       // The failure as it happens, then the stake (deaths, collapse, failure), then the number, then drama words; the coach's own pick breaks the tie in favour of agreement.

@@ -9,7 +9,7 @@ const index = { topics: [{ id: "champlain-towers", title: "Champlain Towers Sout
 const manifest = { assets: [
   { id: "a", file: "files/a.jpg", kind: "photo", source: "wikimedia", title: "Surfside collapse aerial", licence: "PD", width: 1920, height: 1280 },
   { id: "b", file: "files/b.jpg", kind: "ai-illustration", source: "owner-library", aiGenerated: true, title: "illustration", licence: "owner", width: 1920, height: 1280 },
-  { id: "c", file: "files/c.jpg", kind: "photo", source: "report-archive", title: "Figure 3.1", licence: "PD", width: 1337, height: 1858 },
+  { id: "c", file: "files/c.jpg", kind: "photo", source: "report-archive", title: "Figure 3.1", categories: ["Champlain Towers South"], licence: "PD", width: 1337, height: 1858 },
 ] };
 const fakeFetch = async (url) => ({ ok: true, json: async () => (String(url).endsWith("index.json") ? index : manifest) });
 

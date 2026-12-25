@@ -8,6 +8,301 @@
  "script": "24-johnstown-flood-v5.txt",
  "moments": [
   {
+   "quote": "the center of the South Fork Dam gave way",
+   "source": "N3",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The center gives way",
+     "steps": [
+      "Cut reaches lake",
+      "Center breaks",
+      "Ends still stand"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 L138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M58,34 L102,34 L90,70 L70,70 Z",
+       "tone": "red",
+       "step": 1,
+       "w": 1.4,
+       "fill": 0.55,
+       "label": {
+        "text": "Breach",
+        "x": 80,
+        "y": 28,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M80,34 L80,78",
+       "step": 2,
+       "tone": "cyan",
+       "speed": 0.7,
+       "w": 3.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "water was going over the top",
+   "source": "N2",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Overtopping",
+     "steps": [
+      "Lake reaches crest",
+      "Water goes over",
+      "Face starts washing"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,70 L152,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M8,28 L76,28 L46,70 L8,70 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.25,
+       "label": {
+        "text": "Lake",
+        "x": 20,
+        "y": 24,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M46,70 L76,28 L90,28 L126,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.4
+      }
+     ],
+     "flows": [
+      {
+       "d": "M40,27 L90,27 L126,69 L150,69",
+       "step": 1,
+       "tone": "cyan",
+       "speed": 0.6,
+       "w": 2.4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the repaired middle of the dam settled",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A sag",
+     "steps": [
+      "Middle refilled",
+      "It settles",
+      "Water goes here"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 Q80,34 80,34 Q80,34 138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 Q80,50 138,34",
+       "tone": "red",
+       "step": 1,
+       "w": 2.0,
+       "label": {
+        "text": "Lowest point",
+        "x": 80,
+        "y": 28,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 12,
+       "x2": 80,
+       "y2": 22,
+       "tone": "red",
+       "step": 2,
+       "w": 1.0
+      },
+      {
+       "kind": "path",
+       "d": "M50,56 L110,56",
+       "tone": "paper",
+       "step": 2,
+       "w": 0.5,
+       "label": {
+        "text": "Weakest fill",
+        "x": 80,
+        "y": 64,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The dam as first built had a higher crest",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "As first built",
+     "steps": [
+      "Higher crest",
+      "Two spillways",
+      "Five pipes"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,22 L20,22 L38,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M152,22 L140,22 L122,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 L138,34 L122,70 L38,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "path",
+       "d": "M22,28 L138,28",
+       "tone": "paper",
+       "step": 1,
+       "w": 1.0,
+       "label": {
+        "text": "Higher crest",
+        "x": 80,
+        "y": 22,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M22,34 L22,40 L40,40 L40,34",
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.4,
+       "label": {
+        "text": "Second spillway",
+        "x": 44,
+        "y": 48,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M122,34 L122,42 L138,42 L138,34",
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.4,
+       "label": {
+        "text": "Spillway",
+        "x": 108,
+        "y": 48,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M50,66 L110,66",
+       "tone": "paper",
+       "step": 2,
+       "w": 2.0,
+       "label": {
+        "text": "Five pipes",
+        "x": 80,
+        "y": 60,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
    "quote": "An earth embankment about seventy-two feet high",
    "source": "N1",
    "seconds": 6,
@@ -318,85 +613,6 @@
        "tone": "red",
        "step": 1,
        "w": 1.0
-      }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "the repaired middle of the dam settled",
-   "source": "N1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "A sag",
-     "steps": [
-      "Middle refilled",
-      "It settles",
-      "Water goes here"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,22 L20,22 L38,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M152,22 L140,22 L122,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 Q80,34 80,34 Q80,34 138,34 L122,70 L38,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 Q80,50 138,34",
-       "tone": "red",
-       "step": 1,
-       "w": 2.0,
-       "label": {
-        "text": "Lowest point",
-        "x": 80,
-        "y": 28,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "arrow",
-       "x1": 80,
-       "y1": 12,
-       "x2": 80,
-       "y2": 22,
-       "tone": "red",
-       "step": 2,
-       "w": 1.0
-      },
-      {
-       "kind": "path",
-       "d": "M50,56 L110,56",
-       "tone": "paper",
-       "step": 2,
-       "w": 0.5,
-       "label": {
-        "text": "Weakest fill",
-        "x": 80,
-        "y": 64,
-        "anchor": "middle"
-       }
       }
      ],
      "flows": []
@@ -942,62 +1158,6 @@
    }
   },
   {
-   "quote": "water was going over the top",
-   "source": "N2",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Overtopping",
-     "steps": [
-      "Lake reaches crest",
-      "Water goes over",
-      "Face starts washing"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,70 L152,70",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0
-      },
-      {
-       "kind": "path",
-       "d": "M8,28 L76,28 L46,70 L8,70 Z",
-       "tone": "cyan",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.25,
-       "label": {
-        "text": "Lake",
-        "x": 20,
-        "y": 24,
-        "anchor": "start"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M46,70 L76,28 L90,28 L126,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.4
-      }
-     ],
-     "flows": [
-      {
-       "d": "M40,27 L90,27 L126,69 L150,69",
-       "step": 1,
-       "tone": "cyan",
-       "speed": 0.6,
-       "w": 2.4
-      }
-     ]
-    }
-   }
-  },
-  {
    "quote": "stripping away the downstream face",
    "source": "C",
    "seconds": 6,
@@ -1071,71 +1231,6 @@
        "tone": "cyan",
        "speed": 0.7,
        "w": 2.2
-      }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "the center of the South Fork Dam gave way",
-   "source": "N3",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "The center gives way",
-     "steps": [
-      "Cut reaches lake",
-      "Center breaks",
-      "Ends still stand"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,22 L20,22 L38,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M152,22 L140,22 L122,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 L138,34 L122,70 L38,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "path",
-       "d": "M58,34 L102,34 L90,70 L70,70 Z",
-       "tone": "red",
-       "step": 1,
-       "w": 1.4,
-       "fill": 0.55,
-       "label": {
-        "text": "Breach",
-        "x": 80,
-        "y": 28,
-        "anchor": "middle"
-       }
-      }
-     ],
-     "flows": [
-      {
-       "d": "M80,34 L80,78",
-       "step": 2,
-       "tone": "cyan",
-       "speed": 0.7,
-       "w": 3.0
       }
      ]
     }
@@ -1441,101 +1536,6 @@
         "text": "14 miles",
         "x": 84,
         "y": 72,
-        "anchor": "middle"
-       }
-      }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "The dam as first built had a higher crest",
-   "source": "C",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "As first built",
-     "steps": [
-      "Higher crest",
-      "Two spillways",
-      "Five pipes"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,22 L20,22 L38,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M152,22 L140,22 L122,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 L138,34 L122,70 L38,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "path",
-       "d": "M22,28 L138,28",
-       "tone": "paper",
-       "step": 1,
-       "w": 1.0,
-       "label": {
-        "text": "Higher crest",
-        "x": 80,
-        "y": 22,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M22,34 L22,40 L40,40 L40,34",
-       "tone": "cyan",
-       "step": 2,
-       "w": 1.4,
-       "label": {
-        "text": "Second spillway",
-        "x": 44,
-        "y": 48,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M122,34 L122,42 L138,42 L138,34",
-       "tone": "cyan",
-       "step": 2,
-       "w": 1.4,
-       "label": {
-        "text": "Spillway",
-        "x": 108,
-        "y": 48,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M50,66 L110,66",
-       "tone": "paper",
-       "step": 2,
-       "w": 2.0,
-       "label": {
-        "text": "Five pipes",
-        "x": 80,
-        "y": 60,
         "anchor": "middle"
        }
       }
@@ -1991,6 +1991,1270 @@
       }
      ],
      "active": 1
+    }
+   }
+  },
+  {
+   "quote": "to link Philadelphia with Pittsburgh",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 39.95,
+     "lon": -75.17,
+     "label": "Philadelphia",
+     "context": "To Pittsburgh, simplified route",
+     "route": [
+      {
+       "lat": 40.26,
+       "lon": -76.88
+      },
+      {
+       "lat": 40.328,
+       "lon": -78.922
+      },
+      {
+       "lat": 40.44,
+       "lon": -80
+      }
+     ],
+     "flow": true,
+     "span": 13,
+     "places": [
+      {
+       "lat": 40.44,
+       "lon": -80,
+       "name": "Pittsburgh"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "In eighteen seventy-five, a former congressman",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1857",
+       "label": "Railroad buys"
+      },
+      {
+       "year": "1875",
+       "label": "Reilly buys"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "Membership grew from sixteen",
+   "source": "N4",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Club members",
+     "items": [
+      {
+       "label": "At first",
+       "value": 16,
+       "text": "16"
+      },
+      {
+       "label": "Later",
+       "value": 60,
+       "text": "about 60"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Johnstown sat where the Little Conemaugh River",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 40.328,
+     "lon": -78.922,
+     "label": "Johnstown",
+     "context": "Where two rivers meet",
+     "span": 0.3,
+     "rivers": [
+      [
+       {
+        "lat": 40.349,
+        "lon": -78.773
+       },
+       {
+        "lat": 40.365,
+        "lon": -78.795
+       },
+       {
+        "lat": 40.369,
+        "lon": -78.815
+       },
+       {
+        "lat": 40.377,
+        "lon": -78.835
+       },
+       {
+        "lat": 40.348,
+        "lon": -78.884
+       },
+       {
+        "lat": 40.338,
+        "lon": -78.9
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       },
+       {
+        "lat": 40.352,
+        "lon": -78.95
+       }
+      ],
+      [
+       {
+        "lat": 40.3,
+        "lon": -78.918
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 40.349,
+       "lon": -78.773,
+       "name": "South Fork Dam"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "By ten forty-four it was twenty",
+   "source": "N7",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "The river at Johnstown",
+     "items": [
+      {
+       "label": "7:44 a.m.",
+       "value": 14,
+       "text": "14 ft"
+      },
+      {
+       "label": "10:44 a.m.",
+       "value": 20,
+       "text": "20 ft"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "she passed the warning to the operator at Mineral Point",
+   "source": "N3",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 40.365,
+     "lon": -78.795,
+     "label": "South Fork",
+     "context": "The warning travels west",
+     "route": [
+      {
+       "lat": 40.377,
+       "lon": -78.835
+      },
+      {
+       "lat": 40.348,
+       "lon": -78.884
+      },
+      {
+       "lat": 40.328,
+       "lon": -78.922
+      }
+     ],
+     "flow": true,
+     "span": 0.3,
+     "rivers": [
+      [
+       {
+        "lat": 40.349,
+        "lon": -78.773
+       },
+       {
+        "lat": 40.365,
+        "lon": -78.795
+       },
+       {
+        "lat": 40.369,
+        "lon": -78.815
+       },
+       {
+        "lat": 40.377,
+        "lon": -78.835
+       },
+       {
+        "lat": 40.348,
+        "lon": -78.884
+       },
+       {
+        "lat": 40.338,
+        "lon": -78.9
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       },
+       {
+        "lat": 40.352,
+        "lon": -78.95
+       }
+      ],
+      [
+       {
+        "lat": 40.3,
+        "lon": -78.918
+       },
+       {
+        "lat": 40.328,
+        "lon": -78.922
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 40.377,
+       "lon": -78.835,
+       "name": "Mineral Point"
+      },
+      {
+       "lat": 40.328,
+       "lon": -78.922,
+       "name": "Johnstown"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "At seven minutes past four, about an hour",
+   "source": "N3",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "3:41",
+       "label": "Mineral Point"
+      },
+      {
+       "year": "4:07",
+       "label": "Johnstown"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "about three and three quarter million dollars",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Money given",
+     "items": [
+      {
+       "label": "Pittsburgh meeting",
+       "value": 48000,
+       "text": "over $48,000"
+      },
+      {
+       "label": "In all",
+       "value": 3750000,
+       "text": "about $3.75 million"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It finished its report in January",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "Jan 1890",
+       "label": "Report finished"
+      },
+      {
+       "year": "June 1891",
+       "label": "Published"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "It could pass more than twice as much water",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Water it could pass",
+     "items": [
+      {
+       "label": "Club's version",
+       "value": 1,
+       "text": "1x"
+      },
+      {
+       "label": "As first built",
+       "value": 2,
+       "text": "more than 2x"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Pennsylvania's highest court had turned down",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1886",
+       "label": "Rule refused"
+      },
+      {
+       "year": "1889",
+       "label": "The flood"
+      }
+     ],
+     "active": 0
+    }
+   }
+  },
+  {
+   "quote": "After the flood of nineteen thirty-six",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1889",
+       "label": "Flood"
+      },
+      {
+       "year": "1936",
+       "label": "Flood, then walls"
+      },
+      {
+       "year": "1977",
+       "label": "Flood again"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "about eleven inches of rain fell in eight hours",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Rain, two storms",
+     "items": [
+      {
+       "label": "1889, 24 hours",
+       "value": 10,
+       "text": "6 to 10 in."
+      },
+      {
+       "label": "1977, 8 hours",
+       "value": 11,
+       "text": "about 11 in."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Twenty million tons of water went down",
+   "source": "N1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 20,
+     "text": "tons of water",
+     "sub": "",
+     "suffix": " million"
+    }
+   }
+  },
+  {
+   "quote": "So how did a dam built by the state",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Three owners",
+     "from": "The state",
+     "to": [
+      "The railroad",
+      "A rich club"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "Canals run dry in summer",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Why build it",
+     "from": "Dry summer",
+     "to": [
+      "Canal runs low",
+      "Lake feeds it"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "A spillway at one end carried flood water",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Ways out",
+     "to": [
+      "The spillway",
+      "Five iron pipes"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The lake drained over about half a day",
+   "source": "C",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "The 1862 breach",
+     "points": [
+      [
+       0,
+       1
+      ],
+      [
+       0.15,
+       0.93
+      ],
+      [
+       0.35,
+       0.72
+      ],
+      [
+       0.6,
+       0.4
+      ],
+      [
+       0.8,
+       0.16
+      ],
+      [
+       1,
+       0.03
+      ]
+     ],
+     "from": "Lake full",
+     "to": "Half a day later",
+     "marks": [],
+     "tone": "cyan"
+    }
+   }
+  },
+  {
+   "quote": "The buyer was Benjamin Ruff",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "The land changes hands",
+     "from": "Railroad",
+     "to": [
+      "John Reilly",
+      "Benjamin Ruff"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "Its members came to include some of the great names",
+   "source": "N4",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "The club",
+     "to": [
+      "Carnegie",
+      "Frick",
+      "Mellon",
+      "Pitcairn"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the dues were fifty dollars a year",
+   "source": "N2",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 50,
+     "text": "a year in dues",
+     "sub": "",
+     "prefix": "$"
+    }
+   }
+  },
+  {
+   "quote": "the dam changed in ways that would decide",
+   "source": "N1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Five pipes",
+       "held": false
+      },
+      {
+       "label": "Full height",
+       "held": false
+      },
+      {
+       "label": "Clear spillway",
+       "held": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Think about what that sag means",
+   "source": "N1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Height of the crest",
+     "items": [
+      {
+       "label": "At the ends",
+       "value": 0.88,
+       "text": "Higher",
+       "tone": "cyan"
+      },
+      {
+       "label": "In the middle",
+       "value": 0.55,
+       "text": "Lowest",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "he sent his company's engineer, John Fulton",
+   "source": "N5",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "A second opinion",
+     "from": "Morrell",
+     "to": [
+      "Fulton",
+      "The repairs"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "the dam would be a perpetual menace to the lives",
+   "source": "N5",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "a perpetual menace",
+     "by": "Daniel Morrell to the club"
+    }
+   }
+  },
+  {
+   "quote": "Look at what each side was really saying",
+   "source": "N5",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "The argument",
+     "to": [
+      "Ruff: trust us",
+      "Morrell: make sure"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "At eleven she wired",
+   "source": "N7",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "Rain gauge carried away",
+     "by": "Hettie Ogle, telegraph office"
+    }
+   }
+  },
+  {
+   "quote": "By late morning, the lake was rising about nine inches",
+   "source": "N3",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "The lake that morning",
+     "points": [
+      [
+       0,
+       0.12
+      ],
+      [
+       0.2,
+       0.2
+      ],
+      [
+       0.4,
+       0.33
+      ],
+      [
+       0.6,
+       0.5
+      ],
+      [
+       0.8,
+       0.72
+      ],
+      [
+       1,
+       0.95
+      ]
+     ],
+     "from": "Dawn",
+     "to": "Late morning",
+     "marks": [
+      {
+       "x": 0.93,
+       "text": "Near the top"
+      }
+     ],
+     "tone": "cyan"
+    }
+   }
+  },
+  {
+   "quote": "These warnings had to travel along the railroad's line",
+   "source": "N3",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Operator to operator",
+     "from": "South Fork",
+     "to": [
+      "Mineral Point",
+      "Johnstown"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "The dam is becoming dangerous,",
+   "source": "N3",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "may possibly go",
+     "by": "The third warning"
+    }
+   }
+  },
+  {
+   "quote": "One leading citizen, asked that afternoon",
+   "source": "N8",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "What people pictured",
+     "items": [
+      {
+       "label": "Expected",
+       "value": 0.06,
+       "text": "Two feet more",
+       "tone": "cyan"
+      },
+      {
+       "label": "Waiting above",
+       "value": 0.96,
+       "text": "A whole lake",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The people below had hours",
+   "source": "N3",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "What they had",
+     "items": [
+      {
+       "label": "Time",
+       "value": 0.8,
+       "text": "Hours",
+       "tone": "cyan"
+      },
+      {
+       "label": "Trust",
+       "value": 0.04,
+       "text": "Almost none",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Her last message was short",
+   "source": "N7",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "This is my last message.",
+     "by": "Hettie Ogle"
+    }
+   }
+  },
+  {
+   "quote": "each foot it cut let more water through",
+   "source": "C",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "The cut feeds itself",
+     "points": [
+      [
+       0,
+       0.05
+      ],
+      [
+       0.25,
+       0.08
+      ],
+      [
+       0.5,
+       0.16
+      ],
+      [
+       0.7,
+       0.32
+      ],
+      [
+       0.85,
+       0.58
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "from": "Water goes over",
+     "to": "The dam opens",
+     "marks": [],
+     "tone": "red"
+    }
+   }
+  },
+  {
+   "quote": "she said. She ran",
+   "source": "N6",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "It just seemed like a mountain coming",
+     "by": "Emma Ehrenfeld"
+    }
+   }
+  },
+  {
+   "quote": "For years it was said that the lake emptied",
+   "source": "C",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "The lake runs out",
+     "points": [
+      [
+       0,
+       1
+      ],
+      [
+       0.1,
+       0.82
+      ],
+      [
+       0.25,
+       0.55
+      ],
+      [
+       0.45,
+       0.3
+      ],
+      [
+       0.7,
+       0.12
+      ],
+      [
+       1,
+       0.03
+      ]
+     ],
+     "from": "The dam breaks",
+     "to": "Over an hour later",
+     "marks": [],
+     "tone": "cyan"
+    }
+   }
+  },
+  {
+   "quote": "and about sixteen people died",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "people",
+    "data": {
+     "value": 16,
+     "text": "died at Mineral Point"
+    }
+   }
+  },
+  {
+   "quote": "Two sections of the Day Express stood in the yard",
+   "source": "N9",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "In the yard",
+     "to": [
+      "Day Express, first",
+      "Day Express, second",
+      "Mail train"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "I pulled the whistle wide open",
+   "source": "N8",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "I pulled the whistle wide open",
+     "by": "John Hess, train engineer"
+    }
+   }
+  },
+  {
+   "quote": "Locomotives weighing as much as eighty tons",
+   "source": "N9",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 80,
+     "text": "tons, carried downstream",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "The front was not clean water",
+   "source": "N3",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "The front",
+     "to": [
+      "Houses",
+      "Trees",
+      "Rail cars",
+      "Rock and wire"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "until it covered about thirty acres",
+   "source": "N1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 30,
+     "text": "acres of wreckage",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "It burned for three days",
+   "source": "N1",
+   "seconds": 6,
+   "graphic": {
+    "template": "span",
+    "data": {
+     "value": 3,
+     "text": "days on fire"
+    }
+   }
+  },
+  {
+   "quote": "about sixteen hundred homes were destroyed",
+   "source": "N1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 1600,
+     "text": "homes destroyed",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "Ninety-nine families were wiped out",
+   "source": "N1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 99,
+     "text": "whole families lost",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "and from eighteen other countries",
+   "source": "W",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 18,
+     "text": "other countries sent money",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "Many of them gave. Henry Clay Frick",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Members gave",
+     "to": [
+      "Thousands of dollars",
+      "A new library",
+      "A relief committee"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "argued that the flood was an act of God",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Why suits failed",
+     "to": [
+      "An act of God",
+      "Blame not proven",
+      "Little property"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The railroad had seen the question coming",
+   "source": "N11",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "How we know",
+     "from": "Railroad asks",
+     "to": [
+      "Employees answer",
+      "Records survive"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "The committee admitted that the club had removed pipes",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Changes admitted",
+     "to": [
+      "Pipes removed",
+      "Dam lowered",
+      "Spillway partly blocked"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the result would have been equally disastrous",
+   "source": "C",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "equally disastrous",
+     "by": "The committee's report"
+    }
+   }
+  },
+  {
+   "quote": "They surveyed what was left of it",
+   "source": "C",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "The new study",
+     "to": [
+      "Surveyed the remains",
+      "Mapped the lake bed",
+      "Checked the numbers"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "still stand about two feet higher",
+   "source": "C",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 2,
+     "text": "feet higher than the club's crest",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "The streams feeding the lake had already peaked",
+   "source": "C",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "Water coming in",
+     "points": [
+      [
+       0,
+       0.1
+      ],
+      [
+       0.2,
+       0.4
+      ],
+      [
+       0.4,
+       0.85
+      ],
+      [
+       0.5,
+       0.95
+      ],
+      [
+       0.65,
+       0.75
+      ],
+      [
+       0.85,
+       0.45
+      ],
+      [
+       1,
+       0.3
+      ]
+     ],
+     "from": "The storm",
+     "to": "The break",
+     "marks": [
+      {
+       "x": 0.5,
+       "text": "Streams peak"
+      }
+     ],
+     "tone": "cyan"
+    }
+   }
+  },
+  {
+   "quote": "What it had lost, one change at a time",
+   "source": "C",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Second spillway",
+       "held": false
+      },
+      {
+       "label": "Five pipes",
+       "held": false
+      },
+      {
+       "label": "Full height",
+       "held": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "if you gather something dangerous on your land",
+   "source": "S",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "The English rule",
+     "from": "You keep it",
+     "to": [
+      "It escapes",
+      "You answer"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "Pennsylvania, New York and New Jersey changed course",
+   "source": "S",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "The rule spreads",
+     "to": [
+      "Pennsylvania",
+      "New York",
+      "New Jersey"
+     ]
     }
    }
   }

@@ -76,7 +76,10 @@ export async function writeBankAndLock(o) {
     if (bt) {
       const man = await (await f(bankManifestUrl(bt.id))).json();
       const assets = (Array.isArray(man?.assets) ? man.assets : []).filter((/** @type {any} */ a) => assetOnTopic(a, bt.id) && a?.aiGenerated !== true && a?.kind !== "ai-illustration");
-      const list = bankFillList(assets, bt.id);
+      // The film's own words decide whether another structure of the story is offered at all.
+      let said = words;
+      if (!said) { try { said = String(JSON.parse(await readFile(join(o.out, "words.json"), "utf8"))?.text ?? ""); } catch { said = ""; } }
+      const list = bankFillList(assets, bt.id, said);
       await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
       bank = list.length;
     }

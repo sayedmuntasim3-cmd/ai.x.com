@@ -1195,7 +1195,8 @@ function rawMechanismPresetFor(text, o = {}) {
   if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";
   if (/\b(abutment|schist|conglomerate|rock on either side)\b/i.test(t)) return "abutment-slide";
   if (oilOk && /\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
-  if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t)) return "buckling";
+  // A "column of mud" is a weight of liquid, not a strut: Deepwater drew a buckling column under it.
+  if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t) && !/\bcolumns? of (?:\w+ )?(?:mud|water|fluid|gas|oil|smoke|liquid)\b/i.test(t)) return "buckling";
   if (oilOk && /\b(cement|barrier|casing)\b/i.test(t)) return "cement";
   if (oilOk && /\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";
   return null;
@@ -1233,6 +1234,8 @@ export const MAP_STYLE = Object.freeze({
   zoom: Object.freeze([[1, 2.6], [1.8, 1.15], [2.4, 1]]),
   /** The share of the clip each stage is on screen, and the crossfade between them. */
   windows: Object.freeze([[0, 0.46], [0.28, 0.74], [0.58, 1]]),
+  /** A map with rivers, names or a route of its own lands on the site sooner: those have to be read. */
+  readWindows: Object.freeze([[0, 0.24], [0.14, 0.4], [0.3, 1]]),
   fade: 0.1,
 });
 
@@ -1302,8 +1305,9 @@ export const GEOMAP = {
       + `<div class="pin"><i class="r r0"></i><i class="r r1"></i><i class="r r2"></i><b></b></div>`
       + `<div class="tag" data-plate><div class="nm">${esc(label)}</div><div class="co">${esc(coord)}</div></div>`);
     const body = plain.replace('class="kick"', 'class="kick" data-plate').replace('class="foot"', 'class="foot" data-plate');
-    const zoom = d.fly === "none" ? [[1, 1]] : MAP_STYLE.zoom;
-    const windows = d.fly === "none" ? [[0, 1]] : MAP_STYLE.windows;
+    // Rivers, names and a route are laid on the site at rest: the ground under them does not move.
+    const zoom = d.fly === "none" ? [[1, 1]] : (geo || towns || line) ? [MAP_STYLE.zoom[0], MAP_STYLE.zoom[1], [1, 1]] : MAP_STYLE.zoom;
+    const windows = d.fly === "none" ? [[0, 1]] : (geo || towns || line) ? MAP_STYLE.readWindows : MAP_STYLE.windows;
     return kitPage({ frame: f, alpha, data: { K, S: stages.length, Z: zoom, W: windows, fade: MAP_STYLE.fade, flow: Boolean(d.flow), route: pts.length > 1 }, body, ground: "night",
       css: `${CHROME_CSS}
 .ly{position:absolute;left:50%;top:50%;width:${f.width * K}px;height:${f.height * K}px;transform:translate(-50%,-50%) scale(${1 / K});transform-origin:50% 50%;will-change:transform,opacity;opacity:0}
@@ -1318,18 +1322,21 @@ export const GEOMAP = {
       // The stages cross-fade while each one keeps zooming: globe -> country -> site, the pin and its place
       // name landing on the last one, and a route or flow line drawing in over the site.
       seek: `${KICK_JS}
-const N=D.S;
-$$('.ly').forEach((e,i)=>{const w=D.W[i],z=D.Z[i];
-  const inn=i===0?1:ease('out',seg(t,w[0],w[0]+D.fade));
-  const out=i<N-1?ease('inOut',seg(t,w[1]-D.fade,w[1])):0;
+// The windows are shares of the clip. Read as seconds, the whole flight took one second and a small-region map then stood
+// empty until its rivers came (Johnstown film 724: four blank maps of 6 s).
+const N=D.S,F=D.fade*T;
+$$('.ly').forEach((e,i)=>{const w=D.W[i].map((x)=>x*T),z=D.Z[i];
+  const inn=i===0?1:ease('out',seg(t,w[0],w[0]+F));
+  const out=i<N-1?ease('inOut',seg(t,w[1]-F,w[1])):0;
   e.style.opacity=String(Math.max(0,inn*(1-out)));
   const p=ease('inOut',seg(t,w[0],w[1]));const s=(1/D.K)*(z[0]+(z[1]-z[0])*p);
   e.style.transform='translate(-50%,-50%) scale('+s+')';});
 if(D.route){const rp=ease('inOut',seg(t,T-2.6,T-.8));const r=$('.rtr');if(r){r.style.strokeDashoffset=String(1-rp);if(D.flow&&t>T-.8)r.style.strokeDashoffset=String(-(t-T+.8)*.35);}}
-$$('.geo').forEach((g)=>{g.style.opacity=String(seg(t,T-2.8,T-2.2));if(g.querySelector('.gl')&&!g.dataset.laid){g.dataset.laid='1';(${layLabels.toString()})(g);}});
-const pa=seg(t,T-2.1,T-1.5);$('.pin').style.opacity=String(pa);$('.pin b').style.transform='scale('+(.4+.6*ease('out',pa))+')';
-$$('.pin .r').forEach((e,i)=>{const k=((t-(T-1.6)+i*.55)/1.65);const ph=k-Math.floor(k);const on=t>T-1.6?1:0;e.style.opacity=String(on*(1-ph)*.85);e.style.transform='scale('+(.25+ph*1.1)+')';});
-const tg=ease('out',seg(t,T-1.5,T-.9));$('.tag').style.opacity=String(tg);$('.tag').style.transform='translateY('+(1.4*(1-tg))+'em)';`,
+const G=N>1?D.W[N-1][0]*T:0;
+$$('.geo').forEach((g)=>{g.style.opacity=String(seg(t,G,G+F));if(g.querySelector('.gl')&&!g.dataset.laid){g.dataset.laid='1';(${layLabels.toString()})(g);}});
+const P=Math.min(T-2.1,G+F),pa=seg(t,P,P+.6);$('.pin').style.opacity=String(pa);$('.pin b').style.transform='scale('+(.4+.6*ease('out',pa))+')';
+$$('.pin .r').forEach((e,i)=>{const k=((t-(P+.5)+i*.55)/1.65);const ph=k-Math.floor(k);const on=t>P+.5?1:0;e.style.opacity=String(on*(1-ph)*.85);e.style.transform='scale('+(.25+ph*1.1)+')';});
+const tg=ease('out',seg(t,P+.6,P+1.2));$('.tag').style.opacity=String(tg);$('.tag').style.transform='translateY('+(1.4*(1-tg))+'em)';`,
     });
   },
 };
@@ -1541,6 +1548,78 @@ $('.sn b').textContent=Math.round(D.n*p).toLocaleString('en-US')+' ft';` });
   },
 };
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const CALPAGE = {
+  seconds: 5,
+  /** A tear-off calendar whose pages go until the day the voice says. @param {{ month: number, day: number, year?: number }} d @param {Frame} f */
+  html(d, f, alpha = false) {
+    const mo = Number(d.month), day = Number(d.day), year = Number(d.year) || 0;
+    if (!Number.isInteger(mo) || mo < 1 || mo > 12 || !Number.isInteger(day) || day < 1 || day > new Date(Date.UTC(year || 2000, mo, 0)).getUTCDate()) throw new Error("calpage: a real month and day");
+    // The four pages before the day; a day early in a month starts nearer, so no page of another month is shown.
+    const from = Math.max(1, day - 4), days = Array.from({ length: day - from + 1 }, (_, i) => from + i);
+    const pages = days.slice().reverse().map((n) => `<div class="pg" data-n="${n}"><b>${n}</b></div>`).join("");
+    const body = chrome({}, `<div class="cal"><div class="hd">${MONTHS[mo - 1]}</div><div class="pp">${pages}</div>${year ? `<div class="yr">${year}</div>` : ""}</div>`);
+    return kitPage({ frame: f, alpha, data: { day, n: days.length }, body, ground: "night", css: `${CHROME_CSS}
+.cal{position:absolute;left:50%;top:50%;width:58em;margin-left:-29em;height:54em;margin-top:-27em;color:${NAVY};font-size:1em}
+.cal .hd{position:relative;z-index:9;background:${TONE.red};color:#fff;text-align:center;font:800 6.6em var(--display);height:1.8em;line-height:1.7em;border-radius:.18em .18em 0 0}
+.cal .pp{position:absolute;left:0;right:0;top:11.8em;bottom:0;background:#D8D0BE;border-radius:0 0 1.2em 1.2em;overflow:hidden;z-index:0}
+.cal .pg{position:absolute;inset:0;background:${TONE.paper};display:flex;align-items:center;justify-content:center;box-shadow:0 .5em 1.2em rgba(11,27,46,.35)}
+.cal .pg b{font:800 27em var(--display);line-height:1;font-variant-numeric:lining-nums tabular-nums;margin-top:-.16em}
+.cal .yr{position:absolute;left:0;right:0;bottom:.5em;text-align:center;font:700 5.6em var(--display);line-height:1;opacity:.75;z-index:9;font-variant-numeric:lining-nums}`,
+      // Each page before the day lifts off in turn; the last one stays.
+      seek: `$('.cal').style.opacity=String(seg(t,.05,.35));const go=D.n-1,span=Math.min(1.9,T*.45);
+$$('.pg').forEach((e)=>{const i=Number(e.dataset.n)-(D.day-go),z=100-i;e.style.zIndex=String(z);if(i>=go){e.style.opacity='1';return;}
+const p=ease('inOut',seg(t,.35+span*i/Math.max(1,go),.35+span*(i+1)/Math.max(1,go)));e.style.transform='translateY('+(-p*108)+'%)';});` });
+  },
+};
+
+const DISTANCE = {
+  seconds: 5,
+  /** A distance in miles along one line, with what it takes a car to cover it. @param {{ miles: number, about?: string, text?: string }} d @param {Frame} f */
+  html(d, f, alpha = false) {
+    const n = Number(d.miles);
+    if (!(n >= 2 && n <= 3000)) throw new Error("distance: from 2 to 3,000 miles");
+    const each = n <= 40 ? 1 : n <= 400 ? 10 : 100, x0 = 14, x1 = 146, y = 44, w = x1 - x0;
+    const ticks = Array.from({ length: Math.floor(n / each) + 1 }, (_, i) => { const x = x0 + (w * i * each) / n; return `<path class="tk" data-x="${x.toFixed(2)}" d="M${x.toFixed(2)} ${y - (i % 5 ? 2 : 3.4)}V${y + (i % 5 ? 2 : 3.4)}" stroke="#EEF0EA" stroke-width=".6"/>`; }).join("");
+    const mins = Math.round(n), drive = mins < 60 ? `${mins} minutes` : `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ""}`;
+    const pin = (/** @type {number} */ x) => `<path d="M0 0L-3 -6.4A3.9 3.9 0 1 1 3 -6.4Z" transform="translate(${x} ${y - 4.6})" fill="${TONE.orange}"/><circle cx="${x}" cy="${y - 13.4}" r="1.3" fill="${NAVY}"/>`;
+    const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet"><path d="M${x0} ${y}H${x1}" stroke="#EEF0EA" stroke-width=".7" opacity=".35"/>${ticks}<path id="run" d="M${x0} ${y}H${x1}" stroke="${TONE.orange}" stroke-width="2" pathLength="1" stroke-dasharray="1" stroke-linecap="butt"/>${pin(x0)}<g id="end">${pin(x1)}</g></svg><div class="dn"><b></b> <span>${esc(d.text ?? "")}</span></div><div class="dv">A car at 60 mph: ${drive}</div>`);
+    return kitPage({ frame: f, alpha, data: { n, x0, w, about: String(d.about ?? "") }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}
+.dn,.dv{position:absolute;left:0;right:0;text-align:center;white-space:nowrap;color:#EEF0EA}.dn{top:55%}.dn b{font:800 11em var(--display);line-height:1;color:${TONE.orange};font-variant-numeric:lining-nums tabular-nums}.dn span{margin-left:.3em;font:700 6.4em var(--display)}
+
+.dv{font:600 5em var(--text);top:76%;opacity:0}`,
+      seek: `const p=ease('inOut',seg(t,.3,Math.min(2.4,T*.5)));$('#run').style.strokeDashoffset=String(1-p);
+$$('.tk').forEach((e)=>{e.style.opacity=(Number(e.dataset.x)-D.x0)/D.w<=p+.0001?'.95':'.3';});$('#end').style.opacity=String(seg(p,.94,1));
+$('.dn').style.opacity=String(seg(t,.05,.35));$('.dn b').textContent=(D.about?D.about+' ':'')+Math.round(D.n*p).toLocaleString('en-US')+' miles';$('.dv').style.opacity=String(.85*seg(t,Math.min(2.2,T*.5),Math.min(2.6,T*.6)));` });
+  },
+};
+
+/** Cubic feet in one of each unit a voice uses. */
+export const CUBIC_FEET = Object.freeze({ gallons: 231 / 1728, barrels: (42 * 231) / 1728, "acre-feet": 43560, "cubic feet": 1, "cubic yards": 27 });
+const CUBE = {
+  seconds: 5,
+  /**
+   * A volume nobody can picture (billions of gallons), poured into one cube beside a thing whose size everyone knows.
+   * @param {{ value: number, unit: keyof typeof CUBIC_FEET, about?: string }} d @param {Frame} f
+   */
+  html(d, f, alpha = false) {
+    const n = Number(d.value), side = Math.cbrt(n * (CUBIC_FEET[d.unit] ?? NaN));
+    if (!(side >= 12 && side <= 12000)) throw new Error("cube: a volume whose cube is 12 to 12,000 feet high");
+    const ref = side < 100 ? KNOWN.person : side <= 900 ? KNOWN.liberty : KNOWN.empire;
+    const k = 50 / Math.max(side * 1.28, ref.feet), a = side * k, o = a * 0.28, rs = ref.feet * k, base = 70, x = 36;
+    const tone = d.unit === "cubic yards" ? TONE.orange : d.unit === "barrels" ? TONE.steel : TONE.cyan;
+    const F = (/** @type {number} */ v) => v.toFixed(2);
+    const frame = `M${x} ${F(base - a)}H${F(x + a)}V${base}H${x}ZM${x} ${F(base - a)}L${F(x + o)} ${F(base - a - o)}H${F(x + a + o)}L${F(x + a)} ${F(base - a)}M${F(x + a + o)} ${F(base - a - o)}V${F(base - o)}L${F(x + a)} ${base}`;
+    const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet"><path d="M13 ${base}H${F(Math.max(82, x + a + 3))}" stroke="#EEF0EA" stroke-width=".8"/><g id="fill"><path id="fr" fill="${tone}" opacity=".78"/><path id="sd" fill="${tone}" opacity=".5"/><path id="tp" fill="${tone}"/></g><path d="${frame}" fill="none" stroke="#EEF0EA" stroke-width=".7" stroke-linejoin="round"/>
+<path class="ref" d="${ref.d}" fill="#EEF0EA" fill-rule="evenodd" transform="translate(23 ${base}) scale(${rs.toFixed(3)})"/><text class="rl" x="13" y="78">${esc(ref.name)}</text></svg>${sideNumber(d.about ?? "", `${d.unit}, in one cube`)}`);
+    const [cut, word] = n >= 1e9 ? [1e9, " billion"] : n >= 1e6 ? [1e6, " million"] : [1, ""];
+    return kitPage({ frame: f, alpha, data: { v: n / cut, word, x, a, o, base }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}.sn{left:58%;right:7%}.sn{font-size:4.6em}.sn b{font-size:2.05em}`,
+      seek: `const p=ease('inOut',seg(t,.35,Math.min(2.6,T*.55))),h=D.a*p,y=D.base-h,x=D.x,r=D.x+D.a,o=D.o,b=D.base;
+$('#fr').setAttribute('d','M'+x+' '+y+'H'+r+'V'+b+'H'+x+'Z');$('#sd').setAttribute('d','M'+r+' '+y+'l'+o+' '+(-o)+'V'+(b-o)+'L'+r+' '+b+'Z');$('#tp').setAttribute('d',p>0?'M'+x+' '+y+'l'+o+' '+(-o)+'H'+(r+o)+'L'+r+' '+y+'Z':'');
+$('.sn').style.opacity=String(seg(t,.05,.35));const dp=D.word?(String(D.v).split('.')[1]||'').length:0;$('.sn b').textContent=(D.v*p).toLocaleString('en-US',{minimumFractionDigits:Math.min(2,dp),maximumFractionDigits:Math.min(2,dp)})+D.word;` });
+  },
+};
+
 /** The motion kit's templates, beside TEMPLATES (templates.mjs). */
-export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, ...ENGINEER_TEMPLATES };
+export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };
 /** @typedef {keyof typeof MOTION_TEMPLATES} MotionTemplateName */

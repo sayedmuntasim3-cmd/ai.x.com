@@ -79,4 +79,5 @@ Verdicts: **OK** = in an opened source. **OK (secondary)** = only an encyclopedi
 | Pennsylvania rejected Rylands 1886; PA, NY, NJ applied it in the 1890s; Shugerman's view | S | Fixed: v4 said courts in general required only negligence, then "across the country" |
 | Ironworks back within 18 months | W | Fixed: v4 said "within five years the mills were running again" |
 | 1936 flood, Army Corps walls, 1977 flood and dam failure | W, N2 | OK (secondary) |
+| Numbers the drawings write as digits, same facts as the rows above: Reilly bought it in 1875 (only the pipes are disputed); river 14 ft at 7:44, 20 ft at 10:44; 1977, 11 inches in 8 hours | N1, N7, W | OK |
 | Ends of the dam and clubhouse still stand; memorial | N4 | OK. v4's 1964 and 1986 dates removed (not checked) |

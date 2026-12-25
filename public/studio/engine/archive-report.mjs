@@ -21,6 +21,17 @@ export const REPORT_ARCHIVE = Object.freeze({
     report: "NBS Building Science Series 143",
     /** The figures kept, in the report's own order: enough to carry a film, inside the bank's build time. */
     limit: 44,
+    year: "1982",
+    idPrefix: "nbs143",
+  }),
+  // 41 figure pages, among them the photographs of the leak and the breach on 5 June 1976 (looked at through the scan's OCR, 24 Dec 2026).
+  "teton-dam": Object.freeze({
+    id: "failureoftetonda00teto",
+    title: "Failure of Teton Dam: a report of findings (Teton Dam Failure Review Group, 1977)",
+    agency: "Teton Dam Failure Review Group (U.S.)",
+    report: "Teton Dam Failure Review Group report",
+    limit: 60,
+    year: "1977",
   }),
 });
 
@@ -105,12 +116,12 @@ export function reportPageAsset(seed, row, topic) {
   const figure = String(row.figure ?? "").trim();
   const caption = String(row.caption ?? "").replace(/\s+/g, " ").trim();
   return {
-    id: `nbs143-p${page + 1}`,
+    id: `${seed.idPrefix ?? String(seed.id).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24)}-p${page + 1}`,
     topic: topic.id,
     kind: "photo",
     title: `Figure ${figure}`.trim(),
     caption: caption || `Figure ${figure}`,
-    categories: [topic.title, seed.report, seed.agency, "National Archives and Records Administration"],
+    categories: [topic.title, seed.report, seed.agency],
     credit: `${seed.agency} — ${seed.report} — Internet Archive`,
     creator: seed.agency,
     licence: "PUBLIC-DOMAIN",
@@ -120,7 +131,7 @@ export function reportPageAsset(seed, row, topic) {
     fileUrl: reportPageUrl(seed.id, page),
     width: 1337,
     height: 1858,
-    year: "1982",
+    year: String(seed.year ?? ""),
     place: topic.place ?? "",
     keywords: [...new Set([seed.report, "figure", figure, ...caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3)].slice(0, 30))],
     names: [],

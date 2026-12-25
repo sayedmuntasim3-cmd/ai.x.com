@@ -786,92 +786,6 @@
    }
   },
   {
-   "quote": "A second leak had appeared higher up",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "A second leak",
-     "steps": [
-      "Higher up",
-      "Near the wall",
-      "This one clear"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,18 L22,18 L44,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Right wall",
-        "x": 20,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M152,18 L138,18 L116,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Left wall",
-        "x": 140,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M24,24 L136,24 L116,70 L44,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "circle",
-       "cx": 39,
-       "cy": 60,
-       "r": 3,
-       "tone": "red",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 34,
-       "cy": 44,
-       "r": 3.5,
-       "tone": "cyan",
-       "step": 1,
-       "fill": 0.7,
-       "label": {
-        "text": "130 ft below top",
-        "x": 66,
-        "y": 45,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M34,44 C40,52 42,60 46,68",
-       "tone": "cyan",
-       "step": 2,
-       "w": 1.4
-      }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
    "quote": "a wet spot appeared on the face of the dam",
    "source": "S1",
    "seconds": 6,
@@ -957,6 +871,92 @@
         "y": 52,
         "anchor": "middle"
        }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A second leak had appeared higher up",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A second leak",
+     "steps": [
+      "Higher up",
+      "Near the wall",
+      "This one clear"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M8,18 L22,18 L44,70 L8,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "Right wall",
+        "x": 20,
+        "y": 13,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M152,18 L138,18 L116,70 L152,70 Z",
+       "tone": "steel",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.2,
+       "label": {
+        "text": "Left wall",
+        "x": 140,
+        "y": 13,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M24,24 L136,24 L116,70 L44,70 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.0,
+       "fill": 0.35
+      },
+      {
+       "kind": "circle",
+       "cx": 39,
+       "cy": 60,
+       "r": 3,
+       "tone": "red",
+       "step": 0,
+       "fill": 0.7
+      },
+      {
+       "kind": "circle",
+       "cx": 34,
+       "cy": 44,
+       "r": 3.5,
+       "tone": "cyan",
+       "step": 1,
+       "fill": 0.7,
+       "label": {
+        "text": "130 ft below top",
+        "x": 66,
+        "y": 45,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M34,44 C40,52 42,60 46,68",
+       "tone": "cyan",
+       "step": 2,
+       "w": 1.4
       }
      ],
      "flows": []
@@ -1603,6 +1603,978 @@
        "label": "One feed lot",
        "value": 6000,
        "text": "over 6,000"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "In September of nineteen seventy-one, a group of plaintiffs",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1964",
+       "label": "Approved"
+      },
+      {
+       "year": "1971",
+       "label": "Lawsuit"
+      },
+      {
+       "year": "1973",
+       "label": "Trial"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "Clearing started in February of nineteen seventy-two",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1972",
+       "label": "Clearing"
+      },
+      {
+       "year": "1973",
+       "label": "River diverted"
+      }
+     ],
+     "active": 0
+    }
+   }
+  },
+  {
+   "quote": "Another was nine feet wide in places",
+   "source": "S6",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Caves, in length",
+     "items": [
+      {
+       "label": "First cave",
+       "value": 100,
+       "text": "100 ft"
+      },
+      {
+       "label": "Second cave",
+       "value": 190,
+       "text": "190 ft"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "By nine o'clock, when Robison arrived",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "7:30",
+       "label": "Muddy water"
+      },
+      {
+       "year": "9:00",
+       "label": "Flow doubles"
+      },
+      {
+       "year": "9:30",
+       "label": "Wet spot"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "At its peak, more than a million cubic feet",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Cubic feet a second",
+     "items": [
+      {
+       "label": "Planned outlet",
+       "value": 3400,
+       "text": "3,400"
+      },
+      {
+       "label": "The flood",
+       "value": 1000000,
+       "text": "over 1 million"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "a wall of water fifteen feet high",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 43.873,
+     "lon": -111.748,
+     "label": "Sugar City",
+     "context": "About one o'clock",
+     "span": 0.45,
+     "rivers": [
+      [
+       {
+        "lat": 43.909,
+        "lon": -111.541
+       },
+       {
+        "lat": 43.915,
+        "lon": -111.672
+       },
+       {
+        "lat": 43.873,
+        "lon": -111.748
+       },
+       {
+        "lat": 43.75,
+        "lon": -111.98
+       },
+       {
+        "lat": 43.72,
+        "lon": -112.126
+       },
+       {
+        "lat": 43.492,
+        "lon": -112.034
+       },
+       {
+        "lat": 43.19,
+        "lon": -112.345
+       },
+       {
+        "lat": 42.78,
+        "lon": -112.858
+       }
+      ]
+     ],
+     "places": [
+      {
+       "lat": 43.909,
+       "lon": -111.541,
+       "name": "Teton Dam"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "about three hundred and twenty-two million dollars",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Federal money for victims",
+     "items": [
+      {
+       "label": "Asked for first",
+       "value": 200,
+       "text": "$200 million"
+      },
+      {
+       "label": "Paid by 1987",
+       "value": 322,
+       "text": "$322 million"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "within days there were more than five thousand a day",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Volunteers in Rexburg",
+     "items": [
+      {
+       "label": "June 9",
+       "value": 1500,
+       "text": "1,500"
+      },
+      {
+       "label": "Days later",
+       "value": 5000,
+       "text": "over 5,000"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Some estimates ran as high as two billion",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Damage, two estimates",
+     "items": [
+      {
+       "label": "Official count",
+       "value": 400,
+       "text": "$400 million"
+      },
+      {
+       "label": "Highest estimate",
+       "value": 2000,
+       "text": "$2 billion"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "In nineteen seventy-eight, Congress passed the Reclamation",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "1977",
+       "label": "Review ordered"
+      },
+      {
+       "year": "1978",
+       "label": "Safety act"
+      },
+      {
+       "year": "1979",
+       "label": "Guidelines"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "For years, farmers and local leaders wanted a dam",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "The promise",
+     "to": [
+      "Dry-summer water",
+      "Flood control",
+      "Electricity"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "a group of plaintiffs, including Trout Unlimited",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Against the dam",
+     "to": [
+      "Trout Unlimited",
+      "Sierra Club",
+      "Environmental Council"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The main contract went to the Morrison-Knudsen",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "39.5",
+     "text": "for the main contract",
+     "sub": "",
+     "prefix": "$",
+     "suffix": " million"
+    }
+   }
+  },
+  {
+   "quote": "The job did not run perfectly smoothly",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Work stops",
+     "to": [
+      "A strike",
+      "Hard winter",
+      "Rain"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Some parts of it were fairly tight",
+   "source": "S2",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Water through the rock",
+     "items": [
+      {
+       "label": "Tight parts",
+       "value": 0.12,
+       "text": "A little",
+       "tone": "cyan"
+      },
+      {
+       "label": "Cracked parts",
+       "value": 0.88,
+       "text": "Large volumes",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "It also had a weakness. Loess washes away",
+   "source": "S3",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Loess, the core soil",
+     "items": [
+      {
+       "label": "Holding water",
+       "value": 0.88,
+       "text": "Very good",
+       "tone": "cyan"
+      },
+      {
+       "label": "Against flowing water",
+       "value": 0.08,
+       "text": "Very poor",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Here was a material that stops water well",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "A risky mix",
+     "from": "Fragile soil",
+     "to": [
+      "Narrow trench",
+      "Cracked rock"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "sent the Bureau a memo",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "of immediate concern",
+     "by": "Geological Survey memo, 1973"
+    }
+   }
+  },
+  {
+   "quote": "Two years later, the Bureau's chief engineer",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "The lesson of Fontenelle",
+     "from": "Bad foundation",
+     "to": [
+      "Fill slowly",
+      "Keep control"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "The contractor building the power plant had to test",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Why start early",
+     "from": "Turbine tests",
+     "to": [
+      "Lake must fill",
+      "No main outlet"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "Then the winter brought heavy snow",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Why fill faster",
+     "from": "Heavy snow",
+     "to": [
+      "Spring runoff",
+      "Small outlet"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "But in May, the water in some of them",
+   "source": "S2",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "Water in the wells",
+     "points": [
+      [
+       0,
+       0.1
+      ],
+      [
+       0.25,
+       0.16
+      ],
+      [
+       0.5,
+       0.32
+      ],
+      [
+       0.7,
+       0.55
+      ],
+      [
+       0.85,
+       0.76
+      ],
+      [
+       1,
+       0.96
+      ]
+     ],
+     "from": "Early May",
+     "to": "Early June",
+     "marks": [],
+     "tone": "orange"
+    }
+   }
+  },
+  {
+   "quote": "The readings were taken twice a week",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "How the numbers traveled",
+     "from": "Read twice weekly",
+     "to": [
+      "Sent monthly",
+      "Denver"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "Stephen Wade, a public affairs officer",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "We have a problem at the Teton Dam",
+     "by": "Phone call, 9:30 a.m."
+    }
+   }
+  },
+  {
+   "quote": "Even then, the project supervisors did not believe",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "The muddy leak",
+     "points": [
+      [
+       0,
+       0.3
+      ],
+      [
+       0.3,
+       0.36
+      ],
+      [
+       0.6,
+       0.48
+      ],
+      [
+       1,
+       0.62
+      ]
+     ],
+     "from": "7:30 a.m.",
+     "to": "9:00 a.m.",
+     "marks": [],
+     "tone": "orange"
+    }
+   }
+  },
+  {
+   "quote": "He later told Time magazine that",
+   "source": "S8",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "that darn hole started growing, quite slowly at first",
+     "by": "Dale Howard, eyewitness"
+    }
+   }
+  },
+  {
+   "quote": "At about ten forty-three, the project office alerted",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Project office",
+     "to": [
+      "Madison County sheriff",
+      "Fremont County sheriff"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Project staff tried to reach civil defense",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Phone lines",
+       "held": false
+      },
+      {
+       "label": "Radio",
+       "held": false
+      },
+      {
+       "label": "Warning plan",
+       "held": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The reservoir was now draining straight into the dam",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "The path is open",
+     "from": "Reservoir",
+     "to": [
+      "Through the dam",
+      "Canyon"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "Two minutes later, the reservoir broke",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "span",
+    "data": {
+     "value": 2,
+     "text": "minutes to the break"
+    }
+   }
+  },
+  {
+   "quote": "he told listeners",
+   "source": "S9",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "The whole north side is caving in",
+     "by": "Don Ellis, station KRXK"
+    }
+   }
+  },
+  {
+   "quote": "set off more than two hundred landslides",
+   "source": "S5",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 200,
+     "text": "or more landslides",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "about eighty percent of the buildings",
+   "source": "S6",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 80,
+     "text": "of buildings there damaged",
+     "sub": "",
+     "suffix": "%"
+    }
+   }
+  },
+  {
+   "quote": "The rest of the eleven include people",
+   "source": "S11",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Eleven dead",
+     "to": [
+      "Drowned",
+      "Died after evacuation",
+      "Other causes"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "testified that the site was poorly chosen",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Curry's testimony",
+     "from": "Through the rock",
+     "to": [
+      "Around the curtain",
+      "Into the dam"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "It feeds on itself, and by the time",
+   "source": "S3",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "trace",
+    "data": {
+     "title": "A leak that grows",
+     "points": [
+      [
+       0,
+       0.02
+      ],
+      [
+       0.3,
+       0.05
+      ],
+      [
+       0.55,
+       0.13
+      ],
+      [
+       0.75,
+       0.32
+      ],
+      [
+       0.88,
+       0.6
+      ],
+      [
+       1,
+       1
+      ]
+     ],
+     "from": "A few grains",
+     "to": "A tunnel",
+     "marks": [
+      {
+       "x": 0.76,
+       "text": "Now visible"
+      }
+     ],
+     "tone": "red"
+    }
+   }
+  },
+  {
+   "quote": "The first was under the trench",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Path one: below",
+     "from": "Open joints",
+     "to": [
+      "Loess above",
+      "Carried away"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "In a narrow trench with steep walls, the rock",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Path two: arching",
+     "from": "Rock carries weight",
+     "to": [
+      "Soil stays loose",
+      "Crack opens"
+     ],
+     "row": true
+    }
+   }
+  },
+  {
+   "quote": "The panel said too much was expected",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "adequate defenses against these circumstances were not included in the design",
+     "by": "The independent panel"
+    }
+   }
+  },
+  {
+   "quote": "The panel concluded that filling slowly",
+   "source": "S3",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "If filled slowly",
+     "items": [
+      {
+       "label": "Time",
+       "value": 0.62,
+       "text": "Maybe more",
+       "tone": "cyan"
+      },
+      {
+       "label": "Same failure",
+       "value": 0.85,
+       "text": "Still likely",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "it found places where water had crossed",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Found underneath",
+     "to": [
+      "Water over cap",
+      "Ungrouted joint",
+      "Wet seams"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The Bureau had the information it needed",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "A safe dam could have been built at the site.",
+     "by": "The Interior group"
+    }
+   }
+  },
+  {
+   "quote": "Government auditors added their own findings",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "The auditors",
+     "to": [
+      "Cracks not sealed",
+      "Few site visits",
+      "No outside check"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Some had seen pieces of it. A geological team",
+   "source": "S2",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Three warnings",
+     "to": [
+      "The geologists",
+      "The wells",
+      "Fontenelle"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "paid more than seven thousand five hundred claims",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 7500,
+     "text": "or more claims paid",
+     "sub": ""
+    }
+   }
+  },
+  {
+   "quote": "Church members gave more than a million hours",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 1,
+     "text": "hours given, or more",
+     "sub": "",
+     "suffix": " million"
+    }
+   }
+  },
+  {
+   "quote": "Since then, the Bureau has adopted regular reviews",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "What changed",
+     "to": [
+      "Regular reviews",
+      "Emergency plans",
+      "Practice exercises"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "But they built a dam that depended on those",
+   "source": "S3",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Grout",
+       "held": false
+      },
+      {
+       "label": "Key trench",
+       "held": false
+      },
+      {
+       "label": "Second defense",
+       "held": false
       }
      ]
     }
