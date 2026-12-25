@@ -60,6 +60,19 @@ function ownEvent(v, o, moment = false) {
 function phaseFits(source, shot, o) {
   const said = String((o.narrationAt ? o.narrationAt(Number(shot.start), Number(shot.end)) : "") || shot.brief || "");
   const title = String(source.sourceTitle ?? source.title ?? "").replace(/_/g, " ");
+  // The archive caption's first descriptive clause is stronger than a broad
+  // file title: the 722 title "explosion oil spill" actually showed clean-up
+  // boats, while the second caption sentence merely described the old blaze.
+  const record = (o.records??[]).find((/** @type {any} */ r)=>r?.url===source.url || r?.mediaUrl===source.url);
+  const primary = String(record?.caption ?? source.caption ?? "").split(/(?<=[.!?])\s+|;/)[0] ?? "";
+  if (/\b(?:response boats?|clean(?:ing)? up oil|skimming oil|oil slick|controlled (?:oil )?(?:fire|burn)|spill response|clean[- ]up crews?)\b/i.test(primary) &&
+    !/\b(?:oil spill|oil slick|clean\w*|response|skimm\w*|controlled (?:oil )?(?:fire|burn))\b/i.test(said)) return false;
+  // Deepwater run 722: a NASA image of the ongoing leak in May was titled
+  // "Explosion, Leak..." but is not an April rig-fire or warning picture.
+  // A recorded later response image is only allowed under that later context.
+  if (/deepwater horizon|macondo/i.test(String(o.topic??o.moments?.topic??"")) &&
+    /\b(?:2010[-/](?:0?[5-9]|10|11|12)[-/]\d{1,2}|(?:May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+2010)?)/i.test(title) &&
+    !/\b(?:oil spill|oil slick|spill response|leak continued|ongoing leak|clean\w*|response|relief wells?|static kill|top kill|controlled (?:oil )?(?:fire|burn)|flaring|burning gas)\b/i.test(said)) return false;
   const phases = [
     /\b(?:controlled (?:oil )?(?:fire|burn)\w*|in[- ]situ burn\w*)\b/i,
     /\b(?:gas flares?|flaring|burning gas)\b/i,
@@ -99,10 +112,70 @@ export function failurePhoto(v) {
  * With the event's own moments (run/moments.json, 22 Dec 2026) the film opens on them: the surest moving one in the very
  * first second, even over a card (the captions keep its words), and the next ones over the weak pictures of the
  * first 12 s. Without them the older rule below runs.
- * @param {{ moments?: any, topic?: string, narration?: string, seed?: any, lock?: any, narrationAt?: (a: number, b: number) => string, withinSeconds?: number, minClimaxAt?: number }} [o]
- * @returns {{ video: any[], change: { id: string, from: string | null, climax: string, at: number, sourceIn: number, moments?: any[] } | null, why: string }}
+ * @param {{ moments?: any, topic?: string, narration?: string, seed?: any, lock?: any, narrationAt?: (a: number, b: number) => string, records?: any[], withinSeconds?: number, minClimaxAt?: number }} [o]
+ * @returns {{ video: any[], change: { id: string, from: string | null, climax: string, at: number, sourceIn: number, moments?: any[], phaseRepairs?: {id:string,start:number,from:string|null,source:string,sourceIn:number}[] } | null, why: string, phaseUnverified: {id:string,start:number,source:string}[] }}
  */
 export function coldOpen(video, o = {}) {
+  const promoted = (video ?? []).some((v)=>v.coldOpen && Number(v.start)<15)
+    ? {video:(video??[]).map((v)=>({...v})),change:null,why:"opening already directed"}
+    : coldOpenPromotion(video, o);
+  // A source already selected by the picture planner can be wrong even when
+  // the promotion itself is right. Check the first 15 seconds after promotion,
+  // including the setup of the central question, without moving the voice clock.
+  const fixed = repairOpeningPhases(promoted.video, o);
+  const previous = promoted.change;
+  const first = fixed.repairs[0];
+  return {
+    ...promoted,
+    ...(first ? { change: { ...(previous ?? { id:first.id, from:first.from, climax:first.source, at:first.start, sourceIn:first.sourceIn }), phaseRepairs:fixed.repairs } } : {}),
+    phaseUnverified:fixed.unverified,
+  };
+}
+
+/** @param {any[]} video @param {any} o */
+function repairOpeningPhases(video, o) {
+  /** @type {{id:string,start:number,from:string|null,source:string,sourceIn:number}[]} */ const repairs = [];
+  /** @type {{id:string,start:number,source:string}[]} */ const unverified = [];
+  if (!String(o.topic ?? o.moments?.topic ?? "").trim()) return { repairs, unverified };
+  const opening = video.filter((v) => Number(v.start) < 15);
+  const used = new Set(opening.flatMap((v) => [v.url,v.backdrop]).filter(Boolean));
+  // Existing picked photos are evidence only when their own record names the
+  // event, not when the old narration just happened to say "explosion".
+  for (const v of opening) {
+    // A verified short source window may fit behind a 2.5s fact even when
+    // neither of the longer picture slots can carry the full moving clip.
+    if (v.type==="card" && v.backdrop) {
+      const source=(o.records??[]).find((/** @type {any} */ r)=>r?.url===v.backdrop);
+      if (source && !phaseFits(source,v,o)) {
+        const need=Number(v.end)-Number(v.start);
+        const available=(o.moments?.moments??[]).filter((/** @type {any} */ m)=>m.kind==="video" && Number(m.score)>=MOMENT.sure && Number(m.width)>=MOMENT_OPEN.minWidth && ownEvent(m,o,true) && phaseFits(m,v,o) && momentWindow(m,need)!==null);
+        const said=String(o.narrationAt?.(Number(v.start),Number(v.end))??v.brief??"");
+        const human=/\b(?:survivors?|escape\w*|rescu\w*|lifeboats?)\b/i.test(said);
+        available.sort((/** @type {any} */ a,/** @type {any} */ b)=>Number(human&&/survivor|rescue/i.test(String(b.title)))-Number(human&&/survivor|rescue/i.test(String(a.title)))+(Number(b.rank??b.score)-Number(a.rank??a.score))*0.1);
+        const m=available[0];
+        if(m) { const from=v.backdrop, sourceIn=Number(momentWindow(m,need));Object.assign(v,{backdrop:m.url,backdropIn:sourceIn,coldOpen:true});used.add(m.url);repairs.push({id:String(v.id),start:Number(v.start),from,source:String(m.id),sourceIn}); }
+        else unverified.push({id:String(v.id),start:Number(v.start),source:String(source.title??v.backdrop)});
+      }
+    }
+    if (v.type !== "clip" || !v.url || phaseFits(v,v,o)) continue;
+    const need = Number(v.end)-Number(v.start);
+    if (!canReplace(v) || !(need>0)) { unverified.push({id:String(v.id),start:Number(v.start),source:String(v.sourceTitle ?? v.url)});continue; }
+    const eligible = video.filter((s)=>s!==v && s.type==="clip" && s.url && !used.has(s.url) && ownEvent(s,o) && phaseFits(s,v,o) &&
+      (failurePhoto(s) || (s.still && /\b(?:on fire|burning (?:rig|platform|deepwater horizon)|rescue(?:s|d)?|survivor rescue)\b/i.test(String(s.sourceTitle??"")) && !NOT_THE_EVENT.test(String(s.sourceTitle??""))) || (realFootage(s) && Number(s.end)-Number(s.start)>=need && Number.isFinite(s.sourceIn) && s.sourceIn>=0 &&
+      (String(s.sourceTitle ?? "").match(CLIMAX)??[]).length>0 && !NOT_THE_EVENT.test(String(s.sourceTitle??"")))));
+    eligible.sort((a,b)=>Number(realFootage(b))-Number(realFootage(a)) || (Number(b.relevance)||0)-(Number(a.relevance)||0));
+    const picked=eligible[0];
+    if (!picked) { unverified.push({id:String(v.id),start:Number(v.start),source:String(v.sourceTitle ?? v.url)});continue; }
+    const moving=realFootage(picked), sourceIn=moving?Number(picked.sourceIn):0;
+    const from=takeSource(v,picked,sourceIn,moving);
+    used.add(picked.url);
+    repairs.push({id:String(v.id),start:Number(v.start),from,source:String(picked.id),sourceIn});
+  }
+  return {repairs,unverified};
+}
+
+/** @param {any[]} video @param {Parameters<typeof coldOpen>[1]} o */
+function coldOpenPromotion(video, o = {}) {
   const within = o.withinSeconds ?? COLD_OPEN.withinSeconds, after = o.minClimaxAt ?? COLD_OPEN.minClimaxAt;
   const out = (video ?? []).map((v) => ({ ...v }));
   const opened = openOnMoments(out, o.moments, o);
@@ -132,7 +205,7 @@ export function coldOpen(video, o = {}) {
 
 /**
  * @param {any[]} out @param {any} opener @param {(v: any) => string} said @param {any} o
- * @returns {ReturnType<typeof coldOpen>}
+ * @returns {Omit<ReturnType<typeof coldOpen>,"phaseUnverified">}
  */
 function openOnPhoto(out, opener, said, o) {
   const none = { video: out, change: null, why: "no real footage or photograph of the disaster moment in the film" };

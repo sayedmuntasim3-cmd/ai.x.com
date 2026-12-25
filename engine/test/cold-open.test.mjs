@@ -152,3 +152,36 @@ test("actual 722 replay: later controlled oil burn cannot be promoted into the e
   const appropriate = coldOpen(video,{...options,narrationAt: () => "The controlled oil fire removed spilled oil after the explosion"});
   assert.equal(appropriate.video[1].url,response.url);
 });
+
+test("fresh full-film 722 plan: static kill image already chosen under the 7.6–13.03s warning question is replaced by a distinct sourced accident photo",()=>{
+  const correct=shot("R",2.533,7.6,{still:true,sourceTitle:"Deepwater Horizon explosion",url:"https://upload.wikimedia.org/rig.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Rig",licence:"CC0"});
+  const wrong=shot("Q",7.6,13.033,{still:true,sourceTitle:"Deepwater Horizon oil spill - static kill",url:"https://upload.wikimedia.org/static.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Static",licence:"CC0"});
+  const second=shot("later",100,106,{still:true,sourceTitle:"Deepwater Horizon burning rig explosion",url:"https://upload.wikimedia.org/second.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Second",licence:"CC0"});
+  const o={topic:"Deepwater Horizon",narrationAt:()=> "How did experienced people read a warning and talk themselves out of it?"};
+  const r=coldOpen([correct,wrong,second],o);
+  assert.equal(r.video[1].url,second.url);
+  assert.equal(r.video[1].start,7.6);assert.equal(r.video[1].end,13.033);
+  assert.equal(r.change.phaseRepairs.length,1);assert.deepEqual(r.phaseUnverified,[]);
+  const absent=coldOpen([correct,wrong],o);assert.equal(absent.phaseUnverified[0].id,"Q");
+  assert.equal(wrong.url,"https://upload.wikimedia.org/static.jpg");
+});
+
+test("a later May satellite record called Explosion Leak is not the original Deepwater rig-fire footage",()=>{
+  const a=shot("R",2.533,7.6,{coldOpen:true,still:true,sourceTitle:"Deepwater Horizon explosion",url:"https://upload.wikimedia.org/rig.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Rig",licence:"CC0"});
+  const wrong=shot("Q",7.6,13.033,{still:true,sourceTitle:"Deepwater Horizon oil spill - static kill",url:"https://upload.wikimedia.org/static.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Static",licence:"CC0"});
+  const satellite=shot("may",100,106,{relevance:1,still:true,sourceTitle:"Explosion, Leak at Gulf of Mexico Oil Well 2010-05-11 lrg",url:"https://upload.wikimedia.org/may.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Macondo",licence:"CC0"});
+  const rig=shot("fire",110,116,{still:true,sourceTitle:"Deepwater Horizon on fire, supply vessels around it",url:"https://upload.wikimedia.org/fire.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Fire",licence:"CC0"});
+  const r=coldOpen([a,wrong,satellite,rig],{topic:"Deepwater Horizon",narrationAt:()=>"How did experienced people read a warning and talk themselves out of it?"});
+  assert.equal(r.video[1].url,rig.url);
+});
+
+test("actual archive caption describes cleanup boats rather than the explosion in its broad title; preserve the number over a genuine rescue context",()=>{
+  const url="https://upload.wikimedia.org/boats.jpg";
+  const card={id:"N",type:"card",start:0,end:2.533,text:"100 survivors",counter:true,backdrop:url};
+  const wrong=shot("A",2.533,7.6,{coldOpen:true,still:true,sourceTitle:"Deepwater Horizon explosion oil spill Gulf of Mexico",url,sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Boats",licence:"CC0"});
+  const correct=shot("later",100,106,{still:true,sourceTitle:"Deepwater Horizon on fire, supply vessels around it",url:"https://upload.wikimedia.org/fire.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Fire",licence:"CC0"});
+  const rescue={id:"rescue",kind:"video",title:"U.S. Coast Guard survivor rescue near Deepwater Horizon",page:"https://www.dvidshub.net/video/315069",url:"https://archive.org/rescue.mp4",licence:"PD",width:960,score:0.95,at:0,seconds:5.005};
+  const r=coldOpen([card,wrong,correct],{topic:"Deepwater Horizon",records:[{url,title:wrong.sourceTitle,caption:"Response boats work to clean up oil where the rig sank. The mobile drilling platform was engulfed in flames after an explosion."}],moments:{moments:[rescue]},narrationAt:()=>"More than a hundred survivors escaped by lifeboat."});
+  assert.equal(r.video[0].text,"100 survivors");assert.equal(r.video[0].backdrop,rescue.url);
+  assert.equal(r.video[1].url,correct.url);assert.equal(r.change.phaseRepairs.length,2);assert.equal(r.phaseUnverified.length,0);
+});

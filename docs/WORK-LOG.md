@@ -710,3 +710,5 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   fails its own test on main). Nothing was closed or deleted.
 
 - **25 Dec 2026 (BD), hook continuation #697:** Whole-film study: four published transcripts + 348 seek-preview images across openings, progression and endings (~114 minutes). Added bounded, source-timed opening-to-ending editorial review to existing voice coach, including actual 722 question and closing evidence; not an automated payoff verdict. See docs/missions/hook10/full-film-arc-2026-12-25.md. Draft; no merge or production publish.
+
+- **25 Dec 2026 (BD), hook #697:** Fresh 228-scene original 722 replay, 452-shot/53,560-frame production plan. Visual gate failed; real opening source caption revealed cleanup instead of event and static kill under the opening question. Existing cold-open now checks selected sources' actual primary caption and repairs known mismatches. Three exact-clock source corrections, no new voice/music, draft HOLD.

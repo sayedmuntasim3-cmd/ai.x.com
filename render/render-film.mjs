@@ -813,9 +813,14 @@ export async function applyColdOpen(t, o, log) {
   try {
     const { coldOpen } = await import("../engine/src/cold-open.mjs");
     const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
-    const r = coldOpen(t.video, { narrationAt: narration, moments: o.moments, topic: o.topic ?? t.hookTopic ?? o.moments?.topic ?? t.title, lock: o.lock, narration: (t.captions ?? []).map((/** @type {any} */ c) => c.text).join(" ") });
+    const r = coldOpen(t.video, { narrationAt: narration, moments: o.moments, records: o.bank ?? [], topic: o.topic ?? t.hookTopic ?? o.moments?.topic ?? t.title, lock: o.lock, narration: (t.captions ?? []).map((/** @type {any} */ c) => c.text).join(" ") });
+    if (r.phaseUnverified.length) {
+      const line = `cold open: ${r.phaseUnverified.length} known opening source phase(s) remain unverified: ${r.phaseUnverified.map((x)=>x.id+" "+x.source).join("; ")}`;
+      log(line); (t.notes ??= []).push(line);
+    }
     if (!r.change) { log(`cold open: not used (${r.why})`); return; }
     t.video.splice(0, t.video.length, ...r.video);
+    if (r.change.phaseRepairs?.length) log(`cold open: repaired ${r.change.phaseRepairs.length} already selected later-phase source(s): ${r.change.phaseRepairs.map((x)=>x.id+" <- "+x.source).join("; ")}`);
     if (r.change.moments) { log(`cold open: the film opens on the event's own moments: ${r.change.moments.map((m) => `${m.id} at ${m.start.toFixed(1)} s <- ${m.moment}${m.at !== undefined ? ` (${m.at} s into its film)` : ""}`).join("; ")}`); return; }
     log(`cold open: ${r.change.id} now shows the real footage of the disaster from ${r.change.climax} (at ${Math.round(r.change.at)} s), from ${r.change.sourceIn} s into the clip`);
   } catch (error) { log(`cold open skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
