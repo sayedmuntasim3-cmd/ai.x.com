@@ -1406,6 +1406,11 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
   /** @type {Map<string, number>} */
   const used = new Map();
   for (const v of video) if (v?.url) used.set(String(v.url), (used.get(String(v.url)) ?? 0) + 1);
+  // A spare promised to one shot is less free for the next: shots of one subject share their best candidates, and when
+  // each got the same first spare one photograph stood in for 23 refused clips of one film (721).
+  /** @type {Map<string, number>} */
+  const promised = new Map();
+  const load = (/** @type {any} */ p) => (used.get(p.mediaUrl) ?? 0) + (promised.get(p.mediaUrl) ?? 0);
   const still = (/** @type {any} */ p) => p?.kind === "image" || (!p?.kind && /\.(jpe?g|png|webp|gif|tiff?|bmp)(\?|$)/i.test(String(p?.mediaUrl ?? "")));
   for (const v of video) {
     if (v?.type !== "clip" || !v.url || !/^https?:/i.test(String(v.url))) continue;
@@ -1417,9 +1422,10 @@ export function attachSpares(video, chapters, fps, refuse = () => false) {
       .filter((p) => p.mediaUrl !== v.url && (still(p) || !(Number(p.durationSeconds) > 0) || Number(p.durationSeconds) + 0.5 >= seconds))
       // A film whose picture step measured nothing keeps its spares as before.
       .filter((p) => !fit.size || (scoreOf(p) ?? -1) >= RELEVANCE_FLOOR)
-      .sort((a, b) => (used.get(a.mediaUrl) ?? 0) - (used.get(b.mediaUrl) ?? 0))
+      .sort((a, b) => load(a) - load(b))
       .slice(0, SPARES_PER_SHOT)
       .map((p) => ({ url: p.mediaUrl, ...(/** @type {any} */ (p).elsewhere ? { elsewhere: /** @type {any} */ (p).elsewhere } : {}), ...(scoreOf(p) === undefined ? {} : { relevance: scoreOf(p) }), title: String(/** @type {any} */ (p).title ?? "").slice(0, 160), ...(creditText(p) ? { credit: creditText(p) } : {}), ...(still(p) ? {} : { sourceIn: spareIn(p, seconds) }), still: still(p), sourcePageUrl: p.sourcePageUrl ?? null, ...(creditRecord(p)?.creator ? { creator: creditRecord(p)?.creator } : {}), licence: licenceText(p.licence) }));
     if (spares.length) v.spares = spares;
+    spares.forEach((s, k) => promised.set(s.url, (promised.get(s.url) ?? 0) + 1 / (k + 1) ** 2));
   }
 }

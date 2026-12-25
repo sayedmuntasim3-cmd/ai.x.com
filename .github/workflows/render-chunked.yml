@@ -128,12 +128,20 @@ jobs:
           read -r -a argv <<< "$ARGS"
           node render/render-film.mjs "${argv[@]}" --write-timeline plan/timeline.json --work .render 2>&1 | tee plan/plan.log
           test -s plan/timeline.json
-      # The last look (render/last-look.mjs): our own eyes on every picture of the finished plan, a refused one changed for one
-      # they accept. Never blocks: with no eyes the plan stays as it was, and the picture block says how many went unjudged.
-      - name: Start our own eyes (no key, no daily quota)
+      # The last look (render/last-look.mjs): every picture of the finished plan judged, a refused one marked (changed only with
+      # ZUPONA_LAST_LOOK_ACTS=on). Two judges (render/frame-judge-two.mjs: the record title, then the picture); if either is
+      # missing, the small 2B eyes as before. Never blocks: with no eyes the plan stays as it was.
+      - name: Start the two judges (no key, no daily quota)
         continue-on-error: true
         timeout-minutes: 15
-        run: bash scripts/own-models.sh start eyes
+        run: bash scripts/own-models.sh start brain see
+      - name: Without both judges, start our own eyes
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          [ -n "${ZUPONA_OWN_BRAIN_URL:-}" ] && [ -n "${ZUPONA_JUDGE_SEE_URL:-}" ] && exit 0
+          bash scripts/own-models.sh stop
+          bash scripts/own-models.sh start eyes
       - name: Last look, every picture against its own line
         continue-on-error: true
         timeout-minutes: 55

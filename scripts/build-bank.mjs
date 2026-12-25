@@ -26,7 +26,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, clipRows, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, isHandClip, bankSeedFromPack } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
@@ -36,7 +36,10 @@ import {
   parseCleveland, parseChroniclingAmerica, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome,
 } from "./bank-sources.mjs";
 import { eyeSims, harvestOwnerLibrary } from "./owner-library-harvest.mjs";
+import { LEFT_VIEW, cardKind, greyGrid } from "./bank-card.mjs";
 import { momentsFromVideos } from "./bank-moments.mjs";
+import { nameWords, wikiFacts, withWiki } from "./bank-wiki.mjs";
+import { KINDS } from "../engine/src/bank-seed-auto.mjs";
 import { newspaperCrop, newspaperCropFilter, parseAltoHeadline } from "../engine/src/newspaper-shot.mjs";
 import { detectSceneCuts, firstSceneAfter } from "../render/clip-probe.mjs";
 
@@ -120,12 +123,15 @@ async function exists(file) {
  * Wikimedia Commons: category members and searches, photos and footage. Rights from the file page.
  * @param {any} topic @param {any} o @param {any} stats
  */
-async function harvestCommons(topic, o, stats) {
+async function harvestCommons(topic, o, stats, articleImages = []) {
   /** @type {any[]} */
   const found = [];
   const seenSha = new Set();
   const seenTitle = new Set();
-  const strongNames = [topic.title, ...(topic.aliases ?? [])].map((n) => String(n).toLowerCase()).filter((n) => n.length >= 8);
+  // The wall's own phrases name the topic too: every "Los Angeles Aqueduct" file of the St. Francis film was refused without them.
+  // A generic kind word ("suspension bridge") of a script-made seed is not a name.
+  const generic = new Set(KINDS.flatMap((k) => k.must));
+  const strongNames = [topic.title, ...(topic.aliases ?? []), ...(topic.mustSay ?? []).filter((/** @type {string} */ m) => !generic.has(m)), ...(topic.placeSays ?? [])].map((n) => String(n).toLowerCase()).filter((n) => n.length >= 8);
   /**
    * @param {any} page
    * @param {boolean} [requireMatch] true for a category member: a Commons category tree also holds
@@ -134,7 +140,7 @@ async function harvestCommons(topic, o, stats) {
    */
   /** Why a Commons file was refused, kept for the log: which event pictures a rule turns away (D1: Hyatt had 154 candidates and kept 4). */
   const sample = (/** @type {string} */ kind, /** @type {any} */ page, /** @type {string} */ detail) => { (stats.samples ??= []).push({ kind, title: String(page?.title ?? "").replace(/^File:/, "").slice(0, 90), detail: String(detail ?? "").slice(0, 60) }); };
-  const take = (page, requireMatch = false) => {
+  const take = (page, requireMatch = false, fromArticle = false) => {
     const info = page?.imageinfo?.[0];
     if (!info || !info.url) return;
     if (seenTitle.has(page.title)) return;
@@ -204,12 +210,13 @@ async function harvestCommons(topic, o, stats) {
       archiveSmall,
       ...(smallDocument ? { smallDocument: true } : {}),
       bytes: Number(info.size) || null,
+      ...(fromArticle ? { fromArticle: true, bankTrusted: true } : {}),
     });
   };
   const PROPS = "prop=imageinfo&iiprop=url|size|mime|sha1|extmetadata&iiurlwidth=1920&iilimit=1&iiextmetadatafilter=LicenseShortName|License|Artist|Credit|ImageDescription|ObjectName|DateTimeOriginal|Categories";
   const API = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2";
   /** Read every page of one generator query (the API stops at 500 results and hands back a continuation). @param {string} first @param {string} label */
-  const pagesOf = async (first, label, requireMatch = false) => {
+  const pagesOf = async (first, label, requireMatch = false, fromArticle = false) => {
     let cont = "";
     // imageinfo is only filled for 50 titles per request, so every request asks for 50 and follows the continuation.
     for (let page = 0; page < 10; page += 1) {
@@ -218,7 +225,7 @@ async function harvestCommons(topic, o, stats) {
         const res = await http(url, {}, { attempts: 5 });
         if (!res.ok) { stats.errors.push(`${label}: ${res.status}`); return; }
         const data = await res.json();
-        for (const p of data?.query?.pages ?? []) take(p, requireMatch);
+        for (const p of data?.query?.pages ?? []) take(p, requireMatch, fromArticle);
         if (!data?.continue) return;
         cont = Object.entries(data.continue).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join("&");
       } catch (error) { stats.errors.push(`${label}: ${error.message}`); return; }
@@ -264,6 +271,11 @@ async function harvestCommons(topic, o, stats) {
       await sleep(o.delayMs);
     }
   };
+  // First the article's own pictures, so a later search that finds one of them again keeps this record.
+  for (let i = 0; i < articleImages.length; i += 50) {
+    await pagesOf(`${API}&titles=${articleImages.slice(i, i + 50).map((t) => encodeURIComponent(t)).join("|")}&${PROPS}`, "article pictures", false, true);
+    await sleep(o.delayMs);
+  }
   for (const cat of topic.commonsCategories ?? []) await crawlTree(cat);
   const curated = new Set(topic.commonsQueries ?? []);
   for (const q of [...curated, ...topicQueries(topic).filter((x) => !curated.has(x))].slice(0, 12)) {
@@ -390,27 +402,28 @@ async function harvestNasa(topic, o, stats) {
 export async function harvestLoc(topic, o, stats) {
   /** @type {any[]} */
   const found = [];
-  const HABS = "https://www.loc.gov/collections/historic-american-buildings-landscapes-and-engineering-records/";
-  const queries = [...new Set([...(topic.locQueries ?? []), ...topicQueries(topic, 3)])].slice(0, topic.locQueries?.length > 6 ? 10 : 6);
-  for (const q of queries) {
-    for (const base of [`https://www.loc.gov/photos/?q=${encodeURIComponent(q)}`, `${HABS}?q=${encodeURIComponent(q)}`]) {
-      try {
-        const res = await http(`${base}&fo=json&c=50&at=results`, {}, { timeoutMs: 40_000, attempts: 4 });
-        if (!res.ok) { stats.errors.push(`loc "${q}": ${res.status}`); continue; }
-        const data = await res.json();
-        // The listing has no rights text: read each item's own record (rights_advisory) before trusting it.
-        for (const item of (data?.results ?? []).slice(0, 20)) {
-          if (!item?.image_url || item.access_restricted === true || !/^https:\/\/www\.loc\.gov\/item\//.test(String(item.url ?? ""))) { item.access_restricted = true; continue; }
-          try {
-            const r = await http(`${String(item.url).replace(/\/$/, "")}/?fo=json`, {}, { timeoutMs: 40_000, attempts: 3 });
-            const rec = r.ok ? (await r.json())?.item : null;
-            if (rec) { item.rights_advisory = rec.rights_advisory ?? ""; item.rights_information = rec.rights_information ?? ""; item.rights = rec.rights ?? []; }
-          } catch (error) { stats.errors.push(`loc item ${item.url}: ${error.message}`); }
-        }
-        found.push(...parseLocResults({ results: (data?.results ?? []).slice(0, 20) }, topic, stats, logoSource));
-      } catch (error) { stats.errors.push(`loc "${q}": ${error.message}`); }
-      await sleep(o.delayMs);
-    }
+  const PHOTOS = "https://www.loc.gov/photos/?";
+  const HABS = "https://www.loc.gov/collections/historic-american-buildings-landscapes-and-engineering-records/?";
+  const queries = [...new Set([...(topic.locQueries ?? []), ...topicQueries(topic, 4)])].slice(0, 7);
+  // One request a query: the `at=results` listing already carries each item's own rights (item.rights_advisory). Asking every item
+  // for its record (20 more requests a query) went over the 20-a-minute limit, and loc.gov then answers nothing for an hour.
+  const asks = [...queries.map((q) => [PHOTOS, q]), ...queries.slice(0, 3).map((q) => [HABS, q])];
+  for (const [base, q] of asks) {
+    try {
+      const res = await http(`${base}q=${encodeURIComponent(q)}&fo=json&c=100&at=results`, {}, { timeoutMs: 60_000, attempts: 2 });
+      // A block is a 429 or a CAPTCHA page: asking on only makes it longer.
+      if (res.status === 429 || res.status === 403) { stats.errors.push(`loc "${q}": ${res.status}, blocked for now; loc.gov is not asked again in this build`); break; }
+      if (!res.ok) { stats.errors.push(`loc "${q}": ${res.status}`); continue; }
+      const data = await res.json().catch(() => null);
+      if (!data) { stats.errors.push(`loc "${q}": not JSON (a CAPTCHA page); loc.gov is not asked again in this build`); break; }
+      const results = (data.results ?? []).filter((r) => r?.image_url && /^https?:\/\/www\.loc\.gov\/(item|resource)\//.test(String(r.url ?? r.id ?? "")));
+      for (const r of results) {
+        r.rights_advisory = r.item?.rights_advisory ?? r.rights_advisory ?? "";
+        r.rights_information = r.item?.rights_information ?? r.rights_information ?? "";
+        r.description = [].concat(r.description ?? [], r.item?.summary ?? []);
+      }
+      found.push(...parseLocResults({ results }, topic, stats, logoSource));
+    } catch (error) { stats.errors.push(`loc "${q}": ${error.message}`); }
   }
   return found;
 }
@@ -442,7 +455,7 @@ export async function harvestNewspapers(topic, o, stats) {
       for (const c of parseChroniclingAmerica(await res.json(), topic, stats)) {
         if (seen.has(c.id)) continue;
         seen.add(c.id);
-        if (pagesRead < 8 && c.ocrUrl) {
+        if (pagesRead < 30 && c.ocrUrl) {
           pagesRead += 1;
           try {
             const ocr = await http(String(c.ocrUrl), {}, { timeoutMs: 45_000, attempts: 2 });
@@ -587,6 +600,39 @@ export async function harvestSmithsonian(topic, o, stats) {
   return found;
 }
 
+/**
+ * The U.S. Geological Survey Photographic Library (ScienceBase, no key): its geologists photographed the dam failures, floods and
+ * slides of the last century themselves. Public domain. @param {any} topic @param {any} o @param {any} stats
+ */
+export async function harvestUsgs(topic, o, stats) {
+  /** @type {any[]} */
+  const found = [];
+  const seen = new Set();
+  for (const name of [...new Set([topic.title, ...(topic.aliases ?? [])])].slice(0, 4)) {
+    try {
+      const res = await http(`https://www.sciencebase.gov/catalog/items?q=${encodeURIComponent(`"${name}"`)}&format=json&max=100&fields=title,summary,files,identifiers,dates`, {}, { timeoutMs: 60_000, attempts: 3 });
+      if (!res.ok) { stats.errors.push(`usgs "${name}": ${res.status}`); continue; }
+      for (const item of (await res.json())?.items ?? []) {
+        const file = (item?.files ?? []).find((/** @type {any} */ f) => f?.contentType === "image/jpeg" && f?.url);
+        // Only the photograph library's own items: the catalogue also holds other people's data and maps.
+        if (seen.has(item.id) || !file || !(item.identifiers ?? []).some((/** @type {any} */ x) => x?.scheme === "photoLibrary")) continue;
+        seen.add(item.id);
+        const year = String(item.dates?.[0]?.dateString ?? "").slice(0, 4);
+        const title = stripTags(item.title);
+        found.push({
+          id: `usgs-${String(item.id).slice(-10)}`, topic: topic.id, kind: "photo", title, caption: stripTags(item.summary).slice(0, 400), categories: ["U.S. Geological Survey"],
+          credit: "U.S. Geological Survey Photographic Library", creator: "U.S. Geological Survey", licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
+          source: "usgs", sourceUrl: `https://www.sciencebase.gov/catalog/item/${item.id}`, fileUrl: file.url, width: null, height: null, year, place: topic.place ?? "",
+          keywords: [...new Set(title.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30), names: [],
+          archiveSmall: archiveSmallFor(year),
+        });
+      }
+    } catch (error) { stats.errors.push(`usgs "${name}": ${error instanceof Error ? error.message : error}`); }
+    await sleep(o.delayMs);
+  }
+  return found;
+}
+
 /** Europeana images that are public domain, CC0 or CC BY (EUROPEANA_API_KEY). @param {any} topic @param {any} o @param {any} stats */
 export async function harvestEuropeana(topic, o, stats) {
   const key = process.env.EUROPEANA_API_KEY;
@@ -663,14 +709,15 @@ export function pickAssets(topic) {
     const loc = sourceUrl.startsWith("https://www.loc.gov/");
     const usgs = sourceUrl.startsWith("https://www.sciencebase.gov/");
     const commons = sourceUrl.startsWith("https://commons.wikimedia.org/");
+    const dvids = sourceUrl.startsWith("https://www.dvidshub.net/");
     // A Commons original refuses a crowd: the 1920 px copy is asked first, as the harvest does, the original last.
     const files = commons ? [commonsThumbUrl(fileUrl), commonsThumbUrl(fileUrl, 1280), fileUrl].filter(Boolean) : [fileUrl];
     const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : `${agency} — Internet Archive`,
+      credit: loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
+      source: loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
@@ -698,7 +745,7 @@ export function clipAssets(topic) {
  * @param {any} topic @param {any} o @param {any} stats
  */
 export async function harvestReportArchive(topic, o, stats) {
-  const seed = REPORT_ARCHIVE[topic.id];
+  const seed = REPORT_ARCHIVE[topic.id] ?? (await findReport(topic, stats));
   if (!seed) return [];
   try {
     const res = await http(`https://archive.org/download/${encodeURIComponent(seed.id)}/${encodeURIComponent(seed.id)}_djvu.xml`, {}, { timeoutMs: 120_000 });
@@ -711,6 +758,40 @@ export async function harvestReportArchive(topic, o, stats) {
     stats.errors.push(`report scan ${seed.id}: ${error instanceof Error ? error.message : error}`);
     return [];
   }
+}
+
+/** A United States federal body's own publication is public domain; a state's, a company's or a writer's book may not be. */
+const FEDERAL = /\(U\.S\.\)|^United States|United States\.|National (?:Bureau of Standards|Transportation Safety Board|Institute of Standards)|Bureau of Reclamation|Geological Survey|Corps of Engineers|Chemical Safety/i;
+
+/**
+ * The event's own federal investigation report for a subject nobody listed: a scanned book on the Internet Archive whose title names
+ * the subject, written by a federal body within eight years of the event. Pure choice; null when none is certain.
+ * @param {any[]} docs advancedsearch rows @param {any} topic
+ */
+export function pickReport(docs, topic) {
+  const want = nameWords(topic.title);
+  const year = Number(topic.year) || 0;
+  if (!want.length || !year) return null;
+  const hit = (docs ?? []).find((d) => {
+    const title = String([].concat(d?.title ?? "").join(" ")).toLowerCase();
+    const by = [].concat(d?.creator ?? []).join("; ");
+    const y = Number(d?.year);
+    return want.every((w) => title.includes(w)) && /fail|collapse|explosion|disaster|accident|flood|investigat|report/.test(title) && FEDERAL.test(by) && y >= year && y <= year + 8;
+  });
+  return hit ? { id: String(hit.identifier), title: String(hit.title), agency: String([].concat(hit.creator)[0]), report: String(hit.title).slice(0, 120), year: String(hit.year), limit: 40 } : null;
+}
+
+/** @param {any} topic @param {any} stats */
+async function findReport(topic, stats) {
+  const want = nameWords(topic.title);
+  if (!want.length) return null;
+  try {
+    const q = `title:(${want.join(" AND ")}) AND mediatype:texts`;
+    const res = await http(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=year&rows=50&output=json`);
+    const found = res.ok ? pickReport((await res.json())?.response?.docs, topic) : null;
+    if (found) console.log(`  official report found: ${found.title} (${found.agency}, ${found.year})`);
+    return found;
+  } catch (error) { stats.errors.push(`report search: ${error instanceof Error ? error.message : error}`); return null; }
 }
 
 /**
@@ -1242,6 +1323,17 @@ export async function fetchAsset(asset, dir, o, stats) {
         if (cropped) { buf = cropped.buf; probe = { width: cropped.width ?? probe.width, height: cropped.height ?? probe.height, ext: "jpg" }; stats.newspaperCrops = (stats.newspaperCrops ?? 0) + 1; }
         else stats.errors.push(`newspaper crop ${asset.id}: kept the whole page (the crop could not be cut)`);
       }
+      // A card's blank back is no picture; a stereo card is cut to one of its two views (scripts/bank-card.mjs).
+      let oneView = false;
+      if (probe && !asset.crop && asset.kind !== "newspaper" && (await hasFfmpeg())) {
+        const card = cardKind(await greyGrid(buf), probe.width, probe.height);
+        if (card === "blank") { stats.refusedNotPicture += 1; return null; }
+        if (card === "stereo" && probe.width * (LEFT_VIEW[2] - LEFT_VIEW[0]) >= 640) {
+          const [x0, y0, x1, y1] = LEFT_VIEW;
+          const cut = await cropImage(buf, `crop=iw*${(x1 - x0).toFixed(3)}:ih*${(y1 - y0).toFixed(3)}:iw*${x0}:ih*${y0}`);
+          if (cut) { buf = cut.buf; probe = { width: cut.width, height: cut.height, ext: "jpg" }; oneView = true; stats.stereoCut = (stats.stereoCut ?? 0) + 1; }
+        }
+      }
       // A hand-picked figure is the photograph, not the printed page around it: no crop, no picture.
       if (asset.crop && probe) {
         const [x0, y0, x1, y1] = asset.crop;
@@ -1256,7 +1348,7 @@ export async function fetchAsset(asset, dir, o, stats) {
         else if (buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
       }
       const small = probe ? probe.width < MIN_PHOTO_WIDTH : false;
-      if (probe && small && !(asset.archiveSmall === true && probe.width >= 800) && !(asset.smallDocument === true && probe.width >= 320)) { stats.refusedSmall += 1; return null; }
+      if (probe && small && !oneView && !(asset.archiveSmall === true && probe.width >= 800) && !(asset.smallDocument === true && probe.width >= 320)) { stats.refusedSmall += 1; return null; }
       const sha = createHash("sha1").update(buf).digest("hex");
       const ext = probe?.ext ?? (type.includes("webm") ? "webm" : type.includes("mp4") ? "mp4" : "bin");
       const name = `${sha.slice(0, 16)}.${ext}`;
@@ -1354,7 +1446,19 @@ export async function putFile(url, token, body, opts = {}) {
 const minutesSince = (/** @type {number} */ t) => ((Date.now() - t) / 60_000).toFixed(1);
 
 /** @param {any} o @param {any} topic @param {number} indexNo */
-async function buildOne(o, topic) {
+/** The bare seed of a subject given by its name alone; withWiki fills the rest. @param {string} subject */
+export function subjectSeed(subject) {
+  const title = String(subject).trim().replace(/\s+/g, " ");
+  const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  return { id, title, aliases: [title.toLowerCase()], mustSay: [title.toLowerCase()], year: "", place: "", things: [], commonsCategories: [], commonsQueries: [title], nasaQueries: [], locQueries: [title], footageQueries: [], subject: true };
+}
+
+async function buildOne(o, seed) {
+  let topic = seed;
+  // The article behind the subject: its Commons category and its own pictures. Curated seeds gain the pictures; new subjects gain both.
+  const facts = o.download === false && o.source && o.source !== "wikimedia" ? null : await wikiFacts(seed.title).catch((e) => { console.log(`  wikipedia: ${e?.message ?? e}`); return null; });
+  if (facts) { topic = withWiki(seed, facts); console.log(`  wikipedia: "${facts.article}", ${facts.images.length} article pictures, category ${facts.categories.join(", ") || "none"}`); }
+  else console.log("  wikipedia: no article of this subject found");
   const stats = { resized: 0, refusedLicence: 0, refusedSmall: 0, refusedDuplicate: 0, refusedLogo: 0, refusedKind: 0, refusedSize: 0, refusedNotPicture: 0, refusedUnrelated: 0, errors: [] };
   const work = join(o.out, topic.id);
   const dir = join(work, "files");
@@ -1384,8 +1488,9 @@ async function buildOne(o, topic) {
     harvested.push(...list);
     console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far, ${minutesSince(began)} min)`);
   };
-  await step("commons", () => harvestCommons(topic, o, stats));
+  await step("commons", () => harvestCommons(topic, o, stats, facts?.images ?? []));
   await step("nasa", () => harvestNasa(topic, o, stats));
+  await step("usgs", () => harvestUsgs(topic, o, stats));
   await step("loc", () => harvestLoc(topic, o, stats));
   await step("chronicling-america", () => harvestNewspapers(topic, o, stats));
   await step("nara", () => harvestNara(topic, o, stats));
@@ -1422,6 +1527,10 @@ async function buildOne(o, topic) {
   harvested.splice(0, harvested.length, ...harvested.filter((a) => assetOnTopic(a, topic)));
   stats.refusedUnrelated += before - harvested.length;
   if (before > harvested.length) console.log(`  not this ${topic.title}: ${before - harvested.length} refused (mustSay)`);
+  const foreign = separateKind(harvested, topic);
+  if (foreign.kindOnly) console.log(`  pictures of the same kind of structure, not of ${topic.title}: ${foreign.kindOnly} ${foreign.dropped ? "dropped (enough of its own)" : "kept, never trusted"}`);
+
+  for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
   const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
 
@@ -1462,7 +1571,7 @@ async function buildOne(o, topic) {
   // inside each source the clips come first, so a limit never quietly leaves a topic with no footage.
   // Then the hand-picked ones, then those that name the event and show it happening: 400 Deepwater files were kept on 23 Dec without
   // one of the rig on fire, since the beach clean-up came first in the category.
-  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) ? 1 : showsEvent(a, topic) ? 2 : 3);
+  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) || a.fromArticle ? 1 : showsEvent(a, topic) ? 2 : 3);
   for (const list of bySource.values()) list.sort((a, b) => rankOf(a) - rankOf(b));
   const ordered = [];
   for (let round = 0; ordered.length < unique.length; round += 1) {
@@ -1549,6 +1658,25 @@ export function keepStored(stored, kept, cut) {
   return Boolean(cut) && (stored?.assets ?? 0) > kept;
 }
 
+/** Fewer own pictures than this and pictures of the same kind of structure may stand in. */
+const OWN_ENOUGH = 40;
+/**
+ * A seed made from a script also lets in pictures of the same KIND of thing ("spillway", "suspension bridge"): another dam, another
+ * bridge. They are never the event's own (no bankTrusted), and they go altogether once the subject has enough of its own.
+ * Changes the list in place. @param {any[]} list @param {any} topic
+ */
+export function separateKind(list, topic) {
+  const kindWords = new Set(KINDS.flatMap((k) => k.must));
+  const own = (topic.mustSay ?? []).filter((/** @type {string} */ m) => !kindWords.has(m));
+  if (!own.length || own.length === (topic.mustSay ?? []).length) return { kindOnly: 0, dropped: false };
+  const narrow = { ...topic, mustSay: own };
+  const others = list.filter((a) => a && !assetOnTopic(a, narrow));
+  const dropped = list.length - others.length >= OWN_ENOUGH;
+  for (const a of others) { a.kindOnly = true; a.bankTrusted = false; }
+  if (dropped) list.splice(0, list.length, ...list.filter((a) => a && !a.kindOnly));
+  return { kindOnly: others.length, dropped };
+}
+
 /** @param {any} o @param {any[]} built the banks to store @param {any[]} [indexed] every bank of this run stored so far, these included */
 async function upload(o, built, indexed = built) {
   const token = process.env.STUDIO_TOKEN;
@@ -1582,7 +1710,7 @@ async function upload(o, built, indexed = built) {
   const topics = new Map((previous?.topics ?? []).map((t) => [t.id, t]));
   for (const { manifest, kept } of indexed) {
     if (kept) { topics.set(manifest.topic, kept); continue; }
-    const seed = BANK_TOPICS.find((t) => t.id === manifest.topic) ?? { id: manifest.topic, title: manifest.title };
+    const seed = BANK_TOPICS.find((t) => t.id === manifest.topic) ?? { id: manifest.topic, title: manifest.title, aliases: manifest.aliases, year: manifest.year, place: manifest.place };
     topics.set(manifest.topic, bankIndexEntry(seed, manifest.assets, manifest.builtAt));
   }
   await putFile(bankIndexUrl(o.base), token, JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), topics: [...topics.values()] }));
@@ -1635,6 +1763,8 @@ async function main() {
   }
   const wanted = o.topic.split(",").map((/** @type {string} */ s) => s.trim());
   let list = o.topic === "all" ? seeds : seeds.filter((t) => wanted.includes(t.id));
+  // A subject nobody prepared ("Vajont Dam disaster"): its seed is made from its name and its encyclopedia article.
+  if (!list.length && /\s/.test(o.topic.trim())) list = [subjectSeed(o.topic)];
   if (!list.length) { console.error(`No topic "${o.topic}".\n${HELP}`); process.exitCode = 1; return; }
   await mkdir(o.out, { recursive: true });
   /** @type {any[]} */
@@ -1660,6 +1790,7 @@ async function main() {
     built.push(item);
     console.log(`  kept ${manifest.counts.assets} (${manifest.counts.photos} photos, ${manifest.counts.footage} footage) from ${manifest.sources.join(", ") || "no source answered"}`);
     console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);
+  if (stats.stereoCut) console.log(`  stereo cards cut to one view: ${stats.stereoCut}`);
     console.log(`  kept by source: ${Object.entries(manifest.assets.reduce((m, a) => ({ ...m, [a.source]: (m[a.source] ?? 0) + 1 }), {})).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
     console.log(`  refused: ${stats.refusedLicence} licence, ${stats.refusedSmall} small, ${stats.refusedDuplicate} duplicate, ${stats.refusedLogo} logo, ${stats.refusedSize} oversized, ${stats.refusedNotPicture} not a picture, ${stats.refusedUnrelated} unrelated`);
     for (const x of (stats.samples ?? []).filter((/** @type {any} */ y) => y.kind !== "unrelated").slice(0, 25)) console.log(`    refused ${x.kind}: ${x.title} (${x.detail})`);

@@ -1,8 +1,10 @@
-// A clock time and a height, a depth or a length in feet, said in words ("nine forty-one", "five thousand feet of water"), drawn: a clock
+// A clock time, a date, a distance in miles, a volume, and a height, a depth or a length in feet, said in words ("nine forty-one", "five thousand feet of water"), drawn: a clock
 // face whose hands turn to the time, and the size to scale beside a thing whose size everyone knows (graphics/motion-kit.mjs clockface, toscale).
 // The numbers in a script are written as words, so nothing that looks for digits ever saw them. Only a whole phrase counts: a range, a
 // distance with no direction, or a time with no hour draws nothing. The drawings go in by visual-plan.mjs, under the film's own laws.
 import { spokenValue } from "../engine/src/story-critic.mjs";
+import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
+import { CUBIC_FEET } from "./graphics/motion-kit.mjs";
 
 export const SAID = Object.freeze({ seconds: 5, lead: 0.3, apart: 25 });
 
@@ -37,13 +39,34 @@ const SIZE = new RegExp(`\\b${ABOUT}(${BIG})feet (?:(${DOWN})|(${UP})|(${LONG}))
 const COUNTS = new RegExp(`\\b${ABOUT}(${BIG})(men|women|people|workers|survivors|passengers|children|miners|firefighters|minutes|hours|days|weeks|months|years)\\b(?! (?:ago|old|of age|a |per |past|to|before|after|earlier|later than))`, "g");
 const LEAST = Object.freeze({ people: 5, span: 4 }), MOST = Object.freeze({ people: 200, span: 100 });
 
+// A date, a distance in miles and a volume (motion-kit.mjs calpage, distance, cube). A rate ("cubic feet every second"), square miles, a
+// speed, a range and "miles of wire" are none of these.
+const MONTH = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const NTH = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"];
+const dayOf = (/** @type {string} */ w) => { const m = /^(twenty|thirty) ([a-z]+)$/.exec(w); return m ? (m[1] === "twenty" ? 20 : 30) + NTH.indexOf(m[2]) + 1 : w === "thirtieth" ? 30 : /^\d/.test(w) ? parseInt(w, 10) : NTH.indexOf(w) + 1; };
+const DATE = new RegExp(`\\b(${MONTH.join("|")}) (?:the )?((?:twenty|thirty) (?:${NTH.slice(0, 9).join("|")})|${NTH.join("|")}|thirtieth|\\d{1,2}(?:st|nd|rd|th)?\\b)(?: ((?:eighteen|nineteen|twenty) (?:${TENS}|${ONES})(?: (?:one|two|three|four|five|six|seven|eight|nine))?|1[6-9]\\d\\d|20\\d\\d)\\b)?`, "g");
+const QTY = `((?:half a|${BIG.replace(/^\(\?:an\? .*?\)\?/, "(?:an? (?=hundred|thousand|million|billion))?")}(?:point (?:(?:${ONES}) )+)?(?:and a half )?)(?:(?: ?million| ?billion) )?)`;
+const FAR = new RegExp(`\\b(?:(more than|less than|about|around|roughly|nearly|almost|over|some|at least|only|just) )?${QTY}miles(?! (?:an|per|a) )(?: (long|wide|away|offshore|upstream|downstream|inland|up the valley|down the valley|up the river|down the river))?\\b`, "g");
+const VOLUME = new RegExp(`\\b(?:(more than|less than|about|around|roughly|nearly|almost|over|some|at least|only|just) )?${QTY}(gallons|barrels|acre feet|cubic feet|cubic yards)\\b(?!(?: [a-z]+){0,6}? (?:a|per|every|each) (?:second|minute|hour|day|week|month|year)\\b)`, "g");
+const amount = (/** @type {string} */ q) => {
+  let w = q.trim(), by = 1;
+  const scale = / ?(million|billion)$/.exec(w);
+  if (scale) { by = scale[1] === "million" ? 1e6 : 1e9; w = w.slice(0, scale.index).trim(); }
+  if (w === "half a") return by / 2;
+  if (/^an?$/.test(w)) return by;
+  const half = / and a half$/.test(w); if (half) w = w.replace(/ and a half$/, "");
+  const n = value(w); // "point" is read by spokenValue
+  return Number.isFinite(n) ? Math.round((n + (half ? 0.5 : 0)) * by * 1000) / 1000 : NaN;
+};
+const roughly = (/** @type {string | undefined} */ w) => !w ? "" : /more than|over/.test(w) ? "more than" : /nearly|almost|less than/.test(w) ? (w === "less than" ? "less than" : "nearly") : /at least/.test(w) ? "at least" : /only|just/.test(w) ? "" : "about";
+
 /** @param {string} t */
 const plain = (t) => t.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(?=\d{3})/g, "$1").replace(/-/g, " ").replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
 
-/** What a sentence says that can be drawn, with where in its plain text it starts. @param {string} line @returns {{ at: number, template: "clockface" | "toscale" | "people" | "span", data: any, key: string }[]} */
+/** What a sentence says that can be drawn, with where in its plain text it starts. @param {string} line @returns {{ at: number, template: "clockface" | "toscale" | "people" | "span" | "calpage" | "distance" | "cube", data: any, key: string }[]} */
 export function saidDrawings(line) {
   const s = plain(line);
-  /** @type {{ at: number, template: "clockface" | "toscale" | "people" | "span", data: any, key: string }[]} */
+  /** @type {{ at: number, template: "clockface" | "toscale" | "people" | "span" | "calpage" | "distance" | "cube", data: any, key: string }[]} */
   const out = [];
   for (const [re, read] of CLOCKS) for (const m of s.matchAll(re)) {
     const t = read(/** @type {any} */ (m));
@@ -72,6 +95,26 @@ export function saidDrawings(line) {
     if (out.some((o) => Math.abs(o.at - Number(m.index)) < 40)) continue;
     out.push({ at: Number(m.index), template, data: { value: n, text: m[3] }, key: `${n} ${m[3]}` });
   }
+  const spoken = `(?:${ONES}|${TENS}|hundred|thousand|million|billion|point|half|\\d)`;
+  // The second half of a range or of a longer number, or a thing denied.
+  const open = (/** @type {number} */ at) => new RegExp(`(?:${spoken}(?: (?:to|or|and|by))?|\\b(?:not|never|between|every|each|per))$`).test(s.slice(0, at).trim());
+  for (const m of s.matchAll(DATE)) {
+    const month = MONTH.indexOf(m[1]) + 1, day = dayOf(m[2]), year = m[3] ? value(m[3]) : 0;
+    if (day < 1 || day > new Date(Date.UTC(year || 2000, month, 0)).getUTCDate() || /\b(not|never|until|before)$/.test(s.slice(0, m.index).trim())) continue;
+    // "They may first look at it" is no first of May.
+    if (month === 5 && !year && !/(?:^|\b(?:on|of|by|from|since|dated|and|to|in|monday|tuesday|wednesday|thursday|friday|saturday|sunday))$/.test(s.slice(0, m.index).trim())) continue;
+    out.push({ at: Number(m.index), template: "calpage", data: { month, day, ...(year >= 1600 && year <= 2100 ? { year } : {}) }, key: `date:${month}:${day}` });
+  }
+  for (const m of s.matchAll(FAR)) {
+    const miles = amount(m[2]), tail = s.slice(Number(m.index) + m[0].length);
+    if (!(miles >= 2 && miles <= 3000) || open(Number(m.index)) || /^ of /.test(tail) || (miles < 10 && /^ (?:down|deep|high|below|under|up into)\b/.test(tail))) continue;
+    out.push({ at: Number(m.index), template: "distance", data: { miles, about: roughly(m[1]), text: m[3] ?? "" }, key: `miles:${miles}` });
+  }
+  for (const m of s.matchAll(VOLUME)) {
+    const n = amount(m[2]), unit = m[3] === "acre feet" ? "acre-feet" : m[3], side = Math.cbrt(n * CUBIC_FEET[/** @type {keyof typeof CUBIC_FEET} */ (unit)]);
+    if (!(side >= 12 && side <= 12000) || open(Number(m.index))) continue;
+    out.push({ at: Number(m.index), template: "cube", data: { value: n, unit, about: roughly(m[1]) }, key: `cube:${n}:${unit}` });
+  }
   return out.sort((a, b) => a.at - b.at);
 }
 
@@ -96,7 +139,8 @@ export function saidMoments(captions) {
       for (; k < line.length - 1; k += 1) { const len = plain(String(line[k].text)).length; if (n + len > d.at) break; n += len + (len ? 1 : 0); }
       const at = Math.max(0, Number(line[k].start) - SAID.lead);
       if (out.some((o) => o.graphic.template === d.template && Math.abs(o.at - at) < SAID.apart)) continue;
-      seen.add(d.key);
+      // Nothing is drawn over the film's opening (visual-plan.mjs), so what is said there may be drawn when it is said again.
+      if (at >= MOMENT_OPEN.untilSeconds) seen.add(d.key);
       out.push({ quote: text, at, seconds: SAID.seconds, graphic: { template: d.template, data: d.data } });
     }
   }

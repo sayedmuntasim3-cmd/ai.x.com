@@ -792,6 +792,14 @@ test("a canonical plan is not repaired a second time: a part and the join render
   }
 });
 
+test("a stock clip over the size limit is asked for in its next smaller size, nothing else is", async () => {
+  const { smallerStockFile } = await import("./render-film.mjs");
+  assert.equal(smallerStockFile("https://cdn.pixabay.com/video/2026/03/04/338051_large.mp4"), "https://cdn.pixabay.com/video/2026/03/04/338051_medium.mp4");
+  assert.equal(smallerStockFile("https://cdn.pixabay.com/video/2026/03/04/338051_medium.mp4"), "https://cdn.pixabay.com/video/2026/03/04/338051_small.mp4");
+  assert.equal(smallerStockFile("https://cdn.pixabay.com/video/2026/03/04/338051_small.mp4"), "");
+  assert.equal(smallerStockFile("https://archive.org/download/x/y_large.mp4"), "");
+});
+
 test("a slow download that keeps sending is finished; a silent one is cut once and not tried again", async () => {
   const { downloadClip } = await import("./render-film.mjs");
   const { createServer } = await import("node:http");

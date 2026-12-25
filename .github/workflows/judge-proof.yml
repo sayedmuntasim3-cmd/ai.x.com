@@ -1,0 +1,46 @@
+name: Judge proof
+
+# The last look's two judges on a real GitHub runner: fetch time, disk, memory, seconds a picture, and the verdicts against
+# docs/missions/pictures10/tools/judge-sets.json. No key and no quota. Runs by hand, or when the proof itself changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/pic-d1-measure]
+    paths:
+      - ".github/workflows/judge-proof.yml"
+      - "scripts/own-models.sh"
+      - "render/frame-judge-two.mjs"
+      - "render/last-look.mjs"
+      - "docs/missions/pictures10/tools/judge-bench.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: bash .github/scripts/install.sh ffmpeg
+      - name: Fetch and start the two judges
+        run: |
+          df -h / | tail -1; free -m | head -2; nproc; grep -m1 'model name' /proc/cpuinfo
+          start=$(date +%s)
+          bash scripts/own-models.sh start brain see
+          echo "Fetch and start: $(( $(date +%s) - start )) s"
+          df -h / | tail -1; du -sh ~/.cache/zupona-own
+      - name: Judge the eye verdicts, then the last look itself on the blind set
+        run: |
+          [ -n "${ZUPONA_OWN_BRAIN_URL:-}" ] && [ -n "${ZUPONA_JUDGE_SEE_URL:-}" ] || { echo "::error::A judge did not start."; exit 1; }
+          node docs/missions/pictures10/tools/judge-bench.mjs
+          node docs/missions/pictures10/tools/judge-bench.mjs --as-timeline proof
+          start=$(date +%s)
+          node render/last-look.mjs --run proof --timeline proof/timeline.json --minutes 45
+          echo "Last look: $(( $(date +%s) - start )) s"
+          free -m
+          for p in $(pgrep -f llama-server); do grep -E 'VmPeak|VmRSS|VmHWM' /proc/$p/status; done

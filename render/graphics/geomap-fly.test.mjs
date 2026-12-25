@@ -42,3 +42,11 @@ test("a place returns in the same style every time: the drawing is a pure functi
 test("a bad coordinate is refused, never drawn somewhere else", () => {
   assert.throws(() => GEOMAP.html({ lat: 120, lon: 0 }, FRAME), /lat and lon/);
 });
+
+test("the flight lasts a share of the clip, and a map with names reaches the site in time to be read", () => {
+  const plain = GEOMAP.html(TACOMA, FRAME), named = GEOMAP.html({ ...TACOMA, span: 0.3, places: [{ lat: 47.3, lon: -122.5, name: "Town" }] }, FRAME);
+  assert.match(plain, /D\.W\[i\]\.map\(\(x\)=>x\*T\)/, "windows are shares of the clip, not seconds");
+  assert.ok(named.includes(JSON.stringify(MAP_STYLE.readWindows).slice(1, -1)));
+  assert.ok(MAP_STYLE.readWindows[2][0] + MAP_STYLE.fade <= 0.45);
+  assert.ok(MAP_STYLE.readWindows[1][1] >= MAP_STYLE.readWindows[2][0], "no empty moment between two stages");
+});
