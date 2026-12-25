@@ -2,6 +2,17 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, YouTube's own rules kept for good, and the thumbnails made again (branch `claude/adoring-hopper-fn9f79`)
+
+- **The owner's two reference thumbnails and his first upload (same day):** `storm()` gives our true photographs the references' light. The upload was
+  watched frame by frame: 35 s of lecture before any question (`YOUTUBE-RULES.md` section 4). Orders for every area: section 13.
+- **Fixed:** a title typed as the topic gave "What Really Happened at the Why 2?" (film 726's redo).
+- **Rules:** `docs/research/YOUTUBE-RULES.md`: every answer of YouTube Studio's adviser with a verdict (taken, changed, rejected, to test) against our 2,570 films. It was right on death counts (0.82) and mistakes (1.24), wrong on leaving out the structure's name (1.10).
+- **Thumbnails:** new first look, `render/thumb-panel.py`: words on a dark left side, the true failure on the right. Nine drawn from the real pictures of Teton, Deepwater and Johnstown and looked at, also at phone size.
+- **Words and titles:** eight new claims with their sentence; death counts last; the title is about the fault ("The Mistake Nobody Caught for 40 Years"). No shared word between title and thumbnail while another line exists.
+- **Wrong pictures:** 10 of 14 best moments of the Johnstown film were stock clips of other places; a stock clip is no longer the event unless its record names it. The same list feeds the opening.
+- **Not proven:** the look in a new finished film; any click.
+
 ## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
 
 - **What:** `render/cinema/` builds the real ground of an event (USGS heights and aerial photographs, public domain), puts the structure on it, computes the flood (shallow-water equations) and films it in Blender on free runners: `cinema-3d.yml`, one spec for each place in `engine/data/cinema/`. No model call, no key, no money. First place: Teton Dam, 7 shots, 47 s.
