@@ -103,7 +103,7 @@ const PAST = /** @type {Record<string, string>} */ ({ see: "Could See", notice: 
 
 /**
  * Title candidates from what the story holds, each with the line that pays it.
- * @param {{ topic: string, narration: string, dated?: { year: number } | null }} o
+ * @param {{ topic: string, narration: string, dated?: { year: number } | null, claims?: { device: string, words: string, proof: string }[] }} o `claims`: thumbClaims(narration), handed in so that no module imports itself
  * @returns {{ title: string, lift: number, rank: number, pays: string }[]} `rank` puts a title only this story could carry before the shape that fits every film
  */
 export function storyTitles(o) {
@@ -153,12 +153,24 @@ export function storyTitles(o) {
     const pair = `${sents[i]} ${sents[i + 1]}`, h = /\b(?:less than |about |only )?(\w+) (hours|minutes|days) (?:later|after|earlier|before)\b/i.exec(pair);
     if (h && t.did && known && /\b(?:inspect\w*|declared|said|pronounced|judged)\b[^.]{0,60}\b(?:safe|no danger|nothing (?:was )?wrong|normal)\b/i.test(pair)) { add(`He Called the ${Kind} Safe. ${tc(h[1])} ${tc(h[2])} Later, It Was Gone`, TITLE_LIFT.nobody + 0.1, pair); break; }
   }
-  // The toll, when the narration states it as the event's own.
+  // The fault itself, in the film's own words (25 Dec 2026, docs/research/YOUTUBE-RULES.md): over 2,570 films of the niche a title with a
+  // mistake, an error or a flaw did 1.24 times its channel's usual views and one with a death count 0.82. The structure keeps its name (1.10).
+  const fault = new Map((o.claims ?? []).map((c) => [String(c.device), c]));
+  const hid = fault.get("hidden"), fell = known && t.did ? `${t.thing} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"}` : t.isEvent ? t.name : "";
+  const tiny = hid && /^(\w+)-SIZED (\w+)$/.exec(hid.words), flaw = hid && /^THE HIDDEN (\w+)$/.exec(hid.words);
+  if (tiny && known && t.did && /\bcause/i.test(hid.proof)) add(`The ${tc(tiny[1].toLowerCase())}-Sized ${tc(tiny[2].toLowerCase())} That Broke the ${t.thing}`, TITLE_LIFT.nobody + 0.06, hid.proof);
+  if (flaw && known) add(`The Hidden ${tc(flaw[1].toLowerCase())} in the ${t.thing}`, TITLE_LIFT.why + 0.06, hid.proof);
+  if (fault.get("wrong")?.words === "A DESIGN MISTAKE" && known && t.did) add(`The Design Mistake Behind the ${fell}`, TITLE_LIFT.why + 0.2, fault.get("wrong")?.proof);
+  const missed = /^MISSED FOR (\d+) YEARS$/.exec(fault.get("missed")?.words ?? "");
+  if (missed && /\b(?:mistake|error)\b/i.test(o.narration)) add(`The Mistake Nobody Caught for ${missed[1]} Years`, TITLE_LIFT.nobody + 0.08, fault.get("missed")?.proof);
+  const told = fault.get("ahead") ?? fault.get("warned");
+  if (told && fell && told.words !== "THEY IGNORED IT") add(`The Warning Before the ${fell}`, TITLE_LIFT.why + 0.05, told.proof);
+  // The toll, when the narration states it as the event's own. Ranked under the fault and the question since 25 Dec 2026, never dropped.
   const own = (/** @type {string} */ s) => { const at = String(o.narration).indexOf(s); return at < 0 || !olderEventsLine(String(o.narration), at); };
   const tolls = sents.filter((s) => own(s) && !otherYear(s, t.year)).flatMap((s) => measuresIn(s).filter((m) => m.dim === "count" && m.value > 1 && conceptOf(s, m) === "dead" && !/\b(?:of them|among|children|crew|family|test|earlier|another)\b/i.test(s)).map((m) => ({ n: m.value, s, over: /\b(?:more than|over|at least)\s*$/i.test(s.slice(0, m.index)) })));
   const toll = tolls.sort((a, b) => b.n - a.n)[0];
   const many = toll?.over ? "More Than " : "";
-  if (toll) { add(`Why ${many}${say(toll.n)[0].toUpperCase()}${say(toll.n).slice(1)} People Died ${t.isEvent && !known ? "in" : "at"} the ${t.isEvent && !known ? t.name : t.thing}`, TITLE_LIFT.why + 0.04, toll.s); if (known && t.did) add(`The ${Kind} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"} That Killed ${many}${toll.n.toLocaleString("en-US")} People`, TITLE_LIFT.theThat, toll.s); }
+  if (toll) { add(`Why ${many}${say(toll.n)[0].toUpperCase()}${say(toll.n).slice(1)} People Died ${t.isEvent && !known ? "in" : "at"} the ${t.isEvent && !known ? t.name : t.thing}`, TITLE_LIFT.why - 0.2, toll.s); if (known && t.did) add(`The ${Kind} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"} That Killed ${many}${toll.n.toLocaleString("en-US")} People`, TITLE_LIFT.theThat - 0.2, toll.s); }
   // The question the film itself sets out to answer.
   const asked = readLines(o.narration).find((l) => l.question && l.at < 100 && l.words >= 5 && !/\b(?:it|its|this|that|these|they|them|their|he|she|his|her|we|you|there|here)\b/i.test(l.text));
   if (asked) { const q = tc(readable(asked.text).replace(/^(?:so|and|but),?\s+/i, "")); add(q.toLowerCase().includes(t.thing.toLowerCase()) ? q : `${t.name}: ${q}`, TITLE_LIFT.question + 0.02, asked.text); }

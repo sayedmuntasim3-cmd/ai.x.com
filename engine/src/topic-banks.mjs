@@ -562,7 +562,8 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["johnstown", "south fork dam", "conemaugh", "1889 flood"],
     year: "1889",
     place: "Johnstown, Pennsylvania",
-    mustSay: ["johnstown", "south fork", "conemaugh", "cambria iron", "woodvale", "clara barton", "lakebed"],
+    // "South fork" alone is half the rivers of America: the film of 24 Dec wore a Big South Fork camp site, and its bank held Virginia, Oregon and California dams.
+    mustSay: ["johnstown", "south fork dam", "south fork hunting", "south fork fishing", "south fork club", "conemaugh", "cambria iron", "woodvale", "clara barton", "lakebed"],
     // Another Johnstown; a 1950s diner postcard and a Civil War handbill that only share the name.
     refuse: ["johnstown, n.y", "johnstown, n. y", "johnstown, new york", "tops diner", "amalgamationists"],
     things: ["earthen dam", "spillway", "flood wave", "Stone Bridge", "South Fork club"],
@@ -635,6 +636,9 @@ const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype
  */
 const NOT_THE_EVENT = /\b(?:anniversary|commemoration|observance|remembers|montage|collage)\b/i;
 
+/** Libraries of made-to-sell pictures and clips. */
+const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
+
 /**
  * Whether a bank asset is this topic's own picture. A topic whose name is shared by other things (a hotel chain, a
  * common word) lists `mustSay`: the asset's OWN record (title, caption, description, source page, categories; never
@@ -660,6 +664,9 @@ export function assetOnTopic(asset, topic) {
   try { page = decodeURIComponent(page); } catch { /* a broken escape keeps the raw text */ }
   const own = [asset?.title, asset?.caption, asset?.description, page, ...(asset?.categories ?? [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
   if (refused.some((r) => own.includes(String(r).toLowerCase()))) return false;
+  // A stock library sells pictures of anywhere: "dry lakebed" drone clips of another continent were 9 of the 14 best moments of
+  // the Johnstown film (25 Dec 2026). Its picture is the event only when its record says the event's own name, never by a loose word.
+  if (must.length && STOCK_LIBRARY.test(page)) return [seed?.title, ...(seed?.aliases ?? [])].some((n) => n && own.includes(String(n).toLowerCase()));
   // A picture the event's own encyclopedia article shows (scripts/bank-wiki.mjs) need not repeat the name in its file record.
   if (!must.length || asset?.fromArticle === true || must.some((m) => own.includes(String(m).toLowerCase()))) return true;
   // A place the story shares with everyone who lives there (`placeSays`, whole words): only a dated picture of the period counts.

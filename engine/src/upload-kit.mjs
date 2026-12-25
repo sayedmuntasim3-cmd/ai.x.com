@@ -16,6 +16,7 @@
  * Pure (browser + Node): no disk, no network, no brain. A free brain may only offer extra title
  * candidates; this code has the last word, so a model's words never overrule a rule.
  */
+import { thumbClaims } from "./thumb-claims.mjs";
 import { dropYear, eventTruth, storyChapters, storyHook, storyTitles, titleIsTrue } from "./story-packaging.mjs";
 import { digitYears, joinSplitNumbers, keyNumbers, rankTitles, smallCause, stamp, thumbnailBriefs, titleMarket } from "./packaging.mjs";
 import { titleFormulas } from "./reference-prior.mjs";
@@ -452,7 +453,7 @@ export function uploadKit(o) {
   const said = scenes.map((s) => s.narration).join(" ");
   // A title is a promise: one with a year or a verb the narration does not prove never reaches the owner (engine/src/story-packaging.mjs).
   const truth = eventTruth(topic, said, o.eventDate ?? null);
-  const told = storyTitles({ topic, narration: said, dated: o.eventDate ?? null });
+  const told = storyTitles({ topic, narration: said, dated: o.eventDate ?? null, claims: thumbClaims(said) });
   // A megaproject where nothing failed is titled by how it was built, never by what went wrong.
   const built = nothingFailed(topic, said);
   const builtTitles = built && truth.name ? [`How the ${truth.name} Was Built`, `The ${truth.name}: How It Was Built`, `How Engineers Built the ${truth.name}`].filter((t) => t.length <= KIT.titleMaxChars) : [];

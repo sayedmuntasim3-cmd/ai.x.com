@@ -84,3 +84,21 @@ test("how long the thing burned is a line, only when the film says it as a fact"
   for (const no of ["The rig would burn for two days.", "The lamps burned for two days.", "It never burned for two days.", "If it burned for two days, it would sink.", "It may have burned for two days."])
     assert.ok(!said(no).some((w) => /BURNED/.test(w)), no);
 });
+
+test("the fault itself is a line (25 Dec): said as a fact, of this thing, never of another", () => {
+  const said = (text) => thumbClaims(text).map((c) => c.words);
+  for (const [text, words] of [
+    ["The plates were on the drawings for anyone to check. For forty years, nobody did.", "MISSED FOR 40 YEARS"],
+    ["The warnings were ignored for eight years.", "IGNORED 8 YEARS"],
+    ["Its two control pods had both been wired wrongly.", "WIRED WRONG"],
+    ["It was a design error, made in the nineteen sixties.", "A DESIGN MISTAKE"],
+    ["The bridge carried traffic with critical plates that were too thin.", "TOO THIN"],
+    ["The cause turned out to be a crack smaller than a grain of rice, in a place no inspector could see.", "RICE-SIZED CRACK"],
+    ["You will understand the hidden flaw in the rock.", "THE HIDDEN FLAW"],
+    ["Woodvale, a town of mill families, had no warning at all.", "NO WARNING"],
+  ]) assert.ok(said(text).includes(words), `${text} -> ${said(text).join(" | ")}`);
+  for (const no of ["The cause was different, a set of steel plates that were too thin.", "If the plates were too thin, it would bend.", "The pods were not wired wrongly.", "They had almost no warning.", "Imagine a hidden crack in the steel."])
+    assert.deepEqual(said(no).filter((w) => /THIN|WRONG|WARNING|HIDDEN/.test(w)), [], no);
+  // The builders were warned, one town was not: the two lines side by side would call each other a lie.
+  assert.ok(!said("The engineer had warned the owners that the dam was unsafe. Woodvale had no warning at all.").includes("NO WARNING"));
+});

@@ -243,3 +243,11 @@ test("a company's own guilty plea is the finding behind the word (Deepwater film
   for (const line of ["BP agreed to plead guilty to criminal charges", "Transocean agreed to a four hundred million dollar criminal plea"]) { assert.match(line, ACCUSATION); assert.match(line, FOUND_BY); }
   assert.doesNotMatch("The company was criminal", FOUND_BY);
 });
+
+test("the title is about the fault before it is about the dead, and each has its sentence (25 Dec)", () => {
+  const says = ["On August 1, 2007, the I-35W Bridge collapsed into the river in Minneapolis.", "Thirteen people died.", "It was a design error, made when the bridge was being designed.", "The plates were on the drawings for anyone to check.", "For forty years, nobody did.", "How could a mistake like that survive?"];
+  const k = uploadKit({ topic: "I-35W Bridge", scenes: says.map((narration, i) => ({ sc: `S${i}`, start: i * 20, end: (i + 1) * 20, narration })), durationSeconds: 120 });
+  assert.equal(k.titles[0], "The Mistake Nobody Caught for 40 Years", k.titles.join(" | "));
+  const dead = k.titles.findIndex((t) => /Died|Killed/.test(t)), fault = k.titles.indexOf("The Design Mistake Behind the I-35W Bridge Collapse");
+  assert.ok(fault >= 0 && (dead < 0 || dead > fault), k.titles.join(" | "));
+});
