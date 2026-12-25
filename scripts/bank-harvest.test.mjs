@@ -683,3 +683,13 @@ test("another structure of the story cannot drown a subject that has pictures of
   const poor = [...own.slice(0, 5), ...other];
   assert.equal(capElsewhere(poor), 0, "a subject with little of its own keeps them");
 });
+
+test("Teton's report pictures: their own wall, a sideways page marked for turning", async () => {
+  const topic = BANK_TOPICS.find((t) => t.id === "teton-dam");
+  const assets = pickAssets({ ...topic, picks: await reportPicks("teton-dam") });
+  assert.ok(assets.length >= 50);
+  assert.equal(new Set(assets.map((a) => a.id)).size, assets.length);
+  for (const a of assets) assert.ok(assetOnTopic(a, topic), a.title);
+  assert.ok(assets.some((a) => /#page=413&turn=90$/.test(a.fileUrl)));
+  assert.ok(assets.some((a) => /#page=412$/.test(a.fileUrl)), "an upright page is not turned");
+});

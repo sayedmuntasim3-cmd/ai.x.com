@@ -686,3 +686,6 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
+
+## 25 Dec 2026: Picture Down 10 (stored banks)
+Cut bank builds are now weighed by usable pictures; newspaper search capped at 6 min; kinds refused after looking at 48 pictures of each live bank; 53 Teton report pictures added. No upload, no film has used them. Notes: docs/missions/pictures10/d10.md.

@@ -1,6 +1,121 @@
 {
  "_": "Photographs and figures cut out of public-domain government reports, per topic id. Each was looked at before it was listed. figures: [PDF page, crop x0 y0 x1 y1 as parts of the page, caption].",
  "topics": {
+  "teton-dam": [
+   {
+    "doc": "https://archive.org/download/failureoftetonda00teto/failureoftetonda00teto.pdf",
+    "item": "https://archive.org/details/failureoftetonda00teto",
+    "agency": "US Bureau of Reclamation",
+    "report": "Failure of Teton Dam: A Report of Findings, US Department of the Interior Teton Dam Failure Review Group (1977)",
+    "rights": "US Department of the Interior report (US government work)",
+    "year": "1975",
+    "figures": [
+     [411, [0.102, 0.023, 0.903, 0.9], "The right key trench of Teton Dam and a soil stockpile during construction, July 1973", 90],
+     [412, [0.065, 0.083, 0.947, 0.886], "The grout cap in the cutoff trench of Teton Dam, looking toward the right abutment, October 1973"],
+     [413, [0.096, 0.032, 0.889, 0.905], "Workers washing the rhyolite in the bottom of the Teton Dam cutoff trench, October 1973", 90],
+     [414, [0.092, 0.042, 0.893, 0.914], "Cracked rhyolite in the bottom of the Teton Dam cutoff trench, October 1973", 90],
+     [415, [0.096, 0.037, 0.893, 0.919], "Cleanup on a rock bench below the conveyor tower at Teton Dam, April 1974", 90],
+     [416, [0.092, 0.032, 0.889, 0.91], "Workers on a rock bench below the conveyor tower at Teton Dam, April 1974", 90],
+     [417, [0.096, 0.028, 0.889, 0.91], "The cutoff trench of Teton Dam under construction, April 1974", 90],
+     [418, [0.092, 0.032, 0.893, 0.905], "Pumping water out of the Teton Dam cutoff trench during high water, June 1974", 90],
+     [419, [0.096, 0.032, 0.893, 0.905], "A worker washing fine material into cracks between rocks at Teton Dam, July 1972", 90],
+     [420, [0.086, 0.032, 0.886, 0.91], "Grout leaking out of cracks in the rock of the right abutment of Teton Dam, July 1974", 90],
+     [421, [0.092, 0.037, 0.889, 0.91], "Placing the soil core of Teton Dam, July 1974", 90],
+     [422, [0.089, 0.032, 0.893, 0.914], "A hydraulic hammer and Morrison-Knudsen truck at the rock wall of Teton Dam, July 1974", 90],
+     [423, [0.099, 0.037, 0.899, 0.914], "A loader working against the rock of the right abutment of Teton Dam, October 1974", 90],
+     [424, [0.092, 0.032, 0.893, 0.914], "An open joint in the rock of the right abutment of Teton Dam, waiting to be grouted, November 1974", 90],
+     [425, [0.092, 0.046, 0.886, 0.914], "A laborer compacting core soil against the right abutment rock at Teton Dam, November 1973", 90],
+     [426, [0.092, 0.032, 0.889, 0.91], "A loaded dump truck compacting the core next to the rock face at Teton Dam, May 1975", 90],
+     [427, [0.092, 0.023, 0.889, 0.9], "A laborer compacting core soil against the left abutment rock at Teton Dam, May 1975", 90],
+     [428, [0.092, 0.051, 0.893, 0.924], "Workers cleaning the rock face of the right key trench of Teton Dam, June 1975", 90]
+    ]
+   },
+   {
+    "doc": "https://archive.org/download/failureoftetonda00teto/failureoftetonda00teto.pdf",
+    "item": "https://archive.org/details/failureoftetonda00teto",
+    "agency": "US Bureau of Reclamation",
+    "report": "Failure of Teton Dam: A Report of Findings, US Department of the Interior Teton Dam Failure Review Group (1977)",
+    "rights": "US Department of the Interior report (US government work)",
+    "year": "1976",
+    "figures": [
+     [57, [0.182, 0.05, 0.767, 0.388], "Clear water seeping from the canyon wall about 1,300 feet downstream of Teton Dam, June 3, 1976"],
+     [57, [0.186, 0.531, 0.772, 0.876], "Clear water flowing from the rock about 1,500 feet downstream of Teton Dam, June 3, 1976"],
+     [179, [0.132, 0.06, 0.916, 0.873], "The Teton Dam site on the Teton River before construction, from the air, October 1968, with the planned works drawn on", 90],
+     [185, [0.093, 0.158, 0.882, 0.645], "The right abutment of Teton Dam from the air with the key trench emptied, November 1976"],
+     [194, [0.116, 0.089, 0.924, 0.507], "The rhyolite canyon wall at the right abutment of Teton Dam from the air, June 1976"],
+     [195, [0.097, 0.122, 0.891, 0.49], "The right abutment of Teton Dam and the remaining embankment from the air, June 1976"],
+     [197, [0.278, 0.086, 0.692, 0.474], "An open fissure about two feet wide in the rhyolite near Teton Dam"],
+     [745, [0.238, 0.086, 0.789, 0.381], "Exploration trenches dug through what was left of Teton Dam"],
+     [745, [0.178, 0.514, 0.789, 0.852], "Investigators at the grout cap in a trench across the Teton Dam key trench"],
+     [746, [0.206, 0.076, 0.831, 0.374], "Removing core soil from the Teton Dam key trench by crane after the failure"],
+     [746, [0.316, 0.491, 0.721, 0.829], "Investigators taking soil block samples at Teton Dam after the failure"]
+    ]
+   },
+   {
+    "doc": "https://archive.org/download/reporttousdepart00inde/reporttousdepart00inde.pdf",
+    "item": "https://archive.org/details/reporttousdepart00inde",
+    "agency": "US Bureau of Reclamation",
+    "report": "Report to the US Department of the Interior and State of Idaho on Failure of Teton Dam, Independent Panel (1976)",
+    "rights": "Printed by the US Government Printing Office, 1976, without a copyright notice",
+    "year": "1975",
+    "figures": [
+     [412, [0.09, 0.107, 0.957, 0.61], "Teton Dam embankment under construction, April 1975"],
+     [413, [0.065, 0.101, 0.931, 0.601], "Teton Dam embankment under construction, May 1975"],
+     [414, [0.086, 0.126, 0.957, 0.626], "Teton Dam embankment under construction, May 1975, seen across the fill"],
+     [415, [0.06, 0.117, 0.923, 0.617], "Teton Dam embankment under construction, June 1975"],
+     [416, [0.09, 0.12, 0.953, 0.62], "Teton Dam embankment under construction, July 1975"],
+     [417, [0.065, 0.114, 0.918, 0.61], "Teton Dam embankment under construction, July 1975, seen from above"]
+    ]
+   },
+   {
+    "doc": "https://archive.org/download/reporttousdepart00inde/reporttousdepart00inde.pdf",
+    "item": "https://archive.org/details/reporttousdepart00inde",
+    "agency": "US Bureau of Reclamation",
+    "report": "Report to the US Department of the Interior and State of Idaho on Failure of Teton Dam, Independent Panel (1976)",
+    "rights": "Printed by the US Government Printing Office, 1976, without a copyright notice",
+    "year": "1976",
+    "figures": [
+     [101, [0.211, 0.119, 0.757, 0.433], "The grout cap of Teton Dam exposed after the failure"],
+     [101, [0.206, 0.535, 0.752, 0.85], "The broken grout cap of Teton Dam with a ladder at the open fracture"],
+     [102, [0.215, 0.11, 0.77, 0.427], "Vertical joints crossing the line where the Teton Dam grout cap is missing"],
+     [102, [0.298, 0.51, 0.695, 0.897], "A two-inch open fracture crossing the Teton Dam grout cap line"],
+     [157, [0.184, 0.063, 0.78, 0.48], "Flat and upright joints in the right canyon wall at Teton Dam after the failure"],
+     [157, [0.157, 0.57, 0.802, 0.883], "Layers of volcanic tuff upstream of Teton Dam after the failure"],
+     [158, [0.207, 0.113, 0.802, 0.433], "Slab-like broken rock in the right key trench of Teton Dam after the failure"],
+     [158, [0.279, 0.567, 0.735, 0.855], "The joint pattern in the right canyon wall upstream of the Teton Dam key trench"],
+     [161, [0.189, 0.12, 0.793, 0.436], "The canyon downstream of Teton Dam after the failure, with upright joints in the right wall"],
+     [161, [0.292, 0.526, 0.69, 0.843], "Where flat joints turn upright in the canyon wall at Teton Dam"],
+     [179, [0.283, 0.11, 0.739, 0.386], "An opening in the upper right wall of Teton Canyon upstream of Teton Dam"],
+     [179, [0.283, 0.513, 0.739, 0.789], "A joint in the right wall of Teton Canyon upstream of Teton Dam"],
+     [239, [0.081, 0.138, 0.922, 0.902], "The right abutment excavation and foundation of Teton Dam during construction"]
+    ]
+   },
+   {
+    "doc": "https://archive.org/download/reporttousdepart00inde/reporttousdepart00inde.pdf",
+    "item": "https://archive.org/details/reporttousdepart00inde",
+    "agency": "US Bureau of Reclamation",
+    "report": "Report to the US Department of the Interior and State of Idaho on Failure of Teton Dam, Independent Panel (1976)",
+    "rights": "Printed by the US Government Printing Office, 1976, without a copyright notice",
+    "year": "1976",
+    "figures": [
+     [30, [0.04, 0.04, 0.96, 0.94], "Location map of Teton Dam, Rexburg and the Teton River"],
+     [41, [0.03, 0.04, 0.97, 0.95], "Map of the area flooded by the Teton Dam failure, from Teton to Blackfoot"],
+     [47, [0.02, 0.03, 0.98, 0.96], "Plan of Teton Dam showing the springs and leaks of June 3 to 5, 1976"],
+     [49, [0.02, 0.03, 0.98, 0.96], "Cross section of Teton Dam along the path of the failure"]
+    ]
+   },
+   {
+    "doc": "https://pubs.usgs.gov/of/1977/0765/report.pdf",
+    "item": "https://pubs.usgs.gov/publication/ofr77765",
+    "agency": "US Army Corps of Engineers",
+    "report": "The flood in southeastern Idaho from the Teton Dam failure of June 5, 1976, USGS Open-File Report 77-765",
+    "rights": "US Geological Survey report; photograph courtesy of the US Army Corps of Engineers (US government work)",
+    "year": "1976",
+    "figures": [
+     [4, [0.1, 0.076, 0.906, 0.843], "Floodwater flowing through the collapsed Teton Dam, June 6, 1976, from the air"]
+    ]
+   }
+  ],
   "silver-bridge": [
    {
     "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-c115-4ef8-e053-411ac80adeb3/content",

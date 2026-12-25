@@ -718,9 +718,9 @@ const PDF_PAGE = /#page=(\d+)/;
  */
 export async function reportPicks(topicId, data) {
   const docs = (data ?? JSON.parse(await readFile(REPORT_PICTURES, "utf8"))).topics?.[topicId] ?? [];
-  return docs.flatMap((/** @type {any} */ d) => d.figures.map((/** @type {any[]} */ [page, crop, caption], /** @type {number} */ i) => [
+  return docs.flatMap((/** @type {any} */ d) => d.figures.map((/** @type {any[]} */ [page, crop, caption, turn], /** @type {number} */ i) => [
     `${topicId}-p${createHash("sha1").update(`${d.doc} ${page} ${crop}`).digest("hex").slice(0, 10)}`,
-    `${d.doc}#page=${page}`, `${d.item}#page=${page}&n=${i + 1}`, d.year, crop, caption, `${caption}. ${d.report}, page ${page} of the PDF.`, d.agency,
+    `${d.doc}#page=${page}${turn === 90 ? "&turn=90" : ""}`, `${d.item}#page=${page}&n=${i + 1}`, d.year, crop, caption, `${caption}. ${d.report}, page ${page} of the PDF.`, d.agency,
   ]));
 }
 
@@ -732,7 +732,11 @@ async function renderPage(url, dir, name, stats) {
   await run("pdftoppm", ["-f", page, "-l", page, "-singlefile", "-jpeg", "-jpegopt", "quality=92", "-scale-to", "3200", pdf, out], { timeout: 180_000 });
   const buf = await readFile(`${out}.jpg`);
   await rm(`${out}.jpg`, { force: true });
-  return buf;
+  // A photograph printed sideways is stood upright (a quarter turn clockwise) before its crop.
+  if (!url.includes("&turn=90")) return buf;
+  const turned = await cropImage(buf, "transpose=1", { maxBytes: MAX_SOURCE_BYTES });
+  if (!turned) throw new Error("the page could not be turned");
+  return turned.buf;
 }
 
 /**
