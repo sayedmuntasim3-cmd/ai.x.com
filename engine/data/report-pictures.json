@@ -280,6 +280,33 @@
    }
   ],
   "old-river-control": [
+      {
+        "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-7069-4ef8-e053-411ac80adeb3/content",
+        "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-617d-4ef8-e053-411ac80adeb3",
+        "agency": "US Army Engineer Waterways Experiment Station",
+        "report": "Maintenance and Preservation of Concrete Structures, Report 2: Repair of Erosion-Damaged Structures (1980)",
+        "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+        "year": "1976",
+        "figures": [
+          [26, [0.216, 0.055, 0.872, 0.363], "Grout mixers and a pump on the bridge of the Old River Low Sill structure during the stilling basin repair, 1976"],
+          [26, [0.27, 0.408, 0.81, 0.842], "Grout mixer trucks on a barge repairing the stilling basin of the Old River Low Sill structure, 1976"]
+        ]
+      },
+      {
+        "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-9a62-4ef8-e053-411ac80adeb3/content",
+        "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-8757-4ef8-e053-411ac80adeb3",
+        "agency": "US Army Engineer Waterways Experiment Station",
+        "report": "Old River Control Auxiliary Structure: Hydraulic Model Investigation (1988)",
+        "rights": "US Army Corps of Engineers report; ERDC library: approved for public release, distribution unlimited",
+        "year": "1988",
+        "figures": [
+          [40, [0.208, 0.085, 0.865, 0.417], "A scale model of the Old River Control Auxiliary Structure in the laboratory"],
+          [42, [0.208, 0.082, 0.861, 0.414], "A model towboat at the scale model of the Old River Control Auxiliary Structure"],
+          [42, [0.208, 0.503, 0.861, 0.835], "Water streaming into the gates of the Old River Control Auxiliary Structure model"],
+          [45, [0.04, 0.04, 0.96, 0.96], "Plan of the Old River Control Auxiliary Structure beside the Old River Low Sill structure"],
+          [47, [0.04, 0.04, 0.96, 0.96], "Section of the Old River Control Auxiliary Structure and one of its gates"]
+        ]
+      },
    {
     "doc": "https://erdc-library.erdc.dren.mil/server/api/core/bitstreams/81b728f8-b342-4ef8-e053-411ac80adeb3/content",
     "item": "https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3",
@@ -340,7 +367,15 @@
     "figures": [
      [1, [0.231, 0.445, 0.933, 0.808], "The Old River Low Sill structure and its gantry crane in recent years"],
      [31, [0.176, 0.42, 0.824, 0.7], "Building the rock dike at the Old River Low Sill structure from the air, 18 April 1973"],
-     [32, [0.224, 0.4, 0.776, 0.727], "Rock being placed in front of the Old River Low Sill structure, 18 May 1973"]
+     [32, [0.224, 0.4, 0.776, 0.727], "Rock being placed in front of the Old River Low Sill structure, 18 May 1973"],
+          [15, [0.186, 0.142, 0.812, 0.473], "Map of the Old River Control Structure: the channels and the 70 and 30 percent split"],
+          [33, [0.175, 0.145, 0.825, 0.5], "Plan of the rock and stone placed in the forebay of the Old River Low Sill structure after the 1973 flood"],
+          [34, [0.19, 0.13, 0.81, 0.41], "The limits of the scour hole under the Old River Low Sill structure, 1973"],
+          [36, [0.18, 0.37, 0.81, 0.73], "The steel piles the Old River Low Sill structure stands on: layout and section"],
+          [37, [0.175, 0.145, 0.825, 0.42], "Section through the Old River Low Sill structure showing the scour hole, the rock and the piles"],
+          [37, [0.175, 0.56, 0.825, 0.835], "How deep the scour hole was in front of the gates of the Old River Low Sill structure, 1973"],
+          [38, [0.175, 0.39, 0.82, 0.66], "Where borings were drilled to find the void under the Old River Low Sill structure"],
+          [45, [0.184, 0.185, 0.818, 0.55], "The piles of the Old River Low Sill structure left bare by the scour, coloured by depth"]
     ]
    },
    {

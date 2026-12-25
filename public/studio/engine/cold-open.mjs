@@ -64,6 +64,13 @@ function oldRiverOpening(o,said="") {
     /\b(?:1973|nineteen seventy[- ]three)\b/i.test(`${topic} ${said} ${o.narrationAt?.(0,90)??""}`);
 }
 
+// A concrete evacuation line calls for human-scale evidence when it is
+// available. A satellite view of a spill is geography, not a survivor rescue.
+const RESCUE_LINE = /\b(?:survivors?|rescu\w*|lifeboats?|evacuat\w*|escaped (?:by|from|through|into)|jumped (?:from|off|overboard|into the sea))\b/i;
+const RESCUE_SOURCE = /\b(?:hoist\w*|survivor rescue|rescue helicopter|rescuing|rescue of|survivor (?:from|to safety))\b/i;
+/** Actual 722 bank replay contains dated response and press footage in the first minute. @param {any} o */
+function deepwaterOpening(o){return /deepwater[ -]horizon|macondo/i.test(String(o.topic??o.moments?.topic??""));}
+
 /** An event's source can name the correct accident but depict a different phase.
  * 722 replay: a controlled oil fire weeks later was promoted into the explosion.
  * Reuse the shared aftermath classifier and demand the specific operation be
@@ -77,14 +84,29 @@ function phaseFits(source, shot, o) {
   // boats, while the second caption sentence merely described the old blaze.
   const record = (o.records??[]).find((/** @type {any} */ r)=>r?.url===source.url || r?.mediaUrl===source.url);
   const primary = String(record?.caption ?? source.caption ?? "").split(/(?<=[.!?])\s+|;/)[0] ?? "";
+  if (said.trim() && RESCUE_SOURCE.test(title) && !RESCUE_LINE.test(said)) return false;
+  if (RESCUE_LINE.test(said) && !/\b(?:satellite|space[- ]based|orbital|oil slick|spill extent|pollution)\b/i.test(said) &&
+      (/\b(?:satellite|space[- ]based|orbital|MODIS)\b/i.test(`${title} ${primary}`) ||
+        (/\b(?:oil spill|oil slick)\b/i.test(title) && !/\b(?:rig|burning|fire|crew|survivors?|rescu\w*|lifeboats?|evacuat\w*)\b/i.test(title)))) return false;
   if (/\b(?:response boats?|clean(?:ing)? up oil|skimming oil|oil slick|controlled (?:oil )?(?:fire|burn)|spill response|clean[- ]up crews?)\b/i.test(primary) &&
     !/\b(?:oil spill|oil slick|clean\w*|response|skimm\w*|controlled (?:oil )?(?:fire|burn))\b/i.test(said)) return false;
   // Deepwater run 722: a NASA image of the ongoing leak in May was titled
   // "Explosion, Leak..." but is not an April rig-fire or warning picture.
   // A recorded later response image is only allowed under that later context.
-  if (/deepwater horizon|macondo/i.test(String(o.topic??o.moments?.topic??"")) &&
+  if (deepwaterOpening(o) &&
     /\b(?:2010[-/](?:0?[5-9]|10|11|12)[-/]\d{1,2}|(?:May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+2010)?)/i.test(title) &&
     !/\b(?:oil spill|oil slick|spill response|leak continued|ongoing leak|clean\w*|response|relief wells?|static kill|top kill|controlled (?:oil )?(?:fire|burn)|flaring|burning gas)\b/i.test(said)) return false;
+  // Current full 722 replay selected satellite spill animation and a press briefing
+  // under the April drill-floor blowout, then oil skimmers under the burning rig.
+  // Explicit titles are enough to reject known mismatches even when the
+  // selected video record has no separate caption in the timeline.
+  if(deepwaterOpening(o)){
+    const namedSource=`${title} ${primary}`;
+    const spillContext=/\b(?:oil spill|oil slick|spilled oil|marine spill|spill extent|satellite|space[- ]based|clean\w*|response|skimm\w*|boom|pollution|surface oil)\b/i.test(said);
+    const genericSpill=/\b(?:gulf of mexico oil spill|oil spill short video)\b/i.test(title)&&!/\b(?:rig on fire|burning rig|rescue|survivors?)\b/i.test(title);
+    if((genericSpill||/\b(?:oil skimmer|skimming oil|oily water|skimming boom|skimmer head|oil cleanup|spill cleanup)\b/i.test(namedSource))&&!spillContext)return false;
+    if(/\b(?:Robert Gibbs|press briefing|press conference|take your questions)\b/i.test(namedSource)&&!/\b(?:Robert Gibbs|press briefing|press conference|press secretary|media questions)\b/i.test(said))return false;
+  }
   // Actual Old River live bank (25 Dec): the moving excerpts show the
   // 2011 Mississippi flood, not the 1973 Low Sill emergency. The date in a
   // report's metadata may be its publication date, so use the source's own
@@ -186,7 +208,8 @@ function fitShortOpeningMoments(video,o) {
     if(m.kind!=="video" || !(Number(m.score)>=MOMENT.sure) || !(Number(m.width)>=MOMENT_OPEN.minWidth) ||
        !ownEvent(m,o,true) || NOT_THE_EVENT.test(String(m.title??""))) return false;
     const primary=String(m.caption??m.title??"").split(/(?<=[.!?])\s+|;/)[0]??"";
-    return /\b(?:burning|on fire|flames?|collapsed?|collapsing|breach\w*|flooding|wreckage|crash\w*|rescu\w*|evacuat\w*|survivors?)\b/i.test(primary) &&
+    const directSmoke = /\bsmoke\b[^.!?]{0,100}\b(?:rig|platform|structure|building|vessel|ship|bridge|dam)\b/i.test(primary) && !/\b(?:controlled (?:oil )?(?:fire|burn)|cleanup|oil slick|oil sheen|gas flare|flaring gas)\b/i.test(primary);
+    return (/\b(?:burning|on fire|flames?|collapsed?|collapsing|breach\w*|flooding|wreckage|crash\w*|rescu\w*|evacuat\w*|survivors?)\b/i.test(primary) || directSmoke) &&
       !/\b(?:controlled (?:oil )?(?:fire|burn)|flaring gas|gas flare|oil slick|oil sheen|oil skimmer|cleanup|clean[- ]up|memorial|press conference|emergency response efforts)\b/i.test(primary);
   }).sort((/** @type {any} */ a,/** @type {any} */ b)=>Number(b.rank??b.score)-Number(a.rank??a.score));
   const slot=(/** @type {any} */ v,/** @type {number} */ start,/** @type {number} */ frames)=>({...v,start,end:start+frames/fps,frames});
@@ -287,7 +310,7 @@ function repairOpeningPhases(video, o) {
   // 705 actual: unrelated Prado Dam at 28.9s, Bonnet Carré at 43.6s,
   // and Swift River, Massachusetts at 83.7s. Extend only this evidenced
   // historical opening's phase screen, not every film's edit window.
-  const opening = video.filter((v) => Number(v.start) < (historicalOpening?90:15));
+  const opening = video.filter((v) => Number(v.start) < (historicalOpening?90:deepwaterOpening(o)?60:15));
   const used = new Set(opening.flatMap((v) => [v.url,v.backdrop]).filter(Boolean));
   // Existing picked photos are evidence only when their own record names the
   // event, not when the old narration just happened to say "explosion".
@@ -415,7 +438,14 @@ function openOnMoments(video, moments, o) {
     if (!v || !queue.length || done.length >= MOMENT_OPEN.max) continue;
     const need = Number(v.end) - Number(v.start);
     if (!Number.isFinite(need) || need <= 0) continue;
-    const pick = queue.findIndex((/** @type {any} */ m) => phaseFits(m, v, o) && (m.kind === "image" || momentWindow(m, need) !== null));
+    const fits=(/** @type {any} */ m)=>phaseFits(m,v,o)&&(m.kind==="image"||momentWindow(m,need)!==null);
+    const spoken=String(o.narrationAt?.(Number(v.start),Number(v.end))??v.brief??"");
+    // Actual 722 replay: the real survivor hoist was available but the first
+    // seconds of the rescue line got a black-smoke view because rank won.
+    // Use the already verified human-scale moving source first on that line,
+    // not for the later question about a warning or a fact about the well.
+    const humanPick=RESCUE_LINE.test(spoken)?queue.findIndex((/** @type {any} */ m)=>m.kind==="video"&&RESCUE_SOURCE.test(String(m.title??""))&&fits(m)):-1;
+    const pick=humanPick>=0?humanPick:queue.findIndex(fits);
     if (pick < 0) continue;
     const m = queue.splice(pick, 1)[0], moving = m.kind === "video";
     const sourceIn = moving ? /** @type {number} */ (momentWindow(m, need)) : 0;

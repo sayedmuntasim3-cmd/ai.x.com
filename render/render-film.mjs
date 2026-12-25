@@ -59,6 +59,7 @@ import { unmarkedStock } from "../engine/src/logo-source.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../engine/src/voice-moments.mjs";
 import { spawn, execFile } from "node:child_process";
+import { finished } from "node:stream/promises";
 import { createHash } from "node:crypto";
 import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
@@ -506,7 +507,10 @@ export function notMediaType(v) {
 export async function streamToFile(res, file, cap, onData) {
   if (!res.body) throw new Error("the answer has no body");
   const out = createWriteStream(file);
-  out.on("error", () => {});
+  // Settles once, when the file is written and closed or when writing it failed, however early: a full disk used to leave the wait for
+  // "drain" or "close" unanswered for ever, with nothing left to keep the process alive, and a plan ended in the middle (exit 13).
+  const written = finished(out);
+  written.catch(() => {});
   let n = 0;
   try {
     const reader = res.body.getReader();
@@ -516,12 +520,15 @@ export async function streamToFile(res, file, cap, onData) {
       onData?.();
       n += value.length;
       if (n > cap) { await reader.cancel(); throw Object.assign(new Error(`the file is over the ${cap / 1e6} MB limit`), { fatal: true }); }
-      if (!out.write(value)) await new Promise((r) => out.once("drain", r));
+      if (!out.write(value)) await Promise.race([new Promise((r) => out.once("drain", r)), written]);
+      if (out.errored) await written;
     }
-    await new Promise((r, j) => { out.once("error", j); out.end(r); });
+    out.end();
+    await written;
     return n;
   } catch (e) {
-    await new Promise((r) => { out.once("close", r); out.destroy(); });
+    out.destroy();
+    await written.catch(() => {});
     try { unlinkSync(file); } catch { /* nothing to remove */ }
     throw e;
   }

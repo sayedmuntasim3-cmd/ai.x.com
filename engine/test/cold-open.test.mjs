@@ -278,3 +278,35 @@ test("historical Old River: replace a wrong ordinary place-titled photo and a wr
   assert.equal(r.video[1].backdrop,records[2].url);assert.equal(r.video[1].text,"50 feet");assert.equal(r.video[1].counter,true);
   assert.deepEqual(r.phaseUnverified,[]);
 });
+
+test("actual new-bank 722 rescue opening prefers the verified survivor source over rank and space-based spill footage",()=>{
+  const satellite=shot("s",0,2.067,{frames:62,coldOpen:false,sourceTitle:"Gulf of Mexico Oil Spill",url:"https://archive.org/satellite.mp4",licence:"PD",sourceIn:0});
+  const q=shot("q",7.6,13.033,{frames:163,sourceTitle:"Coast Guard hoists a survivor from a ship near the burning Deepwater Horizon",url:"https://archive.org/hoist-current.mp4",licence:"PD"});
+  const fire={id:"fire",kind:"video",title:"Black smoke hides the burning Deepwater Horizon rig",page:"https://www.dvidshub.net/video/315073",url:"https://archive.org/fire.mp4",licence:"PD",width:960,seconds:5,at:2,score:1,rank:0.95};
+  const rescue={...fire,id:"rescue",title:"Coast Guard hoists a survivor from a ship near the burning Deepwater Horizon",page:"https://www.dvidshub.net/video/315069",url:"https://archive.org/rescue.mp4",rank:0.85};
+  const photo={...fire,id:"photo",kind:"image",title:"Deepwater Horizon rig on fire",url:"https://archive.org/rig.jpg",width:1280,score:0.95};
+  const o={topic:"Deepwater Horizon",fps:30,records:[{url:satellite.url,caption:"This short video reveals a space-based view of the burning oil rig, the spill, and the location through April 1, 2011."}],moments:{moments:[fire,rescue,photo]},narrationAt:(a)=>a<7.6?"More than a hundred survivors escaped by lifeboat.":"How did experienced people read a warning and talk themselves out of it?"};
+  const r=coldOpen([satellite,q],o);assert.equal(r.video[0].url,rescue.url);assert.equal(r.video[0].frames,62);assert.notEqual(r.video[1].url,rescue.url);assert.equal(r.phaseUnverified.length,0);
+  const absent=coldOpen([{...satellite,coldOpen:true}],{...o,moments:{moments:[]}});assert.deepEqual(absent.phaseUnverified.map(x=>x.id),["s"]);
+  const contextual=coldOpen([{...satellite,coldOpen:true}],{...o,moments:{moments:[]},narrationAt:()=>"Satellite images showed the oil slick spreading on the Gulf."});assert.equal(contextual.phaseUnverified.length,0);
+});
+
+test("fresh decoded 722 moments: own black smoke on the rig and flames fill exact short opening windows",()=>{
+  const still=shot('photo',62/30,228/30,{frames:166,still:true,coldOpen:true,sourceTitle:'Deepwater Horizon rig on fire',sourcePageUrl:'https://archive.org/details/photo',licence:'PD'});
+  const m=(id,title,caption,at,seconds)=>({id,kind:'video',title,caption,page:'https://archive.org/details/'+id,url:'https://archive.org/'+id+'.mp4',width:960,score:1,rank:0.9,at,seconds,licence:'PD'});
+  const smoke=m('smoke','Smoke column over the Deepwater Horizon, a ship passing','A column of black smoke stands over the Deepwater Horizon rig as a supply ship passes, 21 April 2010.',1.001,5.005);
+  const flames=m('flames','Flames inside the smoke of the Deepwater Horizon fire','Flames show through the smoke of the Deepwater Horizon rig as the fire goes on, 21 April 2010.',3.003,5.005);
+  const unrelated=m('controlled','Deepwater Horizon controlled oil burn','Smoke from a controlled oil burn in the Gulf of Mexico, after the rig sank.',1.001,5.005);
+  const r=coldOpen([still],{fps:30,topic:'Deepwater Horizon oil spill 2010',narrationAt:()=> 'Some survivors jumped from the burning rig into the sea.',moments:{moments:[unrelated,smoke,flames]}});
+  assert.equal(r.video.reduce((n,v)=>n+v.frames,0),166);assert.equal(r.video.length,2);assert.deepEqual(r.video.map(v=>v.url),[smoke.url,flames.url]);assert.ok(r.video.every(v=>!v.still));assert.equal(r.phaseUnverified.length,0);
+});
+
+test("actual full 722 first minute refuses spill animation/press briefing under April drill floor and skimmer under burning rig",()=>{
+  const a=shot('sat',13.033,19,{sourceTitle:'Gulf of Mexico Oil Spill Short Video',licence:'PD',coldOpen:true});
+  const b=shot('press',19,24.967,{sourceTitle:'Robert Gibbs To Take Your Questions on BP Oil Spill',licence:'PD'});
+  const c=shot('skim',31.4,37.6,{sourceTitle:'A Coast Guard cutter skimming oil off the coast, June 2010',licence:'PD'});
+  const later=shot('allowed',45.2,52.9,{sourceTitle:'Oily water swirls into a skimmer',licence:'PD'});
+  const narrationAt=(a)=>a<25?'At about nine forty-five on April twentieth, mud began shooting out of the drill floor.':a<40?'The rig burned for two days and sank into water a mile deep.':'It became the largest marine oil spill in American history.';
+  const r=coldOpen([a,b,c,later],{topic:'deepwater-horizon',narrationAt});assert.deepEqual(r.phaseUnverified.map(x=>x.id),['sat','press','skim']);assert.equal(r.video[3].url,later.url);
+  const past=coldOpen([{...c,start:61,end:66}],{topic:'Deepwater Horizon',narrationAt});assert.equal(past.phaseUnverified.length,0);
+});

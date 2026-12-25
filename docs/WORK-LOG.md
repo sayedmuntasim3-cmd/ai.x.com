@@ -776,3 +776,10 @@ Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered serie
 - 25 Dec 2026 · hook #697 · integrated latest-main picture/cinema code in isolated replay: 197 joint focused tests and strict typecheck passed. 14 new verified public source files, 88 distinct in 457-shot Old River plan; full guard still failed (121 plain cards; longest run 41). Draft HOLD; not a full render, release, or audience pass.
 
 - 25 Dec 2026 · hook #697 · full actual 154/154 speech source independently decoded; automatic 13.51s teaser and byte-exact original 32:38 body preserved; actual question 13.3s, grounded physical risk 10.1s. Refused false re-hook payoffs (signpost, horizontal/depth mismatch, speculative future); 295 integrated tests and strict typecheck. 35/274 matching picture scenes, H1–H11 still HOLD. No release.
+## 25 Dec 2026: Picture Down 10 (print pages, AI library order, Old River)
+
+Banks refuse pages of print; the owner's AI library comes after real pictures; Old River +15 public-domain Corps figures (picks build 70/70). No live build with these yet. docs/missions/pictures10/d10.md.
+
+Same day: Johnstown +17 pictures without people (LOC, HABS/HAER, Sanborn 1886), for lines that name a person. Picks build 52/52; no film yet.
+
+- 25 Dec 2026 · hook #697 · full exact 295-test draft CI passed. Current bank 722 test: 8% actual metadata-matched scenes, not sufficient. Actual 13.033s 1080p/30 controlled source review, five verified moving Coast Guard windows, 391 decoded frames and original source speech with zero lag; no music, no full-film/market-score claim. Historical moment at==duration refused, no fabricated score; hook phase guards and human-scale source priority under test. HOLD, no main release.
