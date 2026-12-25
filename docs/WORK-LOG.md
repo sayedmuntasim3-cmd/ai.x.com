@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 24 Dec 2026, Deepwater with 77 drawings, the real film (run 51599706635), and what it broke
+
+- 7.89 (6.99 without the four counted scores), a hair under film 711 (7.94 / 7.02). Up: animation 2.8 -> 5 (drawings 36% of the screen), safety 6 -> 10, sync 10. Down: hook 8.6 -> 6, grade 7 -> 3. Still low: pictures 4.6 (225 different pictures for 286 shots; 72.5% show their words).
+- Causes fixed: a drawing covered the title card (the title came at 191 s); a photograph that replaced a refused clip while drawing stood still (motion 6, grade -3); impact sounds on drawings, which are never shaken, are now the whoosh; photographs on a former card's shot were read as text pages; an archive title that ends in the whole date now dates the picture. Not yet seen on a film.
+- The first film with task 1's thumbnails step: 4 h 20 min in all, 355 is the limit of one job and the longest took 128 min.
+
 ## 24 Dec 2026, picture team (#692, #693 and the third join)
 
 - **#692, #693 merged and live.** Bank clips can be opened by the eyes (Deepwater 0 -> 11 of 11), the bank's line pairs reach the plan (#686 did nothing without it), no lock on a one-word topic ("Flood"), real colour photographs are not recoloured, stills lightly sharpened, no 2.39 bars by default, archive cards cut to the photograph, tilted satellite strips refused. The last look only marks and warns.
