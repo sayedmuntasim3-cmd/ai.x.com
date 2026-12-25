@@ -1,0 +1,39 @@
+name: Motion depth check
+# Temporary proof for the depth-camera install fix (removed before the PR).
+on:
+  push:
+    branches: ['claude/motion-x-depth']
+permissions:
+  contents: read
+jobs:
+  depth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The render part's new install
+        run: |
+          sudo -H python3 -m pip install -q --break-system-packages numpy pillow onnxruntime 2>&1 | grep -v WARNING | tail -2
+          python3 -I -c "import numpy, onnxruntime; print('python3 -I sees numpy', numpy.__version__, 'onnxruntime', onnxruntime.__version__)"
+      - name: The depth camera on a picture with near and far things, through render/depth/depth.mjs
+        run: |
+          mkdir -p /tmp/d
+          python3 -c "
+          from PIL import Image, ImageDraw, ImageFilter
+          im = Image.new('RGB', (1280, 720), (150, 175, 210)); d = ImageDraw.Draw(im)
+          for i in range(0, 720, 4): d.line([(0, i), (1280, i)], fill=(150 - i // 8, 175 - i // 10, 210 - i // 6))
+          d.rectangle([0, 470, 1280, 720], fill=(70, 85, 60)); d.polygon([(300, 470), (640, 120), (980, 470)], fill=(110, 105, 100))
+          d.rectangle([560, 300, 720, 470], fill=(60, 50, 45)); d.ellipse([80, 520, 360, 760], fill=(180, 60, 40))
+          im.filter(ImageFilter.GaussianBlur(1)).save('/tmp/d/a.jpg', quality=92)"
+          node -e 'import("./render/depth/depth.mjs").then(async (m) => { const r = await m.depthMaps({ src: "/tmp/d/a.jpg", dir: "/tmp/d/out", width: 1920, height: 1080 }); console.log("depthMaps:", JSON.stringify(r)); })'
+          ls /tmp/d/out
+      - name: The clip picker's CPU torch (part job pin)
+        run: |
+          python3 -m pip install -q --break-system-packages torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu \
+            && python3 -m pip install -q --break-system-packages open_clip_torch==2.29.0 pillow numpy && echo "openclip installed" || echo "openclip failed"
+          python3 -c "import open_clip, torch; print('open_clip', open_clip.__version__, 'torch', torch.__version__)"
