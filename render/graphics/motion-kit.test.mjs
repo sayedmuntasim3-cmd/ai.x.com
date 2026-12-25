@@ -441,3 +441,14 @@ test("a dam film's lines get their own cutaway, and never one that shows the opp
   assert.equal(damLine("The filters catch the soil particles.", { topic: "bridge" }), null, "another film's subject");
   for (const k of DAM_SECTIONS) for (const s of presetSpec(k).steps) assert.ok(String(s).split(/\s+/).length <= 4, `${k}: "${s}" is cut on screen`);
 });
+
+test("geomap: a place at sea ends with its coast in the frame and lit; a place on land is drawn as before", () => {
+  const G = /** @type {any} */ (MOTION_TEMPLATES.geomap);
+  const last = (/** @type {string} */ html) => html.slice(html.indexOf('class="ly l2"'));
+  const sea = last(G.html({ lat: 25, lon: -90, label: "Gulf of Mexico" }, F));
+  assert.match(sea, /<path d="M[^"]+" fill="[^"]+" stroke="#(?!3a6a86)[^"]+" stroke-width="[^"]+" stroke-linejoin/, "the coast is lit");
+  const closest = (/** @type {string} */ html) => { const w = F.width * 4, h = F.height * 4; let n = 0; for (const m of html.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)) if (+m[1] > 0 && +m[1] < w && +m[2] > 0 && +m[2] < h) n += 1; return n; };
+  assert.ok(closest(sea) > 20, "land points stand inside the frame");
+  const land = last(G.html({ lat: 29.76, lon: -95.37, label: "Houston" }, F));
+  assert.match(land, /stroke="#3a6a86"/, "on land only the home country is lit");
+});

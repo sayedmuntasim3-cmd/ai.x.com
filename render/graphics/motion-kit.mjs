@@ -19,7 +19,7 @@ import { reconstruction, breach } from "./reconstruction.mjs";
 import { sectionFrame } from "./sections.mjs";
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
-import { mapSvg, projectPoint } from "../maps.mjs";
+import { coastReach, countryNear, mapSvg, projectPoint } from "../maps.mjs";
 import { ENGINEER_TEMPLATES } from "./engineer-kit.mjs";
 
 /** @typedef {{ width: number, height: number, fps: number, seconds: number, bar?: number }} Frame */
@@ -1270,7 +1270,11 @@ export const GEOMAP = {
     const lat = Number(d.lat), lon = Number(d.lon);
     if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new Error("geomap: lat and lon are required");
     // A map of a small region asks for a closer last stage (`span`, degrees across): a coast alone says nothing there.
-    const K = 4, FINAL_DEG = Number(d.span) > 0 ? Number(d.span) : MAP_STYLE.spans[2];
+    const K = 4, asked = Number(d.span) > 0 ? Number(d.span) : MAP_STYLE.spans[2];
+    // A place out at sea: the last stage opens until the nearest coast stands in the frame, and that coast is lit like a country (Deepwater
+    // 51662354523: "Gulf of Mexico" ended on empty dark water, "Deepwater Horizon" on a coast too dark to see).
+    const sea = !countryNear(lon, lat), reach = sea ? coastReach(lon, lat, f.width / f.height) : null;
+    const FINAL_DEG = reach === null ? asked : Math.max(asked, Math.min(MAP_STYLE.spans[1], (3 * reach * f.width) / (f.height * Math.cos((lat * Math.PI) / 180))));
     // One vector map four times the frame, so the whole zoom is crisp; the page scales it down to the region and back up to the site.
     const style = (/** @type {string} */ svg) => svg
       .replace(/<g transform="translate\([^"]*\)">[\s\S]*?<\/g>(?=<\/svg>)/, "")
@@ -1278,7 +1282,7 @@ export const GEOMAP = {
     // The fly-in: the globe, then the country, then the site, each layer drawn around the same place and
     // scaled into the next. `fly: "none"` keeps the older one-raster zoom for a shot that has no room for it.
     const stages = d.fly === "none" ? [FINAL_DEG] : [MAP_STYLE.spans[0], MAP_STYLE.spans[1], FINAL_DEG];
-    const layers = stages.map((span, i) => `<div class="ly l${i}" data-i="${i}">${style(mapSvg({ lat, lon, width: f.width * K, height: f.height * K, spanDeg: span }))}</div>`).join("");
+    const layers = stages.map((span, i) => `<div class="ly l${i}" data-i="${i}">${style(mapSvg({ lat, lon, width: f.width * K, height: f.height * K, spanDeg: span, lit: span < MAP_STYLE.spans[0] }))}</div>`).join("");
     // A route or a flow line (a flood path, a ship track): drawn on the site layer's own projection, so it
     // starts and ends exactly on the places it names.
     const route = Array.isArray(d.route) ? d.route.filter((p) => Number.isFinite(Number(p?.lat)) && Number.isFinite(Number(p?.lon))) : [];

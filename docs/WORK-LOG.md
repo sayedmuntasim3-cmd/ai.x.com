@@ -6,6 +6,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 8.47 (7.82 without the four counted scores); before it 7.89 / 6.99 and 7.94 / 7.02. Motion 6 -> 8.2, grade 3 -> 7, animation 5 -> 6, pictures 4.6 -> 5.8, thumbnail 8.7 -> 7.8. Hook still 6. Not Ready. The picture team's third join (#698) was not in it.
 - Hook: the title card "Deepwater Horizon well" was widened to a whole sentence, judged too long and replaced by a picture, so the first title came at 1463 s. A title its brief wrote is now left alone (`writtenTitle`). Replayed on this film's own files: title at 23.9 s. Not yet seen on a film.
+- Maps of a place at sea ended on empty dark water ("Gulf of Mexico" at 12 s) or on a coast too dark to see; the last stage now opens to the nearest coast and lights it. Seen on stills of this film's three maps.
 - Left: animation is capped by the proof number "151 designed cards drawn of 37 planned"; the render also reports a 7.8 s shot against its limit of 6 s, 37 brightness jumps and 233 different pictures for 287 shots.
 
 ## 24 Dec 2026, Deepwater with 77 drawings, the real film (run 51599706635), and what it broke
