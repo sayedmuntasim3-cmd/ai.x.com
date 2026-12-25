@@ -1,3 +1,4 @@
+import { printedPage } from "./bank-card.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import {
   chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount, onceOnly } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -677,8 +678,8 @@ test("another structure of the story cannot drown a subject that has pictures of
   const own = Array.from({ length: 40 }, (_, i) => ({ id: `own${i}` }));
   const other = Array.from({ length: 50 }, (_, i) => ({ id: `m${i}`, elsewhere: "Morganza Spillway" }));
   const list = [...own, ...other];
-  assert.equal(capElsewhere(list, new Set(["m49"])), 29);
-  assert.equal(list.length, 61);
+  assert.equal(capElsewhere(list, new Set(["m49"])), 37);
+  assert.equal(list.length, 53);
   assert.ok(list.some((a) => a.id === "m49"), "a hand-picked one stays");
   const poor = [...own.slice(0, 5), ...other];
   assert.equal(capElsewhere(poor), 0, "a subject with little of its own keeps them");
@@ -692,4 +693,50 @@ test("Teton's report pictures: their own wall, a sideways page marked for turnin
   for (const a of assets) assert.ok(assetOnTopic(a, topic), a.title);
   assert.ok(assets.some((a) => /#page=413&turn=90$/.test(a.fileUrl)));
   assert.ok(assets.some((a) => /#page=412$/.test(a.fileUrl)), "an upright page is not turned");
+});
+
+test("teton dam refuses the 1872 survey views and the old paintings of another Teton River", () => {
+  assert.equal(assetOnTopic({ title: "1872 View on the Teton River. Teton County, Wyoming. 1872.", year: "1872" }, "teton-dam"), false);
+  assert.equal(assetOnTopic({ title: "Beggar's Dance, Mouth of Teton River" }, "teton-dam"), false);
+  assert.equal(assetOnTopic({ title: "Teton Dam embankment under construction, April 1975", year: "1975" }, "teton-dam"), true);
+});
+
+/** A 360x480 page: paper, then what `draw` puts on it. @param {(set: (x: number, y: number, v: number) => void) => void} draw */
+const page = (draw) => { const g = Buffer.alloc(360 * 480, 230); draw((x, y, v) => { g[y * 360 + x] = v; }); return g; };
+
+test("a page of print is told from a drawing and from a photograph on a page", () => {
+  const text = page((set) => { for (let line = 0; line < 30; line += 1) for (let x = 40; x < 320; x += 8) for (let dy = 0; dy < 5; dy += 1) for (let dx = 0; dx < 4; dx += 1) set(x + dx, 40 + line * 13 + dy, 20); });
+  const drawing = page((set) => { for (let x = 20; x < 340; x += 1) { set(x, 60, 20); set(x, 400, 20); } for (let y = 60; y < 400; y += 1) { set(20, y, 20); set(339, y, 20); } });
+  const photo = page((set) => { for (let y = 100; y < 300; y += 1) for (let x = 60; x < 300; x += 1) set(x, y, 90); });
+  assert.equal(printedPage(text), true);
+  assert.equal(printedPage(drawing), false);
+  assert.equal(printedPage(photo), false);
+  assert.equal(printedPage(page(() => {})), true);
+  assert.equal(printedPage(Buffer.alloc(360 * 480, 15)), false, "a night view is not paper");
+});
+
+test("the owner's library files are not counted as usable pictures", () => {
+  const real = { title: "Teton Dam breaking, June 1976", year: "1976" };
+  assert.equal(usableCount([real, { ...real, library: "owner" }], "teton-dam"), 1);
+});
+
+test("the same bytes under two names are kept once, the hand-picked row winning", () => {
+  const rows = [{ id: "a", sha1: "1" }, { id: "b", sha1: "1" }, { id: "c", sha1: "2" }, { id: "d" }, { id: "e" }];
+  assert.deepEqual(onceOnly(rows).map((r) => r.id), ["a", "c", "d", "e"]);
+  assert.deepEqual(onceOnly(rows, new Set(["b"])).map((r) => r.id), ["b", "c", "d", "e"]);
+});
+
+test("no page or plate of a report is listed twice for a topic", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const data = JSON.parse(await readFile(new URL("../engine/data/report-pictures.json", import.meta.url), "utf8"));
+  for (const topic of Object.keys(data.topics)) {
+    const rows = await reportPicks(topic, data);
+    const areas = rows.map((r) => ({ page: r[1], crop: r[4] }));
+    for (const [i, a] of areas.entries()) for (const b of areas.slice(i + 1)) {
+      if (a.page !== b.page) continue;
+      const w = Math.min(a.crop[2], b.crop[2]) - Math.max(a.crop[0], b.crop[0]), h = Math.min(a.crop[3], b.crop[3]) - Math.max(a.crop[1], b.crop[1]);
+      const small = Math.min(...[a, b].map((x) => (x.crop[2] - x.crop[0]) * (x.crop[3] - x.crop[1])));
+      assert.ok(w <= 0 || h <= 0 || w * h < small / 2, `${topic}: ${a.page} is listed twice (${a.crop} and ${b.crop})`);
+    }
+  }
 });
