@@ -1,5 +1,13 @@
 # Picture Boss: where it stands (25 Dec 2026, 04:15 UTC). Resume here; only this first section is needed
 
+## State 25 Dec, 06:12 UTC (newest)
+- Merged: #707 (broken frames: false findings and three true faults). Production answers 200.
+- Deepwater voice 726, run 51698831831, code of 25 Dec 01:04 (before #702/#703/#707): 8.6 overall, pictures 6, animation 6, motion 6 (longest still 6.23 s, limit 6). Blocks: samePicture 147 pairs, repeatWindow 7, pictureOutOfPlace 4, diagram 7, transition 25 of 53, frame defects (repaired in #707).
+- Field test: Teton voice 727, run 51737397457, commit 7bea404e (main up to #706 and #704; NOT #707). When its plan artifact is there: 40 shots by eye; then the finished film.
+- Sessions: Down 3 (own pictures Silver Bridge, Old River; waits for bank run 51729810918), Down 10 (stored banks, Teton, Johnstown), Down 11 (archive film share), Down 12 (Deepwater to 7). Helpers inside the boss chat: claude/pic-distinct, claude/pic-gate-pairs, claude/pic-commission-seat.
+- Owner's own AI pictures and clips: files in docs/missions/pictures10/commission on claude/pic-commission; waiting for his first test batch (1B scenes 1-2, 1A scenes 1-5) as a Drive link.
+- Next: join pairs + distinct + seat after proof, then Deepwater again with everything (ask Boss 2 for the film slot). Animation work is on hold by the owner.
+
 ## 25 Dec, 04:20 UTC: one boss again
 - By the owner's order the other boss session stopped; this one leads alone. Its waits are taken over (the five bank builds).
 - Owner's order (25 Dec, 04:15 UTC): FIRST a field test: one whole film with everything merged, judged on every dimension (Teton, voice 727, run by BOSS 2). Improve what fails,
