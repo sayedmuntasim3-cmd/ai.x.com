@@ -16,6 +16,11 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 4. [x] Round 4 (started 20:15Z): three women, two men and New Documentary read `passage-long.txt` (Silver Bridge opening). Was: the best 4 women and 4 men each read a longer unseen script with the production engine (`render/documentary-voice.mjs`): words, pace, same voice to the end.
 5. [ ] SENT 24 Dec ~20:35Z, waiting for his ear: `docs/voices/hero-2026-12-24/finalist-woman-f04-200.mp3` and `finalist-man-m03-203.mp3`. His yes -> platform (Text -> Voice), then a speed plan for long scripts.
 
+6. [ ] Round 5 (25 Dec, the owner's new order: an honest ranking of ALL the platform's voices, which can become world-class, and make them so; "if you cannot do it
+   properly, no ranking"). `site-*` jobs: every voice reads `passage-long.txt` as the platform reads it. `cast-*` jobs: the director's method, six readings of every
+   line at a slower pace, the best kept (`cast.mjs`, then a pick locally), for m03-203, f04-200, f10-201 and New Documentary.
+   Targets from human narrators in our niche: 121-149 words a minute, 9-17 pauses a minute of about 0.6-0.7 s, pitch movement about 9 st.
+
 ## Numbers to beat (same text, `score.py`)
 | Clip | ce | pq | mos | wpm | pitch | Hz |
 |---|---|---|---|---|---|---|
@@ -24,6 +29,7 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec: the owner heard about the two finalists and has not yet said yes or no to either. I cannot listen; every ranking must say it is measured, not heard.
 - 24 Dec, round 4 (run 51658280621) done, marks in `round4.jsonl`, choice and reasons in `docs/voices/hero-2026-12-24/README.md`: woman f04-200, man m03-203, both from
   the slowed reference. If he says no to one: next woman f10-201, then f13-323; next man m13-319; or new personas from what he says about the sound.
 - 24 Dec, round 3 (run 51628713427) done, marks in `round3.jsonl` (m13-322 was not scored: the scorer failed silently, now it fails the job).

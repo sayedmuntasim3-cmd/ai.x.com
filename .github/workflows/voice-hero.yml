@@ -25,12 +25,13 @@ jobs:
   design:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 12   # leaves machines for the films
       matrix:
-        job: ${{ fromJSON(needs.plan.outputs.jobs) }}   # "qwen-f05", "moss-f05", or "read-f05-203": docs/voices/hero-2026-12-24/f05-203.flac reads passage.txt with the live engine; "slow-..." from a slower reference
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}   # "qwen-f05", "moss-f05", or "read-f05-203": docs/voices/hero-2026-12-24/f05-203.flac reads passage.txt with the live engine; "slow-..." from a slower reference;
+        # "cast-<voice>-<tempo %>-<seed>_<seed>": every line read once a seed (cast.mjs); "site-<voice id>": a voice as the platform reads it
     env:
       SEEDS: ${{ needs.plan.outputs.seeds }}
       PASSAGE: ${{ needs.plan.outputs.passage }}
@@ -41,7 +42,7 @@ jobs:
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v4
-        if: startsWith(matrix.job, 'read-') || startsWith(matrix.job, 'slow-')
+        if: startsWith(matrix.job, 'read-') || startsWith(matrix.job, 'slow-') || startsWith(matrix.job, 'cast-') || startsWith(matrix.job, 'site-')
         with:
           node-version: 22
       - name: Engine and model
@@ -53,6 +54,17 @@ jobs:
             if [[ "$JOB" == slow-* ]]; then ffmpeg -v error -y -i "$ref" -af rubberband=tempo=0.86:formant=preserved -ar 24000 -ac 1 slow.flac && mv slow.flac "$ref"; fi
             bash render/documentary-voice-setup.sh
             python -m pip install -q faster-whisper==1.2.1 soundfile
+          elif [[ "$JOB" == cast-* ]]; then
+            bash render/documentary-voice-setup.sh
+          elif [[ "$JOB" == site-* ]]; then
+            python3 -m venv ~/n
+            case "${JOB#site-}" in
+              kept-*) ;;
+              zupona-phonon-*) ~/n/bin/pip install -q ptts==0.10.1 imageio-ffmpeg==0.6.0 ;;
+              zupona-qwen-jisan) bash render/qwen-jisan-setup.sh ;;
+              *) mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -sSfL --retry 3 -O "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
+                 ~/n/bin/pip install -q kokoro-onnx==0.6.1 soundfile ;;
+            esac
           elif [[ "$JOB" == moss-* ]]; then
             sudo rm -rf /usr/local/lib/android /usr/share/dotnet   # room for 11 GB of models on this throwaway machine
             pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
@@ -63,6 +75,22 @@ jobs:
       - name: Design
         run: |
           if [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then mkdir -p out && node render/documentary-voice.mjs "local/research/voice-hero/$PASSAGE" "out/$JOB.mp3"
+          elif [[ "$JOB" == cast-* ]]; then
+            IFS=- read -r _ persona seed tempo takes <<< "$JOB"
+            ref="docs/voices/hero-2026-12-24/$persona-$seed.flac"; [[ "$persona" == doc ]] && ref=render/voices/documentary-reference.flac
+            node local/research/voice-hero/cast.mjs "$ref" "0.$tempo" "local/research/voice-hero/$PASSAGE" "${takes/_/,}" out
+          elif [[ "$JOB" == site-* ]]; then
+            id="${JOB#site-}"; mkdir -p out; cp "local/research/voice-hero/$PASSAGE" text.txt
+            case "$id" in
+              kept-*) cp "docs/voices/hero-2026-12-24/${id#kept-}.mp3" narration.mp3 ;;   # an earlier reading, marked again
+              zupona-phonon-*)
+                git fetch -q --depth 1 origin dot/phonon-text-voice-20261224 && git show FETCH_HEAD:render/phonon-text.py > render/phonon-all.py   # PR 646: knows Zoey too
+                ~/n/bin/python render/phonon-all.py --narrator "$id" --in text.txt --out narration.wav --models ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203 ;;
+              zupona-qwen-jisan) node render/qwen-jisan.mjs text.txt narration.mp3 ;;
+              *) node render/text-voice.mjs --in text.txt --out run/script.json
+                 node render/daily-voice.mjs --run run --script run/script.json --out narration.mp3 --narrator "$id" --python ~/n/bin/python ;;
+            esac
+            ffmpeg -v error -y -i narration.* -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k "out/$JOB.mp3"
           elif [[ "$JOB" == moss-* ]]; then python local/research/voice-hero/moss.py "${JOB#*-}" "$SEEDS" out
           else python local/research/voice-hero/design.py "$RUNNER_TEMP/v/engine" "$RUNNER_TEMP/v/vd" "${JOB#*-}" "$SEEDS" out; fi
       - name: Score
@@ -73,7 +101,9 @@ jobs:
           pip install -q faster-whisper==1.2.1 librosa==0.11.0 audiobox_aesthetics==0.0.4 'git+https://github.com/sarulab-speech/UTMOSv2.git@cc2700db57bb83ee13dc31ebe1b868c254e15d09'
           jq -r .text local/research/voice-hero/personas.json > text.txt
           if [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then python local/research/voice-hero/score.py "local/research/voice-hero/$PASSAGE" out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
-          python local/research/voice-hero/score.py text.txt out/*.wav | tee "out/$JOB.jsonl"
+          if [[ "$JOB" == site-* ]]; then python local/research/voice-hero/score.py "local/research/voice-hero/$PASSAGE" out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
+          [[ "$JOB" == cast-* ]] && cp out/takes.json takes.json || true
+          python local/research/voice-hero/score.py "$([[ "$JOB" == cast-* ]] && echo takes.json || echo text.txt)" out/*.wav | tee "out/$JOB.jsonl"
           for f in out/*.wav; do ffmpeg -v error -y -i "$f" -c:a flac "${f%.wav}.flac" && rm "$f"; done
       - uses: actions/upload-artifact@v4
         if: always()
