@@ -1,7 +1,7 @@
 /** Written by local/youtube-watch.mjs (daily). Gemini watched n films; targets apply from 20 on (hook anatomy: from 10 hook records). Do not edit by hand. */
 export const WATCH_MEASURED = Object.freeze({
   "n": 49,
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "targets": {
     "shotSeconds": [
       4.1,

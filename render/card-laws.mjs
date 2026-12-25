@@ -50,6 +50,15 @@ export function wordsOnly(v, plainDiagram = false) {
 /** @param {any} v */
 const pictured = (v) => Boolean(v && v.type === "clip" && v.url && overPicture(v) && !quotedComment(v));
 
+/** A card becomes the picture beside it, moving the other way. @param {any} v @param {any} donor */
+function hold(v, donor) {
+  const prev = donor.move;
+  const kind = ["push", "pull", "pan", "drift"].find((x) => x !== prev?.kind) ?? "push";
+  Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, sourceTitle: donor.sourceTitle, ...heldFootage(donor, v), held: true, shotType: donor.shotType ?? "archival-video", contiguous: true, motion: "push", said: v.said ?? v.text, text: "", title: "", kinetic: false,
+    move: { kind, amount: Number(prev?.amount) > 0 ? prev.amount : 0.06, dir: prev?.dir === 1 ? -1 : 1, ease: "inOut", why: "film law: a run of designed cards is broken by the picture beside it" } });
+  delete v.graphic; delete v.relevance;
+}
+
 /**
  * @param {any[]} video shots in time order @param {{ maxRun?: number }} [o]
  * @returns {{ held: { id: string, from: string, why: string }[] }}
@@ -68,14 +77,19 @@ export function breakCardRuns(video, o = {}) {
     if (!t || isStill(v) || overPicture(v)) { run = 0; prevTemplate = ""; return; }
     const repeat = prevTemplate === t;
     const tooMany = run + 1 > maxRun;
+    // Two number cards back to back (Johnstown, run 51658502740: "2 minutes" for 1.0 s, then "75 feet"): the shorter gives its place to the picture beside them.
+    const back = list[i - 1];
+    if (repeat && t === "counter" && [v, back].every((x) => x?.counter && x.type === "card" && !x.graphic && !x.locked && !x.owner)) {
+      const less = v.end - v.start < back.end - back.start ? v : back;
+      // A number is information, not filler: only one too quick to be read (0.8 s and 0.25 s a word) goes.
+      const quick = less.end - less.start < 0.8 + 0.25 * String(less.text || less.title || "").split(/\s+/).filter(Boolean).length;
+      const donor = !quick ? null : (less === v ? [list[i + 1], list[i - 2]] : [list[i - 2], list[i + 1]]).find((d) => pictured(d));
+      if (donor) { hold(less, donor); delete less.counter; less.text = ""; held.push({ id: idOf(less), from: idOf(donor), why: "two number cards back to back" }); if (less === v) { run = 0; prevTemplate = ""; } else run = 1; return; }
+    }
     if ((repeat || tooMany) && wordsOnly(v)) {
       const donor = [list[i - 1], list[i + 1], list[i - 2], list[i + 2]].find((d) => pictured(d));
       if (donor) {
-        const prev = donor.move;
-        const kind = ["push", "pull", "pan", "drift"].find((x) => x !== prev?.kind) ?? "push";
-        Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, sourceTitle: donor.sourceTitle, ...heldFootage(donor, v), held: true, shotType: donor.shotType ?? "archival-video", contiguous: true, motion: "push", said: v.said ?? v.text, text: "", title: "", kinetic: false,
-          move: { kind, amount: Number(prev?.amount) > 0 ? prev.amount : 0.06, dir: prev?.dir === 1 ? -1 : 1, ease: "inOut", why: "film law: a run of designed cards is broken by the picture beside it" } });
-        delete v.graphic; delete v.relevance;
+        hold(v, donor);
         held.push({ id: idOf(v), from: idOf(donor), why: repeat ? "same template twice in a row" : `more than ${maxRun} cards in a row` });
         run = 0; prevTemplate = "";
         return;

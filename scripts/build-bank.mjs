@@ -740,6 +740,16 @@ async function renderPage(url, dir, name, stats) {
 }
 
 /**
+ * The kept rows with one picture only once: rows with the same bytes (sha1) are one, and a hand-picked row wins.
+ * @param {any[]} rows @param {Set<string>} [picked]
+ */
+export function onceOnly(rows, picked = new Set()) {
+  const first = new Map();
+  for (const a of [...rows.filter((r) => picked.has(r.id)), ...rows.filter((r) => !picked.has(r.id))]) if (a.sha1 && !first.has(a.sha1)) first.set(a.sha1, a);
+  return rows.filter((a) => !a.sha1 || first.get(a.sha1) === a);
+}
+
+/**
  * A seed's hand-picked pictures (`picks`): each one looked at one by one before it was added, its own page as the source, its caption
  * naming the place, and the crop that cuts the photograph out of the printed page.
  * @param {any} topic
@@ -756,13 +766,53 @@ export function pickAssets(topic) {
     const report = PDF_PAGE.test(fileUrl);
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? "Library of Congress, Prints and Photographs Division" : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
+      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? `Library of Congress, ${/sanborn/.test(sourceUrl) ? "Geography and Map Division" : "Prints and Photographs Division"}` : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
       source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
   });
+}
+
+/**
+ * A seed's hand-picked report drawings (`figures`): one region of one page of a federal investigation's PDF, rendered as a picture
+ * (pdfimages finds no drawing made of vectors, and takes a page's photographs without their labels).
+ * @param {any} topic @param {string} work @param {any} stats
+ */
+export async function figureAssets(topic, work, stats) {
+  /** @type {any[]} */ const found = [];
+  if (!topic.figures?.length) return found;
+  const dir = join(work, "figures");
+  await mkdir(dir, { recursive: true });
+  /** @type {Map<string, string | null>} */ const pdfs = new Map();
+  for (const [id, url, page, [x, y, w, h], title, caption] of topic.figures) {
+    try {
+      if (!pdfs.has(url)) {
+        pdfs.set(url, null);
+        const res = await http(url);
+        if (!res.ok) throw new Error(String(res.status));
+        const file = join(dir, `${pdfs.size}.pdf`);
+        await writeFile(file, Buffer.from(await res.arrayBuffer()));
+        pdfs.set(url, file);
+      }
+      const pdf = pdfs.get(url);
+      if (!pdf) continue;
+      // A letter page at 220 dots per inch.
+      const W = 1870, H = 2420, px = (/** @type {number} */ n) => String(Math.round(n));
+      await run("pdftoppm", ["-f", String(page), "-l", String(page), "-scale-to-x", String(W), "-scale-to-y", String(H), "-x", px(x * W), "-y", px(y * H), "-W", px(w * W), "-H", px(h * H), "-jpeg", "-singlefile", pdf, join(dir, id)]);
+      const buf = await readFile(join(dir, `${id}.jpg`));
+      const probe = probeImage(buf);
+      found.push({
+        id, topic: topic.id, kind: "report-figure", title, caption, categories: [topic.title, "U.S. Chemical Safety Board"],
+        credit: `U.S. Chemical Safety Board investigation report, page ${page} — US government work, public domain`, creator: "U.S. Chemical Safety Board",
+        licence: "US-GOV-PD", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/", source: "report", sourceUrl: `${url}#page=${page}&figure=${id}`, fileUrl: null,
+        pageNumber: page, bankTrusted: true, buffer: buf, width: probe?.width ?? null, height: probe?.height ?? null, durationSeconds: null,
+        year: topic.year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ k) => k.length > 3))].slice(0, 30), names: [],
+      });
+    } catch (error) { stats.errors.push(`figure ${id}: ${error.message}`); }
+  }
+  return found;
 }
 
 /**
@@ -1274,7 +1324,10 @@ export async function fetchExcerpt(asset, dir, stats) {
   for (const source of candidates) {
     try {
       // Many hand-picked moments share one long archive film (20 of St. Francis, 21 of Teton): it is asked for once a build.
-      const kept = hand ? await fetchSource(String(source), dir, stats) : "";
+      // A hand-picked film too big to keep (1.3 GB) is cut from its address: ffmpeg seeks and reads only those seconds.
+      let remote = false;
+      const big = (/** @type {unknown} */ e) => { if (!/too big/.test(String(e))) throw e; remote = true; return String(source); };
+      const kept = hand ? await fetchSource(String(source), dir, stats).catch(big) : "";
       if (kept) raw = kept;
       if (!kept) {
         const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
@@ -1299,7 +1352,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       const at = Math.max(askedAt || sceneAt || skip, 0);
       await run(process.env.FFMPEG_PATH || "ffmpeg", [
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
-        "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
+        "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", remote ? "23" : size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
       ], { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
       if (!hand) await rm(raw, { force: true });
       const buf = await readFile(out);
@@ -1364,6 +1417,8 @@ export async function fetchAsset(asset, dir, o, stats) {
       let buf = Buffer.from(await res.arrayBuffer());
       const type = String(res.headers.get("content-type") ?? "");
       const isVideo = /^video\//.test(type) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(candidate);
+      // A library's TIFF master (LOC's HABS/HAER sheets have no large JPEG): made a JPEG here, then handled like any picture.
+      if (/\.tiff?$/i.test(candidate) && !isVideo && (await hasFfmpeg())) buf = (await cropImage(buf, "scale='min(2600,iw)':-2", { maxBytes: MAX_SOURCE_BYTES }))?.buf ?? buf;
       let probe = isVideo ? null : probeImage(buf);
       if (!probe && !isVideo) { stats.refusedNotPicture += 1; return null; }
       if (isVideo && buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
@@ -1573,7 +1628,7 @@ async function buildOne(o, seed) {
   // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
   if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
-  await step("picks", () => Promise.resolve([...pickAssets(topic), ...clipAssets(topic)]));
+  await step("picks", async () => [...pickAssets(topic), ...clipAssets(topic), ...(await figureAssets(topic, work, stats))]);
   // Moving footage without hands: a topic with no hand clip gets moments our own eyes accepted from the videos found above.
   await footageMoments(topic, o, stats, harvested, dir);
 
@@ -1587,16 +1642,17 @@ async function buildOne(o, seed) {
 
   for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
-  const crowd = capElsewhere(harvested, new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => p[0])));
+  const crowd = capElsewhere(harvested, new Set([...(topic.picks ?? []), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0])), topic);
   if (crowd) console.log(`  pictures of another structure of the story: ${crowd} left out (the subject has enough of its own)`);
 
-  const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
+  const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0]));
   stats.picked = pickIds;
 
   // The same file found again by a search: the hand-picked record stays.
   const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };
-  const pickPages = new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => pageOf(p[2])));
-  harvested.splice(0, harvested.length, ...harvested.filter((a) => !a || pickIds.has(a.id) || !pickPages.has(pageOf(a.sourceUrl))));
+  const samePage = (/** @type {any} */ x) => pageOf(x).replace("loc.gov/pictures/item/", "loc.gov/item/");
+  const pickPages = new Set((topic.picks ?? []).map((/** @type {any[]} */ p) => samePage(p[2])));
+  harvested.splice(0, harvested.length, ...harvested.filter((a) => !a || pickIds.has(a.id) || !pickPages.has(samePage(a.sourceUrl))));
 
   // Exact duplicates (the same bytes under two names) and near-duplicates (the same file title).
   const byHash = new Map();
@@ -1693,6 +1749,11 @@ async function buildOne(o, seed) {
     console.log(`  picks kept: ${chosen.filter((a) => have().has(a.id)).length} of ${pickIds.size}`);
   }
 
+  // The same bytes under two names (a museum files one stereograph several times) is known only after the download.
+  const once = onceOnly(kept, pickIds);
+  stats.refusedDuplicate += kept.length - once.length;
+  kept.splice(0, kept.length, ...once);
+
   const manifest = {
     version: 1,
     topic: topic.id,
@@ -1752,21 +1813,29 @@ export function separateKind(list, topic) {
 
 /** Pictures kept of each other structure a story names, once the subject has enough of its own. */
 const ELSEWHERE_MOST = 12;
+/** Words of a thing going wrong, as against a view of the place ("floodway" and "flood control" are not a flood). */
+const HAPPENING = /\b(?:flood(?:ed|ing|waters?|s)|flood (?!control)|crevasse|breach\w*|ruptur\w*|collaps\w*|wreck\w*|ruins?|submerged|explo\w*|on fire)\b/i;
 /**
  * Another structure of the same story must not drown the subject: Old River, run 51725742264, kept 219 of 300 files of the
- * Morganza Spillway. Changes the list in place; hand-picked pictures always stay. Returns how many were left out.
- * @param {any[]} list @param {Set<string>} keep ids that stay
+ * Morganza Spillway. Changes the list in place; hand-picked pictures always stay, and so do those of the event's own year (the
+ * 1973 flood at Morgan City lost its places to restaurants, 25 Dec). The places go first to pictures that show the event
+ * happening. Returns how many were left out.
+ * @param {any[]} list @param {Set<string>} keep ids that stay @param {any} [topic] its seed: the event's year
  */
-export function capElsewhere(list, keep = new Set()) {
+export function capElsewhere(list, keep = new Set(), topic = null) {
   if (list.filter((a) => a && !a.elsewhere).length < OWN_ENOUGH) return 0;
   /** @type {Map<string, number>} */
   const seen = new Map();
   const before = list.length;
-  list.splice(0, list.length, ...list.filter((a) => {
-    if (!a?.elsewhere || keep.has(a.id)) return true;
+  const stays = (/** @type {any} */ a) => !a?.elsewhere || keep.has(a.id) || Boolean(topic?.year && String(a.year ?? "").startsWith(String(topic.year)));
+  const asks = list.filter((a) => !stays(a));
+  const happening = (/** @type {any} */ a) => Number(HAPPENING.test(`${a.title ?? ""} ${a.caption ?? ""}`));
+  asks.sort((a, b) => happening(b) - happening(a));
+  const out = new Set(asks.filter((a) => {
     seen.set(a.elsewhere, (seen.get(a.elsewhere) ?? 0) + 1);
-    return /** @type {number} */ (seen.get(a.elsewhere)) <= ELSEWHERE_MOST;
+    return /** @type {number} */ (seen.get(a.elsewhere)) > ELSEWHERE_MOST;
   }));
+  list.splice(0, list.length, ...list.filter((a) => !out.has(a)));
   return before - list.length;
 }
 

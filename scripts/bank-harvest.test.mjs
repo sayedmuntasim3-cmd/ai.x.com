@@ -10,7 +10,7 @@ import {
   chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount, onceOnly } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -589,7 +589,7 @@ test("a file whose title says what happened to the topic comes before its clean-
 
 test("a seed's hand-picked moments of footage: their own page and second, a credit, and past the topic's wall", async () => {
   const { clipAssets } = await import("./build-bank.mjs");
-  const { BANK_TOPICS, EVENT_CLIP_SECONDS, assetOnTopic, bankMediaResult, isHandClip, qualityOk } = await import("../engine/src/topic-banks.mjs");
+  const { BANK_TOPICS, HAND_CLIP_SECONDS, assetOnTopic, bankMediaResult, isHandClip, qualityOk } = await import("../engine/src/topic-banks.mjs");
   const { samePictureRecord } = await import("../engine/src/picture-identity.mjs");
   const seeds = BANK_TOPICS.filter((t) => t.clips);
   assert.ok(seeds.some((t) => t.id === "deepwater-horizon"));
@@ -599,7 +599,7 @@ test("a seed's hand-picked moments of footage: their own page and second, a cred
     const shown = clips.map((c) => bankMediaResult({ ...c, file: `${c.id}.mp4`, width: 640, height: 480, durationSeconds: 8 }, { topic: seed.id, baseUrl: "https://bank.test" }));
     clips.forEach((c, i) => {
       assert.ok(assetOnTopic(c, seed) && c.credit && c.caption && c.licence === "PUBLIC-DOMAIN" && c.kind === "footage", c.id);
-      assert.ok(c.excerptAt > 0 && c.excerptSeconds >= 4 && c.excerptSeconds <= EVENT_CLIP_SECONDS, c.id);
+      assert.ok(c.excerptAt > 0 && c.excerptSeconds >= 4 && c.excerptSeconds <= HAND_CLIP_SECONDS, c.id);
       assert.equal(shown[i].mediaType, "video");
       for (let j = 0; j < i; j++) assert.equal(samePictureRecord(shown[i], shown[j]), false, `${c.id} and ${clips[j].id} are two moments`);
     });
@@ -683,6 +683,11 @@ test("another structure of the story cannot drown a subject that has pictures of
   assert.ok(list.some((a) => a.id === "m49"), "a hand-picked one stays");
   const poor = [...own.slice(0, 5), ...other];
   assert.equal(capElsewhere(poor), 0, "a subject with little of its own keeps them");
+  // The event's own year always stays; the places go first to the flood, then to views of the place.
+  const views = Array.from({ length: 20 }, (_, i) => ({ id: `v${i}`, elsewhere: "Morgan City", title: "Floodway opening, a restaurant", year: "2019" }));
+  const mixed = [...own, ...views, { id: "wet", elsewhere: "Morgan City", title: "Theatre, a flooded street", year: "1927" }, { id: "own-year", elsewhere: "Morgan City", title: "Mud wall", year: "1973" }];
+  assert.equal(capElsewhere(mixed, new Set(), { year: "1973" }), 9);
+  assert.ok(["wet", "own-year"].every((id) => mixed.some((a) => a.id === id)));
 });
 
 test("Teton's report pictures: their own wall, a sideways page marked for turning", async () => {
@@ -718,4 +723,25 @@ test("a page of print is told from a drawing and from a photograph on a page", (
 test("the owner's library files are not counted as usable pictures", () => {
   const real = { title: "Teton Dam breaking, June 1976", year: "1976" };
   assert.equal(usableCount([real, { ...real, library: "owner" }], "teton-dam"), 1);
+});
+
+test("the same bytes under two names are kept once, the hand-picked row winning", () => {
+  const rows = [{ id: "a", sha1: "1" }, { id: "b", sha1: "1" }, { id: "c", sha1: "2" }, { id: "d" }, { id: "e" }];
+  assert.deepEqual(onceOnly(rows).map((r) => r.id), ["a", "c", "d", "e"]);
+  assert.deepEqual(onceOnly(rows, new Set(["b"])).map((r) => r.id), ["b", "c", "d", "e"]);
+});
+
+test("no page or plate of a report is listed twice for a topic", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const data = JSON.parse(await readFile(new URL("../engine/data/report-pictures.json", import.meta.url), "utf8"));
+  for (const topic of Object.keys(data.topics)) {
+    const rows = await reportPicks(topic, data);
+    const areas = rows.map((r) => ({ page: r[1], crop: r[4] }));
+    for (const [i, a] of areas.entries()) for (const b of areas.slice(i + 1)) {
+      if (a.page !== b.page) continue;
+      const w = Math.min(a.crop[2], b.crop[2]) - Math.max(a.crop[0], b.crop[0]), h = Math.min(a.crop[3], b.crop[3]) - Math.max(a.crop[1], b.crop[1]);
+      const small = Math.min(...[a, b].map((x) => (x.crop[2] - x.crop[0]) * (x.crop[3] - x.crop[1])));
+      assert.ok(w <= 0 || h <= 0 || w * h < small / 2, `${topic}: ${a.page} is listed twice (${a.crop} and ${b.crop})`);
+    }
+  }
 });

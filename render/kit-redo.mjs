@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { kitMarkdown, uploadKit } from "../engine/src/upload-kit.mjs";
 import { musicCreditsFromRun } from "./music-kit.mjs";
+import { filmTopic, topicSeed } from "./voice-thumbnails.mjs";
 
 /** @param {string} file */
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; } };
@@ -25,7 +26,9 @@ export function kitRedo(o) {
   const old = readJson(join(o.run, "upload-kit.json"));
   const scenes = understanding?.scenes ?? [];
   if (!scenes.length) return null;
-  const topic = String(understanding?.topic ?? old?.title ?? "").trim();
+  // The event's own name (the bank's, when the film had one), never an old title in its place.
+  const known = filmTopic({ run: o.run });
+  const topic = String(understanding?.topic || topicSeed(known)?.title || known || old?.title || "").trim();
   // The drawn thumbnails' own words, when the redo drew them, so the pairs are the ones on the pictures.
   const drawn = readJson(join(o.out, "thumbnails.json"));
   const briefs = (drawn?.thumbnails ?? []).map((/** @type {any} */ t) => ({ id: t.id, words: t.words }));
