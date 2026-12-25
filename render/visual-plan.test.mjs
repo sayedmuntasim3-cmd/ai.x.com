@@ -276,3 +276,12 @@ test("Deepwater analogy shows a moving cap, not a spray through a closed cap; ki
   assert.ok(kick.graphic.data.flows.some(f=>f.step===1));
   assert.ok(kick.graphic.data.parts.filter(p=>p.step>0).every(p=>p.tone==="cyan"));
 });
+
+test("Deepwater deck gas illustration does not assign an engine location or ignition mechanism",()=>{
+  const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
+  const m=plan.moments.find(m=>m.graphic?.data?.title==="Gas on deck");
+  assert.equal(m.seconds,4.5);
+  assert.doesNotMatch(JSON.stringify(m.graphic.data),/engine|ignition/i);
+  assert.equal(m.graphic.data.steps.length,1);
+  assert.ok(m.graphic.data.flows.length===2);
+});

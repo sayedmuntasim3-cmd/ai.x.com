@@ -1,0 +1,5 @@
+# Gas on deck: don't imply an engine location or ignition mechanism
+
+From the actual 728 old decoded segment 211 (workflow 51779704511, part 9 artifact17853883602, SHA256 59b01ce136bebda9c05a4b7168cc398f9a929e4f5839899e0247ce5e12d42834), the original late frame labels "Engines" and "Engines are running" at an illustrative position. The actual line 867.69–871.99 only says gas spread across the rig and men were still at their posts. The new short authored card shows symbolic gas spreading from the center along the deck, no engine location or ignition speculation. It no longer adds a failure color mere for gas. This is a schematic, not actual rig geometry.
+
+Actual 728 isolated canonical target-slot replay prior card867.2667–873.67; revised slot867.2667–871.7667, 135 frames (720p30), underlying picture time remains, no lost total frames. Actual renderer 1 design, zero fallback/failed/dropped assets. Decoded 1.3s/4.0s inspected; motion paths show gas spreading and no engine claim. MP4 SHA f3ebba3eee3dc78d508137fa983a1b77a5a7600cd701bcf210d6e8b11ccd7b6d. 24/24 visual-plan focused tests passed after this change. Full-film validation not claimed.
