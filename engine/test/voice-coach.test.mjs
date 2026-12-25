@@ -109,3 +109,27 @@ test("one matching antecedent, repeated observations, or a distant setup is not 
     [...timed("One gauge said pressure. The other said zero."),...timed("Which one would you believe?",35)]
   ]) assert.equal(voiceCoach({words}).measured.openingQuestionEvidence,"unverified");
 });
+
+test("real early 722 explanation remains visible when the editor moves it before 120 seconds",()=>{
+  const intro=timed("One gauge said pressure. The other said zero. Which one would you believe?",0);
+  const words=[...intro,...timed("One gauge said pressure. The other said zero. Which one would you believe?",20),
+    ...timed("This time, the kill line read zero.",101.5),
+    ...timed("The drill pipe still showed high pressure.",105),
+    ...timed("The test was declared a success.",124),
+    ...timed("The Board found pressure bent the pipe.",350),
+    ...timed("The warnings were there to be read.",505)];
+  const r=voiceCoach({words});
+  assert.equal(r.openingArc.earlyProgress.length,1);
+  const ep=r.openingArc.earlyProgress[0];
+  assert.equal(ep.evidenceAt,105);
+  assert.equal(ep.evidenceText,"The drill pipe still showed high pressure.");
+  assert.match(ep.text,/kill line read zero/);
+  assert.ok(ep.end<=120);
+  assert.ok(r.openingArc.progress.some(p=>p.start>=330));
+  assert.equal(r.openingArc.status,"editor-review");
+  assert.match(voiceCoachMarkdown(r,"en"),/Early candidate evidence/);
+  assert.match(voiceCoachMarkdown(r,"bn"),/প্রথম দুই মিনিটের সম্ভাব্য ব্যাখ্যা/);
+  const late=voiceCoach({words:[...intro,...timed("The drill pipe still showed high pressure.",155),...timed("The investigation continued.",550)]});
+  assert.deepEqual(late.openingArc.earlyProgress,[]);
+  assert.ok(late.openingArc.progress.length>0);
+});

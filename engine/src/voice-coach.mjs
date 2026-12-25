@@ -105,7 +105,7 @@ export function openingArcReview(sentences) {
   const openingIndex = sentences.findIndex((s,i) => s.start < 120 && (questionContext(sentences,i)!==null || ARC_PROMISE.test(s.text)));
   const opening = sentences[openingIndex];
   const ending = sentences.filter((s) => s.end > total - 90).map(({text,start,end}) => ({text,start,end}));
-  if (!opening) return { status: "unverified", opening: null, progress: [], ending };
+  if (!opening) return { status: "unverified", opening: null, earlyProgress: [], progress: [], ending };
   const context = sentences.filter((s) => s.start <= opening.start && s.end > opening.start - 30);
   const exact = opening.text.toLowerCase().replace(/[^a-z0-9]/g,"");
   const choiceContext=questionContext(sentences,openingIndex);
@@ -113,7 +113,22 @@ export function openingArcReview(sentences) {
   const openingResult={text:opening.text,start:opening.start,end:opening.end,kind:choiceContext!==null?"question":"promise",...(choiceContext?.length?{context:choiceContext}:{})};
   const supporting = arcTerms(context.map((s) => s.text).join(" "));
   const start = Math.max(120,opening.end);
-  if (total <= start) return {status:"editor-review",opening:openingResult,progress:[],ending};
+  // A fast explanation is not a failure to pay off the hook. The previous
+  // >120s-only search missed a real 722 cut's contradictory readings moved
+  // from 196–201s to 102–107s. Report early candidate evidence separately;
+  // do not convert a matching word or a repeated question into an answer.
+  const normalized=(/** @type {string} */ text)=>text.toLowerCase().replace(/[^a-z0-9]/g,"");
+  const setupTexts=new Set([exact,...(choiceContext??[]).map(s=>normalized(s.text))]);
+  const earlyChoices=sentences.filter(s=>s.start>=opening.end&&s.end<=Math.min(120,total)&&
+    !s.question&&!setupTexts.has(normalized(s.text))&&ARC_PROGRESS.test(s.text)).map(s=>({
+      s,matched:[...arcTerms(s.text)].filter(w=>terms.has(w)),support:[...arcTerms(s.text)].filter(w=>supporting.has(w))
+    })).filter(x=>x.matched.length>0).sort((a,b)=>b.matched.length-a.matched.length||b.support.length-a.support.length||a.s.start-b.s.start);
+  const early=earlyChoices[0];
+  const earlyProgress=early?[(()=>{
+    const passage=sentences.filter(s=>s.start>=Math.max(opening.end,early.s.start-12)&&s.end<=Math.min(120,early.s.end+10));
+    return {start:passage[0]?.start??early.s.start,end:passage.at(-1)?.end??early.s.end,text:passage.map(s=>s.text).join(" "),matched:early.matched,evidenceAt:early.s.start,evidenceEnd:early.s.end,evidenceText:early.s.text};
+  })()]:[];
+  if (total <= start) return {status:"editor-review",opening:openingResult,earlyProgress,progress:[],ending};
   /** @type {{start:number,end:number,text:string,matched:string[]}[]} */
   const progress = [];
   // One candidate from each third of the remaining narrative; an absent
@@ -130,7 +145,7 @@ export function openingArcReview(sentences) {
       progress.push({text:passage.map((s)=>s.text).join(" "),start:passage[0]?.start ?? choice.s.start,end:passage.at(-1)?.end ?? choice.s.end,matched:choice.matched});
     }
   }
-  return {status:"editor-review",opening:openingResult,progress,ending};
+  return {status:"editor-review",opening:openingResult,earlyProgress,progress,ending};
 }
 
 /** The first 8 words of a sentence, for a quote. @param {string} t */
@@ -267,6 +282,7 @@ export function voiceCoachMarkdown(r, lang = "en") {
     lines.push("", lang === "bn" ? "## শুরুর প্রতিশ্রুতি থেকে শেষের উত্তর: সম্পাদকীয় যাচাই" : "## Opening promise to ending: editorial review", "");
     lines.push(arc.opening ? `- **${clock(arc.opening.start)}** — ${arc.opening.text}` : (lang === "bn" ? "শুরুর মূল প্রতিশ্রুতি স্বয়ংক্রিয়ভাবে শনাক্ত হয়নি।" : "Opening promise not automatically identified."));
     for (const c of arc.opening?.context??[]) lines.push(`  - **${clock(c.start)}** — ${c.text}`);
+    for (const p of arc.earlyProgress??[]) lines.push(`- **${clock(p.evidenceAt)}** — ${lang==="bn"?"প্রথম দুই মিনিটের সম্ভাব্য ব্যাখ্যা":"Early candidate evidence (first two minutes)"}: ${p.evidenceText} (${clock(p.start)}–${clock(p.end)}: ${p.text})`);
     for (const p of arc.progress) lines.push(`- **${clock(p.start)}** — ${p.text}`);
     lines.push("",lang === "bn" ? "শেষের বক্তব্য (মূল প্রশ্নের উত্তর মিলিয়ে দেখুন):" : "Ending (compare against the original promise):");
     for (const p of arc.ending) lines.push(`- **${clock(p.start)}** — ${p.text}`);
