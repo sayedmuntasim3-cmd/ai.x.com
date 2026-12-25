@@ -2390,7 +2390,7 @@ export async function renderFilm(o) {
         // A sound that belongs to one shot (the flood under its reconstruction): there with the picture, gone with it.
         const ms = Math.max(0, Math.round((e.start - start) * 1000)), seconds = Math.max(0.2, e.end - Math.max(start, e.start));
         inputs.push("-stream_loop", "-1", "-i", file);
-        chains.push(`[${i}:a]aresample=${SAMPLE_RATE},aformat=channel_layouts=stereo,atrim=0:${seconds.toFixed(3)},afade=t=in:d=0.25,afade=t=out:st=${Math.max(0, seconds - 0.5).toFixed(3)}:d=0.5,volume=0.34,adelay=${ms}:all=1[s${i}]`);
+        chains.push(`[${i}:a]aresample=${SAMPLE_RATE},aformat=channel_layouts=stereo,atrim=0:${seconds.toFixed(3)},afade=t=in:d=0.25,afade=t=out:st=${Math.max(0, seconds - 0.5).toFixed(3)}:d=0.5,volume=0.11,adelay=${ms}:all=1[s${i}]`);
       }
       else if (e.kind === "bed") {
         // The bed runs at a low level, and goes quiet where the film holds its breath before a reveal.

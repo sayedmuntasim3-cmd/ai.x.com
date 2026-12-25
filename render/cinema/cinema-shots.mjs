@@ -95,4 +95,4 @@ export function cinemaFilter(s, clipSeconds) {
 }
 
 /** The finish: deeper blacks, a little warmth in the light and cool in the shade, soft edges. */
-export const CINEMA_GRADE = "eq=contrast=1.10:saturation=1.10:brightness=-0.012,colorbalance=rs=-0.02:bs=0.03:rh=0.03:bh=-0.03,unsharp=5:5:0.35:5:5:0,vignette=PI/6";
+export const CINEMA_GRADE = "eq=contrast=1.10:saturation=1.10:brightness=-0.012,colorbalance=rs=-0.02:bs=0.03:rh=0.03:bh=-0.03,unsharp=5:5:0.35:5:5:0,vignette=PI/9";
