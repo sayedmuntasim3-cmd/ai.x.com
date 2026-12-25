@@ -1134,10 +1134,11 @@ export async function guardTimeline(t, o) {
   // After every pass that picks, holds or swaps a picture, so none of them copies or replaces one of these.
   const ordered = loadOrdered();
   if (ordered) {
-    const r = seatOrdered(t.video, { scenes: ordered.scenes, sets: ordered.sets, captions: t.captions, bad, ...(o.bankLines?.length ? { bankLines: o.bankLines } : {}) });
+    const repeats = freshPictures(structuredClone(t.video), {}).kept.flat();
+    const r = seatOrdered(t.video, { scenes: ordered.scenes, sets: ordered.sets, captions: t.captions, bad, repeats, ...(o.bankLines?.length ? { bankLines: o.bankLines } : {}) });
     const why = r.out.reduce((/** @type {any} */ n, x) => ({ ...n, [x.why]: (n[x.why] ?? 0) + 1 }), {});
     if (r.films.length) log(`Ordered pictures (${r.films.join(", ")}): ${new Set(r.seated.map((x) => x.scene)).size} scene(s) on ${r.seated.length} shot(s); not seated ${r.out.length} ${JSON.stringify(why)}.`);
-    /** @type {any} */ (t).ordered = r;
+    /** @type {any} */ (t).ordered = { ...r, repeats };
     if (r.seated.length) /** @type {any} */ (t).aiIllustrations = Math.max(Number(/** @type {any} */ (t).aiIllustrations) || 0, t.video.filter((/** @type {any} */ v) => v.ai).length);
   }
   const cards = plainCardShare(t.video);

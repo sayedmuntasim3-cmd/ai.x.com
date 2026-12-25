@@ -3,7 +3,7 @@
  * id, `line`, `scene`). Such a picture is not guessed onto a line, it belongs to it: in a film that says those words it stands on the shot
  * heard at exactly them. Pure (browser + Node): matching Drive files to scenes, and seating them on a plan.
  *
- * Rules that stay: a fitting real photograph or a drawing wins; at most 30 % AI shots a film; one file never twice (a 10 s clip gives 0-5 s
+ * Rules that stay: a fitting real photograph (its first showing) or a drawing wins; at most 30 % AI shots a film; one file never twice (a 10 s clip gives 0-5 s
  * and 5-10 s on two shots); nothing under a line that states deaths or names a person; always "Illustration".
  */
 import { sentencesOf, shotsUnderNames } from "./named-people.mjs";
@@ -148,6 +148,19 @@ export function isDrawing(v) {
   return v.type === "card" && !["kinetic", "black"].includes(strategyKind(v)) && !isPlainTextCard(v);
 }
 
+/**
+ * For each shot, the rule that bars any ordered picture from it whatever the scene: a sentence with deaths ("loss") or a named person
+ * ("names") heard under it, else "". @param {any[]} video @param {any[]} captions @returns {string[]}
+ */
+export function shotBars(video, captions) {
+  // Who is named under each shot: the shots are shown to the names rule as if each had a picture.
+  const probe = video.map((v, i) => ({ i, type: "clip", url: "x", start: v.start, end: v.end }));
+  const named = new Set(shotsUnderNames(probe, captions).shots.map((x) => x.v.i));
+  const sentences = sentencesOf(captions);
+  // Every sentence heard for 0.4 s or more under the shot, not only the one at its middle.
+  return video.map((v, i) => (isLossLine(String(v.said ?? "")) || sentences.some((x) => Math.min(Number(v.end), x.end) - Math.max(Number(v.start), x.start) >= 0.4 && isLossLine(x.text)) ? "loss" : named.has(i) ? "names" : ""));
+}
+
 /** Films whose scene list this script follows. @param {any} scenes @param {{ t: string, start: number, end: number }[]} words @returns {string[]} */
 export function filmsSaid(scenes, words) {
   return (scenes?.films ?? []).filter((/** @type {any} */ f) => {
@@ -163,8 +176,9 @@ const WEAR = ["punchIns", "beat", "beats", "credit", "elsewhere", "held", "text"
 /**
  * Put the ordered pictures on the shots heard at their lines. Changes `video` in place.
  * @param {any[]} video
- * @param {{ scenes: any, sets: Record<string, Record<string, any[]>>, captions: any[], bad?: Set<string>, max?: number, bankLines?: { start: number, end: number, options: { url: string }[] }[] }} o
- *   `sets`: set id -> scene id -> usable files, best first (commissioned-files.json)
+ * @param {{ scenes: any, sets: Record<string, Record<string, any[]>>, captions: any[], bad?: Set<string>, max?: number, repeats?: string[], bankLines?: { start: number, end: number, options: { url: string }[] }[] }} o
+ *   `sets`: set id -> scene id -> usable files, best first (commissioned-files.json); `repeats`: shots showing a picture a second time
+ *   because nothing fitting was free (render/fresh-pictures.mjs `kept`)
  * @returns {{ films: string[], seated: { scene: string, id: string, url: string, half?: number, beside?: "sentence" | "next" }[], out: { scene: string, why: string }[] }}
  */
 export function seatOrdered(video, o) {
@@ -186,9 +200,8 @@ export function seatOrdered(video, o) {
     }
   }
   if (!jobs.length) return { films, seated, out };
-  // Who is named under each shot: the shots are shown to the names rule as if each had a picture.
-  const probe = video.map((v, i) => ({ i, type: "clip", url: "x", start: v.start, end: v.end }));
-  const named = new Set(shotsUnderNames(probe, o.captions).shots.map((x) => x.v.i));
+  const bars = shotBars(video, o.captions);
+  const repeat = new Set(o.repeats ?? []);
   const sentences = sentencesOf(o.captions);
   const sentenceAt = (/** @type {number} */ t) => sentences.findIndex((s) => t >= s.start - 0.05 && t < s.end + 0.05);
   const kinds = video.map(strategyKind);
@@ -204,10 +217,10 @@ export function seatOrdered(video, o) {
     if (taken.has(i)) return "taken";
     if (isDrawing(v)) return "drawing";
     const matched = o.bankLines?.length ? new Set(o.bankLines.filter((l) => overlap(v, l) >= (Number(v.end) - Number(v.start)) / 2).flatMap((l) => l.options.map((x) => String(x.url)))) : null;
-    if (fitsForReal(v, matched)) return "real";
-    // Every sentence heard for 0.4 s or more under the shot, not only the one at its middle.
-    if (isLossLine(line) || isLossLine(String(v.said ?? "")) || sentences.some((x) => Math.min(Number(v.end), x.end) - Math.max(Number(v.start), x.start) >= 0.4 && isLossLine(x.text))) return "loss";
-    if (named.has(i)) return "names";
+    // A later showing of a picture already shown keeps no place: the picture has had its turn and stays where it first stood.
+    if (!repeat.has(String(v.id)) && fitsForReal(v, matched)) return "real";
+    if (isLossLine(line)) return "loss";
+    if (bars[i]) return bars[i];
     if (used >= max) return "share";
     if (kinds[i] !== "ai" && makesRun(kinds, i, "ai")) return "run";
     return "";

@@ -39,7 +39,7 @@ export function showings(video) {
  * @param {any[]} video the shots in time order, changed in place
  * @param {{ bank?: any[], lines?: { start: number, end: number, options: { url: string, score: number }[] }[], bad?: Set<string>, refuse?: (url: string) => boolean,
  *   accept?: (e: any) => boolean, captions?: any[], keep?: string[] }} [o]
- * @returns {{ changed: { id: string, from: string, to: string, by: "line" | "words" }[], repeats: number, left: number }} repeats: showings of a picture already shown
+ * @returns {{ changed: { id: string, from: string, to: string, by: "line" | "words" }[], repeats: number, left: number, kept: string[][] }} repeats: showings of a picture already shown; kept: the shots of those left
  */
 export function freshPictures(video, o = {}) {
   const all = showings(video);
@@ -104,5 +104,5 @@ export function freshPictures(video, o = {}) {
     done.add(p.s);
     for (const k of namesOf(e)) taken.add(k);
   }
-  return { changed, repeats: repeats.length, left: repeats.length - done.size };
+  return { changed, repeats: repeats.length, left: repeats.length - done.size, kept: repeats.filter((s) => !done.has(s)).map((s) => s.map((v) => String(v.id))) };
 }

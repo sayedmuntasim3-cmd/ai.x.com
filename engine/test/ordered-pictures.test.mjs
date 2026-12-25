@@ -89,6 +89,15 @@ test("a held scene takes the shot beside it: same sentence, or the next one only
   }
 });
 
+test("a second showing of a real picture gives way, its first showing stays", () => {
+  const t = film([...LINES.slice(0, 5), ...FILL]);
+  for (const i of [0, 9]) Object.assign(t.video[i === 0 ? 9 : 1], { type: "clip", url: "bank.jpg", bankLine: true, text: "" });
+  const sets = { "1A-IMAGES-TOWN": files(["TOWN-IMG-2"]) };
+  assert.equal(seatOrdered(structuredClone(t.video), { scenes, sets, captions: t.captions }).out.find((x) => x.scene === "TOWN-IMG-2").why, "real");
+  assert.deepEqual(seatOrdered(t.video, { scenes, sets, captions: t.captions, repeats: ["S1"] }).seated.map((x) => x.id), ["S1"]);
+  assert.equal(t.video[9].url, "bank.jpg");
+});
+
 test("nothing under a line of deaths or a named person, at most 30 % of the shots", () => {
   const lines = ["the old canal ran dry and many were killed", "a mule pulled the boat for engineer John Parke", ...LINES.slice(2, 7)];
   const t = film([...lines, ...FILL.slice(0, 3)]);
