@@ -19,6 +19,7 @@
  * studio's R2 through the Worker's bank routes with STUDIO_TOKEN, index last so a reader never sees a
  * half bank. Nothing here touches a film: this is a build step.
  */
+import { bankCaption } from "../engine/src/bank-captions.mjs";
 import { wrongPlace } from "../engine/src/place-guard.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -1592,6 +1593,9 @@ async function buildOne(o, seed) {
 
   const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic)].map((/** @type {any[]} */ p) => p[0]));
   stats.picked = pickIds;
+
+  // A print whose hand caption says where the photograph is on its card or page (engine/src/bank-captions.mjs) is cut to it.
+  for (const a of harvested) { const cut = a ? bankCaption(a)?.crop : null; if (cut && !a.crop) a.crop = cut; }
 
   // The same file found again by a search: the hand-picked record stays.
   const pageOf = (/** @type {any} */ x) => { try { return decodeURIComponent(String(x ?? "")).replace(/ /g, "_"); } catch { return String(x ?? ""); } };

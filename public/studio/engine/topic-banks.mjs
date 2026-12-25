@@ -7,6 +7,7 @@
 // bank first (film-media.mjs `mediaProviders` puts this provider at the front), matching each
 // sentence by the names, years and places it says, then by the clip score the rerank pass adds.
 
+import { bankCaption } from "./bank-captions.mjs";
 import { isQuranText, wantsIllustration } from "./owner-library.mjs";
 import { TOPIC_CLIPS } from "./topic-clips.mjs";
 
@@ -817,7 +818,7 @@ export function placeElsewhere(asset, topic) {
  */
 export function bankFillList(assets, topicId, filmText = "") {
   const film = plain(filmText);
-  return (assets ?? []).filter(bankLicenceSafe).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
+  return (assets ?? []).filter((a) => bankLicenceSafe(a) && !bankCaption(a)?.leaveOut).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
     .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
     .map(({ a, r }) => ({ elsewhere: placeElsewhere(a, topicId), a, r }))
     // A picture of another structure of the story is left out of a film that never names it, and stands last in one that does.
@@ -873,6 +874,7 @@ export function bankLicence(asset) {
  * @param {any} asset @param {{ topic: string, baseUrl?: string }} o
  */
 export function bankMediaResult(asset, o) {
+  const hand = bankCaption(asset);
   const topic = String(o.topic ?? asset?.topic ?? "");
   const baseUrl = o.baseUrl ?? DEFAULT_BANK_BASE_URL;
   const file = asset?.file ?? null;
@@ -882,10 +884,10 @@ export function bankMediaResult(asset, o) {
     id: `topic-bank:${topic}:${asset?.id ?? file ?? href}`,
     source: "topic-bank",
     mediaType: mediaKindOf(asset),
-    title: asset?.title ?? asset?.caption ?? topic,
+    title: hand?.title ?? asset?.title ?? asset?.caption ?? topic,
     // The archive's own words about the picture ("side view of one of the collapsed walkways"): a NARA figure's title
     // is only "Figure 5.30 a", so the caption is what proves it is the event (bankTrusted).
-    caption: String(asset?.caption ?? "").slice(0, 400),
+    caption: String(hand?.title ?? asset?.caption ?? "").slice(0, 400),
     // The archive's own categories ("Hyatt Regency walkway collapse", a NARA series): provenance the eyes cannot see.
     categories: Array.isArray(asset?.categories) ? asset.categories.map(String).slice(0, 20) : [],
     previewUrl: thumb,
@@ -998,7 +1000,9 @@ export function bankProvider(o = {}) {
       // name matches, not only a reconstruction; each stays marked aiGenerated, never real archive, and is disclosed.
       const assets = (Array.isArray(bank?.assets) ? bank.assets : Array.isArray(bank) ? bank : []).filter((a) => assetOnTopic(a, topic) && (illustrate || (a?.kind === "ai-clip" && !quran) || !(a?.aiGenerated === true || a?.kind === "ai-illustration" || a?.kind === "ai-clip")));
       if (!assets.length) return [];
-      return rankBankAssets(assets.filter(bankLicenceSafe), query, { kind, limit: o.limit ?? 24 })
+      // A hand caption (bank-captions.mjs) is what the picture is ranked by, and one marked left out is not offered.
+      const offered = assets.filter((a) => bankLicenceSafe(a) && !bankCaption(a)?.leaveOut).map((a) => { const t = bankCaption(a)?.title; return t ? { ...a, title: t, caption: t } : a; });
+      return rankBankAssets(offered, query, { kind, limit: o.limit ?? 24 })
         .filter((x) => x.relevance > 0)
         .map((x) => bankMediaResult(x.asset, { topic, baseUrl }));
     },
