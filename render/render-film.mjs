@@ -91,6 +91,7 @@ import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { applyVisualPlan, stayToSentenceEnd } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
+import { ownSeconds } from "../engine/src/own-seconds.mjs";
 import { replaceRepeats } from "../engine/src/owner-repeat.mjs";
 import { filmNames } from "../engine/src/owner-choice.mjs";
 import { aiPictures } from "../engine/src/kit-credits.mjs";
@@ -1139,6 +1140,14 @@ export async function guardTimeline(t, o) {
   { const st = stayToSentenceEnd(t.video, { captions: t.captions, fps: t.fps });
     if (st.held.length) { t.video.splice(0, t.video.length, ...st.video); log(`Drawings held to the end of their sentence: ${st.held.length} (+${st.held.reduce((n, x) => n + x.by, 0).toFixed(1)} s; ${st.held.slice(0, 6).map((x) => x.id).join(", ")}).`); }
     /** @type {any} */ (sum).drawingsHeld = st.held.length; }
+  // No second of a clip twice (engine/src/own-seconds.mjs): after every pass that sets or moves an in-point.
+  { const lengths = new Map();
+    const duration = async (/** @type {string} */ url) => { if (!lengths.has(url)) lengths.set(url, await dlPre(url).then((file) => clipDuration({ file, ffmpeg })).catch(() => null)); return lengths.get(url); };
+    const own = await ownSeconds(t.video, { duration, fps: t.fps, keep: repicked, bank: wholeBank, lines: o.bankLines ?? [], captions: t.captions, firstSecond: (url, length) => (ARCHIVE_FILM.test(url) ? pastTitles(0, length) : 0), refuse: (u) => bad.has(u) || press.pages.has(u) });
+    t.video.splice(0, t.video.length, ...own.video);
+    const by = (/** @type {string} */ how) => own.changed.filter((c) => c.how === how).length;
+    if (own.changed.length || own.left.length) log(`Own seconds: ${own.changed.length + own.left.length} shot(s) would have replayed a clip: ${by("piece")} took another piece, ${by("spare")} a fitting spare, ${by("return")} came back once after three minutes or more, ${by("before") + by("after")} gave their time to the shot beside them; ${own.left.length} stayed (${own.left.slice(0, 6).join(", ")}).`);
+    /** @type {any} */ (sum).ownSeconds = { changed: own.changed, left: own.left }; }
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
