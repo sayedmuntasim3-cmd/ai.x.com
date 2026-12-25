@@ -10,18 +10,23 @@
  * The film's laws (render/visual-plan.mjs, render/film-laws.mjs) still choose where a drawing may stand.
  */
 export const DRAW_STAGE = "VP";
-export const PLAN = `You plan simple animated drawings for an engineering documentary. You get its narration as numbered sentences. Find the places where a drawing explains what no photograph can show: how one thing caused the next, the reasons for something, what a thing is made of, what it did, which safeguards worked or failed.
+export const PLAN = `You are the graphics editor of an engineering documentary. You get its narration as numbered sentences. Choose the few places where a simple box drawing explains the engineering better than any photograph: how one thing physically caused the next, the real reasons for something, what a thing does, which safeguards failed.
 Kinds:
-"steps": 3 or 4 boxes; each box CAUSES or leads to the next one, in the order told.
-"parts": a head and 2 to 4 boxes of one sort: all its reasons, OR all its parts, OR all its effects, OR all who share it. The head names that sort ("Why it was cheaper", "Two groups warned").
-"barriers": 2 to 4 real safeguards (a test, a rule, an alarm, a wall, a repair, a warning) of which the narration itself says they worked ("held": true) or failed, were missing or were ignored ("held": false).
-Rules: A viewer who hears the narration must understand the drawing at once, and it must be true. Every box is 1 to 4 words, at most 24 characters, a clear label in its own right ("Deck starts twisting", not "It begins"), made with the narration's OWN words, never a synonym or a summary of yours; "s" is the number of the sentence that says it (a noun may come from the sentence just before when "s" says "it"). Say nothing the sentence does not say; if it denies something, keep "no" or "not". All sentences of one drawing lie within 6 of each other. Skip scenes, people's feelings, questions, comparisons with everyday things and talk to the viewer. Fewer and clearer is better: about one drawing for every 10 sentences.
+"steps": 3 or 4 boxes; each box physically or directly CAUSES the next one, in the order told.
+"parts": a head and 2 to 4 boxes. The head is a question or a class that every box answers in the same way ("Why it was cheaper": "Less steel", "Quicker to build").
+"barriers": 2 to 4 real safeguards (a test, a rule, an alarm, a repair, a warning) that the narration says worked ("held": true) or failed, were cancelled, missing or ignored ("held": false); at least one failed.
+Good: steps "Drains clogged" > "Water pressure rose" > "Slab lifted". parts "Three jobs of a dam": "Stores water", "Makes power", "Stops floods". barriers "Phone lines" false, "Radio" false, "Sirens" true.
+Bad, never do this: a head that is a phrase out of a sentence ("It was water", "Answer turned out"); a reason that is no reason ("Why it collapsed": "Corrosion not a factor"); steps that only happen after one another ("Cars crept forward" > "Bridge fell"); "bad event" as a safeguard; two sentences that say the same; anything a viewer cannot understand without hearing the voice.
+Every box: 2 to 4 words, at most 28 characters, a clear label in the narration's OWN words, never a synonym or summary of yours; "s" is the number of the sentence that says it (a noun may come from the sentence just before when "s" says "it"). Keep "no" or "not" if the sentence denies something. All sentences of one drawing lie within 6 of each other, numbers going upward. Skip scenes, feelings, questions and talk to the viewer.
+Think about each candidate and send only those you would put on air. None is a good answer.
 Answer with JSON only: {"d":[{"k":"steps","boxes":[{"t":"Water seeps in","s":12}]},{"k":"parts","head":{"t":"Why it leaked","s":3},"boxes":[{"t":"Cracked rock","s":4}]},{"k":"barriers","boxes":[{"t":"Radio","s":40,"held":false}]}]}`;
 /** The second look, at every drawing that passed the code. */
-export const JUDGE = `You check drawings for a documentary before they are shown. For each one you get the words the voice says and what the drawing shows. Answer "ok": true only if (1) everything it shows, the arrows, the grouping and each tick or cross included, is what the voice says, (2) each arrow A → B taken alone is true: the voice says A came before B and led to it (a thing that was so from the start is no result of a later one, and what somebody did meanwhile is no step), and every box under a head is one of what the head names, and (3) a viewer understands it at once and learns something. A drawing may leave things out: that is no fault. The dash of words here stands for a real drawing with boxes and arrows. When something shown is false or unclear, false.
-Answer with JSON only: {"v":[{"i":0,"ok":true,"why":"few words"}]}`;
+export const JUDGE = `You are the chief editor of an engineering documentary and decide which drawings go on air. For each one you get the words the voice says and the drawing, written as text: "→" is an arrow, "HEAD: a ; b" is a head with its boxes, ✗ is a safeguard struck out as failed, ✓ one that worked.
+Give marks from 0 to 10. 9 or 10: true in every arrow, box and tick, clear at once without the voice, and it explains something about the engineering. 5 or less when any one of these holds: an arrow A → B where A did not cause B; a box that does not answer the head or is not of the same sort as the others; a head that is a scrap of a sentence; a tick or cross on something that is no safeguard; it only retells what happened; it says the opposite of the voice or more than the voice. A drawing may leave things out: that is no fault.
+Answer with JSON only: {"v":[{"i":0,"mark":7,"why":"few words"}]}`;
+export const ON_AIR = 8;
 /** One chance to mend: most refusals are only a label that is too long. */
-export const MEND = `You mend drawings that were refused. For each you get the sentences the voice says, the drawing and what was wrong. Send it back mended, in the same JSON form and with the same kind, or leave it out when it cannot be mended truthfully. Every box: 1 to 4 words, at most 24 characters, a label with no small word at its end, in the narration's own words from the sentence whose number it carries. "steps" 3 or 4 boxes, "parts" a head and 2 to 4 boxes, "barriers" 2 to 4 boxes with "held". Sentence numbers go upward and lie within 6.
+export const MEND = `You mend drawings that were refused. For each you get the sentences the voice says, the drawing and what was wrong. Send it back mended, in the same JSON form and with the same kind, or leave it out when it cannot be mended truthfully. Every box: 1 to 4 words, at most 28 characters, a label with no small word at its end, in the narration's own words from the sentence whose number it carries. "steps" 3 or 4 boxes, "parts" a head and 2 to 4 boxes, "barriers" 2 to 4 boxes with "held". Sentence numbers go upward and lie within 6.
 Answer with JSON only: {"d":[...]}`;
 
 const LITTLE = new Set("a an the of to in on at by for and or as is was were are be been had has have it its from with into that this than then so".split(" "));
@@ -57,7 +62,7 @@ export function checkDrawing(d, S) {
   if (boxes.length < (d.k === "steps" ? 3 : 2) || boxes.length > 4) return `${boxes.length} boxes`;
   const all = [...(head ? [head] : []), ...boxes];
   if (all.some((b) => !S[b.s])) return "no such sentence";
-  for (const b of all) if (!b.t || b.t.length > 26 || b.t.split(" ").length > 5 || /\b(?:the|a|an|of|to|and|or|by|with|for|was|is|were|are|had|has)$/i.test(b.t)) return `"${b.t}" is too long or ends on a small word (4 words, 24 characters)`;
+  for (const b of all) if (!b.t || b.t.length > 28 || b.t.split(" ").length > 4 || /\b(?:the|a|an|of|to|and|or|by|with|for|was|is|were|are|had|has)$/i.test(b.t)) return `"${b.t}" is too long or ends on a small word (4 words, 28 characters)`;
   for (const b of boxes) {
     const said = S[b.s], own = words(said), near = words(S.slice(Math.max(0, b.s - 2), b.s + 1).join(" ")), h = heavy(b.t).filter((w) => !/^(?:not|no)$/.test(w));
     const strange = h.filter((w) => !has(near, w));
@@ -102,10 +107,10 @@ const read = (/** @type {string} */ text) => { const a = text.indexOf("{"), b = 
  * @param {(system: string, user: string, think?: boolean) => Promise<string>} ask @returns {Promise<{ moments: any[], kept: any[], refused: string[] }>}
  */
 export async function planDrawings(text, ask) {
-  const S = sentences(text), parts = Math.max(1, Math.ceil(S.length / 80)), n = Math.ceil(S.length / parts);
+  const S = sentences(text), parts = Math.max(1, Math.ceil(S.length / 55)), n = Math.ceil(S.length / parts);
   /** @type {any[]} */ const kept = []; /** @type {[string, any][]} */ const bad = []; /** @type {string[]} */ const refused = [];
   const take = (/** @type {any} */ d, /** @type {(why: string) => void} */ no) => { const c = checkDrawing(d, S); if (typeof c === "string") no(c); else kept.push(c); };
-  const list = async (/** @type {string} */ sys, /** @type {string} */ user, /** @type {string} */ key) => { const r = read(await ask(sys, user, key === "v"))?.[key]; return Array.isArray(r) ? r : []; };
+  const list = async (/** @type {string} */ sys, /** @type {string} */ user, /** @type {string} */ key) => { const r = read(await ask(sys, user, true))?.[key]; return Array.isArray(r) ? r : []; };
   for (let a = 0; a < S.length; a += n) for (const d of await list(PLAN, S.slice(a, a + n).map((s, i) => `${a + i}. ${s}`).join("\n"), "d")) take(d, (why) => bad.push([why, d]));
   for (let a = 0; a < bad.length; a += 9) {
     const user = bad.slice(a, a + 9).map(([why, d]) => {
@@ -120,7 +125,7 @@ export async function planDrawings(text, ask) {
     const some = kept.slice(a, a + 14);
     const v = await list(JUDGE, some.map((c, i) => `${i}. VOICE: ${S.slice(c.lo, c.hi + 1).join(" ")}\n   DRAWING (${c.k}): ${drawingLine(c)}`).join("\n"), "v");
     // Not judged is not shown.
-    some.forEach((c, i) => { const r = v.find((/** @type {any} */ x) => Number(x?.i) === i); if (r?.ok === true) good.push(c); else refused.push(`judge: ${drawingLine(c)}: ${r?.why ?? "no answer"}`); });
+    some.forEach((c, i) => { const r = v.find((/** @type {any} */ x) => Number(x?.i) === i); if (Number(r?.mark) >= ON_AIR) good.push(c); else refused.push(`judge: ${drawingLine(c)}: ${r?.why ?? "no answer"}`); });
   }
   // One stretch of the voice is explained once: the drawing with more boxes, then the earlier.
   /** @type {any[]} */ const out = [];
