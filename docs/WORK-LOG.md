@@ -2,6 +2,15 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026: Maya voice, owner's explicit choice
+
+- Existing Ember `zupona-narrator-f2` now visible as Maya, female #1; Rim #2. No recipe, original audio file, synthesis backend, or male choice changed. Owner auditioned the actual Ember 722 hook review. Verify picker, preview bytes and API dispatch; no new synthesis needed.
+
+## 25 Dec 2026, the proof number "cards drawn" counts one list, not two (owner's yes)
+
+- It compared 151 shots with any design flag against 37 shots of seven card types, so it failed on almost every film whatever was drawn. It now takes the renderer's own planned and drawn cards (3D included), and a drawn card that the critic found empty does not count as drawn.
+- Not easier: Deepwater 51662354523 still fails it, now for a real reason (92 of 95, three sea maps found empty). The old count stays in the reason text, so older films can be compared.
+
 ## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
 
 - **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.
@@ -12,6 +21,13 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - **Subject of a topic** chosen right: Deepwater was "collapse", Silver Bridge "tower".
 - 54 % of the pictured lines are things no photograph can show; the drawing plan for any script is BOSS 2's work.
 - **Not proven:** the names rule in a finished film; open: the Texas City line shows the Deepwater fire.
+
+## 25 Dec 2026, second Deepwater film (run 51662354523, code 0c03095b), #699 merged
+
+- 8.47 (7.82 without the four counted scores); before it 7.89 / 6.99 and 7.94 / 7.02. Motion 6 -> 8.2, grade 3 -> 7, animation 5 -> 6, pictures 4.6 -> 5.8, thumbnail 8.7 -> 7.8. Hook still 6. Not Ready. The picture team's third join (#698) was not in it.
+- Hook: the title card "Deepwater Horizon well" was widened to a whole sentence, judged too long and replaced by a picture, so the first title came at 1463 s. A title its brief wrote is now left alone (`writtenTitle`). Replayed on this film's own files: title at 23.9 s. Not yet seen on a film.
+- Maps of a place at sea ended on empty dark water ("Gulf of Mexico" at 12 s) or on a coast too dark to see; the last stage now opens to the nearest coast and lights it. Seen on stills of this film's three maps.
+- Left: animation is capped by the proof number "151 designed cards drawn of 37 planned"; the render also reports a 7.8 s shot against its limit of 6 s, 37 brightness jumps and 233 different pictures for 287 shots.
 
 ## 24 Dec 2026, picture team, banks of real pictures (after #698)
 
@@ -681,6 +697,11 @@ Post-render replacement now requires a measured score for the selected ID. It ch
 - Branches without a PR: 120. 7 are already in main, 61 conflict with main (old rounds, replaced by later merges), the rest are listed above or are live
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
+
+## 2026-12-25: broken-frame blockers of films 724 and 725 (branch claude/pic-gate-frames)
+Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
+still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
+Left: prove on the next full film.
 
 ## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
 Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.

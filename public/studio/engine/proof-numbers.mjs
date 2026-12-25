@@ -65,9 +65,19 @@ export function proofNumbers(f) {
   const freezes = f.report?.master?.freezes;
   if (Array.isArray(freezes)) add("freezes", freezes.length, "0", freezes.length === 0, `${freezes.length} frozen stretch(es) of 2 s or more`);
   else add("freezes", null, "0", null, "the report has no freeze measurement");
-  const designed = video.filter((v) => v?.graphic || v?.counter || v?.map || v?.chart || v?.kinetic || v?.split || v?.moment).length;
-  if (typeof f.planned?.designed === "number") add("cardsDrawn", designed, `= ${f.planned.designed} planned`, designed === f.planned.designed, `${designed} designed cards drawn of ${f.planned.designed} planned`);
-  else add("cardsDrawn", null, "= planned", null, "no planned count");
+  // Cards: what the renderer set out to draw against what it drew (its own counts, 3D reconstructions included), less the drawn cards its critic
+  // found empty. The older count set two different lists of the timeline against each other (51662354523: "151 drawn of 37 planned") and could
+  // not tell a lost card from a drawn one; it stays in the words of the number, so old and new films can be compared.
+  const listed = video.filter((v) => v?.graphic || v?.counter || v?.map || v?.chart || v?.kinetic || v?.split || v?.moment).length;
+  const stats = f.report?.stats;
+  if (typeof stats?.designedPlanned === "number" && typeof stats.designedShots === "number") {
+    const drawnIds = new Set(video.filter((v) => v?.graphic).map((v) => String(v.id)));
+    const found = (f.report?.agents?.results ?? []).flatMap((/** @type {any} */ r) => r?.findings ?? []);
+    const empty = new Set(found.filter((/** @type {any} */ x) => x?.code === "critic.diagram" && x.severity === "block" && drawnIds.has(String(x.shot))).map((/** @type {any} */ x) => String(x.shot))).size;
+    const drawn = stats.designedShots + (Number(stats.threeDShots) || 0) - empty, plan = stats.designedPlanned;
+    const older = typeof f.planned?.designed === "number" ? `; the count used until 25 Dec 2026: ${listed} of ${f.planned.designed}` : "";
+    add("cardsDrawn", drawn, `>= ${plan} planned`, drawn >= plan, `${drawn} designed cards drawn of ${plan} planned, ${empty} found empty${older}`);
+  } else add("cardsDrawn", null, ">= planned", null, "the report does not count the planned cards");
   const first = video.filter((v) => Number(v?.start) < 30).length;
   if (video.length) add("firstThirtyCuts", first, `>= ${t.firstThirtyCutsMin}`, first >= t.firstThirtyCutsMin, `${first} cuts in the first 30 s`);
   else add("firstThirtyCuts", null, `>= ${t.firstThirtyCutsMin}`, null, "no timeline");

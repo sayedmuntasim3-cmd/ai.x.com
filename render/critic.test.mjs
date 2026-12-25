@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { blurAndFlicker, chapterMusic, critique, cutsPerMinute, designedAt, designedMoments, designedStill, hookReport, measurePicture, parsePicture, STANDARD, subtitleFit, verdictOf } from "./critic.mjs";
+import { blurAndFlicker, designedDip, chapterMusic, critique, cutsPerMinute, designedAt, designedMoments, designedStill, hookReport, measurePicture, parsePicture, STANDARD, subtitleFit, verdictOf } from "./critic.mjs";
 import { visualSyncFindings } from "../engine/src/visual-sync.mjs";
 
 /** A timeline of equal shots, as the renderer builds one (only the fields the critic reads). */
@@ -456,4 +456,27 @@ test("a film-wide finding prints its own reason: the visual-sync block is visibl
   assert.match(by("critic.visualSync").bn, /only 52%/);
   assert.match(by("recipe.deviation").en, /shot seconds is 9/);
   assert.match(by("retention.longform").en, /no teaser/);
+});
+
+test("an empty half-second the edit drew (white flash, a card's fade) is not a black frame; black and long stretches still are", () => {
+  const video = [{ id: "A", type: "clip", start: 0, end: 679.23 }, { id: "B", type: "clip", start: 679.23, end: 683, transition: "flash" }, { id: "C", type: "card", shotType: "chart", start: 683, end: 690 }, { id: "D", type: "clip", start: 690, end: 700 }];
+  const cards = [video[2]];
+  const e = (start, brightness, seconds = 0.5) => ({ start, end: start + seconds, seconds, brightness, entropy: 0.1 });
+  assert.equal(designedDip(e(679, 235), video, cards), true, "the white of a flash cut");
+  assert.equal(designedDip(e(690, 31), video, cards), true, "a card fading out to dark");
+  assert.equal(designedDip(e(682.5, 36), video, cards), true, "a card fading in");
+  assert.equal(designedDip(e(695, 235), video, cards), false, "white with no flash there");
+  assert.equal(designedDip(e(690, 16), video, cards), false, "a black frame beside a card");
+  assert.equal(designedDip(e(679, 16), video, cards), false, "black where a flash should be");
+  assert.equal(designedDip(e(690, 31, 5), video, cards), false, "a long dark stretch");
+  assert.equal(designedDip(e(696, 31), video, cards), false, "a dark half-second in a picture");
+});
+
+test("a leak, zoom or whip between two samples is not flicker; the same jump later in the shot is", () => {
+  const video = [{ id: "A", type: "clip", start: 0, end: 5 }, { id: "B", type: "clip", start: 5, end: 10, transition: "leak" }];
+  const at = (t, luma) => ({ t, blur: 1, luma });
+  const run = (samples, v = video) => blurAndFlicker(samples, v).flicker.length;
+  assert.equal(run([at(5.5, 140), at(6, 95)]), 0, "the glow leaving");
+  assert.equal(run([at(7.5, 140), at(8, 95)]), 1, "a jump after the glow is flicker");
+  assert.equal(run([at(5.5, 140), at(6, 95)], [video[0], { ...video[1], transition: undefined }]), 1, "no transition, flicker");
 });

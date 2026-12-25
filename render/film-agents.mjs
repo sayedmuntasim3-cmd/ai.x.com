@@ -19,7 +19,7 @@
  * nothing there is loosened. All the numbers below are new checks, none replaces a threshold of the critic.
  */
 import { spawn } from "node:child_process";
-import { voidMask } from "./picture-taste.mjs";
+import { drawnBorder, voidMask } from "./picture-taste.mjs";
 import { matchGate, pictureAudit } from "../engine/src/picture-engine.mjs";
 import { finishReport } from "../engine/src/finish-report.mjs";
 import { designedEventNear } from "./designed-events.mjs";
@@ -108,6 +108,8 @@ function fit(xs, ys) {
  */
 export function tiltOf(gray, w, h) {
   const mask = voidMask(gray, w, h);
+  // The dark of a night picture has edges too (a ladder, a flame): only a drawn ground makes a picture "tilted".
+  if (!drawnBorder(gray, mask, w, h)) return { tilted: false, slope: 0, side: "" };
   /** @type {{ side: string, pos: number[], run: number[] }[]} */
   const edges = [
     { side: "left", pos: [], run: [] }, { side: "right", pos: [], run: [] }, { side: "top", pos: [], run: [] }, { side: "bottom", pos: [], run: [] },

@@ -101,6 +101,39 @@ export function voidMask(gray, w, h) {
   return mask;
 }
 
+/** A drawn border (bars, a black ground, a white card) is one level; this share of its dark pixels must sit on it. */
+const FLAT_GROUND = 0.9;
+
+/**
+ * Whether the border mask is a border somebody drew, not the dark of a night picture. Measured on the frames of
+ * Deepwater run 51662354523: a satellite strip's black ground sat 97 % on one level; a night rescue, a gas flare, a man at
+ * a screen and a bottle on a navy cloth, all called "unfilled" or "tilted", 23-76 %. Black bars in pairs count whatever
+ * lies between them. A white border is not asked: nothing here misread one. Pure.
+ * @param {Uint8Array} gray @param {Uint8Array} mask @param {number} w @param {number} h
+ */
+export function drawnBorder(gray, mask, w, h) {
+  const levels = new Uint32Array(256);
+  let dark = 0, all = 0;
+  for (let i = 0; i < mask.length; i += 1) {
+    if (!mask[i]) continue;
+    all += 1;
+    if (gray[i] <= VOID_BLACK) { dark += 1; levels[gray[i]] += 1; }
+  }
+  if (dark * 2 < all) return true;
+  let mode = 0;
+  for (let g = 1; g <= VOID_BLACK; g += 1) if (levels[g] > levels[mode]) mode = g;
+  if (levels[mode] + (levels[mode - 1] ?? 0) + (levels[mode + 1] ?? 0) >= dark * FLAT_GROUND) return true;
+  // Bars: at least 3 % of the frame, solid at one level, on both of two opposite sides.
+  const solid = (/** @type {number} */ lines, /** @type {number} */ long, /** @type {(line: number, k: number) => number} */ at) => {
+    const level = gray[at(0, 0)];
+    if (level > VOID_BLACK) return false;
+    for (let l = 0; l < Math.ceil(lines * 0.03); l += 1) for (let k = 0; k < long; k += 1) if (Math.abs(gray[at(l, k)] - level) > 1) return false;
+    return true;
+  };
+  return (solid(w, h, (l, k) => k * w + l) && solid(w, h, (l, k) => k * w + w - 1 - l))
+    || (solid(h, w, (l, k) => l * w + k) && solid(h, w, (l, k) => (h - 1 - l) * w + k));
+}
+
 /** Share of border pixels in a picture (0 = all picture). @param {Uint8Array} gray @param {number} w @param {number} h */
 export function voidShare(gray, w, h) {
   const m = voidMask(gray, w, h);
@@ -596,7 +629,20 @@ export async function measureTaste(file, timeline, o = {}) {
   const size = w * h;
   const count = Math.floor(buf.length / size);
   const frame = (/** @type {number} */ i) => ({ gray: new Uint8Array(buf.buffer, buf.byteOffset + i * size, size), w, h });
-  return tasteOfFrames(timeline?.video ?? [], count, frame, fps);
+  const read = tasteOfFrames(timeline?.video ?? [], count, frame, fps);
+  // Read again, seek and full range, before a shot is called unfilled. In the pass above black stays at video level 16
+  // and every clipped shadow is one level, so a night picture looks like a drawn ground; spread to 0-255 it does not.
+  const unfilled = [];
+  for (const u of read.unfilled) {
+    const v = (timeline?.video ?? []).find((/** @type {any} */ x) => String(x.id) === u.id);
+    const from = Number(v.start) + 0.15, span = Math.max(0.25, Number(v.end) - 0.15 - from);
+    const full = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-ss", String(from), "-t", String(span), "-i", file, "-an", "-vf", `fps=${fps},${insideBars(timeline)}scale=${w}:${h}:flags=area:in_range=tv:out_range=pc,format=gray`, "-f", "rawvideo", "-"]);
+    const n = Math.floor(full.length / size);
+    let drawn = 0;
+    for (let i = 0; i < n; i += 1) { const g = new Uint8Array(full.buffer, full.byteOffset + i * size, size); if (drawnBorder(g, voidMask(g, w, h), w, h)) drawn += 1; }
+    if (!n || drawn * 2 >= n) unfilled.push(u);
+  }
+  return { ...read, unfilled };
 }
 
 /**
