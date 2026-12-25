@@ -112,8 +112,8 @@ export function failurePhoto(v) {
  * With the event's own moments (run/moments.json, 22 Dec 2026) the film opens on them: the surest moving one in the very
  * first second, even over a card (the captions keep its words), and the next ones over the weak pictures of the
  * first 12 s. Without them the older rule below runs.
- * @param {{ moments?: any, topic?: string, narration?: string, seed?: any, lock?: any, narrationAt?: (a: number, b: number) => string, records?: any[], withinSeconds?: number, minClimaxAt?: number }} [o]
- * @returns {{ video: any[], change: { id: string, from: string | null, climax: string, at: number, sourceIn: number, moments?: any[], phaseRepairs?: {id:string,start:number,from:string|null,source:string,sourceIn:number}[] } | null, why: string, phaseUnverified: {id:string,start:number,source:string}[], factualCounts:{id:string,before:string,after:string}[] }}
+ * @param {{ moments?: any, topic?: string, narration?: string, seed?: any, lock?: any, narrationAt?: (a: number, b: number) => string, records?: any[], fps?: number, withinSeconds?: number, minClimaxAt?: number }} [o]
+ * @returns {{ video: any[], change: { id: string, from: string | null, climax: string, at: number, sourceIn: number, moments?: any[], phaseRepairs?: {id:string,start:number,from:string|null,source:string,sourceIn:number}[], shortMotion?: {id:string,start:number,from:string|null,source:string,sourceIn:number}[] } | null, why: string, phaseUnverified: {id:string,start:number,source:string}[], factualCounts:{id:string,before:string,after:string}[] }}
  */
 export function coldOpen(video, o = {}) {
   const promoted = (video ?? []).some((v)=>v.coldOpen && Number(v.start)<15)
@@ -124,13 +124,72 @@ export function coldOpen(video, o = {}) {
   // including the setup of the central question, without moving the voice clock.
   const fixed = repairOpeningPhases(promoted.video, o);
   const factualCounts = keepOpeningHumanCounts(promoted.video,o);
+  const shortMotion = fitShortOpeningMoments(promoted.video,o);
   const previous = promoted.change;
-  const first = fixed.repairs[0];
+  const first = fixed.repairs[0] ?? shortMotion[0];
   return {
     ...promoted,
-    ...(first ? { change: { ...(previous ?? { id:first.id, from:first.from, climax:first.source, at:first.start, sourceIn:first.sourceIn }), phaseRepairs:fixed.repairs } } : {}),
-    phaseUnverified:fixed.unverified, factualCounts,
+    ...(first ? { change: { ...(previous ?? { id:first.id, from:first.from, climax:first.source, at:first.start, sourceIn:first.sourceIn }), phaseRepairs:fixed.repairs, shortMotion } } : {}),
+    phaseUnverified:fixed.unverified.filter((v)=>!shortMotion.some((m)=>m.id===v.id || m.id.startsWith(v.id+".m"))), factualCounts,
   };
+}
+
+/** Short, independently evidenced archive windows may be stronger than a long
+ * photo. Reuse the moment selector and leave the recording and each scene's
+ * frame count unchanged. Only replace an ordinary still, never a designed
+ * fact, title, map or a moving shot already selected by the film.
+ * @param {any[]} video @param {any} o */
+function fitShortOpeningMoments(video,o) {
+  /** @type {{id:string,start:number,from:string|null,source:string,sourceIn:number}[]} */
+  const edits=[];
+  const fps=Number(o.fps);
+  if(!Number.isFinite(fps) || fps<=0 || !isDisaster(String(o.topic??o.moments?.topic??""),String(o.narration??""))) return edits;
+  const use=new Set(video.filter(v=>Number(v.start)<75).flatMap(v=>[v.url,v.backdrop]).filter(Boolean));
+  const ids=new Set(video.map(v=>String(v.id)));
+  // The archival title/caption must describe an incident or rescue rather
+  // than a later cleanup, flare, memorial or comparison. The moment's own
+  // timestamp and duration still have to fit every resulting shot.
+  const moments=(o.moments?.moments??[]).filter((/** @type {any} */ m)=>{
+    if(m.kind!=="video" || !(Number(m.score)>=MOMENT.sure) || !(Number(m.width)>=MOMENT_OPEN.minWidth) ||
+       !ownEvent(m,o,true) || NOT_THE_EVENT.test(String(m.title??""))) return false;
+    const primary=String(m.caption??m.title??"").split(/(?<=[.!?])\s+|;/)[0]??"";
+    return /\b(?:burning|on fire|flames?|collapsed?|collapsing|breach\w*|flooding|wreckage|crash\w*|rescu\w*|evacuat\w*|survivors?)\b/i.test(primary) &&
+      !/\b(?:controlled (?:oil )?(?:fire|burn)|flaring gas|gas flare|oil slick|oil sheen|oil skimmer|cleanup|clean[- ]up|memorial|press conference|emergency response efforts)\b/i.test(primary);
+  }).sort((/** @type {any} */ a,/** @type {any} */ b)=>Number(b.rank??b.score)-Number(a.rank??a.score));
+  const slot=(/** @type {any} */ v,/** @type {number} */ start,/** @type {number} */ frames)=>({...v,start,end:start+frames/fps,frames});
+  const candidates=(/** @type {any} */ v,/** @type {Set<string>} */ excluded)=>moments.filter((/** @type {any} */ m)=>{
+    const spoken=String(o.narrationAt?.(v.start,v.end)??v.brief??"");
+    if(use.has(m.url)||excluded.has(m.url)||!phaseFits(m,v,o)||momentWindow(m,v.frames/fps)===null) return false;
+    // Footage of an extraction is context only for human escape/rescue.
+    if(/\b(?:hoist|survivor rescue|rescue helicopter|rescuing)\b/i.test(String(m.title??"")) && !/\b(?:survivors?|escape\w*|rescu\w*|lifeboats?|jump\w*|evacuat\w*)\b/i.test(spoken))return false;
+    return true;
+  });
+  for(let i=0;i<video.length && edits.length<MOMENT_OPEN.max;i++){
+    const v=video[i];
+    if(v.type!=="clip"||!v.still||!canReplace(v)||Number(v.start)>=15||Number(v.end)>15||
+       !Number.isInteger(v.frames)||Math.abs((v.end-v.start)*fps-v.frames)>.01||v.frames<fps*3.6)continue;
+    const whole=candidates(v,new Set())[0];
+    let parts=[v], picks=whole?[whole]:[];
+    if(!whole && edits.length+2<=MOMENT_OPEN.max){
+      const a=Math.floor(v.frames/2),b=v.frames-a;
+      if(a<fps*1.8||b<fps*1.8||a>fps*3.5||b>fps*3.5)continue;
+      const first={...slot(v,v.start,a),id:String(v.id)+".m1"}, second={...slot(v,v.start+a/fps,b),end:v.end,id:String(v.id)+".m2"};
+      if(ids.has(first.id)||ids.has(second.id))continue;
+      const pair=candidates(first,new Set()).map((/** @type {any} */ m)=>[m,candidates(second,new Set([m.url]))[0]]).find((/** @type {any[]} */ p)=>p[1]);
+      if(!pair)continue;
+      parts=[first,second]; picks=pair;
+    }
+    if(!picks.length)continue;
+    for(let k=0;k<parts.length;k++){
+      const p=parts[k],m=picks[k],sourceIn=Number(momentWindow(m,p.frames/fps));
+      delete p.transition;
+      const from=takeSource(p,m,sourceIn,true);
+      use.add(m.url);ids.add(p.id);
+      edits.push({id:String(p.id),start:Number(p.start),from,source:String(m.id),sourceIn});
+    }
+    video.splice(i,1,...parts);i+=parts.length-1;
+  }
+  return edits;
 }
 
 /** A count of human lives must appear as the stated fact, not a series of

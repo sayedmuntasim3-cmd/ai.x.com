@@ -193,3 +193,20 @@ test("the real 722 spoken inequality is never rendered as an exact growing survi
   assert.equal(r.video[0].counter,false);assert.equal(r.video[0].kinetic,true);
   assert.equal(r.factualCounts.length,1);assert.equal(card.counter,true);
 });
+
+test("real short footage windows can fill a 152-frame opening still as two evidence-bound cuts, never pad or repeat",()=>{
+  const card={id:"N",type:"card",start:0,end:76/30,frames:76,text:"100 survivors",coldOpen:true,counter:false};
+  const still=shot("A",76/30,228/30,{frames:152,still:true,coldOpen:true,sourceTitle:"Deepwater Horizon on fire",url:"https://upload.wikimedia.org/rig.jpg",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Rig",licence:"CC0"});
+  const m=(id,title,caption)=>({id,kind:"video",title,caption,page:"https://archive.org/details/"+id,url:"https://archive.org/"+id+".mp4",width:960,seconds:5.005,at:2.4,licence:"PD",score:1,rank:1});
+  const valid=[m("night","Deepwater Horizon burning at night","The Deepwater Horizon rig on fire at night"),m("close","Flames over Deepwater Horizon","Flames rise from the burning Deepwater Horizon rig")];
+  const later=m("later","Deepwater Horizon spill response","Controlled burn of spilled oil, May 2010");
+  const o={fps:30,topic:"Deepwater Horizon",narration:"The Deepwater Horizon exploded and the rig was burning",narrationAt:()=>"They escaped from the burning rig",moments:{moments:[later,...valid]}};
+  const r=coldOpen([card,still],o);
+  assert.equal(r.change.shortMotion.length,2);assert.equal(r.video.length,3);
+  assert.equal(r.video.reduce((a,b)=>a+b.frames,0),228);
+  assert.equal(r.video[1].start,still.start);assert.equal(r.video[2].end,still.end);
+  assert.equal(r.video[1].end,r.video[2].start);assert.equal(new Set(r.video.slice(1).map(v=>v.url)).size,2);
+  assert.ok(r.video.slice(1).every(v=>v.sourceIn+v.frames/30<=5.005 && !v.still));
+  assert.equal(coldOpen([card,still],{...o,moments:{moments:[valid[0]]}}).video.length,2,"a single short source cannot pad a long slot");
+  assert.equal(coldOpen(r.video,o).change,null,"idempotent once both slots are moving");
+});
