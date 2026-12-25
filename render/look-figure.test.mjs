@@ -28,3 +28,11 @@ test("W4: every graded picture, whatever its era or source, ends with the same v
   }
   assert.equal(lookForShot({ type: "card" }, "documentary").filter, "", "our own graphics stay clean");
 });
+
+test("a picture that keeps the flag of the words once laid over it is graded like every picture; a typed card stays clean", () => {
+  // Teton film 727: 108 of 299 picture shots kept `kinetic: true` and went ungraded; the same photograph was loud, then calm, at one cut.
+  const photo = { type: "clip", still: true, url: "x.jpg", colourised: true };
+  assert.equal(lookForShot({ ...photo, kinetic: true }, "steel").filter, lookForShot(photo, "steel").filter);
+  assert.notEqual(lookForShot({ ...photo, kinetic: true }, "steel").filter, "");
+  assert.equal(lookForShot({ type: "card", kinetic: true, text: "Eleven people died." }, "steel").filter, "", "a typed card is our own graphic");
+});

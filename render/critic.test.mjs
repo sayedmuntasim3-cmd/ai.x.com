@@ -50,7 +50,7 @@ test("a film that meets the house standard passes, with its numbers recorded", (
   for (let i = 0; i < 30; i += 1) shots.push({ start: i * 6, end: (i + 1) * 6, type: "clip" });
   // Six designed moments (two a minute), each with a cue within half a second; the form alternates, because the
   // outside review's second law forbids running one design template twice in a row.
-  const video = shots.map((s, i) => (i % 5 === 2 ? { ...s, ...(i % 10 === 2 ? { counter: true } : { kinetic: true }) } : s));
+  const video = shots.map((s, i) => (i % 5 === 2 ? { ...s, ...(i % 10 === 2 ? { counter: true } : { type: "card", kinetic: true }) } : s));
   const sfx = video.filter((v) => v.counter || v.kinetic).map((v) => ({ token: "AUTO-IMPACT", kind: "hit", scene: v.scene, start: v.start + 0.1, end: v.start + 1.2 }));
   // A film that passes has had its pictures checked: the eyes scored every shot, so it is verified, not merely unseen.
   const r = critique(timeline(video, { sfx }), { master: { integratedLufs: -14.2, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] } }, { channels: 2, relevance: video.map(() => 0.9) });
@@ -77,7 +77,7 @@ test("a still picture, a long shot and a stock-montage rhythm each block on thei
 test("irrelevant footage and a mono, clipped master block too; a warning only notes", () => {
   const shots = [];
   for (let i = 0; i < 30; i += 1) shots.push({ start: i * 6, end: (i + 1) * 6, type: "clip" });
-  const video = shots.map((s, i) => (i % 5 === 2 ? { ...s, ...(i % 10 === 2 ? { counter: true } : { kinetic: true }) } : s));
+  const video = shots.map((s, i) => (i % 5 === 2 ? { ...s, ...(i % 10 === 2 ? { counter: true } : { type: "card", kinetic: true }) } : s));
   const sfx = video.filter((v) => v.counter || v.kinetic).map((v) => ({ token: "AUTO-IMPACT", kind: "hit", scene: v.scene, start: v.start + 0.1, end: v.start + 1.2 }));
   const t = timeline(video, { sfx });
   const r = critique(t, { master: { integratedLufs: -12.5, truePeakDbtp: -0.3, loudnessRangeLu: 8, black: [{ start: 10, end: 12, duration: 2 }] } }, { channels: 2, relevance: Array(30).fill(0.1) });
