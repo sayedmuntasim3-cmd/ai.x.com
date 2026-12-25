@@ -1642,7 +1642,7 @@ async function buildOne(o, seed) {
 
   for (const a of harvested) { const where = a ? placeElsewhere(a, topic) : ""; if (where) a.elsewhere = where; }
 
-  const crowd = capElsewhere(harvested, new Set([...(topic.picks ?? []), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0])));
+  const crowd = capElsewhere(harvested, new Set([...(topic.picks ?? []), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0])), topic);
   if (crowd) console.log(`  pictures of another structure of the story: ${crowd} left out (the subject has enough of its own)`);
 
   const pickIds = new Set([...(topic.picks ?? []), ...clipRows(topic), ...(topic.figures ?? [])].map((/** @type {any[]} */ p) => p[0]));
@@ -1813,21 +1813,29 @@ export function separateKind(list, topic) {
 
 /** Pictures kept of each other structure a story names, once the subject has enough of its own. */
 const ELSEWHERE_MOST = 12;
+/** Words of a thing going wrong, as against a view of the place ("floodway" and "flood control" are not a flood). */
+const HAPPENING = /\b(?:flood(?:ed|ing|waters?|s)|flood (?!control)|crevasse|breach\w*|ruptur\w*|collaps\w*|wreck\w*|ruins?|submerged|explo\w*|on fire)\b/i;
 /**
  * Another structure of the same story must not drown the subject: Old River, run 51725742264, kept 219 of 300 files of the
- * Morganza Spillway. Changes the list in place; hand-picked pictures always stay. Returns how many were left out.
- * @param {any[]} list @param {Set<string>} keep ids that stay
+ * Morganza Spillway. Changes the list in place; hand-picked pictures always stay, and so do those of the event's own year (the
+ * 1973 flood at Morgan City lost its places to restaurants, 25 Dec). The places go first to pictures that show the event
+ * happening. Returns how many were left out.
+ * @param {any[]} list @param {Set<string>} keep ids that stay @param {any} [topic] its seed: the event's year
  */
-export function capElsewhere(list, keep = new Set()) {
+export function capElsewhere(list, keep = new Set(), topic = null) {
   if (list.filter((a) => a && !a.elsewhere).length < OWN_ENOUGH) return 0;
   /** @type {Map<string, number>} */
   const seen = new Map();
   const before = list.length;
-  list.splice(0, list.length, ...list.filter((a) => {
-    if (!a?.elsewhere || keep.has(a.id)) return true;
+  const stays = (/** @type {any} */ a) => !a?.elsewhere || keep.has(a.id) || Boolean(topic?.year && String(a.year ?? "").startsWith(String(topic.year)));
+  const asks = list.filter((a) => !stays(a));
+  const happening = (/** @type {any} */ a) => Number(HAPPENING.test(`${a.title ?? ""} ${a.caption ?? ""}`));
+  asks.sort((a, b) => happening(b) - happening(a));
+  const out = new Set(asks.filter((a) => {
     seen.set(a.elsewhere, (seen.get(a.elsewhere) ?? 0) + 1);
-    return /** @type {number} */ (seen.get(a.elsewhere)) <= ELSEWHERE_MOST;
+    return /** @type {number} */ (seen.get(a.elsewhere)) > ELSEWHERE_MOST;
   }));
+  list.splice(0, list.length, ...list.filter((a) => !out.has(a)));
   return before - list.length;
 }
 

@@ -683,6 +683,11 @@ test("another structure of the story cannot drown a subject that has pictures of
   assert.ok(list.some((a) => a.id === "m49"), "a hand-picked one stays");
   const poor = [...own.slice(0, 5), ...other];
   assert.equal(capElsewhere(poor), 0, "a subject with little of its own keeps them");
+  // The event's own year always stays; the places go first to the flood, then to views of the place.
+  const views = Array.from({ length: 20 }, (_, i) => ({ id: `v${i}`, elsewhere: "Morgan City", title: "Floodway opening, a restaurant", year: "2019" }));
+  const mixed = [...own, ...views, { id: "wet", elsewhere: "Morgan City", title: "Theatre, a flooded street", year: "1927" }, { id: "own-year", elsewhere: "Morgan City", title: "Mud wall", year: "1973" }];
+  assert.equal(capElsewhere(mixed, new Set(), { year: "1973" }), 9);
+  assert.ok(["wet", "own-year"].every((id) => mixed.some((a) => a.id === id)));
 });
 
 test("Teton's report pictures: their own wall, a sideways page marked for turning", async () => {
