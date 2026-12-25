@@ -1686,6 +1686,9 @@ async function buildOne(o, seed) {
   // has left (Old River, 25 Dec: 166 of 300 were library files, and films do not use them now).
   ordered.sort((a, b) => Number(a.library === "owner") - Number(b.library === "owner"));
 
+  const over = capCrowds(ordered, topic.crowds, pickIds);
+  if (over) console.log(`  pictures of one kind past its share: ${over} left out`);
+
   // Downloads run several at once and stop at the deadline: one at a time, 1,500 candidates ran past the
   // job's 90 minutes and the whole bank was lost (runs 47261862283, 4 Dec). What finished is kept and uploaded.
   /** @type {any[]} */
@@ -1808,6 +1811,23 @@ export function capElsewhere(list, keep = new Set()) {
     if (!a?.elsewhere || keep.has(a.id)) return true;
     seen.set(a.elsewhere, (seen.get(a.elsewhere) ?? 0) + 1);
     return /** @type {number} */ (seen.get(a.elsewhere)) <= ELSEWHERE_MOST;
+  }));
+  return before - list.length;
+}
+
+/**
+ * A seed's `crowds` ([words, most]): one kind of picture must not take the places of the rest. The first `most` in the
+ * list's order stay, and hand-picked ones always. Changes the list in place; returns how many were left out.
+ * @param {any[]} list @param {[string, number][] | undefined} crowds @param {Set<string>} keep ids that stay
+ */
+export function capCrowds(list, crowds, keep = new Set()) {
+  if (!crowds?.length) return 0;
+  const rules = crowds.map(([words, most]) => ({ words: new RegExp(words, "i"), most, seen: 0 }));
+  const before = list.length;
+  list.splice(0, list.length, ...list.filter((a) => {
+    if (keep.has(a?.id)) return true;
+    const rule = rules.find((r) => r.words.test(`${a?.title ?? ""} ${a?.caption ?? ""}`));
+    return !rule || ++rule.seen <= rule.most;
   }));
   return before - list.length;
 }

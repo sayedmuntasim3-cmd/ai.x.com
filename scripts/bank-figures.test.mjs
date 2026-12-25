@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BANK_TOPICS, bankFillList } from "../engine/src/topic-banks.mjs";
 import { seatNamedDrawings } from "../engine/src/bank-lines.mjs";
-import { figureAssets } from "./build-bank.mjs";
+import { capCrowds, figureAssets } from "./build-bank.mjs";
 
 const rows = BANK_TOPICS.flatMap((t) => (t.figures ?? []).map((f) => ({ t, f })));
 
@@ -31,4 +31,18 @@ test("a drawing stands only under the words of its part, never by likeness", () 
   assert.deepEqual(seatNamedDrawings(video, [e], { captions }).map((x) => x.id), ["b"]);
   assert.equal(video[0].url, "raft.jpg");
   assert.equal(video[1].url, e.url);
+});
+
+test("a witness's photograph stands only under their name", () => {
+  const [e] = bankFillList([{ id: "x", file: "x.jpg", title: "Mike Williams testifies", sourceUrl: "https://www.dvidshub.net/image/1097368", licence: "PUBLIC-DOMAIN", kind: "photo" }], "deepwater-horizon");
+  assert.deepEqual(e.says, ["mike williams"]);
+  const video = [{ id: "b", type: "clip", start: 50, end: 54, url: "beach.jpg" }];
+  seatNamedDrawings(video, [e], { captions: [{ start: 50, end: 54, text: "Mike Williams crawled out" }] });
+  assert.equal(video[0].shotType, "archival-photo");
+});
+
+test("one kind of picture keeps only its share, hand-picked ones stay", () => {
+  const list = [{ id: "p", title: "boom" }, { id: "a", title: "Boom washing" }, { id: "b", title: "boom repair" }, { id: "c", title: "The rig" }];
+  assert.equal(capCrowds(list, [["boom", 1]], new Set(["p"])), 1);
+  assert.deepEqual(list.map((x) => x.id), ["p", "a", "c"]);
 });
