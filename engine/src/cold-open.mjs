@@ -73,6 +73,29 @@ function phaseFits(source, shot, o) {
   if (/deepwater horizon|macondo/i.test(String(o.topic??o.moments?.topic??"")) &&
     /\b(?:2010[-/](?:0?[5-9]|10|11|12)[-/]\d{1,2}|(?:May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+2010)?)/i.test(title) &&
     !/\b(?:oil spill|oil slick|spill response|leak continued|ongoing leak|clean\w*|response|relief wells?|static kill|top kill|controlled (?:oil )?(?:fire|burn)|flaring|burning gas)\b/i.test(said)) return false;
+  // Actual Old River live bank (25 Dec): the moving excerpts show the
+  // 2011 Mississippi flood, not the 1973 Low Sill emergency. The date in a
+  // report's metadata may be its publication date, so use the source's own
+  // title or first descriptive caption, not a generic record.year.
+  const topic=String(o.topic??o.moments?.topic??"");
+  const oldRiver1973=/old river(?: control)?/i.test(topic)&&(/\b1973\b/.test(topic)||/\b(?:1973|nineteen seventy[- ]three)\b/i.test(said));
+  if(oldRiver1973){
+    const namedSource=`${title} ${record?.title??""} ${primary}`;
+    if(/\b2011\b/.test(namedSource)&&/\b(?:flood\w*|spillway|river|gate\w*|levee\w*|barrier\w*)\b/i.test(namedSource)&&
+       !/\b(?:2011|twenty eleven|two thousand (?:and )?eleven)\b/i.test(said))return false;
+    if(/\b1927\b/.test(namedSource)&&/\b(?:flood\w*|crevasse)\b/i.test(namedSource)&&
+       !/\b(?:1927|nineteen twenty[- ]seven)\b/i.test(said))return false;
+    // Actual 705 opening: two 2016 Bonnet Carré photos and a 1973
+    // Bonnet Carré crowd were used for the Low Sill flow. A real image of
+    // another flood-control structure is not evidence of this structure.
+    const otherSites=[/\bbonnet carr[eé](?![a-z])/i,/\bmorganza (?:spillway|floodway)\b/i,/\bcaernarvon\b/i,/\bprado dam\b/i];
+    if(otherSites.some(site=>site.test(namedSource)&&!site.test(said)))return false;
+    // Undated generic historical flood/crevasse prints in the actual bank
+    // are not evidence of a particular gate or its 1973 damage.
+    if (/\b(?:crevasse|flooded by|floodwaters)\b/i.test(namedSource) &&
+        !/\b(?:old river|low sill|1973)\b/i.test(namedSource) &&
+        !/\b(?:crevasse|floodwaters)\b/i.test(said)) return false;
+  }
   const phases = [
     /\b(?:controlled (?:oil )?(?:fire|burn)\w*|in[- ]situ burn\w*)\b/i,
     /\b(?:gas flares?|flaring|burning gas)\b/i,
@@ -243,7 +266,26 @@ function repairOpeningPhases(video, o) {
       (failurePhoto(s) || (s.still && /\b(?:on fire|burning (?:rig|platform|deepwater horizon)|rescue(?:s|d)?|survivor rescue)\b/i.test(String(s.sourceTitle??"")) && !NOT_THE_EVENT.test(String(s.sourceTitle??""))) || (realFootage(s) && Number(s.end)-Number(s.start)>=need && Number.isFinite(s.sourceIn) && s.sourceIn>=0 &&
       (String(s.sourceTitle ?? "").match(CLIMAX)??[]).length>0 && !NOT_THE_EVENT.test(String(s.sourceTitle??"")))));
     eligible.sort((a,b)=>Number(realFootage(b))-Number(realFootage(a)) || (Number(b.relevance)||0)-(Number(a.relevance)||0));
-    const picked=eligible[0];
+    // An exact dated archive record may be present in the source bank but
+    // absent from the assembled timeline. Prefer the physical evidence of
+    // the spoken Old River phase over recycling an unrelated flood print.
+    const said=String(o.narrationAt?.(Math.max(0,Number(v.start)-1),Number(v.end)+4)??v.brief??"");
+    const oldRiver=/old river(?: control)?/i.test(String(o.topic??o.moments?.topic??""));
+    const bankEvidence=oldRiver ? (o.records??[]).flatMap((/** @type {any} */ r)=>{
+      const title=String(r.title??r.sourceTitle??"");
+      const phase=/\b(?:wall (?:fell|collapsed|broke)|collapsed wall|broken wall)\b/i.test(said)
+        ? /collapsed wing wall|broken wing wall/i
+        : /\b(?:dig\w*|scour|hole|underneath|under the dam)\b/i.test(said)
+          ? /scour hole|boil in the water/i
+          : /\b(?:water|flow|gates?)\b/i.test(said)
+            ? /vortices|standing wave|water breaking over/i : null;
+      if(!phase || !phase.test(title) || !/old river low sill/i.test(title) || !/\b1973\b/.test(title) ||
+         !(r.still || r.kind==="photo"||r.kind==="image") || used.has(r.url))return [];
+      const candidate={...r,id:r.id??r.url,type:"clip",still:true,sourceTitle:title,sourcePageUrl:r.sourcePageUrl??r.sourceUrl,licence:r.licence??r.license};
+      return ownEvent(candidate,o)&&phaseFits(candidate,v,o)?[candidate]:[];
+    }) : [];
+    bankEvidence.sort((a,b)=>Number(/collapsed wing wall/i.test(String(b.sourceTitle)))-Number(/collapsed wing wall/i.test(String(a.sourceTitle))));
+    const picked=bankEvidence[0]??(oldRiver ? eligible.find(s=>/old river|low sill/i.test(String(s.sourceTitle??""))) : eligible[0]);
     if (!picked) { unverified.push({id:String(v.id),start:Number(v.start),source:String(v.sourceTitle ?? v.url)});continue; }
     const moving=realFootage(picked), sourceIn=moving?Number(picked.sourceIn):0;
     const from=takeSource(v,picked,sourceIn,moving);

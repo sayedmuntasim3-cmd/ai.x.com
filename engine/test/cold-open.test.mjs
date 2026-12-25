@@ -210,3 +210,38 @@ test("real short footage windows can fill a 152-frame opening still as two evide
   assert.equal(coldOpen([card,still],{...o,moments:{moments:[valid[0]]}}).video.length,2,"a single short source cannot pad a long slot");
   assert.equal(coldOpen(r.video,o).change,null,"idempotent once both slots are moving");
 });
+
+test("Old River 1973: the actual live bank's moving 2011 flood record cannot stand in for the 1973 emergency",()=>{
+  const url="https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/old-river-control/files/74294c37bbc1448e.mp4";
+  const moving=shot("opening",0,4,{url,sourceTitle:"The muddy river running fast",sourcePageUrl:"https://www.usgs.gov/media/videos/usgs-measures-flooding-morganza-spillway-and-across-louisiana#t=105",licence:"PD",sourceIn:0,coldOpen:true});
+  const record={url,title:moving.sourceTitle,caption:"Fast muddy water churns on the river during the 2011 Mississippi flood."};
+  const still=shot("later",200,205,{url:"https://upload.wikimedia.org/1973.jpg",sourceTitle:"The stub of the collapsed wing wall at the Old River Low Sill structure, 19 April 1973",sourcePageUrl:"https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3#page=27&n=9",licence:"PD",still:true});
+  const old=coldOpen([moving,still],{topic:"Old River Control Structure 1973 flood",records:[record],narrationAt:()=>"In April of 1973 the Mississippi River began to dig under the dam."});
+  assert.equal(old.video[0].url,still.url);
+  const modern=coldOpen([moving],{topic:"Old River Control Structure 1973 flood",records:[record],narrationAt:()=>"During the 2011 Mississippi flood, muddy water churned past the levees."});
+  assert.equal(modern.video[0].url,url);
+  assert.equal(modern.phaseUnverified.length,0);
+  const missing=coldOpen([moving],{topic:"Old River Control Structure 1973 flood",records:[record],narrationAt:()=>"The wing wall fell in April 1973."});
+  assert.equal(missing.phaseUnverified.length,1,"do not silently label unavailable historic footage as verified");
+});
+
+test("actual Old River 705 opening: unrelated Bonnet Carré spillway and 1927 crevasse do not depict the Low Sill",()=>{
+  const wrong=shot("A",0,5,{sourceTitle:"Bonnet Carre 1-13-16 - 079",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Bonnet_Carre_1-13-16_-_079.jpg",url:"https://upload.wikimedia.org/bonnet.jpg",licence:"CC0",still:true,coldOpen:true});
+  const crowds=shot("B",5,10,{...wrong,id:"B",start:5,end:10,sourceTitle:"13522-29 Bonnet Carré Spillway crowds",url:"https://upload.wikimedia.org/bonnet1973.jpg"});
+  const c=shot("C",10,14,{still:true,sourceTitle:"Caernarvon, La., below New Orleans on the Mississippi River--Artificial crevasse at an early stage",url:"https://upload.wikimedia.org/crevasse.jpg"});
+  const ok=shot("D",100,105,{still:true,sourceTitle:"The stub of the collapsed wing wall at the Old River Low Sill structure, 19 April 1973",url:"https://upload.wikimedia.org/low-sill.jpg",sourcePageUrl:"https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3#page=27&n=9",licence:"PD"});
+  const options={topic:"Old River Control Structure 1973 flood",records:[{url:c.url,caption:"African American men with shovels at an artificial crevasse during the Mississippi Flood of 1927."}],narrationAt:()=>"The Low Sill was taking more water than it had ever taken."};
+  const r=coldOpen([wrong,crowds,c,ok],options);
+  assert.equal(r.video[0].url,ok.url);
+  assert.deepEqual(r.phaseUnverified.map(v=>v.id),["B","C"]);
+  const stated=coldOpen([crowds],{...options,narrationAt:()=>"The Bonnet Carré Spillway also opened in April 1973."});
+  assert.equal(stated.phaseUnverified.length,0);
+});
+
+test("Old River: source bank has a directly dated still for the spoken gate flow even when the timeline has only wrong sites",()=>{
+  const wrong=shot("A",0,5,{sourceTitle:"Bonnet Carre 1-13-16 - 079",sourcePageUrl:"https://commons.wikimedia.org/wiki/File:Bonnet_Carre.jpg",url:"https://upload.wikimedia.org/bonnet.jpg",licence:"CC0",still:true,coldOpen:true});
+  const exact={id:"orc-report-flow",url:"https://upload.wikimedia.org/flow.jpg",title:"Large vortices behind the south upstream wing wall of the Old River Low Sill structure, April 1973",kind:"photo",sourcePageUrl:"https://erdc-library.erdc.dren.mil/items/81b728f7-8821-4ef8-e053-411ac80adeb3#page=20&n=4",licence:"Public domain"};
+  const r=coldOpen([wrong],{topic:"Old River Control Structure 1973 flood",records:[exact],narrationAt:()=>"The Low Sill was taking more water than it had ever taken."});
+  assert.equal(r.video[0].url,exact.url);
+  assert.deepEqual(r.phaseUnverified,[]);
+});
