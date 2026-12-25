@@ -2,6 +2,21 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, BOSS 2: Teton field test (voice 727, run 51737397457) = 8.3, 8.0 without the four counted scores
+
+- Before (721): 7.9 / 7.0. Animation 2 -> 7.4, motion 8.1, sync 10, sound 9.6; still low: pictures 4.7, hook 6, retention 6, thumbnail 6.9. Not Ready. By eye (picture team, 40 shots): 10 right, 15 weak, 15 wrong; the film ran before #707-#713.
+- **Fixed after watching it, not yet in a film:** quotes, counters and title cards covered the picture chosen for them with black (`overItsPicture`); a weak first picture took its scene's transition with it (16 of 60 lost, `keepSceneCuts`); two number cards in a row no longer share one look (`varyNumberPairs`).
+- Next film: St. Francis Dam, once #717 (colours) is merged and the slot is free.
+
+## 25 Dec 2026, BOSS 2: #702 merged and live; more of what the voice says is drawn
+
+- **#702 merged (6327aa0f), live account's build passed, pages 200 at 1366 and 390 px.** Johnstown (run 51658502740) = 8.6, 8.2 without the four counted scores, best so far (before: 8.0 / 7.1). Blank small-region maps, cards too quick to read and one spare photograph used many times are fixed after that film, so no film has shown those three yet.
+- **New, `render/said-drawings.mjs`:** money, weights, speeds, percentages and large counts said in words are drawn, for any topic. Six scripts without a hand plan: 61 -> about 76 drawings. Not yet seen in a film.
+- Tried and dropped: our own small model as an automatic drawing planner (Tacoma, 22 passages: 1 answer passed the checks, and it was wrong).
+- Next: Teton film (voice 727) with this code, after the running Deepwater film 51698831831.
+- **Boxes and arrows planned by the large free brain (`local/draw-plan.mjs`):** where a script has no hand-made visual plan, steps, parts and barriers the voice names become drawings. Three scripts measured: 9 kept, 7 good by eye. Not proven in a film yet (Teton has a hand-made plan).
+- **Fixed after Johnstown:** the editor's transition into a scene is kept when a drawing covers that scene's first shot (19 of 54 were lost); two number cards back to back lose one only when it is too quick to read.
+
 ## 25 Dec 2026, YouTube's own rules kept for good, and the thumbnails made again (branch `claude/adoring-hopper-fn9f79`)
 
 - **The broken part drawn in a round window** (same day, the owner's pick): `render/cause-details.mjs`, six drawings. Tried on Surfside and I-35W photographs.

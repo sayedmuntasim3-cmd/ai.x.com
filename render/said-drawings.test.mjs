@@ -33,7 +33,7 @@ test("a range, a height over the sea, a distance down the river and a few feet d
 });
 
 test("people and stretches of time are counted, an age, a part or a rate is not", () => {
-  const counts = (/** @type {string} */ s) => saidDrawings(s).filter((d) => d.data.value).map((d) => `${d.template} ${d.data.value} ${d.data.text}`);
+  const counts = (/** @type {string} */ s) => saidDrawings(s).filter((d) => d.template === "people" || d.template === "span").map((d) => `${d.template} ${d.data.value} ${d.data.text}`);
   assert.deepEqual(counts("The explosion killed eleven men."), ["people 11 men"]);
   assert.deepEqual(counts("There were one hundred and twenty-six people on board."), ["people 126 people"]);
   assert.deepEqual(counts("It would flow for eighty-seven days."), ["span 87 days"]);
@@ -63,4 +63,17 @@ test("a date, a distance in miles and a volume are read out of the words; rates,
   assert.deepEqual(of("It would hold thirty-eight thousand acre-feet."), [{ value: 38000, unit: "acre-feet", about: "" }]);
   for (const line of ["The gates passed 2 million cubic feet every second.", "Water covered 27,000 square miles.", "It moved at ten to fifteen miles an hour.", "They repaired eighty-eight miles of canals.",
     "It ran ten to twelve miles that day.", "Gas two miles down can fill a huge volume.", "They may first look at it.", "It was running at forty gallons a minute.", "It was not June fifth.", "On April thirty-first it fell."]) assert.deepEqual(of(line), [], line);
+});
+
+test("money, weight, speed, a percentage and a large count said in words are drawn, with the voice's own hedge", () => {
+  const of = (/** @type {string} */ line) => saidDrawings(line).filter((d) => ["callout", "gauges", "share"].includes(d.template)).map((d) => d.template === "gauges" ? `${d.data.items[0].text} mph` : d.template === "share" ? `${d.data.value}% ${d.data.text}`.trim() : `${d.data.prefix}${d.data.value}${d.data.suffix} ${d.data.text}`.trim());
+  assert.deepEqual(of("It cost two hundred and thirty-four million dollars."), ["$234 million"]);
+  assert.deepEqual(of("The total came to about six hundred and twenty-eight thousand dollars in damages."), ["~$628000"]);
+  assert.deepEqual(of("They settled for more than one point two billion dollars."), ["$1.2 billion+"]);
+  assert.deepEqual(of("It weighed about thirteen thousand tons."), ["~13000 tons"]);
+  assert.deepEqual(of("A wind of about forty miles an hour did it."), ["About 40 mph"]);
+  assert.deepEqual(of("About twenty percent of the river went that way."), ["20% or so"]);
+  assert.deepEqual(of("Nearly one hundred and ninety thousand people were told to leave."), ["~190000 people"]);
+  for (const line of ["In November twenty eighteen, residents were told it was safe.", "In 2018 residents were told it was safe.", "It moved at thirty to forty miles an hour.", "It was twenty percent thinner.", "The load grew by about twenty percent.",
+    "It carried three thousand pounds per square inch.", "They paid two thousand dollars a day.", "It was not a million dollars.", "A hundred dollars was missing.", "A one hundred percent chance."]) assert.ok(!of(line).some((x) => !/^40 mph$/.test(x)), `${line} ${of(line)}`);
 });

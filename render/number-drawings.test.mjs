@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countedDrawing, drawNumbers } from "./number-drawings.mjs";
+import { countedDrawing, drawNumbers, varyNumberPairs } from "./number-drawings.mjs";
 import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
 import { graphicFor, isKitShot } from "./graphics/from-shot.mjs";
+import { overItsPicture } from "./render-film.mjs";
 
 const card = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ s, /** @type {string} */ text, more = {}) => ({ id, type: "card", shotType: "kinetic-type", kinetic: true, counter: true, text, start, end: start + s, frames: Math.round(s * 30), ...more });
 const clip = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ s, more = {}) => ({ id, type: "clip", url: id, start, end: start + s, frames: Math.round(s * 30), ...more });
@@ -40,4 +41,18 @@ test("too short, too often or already drawn: the card stays as it was", () => {
   const same = Array.from({ length: 4 }, (_, k) => [card(`s${k}`, k * 400, 4, "11 men"), clip(`q${k}`, k * 400 + 4, 396)]).flat();
   assert.equal(drawNumbers(same).drawn.length, 2);
   assert.equal(drawNumbers([card("n", 5, 4, "11 men")], { keep: ["n"] }).drawn.length, 0);
+});
+
+test("two readable number cards back to back are drawn two ways, not one look twice", () => {
+  const video = [clip("a", 0, 4), card("n1", 4, 3.4, "60,900 feet"), card("n2", 7.4, 1.3, "60 gallons"), clip("b", 8.7, 4), card("n3", 12.7, 2.9, "88 miles"), card("n4", 15.6, 2.7, "$400 million dollars")];
+  assert.deepEqual(varyNumberPairs(video).drawn, ["n1", "n3"]);
+  assert.deepEqual(video[1].graphic.data, { value: 60900, prefix: "", suffix: "", text: "feet" });
+  assert.ok(isKitShot(video[1]) && !video[1].counter && video[2].counter);
+  assert.deepEqual(varyNumberPairs([card("x", 0, 1.2, "5 miles"), card("y", 1.2, 1.2, "6 miles")]).drawn, [], "no drawing on a card too short for it");
+});
+
+test("a quote, a counter and a title keep the picture chosen to sit behind them", () => {
+  const v = { type: "card", backdrop: "https://x/y.jpg" };
+  for (const template of ["kinetic", "datestamp", "quote", "counter", "chapter"]) assert.ok(overItsPicture({ template }, v), template);
+  assert.ok(!overItsPicture({ template: "quote" }, { type: "card" }) && !overItsPicture({ template: "mechanism" }, v) && !overItsPicture({ template: "quote" }, { ...v, style: "paper" }));
 });

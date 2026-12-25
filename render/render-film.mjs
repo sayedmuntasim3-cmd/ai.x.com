@@ -36,7 +36,7 @@ import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
 import { saidMoments } from "./said-drawings.mjs";
-import { drawNumbers } from "./number-drawings.mjs";
+import { drawNumbers, varyNumberPairs } from "./number-drawings.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
 import { detailOf } from "./sharpen/detail.mjs";
@@ -88,7 +88,7 @@ import { keepToNamedLines, picturePlainCards, seatBankOnLines, seatNamedDrawings
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
-import { applyVisualPlan, stayToSentenceEnd } from "./visual-plan.mjs";
+import { applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { ownSeconds } from "../engine/src/own-seconds.mjs";
@@ -691,11 +691,14 @@ export function glitchIn(seconds, height) {
   ];
 }
 
+/** The picture under a card's words: thin type (a quote, a title) needs it darker than bold kinetic type, or white shirts eat the letters. @param {string} template */
+export const underWords = (template) => ["quote", "counter", "chapter"].includes(template) ? "colorlevels=romax=0.5:gomax=0.5:bomax=0.5,eq=saturation=0.8" : "eq=brightness=-0.2:saturation=0.8";
+
 /**
- * Whether a designed card is drawn see-through over the picture chosen to sit behind it (kinetic type and date stamps:
- * a few words, the rest of the frame empty). @param {{ template?: string } | null} designed @param {any} v
+ * Whether a designed card is drawn see-through over the picture chosen to sit behind it (kinetic type, date stamps, quotes,
+ * counters and titles: a few words, the rest of the frame empty; Teton 727 showed three quotes and "60,900 feet" on black with their picture unused). @param {{ template?: string } | null} designed @param {any} v
  */
-export const overItsPicture = (designed, v) => Boolean(designed && ["kinetic", "datestamp"].includes(String(designed.template)) && v?.backdrop && v.style !== "paper");
+export const overItsPicture = (designed, v) => Boolean(designed && ["kinetic", "datestamp", "quote", "counter", "chapter"].includes(String(designed.template)) && v?.backdrop && v.style !== "paper");
 
 /**
  * The zoom between two shots: the last frame pushes in and clears over the next shot, which is already playing. ffmpeg's own
@@ -1102,9 +1105,10 @@ export async function guardTimeline(t, o) {
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }
   applySettledEffects(t, log);
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
-  { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
+  { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { keepSceneCuts(t.video, jw.video); t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
   { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
   { const nd = drawNumbers(t.video, { fps: t.fps, keep: repicked }); if (nd.drawn.length) { t.video.splice(0, t.video.length, ...nd.video); log(`Numbers drawn as what they count: ${nd.drawn.length} (${nd.drawn.slice(0, 5).map((d) => d.text).join(", ")}).`); } }
+  { const np = varyNumberPairs(t.video, { keep: repicked }); if (np.drawn.length) log(`Number cards back to back: ${np.drawn.length} drawn as a callout (${np.drawn.slice(0, 4).join(", ")}).`); }
   // After every pass that holds a picture: one picture never stays on for minutes (St. Francis run 51416961984: one house for 107 s).
   { const lh = limitHolds(t.video, { bank: o.bank ?? [], bad, captions: t.captions, ...(o.lock ? { accept: (/** @type {any} */ c) => onTopic(c) } : {}) });
     if (lh.changed.length) log(`Held pictures: ${lh.changed.length} held shot(s) given another picture; the longest time on one still ${lh.longest.before} -> ${lh.longest.after} s.`);
@@ -1430,7 +1434,7 @@ export async function renderFilm(o) {
     const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 25, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 26, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: v.chip, creditTop: v.creditTop ?? "", motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1798,7 +1802,7 @@ export async function renderFilm(o) {
         const bd = await fetchClip(String(v.backdrop));
         const moving = isVideoUrl(bd);
         input = [...(moving ? ["-stream_loop", "-1", "-ss", String(Math.max(0, Number(v.backdropIn) || 0)), "-i", bd] : ["-loop", "1", "-framerate", String(t.fps), "-i", bd]), "-i", over];
-        chain.push(`[0:v]scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=${v.coldOpen ? 5 : 14},eq=brightness=-0.2:saturation=0.8,fps=${t.fps},setsar=1[b];[1:v]format=yuva444p10le[m];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p,setsar=1`);
+        chain.push(`[0:v]scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=${v.coldOpen ? 5 : 14},${underWords(String(designed.template))},fps=${t.fps},setsar=1[b];[1:v]format=yuva444p10le[m];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p,setsar=1`);
         complex = true;
         mapped = true;
         stats.designedShots += 1;

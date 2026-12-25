@@ -85,6 +85,7 @@ import { eventProfile, researchReport, reportLine } from "../engine/src/archive-
 import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
+import { askBrain, drawingLine, planDrawings } from "./draw-plan.mjs";
 import { aiCandidates, knownLook, vetPool } from "../engine/src/ai-pool.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
 import { ownBrainFromEnv, withOwnBrain } from "./own-brain.mjs";
@@ -1555,6 +1556,16 @@ async function main() {
       process.exit(4);
     }
     for (const m of step4.messages) console.log("- " + lineOf(m, lang));
+    // No plan written by hand: a free large brain plans the box drawings from the voice itself (draw-plan.mjs). Without one the film has
+    // the drawings of its spoken numbers only (render/said-drawings.mjs). It never stops a film.
+    if (vb.model && understanding.kind !== "quran" && !existsSync(join(out, "visual-plan.json"))) {
+      try {
+        const plan = await planDrawings((step2.words ?? []).map((/** @type {any} */ w) => String(w.text ?? w.word ?? "")).join(" "), askBrain(vb.model));
+        for (const k of plan.kept) console.log(`- Drawing planned: ${drawingLine(k)}`);
+        console.log(`- Drawings planned from the voice: ${plan.moments.length} (${plan.refused.length} refused)`);
+        if (plan.moments.length) await writeFile(join(out, "visual-plan.json"), JSON.stringify({ moments: plan.moments }, null, 1));
+      } catch (e) { console.log(`- No drawings planned from the voice: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
+    }
     for (const p of [...step4.problems, ...step4.gaps]) console.log("! " + p);
     // What the free brain cost this film (measured, so a 40-minute film's need is known against the daily limits).
     const calls = /** @type {any} */ (vb.model)?.calls;
