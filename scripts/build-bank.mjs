@@ -1274,7 +1274,10 @@ export async function fetchExcerpt(asset, dir, stats) {
   for (const source of candidates) {
     try {
       // Many hand-picked moments share one long archive film (20 of St. Francis, 21 of Teton): it is asked for once a build.
-      const kept = hand ? await fetchSource(String(source), dir, stats) : "";
+      // A hand-picked film too big to keep (1.3 GB) is cut from its address: ffmpeg seeks and reads only those seconds.
+      let remote = false;
+      const big = (/** @type {unknown} */ e) => { if (!/too big/.test(String(e))) throw e; remote = true; return String(source); };
+      const kept = hand ? await fetchSource(String(source), dir, stats).catch(big) : "";
       if (kept) raw = kept;
       if (!kept) {
         const res = await http(String(source), {}, { timeoutMs: 180_000, attempts: 1 });
@@ -1299,7 +1302,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       const at = Math.max(askedAt || sceneAt || skip, 0);
       await run(process.env.FFMPEG_PATH || "ffmpeg", [
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
-        "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
+        "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", remote ? "23" : size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
       ], { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
       if (!hand) await rm(raw, { force: true });
       const buf = await readFile(out);
