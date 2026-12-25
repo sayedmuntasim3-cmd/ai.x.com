@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hears the documentary voice's takes back (faster-whisper) and scores each against its text.
 
-Reads a JSON list of {"wav", "text"} and prints a JSON list of word error rates. Number words and figures are left out on both
+Reads a JSON list of {"wav", "text"} and prints a JSON list of {"wer", "wrong"}: the word error rate and the number of wrong words. Number words and figures are left out on both
 sides: "nineteen seventy-six" and "1976" are the same reading, and a formatting difference must not cost a new take.
   python3 render/documentary-voice-hear.py takes.json
 """
@@ -21,9 +21,13 @@ def compared(text):
     return [w for w in re.findall(r"[a-z']+", text.lower().replace("’", "'").replace("-", " ").replace("percent", "")) if w not in NUMBERS and not re.fullmatch(r"(st|nd|rd|th|\w+teenth)", w)]
 
 
+def wrong(said, text):
+    """How many words were heard wrong, missing or extra."""
+    return hear.edit_distance(compared(said), compared(text))
+
+
 def rate(said, text):
-    want = compared(text)
-    return round(hear.edit_distance(compared(said), want) / max(1, len(want)), 3)
+    return round(wrong(said, text) / max(1, len(compared(text))), 3)
 
 
 if __name__ == "__main__":
@@ -32,5 +36,6 @@ if __name__ == "__main__":
     out = []
     for t in json.load(open(sys.argv[1], encoding="utf-8")):
         segments, _ = model.transcribe(hear.samples(t["wav"]), language="en", beam_size=5)
-        out.append(rate(" ".join(s.text for s in segments), t["text"]))
+        said = " ".join(s.text for s in segments)
+        out.append({"wer": rate(said, t["text"]), "wrong": wrong(said, t["text"]), "heard": said.strip()})
     print(json.dumps(out))

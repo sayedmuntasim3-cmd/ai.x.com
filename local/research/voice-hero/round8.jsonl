@@ -1,0 +1,7 @@
+{"id": "read-doc", "pauses": 30.1, "pause": 0.59, "emph": 11.1, "ce": 6.725, "pq": 8.224, "mos": 4.25, "wer": 0.025, "wpm": 152, "pitch": 9.9, "hz": 84, "sec": 47.8}
+{"id": "site-zupona-narrator-1", "pauses": 27.7, "pause": 0.6, "emph": 9.7, "ce": 6.358, "pq": 8.262, "mos": 3.75, "wer": 0.066, "wpm": 146, "pitch": 9.2, "hz": 133, "sec": 49.9}
+{"id": "site-zupona-narrator-f2", "pauses": 28.1, "pause": 0.6, "emph": 10.8, "ce": 6.077, "pq": 7.953, "mos": 3.66, "wer": 0.058, "wpm": 148, "pitch": 8.5, "hz": 186, "sec": 49.2}
+{"id": "site-zupona-narrator-jisan", "pauses": 25.3, "pause": 0.38, "emph": 9.1, "ce": 6.405, "pq": 8.198, "mos": 3.76, "wer": 0.066, "wpm": 170, "pitch": 9.6, "hz": 121, "sec": 42.7}
+{"id": "site-zupona-narrator-rim", "pauses": 24.2, "pause": 0.44, "emph": 10.4, "ce": 6.146, "pq": 7.896, "mos": 3.46, "wer": 0.058, "wpm": 172, "pitch": 8.7, "hz": 180, "sec": 42.1}
+{"id": "site-zupona-phonon-easton", "pauses": 36.0, "pause": 0.53, "emph": 9.8, "ce": 6.29, "pq": 7.989, "mos": 3.59, "wer": 0.066, "wpm": 168, "pitch": 24.2, "hz": 134, "sec": 43.3}
+{"id": "site-zupona-qwen-jisan", "pauses": 28.9, "pause": 0.46, "emph": 11.2, "ce": 6.543, "pq": 8.244, "mos": 3.83, "wer": 0.025, "wpm": 175, "pitch": 10.4, "hz": 108, "sec": 41.5}
