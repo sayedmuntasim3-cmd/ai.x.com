@@ -2,6 +2,17 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
+
+- **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.
+- **Proof film 51675879715 (all of the team's work, longer shots too): 8.2**, pictures 5.3, 51 % of spoken things on screen. The longer shots (`claude/pic-d8-presentation`) are therefore not in main; the code stays on its branch. 9 stills stood still and pulled motion and grade down: that is #699's fault, fixed in main, not in this film.
+- **By eye the fit is still poor:** 40 random shots each, 5 right in the first film and 4 in the second. The machine's "words shown" (81 % and 76 %) is far too kind.
+- **Names:** while a person is named, no other people on screen; for the dead a quiet picture without people. Deepwater replay: 18 of 37 shots with strangers -> 0. A known office-holder's face does not stand under a line that is not about them.
+- **Two free judges** (record title, then the picture) mark a wrong picture; they change nothing. 127 pictures judged by eye: 0 of 20 right ones refused, 34 of 67 wrong ones caught; 2.5 s a picture on a runner.
+- **Subject of a topic** chosen right: Deepwater was "collapse", Silver Bridge "tower".
+- 54 % of the pictured lines are things no photograph can show; the drawing plan for any script is BOSS 2's work.
+- **Not proven:** the names rule in a finished film; open: the Texas City line shows the Deepwater fire.
+
 ## 24 Dec 2026, picture team, banks of real pictures (after #698)
 
 - **#698 merged and live** (64dc7f53).
