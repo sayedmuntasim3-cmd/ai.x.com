@@ -693,3 +693,9 @@ test("Teton's report pictures: their own wall, a sideways page marked for turnin
   assert.ok(assets.some((a) => /#page=413&turn=90$/.test(a.fileUrl)));
   assert.ok(assets.some((a) => /#page=412$/.test(a.fileUrl)), "an upright page is not turned");
 });
+
+test("teton dam refuses the 1872 survey views and the old paintings of another Teton River", () => {
+  assert.equal(assetOnTopic({ title: "1872 View on the Teton River. Teton County, Wyoming. 1872.", year: "1872" }, "teton-dam"), false);
+  assert.equal(assetOnTopic({ title: "Beggar's Dance, Mouth of Teton River" }, "teton-dam"), false);
+  assert.equal(assetOnTopic({ title: "Teton Dam embankment under construction, April 1975", year: "1975" }, "teton-dam"), true);
+});
