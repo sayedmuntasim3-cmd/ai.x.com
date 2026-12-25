@@ -232,7 +232,11 @@ test("opt-in 3D placement keeps the original preset list and requires exact revi
   assert.equal(s.failure,null);
   assert.deepEqual(s.flows,[]);
   assert.equal(s.parts.find(x=>x.id==="cement-annulus").reveal,"axial");
-  assert.equal(threeDSpecForKey("well--inflow"),null,"no reviewed phase spec exists");
+  const inflow=threeDSpecForKey("well--inflow");
+  assert.equal(inflow.bankKey,"well--inflow");
+  assert.equal(inflow.failure,null);
+  assert.equal(inflow.flows[0].continuous,true);
+  assert.equal(Object.keys(inflow.anchorTargets).length,2);
   assert.equal(threeDSpecForKey("cement--unknown"),null);
   assert.equal(clipList().length,threeDSpecs().size,"default CI render count unchanged");
   assert.deepEqual(clipList(["cement--placement"]).map(x=>x.bankKey),["cement--placement"]);
@@ -318,4 +322,48 @@ test("a later annotation may wait for its target material; frame range preserves
   assert.throws(()=>norm3d("cement",{parts:[{...rod,delaySeconds:undefined}],labels:[{text:"Cement",step:0,delaySeconds:.375}]}),/label delay/);
   const cmd=blenderCommand({blender:"blender",spec:"s.json",out:"frames",seconds:7,fps:24,width:1280,height:720,samples:24,outlines:false,startFrame:76,endFrame:168});
   for(const [k,v] of [["--seconds","7"],["--start-frame","76"],["--end-frame","168"]]) assert.equal(cmd.args[cmd.args.indexOf(k)+1],v);
+});
+
+test("continuous flow is an explicit optional behavior, without changing old specs", () => {
+  const flow={id:"fluid",from:[0,0,0],to:[0,0,2],material:"cyan",step:1};
+  const raw={steps:["well","inflow"],parts:[{id:"casing",shape:"pipe",from:[0,0,0],to:[0,0,2],radius:0.6,wall:0.1}],flows:[flow]};
+  assert.equal(norm3d("well",raw).flows[0].continuous,undefined);
+  assert.equal(norm3d("well",{...raw,flows:[{...flow,continuous:false}]}).flows[0].continuous,undefined);
+  assert.equal(norm3d("well",{...raw,flows:[{...flow,continuous:true}]}).flows[0].continuous,true);
+  assert.throws(()=>norm3d("well",{...raw,flows:[{...flow,continuous:"true"}]}),/continuous must be boolean/);
+});
+
+test("decoded continuous cyan gate rejects premature, delayed, and vanishing flow", async () => {
+  const {continuousCyanVerdict,cyanFlowCount}=await import("./qc.mjs");
+  const fps=24,phaseStartSeconds=1.6,expectedFrames=84;
+  const counts=Array.from({length:84},(_,i)=>i>=42?90:2);
+  const check=(a)=>continuousCyanVerdict({counts:a,fps,phaseStartSeconds,expectedFrames});
+  assert.equal(check(counts).passed,true);
+  assert.equal(cyanFlowCount(Uint8Array.from([86,231,245,140,205,225,0,0,0])),1);
+  assert.equal(check(counts.map((c,i)=>i===8?90:c)).passed,false);
+  assert.equal(check(counts.map((c,i)=>i<54?2:c)).passed,false);
+  assert.equal(check(counts.map((c,i)=>i>79?2:c)).passed,false);
+  assert.equal(check(counts.slice(0,-1)).passed,false);
+});
+
+test("reviewed well inflow route requires same-asset decoded continuous-flow audit", async () => {
+  const {threeDSpecForKey,threeDClipForShot,MANIFEST}=await import("./spec.mjs");
+  const {createHash}=await import("node:crypto");
+  const x=threeDSpecForKey("well--inflow"),dir=mkdtempSync(join(tmpdir(),"zupona-well-flow-"));
+  try {
+    const bytes=Buffer.alloc(4096,7),sha=createHash("sha256").update(bytes).digest("hex");
+    const file=`well--inflow-${sha.slice(0,16)}.mp4`;
+    writeFileSync(join(dir,file),bytes);
+    const entry={ok:true,qc:{passed:true},basePreset:"well",fillPhase:"inflow",file,width:1280,height:720,fps:24,seconds:3.5,
+      phaseStartSeconds:1.6,sha256:sha,reviewedSha256:sha,phaseSpecSha256:x.phaseSpecSha256,
+      anchorAudit:{passed:true,checks:16,dynamicPassed:true,dynamicChecks:168,phaseSpecSha256:x.phaseSpecSha256}};
+    const flowAudit={version:1,passed:true,frames:84,fps:24,phaseStartSeconds:1.6,assetSha256:sha,phaseSpecSha256:x.phaseSpecSha256};
+    const shot={type:"card",start:722.59,end:726.09,graphic:{template:"mechanism",preset:"well",data:{fillPhase:"inflow",actionAt:1.94}}};
+    const put=(e)=>writeFileSync(join(dir,MANIFEST),JSON.stringify({clips:{"well--inflow":e}}));
+    put(entry);assert.equal(threeDClipForShot(shot,{dir}),null);
+    put({...entry,flowAudit});assert.ok(threeDClipForShot(shot,{dir}));
+    for(const bad of [{...flowAudit,assetSha256:"0".repeat(64)},{...flowAudit,phaseSpecSha256:"0".repeat(64)},{...flowAudit,passed:false},{...flowAudit,frames:83},{...flowAudit,phaseStartSeconds:1.3}]){
+      put({...entry,flowAudit:bad});assert.equal(threeDClipForShot(shot,{dir}),null);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

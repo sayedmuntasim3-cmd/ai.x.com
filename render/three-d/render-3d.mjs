@@ -17,8 +17,8 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LOOK_3D, MANIFEST, framesFor, threeDSpecForKey, threeDSpecs } from "./spec.mjs";
-import { clipHash, countFrames, qcClip } from "./qc.mjs";
+import { LOOK_3D, MANIFEST, framesFor, requiresContinuousCyanAudit, threeDSpecForKey, threeDSpecs } from "./spec.mjs";
+import { clipHash, countFrames, qcClip, qcContinuousCyan } from "./qc.mjs";
 
 /** The builder script, beside this one. */
 export const BUILDER = fileURLToPath(new URL("./build_scene.py", import.meta.url));
@@ -130,6 +130,11 @@ export function renderClip(spec, o) {
     entry.bytes = statSync(file).size;
     entry.hash = clipHash(file);
     if (spec.fillPhase) entry.sha256 = createHash("sha256").update(readFileSync(file)).digest("hex");
+    if(requiresContinuousCyanAudit(spec)){
+      const flowAudit=qcContinuousCyan({file,expectedFrames:frames,fps:o.fps,phaseStartSeconds:entry.phaseStartSeconds,ffmpeg:o.ffmpeg});
+      entry.flowAudit={...flowAudit,assetSha256:entry.sha256,phaseSpecSha256:spec.phaseSpecSha256};
+      if(!flowAudit.passed)throw new Error(flowAudit.findings.join("; "));
+    }
     // reviewedSha256 is intentionally not generated here. Once the exact
     // decoded clip is reviewed, its manifest/file must use the hash-versioned
     // phase filename; a newer clip cannot hit a stale path-based film cache.
@@ -233,8 +238,16 @@ export function reviewPhaseAsset(
   if(probe?.width!==e.width||probe?.height!==e.height||!Number.isFinite(num/den)||Math.abs(num/den-e.fps)>.01)throw new Error("Actual clip dimensions or frame rate differ from the manifest");
   const qc=qcClip({file:input,expectedFrames:framesFor(e.seconds,e.fps),fps:e.fps,seconds:e.seconds,failureAt:null,ffmpeg:o.ffmpeg});
   if(!qc.passed)throw new Error(`Phase clip failed actual QC: ${qc.findings.join("; ")}`);
+  let flowAudit;
+  if(requiresContinuousCyanAudit(spec)){
+    const expectedPhase=.5+Math.max(.1,(e.seconds-1.3)/spec.steps.length);
+    if(Math.abs(e.phaseStartSeconds-expectedPhase)>.001)throw new Error("Incorrect continuous-flow phase timing");
+    const measured=qcContinuousCyan({file:input,expectedFrames:framesFor(e.seconds,e.fps),fps:e.fps,phaseStartSeconds:e.phaseStartSeconds,ffmpeg:o.ffmpeg});
+    if(!measured.passed)throw new Error(`Phase clip failed continuous-flow QC: ${measured.findings.join("; ")}`);
+    flowAudit={...measured,assetSha256:reviewedSha256,phaseSpecSha256:spec.phaseSpecSha256};
+  }
   if(e.file!==versioned)copyFileSync(input,join(dir,versioned));
-  const reviewed={...e,file:versioned,qc,reviewedSha256};
+  const reviewed={...e,file:versioned,qc,reviewedSha256,...(flowAudit?{flowAudit}:{})};
   manifest.clips[key]=reviewed;
   writeFileSync(manifestFile+".review-tmp",JSON.stringify(manifest,null,2));
   renameSync(manifestFile+".review-tmp",manifestFile);

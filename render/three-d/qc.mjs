@@ -81,6 +81,47 @@ export function qcClip(o) {
   return { ...threeDVerdict({ frames, expectedFrames, diffs, redAfterFailure, failureExpected, samples }), frames, expectedFrames, diffs: diffs.map((d) => Number(d.toFixed(2))) };
 }
 
+/** Saturated cyan particles are distinct from the steel reflections in the
+ * existing well cutaway. This gate is only for the opt-in cyan-flow phase;
+ * it is not a general color or physical-flow simulator. */
+const FLOW_WIDTH=320, FLOW_HEIGHT=180;
+export const CYAN_FLOW_AUDIT_VERSION=1;
+export function cyanFlowCount(/** @type {Uint8Array} */ rgb) {
+  let count=0;
+  for(let i=0;i+2<rgb.length;i+=3) {
+    const r=rgb[i],g=rgb[i+1],b=rgb[i+2];
+    if(r<130&&g>190&&b>200&&g-r>75&&b-r>75)count++;
+  }
+  return count;
+}
+/** @param {{counts:number[],fps:number,phaseStartSeconds:number,expectedFrames:number}} o */
+export function continuousCyanVerdict(o) {
+  const {counts,fps,phaseStartSeconds,expectedFrames}=o;
+  const minPixels=Math.ceil(FLOW_WIDTH*FLOW_HEIGHT*.0005);
+  const early=counts.filter((_,i)=>i/fps<phaseStartSeconds-1/fps);
+  const earlyMax=Math.max(0,...early);
+  const threshold=Math.max(minPixels,earlyMax*3);
+  const onset=counts.findIndex(x=>x>=threshold);
+  const late=counts.filter((_,i)=>i/fps>=phaseStartSeconds+.55);
+  const minLate=late.length?Math.min(...late):0;
+  const findings=[];
+  if(counts.length!==expectedFrames)findings.push("cyan-flow decoded frame count differs");
+  if(earlyMax>minPixels)findings.push("cyan flow visible before its phase");
+  if(onset<0||onset/fps<phaseStartSeconds-.125||onset/fps>phaseStartSeconds+.5)findings.push("cyan-flow onset outside its phase");
+  if(!late.length||minLate<threshold)findings.push("visible cyan flow stops before the cut");
+  return {version:CYAN_FLOW_AUDIT_VERSION,passed:findings.length===0,findings,frames:counts.length,fps,phaseStartSeconds,threshold,earlyMax,
+    onsetSeconds:onset<0?null:onset/fps,minLate,finalCount:counts.at(-1)??0,lateFrames:late.length};
+}
+/** Decode every frame at a fixed resolution. No synthetic manifest approval.
+ * @param {{file:string,expectedFrames:number,fps:number,phaseStartSeconds:number,ffmpeg?:string}} o */
+export function qcContinuousCyan(o) {
+  const bytes=ff(o.ffmpeg??"ffmpeg",["-v","error","-i",o.file,"-map","0:v:0","-vf",`scale=${FLOW_WIDTH}:${FLOW_HEIGHT}`,"-pix_fmt","rgb24","-f","rawvideo","-"]);
+  const stride=FLOW_WIDTH*FLOW_HEIGHT*3;
+  const counts=[];
+  for(let i=0;i+stride<=bytes.length;i+=stride)counts.push(cyanFlowCount(bytes.subarray(i,i+stride)));
+  return continuousCyanVerdict({...o,counts});
+}
+
 /**
  * How many video frames the file has. ffprobe when it is installed (fast and exact); otherwise ffmpeg
  * decodes the stream and prints its frame count, which is how a machine with only ffmpeg still checks a clip.

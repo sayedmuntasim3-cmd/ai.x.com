@@ -694,6 +694,31 @@ def build_flows(spec, seconds, fps, palette):
             jitter = Vector((((i * 37) % 11 - 5) * fl["radius"] * 0.4,
                              ((i * 53) % 13 - 6) * fl["radius"] * 0.4,
                              ((i * 29) % 7 - 3) * fl["radius"] * 0.4))
+            if fl.get("continuous"):
+                # Staggered illustrative stream: particles stay visible while
+                # travelling and wrap without creating a false stop at the end.
+                # This is not a measured fluid velocity or particle simulation.
+                cycle = max(8, int(span * 0.50))
+                f0 = max(1, start + int(phase * cycle))
+                ob.scale = (0.001, 0.001, 0.001)
+                ob.keyframe_insert("scale", frame=max(1, f0 - 1))
+                while f0 <= frames:
+                    f1 = f0 + cycle - 2
+                    ob.location = a + jitter
+                    ob.keyframe_insert("location", frame=f0)
+                    ob.scale = (1.0, 1.0, 1.0)
+                    ob.keyframe_insert("scale", frame=f0)
+                    ob.keyframe_insert("scale", frame=f1)
+                    ob.location = b + jitter
+                    ob.keyframe_insert("location", frame=f1)
+                    ob.scale = (0.001, 0.001, 0.001)
+                    ob.keyframe_insert("scale", frame=f1+1)
+                    f0 += cycle
+                for curve in ob.animation_data.action.fcurves:
+                    for point in curve.keyframe_points:
+                        point.interpolation = "LINEAR"
+                made.append(ob)
+                continue
             f0 = max(1, start + int(phase * span * 0.35))
             f1 = min(frames, f0 + max(3, int(span * 0.55)))
             ob.scale = (0.001, 0.001, 0.001)

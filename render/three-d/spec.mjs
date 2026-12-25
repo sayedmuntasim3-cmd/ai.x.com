@@ -162,6 +162,7 @@ export function norm3d(id, d) {
   const flows = (d.flows ?? []).slice(0, 8).map((/** @type {any} */ f, /** @type {number} */ i) => {
     const material = String(f?.material ?? "water");
     if (!["water", "oil", "cyan", "orange", "red"].includes(material)) throw new Error(`3d ${name}: flow ${i} material must be water, oil, cyan, orange or red`);
+    if (f.continuous !== undefined && typeof f.continuous !== "boolean") throw new Error(`3d ${name}: flow ${i} continuous must be boolean`);
     return {
       id: String(f.id ?? `flow${i}`),
       from: vec3(f.from, `${name}.flow${i}.from`),
@@ -170,6 +171,7 @@ export function norm3d(id, d) {
       radius: range(f.radius ?? 0.05, `${name}.flow${i}.radius`, 0.005, 1),
       material,
       step: step(f.step),
+      ...(f.continuous===true?{continuous:true}:{}),
     };
   });
   return {
@@ -283,10 +285,14 @@ export const DEFAULT_CLIPS_DIR = fileURLToPath(new URL("../../engine/data/clips-
 /** The manifest a render writes beside its clips. */
 export const MANIFEST = "manifest.json";
 
+/** The specific reviewed cyan particle phase gets a decoded continuity gate. */
+export const requiresContinuousCyanAudit=(/** @type {any} */ spec)=>spec?.fillPhase==="inflow" && spec?.preset==="well" &&
+  spec.flows?.some((/** @type {any} */ f)=>f.continuous===true&&f.material==="cyan");
+
 /**
  * A rendered clip for a preset, but only when it exists AND passed the animation check (a clip that froze
  * or lost its red failure is not used; the film keeps the 2D drawing). Null otherwise.
- * @param {string} preset @param {{ dir?: string, phase?: { basePreset: string, fillPhase: string, slotSeconds: number, actionAt: number, specSha256: string, anchorChecks: number } }} [o]
+ * @param {string} preset @param {{ dir?: string, phase?: { basePreset: string, fillPhase: string, slotSeconds: number, actionAt: number, specSha256: string, anchorChecks: number, continuousCyan?: boolean } }} [o]
  * @returns {{ file: string, seconds: number, qc: any } | null}
  */
 export function threeDClipFor(preset, o = {}) {
@@ -319,6 +325,10 @@ export function threeDClipFor(preset, o = {}) {
     if (p.anchorChecks && (clip.anchorAudit?.passed!==true || clip.anchorAudit?.checks!==p.anchorChecks ||
         clip.anchorAudit?.dynamicPassed!==true || !(clip.anchorAudit?.dynamicChecks>0) ||
         clip.anchorAudit?.phaseSpecSha256!==p.specSha256)) return null;
+    if (p.continuousCyan && (clip.flowAudit?.version!==1 || clip.flowAudit?.passed!==true ||
+        clip.flowAudit?.frames!==Math.round(seconds*clip.fps)||clip.flowAudit?.fps!==clip.fps||
+        clip.flowAudit?.phaseStartSeconds!==cue||clip.flowAudit?.phaseSpecSha256!==p.specSha256 ||
+        clip.flowAudit?.assetSha256!==clip.reviewedSha256)) return null;
     if (createHash("sha256").update(readFileSync(mp4)).digest("hex") !== clip.reviewedSha256) return null;
   }
   return { file: mp4, seconds: Number(clip.seconds) || 0, qc: clip.qc };
@@ -341,7 +351,7 @@ export function threeDClipForShot(v, o = {}) {
     const phaseSpec = threeDSpecForKey(key);
     if (!phaseSpec || !Number.isFinite(g.data.actionAt)) return null;
     return threeDClipFor(key, { ...o, phase: {basePreset:preset,fillPhase:phase,
-      slotSeconds:Number(v.end)-Number(v.start),actionAt:g.data.actionAt,specSha256:phaseSpec.phaseSpecSha256,anchorChecks:Object.keys(phaseSpec.anchorTargets).length*8} });
+      slotSeconds:Number(v.end)-Number(v.start),actionAt:g.data.actionAt,specSha256:phaseSpec.phaseSpecSha256,anchorChecks:Object.keys(phaseSpec.anchorTargets).length*8,continuousCyan:requiresContinuousCyanAudit(phaseSpec)} });
   }
   return threeDClipFor(String(g.preset), o);
 }
