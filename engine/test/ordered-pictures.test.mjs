@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { assignToScenes, fileFault, findLine, saidWords, scenesOfSet, seatOrdered } from "../src/ordered-pictures.mjs";
+import { rehomeDisplaced } from "../../render/ordered-pictures.mjs";
 import { holdOverCards } from "../../render/picture-taste.mjs";
 
 const LINES = ["the old canal ran dry", "a mule pulled the boat", "iron pipes under the dam", "the club stocked the lake", "rain fell all night long", "the telegraph key began to click", "the water rose past midnight"];
@@ -111,6 +112,25 @@ test("two scenes of one shot: the second takes the free shot beside it in the sa
   const two = { films: [{ ...scenes.films[0], images: [...scenes.films[0].images, { id: "TOWN-IMG-8", line: "old canal ran", scene: "s" }] }] };
   const r = seatOrdered(t.video, { scenes: two, sets: { "1A-IMAGES-TOWN": files(["TOWN-IMG-1", "TOWN-IMG-8"]) }, captions: t.captions });
   assert.deepEqual(r.seated.map((x) => [x.id, x.beside]).sort(), [["A", undefined], ["B", "sentence"]]);
+});
+
+test("a real picture that lost its shot takes a repeat shot it fits, else it leaves", () => {
+  const lines = ["the harbor crane lifted steel", "the harbor crane stood idle again", "nothing here matches at all", ...FILL.slice(0, 3)];
+  const t = film(lines);
+  const shot = (v, url, title) => Object.assign(v, { type: "clip", url, still: true, sourceTitle: title, sourcePageUrl: url, text: "" });
+  shot(t.video[0], "https://x.org/old.jpg", "Harbor crane lifting steel");
+  shot(t.video[1], "https://x.org/same.jpg", "Town");
+  shot(t.video[3], "https://x.org/same.jpg", "Town");
+  const before = structuredClone(t.video);
+  shot(t.video[0], "https://x.org/ordered.jpg", "scene").ai = true;
+  shot(t.video[2], "https://x.org/other.jpg", "Town hall");
+  before[2] = structuredClone(t.video[2]);
+  // The only repeat (S3) speaks of nothing in the picture: it leaves.
+  assert.deepEqual(rehomeDisplaced(structuredClone(t.video), before, { captions: t.captions }).left, ["https://x.org/old.jpg"]);
+  t.captions[3].text = "another harbor crane was lifting heavy steel.";
+  const r = rehomeDisplaced(t.video, before, { captions: t.captions });
+  assert.deepEqual(r.moved.map((m) => [m.id, m.url]), [["S3", "https://x.org/old.jpg"]]);
+  assert.deepEqual([r.left, t.video[3].url, t.video[1].url], [[], "https://x.org/old.jpg", "https://x.org/same.jpg"]);
 });
 
 test("nothing under a line of deaths or a named person, at most 30 % of the shots", () => {

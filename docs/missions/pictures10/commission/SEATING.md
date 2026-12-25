@@ -16,6 +16,8 @@
 - Kept out: a drawing; a real record the line matcher or our eyes tie to those words (stock footage never counts); a sentence with
   deaths, or a named person, under the shot; the cold open; 30 % AI shots reached; a third AI shot in a row; no file.
 - A real picture tied to words somewhere never leaves the film: its last showing stays.
+- A real picture that lost its only shot this way is first offered a shot still showing a picture again (`rehomeDisplaced`): the
+  fresh-picture rules, no named person, and at least as many shared words as on its own line. Else it leaves.
 - A later showing of a picture already shown ("nothing fitting was free") is not protected: an ordered picture whose words are there
   takes it. The real picture stays at its first showing.
 - A scene whose own shot is a drawing, a tied real picture, another scene's or a third AI shot in a row takes a free shot of the same sentence (nearest first), else one of the
