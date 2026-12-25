@@ -862,6 +862,32 @@
    "actionQuote": "keep the casing"
   },
   {
+   "quote": "It used a special nitrogen foam cement, a lighter",
+   "source": "S1",
+   "seconds": 4.5,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "kind": "bars",
+     "title": "Planned cement density",
+     "unit": "lb/gal (approx.)",
+     "source": "National Commission report (2011)",
+     "items": [
+      {
+       "label": "Base slurry",
+       "value": 16.7,
+       "text": "16.7"
+      },
+      {
+       "label": "Nitrogen foam",
+       "value": 14.5,
+       "text": "14.5"
+      }
+     ]
+    }
+   }
+  },
+  {
    "quote": "when it was run again with twenty-one",
    "source": "S1",
    "seconds": 6,
@@ -1456,93 +1482,131 @@
    }
   },
   {
-   "quote": "sat the blowout preventer, a stack of valves",
+   "quote": "Its most powerful tool was the blind shear ram",
    "source": "S2",
-   "seconds": 6,
+   "seconds": 8,
    "graphic": {
     "template": "mechanism",
     "data": {
-     "title": "Blowout preventer",
+     "title": "Blind shear ram",
      "steps": [
-      "Stack on seabed",
-      "Valves and rams",
-      "Blades cut pipe"
+      "Safety valve around pipe",
+      "Intended cut and seal"
      ],
      "parts": [
       {
        "kind": "rect",
-       "x": 64,
-       "y": 28,
-       "width": 32,
-       "height": 40,
+       "x": 47,
+       "y": 21,
+       "width": 66,
+       "height": 53,
        "tone": "steel",
        "step": 0,
-       "fill": 0.3
+       "fill": 0.15,
+       "w": 0.75
       },
       {
        "kind": "path",
-       "d": "M80,16 L80,78",
+       "d": "M65,21 L65,74 M95,21 L95,74",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.1
+      },
+      {
+       "kind": "path",
+       "d": "M80,12 L80,44",
        "tone": "paper",
        "step": 0,
-       "w": 2.6
+       "w": 3.4,
+       "to": {
+        "d": "M80,12 L80,36",
+        "step": 1
+       }
       },
       {
        "kind": "path",
-       "d": "M46,48 L70,48",
-       "tone": "red",
-       "step": 1,
-       "w": 3
-      },
-      {
-       "kind": "path",
-       "d": "M114,48 L90,48",
-       "tone": "red",
-       "step": 1,
-       "w": 3
-      },
-      {
-       "kind": "path",
-       "d": "M20,70 L140,70",
-       "tone": "orange",
+       "d": "M80,44 L80,82",
+       "tone": "paper",
        "step": 0,
-       "w": 1,
+       "w": 3.4,
+       "to": {
+        "d": "M80,52 L80,82",
+        "step": 1
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M33,39 L61,39 L61,49 L33,49 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.1,
+       "to": {
+        "d": "M52,39 L80,39 L80,49 L52,49 Z",
+        "step": 1
+       },
+       "fill": 0.6
+      },
+      {
+       "kind": "path",
+       "d": "M127,39 L99,39 L99,49 L127,49 Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.1,
+       "to": {
+        "d": "M108,39 L80,39 L80,49 L108,49 Z",
+        "step": 1
+       },
+       "fill": 0.6
+      },
+      {
+       "kind": "path",
+       "d": "M46,49 L33,62",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
        "label": {
-        "text": "Sea floor",
-        "x": 30,
-        "y": 80,
+        "text": "Shear blades",
+        "x": 29,
+        "y": 67,
+        "anchor": "middle"
+       },
+       "to": {
+        "d": "M65,49 L33,62",
+        "step": 1
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M81,44 L117,63",
+       "tone": "cyan",
+       "step": 1,
+       "w": 0.8,
+       "label": {
+        "text": "Intended seal",
+        "x": 127,
+        "y": 69,
         "anchor": "middle"
        }
       },
       {
        "kind": "path",
-       "d": "M96,34 L112,30",
-       "tone": "steel",
+       "d": "M80,15 L109,15",
+       "tone": "paper",
        "step": 0,
-       "w": 0.8,
+       "w": 0.65,
        "label": {
-        "text": "Preventer",
-        "x": 128,
-        "y": 28,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M96,52 L112,58",
-       "tone": "red",
-       "step": 1,
-       "w": 0.8,
-       "label": {
-        "text": "Blind shear ram",
-        "x": 126,
-        "y": 66,
+        "text": "Drill pipe",
+        "x": 124,
+        "y": 16,
         "anchor": "middle"
        }
       }
      ],
-     "flows": []
+     "flows": [],
+     "inset": true
     }
-   }
+   },
+   "actionQuote": "designed to cut"
   },
   {
    "quote": "It was meant to cut the pipe, seal the",
@@ -2739,151 +2803,6 @@
      "flows": []
     }
    }
-  },
-  {
-   "quote": "It used a special nitrogen foam cement, a lighter",
-   "source": "S1",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Nitrogen foam cement",
-     "steps": [
-      "Equal volume samples",
-      "Lower density, less pressure"
-     ],
-     "parts": [
-      {
-       "kind": "rect",
-       "x": 28,
-       "y": 22,
-       "width": 34,
-       "height": 40,
-       "tone": "steel",
-       "step": 0,
-       "fill": 0.55,
-       "label": {
-        "text": "Plain cement",
-        "x": 45,
-        "y": 69,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "rect",
-       "x": 98,
-       "y": 22,
-       "width": 34,
-       "height": 40,
-       "tone": "steel",
-       "step": 0,
-       "fill": 0.55,
-       "label": {
-        "text": "Nitrogen foam",
-        "x": 115,
-        "y": 69,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "circle",
-       "cx": 104,
-       "cy": 29,
-       "r": 2.6,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.65,
-       "w": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 114,
-       "cy": 34,
-       "r": 2.2,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.65,
-       "w": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 124,
-       "cy": 28,
-       "r": 2.1,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.65,
-       "w": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 107,
-       "cy": 43,
-       "r": 2.0,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.65,
-       "w": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 122,
-       "cy": 43,
-       "r": 2.8,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.65,
-       "w": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 114,
-       "cy": 52,
-       "r": 2.4,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.65,
-       "w": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 126,
-       "cy": 55,
-       "r": 1.8,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.65,
-       "w": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 103,
-       "cy": 55,
-       "r": 1.7,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.65,
-       "w": 0.7
-      },
-      {
-       "kind": "path",
-       "d": "M99,72 L131,72",
-       "tone": "cyan",
-       "step": 1,
-       "w": 1.3,
-       "label": {
-        "text": "Lower density",
-        "x": 115,
-        "y": 79,
-        "anchor": "middle"
-       }
-      }
-     ],
-     "flows": [],
-     "inset": true
-    }
-   },
-   "actionQuote": "a lighter mixture"
   },
   {
    "quote": "Cement at the bottom of the well is a",

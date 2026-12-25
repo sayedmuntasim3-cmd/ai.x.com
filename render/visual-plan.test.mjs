@@ -286,18 +286,20 @@ test("Deepwater deck gas illustration does not assign an engine location or igni
   assert.ok(m.graphic.data.flows.length===2);
 });
 
-test("Deepwater foam cement illustrates equal sample volumes without invented gauge values",()=>{
+test("Deepwater foam cement displays the reported approximate design densities, not invented gauges",()=>{
   const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
-  const m=plan.moments.find(m=>m.graphic?.data?.title==="Nitrogen foam cement");
-  assert.equal(m.actionQuote,"a lighter mixture");
-  assert.equal(m.graphic.template,"mechanism");
+  const m=plan.moments.find(m=>m.graphic?.data?.title==="Planned cement density");
+  assert.equal(m.graphic.template,"datachart");
+  assert.equal(m.seconds,4.5);
+  // Preserve the source comparison before the redundant centralizer chart;
+  // the earlier mechanism already explains that hardware.
+  const extraChart=plan.moments.find(x=>x.graphic.template==="datachart"&&x.graphic.data.title==="Centralizers");
+  assert.ok(plan.moments.indexOf(m)<plan.moments.indexOf(extraChart));
   const d=m.graphic.data;
-  const samples=d.parts.filter(p=>p.kind==="rect");
-  assert.equal(samples.length,2);
-  assert.equal(samples[0].width,samples[1].width);
-  assert.equal(samples[0].height,samples[1].height);
-  assert.ok(d.parts.filter(p=>p.kind==="circle").every(p=>p.cx>samples[1].x&&p.cx<samples[1].x+samples[1].width));
-  assert.ok(d.parts.some(p=>p.step===1&&p.label?.text==="Lower density"));
+  assert.equal(d.kind,"bars");
+  assert.equal(d.unit,"lb/gal (approx.)");
+  assert.deepEqual(d.items.map(x=>[x.label,x.value,x.text]),[["Base slurry",16.7,"16.7"],["Nitrogen foam",14.5,"14.5"]]);
+  assert.match(d.source,/National Commission/);
   assert.doesNotMatch(JSON.stringify(d),/stability|likely poor|gauge/i);
 });
 
@@ -318,4 +320,16 @@ test("cinema footage from an earlier planning pass does not consume the authored
   assert.equal(after.left[0].why,"same drawing kind too often");
   assert.equal(after.video.filter(v=>v.graphic?.data?.cinema).length,1);
   assert.equal(after.video.reduce((n,v)=>n+v.frames,0),video.reduce((n,v)=>n+v.frames,0));
+});
+
+test("Deepwater blind-shear-ram explanation follows the intended action, not the actual failed closure",()=>{
+  const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
+  const m=plan.moments.find(m=>m.graphic?.data?.title==="Blind shear ram");
+  assert.match(m.quote,/blind shear ram/);
+  assert.equal(m.actionQuote,"designed to cut");
+  assert.equal(m.graphic.data.steps[1],"Intended cut and seal");
+  assert.equal(m.graphic.data.parts.filter(p=>p.to?.step===1).length,5);
+  assert.equal(m.graphic.data.parts.find(p=>p.label?.text==="Shear blades").to.step,1);
+  assert.ok(m.graphic.data.parts.some(p=>p.step===1&&p.label?.text==="Intended seal"));
+  assert.ok(m.graphic.data.parts.every(p=>p.tone!=="red"&&p.failAt===undefined));
 });
