@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       place: { description: "Spec id in engine/data/cinema", type: string, default: "teton-dam" }
+      name: { description: "Or a place's own name (St. Francis Dam): filmed as it is today from its name alone", type: string, default: "" }
       shots: { description: "Comma list of shot ids (empty = all)", type: string, default: "" }
       size: { description: "Frame size", type: string, default: "1920x1080" }
       samples: { description: "Samples per pixel", type: string, default: "16" }
@@ -35,10 +36,17 @@ jobs:
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
       ask: ${{ steps.plan.outputs.ask }}
+      spec: ${{ steps.plan.outputs.spec }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13" }
+      - name: A place with no plan yet
+        env:
+          ASK: ${{ toJSON(inputs) }}
+        run: |
+          name=$(python -c 'import json,os; a=json.loads(os.environ["ASK"] or "null") or {}; r=json.load(open(".github/cinema-request.json")) if os.environ["GITHUB_EVENT_NAME"]=="push" else a; print(r.get("name") or "")')
+          [ -z "$name" ] || node render/cinema/new-place.mjs "$name" --ask "$RUNNER_TEMP/named.json"
       - id: plan
         env:
           ASK: ${{ toJSON(inputs) }}
@@ -72,7 +80,7 @@ jobs:
           PLACE: ${{ fromJSON(steps.plan.outputs.ask).place }}
         run: |
           cp -r world made
-          python render/cinema/flood.py "engine/data/cinema/$PLACE.json" made
+          if jq -e .sim "engine/data/cinema/$PLACE.json" > /dev/null; then python render/cinema/flood.py "engine/data/cinema/$PLACE.json" made; else echo "No water to compute here."; fi
       - uses: actions/upload-artifact@v4
         with: { name: world, path: made/, retention-days: 3, compression-level: 0, if-no-files-found: error }
 
@@ -97,10 +105,13 @@ jobs:
       - name: Shoot
         env:
           PLACE: ${{ fromJSON(needs.ground.outputs.ask).place }}
+          SPEC: ${{ needs.ground.outputs.spec }}
           SIZE: ${{ fromJSON(needs.ground.outputs.ask).size }}
           SAMPLES: ${{ fromJSON(needs.ground.outputs.ask).samples }}
           PART: ${{ toJSON(matrix.part) }}
-        run: python render/cinema/shoot.py "engine/data/cinema/$PLACE.json" world frames
+        run: |
+          [ -z "$SPEC" ] || printf '%s' "$SPEC" > "engine/data/cinema/$PLACE.json"
+          python render/cinema/shoot.py "engine/data/cinema/$PLACE.json" world frames
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "frames-${{ strategy.job-index }}", path: frames/, retention-days: 5, compression-level: 0 }
@@ -121,7 +132,10 @@ jobs:
         env:
           PLACE: ${{ fromJSON(needs.ground.outputs.ask).place }}
           STEP: ${{ fromJSON(needs.ground.outputs.ask).step }}
-        run: python render/cinema/join.py "engine/data/cinema/$PLACE.json" frames clips
+          SPEC: ${{ needs.ground.outputs.spec }}
+        run: |
+          [ -z "$SPEC" ] || printf '%s' "$SPEC" > "engine/data/cinema/$PLACE.json"
+          python render/cinema/join.py "engine/data/cinema/$PLACE.json" frames clips
       - uses: actions/upload-artifact@v4
         with: { name: cinema-clips, path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
 
