@@ -2,21 +2,19 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-<<<<<<< HEAD
 ## 25 Dec 2026, voices: Miles and Clara join the Text → Voice list, Emon and Maya leave it (branch `claude/clever-allen-jr5bwu`)
 
 - The owner gave the choice away (CLAUDE.md, owner's decisions). Two new designed voices, no real person: Miles (medium man, 107-116 Hz) and Clara (light, soft woman, 214-225 Hz). Chosen from the designed voices by melody,
   phrase change, pauses and words over three full readings each; measured, not heard. Nothing deleted: Emon's and Maya's recipes, ids and previews still work for old jobs.
 - All studio voices, New Documentary too, are now read by Qwen's own package at full precision (the C engine at int8 flattened them). On half of GitHub's machines that took over 90 minutes for 45 seconds;
   the maker now measures which arithmetic the machine is fast at. Not yet seen on one of the slow machines. Details: `docs/missions/voice-hero/STATE.md`.
-=======
+
 ## 25 Dec 2026, Cinema 3D for any place, from its name alone (branch `claude/pensive-hawking-gogriu`)
 
 - **What:** `cinema-3d.yml` with `name: St. Francis Dam` finds the coordinate (our fact packs, then Wikipedia), builds the ground, and three camera moves find their own path over it (`auto_camera.py`). A film with that topic finds the clips in the bank by itself; no code change for a new place. The corner says "The place today · 3D view", and the shots take quiet lines about the land, never the event.
 - **Left out by itself:** places outside the United States (no free USGS ground) and ground with under 100 m of relief, where bridges and buildings come out bent (South Fork 85 m, Silver Bridge 31 m).
 - **A shot whose words are said in a film's first 3 s** now waits for the next time they are said.
 - **Checked:** stills of St. Francis, and its three shots on the right lines of the v5 script. Not proven yet: the finished clips, and a film with them. Not built yet: a new topic asking for its place by itself.
->>>>>>> origin/main
 
 ## 25 Dec 2026, BOSS 2: Teton field test (voice 727, run 51737397457) = 8.3, 8.0 without the four counted scores
 
