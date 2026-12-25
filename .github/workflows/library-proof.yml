@@ -48,6 +48,9 @@ jobs:
             echo "artifact: $NAME"; gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
           done
           M=$(find film -name media-C1.json | head -1); T=$(find film -name timeline.json | head -1)
+          # A film's timeline is out/film.json when no timeline.json was kept (it holds the same "video" list).
+          [ -n "$T" ] || T=$(find film -path "*out/film.json" | head -1)
+          [ -n "$T" ] && node -e 'const v=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).video; if(!Array.isArray(v)||!v.length){console.log("no video list in "+process.argv[1]);process.exit(1)}; console.log(v.length+" shots in the timeline")' "$T" || T=""
           [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or timeline.json"; find film -maxdepth 3 -name "*.json" | head -80; exit 1; }
           echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
       - name: What the film's own picks carry (for the "ours only when better" rule)
