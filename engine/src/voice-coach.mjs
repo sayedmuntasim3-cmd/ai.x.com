@@ -18,7 +18,9 @@ const both = (/** @type {string} */ code, /** @type {Record<string, any>} */ p =
 
 const NUMBER_WORDS = new Set(("two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion").split(" "));
 const STAKE = /^(dead|died|die|death|deaths|killed|kill|lives|injured|trapped|collapsed|collapse|collapsed|failed|failure|disaster|catastrophe|tragedy|victims|victim|fatal|deadliest|destroyed|lost|million|billion|burned|flooded|drowned|exploded|explosion)$/i;
-const LOOP = /\b(but why|what no ?one|the real reason|the answer|here is the (problem|catch)|and yet|nobody (knew|noticed|saw)|what (happened|went wrong)|how (did|could|was)|why (did|was|would|had)|you will see|we will get to|one question)\b/i;
+// A retrospective description or answer is not a fresh question. These are
+// explicit forward-looking *cues*, not an assertion of a viewer's mental state.
+const LOOP = /^(?:(?:and|but|so)\s+)?(?:here is the (?:problem|catch)\b|(?:you will see|we will get to)\b|(?:what no ?one (?:knew|noticed|saw)|nobody (?:knew|noticed|saw))\b)/i;
 const PAYOFF = /\b(because|the reason|turned out|the cause|that is why|which meant|the answer|it was the)\b/i;
 
 /** @param {string} t */
@@ -239,11 +241,20 @@ export function voiceCoach(o = {}) {
     leave.push({ code: "stake-late", at: round1(at), quote: q, why: both("voice.coach.stakeLate", { at: clock(at), target: Math.round(T.firstStakeBy), none: firstStake ? 0 : 1 }), tip: both("voice.coach.tipStake", { quote: q, target: Math.round(T.firstStakeBy) }) });
   }
   // Open loops: the longest stretch with no question or promise.
-  const hasLoop=(/** @type {ReturnType<typeof sentencesOf>[number]} */ x,/** @type {number} */ i)=>Boolean(contrastPromiseContext(s,i)) || x.loop && (!CHOICE_QUESTION.test(x.text)||questionContext(s,i)!==null);
-  const loopTimes = s.filter(hasLoop).map((x) => x.start);
+  const hasLoop=(/** @type {ReturnType<typeof sentencesOf>[number]} */ x,/** @type {number} */ i)=>Boolean(contrastPromiseContext(s,i)) || ARC_PROMISE.test(x.text) || x.loop && (!CHOICE_QUESTION.test(x.text)||questionContext(s,i)!==null);
+  // The same exact question repeated by an opening teaser is a reminder, not
+  // narrative progress. Preserve it for review without counting it as a new
+  // cue. This exposed false new cues in the real Old River voice clock.
+  const seenLoop=new Set();
+  const loopCues=s.filter(hasLoop).map(({text,start,end})=>{
+    const key=text.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const repeated=seenLoop.has(key);seenLoop.add(key);
+    return {text,start,end,repeated};
+  });
+  const loopTimes=loopCues.filter(c=>!c.repeated).map(c=>c.start);
   const marks = [0, ...loopTimes, total];
-  let gap = 0, gapAt = 0;
-  for (let i = 1; i < marks.length; i += 1) if (marks[i] - marks[i - 1] > gap) { gap = marks[i] - marks[i - 1]; gapAt = marks[i - 1]; }
+  const gaps=marks.slice(1).map((end,i)=>({start:marks[i],end,seconds:round1(end-marks[i])})).sort((a,b)=>b.seconds-a.seconds||a.start-b.start);
+  const gap=gaps[0]?.seconds??0,gapAt=gaps[0]?.start??0;
   if (s.length && gap > T.loopEvery) {
     const near = s.find((x) => x.start >= gapAt) ?? s[0];
     leave.push({ code: loopTimes.length ? "loop-gap" : "no-loop", at: round1(gapAt), quote: lead(near.text), why: both(loopTimes.length ? "voice.coach.loopGap" : "voice.coach.noLoop", { gap: Math.round(gap), at: clock(gapAt), every: T.loopEvery }), tip: both("voice.coach.tipLoop", { at: clock(gapAt + T.loopEvery / 2), every: T.loopEvery }) });
@@ -255,8 +266,11 @@ export function voiceCoach(o = {}) {
     if (!concrete) { if (runStart < 0) runStart = i; const len = x.end - s[runStart].start; if (len > best.len) best = { len, at: s[runStart].start, i: runStart }; } else runStart = -1;
   });
   if (best.len > T.abstractMax) leave.push({ code: "abstract", at: round1(best.at), quote: lead(s[best.i].text), why: both("voice.coach.abstract", { len: Math.round(best.len), at: clock(best.at), max: T.abstractMax }), tip: both("voice.coach.tipAbstract", { at: clock(best.at + 30) }) });
-  // Payoff: promises opened, answers given.
-  const loops = loopTimes.length, payoffs = s.filter((x) => x.payoff).length;
+  // A "because" inside a question is not an answer; neither do nine
+  // connective words prove nine resolved promises. Keep candidate evidence
+  // separate, with truthful status; semantic payoff still requires review.
+  const payoffCues=s.filter(x=>x.payoff&&!x.question).map(({text,start,end})=>({text,start,end}));
+  const loops = loopTimes.length, payoffs = payoffCues.length;
   if (loops > 0 && payoffs < Math.ceil(loops / 2)) leave.push({ code: "no-payoff", at: round1(total), quote: lead(s[s.length - 1].text), why: both("voice.coach.noPayoff", { loops, payoffs }), tip: both("voice.coach.tipPayoff", {}) });
   leave.sort((a, b) => a.at - b.at);
 
@@ -270,6 +284,7 @@ export function voiceCoach(o = {}) {
     version: 1, seconds: round1(total), sentences: s.length, targets: T,
     measured: { firstNumberAt: firstNum ? round1(firstNum.start) : null, firstStakeAt: firstStake ? round1(firstStake.start) : null, firstStakeBasis, firstExplicitQuestionAt: firstQuestion ? round1(firstQuestion.start) : null, firstExplicitQuestionCompleteAt: firstQuestion ? round1(firstQuestion.end) : null, openingQuestionEvidence: questionEvidence, longestLoopGap: Math.round(gap), longestAbstractRun: Math.round(best.len), loops, payoffs },
     leavePoints: leave, strongest, tips: tips.slice(0, 5), openingArc: openingArcReview(s),
+    loopReview:{status:"editor-review",loopCues,payoffCues,gaps:gaps.filter(g=>g.seconds>T.loopEvery)},
   };
 }
 
@@ -320,6 +335,10 @@ export function voiceCoachMarkdown(r, lang = "en") {
   lines.push(`## ${L(both("voice.coach.leaveHead"))}`, "");
   if (!r.leavePoints.length) lines.push(L(both("voice.coach.leaveNone")), "");
   for (const p of r.leavePoints) lines.push(`- **${clock(p.at)}** — ${L(p.why)} “${p.quote}”`);
+  if(r.loopReview?.gaps.length){
+    lines.push("",lang==="bn"?"আরও যাচাইযোগ্য দীর্ঘ অংশ (দর্শকের প্রকৃত চলে যাওয়ার সময় নয়):":"Additional long intervals to review (not actual viewer exits):");
+    for(const g of r.loopReview.gaps.slice(0,5))lines.push(`- ${clock(g.start)}–${clock(g.end)} (${g.seconds}s)`);
+  }
   lines.push("", `## ${L(both("voice.coach.strongHead"))}`, "");
   lines.push(r.strongest ? `“${r.strongest.quote}” (${clock(r.strongest.at)}) — ${L(r.strongest.why)}${r.strongest.thumbText ? ` ${L(both("voice.coach.thumb", { text: r.strongest.thumbText }))}` : ""}` : L(both("voice.coach.strongNone")));
   const arc = r.openingArc;

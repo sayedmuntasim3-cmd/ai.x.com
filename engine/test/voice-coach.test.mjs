@@ -173,3 +173,23 @@ test("owner's separate Deepwater comparison: incompatible observations plus shar
   const unrelated=voiceCoach({words:timed("One analyst said something. Another said something. Both belonged to the same team. But the test was treated as a success.")});
   assert.equal(unrelated.openingArc.opening,null);
 });
+
+test("actual Old River rehook review separates repeated setup, retrospective statements and answer cues",()=>{
+  const q="And why did the one thing holding it there nearly wash away?";
+  const r=voiceCoach({words:[...timed(q,10),...timed(q,85),
+    ...timed("And the part that should worry you is not what happened in 1973.",119),
+    ...timed("The answer was to freeze it.",643),
+    ...timed("The answer was already in plain sight if you knew where to look.",852),
+    ...timed("Had it held because it was strong or because they were lucky?",1243),
+    ...timed("The river changed the landscape.",1300)]});
+  assert.equal(r.measured.loops,2);
+  assert.equal(r.measured.payoffs,2); // two explanation cues, not semantic answers; the final question is not one
+  assert.equal(r.loopReview.loopCues.filter(c=>c.repeated).length,1);
+  assert.ok(r.loopReview.gaps.some(g=>g.start===10&&g.end===1243));
+  assert.match(voiceCoachMarkdown(r),/not actual viewer exits/);
+});
+test("explicit future explanatory promise is a distinct narrative review cue",()=>{
+  const r=voiceCoach({words:[...timed("We will show you how waste becomes an electricity source.",0),...timed("It worked because the turbine was turning.",100)]});
+  assert.equal(r.measured.loops,1);assert.equal(r.measured.payoffs,1);
+  assert.equal(r.loopReview.status,"editor-review");
+});
