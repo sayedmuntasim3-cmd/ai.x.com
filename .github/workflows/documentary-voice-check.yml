@@ -8,6 +8,7 @@ on:
       - 'render/voices/*-reference.flac'
       - 'public/voices/zupona-documentary.mp3'
       - 'public/voices/zupona-miles.mp3'
+      - 'public/voices/zupona-clara.mp3'
       - '.github/workflows/documentary-voice-check.yml'
   workflow_dispatch:
     inputs:
@@ -21,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        voice: [documentary, miles]
+        voice: [documentary, miles, clara]
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:

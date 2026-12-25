@@ -54,22 +54,30 @@ const documentary = Object.freeze({
   id: DOCUMENTARY_VOICE_ID, name: "New Documentary", gender: "male", rank: 1, score: 4.01,
   character: { en: "Documentary · calm and deep", bn: "ডকুমেন্টারি · শান্ত ও গভীর" }, measured: { wer: 0, pitchMovement: 10.5, medianHz: 88, wpm: 156 },
 });
-/** The studio storyteller, chosen 25 Dec 2026 from 552 designed voices (docs/missions/voice-hero/STATE.md): the reading nearest to human narrators. No real person. */
-/** @type {LibraryVoice} */
+/**
+ * The studio's storytellers, chosen 25 Dec 2026 from the designed voices by how near their readings are to human narrators in melody,
+ * phrase change and pauses (docs/missions/voice-hero/STATE.md): measured, not a listener's score. No real person.
+ * @type {LibraryVoice}
+ */
 const miles = Object.freeze({
-  id: "zupona-miles", name: "Miles", gender: "male", rank: 2, score: 3.91,
-  character: { en: "Storyteller · light and warm", bn: "গল্পকার · হালকা ও উষ্ণ" }, measured: { wer: 0, pitchMovement: 13, medianHz: 172, wpm: 158 },
+  id: "zupona-miles", name: "Miles", gender: "male", rank: 2, score: 3.97,
+  character: { en: "Storyteller · warm and lively", bn: "গল্পকার · উষ্ণ ও প্রাণবন্ত" }, measured: { wer: 0, pitchMovement: 12, medianHz: 113, wpm: 156 },
+});
+/** @type {LibraryVoice} */
+const clara = Object.freeze({
+  id: "zupona-clara", name: "Clara", gender: "female", rank: 1, score: 0,
+  character: { en: "Storyteller · light, soft and sweet", bn: "গল্পকার · হালকা, নরম ও মিষ্টি" }, measured: { wer: 0, pitchMovement: 0, medianHz: 0, wpm: 0 },
 });
 /** Voices read by render/documentary-voice.mjs from their reference recording (render/voices/<name>-reference.flac): Text → Voice only, slow. @type {readonly string[]} */
-export const STUDIO_VOICE_IDS = Object.freeze([DOCUMENTARY_VOICE_ID, miles.id]);
+export const STUDIO_VOICE_IDS = Object.freeze([DOCUMENTARY_VOICE_ID, miles.id, clara.id]);
 /** @param {readonly LibraryVoice[]} list @param {string} id */
 const kept = (list, id) => /** @type {LibraryVoice} */ (list.find((v) => v.id === id));
 /**
- * The Voice page's visible list: exactly these five in the owner's order (25 Dec 2026: Maya approved as first female),
- * three male and two female, kept as they sound. Maya is the unchanged former Ember voice / ID. Every other voice keeps its recipe, preview and id for old jobs and films, but is not
- * offered and not accepted for a new voice. A new voice joins only with the owner's yes.
+ * The Voice page's visible list: exactly these five (25 Dec 2026, the owner gave the choice away: what is world class goes on the page,
+ * what is not comes off). Maya and Emon came off with the weakest marks. Every voice not here keeps its recipe, preview and id for old
+ * jobs and films, but is not offered and not accepted for a new voice.
  */
 export const TEXT_VOICE_LIBRARY = Object.freeze({
-  female: Object.freeze([Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-f2"), rank: 1 }), Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-rim"), rank: 2 })]),
-  male: Object.freeze([documentary, Object.freeze({ ...kept(VOICE_LIBRARY.male, "zupona-narrator-jisan"), rank: 2 }), Object.freeze({ ...EMON_VOICE, rank: 3 })]),
+  female: Object.freeze([clara, Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-rim"), rank: 2 })]),
+  male: Object.freeze([documentary, miles, Object.freeze({ ...kept(VOICE_LIBRARY.male, "zupona-narrator-jisan"), rank: 3 })]),
 });

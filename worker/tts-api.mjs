@@ -23,13 +23,13 @@ import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
 
 /** Most words one voice takes (a 40-minute read; 3,500 words is the longest the owner asked for). */
 export const TTS_MAX_WORDS = 6000;
-/** The five voices the Voice page offers (owner, 25 Dec 2026). A page opened before the change that still sends another id is told to pick a voice again. */
+/** The five voices the Voice page offers (25 Dec 2026). A page opened before the change that still sends another id is told to pick a voice again. */
 const VOICE_LIBRARY_IDS = new Set([...TEXT_VOICE_LIBRARY.female, ...TEXT_VOICE_LIBRARY.male].map((v) => v.id));
 /** A text is read at 2.4 words a second (the page's estimate). */
 export const WORDS_PER_SECOND = 2.4;
 /** A voice machine that has not answered in this long has failed. */
 const TIMEOUT_MS = 100 * 60_000;
-/** The big model reads at about a third of real time on a free machine (Jisan (Qwen): jobs started before 24 Dec 2026). */
+/** The big model takes 2 to 8 times real time, by the free machine it gets (Jisan (Qwen): jobs started before 24 Dec 2026). */
 const SLOW = new Set([...STUDIO_VOICE_IDS, QWEN_JISAN_ID]);
 const SLOW_TIMEOUT_MS = 345 * 60_000;
 const MAX_MP3_BYTES = 95 * 1024 * 1024;

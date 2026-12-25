@@ -20,7 +20,7 @@ on:
         description: "The Worker's ticket for this one voice (set by the Worker)"
         required: true
       narrator:
-        description: "The page offers zupona-documentary, zupona-narrator-jisan, zupona-phonon-easton (Emon) and zupona-narrator-rim (engine/src/voice-library.mjs). Older ids still render here by hand: zupona-narrator-f1..f4, 1..4, zupona-qwen-jisan"
+        description: "The page offers zupona-documentary, zupona-miles, zupona-clara, zupona-narrator-jisan and zupona-narrator-rim (engine/src/voice-library.mjs). Older ids still render here by hand: zupona-phonon-easton, zupona-narrator-f1..f4, 1..4, zupona-qwen-jisan"
         required: true
         default: "zupona-documentary"
       style:
