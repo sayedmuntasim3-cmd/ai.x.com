@@ -1,5 +1,5 @@
 import json,os
-out='/tmp/claude-0/s/818221782232/scratchpad/audit/out';os.makedirs(out,exist_ok=True)
+out='/tmp/claude-0/s/818221782232/scratchpad/audit/out2';os.makedirs(out,exist_ok=True)
 F=[('johnstown','JOHNSTOWN','24-johnstown-flood-v5','the Johnstown Flood of 31 May 1889 in western Pennsylvania, USA: an old earth dam above a steel town fails in heavy rain',
 '''1840s-1890 western Pennsylvania. Steep green wooded hills, narrow valleys, brown rivers, soot. Wooden houses with porches, church steeples, brick mills with tall chimneys. Oil and gas lamps, no electric street light. Men: wool jackets, waistcoats, braces, caps or bowler hats, moustaches; rich men: top hats, frock coats. Women: long dark dresses, high collars, hair up. Horses, wagons, American steam locomotives with tall funnels and wooden carriages. Telegraph, not telephone.
 NEVER: cars, asphalt, concrete, plastic, hard hats, safety vests, electric wires in streets, modern glass.'''),
@@ -26,7 +26,7 @@ I give you the idea, the time and what must be true. You are the expert for the 
 
 FORMAT
 - Wide 16:9, the highest resolution you can make (at least 1920 x 1080 if possible).
-- 4 different pictures for every scene: (1) wide view with the place, (2) medium view, (3) close view, (4) an unusual but clear angle. Not four copies of one picture. For scenes marked "Macro" or "Tabletop": four different angles and lights.
+- 3 different pictures for every scene: (1) wider, with the place, (2) closer, (3) an unusual but clear angle. Not three copies of one picture. For scenes marked "Macro" or "Tabletop": three different angles and lights.
 - Main subject inside the middle 80 % of the frame. The bottom fifth stays calm: subtitles stand there. No borders, no frames, no collage.
 - Work in order, 5 scenes in each message, and write the scene number above its pictures. Then wait for my "next".
 
@@ -102,22 +102,24 @@ def scenes(k):
     return r
 import re
 def when(s):
-    m=re.match(r'(\d{4}s?|Today|Night|Macro|Tabletop|Simple tabletop|Under water|From above|Long ago, no people|Cutaway look|Close view, no whole dam)\. (.*)',s)
+    m=re.match(r'(\d{4}s?|Today|Night|Macro|Tabletop|Simple tabletop|Outdoors|Under water|From above|Long ago, no people|Cutaway look|Close view, no whole dam)\. (.*)',s)
     return (m[1].replace('Simple tabletop','Tabletop'),m[2]) if m else ('',s)
 def head(s):
     w,x=when(s);return (('Time: ' if re.match(r'\d|Today|Night|Long',w) else 'Kind of shot: ')+w+'\n' if w else ''),x
 def beats(s): a,b,c=[x.strip() for x in s.split('|')];return a,b,c
 tot=[0,0]
+need=json.load(open('/tmp/claude-0/s/818221782232/scratchpad/needed.json'))['films'];use=[0,0]
+want=lambda N,id,i,base: N not in('JOHNSTOWN','DEEPWATER') or i>base or id in need[N]['placed']
 for n,(k,N,script,about,era) in enumerate(F,1):
     r=scenes(k);e={'id':N,'script':script,'images':[],'clips':[]}
     t=IMG.format(about=about,era=era)
     for i,l in enumerate(r['#IMG'],1):
-        q,s=l.split(' :: ',1);h,x=head(s);t+=f'\n{N}-IMG-{i:02d}\nLine: "... {q} ..."\n{h}Picture: {x}.\n';e['images'].append({'id':f'{N}-IMG-{i:02d}','line':q,'scene':s})
-    open(f'{out}/{n}A-IMAGES-{N}.txt','w').write(t+f'\nEND. {len(r["#IMG"])} scenes, 4 pictures each. Start now with scenes 1 to 5.\n')
+        q,s=l.split(' :: ',1);h,x=head(s);ok=want(N,f'{N}-IMG-{i:02d}',i,40);use[0]+=ok and N in need;t+=('' if not ok else '')+('' if not ok else f'\n{N}-IMG-{i:02d}\nLine: "... {q} ..."\n{h}Picture: {x}.\n');e['images'].append({'id':f'{N}-IMG-{i:02d}','line':q,'scene':s})
+    open(f'{out}/{n}A-IMAGES-{N}.txt','w').write(t+f'\nEND. {t.count(chr(10)+N+"-IMG-")} scenes, 3 pictures each. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 5.\n')
     t=CLIP.format(about=about,era=era)
     for i,l in enumerate(r['#CLIP'],1):
-        q,s=l.split(' :: ',1);h,x=head(s);a,b,c=beats(x);t+=f'\n{N}-CLIP-{i:02d}\nLine: "... {q} ..."\n{h}START (0-3 s): {a}.\nMIDDLE (3-7 s): {tidy(b)}.\nEND (7-10 s): {tidy(c)}.\n';e['clips'].append({'id':f'{N}-CLIP-{i:02d}','line':q,'scene':s})
-    open(f'{out}/{n}B-CLIPS-{N}.txt','w').write(t+f'\nEND. {len(r["#CLIP"])} scenes, 2 versions each, every clip 10 seconds. Start now with scenes 1 and 2.\n')
+        q,s=l.split(' :: ',1);h,x=head(s);a,b,c=beats(x);ok=want(N,f'{N}-CLIP-{i:02d}',i,30);use[1]+=ok and N in need;t+='' if not ok else f'\n{N}-CLIP-{i:02d}\nLine: "... {q} ..."\n{h}START (0-3 s): {a}.\nMIDDLE (3-7 s): {tidy(b)}.\nEND (7-10 s): {tidy(c)}.\n';e['clips'].append({'id':f'{N}-CLIP-{i:02d}','line':q,'scene':s})
+    open(f'{out}/{n}B-CLIPS-{N}.txt','w').write(t+f'\nEND. {t.count(chr(10)+N+"-CLIP-")} scenes, 2 versions each, every clip 10 seconds. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 2.\n')
     man['films'].append(e);tot[0]+=len(r['#IMG']);tot[1]+=len(r['#CLIP'])
 E4='''Every scene is made for FOUR times. Do one time completely, then the next. Each time has its own truth:
 TIME A, 1920s-1930s USA: dark suits, fedoras, flat caps, long coats; candlestick or wall telephones, heavy black typewriters, brass gauges, black early cars, warm weak bulbs.
@@ -135,4 +137,4 @@ for i,s in enumerate(r['#CLIP'],1):
     a,b,c=beats(s);t+=f'\nSHARED-CLIP-{i:02d}\nSTART (0-3 s): {a}.\nMIDDLE (3-7 s): {tidy(b)}.\nEND (7-10 s): {tidy(c)}.\n';sh['clips'].append({'id':f'SHARED-CLIP-{i:02d}','scene':s})
 open(f'{out}/6B-CLIPS-SHARED.txt','w').write(t+'\nEND. 20 scenes x 4 times, every clip 10 seconds. Start now with TIME A, scenes 1 and 2. Write the time letter with the scene number (A-01, A-02 ...).\n')
 man['films'].append(sh);json.dump(man,open(f'{out}/commissioned.json','w'),indent=1)
-print(tot,len(r['#IMG']),len(r['#CLIP']))
+print(use,tot,len(r['#IMG']),len(r['#CLIP']))

@@ -9,7 +9,7 @@ I give you the idea, the time and what must be true. You are the expert for the 
 
 FORMAT
 - Wide 16:9, the highest resolution you can make (at least 1920 x 1080 if possible).
-- 4 different pictures for every scene: (1) wide view with the place, (2) medium view, (3) close view, (4) an unusual but clear angle. Not four copies of one picture. For scenes marked "Macro" or "Tabletop": four different angles and lights.
+- 3 different pictures for every scene: (1) wider, with the place, (2) closer, (3) an unusual but clear angle. Not three copies of one picture. For scenes marked "Macro" or "Tabletop": three different angles and lights.
 - Main subject inside the middle 80 % of the frame. The bottom fifth stays calm: subtitles stand there. No borders, no frames, no collage.
 - Work in order, 5 scenes in each message, and write the scene number above its pictures. Then wait for my "next".
 
@@ -44,80 +44,30 @@ Line: "... In the hours before the explosion ..."
 Time: 2010
 Picture: A plain round wall clock in a steel ship corridor, evening light through a porthole.
 
-DEEPWATER-IMG-03
-Line: "... a warning and talk themselves out of it ..."
-Time: 2010
-Picture: Two analogue pressure gauges side by side, one needle at zero, the other high, no readable brand.
-
-DEEPWATER-IMG-04
-Line: "... miles of rock ..."
-Kind of shot: Cutaway look
-Picture: Deep layers of dark rock with a thin steel pipe going down through them, photographic, no labels.
-
 DEEPWATER-IMG-05
 Line: "... wells that cost hundreds of thousands of dollars every day ..."
 Time: 2010
 Picture: A supply desk with stacked invoices, a calculator and a cold coffee in a ship office, no readable text.
-
-DEEPWATER-IMG-06
-Line: "... six computer controlled thrusters ..."
-Kind of shot: Under water
-Picture: A large ship thruster propeller turning in deep blue water, bubbles.
-
-DEEPWATER-IMG-07
-Line: "... Most worked twelve hour shifts ..."
-Time: 2010
-Picture: Work boots, folded coveralls and a duffel bag beside a narrow bunk in a small ship cabin.
 
 DEEPWATER-IMG-08
 Line: "... a badly corroded BP pipeline ..."
 Time: 2006
 Picture: A rusted pitted pipeline section on snowy tundra, close view, no brand.
 
-DEEPWATER-IMG-09
-Line: "... holds them down with heavy drilling mud ..."
-Time: 2010
-Picture: Thick brown-grey drilling mud flowing through a steel trough, close view.
-
 DEEPWATER-IMG-10
 Line: "... Think of a bottle of soda ..."
 Kind of shot: Tabletop
 Picture: A plain glass soda bottle without label, cap just being loosened, bubbles rising, dark background.
-
-DEEPWATER-IMG-11
-Line: "... oil and gas start to slip in ..."
-Kind of shot: Macro
-Picture: Small gas bubbles creeping out of a crack in dark wet rock into grey fluid.
 
 DEEPWATER-IMG-12
 Line: "... engines, lights and electrical equipment ..."
 Time: 2010
 Picture: A ship engine room with running diesel generators, warm lamps, nobody in view.
 
-DEEPWATER-IMG-13
-Line: "... Steel pipe called casing lines the hole ..."
-Time: 2010
-Picture: Rows of steel casing pipes stacked on a deck, round ends towards the camera.
-
-DEEPWATER-IMG-14
-Line: "... Cement is pumped down ..."
-Kind of shot: Macro
-Picture: Grey cement slurry moving inside a clear test pipe around a steel pipe.
-
 DEEPWATER-IMG-15
 Line: "... the seal you cannot see ..."
 Kind of shot: Macro
 Picture: A steel seal ring between two pipe surfaces, one tiny wet gap, hard side light.
-
-DEEPWATER-IMG-16
-Line: "... several in a row ..."
-Kind of shot: Tabletop
-Picture: Five plain steel doors standing one behind another in a dark room, all slightly open, light passing through them all.
-
-DEEPWATER-IMG-17
-Line: "... until a hurricane battered that rig ..."
-Time: 2009
-Picture: Huge grey storm waves and spray at sea under low black clouds, no rig close.
 
 DEEPWATER-IMG-18
 Line: "... the well from hell ..."
@@ -129,45 +79,15 @@ Line: "... it had been a nightmare well ..."
 Time: 2010
 Picture: A laptop glowing in a dark office late at night, a rubbed-out drawing pad beside it, screen not readable.
 
-DEEPWATER-IMG-20
-Line: "... nitrogen foam cement ..."
-Kind of shot: Macro
-Picture: Grey foamy cement in a laboratory beaker, bubbles joining together on the surface.
-
 DEEPWATER-IMG-21
 Line: "... devices that keep the casing in the middle ..."
 Kind of shot: Macro
 Picture: A steel pipe with bow-spring centralizers inside a larger pipe, even gap all around.
 
-DEEPWATER-IMG-22
-Line: "... they were sent home on the eleven o'clock helicopter ..."
-Time: 2010
-Picture: Three men with bags seen from behind walking to a helicopter on a deck, morning light.
-
 DEEPWATER-IMG-23
 Line: "... sent an email to his team ..."
 Time: 2010
 Picture: Hands on a laptop keyboard in a bright office, coffee beside, screen turned away.
-
-DEEPWATER-IMG-24
-Line: "... slips, falls, cuts ..."
-Time: 2010
-Picture: A yellow wet-floor cone on a clean steel deck, safety gloves on a rail, no readable text.
-
-DEEPWATER-IMG-25
-Line: "... The drill shack grew crowded ..."
-Time: 2010
-Picture: A small steel control cabin seen through its window, several men in coveralls from behind, screens glowing.
-
-DEEPWATER-IMG-26
-Line: "... The pressure built back up ..."
-Kind of shot: Macro
-Picture: The needle of an analogue pressure gauge climbing out of the low range, lamp light on the glass.
-
-DEEPWATER-IMG-27
-Line: "... his shift was over ..."
-Time: 2010
-Picture: A man in coveralls seen from behind walking away down a long steel corridor, hard hat in his hand.
 
 DEEPWATER-IMG-28
 Line: "... the kill line read zero ..."
@@ -179,40 +99,10 @@ Line: "... They believed the well was sealed ..."
 Time: 2010
 Picture: A gloved hand closing the cover of a clipboard on a steel table, no readable text.
 
-DEEPWATER-IMG-30
-Line: "... Outside, the night was warm ..."
-Time: 2010
-Picture: Calm dark sea under many stars seen from a high steel rail, warm lamp light on the deck.
-
 DEEPWATER-IMG-31
 Line: "... He went to his cabin ..."
 Time: 2010
 Picture: A small ship cabin at night, television light on the wall, boots on the floor, nobody in view.
-
-DEEPWATER-IMG-32
-Line: "... mud falling on his deck ..."
-Time: 2010
-Picture: Drops of grey-brown mud hitting a ship's steel deck at night in lamp light.
-
-DEEPWATER-IMG-33
-Line: "... The lights went out ..."
-Time: 2010
-Picture: A dark steel corridor lit only by one red emergency lamp, dust in the air.
-
-DEEPWATER-IMG-34
-Line: "... still tied by a rope ..."
-Time: 2010
-Picture: A taut wet rope running from an orange life raft into darkness, fire glow on the water, nobody in view.
-
-DEEPWATER-IMG-35
-Line: "... The Coast Guard searched for the missing ..."
-Time: 2010
-Picture: An empty calm sea at first light seen from an aircraft window.
-
-DEEPWATER-IMG-36
-Line: "... Think of trying to cut a straw ..."
-Kind of shot: Tabletop
-Picture: Scissors closing on a bent plastic drinking straw pushed against one blade, macro, dark background.
 
 DEEPWATER-IMG-37
 Line: "... Fishing was closed ..."
@@ -224,14 +114,144 @@ Line: "... who was supposed to be watching ..."
 Time: 2010
 Picture: An empty government office at evening, one desk lamp on, files on a chair.
 
-DEEPWATER-IMG-39
-Line: "... when good news was easier ..."
-Time: 2010
-Picture: Two gauges in shadow, a hand already turned away from them, holding a pen.
-
 DEEPWATER-IMG-40
 Line: "... Pocket knives were not allowed on board ..."
 Time: 2010
 Picture: A grey plastic tray with pocket knives and keys left at a heliport check-in counter, no readable text.
 
-END. 40 scenes, 4 pictures each. Start now with scenes 1 to 5.
+DEEPWATER-IMG-41
+Line: "... Every day mattered ..."
+Time: 2010
+Picture: A plain wall planner with coloured blocks and no readable words, a marker pen hanging on a string, office night light.
+
+DEEPWATER-IMG-42
+Line: "... you need to picture the well ..."
+Kind of shot: Cutaway look
+Picture: A deep narrow round shaft going down through dark layered rock, seen from above, a faint light far below, no labels.
+
+DEEPWATER-IMG-43
+Line: "... two and a half miles of rock below their feet ..."
+Kind of shot: Macro
+Picture: A long row of round rock cores in a wooden tray, layers of grey, brown and black.
+
+DEEPWATER-IMG-44
+Line: "... A deep oil reservoir is like that bottle ..."
+Kind of shot: Macro
+Picture: Dark porous sandstone with thick oil shining in its pores, one drop leaving it.
+
+DEEPWATER-IMG-45
+Line: "... found no sound basis for that explanation ..."
+Time: 2011
+Picture: A thick plain report and a pair of glasses on a polished hearing table, rows of empty chairs behind, no readable text.
+
+DEEPWATER-IMG-46
+Line: "... And there was no standard procedure ..."
+Time: 2010
+Picture: An open ring binder with an empty clear page sleeve on a steel desk, a pen beside it.
+
+DEEPWATER-IMG-47
+Line: "... a sign that fluid was coming into the well ..."
+Kind of shot: Macro
+Picture: The surface of brown drilling mud in a steel tank, slowly rising above a clean waterline mark on the wall.
+
+DEEPWATER-IMG-48
+Line: "... dropped out of the ..."
+Time: 2010
+Picture: A single white feather with a grey mud stain on a wet steel deck at night.
+
+DEEPWATER-IMG-49
+Line: "... When he saw water, then gas ..."
+Time: 2010
+Picture: A wheelhouse window of a small supply boat at night seen from inside, wet glass, a bright lamp glow far off.
+
+DEEPWATER-IMG-50
+Line: "... That alarm had been set ..."
+Time: 2010
+Picture: A grey alarm panel with one switch turned away from the others, no readable text, red light off.
+
+DEEPWATER-IMG-51
+Line: "... coaxed the man down ..."
+Time: 2010
+Picture: The open hatch of an orange lifeboat at night, warm light inside, hands reaching out from the dark.
+
+DEEPWATER-IMG-52
+Line: "... the managers had taken a final count ..."
+Time: 2010
+Picture: A wet clipboard with a pencil under a boat lamp, a list too soft to read.
+
+DEEPWATER-IMG-53
+Line: "... before sounding it ..."
+Time: 2010
+Picture: A hand stopped in the air above a clear plastic cover on a wall switch, dim red light.
+
+DEEPWATER-IMG-54
+Line: "... there was still one more weapon ..."
+Kind of shot: Under water
+Picture: A massive steel valve block in robot lamp light a mile down, pale silt drifting, no name.
+
+DEEPWATER-IMG-55
+Line: "... of blades designed to cut through the drill pipe ..."
+Kind of shot: Macro
+Picture: Two heavy V-shaped steel blades facing each other in a workshop, clean edges, hard side light.
+
+DEEPWATER-IMG-56
+Line: "... a critical valve was also miswired ..."
+Kind of shot: Macro
+Picture: An open electrical connector with small brass pins, two wires crossed, workshop lamp.
+
+DEEPWATER-IMG-57
+Line: "... was raised from the sea floor ..."
+Time: 2010
+Picture: Thick wet steel cable running over a large deck winch, sea water streaming from it, dawn.
+
+DEEPWATER-IMG-58
+Line: "... The last line of defense had a weakness ..."
+Kind of shot: Macro
+Picture: A hard steel pipe bent slightly sideways between two flat steel jaws that do not quite meet.
+
+DEEPWATER-IMG-59
+Line: "... million barrels discharged into the Gulf ..."
+Time: 2010
+Picture: Brown oil lines on calm blue water seen from a high aircraft window, wing edge in view.
+
+DEEPWATER-IMG-60
+Line: "... So who was responsible ..."
+Time: 2010
+Picture: A long empty meeting table with several closed folders, each at a different chair, evening.
+
+DEEPWATER-IMG-61
+Line: "... But on the main points, the story was the same ..."
+Time: 2011
+Picture: Three thick plain reports of different size stacked on a desk, morning light, no readable text.
+
+DEEPWATER-IMG-62
+Line: "... rooted in systemic problems ..."
+Time: 2011
+Picture: A wall of identical grey filing drawers in a government archive, one slightly open.
+
+DEEPWATER-IMG-63
+Line: "... might have stopped the blowout ..."
+Kind of shot: Tabletop
+Picture: Several plain metal plates standing in a row, each with one hole, a thin beam of light passing through all of them.
+
+DEEPWATER-IMG-64
+Line: "... gave this a name ..."
+Time: 1990s
+Picture: A university study with a desk lamp, stacked papers and a half-open window, nobody there.
+
+DEEPWATER-IMG-65
+Line: "... The shortcut becomes the procedure ..."
+Kind of shot: Outdoors
+Picture: A worn dirt path cutting across a lawn beside a clean empty paved walkway that turns the corner.
+
+DEEPWATER-IMG-66
+Line: "... No single decision looked reckless ..."
+Kind of shot: Tabletop
+Picture: Small wooden blocks stacked into a slightly leaning tower on an office desk, a hand adding one more.
+
+DEEPWATER-IMG-67
+Line: "... Columns of black smoke rose ..."
+Time: 2010
+Picture: Heavy black smoke filling the sky above calm sea, seen from low on the water, no rig in the frame.
+
+END. 44 scenes, 3 pictures each. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 5.

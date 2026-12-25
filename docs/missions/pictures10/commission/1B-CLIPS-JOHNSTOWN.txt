@@ -40,40 +40,12 @@ If a clip fails one point, make it again. If it fails twice, make the action sim
 
 THE SCENES ("Line" = the words the narrator says at that moment)
 
-JOHNSTOWN-CLIP-01
-Line: "... warned the owners of a dam, in writing ..."
-Time: 1880
-START (0-3 s): A dip pen writing on heavy paper by lamp light.
-MIDDLE (3-7 s): The hand lifts, signs with a slow flourish.
-END (7-10 s): The letter is blotted and folded.
-
 JOHNSTOWN-CLIP-02
 Line: "... No reply has ever been found ..."
 Time: 1880s
 START (0-3 s): An empty letter tray on a desk by a window.
 MIDDLE (3-7 s): Light slides slowly over the desk as clouds pass.
 END (7-10 s): Dusk falls, the tray is still empty.
-
-JOHNSTOWN-CLIP-03
-Line: "... to feed the western end of the line ..."
-Time: 1840s
-START (0-3 s): A canal boat glides past, mule on the towpath.
-MIDDLE (3-7 s): Camera drifts along with it.
-END (7-10 s): The boat moves away into morning mist.
-
-JOHNSTOWN-CLIP-04
-Line: "... worked into dense layers ..."
-Time: 1840s
-START (0-3 s): Men tamp wet clay in a slow steady rhythm.
-MIDDLE (3-7 s): Camera moves low along the line of tampers.
-END (7-10 s): Water is poured, the next layer is spread.
-
-JOHNSTOWN-CLIP-05
-Line: "... The lake drained over about half a day ..."
-Time: 1862
-START (0-3 s): Water slides steadily through a gap in an old earth bank.
-MIDDLE (3-7 s): The edge crumbles a little at a time.
-END (7-10 s): The stream grows wider and browner.
 
 JOHNSTOWN-CLIP-06
 Line: "... he pulled out the five iron pipes ..."
@@ -89,33 +61,12 @@ START (0-3 s): A small white sailing boat crosses a calm wooded lake at evening.
 MIDDLE (3-7 s): Ripples reach a wooden jetty.
 END (7-10 s): A lantern is lit on the jetty by a figure in the distance.
 
-JOHNSTOWN-CLIP-08
-Line: "... They tried again ..."
-Time: 1880
-START (0-3 s): A horse cart tips loose earth and rock into a gap.
-MIDDLE (3-7 s): Shovels spread it.
-END (7-10 s): Rain begins to fall and small streams run down the fresh fill.
-
 JOHNSTOWN-CLIP-09
 Line: "... fish screens were strung under it ..."
 Time: 1880s
 START (0-3 s): Clear water runs through an iron screen under a wooden bridge.
 MIDDLE (3-7 s): Leaves and branches gather on it.
 END (7-10 s): The water in front slowly rises.
-
-JOHNSTOWN-CLIP-10
-Line: "... dense layers that water struggles to get through ..."
-Time: 1840s
-START (0-3 s): A bead of water stands on dense packed clay.
-MIDDLE (3-7 s): It creeps sideways but does not sink in.
-END (7-10 s): More water gathers, the clay holds.
-
-JOHNSTOWN-CLIP-11
-Line: "... Johnstown lived on iron and steel ..."
-Time: 1880s
-START (0-3 s): Molten iron pours from a ladle in a dark mill.
-MIDDLE (3-7 s): Sparks fall across the floor, men in silhouette.
-END (7-10 s): The glow slowly fades to orange.
 
 JOHNSTOWN-CLIP-12
 Line: "... That afternoon it began to rain ..."
@@ -124,47 +75,12 @@ START (0-3 s): First drops darken a dusty street hung with small flags.
 MIDDLE (3-7 s): The rain thickens, people hurry past.
 END (7-10 s): The street turns into running mud.
 
-JOHNSTOWN-CLIP-13
-Line: "... Johnstown's streets were filling by morning ..."
-Time: 1889
-START (0-3 s): Brown water creeps along a street of wooden shops.
-MIDDLE (3-7 s): It lifts a wooden crate and turns it.
-END (7-10 s): It reaches the first doorstep.
-
-JOHNSTOWN-CLIP-14
-Line: "... Rain gauge carried away ..."
-Time: 1889
-START (0-3 s): A wooden river gauge post stands in a fast brown river.
-MIDDLE (3-7 s): The water climbs, the post begins to shake.
-END (7-10 s): It leans and is taken by the current.
-
-JOHNSTOWN-CLIP-15
-Line: "... the lake was rising about nine inches an hour ..."
-Time: 1889
-START (0-3 s): Grey lake water laps against a grassy earth bank in rain.
-MIDDLE (3-7 s): Wave after wave reaches a little higher.
-END (7-10 s): The first thin sheet slides over the top.
-
 JOHNSTOWN-CLIP-16
 Line: "... raise the sagging middle ..."
 Time: 1889
 START (0-3 s): A line of men shovel mud onto a low ridge in pouring rain.
 MIDDLE (3-7 s): Water touches the other side of the ridge.
 END (7-10 s): A small stream finds a way through between their boots.
-
-JOHNSTOWN-CLIP-17
-Line: "... Parke mounted a horse and rode ..."
-Time: 1889
-START (0-3 s): A rider gallops towards us on a flooded forest road.
-MIDDLE (3-7 s): He passes close, mud and spray in the air.
-END (7-10 s): He disappears round a bend in the rain.
-
-JOHNSTOWN-CLIP-18
-Line: "... while the storm was washing out track ..."
-Time: 1889
-START (0-3 s): A stream runs under a railway line in rain.
-MIDDLE (3-7 s): Stones and earth wash away beneath the sleepers.
-END (7-10 s): The rails hang free over the water.
 
 JOHNSTOWN-CLIP-19
 Line: "... get messages down the valley ..."
@@ -187,54 +103,12 @@ START (0-3 s): A narrow green valley in rain, quiet.
 MIDDLE (3-7 s): Mist and dust rise at the far end, treetops begin to shake.
 END (7-10 s): A dark wall of debris appears far away and grows.
 
-JOHNSTOWN-CLIP-22
-Line: "... big trees, seventy-five feet tall ..."
-Time: 1889
-START (0-3 s): Tall trees stand at the edge of a flooded valley.
-MIDDLE (3-7 s): Brown water and logs strike them.
-END (7-10 s): One after another they lean and go down.
-
-JOHNSTOWN-CLIP-23
-Line: "... I pulled the whistle wide open ..."
-Time: 1889
-START (0-3 s): A steam locomotive runs backwards fast through rain, steam screaming from its whistle.
-MIDDLE (3-7 s): Camera moves alongside, wheels and spray.
-END (7-10 s): It rushes past towards the town.
-
-JOHNSTOWN-CLIP-24
-Line: "... where trains were waiting ..."
-Time: 1889
-START (0-3 s): Rain on the lit windows of a standing passenger train, shapes of passengers inside.
-MIDDLE (3-7 s): Someone wipes the glass from inside.
-END (7-10 s): The lamps in the carriage start to swing.
-
-JOHNSTOWN-CLIP-25
-Line: "... The front was not clean water ..."
-Time: 1889
-START (0-3 s): A rolling front of timber, wire, planks and mud moves along a valley floor.
-MIDDLE (3-7 s): The camera holds still as it fills more and more of the frame.
-END (7-10 s): Dark mist covers the view.
-
-JOHNSTOWN-CLIP-26
-Line: "... piled against it until it covered about thirty acres ..."
-Time: 1889
-START (0-3 s): Broken timber drifts against heavy stone arches.
-MIDDLE (3-7 s): It packs tighter and climbs.
-END (7-10 s): The river backs up behind it.
-
 JOHNSTOWN-CLIP-27
 Line: "... Around six o'clock, it caught fire ..."
 Time: 1889
 START (0-3 s): Dusk, a great heap of wet timber in front of stone arches.
 MIDDLE (3-7 s): A small flame shows deep inside.
 END (7-10 s): Smoke spreads and the glow grows.
-
-JOHNSTOWN-CLIP-28
-Line: "... Help came fast ..."
-Time: 1889
-START (0-3 s): A relief train steams slowly into a ruined valley at dawn, boxes and barrels on flat cars.
-MIDDLE (3-7 s): Men pass crates hand to hand.
-END (7-10 s): The smoke drifts over tents.
 
 JOHNSTOWN-CLIP-29
 Line: "... to say nothing in public ..."
@@ -243,11 +117,144 @@ START (0-3 s): A gentleman's gloved hand slowly closes a heavy panelled door.
 MIDDLE (3-7 s): The light on the floor narrows to a line.
 END (7-10 s): The line disappears.
 
-JOHNSTOWN-CLIP-30
-Line: "... the old clubhouse still looks out over an empty lake bed ..."
-Time: Today
-START (0-3 s): A wide grassy valley where a lake once was, early mist.
-MIDDLE (3-7 s): Camera glides low over the grass.
-END (7-10 s): Wind moves through the meadow, silence.
+JOHNSTOWN-CLIP-31
+Line: "... arrived, very excited ..."
+Time: 1889
+START (0-3 s): A man on a wet horse rides fast up to a small wooden railway station in rain, seen from behind.
+MIDDLE (3-7 s): He slides down, mud flying.
+END (7-10 s): He pushes the station door open and the lamp inside swings.
 
-END. 30 scenes, 2 versions each, every clip 10 seconds. Start now with scenes 1 and 2.
+JOHNSTOWN-CLIP-32
+Line: "... At about a quarter to three came a third ..."
+Time: 1889
+START (0-3 s): A telegraph sounder starts to tap on a wooden desk, macro.
+MIDDLE (3-7 s): The brass arm jumps faster.
+END (7-10 s): A hand lays a third paper slip on two others.
+
+JOHNSTOWN-CLIP-33
+Line: "... People did not believe it ..."
+Time: 1889
+START (0-3 s): Two men under a dripping porch roof watch the rain, seen from behind.
+MIDDLE (3-7 s): One shrugs, the other lights a pipe.
+END (7-10 s): Smoke drifts over the wet street.
+
+JOHNSTOWN-CLIP-34
+Line: "... They had heard it so often ..."
+Time: 1880s
+START (0-3 s): Rain falls on an iron town bell hanging still under a small roof.
+MIDDLE (3-7 s): Water runs down the rope.
+END (7-10 s): The wind moves the rope a little, the bell stays silent.
+
+JOHNSTOWN-CLIP-35
+Line: "... He told Deckert to get his own family out ..."
+Time: 1889
+START (0-3 s): A house door opens on a rainy street.
+MIDDLE (3-7 s): A shawl and a lantern pass through, people seen from behind.
+END (7-10 s): They hurry uphill, the door swings behind them.
+
+JOHNSTOWN-CLIP-36
+Line: "... it would raise the water a couple of feet higher ..."
+Time: 1889
+START (0-3 s): Brown water stands at the second step of a wooden porch.
+MIDDLE (3-7 s): Small waves lap.
+END (7-10 s): It rises slowly to touch the third step.
+
+JOHNSTOWN-CLIP-37
+Line: "... At about that same hour ..."
+Time: 1889
+START (0-3 s): The pendulum of a railway wall clock swings.
+MIDDLE (3-7 s): Rain light trembles over the glass.
+END (7-10 s): The minute hand moves one step.
+
+JOHNSTOWN-CLIP-38
+Line: "... stone railroad arch across the river ..."
+Time: 1889
+START (0-3 s): A fast brown river pours through one old stone arch, close view from the bank.
+MIDDLE (3-7 s): Branches race through.
+END (7-10 s): A log strikes the stone and turns away.
+
+JOHNSTOWN-CLIP-39
+Line: "... from there he watched the flood come ..."
+Time: 1889
+START (0-3 s): A wet window high in a wooden signal tower, a man's shoulder at the edge.
+MIDDLE (3-7 s): He wipes the glass.
+END (7-10 s): Far away in the valley a brown mist moves.
+
+JOHNSTOWN-CLIP-40
+Line: "... Pittsburgh again, and relief trains ..."
+Time: 1889
+START (0-3 s): An old steam locomotive pulls goods wagons through morning mist.
+MIDDLE (3-7 s): Men on the wagons, seen from behind.
+END (7-10 s): It slows beside waiting people with baskets.
+
+JOHNSTOWN-CLIP-41
+Line: "... some of them still stood ..."
+Time: 1889
+START (0-3 s): Snow falls on a plain long wooden building at dusk.
+MIDDLE (3-7 s): A lamp is lit behind a window.
+END (7-10 s): A figure walks along the path and goes in.
+
+JOHNSTOWN-CLIP-42
+Line: "... who had kept a vast reservoir ..."
+Time: 1880s
+START (0-3 s): A fishing line lies on a still lake, evening.
+MIDDLE (3-7 s): The float dips once and rings spread.
+END (7-10 s): The line goes tight and the rod tip bends.
+
+JOHNSTOWN-CLIP-43
+Line: "... There was one more blow ..."
+Time: 1890
+START (0-3 s): A closed tall door in a dark wooden corridor.
+MIDDLE (3-7 s): A line of light grows as it opens.
+END (7-10 s): A hand puts a bundle of papers on the table inside.
+
+JOHNSTOWN-CLIP-44
+Line: "... went back to the dam ..."
+Time: Today
+START (0-3 s): Two people with a tripod and a measuring pole, seen from behind, walk through high grass.
+MIDDLE (3-7 s): They stop at an old grassy bank.
+END (7-10 s): One sets up the tripod slowly.
+
+JOHNSTOWN-CLIP-45
+Line: "... and began to apply it ..."
+Time: 1890s
+START (0-3 s): A judge's hand opens a heavy law book.
+MIDDLE (3-7 s): Pages turn slowly.
+END (7-10 s): The hand rests on one page and the lamp flickers.
+
+JOHNSTOWN-CLIP-46
+Line: "... The great ironworks ..."
+Time: 1890
+START (0-3 s): A dark rolling mill hall, red-hot steel bar on rollers.
+MIDDLE (3-7 s): It slides through and grows longer, sparks.
+END (7-10 s): It runs away glowing into the dark.
+
+JOHNSTOWN-CLIP-47
+Line: "... The railroad inherited it and let it break ..."
+Time: 1862
+START (0-3 s): An old earth bank with weeds beside a stream in rain.
+MIDDLE (3-7 s): A small slide of earth falls into the water.
+END (7-10 s): The stream turns brown around it.
+
+JOHNSTOWN-CLIP-48
+Line: "... One owner stripped out its pipes ..."
+Time: 1870s
+START (0-3 s): A chain tightens around a rusty iron pipe in mud.
+MIDDLE (3-7 s): The pipe jerks and pulls free.
+END (7-10 s): Dirty water runs into the empty hole.
+
+JOHNSTOWN-CLIP-49
+Line: "... A structure's safety is not settled ..."
+Time: 1890s
+START (0-3 s): A small leak runs from between old stones.
+MIDDLE (3-7 s): A hand pushes clay and moss into the gap.
+END (7-10 s): The leak stops, a drop starts beside it.
+
+JOHNSTOWN-CLIP-50
+Line: "... And a warning only works if someone ..."
+Time: 1889
+START (0-3 s): A telegraph slip lies on a desk by an open window.
+MIDDLE (3-7 s): The wind lifts one corner.
+END (7-10 s): It slides off the desk and falls to the floor.
+
+END. 31 scenes, 2 versions each, every clip 10 seconds. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 2.

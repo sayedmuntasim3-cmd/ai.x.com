@@ -47,34 +47,6 @@ START (0-3 s): A dark steel drill floor at night, quiet.
 MIDDLE (3-7 s): Grey mud wells up around a pipe.
 END (7-10 s): It shoots up past the lamps and rains down.
 
-DEEPWATER-CLIP-02
-Line: "... Then the gas found a spark ..."
-Time: 2010
-START (0-3 s): Thin haze drifts through a lit engine room.
-MIDDLE (3-7 s): The lamps grow brighter and the engine note seems to race.
-END (7-10 s): A blue spark jumps, white light fills the picture.
-
-DEEPWATER-CLIP-03
-Line: "... pouring crude into the Gulf ..."
-Time: 2010
-START (0-3 s): Dark sea floor in lamp light.
-MIDDLE (3-7 s): A brown cloud rolls up out of a broken pipe.
-END (7-10 s): It fills the light and drifts away.
-
-DEEPWATER-CLIP-04
-Line: "... It floated on huge pontoons ..."
-Time: 2010
-START (0-3 s): View at sea level under a floating rig, massive round steel columns, no name.
-MIDDLE (3-7 s): Waves rise and fall on them.
-END (7-10 s): Light moves on the steel.
-
-DEEPWATER-CLIP-05
-Line: "... six computer controlled thrusters ..."
-Kind of shot: Under water
-START (0-3 s): A big thruster stands still in blue water.
-MIDDLE (3-7 s): It starts to turn slowly.
-END (7-10 s): It pushes a cone of bubbles away.
-
 DEEPWATER-CLIP-06
 Line: "... The oil and gas want to rush up ..."
 Kind of shot: Macro
@@ -89,54 +61,12 @@ START (0-3 s): A hand slowly turns the cap of a glass soda bottle.
 MIDDLE (3-7 s): Bubbles rise all through the drink.
 END (7-10 s): Foam pushes out under the cap.
 
-DEEPWATER-CLIP-08
-Line: "... Gas expands enormously as it rises ..."
-Kind of shot: Under water
-START (0-3 s): A small bubble rises in dark water.
-MIDDLE (3-7 s): It grows and splits.
-END (7-10 s): A wide shining cloud of gas passes the camera.
-
-DEEPWATER-CLIP-09
-Line: "... Cement is pumped down ..."
-Kind of shot: Macro
-START (0-3 s): Grey cement moves down a clear pipe.
-MIDDLE (3-7 s): It turns at the end and comes up around the outside.
-END (7-10 s): It slows and stands still.
-
-DEEPWATER-CLIP-10
-Line: "... the danger of gas channeling ..."
-Kind of shot: Macro
-START (0-3 s): A steel pipe lies off centre in a clear tube of cement.
-MIDDLE (3-7 s): Bubbles find the narrow side.
-END (7-10 s): They cut a thin channel to the top.
-
-DEEPWATER-CLIP-11
-Line: "... leaked away into the surrounding rock ..."
-Kind of shot: Macro
-START (0-3 s): Grey fluid stands in a rock hole.
-MIDDLE (3-7 s): It sinks into side cracks.
-END (7-10 s): The level keeps falling.
-
 DEEPWATER-CLIP-12
 Line: "... they were sent home on the eleven o'clock helicopter ..."
 Time: 2010
 START (0-3 s): A helicopter stands on a deck, rotor turning.
 MIDDLE (3-7 s): Three men seen from behind board it.
 END (7-10 s): It lifts and flies away over blue sea.
-
-DEEPWATER-CLIP-13
-Line: "... without a single injury ..."
-Time: 2010
-START (0-3 s): A worker's gloved hand slides along a clean yellow handrail.
-MIDDLE (3-7 s): Boots go down steel steps with care.
-END (7-10 s): Below the grating dark water moves.
-
-DEEPWATER-CLIP-14
-Line: "... The pressure built back up ..."
-Kind of shot: Macro
-START (0-3 s): A gauge needle drops to zero.
-MIDDLE (3-7 s): It trembles.
-END (7-10 s): It climbs slowly and stays high.
 
 DEEPWATER-CLIP-15
 Line: "... The other said zero ..."
@@ -145,26 +75,12 @@ START (0-3 s): Two gauges side by side, both needles moving.
 MIDDLE (3-7 s): One falls to zero.
 END (7-10 s): The other keeps climbing.
 
-DEEPWATER-CLIP-16
-Line: "... The crew began replacing the heavy mud with seawater ..."
-Kind of shot: Macro
-START (0-3 s): Thick grey mud flows in a clear pipe.
-MIDDLE (3-7 s): A border passes and clear seawater follows.
-END (7-10 s): The heavy mud is gone.
-
 DEEPWATER-CLIP-17
 Line: "... Outside, the night was warm ..."
 Time: 2010
 START (0-3 s): Calm dark sea under stars from a deck rail.
 MIDDLE (3-7 s): Camera moves slowly along the rail.
 END (7-10 s): Far lights of a ship pass.
-
-DEEPWATER-CLIP-18
-Line: "... the pressure on the drill pipe slowly rose ..."
-Time: 2010
-START (0-3 s): A thin line runs across a dark monitor, no readable text.
-MIDDLE (3-7 s): It starts to bend upward.
-END (7-10 s): Nobody is in the chair in front of it.
 
 DEEPWATER-CLIP-19
 Line: "... the gas was already rising fast ..."
@@ -187,47 +103,12 @@ START (0-3 s): A small fishing boat speeds away over dark sea, white wake.
 MIDDLE (3-7 s): Behind it the far lights of a rig go out.
 END (7-10 s): An orange glow rises on the horizon.
 
-DEEPWATER-CLIP-22
-Line: "... hit the general alarm ..."
-Time: 2010
-START (0-3 s): A finger hovers over a covered red switch.
-MIDDLE (3-7 s): It lifts the cover and presses.
-END (7-10 s): Red light starts to turn on the wall.
-
-DEEPWATER-CLIP-23
-Line: "... it would not turn over ..."
-Time: 2010
-START (0-3 s): A flashlight beam shakes over a dead generator.
-MIDDLE (3-7 s): Gloved hands press a starter again and again.
-END (7-10 s): The machine jerks once and stays silent.
-
-DEEPWATER-CLIP-24
-Line: "... swam for the ..."
-Time: 2010
-START (0-3 s): Night sea with fire glow.
-MIDDLE (3-7 s): An orange life ring drifts on the waves.
-END (7-10 s): A rescue boat's lamp sweeps over the water.
-
-DEEPWATER-CLIP-25
-Line: "... Its two control pods ..."
-Kind of shot: Macro
-START (0-3 s): A hand joins two wires in an open control box.
-MIDDLE (3-7 s): One wire sits in the wrong terminal.
-END (7-10 s): The small lamp stays dark.
-
 DEEPWATER-CLIP-26
 Line: "... The drill pipe had buckled ..."
 Kind of shot: Macro
 START (0-3 s): A steel pipe stands straight between two blades.
 MIDDLE (3-7 s): It bends slowly to one side.
 END (7-10 s): The blades close and stop short.
-
-DEEPWATER-CLIP-27
-Line: "... the rig tilted, rolled over and sank ..."
-Time: 2010
-START (0-3 s): A tall column of black smoke stands on a calm sea at the horizon.
-MIDDLE (3-7 s): The smoke turns white with steam.
-END (7-10 s): It thins out and only empty water is left.
 
 DEEPWATER-CLIP-28
 Line: "... clogged with ice-like crystals ..."
@@ -236,13 +117,6 @@ START (0-3 s): A steel dome opening in lamp light.
 MIDDLE (3-7 s): White crystals grow along its rim.
 END (7-10 s): They close the opening.
 
-DEEPWATER-CLIP-29
-Line: "... Workers burned oil on the water ..."
-Time: 2010
-START (0-3 s): A ring of floating boom on calm sea holds dark oil.
-MIDDLE (3-7 s): A flame spreads inside the ring.
-END (7-10 s): Black smoke leans with the wind.
-
 DEEPWATER-CLIP-30
 Line: "... the willingness to believe bad news ..."
 Time: 2010
@@ -250,4 +124,102 @@ START (0-3 s): A single lamp over two gauges.
 MIDDLE (3-7 s): Camera pulls back slowly, the chair in front is empty.
 END (7-10 s): The lamp goes out.
 
-END. 30 scenes, 2 versions each, every clip 10 seconds. Start now with scenes 1 and 2.
+DEEPWATER-CLIP-31
+Line: "... whether the well was safe ..."
+Time: 2010
+START (0-3 s): A gloved hand slowly opens a small steel valve.
+MIDDLE (3-7 s): The needle of a gauge beside it falls.
+END (7-10 s): It stops, trembles, and the hand waits.
+
+DEEPWATER-CLIP-32
+Line: "... And that fact runs through this whole story ..."
+Time: 2010
+START (0-3 s): A paper calendar page moves in the draught of an office fan, no readable text.
+MIDDLE (3-7 s): The fan turns away and back.
+END (7-10 s): A hand closes the folder beside it.
+
+DEEPWATER-CLIP-33
+Line: "... but at a scale that is hard to ..."
+Kind of shot: Macro
+START (0-3 s): Bubbles rise in dark liquid behind thick glass.
+MIDDLE (3-7 s): They grow, join and speed up.
+END (7-10 s): The whole glass turns to foam.
+
+DEEPWATER-CLIP-34
+Line: "... jumped from the burning rig ..."
+Time: 2010
+START (0-3 s): Dark sea at night with orange fire glow on the waves, no people.
+MIDDLE (3-7 s): White foam rings spread.
+END (7-10 s): An empty life ring drifts into the light.
+
+DEEPWATER-CLIP-35
+Line: "... This is the Deepwater Horizon ..."
+Time: 2010
+START (0-3 s): A ship's radio on a dark bridge, small lamps on.
+MIDDLE (3-7 s): A hand lifts the microphone and presses the key.
+END (7-10 s): The signal lamp shines while the window glows orange.
+
+DEEPWATER-CLIP-36
+Line: "... a pair ..."
+Kind of shot: Macro
+START (0-3 s): Two steel blades slide slowly towards each other in a clean test frame.
+MIDDLE (3-7 s): They touch a steel pipe.
+END (7-10 s): The pipe flattens and is cut through.
+
+DEEPWATER-CLIP-37
+Line: "... When the blowout preventer was raised ..."
+Time: 2010
+START (0-3 s): A thick cable runs over a deck winch.
+MIDDLE (3-7 s): The ship rolls gently, water streams from the cable.
+END (7-10 s): A dark wet steel edge comes up at the rail.
+
+DEEPWATER-CLIP-38
+Line: "... and the fire was fed from below ..."
+Kind of shot: Under water
+START (0-3 s): Dark brown fluid and gas rush upward past a robot lamp.
+MIDDLE (3-7 s): The cloud folds over itself.
+END (7-10 s): The lamp light almost disappears in it.
+
+DEEPWATER-CLIP-39
+Line: "... showed oil billowing out ..."
+Time: 2010
+START (0-3 s): A small monitor in a dark control room shows a brown cloud rolling, no readable text.
+MIDDLE (3-7 s): A person's shoulder moves in front, seen from behind.
+END (7-10 s): The cloud keeps rolling.
+
+DEEPWATER-CLIP-40
+Line: "... surface at all ..."
+Time: 2010
+START (0-3 s): A thin rainbow film of oil moves on calm water.
+MIDDLE (3-7 s): The boat's small wave bends it.
+END (7-10 s): Brown streaks pass underneath.
+
+DEEPWATER-CLIP-41
+Line: "... how the industry and its regulators managed safety ..."
+Time: 2011
+START (0-3 s): A hand puts a paper on a tall stack on an office desk.
+MIDDLE (3-7 s): The stack leans a little.
+END (7-10 s): Another paper is laid on top.
+
+DEEPWATER-CLIP-42
+Line: "... And a blowout preventer that could not ..."
+Kind of shot: Macro
+START (0-3 s): Two heavy steel jaws close on a bent pipe.
+MIDDLE (3-7 s): They stop with a gap left.
+END (7-10 s): Dark fluid starts to push through the gap.
+
+DEEPWATER-CLIP-43
+Line: "... normal. The odd reading becomes expected ..."
+Time: 2010
+START (0-3 s): A small amber warning lamp blinks on a panel, no readable text.
+MIDDLE (3-7 s): A hand turns a paper over in front of it.
+END (7-10 s): The lamp goes on blinking, nobody looks.
+
+DEEPWATER-CLIP-44
+Line: "... the next one easier ..."
+Kind of shot: Tabletop
+START (0-3 s): A first domino falls against the second.
+MIDDLE (3-7 s): They tip slowly one after another round a curve.
+END (7-10 s): The last one falls against a glass that shakes.
+
+END. 26 scenes, 2 versions each, every clip 10 seconds. The numbers have gaps on purpose: make only the scenes listed here. Start now with the first 2.
