@@ -50,23 +50,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install as the render part does
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Before: the install the render part does today
         run: |
-          python3 --version; which -a python3
-          python3 -m pip install -q --break-system-packages numpy pillow onnxruntime && echo "system install ok" \
-            || { python3 -m pip install -q --user numpy pillow onnxruntime && echo "user install ok"; } \
-            || echo "both installs failed"
-          python3 -c "import numpy, onnxruntime, PIL; print('imports ok', numpy.__version__, onnxruntime.__version__)" || true
-          python3 -m pip show numpy | head -3 || true
-      - name: Depth plate on one picture
+          python3 --version
+          python3 -m pip install -q --break-system-packages numpy pillow onnxruntime 2>&1 | tail -2; echo "exit $?"
+          python3 -m pip show numpy | grep -i location || true
+          python3 -c "import numpy; print('plain python3: numpy ok')" || true
+          python3 -I -c "import numpy; print('python3 -I: numpy ok')" || echo "python3 -I: numpy NOT found (the depth step's way)"
+      - name: After: the same install with sudo
         run: |
-          mkdir -p /tmp/d && cd /tmp/d
-          curl -sSL -o m.onnx https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx
-          python3 -c "from PIL import Image; import numpy as n; Image.fromarray((n.random.rand(720,1280,3)*255).astype('uint8')).save('a.jpg')"
-          python3 $GITHUB_WORKSPACE/render/depth/depth.py m.onnx a.jpg out 1920 1080 2>&1 | tail -5 || true
-      - name: CPU torch for the clip picker
+          sudo -H python3 -m pip install -q --break-system-packages numpy pillow onnxruntime 2>&1 | tail -2
+          python3 -I -c "import numpy, onnxruntime; print('python3 -I: numpy', numpy.__version__, 'onnxruntime', onnxruntime.__version__)"
+      - name: The depth camera on a real photograph, through render/depth/depth.mjs
         run: |
-          python3 -m pip index versions torch --index-url https://download.pytorch.org/whl/cpu 2>/dev/null | head -2 || true
+          mkdir -p /tmp/d
+          curl -sSL -A "zupona-motion-check" -o /tmp/d/a.jpg "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Deepwater_Horizon_offshore_drilling_unit_on_fire_2010.jpg/1280px-Deepwater_Horizon_offshore_drilling_unit_on_fire_2010.jpg" || true
+          [ -s /tmp/d/a.jpg ] || python3 -c "from PIL import Image; import numpy as n; Image.fromarray((n.random.rand(720,1280,3)*255).astype('uint8')).save('/tmp/d/a.jpg')"
+          node -e 'import("./render/depth/depth.mjs").then(async (m) => { const r = await m.depthMaps({ src: "/tmp/d/a.jpg", dir: "/tmp/d/out", width: 1920, height: 1080 }); console.log("depthMaps:", JSON.stringify(r)); })'
+          ls -la /tmp/d/out
+      - name: CPU torch for the clip picker (2.7.1 today, 2.9.1 after)
+        run: |
+          python3 -m pip install -q --break-system-packages torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu 2>&1 | tail -1 || true
           python3 -m pip install -q --break-system-packages torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu \
-            && python3 -m pip install -q --break-system-packages open_clip_torch==2.29.0 pillow numpy && echo "openclip ok" || echo "openclip failed"
-          python3 -c "import open_clip, torch; print('open_clip', open_clip.__version__, torch.__version__)" || true
+            && python3 -m pip install -q --break-system-packages open_clip_torch==2.29.0 pillow numpy && echo "openclip installed" || echo "openclip failed"
+          python3 -c "import open_clip, torch; print('open_clip', open_clip.__version__, 'torch', torch.__version__)" || true
