@@ -112,6 +112,9 @@ test("a moving drawing stays to the end of its sentence, never past 8 s; a settl
   assert.ok(r.video.every((v, i) => !i || Math.abs(v.start - r.video[i - 1].end) < 1e-6), "no gap");
   assert.ok(r.video.every((v) => v.end - v.start >= 1.19), "no sliver");
   assert.equal(stayToSentenceEnd(shots("datachart"), { captions }).held.length, 0);
+  const clocked=shots("mechanism").map(v=>v.id==="c"?{...v,graphic:{...v.graphic,data:{actionEvidence:{timing:"heard",slotSeconds:3}}}}:v);
+  assert.deepEqual(stayToSentenceEnd(clocked,{captions}).video,clocked);
+  assert.equal(stayToSentenceEnd(clocked,{captions}).held.length,0);
   assert.equal(stayToSentenceEnd(shots("mechanism").map((v) => (v.id === "b" ? { ...v, graphic: { template: "geomap" }, type: "card" } : v)), { captions }).held.length, 0);
 });
 
@@ -213,4 +216,19 @@ test("opt-in authored action passes heard time to existing motion kit, refuses u
   assert.equal(uncertain.placed.length,0);
   assert.equal(uncertain.left[0].why,"action not uniquely heard in placed slot");
   assert.deepEqual(uncertain.video,video);
+});
+
+test("Old River eddy and scour never draw the wing wall's failure before the spoken break", () => {
+  const plan=JSON.parse(readFileSync(new URL("22-old-river-control-v5.visuals.json",dir),"utf8"));
+  const eddy=plan.moments.find(m=>m.graphic?.data?.title==="Eddy behind the wall");
+  const sand=plan.moments.find(m=>m.graphic?.data?.title==="Sand beneath the wall");
+  const fall=plan.moments.find(m=>m.graphic?.data?.title==="Southeast wing wall");
+  assert.ok(eddy&&sand&&fall);
+  assert.equal(eddy.actionQuote,"eddy formed");
+  assert.equal(sand.actionQuote,"lifting the sand");
+  assert.equal(fall.actionQuote,"wall went");
+  assert.ok(eddy.graphic.data.parts.every(p=>p.failAt===undefined&&p.to===undefined));
+  assert.ok(sand.graphic.data.parts.every(p=>p.failAt===undefined));
+  assert.equal(fall.graphic.data.parts.filter(p=>p.failAt===1).length,1);
+  assert.ok(plan.moments.indexOf(eddy)<plan.moments.indexOf(sand)&&plan.moments.indexOf(sand)<plan.moments.indexOf(fall));
 });

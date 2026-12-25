@@ -1195,15 +1195,14 @@
   {
    "quote": "Behind the southeast wall, the water began to turn",
    "source": "S3",
-   "seconds": 6,
+   "seconds": 7,
    "graphic": {
     "template": "mechanism",
     "data": {
      "title": "Eddy behind the wall",
      "steps": [
       "Wall guides water",
-      "An eddy turns",
-      "Sand goes, wall falls"
+      "An eddy turns"
      ],
      "parts": [
       {
@@ -1227,7 +1226,7 @@
        "d": "M96,20 L66,12",
        "tone": "steel",
        "step": 0,
-       "w": 2.0,
+       "w": 2,
        "label": {
         "text": "Wing wall",
         "x": 66,
@@ -1241,10 +1240,192 @@
        "tone": "paper",
        "step": 0,
        "w": 2.2,
-       "failAt": 2,
+       "label": {
+        "text": "Southeast wall",
+        "x": 60,
+        "y": 66,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 20,
+       "y1": 44,
+       "x2": 86,
+       "y2": 44,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1,
+       "label": {
+        "text": "River pulled in",
+        "x": 20,
+        "y": 38,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M92,72 C92,65 70,65 70,72 C70,79 92,79 92,72",
+       "step": 1,
+       "tone": "orange",
+       "speed": 0.7,
+       "w": 1.4
+      }
+     ]
+    }
+   },
+   "actionQuote": "eddy formed"
+  },
+  {
+   "quote": "the river was lifting the sand out from under the wall",
+   "source": "S3",
+   "seconds": 7.68,
+   "actionQuote": "lifting the sand",
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Sand beneath the wall",
+     "steps": [
+      "Sand supports wall",
+      "River lifts sand"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M10 54 L55 54 L68 54 L75 54 L85 54 L95 54 L110 54 L148 54 L148 77 L10 77 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.72,
+       "fill": 0.36,
        "to": {
-        "d": "M92,70 L60,56",
-        "step": 2
+        "d": "M10 54 L55 54 L68 62 L75 70 L85 70 L95 63 L110 54 L148 54 L148 77 L10 77 Z",
+        "step": 1
+       },
+       "label": {
+        "text": "Sand bed",
+        "x": 34,
+        "y": 73,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 75,
+       "y": 18,
+       "width": 10,
+       "height": 43,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.65,
+       "label": {
+        "text": "Wing wall",
+        "x": 90,
+        "y": 23,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 17,
+       "y1": 40,
+       "x2": 63,
+       "y2": 40,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.1,
+       "label": {
+        "text": "River water",
+        "x": 19,
+        "y": 33,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 84,
+       "y1": 65,
+       "x2": 108,
+       "y2": 36,
+       "tone": "orange",
+       "step": 1,
+       "w": 0.9,
+       "label": {
+        "text": "Sand lifted",
+        "x": 111,
+        "y": 36,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M80 66 C95 59 100 46 115 40",
+       "step": 1,
+       "tone": "cyan",
+       "w": 0.9,
+       "speed": 0.65
+      }
+     ],
+     "cam": {
+      "push": 0.014,
+      "orbit": 0.4
+     }
+    }
+   }
+  },
+  {
+   "quote": "the foreman walked out on the dam to look around",
+   "source": "S3",
+   "seconds": 4.23,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Southeast wing wall",
+     "steps": [
+      "Wall still standing",
+      "Wall breaks away"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 96,
+       "y": 20,
+       "width": 8,
+       "height": 48,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Low Sill",
+        "x": 108,
+        "y": 46,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,20 L66,12",
+       "tone": "steel",
+       "step": 0,
+       "w": 2,
+       "label": {
+        "text": "Wing wall",
+        "x": 66,
+        "y": 20,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,58 L66,66",
+       "tone": "paper",
+       "step": 0,
+       "w": 2.2,
+       "failAt": 1,
+       "to": {
+        "d": "M90,72 L60,80",
+        "step": 1
        },
        "label": {
         "text": "Southeast wall",
@@ -1261,7 +1442,7 @@
        "y2": 44,
        "tone": "cyan",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "River pulled in",
         "x": 20,
@@ -1270,17 +1451,10 @@
        }
       }
      ],
-     "flows": [
-      {
-       "d": "M84,56 C72,44 56,56 68,66 C80,74 94,66 84,56",
-       "step": 1,
-       "tone": "orange",
-       "speed": 0.7,
-       "w": 1.4
-      }
-     ]
+     "flows": []
     }
-   }
+   },
+   "actionQuote": "wall went"
   },
   {
    "quote": "It is a long, low line of 125 gates",

@@ -203,6 +203,10 @@ export function stayToSentenceEnd(video, o = {}) {
     const v = out[i];
     // The first HOOK_SECONDS are the opening's own.
     if (Number(v.start) < HOOK_SECONDS) continue;
+    // An explicitly heard action has an authored final slot. Holding this
+    // card into a new sentence alters its action clock and can depict failure
+    // during unrelated narration; leave the slot intact.
+    if (v.graphic?.data?.actionEvidence?.timing==="heard") continue;
     if (v.type !== "card" || v.coldOpen || v.chapterTitle || v.locked || !MOVES_TO_THE_END.has(v.graphic?.template) || inOpening(v, out)) continue;
     const s = sentences.find((x) => x.start < v.end && x.end > v.end);
     // The drawing's own sentence: it has been on it for 2 s, or for the whole sentence so far.
