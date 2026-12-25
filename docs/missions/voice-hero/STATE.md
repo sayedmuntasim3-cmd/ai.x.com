@@ -29,6 +29,11 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, **the owner heard the three directed clips: "in your hands every voice turns robotic".** He is right, and `life.py` shows why. Approved sample -> my directed clips:
+  pitch movement inside a phrase 8.0 st -> 4.9-6.4 (every voice he likes has 7.7 or more); phrase-to-phrase loudness 1.6 dB -> 0.9-1.0 because `pick.py` levelled every line
+  (humans 1.5); the new man and woman start every phrase at the same pitch (0.8-1.0 st, humans 2.5-2.7, approved sample 2.45). Also mine: slowed references, cut "s" sounds,
+  joined lines from different readings, and choosing by naturalness marks, which reward smoothness. **Do not use pick.py's levelling or the master chain again.**
+- Round 7: `pure-*` jobs, the exact way the approved sample was made, a script written to be spoken (`spoken.txt`), and references chosen by liveliness (`life-references.jsonl`).
 - 25 Dec: he asked for three clips and got `docs/voices/hero-2026-12-24/directed-*.mp3` (New Documentary, new man m03-203, new woman f04-200). Waiting for his ear.
 - 25 Dec, round 5b done (`round5b.jsonl`, 35 rows). His warm woman A: mos 3.99, ce 6.53, 177 wpm, only 3.6 st of pitch movement: the strongest woman not on any picker.
   No unused Kokoro blend (best male-K 3.75) and no other Phonon voice (best Trevor 3.72) comes near the Qwen voices (3.9-4.1). Round 6: the director's method on warm A.

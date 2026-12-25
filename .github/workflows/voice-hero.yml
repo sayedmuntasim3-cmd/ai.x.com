@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: voice-hero
+  group: voice-hero-${{ github.sha }}   # rounds may overlap; max-parallel keeps each of them small
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -49,7 +49,12 @@ jobs:
       - name: Engine and model
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
-          if [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then
+          if [[ "$JOB" == pure-* ]]; then   # "pure-<voice>-<seed>": the official package, as the approved sample was made (pure.py)
+            sudo apt-get install -y -qq sox libsox-dev > /dev/null
+            pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+            pip install -q qwen-tts soundfile
+            python -c 'from huggingface_hub import snapshot_download as d; d("Qwen/Qwen3-TTS-12Hz-1.7B-Base", revision="fd4b254389122332181a7c3db7f27e918eec64e3", local_dir="models/qbase")'
+          elif [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then
             id="${JOB#*-}"; ref=render/voices/documentary-reference.flac   # changed in this checkout only; every reference says the same words
             [[ "$id" == doc ]] || cp "docs/voices/hero-2026-12-24/$id.flac" "$ref"
             if [[ "$JOB" == slow-* ]]; then ffmpeg -v error -y -i "$ref" -af rubberband=tempo=0.86:formant=preserved -ar 24000 -ac 1 slow.flac && mv slow.flac "$ref"; fi
@@ -90,7 +95,10 @@ jobs:
           fi
       - name: Design
         run: |
-          if [[ "$JOB" == read-* || "$JOB" == slow-* || "$JOB" == warm-* ]]; then mkdir -p out && node render/documentary-voice.mjs "local/research/voice-hero/$PASSAGE" "out/$JOB.mp3"
+          if [[ "$JOB" == pure-* ]]; then
+            id="${JOB#pure-}"; ref="docs/voices/hero-2026-12-24/$id.flac"; [[ "$id" == doc ]] && ref=render/voices/documentary-reference.flac
+            mkdir -p out; python local/research/voice-hero/pure.py "$ref" "local/research/voice-hero/$PASSAGE" 5_6_7 "out/$id"; rm -rf models
+          elif [[ "$JOB" == read-* || "$JOB" == slow-* || "$JOB" == warm-* ]]; then mkdir -p out && node render/documentary-voice.mjs "local/research/voice-hero/$PASSAGE" "out/$JOB.mp3"
           elif [[ "$JOB" == pool-phonon-* ]]; then
             python local/research/voice-hero/phonon-pool.py "${JOB##*-}" local/research/voice-hero/passage.txt out
           elif [[ "$JOB" == pool-kokoro-* ]]; then
@@ -122,7 +130,9 @@ jobs:
           pip install -q faster-whisper==1.2.1 librosa==0.11.0 audiobox_aesthetics==0.0.4 'git+https://github.com/sarulab-speech/UTMOSv2.git@cc2700db57bb83ee13dc31ebe1b868c254e15d09'
           jq -r .text local/research/voice-hero/personas.json > text.txt
           if [[ "$JOB" == read-* || "$JOB" == slow-* || "$JOB" == warm-* ]]; then python local/research/voice-hero/score.py "local/research/voice-hero/$PASSAGE" out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
+          [[ "$JOB" == pure-* ]] && pip install -q --force-reinstall --no-deps librosa==0.11.0 || true
           if [[ "$JOB" == site-* ]]; then python local/research/voice-hero/score.py "local/research/voice-hero/$PASSAGE" out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
+          [[ "$JOB" == pure-* ]] && cp "local/research/voice-hero/$PASSAGE" text.txt || true
           [[ "$JOB" == pool-* ]] && cp local/research/voice-hero/passage.txt text.txt || true
           [[ "$JOB" == cast-* ]] && cp out/takes.json takes.json || true
           python local/research/voice-hero/score.py "$([[ "$JOB" == cast-* ]] && echo takes.json || echo text.txt)" out/*.wav | tee "out/$JOB.jsonl"
