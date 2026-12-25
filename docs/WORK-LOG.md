@@ -700,6 +700,9 @@ Post-render replacement now requires a measured score for the selected ID. It ch
   voice experiments (`claude/clever-allen-jr5bwu`, `dot/jisan-qwen-premium-experiment`) and old picture or Quran fixes (`fix/quran-word-timings-to-renderer`
   fails its own test on main). Nothing was closed or deleted.
 
+## 25 Dec 2026: Picture Down 10 (stored banks)
+Cut bank builds are now weighed by usable pictures; newspaper search capped at 6 min; kinds refused after looking at 48 pictures of each live bank; 53 Teton report pictures added. No upload, no film has used them. Notes: docs/missions/pictures10/d10.md.
+
 ## 2026-12-25: broken-frame blockers of films 724 and 725 (branch claude/pic-gate-frames)
 Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
 still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
