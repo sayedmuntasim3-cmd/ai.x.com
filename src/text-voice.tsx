@@ -54,8 +54,8 @@ function minutesText(seconds: number, lang: "en" | "bn") {
 
 /** The machine needs about 3 minutes to start, then reads at roughly 4 to 10 times real time. */
 function waitRange(seconds: number, slow = false) {
-  // The studio voices, measured on GitHub's machines 25 Dec 2026: 5 minutes to get ready, then 1.6 to 7 minutes of work for a minute of voice, by the machine.
-  if (slow) return `${Math.round(5 + seconds / 60 * 2)}–${Math.ceil(8 + seconds / 60 * 7)} min`;
+  // The studio voices, measured on GitHub's machines 25 Dec 2026: 5 minutes to get ready, then 3 to 9 minutes of work for a minute of voice, by the machine.
+  if (slow) return `${Math.round(5 + seconds / 60 * 3)}–${Math.ceil(8 + seconds / 60 * 9)} min`;
   const lo = Math.max(2, Math.round(2.5 + seconds / 60 / 10));
   const hi = Math.max(lo + 2, Math.round(4 + seconds / 60 / 3));
   return `${lo}–${hi} min`;

@@ -29,7 +29,7 @@ const VOICE_LIBRARY_IDS = new Set([...TEXT_VOICE_LIBRARY.female, ...TEXT_VOICE_L
 export const WORDS_PER_SECOND = 2.4;
 /** A voice machine that has not answered in this long has failed. */
 const TIMEOUT_MS = 100 * 60_000;
-/** The big model takes 2 to 8 times real time, by the free machine it gets (Jisan (Qwen): jobs started before 24 Dec 2026). */
+/** The big model takes 3 to 9 times real time, by the free machine it gets (Jisan (Qwen): jobs started before 24 Dec 2026). */
 const SLOW = new Set([...STUDIO_VOICE_IDS, QWEN_JISAN_ID]);
 const SLOW_TIMEOUT_MS = 345 * 60_000;
 const MAX_MP3_BYTES = 95 * 1024 * 1024;

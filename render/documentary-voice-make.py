@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reads the takes of a studio voice with Qwen's own package at full precision, the way the sample the owner approved was made
-(docs/voices/documentary-2026-12-24/read.py). Measured 25 Dec 2026 on GitHub's free machine: about 2 seconds of work for a second of voice.
+(docs/voices/documentary-2026-12-24/read.py). Measured 25 Dec 2026 on GitHub's free machine: 2 to 4 seconds of work for a second of voice, 8 to 9 on the slowest (EPYC 7763).
   python3 render/documentary-voice-make.py jobs.json    {"model", "ref", "refText", "seed", "takes": [{"text", "seconds", "wav"}]}
 """
 import json
@@ -11,7 +11,7 @@ import soundfile as sf
 import torch
 from qwen_tts import Qwen3TTSModel
 
-BATCH = 4          # paragraphs read together: more would not fit the free machine's memory
+BATCH = 4          # paragraphs read together: 8 run out of the free machine's 16 GB in float32 (tried 25 Dec 2026)
 TOKENS = 12.5      # sound tokens a second
 
 

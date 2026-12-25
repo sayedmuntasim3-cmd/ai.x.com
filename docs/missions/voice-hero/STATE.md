@@ -29,6 +29,8 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, **float32 proven on a real EPYC 7763**: New Documentary's 700 words passed there (0.6 % wrong, same voice 0.995-0.996), 39 minutes for 4.3 minutes of voice; the others take 14 to 24. So the longest text the page
+  takes (6,000 words, about 36 minutes of voice) needs about 5 hours on that machine, just inside the 330-minute limit. Eight takes at once run out of memory. Next for speed, if he wants it: several machines, each a part of the text.
 - 25 Dec, second fault the check caught: the paragraph "The Atchafalaya." is two words, the recogniser cannot spell the name, so 1 wrong word of 2 stopped Clara's whole voice. One wrong word no longer stops a voice
   (`unreadable` in `render/documentary-voice.mjs`); two wrong words above 30 %, or an impossible length, still do. Miles passed: 0.4 % wrong, same voice 0.996-0.998, 175 words a minute, 16 minutes.
   Clara's takes on a machine in float32 took 24 minutes for 4 minutes of voice.
