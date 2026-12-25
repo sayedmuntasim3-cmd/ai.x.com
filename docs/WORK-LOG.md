@@ -9,6 +9,11 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Maps of a place at sea ended on empty dark water ("Gulf of Mexico" at 12 s) or on a coast too dark to see; the last stage now opens to the nearest coast and lights it. Seen on stills of this film's three maps.
 - Left: animation is capped by the proof number "151 designed cards drawn of 37 planned"; the render also reports a 7.8 s shot against its limit of 6 s, 37 brightness jumps and 233 different pictures for 287 shots.
 
+## 25 Dec 2026, the proof number "cards drawn" counts one list, not two (owner's yes)
+
+- It compared 151 shots with any design flag against 37 shots of seven card types, so it failed on almost every film whatever was drawn. It now takes the renderer's own planned and drawn cards (3D included), and a drawn card that the critic found empty does not count as drawn.
+- Not easier: Deepwater 51662354523 still fails it, now for a real reason (92 of 95, three sea maps found empty). The old count stays in the reason text, so older films can be compared.
+
 ## 25 Dec 2026, picture team: no strangers under a name, two judges, and longer shots taken back out
 
 - **Deepwater 51662354523 (first two joins, and the drawings of #691): 8.5**, before 7.9; pictures 5.8, before 4.5.
