@@ -711,3 +711,6 @@ Cut bank builds are now weighed by usable pictures; newspaper search capped at 6
 Detail: docs/missions/pictures10/gate-frames.md. True and fixed: opening clip refused with no reason, black night
 still, caption-strip framing. False and fixed: flash/fade "black", transition "flicker", night "unfilled/tilted".
 Left: prove on the next full film.
+
+## 25 Dec 2026: release gate, same-picture pairs and out-of-place (claude/pic-gate-pairs)
+Deepwater pairs 137 -> 76 (hash false alarms from the vignette, a numbered series); out of place 4 -> 1 and 16 -> 6; the rest is lack of pictures. Notes: docs/missions/pictures10/gate-pairs.md. Not rendered.
