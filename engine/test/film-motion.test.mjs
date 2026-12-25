@@ -72,3 +72,15 @@ test("B1: an empty timeline is not a pass or a fail", () => {
   assert.equal(m.ok, true);
   assert.deepEqual(m.misses, []);
 });
+
+test("an animated drawing of the visual plan may run to 10 s; a held picture or a word card still may not pass 6 s", () => {
+  const drawn = (id, s, e) => ({ id, type: "card", shotType: "chart", visualPlan: true, graphic: { template: "bars" }, start: s, end: e });
+  const ok = filmMotion([drawn("V1", 0, 7.8), { id: "B", type: "clip", url: "u", start: 7.8, end: 11 }]);
+  assert.equal(ok.longestShotSeconds, 3.2);
+  assert.equal(ok.longestDrawnSeconds, 7.8);
+  assert.ok(!ok.misses.some((m) => /longest (shot|drawing)/.test(m)));
+  const long = filmMotion([drawn("V1", 0, 10.6)]);
+  assert.ok(long.misses.some((m) => /longest drawing: 10.6 s/.test(m)));
+  const card = filmMotion([{ id: "K", type: "card", shotType: "kinetic-type", kinetic: true, start: 0, end: 7.8 }]);
+  assert.ok(card.misses.some((m) => /longest shot: 7.8 s/.test(m)), "a word card is not an animated drawing");
+});

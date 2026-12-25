@@ -22,7 +22,18 @@ export const MOTION_TARGETS = Object.freeze({
   titleBy: 40,
   /** The strongest dramatic moment is on screen by this second. */
   hookMomentBy: 20,
+  /**
+   * A drawing that animates its explanation (the visual plan's charts and diagrams) moves the whole time it is on screen,
+   * so the 6 s law for holds does not fit it; top explainer channels run such a drawing 8-15 s. It may run to this. A
+   * drawing that stops moving is still caught: the master's freeze check stops any 2 s frozen stretch (proof `freezes`).
+   */
+  maxDrawnSeconds: 10,
 });
+
+/** A drawing the film animates through (the visual plan's chart or diagram), not a held picture or a word card. @param {any} v */
+export function animatedDrawing(v) {
+  return Boolean(v && v.type === "card" && v.visualPlan && (v.graphic || /^(chart|diagram)$/.test(String(v.shotType ?? ""))));
+}
 
 const MOVING = /^(push|pull|pan|tilt|drift|zoom|orbit)$/;
 const STRONG = /\b(?:died|dead|death|killed|kill\w*|collaps\w*|crash\w*|disaster|deadliest|largest|worst|first|never|nobody|none|no one|explo\w*|struck|trapped|buried|lost)\b/i;
@@ -72,7 +83,7 @@ function isDramatic(text) {
  * @param {{ captions?: { start: number, end: number, text: string }[], sfx?: { start?: number, kind?: string }[] }} [o]
  * @returns {{
  *   shots: number, durationSeconds: number,
- *   longestShotSeconds: number | null, longestStillSeconds: number | null,
+ *   longestShotSeconds: number | null, longestStillSeconds: number | null, longestDrawnSeconds: number | null,
  *   stills: number, stillsWithMotion: number, stillsWithMotionShare: number | null,
  *   patternBreaks: number, patternBreaksPerMinute: number, maxPatternGapSeconds: number,
  *   titleAt: number | null, titleHit: boolean,
@@ -91,11 +102,13 @@ export function filmMotion(video = [], o = {}) {
     const d = end - Number(v.start);
     return Number.isFinite(d) && d > 0 ? Math.round(d * 100) / 100 : 0;
   };
-  const lengths = timed.map((v, i) => lengthOf(v, timed[i + 1])).filter((d) => d > 0);
+  const lengths = timed.map((v, i) => (animatedDrawing(v) ? 0 : lengthOf(v, timed[i + 1]))).filter((d) => d > 0);
+  const drawnLengths = timed.map((v, i) => (animatedDrawing(v) ? lengthOf(v, timed[i + 1]) : 0)).filter((d) => d > 0);
+  const longestDrawnSeconds = drawnLengths.length ? Math.max(...drawnLengths) : null;
   const durationSeconds = Math.round((timed.reduce((m, v, i) => Math.max(m, Number(v.start) + lengthOf(v, timed[i + 1])), 0)) * 100) / 100;
   if (!timed.length) {
     return {
-      shots: 0, durationSeconds: 0, longestShotSeconds: null, longestStillSeconds: null,
+      shots: 0, durationSeconds: 0, longestShotSeconds: null, longestStillSeconds: null, longestDrawnSeconds: null,
       stills: 0, stillsWithMotion: 0, stillsWithMotionShare: null,
       patternBreaks: 0, patternBreaksPerMinute: 0, maxPatternGapSeconds: 0,
       titleAt: null, titleHit: false,
@@ -141,6 +154,7 @@ export function filmMotion(video = [], o = {}) {
   const misses = [];
   const r2 = (/** @type {number} */ n) => Math.round(n * 100) / 100;
   if (longestShotSeconds !== null && longestShotSeconds > MOTION_TARGETS.maxShotSeconds) misses.push(`longest shot: ${r2(longestShotSeconds)} s (must be at most ${MOTION_TARGETS.maxShotSeconds} s)`);
+  if (longestDrawnSeconds !== null && longestDrawnSeconds > MOTION_TARGETS.maxDrawnSeconds) misses.push(`longest drawing: ${r2(longestDrawnSeconds)} s (must be at most ${MOTION_TARGETS.maxDrawnSeconds} s)`);
   if (longestStillSeconds !== null && longestStillSeconds > MOTION_TARGETS.maxStillSeconds) misses.push(`longest still: ${r2(longestStillSeconds)} s (must be at most ${MOTION_TARGETS.maxStillSeconds} s)`);
   if (stills.length && stillsWithMotion.length < stills.length) misses.push(`stills without motion: ${stills.length - stillsWithMotion.length} of ${stills.length} (every still gets its own Ken Burns move)`);
   if (maxPatternGapSeconds > MOTION_TARGETS.patternBreakGapSeconds) misses.push(`no pattern break for ${r2(maxPatternGapSeconds)} s (a break at least every ${MOTION_TARGETS.patternBreakGapSeconds} s)`);
@@ -155,6 +169,7 @@ export function filmMotion(video = [], o = {}) {
     durationSeconds,
     longestShotSeconds,
     longestStillSeconds,
+    longestDrawnSeconds,
     stills: stills.length,
     stillsWithMotion: stillsWithMotion.length,
     stillsWithMotionShare,
