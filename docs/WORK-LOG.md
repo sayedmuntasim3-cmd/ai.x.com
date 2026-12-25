@@ -21,6 +21,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - 25 Dec BD: synced hook draft with latest main e798a21; shared work-log conflict resolved, both teams’ renderer paths preserved. 307 joint tests + typecheck and two actual silent renderer fixtures passed. Original Ivy work files not available from this session. No new film or merge.
 
+- 25 Dec BD: recovered actual 29-minute Deepwater run 722 original narration, plan/source images & clips, final MP4 and timing reports (all artifact digests matched); one-time source retrieval job succeeded, removed temporary workflow from draft. Local aligned speech edit uses only original material, 1779.698435 s. Actual hook replay next; H1–H11 HOLD, no merge.
+
 ## 24 Dec 2026, Deepwater with 77 drawings, the real film (run 51599706635), and what it broke
 
 - 7.89 (6.99 without the four counted scores), a hair under film 711 (7.94 / 7.02). Up: animation 2.8 -> 5 (drawings 36% of the screen), safety 6 -> 10, sync 10. Down: hook 8.6 -> 6, grade 7 -> 3. Still low: pictures 4.6 (225 different pictures for 286 shots; 72.5% show their words).
