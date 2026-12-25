@@ -252,6 +252,34 @@ test("automatic well/cement fill cannot depict a failure from a named component 
   assert.equal(graphicFor({type:"card",graphic:{template:"mechanism",preset:"cement"}})?.data.steps.at(-1), "Gas escapes");
 });
 
+test("phase-limited automatic oil-well diagrams keep preset caps after serialization", async () => {
+  const topic = "Deepwater Horizon oil rig";
+  const normalize = (line) => {
+    const planned = fillGraphicFor(line,topic);
+    assert.ok(planned);
+    const restored = graphicFor(JSON.parse(JSON.stringify({type:"card",graphic:planned})));
+    assert.ok(restored);
+    assert.equal(restored.data.fillPhase,planned.data.fillPhase);
+    assert.deepEqual(restored.data.steps,planned.data.steps);
+    assert.equal(restored.data.flows.length,0);
+    assert.equal(restored.data.parts.some(p=>p.failAt!==undefined),false);
+    return planned;
+  };
+  const cement = normalize("Cement is pumped down to seal the bottom of the hole.");
+  assert.equal(cement.preset,"cement");
+  assert.equal(cement.data.fillPhase,"placement");
+  assert.deepEqual(cement.data.steps,["Casing in rock","Cement around casing"]);
+  assert.equal(cement.data.parts.some(p=>p.label?.text==="Gas channel"),false);
+  const well = normalize("From that moment oil and gas were flowing into the well.");
+  assert.equal(well.preset,"well");
+  assert.equal(well.data.fillPhase,"inflow");
+  assert.equal(normalize("They believed the well was sealed. From that moment, oil and gas were flowing into the well.").data.fillPhase,"inflow");
+  assert.deepEqual(well.data.steps,["Well cross-section","Oil and gas enter"]);
+  assert.equal(well.data.parts.some(p=>p.label?.text==="Cement barrier"),false);
+  assert.equal(fillGraphicFor("If cement is pumped down to seal the hole.",topic),null);
+  assert.equal(fillGraphicFor("Gas could have been flowing into the well.",topic),null);
+});
+
 test("existing repeat-repair path falls back without inventing a cement failure, and keeps an explicit failure graphic", async () => {
   const {enforceVariety} = await import("../../engine/src/footage-variety.mjs");
   const {designFor} = await import("../design-fill.mjs");

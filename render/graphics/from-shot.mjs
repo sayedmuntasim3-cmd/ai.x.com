@@ -20,7 +20,7 @@ export function graphicFor(v, helpers = {}) {
   if (g && typeof g.template === "string" && (g.template in TEMPLATES || g.template in MOTION_TEMPLATES)) {
     // A preset names a mechanism the kit already draws (well, cement, buckling); the shot script says which.
     if (g.preset && g.template === "mechanism" && g.preset in MECH_PRESETS) {
-      return { template: "mechanism", data: presetSpec(/** @type {any} */ (g.preset), { source: g.source }), alpha: false };
+      return { template: "mechanism", data: fillPhaseSpec(/** @type {any} */ (g.preset), g.data?.fillPhase, g.source), alpha: false };
     }
     if (g.data && typeof g.data === "object") {
       return { template: /** @type {any} */ (g.template), data: g.data, alpha: g.template === "lowerThird" || (v.type === "clip" && g.template !== "document") };
@@ -108,6 +108,39 @@ export function isKitShot(v, helpers = {}) {
   return Boolean(g && !g.alpha && v.type === "card" && g.template in MOTION_TEMPLATES);
 }
 
+// Preserve the preset identity (the existing repeat caps count it), while
+// drawing only the supported part of the existing mechanism. Do not accept
+// an arbitrary modified preset from a caller. Only these two bounded phases
+// can be reconstructed, including after a timeline is serialized.
+function fillPhaseSpec(/** @type {string} */ preset, /** @type {string | undefined} */ phase, /** @type {string | undefined} */ source) {
+  const d = presetSpec(preset, { source });
+  if (preset === "cement" && phase === "placement") {
+    return { ...d, fillPhase: phase, title: "Cement placement", steps: ["Casing in rock", "Cement around casing"],
+      parts: d.parts.filter((/** @type {any} */ p) => p.step <= 1), flows: [], beat: undefined };
+  }
+  if (preset === "well" && phase === "inflow") {
+    return { ...d, fillPhase: phase, title: "Gas enters the well", steps: ["Well cross-section", "Oil and gas enter"],
+      // The preset's casing, reservoir and entry arrows, without its sealed
+      // barrier, pressure buildup, failure beat or escape animation.
+      parts: d.parts.filter((/** @type {any} */ p) => p.step === 0 || p.step === 2).map((/** @type {any} */ p) => ({
+        ...p, step: p.step === 2 ? 1 : 0,
+        ...(p.label?.text === "Gas reservoir" ? { label: { ...p.label, text: "Oil and gas" } } : {}),
+        ...(p.label?.text === "Rising pressure" ? { label: undefined } : {})
+      })), flows: [], beat: undefined };
+  }
+  return d;
+}
+const uncertainFill = /\b(no|not|never|without|if|whether|could|would|may|might|should|planned|proposed|seem\w*|thought|suppos\w*|believ\w*|estimate\w*|claim\w*|alleg\w*|suspect\w*|reportedly|risk|potential|hypothetic\w*)\b|n't\b|\?/;
+function supportedPartialPhase(/** @type {string} */ preset, /** @type {string} */ line) {
+  const sentences = line.toLowerCase().replace(/[’]/g, "'").split(/(?<=[.!?;])\s+/);
+  for (const t of sentences) {
+    if (uncertainFill.test(t)) continue;
+    if (preset === "cement" && /\bcement\b[^.!?;]{0,35}\b(?:pumped|placed)\b[^.!?;]{0,60}\b(?:seal|fill|around)\b/.test(t)) return "placement";
+    if (preset === "well" && /\b(?:oil and gas|gas and oil|gas|oil)\b[^.!?;]{0,35}\b(?:flowing|flowed|entered|entering|slipping|slipped)\s+into the well\b/.test(t)) return "inflow";
+  }
+  return null;
+}
+
 // The generic oil-well presets show a complete failure sequence, not just a
 // piece of equipment. A keyword alone must not turn a retrospective, a proposed
 // design or an integrity test into a depiction of gas escaping through a seal.
@@ -116,7 +149,7 @@ export function isKitShot(v, helpers = {}) {
 function supportsFillPhase(/** @type {string} */ preset, /** @type {string} */ line) {
   if (preset !== "cement" && preset !== "well") return true;
   const t = line.toLowerCase().replace(/[’]/g, "'");
-  if (/\b(no|not|never|without|if|whether|could|would|may|might|should|planned|proposed|seem\w*|thought|suppos\w*|believ\w*|estimate\w*|claim\w*|alleg\w*|suspect\w*|reportedly|risk|potential|hypothetic\w*)\b|n't\b|\?/.test(t)) return false;
+  if (uncertainFill.test(t)) return false;
   // Both the prior sealed state and the subsequent failure must be spoken
   // in that order, not inferred from the film's topic or an earlier scene.
   const sealed = /\b(?:cement|seal|barrier)\b[^.!?;]{0,55}\b(?:sealed|held|blocked|closed)\b/.exec(t);
@@ -142,6 +175,8 @@ export function fillGraphicFor(text, topic) {
   if (t.length < 12) return null;
   const preset = mechanismPresetFor(t, { topic });
   if (preset && supportsFillPhase(preset, t)) return { template: "mechanism", data: presetSpec(preset), preset };
+  const phase = preset ? supportedPartialPhase(preset, t) : null;
+  if (preset && phase) return { template: "mechanism", data: fillPhaseSpec(preset, phase, undefined), preset };
   const m = /(?:^|[^\d.,])([$€£]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent|million|billion|thousand)?\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z'-]+){0,5})/.exec(t);
   if (!m) return null;
   const whole = m[2].replace(/,/g, "");
