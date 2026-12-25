@@ -95,7 +95,7 @@ jobs:
             python local/research/voice-hero/phonon-pool.py "${JOB##*-}" local/research/voice-hero/passage.txt out
           elif [[ "$JOB" == pool-kokoro-* ]]; then
             only="${JOB#pool-kokoro-}"; node render/voice-library-bench.mjs --out pool --only "${only//_/,}" --python ~/n/bin/python || true   # its own measuring needs more packages; the samples are what is used
-            mkdir -p out; for d in pool/*/; do ffmpeg -v error -y -i "$d/sample.mp3" -ar 24000 -ac 1 "out/$(basename "$d").wav"; done; ls out
+            mkdir -p out; for d in pool/*/; do [ -f "$d/sample.mp3" ] || { echo "$d: its recipe could not be made"; continue; }; ffmpeg -v error -y -i "$d/sample.mp3" -ar 24000 -ac 1 "out/$(basename "$d").wav"; done; ls out
           elif [[ "$JOB" == cast-* ]]; then
             IFS=- read -r _ persona seed tempo takes <<< "$JOB"
             ref="docs/voices/hero-2026-12-24/$persona-$seed.flac"; [[ "$persona" == doc ]] && ref=render/voices/documentary-reference.flac

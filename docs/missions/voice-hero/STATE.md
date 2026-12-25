@@ -29,6 +29,10 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, the director's method measured (`round5-directed.jsonl`), whole passage, every word right: New Documentary 172 -> 152 wpm, emphasis 9.9 -> 11.7 dB, pitch 9.0 -> 9.3 st,
+  mos 4.10 -> 4.07 (same). Man m03-203 162 -> 153 wpm, emphasis 9.7 -> 10.8, mos 3.96 -> 3.97. Woman f04-200 159 -> 150, 10.7 -> 11.2, 3.91 -> 3.87. f10-201 fell to 3.67: out.
+  Human narrators: 121-149 wpm, emphasis median 10.5 dB. So the method moves a voice toward them at no loss in the naturalness mark.
+- Kokoro blend male-A can never be made: its recipe names a voice that is not in the model file. B, C, D of its batch are repeated as round 5c.
 - 25 Dec, round 5 done: `round5-site.jsonl` (12 voices, whole passage), `round5-takes.jsonl` (456 single lines of four voices). `pick.py` joins the best reading of each line.
   Round 5b = run 51730418857. PR 706 (Ember back as "Maya") is merged, so the platform now offers five voices.
 - 25 Dec, round 5 = run 51726443115 (12 voices on `passage-long.txt` plus the director's takes). The owner: "there are many more voices on my platform, look for them all".
