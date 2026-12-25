@@ -1109,7 +1109,7 @@ export async function guardTimeline(t, o) {
     if (lh.changed.length) log(`Held pictures: ${lh.changed.length} held shot(s) given another picture; the longest time on one still ${lh.longest.before} -> ${lh.longest.after} s.`);
     /** @type {any} */ (sum).longestHold = lh.longest; }
   // A picture of the days after (a protest, a clean-up, a bird ward) leaves the lines that speak of something else (Deepwater run 51461947355).
-  { const ap = afterPicturesToTheirLines(t.video, { bank: o.bank ?? [], bad, captions: t.captions, keep: repicked, ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null), accept: (/** @type {any} */ c) => onTopic(c) } : {}) });
+  { const ap = afterPicturesToTheirLines(t.video, { bank: o.bank ?? [], bad, captions: t.captions, keep: repicked, cards: Math.max(0, Math.floor(t.video.length * 0.1) - plainCardShare(t.video).plain), ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null), accept: (/** @type {any} */ c) => onTopic(c) } : {}) });
     if (ap.changed.length || ap.kept.length) log(`Days after: ${ap.changed.length} picture(s) of the days after taken off other lines (${ap.changed.slice(0, 4).map((x) => `${x.id} ${x.kind}`).join(", ")}); ${ap.kept.length} stayed, nothing better free.`);
     /** @type {any} */ (sum).daysAfter = { changed: ap.changed.length, kept: ap.kept.length }; }
   // Last: every pass that changes a picture has run, so this is what is on screen. A second showing takes a picture not yet shown.
