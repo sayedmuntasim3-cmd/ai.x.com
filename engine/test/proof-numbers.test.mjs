@@ -8,7 +8,7 @@ test("box 12: the proof numbers of a fixture film, each miss naming the file tha
     { start: 31, graphic: { template: "geomap" } }, { start: 40, counter: true },
   ];
   const p = proofNumbers({
-    video, planned: { designed: 3 }, report: { master: { black: [{ start: 12, end: 13 }], freezes: [], verdict: "pass" } },
+    video, planned: { designed: 3 }, report: { stats: { designedPlanned: 3, designedShots: 2, threeDShots: 0 }, master: { black: [{ start: 12, end: 13 }], freezes: [], verdict: "pass" } },
     match: { share: 85, matched: 17, shots: 20 }, sound: { parts: [{ id: "sync", measured: true, value: { off: 0 }, reason: "3 graphic number(s) matched" }] }, soft: 2,
   });
   const by = Object.fromEntries(p.numbers.map((n) => [n.id, n]));
@@ -76,4 +76,21 @@ test("opening cuts do not count the opening frame or a continuous take split int
   assert.equal(n.value, 2);
   assert.equal(n.ok, false);
   assert.match(n.reason, /not a rendered cut count/);
+});
+
+test("cards drawn: the renderer's own planned and drawn counts, 3D included, and a card found empty is not a drawn card", () => {
+  const video = [{ id: "A", start: 0, graphic: {} }, { id: "B", start: 4, graphic: {} }, { id: "C", start: 8, url: "u", counter: true }];
+  const cards = (/** @type {any} */ stats, /** @type {any[]} */ findings = []) => {
+    const n = proofNumbers({ video, planned: { designed: 1 }, report: { stats, agents: { results: [{ findings }] } } }).numbers.find((x) => x.id === "cardsDrawn");
+    assert.ok(n);
+    return n;
+  };
+  assert.equal(cards({ designedPlanned: 2, designedShots: 1, threeDShots: 1 }).ok, true);
+  assert.match(cards({ designedPlanned: 2, designedShots: 2 }).reason, /until 25 Dec 2026: 3 of 1/);
+  assert.equal(cards({ designedPlanned: 2, designedShots: 1 }).ok, false, "a lost card is a miss");
+  const empty = (/** @type {string} */ shot, severity = "block") => [{ code: "critic.diagram", severity, shot }];
+  assert.equal(cards({ designedPlanned: 2, designedShots: 2 }, empty("B")).ok, false);
+  assert.equal(cards({ designedPlanned: 2, designedShots: 2 }, empty("B", "warn")).ok, true, "only the edge warning");
+  assert.equal(cards({ designedPlanned: 2, designedShots: 2 }, empty("C")).ok, true, "a picture is not a drawn card");
+  assert.equal(cards({ designedShots: 2 }).ok, null, "no planned count: not measured, never a pass");
 });

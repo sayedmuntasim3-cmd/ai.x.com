@@ -291,7 +291,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
         />
       </div>
 
-      {/* 2. The voice: only the four the owner kept (24 Dec 2026) */}
+      {/* 2. The voice: only the five the owner kept (25 Dec 2026) */}
       <div className="mt-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:mt-8">
         <p id="tts-voice-label" className="flex items-center gap-2 text-[17px] font-medium text-ink">
           <span aria-hidden="true" className={eyebrowStep}>2</span>

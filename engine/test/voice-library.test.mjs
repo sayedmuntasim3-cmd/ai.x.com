@@ -7,11 +7,11 @@ import { DOCUMENTARY_VOICE_ID, EMON_VOICE_ID, QWEN_JISAN_ID, RETIRED_VOICES, TEX
 const all = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 
 test("the measured library holds the voices that passed the 24 Dec 2026 cut, best score first after the owner's pick", () => {
-  assert.deepEqual(VOICE_LIBRARY.female.map((v) => v.name), ["Rim", "Ember", "Wren"]);
+  assert.deepEqual(VOICE_LIBRARY.female.map((v) => v.name), ["Maya", "Rim", "Wren"]);
   assert.deepEqual(VOICE_LIBRARY.male.map((v) => v.name), ["Jisan", "Jisan (original)", "Cedar", "Finn"]);
   assert.equal(VOICE_LIBRARY.male[0].id, QWEN_JISAN_ID);
   for (const g of /** @type {const} */ (["female", "male"])) {
-    const voices = VOICE_LIBRARY[g], scored = voices.filter((v) => v.id !== QWEN_JISAN_ID);
+    const voices = VOICE_LIBRARY[g], scored = voices.filter((v) => v.id !== QWEN_JISAN_ID && v.id !== "zupona-narrator-f2");
     assert.deepEqual(voices.map((v) => v.rank), voices.map((_, i) => i + 1));
     assert.deepEqual(scored.map((v) => v.score), scored.map((v) => v.score).sort((a, b) => Number(b) - Number(a)), `${g}: best score first`);
     for (const v of voices) {
@@ -50,11 +50,24 @@ test("every voice is a designed split blend (more than one style in each half), 
   assert.ok(Object.hasOwn(NARRATORS,"zupona-narrator-rim"));
 });
 
-test("the Voice page offers exactly the owner's four voices, in the owner's order; the rest keep their ids for old jobs", () => {
+test("the Voice page offers exactly the owner's five voices, in the owner's order; the rest keep their ids for old jobs", () => {
   assert.deepEqual(TEXT_VOICE_LIBRARY.male.map((v) => [v.rank, v.id, v.name]), [[1, DOCUMENTARY_VOICE_ID, "New Documentary"], [2, "zupona-narrator-jisan", "Jisan (original)"], [3, EMON_VOICE_ID, "Emon"]]);
-  assert.deepEqual(TEXT_VOICE_LIBRARY.female.map((v) => [v.rank, v.id, v.name]), [[1, "zupona-narrator-rim", "Rim"]]);
+  assert.deepEqual(TEXT_VOICE_LIBRARY.female.map((v) => [v.rank, v.id, v.name]), [[1, "zupona-narrator-f2", "Maya"], [2, "zupona-narrator-rim", "Rim"]]);
   for (const v of [...TEXT_VOICE_LIBRARY.male, ...TEXT_VOICE_LIBRARY.female]) assert.ok(existsSync(new URL(`../../public/voices/${v.id}.mp3`, import.meta.url)), `${v.id} preview`);
   assert.ok(!Object.hasOwn(NARRATORS, DOCUMENTARY_VOICE_ID), "Text to Voice only");
   for (const id of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f2"]) assert.ok(Object.hasOwn(NARRATORS, id), `${id} is not deleted`);
   assert.ok(!Object.hasOwn(NARRATORS, EMON_VOICE_ID), "Text to Voice only");
+});
+
+
+test("Maya is the existing Ember narrator recipe, not a new voice or a modified Rim", () => {
+  const maya = TEXT_VOICE_LIBRARY.female[0];
+  const n = NARRATORS["zupona-narrator-f2"];
+  assert.equal(maya.id, n.id);
+  assert.equal(maya.name, "Maya");
+  assert.equal(maya.score, 3.67);
+  assert.deepEqual(n.voice, [["af_river",0.3],["af_kore",0.4],["af_aoede",0.3]]);
+  assert.deepEqual(n.prosody, [["af_kore",0.5],["af_heart",0.5]]);
+  assert.equal(n.speedScale, 0.92);
+  assert.equal(TEXT_VOICE_LIBRARY.female[1].id, "zupona-narrator-rim");
 });
