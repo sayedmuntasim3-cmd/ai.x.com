@@ -262,3 +262,17 @@ test("Old River camera and cement reveals are authored to the actual spoken disc
   assert.ok(camera.graphic.data.parts.filter(p=>p.step===1).length===2,"only the fish appear in the discovery phase");
   assert.ok(cement.graphic.data.parts.some(p=>p.to?.step===1),"partial fill expands at the completion cue");
 });
+
+
+test("Deepwater analogy shows a moving cap, not a spray through a closed cap; kick has an entry",()=>{
+  const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
+  const soda=plan.moments.find(m=>m.graphic?.data?.title==="A bottle of soda");
+  const kick=plan.moments.find(m=>m.graphic?.data?.title==="A kick");
+  assert.equal(soda.actionQuote,"Loosen the cap");
+  assert.equal(soda.graphic.data.parts.filter(p=>p.label?.text==="The cap"&&p.to?.step===1).length,1);
+  assert.equal(soda.graphic.data.parts.some(p=>p.step===2),false);
+  assert.doesNotMatch(JSON.stringify(soda.graphic.data),/sprays out/i);
+  assert.equal(kick.actionQuote,"gas start to slip");
+  assert.ok(kick.graphic.data.flows.some(f=>f.step===1));
+  assert.ok(kick.graphic.data.parts.filter(p=>p.step>0).every(p=>p.tone==="cyan"));
+});

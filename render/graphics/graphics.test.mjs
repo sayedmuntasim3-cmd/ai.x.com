@@ -580,19 +580,20 @@ test("authored Deepwater explanations keep phase evidence and existing timing re
   const {readFileSync}=await import("node:fs");
   const {planGraphic}=await import("../visual-plan.mjs");
   const p=JSON.parse(readFileSync(new URL("../../docs/voices/v5/26-deepwater-horizon-v5.visuals.json",import.meta.url),"utf8"));
-  for (const [quote,title] of [
-    ["Then came the centralizers", "Casing centralizers"],
-    ["The idea is simple. You reduce the pressure","Negative pressure test"],
-    ["The drill pipe had buckled and moved off center","Pipe buckling"],
+  for (const [quote,title,actionQuote] of [
+    ["Then came the centralizers", "Casing centralizers","keep the casing"],
+    ["The idea is simple. You reduce the pressure","Negative pressure test","reduce the pressure"],
+    ["The drill pipe had buckled and moved off center","Pipe buckling","buckled and moved"],
   ]) {
     const m=p.moments.find(x=>x.quote.startsWith(quote));
     assert.ok(m);
-    assert.equal(m.seconds,6);
+    assert.ok(m.seconds>=4&&m.seconds<=8);
+    assert.equal(m.actionQuote,actionQuote);
     const g=planGraphic(m);
     assert.equal(g.template,"mechanism");
     assert.equal(g.data.title,title);
     assert.equal(g.data.steps.length,3);
-    assert.ok(g.data.actionAt>0 && g.data.actionAt<6);
+    assert.equal(g.data.actionAt,undefined,"resolve from the actual heard phrase at placement, not an old fixed clock");
     assert.equal(layoutReport(g.data,{width:1280,height:720}).ok,true);
     assert.doesNotMatch(JSON.stringify(g.data),/No cement|Cement misses gap|A leak enters|Leak builds pressure|Cannot seal|Blades miss center/i);
   }

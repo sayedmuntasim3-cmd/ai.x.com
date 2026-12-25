@@ -333,8 +333,7 @@
      "title": "A bottle of soda",
      "steps": [
       "Cap holds it",
-      "Loosen it slightly",
-      "It sprays out"
+      "Gas bubbles rise"
      ],
      "parts": [
       {
@@ -344,7 +343,7 @@
        "step": 0,
        "w": 1.1,
        "label": {
-        "text": "Gas stays dissolved",
+        "text": "Soda",
         "x": 40,
         "y": 60,
         "anchor": "middle"
@@ -361,19 +360,21 @@
        "fill": 0.35
       },
       {
-       "kind": "rect",
-       "x": 72,
-       "y": 20,
-       "width": 16,
-       "height": 6,
+       "kind": "path",
+       "d": "M72,20 H88 V26 H72 Z",
        "tone": "steel",
        "step": 0,
        "fill": 0.9,
+       "w": 0.8,
        "label": {
         "text": "The cap",
         "x": 106,
         "y": 24,
         "anchor": "middle"
+       },
+       "to": {
+        "d": "M72,17 H88 V23 H72 Z",
+        "step": 1
        }
       },
       {
@@ -420,52 +421,44 @@
        "tone": "paper",
        "step": 1,
        "fill": 0.6
-      },
-      {
-       "kind": "path",
-       "d": "M78,20 L70,12 M80,18 L80,9 M82,20 L90,12",
-       "tone": "orange",
-       "step": 2,
-       "w": 1.4
-      },
-      {
-       "kind": "arrow",
-       "x1": 120,
-       "y1": 70,
-       "x2": 120,
-       "y2": 34,
-       "tone": "red",
-       "step": 2,
-       "w": 1,
-       "label": {
-        "text": "Bubbles rise",
-        "x": 136,
-        "y": 54,
-        "anchor": "middle"
-       }
       }
      ],
-     "flows": []
+     "flows": [
+      {
+       "d": "M77,72 L77,36",
+       "step": 1,
+       "tone": "paper",
+       "speed": 0.5,
+       "w": 0.65
+      },
+      {
+       "d": "M85,70 L85,42",
+       "step": 1,
+       "tone": "paper",
+       "speed": 0.55,
+       "w": 0.65
+      }
+     ]
     }
-   }
+   },
+   "actionQuote": "Loosen the cap"
   },
   {
    "quote": "If the pressure in the well drops below",
    "source": "S1",
-   "seconds": 6,
+   "seconds": 7.46,
    "graphic": {
     "template": "mechanism",
     "data": {
      "title": "A kick",
      "steps": [
       "Pressure drops",
-      "Gas slips in",
-      "It grows rising"
+      "Gas enters and grows"
      ],
      "parts": [
       {
        "kind": "path",
-       "d": "M62,14 L62,74 L98,74 L98,14",
+       "d": "M62,14 L62,74 L76,74 M84,74 L98,74 L98,14",
        "tone": "steel",
        "step": 0,
        "w": 1.2
@@ -491,7 +484,7 @@
        "cx": 76,
        "cy": 68,
        "r": 2,
-       "tone": "red",
+       "tone": "cyan",
        "step": 1,
        "fill": 0.6
       },
@@ -500,7 +493,7 @@
        "cx": 84,
        "cy": 62,
        "r": 2.6,
-       "tone": "red",
+       "tone": "cyan",
        "step": 1,
        "fill": 0.6
       },
@@ -509,8 +502,8 @@
        "cx": 78,
        "cy": 50,
        "r": 4,
-       "tone": "red",
-       "step": 2,
+       "tone": "cyan",
+       "step": 1,
        "fill": 0.6
       },
       {
@@ -518,8 +511,8 @@
        "cx": 85,
        "cy": 36,
        "r": 6,
-       "tone": "red",
-       "step": 2,
+       "tone": "cyan",
+       "step": 1,
        "fill": 0.6
       },
       {
@@ -527,8 +520,8 @@
        "cx": 74,
        "cy": 24,
        "r": 7,
-       "tone": "red",
-       "step": 2,
+       "tone": "cyan",
+       "step": 1,
        "fill": 0.6
       },
       {
@@ -537,8 +530,8 @@
        "y1": 70,
        "x2": 116,
        "y2": 22,
-       "tone": "red",
-       "step": 2,
+       "tone": "cyan",
+       "step": 1,
        "w": 1,
        "label": {
         "text": "Gas expands",
@@ -548,9 +541,18 @@
        }
       }
      ],
-     "flows": []
+     "flows": [
+      {
+       "d": "M80,79 L80,18",
+       "step": 1,
+       "tone": "cyan",
+       "w": 0.9,
+       "speed": 0.65
+      }
+     ]
     }
-   }
+   },
+   "actionQuote": "gas start to slip"
   },
   {
    "quote": "The crew can close valves, pump heavier mud",
@@ -772,7 +774,7 @@
   {
    "quote": "Then came the centralizers, devices that keep the casing",
    "source": "S1",
-   "seconds": 6,
+   "seconds": 7.133333,
    "graphic": {
     "template": "mechanism",
     "data": {
@@ -782,7 +784,6 @@
       "Centralizers center casing",
       "Even cement coverage"
      ],
-     "actionAt": 3.2,
      "parts": [
       {
        "kind": "circle",
@@ -857,7 +858,8 @@
      ],
      "flows": []
     }
-   }
+   },
+   "actionQuote": "keep the casing"
   },
   {
    "quote": "when it was run again with twenty-one",
@@ -926,7 +928,7 @@
   {
    "quote": "The idea is simple. You reduce the pressure",
    "source": "S1",
-   "seconds": 6,
+   "seconds": 6.153333,
    "graphic": {
     "template": "mechanism",
     "data": {
@@ -936,7 +938,6 @@
       "Reduce well pressure",
       "Below outside pressure"
      ],
-     "actionAt": 1.96,
      "parts": [
       {
        "kind": "rect",
@@ -1017,7 +1018,8 @@
      ],
      "flows": []
     }
-   }
+   },
+   "actionQuote": "reduce the pressure"
   },
   {
    "quote": "The crew bled off the pressure on the drill",
@@ -1607,7 +1609,7 @@
   {
    "quote": "The drill pipe had buckled and moved off center",
    "source": "S2",
-   "seconds": 6,
+   "seconds": 8,
    "graphic": {
     "template": "mechanism",
     "data": {
@@ -1618,7 +1620,6 @@
       "Pipe buckled off center",
       "Pressure differed across pipe"
      ],
-     "actionAt": 1.2733333333333121,
      "parts": [
       {
        "kind": "rect",
@@ -1708,7 +1709,8 @@
      ],
      "flows": []
     }
-   }
+   },
+   "actionQuote": "buckled and moved"
   },
   {
    "quote": "Think of trying to cut a straw with scissors",
