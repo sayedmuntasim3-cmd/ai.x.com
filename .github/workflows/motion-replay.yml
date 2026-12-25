@@ -1,0 +1,44 @@
+name: Motion replay
+# The motion audit of a saved film (tools/motion-audit.mjs), read only: no render, no secret, no film started.
+on:
+  push:
+    branches: ['claude/motion-x-*']
+    paths: ["tools/motion-audit.mjs", ".github/workflows/motion-replay.yml", "engine/src/**", "render/**"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        film:
+          - { run: 51698831831, id: "00000000-0000-4000-8000-000000000726", name: deepwater-726 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ matrix.film.run }}
+          github-token: ${{ github.token }}
+          name: film-${{ matrix.film.id }}
+          path: film
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          run-id: ${{ matrix.film.run }}
+          github-token: ${{ github.token }}
+          name: prep-${{ matrix.film.id }}
+          path: prep
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Audit
+        run: |
+          find film -maxdepth 2 -name '*.json' | head -40
+          find prep -name 'edit-C*.json' | head
+          node tools/motion-audit.mjs film prep | tee -a "$GITHUB_STEP_SUMMARY"
