@@ -513,3 +513,19 @@ test("an exact visible topic anchor can precede a later cinematic title, but a g
   const anchored=hookReport(t);assert.equal(anchored.titleAt,21);assert.equal(anchored.topicAnchorAt,0);
   video[0].graphic.data.title="An oil rig";assert.equal(hookReport(t).topicAnchorAt,null);
 });
+
+test("known unresolved historical opening pictures are a release blocker, not a pacing score pass",()=>{
+  const t=timeline(Array.from({length:10},(_,i)=>({start:i*3,end:(i+1)*3,type:"clip",url:`https://example.invalid/${i}.mp4`})));
+  t.durationSeconds=1980;
+  t.hookPhaseUnverified=[{id:"SC0004-1",start:28.9,source:"Prado Dam"},{id:"SC0009-1",start:64.63,source:"Old River auxiliary rendering"}];
+  const h=hookReport(t);
+  assert.equal(h.sourcePhaseStatus,"unresolved");assert.equal(h.sourcePhaseUnverified,2);assert.ok(h.score<=5);assert.equal(h.audienceQuality,null);
+  const result=critique(t,{master:{integratedLufs:-14,truePeakDbtp:-2,loudnessRangeLu:8,black:[]}},{channels:2});
+  assert.ok(result.findings.some(f=>f.code==="critic.hookSourcePhase"&&f.severity==="block"));
+  const legacy={...t,notes:["cold open: 2 known opening source phase(s) remain unverified: SC1 wrong; SC2 wrong"]};
+  delete legacy.hookPhaseUnverified;
+  assert.equal(hookReport(legacy).sourcePhaseUnverified,2);
+  const repaired={...legacy,hookPhaseUnverified:[]};
+  assert.equal(hookReport(repaired).sourcePhaseStatus,"checked");
+  assert.ok(!critique(repaired,{master:{integratedLufs:-14,truePeakDbtp:-2,loudnessRangeLu:8,black:[]}},{channels:2}).findings.some(f=>f.code==="critic.hookSourcePhase"));
+});

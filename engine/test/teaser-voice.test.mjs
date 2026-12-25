@@ -299,3 +299,29 @@ test("fresh 705 source-clock regression: quiet padding and the actual body offse
   const rejected=pickOpeningTeaser([...intro,...earlier,...flow,...end],{totalSeconds:2150.52});
   assert.ok(!rejected?.segments || rejected.offset+rejected.segments[0].from>=60);
 });
+
+test("fresh Old River 705: a second question adding real near-loss stakes wins only with its complete spoken context",()=>{
+  const spread=(text,start,end)=>{const w=text.split(" ");const d=(end-start)/w.length;return w.map((text,i)=>({text,start:Math.round((start+i*d)*1000)/1000,end:Math.round((start+(i+1)*d-.001)*1000)/1000}));};
+  const intro=spread("In April of 1973 a concrete wall fell into the Mississippi River.",0,9.03);
+  const premise=spread("The Mississippi River had been trying to leave its own bed for more than 100 years.",56.134,60.973);
+  const route=spread("It had found a shorter way to the sea.",61.694,63.394);
+  const referent=spread("This one structure was in the way.",64.134,65.714);
+  const first=spread("Why would the biggest river in America want to leave its own bed?",66.373,70.053);
+  const second=spread("And why did the one thing holding it there nearly wash away?",70.873,74.073);
+  const flow=spread("The Low Sill was taking more water than it had ever taken. Around half a million cubic feet every second went through those gates.",1001,1010.74);
+  const end=spread("The river is still pushing.",2000,2004);
+  const make=(r=referent,q=second)=>[...intro,...premise,...route,...r,...first,...q,...flow,...end];
+  const words=make();
+  const chosen=pickOpeningTeaser(words,{totalSeconds:2150.52});
+  assert.ok(chosen?.segments);
+  assert.match(chosen.text,/shorter way to the sea.*structure was in the way.*nearly wash away/);
+  assert.doesNotMatch(chosen.text,/Why would the biggest river/);
+  assert.ok(chosen.offset<=15);
+  assert.ok(chosen.segments.every(s=>chosen.offset+s.from-s.at>=60-.001));
+  const moved=withTeaser(words,chosen);
+  assert.deepEqual(withoutTeaser(moved.words,{offset:moved.offset,head:moved.headWords}),words);
+  const ungrounded=spread("This was a strange and unexpected decision.",64.134,65.714);
+  assert.match(pickOpeningTeaser(make(ungrounded),{totalSeconds:2150.52}).text,/Why would the biggest river/);
+  const noNewRisk=spread("And why did it keep moving that way?",70.873,74.073);
+  assert.match(pickOpeningTeaser(make(referent,noNewRisk),{totalSeconds:2150.52}).text,/Why would the biggest river/);
+});

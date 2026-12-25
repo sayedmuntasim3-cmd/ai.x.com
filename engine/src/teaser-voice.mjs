@@ -176,25 +176,28 @@ export function pickOpeningTeaser(words, o = {}) {
   const total = o.totalSeconds ?? num(words.at(-1)?.end);
   if (!Number.isFinite(total) || total < 120) return base;
   const goal = 15, between = 0.25, maxGap = 1.5;
-  const question = teaserSentences(words).find((s) => substantiveQuestion(s.text, s.j - s.i + 1));
+  const sentences = teaserSentences(words);
+  const questionIndex = sentences.findIndex((s) => substantiveQuestion(s.text, s.j - s.i + 1));
+  const question = sentences[questionIndex];
   if (!question || question.from > 90) return base;
   if (question.to <= goal) return question.to + base.seconds + TEASER.gapSeconds > goal ? null : base;
   // A pause-split, context-less or speculative fragment must not become the purpose.
   if (question.i < 1 || question.j + 1 >= words.length || question.to - question.from < 2 || question.to - question.from > 7) return base;
-  const from = msRound(Math.max(num(words[question.i - 1].end) + 0.01, question.from - TEASER.padStart));
-  const to = msRound(Math.min(num(words[question.j + 1].start) - 0.01, question.to + TEASER.padEnd));
-  /** @param {NonNullable<ReturnType<typeof pickTeaser>>} setup */
-  const pair=(setup)=>{
-    if(!openingStorySignal(setup.text)||openingStorySignal(setup.text)==="question"||(question.from<setup.to&&question.to>setup.from))return null;
+  /** @param {NonNullable<ReturnType<typeof pickTeaser>>} setup @param {typeof question} [q] */
+  const pair=(setup,q=question)=>{
+    if(!q||q.i<1||q.j+1>=words.length||q.to-q.from<2||q.to-q.from>7)return null;
+    const from = msRound(Math.max(num(words[q.i - 1].end) + 0.01, q.from - TEASER.padStart));
+    const to = msRound(Math.min(num(words[q.j + 1].start) - 0.01, q.to + TEASER.padEnd));
+    if(!openingStorySignal(setup.text)||openingStorySignal(setup.text)==="question"||(q.from<setup.to&&q.to>setup.from))return null;
     const at=msRound(setup.seconds+between),seconds=msRound(at+to-from);
-    if(!(to>from)||at+question.to-from>goal||seconds>goal-TEASER.gapSeconds)return null;
+    if(!(to>from)||at+q.to-from>goal||seconds>goal-TEASER.gapSeconds)return null;
     // Same 60s repeat floor, including the setup source.
     const gapSeconds=Math.max(TEASER.gapSeconds,Math.ceil((TEASER.afterSeconds-to)*1000)/1000);
     const offset=msRound(seconds+gapSeconds);
     if(gapSeconds>maxGap||offset>goal||offset+from-at<TEASER.afterSeconds-0.001||offset+setup.from<TEASER.afterSeconds-0.001)return null;
-    return {...setup,text:`${setup.text} ${question.text}`,seconds,offset,gapSeconds,segments:[
+    return {...setup,text:`${setup.text} ${q.text}`,seconds,offset,gapSeconds,segments:[
       {from:setup.from,to:setup.to,wordFrom:setup.wordFrom,wordTo:setup.wordTo,at:0},
-      {from,to,wordFrom:question.i,wordTo:question.j,at}
+      {from,to,wordFrom:q.i,wordTo:q.j,at}
     ]};
   };
   const original=pair(base);
@@ -211,7 +214,7 @@ export function pickOpeningTeaser(words, o = {}) {
   // excerpt at least 5s. The body offset still delayed its recurrence past
   // 60s. Use the existing pair's repeat-floor check, not an overly strict
   // pre-padding timestamp/duration prefilter.
-  const linked=teaserSentences(words).filter(s=>s.from>=TEASER.afterSeconds-goal&&s.to<=question.from&&question.from-s.to<=18&&
+  const linked=sentences.filter(s=>s.from>=TEASER.afterSeconds-goal&&s.to<=question.from&&question.from-s.to<=18&&
     s.to-s.from>=TEASER.minSeconds-TEASER.padStart-TEASER.padEnd&&s.to-s.from<=TEASER.maxSeconds&&END.test(s.text.trim())&&!/\?$/.test(s.text.trim())&&!CONNECTOR.test(s.text)&&!SUPPOSED.test(s.text))
     .map(s=>({s,overlap:[...terms(s.text)].filter(w=>qTerms.has(w)).length})).filter(x=>x.overlap>=2)
     .sort((a,b)=>b.overlap-a.overlap||b.s.to-a.s.to);
@@ -220,7 +223,32 @@ export function pickOpeningTeaser(words, o = {}) {
     const e=msRound(Math.min(s.j+1<words.length?num(words[s.j+1].start)-0.01:total,s.to+TEASER.padEnd));
     if(e-f<TEASER.minSeconds||e-f>TEASER.maxSeconds+0.24)continue;
     const alternative=pair({from:f,to:e,seconds:msRound(e-f),text:s.text,score:overlap,wordFrom:s.i,wordTo:s.j});
-    if(alternative)return alternative;
+    if(!alternative)continue;
+    // A linked question can repeat the opening fact without exposing the
+    // reason it matters. If the very next question adds a concrete near-loss
+    // or failure, admit the complete contiguous factual chain before it only
+    // when that chain names the physical thing it is asking about. Actual
+    // fresh Old River 705 source fits the three-sentence setup and near-loss
+    // question in 15s; the older slower read does not. Do not force this on
+    // other films, skip a question with no new risk, or cut a deictic question
+    // away from its spoken referent.
+    const risk=/\b(?:nearly (?:wash(?:ed)? away|fall|fell|collaps\w*|fail\w*|break|broke|sink|sank|explode\w*|give way|gave way)|(?:why|how)\b.{0,90}\b(?:collapsed|failed|washed away|gave way|sank|ruptured|exploded))\b/i;
+    const next=sentences[questionIndex+1];
+    const a=sentences.indexOf(s);
+    const chain=a>=0?sentences.slice(a,questionIndex):[];
+    const tail=chain.at(-1);
+    const physical=/\b(?:structure|dam|bridge|building|wall|levee|gate|rig|platform|ship|vessel|tower|foundation|tunnel|reactor|barrier|embankment|support)\b/i;
+    if(next&&substantiveQuestion(next.text,next.j-next.i+1)&&next.from-question.to<=2&&next.from<=90&&risk.test(next.text)&&!risk.test(question.text)&&
+       chain.length>=2&&chain.length<=3&&tail&&physical.test(tail.text)&&
+       chain.every((c,k)=>END.test(c.text.trim())&&!/\?$/.test(c.text.trim())&&!SUPPOSED.test(c.text)&&(k===0||c.from-chain[k-1].to<=1.2))&&
+       question.from-tail.to<=1.2){
+      const end=msRound(Math.min(num(words[tail.j+1].start)-.01,tail.to+TEASER.padEnd));
+      if(end-f>=TEASER.minSeconds&&end-f<=TEASER.maxSeconds+.24){
+        const richer=pair({from:f,to:end,seconds:msRound(end-f),text:chain.map(c=>c.text).join(" "),score:overlap,wordFrom:s.i,wordTo:tail.j},next);
+        if(richer)return richer;
+      }
+    }
+    return alternative;
   }
   return base;
 }

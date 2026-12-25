@@ -814,6 +814,9 @@ export async function applyColdOpen(t, o, log) {
     const { coldOpen } = await import("../engine/src/cold-open.mjs");
     const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
     const r = coldOpen(t.video, { fps:t.fps, narrationAt: narration, moments: o.moments, records: o.bank ?? [], topic: o.topic ?? t.hookTopic ?? o.moments?.topic ?? t.title, lock: o.lock, narration: (t.captions ?? []).map((/** @type {any} */ c) => c.text).join(" ") });
+    // Keep unresolved source phases as structured evidence, not a log-only
+    // warning. The critic can now HOLD a technically neat but wrong opening.
+    t.hookPhaseUnverified = r.phaseUnverified;
     if (r.phaseUnverified.length) {
       const line = `cold open: ${r.phaseUnverified.length} known opening source phase(s) remain unverified: ${r.phaseUnverified.map((x)=>x.id+" "+x.source).join("; ")}`;
       log(line); (t.notes ??= []).push(line);

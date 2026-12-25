@@ -242,6 +242,10 @@ export function hookReport(timeline) {
   const opening=coach?.openingArc.opening??null;
   const earlyPromise=Boolean(opening&&opening.end<=HOUSE_HOLD.promiseBy);
   const timingStatus=earlyPromise?"early-explicit-or-promise":opening?"late-explicit-or-promise":"unverified";
+  const checkedPhase=Array.isArray(timeline?.hookPhaseUnverified);
+  const oldPhaseNote=(timeline?.notes??[]).map((/** @type {any} */ x)=>String(x)).find((/** @type {string} */ x)=>/^cold open: \d+ known opening source phase/.test(x));
+  const sourcePhaseUnverified=checkedPhase?timeline.hookPhaseUnverified.length:Number(/^cold open: (\d+)/.exec(oldPhaseNote??"")?.[1]??0);
+  const sourcePhaseStatus=sourcePhaseUnverified>0?"unresolved":checkedPhase?"checked":"not-checked";
   let score = 0;
   score += Math.min(4, (distinctCuts / 6) * 4);
   score += (topicAnchorAt!==null||titlePhrase && titleAt !== null && titleAt <= HOUSE_HOLD.promiseBy) ? 2 : 0;
@@ -249,7 +253,10 @@ export function hookReport(timeline) {
   score += earlyPromise ? 1 : 0;
   score += firstSentenceWords > 0 && firstSentenceWords <= 15 ? 1 : 0;
   score += hook.length > 0 && hook.every((/** @type {any} */ v) => Number(v.end) - Number(v.start) <= 8.5) ? 1 : 0;
-  return { score: round(score, 1), beats, distinctCuts, unknownCuts, titleAt, topicAnchorAt, designedFirstMinute: designed, firstSentenceWords,
+  // A source that is known to show the wrong event/phase cannot earn a
+  // strong technical opening screen from pacing and titles alone.
+  if(sourcePhaseUnverified>0)score=Math.min(score,5);
+  return { score: round(score, 1), beats, distinctCuts, unknownCuts, titleAt, topicAnchorAt, designedFirstMinute: designed, firstSentenceWords, sourcePhaseUnverified, sourcePhaseStatus,
     timingStatus, timedWordsUsable, opening, firstExplicitQuestionAt:coach?.measured.firstExplicitQuestionAt??null,
     firstExplicitQuestionCompleteAt:coach?.measured.firstExplicitQuestionCompleteAt??null,
     audienceQuality:null, audienceEvidence:"not-reviewed" };
@@ -398,6 +405,7 @@ export function critique(timeline, report = {}, evidence = {}) {
   }
   // A non-interrogative hook can work; missing/late literal evidence requests
   // editorial review rather than declaring that an audience will leave.
+  if(hook.sourcePhaseUnverified>0) add({...msg("critic.hookSourcePhase",{count:hook.sourcePhaseUnverified}),severity:"block",value:hook.sourcePhaseUnverified});
   if(seconds>=120 && hook.firstSentenceWords>0 && hook.timingStatus!=="early-explicit-or-promise"){
     add({...msg("critic.hookEvidence",{at:hook.opening?.end??"-",target:HOUSE_HOLD.promiseBy}),severity:"warn",value:hook.opening?.end??null});
   }
