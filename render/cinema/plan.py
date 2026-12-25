@@ -25,8 +25,13 @@ if __name__ == "__main__":
     ask = {**DEFAULT, **{k: v for k, v in (json.loads(os.environ.get("ASK") or "null") or {}).items() if v}}
     if os.environ.get("GITHUB_EVENT_NAME") == "push":
         ask = {**DEFAULT, **json.load(open(".github/cinema-request.json"))}
+    named = os.path.join(os.environ.get("RUNNER_TEMP") or "/tmp", "named.json")
+    if ask.get("name") and os.path.exists(named):
+        ask["place"] = json.load(open(named))["id"]
     if not ask["place"].replace("-", "").isalnum():
         raise SystemExit("place must be a spec id")
     spec = json.load(open(f"engine/data/cinema/{ask['place']}.json"))
     print("plan=" + json.dumps(parts(spec, ask["shots"], int(ask["step"]), min(20, max(1, int(ask["runners"]))))))
+    if spec.get("today"):  # the other machines have no copy of a plan made just now
+        print("spec=" + json.dumps(spec))
     print("ask=" + json.dumps({k: str(v) for k, v in ask.items()}))

@@ -21,7 +21,7 @@ import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs"
 import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
-import { CINEMA_LABEL, cinemaFilter, cinemaFor, cinemaMoments, cinemaOf, cinemaSounds } from "./cinema/cinema-shots.mjs";
+import { cinemaFilter, cinemaFor, cinemaLabel, cinemaMoments, cinemaOf, cinemaSounds } from "./cinema/cinema-shots.mjs";
 import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
@@ -1115,7 +1115,8 @@ export async function guardTimeline(t, o) {
     if (lh.changed.length) log(`Held pictures: ${lh.changed.length} held shot(s) given another picture; the longest time on one still ${lh.longest.before} -> ${lh.longest.after} s.`);
     /** @type {any} */ (sum).longestHold = lh.longest; }
   // A picture of the days after (a protest, a clean-up, a bird ward) leaves the lines that speak of something else (Deepwater run 51461947355).
-  { const ap = afterPicturesToTheirLines(t.video, { bank: o.bank ?? [], bad, captions: t.captions, keep: repicked, cards: Math.max(0, Math.floor(t.video.length * 0.1) - plainCardShare(t.video).plain), ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null), accept: (/** @type {any} */ c) => onTopic(c) } : {}) });
+  // Cards of words stay within the house limit (T8, 3 %): at 10 % a replay of Deepwater 726 went from 3 to 43 of 408.
+  { const ap = afterPicturesToTheirLines(t.video, { bank: o.bank ?? [], bad, captions: t.captions, keep: repicked, cards: Math.max(0, Math.floor(t.video.length * 0.03) - plainCardShare(t.video).plain), ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null), accept: (/** @type {any} */ c) => onTopic(c) } : {}) });
     if (ap.changed.length || ap.kept.length) log(`Days after: ${ap.changed.length} picture(s) of the days after taken off other lines (${ap.changed.slice(0, 4).map((x) => `${x.id} ${x.kind}`).join(", ")}); ${ap.kept.length} stayed, nothing better free.`);
     /** @type {any} */ (sum).daysAfter = { changed: ap.changed.length, kept: ap.kept.length }; }
   // Last: every pass that changes a picture has run, so this is what is on screen. A second showing takes a picture not yet shown.
@@ -1762,7 +1763,7 @@ export async function renderFilm(o) {
         const clip = await fetchClip(String(cinema.url));
         input = ["-i", clip];
         chain.push(cinemaFilter({ frames: v.frames, fps: t.fps, width: t.width, height: t.height }, Number(cinema.seconds) || 5));
-        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(CINEMA_LABEL.toUpperCase(), "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
+        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(cinemaLabel(cinema).toUpperCase(), cinema.today ? "cinema-today" : "cinema-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}:alpha='min(1,max(0,(t-0.4)/0.5))'`);
         mapped = true;
         /** @type {any} */ (stats).cinemaShots = (/** @type {any} */ (stats).cinemaShots ?? 0) + 1;
       } catch (error) {
