@@ -28,7 +28,7 @@ const rows = [];
 for (const v of shots) {
   const d = v.frames / fps; const from = Math.ceil(at * RATE) + 1, to = Math.floor((at + d) * RATE) - 1; at += d;
   const mean = (e) => { if (!e) return null; const s = e.slice(from, Math.max(from, to)); return s.length ? s.reduce((x, y) => x + y, 0) / s.length : null; };
-  rows.push({ id: v.id, kind: v.still ? (depth.has(String(v.id)) ? "still+depth" : "still") : v.type === "card" ? "card" : "footage", seconds: Math.round(d * 100) / 100, before: mean(eb), after: mean(ea) });
+  rows.push({ start: at - d,  id: v.id, kind: v.still ? (depth.has(String(v.id)) ? "still+depth" : "still") : v.type === "card" ? "card" : "footage", seconds: Math.round(d * 100) / 100, before: mean(eb), after: mean(ea) });
 }
 const f2 = (n) => (n === null ? "-" : n.toFixed(2));
 console.log(`part ${partArg}/${partsArg}: ${shots.length} shots, ${shots.filter((v) => depth.has(String(v.id))).length} chosen for depth; frames before ${eb?.length ?? 0}, after ${ea?.length ?? 0}`);
@@ -38,4 +38,17 @@ for (const k of ["still+depth", "still", "card", "footage"]) {
   const g = rows.filter((r) => r.kind === k && r.before !== null && r.after !== null); if (!g.length) continue;
   const avg = (key) => g.reduce((s, r) => s + r[key], 0) / g.length;
   console.log(`${k}: ${g.length} shots, mean frame change ${avg("before").toFixed(2)} -> ${avg("after").toFixed(2)} (0-255 grey levels per pixel, 6 frames a second)`);
+}
+
+// Contact sheets of the shots that changed: before row over after row, three moments each (sheets/<id>.jpg).
+if (process.env.SHEETS) {
+  const { mkdirSync } = await import("node:fs");
+  mkdirSync("sheets", { recursive: true });
+  for (const r of rows.filter((r) => r.before !== null && r.after !== null && Math.abs(r.before - r.after) > 0.05)) {
+    const times = [0.15, 0.5, 0.85].map((q) => (r.start + r.seconds * q).toFixed(2));
+    const grab = (file, tag) => times.map((tt, k) => { const out = `sheets/${r.id}-${tag}-${k}.jpg`; spawnSync("ffmpeg", ["-v", "error", "-y", "-ss", tt, "-i", file, "-frames:v", "1", "-vf", "scale=480:-2", out]); return out; });
+    const files = [...grab(beforeFile, "b"), ...grab(afterFile, "a")];
+    spawnSync("ffmpeg", ["-v", "error", "-y", ...files.flatMap((f) => ["-i", f]), "-filter_complex", "[0][1][2]hstack=3[t];[3][4][5]hstack=3[b];[t][b]vstack", "-q:v", "4", `sheets/${r.id}.jpg`]);
+    console.log(`sheet sheets/${r.id}.jpg (${r.kind}, top before, bottom after, at ${times.join(", ")} s of the part)`);
+  }
 }

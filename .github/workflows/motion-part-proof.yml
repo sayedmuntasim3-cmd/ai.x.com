@@ -5,7 +5,7 @@ on:
   push:
     branches: ['claude/motion-x-partproof']
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   part:
@@ -93,4 +93,12 @@ jobs:
       - name: Before and after
         run: |
           grep -h -o '"depthShots": [0-9]*\|"transitions": [0-9]*' part.log | sort | uniq -c || true
-          node tools/motion-energy.mjs before/part-3.mp4 parts/part-3.mp4 plan/timeline.json 3 16 | tee -a "$GITHUB_STEP_SUMMARY"
+          SHEETS=1 node tools/motion-energy.mjs before/part-3.mp4 parts/part-3.mp4 plan/timeline.json 3 16 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the contact sheets on a frames-only branch (pictures only, no code)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          rm -f sheets/*-[ab]-[0-9].jpg
+          cd sheets && git init -q -b claude/motion-x-frames && git add . \
+            && git -c user.name=motion-proof -c user.email=motion-proof@users.noreply.github.com commit -qm "Motion part proof contact sheets (Deepwater 726 part 3)" \
+            && git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" claude/motion-x-frames
