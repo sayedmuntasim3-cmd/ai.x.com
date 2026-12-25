@@ -82,7 +82,8 @@ export function applyVisualPlan(video, plan, o = {}) {
     to = Math.min(to, out[last].end, gives ? from + PLAN.most : from + Math.max(7, seconds));
     const taken = out.slice(first, last + 1);
     if (to - from < PLAN.least) { skip("too short"); continue; }
-    if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && (v.type === "black" || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked))) { skip("another designed shot there"); continue; }
+    // The film's title card is never covered: run 51599706635 drew "eleven people" over it, and the title came at 191 s.
+    if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && (v.type === "black" || (v.type === "card" && v.shotType === "title") || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked))) { skip("another designed shot there"); continue; }
     const before = from > out[first].start ? out[first] : out[first - 1];
     const after = to < out[last].end ? out[last] : out[last + 1];
     // A plain card of words beside it is no designed card: the card laws give it a picture later. St. Francis (run 51416961984) lost 21 of
