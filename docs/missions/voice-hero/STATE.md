@@ -29,6 +29,9 @@ copied (not Claude's, not a YouTuber's). Free machines and licences only. He hea
 Marks are a sieve. ce/pq put New Documentary above Jisan, as he does, but Cedar (robotic to him) above Emon and Rim, so his ear decides.
 
 ## Log
+- 25 Dec, **the slow machine explained** (PR #727's own check caught it): GitHub's EPYC 7763 has no built-in bfloat16; four takes took 90 minutes there. The first fix (time a matrix product, take the faster)
+  did not work, because the product is equally fast in both; the sound codec is what crawls (copied here with AVX2 only: reading the reference 42 s in bfloat16, 2.7 s in float32). `fast_dtype` now asks the
+  processor's flags and uses float32 there. Clara's 700-word read passed: 0.1 % words wrong, the same voice 0.995-0.998 to the end, 165 words a minute, made in 14 minutes on a fast machine.
 - 25 Dec, round 12 (`round12.jsonl`; three readings each, every word right but number spelling): **Clara = f22-705-0**: 214-225 Hz, 7.6-9.4 st in a phrase, 1.8-2.6 phrase to phrase, pauses 0.59-0.68, mos 3.50-3.60.
   f20-500-0 was second (236-241 Hz, 6.2-7.9, mos 3.13-3.38), f24-703-1 lower and flatter (192-217 Hz, 5.7-6.8, mos 3.57-3.99). Man m18-705-3 is as lively as Miles (7.8-10.2, 123-138 Hz) but rougher
   (mos 3.77-3.91): the reserve. All four machines were fast this time (EPYC 9V45 / 9V74, native bfloat16), so the slow-machine fix is not yet proven on a slow one.

@@ -60,8 +60,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - The owner gave the choice away (CLAUDE.md, owner's decisions). Two new designed voices, no real person: Miles (medium man, 107-116 Hz) and Clara (light, soft woman, 214-225 Hz). Chosen from the designed voices by melody,
   phrase change, pauses and words over three full readings each; measured, not heard. Nothing deleted: Emon's and Maya's recipes, ids and previews still work for old jobs.
-- All studio voices, New Documentary too, are now read by Qwen's own package at full precision (the C engine at int8 flattened them). On half of GitHub's machines that took over 90 minutes for 45 seconds;
-  the maker now measures which arithmetic the machine is fast at. Not yet seen on one of the slow machines. Details: `docs/missions/voice-hero/STATE.md`.
+- All studio voices, New Documentary too, are now read by Qwen's own package at full precision (the C engine at int8 flattened them). GitHub's EPYC 7763 machines have no built-in bfloat16
+  and took 90 minutes for four paragraphs, so the maker uses float32 there. Details: `docs/missions/voice-hero/STATE.md`.
 
 ## 25 Dec 2026: Maya voice, owner's explicit choice
 

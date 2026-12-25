@@ -15,21 +15,14 @@ BATCH = 4          # paragraphs read together: more would not fit the free machi
 TOKENS = 12.5      # sound tokens a second
 
 
-def fast_dtype():
-    """bfloat16 only where this processor multiplies it natively. GitHub hands out several processors: on those without it the same 45 seconds of voice
-    took over 90 minutes instead of 80 seconds (25 Dec 2026). float32 is at least as exact, so the voice loses nothing."""
-    took = {}
-    for kind in (torch.bfloat16, torch.float32):
-        layer, x = torch.nn.Linear(2048, 6144, bias=False).to(kind), torch.randn(4, 1, 2048).to(kind)
-        with torch.inference_mode():
-            layer(x)
-            t = time.perf_counter()
-            for _ in range(10):
-                layer(x)
-            took[kind] = time.perf_counter() - t
-    best = min(took, key=took.get)
-    print("arithmetic:", best, {str(k): round(v * 1000, 1) for k, v in took.items()}, flush=True)
-    return best
+def fast_dtype(cpu="/proc/cpuinfo"):
+    """bfloat16 only on a processor that has it built in, else float32, which is at least as exact. GitHub hands out both kinds: on an EPYC 7763
+    (without) four takes took 90 minutes in bfloat16; the others need 70-120 seconds (25 Dec 2026). Timing a matrix product does not tell them
+    apart, it is equally fast there; the rest of the model is not."""
+    flags = open(cpu, encoding="utf-8").read()
+    native = "avx512_bf16" in flags or "amx_bf16" in flags
+    print("arithmetic:", "bfloat16" if native else "float32", flush=True)
+    return torch.bfloat16 if native else torch.float32
 
 
 def main(path):
