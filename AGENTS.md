@@ -7,6 +7,8 @@ working rules. If the two ever disagree, the stricter rule wins.
 যে কেউ (মানুষ, Claude, ChatGPT বা অন্য যেকোনো AI) এই প্ল্যাটফর্মে কাজ বা অডিট শুরু করার আগে এই
 ফাইলটা পড়বে। নিচের নিয়মগুলো মালিকের নিজের দেওয়া।
 
+**Thumbnail, title, hook, script, edit or upload kit?** Read your part of `docs/research/YOUTUBE-RULES.md` first (25 Dec 2026).
+
 ## The rules (owner's rules, 24 Dec 2026)
 
 1. **At most 2 working sessions at the same time. One owner per area.** Before you start, check who

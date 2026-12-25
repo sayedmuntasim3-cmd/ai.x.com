@@ -231,3 +231,26 @@ print(json.dumps(out))
     assert.ok(yellow[0] >= yellow[1] && yellow[1] > yellow[2], `yellow came out ${yellow}`);
   }
 });
+
+test("a death count comes last, and a line that repeats the title comes after those that do not (25 Dec)", () => {
+  const narration = "For forty years, nobody checked the plates. It was a design error. 2,209 people died.";
+  const w = (/** @type {string} */ title) => popWords({ narration, topic: "I-35W Bridge", title }).map((x) => x.words);
+  assert.deepEqual(w("Why It Fell"), ["MISSED FOR 40 YEARS", "A DESIGN MISTAKE", "2,209 DEAD"]);
+  assert.equal(w("The Mistake Behind the Bridge").at(-1), "A DESIGN MISTAKE");
+});
+
+test("the dark side: words left, the failure right, corner clear; a stereo card loses its mount", { skip: !FFMPEG || !PIL }, async () => {
+  const run = mkdtempSync(join(tmpdir(), "panel-"));
+  mkdirSync(join(run, "moments"));
+  paint(join(run, "moments/a.jpg"), "color=#3a5a80:s=2400x1350,drawbox=x=1500:y=375:w=675:h=630:color=orange:t=fill,noise=alls=12");
+  const moment = { id: "a", kind: "image", file: "moments/a.jpg", title: "Breach of Teton Dam", page: "https://c/a", width: 2400, score: 0.95, match: 0.31, colour: 40, contrast: 50, focus: { x: 0.8, y: 0.5, rx: 0.2, ry: 0.3 }, heat: Array.from({ length: 4 }, () => [0, 0, 0, 0, 0.6, 1, 1]) };
+  // A stock clip that only shares a loose word with the event never becomes its thumbnail.
+  const stock = { ...moment, id: "s", score: 2, title: "dam, drought, dry lakebed, drone", page: "https://pixabay.com/videos/id-89833/" };
+  writeFileSync(join(run, "moments.json"), JSON.stringify({ moments: [stock, moment] }));
+  const [t] = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error.", title: "How It Failed", model: null, count: 1 });
+  assert.equal(t.look, "panel");
+  assert.equal(t.moment, "a");
+  assert.equal(t.words, "A DESIGN MISTAKE");
+  assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.contrast >= 4.5 && !t.callout);
+  assert.ok(t.plan.wordsBox.x1 < 640 && t.plan.subjectBox.x0 >= t.plan.wordsBox.x1, JSON.stringify(t.plan));
+});
