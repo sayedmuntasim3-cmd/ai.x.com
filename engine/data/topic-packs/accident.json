@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "accident",
+  "topic": "accident",
+  "title": "accident",
+  "builtAt": "2026-12-25T10:44:37.192Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "accident",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
