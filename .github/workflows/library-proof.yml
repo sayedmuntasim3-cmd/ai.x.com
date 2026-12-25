@@ -1,0 +1,71 @@
+# Proof for the owner's Drive library: on a film that was already made, the library answers its lines twice, once as on main (no
+# catalog) and once with the catalog (engine/data/owner-library-catalog.json), and each answer is laid beside the picture the film
+# really showed, sides shuffled (docs/missions/pictures10/tools/library-pairs.mjs). The sheets and keys are pushed to the branch
+# claude/library-proof-out so a judge who did not build it can look before the keys are opened. Read only on Drive. No key, no cost.
+# Runs on a push to claude/library-proof-run*; that branch's .library-proof-run says "run=<film run id>" and "topic=<topic>".
+name: Library proof
+
+on:
+  push:
+    branches: ["claude/library-proof-run*"]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: library-proof-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: asset-rank-v3
+          restore-keys: asset-rank-v
+      - name: Install ffmpeg, OpenCLIP; start our own eyes
+        run: |
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy
+          bash scripts/own-models.sh start eyes
+      - name: The film's saved plan
+        run: |
+          RUN=$(grep -E '^run=[0-9]+$' .library-proof-run | cut -d= -f2); TOPIC=$(grep -E '^topic=[a-z0-9-]+$' .library-proof-run | cut -d= -f2)
+          echo "RUN=$RUN" >> "$GITHUB_ENV"; echo "TOPIC=$TOPIC" >> "$GITHUB_ENV"
+          NAME=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '[.artifacts[] | select(.name|test("^voice-.*-film$"))][0].name')
+          echo "artifact: $NAME"; gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D film
+          M=$(find film -name media-C1.json | head -1); T=$(find film -name timeline.json | head -1)
+          [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or timeline.json in $NAME"; find film -maxdepth 3 | head -50; exit 1; }
+          echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
+      - name: Main's library (no catalog), then with the catalog
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python
+          mkdir -p out
+          for side in main catalog; do
+            rm -rf "w-$side"; cp -r "$PLAN" "w-$side"; rm -f "w-$side/topic-bank-ai.json"
+            if [ "$side" = main ]; then mv engine/data/owner-library-catalog.json /tmp/cat.json 2>/dev/null || true; fi
+            node docs/missions/pictures10/tools/library-replay.mjs "w-$side" "$TOPIC" 25 2>&1 | tee "out/$side.log" | tail -5
+            if [ "$side" = main ]; then mv /tmp/cat.json engine/data/owner-library-catalog.json 2>/dev/null || true; fi
+            cp "w-$side/topic-bank-ai.json" "out/$side-picks.json" 2>/dev/null || echo "[]" > "out/$side-picks.json"
+            node docs/missions/pictures10/tools/library-pairs.mjs "w-$side" "$TIMELINE" "out/$side" 12 | tee -a "out/$side.log"
+          done
+      - name: Keep the sheets on claude/library-proof-out
+        if: always()
+        run: |
+          D="proof/$RUN-$(date -u +%m%d-%H%M)"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin claude/library-proof-out && git checkout -q -B out origin/claude/library-proof-out || git checkout -q --orphan out
+          git rm -rq --cached . >/dev/null 2>&1 || true
+          mkdir -p "$D"; cp out/* "$D"/ 2>/dev/null || true
+          git add "$D"; git commit -qm "Library proof: film run $RUN ($TOPIC)" && git push -q origin out:claude/library-proof-out && echo "kept in $D"
