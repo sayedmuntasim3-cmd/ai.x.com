@@ -76,6 +76,21 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - 54 % of the pictured lines are things no photograph can show; the drawing plan for any script is BOSS 2's work.
 - **Not proven:** the names rule in a finished film; open: the Texas City line shows the Deepwater fire.
 
+## 25 Dec 2026, third Deepwater film (run 51698831831, code aadad1c5), #701 and #705 merged
+
+- 8.6 (7.99 without the four counted scores); before it 8.47 / 7.82. Hook 6 -> 8.6 (title at 23.9 s), thumbnail 7.8 -> 8.7, pictures 5.8 -> 6, animation 6, grade 7. Motion fell 8.2 -> 6. Not Ready.
+- Motion: one photograph without the `still` mark was joined up to 6.23 s against the limit of 6. The join now knows a photograph by its file.
+- Short number cards ("2 miles", 1 s) could be read for about 0.4 s. The build now shortens with the card, the way out is shorter and short words are larger. Seen on stills.
+- Three maps called "nothing drawn" were drawn: the check read them in mid-flight over open sea. A map is now read four fifths through. On this film's master the three are gone and the faint "2 miles" card is still caught, so cards drawn stays honest.
+- The last three are not yet seen on a film.
+
+## 25 Dec 2026, fourth Deepwater film (run 51779704511, voice 728, code c76b6a61 = #708 on main 9b2daa89)
+
+- 8.64 (8.07 without the four counted scores); before it 8.59 / 7.99. Animation 6 -> 8.2 (103 of 103 cards drawn, 39 % drawings). Pictures fell 6 -> 4.5, motion 6, grade 7, the rest the same. Not Ready.
+- Hook 8.6 on this film and on the one before it (not the same code).
+- Pictures: 165 distinct of 260 (before: 225 of 280). Not from #708: a replay of the plan gives 171 of 285 pictures with it and without it. On main 9be8f10b with #708 it is 171 of 283, so the newer picture work does not bring them back yet.
+- Motion: the plan keeps every still to 6 s. One 5 s clip had been joined up to 6.8 s, its file was too short, and a photograph took the whole 6.77 s. Next: a clip is never joined past its own length. One frozen stretch: maps and counted cards stand still once settled.
+
 ## 25 Dec 2026, second Deepwater film (run 51662354523, code 0c03095b), #699 merged
 
 - 8.47 (7.82 without the four counted scores); before it 7.89 / 6.99 and 7.94 / 7.02. Motion 6 -> 8.2, grade 3 -> 7, animation 5 -> 6, pictures 4.6 -> 5.8, thumbnail 8.7 -> 7.8. Hook still 6. Not Ready. The picture team's third join (#698) was not in it.
