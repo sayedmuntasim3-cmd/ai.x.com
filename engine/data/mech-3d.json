@@ -4487,7 +4487,7 @@
     "pile-foundation": {
       "title": "Piles under a tower",
       "steps": [
-        "Tower load",
+        "Foundation cutaway",
         "Raft distributes load",
         "Support piles",
         "Load reaches ground"
@@ -4525,7 +4525,7 @@
             0.6
           ],
           "material": "concrete",
-          "step": 1,
+          "step": 0,
           "label": "Concrete raft"
         },
         {
@@ -4559,7 +4559,7 @@
           ],
           "radius": 0.18,
           "material": "cyan",
-          "step": 2,
+          "step": 0,
           "label": "Piles"
         },
         {
@@ -4577,7 +4577,7 @@
           ],
           "radius": 0.18,
           "material": "cyan",
-          "step": 2
+          "step": 0
         },
         {
           "id": "p3",
@@ -4594,7 +4594,7 @@
           ],
           "radius": 0.18,
           "material": "cyan",
-          "step": 2
+          "step": 0
         },
         {
           "id": "p4",
@@ -4611,7 +4611,7 @@
           ],
           "radius": 0.18,
           "material": "cyan",
-          "step": 2
+          "step": 0
         }
       ],
       "flows": [

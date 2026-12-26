@@ -436,6 +436,7 @@ test("pile foundation cuts away the default slab so the buried supports stay vis
   assert.equal(s.proportions,"schematic");
   const piles=s.parts.filter(p=>/^p[1-4]$/.test(p.id));
   assert.equal(piles.length,4,"illustrative cutaway only, not an actual count");
+  assert.ok(s.parts.every(p=>p.step===0),"completed structure is present throughout; labels and load cues reveal, never a floating tower");
   for(const p of piles){
     assert.equal(p.from[2],-.6);
     assert.ok(p.to[2]<p.from[2]);
