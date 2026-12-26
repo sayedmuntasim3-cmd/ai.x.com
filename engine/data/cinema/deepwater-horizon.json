@@ -1,0 +1,13 @@
+{
+ "id": "deepwater-horizon",
+ "title": "Deepwater Horizon",
+ "sea": true,
+ "aliases": ["deepwater horizon", "macondo"],
+ "skies": ["qwantani_moonrise_puresky"],
+ "shots": [
+  {"id": "burning", "scene": "burning", "seconds": 6, "opens": true, "say": ["an oil rig in the gulf of mexico exploded"], "prewarm": 150,
+   "camera": [[0, 228, -262, 24, 0, 0, 62, 38], [6, 170, -272, 36, 4, 0, 72, 38]]},
+  {"id": "blowout", "scene": "blowout", "seconds": 6, "say": ["mud began shooting out", "mud began shooting"], "shake": [[0, 0], [4.3, 0], [4.45, 0.6], [6, 0.12]],
+   "camera": [[0, -5.5, -8.4, 36.4, 0.2, 0, 38.5, 20], [1.8, -6, -8.6, 36.2, 0, 0, 45, 18], [3.6, -6.4, -8.8, 36.6, 0.5, 0, 40.5, 19], [4.3, -8, -13, 37.5, 1.5, -1, 39.5, 20], [5.0, -15, -23, 40, 0.5, 0, 43, 22], [6, -26, -40, 45, 0, 0, 47, 24]]}
+ ]
+}
