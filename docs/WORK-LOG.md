@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+
 ## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
 Dials only for real readings; box/step cards replaced by pictures with at most two timed labels (8 sets a film); no figure twice in a row; at most 5 number cards. Dam and well drawings got ground, water and a moving consequence.
 Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.

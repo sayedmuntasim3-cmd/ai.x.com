@@ -1,3 +1,4 @@
+import { sectionFits, sectionAction } from "./sections.mjs";
 import {planExplanations,sectionKinds} from "./explanation-plan.mjs";
 import {directCamera} from "./direction.mjs";
 import { relation } from "./relations.mjs";
@@ -58,9 +59,18 @@ function candidate(v,captions) {
     if (word) composed.data.actionAt=word.start-v.start;
     return composed;
   }
-  if (distinctive.test(text) || /\bpiping\b/i.test(text)) {
+  if (/\bscoured\b/i.test(text) && /\bpiers?\b/i.test(text) || distinctive.test(text) || /\bpiping\b/i.test(text)) {
     const preset=mechanismPresetFor(text,{topic:v.filmTopic});
-    if (preset) return {template:"mechanism",preset,data:presetSpec(preset),signature:preset,...(presetSpec(preset).section?{cutaway:true}:{}),evidence:text.slice(0,160)};
+    if (preset) {
+      const data=presetSpec(preset);
+      if (data.section==="pier" || data.section==="shield") {
+        const action=sectionAction(data.section,text);
+        if (!action) return null;
+        const word=words.find(w=>String(w.text).toLowerCase()===action);
+        if (word) data.actionAt=word.start-v.start;
+      }
+      return {template:"mechanism",preset,data,signature:preset,...(data.section?{cutaway:true}:{}),evidence:text.slice(0,160)};
+    }
   }
   return engineering.test(text) || v.shotType==="diagram" ? {evidence:text.slice(0,160)} : null;
 }
@@ -105,9 +115,8 @@ export function planAnimations(t,level) {
     if (!g.data) { skip("unresolved"); continue; }
     // Two plain boxes and an arrow explain nothing: a picture of the thing always says more.
     if (v.url && /^(Vertical|Lateral) movement$/.test(g.data.title)) { skip("bare"); continue; }
-    // Every section preset is an earth dam's. A film that says it is about something else gets none of them.
     const built=t.structure??t.visualPlan?.structure;
-    if (built && built!=="earth-dam" && g.data.section) { skip("other structure"); continue; }
+    if (!sectionFits(g.data.section,built)) { skip("other structure"); continue; }
     // The same list the explanation pass reads: a preset or view named there is untrue for this structure.
     if ([g.preset,g.signature,g.data.sectionView].some(name=>name && t.visualPlan?.never?.includes(name))) { skip("untrue here"); continue; }
     if (g.cutaway ? keepsFromCutaway(v) : protectedShot(v) || (v.type==="card" && v.shotType==="diagram" && graphicFor(v)?.template!=="kinetic") || !(v.type==="card" || (v.type==="clip" && v.still && !v.title && !v.chip))) {

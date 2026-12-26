@@ -56,3 +56,18 @@ test("an oil well film: a line that says how the well holds or fails is drawn, a
   assert.deepEqual(draw("Macondo had already shown it was a difficult well."), []);
   assert.deepEqual(draw("The cement job was designed by Halliburton."), []);
 });
+
+
+test("only narrated excavation and pier erosion can replace a weak photograph", () => {
+  const draw = (line, topic, structure) => explainWeakShots(film(), {
+    topic, film:{ structure }, captions:[cap(44,48,line)],
+  }).video[1];
+  const bridge = "The river scoured the bed around the bridge pier.";
+  const tunnel = "The TBM conveyor moved spoil back from the cutterhead.";
+  assert.equal(draw(bridge, "Rail bridge", "bridge").graphic?.preset, "pier-scour");
+  assert.equal(draw(tunnel, "Metro tunnel", "tunnel").graphic?.preset, "shield-tbm");
+  for (const line of ["The crew inspected the TBM conveyor.", "The TBM conveyor could carry spoil back.", "The TBM shield moved. A conveyor carried spoil back.", "The TBM conveyor never carried spoil back."])
+    assert.equal(draw(line, "Metro tunnel", "tunnel").url, "b.jpg", line);
+  for (const line of ["They inspected the bridge for pier scour.", "The river might have scoured around the pier.", "Scour around the pier was ruled out.", "The bridge deck twisted. Or did it?", "The bridge deck did not twist."])
+    assert.equal(draw(line, "Rail bridge", "bridge").url, "b.jpg", line);
+});
