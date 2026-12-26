@@ -1227,7 +1227,14 @@ function rawMechanismPresetFor(text, o = {}) {
   if (/\b(nut|washer)\b/i.test(t)) return "rod-nut-pull";
   if (/\b(box beam|weld seam|two channels|welded)\b/i.test(t)) return "box-beam-weld";
   if (denied && /\b(internal erosion|overtopp?\w*|seep\w*|piping|scour\w*|cutterhead|tbm)\b/i.test(t)) return null;
-  if (!denied && /\b(internal erosion|piping|seep\w*|clay core|core of the dam|finding a path|path through the (?:dam|core))\b/i.test(t)) return "piping-tunnel";
+  // This section ends with soil leaving a widening channel. A wet spot or a
+  // path through a dam does not establish that, even when material is unknown.
+  if (/\b(internal erosion|piping|seep\w*|clay core|core of the dam|finding a path|path through the (?:dam|core))\b/i.test(t)) {
+    if (denied || /\b(cannot|could|might|may|would|if|prevent\w*|possible|potential|risk of|suspect\w*|ruled out|concrete|masonry|(?:steel|plastic|metal|copper|drainage|pvc) piping)\b|n['’]t\b|\?/i.test(t)) return null;
+    if (/\binternal erosion\b|\bpiping (?:through|inside|within|in) (?:the |an? )?(?:dam|core|embankment|soil|fill)\b/i.test(t)) return "piping-tunnel";
+    const loss = /\b(?:seepage|seeping water|water seeping(?: through (?:the )?(?:dam|core|soil|fill))?) (?:was |is |had )?(?:carr(?:ies|ied|ying)|wash(?:es|ed|ing)) (?:out |away )?(?:the )?(?:fine )?(?:soil|sand|silt|grains|particles)\b/i;
+    return loss.test(t) ? "piping-tunnel" : null;
+  }
   if (!denied && /\b(overtopp?(?:ed|ing|s)?|over the top|fish screen)\b/i.test(t)) return "overtopping";
   if (/\b(spillway|erosion|crater|weir|head cut)\b/i.test(t)) return "spillway-headcut";
   if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";

@@ -162,3 +162,27 @@ test("shield conveyor carries evenly spaced spoil toward the finished lining as 
     assert.ok(grains(t+.05).some(x=>Math.abs(xs[10]-x-.65)<1e-6));
   }
 });
+
+test("seepage alone does not establish a widening erosion channel, even without material metadata", () => {
+  const topic = "reservoir dam";
+  for (const line of [
+    "Clear water seeping through concrete is a dam doing what dams do.",
+    "The seepage had hardly changed.",
+    "Water was finding a path through the dam.",
+    "The seepage carried no soil away.",
+    "Engineers ruled out internal erosion.",
+    "Internal erosion was possible.",
+    "Filters prevent internal erosion.",
+    "The steel piping carried water out.",
+    "The crew installed steel piping through the dam.",
+    "The seepage was clear. A truck carried soil away.",
+  ]) {
+    assert.notEqual(mechanismPresetFor(line, { topic }), "piping-tunnel", line);
+    assert.notEqual(designFor(line, topic)?.preset, "piping-tunnel", line);
+  }
+  for (const line of ["Internal erosion.", "Piping through the core.", "Seepage carried soil away.", "Water seeping through the dam washed out fine sand."]) {
+    assert.equal(designFor(line, topic)?.preset, "piping-tunnel", line);
+    assert.notEqual(designFor(line, topic, { structure:"concrete" })?.preset, "piping-tunnel");
+    assert.notEqual(designFor(line, "rail bridge")?.preset, "piping-tunnel");
+  }
+});
