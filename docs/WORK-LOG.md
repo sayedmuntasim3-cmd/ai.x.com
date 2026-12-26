@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
+Dials only for real readings; box/step cards replaced by pictures with at most two timed labels (8 sets a film); no figure twice in a row; at most 5 number cards. Dam and well drawings got ground, water and a moving consequence.
+Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
+
 ## 26 Dec 2026, picture team: a stronger free judge for the opening (no Claude, no owner's computer)
 
 - The owner has no computer to run a model on. `render/third-judge.mjs` shows Groq's free qwen3.8-27b one picture and one line at a time: every picture of the first 3 minutes, then those the small judges refused, at most 50 a film. A wrong one (in the opening a weak one too) is changed for a real picture of the bank that the same judge calls right; otherwise it stays.

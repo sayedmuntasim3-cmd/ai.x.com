@@ -7,6 +7,7 @@
 //   links     who or what leads to what: one box to the next, or one box to several
 // Nothing here is measured unless the plan gives the number: a dial or a trace without figures says "Illustration".
 // Only motion-kit.mjs imports this file (it registers the templates); import them from there.
+import { ONPICTURE } from "./on-picture.mjs";
 import { esc } from "./templates.mjs";
 import { CHROME_CSS, TONE, cap4, chrome, kitPage } from "./motion-kit.mjs";
 
@@ -154,4 +155,4 @@ $$('.ar').forEach((g)=>{const i=+g.dataset.i,p=seg(t,at(i)-.4,at(i)+.15),q=g.dat
   },
 };
 
-export const ENGINEER_TEMPLATES = { gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS };
+export const ENGINEER_TEMPLATES = { gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE };
