@@ -14,6 +14,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - 6 moments of the Bureau of Reclamation's Hoover Dam film (public domain), marked as another dam: only for a line that names it. Start, middle and end of all 34 looked at.
 - Not proven: no bank build and no film with them yet; rebuild the St. Francis bank after the merge.
 
+## 26 Dec 2026, film 751 looked at: a clean-up ship wore "1 BENT PIPE" (branch `claude/adoring-hopper-fn9f79`)
+- **Seen:** the new full Deepwater film (run 51835145964) put its drawn-part thumbnail on a ship skimming oil a month later. The agency's caption tells the explosion in its second sentence, and `thumbRank` read that as the picture.
+- **Done:** `inThePicture()` in `render/thumb-pop.mjs` reads only the first sentence, and nothing after "following / after / near the site of". Test in `render/moments.test.mjs`.
+- **Measured on the film's own 14 moments:** old code gives the ship, new code gives the burning rig in all three; only the ship's rank changed.
+- **The film itself:** scorecard 8.5, refused by the release gate. Pictures 5.8: 42 of 200 under the relevance floor, 67 refused by the eyes and still on screen, moving footage 17.5 % (want 25). That belongs to the picture owner.
+
 ## 25 Dec 2026, the morning the dam broke, filmed shot by shot (branch `claude/pensive-hawking-gogriu`)
 
 - **Measured on the owner's Teton film (run 51775456023):** 49% stills, 20% moving footage, 28% cards that hardly move (change per quarter second 0.3, footage 5.8). Three stretches of 76 to 99 s had no moving picture at all: 10:39 (the leak itself, the tensest minute), 23:32, 25:17.
@@ -840,3 +846,16 @@ its own time (the middle of the years the voice says; Johnstown 1889 gets none) 
 "3D illustration". On the v5 scripts: Teton 5, Deepwater 2, Old River 1, St. Francis 1, Johnstown 0. The law's page is a made-up example, not a real act.
 Also: a report page now shows the whole sentence (741 read "Lawyers concluded the federal"). Seen as stills only; not yet in a film.
 All 16 Teton shots are in the bank; film 752 (run 51852643566) is the first with them and the new opening.
+
+## 26 Dec 2026: a reconstruction makes room for itself beside a title or a drawing
+Film 752's plan (run 51852643566) placed 14 of 17 3D shots; three gave way whole to a title or a diagram that overlapped them by a second, two of
+them in the first minute, and stock water stood there. `besideDesigned` (`render/visual-plan.mjs`) now starts them after the card, or a little early,
+and ends them before the next one. Replayed on 752's own plan with the five stored rooms: 3D in the first minute 19 s -> 34 s, in the whole film
+97 s -> 134 s. Not yet in a finished film.
+
+## 26 Dec 2026: five more rooms, for the stretches of talk with nothing moving
+Film 752's plan has nine stretches of 27-67 s with no moving picture; they are the court case, the phone call, the busy lines and the radio station, the
+hearings and the geologists. New scenes in `render/cinema/rooms.py` for exactly those lines: `court` (gavel and case file), `phone` (rings on a table at
+night, 1930-1995), `radio` (transceiver and microphone), `witness` (the microphone, the empty bench behind), `cores` (drilled rock, whole to broken).
+A room whose first line is taken now stands on a later line that says the same. On the v5 scripts: Teton 10 rooms (was 5), Deepwater 3, St. Francis 3,
+Old River 1, Johnstown 0. Stills looked at; the clips are being filmed and are stored only after they are watched in motion.
