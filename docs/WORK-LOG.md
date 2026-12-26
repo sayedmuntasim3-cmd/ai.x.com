@@ -2,6 +2,18 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, picture team: true film of the years before the St. Francis failure (PR #730)
+
+- Every clip of the bank was from after the failure, so lines about the city and the building got stock or the same photograph again.
+- 14 moments added, each looked at (start, middle, end): Los Angeles 1916 and concrete work there 1920 (Ford films), a Sierra power house and power lines 1922 (Department of Agriculture). None shows the dam, and no record says so (`place` in `topic-clips.mjs`).
+- Left out as too dark: the 1916 skyline and street from above. Not yet seen in a film.
+
+## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
+
+- 1928 newsreel: 19 moments of about 5 s became 28, most of them longer. Two rows showed the wrong thing under their words ("car" showed houses, "store" showed the car): fixed. The film's first four minutes are a staged version of the collapse and are not used.
+- 6 moments of the Bureau of Reclamation's Hoover Dam film (public domain), marked as another dam: only for a line that names it. Start, middle and end of all 34 looked at.
+- Not proven: no bank build and no film with them yet; rebuild the St. Francis bank after the merge.
+
 ## 26 Dec 2026, film 751 looked at: a clean-up ship wore "1 BENT PIPE" (branch `claude/adoring-hopper-fn9f79`)
 - **Seen:** the new full Deepwater film (run 51835145964) put its drawn-part thumbnail on a ship skimming oil a month later. The agency's caption tells the explosion in its second sentence, and `thumbRank` read that as the picture.
 - **Done:** `inThePicture()` in `render/thumb-pop.mjs` reads only the first sentence, and nothing after "following / after / near the site of". Test in `render/moments.test.mjs`.

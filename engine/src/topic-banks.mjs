@@ -442,7 +442,9 @@ export const BANK_TOPICS = Object.freeze([
     year: "1928",
     place: "San Francisquito Canyon, California",
     // Its live bank of 23 Dec 2026 held 269 files: "San Francisquito" plants, Saint Francis schools, streets of Seoul. 49 were its own.
-    mustSay: ["st. francis dam", "st francis dam", "saint francis dam", "st. francis abutment", "francisquito canyon", "william mulholland", "los angeles aqueduct", "santa paula, calif", "santa clara river, calif", "santa clara valley", "owens river", "owens valley", "owens lake"],
+    // Another dam: its pictures stand only in a film, and under a line, that names it.
+    others: ["Hoover Dam"],
+    mustSay: ["st. francis dam", "st francis dam", "saint francis dam", "st. francis abutment", "francisquito canyon", "william mulholland", "los angeles aqueduct", "santa paula, calif", "santa clara river, calif", "santa clara valley", "owens river", "owens valley", "owens lake", "hoover dam, then called boulder dam", "film made by the ford motor company in 19", "film made by the u.s. department of agriculture in 1922"],
     // Seen in the trial sheet of 24 Dec: the 1940s Manzanar camp, a cinder cone, a reservoir with cows, Edison's Big Creek plant, moraines.
     refuse: ["enlistment", "manzanar", "relocation center", "fossil falls", "cinder cone", "crowley lake", "edison, calif", "glacial",
       // 25 Dec, live sheet: a modern subdivision, a view from the space station, another reservoir, and 10 of 48 were construction

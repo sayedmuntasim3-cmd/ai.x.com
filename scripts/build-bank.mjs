@@ -822,9 +822,9 @@ export async function figureAssets(topic, work, stats) {
  */
 export function clipAssets(topic) {
   return clipRows(topic).map(([id, fileUrl, page, year, at, seconds, title, caption, credit, from]) => ({
-    id, topic: topic.id, kind: "footage", title, caption, categories: [topic.title, from?.category ?? "U.S. Coast Guard"], credit, creator: credit,
-    licence: from?.licence ?? "PUBLIC-DOMAIN", licenceUrl: page, source: from?.source ?? "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds,
-    year, place: topic.place ?? "", keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30),
+    id, topic: topic.id, kind: "footage", title, caption, categories: [...(from?.elsewhere || from?.place ? [] : [topic.title]), from?.category ?? "U.S. Coast Guard"], credit, creator: credit,
+    licence: from?.licence ?? "PUBLIC-DOMAIN", licenceUrl: page, source: from?.source ?? "dvids", sourceUrl: `${page}#t=${at}`, fileUrl, excerptAt: at, excerptSeconds: seconds, ...(from?.keep ? { excerptKeep: from.keep } : {}),
+    year, place: from?.place ?? (from?.elsewhere ? "" : topic.place ?? ""), keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((/** @type {string} */ w) => w.length > 3))].slice(0, 30),
     names: [], bankTrusted: true, archiveSmall: false,
   }));
 }
@@ -1352,7 +1352,7 @@ export async function fetchExcerpt(asset, dir, stats) {
       const at = Math.max(askedAt || sceneAt || skip, 0);
       await run(process.env.FFMPEG_PATH || "ffmpeg", [
         "-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", raw, "-t", String(seconds),
-        "-vf", size.height < 720 ? "yadif=deint=interlaced" : "scale=-2:720", "-c:v", "libx264", "-preset", "veryfast", "-crf", remote ? "23" : size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
+        "-vf", `${asset.excerptKeep ? `crop=iw*${asset.excerptKeep}:ih*${asset.excerptKeep},` : ""}${size.height < 720 ? "yadif=deint=interlaced,scale=trunc(iw/2)*2:trunc(ih/2)*2" : "scale=-2:720"}`, "-c:v", "libx264", "-preset", "veryfast", "-crf", remote ? "23" : size.height < 720 ? "18" : "27", "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", out,
       ], { timeout: 240_000, maxBuffer: 8 * 1024 * 1024 });
       if (!hand) await rm(raw, { force: true });
       const buf = await readFile(out);
