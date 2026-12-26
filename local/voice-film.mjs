@@ -56,6 +56,7 @@ import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
 import { pickTeaser, withTeaser, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
+import { opensOnItsEvent } from "../engine/src/own-opening.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
 import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../engine/src/quran-meaning.mjs";
@@ -74,7 +75,7 @@ import { packFileFor, packProvider, packSlugForNarration, topicPackForQuery } fr
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
 import { bankLinesRun } from "./bank-lines.mjs";
-import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
+import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankClipList, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
@@ -85,6 +86,7 @@ import { eventProfile, researchReport, reportLine } from "../engine/src/archive-
 import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
+import { askBrain, drawingLine, planDrawings } from "./draw-plan.mjs";
 import { aiCandidates, knownLook, vetPool } from "../engine/src/ai-pool.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
 import { ownBrainFromEnv, withOwnBrain } from "./own-brain.mjs";
@@ -985,6 +987,7 @@ export async function pictures(o) {
         const script = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
         const list = bankFillList(assets, bt.id, script);
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
+        await writeFile(join(o.out, "topic-clips.json"), JSON.stringify(bankClipList(assets, bt.id), null, 1));
         // W13: the owner's AI illustrations, kept apart (tagged, never archive): the photo-poor strategy may use them as "Illustration" (engine/src/photo-poor.mjs).
         // The pool is the topic's own AI pictures, never another topic's; each is looked at once by the free eyes and kept only if it
         // shows an engineering-disaster scene (engine/src/ai-pool.mjs). No eyes (no Groq key): no AI picture is used.
@@ -1517,7 +1520,8 @@ async function main() {
       if (!understanding.ok) process.exit(1);
     }
     // W16: the cold-open teaser (the owner's own strongest sentence first). A narration only; `--teaser off` leaves the film as recorded.
-    if (args.teaser !== "off" && understanding.kind !== "quran" && step2.words?.length) {
+    // A recording that tells its event in its first seconds keeps its own opening (own-opening.mjs).
+    if (args.teaser !== "off" && understanding.kind !== "quran" && step2.words?.length && !opensOnItsEvent(step2.words)) {
       const current = mastered ?? voicePath;
       const secs = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", current])).stdout) || step1.report.durationSeconds;
       const tz = await teaserRecording({ out, audio: current, words: step2.words, totalSeconds: secs });
@@ -1555,6 +1559,16 @@ async function main() {
       process.exit(4);
     }
     for (const m of step4.messages) console.log("- " + lineOf(m, lang));
+    // No plan written by hand: a free large brain plans the box drawings from the voice itself (draw-plan.mjs). Without one the film has
+    // the drawings of its spoken numbers only (render/said-drawings.mjs). It never stops a film.
+    if (vb.model && understanding.kind !== "quran" && !existsSync(join(out, "visual-plan.json"))) {
+      try {
+        const plan = await planDrawings((step2.words ?? []).map((/** @type {any} */ w) => String(w.text ?? w.word ?? "")).join(" "), askBrain(vb.model));
+        for (const k of plan.kept) console.log(`- Drawing planned: ${drawingLine(k)}`);
+        console.log(`- Drawings planned from the voice: ${plan.moments.length} (${plan.refused.length} refused)`);
+        if (plan.moments.length) await writeFile(join(out, "visual-plan.json"), JSON.stringify({ moments: plan.moments }, null, 1));
+      } catch (e) { console.log(`- No drawings planned from the voice: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
+    }
     for (const p of [...step4.problems, ...step4.gaps]) console.log("! " + p);
     // What the free brain cost this film (measured, so a 40-minute film's need is known against the daily limits).
     const calls = /** @type {any} */ (vb.model)?.calls;

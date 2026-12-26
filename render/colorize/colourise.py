@@ -59,6 +59,41 @@ def greyness(bgr):
     return spread, page
 
 
+# The model paints bare rock pink and purple. Measured 26 Dec 2026 on the 90 coloured pictures of the Teton film (voice 752): pink or
+# purple over 11 to 80 % of the frame in the 12 spoiled ones, all rock; 8 % at most in the 78 good ones.
+PINK_SHARE = 0.10
+PINK_CHROMA = 22.0
+
+
+def _pinkness(lab):
+    """1 where a colour's hue is purple to pink, falling to 0 over 25 degrees at both ends."""
+    hue = np.degrees(np.arctan2(lab[:, :, 2], lab[:, :, 1])) % 360
+    off = np.maximum(np.maximum(285 - hue, 0) * (hue > 180), np.maximum(hue - 25, 0) * (hue <= 180))
+    return np.clip(1 - off / 25.0, 0, 1)
+
+
+def pink_share(bgr):
+    """How much of the picture is strongly pink or purple."""
+    h, w = bgr.shape[:2]
+    small = cv2.resize(bgr, (256, max(1, int(256 * h / w))), interpolation=cv2.INTER_AREA)
+    lab = cv2.cvtColor(small.astype(np.float32) / 255.0, cv2.COLOR_BGR2Lab)
+    chroma, hue = np.hypot(lab[:, :, 1], lab[:, :, 2]), np.degrees(np.arctan2(lab[:, :, 2], lab[:, :, 1])) % 360
+    return float(np.mean((chroma > PINK_CHROMA) & ((hue > 290) | (hue < 20))))
+
+
+def calm_pink(bgr):
+    """Pink and purple become the faint warm grey of stone. What is left of the other colours is held back, or the orange
+    patches between the pink ones glow like fire. All brightness stays."""
+    lab = cv2.cvtColor(bgr.astype(np.float32) / 255.0, cv2.COLOR_BGR2Lab)
+    k = cv2.GaussianBlur(_pinkness(lab).astype(np.float32), (0, 0), max(bgr.shape[:2]) / 400.0)
+    lab[:, :, 1] = lab[:, :, 1] * (1 - k) + k * 1.5
+    lab[:, :, 2] = lab[:, :, 2] * (1 - k) + k * 6.0
+    chroma = np.hypot(lab[:, :, 1], lab[:, :, 2])
+    held = np.where(chroma > 16, 16 + (chroma - 16) * 0.45, chroma) / np.maximum(chroma, 1e-3)
+    lab[:, :, 1:] *= held[:, :, None]
+    return (np.clip(cv2.cvtColor(lab, cv2.COLOR_Lab2BGR), 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
 def ensure_code(home):
     code = os.path.join(home, f"ddcolor-{DDCOLOR_COMMIT[:12]}")
     if not os.path.isdir(os.path.join(code, "ddcolor")):
@@ -108,6 +143,7 @@ def main():
     ap.add_argument("--jobs")
     ap.add_argument("--out")
     ap.add_argument("--grey")
+    ap.add_argument("--pink", help="print a coloured picture's pink share; with --out, write the calmed picture there")
     ap.add_argument("--home", default=os.path.expanduser("~/.cache/zupona/colourise"))
     ap.add_argument("--budget", type=float, default=1200.0, help="seconds for all pictures")
     args = ap.parse_args()
@@ -116,6 +152,14 @@ def main():
         img = cv2.imread(args.grey, cv2.IMREAD_COLOR)
         s, p = greyness(img)
         print(json.dumps({"spread": round(s, 2), "page": round(p, 2), "grey": s < GREY_SPREAD and print_tint(img)}))
+        return
+
+    if args.pink:
+        img = cv2.imread(args.pink, cv2.IMREAD_COLOR)
+        share = pink_share(img)
+        if args.out:
+            cv2.imwrite(args.out, calm_pink(img) if share > PINK_SHARE else img, [cv2.IMWRITE_JPEG_QUALITY, 93])
+        print(json.dumps({"pink": round(share, 3), "calmed": share > PINK_SHARE}))
         return
 
     jobs = json.load(open(args.jobs))
@@ -159,6 +203,10 @@ def main():
         ts = time.time()
         try:
             out = pipe.process(img)
+            pink = pink_share(out)
+            if pink > PINK_SHARE:
+                out = calm_pink(out)
+                r["pink"] = round(pink, 2)
             os.makedirs(os.path.dirname(os.path.abspath(j["dst"])), exist_ok=True)
             tmp = j["dst"] + ".tmp.jpg"
             cv2.imwrite(tmp, out, [cv2.IMWRITE_JPEG_QUALITY, 93])

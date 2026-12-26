@@ -17,6 +17,7 @@ import { light } from "./direction.mjs";
 import { machine, machineKinds } from "./machines.mjs";
 import { reconstruction, breach } from "./reconstruction.mjs";
 import { sectionFrame } from "./sections.mjs";
+import { GROUND_DEFS, GROUND_JS, groundLook, groundSvg, isDamOrWell, linePoints } from "./ground-look.mjs";
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
 import { coastReach, countryNear, mapSvg, projectPoint } from "../maps.mjs";
@@ -133,10 +134,10 @@ export function normMechanism(d) {
 }
 
 /** @param {ReturnType<typeof normMechanism>["parts"][number]} p */
-function partSvg(p) {
+function partSvg(p, tex = null) {
   const col = TONE[p.tone] ?? TONE.steel;
   const sw = p.w ?? (p.kind === "path" || p.kind === "line" || p.kind === "arrow" ? 0.7 : 0.5);
-  const attrs = `class="p" pathLength="1" data-step="${p.step}" data-col="${col}" data-fill="${p.fill ?? (p.kind === "rect" || p.kind === "circle" || p.kind === "poly" ? 0.22 : 0)}"${p.failAt !== undefined ? ` data-fail="${p.failAt}"` : ""}${p.reveal ? ` data-rev="${p.reveal}"` : ""}${p.to ? ` data-d0="${esc(p.d)}" data-d1="${esc(p.to.d)}" data-mstep="${p.to.step}"` : ""} style="stroke:${col};fill:${col};fill-opacity:0;stroke-width:${sw};stroke-dasharray:1 1.02;stroke-dashoffset:1;stroke-linejoin:round;stroke-linecap:butt;vector-effect:none"`;
+  const attrs = `class="p" pathLength="1" data-step="${p.step}" data-col="${col}" data-fill="${tex ? 0.94 : p.fill ?? (p.kind === "rect" || p.kind === "circle" || p.kind === "poly" ? 0.22 : 0)}"${p.failAt !== undefined ? ` data-fail="${p.failAt}"` : ""}${p.reveal ? ` data-rev="${p.reveal}"` : ""}${p.to ? ` data-d0="${esc(p.d)}" data-d1="${esc(p.to.d)}" data-mstep="${p.to.step}"` : ""} style="stroke:${col};fill:${tex ? `url(#gl-${tex})` : col};fill-opacity:0;stroke-width:${sw};stroke-dasharray:1 1.02;stroke-dashoffset:1;stroke-linejoin:round;stroke-linecap:butt;vector-effect:none"`;
   let el = "";
   if (p.kind === "path") el = `<path ${attrs} d="${esc(p.d)}"/>`;
   else if (p.kind === "rect") el = `<rect ${attrs} x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}"/>`;
@@ -154,7 +155,7 @@ function partSvg(p) {
 
 // ---------------------------------------------------------------------------------------------- label geometry
 
-/** The label type of a mechanism drawing (`.dg text.l`): 3.1 px in the 160 x 90 box, weight 800. */
+/** The label type of a mechanism drawing (`.dg text.l`): 3.1 px in the 160 x 90 box, the floor; `fittedLabelSize` sets it larger where there is room, weight 800. */
 export const MECH_LABEL_SIZE = 3.1;
 /** The label's own stroke (`stroke-width:1.1px`, paint-order stroke): each side of a box grows by half of it. */
 export const MECH_LABEL_STROKE = 1.1;
@@ -191,8 +192,8 @@ export function labelWidth(text, size = MECH_LABEL_SIZE) {
  * The four edges of a label anchored at (x, y) in the drawing's own units: start, middle or end.
  * @param {{ text: string, x: number, y: number, anchor?: "start" | "middle" | "end" }} label
  */
-export function labelBoxOf(label) {
-  const size = MECH_LABEL_SIZE, pad = MECH_LABEL_STROKE / 2;
+export function labelBoxOf(label, size = MECH_LABEL_SIZE) {
+  const pad = MECH_LABEL_STROKE / 2;
   const w = labelWidth(label.text, size);
   const left = label.anchor === "end" ? label.x - w : label.anchor === "middle" ? label.x - w / 2 : label.x;
   return { left: left - pad, top: label.y - 0.78 * size - pad, right: left + w + pad, bottom: label.y + 0.26 * size + pad };
@@ -395,7 +396,43 @@ function mechSvg(m) {
     return `<mask id="mk${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="90"><path class="mk" data-step="${fl.step}" pathLength="1" d="${esc(fl.d)}" style="stroke:#fff;stroke-width:${(fl.w ?? 0.7) * 3};fill:none;stroke-dasharray:1 1.02;stroke-dashoffset:1"/></mask>`
       + `<path class="fl" data-step="${fl.step}" data-speed="${fl.speed}" data-col="${col}"${fl.failAt !== undefined ? ` data-fail="${fl.failAt}"` : ""} pathLength="1" mask="url(#mk${i})" d="${esc(fl.d)}" style="stroke:${col};stroke-width:${fl.w ?? 0.7};fill:none;stroke-dasharray:.016 .026;stroke-linecap:round;opacity:0"/>`;
   }).join("");
-  return `<svg class="dg" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.section ? '<g class="section"></g>' : ""}${m.parts.map(partSvg).join("")}${flows}</svg>`;
+  return `<svg class="dg" style="--ls:${m.section || !isDamOrWell(m) ? MECH_LABEL_SIZE : fittedLabelSize(m)}px" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.section ? `<g class="section"></g>${m.parts.map((p) => partSvg(p)).join("")}` : grounded(m)}${flows}</svg>`;
+}
+
+/**
+ * The largest label type a drawing has room for (the phone floor is 4.5 % of the height): no two labels touching and none
+ * toward the edges or under the drawing's title. A crowded drawing keeps the floor size.
+ * @param {{ parts: any[] }} m
+ */
+export function fittedLabelSize(m) {
+  const labels = m.parts.map((p) => p.label).filter((l) => l && String(l.text ?? "").trim());
+  // A part that reshapes or shakes would carry its label into another: those keep the floor.
+  if (m.parts.some((p) => p.to || p.failAt !== undefined)) return MECH_LABEL_SIZE;
+  // Points along every drawn line: a larger label may not land where a line runs.
+  const ink = m.parts.flatMap((p) => { const q = linePoints(p); return q.flatMap(([x, y], i) => (i ? Array.from({ length: 21 }, (_, k) => [q[i - 1][0] + ((x - q[i - 1][0]) * k) / 20, q[i - 1][1] + ((y - q[i - 1][1]) * k) / 20]) : [])); });
+  return [4.4, 3.9, 3.5].find((size) => {
+    const b = labels.map((l) => labelBoxOf(l, size));
+    return !b.some((a) => ink.some(([x, y]) => x > a.left - 1 && x < a.right + 1 && y > a.top - 1 && y < a.bottom + 1)) && b.every((a, i) => a.left >= 8 && a.right <= 152 && a.top >= 10 && a.bottom <= 82 && b.every((c, j) => j <= i || a.right + 3 <= c.left || c.right + 3 <= a.left || a.bottom + 3 <= c.top || c.bottom + 3 <= a.top));
+  }) ?? MECH_LABEL_SIZE;
+}
+
+/** The parts of a flat drawing on their ground, with their materials and what keeps moving (ground-look.mjs). @param {ReturnType<typeof normMechanism>} m */
+function grounded(m) {
+  const look = groundLook(m);
+  const parts = m.parts.map((p, i) => {
+    let svg = partSvg(p, look.tex[i]);
+    const move = look.moves[i];
+    if (move) svg = `<g class="gl-go" data-step="${look.from}" data-dx="${move.dx}" data-dy="${move.dy}" data-turn="${move.turn}">${svg}</g>`;
+    // A force arrow keeps pushing once it is drawn, so no drawing ends as a still.
+    if (p.kind === "arrow") { const x = (p.x2 ?? 0) - (p.x1 ?? 0), y = (p.y2 ?? 0) - (p.y1 ?? 0), n = Math.hypot(x, y) || 1; const cut = svg.indexOf('<text class="l"'), at = cut < 0 ? svg.length : cut; svg = `<g class="gl-push" data-step="${p.step}" data-ux="${r2(x / n)}" data-uy="${r2(y / n)}">${svg.slice(0, at)}</g>${svg.slice(at)}`; }
+    return svg;
+  }).join("");
+  const waves = look.waves.map((v) => `<path class="gl-wave" data-step="${v.step}" data-x0="${v.x0}" data-x1="${v.x1}" data-y="${v.y}" d="" fill="none" stroke="#bff3ff" stroke-width=".8" style="opacity:0"/>`).join("");
+  const runs = look.streams.map((i) => { const p = m.parts[i], d = p.kind === "path" ? p.d : p.kind === "line" || p.kind === "arrow" ? `M${p.x1} ${p.y1}L${p.x2} ${p.y2}` : ""; return d ? `<path class="gl-run" data-step="${p.step}" d="${esc(d)}" fill="none" stroke="#d9fbff" stroke-width=".55" stroke-linecap="round" style="stroke-dasharray:1.6 3.4;opacity:0"/>` : ""; }).join("");
+  // No ground where a label would stand on its edge or its lines: the words keep a clean field.
+  const foot = Math.min(m.dy + 82, (look.ground ?? 0) + 12), size = fittedLabelSize(m);
+  const ground = look.ground !== null && m.parts.every((p) => !p.label || !String(p.label.text ?? "").trim() || labelBoxOf(p.label, size).bottom < look.ground - 1 || labelBoxOf(p.label, size).top > foot + 1) ? look.ground : null;
+  return `${GROUND_DEFS}${ground === null ? "" : groundSvg(ground, foot)}${parts}${waves}${runs}`;
 }
 
 /** The page JS that draws one pane (a drawing's parts, flows, arrows, labels and captions) at time `t`. */
@@ -504,7 +541,7 @@ export const MECHANISM = {
       css: `${CHROME_CSS}
 ${f.bar ? inBars(f.bar) : d.inset ? ".dA{position:absolute;left:0;right:0;top:15%;bottom:19%}" : ""}
 .dg{position:absolute;inset:0;width:100%;height:100%}
-.dg text.l{font:800 3.1px var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
+.dg text.l{font:800 var(--ls,${MECH_LABEL_SIZE}px) var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
 .cap{position:absolute;left:6.65%;bottom:9.5%;font:800 5.4em var(--display);color:#EEF0EA;opacity:0;letter-spacing:-.01em;text-shadow:0 .08em .5em rgba(0,0,0,.6)}
 .pips{position:absolute;left:6.65%;bottom:6.5%;display:flex;gap:.7em}.pips b{width:3.2em;height:.4em;background:rgba(238,240,234,.2);border-radius:.2em}
 .fz{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:88%;top:12%;text-align:center;font:800 4.6em var(--display);letter-spacing:.02em;color:${TONE.red};text-shadow:0 .08em .6em rgba(0,0,0,.85);opacity:0}`,
@@ -522,6 +559,7 @@ ${DRAW_JS}
 const N=D.n,intro=D.section?Math.min(.35,T*.06):.5,tail=D.section?Math.min(.55,T*.09):.8,w=(T-intro-tail)/N;
 ${m.section ? `$('.section').innerHTML=(${sectionFrame.toString()})(D.section,(t-intro)/w,t);` : ""}
 drawPane('.dA',T,N,intro,tail);
+${GROUND_JS}
 $$('.cap').forEach((e)=>{const i=+e.dataset.i,fade=Math.min(.1,w*.2),a=intro+i*w+fade;const inn=ease('out',seg(t,a,a+Math.min(.45,w*.5))),out=i<N-1?seg(t,intro+(i+1)*w-fade,intro+(i+1)*w+fade):0;e.style.opacity=String(inn*(1-out));e.style.transform='translateY('+(.5*(1-inn))+'em)';});
 $$('.pips b').forEach((e)=>{const i=+e.dataset.i;e.style.background=t>=intro+i*w?'${TONE.orange}':'rgba(238,240,234,.2)';});
 const fo=ease('inOut',seg(t,T-.35,T));$('.dg').style.opacity=String(1-fo*.0);

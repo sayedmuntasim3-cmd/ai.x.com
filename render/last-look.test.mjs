@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyLooks, refusedLines, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { sameTitle, applyLooks, refusedLines, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { critique } from "./critic.mjs";
 import { failingShots, SHOT_CODES } from "./autofix.mjs";
@@ -93,7 +93,8 @@ test("a second judge, when given, judges with the shot's record title instead of
 test("T19: a swapped picture carries or drops the Illustration label with it", () => {
   const v = { id: "1-1", url: "https://x/owner-ai-1.jpg", ai: true, aiGenerated: true, chip: "Illustration" };
   swap(v, { url: "https://x/real.jpg", credit: "USGS" });
-  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [undefined, undefined, "USGS"]);
+  // Screen credits off (the default): the real picture carries no label and no source name on screen.
+  assert.deepEqual([v.ai, v.aiGenerated, v.chip], [undefined, undefined, ""]);
   swap(v, fromBank([{ still: true, url: "https://x/gen.jpg", title: "broken levee", ai: true }], "the levee broke", new Set())[0]);
   assert.deepEqual([v.ai, v.aiGenerated, v.chip], [true, true, "Illustration"]);
   // By address (a spare carries no flag), by the file's name, and off again when the shot turns into a card.
@@ -105,4 +106,11 @@ test("T19: a swapped picture carries or drops the Illustration label with it", (
   const dated = { chip: "1928" };
   moveAiLabel(dated, { url: "https://x/real.jpg" });
   assert.equal(dated.chip, "1928");
+});
+
+test("another crop of a photograph already on screen is not a new picture", () => {
+  const shown = ["Deepwater Horizon offshore drilling unit on fire 2010", "Oil slick 1 (4930657312)"];
+  assert.equal(sameTitle("Deepwater Horizon offshore drilling unit on fire 2010 (cropped 3 to 2)", shown), true);
+  assert.equal(sameTitle("Oil slick 2 (4930657644)", shown), false);
+  assert.equal(sameTitle("Smoke over the burning Deepwater Horizon", shown), false);
 });

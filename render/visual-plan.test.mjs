@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
-import { applyVisualPlan, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
+import { applyVisualPlan, keepSceneCuts, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
+import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
 // The script writes its numbers out for the voice: "ninety-six million", "nine forty-one", "half past nine" are 96, 9:41 and 9:30 on a drawing.
@@ -154,4 +155,56 @@ test("a drawing never covers the film's title card (Deepwater 51599706635 lost i
   const { video: out, placed } = applyVisualPlan(video, { moments: [{ at: 24.4, quote: "eleven people", seconds: 5, graphic: { template: "people", data: { value: 11 } } }] }, { captions: [] });
   assert.equal(placed.length, 0);
   assert.equal(out.some((v) => v.shotType === "title"), true);
+});
+
+test("the editor's transition into a scene stays when a drawing takes the scene's first shot or runs over its start", () => {
+  const words = "one two three four five six seven eight nine ten".split(" ").map((text, i) => ({ text, start: 60 + i, end: 60.8 + i }));
+  const video = Array.from({ length: 20 }, (_, i) => ({ id: `S${i}-1`, scene: `S${i}`, type: "clip", url: "u", start: i * 6, end: i * 6 + 6, frames: 180, motion: "none", ...([10, 11].includes(i) ? { transition: i === 10 ? "whip" : "zoom" } : {}) }));
+  const into = (/** @type {any[]} */ v, /** @type {string} */ scene) => v.find((x) => x.scene === scene)?.transition;
+  const plan = (/** @type {string} */ quote, /** @type {any[]} */ v = video) => applyVisualPlan(v, { moments: [{ quote, seconds: 7, graphic: { template: "links", data: { from: "A", to: ["B"] } } }] }, { captions: [{ words }] });
+  const start = plan("one two three four");
+  assert.equal(start.placed.length, 1);
+  assert.equal(start.video.find((v) => v.visualPlan).transition, "whip");
+  assert.equal(into(start.video, "S11"), "zoom");
+  const flashes = video.map((v, i) => (i === 11 || i === 12 ? { ...v, transition: "flash" } : v));
+  const r = plan("one two three four", flashes).video.filter((v) => v.transition === "flash");
+  assert.ok(r.every((v, i) => i === 0 || v.start - r[i - 1].start >= 10 || v.start === 72), "no flash is moved next to another");
+});
+
+test("a weak first picture given to the shot before leaves its transition to the scene's next shot", () => {
+  const was = [
+    { id: "A-1", scene: "A", type: "clip", url: "a", start: 40, end: 43, frames: 90, relevance: 0.5 },
+    { id: "B-1", scene: "B", type: "clip", url: "b", start: 43, end: 45, frames: 60, relevance: 0.1, transition: "whip" },
+    { id: "B-2", scene: "B", type: "clip", url: "c", start: 45, end: 49, frames: 120, relevance: 0.5 },
+  ];
+  const { video } = joinWeakShots(was);
+  assert.deepEqual(video.map((v) => v.id), ["A-1", "B-2"]);
+  keepSceneCuts(was, video);
+  assert.equal(video[1].transition, "whip");
+});
+
+test("a reconstruction stands beside a title or a drawing it would run into, instead of being dropped (film 752)", () => {
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ end, /** @type {any} */ more = {}) => ({ id, scene: id, type: "clip", url: id, start, end, frames: Math.round((end - start) * 30), ...more });
+  const video = [shot("open", 0, 4.9, { visualPlan: true, graphic: { template: "mechanism", data: { cinema: {} } } }), shot("stock", 4.9, 10.8), shot("drawing", 10.8, 13.1, { type: "card", graphic: { template: "mechanism", data: {} } }),
+    shot("a", 13.1, 22), shot("b", 22, 29.7), shot("title", 29.7, 33.2, { type: "card", shotType: "title", chapterTitle: true }), shot("c", 33.2, 41), shot("d", 41, 50)];
+  const cinema = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds) => ({ at, quote: id, seconds, graphic: { template: "mechanism", data: { title: "", steps: [""], cinema: { shot: id, url: "u", seconds } } } });
+  const r = applyVisualPlan(video, { moments: [cinema("low", 5.5, 7), cinema("rock", 26.5, 5), cinema("tall", 30, 7)] }, { fps: 30 });
+  assert.deepEqual(r.left, []);
+  const at = Object.fromEntries(r.video.filter((v) => v.graphic?.data?.cinema?.shot).map((v) => [v.graphic.data.cinema.shot, [v.start, v.end]]));
+  assert.ok(at.low[1] <= 10.8 && at.low[1] - at.low[0] >= 4.5, JSON.stringify(at));
+  assert.ok(at.rock[1] <= 29.7 + 1e-6 && at.rock[1] - at.rock[0] >= 4.5 - 1e-6 && at.rock[0] >= 24, JSON.stringify(at));
+  assert.ok(Math.abs(at.tall[0] - 33.2) < 1e-6, JSON.stringify(at));
+  assert.ok(r.video.some((v) => v.id === "title" && v.end - v.start > 3.4) && r.video.some((v) => v.id === "drawing"));
+  assert.equal(r.video.reduce((n, v) => n + v.frames, 0), 1500);
+  // Where there is no room at all it still gives way.
+  assert.equal(applyVisualPlan([shot("x", 0, 20, { visualPlan: true }), shot("y", 20, 22), shot("z", 22, 40, { visualPlan: true })], { moments: [cinema("low", 21, 6)] }, { fps: 30 }).left[0].why, "another designed shot there");
+});
+
+test("a reconstruction keeps to its own length and leaves the picture under it time to be seen", () => {
+  const video = [{ id: "a", type: "clip", url: "a", start: 0, end: 10, frames: 300 }, { id: "b", type: "clip", url: "b", start: 10, end: 16.6, frames: 198 }, { id: "c", type: "clip", url: "c", start: 16.6, end: 30, frames: 402 }];
+  const r = applyVisualPlan(video, { moments: [{ at: 10, quote: "it broke", seconds: 6, graphic: { template: "mechanism", data: { title: "", steps: [""], cinema: { shot: "fall", url: "u", seconds: 6 } } } }] }, { fps: 30 });
+  const i = r.video.findIndex((v) => v.graphic?.data?.cinema), v = r.video[i], next = r.video[i + 1];
+  assert.ok(v.end - v.start <= 6 && v.end - v.start >= 4.5, `${v.end - v.start}`);
+  assert.ok(next.end - next.start >= 1.2 - 1e-6, `${next.end - next.start}`);
+  assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 900);
 });

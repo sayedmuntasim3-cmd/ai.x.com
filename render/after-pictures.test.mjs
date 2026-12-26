@@ -51,3 +51,15 @@ test("a general picture stands only where the scene names what it shows", () => 
   assert.deepEqual(r.changed.map((c) => `${c.id} ${c.kind}`), ["B general"]);
   assert.equal(video[2].sourceTitle, "drill bit, close");
 });
+
+test("a clean-up picture with nothing fitting gives way to the sea, the rig or the fire, else to the line's words", () => {
+  const make = () => [clip("A", 0, "Boom cleanup on a beach", "They decided the well was safe")];
+  const video = make();
+  const r = afterPicturesToTheirLines(video, { bank: [{ url: "https://x/fire.jpg", title: "The burning rig at sea", licence: "CC0", sourcePageUrl: "https://x/f" }] });
+  assert.equal(r.changed.length, 1);
+  assert.equal(video[0].url, "https://x/fire.jpg");
+  const bare = make();
+  afterPicturesToTheirLines(bare, { cards: 1, captions: [{ start: 0, end: 4, text: "They decided the well was safe" }] });
+  assert.equal(bare[0].type, "card");
+  assert.match(bare[0].text, /well was safe/);
+});

@@ -63,3 +63,6 @@ Not opened: DTIC ADA076220 (search result only), ADA142221 (refused automated re
 | Auxiliary Structure cost 206 million dollars, finished December 1986 (not in the script) | S1 | available to add |
 | Low Sill and Overbank began operating in 1962; Old River closed and lock finished 1963 | S1 | confirmed |
 | In 1839 the logjam was set on fire | S1, S4 | sources differ (the brochure says only that the state began to dislodge it) |
+
+Opening re-ordered on 25 Dec 2026 by `docs/research/YOUTUBE-RULES.md` section 4: the stakes and one question inside 20 seconds. It uses only facts of this table.
+On 26 Dec Gustin (S5) moved into the first minute, and the towns' flood and New Orleans' water (S2, S7) into the second.

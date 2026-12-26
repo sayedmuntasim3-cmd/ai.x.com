@@ -48,6 +48,16 @@ const DATE = new RegExp(`\\b(${MONTH.join("|")}) (?:the )?((?:twenty|thirty) (?:
 const QTY = `((?:half a|${BIG.replace(/^\(\?:an\? .*?\)\?/, "(?:an? (?=hundred|thousand|million|billion))?")}(?:point (?:(?:${ONES}) )+)?(?:and a half )?)(?:(?: ?million| ?billion) )?)`;
 const FAR = new RegExp(`\\b(?:(more than|less than|about|around|roughly|nearly|almost|over|some|at least|only|just) )?${QTY}miles(?! (?:an|per|a) )(?: (long|wide|away|offshore|upstream|downstream|inland|up the valley|down the valley|up the river|down the river))?\\b`, "g");
 const VOLUME = new RegExp(`\\b(?:(more than|less than|about|around|roughly|nearly|almost|over|some|at least|only|just) )?${QTY}(gallons|barrels|acre feet|cubic feet|cubic yards)\\b(?!(?: [a-z]+){0,6}? (?:a|per|every|each) (?:second|minute|hour|day|week|month|year)\\b)`, "g");
+// Money, a weight, a speed, a share of a hundred and a count too large for one figure each: said in every film of any subject, and no
+// photograph shows them (six scripts without a plan: 7 to 15 drawings in 22 minutes before these).
+const HEDGE = "(?:(more than|less than|about|around|roughly|nearly|almost|over|some|at least|only|just) )?";
+const MONEY = new RegExp(`\\b${HEDGE}${QTY}dollars\\b(?! (?:a|an|per|each|every)\\b)`, "g");
+const WEIGHT = new RegExp(`\\b${HEDGE}${QTY}(tons|pounds)\\b(?!(?: of (?:force|pressure|torque|thrust))|(?: [a-z]+){0,2}? (?:a|an|per|every|each) )`, "g");
+const SPEED = new RegExp(`\\b${HEDGE}(${BIG})miles (?:an|per) hour\\b`, "g");
+const PERCENT = new RegExp(`\\b${HEDGE}(${BIG})(?:percent|per cent)\\b(?! (?:more|less|higher|lower|greater|larger|faster|slower|thinner|thicker|steeper|stronger|weaker|longer|shorter|above|below|over|under|chance|grade|slope))`, "g");
+const CROWD = new RegExp(`\\b${HEDGE}${QTY}(people|men|workers|residents|homes|houses|buildings|bridges|dams|apartments|vehicles|cars|families|passengers|acres|survivors|lawsuits|wells|barges|trees|animals|cattle)\\b(?! (?:a|an|per|every|each) )`, "g");
+const DIALS = [60, 120, 200, 400, 800];
+
 const amount = (/** @type {string} */ q) => {
   let w = q.trim(), by = 1;
   const scale = / ?(million|billion)$/.exec(w);
@@ -63,10 +73,10 @@ const roughly = (/** @type {string | undefined} */ w) => !w ? "" : /more than|ov
 /** @param {string} t */
 const plain = (t) => t.toLowerCase().replace(/[’]/g, "'").replace(/(\d),(?=\d{3})/g, "$1").replace(/-/g, " ").replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
 
-/** What a sentence says that can be drawn, with where in its plain text it starts. @param {string} line @returns {{ at: number, template: "clockface" | "toscale" | "people" | "span" | "calpage" | "distance" | "cube", data: any, key: string }[]} */
+/** What a sentence says that can be drawn, with where in its plain text it starts. @param {string} line @returns {{ at: number, template: "clockface" | "toscale" | "people" | "span" | "calpage" | "distance" | "cube" | "share" | "gauges" | "callout", data: any, key: string }[]} */
 export function saidDrawings(line) {
   const s = plain(line);
-  /** @type {{ at: number, template: "clockface" | "toscale" | "people" | "span" | "calpage" | "distance" | "cube", data: any, key: string }[]} */
+  /** @type {{ at: number, template: "clockface" | "toscale" | "people" | "span" | "calpage" | "distance" | "cube" | "share" | "gauges" | "callout", data: any, key: string }[]} */
   const out = [];
   for (const [re, read] of CLOCKS) for (const m of s.matchAll(re)) {
     const t = read(/** @type {any} */ (m));
@@ -114,6 +124,39 @@ export function saidDrawings(line) {
     const n = amount(m[2]), unit = m[3] === "acre feet" ? "acre-feet" : m[3], side = Math.cbrt(n * CUBIC_FEET[/** @type {keyof typeof CUBIC_FEET} */ (unit)]);
     if (!(side >= 12 && side <= 12000) || open(Number(m.index))) continue;
     out.push({ at: Number(m.index), template: "cube", data: { value: n, unit, about: roughly(m[1]) }, key: `cube:${n}:${unit}` });
+  }
+  const near = (/** @type {number} */ at) => out.some((o) => Math.abs(o.at - at) < 12);
+  /** 234,000,000 as "234" and " million". @param {number} n */
+  const inWords = (n) => n >= 1e9 ? { value: Math.round(n / 1e7) / 100, suffix: " billion" } : n >= 1e6 ? { value: Math.round(n / 1e4) / 100, suffix: " million" } : { value: n, suffix: "" };
+  /** The figure as a big number says it: "~" for about and nearly, "+" for more than, "<" for less than. @param {number} n @param {string | undefined} hedge @param {string} [unit] */
+  const figure = (n, hedge, unit = "") => { const w = roughly(hedge), f = inWords(n); return { value: f.value, prefix: (w === "about" || w === "nearly" ? "~" : w === "less than" ? "<" : "") + unit, suffix: f.suffix + (/more than|at least/.test(w) ? "+" : "") }; };
+  for (const m of s.matchAll(MONEY)) {
+    const n = amount(m[2]);
+    if (!(n >= 1000 && n < 1e12) || open(Number(m.index))) continue;
+    out.push({ at: Number(m.index), template: "callout", data: { ...figure(n, m[1], "$"), text: "" }, key: `money:${n}` });
+  }
+  for (const m of s.matchAll(WEIGHT)) {
+    const n = amount(m[2]);
+    if (!(n >= 100 && n < 1e12) || open(Number(m.index))) continue;
+    out.push({ at: Number(m.index), template: "callout", data: { ...figure(n, m[1]), text: m[3] }, key: `${n} ${m[3]}` });
+  }
+  for (const m of s.matchAll(SPEED)) {
+    const n = value(m[2]), top = DIALS.find((d) => n <= d * 0.92);
+    if (!(n >= 5) || !top || open(Number(m.index))) continue;
+    out.push({ at: Number(m.index), template: "gauges", data: { items: [{ label: "Miles an hour", value: Math.round((n / top) * 1000) / 1000, text: [roughly(m[1]), n].filter(Boolean).join(" ").replace(/^\w/, (c) => c.toUpperCase()) }] }, key: `mph:${n}` });
+  }
+  for (const m of s.matchAll(PERCENT)) {
+    const n = value(m[2]);
+    // "It grew by twenty percent" is a change, not a part of a whole: a hundred squares would say something else.
+    if (!Number.isInteger(n) || n < 1 || n > 99 || open(Number(m.index)) || /\b(by|up|down)$/.test(s.slice(0, m.index).trim())) continue;
+    out.push({ at: Number(m.index), template: "share", data: { value: n, text: /** @type {Record<string, string>} */ ({ about: "or so", nearly: "or just under", "more than": "or more", "at least": "or more", "less than": "or less" })[roughly(m[1])] ?? "" }, key: `percent:${n}` });
+  }
+  for (const m of s.matchAll(CROWD)) {
+    const n = amount(m[2]);
+    // "In November twenty eighteen, residents": a year standing before the noun.
+    if (!/hundred|thousand|million|billion|\d/.test(m[2]) || /^(?:1[6-9]|20)\d\d $/.test(m[2])) continue;
+    if (!(n > MOST.people && n < 1e10) || open(Number(m.index)) || near(Number(m.index))) continue;
+    out.push({ at: Number(m.index), template: "callout", data: { ...figure(n, m[1]), text: m[3] }, key: `${n} ${m[3]}` });
   }
   return out.sort((a, b) => a.at - b.at);
 }

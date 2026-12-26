@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "aerlex-fireworks-plant-explosion",
+  "topic": "aerlex-fireworks-plant-explosion",
+  "title": "aerlex-fireworks-plant-explosion",
+  "builtAt": "2026-12-25T10:44:37.305Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "aerlex-fireworks-plant-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

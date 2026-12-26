@@ -64,7 +64,7 @@ export async function runColourise(jobs, o) {
  * @param {{ dir: string, fetch: (url: string) => Promise<string>, log: (l: string) => void, work: string, run?: typeof runColourise, budget?: number }} o
  */
 export async function colourisePlan(t, o) {
-  const report = { stills: 0, coloured: 0, reused: 0, grey: 0, colour: 0, pages: 0, failed: 0, seconds: 0, why: "" };
+  const report = { stills: 0, coloured: 0, reused: 0, grey: 0, colour: 0, pages: 0, failed: 0, calmed: 0, seconds: 0, why: "" };
   if (process.env.ZUPONA_COLOURISE === "off") { report.why = "off (ZUPONA_COLOURISE=off)"; return report; }
   // Inside the test runner the real model never runs unless a test hands its own runner (or asks for it).
   if (process.env.NODE_TEST_CONTEXT && !o.run && process.env.ZUPONA_COLOURISE !== "on") { report.why = "off in tests"; return report; }
@@ -95,7 +95,7 @@ export async function colourisePlan(t, o) {
       for (const r of res.results ?? []) {
         const job = jobs.find((j) => j.dst === r.dst);
         if (!job) continue;
-        if (r.coloured && existsSync(r.dst)) { done.set(job.url, r.dst); report.coloured += 1; }
+        if (r.coloured && existsSync(r.dst)) { done.set(job.url, r.dst); report.coloured += 1; if (r.pink) report.calmed += 1; }
         else if (!r.grey) { report.colour += 1; checked[job.url] = "colour"; }
         else if (/page/.test(String(r.why))) { report.pages += 1; checked[job.url] = "page"; }
         else { report.failed += 1; report.why = report.why || String(r.why ?? ""); }
@@ -121,7 +121,7 @@ export async function colourisePlan(t, o) {
     if (v.type === "clip") prev = Boolean(file);
   }
   const shots = t.video.filter((v) => v.colourised).length;
-  o.log(`Colour: ${report.coloured + report.reused} of ${report.stills} archive photographs in colour (${report.coloured} coloured now in ${report.seconds} s, ${report.reused} kept from the plan), ${shots} shots; already in colour ${report.colour}, pages left alone ${report.pages}${report.failed ? `, not coloured ${report.failed} (${report.why})` : ""}.`);
+  o.log(`Colour: ${report.coloured + report.reused} of ${report.stills} archive photographs in colour (${report.coloured} coloured now in ${report.seconds} s, ${report.calmed} of them came out pink and were calmed, ${report.reused} kept from the plan), ${shots} shots; already in colour ${report.colour}, pages left alone ${report.pages}${report.failed ? `, not coloured ${report.failed} (${report.why})` : ""}.`);
   return { ...report, shots };
 }
 

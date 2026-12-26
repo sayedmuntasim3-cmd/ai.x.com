@@ -105,6 +105,16 @@ test("a report page shows the sentence that cites the report, not the scrap befo
   assert.equal(designFor("The geologist J. David Rogers concluded that the slide came first.")?.data.text, "The geologist J. David Rogers concluded that the slide came first");
 });
 
+test("a report page over half a sentence shows the whole of it (film 741 read 'Lawyers concluded the federal')", () => {
+  const words = "Who paid? Lawyers concluded the federal government was not legally required to pay. President Ford decided it had a moral duty.".split(" ").map((text, i) => ({ text, start: i * 0.4, end: i * 0.4 + 0.35 }));
+  const captions = [{ start: 0, end: 2.35, text: "Who paid? Lawyers concluded the federal", words: words.slice(0, 6) }, { start: 2.4, end: 9, text: "government was", words: words.slice(6) }];
+  const v = { id: "x", type: "card", shotType: "kinetic-type", start: 0.8, end: 2.3, text: "" };
+  designFill([v], { captions });
+  assert.equal(/** @type {any} */ (v).graphic.data.text, "Lawyers concluded the federal government was not legally required to pay");
+  const long = designFor(`The commission concluded that ${"the water had been rising in the wells for weeks and ".repeat(5)}nobody looked.`)?.data.text;
+  assert.ok(long.length <= 140 && /\w\u2026$/.test(long), long);
+});
+
 test("drawingSubject: the topic's seed names the kind; a tower on a bridge does not hide the bridge; a wrong family stays refused", () => {
   const dwh = "Deepwater Horizon was drilling. The crew of Deepwater Horizon pumped cement into the well.";
   assert.equal(drawingSubject(null, dwh), "oil well");
@@ -118,4 +128,37 @@ test("drawingSubject: the topic's seed names the kind; a tower on a bridge does 
   // A script of no known topic: its own words decide.
   assert.equal(drawingSubject(null, "The oil rig. The drilling rig. A blowout. The drill pipe. The wellhead gave way."), "oil well");
   assert.equal(mechanismPresetFor("The weight of that column of mud pushes back against the rock.", { topic: "oil well" }), null);
+});
+
+test("bridge and tunnel sections follow the structure, action and explicit exclusions", async () => {
+  const { planAnimations } = await import("./graphics/animation-plan.mjs");
+  for (const [structure, topic, line, preset, verb] of [
+    ["rail-bridge", "Rail bridge", "The current scoured around the bridge pier.", "pier-scour", "scoured"],
+    ["metro-tunnel", "Metro tunnel", "A conveyor carried spoil back from the TBM cutterhead.", "shield-tbm", "carried"],
+  ]) {
+    assert.equal(designFor(line, topic, { structure })?.preset, preset);
+    for (const other of ["concrete", "earth-dam", "tower", structure === "rail-bridge" ? "tunnel" : "bridge"])
+      assert.equal(designFor(line, topic, { structure: other })?.preset, undefined);
+    assert.equal(designFor(line, topic, { structure, never: [preset] })?.preset, undefined);
+    const words = line.split(" ").map((text,i) => ({ text, start: 42+i*.3 }));
+    const plan = (extra = {}) => {
+      const video = [{ id:"a", type:"clip", still:true, held:true, timed:true, start:40, end:46, url:"u", filmTopic:topic, ...extra }];
+      planAnimations({ video, captions:[{ start:40, end:46, text:line, words }], structure });
+      return /** @type {any} */ (video[0]).graphic;
+    };
+    assert.equal(plan()?.preset, preset);
+    assert.equal(plan()?.data.actionAt, Number(words.find(w=>w.text===verb)?.start)-40);
+    assert.equal(plan({ owner:true }), undefined);
+  }
+});
+
+test("shield conveyor carries evenly spaced spoil toward the finished lining as the face advances", async () => {
+  const { sectionFrame } = await import("./graphics/sections.mjs");
+  const grains = (t) => [...sectionFrame("shield", t, t).split('stroke-width="2"/>').pop().matchAll(/cx="([^"]+)"/g)].map(m=>Number(m[1])).sort((a,b)=>a-b);
+  for (const t of [0, 1.5, 2, 3.9]) {
+    const xs = grains(t);
+    assert.ok(xs.length > 23);
+    assert.ok(xs.slice(1).every((x,i)=>Math.abs(x-xs[i]-3)<1e-6));
+    assert.ok(grains(t+.05).some(x=>Math.abs(xs[10]-x-.65)<1e-6));
+  }
 });

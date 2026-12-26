@@ -93,3 +93,6 @@ what they found is taken from S1, S2 and S3, which quote them.
 | Fontenelle and Jackson Lake judged dangerous | S6 | OK (secondary) |
 | Regular reviews, yearly emergency plans and exercises; first filling treated as critical | S4, S12 | OK |
 | Never rebuilt; remains stand | S6 | OK. v4's 2008 rebuilding study: Removed (no source) |
+
+Opening re-ordered on 25 Dec 2026 by `docs/research/YOUTUBE-RULES.md` section 4: the stakes and one question inside 20 seconds. It uses only facts of this table.
+On 26 Dec the plan's promises were shortened; no fact was added.

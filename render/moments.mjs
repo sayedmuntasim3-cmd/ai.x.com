@@ -151,7 +151,7 @@ export async function findMoments(o) {
       } catch { copyFileSync(t.file, file); }
       if (!existsSync(file)) continue;
       const { movie: _movie, file: _file, ...source } = s;
-      moments.push({ id: `m${k}`, ...source, file: `moments/m${String(k).padStart(2, "0")}.jpg`, ...Object.fromEntries(["score", "match", "rank", "focus", "heat", "people", "luma", "contrast", "colour", "sharp"].map((x) => [x, t[x]])) });
+      moments.push({ id: `m${k}`, ...source, file: `moments/m${String(k).padStart(2, "0")}.jpg`, ...Object.fromEntries(["score", "match", "rank", "focus", "heat", "people", "drawn", "luma", "contrast", "colour", "sharp"].map((x) => [x, t[x]])) });
     }
     if (!o.look) await cutOut(o.run, moments, { python: o.python, log });
     return done(`${moments.length} moment(s) kept of ${answer.seen ?? from.size} pictures looked at; ${moments.filter((m) => m.kind === "video").length} in moving footage`, { seen: answer.seen ?? from.size, moments });

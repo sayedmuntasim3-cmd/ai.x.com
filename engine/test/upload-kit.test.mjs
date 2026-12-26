@@ -243,3 +243,28 @@ test("a company's own guilty plea is the finding behind the word (Deepwater film
   for (const line of ["BP agreed to plead guilty to criminal charges", "Transocean agreed to a four hundred million dollar criminal plea"]) { assert.match(line, ACCUSATION); assert.match(line, FOUND_BY); }
   assert.doesNotMatch("The company was criminal", FOUND_BY);
 });
+
+test("the title is about the fault before it is about the dead, and each has its sentence (25 Dec)", () => {
+  const says = ["On August 1, 2007, the I-35W Bridge collapsed into the river in Minneapolis.", "Thirteen people died.", "It was a design error, made when the bridge was being designed.", "The plates were on the drawings for anyone to check.", "For forty years, nobody did.", "How could a mistake like that survive?"];
+  const k = uploadKit({ topic: "I-35W Bridge", scenes: says.map((narration, i) => ({ sc: `S${i}`, start: i * 20, end: (i + 1) * 20, narration })), durationSeconds: 120 });
+  assert.equal(k.titles[0], "The Mistake Nobody Caught for 40 Years", k.titles.join(" | "));
+  const dead = k.titles.findIndex((t) => /Died|Killed/.test(t)), fault = k.titles.indexOf("The Design Mistake Behind the I-35W Bridge Collapse");
+  assert.ok(fault >= 0 && (dead < 0 || dead > fault), k.titles.join(" | "));
+});
+
+test("a topic typed as a whole title still names its event (film 726: \"the Why 2\")", async () => {
+  const { eventName } = await import("../src/story-packaging.mjs");
+  assert.equal(eventName("Why 2,209 People Died in the Johnstown Flood"), "Johnstown Flood");
+  assert.equal(eventName("Why Eleven People Died at the Deepwater Horizon Well"), "Deepwater Horizon Well");
+  assert.equal(eventName("What Really Happened in the Johnstown Flood in 1889"), "Johnstown Flood");
+  assert.equal(eventName("Teton Dam, 1976"), "Teton Dam");
+});
+
+test("a test that said no gives the title about the fault", async () => {
+  const { storyTitles } = await import("../src/story-packaging.mjs");
+  const proof = "The test said no.";
+  const narration = `The rig drilled the well. ${proof} That night the rig exploded, and the explosion killed eleven people on board.`;
+  const titles = (/** @type {any[]} */ c) => storyTitles({ topic: "Deepwater Horizon, 2010", narration, claims: c }).map((x) => x.title);
+  assert.ok(titles([{ device: "test", words: "THE TEST SAID NO", proof }]).includes("The Failed Test Before the Deepwater Horizon Explosion"));
+  assert.ok(!titles([]).some((x) => /Failed Test/.test(x)));
+});

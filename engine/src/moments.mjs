@@ -174,6 +174,8 @@ export function momentSources(found, o) {
     const video = c.kind === "video" || (c.kind === undefined && c.still === false) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(url);
     byUrl.set(url.split("?")[0], {
       kind: video ? "video" : "image", url, title: String(c.title ?? ""), page: String(c.sourcePageUrl ?? c.page ?? ""), creator: String(c.creator ?? c.licence?.creator ?? ""), ...(c.date ? { date: String(c.date).slice(0, 40) } : {}),
+      // What the archive says of it: a title can be a bare number, and the thumbnail must know whose picture it is.
+      ...(c.description ?? c.caption ? { description: String(c.description ?? c.caption).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) } : {}),
       license: String(typeof c.licence === "string" ? c.licence : c.licence?.name ?? c.license ?? ""), width: Number(c.width) || 0, height: Number(c.height) || 0, seconds: Number(c.durationSeconds) || 0,
     });
   }

@@ -7,6 +7,7 @@ drops near-copies, and says WHERE in the picture the failure is (so the cold ope
 usage: python3 look.py REQUEST.json   (prints one JSON line last)
   request: {"yes": [str], "no": [str], "where": [str], "ground": [str], "files": [str], "keep": 14, "threads": 4}
   answer:  {"seen": n, "top": [{"file", "score": 0-1, "match", "rank", "focus": {x, y, rx, ry}, "heat": 4x7 grid 0-1, "people": share of the picture that is people,
+            "drawn": 0-1, a drawing or a printed page rather than a photograph,
             "luma", "contrast", "colour", "sharp", "w", "h"}]}
 """
 import json
@@ -18,6 +19,9 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = 200_000_000
 MODEL = "hf-hub:laion/CLIP-ViT-B-32-laion2B-s34B-b79K"
+# Is it a photograph, or something drawn or printed? (a labelled diagram of the clean-up wore "BURNED 2 DAYS", run 51779704511)
+DRAWN = ["a labelled diagram", "an infographic with text labels", "a technical drawing", "a map", "a chart", "a page of text", "a newspaper page", "a cartoon", "a computer rendering"]
+PHOTO = ["a photograph", "an aerial photograph", "an old black and white photograph", "a frame of a news film", "a photograph of a disaster", "a photograph of a structure"]
 SAME = 0.93          # two pictures this alike are one moment
 GRID = (4, 7)        # rows, columns of the heat map
 WINDOWS = (0.5, 0.34)
@@ -99,6 +103,8 @@ def main():
         place = place / place.norm(dim=-1, keepdim=True)
         folk = model.encode_text(tok(["a person", "people standing", "workers in helmets", "rescuers in uniform", "a man's face"]))
         folk = folk / folk.norm(dim=-1, keepdim=True)
+        made = model.encode_text(tok(DRAWN + PHOTO))
+        made = made / made.norm(dim=-1, keepdim=True)
         things = len(req.get("where") or yes)
         files, vecs = [], []
         with ThreadPoolExecutor(4) as ex:
@@ -133,7 +139,8 @@ def main():
             focus, heat = heat_of((near[:, :things].max(-1).values - near[:, things:].max(-1).values).numpy(), boxes, *im.size)
             # Real people as the subject: a claim beside a rescuer's face would accuse them (thumb-pop.mjs passes such a picture over).
             people = round(float(((wv @ folk.T).max(-1).values > near.max(-1).values).float().mean()), 3)
-            top.append({"people": people, "file": files[i], "score": round(float(score[i]), 3), "match": round(float(match[i]), 4), "rank": round(float(rank[i]), 4), "focus": focus, "heat": heat, "w": size[0], "h": size[1], **measure(shot)})
+            drawn = round(float((100 * v[i] @ made.T).softmax(-1)[:len(DRAWN)].sum()), 3)
+            top.append({"drawn": drawn, "people": people, "file": files[i], "score": round(float(score[i]), 3), "match": round(float(match[i]), 4), "rank": round(float(rank[i]), 4), "focus": focus, "heat": heat, "w": size[0], "h": size[1], **measure(shot)})
     print(json.dumps({"seen": len(files), "top": top}))
 
 

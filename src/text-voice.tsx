@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckIcon, DownloadIcon, FilmIcon, PauseIcon, PlayIcon, WaveformIcon } from "./icons";
 import { KEY_STORE, KEY_WRONG, KeyDialog, readStore, writeStore } from "./voice-film";
 import { fill, t, useLang } from "./i18n";
-import { DOCUMENTARY_VOICE_ID, TEXT_VOICE_LIBRARY as VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { STUDIO_VOICE_IDS, TEXT_VOICE_LIBRARY as VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 
 /**
  * Text → Voice (the landing page's third mode, 18 Dec 2026): paste a script, pick the studio's Female or Male
@@ -54,8 +54,8 @@ function minutesText(seconds: number, lang: "en" | "bn") {
 
 /** The machine needs about 3 minutes to start, then reads at roughly 4 to 10 times real time. */
 function waitRange(seconds: number, slow = false) {
-  // New Documentary, measured on GitHub's machine 24 Dec 2026: 746 words, a 4.5-minute voice, ready in 18 to 20 minutes.
-  if (slow) return `${Math.round(2 + seconds / 60 * 2.8)}–${Math.ceil(6 + seconds / 60 * 4.5)} min`;
+  // The studio voices, measured on GitHub's machines 25 Dec 2026: 5 minutes to get ready, then 3 to 9 minutes of work for a minute of voice, by the machine.
+  if (slow) return `${Math.round(5 + seconds / 60 * 3)}–${Math.ceil(8 + seconds / 60 * 9)} min`;
   const lo = Math.max(2, Math.round(2.5 + seconds / 60 / 10));
   const hi = Math.max(lo + 2, Math.round(4 + seconds / 60 / 3));
   return `${lo}–${hi} min`;
@@ -291,7 +291,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
         />
       </div>
 
-      {/* 2. The voice: only the five the owner kept (25 Dec 2026) */}
+      {/* 2. The voice: only the five of TEXT_VOICE_LIBRARY (25 Dec 2026) */}
       <div className="mt-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:mt-8">
         <p id="tts-voice-label" className="flex items-center gap-2 text-[17px] font-medium text-ink">
           <span aria-hidden="true" className={eyebrowStep}>2</span>
@@ -431,7 +431,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
           </div>
           <p className="mt-3 text-[14px] leading-relaxed text-ink-2">
             {Number.isFinite(startedAt) && <>{fill(t("tts.workingFor", lang), { t: clock(now - startedAt) })} </>}
-            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds, job.narrator === DOCUMENTARY_VOICE_ID) })}
+            {fill(t("tts.usually", lang), { range: waitRange(job.estimateSeconds || seconds, STUDIO_VOICE_IDS.includes(job.narrator)) })}
           </p>
         </div>
       )}

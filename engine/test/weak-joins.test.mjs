@@ -35,3 +35,10 @@ test("a joined still never passes the proof's 6 s, moving or not", () => {
   assert.deepEqual(at({ kind: "push", amount: 0.06 }, 45.9), ["a"]);
   assert.deepEqual(at({ kind: "hold", amount: 0 }, 46.8), ["a", "b"]);
 });
+
+test("a photograph without the still mark is a still: its file says so", () => {
+  const joined = (url, end) => ids(joinWeakShots([shot("a", 40, 44, { url }), shot("b", 44, end, { relevance: 0.1 })]));
+  assert.deepEqual(joined("https://p/fire.jpg?utm_source=x", 46.2), ["a", "b"]);
+  assert.deepEqual(joined("https://p/fire.jpg?utm_source=x", 45.9), ["a"]);
+  assert.deepEqual(joined("https://p/fire.mp4", 46.2), ["a"], "footage keeps its 7 s");
+});

@@ -1,3 +1,4 @@
+import { printedPage } from "./bank-card.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import {
   chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount, onceOnly } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -581,14 +582,15 @@ test("a file whose title says what happened to the topic comes before its clean-
   assert.equal(showsEvent({ title: "Deepwater_Horizon_offshore_drilling_unit_on_fire_2010" }, rig), true);
   assert.equal(showsEvent({ title: "Deepwater Horizon Boom Decon (8743618599)" }, rig), false);
   assert.equal(showsEvent({ title: "House on fire" }, rig), false);
-  const picks = pickAssets(rig);
-  assert.ok(picks.length >= 9 && picks.every((p) => p.source === "wikimedia" && /Wikimedia Commons$/.test(p.credit)));
+  const all = pickAssets(rig), picks = all.filter((p) => p.source === "wikimedia");
+  assert.ok(picks.length >= 9 && picks.every((p) => /Wikimedia Commons$/.test(p.credit)));
+  assert.ok(all.every((p) => p.source === "wikimedia" || (p.source === "dvids" && /, via DVIDS$/.test(p.credit))));
   assert.ok(picks.every((p) => /\/thumb\/.*\/1920px-/.test(p.fileUrl) && p.fileCandidates.length === 2), "the light copy first, the original last");
 });
 
 test("a seed's hand-picked moments of footage: their own page and second, a credit, and past the topic's wall", async () => {
   const { clipAssets } = await import("./build-bank.mjs");
-  const { BANK_TOPICS, EVENT_CLIP_SECONDS, assetOnTopic, bankMediaResult, isHandClip, qualityOk } = await import("../engine/src/topic-banks.mjs");
+  const { BANK_TOPICS, HAND_CLIP_SECONDS, assetOnTopic, bankMediaResult, isHandClip, qualityOk } = await import("../engine/src/topic-banks.mjs");
   const { samePictureRecord } = await import("../engine/src/picture-identity.mjs");
   const seeds = BANK_TOPICS.filter((t) => t.clips);
   assert.ok(seeds.some((t) => t.id === "deepwater-horizon"));
@@ -598,7 +600,7 @@ test("a seed's hand-picked moments of footage: their own page and second, a cred
     const shown = clips.map((c) => bankMediaResult({ ...c, file: `${c.id}.mp4`, width: 640, height: 480, durationSeconds: 8 }, { topic: seed.id, baseUrl: "https://bank.test" }));
     clips.forEach((c, i) => {
       assert.ok(assetOnTopic(c, seed) && c.credit && c.caption && c.licence === "PUBLIC-DOMAIN" && c.kind === "footage", c.id);
-      assert.ok(c.excerptAt > 0 && c.excerptSeconds >= 4 && c.excerptSeconds <= EVENT_CLIP_SECONDS, c.id);
+      assert.ok(c.excerptAt > 0 && c.excerptSeconds >= 4 && c.excerptSeconds <= HAND_CLIP_SECONDS, c.id);
       assert.equal(shown[i].mediaType, "video");
       for (let j = 0; j < i; j++) assert.equal(samePictureRecord(shown[i], shown[j]), false, `${c.id} and ${clips[j].id} are two moments`);
     });
@@ -607,6 +609,21 @@ test("a seed's hand-picked moments of footage: their own page and second, a cred
     assert.ok(shown.every((c) => isHandClip(c.id)) && !isHandClip("topic-bank:deepwater-horizon:found-by-search"));
     assert.equal(qualityOk({ ...clips[0], width: 320, height: 240 }), false);
   }
+});
+
+test("a clip of another dam never carries the topic's name: it is offered only where that dam is named", async () => {
+  const { clipAssets } = await import("./build-bank.mjs");
+  const { BANK_TOPICS, assetOnTopic, placeElsewhere } = await import("../engine/src/topic-banks.mjs");
+  const seed = BANK_TOPICS.find((t) => t.id === "st-francis-dam");
+  const clips = clipAssets(seed);
+  const other = clips.filter((c) => c.id.startsWith("hvd-"));
+  assert.ok(other.length >= 6);
+  for (const c of other) assert.ok(assetOnTopic(c, seed) && placeElsewhere(c, seed) === "Hoover Dam" && !JSON.stringify([c.categories, c.place, c.title, c.caption]).includes("Francis"), c.id);
+  for (const c of clips.filter((x) => x.id.startsWith("stf-"))) assert.equal(placeElsewhere(c, seed), "", c.id);
+  // The city and the concrete work of the time: let in, and never filed as the dam or its canyon.
+  const time = clips.filter((c) => /National Archives|Department of Agriculture/.test(c.credit));
+  assert.ok(time.length >= 14);
+  for (const c of time) assert.ok(assetOnTopic(c, seed) && !/francis/i.test(JSON.stringify([c.categories, c.place, c.title, c.caption])) && !/\bdam\b/i.test(c.title), c.id);
 });
 
 test("one server that goes silent does not hold the bank: the work is given up and said", async () => {
@@ -677,11 +694,16 @@ test("another structure of the story cannot drown a subject that has pictures of
   const own = Array.from({ length: 40 }, (_, i) => ({ id: `own${i}` }));
   const other = Array.from({ length: 50 }, (_, i) => ({ id: `m${i}`, elsewhere: "Morganza Spillway" }));
   const list = [...own, ...other];
-  assert.equal(capElsewhere(list, new Set(["m49"])), 29);
-  assert.equal(list.length, 61);
+  assert.equal(capElsewhere(list, new Set(["m49"])), 37);
+  assert.equal(list.length, 53);
   assert.ok(list.some((a) => a.id === "m49"), "a hand-picked one stays");
   const poor = [...own.slice(0, 5), ...other];
   assert.equal(capElsewhere(poor), 0, "a subject with little of its own keeps them");
+  // The event's own year always stays; the places go first to the flood, then to views of the place.
+  const views = Array.from({ length: 20 }, (_, i) => ({ id: `v${i}`, elsewhere: "Morgan City", title: "Floodway opening, a restaurant", year: "2019" }));
+  const mixed = [...own, ...views, { id: "wet", elsewhere: "Morgan City", title: "Theatre, a flooded street", year: "1927" }, { id: "own-year", elsewhere: "Morgan City", title: "Mud wall", year: "1973" }];
+  assert.equal(capElsewhere(mixed, new Set(), { year: "1973" }), 9);
+  assert.ok(["wet", "own-year"].every((id) => mixed.some((a) => a.id === id)));
 });
 
 test("Teton's report pictures: their own wall, a sideways page marked for turning", async () => {
@@ -692,4 +714,50 @@ test("Teton's report pictures: their own wall, a sideways page marked for turnin
   for (const a of assets) assert.ok(assetOnTopic(a, topic), a.title);
   assert.ok(assets.some((a) => /#page=413&turn=90$/.test(a.fileUrl)));
   assert.ok(assets.some((a) => /#page=412$/.test(a.fileUrl)), "an upright page is not turned");
+});
+
+test("teton dam refuses the 1872 survey views and the old paintings of another Teton River", () => {
+  assert.equal(assetOnTopic({ title: "1872 View on the Teton River. Teton County, Wyoming. 1872.", year: "1872" }, "teton-dam"), false);
+  assert.equal(assetOnTopic({ title: "Beggar's Dance, Mouth of Teton River" }, "teton-dam"), false);
+  assert.equal(assetOnTopic({ title: "Teton Dam embankment under construction, April 1975", year: "1975" }, "teton-dam"), true);
+});
+
+/** A 360x480 page: paper, then what `draw` puts on it. @param {(set: (x: number, y: number, v: number) => void) => void} draw */
+const page = (draw) => { const g = Buffer.alloc(360 * 480, 230); draw((x, y, v) => { g[y * 360 + x] = v; }); return g; };
+
+test("a page of print is told from a drawing and from a photograph on a page", () => {
+  const text = page((set) => { for (let line = 0; line < 30; line += 1) for (let x = 40; x < 320; x += 8) for (let dy = 0; dy < 5; dy += 1) for (let dx = 0; dx < 4; dx += 1) set(x + dx, 40 + line * 13 + dy, 20); });
+  const drawing = page((set) => { for (let x = 20; x < 340; x += 1) { set(x, 60, 20); set(x, 400, 20); } for (let y = 60; y < 400; y += 1) { set(20, y, 20); set(339, y, 20); } });
+  const photo = page((set) => { for (let y = 100; y < 300; y += 1) for (let x = 60; x < 300; x += 1) set(x, y, 90); });
+  assert.equal(printedPage(text), true);
+  assert.equal(printedPage(drawing), false);
+  assert.equal(printedPage(photo), false);
+  assert.equal(printedPage(page(() => {})), true);
+  assert.equal(printedPage(Buffer.alloc(360 * 480, 15)), false, "a night view is not paper");
+});
+
+test("the owner's library files are not counted as usable pictures", () => {
+  const real = { title: "Teton Dam breaking, June 1976", year: "1976" };
+  assert.equal(usableCount([real, { ...real, library: "owner" }], "teton-dam"), 1);
+});
+
+test("the same bytes under two names are kept once, the hand-picked row winning", () => {
+  const rows = [{ id: "a", sha1: "1" }, { id: "b", sha1: "1" }, { id: "c", sha1: "2" }, { id: "d" }, { id: "e" }];
+  assert.deepEqual(onceOnly(rows).map((r) => r.id), ["a", "c", "d", "e"]);
+  assert.deepEqual(onceOnly(rows, new Set(["b"])).map((r) => r.id), ["b", "c", "d", "e"]);
+});
+
+test("no page or plate of a report is listed twice for a topic", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const data = JSON.parse(await readFile(new URL("../engine/data/report-pictures.json", import.meta.url), "utf8"));
+  for (const topic of Object.keys(data.topics)) {
+    const rows = await reportPicks(topic, data);
+    const areas = rows.map((r) => ({ page: r[1], crop: r[4] }));
+    for (const [i, a] of areas.entries()) for (const b of areas.slice(i + 1)) {
+      if (a.page !== b.page) continue;
+      const w = Math.min(a.crop[2], b.crop[2]) - Math.max(a.crop[0], b.crop[0]), h = Math.min(a.crop[3], b.crop[3]) - Math.max(a.crop[1], b.crop[1]);
+      const small = Math.min(...[a, b].map((x) => (x.crop[2] - x.crop[0]) * (x.crop[3] - x.crop[1])));
+      assert.ok(w <= 0 || h <= 0 || w * h < small / 2, `${topic}: ${a.page} is listed twice (${a.crop} and ${b.crop})`);
+    }
+  }
 });

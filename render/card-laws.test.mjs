@@ -114,3 +114,14 @@ test("a card of words cut too short to read takes the time from the picture besi
   assert.deepEqual(readingTime(film, 30), []);
   assert.deepEqual(readingTime([shot("x", "clip", 0, 2, { still: true }), shot("y", "card", 2, 3, { shotType: "title", text: "One two three" })], 30), [], "a picture is never cut to a flash");
 });
+
+test("of two number cards back to back the shorter gives its place to the picture beside it, a lone one stays", () => {
+  const pic = (/** @type {string} */ id, /** @type {number} */ start) => ({ id, type: "clip", url: `https://x/${id}.jpg`, still: true, start, end: start + 4, frames: 120, shotType: "archival-photo" });
+  const num = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ s, /** @type {string} */ text) => ({ id, type: "card", counter: true, url: null, start, end: start + s, frames: s * 30, shotType: "kinetic-type", text });
+  const video = [pic("a", 0), num("two", 4, 1, "2 minutes"), num("feet", 5, 4, "75 feet"), pic("b", 9)];
+  const r = breakCardRuns(/** @type {any} */ (video));
+  assert.deepEqual(r.held.map((h) => [h.id, h.from]), [["two", "a"]]);
+  assert.equal(/** @type {any} */ (video[1]).url, "https://x/a.jpg");
+  assert.equal(video[2].text, "75 feet");
+  assert.equal(breakCardRuns(/** @type {any} */ ([pic("a", 0), num("two", 4, 1, "2 minutes"), pic("b", 5)])).held.length, 0);
+});
