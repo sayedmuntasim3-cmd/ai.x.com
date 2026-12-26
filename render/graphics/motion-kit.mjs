@@ -17,7 +17,7 @@ import { light } from "./direction.mjs";
 import { machine, machineKinds } from "./machines.mjs";
 import { reconstruction, breach } from "./reconstruction.mjs";
 import { sectionFrame } from "./sections.mjs";
-import { GROUND_DEFS, GROUND_JS, groundLook, groundSvg } from "./ground-look.mjs";
+import { GROUND_DEFS, GROUND_JS, groundLook, groundSvg, isDamOrWell, linePoints } from "./ground-look.mjs";
 import { deflateSync } from "node:zlib";
 import { page, esc } from "./templates.mjs";
 import { coastReach, countryNear, mapSvg, projectPoint } from "../maps.mjs";
@@ -396,7 +396,7 @@ function mechSvg(m) {
     return `<mask id="mk${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="90"><path class="mk" data-step="${fl.step}" pathLength="1" d="${esc(fl.d)}" style="stroke:#fff;stroke-width:${(fl.w ?? 0.7) * 3};fill:none;stroke-dasharray:1 1.02;stroke-dashoffset:1"/></mask>`
       + `<path class="fl" data-step="${fl.step}" data-speed="${fl.speed}" data-col="${col}"${fl.failAt !== undefined ? ` data-fail="${fl.failAt}"` : ""} pathLength="1" mask="url(#mk${i})" d="${esc(fl.d)}" style="stroke:${col};stroke-width:${fl.w ?? 0.7};fill:none;stroke-dasharray:.016 .026;stroke-linecap:round;opacity:0"/>`;
   }).join("");
-  return `<svg class="dg" style="--ls:${m.section ? MECH_LABEL_SIZE : fittedLabelSize(m)}px" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.section ? `<g class="section"></g>${m.parts.map((p) => partSvg(p)).join("")}` : grounded(m)}${flows}</svg>`;
+  return `<svg class="dg" style="--ls:${m.section || !isDamOrWell(m) ? MECH_LABEL_SIZE : fittedLabelSize(m)}px" viewBox="0 ${m.dy} 160 90" preserveAspectRatio="xMidYMid meet">${m.section ? `<g class="section"></g>${m.parts.map((p) => partSvg(p)).join("")}` : grounded(m)}${flows}</svg>`;
 }
 
 /**
@@ -408,9 +408,11 @@ export function fittedLabelSize(m) {
   const labels = m.parts.map((p) => p.label).filter((l) => l && String(l.text ?? "").trim());
   // A part that reshapes or shakes would carry its label into another: those keep the floor.
   if (m.parts.some((p) => p.to || p.failAt !== undefined)) return MECH_LABEL_SIZE;
+  // Points along every drawn line: a larger label may not land where a line runs.
+  const ink = m.parts.flatMap((p) => { const q = linePoints(p); return q.flatMap(([x, y], i) => (i ? Array.from({ length: 21 }, (_, k) => [q[i - 1][0] + ((x - q[i - 1][0]) * k) / 20, q[i - 1][1] + ((y - q[i - 1][1]) * k) / 20]) : [])); });
   return [4.4, 3.9, 3.5].find((size) => {
     const b = labels.map((l) => labelBoxOf(l, size));
-    return b.every((a, i) => a.left >= 8 && a.right <= 152 && a.top >= 10 && a.bottom <= 82 && b.every((c, j) => j <= i || a.right + 3 <= c.left || c.right + 3 <= a.left || a.bottom + 3 <= c.top || c.bottom + 3 <= a.top));
+    return !b.some((a) => ink.some(([x, y]) => x > a.left - 1 && x < a.right + 1 && y > a.top - 1 && y < a.bottom + 1)) && b.every((a, i) => a.left >= 8 && a.right <= 152 && a.top >= 10 && a.bottom <= 82 && b.every((c, j) => j <= i || a.right + 3 <= c.left || c.right + 3 <= a.left || a.bottom + 3 <= c.top || c.bottom + 3 <= a.top));
   }) ?? MECH_LABEL_SIZE;
 }
 
@@ -427,7 +429,10 @@ function grounded(m) {
   }).join("");
   const waves = look.waves.map((v) => `<path class="gl-wave" data-step="${v.step}" data-x0="${v.x0}" data-x1="${v.x1}" data-y="${v.y}" d="" fill="none" stroke="#bff3ff" stroke-width=".8" style="opacity:0"/>`).join("");
   const runs = look.streams.map((i) => { const p = m.parts[i], d = p.kind === "path" ? p.d : p.kind === "line" || p.kind === "arrow" ? `M${p.x1} ${p.y1}L${p.x2} ${p.y2}` : ""; return d ? `<path class="gl-run" data-step="${p.step}" d="${esc(d)}" fill="none" stroke="#d9fbff" stroke-width=".55" stroke-linecap="round" style="stroke-dasharray:1.6 3.4;opacity:0"/>` : ""; }).join("");
-  return `${GROUND_DEFS}${look.ground === null ? "" : groundSvg(look.ground)}${parts}${waves}${runs}`;
+  // No ground where a label would stand on its edge or its lines: the words keep a clean field.
+  const foot = Math.min(m.dy + 82, (look.ground ?? 0) + 12), size = fittedLabelSize(m);
+  const ground = look.ground !== null && m.parts.every((p) => !p.label || !String(p.label.text ?? "").trim() || labelBoxOf(p.label, size).bottom < look.ground - 1 || labelBoxOf(p.label, size).top > foot + 1) ? look.ground : null;
+  return `${GROUND_DEFS}${ground === null ? "" : groundSvg(ground, foot)}${parts}${waves}${runs}`;
 }
 
 /** The page JS that draws one pane (a drawing's parts, flows, arrows, labels and captions) at time `t`. */

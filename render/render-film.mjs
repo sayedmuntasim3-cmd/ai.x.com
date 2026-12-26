@@ -1143,7 +1143,7 @@ export async function guardTimeline(t, o) {
   { const off = dropFalseThirds(t.video); if (off.length) log(`Labels: ${off.length} name(s) taken off a picture that does not show them (${off.slice(0, 4).join("; ")}).`); }
   // No office slides (owner, 26 Dec 2026): after every step that makes a card, before the names and replayed seconds are checked, so those
   // checks see the pictures it puts under the words.
-  { const on = putOnPictures(t.video, { bank: wholeBank, subject: subjectOf(o.lock, t.captions), bad, accept: repairOpts.accept, ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null) } : {}), hold: (v, donor) => holdPicture(v, donor, "information set on the picture") });
+  { const on = putOnPictures(t.video, { bank: wholeBank, captions: t.captions, subject: subjectOf(o.lock, t.captions), bad, accept: repairOpts.accept, ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null) } : {}), hold: (v, donor) => holdPicture(v, donor, "information set on the picture") });
     if (on.slides.length || on.repeats.length || on.numbers.length || on.dials) log(`On the picture: ${on.slides.length} slide card(s) and ${on.numbers.length} number card(s) past five set on a picture (${on.alone.length} with no true picture play it alone), ${on.repeats.length} repeated figure(s) removed, ${on.dials} dial card(s) without a real reading, ${on.kept.length} kept for want of a picture.`);
     /** @type {any} */ (sum).onPicture = { slides: on.slides.length, numbers: on.numbers.length, repeats: on.repeats.length, dials: on.dials, alone: on.alone.length, kept: on.kept.length }; }
   applyNamedPeople(t, { bank: wholeBank, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, log, sum });

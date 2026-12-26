@@ -1,15 +1,20 @@
 // No office slides (owner, 26 Dec 2026). One pass over the finished plan, after every step that adds or moves a card:
 //  1. A dial stays only for a real reading (a number with a unit); "Not reliable" is never put under a dial.
-//  2. Box-and-arrow, step, barrier and wordy dial cards go: the same facts are set on a real picture of the film
-//     (graphics/on-picture.mjs). With no true picture, the picture plays alone.
+//  2. Box-and-arrow, step, barrier and wordy dial cards go. Their place is taken by a real picture of the film, and only
+//     where that picture is of the card's own subject, shows no people and the words are heard over it, one or two short
+//     labels arrive on their spoken words (graphics/on-picture.mjs). Everywhere else the picture plays alone.
 //  3. One number or quoted fact never comes on two cards in a row.
 //  4. At most MAX_NUMBER_CARDS full-screen number cards, those with the strongest stake; the rest are set on a picture.
 // The old card types stay in the code; they are only no longer chosen. A card with no picture to give its place to is kept.
 import { graphicFor } from "./graphics/from-shot.mjs";
 import { offItsLine } from "../engine/src/after-event.mjs";
 import { isVideoUrl, quotedComment } from "../engine/src/split-shots.mjs";
+import { showsPeople } from "../engine/src/named-people.mjs";
 
 export const MAX_NUMBER_CARDS = 5;
+/** A film's label sets: more becomes the next slide template. */
+export const MAX_LABEL_SETS = 8;
+export const LABEL_GAP = 60;
 /** Two cards are "in a row" when no other card stands between them and no more than this many seconds part them. */
 const IN_A_ROW = 15;
 
@@ -26,7 +31,7 @@ const grouped = (/** @type {unknown} */ v) => typeof v === "number" ? v.toLocale
  * @param {{ template: string, data: any } | null} g
  * @returns {{ number: string, note: string, key: string } | null}
  */
-export function numberOf(g) {
+export function cardFigure(g) {
   if (!g) return null;
   const d = g.data ?? {};
   let number = "", note = "";
@@ -51,6 +56,8 @@ export function numberOf(g) {
   return { number: number.trim(), note: note.trim(), key };
 }
 
+/** A card that draws the size beside something known: it says more than the bare figure, so it is kept first. */
+const DRAWN_SIZE = new Set(["toscale", "cube", "distance"]);
 /** What a viewer stands to lose in this figure: the dead first, then money and water, then sizes. */
 function stake(/** @type {string} */ words, /** @type {number} */ start) {
   const s = /\b(dead|died|deaths?|killed|lost their lives|victims?|missing|bodies)\b/i.test(words) ? 6
@@ -87,11 +94,41 @@ export function slideLabels(/** @type {{ template: string, data: any } | null} *
   return null;
 }
 
+const WEAK = new Set("water oil gulf river sea flood rock air fire site area view photo day new first".split(" "));
 const STOP = new Set("about after before their there which would could were been from with that this they what when over under into than then them more most only just also dam rig the and".split(" "));
 const stems = (/** @type {unknown} */ s) => new Set((String(s ?? "").toLowerCase().match(/[a-z]{3,}/g) ?? []).map((w) => w.replace(/(ing|ed|es|s)$/, "")).filter((w) => w.length > 2 && !STOP.has(w)));
 const madeUp = (/** @type {any} */ v) => Boolean(v?.ai || v?.aiGenerated || v?.kind === "ai-illustration" || v?.chip === "Illustration" || /owner-ai-/.test(String(v?.url ?? "")));
 /** A stock library's picture is of some other place: it may carry a figure, never the names of this film's parts. */
 const stock = (/** @type {any} */ v) => /pixabay|pexels|unsplash|coverr|mixkit/i.test(`${v?.url ?? ""} ${v?.sourcePageUrl ?? ""}`);
+/** People in a picture make a label about a part or a fault read as theirs. */
+const OFFICIALS = /\b(officials?|officers?|attorney|administrator|secretary|president|governor|admiral|briefing|press|conference|meet(s|ing)?|staff|workers?|crew|team|volunteers?|residents?|people|men|women|rostering|visits?|tours?|speaks?)\b/i;
+const people = (/** @type {any} */ v) => showsPeople(v) || OFFICIALS.test(`${v?.sourceTitle ?? v?.title ?? ""} ${v?.caption ?? ""}`);
+/** Labels that name a fault: they may sit only on a picture whose own title names the thing. */
+const FAULT = /\b(dead|broken|miswired|fail\w*|leak\w*|crack\w*|damaged|poor|missing|too|not)\b/i;
+
+const plain = (/** @type {unknown} */ s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9$ ]+/g, "").replace(/(ing|ed|es|s)\b/g, "");
+const LITTLE = new Set(["the", "and", "was", "were", "for", "from", "with", "that", "this", "its", "not", "but", "had", "has", "are"]);
+
+/**
+ * Seconds into the shot at which the narrator says one of the item's words (up to 3 s before the shot counts, as the
+ * line runs into it), or null when none of them is heard: such a label is not shown.
+ * @param {string} text @param {{ start: number, end: number }} v @param {any[]} captions
+ */
+export function wordHeardAt(text, v, captions) {
+  const want = new Set(plain(text).split(" ").filter((w) => w.length >= 3 && !LITTLE.has(w)));
+  const heard = (captions ?? []).flatMap((c) => c.words ?? []).find((w) => w.start >= Number(v.start) - 3 && w.start <= Number(v.end) - 0.6 && want.has(plain(w.text)));
+  return heard ? Math.max(0, Math.round((heard.start - Number(v.start)) * 100) / 100) : null;
+}
+
+/** At most two labels, each heard over this shot, a failed one first; no heading, so it never reads as a slide. */
+function heardLabels(/** @type {any} */ data, /** @type {any} */ v, /** @type {any[]} */ captions) {
+  const heard = (data.items ?? []).map((/** @type {any} */ it) => ({ ...it, when: wordHeardAt(it.text, v, captions) })).filter((/** @type {any} */ it) => it.when !== null);
+  const items = heard.sort((a, b) => Number(b.state === "bad") - Number(a.state === "bad") || a.when - b.when).slice(0, 2).sort((a, b) => a.when - b.when);
+  // Two labels heard at one moment still come one after the other.
+  if (items.length > 1) items[1].when = Math.max(items[1].when, items[0].when + 1.2);
+  return items.length ? { items } : null;
+}
+
 /** A picture that can carry words: a photograph or a clip, not a page of print, a map, a quoted comment or another place's. */
 const carries = (/** @type {any} */ v) => Boolean(v?.url) && !v.elsewhere && !v.smallDocument && !v.docMoment && !v.moment && !v.graphic && !v.map && !quotedComment(v);
 
@@ -100,13 +137,17 @@ const carries = (/** @type {any} */ v) => Boolean(v?.url) && !v.elsewhere && !v.
  * film. `truth` is false when only an illustration or a general picture of the kind is near: it plays alone, unlabelled.
  * @returns {{ donor: any, fromBank: boolean, truth: boolean } | null}
  */
-function pictureFor(video, i, words, o) {
+function pictureFor(video, i, words, o, strict = false) {
   const shown = new Set(video.map((v) => String(v.url ?? "")));
   const wanted = stems(words);
   // A picture of the days after (a clean-up, a news conference) is not the subject of a line that speaks of something else.
   const about = stems((o.subject ?? []).join(" "));
-  const names = (/** @type {any} */ c) => !o.subject?.length || [...stems(`${c.sourceTitle ?? c.title ?? ""} ${c.caption ?? ""}`)].some((w) => about.has(w) || wanted.has(w));
-  const real = (/** @type {any} */ c) => !madeUp(c) && !stock(c) && !o.general?.(c) && !offItsLine({ sourceTitle: c.sourceTitle ?? c.title, caption: c.caption }, words) && names(c);
+  // A subject counts only whole ("Teton Dam", not any Teton view), and never a word like "Gulf" on its own.
+  const whole = (/** @type {any} */ c) => { const title = stems(`${c.sourceTitle ?? c.title ?? ""} ${c.caption ?? ""}`); return (o.subject ?? []).some((n) => { const w = [...stems(n)]; return w.length > 0 && !(w.length === 1 && WEAK.has(w[0])) && w.every((x) => title.has(x)); }); };
+  // The picture's own title names what the card speaks of; the film's subject alone is enough only for words that
+  // accuse no part.
+  const shows = (/** @type {any} */ c) => [...stems(`${c.sourceTitle ?? c.title ?? ""} ${c.caption ?? ""}`)].some((w) => wanted.has(w) && !about.has(w) && !WEAK.has(w)) || (!strict && whole(c));
+  const real = (/** @type {any} */ c) => !madeUp(c) && !stock(c) && !people(c) && !o.general?.(c) && !offItsLine({ sourceTitle: c.sourceTitle ?? c.title, caption: c.caption }, words) && shows(c);
   let best = null, score = 1;
   for (const e of o.bank ?? []) {
     const url = String(e?.url ?? "");
@@ -116,11 +157,11 @@ function pictureFor(video, i, words, o) {
   }
   if (best) return { donor: { ...best, sourceTitle: best.title }, fromBank: true, truth: true };
   const near = [-1, 1, -2, 2, -3, 3, -4, 4].map((d) => video[i + d]).filter((d) => d?.type === "clip" && carries(d) && !o.bad?.has(String(d.url)));
-  const rank = (/** @type {any} */ d) => (real({ ...d, title: d.sourceTitle }) ? 0 : 2) + (d.scene === video[i].scene ? 0 : 1)
+  const rank = (/** @type {any} */ d) => (real(d) ? 0 : 4) + (people(d) ? 2 : 0) + (d.scene === video[i].scene ? 0 : 1)
     // The picture the slide before just took is passed over, so one picture does not stay on through several of them.
     + (video[i - 1]?.moment && video[i - 1].url === d.url ? 1 : 0);
   const donor = near.map((d, k) => [rank(d) * 10 + k, d]).sort((a, b) => a[0] - b[0])[0]?.[1];
-  return donor ? { donor, fromBank: false, truth: real({ ...donor, title: donor.sourceTitle }) } : null;
+  return donor ? { donor, fromBank: false, truth: real(donor) } : null;
 }
 
 /** Turn the card into a shot of that picture, with `data` laid over it (none: the picture alone). */
@@ -136,17 +177,26 @@ const quoteWords = (/** @type {{ template: string, data: any } | null} */ g) => 
 
 /**
  * @param {any[]} video @param {{ hold: (v: any, donor: any) => void, bank?: any[], bad?: Set<string>, accept?: (c: any) => boolean,
- *   general?: (c: any) => unknown, subject?: string[], max?: number }} o `hold` puts the donor's picture on the shot (render-film.mjs holdPicture).
+ *   general?: (c: any) => unknown, subject?: string[], captions?: any[], max?: number }} o `hold` puts the donor's picture on the shot (render-film.mjs holdPicture).
  */
 export function putOnPictures(video, o) {
   const out = { dials: 0, slides: /** @type {string[]} */ ([]), alone: /** @type {string[]} */ ([]), repeats: /** @type {string[]} */ ([]), numbers: /** @type {string[]} */ ([]), kept: /** @type {string[]} */ ([]) };
   const at = (/** @type {number} */ i) => { const v = video[i]; return v?.type === "card" && !v.map ? graphicFor(v) : null; };
+  const captions = o.captions ?? [];
+  /** When each label set so far begins. @type {number[]} */
+  const labelled = [];
   const give = (/** @type {number} */ i, /** @type {any} */ data, /** @type {string[]} */ list) => {
     const v = video[i], words = `${data?.title ?? ""} ${(data?.items ?? []).map((/** @type {any} */ x) => x.text).join(" ")} ${data?.note ?? ""} ${v.said ?? v.text ?? ""}`;
-    const pick = pictureFor(video, i, words, o);
+    let say = data?.number ? data : null, strict = false;
+    if (data && !data.number && labelled.length < MAX_LABEL_SETS && !labelled.some((at) => Math.abs(at - Number(v.start)) < LABEL_GAP)) {
+      say = heardLabels(data, v, captions);
+      strict = Boolean(say && say.items.some((/** @type {any} */ x) => x.state || FAULT.test(x.text)));
+    }
+    const pick = pictureFor(video, i, say?.items ? say.items.map((/** @type {any} */ x) => x.text).join(" ") : words, o, strict);
     if (!pick) { out.kept.push(String(v.id)); return; }
-    // A figure may sit on any picture: it points at nothing. Labels of parts want a true one.
-    const say = data && (pick.truth || data.number) ? data : null;
+    // A figure may sit on any picture: it points at nothing. Labels want a picture of their own subject.
+    if (say?.items && !pick.truth) say = null;
+    if (say?.items) labelled.push(Number(v.start));
     onto(v, pick, say, o);
     list.push(String(v.id));
     if (data && !say) out.alone.push(String(v.id));
@@ -157,7 +207,7 @@ export function putOnPictures(video, o) {
     const g = at(i);
     if (!g) { if (video[i]?.type === "card") last = null; continue; }
     if (last && Number(video[i].start) - Number(video[last.i].end) <= IN_A_ROW) {
-      const a = numberOf(last.g), b = numberOf(g), qa = quoteWords(last.g), qb = quoteWords(g);
+      const a = cardFigure(last.g), b = cardFigure(g), qa = quoteWords(last.g), qb = quoteWords(g);
       const sameQuote = Boolean(qa && qb && [...qb].filter((w) => qa.has(w)).length >= Math.max(2, 0.6 * Math.min(qa.size, qb.size)));
       if ((a && b && a.key === b.key) || sameQuote) {
         // The bare words give way to the drawn figure; of two alike, the second goes.
@@ -178,8 +228,8 @@ export function putOnPictures(video, o) {
     const data = slideLabels(g);
     if (data) give(i, data, out.slides);
   }
-  const numbered = video.map((v, i) => ({ v, i, n: numberOf(at(i)) })).filter((x) => x.n);
-  const ranked = [...numbered].sort((a, b) => stake(`${b.n?.number} ${b.n?.note} ${b.v.said ?? b.v.text ?? ""}`, Number(b.v.start)) - stake(`${a.n?.number} ${a.n?.note} ${a.v.said ?? a.v.text ?? ""}`, Number(a.v.start)) || a.i - b.i);
+  const numbered = video.map((v, i) => ({ v, i, n: cardFigure(at(i)), drawn: DRAWN_SIZE.has(String(at(i)?.template)) ? 4 : 0 })).filter((x) => x.n);
+  const ranked = [...numbered].sort((a, b) => b.drawn - a.drawn || stake(`${b.n?.number} ${b.n?.note} ${b.v.said ?? b.v.text ?? ""}`, Number(b.v.start)) - stake(`${a.n?.number} ${a.n?.note} ${a.v.said ?? a.v.text ?? ""}`, Number(a.v.start)) || a.i - b.i);
   for (const x of ranked.slice(o.max ?? MAX_NUMBER_CARDS).sort((a, b) => a.i - b.i)) give(x.i, { number: x.n?.number, note: x.n?.note }, out.numbers);
   return out;
 }

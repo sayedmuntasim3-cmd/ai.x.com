@@ -3,7 +3,7 @@
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 ## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
-Dials only for real readings; box/step cards set on real pictures; no figure twice in a row; at most 5 number cards. Flat drawings got ground, materials, water and a moving consequence.
+Dials only for real readings; box/step cards replaced by pictures with at most two timed labels (8 sets a film); no figure twice in a row; at most 5 number cards. Dam and well drawings got ground, water and a moving consequence.
 Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
 
 ## 26 Dec 2026, picture team: coloured photographs that came out pink

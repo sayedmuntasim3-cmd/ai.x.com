@@ -5,7 +5,7 @@
 // place is a plain label, so nothing ever points at a part the picture may not show.
 import { page, esc } from "./templates.mjs";
 
-/** @typedef {{ text: string, state?: "ok" | "bad" | "", at?: [number, number] }} Item */
+/** @typedef {{ text: string, state?: "ok" | "bad" | "", at?: [number, number], when?: number }} Item */
 const RED = "#E5533D", CYAN = "#4FD1E8", ORANGE = "#F2A93B";
 const short = (/** @type {unknown} */ s, /** @type {number} */ n = 5) => String(s ?? "").trim().split(/\s+/).filter(Boolean).slice(0, n).join(" ");
 
@@ -29,9 +29,9 @@ export const ONPICTURE = {
     const body = d.number
       ? `<div class="box"><div class="num" data-i="0">${esc(d.number)}</div>${d.note ? `<div class="note row" data-i="1">${esc(short(d.note, 6))}</div>` : ""}</div>`
       : `<div class="box">${d.title ? `<div class="kick">${esc(short(d.title, 4))}</div>` : ""}${rows}</div>`;
-    return page({ frame: f, alpha, data: { at: items.map((i) => i.at ?? null) },
+    return page({ frame: f, alpha, data: { at: items.map((i) => i.at ?? null), when: items.map((i) => i.when ?? null) },
       body: `<div class="dim"></div><svg class="pts" viewBox="0 0 ${f.width} ${f.height}">${pointers}</svg>${body}`,
-      css: `.dim{position:absolute;inset:0;background:linear-gradient(20deg,rgba(3,9,16,.86) 0%,rgba(3,9,16,.6) 30%,rgba(3,9,16,.14) 62%),rgba(3,9,16,.12)}
+      css: `.dim{position:absolute;inset:0;background:radial-gradient(ellipse 72% 52% at 0% 100%,rgba(3,9,16,.78) 0%,rgba(3,9,16,.5) 48%,rgba(3,9,16,0) 100%)}
 .pts{position:absolute;inset:0;width:100%;height:100%}
 .box{position:absolute;left:6%;bottom:${foot}%;max-width:70%;display:flex;flex-direction:column;align-items:flex-start;text-shadow:0 .08em .5em rgba(0,0,0,.9)}
 .kick{font:800 4.6em var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.45em}
@@ -43,7 +43,7 @@ export const ONPICTURE = {
       // A shot of a second or two shows its words at once and keeps them to its last frame.
       seek: `const n=$$('.row,.num').length,q=Math.min(1,T/3.5),step=Math.min(.8,Math.max(.08,(T*.6-.75*q)/Math.max(1,n))),out=T<2.5?1:1-ease('inOut',seg(t,T-.3,T));
 $('.dim').style.opacity=String(seg(t,0,.35*q)*out);const k=$('.kick');if(k){k.style.opacity=String(seg(t,.1*q,.5*q)*out);}
-$$('.row,.num').forEach((e)=>{const i=+e.dataset.i,p=ease('out',seg(t,.25*q+i*step,.75*q+i*step));e.style.opacity=String(p*out);e.style.transform='translateX('+(-1.6*(1-p))+'em)';});
+$$('.row,.num').forEach((e)=>{const i=+e.dataset.i,a=D.when[i]===null||D.when[i]===undefined?.25*q+i*step:Math.min(D.when[i],Math.max(0,T-1)),p=ease('out',seg(t,a,a+.5*q));e.style.opacity=String(p*out);e.style.transform='translateX('+(-1.6*(1-p))+'em)';});
 $$('.join').forEach((e,j)=>{const p=seg(t,.25*q+(j+.6)*step,.25*q+(j+1)*step);e.style.opacity=String(p*out);e.style.transform='scaleY('+p+')';e.style.transformOrigin='top';});
 $$('.pt').forEach((g)=>{const i=+g.dataset.i,p=ease('out',seg(t,.5+i*step,1.2+i*step)),r=$$('.row')[i].getBoundingClientRect(),to=D.at[i];const path=g.firstChild;path.setAttribute('d','M'+(r.right+14)+' '+(r.top+r.height/2)+'L'+(to[0]*innerWidth)+' '+(to[1]*innerHeight));path.setAttribute('stroke-dashoffset',String(1-p));g.style.opacity=String(seg(t,.5+i*step,.6+i*step)*out);});`,
     });

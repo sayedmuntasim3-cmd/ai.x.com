@@ -2,8 +2,13 @@
 // and material textures, a moving water surface, running water lines, and the consequence shown moving to the last frame.
 // Read from the drawing's own parts and words, for any subject; it adds no part, place or figure the plan did not give.
 // The hand-painted sections (sections.mjs) have their own and are left alone.
+// Only for dam and well drawings (the two asked for); every other drawing is as it was.
 
 const GROUNDED = /\b(dam|rock|ground|soil|water|river|slide|foundation|wall|bank|road|sea|bed|levee|dike|slope|canyon|pier)\b/i;
+/** A drawing of a dam or of a well, by its own title, steps and labels ("as well" is not a well). */
+const DAM_OR_WELL = /\b(dams?|embankment|levee|dike|reservoir|spillway|borehole|wellbore|wellhead|casing|(the|a|oil|gas|relief) well)\b/i;
+/** @param {{ parts: any[], steps: string[], title?: string }} m */
+export const isDamOrWell = (m) => DAM_OR_WELL.test([m.title, ...m.steps, ...m.parts.map((p) => p.label?.text)].join(" "));
 /** The words of a step in which something goes: the drawing must show it going. */
 export const GOES = /\b(fails?|failure|gives? way|breaks?|broke|slides?|slid|collapses?|carried|washed|bursts?|falls?|apart|swept|topples?|moves|follows|ruptures?)\b/i;
 const MATERIAL = /** @type {Record<string, string>} */ ({ orange: "rock", steel: "stone", paper: "fill", cyan: "water" });
@@ -17,6 +22,8 @@ function points(p) {
   const n = nums(p.kind === "poly" ? p.points : p.d);
   return Array.from({ length: Math.floor(n.length / 2) }, (_, i) => /** @type {[number, number]} */ ([n[i * 2], n[i * 2 + 1]]));
 }
+/** The points an unfilled stroke runs through, in order; none for a shape with a body. @param {any} p @returns {[number, number][]} */
+export const linePoints = (p) => (p.kind === "line" || p.kind === "arrow" || p.kind === "path" || p.kind === "poly" ? points(p) : []);
 /** @param {any} p */
 export function boxOf(p) {
   const q = points(p), xs = q.map((a) => a[0]), ys = q.map((a) => a[1]);
@@ -31,6 +38,7 @@ const filled = (/** @type {any} */ p) => closed(p) && (p.fill ?? (p.kind === "pa
  *   moves: ({ dx: number, dy: number, turn: number } | null)[], from: number }}
  */
 export function groundLook(m) {
+  if (!isDamOrWell(m)) return { tex: m.parts.map(() => null), ground: null, waves: [], streams: [], moves: m.parts.map(() => null), from: -1 };
   const words = [m.title, ...m.steps, ...m.parts.map((p) => p.label?.text)].join(" ");
   const tex = m.parts.map((p) => (filled(p) ? MATERIAL[p.tone] ?? null : null));
   // The ground: a wide floor line low in the frame, or wide shapes standing on one level.
@@ -65,10 +73,10 @@ export function groundLook(m) {
 
 const dots = (/** @type {number} */ n, /** @type {string} */ fill, /** @type {number} */ size) => Array.from({ length: n }, (_, i) => `<circle cx="${((i * 3.71) % 8).toFixed(2)}" cy="${((i * i * 0.77) % 6).toFixed(2)}" r="${(size + (i % 3) * 0.08).toFixed(2)}" fill="${fill}"/>`).join("");
 const pattern = (/** @type {string} */ id, /** @type {string} */ base, /** @type {string} */ inside) => `<pattern id="gl-${id}" width="8" height="6" patternUnits="userSpaceOnUse"><rect width="8" height="6" fill="${base}"/>${inside}</pattern>`;
-export const GROUND_DEFS = `<defs>${pattern("rock", "#8a5f3c", `<path d="M0 4.6L8 2.4M0 1.4L8 0" stroke="#4a3128" stroke-width=".35"/>${dots(9, "#c99a6a", 0.14)}`)}${pattern("stone", "#4f6374", `<path d="M0 6L5 0M4 6L8 1.2" stroke="#2b3b4a" stroke-width=".45"/>${dots(7, "#8ea3b3", 0.14)}`)}${pattern("fill", "#a3a096", `${dots(14, "#6f6b62", 0.16)}<path d="M0 3.2h8" stroke="#86827a" stroke-width=".2"/>`)}<linearGradient id="gl-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2aa9c6"/><stop offset="1" stop-color="#0b3c5a"/></linearGradient><linearGradient id="gl-soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4c36"/><stop offset="1" stop-color="#241c20"/></linearGradient></defs>`;
+export const GROUND_DEFS = `<defs>${pattern("rock", "#8a5f3c", `<path d="M0 4.6L8 2.4M0 1.4L8 0" stroke="#4a3128" stroke-width=".35"/>${dots(9, "#c99a6a", 0.14)}`)}${pattern("stone", "#4f6374", `<path d="M0 6L5 0M4 6L8 1.2" stroke="#2b3b4a" stroke-width=".45"/>${dots(7, "#8ea3b3", 0.14)}`)}${pattern("fill", "#a3a096", `${dots(14, "#6f6b62", 0.16)}<path d="M0 3.2h8" stroke="#86827a" stroke-width=".2"/>`)}<linearGradient id="gl-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2aa9c6"/><stop offset="1" stop-color="#0b3c5a"/></linearGradient><linearGradient id="gl-soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4c36"/><stop offset=".55" stop-color="#3d2e2a" stop-opacity=".85"/><stop offset="1" stop-color="#241c20" stop-opacity="0"/></linearGradient></defs>`;
 
-/** The ground under everything, down past the frame's foot. @param {number} y */
-export const groundSvg = (y) => `<rect x="-20" y="${y}" width="200" height="${110 - y}" fill="url(#gl-soil)"/>${[4, 9.5, 16].map((d, i) => `<path d="M-20 ${y + d}${Array.from({ length: 11 }, (_, k) => `q10 ${(k + i) % 2 ? 1.6 : -1.2} 20 0`).join("")}" fill="none" stroke="#a07550" stroke-width=".45" opacity=".55"/>`).join("")}<path d="M-20 ${y}H180" stroke="#c99a6a" stroke-width=".7"/>`;
+/** The ground under everything, a band that stops above the frame's foot line. @param {number} y @param {number} foot */
+export const groundSvg = (/** @type {number} */ y, /** @type {number} */ foot) => `<rect x="-20" y="${y}" width="200" height="${Math.max(0, foot - y)}" fill="url(#gl-soil)"/>${[4, 9.5, 16].filter((d) => y + d + 2 < foot).map((d, i) => `<path d="M-20 ${y + d}${Array.from({ length: 11 }, (_, k) => `q10 ${(k + i) % 2 ? 1.6 : -1.2} 20 0`).join("")}" fill="none" stroke="#a07550" stroke-width=".45" opacity=".55"/>`).join("")}<path d="M-20 ${y}H180" stroke="#c99a6a" stroke-width=".7"/>`;
 
 /** The page code that keeps water running and moves what gives way; `S`, `w`, `N` are the drawing's step clock. */
 export const GROUND_JS = `
