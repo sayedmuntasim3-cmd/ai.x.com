@@ -8,6 +8,7 @@ import { houseLook } from "../look.mjs";
 import { SCENES, reelSeconds, presetScenes } from "./motion-kit-reel.mjs";
 import { qcAnimation, safeBox, boxOverflow, marginProblem, frozenReport, collisionReport, layoutReport } from "./animation-fx-qc.mjs";
 import { readFileSync, readdirSync } from "node:fs";
+import { groundLook } from "./ground-look.mjs";
 
 const F = { width: 1920, height: 1080, fps: 30, seconds: 6 };
 const PRIMS = {
@@ -451,4 +452,24 @@ test("geomap: a place at sea ends with its coast in the frame and lit; a place o
   assert.ok(closest(sea) > 20, "land points stand inside the frame");
   const land = last(G.html({ lat: 29.76, lon: -95.37, label: "Houston" }, F));
   assert.match(land, /stroke="#3a6a86"/, "on land only the home country is lit");
+});
+
+
+test("actual St Francis plans: a falling reservoir or pressure must not move the dam body", () => {
+  const source = JSON.parse(readFileSync(new URL("../../docs/voices/v5/25-st-francis-dam-v5.visuals.json", import.meta.url), "utf8"));
+  for (const title of ["The level drops", "Foundation drains"]) {
+    const d = source.moments.find((m) => m.graphic?.data?.title === title).graphic.data;
+    const m = normMechanism(d), result = groundLook(m);
+    assert.ok(result.waves.length, "keep the authored water surface");
+    assert.equal(result.from, -1, title);
+    assert.ok(result.moves.every((x) => x === null), title);
+    if (title === "Foundation drains") assert.ok(result.streams.length, "keep the authored drainage flow");
+  }
+  const base = source.moments.find((m) => m.graphic?.data?.title === "The level drops").graphic.data;
+  const physical = normMechanism({ ...base, steps: ["Evening gauge", "Dam collapses", "Water goes where?"] });
+  const g = groundLook(physical);
+  assert.equal(g.from, 1, "a later ambiguous phrase cannot override the named physical action");
+  assert.ok(g.moves.some(Boolean), "a named collapse still moves a solid body");
+  const no = normMechanism({ ...base, steps: ["Pressure falls", "Reservoir drops", "It falls in"] });
+  assert.ok(groundLook(no).moves.every((x) => x === null), "no solid subject, no inferred body motion");
 });

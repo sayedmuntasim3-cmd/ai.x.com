@@ -111,7 +111,7 @@ export function tooEarly(video, captions) {
 }
 
 /** The work after an oil spill or a blowout: cleaning, booms, the caps and the ships that closed the well, the hearings. */
-const RESPONSE = /\b(?:boom(?:s|ing)?|skimm\w+|clean-?up|cleaning|washing down|decon\w*|tar ?balls?|tarball|oiled|oily|slick|sheen|spill(?:ed)?|dispersant|corexit|containment|top hat|capping|sealing cap|static kill|relief well|litigation|hearing|recover(?:y|ed)|protect(?:ive)? (?:suits?|dunes?|the)|dunes?|response team|volunteers?|assessment|shoreline|air monitoring|open[- ]water oil burn|controlled burn|q4000|discoverer[- ]enterprise|august \d+)\b/i;
+const RESPONSE = /\b(?:boom(?:s|ing)?|skimm\w+|clean-?up|cleaning|washing down|decon\w*|tar ?balls?|tarball|oiled|oily|slick|sheen|spill(?:ed)?|dispersant|corexit|containment|top hat|capping|sealing cap|static kill|relief well|litigation|hearing|recover(?:y|ed)|protect(?:ive)? (?:suits?|dunes?|the)|dunes?|response team|volunteers?|assessment|shoreline|air monitoring|open[- ]water oil burn|controlled burn|flar(?:e|es|ing)|q4000|discoverer[- ]enterprise|august \d+)\b/i;
 /** A line that speaks of the oil in the sea and of what was done about it. */
 const RESPONSE_LINE = /\b(?:crude|spill\w*|slick|oil (?:was|kept|poured|reached|spread|flowed|gushed|washed)|leak\w*|pour\w*|gush\w*|eighty-seven days|87 days|barrels|coast\w*|beach\w*|shore\w*|clean\w*|boom|cap|capped|capping|relief well|wildlife|pelicans?|fishermen|investigat\w*|court|trial|judge|fines?|settle\w*|companies involved)\b/i;
 /**

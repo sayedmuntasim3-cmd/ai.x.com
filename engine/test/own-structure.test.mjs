@@ -122,8 +122,8 @@ test("the clean-up does not stand under the years when the rig still worked, and
   const say = (/** @type {string} */ text, /** @type {number} */ at) => ({ text, start: at, end: at + 8, words: text.split(" ").map((w, i) => ({ text: w, start: at + i * 0.3, end: at + i * 0.3 + 0.2 })) });
   const captions = [say("Every day of drilling cost the company a fortune.", 100), say("Crude reached the beaches within days.", 110), say("Then the rig exploded in the night.", 200), say("The trial went on for years.", 900)];
   const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ sourceTitle) => ({ id, type: "clip", still: true, url: `https://x/${id}.jpg`, start, end: start + 3, sourceTitle });
-  const video = [shot("A", 100, "Deepwater-sealing-cap"), shot("B", 110, "Oiled beach"), shot("C", 900, "Boom at work")];
-  assert.deepEqual(responseEarly(video, captions).map((x) => x.v.id), ["A"]);
+  const video = [shot("A", 100, "Deepwater-sealing-cap"), shot("F", 104, "Gas flares at night over the well"), shot("B", 110, "Oiled beach"), shot("C", 900, "Boom at work")];
+  assert.deepEqual(responseEarly(video, captions).map((x) => x.v.id), ["A", "F"]);
   assert.equal(strangerStock("oil tanker, ship, vessel, ocean, sea", "senior managers had flown out to the rig", 2010), "subject");
   assert.equal(strangerStock("oil tanker, ship, vessel, ocean, sea", "ships waited in the harbor", 2010), null);
 });
