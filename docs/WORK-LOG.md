@@ -6,7 +6,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - St. Francis film 750 (pictures 4.6) showed 81 stock clips in 373 picture shots: a brown bear under "the water was muddy", ants under "concrete cracks", tower cranes under 1926.
 - `own-structure.mjs`: an animal the line does not name, and machines or streets of today in a story of before 1960, give way to the film's own pictures; the event's own moving film first (`topic-clips.json`); a picture of the wreckage only under a line about the failure.
-- On the finished plan of 750: stock 81 -> 38, animals 0. No film rendered with it yet.
+- Teton film 752 had 123 stock clips, among them rowers, a racing motorcycle, an aquarium and toilet paper: a stock clip whose main subject the line does not name now leaves too, as does one the free eyes refused for its line.
+- At most four borrowed shots a film, counted once more at the end: 752 had eight, because the auto-fix took the same film straight from archive.org, where nothing marks it as borrowed.
+- On the finished plans (no film rendered with it yet): 750 stock 81 -> 30, moving pictures 23.9 -> 13.1 %; 752 stock 123 -> 65, borrowed 8 -> 4, moving 26.6 -> 14.1 %. The banks need more true moving film before this is merged.
 
 ## 25 Dec 2026, picture team: four finished branches joined (claude/pic-boss4-join)
 

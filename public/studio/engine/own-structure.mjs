@@ -81,7 +81,10 @@ export function otherNames(narration, own) {
 const AFTERMATH = /\b(?:wreck(?:ed|age)?|ruins?|remains?|flood(?:ed)?|debris|smashed|searchers?|rescue|relief camp|survivors|broken|fragments?|last standing|standing (?:block|section|cent(?:er|re))|washed out|torn|twisted|after(?: the)? (?:failure|collapse|disaster|flood)|what was left)\b/i;
 const AFTER_LINE = /\b(?:flood\w*|wreck\w*|ruins?|collaps\w*|fail(?:ed|ure)|broke\w*|swept|carried|mud|buried|dead|died|bod(?:y|ies)|killed|victims?|search\w*|destr\w*|disaster|sweep|tore|gone|inquest|inquir\w*|investigat\w*|commission|jury|verdict|blame\w*)\b/i;
 /** May this picture stand under this line, as to before and after? @param {any} e @param {string} line */
-export const inItsTime = (e, line) => !AFTERMATH.test(String(e?.title ?? "")) || AFTER_LINE.test(line);
+export const inItsTime = (e, line) => !AFTERMATH.test(String(e?.title ?? "")) || AFTER_LINE.test(line) || FLOOD_LINE.test(line);
+/** The flood and its days after, as a line tells it and as a picture is titled. */
+const FLOOD_LINE = /\b(?:flood\w*|swept|debris|battering|smashed|flaming|wreck\w*|choked|evacuat\w*|survivors?|rescue\w*|died|killed|bod(?:y|ies))\b/i;
+const FLOOD_PICTURE = /\b(?:flood(?:ed|ing)?|wreck(?:ed|age)?|debris|smashed|rescue|relief camp|survivors)\b(?! (?:control|gates?|map|path))/i;
 /** A whole newspaper page says nothing at a glance. */
 const NEWSPAPER_PAGE = /^Image \d+ of /i;
 
@@ -105,6 +108,11 @@ const DECOR = ["text", "kinetic", "graphic", "split", "highlight", "counter", "c
 const CREATURE = /\b(?:animals?|wildlife|mammals?|insects?|ants?|spiders?|arachnids?|arthropods?|bears?|birds?|dogs?|cats?|horses?|cows?|cattle|sheep|deer|fish|butterfl(?:y|ies)|bees?|snakes?|lizards?|frogs?)\b/i;
 /** What a viewer dates at a glance: a tower crane under a line about 1926 is a picture of today. */
 const MODERN = /\b(?:tower[- ]?cranes?|cranes?|excavators?(?: buckets?)?|dump trucks?|bulldozers?|construction sites?|earthmoving|demolition|skyscrapers?|highways?|wind turbines?|solar panels?|power plants?|container ships?|cityscapes?|traffic|green space)\b/i;
+/** The subjects a stock picture may stand on without the line naming them: ground, water, weather, building work. */
+const PLAIN_SUBJECT = /\b(?:water|rivers?|streams?|creeks?|rapids?|floods?|flooding|high[- ]water|rain\w*|storms?|clouds?|sky|fog|mist|ice|snow|winter|mountains?|canyons?|cliffs?|valleys?|hills?|deserts?|prairie|grassland|landscape|nature|farmland|fields?|forests?|trees?|rocks?|stones?|boulders?|soil|sand|mud|clay|earth|cracked|drought|dry|concrete|cement|brick|masonry|steel|iron|welding|pipes?|pipelines?|valves?|gauges?|construction|industrial|industry|excavators?|cranes?|drilling|machinery|dams?|reservoirs?|lakes?|spillways?|hydroelectric|bridges?|tunnels?|levees?|canals?|roads?|electricity|power|smoke|fire|flames?|explosion|seas?|oceans?|waves?|coast\w*|aerial|drone|underwater|oil|ships?|vessels?)\b/i;
+/** What the first tags say the picture is of, whatever else is in it. */
+const ODD = /\b(?:toilet|aquariums?|kayak\w*|rowing|rowers?|surf\w*|skiing|skiers?|motorcycl\w*|jets?|textiles?|yarn|toys?|food|cooking|wedding|yoga|sports?|sculptures?|statues?|carved|fountains?|monuments?|climate change|ducks?|mallards?|high[- ]rises?|parking lot)\b/i;
+
 /** Before this year such machines and streets are not the story's. */
 const OLD_STORY = 1960;
 const TODAY = /\b(?:today|nowadays|modern|these days|this day|twenty (?:oh|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)|20[0-2]\d)\b/i;
@@ -125,7 +133,8 @@ export function storyDecade(narration) {
 
 /**
  * Stock that shows what the line does not speak of: an animal nobody mentions (a brown bear under "the water was muddy", ants under
- * "concrete cracks": St. Francis film, voice 750), or today's machines and streets in a story of before 1960.
+ * "concrete cracks": St. Francis film, voice 750), a subject of its own (a racing motorcycle under "gasoline storage tanks", an aquarium, a
+ * roll of toilet paper: Teton film, voice 752), or today's machines and streets in a story of before 1960.
  * @param {string} record the stock record's tags @param {string} line @param {number | null} decade
  */
 export function strangerStock(record, line, decade) {
@@ -133,6 +142,11 @@ export function strangerStock(record, line, decade) {
   const lead = String(record ?? "").split(",").slice(0, 4).join(",");
   const animal = CREATURE.exec(lead)?.[0]?.toLowerCase().replace(/s$/, "");
   if (animal && !new RegExp(`\\b${animal}s?\\b|\\banimals?\\b|\\bwildlife\\b`, "i").test(line)) return "animal";
+  const odd = ODD.exec(lead)?.[0]?.toLowerCase();
+  const said = new Set(topicWords(line));
+  const named = topicWords(String(record ?? "").split(",").slice(0, 2).join(" ")).some((w) => said.has(w) || said.has(`${w}s`) || said.has(w.replace(/s$/, "")));
+  if (odd && !topicWords(odd).some((w) => said.has(w) || said.has(`${w}s`))) return "subject";
+  if (lead.trim() && !named && !PLAIN_SUBJECT.test(String(record ?? "").split(",").slice(0, 2).join(","))) return "subject";
   return decade !== null && decade < OLD_STORY && MODERN.test(lead) && !TODAY.test(line) ? "modern" : null;
 }
 
@@ -148,12 +162,30 @@ export function stockStructureShots(video, captions) {
   return video.filter((v) => v?.type === "clip" && v.url && !v.owner && !v.locked && isStock(v)).map((v) => {
     // A sentence counts when the shot hears at least 0.4 s of it (less is the cut).
     const line = sentences.filter((s) => Math.min(Number(v.end), s.end) - Math.max(Number(v.start), s.start) >= 0.4).map((s) => s.text).join(" ") || spokenOver(captions, Number(v.start), Number(v.end));
+    // The free eyes looked at it for this line and said no.
+    if (v.eyes?.fits === false) return { v, line, keep: false };
     if (strangerStock(String(v.sourceTitle ?? ""), line, decade)) return { v, line, keep: false };
     if (!own || !own.family.record.test(`${v.sourceTitle ?? ""} ${v.title ?? ""}`)) return { v, line, keep: true };
     const asked = MATERIAL.exec(line)?.[1], shown = MATERIAL.exec(String(v.sourceTitle ?? ""))?.[1];
     const otherStuff = Boolean(asked && shown && materialOf(asked) !== materialOf(shown));
     return { v, line, keep: speaksOfOthers(line, own, others) && !otherStuff };
   }).filter((x) => !x.keep).map(({ v, line }) => ({ v, line }));
+}
+
+/** Film used for commentary with no licence of its own. Known by its record, or by the page of a film the bank borrowed. */
+const BORROWED_RECORD = /\bquoted\b|borrowed footage|one-saturday-morning-1976/i;
+export const isBorrowedShot = (/** @type {any} */ v) => [v?.licence, v?.licence?.licenseId, v?.sourcePageUrl].some((x) => typeof x === "string" && BORROWED_RECORD.test(x));
+/** The most borrowed shots in one film (the owner's rule of 21 Dec; render/asset-rank/rerank.mjs BORROWED.max). */
+export const BORROWED_MOST = 4;
+
+/**
+ * The borrowed shots over the cap. The pick keeps the cap, but later passes (a spare, a fill, the auto-fix) did not count: film 752 had
+ * eight. The best fitting stay. @param {any[]} video @param {any[]} captions @param {number} [most] @returns {{ v: any, line: string }[]}
+ */
+export function overBorrowed(video, captions, most = BORROWED_MOST) {
+  const all = video.filter((v) => v?.type === "clip" && v.url && isBorrowedShot(v));
+  const best = [...all].sort((a, b) => Number(b.eyes?.fits === true) - Number(a.eyes?.fits === true) || (Number(b.relevance) || 0) - (Number(a.relevance) || 0) || Number(a.start) - Number(b.start)).slice(0, most);
+  return all.filter((v) => !best.includes(v)).map((v) => ({ v, line: spokenOver(captions, Number(v.start), Number(v.end)) }));
 }
 
 /**
@@ -165,11 +197,11 @@ export function stockStructureShots(video, captions) {
 export function keepStockOffOwn(video, o = {}) {
   const own = (o.bank ?? []).filter((e) => {
     const url = urlOf(e);
-    return url && !isStock(e) && !e.elsewhere && !NEWSPAPER_PAGE.test(String(e.title ?? "")) && e.still !== false && e.document !== true && e.aiGenerated !== true && e.origin !== "owner-library" && !o.bad?.has(url) && !o.refuse?.(url) && (!o.accept || o.accept(e));
+    return url && !isStock(e) && !isBorrowedShot(e) && !e.elsewhere && !NEWSPAPER_PAGE.test(String(e.title ?? "")) && e.still !== false && e.document !== true && e.aiGenerated !== true && e.origin !== "owner-library" && !o.bad?.has(url) && !o.refuse?.(url) && (!o.accept || o.accept(e));
   });
   // With no bank there is nothing true to put there, and the film is left as it was.
   if (!own.length) return { found: 0, changed: [], left: [] };
-  const wrong = stockStructureShots(video, o.captions ?? []);
+  const wrong = [...stockStructureShots(video, o.captions ?? []), ...overBorrowed(video, o.captions ?? [])].sort((a, b) => Number(a.v.start) - Number(b.v.start));
   const said = sentencesOf(o.captions ?? []).map((x) => x.text).join(" ");
   const built = filmStructure(said)?.family.record ?? /\bdam\b/i;
   const by = new Map(own.map((e) => [urlOf(e), e]));
@@ -190,7 +222,7 @@ export function keepStockOffOwn(video, o = {}) {
     if (film) { delete v.still; delete v.move; delete v.held; } else if (!v.move) fillMove(v, moves);
     changed.push({ id: String(v.id), from, to: urlOf(e), by: how });
   };
-  const moving = (o.clips ?? []).filter((e) => urlOf(e) && !o.bad?.has(urlOf(e)) && !o.refuse?.(urlOf(e)) && (!o.accept || o.accept(e)));
+  const moving = (o.clips ?? []).filter((e) => urlOf(e) && !isBorrowedShot(e) && !o.bad?.has(urlOf(e)) && !o.refuse?.(urlOf(e)) && (!o.accept || o.accept(e)));
   const fitting = (/** @type {any} */ v, /** @type {string} */ line) => {
     const a = Number(v.start), b = Number(v.end), need = new Set(topicWords(line));
     // The event's own film first, where its words meet the line's and it runs as long as the shot. No more often than a photograph.
@@ -213,8 +245,10 @@ export function keepStockOffOwn(video, o = {}) {
     // The drawer replaces the shot's object in `video`, so it is looked up again.
     const now = video.find((x) => String(x.id) === String(v.id));
     if (drawn.has(String(v.id))) { changed.push({ id: String(v.id), from: String(v.url), to: String(now?.graphic?.template ?? (now?.map ? "map" : "drawing")), by: "drawing" }); continue; }
+    // Canals choked with house trailers are not shown by men building the dam: under a line about the flood its own pictures come first.
+    const flooded = FLOOD_LINE.test(line);
     // A quiet view of the place: within the aim first, then the least shown, the structure's own before the land around it.
-    const quiet = own.filter((e) => free(now, e, line)).map((e) => ({ e, rank: placeRank(e, built), n: uses(urlOf(e)), late: late(now, e) })).filter((x) => x.rank >= 0).sort((a, b) => a.late - b.late || a.n - b.n || a.rank - b.rank)[0];
+    const quiet = own.filter((e) => free(now, e, line)).map((e) => ({ e, rank: flooded && FLOOD_PICTURE.test(String(e.title ?? "")) ? -0.5 : placeRank(e, built), n: uses(urlOf(e)), late: late(now, e) })).filter((x) => x.rank >= -0.5).sort((a, b) => (flooded ? a.rank - b.rank : 0) || a.late - b.late || a.n - b.n || a.rank - b.rank)[0];
     if (quiet) { put(now, quiet.e, "quiet"); continue; }
     // Few pictures of its own: the true one beside it stays on, within the hold limit.
     const i = video.indexOf(now);
@@ -222,7 +256,7 @@ export function keepStockOffOwn(video, o = {}) {
     if (beside) put(now, by.get(String(beside.url)), "beside");
     else {
       // Ants under "concrete cracks" are worse than a true picture shown once too often, as long as it did not just leave the screen.
-      const again = strangerStock(String(now.sourceTitle ?? ""), line, storyDecade(said)) ? own.filter((e) => inItsTime(e, line) && !NOT_PLACE.test(String(e.title ?? "")) && offeredTo(e, "") && !near(now, urlOf(e), JUST_LEFT)).sort((a, b) => uses(urlOf(a)) - uses(urlOf(b)) || placeRank(b, built) - placeRank(a, built))[0] : null;
+      const again = (isBorrowedShot(now) || strangerStock(String(now.sourceTitle ?? ""), line, storyDecade(said))) ? own.filter((e) => inItsTime(e, line) && !NOT_PLACE.test(String(e.title ?? "")) && offeredTo(e, "") && !near(now, urlOf(e), JUST_LEFT)).sort((a, b) => uses(urlOf(a)) - uses(urlOf(b)) || placeRank(b, built) - placeRank(a, built))[0] : null;
       if (again) put(now, again, "quiet"); else left.push(String(now.id));
     }
   }

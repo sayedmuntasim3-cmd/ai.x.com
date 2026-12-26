@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filmStructure, inItsTime, isStock, keepStockOffOwn, otherNames, speaksOfOthers, stockStructureShots, storyDecade, strangerStock } from "../src/own-structure.mjs";
+import { overBorrowed, filmStructure, inItsTime, isStock, keepStockOffOwn, otherNames, speaksOfOthers, stockStructureShots, storyDecade, strangerStock } from "../src/own-structure.mjs";
 
 const caps = (/** @type {string[]} */ lines) => lines.map((text, i) => ({ start: i * 5, end: i * 5 + 5, text }));
 const NARRATION = [
@@ -78,4 +78,24 @@ test("what the failure left stands only under a line about the failure", () => {
   assert.ok(!inItsTime(e, "In the eighteen seventies the town drew its water from one modest river."));
   assert.ok(inItsTime(e, "The flood carried bodies to the sea."));
   assert.ok(inItsTime({ title: "The dam nearing completion" }, "Then the concrete was poured."));
+});
+
+test("a stock picture of a subject of its own needs the line to name it", () => {
+  const line = "The logs became battering rams and smashed into gasoline storage tanks.";
+  for (const tags of ["motorcycle, sport motorcycle, helmet", "rowing, rower, rowing boat, river", "toilet paper, toilet-paper-roll, roll", "aquarium, underwater, tunnel", "textile worker, textile factory", "river, flood, duck, mallard"]) assert.equal(strangerStock(tags, line, 1970), "subject", tags);
+  for (const tags of ["river, log, flood, debris", "excavator, construction site, digging", "cracked-earth, dry-soil, drought", "storage tank, refinery, gasoline"]) assert.equal(strangerStock(tags, line, 1970), null, tags);
+  assert.equal(strangerStock("motorcycle, road", "A motorcycle courier rode ahead.", 1970), null);
+});
+
+test("no more than four borrowed shots, whichever pass put them there", () => {
+  const b = (/** @type {number} */ i, relevance = 0.2) => ({ id: `b${i}`, start: i * 5, end: i * 5 + 5, type: "clip", url: `https://example.org/${i}.mp4`, relevance, licence: i % 2 ? "Borrowed footage, used for commentary (no licence)" : "Public domain", sourcePageUrl: i % 2 ? "" : "https://archive.org/details/one-saturday-morning-1976-teton-dam-disaster#t=5" });
+  assert.deepEqual(overBorrowed([b(0), b(1, 0.3), b(2, 0.3), b(3, 0.3), b(4, 0.3), b(5)], caps(NARRATION)).map((x) => x.v.id), ["b0", "b5"]);
+  assert.equal(overBorrowed([b(0), b(1)], caps(NARRATION)).length, 0);
+});
+
+test("a line about the flood gets a picture of the flood before one of the building work", () => {
+  const video = [stock("a", 1, "toilet paper, roll, stack")];
+  const pictures = [bank("build", "Teton Dam embankment under construction"), bank("flood", "2121 Teton Flood")];
+  keepStockOffOwn(video, { bank: pictures, captions: caps(["Teton Dam failed.", "Canals were choked with cars.", "A quiet day."]) });
+  assert.match(video[0].url, /flood/);
 });

@@ -935,7 +935,7 @@ export function placeElsewhere(asset, topic) {
  * @param {any[]} assets @param {string} topicId @returns {any[]}
  */
 export function bankClipList(assets, topicId) {
-  return (assets ?? []).filter((a) => a?.kind === "footage" && a?.aiGenerated !== true && a?.library !== "owner" && isHandClip(a?.id) && Number(a?.durationSeconds) > 0 && bankLicenceSafe(a) && !placeElsewhere(a, topicId))
+  return (assets ?? []).filter((a) => a?.kind === "footage" && a?.aiGenerated !== true && a?.library !== "owner" && a?.licence !== "QUOTED" && isHandClip(a?.id) && Number(a?.durationSeconds) > 0 && bankLicenceSafe(a) && !placeElsewhere(a, topicId))
     .map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) })).filter(({ r }) => r.mediaUrl && r.mediaType === "video")
     .map(({ a, r }) => ({ url: r.mediaUrl, still: false, seconds: Number(a.durationSeconds), title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a.source ?? "") }));
 }
