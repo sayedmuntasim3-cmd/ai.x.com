@@ -61,15 +61,22 @@ export function readLines(text) {
     for (const s of factSentences(para)) {
       const n = count(s);
       if (!n) continue;
-      const named = personNames(s).length > 0;
-      const person = named || PERSON.test(s);
-      const number = measuresIn(s).some((m) => m.dim !== "year" && m.dim !== "date");
-      const heat = (ACTION.test(s) ? 2 : BREAK.test(s) ? 1.6 : 0) + ((s.match(new RegExp(ACTION, "gi")) ?? []).length > 1 ? 1 : 0) + (DEATH.test(s) ? 1.5 : 0) + (LOSS.test(s) ? 0.7 : 0) + (person ? 0.8 : 0) + (CLOCK.test(s) ? 0.8 : 0) + (TURN.test(s) ? 0.5 : 0) - (n > 30 ? 0.7 : 0);
-      out.push({ i: out.length, p, text: s, words: n, at: words / DOCTOR.wordsPerSecond, end: (words + n) / DOCTOR.wordsPerSecond, heat, question: /\?["”']?$/.test(s), loop: /\?["”']?$/.test(s) || (opensLoop(s) && !WHY.test(s)) || TEASE.test(s), stake: DEATH.test(s) || (LOSS.test(s) && number), person, named, turn: TURN.test(s), why: WHY.test(s), compare: COMPARE.test(s), number, filler: FILLER.test(s) });
+      out.push({ i: out.length, p, text: s, at: words / DOCTOR.wordsPerSecond, end: (words + n) / DOCTOR.wordsPerSecond, ...classifySentence(s) });
       words += n;
     }
   });
   return out;
+}
+
+/** What one sentence does to a viewer: the flags every doctor line, script-check line and opening-rule line carries. @param {string} s */
+export function classifySentence(s) {
+  const n = count(s);
+  const named = personNames(s).length > 0;
+  const person = named || PERSON.test(s);
+  const number = measuresIn(s).some((m) => m.dim !== "year" && m.dim !== "date");
+  const heat = (ACTION.test(s) ? 2 : BREAK.test(s) ? 1.6 : 0) + ((s.match(new RegExp(ACTION, "gi")) ?? []).length > 1 ? 1 : 0) + (DEATH.test(s) ? 1.5 : 0) + (LOSS.test(s) ? 0.7 : 0) + (person ? 0.8 : 0) + (CLOCK.test(s) ? 0.8 : 0) + (TURN.test(s) ? 0.5 : 0) - (n > 30 ? 0.7 : 0);
+  const question = /\?["”']?$/.test(s);
+  return { words: n, heat, question, loop: question || (opensLoop(s) && !WHY.test(s)) || TEASE.test(s), stake: DEATH.test(s) || (LOSS.test(s) && number), person, named, turn: TURN.test(s), why: WHY.test(s), compare: COMPARE.test(s), number, filler: FILLER.test(s) };
 }
 /** A promise the film must keep: "that shape will matter later". */
 const TEASE = /\b(?:will matter|would matter|remember (?:that|this|the)|nobody (?:asked|noticed|checked|knew)|no one (?:asked|noticed|checked|knew)|would (?:cost|prove|come back)|had (?:no idea|\w+ (?:minutes|hours|days) (?:left|to live))|one (?:detail|thing|decision|number) )\b/i;

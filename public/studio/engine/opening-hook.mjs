@@ -5,7 +5,57 @@
  *
  * Pure: takes the shot plan and voice scenes, checks the first 3 seconds,
  * and reports problems.
+ *
+ * It also holds the opening rules of docs/research/YOUTUBE-RULES.md sections 4 and 13 (25-26 Dec), one place for
+ * the script check before a voice is made (local/script-check.mjs) and the finished film's critic (render/critic.mjs):
+ * one question by 20 s, a named person by 60 s, and never more than 15 s of lecture (no person, danger or clock) in
+ * the first two minutes.
  */
+import { classifySentence, personNames } from "./script-doctor.mjs";
+import { DISASTER } from "./retention-planner.mjs";
+
+/**
+ * The opening rules from docs/research/YOUTUBE-RULES.md sections 4, 5 and 13 (25 Dec): the average viewer of the
+ * channel's first upload left at the end of a 35-second lecture that came before any question. Seconds.
+ */
+export const OPENING = Object.freeze({ questionBy: 20, personBy: 60, lectureMax: 15, watch: 120 });
+const DANGER = /\b(?:holes?|digging|shook|shak\w+|warn\w*|menace|threat\w*|danger\w*|leak\w*|crack\w*|kill\w*|could fall|wash(?:ed)? away|disappear\w*)\b/i;
+/** Two capitals that are no person: a sentence's first word, a month, a place, the event's own name. */
+const NOT_A_PERSON = /^(?:In|On|At|By|From|So|Then|And|But|The|Near|For|When|After|Before)\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Flood|Horizon|Orleans|Rouge|Angeles|Francisquito|Company|Club|Nevada)\b/;
+const DRY = /\b(?:feet|foot|miles?|tons?|acres?|yards?|meters?)\b[^.?!]{0,20}\b(?:tall|high|long|wide|deep|thick)\b/i;
+const CHEAP = /\b(?:furthermore|in conclusion|catastrophic\w*|delv(?:e|es|ing)|testament to|crucial\w*|it is worth noting|unprecedented|in this (?:video|film)|welcome back|(?:like and )?subscribe)\b/gi;
+
+/**
+ * The opening rules on a script's own lines (each with `at`, `end`, `text` and the doctor's flags).
+ * @param {{ at: number, end: number, text: string, question?: boolean, stake?: boolean, heat?: number, person?: boolean, named?: boolean }[]} lines
+ */
+export function openingRules(lines) {
+  const alive = (/** @type {typeof lines[number]} */ l) => Boolean(l.question || l.stake || (l.heat ?? 0) > 0 || DISASTER.test(l.text) || DANGER.test(l.text) || (l.person && !l.named) || personNames(l.text).some((n) => !NOT_A_PERSON.test(n)));
+  let lecture = { seconds: 0, from: 0 }, from = -1, row = 0, inRow = null;
+  for (const l of lines.filter((x) => x.at < OPENING.watch)) {
+    if (alive(l)) from = -1;
+    else {
+      if (from < 0) from = l.at;
+      if (l.end - from > lecture.seconds) lecture = { seconds: l.end - from, from };
+    }
+    row = l.question ? row + 1 : 0;
+    if (row >= 3 && inRow === null) inRow = l.at;
+  }
+  const person = lines.find((l) => personNames(l.text).some((n) => !NOT_A_PERSON.test(n)));
+  return {
+    questionAt: lines.find((l) => l.question)?.at ?? null,
+    personAt: person?.at ?? null,
+    lecture: { seconds: Math.round(lecture.seconds), from: Math.round(lecture.from) },
+    questionsInRow: inRow,
+    dry: lines.filter((l) => l.at < OPENING.personBy && DRY.test(l.text) && !l.stake && !DISASTER.test(l.text) && !DANGER.test(l.text)).map((l) => ({ at: l.at, line: l.text })),
+    cheap: lines.flatMap((l) => (l.text.match(CHEAP) ?? []).map((word) => ({ word: word.toLowerCase(), at: l.at }))),
+  };
+}
+
+/** The opening rules on spoken sentences with real times (a film's captions): classify each, then measure. @param {{ at: number, end: number, text: string }[]} sentences */
+export function openingRulesOfSentences(sentences) {
+  return openingRules(sentences.map((s) => ({ ...s, ...classifySentence(s.text) })));
+}
 
 /** A shot counts as a strong opening visual. */
 const STRONG_OPEN = new Set(["live-video", "archival-video", "photo-2.5D", "photo-designed", "title", "kinetic-type"]);

@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, the opening rules now measured on the finished film (branch `freebuff/169bb44342d6d0b078bf4f8d`)
+
+- **Done:** `render/critic.mjs` (`openingReport`, `spokenSentences`) measures the first two minutes of a finished film's own words, from its caption word times: seconds to the first question (rule: by 20 s), seconds to the first named person (by 60 s), and the longest lecture with no person, a danger or a clock in the first two minutes (rule: 15 s or less). Notes only (advisory), never a block: a voice film's narration is the owner's recording.
+- **One rule set, not two:** the rules moved from `local/script-check.mjs` to `engine/src/opening-hook.mjs` (`openingRules`, `OPENING`, `openingRulesOfSentences`); the sentence flags come from `classifySentence` in `script-doctor.mjs`. The script check gives the same numbers as before on the five v5 scripts.
+- **Checked:** 50 tests of the touched parts (opening-hook, critic, script-check), engine typecheck, studio copy synced. Not proven yet: no finished film has this report line or these three notes.
+
 ## 26 Dec 2026, the last opening rules kept by all five v5 scripts (branch `claude/adoring-hopper-fn9f79`)
 - **Done:** Old River names Perry Gustin at 0:26 (was 5:12). The longest lecture in the first two minutes is 15 s or less in every script (was 24, 16, 25, 22 and 15 s). The test in `local/script-check.test.mjs` now holds both.
 - **Not proven:** no film has these openings yet; viewers' numbers exist only after an upload.
