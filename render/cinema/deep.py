@@ -192,6 +192,31 @@ def bop(lamps=True):
     for x in (-2.4, 2.4):
         for y in (-1.8, 1.8): b.tube(yellow, (x, y, top + 0.2), (x * 0.4, y * 0.4, top + 4.4), 0.11, 8)
     for y in (-1.8, 1.8): b.tube(yellow, (-1.0, y * 0.4, top + 4.4), (1.0, y * 0.4, top + 4.4), 0.11, 8)
+    # the small work that makes a real machine: hoses looping down from the pods, pipe runs, valves, bolt rings
+    g = np.random.default_rng(8)
+    hose = R.paint("bop-hose", (0.012, 0.012, 0.014), 0.45, 0.0, wear=0.15, scale=5.0)
+
+    def loop(mat, a, m, c, r, n=14):
+        a, m, c = Vector(a), Vector(m), Vector(c)
+        pts = [a * (1 - u) ** 2 + m * 2 * u * (1 - u) + c * u * u for u in np.linspace(0, 1, n)]
+        for q, w_ in zip(pts, pts[1:]): b.tube(mat, q, w_, r, 6)
+    for x in (-1.9, 1.9):
+        sx = 1 if x > 0 else -1
+        for i in range(9):
+            y = g.uniform(-0.5, 0.5); h = levels[int(g.integers(0, 5))] + g.uniform(0.2, 1.1)
+            loop(hose, (x + g.uniform(-0.4, 0.4), y, top + 0.35), (sx * g.uniform(2.3, 3.5), y - g.uniform(0.3, 1.6), h + g.uniform(-0.4, 2.0)), (sx * 1.28, -g.uniform(0.3, 1.0), h), g.uniform(0.025, 0.055))
+    for _ in range(46):
+        h = z + g.uniform(1.4, top - z + 3.6); x = g.uniform(-1.3, 1.3); y = -1.22
+        b.tube(steel, (x, y, h), (x, y - g.uniform(0.08, 0.3), h), g.uniform(0.05, 0.16), 10, caps=True)
+        if g.random() < 0.6: b.tube(steel, (x, y, h), (x, y, h - g.uniform(0.4, 1.6)), 0.035, 6)
+        if g.random() < 0.35: b.box(gold if g.random() < 0.5 else body, (x - 0.22, y - 0.16, h - 0.14), (x + 0.22, y + 0.02, h + 0.14))
+    for h in [q + 0.02 for q in levels] + [top, top + 2.2, z + 14.6]:
+        rad = 1.05 if h < z + 14 else 0.52
+        for a in np.linspace(0, 2 * math.pi, 24, endpoint=False):
+            b.tube(steel, (rad * math.cos(a), rad * math.sin(a), h - 0.05), (rad * math.cos(a), rad * math.sin(a), h + 0.17), 0.055, 6, caps=True)
+    for x in (-3.1, 3.1):  # gusset plates where the frame's members meet
+        for y in (-2.2, 2.2):
+            for h in (z + 0.2, z + 6.4, top + 0.2): b.box(yellow, (x - 0.24, y - 0.24, h - 0.2), (x + 0.24, y + 0.24, h + 0.2))
     b.make(bevel=("bop-body", "bop-yellow", "pod-blue", "pod-yellow"))
 
 
@@ -209,7 +234,20 @@ def rov(at, turn=0.0, lamp_power=900.0, aim=(0, 0, FLOOR_Z + 6)):
     b.box(black, (-0.7, -0.5, -0.5), (0.7, 0.5, 0.35))
     for x in (-0.9, 0.9): b.tube(black, (x, 0.75, 0.0), (x, 1.0, 0.0), 0.28, 16, caps=True)
     b.tube(black, (0.5, -0.7, -0.4), (0.8, -1.35, -0.55), 0.07, 8); b.tube(black, (0.8, -1.35, -0.55), (0.45, -1.85, -0.35), 0.055, 8, caps=True)
-    for x in (-0.75, 0.75): b.tube(white, (x, -0.77, 0.15), (x, -0.82, 0.15), 0.12, 14, caps=True)
+    for x in (-0.75, 0.75): b.tube(white, (x, -0.77, 0.15), (x, -0.82, 0.15), 0.065, 14, caps=True)
+    for x in (-1.22, 1.22):  # thrusters in their rings, hoses, cameras, and the tether that goes up to its ship
+        for y in (-0.45, 0.45):
+            b.tube(black, (x - 0.14, y, 0.05), (x + 0.14, y, 0.05), 0.24, 16)
+            for a in range(4): b.tube(black, (x, y, 0.05), (x, y + 0.22 * math.cos(a * math.pi / 2 + 0.4), 0.05 + 0.22 * math.sin(a * math.pi / 2 + 0.4)), 0.035, 4)
+    g = np.random.default_rng(int(abs(at[0]) * 10) + 3)
+    for _ in range(16):
+        a = Vector((g.uniform(-0.9, 0.9), -0.76, g.uniform(-0.55, 0.3))); c = Vector((g.uniform(-0.9, 0.9), -0.62, g.uniform(-0.5, 0.35)))
+        m = (a + c) / 2 + Vector((0, -g.uniform(0.05, 0.35), -g.uniform(0, 0.25)))
+        pts = [a * (1 - u) ** 2 + m * 2 * u * (1 - u) + c * u * u for u in np.linspace(0, 1, 9)]
+        for q, w_ in zip(pts, pts[1:]): b.tube(black, q, w_, 0.022, 5)
+    for x in (-0.35, 0.3): b.tube(black, (x, -0.72, -0.05), (x, -1.02, -0.08), 0.11, 14, caps=True)
+    pts = [Vector((0.2 * u + 2.5 * u * u, 1.5 * u * u, 0.95 + 26 * u)) for u in np.linspace(0, 1, 30)]
+    for q, w_ in zip(pts, pts[1:]): b.tube(yellow, q, w_, 0.04, 5)
     root = bpy.data.objects.new("rov", None); bpy.context.scene.collection.objects.link(root)
     root.location = at; root.rotation_euler = (0, 0, turn)
     b.make(root)
