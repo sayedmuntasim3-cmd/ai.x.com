@@ -18,6 +18,7 @@ import { STRATEGY_RULE, claimsFact } from "../engine/src/photo-poor.mjs";
 import { matchQuestion } from "../render/asset-rank/own-eyes.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
 import { loadOwnerIndex, refreshedRows } from "../scripts/owner-library-index.mjs";
+import { smallPicture } from "../render/asset-rank/own-eyes.mjs";
 
 /**
  * How like its sentence a picture must be, once its subject is the line's subject (engine/src/owner-choice.mjs). Under it, on the
@@ -108,6 +109,61 @@ export async function pickForLines(lines, rows, o) {
   return { list: out, stats };
 }
 
+/**
+ * The owner's wish (25 Dec 2026): where the library shows the line's subject better than the outside picture the film chose (a dull
+ * Wikimedia still of a launch, when ours is a sharp, vivid launch), ours goes on screen, labelled "Illustration". Only a still from
+ * outside can be replaced (real moving footage is kept), never on a line about deaths, the injured or a named person, and only when our
+ * eyes, shown both pictures side by side twice with the sides swapped, pick ours both times. Our candidate must show the line's own
+ * subject (owner-choice thingFits), its catalog description must fit the line (seenFits), and its grade must be high.
+ */
+export const UPGRADE_GRADE = 7;
+export const UPGRADE_FLOOR = LINE_FLOOR + 0.02;
+/** At most this share of the film's shots changes from an outside picture to ours. */
+export const UPGRADE_SHARE = 0.2;
+export const COMPARE_QUESTION = (/** @type {string} */ line) => `Two pictures for this line of a documentary film: "${String(line).slice(0, 220)}". Which picture shows what the line says more clearly and looks better on a big screen? Answer with one word: First or Second.`;
+
+/**
+ * Ask our own eyes which of two pictures is better for a line. @param {string} base the eyes' address @param {string} line @param {string} a @param {string} b
+ * @returns {Promise<"first" | "second" | "">}
+ */
+export async function compareTwo(base, line, a, b, fetcher = fetch) {
+  const [ia, ib] = await Promise.all([smallPicture(a, { size: 448 }), smallPicture(b, { size: 448 })]);
+  const res = await fetcher(`${base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
+    body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: ia } }, { type: "image_url", image_url: { url: ib } }, { type: "text", text: COMPARE_QUESTION(line) }] }], temperature: 0, max_tokens: 3 }) });
+  if (!res.ok) return "";
+  const t = String((await res.json())?.choices?.[0]?.message?.content ?? "").trim().toLowerCase();
+  return /^first/.test(t) ? "first" : /^second/.test(t) ? "second" : "";
+}
+
+/**
+ * @param {{ id: string, start: number, end: number, line: string, vector: ArrayLike<number> | null, pick: any }[]} lines lines whose shot has an outside picture
+ * @param {any[]} rows library rows with `thing`, `caption`, `grade` @param {{ compare: (line: string, ours: string, theirs: string) => Promise<"first" | "second" | "">, max: number, topic?: string, sentences?: string[], people?: string[], used?: Set<string>, over?: () => boolean }} o
+ */
+export async function upgradeLines(lines, rows, o) {
+  /** @type {any[]} */ const out = [];
+  const film = filmThings(String(o.topic ?? ""), o.sentences ?? lines.map((l) => l.line)), used = o.used ?? new Set();
+  const stats = { asked: 0, footage: 0, loss: 0, noMatch: 0, lost: 0, won: 0, unsure: 0 };
+  for (const l of lines) {
+    if (out.length >= o.max || o.over?.()) break;
+    const theirs = String(l.pick?.mediaUrl ?? l.pick?.previewUrl ?? "");
+    if (!l.vector || !theirs) continue;
+    if (/video|clip|footage/i.test(String(l.pick?.kind ?? "")) || Number(l.pick?.durationSeconds) > 0) { stats.footage += 1; continue; }
+    if (isLossLine(l.line) || claimsFact(l.line, o.people ?? [])) { stats.loss += 1; continue; }
+    const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic));
+    const h = searchIndex(fits, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
+    if (!h) { stats.noMatch += 1; continue; }
+    stats.asked += 1;
+    const ours = thumbUrl(h.id, 1280);
+    const one = await o.compare(l.line, ours, theirs).catch(() => ""), two = one === "first" ? await o.compare(l.line, theirs, ours).catch(() => "") : "";
+    if (one !== "first" || two !== "second") { if (one === "second") stats.lost += 1; else stats.unsure += 1; continue; }
+    stats.won += 1;
+    used.add(h.id);
+    out.push({ url: h.video ? videoUrl(h.id) : thumbUrl(h.id, 1920), still: !h.video, title: h.row.caption || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${h.id}/view`,
+      licence: OWNER_LICENCE, kind: h.kind, aiGenerated: true, sim: Math.round(h.sim * 1000) / 1000, grade: h.row.grade, replaces: theirs, replacesPage: l.pick?.sourcePageUrl ?? null, replacesTitle: l.pick?.title ?? "", for: { id: l.id, start: l.start, end: l.end } });
+  }
+  return { list: out, stats };
+}
+
 /** The lines' vectors from the model the index was made with (rank.py). @param {string[]} texts @param {string} dir */
 async function lineVectors(texts, dir) {
   await mkdir(dir, { recursive: true });
@@ -144,13 +200,27 @@ export async function libraryForLines(o) {
   const near = libraryNearFilm(graded.rows.filter((/** @type {any} */ r) => r.ai), said.vectors);
   const rows = withoutRecords(near, extra.slice(THING_PROMPTS.length, -1), extra[extra.length - 1]).map((/** @type {any} */ r) => ({ ...r, thing: thingOf(r.vector, things) }));
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
-  const { list, stats } = await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
-    { look: o.look, topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends });
+  const { list, stats } = /** @type {{ list: any[], stats: any }} */ (await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
+    { look: o.look, topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends }));
+  // Lines that have an outside still: ours replaces it only where it wins side by side (upgradeLines). Needs our own eyes' address.
+  let up = { list: /** @type {any[]} */ ([]), stats: /** @type {any} */ ({}) };
+  const eyesBase = process.env.ZUPONA_OWN_VISION_URL;
+  if (process.env.ZUPONA_LIBRARY_UPGRADE !== "off" && eyesBase && catalog) {
+    const withPick = shots.filter((/** @type {any} */ s) => s.pick && String(s.sentence || s.heard || "").trim()).map((/** @type {any} */ s) => {
+      const line = String(s.sentence || s.heard).trim();
+      return { id: String(s.id), start: Number(s.start), end: Number(s.end), line, pick: s.pick, vector: said.vectors[whole.indexOf(line)] ?? null };
+    }).filter((/** @type {any} */ l) => !list.some((x) => x.for.id === l.id));
+    up = await upgradeLines(withPick, rows, { compare: (line, a, b) => compareTwo(eyesBase, line, a, b), topic: o.topic, sentences: whole, people: o.people,
+      used: new Set(list.map((x) => String(x.sourcePageUrl).split("/d/")[1]?.split("/")[0] ?? "")), max: Math.max(0, Math.min(Math.floor(shots.length * UPGRADE_SHARE), Math.floor(shots.length * STRATEGY_RULE.aiShareMax) - list.length)),
+      over: () => Date.now() > ends + (o.minutes ?? 8) * 60_000 });
+    log(`Owner library, ours over a weaker outside still: ${up.list.length} won side by side twice (${JSON.stringify(up.stats)}).`);
+  }
+  list.push(...up.list);
   const file = join(o.run, "topic-bank-ai.json");
   const old = await readFile(file, "utf8").then(JSON.parse, () => []);
   await writeFile(file, JSON.stringify([...list, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));
   log(`Owner library: ${all.length} files searched for ${stats.lines} shot(s), the empty ones first; ${list.length} line(s) got one (${stats.clips} moving), ${stats.noSubject} name nothing the library shows, ${stats.loss} speak of the real event, its people or places, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused).`);
-  return { list, stats };
+  return { list, stats: { ...stats, upgrades: up.list.length, upgrade: up.stats } };
 }
 
 /** The GitHub films' pictures step runs rerank.mjs, not local/voice-film.mjs: it calls this after it. Never stops the film. */
