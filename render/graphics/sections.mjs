@@ -64,7 +64,13 @@ export function sectionFrame(key, u, t) {
       repeat(8,i=>`<g transform="rotate(${i*45})">`+path("M-1 2L-2 15H2L1 2Z",sand)+dot(0,13,1,steel)+"</g>")+
       dot(0,0,3,steel)+"</g></g>"+
       path(`M8 49H${x-24}l13 5`,"none","#7894ae",2)+
-      repeat(38,i=>dot(x-12-(i*7+t*13)%(x-21),47+Math.max(0,12-(i*7+t*13)%(x-21))*.4,.55+i%3*.16,sand));
+      repeat(38,i=>{
+        // Keep belt speed independent of the advancing shield. Clip new grains
+        // at the feed end instead of wrapping each against a changing length.
+        const px=9+(i*3+114-(t*13)%114)%114;
+        if (px>x-12) return "";
+        return dot(px,47+Math.max(0,px-(x-24))*5/13,.55+i%3*.16,sand);
+      });
   }
   // Embankment dams on jointed rock: the ground, the trench under the core, the curtain, the filter and the reservoir.
   const stone = d => path(d,"url(#stone)","#8796a6") + path(d,"url(#joints)");
@@ -184,4 +190,28 @@ export function sectionFrame(key, u, t) {
       const p=(i*.618+t*.55)%1;
       return dot(104+32*p,59+8*p+(i%5-2)*width*.19,.18+i%3*.1,sand);
     })+"</g>";
+}
+
+// Only these two sectionFrame branches depict something other than an earth dam.
+// Unknown section keys retain the original conservative material check.
+/** @param {string | undefined} section @param {string | undefined} structure */
+export function sectionFits(section, structure) {
+  if (!section || !structure) return true;
+  const kind = String(structure).replace(/[_-]/g, " ");
+  if (section === "pier") return /\b(?:bridge|viaduct)\b/i.test(kind);
+  if (section === "shield") return /\btunnel\b/i.test(kind);
+  return structure === "earth-dam";
+}
+
+/** Evidence for a moving cutaway, confined to one clause. Return the spoken action for the word clock.
+ * @param {string} key @param {string} text */
+export function sectionAction(key, text) {
+  if (/\b(no|not|never|without|if|may|might|could|would|should|will|prevent\w*|ruled out|risk of|failed to|planned|suspected|designed to)\b|n['’]t\b|\?/i.test(text)) return null;
+  for (const clause of text.split(/[.!?;,]|\b(?:but|while|although)\b/i)) {
+    if (key === "pier" && /\bpiers?\b/i.test(clause))
+      return clause.match(/\b(?:scoured|scouring)\s+(?:(?:the )?(?:riverbed|bed|sediment|sand|soil)\s+)?(?:around|at|under|beneath|from)\b/i)?.[0].split(" ")[0].toLowerCase() ?? null;
+    if (key === "shield" && /\b(?:tbm|tunnel[- ]boring machine|cutterhead)\b/i.test(clause))
+      return clause.match(/\bconveyor(?: belt)? (carries|carried|moves|moved|takes|took|transports|transported) (?:the )?(?:spoil|muck|excavated material) (?:back|backward|backwards|away|out)\b/i)?.[1].toLowerCase() ?? null;
+  }
+  return null;
 }

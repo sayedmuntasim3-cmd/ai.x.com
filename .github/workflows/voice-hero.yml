@@ -1,0 +1,145 @@
+# The voice contest (owner's order, 24 Dec 2026: the best documentary man and woman, free). Research only: nothing here reaches the site.
+name: Voice contest
+on:
+  push:
+    branches: [claude/clever-allen-jr5bwu]
+    paths: [local/research/voice-hero/round.json]
+permissions:
+  contents: read
+concurrency:
+  group: voice-hero-${{ github.sha }}   # rounds may overlap; max-parallel keeps each of them small
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+      seeds: ${{ steps.p.outputs.seeds }}
+      passage: ${{ steps.p.outputs.passage }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          echo "jobs=$(jq -c .jobs local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
+          echo "passage=$(jq -r '.passage // "passage.txt"' local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
+          echo "seeds=$(jq -r .seeds local/research/voice-hero/round.json)" >> "$GITHUB_OUTPUT"
+  design:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 12   # leaves machines for the films
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}   # "qwen-f05", "moss-f05", or "read-f05-203": docs/voices/hero-2026-12-24/f05-203.flac reads passage.txt with the live engine; "slow-..." from a slower reference;
+        # "cast-<voice>-<tempo %>-<seed>_<seed>": every line read once a seed (cast.mjs); "site-<voice id>": a voice as the platform reads it;
+        # "pool-kokoro-<ids joined by _>" and "pool-phonon-<part>": the unused pools read passage.txt; "warm-A": render/warm-voice/reference.wav with the live engine
+    env:
+      SEEDS: ${{ needs.plan.outputs.seeds }}
+      PASSAGE: ${{ needs.plan.outputs.passage }}
+      JOB: ${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        if: startsWith(matrix.job, 'read-') || startsWith(matrix.job, 'slow-') || startsWith(matrix.job, 'cast-') || startsWith(matrix.job, 'site-') || startsWith(matrix.job, 'pool-') || startsWith(matrix.job, 'warm-')
+        with:
+          node-version: 22
+      - name: Engine and model
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential libopenblas-dev > /dev/null
+          if [[ "$JOB" == pure-* ]]; then   # "pure-<voice>-<seed>": the official package, as the approved sample was made (pure.py)
+            sudo apt-get install -y -qq sox libsox-dev > /dev/null
+            pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+            pip install -q qwen-tts soundfile
+            python -c 'from huggingface_hub import snapshot_download as d; d("Qwen/Qwen3-TTS-12Hz-1.7B-Base", revision="fd4b254389122332181a7c3db7f27e918eec64e3", local_dir="models/qbase")'
+          elif [[ "$JOB" == read-* || "$JOB" == slow-* ]]; then
+            id="${JOB#*-}"; ref=render/voices/documentary-reference.flac   # changed in this checkout only; every reference says the same words
+            [[ "$id" == doc ]] || cp "docs/voices/hero-2026-12-24/$id.flac" "$ref"
+            if [[ "$JOB" == slow-* ]]; then ffmpeg -v error -y -i "$ref" -af rubberband=tempo=0.86:formant=preserved -ar 24000 -ac 1 slow.flac && mv slow.flac "$ref"; fi
+            bash render/documentary-voice-setup.sh
+            python -m pip install -q faster-whisper==1.2.1 soundfile
+          elif [[ "$JOB" == cast-* && "$JOB" != cast-warm-* ]]; then
+            bash render/documentary-voice-setup.sh
+          elif [[ "$JOB" == warm-* || "$JOB" == cast-warm-* ]]; then
+            bash render/documentary-voice-setup.sh
+            python -m pip install -q faster-whisper==1.2.1 soundfile
+            ffmpeg -v error -y -i render/warm-voice/reference.wav -ar 24000 -ac 1 render/voices/documentary-reference.flac   # this checkout only
+            python - <<'PY'
+          import re
+          said = "".join(re.findall(r'"([^"]*)"', re.search(r"^text=\((.*?)\)$", open("render/warm-voice/design.py").read(), re.S | re.M)[1]))
+          p = "render/documentary-voice.mjs"; s = open(p).read()
+          s, n = re.subn(r'(export const REFERENCE_TEXT = ").*?(";)', lambda m: m[1] + said + m[2], s); assert n == 1 and len(said) > 200; open(p, "w").write(s)
+          PY
+          elif [[ "$JOB" == pool-phonon-* ]]; then
+            pip install -q ptts==0.10.1 imageio-ffmpeg==0.6.0
+          elif [[ "$JOB" == pool-kokoro-* ]]; then
+            mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -sSfL --retry 3 -O "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
+            python3 -m venv ~/n && ~/n/bin/pip install -q kokoro-onnx==0.6.1 soundfile
+          elif [[ "$JOB" == site-* ]]; then
+            python3 -m venv ~/n
+            case "${JOB#site-}" in
+              kept-*) ;;
+              zupona-phonon-*) ~/n/bin/pip install -q ptts==0.10.1 imageio-ffmpeg==0.6.0 ;;
+              zupona-qwen-jisan) bash render/qwen-jisan-setup.sh ;;
+              *) mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -sSfL --retry 3 -O "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
+                 ~/n/bin/pip install -q kokoro-onnx==0.6.1 soundfile ;;
+            esac
+          elif [[ "$JOB" == moss-* ]]; then
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet   # room for 11 GB of models on this throwaway machine
+            pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+            pip install -q transformers==5.0.0 accelerate safetensors==0.6.2 numpy==2.1.0 orjson==3.11.4 einops==0.8.1 scipy==1.16.2 librosa==0.11.0 tiktoken==0.12.0 soundfile
+          else
+            bash local/research/voice-hero/setup.sh "$RUNNER_TEMP/v"
+          fi
+      - name: Design
+        run: |
+          if [[ "$JOB" == pure-* ]]; then
+            id="${JOB#pure-}"; ref="docs/voices/hero-2026-12-24/$id.flac"; [[ "$id" == doc ]] && ref=render/voices/documentary-reference.flac
+            mkdir -p out; lscpu | grep "Model name"; python local/research/voice-hero/pure.py "$ref" "local/research/voice-hero/$PASSAGE" 5_6_7 "out/$id"; rm -rf models
+          elif [[ "$JOB" == read-* || "$JOB" == slow-* || "$JOB" == warm-* ]]; then mkdir -p out && node render/documentary-voice.mjs "local/research/voice-hero/$PASSAGE" "out/$JOB.mp3"
+          elif [[ "$JOB" == pool-phonon-* ]]; then
+            python local/research/voice-hero/phonon-pool.py "${JOB##*-}" local/research/voice-hero/passage.txt out
+          elif [[ "$JOB" == pool-kokoro-* ]]; then
+            only="${JOB#pool-kokoro-}"; node render/voice-library-bench.mjs --out pool --only "${only//_/,}" --python ~/n/bin/python || true   # its own measuring needs more packages; the samples are what is used
+            mkdir -p out; for d in pool/*/; do [ -f "$d/sample.mp3" ] || { echo "$d: its recipe could not be made"; continue; }; ffmpeg -v error -y -i "$d/sample.mp3" -ar 24000 -ac 1 "out/$(basename "$d").wav"; done; ls out
+          elif [[ "$JOB" == cast-* ]]; then
+            IFS=- read -r _ persona seed tempo takes <<< "$JOB"
+            ref="docs/voices/hero-2026-12-24/$persona-$seed.flac"; [[ "$persona" == doc || "$persona" == warm ]] && ref=render/voices/documentary-reference.flac
+            node local/research/voice-hero/cast.mjs "$ref" "0.$tempo" "local/research/voice-hero/$PASSAGE" "${takes/_/,}" out
+          elif [[ "$JOB" == site-* ]]; then
+            id="${JOB#site-}"; mkdir -p out; cp "local/research/voice-hero/$PASSAGE" text.txt
+            case "$id" in
+              kept-*) cp "docs/voices/hero-2026-12-24/${id#kept-}.mp3" narration.mp3 ;;   # an earlier reading, marked again
+              zupona-phonon-*)
+                git fetch -q --depth 1 origin dot/phonon-text-voice-20261224 && git show FETCH_HEAD:render/phonon-text.py > render/phonon-all.py   # PR 646: knows Zoey too
+                ~/n/bin/python render/phonon-all.py --narrator "$id" --in text.txt --out narration.wav --models ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203 ;;
+              zupona-qwen-jisan) node render/qwen-jisan.mjs text.txt narration.mp3 ;;
+              *) node render/text-voice.mjs --in text.txt --out run/script.json
+                 node render/daily-voice.mjs --run run --script run/script.json --out narration.mp3 --narrator "$id" --python ~/n/bin/python ;;
+            esac
+            ffmpeg -v error -y -i narration.* -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k "out/$JOB.mp3"
+          elif [[ "$JOB" == moss-* ]]; then python local/research/voice-hero/moss.py "${JOB#*-}" "$SEEDS" out
+          else python local/research/voice-hero/design.py "$RUNNER_TEMP/v/engine" "$RUNNER_TEMP/v/vd" "${JOB#*-}" "$SEEDS" out; fi
+      - name: Score
+        shell: bash   # with pipefail: a failed scorer must not look like a pass
+        run: |
+          rm -rf "$RUNNER_TEMP/v/vd" ~/.cache/zupona ~/.cache/huggingface/hub/models--OpenMOSS-Team*
+          pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper==1.2.1 librosa==0.11.0 audiobox_aesthetics==0.0.4 'git+https://github.com/sarulab-speech/UTMOSv2.git@cc2700db57bb83ee13dc31ebe1b868c254e15d09'
+          jq -r .text local/research/voice-hero/personas.json > text.txt
+          if [[ "$JOB" == read-* || "$JOB" == slow-* || "$JOB" == warm-* ]]; then python local/research/voice-hero/score.py "local/research/voice-hero/$PASSAGE" out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
+          [[ "$JOB" == pure-* ]] && pip install -q --force-reinstall --no-deps librosa==0.11.0 || true
+          if [[ "$JOB" == site-* ]]; then python local/research/voice-hero/score.py "local/research/voice-hero/$PASSAGE" out/*.mp3 | tee "out/$JOB.jsonl"; exit; fi
+          [[ "$JOB" == pure-* ]] && cp "local/research/voice-hero/$PASSAGE" text.txt || true
+          [[ "$JOB" == pool-* ]] && cp local/research/voice-hero/passage.txt text.txt || true
+          [[ "$JOB" == cast-* ]] && cp out/takes.json takes.json || true
+          python local/research/voice-hero/score.py "$([[ "$JOB" == cast-* ]] && echo takes.json || echo text.txt)" out/*.wav | tee "out/$JOB.jsonl"
+          for f in out/*.wav; do ffmpeg -v error -y -i "$f" -c:a flac "${f%.wav}.flac" && rm "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hero-${{ matrix.job }}
+          path: out/
+          retention-days: 30

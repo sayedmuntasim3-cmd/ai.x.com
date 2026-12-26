@@ -38,13 +38,65 @@ def trim(im):
         if 45 < y < 185:
             return 0
         k = 0
-        while k < n * 0.16 and (np.abs(lines[k] - edge).max(1) < 48).mean() > 0.55:
+        same = lambda i: float((np.abs(lines[i] - edge).max(1) < 48).mean())
+        while k < n * 0.16 and same(k) > 0.55:
             k += 1
-        return k + int(n * 0.012) if k > ring else 0
+        # A mat ends at one straight line. A pale sky runs on, or thins out over the hills: cutting it took the head off the standing
+        # block of the St. Francis Dam and off half of our old photographs (26 Dec).
+        step = max(2, int(n * 0.012))
+        if k <= ring or k >= int(n * 0.16) or same(max(0, k - step)) < 0.8 or same(k + step) > 0.5:
+            return 0
+        return k + int(n * 0.012)
     top, bottom = side(a), side(a[::-1])
     cols = a.transpose(1, 0, 2)
     left, right = side(cols), side(cols[::-1])
     return im.crop((left, top, w - right, h - bottom)), (left, top, w - right, h - bottom)
+
+
+def stereo(im):
+    """A stereo card holds the same view twice on a coloured mount (Johnstown, 1889): keep one of the two. (image, box)"""
+    w, h = im.size
+    if not 1.5 < w / h < 2.4:
+        return im, (0, 0, w, h)
+    g = np.asarray(im.convert("L").resize((400, 200), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1))).astype(np.float32)
+    a = g[30:170, 60:180]
+    a = (a - a.mean()) / (a.std() + 1e-3)
+    best = max((float((a * ((b := g[30:170, 60 + d:180 + d]) - b.mean()) / (b.std() + 1e-3)).mean()), d) for d in range(140, 200, 2))
+    if best[0] < 0.62:
+        return im, (0, 0, w, h)
+    d = best[1] / 400 * w
+    mid = w / 2
+    box = (round(mid - d + w * 0.02), round(h * 0.1), round(mid - w * 0.012), round(h * 0.9))
+    return im.crop(box), box
+
+
+def inset(im):
+    """What the first trim leaves of a print's mat: a border strip whose colour is flat along its length, however it was scanned. (image, box)"""
+    a = np.asarray(im).astype(np.float32)
+    h, w = a.shape[:2]
+
+    def side(lines):
+        n, k = len(lines), 0
+        flat = lambda line: float((np.abs(line - np.median(line, 0)).max(1) < 26).mean()) if float(np.median(line, 0) @ LUMA) > 150 else 0.0
+        for i in range(int(n * 0.09)):
+            if flat(lines[i]) > 0.8:
+                k = i + 1
+        # Still flat behind the last line: a sky, not a mat.
+        if k and max(flat(lines[k + int(n * q)]) for q in (0.012, 0.02, 0.03)) > 0.6:
+            k = 0
+        return k + int(n * 0.012)
+    cols = a.transpose(1, 0, 2)
+    box = (side(cols), side(a), w - side(cols[::-1]), h - side(a[::-1]))
+    return im.crop(box), box
+
+
+def clean(im):
+    """The picture alone: one view of a stereo card, without its mount, a scan's mat or a film's black edge. (image, box)"""
+    one, a = stereo(im)
+    two, b = trim(one)
+    three, c = inset(two)
+    x, y = a[0] + b[0] + c[0], a[1] + b[1] + c[1]
+    return three, (x, y, x + three.width, y + three.height)
 
 
 def enlarge(im, model):
@@ -176,8 +228,9 @@ def grade(im, f, cut):
     a = np.asarray(im).astype(np.float32) / 255
     m = np.median(a.reshape(-1, 3), 0)
     # The median tells a cast only where there is light, and only a mild one: in a frame full of fire, or of night around it, the
-    # median is the fire's own orange, and taking that out made the flame green and cyan (Deepwater film, 24 Dec).
-    lit = float(np.clip((m.mean() - 0.06) / 0.08, 0, 1) * np.clip((0.8 - (m.max() - m.min()) / max(float(m.max()), 0.01)) / 0.25, 0, 1))
+    # median is the fire's own orange, and taking that out made the flame green and cyan (Deepwater film, 24 Dec). The same for rubble
+    # under amber or red rescue lamps, which turned purple (Surfside, 25 Dec).
+    lit = float(np.clip((m.mean() - 0.06) / 0.08, 0, 1) * np.clip((0.6 - (m.max() - m.min()) / max(float(m.max()), 0.01)) / 0.25, 0, 1))
     a = a * np.clip(1 + (m.mean() / np.maximum(m, 0.08) - 1) * 0.6 * lit, 0.75, 1.4)
     lo, hi = np.percentile(a.mean(2), 0.6), np.percentile(a.max(2), 99.6)
     a = np.clip((a - lo) / max(hi - lo, 0.05), 0, 1.15)
@@ -265,7 +318,7 @@ def luminance(rgb):
 
 def main():
     r = json.load(open(sys.argv[1]))
-    im, (bx0, by0, bx1, by1) = trim(Image.open(r["image"]).convert("RGB"))
+    im, (bx0, by0, bx1, by1) = clean(Image.open(r["image"]).convert("RGB"))
     full = Image.open(r["image"]).size
     f = dict(r.get("focus") or {"x": 0.5, "y": 0.5, "rx": 0.4, "ry": 0.4})
     w, h = im.size

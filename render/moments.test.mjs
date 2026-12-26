@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
-import { fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { realName, deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -190,6 +190,14 @@ test("the days after the event are not the event", () => {
   assert.deepEqual(failureAsks("Teton Dam", "dam").map((a) => a.split(" ").pop()), ["breach", "failure"]);
 });
 
+test("a caption that tells the event is not a picture of it (Deepwater film 751: a clean-up ship wore 1 BENT PIPE)", () => {
+  const m = { kind: "image", width: 2000, score: 3, match: 0.3, contrast: 60, colour: 45 };
+  const ship = "GULF OF MEXICO, May 22, 2010 -- Vessels conduct skimming operations in the Gulf of Mexico near the site of the Deepwater Horizon incident May 16, 2010. The Deepwater Horizon, a mobile offshore drilling unit, exploded April 20, 2010 and sank two days later.";
+  assert.equal(thumbRank({ ...m, title: ship }), -1);
+  assert.equal(thumbRank({ ...m, title: "Workers clean the shoreline of Grand Isle following the Deepwater Horizon explosion" }), -1);
+  for (const title of ["Skimming vessels near the Deepwater Horizon on fire", "Deepwater Horizon offshore drilling unit on fire 2010", "St. Francis Dam ruins after the failure of March 1928", "Two days after the explosion"]) assert.ok(thumbRank({ ...m, title }) > 0, title);
+});
+
 test("a film about a failure wears pictures of its own time, and of the thing itself, first (St. Francis, 23 Dec)", () => {
   const o = { topic: "St. Francis Dam failure 1928", year: 1928, disaster: true };
   assert.ok(offTheHour({ title: "Saint Francis Dam Ruins Looking Southwest 2006" }, o) >= 2);
@@ -230,4 +238,104 @@ print(json.dumps(out))
     assert.ok(orange[0] > orange[1] * 1.2 && orange[1] > orange[2], `orange came out ${orange}`);
     assert.ok(yellow[0] >= yellow[1] && yellow[1] > yellow[2], `yellow came out ${yellow}`);
   }
+});
+
+test("a death count comes last of all, a line that repeats the title just before it (25 and 26 Dec)", () => {
+  const narration = "For forty years, nobody checked the plates. It was a design error. 2,209 people died.";
+  const w = (/** @type {string} */ title) => popWords({ narration, topic: "I-35W Bridge", title }).map((x) => x.words);
+  assert.deepEqual(w("Why It Fell"), ["MISSED FOR 40 YEARS", "A DESIGN MISTAKE", "2,209 DEAD"]);
+  assert.deepEqual(w("The Mistake Behind the Bridge"), ["MISSED FOR 40 YEARS", "A DESIGN MISTAKE", "2,209 DEAD"]);
+});
+
+test("the dark side: words left, the failure right, corner clear; a stereo card loses its mount", { skip: !FFMPEG || !PIL }, async () => {
+  const run = mkdtempSync(join(tmpdir(), "panel-"));
+  mkdirSync(join(run, "moments"));
+  paint(join(run, "moments/a.jpg"), "color=#3a5a80:s=2400x1350,drawbox=x=1500:y=375:w=675:h=630:color=orange:t=fill,noise=alls=12");
+  const moment = { id: "a", kind: "image", file: "moments/a.jpg", title: "Breach of Teton Dam", page: "https://c/a", width: 2400, score: 0.95, match: 0.31, colour: 40, contrast: 50, focus: { x: 0.8, y: 0.5, rx: 0.2, ry: 0.3 }, heat: Array.from({ length: 4 }, () => [0, 0, 0, 0, 0.6, 1, 1]) };
+  // A stock clip that only shares a loose word with the event never becomes its thumbnail.
+  const stock = { ...moment, id: "s", score: 2, title: "dam, drought, dry lakebed, drone", page: "https://pixabay.com/videos/id-89833/" };
+  writeFileSync(join(run, "moments.json"), JSON.stringify({ moments: [stock, moment] }));
+  const [t] = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error.", title: "How It Failed", model: null, count: 1 });
+  assert.equal(t.look, "panel");
+  assert.equal(t.moment, "a");
+  assert.equal(t.words, "A DESIGN MISTAKE");
+  assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.contrast >= 4.5 && !t.callout);
+  assert.ok(t.plan.wordsBox.x1 < 640 && t.plan.subjectBox.x0 >= t.plan.wordsBox.x1, JSON.stringify(t.plan));
+  // One of the set shows the broken part drawn in a round window, clear of the words, and only one (the owner's pick of 25 Dec).
+  const set = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error. Each chain was made of eyebars. The crack had been growing in the steel bar for years.", title: "How It Failed", model: null, count: 3 });
+  const drawn = set.filter((/** @type {any} */ x) => x.drawnPart);
+  assert.deepEqual(drawn.map((/** @type {any} */ x) => [x.drawnPart, x.look]), [["eyebar", "panel"]]);
+  assert.ok(drawn[0].callout[0] >= drawn[0].plan.wordsBox.x1 && drawn[0].callout[3] <= 720);
+});
+
+test("a drawing or a printed page is never a thumbnail's picture, whatever its title says; an old print with a caption is", () => {
+  const m = { title: "Deepwater-july-contain", kind: "image", score: 1, match: 0.29, width: 1920, colour: 54, contrast: 50 };
+  assert.ok(thumbRank(m) > 0, "not measured: the title decides, as before");
+  assert.equal(thumbRank({ ...m, drawn: 0.571 }), -1, "the labelled diagram of run 51779704511");
+  assert.equal(thumbRank({ ...m, drawn: 0.492 }), -1, "the front page of the Boston Daily Globe");
+  assert.ok(thumbRank({ ...m, title: "Torsional motion, 7 November 1940", drawn: 0.326 }) > 0, "a photograph on its captioned card");
+});
+
+test("a count of the dead never stands on a calm picture of today, unless the film is about the disaster", () => {
+  const dead = { device: "toll", words: "22,000 DEAD" };
+  const canal = { disaster: false };
+  assert.equal(deadBelong(dead, { title: "Panamakanal (154895735)", colour: 47 }, canal), false);
+  assert.equal(deadBelong(dead, { title: "An archive picture nobody measured" }, canal), false);
+  assert.equal(deadBelong(dead, { title: "Panama (4161206280)", colour: 8 }, canal), false, "a grey day, not an old print");
+  assert.equal(deadBelong({ device: "line", words: "10 WORKERS DIED" }, { title: "Channel Tunnel fans Dover", colour: 66 }, canal), false);
+  assert.equal(deadBelong(dead, { title: "Panama Canal construction LCCN2006680089", colour: 0 }, canal), true);
+  assert.equal(deadBelong(dead, { title: "Culebra Cut after the premature explosion", colour: 30 }, canal), true);
+  assert.equal(deadBelong({ device: "toll", words: "43 DEAD" }, { title: "Ponte Morandi", colour: 40 }, { disaster: true }), true);
+  assert.equal(deadBelong({ device: "size", words: "50 MILES LONG" }, { title: "Panamakanal", colour: 47 }, canal), true);
+});
+
+test("the wreck itself before the brown print of the whole dam (St. Francis film 750, 26 Dec)", () => {
+  const print = { title: "St, SFA022807434", kind: "image", score: 0.995, match: 0.34, width: 5000, colour: 11.2, contrast: 60, people: 0 };
+  const block = { title: "316333 007-p", kind: "image", score: 0.993, match: 0.3054, width: 8204, colour: 0, contrast: 56.8, people: 0, cutout: { share: 0.084, sure: 0.822 } };
+  assert.ok(thumbRank(block) > thumbRank(print));
+  const o = { topic: "St. Francis Dam", year: 1928, disaster: true };
+  assert.equal(offTheHour({ title: "The downstream face of the St. Francis Dam, before the failure" }, o), 1.2);
+  assert.equal(offTheHour({ title: "The St. Francis Dam after the failure" }, o), 0);
+});
+
+test("one photograph is not on all three when another good one is there", () => {
+  const best = { id: "breach", kind: "image", width: 1930, thumb: 3.86 }, gate = { id: "gate", kind: "image", width: 1920, thumb: 2.57 }, rock = { id: "rock", kind: "image", width: 1920, thumb: 1.59 };
+  assert.deepEqual(pictureTurns([best, gate, rock]).map((m) => `${m.id}${m.vary ?? ""}`), ["breach", "breach1", "gate", "breach2", "rock"]);
+});
+
+test("a pale sky is not a scan's mat: the picture keeps its head, a true mat still goes", { skip: !PIL && "Pillow or numpy missing" }, () => {
+  const py = fileURLToPath(new URL("./thumb-pop.py", import.meta.url));
+  const code = `
+import sys, json, runpy
+import numpy as np
+from PIL import Image
+g = runpy.run_path(sys.argv[1], run_name="lib")
+rnd = np.random.default_rng(3)
+sky = rnd.integers(60, 120, (936, 1250, 3), np.uint8)
+# A pale sky over sloping hills, and a block that stands into it.
+for x in range(1250):
+    sky[: 300 + int(x * 0.2), x] = 240
+sky[80:380, 575:850] = rnd.integers(120, 170, (300, 275, 3), np.uint8)
+mat = np.full((936, 1250, 3), 238, np.uint8)
+mat[60:876, 60:1190] = rnd.integers(40, 160, (816, 1130, 3), np.uint8)
+print(json.dumps([g["clean"](Image.fromarray(a))[1] for a in (sky, mat)]))
+`;
+  const r = spawnSync("python3", ["-c", code, py], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const [sky, mat] = JSON.parse(r.stdout);
+  assert.ok(sky[1] <= 20, `the sky was cut at ${sky[1]}`);
+  assert.ok(mat[0] >= 60 && mat[1] >= 60 && mat[2] <= 1190 && mat[3] <= 876, `the mat stayed: ${mat}`);
+});
+
+test("a plain title from our own bank does not hide what the archive calls the picture", () => {
+  const at = (/** @type {string} */ f) => `https://commons.wikimedia.org/wiki/File:${f}`;
+  const m = { kind: "image", score: 1, match: 0.3, width: 1920, colour: 40, contrast: 50 };
+  const calm = { ...m, title: "Two ships on deep blue water" }, flare = { ...m, title: "A flare against the sunset sky" };
+  assert.equal(realName({ title: "Two ships", page: at("Gulf_of_Mexico_Oil_Spill_(82).jpg?x=1") }), "Two ships Gulf of Mexico Oil Spill (82)");
+  assert.equal(realName({ title: "Teton Dam", page: "https://www.usgs.gov/media/images/1" }), "Teton Dam");
+  assert.equal(realName({ title: "100% wrong", page: at("100%_wrong.jpg") }), "100% wrong");
+  assert.ok(thumbRank({ ...calm, page: at("Gulf_of_Mexico_Oil_Spill_(82)_(4592120335).jpg") }) <= thumbRank(calm) - 1.1, "the calm oil comes last");
+  assert.equal(thumbRank({ ...flare, page: at("Flickr_-_DVIDSHUB_-_Deepwater_Horizon_Flaring_Operation_(1).jpg") }), -1, "gas burned on purpose");
+  const fire = { ...m, title: "Smoke over the burning Deepwater Horizon" };
+  assert.equal(thumbRank({ ...fire, page: at("Deepwater_Horizon_fire_2010-04-21.jpg") }), thumbRank(fire));
 });

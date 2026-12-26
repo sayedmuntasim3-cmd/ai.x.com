@@ -20,7 +20,7 @@ import { parseSceneLines, toSeconds } from "./scene-lines.mjs";
 import { hasNumber, sentencesOfWords, storyMap } from "./story-map.mjs";
 import { MOTION_PROFILES, decideMove, energyOf, governTransitions, motionLevel, motionReport, sceneIntent, writtenMove } from "./motion.mjs";
 import { planWordMatches } from "./word-lower-thirds.mjs";
-import { creditRecord, creditText, licenceText, placeCredits, settleCredits } from "./credit-chips.mjs";
+import { creditRecord, creditText, licenceText, placeCredits, screenCredits, settleCredits } from "./credit-chips.mjs";
 
 /**
  * @typedef {import("./film-media.mjs").ChapterMedia} ChapterMedia
@@ -731,7 +731,8 @@ export function buildTimeline(o) {
 
       const ost = s.fields.OST ?? "";
       const push = /push|zoom in|push-in/i.test(s.fields.MOTION ?? "");
-      const chip = sourceChip(ost);
+      // A source name the script wrote as a chip is drawn only when screen credits are on (credit-chips.mjs screenCredits).
+      const chip = screenCredits() ? sourceChip(ost) : "";
       const tag = disclosureTag(ost);
       const fx = s.fields.FX ?? "";
       const look = { style: /** @type {"plain" | "paper"} */ (/FX-PAPER/i.test(fx) ? "paper" : "plain"), kinetic: /FX-KINETIC/i.test(fx) };

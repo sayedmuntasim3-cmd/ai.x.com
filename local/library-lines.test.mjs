@@ -191,6 +191,8 @@ test("setting: an earthen dam film refuses a concrete dam; a floating rig film r
   const dam = THINGS.findIndex((t) => t.name === "a dam"), rig = THINGS.findIndex((t) => t.name === "an oil drilling rig at sea");
   const earth = settingQuestions("Teton Dam failure", ["It was an earthen dam.", "The earthen embankment held.", "An earth dam leaks."], dam, "The dam failed and the water broke through.");
   assert.ok(earth.some((q) => /concrete/.test(q.ask) && q.pass === "no"));
+  const gate = THINGS.findIndex((t) => /gate/.test(t.name));
+  assert.ok(settingQuestions("Teton Dam failure", ["It was an earthen dam.", "The earthen embankment held.", "An earth dam leaks."], gate, "Water came through.").some((q) => /concrete/.test(q.ask)));
   const float = settingQuestions("Deepwater Horizon", ["It floated on pontoons.", "Thrusters held it.", "A semi-submersible rig."], rig, "The rig burned.");
   assert.ok(float.some((q) => /legs/.test(q.ask) && q.pass === "no"));
 });

@@ -1,0 +1,188 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ROOM_LABEL, TODAY_LABEL, cinemaAll, cinemaFilter, cinemaFor, cinemaLabel, cinemaMoments, cinemaOf, cinemaPlaces, cinemaSounds, filmMoments, filmYear, placeForTopic, placeId, placeName } from "./cinema-shots.mjs";
+import { autoPlace, findPlace, onUsgs } from "./new-place.mjs";
+import { keepClips } from "./keep.mjs";
+import { applyVisualPlan } from "../visual-plan.mjs";
+
+const spoken = (/** @type {string} */ s, from = 0) => [{ start: from, end: from + 99, text: s, words: s.split(" ").map((text, i) => ({ text, start: from + i * 0.4, end: from + i * 0.4 + 0.35 })) }];
+const place = { id: "x-dam", shots: [{ id: "fall", sound: "AUTO-AMB-FLOOD", say: ["crest of the dam sagged", "the dam was gone"] }, { id: "lake", say: ["reservoir was full"] }] };
+const manifest = { clips: { fall: { ok: true, file: "fall.mp4", seconds: 10 }, lake: { ok: false, file: "lake.mp4", seconds: 6 } } };
+const url = (/** @type {string} */ f) => `https://a/${f}`;
+
+test("a shot takes the line that names it, once, at the word", () => {
+  const m = cinemaMoments(place, manifest, spoken("By noon the dam was gone. Before that the crest of the dam sagged and the crest of the dam sagged again."), { url });
+  assert.equal(m.length, 1);
+  assert.equal(m[0].quote, "crest of the dam sagged");
+  assert.ok(Math.abs(m[0].at - 9 * 0.4) < 0.01, String(m[0].at));
+  assert.equal(m[0].graphic.data.cinema.url, "https://a/fall.mp4");
+});
+
+test("a clip that failed its check, or a line nobody says, shows nothing", () => {
+  assert.equal(cinemaMoments(place, manifest, spoken("The reservoir was full."), { url }).length, 0);
+  assert.equal(cinemaMoments(place, { clips: {} }, spoken("the dam was gone"), { url }).length, 0);
+});
+
+test("only the film's own topic opens a place", () => {
+  const all = cinemaPlaces();
+  assert.equal(placeForTopic("The Teton Dam Failure", all)?.id, "teton-dam");
+  assert.equal(placeForTopic("Grand Teton national park", all), null);
+  assert.equal(placeForTopic("Johnstown Flood", all), null);
+  assert.equal(placeForTopic("", all), null);
+});
+
+test("it goes through the planned drawings' own door and stays a cinema shot", () => {
+  const video = [{ id: "A", scene: "S", type: "clip", url: "p", start: 0, end: 90, frames: 2700 }, { id: "B", scene: "S", type: "clip", url: "q", start: 90, end: 400, frames: 9300 }];
+  const captions = spoken("then the crest of the dam sagged and dropped into the water below it.", 100);
+  const r = applyVisualPlan(video, { moments: cinemaMoments(place, manifest, captions, { url }) }, { captions, fps: 30 });
+  assert.equal(r.placed.length, 1, JSON.stringify(r.left));
+  const v = r.video.find((x) => cinemaOf(x));
+  assert.equal(cinemaOf(v).shot, "fall");
+  assert.deepEqual(cinemaSounds(r.video).map((s) => [s.token, s.kind, s.start === v.start && s.end === v.end]), [["AUTO-AMB-FLOOD", "bed", true]]);
+  assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 12000);
+});
+
+test("a slot longer than the clip slows it, never loops it", () => {
+  assert.match(cinemaFilter({ frames: 180, fps: 30, width: 1920, height: 1080 }, 5), /setpts=\(PTS-STARTPTS\)\*1\.20000/);
+  assert.match(cinemaFilter({ frames: 90, fps: 30, width: 1920, height: 1080 }, 10), /\*1\.00000/);
+});
+
+test("the clips go into the bank, the manifest last, and the shots kept before stay", async () => {
+  /** @type {string[]} */ const puts = [];
+  let last = "";
+  const files = { "manifest.json": JSON.stringify({ place: "x-dam", clips: { fall: { ok: true, file: "fall-1.mp4" }, bad: { ok: false, file: "bad.mp4" } } }), "fall-1.mp4": "film" };
+  const r = await keepClips("x-dam", "d", {
+    token: async () => "t", base: "https://b", read: (/** @type {string} */ f) => Buffer.from(/** @type {any} */ (files)[f.split("/").pop() ?? ""]),
+    fetch: /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ i) => { if (!i) return Response.json({ clips: { lake: { ok: true, file: "lake-9.mp4" } } }); puts.push(url); last = String(i.body); return Response.json({ ok: true }); }),
+  });
+  assert.deepEqual(puts, ["https://b/api/banks/cinema-x-dam/files/fall-1.mp4", "https://b/api/banks/cinema-x-dam/manifest.json"]);
+  assert.deepEqual(r.all, ["lake", "fall"]);
+  assert.deepEqual(Object.keys(JSON.parse(last).clips), ["lake", "fall"]);
+});
+
+test("shots whose lines come fast follow each other without covering one another", () => {
+  const m = cinemaMoments(place, { clips: { fall: manifest.clips.fall, lake: { ok: true, file: "lake.mp4", seconds: 6 } } }, spoken("the crest of the dam sagged and the reservoir was full", 10), { url });
+  assert.deepEqual(m.map((x) => x.graphic.data.cinema.shot), ["fall", "lake"]);
+  assert.ok(m[1].at - m[0].at >= 4.5 - 1e-9 && Math.abs(m[0].at + m[0].seconds - m[1].at) < 1e-9, JSON.stringify(m.map((x) => [x.at, x.seconds])));
+});
+
+test("a line said in the first seconds waits for the next time it is said", () => {
+  const m = cinemaMoments(place, manifest, spoken("the dam was gone and nobody knew why until much later that day when the dam was gone"), { url });
+  assert.equal(m.length, 1);
+  assert.ok(m[0].at > 5, String(m[0].at));
+});
+
+test("a place filmed from its name alone is found by the film's topic and says it is today", async () => {
+  assert.equal(placeName("The St. Francis Dam failure, 1928"), "St. Francis Dam");
+  assert.equal(placeId("St. Francis Dam"), "st-francis-dam");
+  const spec = autoPlace("Quiet Creek Dam", { lat: 40, lon: -110 });
+  const bank = { spec, clips: { arrive: { ok: true, file: "arrive-1.mp4", seconds: 7 } } };
+  /** @type {string[]} */ const asked = [];
+  const from = (/** @type {any} */ r) => /** @type {any} */ (async (/** @type {string} */ u) => { asked.push(u); return r; });
+  const c = await cinemaFor("The Quiet Creek Dam collapse 1931", { bank: "https://b", fetch: from(Response.json(bank)) });
+  assert.match(asked[0], /cinema-quiet-creek-dam/);
+  const m = cinemaMoments(c?.place, c?.manifest, spoken("one day in the spring he drove up a canyon north of the city to look at it", 10), { url });
+  assert.equal(m.length, 1);
+  assert.equal(cinemaLabel(m[0].graphic.data.cinema), TODAY_LABEL);
+  assert.equal(await cinemaFor("The Quiet Creek Dam collapse 1931", { bank: "https://b", fetch: from(new Response("", { status: 404 })) }), null);
+});
+
+test("no shot of the place today stands on a line of the event itself", () => {
+  const spec = autoPlace("Quiet Creek Dam", { lat: 40, lon: -110 });
+  const all = { clips: Object.fromEntries(spec.shots.map((s) => [s.id, { ok: true, file: "a.mp4", seconds: 6 }])) };
+  const said = spoken("then in the dark the dam broke and twelve billion gallons of water roared down the canyon and people died", 20);
+  assert.deepEqual(cinemaMoments(spec, all, said, { url }), []);
+});
+
+test("only ground the free survey covers is filmed, and a silent Wikipedia is not 'no such place'", async () => {
+  assert.ok(onUsgs(34.55, -118.51) && onUsgs(61.2, -149.9) && !onUsgs(46.27, 12.33));
+  const spot = (/** @type {number} */ lat, /** @type {number} */ lon) => /** @type {any} */ (async () => Response.json({ query: { pages: [{ title: "Vajont Dam", coordinates: [{ lat, lon }] }] } }));
+  assert.match((await findPlace("Vajont Dam", { fetch: spot(46.27, 12.33) })).why, /outside the United States/);
+  assert.equal((await findPlace("Vajont Dam", { fetch: spot(40, -110) })).ok, true);
+  const busy = await findPlace("Vajont Dam", { fetch: /** @type {any} */ (async () => new Response("", { status: 429 })), waits: [0] });
+  // Its own fact pack answers first: no question to anyone.
+  const own = await findPlace("St. Francis Dam", { fetch: /** @type {any} */ (async () => { throw new Error("asked"); }) });
+  assert.ok(own.ok && Math.abs((own.spec?.lat ?? 0) - 34.547) < 0.01, own.why);
+  assert.match(busy.why, /did not answer \(HTTP 429\)/);
+});
+
+test("the event itself is the film's first picture, and comes back on its own line", async () => {
+  const { applyVisualPlan } = await import("../visual-plan.mjs");
+  const { applyColdOpen } = await import("../render-film.mjs");
+  const teton = cinemaPlaces().find((p) => p.id === "teton-dam");
+  const clips = { clips: Object.fromEntries(teton.shots.map((/** @type {any} */ s) => [s.id, { ok: true, file: `${s.id}.mp4`, seconds: s.seconds }])) };
+  const captions = [...spoken("two minutes later the reservoir broke through and more than a million cubic feet of water poured through the gap"), ...spoken("by noon the dam was gone", 400)];
+  const video = Array.from({ length: 150 }, (_, i) => ({ id: `S${i}`, scene: `S${i}`, type: "clip", url: `u${i}`, still: true, start: i * 4, end: i * 4 + 4, frames: 120 }));
+  const r = applyVisualPlan(video, { moments: cinemaMoments(teton, clips, captions, { url }) }, { captions, fps: 30 });
+  const seen = r.video.filter((v) => cinemaOf(v)).map((v) => [cinemaOf(v).shot, v.start]);
+  assert.deepEqual(seen[0], ["collapse", 0]);
+  assert.equal(seen[1][0], "low");
+  assert.ok(seen.some(([s, at]) => s === "collapse" && Number(at) >= 398), JSON.stringify(seen));
+  // The cold open that looks for old tape leaves it alone.
+  const t = { video: r.video, captions };
+  await applyColdOpen(t, { moments: { moments: [{ url: "tape", kind: "video", at: 5, score: 1, width: 1280 }] } }, () => {});
+  assert.equal(cinemaOf(t.video[0]).shot, "collapse");
+});
+
+test("every shot of every place can be filmed: its look exists, its path has a clock, its words are a pattern", () => {
+  for (const p of cinemaPlaces()) for (const s of p.shots) {
+    if (p.rooms) assert.ok(s.room && s.focus?.length, `${s.id}: a room and what is sharp in it`);
+    else assert.ok(p.looks[s.look], `${p.id} ${s.id}: look ${s.look}`);
+    assert.ok(s.seconds >= 4.5 && s.seconds <= 10, `${s.id}: ${s.seconds} s`);
+    if (Array.isArray(s.camera)) { assert.equal(s.camera[0][0], 0, s.id); assert.equal(s.camera.at(-1)[0], s.seconds, s.id); assert.ok(s.camera.every((/** @type {any[]} */ k) => k.length === 8), s.id); }
+    assert.ok(s.say.length > 0 && s.say.every((/** @type {string} */ w) => new RegExp(w)), s.id);
+    if (s.seeps || s.dry) assert.ok("simAt" in s, `${s.id}: only the ground round the breach can change, so it needs simAt`);
+  }
+});
+
+test("the year a film is about is heard in digits and in words", () => {
+  assert.equal(filmYear("In April of nineteen seventy-seven and nineteen seventy-six, not two thousand"), 1977);
+  assert.equal(filmYear("the summer of eighteen eighty-one, then eighteen eighty-nine, then eighteen ninety"), 1889);
+  assert.equal(filmYear("After 1927 came 1963 and 1973"), 1963);
+  assert.equal(filmYear("nineteen people and twenty two dogs"), null);
+});
+
+test("a room takes a line nobody has a picture of, in its own time, away from the place's own shots", () => {
+  const rooms = cinemaPlaces().find((p) => p.rooms);
+  const ready = { place: rooms, base: "https://r/", manifest: { clips: Object.fromEntries(rooms.shots.map((/** @type {any} */ s) => [s.id, { ok: true, file: `${s.id}.mp4`, seconds: s.seconds }])) } };
+  const said = (/** @type {string} */ year) => spoken(`it was ${year} and for a long while the river ran quietly past the farms and the towns before Congress passed a new act so the Bureau could fix its older dams`, 100);
+  const shots = (/** @type {any} */ c, /** @type {any[]} */ cap) => filmMoments(c, cap).map((m) => m.graphic.data.cinema.shot);
+  assert.deepEqual(shots({ rooms: ready, topic: "Teton Dam" }, said("nineteen seventy-eight")), ["law"]);
+  assert.deepEqual(shots({ rooms: ready, topic: "Johnstown Flood" }, said("eighteen eighty-nine")), []);
+  assert.deepEqual(shots({ rooms: ready, topic: "x" }, said("one day")), [], "no year said: no room is safe");
+  // A place's own shot on the same breath keeps it.
+  const near = { id: "x-dam", shots: [{ id: "fall", say: ["farms and the towns"] }] };
+  assert.deepEqual(shots({ place: near, manifest, base: "https://a/", rooms: ready, topic: "Teton Dam" }, said("nineteen seventy-eight")), ["fall"]);
+  // The valley's drawings belong to dams and rivers, not to an oil well.
+  const well = spoken("in 2010 and long before it the well had been designed to hold back the pressure of the deep", 100);
+  assert.deepEqual(shots({ rooms: ready, topic: "Deepwater Horizon" }, well), []);
+  assert.deepEqual(shots({ rooms: ready, topic: "Teton Dam" }, well), ["drawings"]);
+  assert.equal(cinemaLabel(filmMoments({ rooms: ready, topic: "Teton Dam" }, well)[0].graphic.data.cinema), ROOM_LABEL);
+});
+
+test("a film with no place of its own still gets the rooms, and a silent server costs nothing", async () => {
+  const bank = /** @type {any} */ (async (/** @type {string} */ u) => (u.includes("cinema-rooms/") ? Response.json({ clips: { law: { ok: true, file: "l.mp4", seconds: 6 } } }) : new Response("", { status: 404 })));
+  const c = /** @type {any} */ (await cinemaAll("Some Other Collapse", { bank: "https://b", fetch: bank }));
+  assert.equal(c.place, undefined); assert.equal(c.rooms.base, "https://b/api/banks/cinema-rooms/files/");
+  assert.equal(await cinemaAll("Some Other Collapse", { bank: "https://b", fetch: /** @type {any} */ (async () => { throw new Error("down"); }) }), null);
+});
+
+test("a room keeps to the years it could have been: no dial telephone before 1930 or after 1995", () => {
+  const rooms = cinemaPlaces().find((p) => p.rooms);
+  const ready = { place: rooms, base: "https://r/", manifest: { clips: Object.fromEntries(rooms.shots.map((/** @type {any} */ s) => [s.id, { ok: true, file: `${s.id}.mp4`, seconds: s.seconds }])) } };
+  const said = (/** @type {string} */ year) => [{ words: `It was ${year}. That night the phone rang at a house in town.`.split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 })) }];
+  const shots = (/** @type {string} */ year) => filmMoments({ rooms: ready, topic: "x" }, said(year)).map((m) => m.graphic.data.cinema.shot);
+  assert.deepEqual(shots("nineteen seventy-six"), ["phone"]);
+  assert.deepEqual(shots("eighteen eighty-nine"), []);
+  assert.deepEqual(shots("two thousand ten"), []);
+});
+
+test("a room whose first line is taken by the place's own shot stands on a later line that says the same", () => {
+  const rooms = cinemaPlaces().find((p) => p.rooms);
+  const ready = { place: rooms, base: "https://r/", manifest: { clips: { witness: { ok: true, file: "w.mp4", seconds: 6 } } } };
+  const place = { id: "p", title: "T", shots: [{ id: "fall", say: ["the wall fell"] }] }, manifest = { clips: { fall: { ok: true, file: "f.mp4", seconds: 6 } } };
+  const words = `In nineteen seventy-six the wall fell. He testified that it was sound. ${"word ".repeat(40)}A professor testified that it was not.`.split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
+  const m = filmMoments({ place, manifest, base: "https://a/", rooms: ready, topic: "x" }, [{ words }]);
+  assert.deepEqual(m.map((x) => x.graphic.data.cinema.shot), ["fall", "witness"]);
+  assert.ok(m[1].at > 45 && m[1].quote === "testified that" && !("others" in m[1]));
+});

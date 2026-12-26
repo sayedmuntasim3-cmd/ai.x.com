@@ -112,7 +112,7 @@ export const SOFT_COLOUR = "eq=saturation=0.8,curves=all='0/0.05 0.25/0.29 0.75/
 function lookForShotRaw(v, filmLook) {
   const house = houseLook(filmLook);
   if (!v) return { filter: house, era: "house", look: String(filmLook ?? "documentary"), year: null, why: "no shot: the film's house grade" };
-  const graphic = v.type === "card" || v.graphic || v.chart || v.map || v.counter || v.kinetic || v.split?.length || v.chapterTitle;
+  const graphic = v.type === "card" || v.graphic || v.chart || v.map || v.counter || (v.kinetic && v.type !== "clip") || v.split?.length || v.chapterTitle;
   if (graphic) return { filter: "", era: "graphics", look: "clean", year: null, why: "our own graphic stays clean: it is already in the house colours" };
   // D4: a report figure, drawing or page is not a photograph: no film-stock treatment (Hyatt run 47777311874 graded 48 of 66 pictures,
   // mostly NBS report figures, as 1980s video). It gets the house grade, like every other picture.

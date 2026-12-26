@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { colourisePlan, colourFetch, colourFile, LABEL } from "./colourise.mjs";
 import { SOFT_COLOUR, lookForShot } from "../look.mjs";
 
@@ -87,4 +89,25 @@ test("a shot given another picture drops the old colouring; a held one takes its
   assert.deepEqual(v, { url: "b", chip: "USBR" });
   recolour(v, { colour: "d.jpg", colourised: true });
   assert.deepEqual(v, { url: "b", chip: "USBR · COLOURISED", colour: "d.jpg", colourised: true });
+});
+
+test("a picture the model painted pink is calmed; a red barn under a blue sky is left alone", (t) => {
+  const code = `
+import sys, numpy as np
+sys.path.insert(0, sys.argv[1])
+try:
+    import cv2
+except ModuleNotFoundError:
+    print("skip"); sys.exit()
+import colourise as c
+rock = np.full((200, 300, 3), (170, 90, 200), np.uint8)
+barn = np.full((200, 300, 3), (220, 170, 120), np.uint8); barn[150:, :] = (60, 120, 90); barn[120:150, 100:150] = (40, 40, 190)
+assert c.pink_share(rock) > c.PINK_SHARE and c.pink_share(c.calm_pink(rock)) == 0
+assert c.pink_share(barn) < c.PINK_SHARE, c.pink_share(barn)
+grey = lambda im: cv2.cvtColor(im.astype(np.float32) / 255, cv2.COLOR_BGR2Lab)[:, :, 0].mean()
+assert abs(grey(rock) - grey(c.calm_pink(rock))) < 2
+print("ok")`;
+  const r = spawnSync(process.env.ZUPONA_PYTHON ?? "python3", ["-B", "-c", code, dirname(fileURLToPath(import.meta.url))], { encoding: "utf8" });
+  if (r.error || /skip/.test(r.stdout) || /No module named/.test(r.stderr)) return t.skip("no python with opencv here");
+  assert.equal(r.stdout.trim(), "ok", r.stderr);
 });

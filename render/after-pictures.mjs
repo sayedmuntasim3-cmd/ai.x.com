@@ -11,13 +11,15 @@ import { stems } from "../engine/src/topic-lock.mjs";
 
 /** One slick from space looks like the next: such a view is no better than the picture it would replace. */
 const FROM_SPACE = /\b(satellite|modis|aster|misr|terrasar|uavsar|nasa|earth observations?|(?:april|may|june|july) \d+(?:st|nd|rd|th)? view|oil slick (?:in|around|approaching)|loop current)\b/i;
+/** The thing and its place as a title names them: a true picture of these may stand under any line of the story. */
+const SCENE = /\b(on fire|burning|flames?|flar(?:e|es|ing)|smoke|rigs?|drill ?ships?|platforms?|sea|ships|vessels|dam|reservoir|river|bridge|breach)\b/i;
 const shows = (/** @type {any} */ v) => Boolean(v && v.type === "clip" && v.url);
 /** Shots whose picture was chosen on purpose for that moment. */
 const chosen = (/** @type {any} */ v) => Boolean(v.owner || v.graphic || v.map || v.docMoment || v.elsewhere || v.comment || v.locked || v.moment);
 
 /**
  * @param {any[]} video the shots in time order, changed in place
- * @param {{ bank?: any[], bad?: Set<string>, accept?: (c: any) => boolean, captions?: any[], keep?: string[], most?: number, general?: (c: any) => string[] | null }} [o] most: shots one picture may have; general: the things a general picture shows, null for the film's own subject
+ * @param {{ bank?: any[], bad?: Set<string>, accept?: (c: any) => boolean, captions?: any[], keep?: string[], most?: number, cards?: number, general?: (c: any) => string[] | null }} [o] cards: how many shots may become words; most: shots one picture may have; general: the things a general picture shows, null for the film's own subject
  * @returns {{ changed: { id: string, kind: string, from: string, to: string }[], kept: string[] }} kept: wrong for their line, with nothing better free
  */
 export function afterPicturesToTheirLines(video, o = {}) {
@@ -35,14 +37,14 @@ export function afterPicturesToTheirLines(video, o = {}) {
     if (things && !things.some((w) => new Set(stems(scene.get(String(v.scene ?? v.id)) ?? "")).has(w))) return "general";
     return offItsLine({ sourceTitle: v.sourceTitle, caption: captionOf.get(String(v.url)) }, scene.get(String(v.scene ?? v.id)) ?? "") || null;
   };
-  /** @type {Map<string, { record: any, words: Set<string> }>} */
+  /** @type {Map<string, { record: any, scene: boolean, words: Set<string> }>} */
   const pool = new Map();
   /** @type {Map<string, number[]>} */
   const at = new Map();
   const mark = (/** @type {any} */ v) => at.set(String(v.url), [...(at.get(String(v.url)) ?? []), Number(v.start)]);
   const offer = (/** @type {string} */ url, /** @type {any} */ record, /** @type {any} */ p) => {
     if (!lendable(url) || bad.has(url) || pool.has(url) || afterKind(p) || FROM_SPACE.test(String(p.sourceTitle ?? p.title ?? ""))) return;
-    pool.set(url, { record, words: new Set(topicWords(`${p.sourceTitle ?? p.title ?? ""} ${p.caption ?? ""}`)) });
+    pool.set(url, { record, scene: SCENE.test(String(p.sourceTitle ?? p.title ?? "")), words: new Set(topicWords(`${p.sourceTitle ?? p.title ?? ""} ${p.caption ?? ""}`)) });
   };
   const wrongs = new Map(video.map((v) => [v, wrong(v)]));
   for (const v of video) {
@@ -61,6 +63,10 @@ export function afterPicturesToTheirLines(video, o = {}) {
   /** @type {string[]} */ const kept = [];
   /** Until when this picture would then stay: the shots right after may already show it. @param {any} v @param {string} url */
   const runsTo = (v, url) => { let to = Number(v.end); for (const n of video.slice(video.indexOf(v) + 1)) { if (!shows(n)) continue; if (String(n.url) !== url) break; to = Number(n.end); } return to; };
+  let cards = o.cards ?? 0;
+  // The sea or the rig a second time, far from the first, is better than a card of words.
+  const scenes = (/** @type {number} */ start) => [...pool].filter(([u, p]) => p.scene && (at.get(u)?.length ?? 0) < most + 1 && !(at.get(u) ?? []).some((s) => Math.abs(s - start) < NO_REPEAT_SECONDS))
+    .sort(([a], [b]) => (at.get(a)?.length ?? 0) - (at.get(b)?.length ?? 0));
   /** @type {any} */ let last = null; let since = 0;
   for (const v of video) {
     if (!shows(v)) continue;
@@ -82,7 +88,18 @@ export function afterPicturesToTheirLines(video, o = {}) {
       if (best) { put(v, best.record); delete v.contiguous; delete v.held; mark(v); }
       else if (beside) { put(v, recordOf(beside)); Object.assign(v, { held: true, contiguous: true }); }
       if (best || beside) { wrongs.set(v, null); changed.push({ id: String(v.id), kind, from, to: String(v.sourceTitle ?? v.url) }); }
-      else kept.push(String(v.id));
+      else {
+        const scenery = kind === "general" ? null : scenes(start)[0]?.[1];
+        const words = spokenOver(o.captions, start, Number(v.end));
+        if (scenery) { put(v, scenery.record); delete v.contiguous; delete v.held; mark(v); wrongs.set(v, null); changed.push({ id: String(v.id), kind, from, to: String(v.sourceTitle ?? v.url) }); }
+        else if (kind !== "general" && cards > 0 && words) {
+          cards -= 1;
+          for (const f of ["still", "spares", "split", "highlight", "moment", "punchIns", "move", "held", "contiguous", "smallDocument", "sourceTitle", "sourcePageUrl", "licence", "creator", "crop", "focus", "frame", "speed"]) delete v[f];
+          Object.assign(v, { type: "card", url: null, motion: "none", shotType: "kinetic-type", style: "plain", text: words });
+          changed.push({ id: String(v.id), kind, from, to: "words" });
+          continue;
+        } else kept.push(String(v.id));
+      }
     }
     if (!last || String(last.url) !== String(v.url) || isVideoUrl(String(v.url))) since = start;
     last = v;

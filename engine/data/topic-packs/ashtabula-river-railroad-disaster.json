@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "ashtabula-river-railroad-disaster",
+  "topic": "ashtabula-river-railroad-disaster",
+  "title": "ashtabula-river-railroad-disaster",
+  "builtAt": "2026-12-26T10:14:16.031Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "ashtabula-river-railroad-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

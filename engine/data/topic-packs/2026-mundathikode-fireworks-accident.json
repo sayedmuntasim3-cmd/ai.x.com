@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "2026-mundathikode-fireworks-accident",
+  "topic": "2026-mundathikode-fireworks-accident",
+  "title": "2026-mundathikode-fireworks-accident",
+  "builtAt": "2026-12-25T10:44:36.742Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "2026-mundathikode-fireworks-accident",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

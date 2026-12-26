@@ -76,3 +76,16 @@ test("T19: a kit that said no AI picture says so once the drawn film has one", (
   assert.match(r.description, /Altered or synthetic content: 1 illustration/);
   assert.equal(JSON.parse(readFileSync(join(dir, "upload-kit.json"), "utf8")).aiIllustrations, 1);
 });
+
+test("a filmed 3D reconstruction is said to be one, and the upload is told to disclose it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kitfin-"));
+  const run = join(dir, "run"), out = join(dir, "out");
+  for (const d of [run, out]) mkdirSync(d);
+  writeFileSync(join(run, "upload-kit.json"), JSON.stringify({ title: "T", description: "Hook\n\nPictures: free-licence archives, each credited.", advice: [] }));
+  writeFileSync(join(out, "film.report.json"), JSON.stringify({ licences: [] }));
+  writeFileSync(join(out, "film.timeline.json"), JSON.stringify({ video: [{ id: "A", type: "card", graphic: { template: "mechanism", data: { cinema: { url: "https://a/fall.mp4" } } } }] }));
+  kitFinish({ run, out });
+  const kit = JSON.parse(readFileSync(join(out, "upload-kit.json"), "utf8"));
+  assert.match(kit.description, /Altered or synthetic content: 1 shot\(s\) are 3D reconstructions/);
+  assert.ok(kit.advice.some((/** @type {string} */ a) => /set "Altered or synthetic content" to Yes/.test(a)));
+});

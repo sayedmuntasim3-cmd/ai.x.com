@@ -67,7 +67,8 @@ async function mayWrite(request, env, deps) {
   if (sameToken(token, env.STUDIO_TOKEN)) return true;
   if (env.GITHUB_REPO && token.split(".").length === 3) {
     // bank-build.yml, and (D1) the voiceover film, which refreshes its own topic's bank before choosing pictures.
-    for (const workflow of ["bank-build.yml", "voice-film.yml"]) {
+    // cinema-3d.yml puts a place's filmed reconstructions beside them (banks/cinema-<place>/).
+    for (const workflow of ["bank-build.yml", "voice-film.yml", "cinema-3d.yml"]) {
       const claims = await checkGithubOidc(token, { repo: String(env.GITHUB_REPO), workflow, audience: BANK_AUDIENCE, now: deps.now?.() ?? Date.now(), fetch: deps.fetch });
       if (claims) return true;
     }

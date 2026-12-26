@@ -22,6 +22,8 @@ const MECHANISM_SAID = /** @type {Record<string, RegExp>} */ ({
   "uplift": /\b(uplift|lifts? the base|(water )?pressure (under|beneath) the)\b/i,
   "overtopping": /\bovertopp?\w*|\b(water|river|flood)\b[^.]{0,40}\bover the top\b/i,
   "piping-tunnel": /\b(internal erosion|seep\w*)\b|\bpiping\b/i,
+  // designFor has already checked the action and structure for both sections.
+  "shield-tbm": /\bconveyor\b/i,
   "pier-scour": /\bscour\w*\b/i,
   "rebar-corrosion": /\b(rebar|reinforc\w+)\b[^.]{0,60}\b(rust\w*|corro\w*)|\b(rust\w*|corro\w*)\b[^.]{0,60}\b(rebar|reinforc\w+)\b/i,
   "gusset-plate": /\bgusset\b/i,
@@ -74,9 +76,11 @@ export function explainWeakShots(video, o = {}) {
   const seen = new Set();
   const base = (/** @type {any} */ id) => String(id).replace(/\..*$/, "");
   const keep = new Set((o.keep ?? []).map(base));
+  const only = o.only ? new Set(o.only.map(String)) : null;
   for (let i = 0; i < out.length; i += 1) {
     const v = out[i];
-    const need = picture(v) && ((Number.isFinite(v.relevance) && v.relevance < EXPLAIN.floor) || seen.has(v.url));
+    // `only`: the caller's own shots (a picture that may not stay, engine/src/own-structure.mjs), and no others.
+    const need = picture(v) && (only ? only.has(String(v.id)) : (Number.isFinite(v.relevance) && v.relevance < EXPLAIN.floor) || seen.has(v.url));
     if (picture(v)) seen.add(v.url);
     if (!need || keep.has(base(v.id)) || v.start < EXPLAIN.after || v.end - v.start < EXPLAIN.seconds || v.chapterTitle || v.coldOpen) continue;
     // Never two cards in a row.
@@ -96,7 +100,8 @@ export function explainWeakShots(video, o = {}) {
       const ok = g && ALLOWED.has(g.template)
         && (g.template !== "callout" || honestNumber(line, g.data))
         && (g.template !== "datestamp" || (WHOLE.test(line) && String(g.data.label ?? "").split(" ").length >= 2 && !/^(in|on)\b/i.test(String(g.data.label))))
-        && (g.template !== "mechanism" || Boolean(preset && MECHANISM_SAID[preset]?.test(line)))
+        && (g.template !== "mechanism" || Boolean(preset && MECHANISM_SAID[preset]?.test(line)
+          && !/\b(no|never|not|without|if|might|could|would|ruled out|risk of|failed to)\b|n['’]t\b|\?/i.test(line)))
         && !crowded(g.template, v.start)
         && (!preset || ((shown[`mech:${preset}`] ?? []).length < EXPLAIN.mechPerPreset && (shown[`mech:${preset}`] ?? []).every((t) => Math.abs(t - v.start) >= EXPLAIN.mechGap)));
       if (ok) {

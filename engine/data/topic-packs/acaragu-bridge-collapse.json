@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "acaragu-bridge-collapse",
+  "topic": "acaragu-bridge-collapse",
+  "title": "acaragu-bridge-collapse",
+  "builtAt": "2026-12-25T10:44:37.081Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "acaragu-bridge-collapse",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

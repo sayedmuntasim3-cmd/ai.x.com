@@ -65,12 +65,12 @@ function afterTheEvent(s, at, previous = "", bodies = true) {
 }
 
 /**
- * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size", proof: string }} Claim
+ * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size" | "missed" | "thin" | "wrong" | "hidden" | "sudden", proof: string }} Claim
  */
 
 /** The devices in the order the niche's strongest thumbnails use them (from the by-eye look at 96 thumbnails, THUMBNAIL-STYLE.md
  * section 10: a fact only this event has beats a line any disaster could wear; not a measured ranking). */
-export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "ahead", "force", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll", "size"]);
+export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "ahead", "force", "missed", "wrong", "thin", "hidden", "sudden", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll", "size"]);
 
 /**
  * The claims a narration really makes, strongest device first, one per device. Pure.
@@ -127,6 +127,21 @@ export function thumbClaims(narration) {
     if (big && sure && !DENY.test(s) && (big[3] || /miles|stories/i.test(big[2])) && Number(big[1].replace(/,/g, "")) >= (/miles/i.test(big[2]) ? 10 : /stories/i.test(big[2]) ? 20 : 300)) add("size", `${big[1]} ${big[2]} ${big[3] ?? (/stories/i.test(big[2]) ? "HIGH" : "LONG")}`, s);
     const under = /\b(\d[\d,]*) (?:of those )?miles (?:are |is |run |ran |lie )?(?:deep )?under the (sea|ocean|mountain|river|city|alps)\b/i.exec(s);
     if (under && sure) add("size", `${under[1]} MILES UNDER ${under[2]}`, s);
+    // 25 Dec 2026 (YouTube's own adviser, checked against our 2,570 films: a fault beats a death count): the fault itself in 2-4 words.
+    const missed = new RegExp(`\\bfor (${NUM}) years,? (?:nobody|no one)(?: ever| had)? (?:did|checked|noticed|asked|looked|saw|knew|caught)\\b|\\b(?:nobody|no one) (?:checked|noticed|asked|looked|caught it|saw it)[^.!?]{0,20} for (${NUM}) years\\b`, "i").exec(s);
+    if (missed && sure) add("missed", `MISSED FOR ${figure(missed[1] ?? missed[2])} YEARS`, s);
+    const slighted = new RegExp(`\\bignored for(?: about| nearly| almost| more than| over)? (${NUM}) years\\b`, "i").exec(s);
+    if (slighted && sure && !DENY.test(s)) add("missed", `IGNORED ${figure(slighted[1])} YEARS`, s);
+    const badly = /\b(?:was|were|been|had) (?:both |all |also )?(?:been )?(wired|built|installed|welded|bolted|assembled|connected) (?:the )?wrong(?:ly| way)?\b/i.exec(s);
+    if (badly && sure && !DENY.test(s)) add("wrong", `${badly[1]} WRONG`, s);
+    if (/\bit was a (?:serious |simple |basic )?design (?:error|mistake|flaw)\b/i.test(s) && !DENY.test(s)) add("wrong", "A DESIGN MISTAKE", s);
+    const thin = /\b(?:plates?|walls?|bolts?|rods?|cables?|columns?|beams?|slabs?|steel|concrete|welds?|core|deck) (?:that |which )?(?:was|were) (?:far |much |simply )?too (thin|weak|heavy|small|short|brittle)\b/i.exec(s);
+    if (thin && sure && !DENY.test(s) && !/\b(?:another|different|other (?:bridge|dam|building|plant))\b/i.test(`${sentences[i - 1] ?? ""} ${s}`)) add("thin", `TOO ${thin[1]}`, s);
+    const speck = /\b(crack|hole|gap|flaw|leak) (?:that was |only )?smaller than (?:a |an )?(?:grain of )?([a-z]{3,8})\b/i.exec(s);
+    if (speck && !HEDGE.test(s) && !/\b(?:if|imagine|suppose|not|would|could)\b/i.test(s.slice(0, speck.index)) && !/^(?:the|this|that|those|any|one|expected|usual|normal)$/i.test(speck[2])) add("hidden", `${speck[2]}-SIZED ${speck[1]}`, s);
+    const hid = /\bhidden (crack|flaw|mistake|fault|defect|weakness)s?\b/i.exec(s) ?? /\b(crack|flaw|mistake|fault|defect) (?:was |had been |stayed |lay )?hidden\b/i.exec(s);
+    if (hid && !DENY.test(s) && !/\b(if|imagine|suppose)\b/i.test(s)) add("hidden", `HIDDEN ${hid[1]}`, s);
+    if (/\b(?:(?:had|there was|got|came with|with) (?:almost )?no warning(?: at all)?|(?:fell|collapsed|broke|failed|gave way|exploded) without (?:any )?warning)\b/i.test(s) && !/\b(?:if|almost no|imagine|nearly)\b/i.test(s)) add("sudden", "NO WARNING", s);
     let m = /\b(they|engineers?|officials|managers?|inspectors?|executives|the company|the owners?|the builders?|the designers?|geologists)\s+(?:already |had |all )?(?:knew|had known)\b/i.exec(s);
     if (m && (!/^they$/i.test(m[1]) || WHO.test(sentences[i - 1] ?? "")) && !DENY.test(s.slice(0, m.index + m[0].length)) && !/\b(that|who|which|ideas?|methods?|what)\s+(?:the\s+)?$/i.test(s.slice(0, m.index)) && (TROUBLE.test(s) || (/\b(it|this)\b/i.test(s.slice(m.index)) && TROUBLE.test(sentences[i - 1] ?? ""))) && !afterTheEvent(s, m.index, "", false)) add("knew", "THEY KNEW", s);
     m = /\b(?:warnings? (?:was|were) ignored|ignored (?:the |every |all |those |these )?warnings?)\b/i.exec(s);
@@ -154,6 +169,10 @@ export function thumbClaims(narration) {
   const toll = numbers.find((n) => n.kind === "toll");
   const counted = toll && numbers.find((n) => n.kind === "toll" && /[1-9]$/.test(n.value) && Math.abs(Number(n.value.replace(/,/g, "")) / Number(toll.value.replace(/,/g, "")) - 1) < 0.02);
   for (const n of counted ? [counted, ...numbers] : numbers) if (n.kind === "toll" || n.kind === "share") add(n.kind, n.words, text.slice(Math.max(0, n.at - 60), n.at + 80).trim());
+  // One town had no warning; the builders had one. The two lines side by side would call each other a lie.
+  if (["knew", "warned", "ahead"].some((d) => out.has(d))) out.delete("sudden");
+  // "MISSED FOR 40 YEARS" and "NOBODY CHECKED" from one sentence are one idea.
+  if (out.has("missed") && out.get("nobody")?.proof === out.get("missed")?.proof) out.delete("nobody");
   // "FAILED FIRST FILLING" and "FAILED FIRST TIME" are one claim.
   if (out.has("fill")) out.delete("first");
   return CLAIM_ORDER.map((d) => out.get(d)).filter((c) => c !== undefined);

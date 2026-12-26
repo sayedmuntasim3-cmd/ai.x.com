@@ -140,6 +140,8 @@ test("a picture titled with another event is not this film's (Key Bridge 2024 in
   assert.equal(otherEventOf("I-35W bridge collapse Minneapolis", "Hyatt Regency walkway collapse"), "i-35w-bridge");
   assert.equal(otherEventOf("Hyatt Regency Kansas City lobby", "Hyatt Regency walkway collapse"), "");
   assert.equal(otherEventOf("Gulf of Mexico shoreline", "Deepwater Horizon, 2010"), "");
+  assert.equal(otherEventOf("Francis Runner grandcoulee.jpg", "St. Francis Dam failure, 1928"), "francis-turbine", "a turbine named Francis is not the dam");
+  assert.equal(otherEventOf("St. Francis Dam, 1928", "St. Francis Dam failure, 1928"), "");
 });
 
 test("assetOnTopic: a namesake (another city's Hyatt Regency, algae, a contact sheet) is not the Hyatt walkway's picture", async () => {
@@ -226,4 +228,15 @@ test("a neighbourhood's name counts only for a picture of the period", () => {
 
 test("a subject heading is not the street", () => {
   assert.equal(assetOnTopic({ title: "Trafalgar Square", description: "plazas commercial streets England", year: "1908" }, "boston-molasses-flood"), false);
+});
+
+test("a stock clip is the event only by the event's own name, and half the rivers of America are not Johnstown's (25 Dec)", async () => {
+  const { assetOnTopic } = await import("../src/topic-banks.mjs");
+  const on = (title, sourceUrl) => assetOnTopic({ title, sourceUrl }, "johnstown-flood");
+  assert.equal(on("dam, drought, aerial, drone, reservoir, dry lakebed", "https://pixabay.com/videos/id-89765/"), false);
+  assert.equal(on("Best Practices for Backcountry Camping (Big South Fork National River)", "https://archive.org/details/nps-video-biso"), false);
+  assert.equal(on("South Fork Rivanna Dam", "https://commons.wikimedia.org/wiki/File:South_Fork_Rivanna_Dam.png"), false);
+  assert.equal(on("Looking across the lakebed", "https://commons.wikimedia.org/wiki/File:Looking_across_the_lakebed.JPG"), true, "the park's own photographs stay");
+  assert.equal(on("The remains of the South Fork Dam", "https://commons.wikimedia.org/x"), true);
+  assert.equal(on("Johnstown, Pennsylvania from the air", "https://pixabay.com/videos/id-1/"), true);
 });

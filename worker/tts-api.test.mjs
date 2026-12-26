@@ -134,9 +134,9 @@ test("new all-rounders are separate IDs; their selected styles reach the runner,
   }
 });
 
-test("the documentary voice reaches the runner with a ticket and a wait long enough for its big model, and takes no style", async () => {
+test("the studio voices reach the runner with a ticket and a wait long enough for their big model, and take no style", async () => {
+  for (const narrator of ["zupona-documentary", "zupona-miles", "zupona-clara"]) {
   const f = okFetch();
-  const narrator = "zupona-documentary";
   const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator }, fetch: f });
   assert.equal(r.status, 202);
   assert.equal(f.calls[0].body.inputs.narrator, narrator);
@@ -150,20 +150,10 @@ test("the documentary voice reaches the runner with a ticket and a wait long eno
   assert.equal((await call(e, "GET", `/api/tts/${id}`, { headers: OWNER, now: () => t })).data.status, "queued");
   t += 60 * 60_000;
   assert.equal((await call(e, "GET", `/api/tts/${id}`, { headers: OWNER, now: () => t })).data.status, "failed");
+  }
 });
 
-test("only the owner's five voices are accepted for a new voice", () => {
-  for (const narrator of ["zupona-documentary", "zupona-narrator-jisan", "zupona-phonon-easton", "zupona-narrator-rim", "zupona-narrator-f2"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, true, narrator);
-  for (const narrator of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f1", "zupona-qwen-jisan"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, false, narrator);
-  assert.equal(checkTtsRequest({ text: "Hello", narrator: "zupona-phonon-easton", style: "story" }).ok, false, "Emon has no styles");
-});
-
-
-test("Maya starts the existing Kokoro narration route with the exact original Ember id, no style override", async () => {
-  const f = okFetch();
-  const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator: "zupona-narrator-f2" }, fetch: f });
-  assert.equal(r.status, 202);
-  assert.equal(f.calls[0].body.inputs.narrator, "zupona-narrator-f2");
-  assert.equal(Object.hasOwn(f.calls[0].body.inputs, "style"), false);
-  assert.equal(checkTtsRequest({text:"Hello",narrator:"zupona-narrator-f2",style:"story"}).ok,false);
+test("only the page's five voices are accepted for a new voice", () => {
+  for (const narrator of ["zupona-documentary", "zupona-miles", "zupona-narrator-jisan", "zupona-clara", "zupona-narrator-rim"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, true, narrator);
+  for (const narrator of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f1", "zupona-narrator-f2", "zupona-phonon-easton", "zupona-qwen-jisan"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, false, narrator);
 });

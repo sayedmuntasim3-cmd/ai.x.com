@@ -2,6 +2,7 @@
 // designed graphic its own spoken words support: an animated mechanism or one stated number (fillGraphicFor), a timeline when
 // the line names two or more years, a date stamp for one date, a report page close-up when the line cites a report.
 // Never invents a fact: every word and number comes from what is said over the shot. A line that supports nothing stays a card.
+import { sectionFits, sectionAction } from "./graphics/sections.mjs";
 import { fillGraphicFor } from "./graphics/from-shot.mjs";
 import { dateLabel } from "./graphics/date-label.mjs";
 import { mechanismPresetFor, presetSpec } from "./graphics/motion-kit.mjs";
@@ -32,15 +33,14 @@ export function damMaterial(narration) {
 }
 
 /**
- * A mechanism that is false for this structure. Every drawing with a `section` cuts through an earth dam (core, filter, key trench, pipe in
- * the fill): the St. Francis film, a concrete dam, showed three of them (run 51416961984). `never` is the visual plan's own list.
+ * A mechanism that is false for this structure. Only dam sections require earth fill: the St. Francis film, a concrete dam, showed three of them (run 51416961984). `never` is the visual plan's own list.
  * @param {any} graphic @param {{ structure?: string, never?: string[] }} [film]
  */
 export function untrueDrawing(graphic, film = {}) {
   if (graphic?.template !== "mechanism") return false;
   if (film.never?.includes(String(graphic.preset ?? ""))) return true;
   const data = graphic.data ?? (graphic.preset ? presetSpec(graphic.preset) : null);
-  return Boolean(film.structure && film.structure !== "earth-dam" && data?.section);
+  return !sectionFits(data?.section, film.structure);
 }
 
 /**
@@ -65,7 +65,28 @@ export function dropUntrueDrawings(video, film) {
 function citedSentence(t) {
   const sentence = t.replace(/\b([A-Z]|St|Dr|Mr|Mrs|Gov|Gen|No)\./g, "$1\u0001").split(/(?<=[.!?;])\s+/).find((x) => REPORT.test(x)) ?? "";
   const out = sentence.replace(/\u0001/g, ".").replace(/[.;]+$/, "").trim();
-  return out.split(" ").length >= 4 ? out.slice(0, 140) : "";
+  return out.split(" ").length >= 4 ? page(out) : "";
+}
+
+/** What fits on the page: a long sentence stops at a word and says so. @param {string} t */
+const page = (t) => (t.length <= 140 ? t : `${t.slice(0, 139).replace(/[\s,;:]+\S*$/, "")}\u2026`);
+
+/**
+ * The full sentence a report page quotes. A shot starts and ends inside sentences, so its own words read "Lawyers concluded the federal"
+ * (film 741, 23:54); the voice's words hold the rest of it. @param {any[]} captions @param {number} start @param {number} end
+ */
+function sentenceOver(captions, start, end) {
+  const words = captions.flatMap((c) => c.words ?? []);
+  /** @type {any[]} */ let one = [];
+  for (const [i, w] of words.entries()) {
+    one.push(w);
+    if (!/[.!?]["”']?$/.test(String(w.text)) && i < words.length - 1) continue;
+    if (/^(?:[A-Z]|St|Dr|Mr|Mrs|Gov|Gen|No)\.$/.test(String(w.text)) && i < words.length - 1) continue;
+    const text = one.map((x) => x.text).join(" ");
+    if (Number(one[0].start) < end && Number(w.end ?? w.start) > start && REPORT.test(text)) return text;
+    one = [];
+  }
+  return "";
 }
 
 /** @param {string} said @param {string} [topic] @param {{ structure?: string, never?: string[] }} [film] @returns {{ template: string, data: any, preset?: string } | null} */
@@ -82,6 +103,8 @@ export function designFor(said, topic, film = {}) {
     if (items.length >= 2) return { template: "timeline", data: { items, active: items.length - 1 } };
   }
   const mech = fillGraphicFor(t, topic);
+  const section = mech?.data?.section;
+  if ((section === "pier" || section === "shield") && !sectionAction(section, t)) return null;
   if (mech && !untrueDrawing(mech, film)) return /** @type {any} */ (mech);
   const full = DATE.exec(t)?.[0] ?? (years.length === 1 ? years[0] : null);
   if (full) return { template: "datestamp", data: { date: full, label: dateLabel(t, full) } };
@@ -105,6 +128,7 @@ export function designFill(video, o = {}) {
     if (!g) continue;
     // A caption line can start in one sentence and end in the next: the shot's own sentence names what the date is about.
     if (g.template === "datestamp") for (const own of [v.said, v.text]) { const label = dateLabel(String(own ?? ""), String(g.data.date)); if (label) { g.data = { ...g.data, label }; break; } }
+    if (g.template === "document") { const whole = citedSentence(sentenceOver(o.captions ?? [], Number(v.start), Number(v.end))); if (whole) g.data = { ...g.data, text: whole, highlight: REPORT.exec(whole)?.[0] ?? g.data.highlight }; }
     v.graphic = { template: g.template, data: g.data, ...(g.preset ? { preset: g.preset } : {}) };
     v.shotType = g.template === "timeline" ? "timeline" : g.template === "datestamp" ? "datestamp" : g.template === "document" ? "document" : v.shotType;
     v.designFill = true;
