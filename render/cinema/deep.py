@@ -102,15 +102,24 @@ def riser(top=R.FLOOR, bottom=BOP_TOP, shine=0.035):
     b.make()
 
 
-def rock(name, colour, grain, rough=0.85, bump=0.35, scale=0.35):
+def rock(name, colour, grain, rough=0.85, bump=0.35, scale=0.35, beds=0.0):
     mat = bpy.data.materials.new(name); mat.use_nodes = True
     k = Nodes(mat.node_tree); P = k.n("ShaderNodeNewGeometry").outputs["Position"]
     bed = k.noise(k.vec("MULTIPLY", P, (0.12, 0.12, 1.0)), scale * 0.35, 8, 0.7)
     fine = k.noise(P, scale * 7, 6, 0.7)
     col = k.mix(k.step(bed, 0.42, 0.6), (*colour, 1), (*grain, 1))
     col = k.mix(k.math("MULTIPLY", k.step(fine, 0.55, 0.75), 0.6), col, tuple(c * 0.4 for c in colour) + (1,))
+    height = k.math("ADD", k.noise(P, scale, 8, 0.65), k.math("MULTIPLY", bed, 1.5))
+    if beds:  # what a lens hundreds of metres off can still see: laminae that sag and swell, and broad stains
+        warp = k.math("MULTIPLY", k.math("SUBTRACT", k.noise(P, 0.012, 4, 0.6), 0.5), 60.0)
+        z = k.math("ADD", k.n("ShaderNodeSeparateXYZ", i={0: P}).outputs[2], warp)
+        for every, share, dark in ((31.0, 0.8, 0.3), (11.0, 0.7, 2.4), (4.3, 0.55, 0.4)):
+            band = k.noise(k.n("ShaderNodeCombineXYZ", i={0: k.math("MULTIPLY", z, 1.0 / every)}).outputs[0], 1.0, 2, 0.5)
+            col = k.mix(k.math("MULTIPLY", k.step(band, 0.5, 0.58), share * beds), col, tuple(c * dark for c in colour) + (1,))
+            height = k.math("ADD", height, k.math("MULTIPLY", k.step(band, 0.5, 0.54), 2.0 * beds))
+        col = k.mix(k.math("MULTIPLY", k.step(k.noise(P, 0.028, 6, 0.65), 0.45, 0.68), 0.6 * beds), col, tuple(c * 0.3 for c in colour) + (1,))
     b = k.n("ShaderNodeBsdfPrincipled", i={"Base Color": col, "Roughness": rough, "Specular IOR Level": 0.2,
-            "Normal": k.n("ShaderNodeBump", i={"Strength": bump, "Distance": 0.8, "Height": k.math("ADD", k.noise(P, scale, 8, 0.65), k.math("MULTIPLY", bed, 1.5))}).outputs[0]})
+            "Normal": k.n("ShaderNodeBump", i={"Strength": bump, "Distance": 0.8 + 3.0 * beds, "Height": height}).outputs[0]})
     k.n("ShaderNodeOutputMaterial", i={"Surface": b})
     return mat
 
@@ -263,14 +272,64 @@ def rov(at, turn=0.0, lamp_power=900.0, aim=(0, 0, FLOOR_Z + 6)):
     return move
 
 
+def pay_sand():
+    """The sand that holds the oil: clumps of grey-brown grain, the oil glowing only in the gaps between them."""
+    mat = bpy.data.materials.new("pay"); mat.use_nodes = True
+    k = Nodes(mat.node_tree); P = k.n("ShaderNodeNewGeometry").outputs["Position"]
+    Q = k.vec("MULTIPLY", P, (1.0, 1.0, 1.8))
+    warp = k.vec("ADD", Q, k.n("ShaderNodeCombineXYZ", i={i: k.math("MULTIPLY", k.noise(k.vec("ADD", Q, (37.0 * i, 0, 0)), 0.07, 4, 0.6), 14.0) for i in range(3)}).outputs[0])
+    def gap(scale, wide):
+        v = k.n("ShaderNodeTexVoronoi", i={"Vector": warp, "Scale": scale}); v.feature = "DISTANCE_TO_EDGE"
+        return k.math("SUBTRACT", 1.0, k.step(v.outputs["Distance"], 0.0, wide))
+    wet = k.math("MINIMUM", k.math("ADD", gap(0.075, 0.16), k.math("MULTIPLY", gap(0.3, 0.12), 0.6)), 1.0)
+    wet = k.math("MULTIPLY", wet, k.step(k.noise(P, 0.02, 4, 0.6), 0.3, 0.62))
+    grain = k.mix(k.step(k.noise(P, 0.45, 8, 0.7), 0.4, 0.62), (0.085, 0.060, 0.040, 1), (0.26, 0.19, 0.11, 1))
+    b = k.n("ShaderNodeBsdfPrincipled", i={"Base Color": k.mix(wet, grain, (0.20, 0.07, 0.004, 1)), "Roughness": 0.6, "Specular IOR Level": 0.3,
+            "Emission Color": (1.0, 0.36, 0.02, 1), "Emission Strength": k.math("MULTIPLY", k.math("POWER", wet, 2.5), 0.55),
+            "Normal": k.n("ShaderNodeBump", i={"Strength": 1.0, "Distance": 3.0, "Height": k.math("SUBTRACT", k.noise(P, 0.3, 6, 0.6), wet)}).outputs[0]})
+    k.n("ShaderNodeOutputMaterial", i={"Surface": b})
+    return mat
+
+
+def melt(mat, y0, dist):
+    """A plane that runs off to the back thins away into the water behind it, so it never ends in a hard band."""
+    t = mat.node_tree
+    out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL")
+    if not out.inputs["Surface"].is_linked: return
+    shader = out.inputs["Surface"].links[0].from_socket
+    k = Nodes.__new__(Nodes); k.t = t
+    y = k.n("ShaderNodeSeparateXYZ", i={0: k.n("ShaderNodeNewGeometry").outputs["Position"]}).outputs[1]
+    f = k.math("SUBTRACT", 1.0, k.math("EXPONENT", k.math("MULTIPLY", k.math("MAXIMUM", k.math("SUBTRACT", y, y0), 0.0), -1.0 / dist)))
+    clear = k.n("ShaderNodeBsdfTransparent")
+    k.link(k.n("ShaderNodeMixShader", i={0: f, 1: shader, 2: clear.outputs[0]}), out.inputs["Surface"])
+
+
+def motes(n=2600, box=(90.0, 70.0, 70.0), ahead=60.0, seed=9):
+    """Marine snow that is always round the lens: it streams past as the lens falls, so a fall reads as a fall."""
+    from scene import points, place
+    g = np.random.default_rng(seed)
+    box = np.array(box, np.float32)
+    p = g.random((n, 3)).astype(np.float32) * box
+    o = points("motes", n, R.emit("speck-near", (0.35, 0.5, 0.6), 0.5))
+    size = (0.0004 + 0.0012 * g.random(n) ** 3).astype(np.float32)  # as a share of its distance: specks stay specks
+
+    def at(cam, t):
+        c = np.array(cam.location, np.float32)
+        fwd = np.array(cam.rotation_euler.to_quaternion() @ Vector((0, 0, -1)), np.float32)
+        mid = c + fwd * ahead
+        q = mid + (p - np.array((0, 0, 0.3 * t), np.float32) - mid) % box - box / 2
+        d = np.linalg.norm(q - c, axis=1)
+        place(o, q, np.where((d > 6) & (q[:, 2] < -2), size * d, 0).astype(np.float32))
+    return at
+
+
 def strata():
     """The cut face of the ground under the sea floor, down to the oil: bedded rock, a narrowing steel casing in the
     middle of the hole, and at the bottom the sand that holds oil and gas. Depths are true; no layer is named."""
     tones = [((0.20, 0.17, 0.13), (0.28, 0.24, 0.18)), ((0.11, 0.10, 0.09), (0.17, 0.15, 0.13)), ((0.23, 0.18, 0.12), (0.13, 0.10, 0.08)),
              ((0.08, 0.085, 0.09), (0.14, 0.14, 0.145)), ((0.19, 0.12, 0.08), (0.26, 0.19, 0.12))]
-    mats = [rock(f"bed{i}", a, b, 0.9, 0.9, 1.1) for i, (a, b) in enumerate(tones)]
-    oil = rock("pay", (0.20, 0.08, 0.01), (0.60, 0.33, 0.04), 0.5, 1.0, 1.6)
-    node = oil.node_tree.nodes["Principled BSDF"]; node.inputs["Emission Color"].default_value = (0.9, 0.38, 0.03, 1); node.inputs["Emission Strength"].default_value = 0.22
+    mats = [rock(f"bed{i}", a, b, 0.9, 0.9, 1.1, beds=1.0) for i, (a, b) in enumerate(tones)]
+    oil = pay_sand()
     g = np.random.default_rng(12)
     xs = np.linspace(-1500, 1500, 900)
 

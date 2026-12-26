@@ -131,11 +131,16 @@ def mile(sc, lib, shot):
     swim = D.rov((8.5, -7, D.FLOOR_Z + 6), 0.6, 1500)
     specks = D.snow([((-60, -90, -1500), (60, 0, -10), 9000), ((-25, -60, D.FLOOR_Z), (25, 5, D.FLOOR_Z + 40), 2500), ((-22, -60, -1500), (60, 0, -10), 6000)], 0, 3, (0.02, 0.08))
     moon(2.0)
+    near = D.motes()
     for x in (-60, 60): R.lamp("AREA", (x, -70, D.FLOOR_Z + 60), 60000, (0.75, 0.88, 1.0), 30.0, aim=(0, 0, D.FLOOR_Z))  # so the landing place reads from a mile off
     fog_all(5200, skip=("bed", "pay", "casing", "cement", "hole"), lift=1.0)
 
+    for m in bpy.data.materials:
+        if m.name.startswith("surface"): D.melt(m, 0.0, 900.0)
+        if m.name.startswith("mud"): D.melt(m, 20.0, 420.0)
+
     def alive(t, f):
-        wave(t); specks(t); swim(t); w.at(sc.camera.location.z); line(sc.camera.location, 0.0017)
+        wave(t); specks(t); swim(t); w.at(sc.camera.location.z); line(sc.camera.location, 0.0017); near(sc.camera, t)
     return alive
 
 
@@ -145,7 +150,7 @@ def well(sc, lib, shot):
     D.riser(); D.seabed(front=-3.0); D.bop(); floor_lights(1.2); D.strata()
     line = D.path("well-line", [(0, -0.2, z) for z in np.linspace(D.FLOOR_Z, D.RESERVOIR_Z + 3, 400)])
     specks = D.snow([((-25, -40, D.FLOOR_Z), (25, 0, D.FLOOR_Z + 30), 1500)], 0, 5)
-    moon(2.6, (1.0, 0.93, 0.82), (0.45, 0.85, -0.3))
+    moon(4.2, (1.0, 0.93, 0.82), (0.8, 0.5, -0.45))
     oil = [R.lamp("POINT", (x, -9, D.RESERVOIR_Z - 40), 9000, (1.0, 0.55, 0.12), 3.0) for x in (-22, 0, 22)]
     fog_all(2500, skip=("bed", "pay", "casing", "cement", "hole"))
     drops = points("bubbles", 900, R.emit("oil-bubble", (1.0, 0.55, 0.08), 1.4))
