@@ -74,9 +74,11 @@ export function explainWeakShots(video, o = {}) {
   const seen = new Set();
   const base = (/** @type {any} */ id) => String(id).replace(/\..*$/, "");
   const keep = new Set((o.keep ?? []).map(base));
+  const only = o.only ? new Set(o.only.map(String)) : null;
   for (let i = 0; i < out.length; i += 1) {
     const v = out[i];
-    const need = picture(v) && ((Number.isFinite(v.relevance) && v.relevance < EXPLAIN.floor) || seen.has(v.url));
+    // `only`: the caller's own shots (a picture that may not stay, engine/src/own-structure.mjs), and no others.
+    const need = picture(v) && (only ? only.has(String(v.id)) : (Number.isFinite(v.relevance) && v.relevance < EXPLAIN.floor) || seen.has(v.url));
     if (picture(v)) seen.add(v.url);
     if (!need || keep.has(base(v.id)) || v.start < EXPLAIN.after || v.end - v.start < EXPLAIN.seconds || v.chapterTitle || v.coldOpen) continue;
     // Never two cards in a row.
