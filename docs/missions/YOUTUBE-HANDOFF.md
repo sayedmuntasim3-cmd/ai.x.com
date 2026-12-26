@@ -17,6 +17,7 @@ For the next session that talks with the owner about YouTube, thumbnails, titles
 
 ## Done
 - PR #720 (merged): new thumbnail look, light, fault words, fault titles, wrong pictures refused, the rules file.
+- 26 Dec: thumbnails again (whole subject, cleaner old photographs, the wreck first, a drawn part for the dam films): `THUMBNAIL-STYLE.md` section 13, last part.
 - The drawn-part window: `render/cause-details.mjs`, `render/three-d/cause_details.py`, six drawings in `render/assets/causes/`.
 - Told: Picture Boss 3, the lead session, the animation session; comments on PRs #697 (hook), #674 and #611 (animation).
   25 Dec, evening: Picture Boss 4, Boss 2, the cinematic film session, the animation session again, and #697 again.
