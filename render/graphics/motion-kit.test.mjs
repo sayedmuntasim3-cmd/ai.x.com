@@ -473,3 +473,22 @@ test("actual St Francis plans: a falling reservoir or pressure must not move the
   const no = normMechanism({ ...base, steps: ["Pressure falls", "Reservoir drops", "It falls in"] });
   assert.ok(groundLook(no).moves.every((x) => x === null), "no solid subject, no inferred body motion");
 });
+
+
+test("actual authored diagrams: cyan tools, dimensions, cement and levels are not running water", () => {
+  const plan = (topic, title) => JSON.parse(readFileSync(new URL(`../../docs/voices/v5/${topic}-v5.visuals.json`, import.meta.url), "utf8")).moments.find((m) => m.graphic?.data?.title === title).graphic.data;
+  const check = (topic, title) => groundLook(normMechanism(plan(topic, title)));
+  assert.deepEqual(check("26-deepwater-horizon", "Casing centralizers").streams, [], "solid centralizer arms");
+  assert.deepEqual(check("25-st-francis-dam", "Ten relief wells").streams, [], "ten pipes and one dimension line are not eleven flow paths");
+  const cement = check("22-old-river-control", "Filling the hollow");
+  assert.equal(cement.tex[3], "fill", "cement in the source step, not water");
+  assert.equal(cement.waves.length, 0);
+  const bed = check("22-old-river-control", "A rising bed");
+  assert.deepEqual(bed.streams, [], "a morphing level must not leave a running stroke behind");
+  assert.equal(bed.waves.length, 1, "the separate low valley retains its water");
+  const drain = check("25-st-francis-dam", "Foundation drains");
+  assert.deepEqual(drain.streams, [6], "the explicit drain arrow still flows");
+  assert.equal(drain.waves.length, 1);
+  assert.deepEqual(check("25-st-francis-dam", "Where the mud began").streams, [2, 4], "authored water arrow and flow remain");
+  assert.equal(check("23-teton-dam", "Springs appear").waves.length, 1, "markers do not acquire tiny fake water surfaces");
+});
