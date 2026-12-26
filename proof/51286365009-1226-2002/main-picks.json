@@ -1,0 +1,104 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1Y9XeQHhxoLn22wRWOReiho7YXbzu_kN_&sz=w1920",
+  "still": true,
+  "title": "River and wetlands",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Y9XeQHhxoLn22wRWOReiho7YXbzu_kN_/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.271,
+  "for": {
+   "id": "SC0012-1",
+   "start": 91.17,
+   "end": 95.12
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1pxIvfHddJ-g_rodgbc9cpr-XBcleBHiq&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam structure",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1pxIvfHddJ-g_rodgbc9cpr-XBcleBHiq/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.303,
+  "for": {
+   "id": "SC0027-1",
+   "start": 212.43,
+   "end": 216.64
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1HAsajWeOQ4FW9v6sxQ-i0zqp-LqSwjKF&sz=w1920",
+  "still": true,
+  "title": "Waterfall from concrete structure",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1HAsajWeOQ4FW9v6sxQ-i0zqp-LqSwjKF/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.314,
+  "for": {
+   "id": "SC0044-2",
+   "start": 345.375,
+   "end": 349.57
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1FV-h_bfx5zfivN7id6kk7RKCHS2lpNmV&sz=w1920",
+  "still": true,
+  "title": "Water dripping from concrete",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1FV-h_bfx5zfivN7id6kk7RKCHS2lpNmV/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.283,
+  "for": {
+   "id": "SC0117-3",
+   "start": 865.23,
+   "end": 869.04
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=17aTv-doSxsmNbmjplcEhUvxFn3huGn01&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Concrete canal",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/17aTv-doSxsmNbmjplcEhUvxFn3huGn01/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.28,
+  "for": {
+   "id": "SC0118-1",
+   "start": 869.04,
+   "end": 872.44
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1sE2mRQ3nsf0aQScimdW7uZY4Je9w4Thu&sz=w1920",
+  "still": true,
+  "title": "Water drainage system",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1sE2mRQ3nsf0aQScimdW7uZY4Je9w4Thu/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.294,
+  "for": {
+   "id": "SC0138-1",
+   "start": 1010,
+   "end": 1013.93
+  }
+ }
+]
