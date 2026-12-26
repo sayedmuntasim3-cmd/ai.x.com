@@ -847,3 +847,12 @@ hearings and the geologists. New scenes in `render/cinema/rooms.py` for exactly 
 night, 1930-1995), `radio` (transceiver and microphone), `witness` (the microphone, the empty bench behind), `cores` (drilled rock, whole to broken).
 A room whose first line is taken now stands on a later line that says the same. On the v5 scripts: Teton 10 rooms (was 5), Deepwater 3, St. Francis 3,
 Old River 1, Johnstown 0. Stills looked at; the clips are being filmed and are stored only after they are watched in motion.
+
+## 26 Dec 2026: Teton film 752 watched; a reconstruction stands 6 s at most
+Film 752 (run 51852643566, draft, 7.6/10, blocked; film 741 had the old opening): 3D 97 s (5.9 %), video 27 %, cards 27 %, stills 41 %. The opening on the
+breaking dam and the minute of the failure hold; no company name stands on the photographs (only the satellite map's licence line).
+Wrong and not from the 3D: 16:14 rowers and 16:17-16:23 a racing motorcycle beside a jet under the logs that hit the fuel tanks (relevance 0.20-0.21, while
+photographs of the flood at 0.26-0.28 stood among the spares); photographs turned pink and green by the colouriser (0:27, 0:42); 8 borrowed shots where 4 are
+allowed; "111,000 acres" twice in a row (1:18, 1:21). The picture work belongs to the picture session, which has been told.
+From the 3D: seven shots stood 7-8 s, over the film's own 6 s motion law. Now 6 s at most, and the picture after one gets at least 1.2 s. Replay on 752's plan
+with the first five rooms: 21 shots, 116 s, 32 s of the first minute.

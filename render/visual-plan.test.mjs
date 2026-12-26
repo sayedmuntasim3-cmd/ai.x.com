@@ -199,3 +199,12 @@ test("a reconstruction stands beside a title or a drawing it would run into, ins
   // Where there is no room at all it still gives way.
   assert.equal(applyVisualPlan([shot("x", 0, 20, { visualPlan: true }), shot("y", 20, 22), shot("z", 22, 40, { visualPlan: true })], { moments: [cinema("low", 21, 6)] }, { fps: 30 }).left[0].why, "another designed shot there");
 });
+
+test("a reconstruction keeps to its own length and leaves the picture under it time to be seen", () => {
+  const video = [{ id: "a", type: "clip", url: "a", start: 0, end: 10, frames: 300 }, { id: "b", type: "clip", url: "b", start: 10, end: 16.6, frames: 198 }, { id: "c", type: "clip", url: "c", start: 16.6, end: 30, frames: 402 }];
+  const r = applyVisualPlan(video, { moments: [{ at: 10, quote: "it broke", seconds: 6, graphic: { template: "mechanism", data: { title: "", steps: [""], cinema: { shot: "fall", url: "u", seconds: 6 } } } }] }, { fps: 30 });
+  const i = r.video.findIndex((v) => v.graphic?.data?.cinema), v = r.video[i], next = r.video[i + 1];
+  assert.ok(v.end - v.start <= 6 && v.end - v.start >= 4.5, `${v.end - v.start}`);
+  assert.ok(next.end - next.start >= 1.2 - 1e-6, `${next.end - next.start}`);
+  assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 900);
+});
