@@ -765,6 +765,9 @@ jobs:
       reuse_url: ${{ needs.film.outputs.reuse_film }}
       reuse_ticket: ${{ inputs.ticket }}
       reuse_changed: ${{ needs.film.outputs.parts_only }}
+    secrets:
+      # Not in a self-test: it takes nothing from the day's free pictures.
+      GROQ_API_KEY: ${{ needs.film.outputs.outside != 'off' && secrets.GROQ_API_KEY || '' }}
 
   finish:
     needs: [film, render]
