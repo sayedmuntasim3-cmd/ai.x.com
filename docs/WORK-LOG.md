@@ -2,6 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, picture team: a stronger free judge for the opening (no Claude, no owner's computer)
+
+- The owner has no computer to run a model on. `render/third-judge.mjs` shows Groq's free qwen3.8-27b one picture and one line at a time: every picture of the first 3 minutes, then those the small judges refused, at most 50 a film. A wrong one (in the opening a weak one too) is changed for a real picture of the bank that the same judge calls right; otherwise it stays.
+- Measured on Deepwater film 751, 38 pictures, checked by eye after it: it called 9 wrong and all 9 were (an oil vial, boots being washed, a harbor seal under "the cement and seals"); the small judges had passed 5 of the 9. It is weaker on time: pictures of the recovery under lines from before the explosion it called right, so `responseEarly` still decides that.
+- The free key gives 200,000 tokens a day, about 90 pictures (measured: it ended before its 100 questions did): one full film. A self-test does not use it. When the day is used up the plan stays as it was.
+- Tried on the real plan with four pictures: two changed. No film has been made with it.
+
 ## 26 Dec 2026, picture team: pictures matched to the script by hand (Deepwater), and the Chemical Safety Board's pictures on hold
 
 - Deepwater film 751: in the first two minutes washing boots, a sealing cap, a boom and a tanker stood where the rig was still working.
