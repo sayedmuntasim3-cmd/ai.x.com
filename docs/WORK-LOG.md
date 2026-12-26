@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, picture team: a turbine called Francis, and the bank sheet shows the real pictures
+
+- The runner of a Francis turbine at Grand Coulee stood in the St. Francis film (750, 14:01); the name alone brought it in. `otherEventOf` refuses it.
+- `bank-sheet.mjs`: 243 of the 400 files of the St. Francis bank are the owner's AI illustrations (none was used in film 750), so 32 of the 48 pictures on the sheet were those. The sheet shows real pictures only and counts the others.
+- Measured on the St. Francis plan: 376 picture shots, 124 real files in the bank, 109 of them already used; most of the rest are plans, maps and newspaper pages. Repeats come from too few true pictures, not from the choosing.
+
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 
 - Teton film 752: the colour model painted bare rock pink and purple in 12 of its 90 coloured pictures, two of them in the first minute.
