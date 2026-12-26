@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026: Deepwater film 761 (run 51879659143, code of #733): 8.68 / 8.13 (film 728: 8.64 / 8.07), not Ready
+
+- Both faults #733 is for are gone: longest still 6.77 s -> under 6 s, frozen stretches 1 -> 0. Motion 6 -> 7.7 (88% of the film moves, 90% wanted), hook 8.8, pictures 4.5 -> 5.6 (203 distinct of 270), grade 7.
+- Animation fell 8.2 -> 6 on one card: the map SC0015-2 was read as "nothing drawn" (0.39% of it differs). Looked at: the map is there, with its square and its name; open sea has little detail. The measure is not changed here.
+- The opening's "empty", "tilted" and "28% filled" findings (SC0001-2) are real night footage of the burning rig, not an empty picture.
+
 ## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
 Dials only for real readings; box/step cards replaced by pictures with at most two timed labels (8 sets a film); no figure twice in a row; at most 5 number cards. Dam and well drawings got ground, water and a moving consequence.
 Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
@@ -201,6 +207,7 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - Hook 8.6 on this film and on the one before it (not the same code).
 - Pictures: 165 distinct of 260 (before: 225 of 280). Not from #708: a replay of the plan gives 171 of 285 pictures with it and without it. On main 9be8f10b with #708 it is 171 of 283, so the newer picture work does not bring them back yet.
 - Motion: the plan keeps every still to 6 s. One 5 s clip had been joined up to 6.8 s, its file was too short, and a photograph took the whole 6.77 s. Next: a clip is never joined past its own length. One frozen stretch: maps and counted cards stand still once settled.
+- #708 merged (52180410), production opened after it. Next change, not yet seen on a film: a clip is never joined past its own file (replay of film 728's plan: six clips over 4.9 s -> none; shots 392 -> 398, distinct 171 either way), and the zoom from space keeps closing in to its last frame (the frozen stretch was the sea map at 12:19).
 
 ## 25 Dec 2026, second Deepwater film (run 51662354523, code 0c03095b), #699 merged
 
