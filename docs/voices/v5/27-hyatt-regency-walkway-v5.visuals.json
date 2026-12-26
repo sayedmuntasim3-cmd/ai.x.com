@@ -1,0 +1,1102 @@
+{
+ "structure": "suspended-walkway",
+ "never": [
+  "bolt",
+  "rivet",
+  "rope",
+  "earthquake",
+  "storm"
+ ],
+ "most": {
+  "hanger-rod": 2,
+  "box-beam": 2
+ },
+ "script": "27-hyatt-regency-walkway-v5.txt",
+ "moments": [
+  {
+   "quote": "one hundred seventeen feet by one hundred forty-five feet",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "117",
+     "text": "by 145 feet, the open atrium",
+     "sub": "50 feet high",
+     "prefix": "",
+     "suffix": " ft"
+    }
+   }
+  },
+  {
+   "quote": "How does a walkway like this hang?",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "How a walkway hangs",
+     "steps": [
+      "Rod from the roof",
+      "Nut under the beam",
+      "Hollow box beam"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 12,
+       "y": 8,
+       "width": 136,
+       "height": 8,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.5,
+       "label": {
+        "text": "Roof framing",
+        "x": 80,
+        "y": 6,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M80,16 L80,70",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.6,
+       "label": {
+        "text": "Hanger rod",
+        "x": 88,
+        "y": 40,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 40,
+       "y": 56,
+       "width": 80,
+       "height": 10,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.4,
+       "label": {
+        "text": "Box beam",
+        "x": 80,
+        "y": 54,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 80,
+       "cy": 70,
+       "r": 3.2,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.8,
+       "label": {
+        "text": "Nut and washer",
+        "x": 90,
+        "y": 76,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M48,66 L112,66",
+       "tone": "paper",
+       "step": 2,
+       "w": 0.8,
+       "label": {
+        "text": "Hole at welded seam",
+        "x": 80,
+        "y": 82,
+        "anchor": "middle"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The contract drawings showed one hanger rod at each connection",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "One rod, both floors",
+     "steps": [
+      "One rod, two floors",
+      "Fourth floor on nut",
+      "Second floor lower down"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 12,
+       "y": 8,
+       "width": 136,
+       "height": 6,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.5
+      },
+      {
+       "kind": "path",
+       "d": "M80,14 L80,74",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.6
+      },
+      {
+       "kind": "rect",
+       "x": 44,
+       "y": 32,
+       "width": 72,
+       "height": 8,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.4,
+       "label": {
+        "text": "Fourth floor",
+        "x": 80,
+        "y": 30,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 80,
+       "cy": 43,
+       "r": 2.8,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "rect",
+       "x": 44,
+       "y": 62,
+       "width": 72,
+       "height": 8,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.4,
+       "label": {
+        "text": "Second floor",
+        "x": 80,
+        "y": 78,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 80,
+       "cy": 73,
+       "r": 2.8,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.8
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "And the original plan had a flaw of its own",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Original connection strength",
+     "items": [
+      {
+       "label": "Code requires",
+       "value": 100,
+       "text": "100%"
+      },
+      {
+       "label": "Original plan would reach",
+       "value": 60,
+       "text": "60%"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Before steel is cut, the fabricator makes shop drawings",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "The review chain",
+     "from": "Design drawing",
+     "to": [
+      "Shop drawing by Havens",
+      "Engineer's review",
+      "Steel is made"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The structural engineer was Gillum-Colaco, led by Jack Gillum",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Who did what",
+     "from": "Crown Center Redevelopment (owner)",
+     "to": [
+      "PBNDML (architect)",
+      "Gillum-Colaco (structural engineer)",
+      "Eldridge and Son (contractor)",
+      "Havens Steel (fabricator)"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Groundbreaking took place on March sixteenth, nineteen seventy-eight",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "Mar 1978",
+       "label": "Groundbreaking"
+      },
+      {
+       "year": "1979",
+       "label": "Walkways built"
+      },
+      {
+       "year": "Jul 1980",
+       "label": "Hotel opens"
+      },
+      {
+       "year": "Jul 1981",
+       "label": "Collapse"
+      }
+     ],
+     "active": 0
+    }
+   }
+  },
+  {
+   "quote": "part of the hotel's atrium roof collapsed while concrete was being poured over steel beams",
+   "source": "S3",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "14 Oct 1979",
+       "label": "Atrium roof collapse"
+      },
+      {
+       "year": "24 Oct 1979",
+       "label": "Worker killed separately"
+      },
+      {
+       "year": "1 Jul 1980",
+       "label": "Hotel opens"
+      }
+     ],
+     "active": 0
+    }
+   }
+  },
+  {
+   "quote": "we then checked the suspended bridges and found them to be satisfactory",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "we then checked the suspended bridges and found them to be satisfactory",
+     "by": "GCE review report, 1979"
+    }
+   }
+  },
+  {
+   "quote": "By seven o'clock, the crowd in the atrium was estimated at fifteen hundred to two thousand people",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "1,500",
+     "text": "to 2,000 people at 7:00 p.m.",
+     "sub": "by the next morning's newspaper count",
+     "prefix": "",
+     "suffix": ""
+    }
+   }
+  },
+  {
+   "quote": "At four minutes past seven, the band came back from its break",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "7:04",
+       "label": "Band returns to play"
+      },
+      {
+       "year": "7:05",
+       "label": "Walkways fall"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "The box beam split along the weld where its two channels met",
+   "source": "S6",
+   "seconds": 6,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "The seam opens",
+     "steps": [
+      "Nut pushes up",
+      "Seam splits",
+      "Nut pulls through"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M20,40 L140,40",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.2,
+       "label": {
+        "text": "Bottom of box beam",
+        "x": 80,
+        "y": 34,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,40 L70,84",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.2,
+       "label": {
+        "text": "Hanger rod",
+        "x": 62,
+        "y": 70,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 62,
+       "y": 44,
+       "width": 16,
+       "height": 5,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.8,
+       "label": {
+        "text": "Nut and washer",
+        "x": 84,
+        "y": 48,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M70,40 L70,30",
+       "tone": "red",
+       "step": 2,
+       "w": 2.0
+      },
+      {
+       "kind": "arrow",
+       "x1": 70,
+       "y1": 58,
+       "x2": 70,
+       "y2": 30,
+       "tone": "red",
+       "step": 2,
+       "w": 1.2,
+       "label": {
+        "text": "Pull through",
+        "x": 78,
+        "y": 26,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The first call for help reached the Kansas City Fire Department at seven oh eight",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "7:08",
+       "label": "First fire call"
+      },
+      {
+       "year": "7:18",
+       "label": "Seven city ambulances"
+      },
+      {
+       "year": "7:52",
+       "label": "Over 100 rescuers"
+      },
+      {
+       "year": "8:30",
+       "label": "Heavy crane arrives"
+      },
+      {
+       "year": "4:30",
+       "label": "Last survivor lifted out"
+      }
+     ],
+     "active": 0
+    }
+   }
+  },
+  {
+   "quote": "It took about forty-eight minutes to shut the water off",
+   "source": "S5",
+   "seconds": 5,
+   "graphic": {
+    "template": "span",
+    "data": {
+     "value": 48,
+     "text": "minutes of rising water"
+    }
+   }
+  },
+  {
+   "quote": "An eleven-year-old boy named Dalton Grant was trapped in a pocket of debris with his mother",
+   "source": "S5",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "11",
+     "text": "years old, trapped with his mother",
+     "sub": "found about 2 a.m.",
+     "prefix": "",
+     "suffix": ""
+    }
+   }
+  },
+  {
+   "quote": "More than two hundred were hurt",
+   "source": "S5",
+   "seconds": 5,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "That night",
+     "items": [
+      {
+       "label": "Died",
+       "value": 114,
+       "text": "114 dead"
+      },
+      {
+       "label": "Hurt",
+       "value": 216,
+       "text": "216 hurt"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The youngest was an eleven-year-old girl named Pam Coffey.",
+   "source": "S5",
+   "seconds": 5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "114",
+     "text": "people died",
+     "sub": "more than 200 were hurt",
+     "prefix": "",
+     "suffix": ""
+    }
+   }
+  },
+  {
+   "quote": "It put the combined crowd on the second and fourth walkways at no more than about sixty-three people",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "63",
+     "text": "people, upper bound, on both walkways",
+     "sub": "about 40 on the second-floor walkway",
+     "prefix": "",
+     "suffix": ""
+    }
+   }
+  },
+  {
+   "quote": "In the laboratory, the same kind of box beam, with a rod through its bottom, was loaded until the beam broke",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Loaded until it split",
+     "steps": [
+      "Beam and rod loaded",
+      "Nut pushes up under",
+      "Seam splits, nut slips"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 24,
+       "y": 30,
+       "width": 112,
+       "height": 14,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.4,
+       "label": {
+        "text": "Box beam",
+        "x": 80,
+        "y": 26,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M80,14 L80,80",
+       "tone": "steel",
+       "step": 0,
+       "w": 1.4,
+       "label": {
+        "text": "Rod through the hole",
+        "x": 88,
+        "y": 70,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 72,
+       "y": 48,
+       "width": 16,
+       "height": 5,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "path",
+       "d": "M24,44 L54,44 M106,44 L136,44",
+       "tone": "red",
+       "step": 2,
+       "w": 2.2
+      },
+      {
+       "kind": "arrow",
+       "x1": 80,
+       "y1": 62,
+       "x2": 80,
+       "y2": 82,
+       "tone": "red",
+       "step": 2,
+       "w": 1.2,
+       "label": {
+        "text": "Nut pulls through",
+        "x": 88,
+        "y": 86,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "The average as-built fourth-floor connection held about eighteen thousand six hundred pounds in the tests",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Connection capacity, pounds",
+     "items": [
+      {
+       "label": "Tested as built",
+       "value": 18600,
+       "text": "18,600 lb"
+      },
+      {
+       "label": "Code design load",
+       "value": 40700,
+       "text": "40,700 lb"
+      },
+      {
+       "label": "Code ultimate",
+       "value": 68000,
+       "text": "68,000 lb"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "That made the tested average about twenty-seven percent of what the code expected",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Against the code",
+     "items": [
+      {
+       "label": "Code expects",
+       "value": 1.0,
+       "text": "100%",
+       "tone": "cyan"
+      },
+      {
+       "label": "Tested as built",
+       "value": 0.27,
+       "text": "27%",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the greatest load on any fourth-floor connection was estimated at about twenty-one thousand four hundred pounds",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "datachart",
+    "data": {
+     "title": "Load on busiest connection",
+     "items": [
+      {
+       "label": "That night",
+       "value": 21400,
+       "text": "21,400 lb"
+      },
+      {
+       "label": "Code design load",
+       "value": 40700,
+       "text": "40,700 lb"
+      },
+      {
+       "label": "Code ultimate",
+       "value": 68000,
+       "text": "68,000 lb"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The code got its margin of safety by multiplying that design load by one and two thirds",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "1.67",
+     "text": "the code's margin of safety",
+     "sub": "40,700 lb design load x 1.67 = 68,000 lb ultimate",
+     "prefix": "",
+     "suffix": "x"
+    }
+   }
+  },
+  {
+   "quote": "So Havens proposed a different arrangement: two separate rods, offset by four inches at the fourth floor",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Two rods, one offset",
+     "steps": [
+      "One rod becomes two",
+      "Four-inch offset",
+      "Second floor hangs below"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 12,
+       "y": 8,
+       "width": 136,
+       "height": 6,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.5
+      },
+      {
+       "kind": "path",
+       "d": "M70,14 L70,36",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.6,
+       "label": {
+        "text": "Roof rods",
+        "x": 62,
+        "y": 26,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 40,
+       "y": 36,
+       "width": 80,
+       "height": 8,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.4,
+       "label": {
+        "text": "Fourth floor",
+        "x": 80,
+        "y": 34,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 70,
+       "cy": 47,
+       "r": 2.8,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "path",
+       "d": "M90,47 L90,68",
+       "tone": "red",
+       "step": 2,
+       "w": 1.5,
+       "label": {
+        "text": "4 in offset",
+        "x": 98,
+        "y": 58,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 60,
+       "y": 68,
+       "width": 72,
+       "height": 8,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.4,
+       "label": {
+        "text": "Second floor",
+        "x": 96,
+        "y": 84,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 90,
+       "cy": 79,
+       "r": 2.8,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.8
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A court later found that he told a technician the new arrangement was",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "basically the same as the one rod concept",
+     "by": "Daniel Duncan, project engineer, as the court found"
+    }
+   }
+  },
+  {
+   "quote": "The load on the fourth-floor beam-to-rod connections roughly doubled",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Load on the connection",
+     "items": [
+      {
+       "label": "Original plan",
+       "value": 0.5,
+       "text": "1x",
+       "tone": "cyan"
+      },
+      {
+       "label": "After the change",
+       "value": 1.0,
+       "text": "2x",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "So Havens prepared its shop drawings on the basis that the connections shown on the design drawings",
+   "source": "S4",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "Missing before steel",
+     "items": [
+      {
+       "label": "Loads on the drawing",
+       "held": false
+      },
+      {
+       "label": "Special-connection check",
+       "held": false
+      },
+      {
+       "label": "Load calculation",
+       "held": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The most probable cause was the insufficient load capacity of the box beam-to-hanger-rod connections",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Most probable cause",
+     "from": "Insufficient connection capacity",
+     "to": [
+      "Weak original design",
+      "Two rods doubled load"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "If the rod change had never been made, the third-floor walkway would have been the most critical of the three",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Share of expected strength",
+     "items": [
+      {
+       "label": "Third-floor connection",
+       "value": 0.53,
+       "text": "53%",
+       "tone": "orange"
+      },
+      {
+       "label": "Fourth-floor connection, one rod",
+       "value": 0.6,
+       "text": "60%",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "In February nineteen eighty-four, the Missouri Board for Architects, Professional Engineers and Land Surveyors filed a complaint",
+   "source": "S3",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "Dec 1983",
+       "label": "No criminal charges"
+      },
+      {
+       "year": "Feb 1984",
+       "label": "Board complaint"
+      },
+      {
+       "year": "Nov 1985",
+       "label": "442-page findings"
+      },
+      {
+       "year": "Feb 1986",
+       "label": "Licenses revoked"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "The court called Duncan's conduct from initial design through shop drawing review a conscious indifference to professional duty",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "conscious indifference to professional duty",
+     "by": "Missouri Court of Appeals, 1988"
+    }
+   }
+  },
+  {
+   "quote": "a professional engineer may properly delegate the work of performing engineering design functions, but cannot delegate responsibility for the structural engineering design",
+   "source": "S7",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "This responsibility is not delegable.",
+     "by": "American Society of Civil Engineers, as quoted by NASA"
+    }
+   }
+  },
+  {
+   "quote": "It reopened on October first, nineteen eighty-one",
+   "source": "S3",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "items": [
+      {
+       "year": "17 Jul 1981",
+       "label": "Collapse"
+      },
+      {
+       "year": "1 Oct 1981",
+       "label": "Hotel reopens"
+      },
+      {
+       "year": "1987",
+       "label": "Renamed Hyatt Regency"
+      },
+      {
+       "year": "2011",
+       "label": "Renamed Sheraton"
+      }
+     ],
+     "active": 1
+    }
+   }
+  },
+  {
+   "quote": "The Skywalk Memorial Plaza stands in Hospital Hill Park at twenty-second and Gillham Road, across from the old hotel",
+   "source": "S9",
+   "seconds": 6,
+   "graphic": {
+    "template": "geomap",
+    "data": {
+     "lat": 39.0888,
+     "lon": -94.5792,
+     "label": "Skywalk Memorial Plaza",
+     "context": "Hospital Hill Park",
+     "span": 0.35,
+     "places": [
+      {
+       "lat": 39.085,
+       "lon": -94.58,
+       "name": "Former Hyatt Regency"
+      }
+     ],
+     "rivers": []
+    }
+   }
+  },
+  {
+   "quote": "It is twenty-four feet tall, and its base carries the names of the one hundred fourteen people who died",
+   "source": "S9",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "24",
+     "text": "feet tall, with 114 names on the base",
+     "sub": "\"Sending Love\", by Rita Blitt",
+     "prefix": "",
+     "suffix": " ft"
+    }
+   }
+  },
+  {
+   "quote": "More than three hundred were filed, and they sought billions of dollars",
+   "source": "S6",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 300,
+     "text": "lawsuits filed, seeking billions",
+     "sub": "at least $140 million was paid to victims and families",
+     "prefix": "",
+     "suffix": ""
+    }
+   }
+  },
+  {
+   "quote": "The Hyatt walkways fell because one small part was asked to hold twice what it was built for.",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": 2,
+     "text": "times the load it was built for",
+     "sub": "one changed hanger rod",
+     "prefix": "",
+     "suffix": "x"
+    }
+   }
+  }
+ ]
+}

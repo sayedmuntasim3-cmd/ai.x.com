@@ -231,6 +231,8 @@ jobs:
           if [ -f "$src.facts.md" ]; then cp "$src.facts.md" script.facts.md; fi
           # Its planned drawings and structure too (script.visuals.json): without this copy the film silently had none of them.
           if [ -f "$src.visuals.json" ]; then cp "$src.visuals.json" script.visuals.json; fi
+          # Its picture plan (script.pictures.md): every paragraph's true picture, for the people who check and fill the bank.
+          if [ -f "$src.pictures.md" ]; then cp "$src.pictures.md" script.pictures.md; fi
           mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
           python3 -m venv ~/.venv-narrator && ~/.venv-narrator/bin/pip install -q kokoro-onnx==0.6.1 soundfile
           mkdir -p .narrate
