@@ -138,3 +138,38 @@ test("catalog: grades from what was measured", () => {
   assert.equal(sign.usable, true);
   assert.equal(hamming("ffff000000000000", "fff0000000000000"), 4);
 });
+
+// Ours over a weaker outside still (upgradeLines) and its seat (seatForLines `replaces`)
+import { upgradeLines } from "./library-lines.mjs";
+
+test("upgrade: ours replaces an outside still only after winning twice with the sides swapped; never footage, never a loss line", async () => {
+  const v = new Float32Array(INDEX_DIM); v[0] = 1;
+  const dam = THINGS.findIndex((t) => t.name === "a dam");
+  const rows = [{ id: "ours1", ai: true, video: false, vector: v, thing: dam, caption: "A tall concrete dam with water flowing over its spillway.", grade: 8.5, phash: "0" }];
+  const line = (id, text, pick) => ({ id, start: 0, end: 3, line: text, vector: v, pick });
+  const still = { kind: "image", mediaUrl: "https://upload.example/dam.jpg", sourcePageUrl: "https://commons.example/dam" };
+  const asked = [];
+  const compare = async (l, a, b) => { asked.push([a.includes("drive.google") ? "ours" : "theirs", b.includes("drive.google") ? "ours" : "theirs"]); return a.includes("drive.google") ? "first" : "second"; };
+  const won = await upgradeLines([line("a", "The dam held back the reservoir for years.", still)], rows, { compare, max: 5, topic: "St. Francis Dam failure" });
+  assert.equal(won.list.length, 1);
+  assert.deepEqual(asked, [["ours", "theirs"], ["theirs", "ours"]]);
+  assert.equal(won.list[0].replaces, still.mediaUrl);
+  assert.equal(won.list[0].aiGenerated, true);
+  const lost = await upgradeLines([line("b", "The dam held back the reservoir for years.", still)], rows, { compare: async () => "first", max: 5, topic: "St. Francis Dam failure" });
+  assert.equal(lost.list.length, 0, "the same side both times is position bias, not a win");
+  const footage = await upgradeLines([line("c", "The dam held back the reservoir.", { kind: "video", mediaUrl: "https://x/y.mp4", durationSeconds: 8 })], rows, { compare, max: 5, topic: "St. Francis Dam failure" });
+  assert.equal(footage.list.length, 0);
+  const loss = await upgradeLines([line("d", "The dam burst and 431 people died.", still)], rows, { compare, max: 5, topic: "St. Francis Dam failure" });
+  assert.equal(loss.list.length, 0);
+});
+
+test("upgrade: the seat takes the replaced outside picture's place, and only that one", () => {
+  const video = [
+    { id: "1", start: 0, end: 3, type: "clip", url: "https://upload.example/dam.jpg", sourceTitle: "dam" },
+    ...Array.from({ length: 9 }, (_, i) => ({ id: String(i + 2), start: 3 + 3 * i, end: 6 + 3 * i, type: "clip", url: `https://upload.example/other${i}.jpg`, sourceTitle: "other" })),
+  ];
+  const seated = seatForLines(video, [{ url: "https://drive.google.com/thumbnail?id=ours1&sz=w1920", for: { start: 0, end: 3 }, replaces: "https://upload.example/dam.jpg", licence: "OWNER-LIBRARY" }]);
+  assert.deepEqual(seated.map((s) => s.id), ["1"]);
+  assert.equal(video[0].chip, "Illustration");
+  assert.equal(video[1].url, "https://upload.example/other0.jpg");
+});

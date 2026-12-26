@@ -41,7 +41,7 @@ jobs:
           bash scripts/own-models.sh start eyes
       - name: The film's saved plan
         run: |
-          RUN=$(grep -E '^run=[0-9]+$' .library-proof-run | cut -d= -f2); TOPIC=$(grep -E '^topic=[a-z0-9-]+$' .library-proof-run | cut -d= -f2)
+          RUN=$(grep -E '^run=[0-9]+$' .library-proof-run | cut -d= -f2); TOPIC=$(grep -E '^topic=[A-Za-z0-9 .,-]+$' .library-proof-run | cut -d= -f2-)
           echo "RUN=$RUN" >> "$GITHUB_ENV"; echo "TOPIC=$TOPIC" >> "$GITHUB_ENV"
           # The plan is in voice-<id> (run/*.json); the timeline may be there or in voice-<id>-film.
           for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+(-film)?$")) | .name'); do
