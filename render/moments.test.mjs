@@ -190,6 +190,14 @@ test("the days after the event are not the event", () => {
   assert.deepEqual(failureAsks("Teton Dam", "dam").map((a) => a.split(" ").pop()), ["breach", "failure"]);
 });
 
+test("a caption that tells the event is not a picture of it (Deepwater film 751: a clean-up ship wore 1 BENT PIPE)", () => {
+  const m = { kind: "image", width: 2000, score: 3, match: 0.3, contrast: 60, colour: 45 };
+  const ship = "GULF OF MEXICO, May 22, 2010 -- Vessels conduct skimming operations in the Gulf of Mexico near the site of the Deepwater Horizon incident May 16, 2010. The Deepwater Horizon, a mobile offshore drilling unit, exploded April 20, 2010 and sank two days later.";
+  assert.equal(thumbRank({ ...m, title: ship }), -1);
+  assert.equal(thumbRank({ ...m, title: "Workers clean the shoreline of Grand Isle following the Deepwater Horizon explosion" }), -1);
+  for (const title of ["Skimming vessels near the Deepwater Horizon on fire", "Deepwater Horizon offshore drilling unit on fire 2010", "St. Francis Dam ruins after the failure of March 1928", "Two days after the explosion"]) assert.ok(thumbRank({ ...m, title }) > 0, title);
+});
+
 test("a film about a failure wears pictures of its own time, and of the thing itself, first (St. Francis, 23 Dec)", () => {
   const o = { topic: "St. Francis Dam failure 1928", year: 1928, disaster: true };
   assert.ok(offTheHour({ title: "Saint Francis Dam Ruins Looking Southwest 2006" }, o) >= 2);
