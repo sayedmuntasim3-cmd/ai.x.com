@@ -24,5 +24,16 @@ Pictures in them are the films' own picks (credits in each film's credits.txt).
   "Heavy mud" list over a wildlife officer at a berm).
 - Pointer lines: the layer can draw one, but no step of the pipeline knows where a part is, so none is drawn.
 
+## Step 5 (done)
+`render/graphics/ground-look.mjs`, used by every flat mechanism drawing (hand-painted sections and 3D are unchanged):
+ground under a floor line or a wide standing shape, rock / stone / concrete / water fills, a moving water surface and
+running water lines, force arrows that keep pushing, and, when a step says something goes (gives way, carried, breaks),
+that body moving to the last frame. Labels are set larger (up to 4.9 % of the frame height) where the drawing has room;
+crowded ones keep the old size.
+Before (left), mid-way and last frame after: `graphics-no-slides/step5-drawings.jpg` (film 750's own drawings).
+
+Limits: the materials are read from the drawing's colour tones, not known facts; which body moves and which way is
+read from the step's words and its arrow. A plan that draws the wrong shape still draws it, only better.
+
 ## Next
-Step 5: bare outline mechanism drawings get ground texture, moving water, larger labels and a moving consequence.
+A full film render on this branch, watched, before any merge.

@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
+Dials only for real readings; box/step cards set on real pictures; no figure twice in a row; at most 5 number cards. Flat drawings got ground, materials, water and a moving consequence.
+Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
+
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 
 - Teton film 752: the colour model painted bare rock pink and purple in 12 of its 90 coloured pictures, two of them in the first minute.
@@ -877,7 +881,3 @@ photographs of the flood at 0.26-0.28 stood among the spares); photographs turne
 allowed; "111,000 acres" twice in a row (1:18, 1:21). The picture work belongs to the picture session, which has been told.
 From the 3D: seven shots stood 7-8 s, over the film's own 6 s motion law. Now 6 s at most, and the picture after one gets at least 1.2 s. Replay on 752's plan
 with the first five rooms: 21 shots, 116 s, 32 s of the first minute.
-
-## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
-Dials only for real readings; box/step cards set on real pictures; no figure twice in a row; at most 5 number cards.
-Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
