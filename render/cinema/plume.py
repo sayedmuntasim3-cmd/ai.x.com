@@ -81,13 +81,13 @@ class Plume:
     or a list of them (an uneven mouth burns unevenly). expand: how much burning gas swells.
     buoy/weight in cells per step², speeds in cells per step."""
     def __init__(self, n, source, seed=3, buoy=0.09, weight=0.012, jet=(0.0, 0.0, 0.9), wind=(0.0, 0.0), swirl=0.35,
-                 burn=0.12, cool=0.965, fade=0.996, soot=1.0, fuel=1.0, rough=0.9, start=0, stop=10_000, grow=8, expand=0.0):
+                 burn=0.12, cool=0.965, fade=0.996, soot=1.0, fuel=1.0, rough=0.9, start=0, stop=10_000, grow=8, expand=0.0, reach=0.0):
         nx, ny, nz = n
         self.shape = (nz, ny, nx)
         z = lambda: np.zeros(self.shape, np.float32)
         self.u, self.v, self.w, self.d, self.t, self.f, self.p, self.div = z(), z(), z(), z(), z(), z(), z(), z()
         self.cx, self.cy, self.cz, self.m = z(), z(), z(), z()
-        self.a = dict(buoy=buoy, weight=weight, jet=jet, wind=wind, swirl=swirl, burn=burn, cool=cool, fade=fade, soot=soot, fuel=fuel, rough=rough, start=start, stop=stop, grow=grow, expand=expand)
+        self.a = dict(buoy=buoy, weight=weight, jet=jet, wind=wind, swirl=swirl, burn=burn, cool=cool, fade=fade, soot=soot, fuel=fuel, rough=rough, start=start, stop=stop, grow=grow, expand=expand, reach=reach)
         self.swell = z()
         self.i = 0
         self.rng = np.random.default_rng(seed)
@@ -99,6 +99,15 @@ class Plume:
             d = np.sqrt((I - x0) ** 2 + (J - y0) ** 2 + ((K - z0) * 1.6) ** 2)
             np.maximum(self.src, np.clip((q - d) / max(1.0, q * 0.35), 0, 1).astype(np.float32), out=self.src)
         self.box = tuple(slice(*np.flatnonzero(self.src.any(axis=ax))[[0, -1]] + (0, 1)) for ax in ((1, 2), (0, 2), (0, 1)))
+        # reach: a jet under pressure keeps its speed for this many cells past its mouth, in a slowly widening core
+        self.core = None
+        if reach:
+            jv = np.array(jet, np.float32); jv = jv / np.linalg.norm(jv)
+            x0, y0, z0, q = balls[0]
+            along = (I - x0) * jv[0] + (J - y0) * jv[1] + (K - z0) * jv[2]
+            off = np.sqrt(np.maximum((I - x0) ** 2 + (J - y0) ** 2 + (K - z0) ** 2 - along ** 2, 0))
+            wide = q * 0.7 + along * 0.14
+            self.core = (np.clip(1 - off / wide, 0, 1) * ((along > 0) & (along < reach)) * np.clip(2 * (1 - along / reach), 0, 1)).astype(np.float32)
         sub = self.src[self.box].shape
         self.lumps = [_noise(sub, max(2.0, r * 0.55), self.rng) for _ in range(12)]
         self.side = [_noise(sub, max(2.0, r * 0.7), self.rng) - 0.5 for _ in range(12)]
@@ -135,6 +144,10 @@ class Plume:
             np.minimum(self.t, 2.0, out=self.t)
             self.d += burnt * a["soot"] * np.clip(1.35 - self.t, 0.15, 1.0)
         self.w += a["buoy"] * self.t - a["weight"] * self.d
+        if self.core is not None and a["start"] <= self.i < a["stop"]:
+            k = self.core * 0.3
+            for q, v in zip((self.u, self.v, self.w), a["jet"]):
+                q += (v - q) * k
         wx, wy = a["wind"]
         if wx or wy:
             up = np.clip(self.w * 2 + self.d, 0, 1)

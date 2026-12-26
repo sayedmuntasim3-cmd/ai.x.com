@@ -17,7 +17,7 @@ on:
       clipsRun: { description: "Only store the finished clips of this earlier run in the bank; nothing is rendered", type: string, default: "" }
   # A session's own branch asks for a render by changing its request file (the form above needs the file on main).
   push:
-    branches: ["claude/pensive-hawking-gogriu"]
+    branches: ["claude/pensive-hawking-gogriu", "claude/cinema-deepwater"]
     paths: [".github/cinema-request.json"]
 
 permissions:
@@ -73,8 +73,8 @@ jobs:
         env:
           PLACE: ${{ fromJSON(steps.plan.outputs.ask).place }}
         run: |
-          # Rooms (rooms.py) have props and no ground.
-          jq -e .rooms "engine/data/cinema/$PLACE.json" > /dev/null || python render/cinema/terrain.py "engine/data/cinema/$PLACE.json" world
+          # Rooms (rooms.py) have props and no ground; at sea (sea.py) there are only skies.
+          jq -e '.rooms or .sea' "engine/data/cinema/$PLACE.json" > /dev/null || python render/cinema/terrain.py "engine/data/cinema/$PLACE.json" world
           python render/cinema/library.py "engine/data/cinema/$PLACE.json" world
       # Beside the ground, not in it, so the kept copy holds no water of an older breach.
       - name: Water

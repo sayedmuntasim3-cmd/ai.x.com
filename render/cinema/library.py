@@ -25,6 +25,12 @@ if __name__ == "__main__":
         os.makedirs(out, exist_ok=True)
         with ThreadPoolExecutor(6) as p: print("props:", ", ".join(p.map(lambda n: prop(n, out), spec["props"])))
         sys.exit()
+    if spec.get("sea"):  # at sea: skies only (sea.py builds everything else)
+        os.makedirs(out, exist_ok=True)
+        for h in spec["skies"]:
+            if not os.path.exists(f"{out}/{h}.hdr"): open(f"{out}/{h}.hdr", "wb").write(fetch(f"{BASE}/HDRIs/hdr/2k/{h}_2k.hdr", timeout=180))
+        print("skies:", ", ".join(spec["skies"]))
+        sys.exit()
     skies = {l["hdri"] for l in spec["looks"].values()}
     todo = [(f"{BASE}/HDRIs/exr/4k/{h[:-4]}_4k.exr", h) for h in skies] + [(f"{BASE}/Textures/jpg/2k/{t}/{t}_diff_2k.jpg", f"tx_{t}.jpg") for t in SURFACES]
 
