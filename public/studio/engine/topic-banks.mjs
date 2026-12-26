@@ -866,6 +866,8 @@ export const bankFileUrl = (topic, file, baseUrl = DEFAULT_BANK_BASE_URL) => `${
 export function otherEventOf(title, filmText) {
   const t = ` ${String(title ?? "").toLowerCase().replace(/[_\-–—,.:;()]+/g, " ").replace(/\s+/g, " ")} `;
   if (!t.trim()) return "";
+  // "Francis" is also a kind of turbine: the runner of Grand Coulee stood in the St. Francis Dam film (voice 750, 14:01).
+  if (/ francis (?:runner|turbine|type|wheel)s? /.test(t) && !/\bfrancis (?:runner|turbine)/i.test(String(filmText ?? ""))) return "francis-turbine";
   const own = topicForQuery(BANK_TOPICS, filmText)?.id ?? "";
   const ownNames = own ? [own, ...(BANK_TOPICS.find((x) => x.id === own)?.aliases ?? [])].map((n) => n.toLowerCase()) : [];
   for (const topic of BANK_TOPICS) {
