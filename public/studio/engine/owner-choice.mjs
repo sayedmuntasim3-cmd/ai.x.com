@@ -144,7 +144,8 @@ const STRUCTURES = new Set(["an oil drilling rig at sea", "a bridge", "a dam", "
  */
 export function aboutTheReal(line, names = new Set()) {
   const t = String(line ?? "");
-  return REAL_PERSON.test(t) || DATED.test(t) || REAL_PLACE.test(t) || PAST.test(t.replace(PRESENT_PASSIVE, "$1")) || (t.match(/\b[A-Z][a-z]{2,}/g) ?? []).some((w) => names.has(w));
+  // A line that opens on "It" points at the film's own structure ("It stands a short distance to the south"): Old River, 26 Dec.
+  return /^\W*(it|its|it's)\b/i.test(t) || REAL_PERSON.test(t) || DATED.test(t) || REAL_PLACE.test(t) || PAST.test(t.replace(PRESENT_PASSIVE, "$1")) || (t.match(/\b[A-Z][a-z]{2,}/g) ?? []).some((w) => names.has(w));
 }
 const PRESENT_PASSIVE = /\b(is|are|be|being|get|gets)\s+(\w+ed|built|made|held|put|left|found|sent|broken|driven|set)\b/gi;
 const PAST = /\b(was|were|had|did|came|went|gave|took|told|saw|said|began|stood|fell|rose|wrote|held|got|sent|knew|felt|broke|built|made|left|ran|found|put|brought|thought|became|could|would|\w+[^e\s]ed)\b/i;
