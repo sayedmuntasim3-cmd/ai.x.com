@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, picture team: no ants, no bear, no crane of today in an old story (PR #726)
+
+- St. Francis film 750 (pictures 4.6) showed 81 stock clips in 373 picture shots: a brown bear under "the water was muddy", ants under "concrete cracks", tower cranes under 1926.
+- `own-structure.mjs`: an animal the line does not name, and machines or streets of today in a story of before 1960, give way to the film's own pictures; the event's own moving film first (`topic-clips.json`); a picture of the wreckage only under a line about the failure.
+- On the finished plan of 750: stock 81 -> 38, animals 0. No film rendered with it yet.
+
 ## 25 Dec 2026, picture team: four finished branches joined (claude/pic-boss4-join)
 
 - Joined: one photograph once in a bank, cards cut to the picture (`scripts/same-picture.mjs`); no stock or other structure under the film's own (`own-structure.mjs`); true titles for the Teton photographs (`bank-captions.mjs`); Deepwater well drawings and Coast Guard pictures, clean-up pictures off lines about the well (`after-pictures.mjs`). One list of stock libraries, in `topic-banks.mjs`.

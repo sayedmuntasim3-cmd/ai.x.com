@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filmStructure, isStock, keepStockOffOwn, otherNames, speaksOfOthers, stockStructureShots } from "../src/own-structure.mjs";
+import { filmStructure, inItsTime, isStock, keepStockOffOwn, otherNames, speaksOfOthers, stockStructureShots, storyDecade, strangerStock } from "../src/own-structure.mjs";
 
 const caps = (/** @type {string[]} */ lines) => lines.map((text, i) => ({ start: i * 5, end: i * 5 + 5, text }));
 const NARRATION = [
@@ -50,4 +50,32 @@ test("without a bank of its own the film is left as it was", () => {
   const video = [stock("a", 0)];
   assert.equal(keepStockOffOwn(video, { captions: caps(NARRATION) }).found, 0);
   assert.match(String(video[0].url), /pixabay/);
+});
+
+test("an animal nobody mentions and today's machines leave an old story; the event's own film comes first", () => {
+  assert.equal(strangerStock("brown bear, bear, wildlife, mammal", "The water running from it was muddy.", 1920), "animal");
+  assert.equal(strangerStock("ant, insect, crawling, wall, crack", "Concrete cracks.", null), "animal");
+  assert.equal(strangerStock("horse, animal, farm", "A man on a horse rode ahead.", 1880), null);
+  assert.equal(strangerStock("construction site, foundation, tower crane", "The concrete was lighter than it should have been.", 1920), "modern");
+  assert.equal(strangerStock("construction site, foundation, tower crane", "The concrete was lighter than it should have been.", 1980), null);
+  assert.equal(strangerStock("construction site, foundation", "Dams today have drains.", 1920), null);
+  assert.equal(strangerStock("river, water, flood, mud", "The water was muddy.", 1920), null);
+  assert.equal(storyDecade("In nineteen twenty-six, then nineteen twenty-eight; a law in twenty nineteen."), 1920);
+  assert.equal(storyDecade("In 1976 the dam failed. A quiet day."), 1970);
+  assert.equal(storyDecade("A quiet day."), null);
+  const captions = caps(["In nineteen twenty-eight the St. Francis Dam failed.", "Wrecked houses lay in the mud of the valley.", "A quiet morning."]);
+  const video = [stock("a", 1, "ant, insect, ant colony")];
+  const clip = { url: "https://example.org/api/banks/x/files/houses.mp4", still: false, seconds: 6, title: "Wrecked houses in the mud, 1928", caption: "", licence: "PUBLIC-DOMAIN" };
+  const pictures = [bank("houses", "Wrecked houses in the mud")];
+  assert.deepEqual(keepStockOffOwn(video, { bank: pictures, clips: [clip], captions }).changed.map((c) => c.by), ["film"]);
+  assert.ok(video[0].url === clip.url && !video[0].still && video[0].shotType === "archival-video");
+  const short = [stock("a", 1, "ant, insect, ant colony")];
+  assert.notEqual(keepStockOffOwn(short, { bank: pictures, clips: [{ ...clip, seconds: 3 }], captions }).changed[0]?.by, "film", "a clip shorter than the shot is not used");
+});
+
+test("what the failure left stands only under a line about the failure", () => {
+  const e = { title: "Searchers wade the flooded riverbed, March 1928" };
+  assert.ok(!inItsTime(e, "In the eighteen seventies the town drew its water from one modest river."));
+  assert.ok(inItsTime(e, "The flood carried bodies to the sea."));
+  assert.ok(inItsTime({ title: "The dam nearing completion" }, "Then the concrete was poured."));
 });

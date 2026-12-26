@@ -931,6 +931,16 @@ export function placeElsewhere(asset, topic) {
 }
 
 /**
+ * The topic's own moving pictures (the event's film, cut into moments), for the renderer beside the still ones (run/topic-clips.json).
+ * @param {any[]} assets @param {string} topicId @returns {any[]}
+ */
+export function bankClipList(assets, topicId) {
+  return (assets ?? []).filter((a) => a?.kind === "footage" && a?.aiGenerated !== true && a?.library !== "owner" && isHandClip(a?.id) && Number(a?.durationSeconds) > 0 && bankLicenceSafe(a) && !placeElsewhere(a, topicId))
+    .map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) })).filter(({ r }) => r.mediaUrl && r.mediaType === "video")
+    .map(({ a, r }) => ({ url: r.mediaUrl, still: false, seconds: Number(a.durationSeconds), title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a.source ?? "") }));
+}
+
+/**
  * The topic's pictures as the renderer's fill list (run/topic-bank.json). `photo` marks a real photograph of the event (not a page or
  * figure scanned from an investigation report, source "report-archive"): the fill prefers photographs and opens the film on one.
  * @param {any[]} assets manifest assets, already filtered @param {string} topicId
