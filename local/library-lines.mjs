@@ -117,6 +117,7 @@ export async function pickForLines(lines, rows, o) {
  * subject (owner-choice thingFits), its catalog description must fit the line (seenFits), and its grade must be high.
  */
 export const UPGRADE_GRADE = 7;
+const REAL_FIGURE = /\b(diagram|schematic|figure|fig\.|map|chart|report|drawing|cross[- ]section|timeline)\b/i;
 export const UPGRADE_FLOOR = LINE_FLOOR + 0.02;
 /** At most this share of the film's shots changes from an outside picture to ours. */
 export const UPGRADE_SHARE = 0.2;
@@ -137,29 +138,43 @@ export async function compareTwo(base, line, a, b, fetcher = fetch) {
 
 /**
  * @param {{ id: string, start: number, end: number, line: string, vector: ArrayLike<number> | null, pick: any }[]} lines lines whose shot has an outside picture
- * @param {any[]} rows library rows with `thing`, `caption`, `grade` @param {{ compare: (line: string, ours: string, theirs: string) => Promise<"first" | "second" | "">, max: number, topic?: string, sentences?: string[], people?: string[], used?: Set<string>, over?: () => boolean }} o
+ * @param {any[]} rows library rows with `thing`, `caption`, `grade` @param {{ compare: (line: string, ours: string, theirs: string) => Promise<"first" | "second" | "">, look?: (question: string, url: string) => Promise<string>, onWin?: (won: any[]) => Promise<void>, max: number, topic?: string, sentences?: string[], people?: string[], used?: Set<string>, over?: () => boolean }} o
  */
 export async function upgradeLines(lines, rows, o) {
   /** @type {any[]} */ const out = [];
   const film = filmThings(String(o.topic ?? ""), o.sentences ?? lines.map((l) => l.line)), used = o.used ?? new Set();
-  const stats = { asked: 0, footage: 0, loss: 0, noMatch: 0, lost: 0, won: 0, unsure: 0 };
+  /** @type {Record<string, number>} */ const stats = { asked: 0, footage: 0, loss: 0, noMatch: 0, lost: 0, won: 0, unsure: 0 };
   for (const l of lines) {
     if (out.length >= o.max || o.over?.()) break;
     const theirs = String(l.pick?.mediaUrl ?? l.pick?.previewUrl ?? "");
     if (!l.vector || !theirs) continue;
     if (/video|clip|footage/i.test(String(l.pick?.kind ?? "")) || Number(l.pick?.durationSeconds) > 0) { stats.footage += 1; continue; }
     if (isLossLine(l.line) || claimsFact(l.line, o.people ?? [])) { stats.loss += 1; continue; }
+    // A real drawing, map or report figure of the event explains what no illustration can: it stays.
+    if (REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
     const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic));
     const h = searchIndex(fits, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
     if (!h) { stats.noMatch += 1; continue; }
     stats.asked += 1;
     const ours = thumbUrl(h.id, 1280);
+    // The same checks a library picture passes on an empty line (pickForLines): our eyes say yes to the line, and the film's own
+    // setting holds (no land site under a rig at sea, no destruction under a calm line).
+    if (o.look) {
+      let ok = /^\W*yes\b/i.test(await o.look(matchQuestion(l.line), thumbUrl(h.id)).catch(() => ""));
+      for (const q of ok ? settingQuestions(String(o.topic ?? ""), o.sentences ?? [], h.row.thing, l.line) : []) {
+        const a = await o.look(q.ask, thumbUrl(h.id)).catch(() => "");
+        ok = q.pass === "yes" ? /^\W*yes\b/i.test(a) : /^\W*no\b/i.test(a);
+        if (!ok) break;
+      }
+      if (!ok) { stats.refused = (stats.refused ?? 0) + 1; continue; }
+    }
     const one = await o.compare(l.line, ours, theirs).catch(() => ""), two = one === "first" ? await o.compare(l.line, theirs, ours).catch(() => "") : "";
     if (one !== "first" || two !== "second") { if (one === "second") stats.lost += 1; else stats.unsure += 1; continue; }
     stats.won += 1;
     used.add(h.id);
     out.push({ url: h.video ? videoUrl(h.id) : thumbUrl(h.id, 1920), still: !h.video, title: h.row.caption || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${h.id}/view`,
       licence: OWNER_LICENCE, kind: h.kind, aiGenerated: true, sim: Math.round(h.sim * 1000) / 1000, grade: h.row.grade, replaces: theirs, replacesPage: l.pick?.sourcePageUrl ?? null, replacesTitle: l.pick?.title ?? "", for: { id: l.id, start: l.start, end: l.end } });
+    await o.onWin?.(out);
   }
   return { list: out, stats };
 }
@@ -174,7 +189,7 @@ async function lineVectors(texts, dir) {
   return { model: a.model, vectors: a.textVectors };
 }
 
-/** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, topic?: string, log?: (s: string) => void, minutes?: number, people?: string[], refresh?: boolean }} o */
+/** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, topic?: string, log?: (s: string) => void, minutes?: number, upgradeMinutes?: number, people?: string[], refresh?: boolean }} o */
 export async function libraryForLines(o) {
   const log = o.log ?? (() => {});
   // Off until it wins its blind test on two topics (docs/missions/pictures10/d2.md): no pick, so neither film path shows one.
@@ -202,6 +217,11 @@ export async function libraryForLines(o) {
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
   const { list, stats } = /** @type {{ list: any[], stats: any }} */ (await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
     { look: o.look, topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends }));
+  const file = join(o.run, "topic-bank-ai.json");
+  const old = await readFile(file, "utf8").then(JSON.parse, () => []);
+  const save = async (/** @type {any[]} */ l) => writeFile(file, JSON.stringify([...l, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));
+  // Written now, so a step stopped during the side-by-side looks below keeps the picks made so far.
+  await save(list);
   // Lines that have an outside still: ours replaces it only where it wins side by side (upgradeLines). Needs our own eyes' address.
   let up = { list: /** @type {any[]} */ ([]), stats: /** @type {any} */ ({}) };
   const eyesBase = process.env.ZUPONA_OWN_VISION_URL;
@@ -210,15 +230,13 @@ export async function libraryForLines(o) {
       const line = String(s.sentence || s.heard).trim();
       return { id: String(s.id), start: Number(s.start), end: Number(s.end), line, pick: s.pick, vector: said.vectors[whole.indexOf(line)] ?? null };
     }).filter((/** @type {any} */ l) => !list.some((x) => x.for.id === l.id));
-    up = await upgradeLines(withPick, rows, { compare: (line, a, b) => compareTwo(eyesBase, line, a, b), topic: o.topic, sentences: whole, people: o.people,
+    up = await upgradeLines(withPick, rows, { compare: (line, a, b) => compareTwo(eyesBase, line, a, b), look: o.look, topic: o.topic, sentences: whole, people: o.people,
       used: new Set(list.map((x) => String(x.sourcePageUrl).split("/d/")[1]?.split("/")[0] ?? "")), max: Math.max(0, Math.min(Math.floor(shots.length * UPGRADE_SHARE), Math.floor(shots.length * STRATEGY_RULE.aiShareMax) - list.length)),
-      over: () => Date.now() > ends + (o.minutes ?? 8) * 60_000 });
+      over: () => Date.now() > ends + (o.upgradeMinutes ?? 2) * 60_000, onWin: (/** @type {any[]} */ won) => save([...list, ...won]) });
     log(`Owner library, ours over a weaker outside still: ${up.list.length} won side by side twice (${JSON.stringify(up.stats)}).`);
   }
   list.push(...up.list);
-  const file = join(o.run, "topic-bank-ai.json");
-  const old = await readFile(file, "utf8").then(JSON.parse, () => []);
-  await writeFile(file, JSON.stringify([...list, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));
+  await save(list);
   log(`Owner library: ${all.length} files searched for ${stats.lines} shot(s), the empty ones first; ${list.length} line(s) got one (${stats.clips} moving), ${stats.noSubject} name nothing the library shows, ${stats.loss} speak of the real event, its people or places, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused).`);
   return { list, stats: { ...stats, upgrades: up.list.length, upgrade: up.stats } };
 }
