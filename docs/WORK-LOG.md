@@ -834,3 +834,10 @@ Film 752's plan (run 51852643566) placed 14 of 17 3D shots; three gave way whole
 them in the first minute, and stock water stood there. `besideDesigned` (`render/visual-plan.mjs`) now starts them after the card, or a little early,
 and ends them before the next one. Replayed on 752's own plan with the five stored rooms: 3D in the first minute 19 s -> 34 s, in the whole film
 97 s -> 134 s. Not yet in a finished film.
+
+## 26 Dec 2026: five more rooms, for the stretches of talk with nothing moving
+Film 752's plan has nine stretches of 27-67 s with no moving picture; they are the court case, the phone call, the busy lines and the radio station, the
+hearings and the geologists. New scenes in `render/cinema/rooms.py` for exactly those lines: `court` (gavel and case file), `phone` (rings on a table at
+night, 1930-1995), `radio` (transceiver and microphone), `witness` (the microphone, the empty bench behind), `cores` (drilled rock, whole to broken).
+A room whose first line is taken now stands on a later line that says the same. On the v5 scripts: Teton 10 rooms (was 5), Deepwater 3, St. Francis 3,
+Old River 1, Johnstown 0. Stills looked at; the clips are being filmed and are stored only after they are watched in motion.
