@@ -179,6 +179,18 @@ export function norm3d(id, d) {
     failure = { kind, part, host, at: range(d.failure.at ?? 0.7, `${name}.failure.at`, 0, 1), amount: range(d.failure.amount ?? 1, `${name}.failure.amount`, 0, 4), ...(kind === "twist" ? { axis } : {}) };
   }
   const rigidMotion = d.rigidMotion===undefined?undefined:normRigidLift(d.rigidMotion,parts);
+  // A qualitative, anchored elastic deflection is not a structural failure or simulation.
+  // Normalized time permits a schematic demonstration; no physical displacement is asserted.
+  let elasticSway;
+  if (d.elasticSway!==undefined) {
+    const m=d.elasticSway, part=parts.find(p=>p.id===m?.part);
+    if (!part || part.shape!=="tower" || part.step!==0 || d.proportions==="measured" || ![ "X", "Y" ].includes(m.axis) || rigidMotion || failure)
+      throw new Error("3d elastic sway: one visible schematic tower, no failure or lift");
+    const at=range(m.at,"elastic sway start",0.15,0.75), peak=range(m.peak,"elastic sway peak",0.35,0.92), end=range(m.end,"elastic sway end",0.5,0.98);
+    if (peak-at<0.08 || end-peak<0.08) throw new Error("3d elastic sway: ordered, distinct motion phases required");
+    elasticSway={part:part.id,axis:m.axis,at,peak,end,amplitude:range(m.amplitude,"elastic sway illustrative height fraction",0.025,0.14)};
+  }
+
   if (rigidMotion && failure) throw new Error("3d rigid motion: cannot mix a failure step with a lift");
   if (d.surfaceStyle!==undefined && (d.surfaceStyle!=="schematic-grain" || !rigidMotion || d.proportions==="measured")) throw new Error("3d surface style: only an illustrative rigid motion may opt in");
   const labels = (d.labels ?? []).slice(0, 10).map((/** @type {any} */ l) => {
@@ -220,6 +232,7 @@ export function norm3d(id, d) {
     proportions: d.proportions === "measured" ? "measured" : "schematic",
     palette: { ...PALETTE, ...(d.palette ?? {}) },
     ...(rigidMotion?{rigidMotion}:{}),
+    ...(elasticSway?{elasticSway}:{}),
     ...(d.phaseOnly===true?{phaseOnly:true}:{}),
     ...(d.surfaceStyle?{surfaceStyle:d.surfaceStyle}:{}),
   };

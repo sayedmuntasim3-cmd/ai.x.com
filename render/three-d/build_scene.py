@@ -799,6 +799,58 @@ def build_labels(spec, seconds, fps, palette, camera):
     return out
 
 
+def animate_elastic_sway(spec, objects, frames):
+    """Qualitative cantilever illustration: fixed base, continuous bent silhouette,
+    smooth return to the initial shape. Never a measured wind test or failure."""
+    m = spec.get("elasticSway")
+    if not m:
+        return
+    ob = objects[m["part"]]
+    # Rebuild the tapered prism with multiple cross sections, not just a tilted top.
+    p = next(p for p in spec["parts"] if p["id"] == m["part"])
+    h, w = p["height"], p.get("width", 1.2)
+    d, crest = p.get("depth", w), p.get("crest", 0.55)
+    segments = 32
+    verts, faces = [], []
+    for i in range(segments + 1):
+        u = i / segments
+        taper = 1 - (1 - crest) * u
+        x, y, z = w*taper/2, d*taper/2, h*u
+        verts.extend([(-x,-y,z),(x,-y,z),(x,y,z),(-x,y,z)])
+    faces.append((3,2,1,0))
+    for i in range(segments):
+        for j in range(4):
+            a,b=i*4+j,i*4+(j+1)%4
+            faces.append((a,b,b+4,a+4))
+    faces.append(tuple(range(segments*4,segments*4+4)))
+    mat = list(ob.data.materials)
+    mesh = bpy.data.meshes.new(ob.name+"-elastic")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    for material in mat:
+        mesh.materials.append(material)
+    ob.data = mesh
+    ob.shape_key_add(name="basis")
+    bent = ob.shape_key_add(name="illustrative-deflection")
+    axis = 0 if m["axis"] == "X" else 1
+    for v in bent.data:
+        u = v.co.z / h
+        # Smooth cantilever-like optical curve, zero offset and slope at base.
+        # This is not an analytical structural calculation.
+        v.co[axis] += h*m["amplitude"]*u*u*(3-u)/2
+    keys = [(1,0.0),(1+round(m["at"]*(frames-1)),0.0),
+            (1+round(m["peak"]*(frames-1)),1.0),
+            (1+round(m["end"]*(frames-1)),0.0),(frames,0.0)]
+    for f,value in keys:
+        bent.value=value
+        bent.keyframe_insert(data_path="value",frame=f)
+    for fc in mesh.shape_keys.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation="BEZIER"
+            kp.handle_left_type="AUTO_CLAMPED"
+            kp.handle_right_type="AUTO_CLAMPED"
+
+
 def animate_rigid_lift(spec, objects, fps, frames):
     """One source-clock curve, a rigid translation and one fixed cable end."""
     m = spec.get("rigidMotion")
@@ -877,6 +929,7 @@ def main():
             else:
                 key_visible(ob, a + round(p.get("delaySeconds", 0) * o["fps"]))
     animate_rigid_lift(spec, objects, o["fps"], frames)
+    animate_elastic_sway(spec, objects, frames)
     build_flows(spec, o["seconds"], o["fps"], palette)
     build_labels(spec, o["seconds"], o["fps"], palette, cam)
     failure = animate_failure(spec, o["seconds"], o["fps"], objects, palette)

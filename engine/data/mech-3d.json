@@ -4366,14 +4366,13 @@
       "proportions": "schematic"
     },
     "tower-wind-sway": {
-      "title": "Wind on a tower",
+      "title": "Wind and elastic sway",
       "steps": [
-        "Tall tower stands",
-        "Wind pushes sideways",
-        "The top sways",
-        "Shape breaks the vortices"
+        "Tower resists wind",
+        "Deflection returns to centre"
       ],
-      "source": "Schematic; the film's own source line",
+      "ground": false,
+      "source": "Qualitative illustrative tower response; not measured Jeddah displacement",
       "parts": [
         {
           "id": "ground",
@@ -4381,12 +4380,12 @@
           "center": [
             0,
             0,
-            -0.1
+            -0.2
           ],
           "size": [
-            10,
-            6,
-            0.2
+            8.3,
+            3.8,
+            0.4
           ],
           "material": "rock",
           "step": 0
@@ -4399,90 +4398,131 @@
             0,
             0
           ],
-          "width": 1.2,
-          "depth": 1.2,
+          "width": 1.65,
+          "depth": 1.45,
           "height": 8,
-          "crest": 0.35,
+          "crest": 0.48,
           "material": "cyan",
-          "step": 0,
-          "label": "Tower"
+          "step": 0
         }
       ],
       "flows": [
         {
           "id": "wind1",
           "from": [
-            -7,
+            -5.5,
             0,
-            6
+            6.7
           ],
           "to": [
-            -0.8,
+            -1,
             0,
-            6
+            6.7
           ],
-          "count": 24,
+          "count": 18,
           "radius": 0.05,
-          "material": "cyan",
-          "step": 1
+          "material": "orange",
+          "step": 0,
+          "continuous": true
         },
         {
           "id": "wind2",
           "from": [
-            -7,
+            -5.5,
             0,
-            3.5
+            4.8
           ],
           "to": [
-            -0.8,
+            -1,
             0,
-            3.5
+            4.8
           ],
-          "count": 24,
-          "radius": 0.05,
-          "material": "cyan",
-          "step": 1
-        },
-        {
-          "id": "wake",
-          "from": [
-            0.8,
-            0,
-            5
-          ],
-          "to": [
-            6,
-            0.6,
-            5
-          ],
-          "count": 20,
+          "count": 18,
           "radius": 0.05,
           "material": "orange",
-          "step": 3
+          "step": 0,
+          "continuous": true
+        },
+        {
+          "id": "wind3",
+          "from": [
+            -5.5,
+            0,
+            2.6
+          ],
+          "to": [
+            -1.1,
+            0,
+            2.6
+          ],
+          "count": 18,
+          "radius": 0.05,
+          "material": "orange",
+          "step": 0,
+          "continuous": true
         }
       ],
       "camera": {
-        "move": "orbit",
+        "move": "push",
         "from": [
-          9,
-          -11,
-          8
+          5.5,
+          -19,
+          6.7
         ],
         "to": [
-          6,
-          -7.5,
-          6
+          5.5,
+          -19,
+          6.7
         ],
         "target": [
+          -0.5,
           0,
-          0,
-          4
+          3.95
         ],
-        "lens": 45,
-        "orbitDeg": 12
+        "lens": 33
       },
-      "labels": [],
-      "proportions": "schematic"
+      "elasticSway": {
+        "part": "tower",
+        "axis": "X",
+        "at": 0.54,
+        "peak": 0.77,
+        "end": 0.96,
+        "amplitude": 0.105
+      },
+      "labels": [
+        {
+          "text": "Wind load",
+          "at": [
+            -5.2,
+            -0.3,
+            7.3
+          ],
+          "step": 0,
+          "size": 0.3
+        },
+        {
+          "text": "Sway exaggerated",
+          "at": [
+            2,
+            -0.4,
+            7.7
+          ],
+          "step": 0,
+          "size": 0.3
+        },
+        {
+          "text": "Fixed base",
+          "at": [
+            1.65,
+            -0.6,
+            1.0
+          ],
+          "step": 0,
+          "size": 0.3
+        }
+      ],
+      "proportions": "schematic",
+      "phaseOnly": true
     },
     "pile-foundation": {
       "title": "Piles under a tower",

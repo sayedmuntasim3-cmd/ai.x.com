@@ -468,3 +468,27 @@ test("concrete pump schematic shows a connected cutaway path instead of airborne
  }
  assert.ok(s.labels.some(l=>l.text==="Intended height"),"do not imply the historical tower already reached it");
 });
+
+test("elastic tower sway is illustrative and separate from structural failure", async () => {
+  const {clipList}=await import("./render-3d.mjs");
+  const {threeDClipForShot}=await import("./spec.mjs");
+  const s=threeDSpecFor("tower-wind-sway");
+  assert.equal(s.elasticSway.part,"tower");
+  assert.equal(s.phaseOnly,true,"no generic bank until a spoken-phase placement is verified");
+  assert.deepEqual(clipList(["tower-wind-sway"]),[]);
+  const dir=mkdtempSync(join(tmpdir(),"sway-proto-"));
+  try {
+    writeFileSync(join(dir,"tower-wind-sway.mp4"),Buffer.alloc(4096));
+    writeFileSync(join(dir,"manifest.json"),JSON.stringify({clips:{"tower-wind-sway":{ok:true,file:"tower-wind-sway.mp4",seconds:6,qc:{passed:true}}}}));
+    assert.equal(threeDClipForShot({type:"card",graphic:{template:"mechanism",preset:"tower-wind-sway",data:{}}},{dir}),null);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+  assert.equal(s.proportions,"schematic");
+  assert.equal(s.failure,null);
+  assert.ok(s.labels.some(l=>l.text==="Sway exaggerated"));
+  assert.ok(s.elasticSway.at<s.elasticSway.peak && s.elasticSway.peak<s.elasticSway.end);
+  assert.throws(()=>norm3d("tower-wind-sway",{...s,proportions:"measured"}),/elastic sway/);
+  assert.throws(()=>norm3d("tower-wind-sway",{...s,failure:{kind:"buckle",part:"tower"}}),/elastic sway/);
+  assert.throws(()=>norm3d("tower-wind-sway",{...s,elasticSway:{...s.elasticSway,at:.7,peak:.6}}),/ordered/);
+  assert.throws(()=>norm3d("tower-wind-sway",{...s,elasticSway:{...s.elasticSway,amplitude:1}}),/outside/);
+  assert.throws(()=>norm3d("tower-wind-sway",{...s,elasticSway:{...s.elasticSway,part:"ground"}}),/elastic sway/);
+});
