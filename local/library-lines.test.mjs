@@ -173,3 +173,24 @@ test("upgrade: the seat takes the replaced outside picture's place, and only tha
   assert.equal(video[0].chip, "Illustration");
   assert.equal(video[1].url, "https://upload.example/other0.jpg");
 });
+
+test("upgrade: a line on the main subject, a named official, or a real photo titled with the film's subject keeps the real picture", async () => {
+  const v = new Float32Array(INDEX_DIM); v[0] = 1;
+  const dam = THINGS.findIndex((t) => t.name === "a dam");
+  const rows = [{ id: "ours1", ai: true, video: false, vector: v, thing: dam, caption: "A tall dam holding back a reservoir.", grade: 8.5, phash: "0" }];
+  const still = (title) => ({ kind: "image", mediaUrl: `https://upload.example/${title.length}.jpg`, title });
+  const compare = async (l, a) => (a.includes("drive.google") ? "first" : "second");
+  const run = (text, title) => upgradeLines([{ id: "x", start: 0, end: 3, line: text, vector: v, pick: still(title) }], rows, { compare, max: 5, topic: "Teton Dam failure in Idaho" });
+  assert.equal((await run("It held the reservoir behind the dam.", "dam")).list.length, 0);
+  assert.equal((await run("President Jimmy Carter ordered a review of every dam.", "dam")).list.length, 0);
+  assert.equal((await run("The dam held the reservoir for years.", "Teton Dam Embankment Leak")).list.length, 0);
+  assert.equal((await run("The dam held the reservoir for years.", "A reservoir in Utah")).list.length, 1);
+});
+
+test("setting: an earthen dam film refuses a concrete dam; a floating rig film refuses a platform on legs", () => {
+  const dam = THINGS.findIndex((t) => t.name === "a dam"), rig = THINGS.findIndex((t) => t.name === "an oil drilling rig at sea");
+  const earth = settingQuestions("Teton Dam failure", ["It was an earthen dam.", "The earthen embankment held.", "An earth dam leaks."], dam, "The dam failed and the water broke through.");
+  assert.ok(earth.some((q) => /concrete/.test(q.ask) && q.pass === "no"));
+  const float = settingQuestions("Deepwater Horizon", ["It floated on pontoons.", "Thrusters held it.", "A semi-submersible rig."], rig, "The rig burned.");
+  assert.ok(float.some((q) => /legs/.test(q.ask) && q.pass === "no"));
+});
