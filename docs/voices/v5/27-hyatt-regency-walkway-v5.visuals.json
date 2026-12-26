@@ -14,21 +14,6 @@
  "script": "27-hyatt-regency-walkway-v5.txt",
  "moments": [
   {
-   "quote": "The youngest was an eleven-year-old girl named Pam Coffey.",
-   "source": "S5",
-   "seconds": 5,
-   "graphic": {
-    "template": "callout",
-    "data": {
-     "value": "114",
-     "text": "people died",
-     "sub": "more than 200 were hurt",
-     "prefix": "",
-     "suffix": ""
-    }
-   }
-  },
-  {
    "quote": "one hundred seventeen feet by one hundred forty-five feet",
    "source": "S1",
    "seconds": 6,
@@ -222,7 +207,7 @@
    }
   },
   {
-   "quote": "Even that plan had a flaw",
+   "quote": "And the original plan had a flaw of its own",
    "source": "S1",
    "seconds": 6,
    "graphic": {
@@ -241,21 +226,6 @@
        "text": "60%"
       }
      ]
-    }
-   }
-  },
-  {
-   "quote": "The code got its margin of safety by multiplying that design load by one and two thirds",
-   "source": "S1",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "callout",
-    "data": {
-     "value": "1.67",
-     "text": "the code's margin of safety",
-     "sub": "40,700 lb design load x 1.67 = 68,000 lb ultimate",
-     "prefix": "",
-     "suffix": "x"
     }
    }
   },
@@ -320,173 +290,6 @@
       }
      ],
      "active": 0
-    }
-   }
-  },
-  {
-   "quote": "So Havens proposed a different arrangement: two separate rods, offset by four inches at the fourth floor",
-   "source": "S1",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Two rods, one offset",
-     "steps": [
-      "One rod becomes two",
-      "Four-inch offset",
-      "Second floor hangs below"
-     ],
-     "parts": [
-      {
-       "kind": "rect",
-       "x": 12,
-       "y": 8,
-       "width": 136,
-       "height": 6,
-       "tone": "steel",
-       "step": 0,
-       "fill": 0.5
-      },
-      {
-       "kind": "path",
-       "d": "M70,14 L70,36",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.6,
-       "label": {
-        "text": "Roof rods",
-        "x": 62,
-        "y": 26,
-        "anchor": "end"
-       }
-      },
-      {
-       "kind": "rect",
-       "x": 40,
-       "y": 36,
-       "width": 80,
-       "height": 8,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.4,
-       "label": {
-        "text": "Fourth floor",
-        "x": 80,
-        "y": 34,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "circle",
-       "cx": 70,
-       "cy": 47,
-       "r": 2.8,
-       "tone": "red",
-       "step": 1,
-       "fill": 0.8
-      },
-      {
-       "kind": "path",
-       "d": "M90,47 L90,68",
-       "tone": "red",
-       "step": 2,
-       "w": 1.5,
-       "label": {
-        "text": "4 in offset",
-        "x": 98,
-        "y": 58,
-        "anchor": "start"
-       }
-      },
-      {
-       "kind": "rect",
-       "x": 60,
-       "y": 68,
-       "width": 72,
-       "height": 8,
-       "tone": "orange",
-       "step": 2,
-       "fill": 0.4,
-       "label": {
-        "text": "Second floor",
-        "x": 96,
-        "y": 84,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "circle",
-       "cx": 90,
-       "cy": 79,
-       "r": 2.8,
-       "tone": "red",
-       "step": 2,
-       "fill": 0.8
-      }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "A court later found that he told a technician the new arrangement was",
-   "source": "S4",
-   "seconds": 6,
-   "graphic": {
-    "template": "quote",
-    "data": {
-     "quote": "basically the same as the one rod concept",
-     "by": "Daniel Duncan, project engineer, as the court found"
-    }
-   }
-  },
-  {
-   "quote": "The load on the fourth-floor beam-to-rod connections roughly doubled",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "gauges",
-    "data": {
-     "title": "Load on the connection",
-     "items": [
-      {
-       "label": "Original plan",
-       "value": 0.5,
-       "text": "1x",
-       "tone": "cyan"
-      },
-      {
-       "label": "After the change",
-       "value": 1.0,
-       "text": "2x",
-       "tone": "red"
-      }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "So Havens prepared its shop drawings on the basis that the connections shown on the design drawings",
-   "source": "S4",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "barriers",
-    "data": {
-     "title": "Missing before steel",
-     "items": [
-      {
-       "label": "Loads on the drawing",
-       "held": false
-      },
-      {
-       "label": "Special-connection check",
-       "held": false
-      },
-      {
-       "label": "Load calculation",
-       "held": false
-      }
-     ]
     }
    }
   },
@@ -731,6 +534,21 @@
    }
   },
   {
+   "quote": "The youngest was an eleven-year-old girl named Pam Coffey.",
+   "source": "S5",
+   "seconds": 5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "114",
+     "text": "people died",
+     "sub": "more than 200 were hurt",
+     "prefix": "",
+     "suffix": ""
+    }
+   }
+  },
+  {
    "quote": "It put the combined crowd on the second and fourth walkways at no more than about sixty-three people",
    "source": "S1",
    "seconds": 6,
@@ -827,22 +645,6 @@
    }
   },
   {
-   "quote": "The most probable cause was the insufficient load capacity of the box beam-to-hanger-rod connections",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "Most probable cause",
-     "from": "Insufficient connection capacity",
-     "to": [
-      "Weak original design",
-      "Two rods doubled load"
-     ]
-    }
-   }
-  },
-  {
    "quote": "The average as-built fourth-floor connection held about eighteen thousand six hundred pounds in the tests",
    "source": "S1",
    "seconds": 6,
@@ -919,6 +721,204 @@
        "value": 68000,
        "text": "68,000 lb"
       }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The code got its margin of safety by multiplying that design load by one and two thirds",
+   "source": "S1",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "callout",
+    "data": {
+     "value": "1.67",
+     "text": "the code's margin of safety",
+     "sub": "40,700 lb design load x 1.67 = 68,000 lb ultimate",
+     "prefix": "",
+     "suffix": "x"
+    }
+   }
+  },
+  {
+   "quote": "So Havens proposed a different arrangement: two separate rods, offset by four inches at the fourth floor",
+   "source": "S1",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Two rods, one offset",
+     "steps": [
+      "One rod becomes two",
+      "Four-inch offset",
+      "Second floor hangs below"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 12,
+       "y": 8,
+       "width": 136,
+       "height": 6,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.5
+      },
+      {
+       "kind": "path",
+       "d": "M70,14 L70,36",
+       "tone": "orange",
+       "step": 0,
+       "w": 1.6,
+       "label": {
+        "text": "Roof rods",
+        "x": 62,
+        "y": 26,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 40,
+       "y": 36,
+       "width": 80,
+       "height": 8,
+       "tone": "orange",
+       "step": 1,
+       "fill": 0.4,
+       "label": {
+        "text": "Fourth floor",
+        "x": 80,
+        "y": 34,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 70,
+       "cy": 47,
+       "r": 2.8,
+       "tone": "red",
+       "step": 1,
+       "fill": 0.8
+      },
+      {
+       "kind": "path",
+       "d": "M90,47 L90,68",
+       "tone": "red",
+       "step": 2,
+       "w": 1.5,
+       "label": {
+        "text": "4 in offset",
+        "x": 98,
+        "y": 58,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 60,
+       "y": 68,
+       "width": 72,
+       "height": 8,
+       "tone": "orange",
+       "step": 2,
+       "fill": 0.4,
+       "label": {
+        "text": "Second floor",
+        "x": 96,
+        "y": 84,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "circle",
+       "cx": 90,
+       "cy": 79,
+       "r": 2.8,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.8
+      }
+     ],
+     "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A court later found that he told a technician the new arrangement was",
+   "source": "S4",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "basically the same as the one rod concept",
+     "by": "Daniel Duncan, project engineer, as the court found"
+    }
+   }
+  },
+  {
+   "quote": "The load on the fourth-floor beam-to-rod connections roughly doubled",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Load on the connection",
+     "items": [
+      {
+       "label": "Original plan",
+       "value": 0.5,
+       "text": "1x",
+       "tone": "cyan"
+      },
+      {
+       "label": "After the change",
+       "value": 1.0,
+       "text": "2x",
+       "tone": "red"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "So Havens prepared its shop drawings on the basis that the connections shown on the design drawings",
+   "source": "S4",
+   "seconds": 6.5,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "Missing before steel",
+     "items": [
+      {
+       "label": "Loads on the drawing",
+       "held": false
+      },
+      {
+       "label": "Special-connection check",
+       "held": false
+      },
+      {
+       "label": "Load calculation",
+       "held": false
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The most probable cause was the insufficient load capacity of the box beam-to-hanger-rod connections",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "Most probable cause",
+     "from": "Insufficient connection capacity",
+     "to": [
+      "Weak original design",
+      "Two rods doubled load"
      ]
     }
    }

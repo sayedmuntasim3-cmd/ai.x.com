@@ -266,6 +266,8 @@ jobs:
             exit 0
           fi
           node render/voice-runner.mjs fetch --out "in.$EXT" --script script.txt 2>&1 | tee step.log && test "${PIPESTATUS[0]}" = 0
+          # A voice made from one of our own scripts brings that script's facts and hand-matched pictures too.
+          node scripts/script-companions.mjs --script script.txt || true
       - name: How long the recording is (the long steps get time in proportion, 1 minute to 1 hour)
         id: voicelen
         timeout-minutes: 5
@@ -767,6 +769,9 @@ jobs:
       reuse_url: ${{ needs.film.outputs.reuse_film }}
       reuse_ticket: ${{ inputs.ticket }}
       reuse_changed: ${{ needs.film.outputs.parts_only }}
+    secrets:
+      # Not in a self-test: it takes nothing from the day's free pictures.
+      GROQ_API_KEY: ${{ needs.film.outputs.outside != 'off' && secrets.GROQ_API_KEY || '' }}
 
   finish:
     needs: [film, render]

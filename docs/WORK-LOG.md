@@ -2,10 +2,29 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-## 26 Dec 2026, Hyatt Regency walkway film pack (film 27 of the five-film pack; branch `freebuff/hyatt-film-pack`)
-- **Done:** `docs/voices/v5/27-hyatt-regency-walkway-v5.txt` (4,246 words, 41 paragraphs, about 29 minutes), `.facts.md` (narrow angle, 11 opened sources, 118 statements, 7 old claims removed, five title ideas), `.visuals.json` (37 planned drawings, all quotes checked word for word), `.pictures.md` (picture advice for all 41 paragraphs with free links and licences, or none found).
-- **Angle:** a split hanger rod doubled the load nobody recalculated. Root cause held to the investigation (about 60-70 %); a turn at least every 3.5 minutes; every number from the opened NBS report or the court record, with differences written down (deaths 113/186 in the 1982 report against the final 114/216; groundbreaking March 1978 against "May 1978").
-- **Checked:** `node local/script-check.mjs` on the script: 4,246 words, question at 0:18, named person at 0:14, longest lecture 13 s, safety 10/10, no British spellings, no repeated joins; a small script found all 37 quotes in the script; all 37 graphics rendered by the live templates. Repo tests on the changed files pass (`render/visual-plan.test.mjs`, `local/script-check.test.mjs`: 26/26). The pack needed three small repo fixes to pass those tests: the film workflow now hands over `script.pictures.md` beside the script, the v5 script count test accepts six or more scripts, and visuals sit past the opening 12 s, use one source id and labels of four words or less.
+## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
+Dials only for real readings; box/step cards replaced by pictures with at most two timed labels (8 sets a film); no figure twice in a row; at most 5 number cards. Dam and well drawings got ground, water and a moving consequence.
+Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
+
+## 26 Dec 2026, picture team: a stronger free judge for the opening (no Claude, no owner's computer)
+
+- The owner has no computer to run a model on. `render/third-judge.mjs` shows Groq's free qwen3.8-27b one picture and one line at a time: every picture of the first 3 minutes, then those the small judges refused, at most 50 a film. A wrong one (in the opening a weak one too) is changed for a real picture of the bank that the same judge calls right; otherwise it stays.
+- Measured on Deepwater film 751, 38 pictures, checked by eye after it: it called 9 wrong and all 9 were (an oil vial, boots being washed, a harbor seal under "the cement and seals"); the small judges had passed 5 of the 9. It is weaker on time: pictures of the recovery under lines from before the explosion it called right, so `responseEarly` still decides that.
+- The free key gives 200,000 tokens a day, about 90 pictures (measured: it ended before its 100 questions did): one full film. A self-test does not use it. When the day is used up the plan stays as it was.
+- Tried on the real plan with four pictures: two changed. No film has been made with it.
+
+## 26 Dec 2026, picture team: pictures matched to the script by hand (Deepwater), and the Chemical Safety Board's pictures on hold
+
+- Deepwater film 751: in the first two minutes washing boots, a sealing cap, a boom and a tanker stood where the rig was still working.
+- New: `<script>.visuals.json` may carry `pictures`: a quoted line and the titles of the bank's pictures for it (`engine/src/planned-pictures.mjs`). It runs last. Deepwater v5 has 25 such lines.
+- `own-structure.mjs`: the clean-up does not stand under the part of the story before the failure, and a tanker is not "the sea".
+- On hold: the U.S. Chemical Safety Board's blowout animation (20 moments cut and checked) and its 14 report drawings of #718. csb.gov says "All Rights Reserved", the animation's credits name a private studio, and neither report says anything on reuse. They stay in the lists; `rightsOpen` keeps them out of every bank and film until the agency says yes in writing.
+- No film has been made with this.
+## 26 Dec 2026, Hyatt Regency walkway film pack (film 27 of the five-film pack; branch `freebuff/hyatt-film-pack`, PR #751)
+- **Done:** `docs/voices/v5/27-hyatt-regency-walkway-v5.txt` (4,239 words, 42 paragraphs, about 29.4 minutes), `.facts.md` (narrow angle, 11 opened sources, 118 statements, 8 removed claims, five title ideas, review changes written down), `.visuals.json` (37 planned drawings, all quotes checked word for word), `.pictures.md` (picture advice for all 42 paragraphs with free links and licences, or none found).
+- **Angle:** a split hanger rod doubled the load nobody recalculated. Root cause position (measured, 26 Dec review): the rod change is first named at 60.1 % of the script, the two-rod arrangement at 61.6 %, Duncan's approval at 62.7-64.9 %, the doubled load at 66.1 %, and the reasons nobody caught it close at 69.4 %; the February 1982 findings follow at 69.4-72.3 %. Before 60 % there are only clues and open questions. (The first draft had "twice the load" at 2.6 % and the full rod change by 30 %; fixed.) A turn at least every 3.5 minutes; every number from the opened NBS report or the court record, with differences written down (deaths 113/186 in the 1982 report against the final 114/216; groundbreaking March 1978 against "May 1978").
+- **Review fixes (26 Dec):** root cause moved to 60-69 %; "two years" changed to "about a year" (hotel open 1 July 1980 to 17 July 1981); the unsourced line that Duncan had never designed hanging walkways cut; ending now says "a bridge", not "another bridge"; facts, visuals, pictures and the 37 quotes rechecked; latest `main` merged in with both WORK-LOG entries kept.
+- **Checked:** `node local/script-check.mjs` on the script: 4,239 words, question at 0:18, named person at 0:14, longest lecture 12 s, safety 10/10, no British spellings, no repeated joins; a small script found all 37 quotes in the script; all 37 graphics rendered by the live templates. Repo tests on the changed files pass after the merge with `main` (`render/visual-plan.test.mjs`, `local/script-check.test.mjs`, `engine/test/script-companions.test.mjs`: 29/29). The pack needed three small repo fixes to pass those tests: the film workflow now hands over `script.pictures.md` beside the script, the v5 script count test accepts six or more scripts, and visuals sit past the opening 12 s, use one source id and labels of four words or less.
 - **Not done / not proven:** only film 27 is done (films 28-31 not started, as the order asks). No film has been rendered from this script, no voice recorded, no second out-loud reading by a person, and nothing was added to the picture bank.
 
 ## 26 Dec 2026, better thumbnails for every film (branch `claude/adoring-hopper-fn9f79`)
@@ -32,6 +51,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - No film has been made with this yet. After the merge: rebuild the banks St. Francis, Johnstown, Teton, Deepwater and Old River.
 
 
+## 26 Dec 2026, picture team: a turbine called Francis, and the bank sheet shows the real pictures
+
+- The runner of a Francis turbine at Grand Coulee stood in the St. Francis film (750, 14:01); the name alone brought it in. `otherEventOf` refuses it.
+- `bank-sheet.mjs`: 243 of the 400 files of the St. Francis bank are the owner's AI illustrations (none was used in film 750), so 32 of the 48 pictures on the sheet were those. The sheet shows real pictures only and counts the others.
+- Measured on the St. Francis plan: 376 picture shots, 124 real files in the bank, 109 of them already used; most of the rest are plans, maps and newspaper pages. Repeats come from too few true pictures, not from the choosing.
+
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 
 - Teton film 752: the colour model painted bare rock pink and purple in 12 of its 90 coloured pictures, two of them in the first minute.
@@ -46,6 +71,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Every clip of the bank was from after the failure, so lines about the city and the building got stock or the same photograph again.
 - 14 moments added, each looked at (start, middle, end): Los Angeles 1916 and concrete work there 1920 (Ford films), a Sierra power house and power lines 1922 (Department of Agriculture). None shows the dam, and no record says so (`place` in `topic-clips.mjs`).
 - Left out as too dark: the 1916 skyline and street from above. Not yet seen in a film.
+
+## 26 Dec 2026, a film keeps its own opening when it already tells the event (branch `claude/opening-stands-alone`)
+
+- **Wrong:** films 728, 731, 751 opened on "The rig never let go.", film 750 on "A piece the size of an orange, they wrote": the cold-open teaser lifts a line from the middle that a new viewer cannot follow.
+- **Now:** when the recording itself names the event within its first 22 s (`engine/src/own-opening.mjs`), nothing is lifted in front of it. All five v5 scripts qualify. Slow recordings keep the teaser. Which line a teaser takes is PR #697's work, not touched.
+- **Unproven:** no film rendered with it yet; tested on the words of the scripts.
 
 ## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
 

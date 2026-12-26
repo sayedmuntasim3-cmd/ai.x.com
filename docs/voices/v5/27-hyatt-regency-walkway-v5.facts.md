@@ -2,7 +2,7 @@
 
 Narrow angle: **A split hanger rod doubled the load nobody recalculated.** (9 words)
 
-Script: `27-hyatt-regency-walkway-v5.txt` (4,246 words by `wc -w`, about 29 minutes at 143 words a minute).
+Script: `27-hyatt-regency-walkway-v5.txt` (4,239 words by `wc -w`, about 29.4 minutes at 143 words a minute).
 Old file kept: `docs/voices/01-hyatt-regency.txt`. It was used for ideas only, never as a source.
 
 Verdicts: **OK** = in an opened source. **OK (secondary)** = only an encyclopedia, a news story or a later account says it. **Sources differ** = opened sources give different numbers; both are written here, and the script says only what is certain. **Removed** = the old script said it, no source was found, so v5 leaves it out.
@@ -157,10 +157,22 @@ The Independent Panel and other reports named in the task were not used. Nothing
 | "Some 1,600 people" in the lobby | Removed as a single number. S1 says 1,500-2,000; S6 says about 1,600; S10 says about 2,000; the script says 1,500-2,000 |
 | The fourth-floor beam "dropped several inches" first, then "a loud crack" before the drop | Kept only as "dropped a few inches and stopped" (S6); the order of sound and drop is not certain in S5 |
 | A note nobody checked "all the way to the top" | Removed (editorial, not a fact) |
+| Duncan had never designed a system like these hanging walkways before | Removed in review, 26 Dec 2026: no opened source says it. The sentence was cut from the script. |
 
-Count: 118 statements in the table; 118 confirmed in opened sources (some secondary, marked); 7 old claims removed.
+Count: 118 statements in the table; 118 confirmed in opened sources (some secondary, marked); 8 claims removed (7 from the old script, 1 cut in review).
 
 Opening re-ordered for `docs/research/YOUTUBE-RULES.md` section 4: stakes and one question inside 20 seconds, a named person inside 60 seconds, no lecture over 15 seconds in the first two minutes. Facts unchanged.
+
+## Review changes (26 Dec 2026): root cause held back, four corrections
+
+The paragraph order changed; no fact was added or removed in the table. Measured position in the script (4,239 words):
+
+- The rod change is first named at **60.1 %** ("The change appeared there", paragraph 26). The two-rod arrangement is given at **61.6 %**; Duncan's approval at **62.7-64.9 %**; the doubled load at **66.1 %** ("roughly doubled"); the reasons nobody caught it close at **69.4 %**; the February 1982 findings follow at **69.4-72.3 %**. The closing line repeats "twice" at 99.0 %.
+- Before 60 % the script gives only clues and open questions: the original one-rod plan (paragraph 6), the laboratory result that the original connection reached only about 60 % of required ultimate capacity (paragraph 7), the shop-drawing review gate (paragraph 8), the atrium review that did not cover the box beams or their connections (paragraph 12), and the measured numbers (paragraph 24).
+- The first draft had "twice the load" at 2.6 % and the full rod change by 30 %; that was corrected. The opening paragraph 2 now asks "Who was supposed to check those papers?" so the first two minutes keep no lecture over 15 seconds.
+- "It stayed hidden for two years" was wrong. The hotel opened on 1 July 1980 and the collapse was on 17 July 1981, so the script now says "about a year in a building full of people" (the flaw existed from construction in 1979, but the building was open to the public for about one year).
+- The line "Duncan had never designed a system like these hanging walkways before" was cut (see the removed row above).
+- The last line now says "a bridge in another river town failed" instead of "another bridge"; the Hyatt walkways were suspended walkways, not a bridge. The quoted report line "suspended bridges" (paragraph 12) stays as the exact quote from the court record.
 
 ## Five title ideas (section 2 of the rules; 60 characters or fewer, no capitals, no colon/bar/dash, no death count)
 

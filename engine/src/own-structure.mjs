@@ -110,6 +110,22 @@ export function tooEarly(video, captions) {
     .map((v) => ({ v, line: spokenOver(captions, Number(v.start), Number(v.end)) })).filter((x) => !FORETOLD.test(x.line));
 }
 
+/** The work after an oil spill or a blowout: cleaning, booms, the caps and the ships that closed the well, the hearings. */
+const RESPONSE = /\b(?:boom(?:s|ing)?|skimm\w+|clean-?up|cleaning|washing down|decon\w*|tar ?balls?|tarball|oiled|oily|slick|sheen|spill(?:ed)?|dispersant|corexit|containment|top hat|capping|sealing cap|static kill|relief well|litigation|hearing|recover(?:y|ed)|protect(?:ive)? (?:suits?|dunes?|the)|dunes?|response team|volunteers?|assessment|shoreline|air monitoring|open[- ]water oil burn|controlled burn|flar(?:e|es|ing)|q4000|discoverer[- ]enterprise|august \d+)\b/i;
+/** A line that speaks of the oil in the sea and of what was done about it. */
+const RESPONSE_LINE = /\b(?:crude|spill\w*|slick|oil (?:was|kept|poured|reached|spread|flowed|gushed|washed)|leak\w*|pour\w*|gush\w*|eighty-seven days|87 days|barrels|coast\w*|beach\w*|shore\w*|clean\w*|boom|cap|capped|capping|relief well|wildlife|pelicans?|fishermen|investigat\w*|court|trial|judge|fines?|settle\w*|companies involved)\b/i;
+/**
+ * Pictures of the clean-up under the part of the story when the thing still worked, or in an opening line that does not speak of it (film
+ * 751: washing boots under "most of the easy oil on land had been found", the sealing cap under what a day of drilling cost).
+ * @param {any[]} video @param {any[]} captions @returns {{ v: any, line: string }[]}
+ */
+export function responseEarly(video, captions) {
+  const fails = failsAt(captions);
+  if (fails === null) return [];
+  return video.filter((v) => v?.type === "clip" && v.url && !v.owner && !v.locked && !isStock(v) && Number(v.end) <= fails && RESPONSE.test(String(v.sourceTitle ?? "").replace(/[_-]+/g, " ")))
+    .map((v) => ({ v, line: spokenOver(captions, Number(v.start), Number(v.end)) })).filter((x) => !RESPONSE_LINE.test(x.line));
+}
+
 /** A view from space: no such picture existed in the years of an old story. */
 const SPACE_VIEW = /\b(?:satellite|landsat|sentinel-?\d?|modis|aster|from space|iss\d+|international space station|earth observ\w+)\b/i;
 /**
@@ -146,7 +162,7 @@ const placeRank = (e, built) => {
 const BEST = Object.freeze({ showings: 3, apart: 300 });
 /** Even a last choice waits this long after the same picture. */
 const JUST_LEFT = 90;
-const DECOR = ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "smallDocument", "speed", "frame", "focus", "crop", "colour", "colourised", "eyes", "relevance", "bankLine", "mechFill", "backdrop", "punchIns", "detail", "spares", "author", "sourceTitle", "beat", "beats"];
+export const DECOR = ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "smallDocument", "speed", "frame", "focus", "crop", "colour", "colourised", "eyes", "relevance", "bankLine", "mechFill", "backdrop", "punchIns", "detail", "spares", "author", "sourceTitle", "beat", "beats"];
 
 const CREATURE = /\b(?:animals?|wildlife|mammals?|insects?|ants?|spiders?|arachnids?|arthropods?|bears?|birds?|dogs?|cats?|horses?|cows?|cattle|sheep|deer|fish|butterfl(?:y|ies)|bees?|snakes?|lizards?|frogs?)\b/i;
 /** What a viewer dates at a glance: a tower crane under a line about 1926 is a picture of today. */
@@ -174,6 +190,9 @@ export function storyDecade(narration) {
   return [...n].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null;
 }
 
+const VESSEL = /\b(?:tankers?|cargo|container|cruise|yachts?|sail(?:boats?|ing)|ferr(?:y|ies)|barges?|tugboats?)\b/i;
+const AFLOAT = /\b(?:ships?|tankers?|boats?|vessels?|barges?|ferr(?:y|ies)|sail\w*|cargo|freighters?|tugs?|navigat\w*|port|harbou?r|crude|fleet)\b/i;
+
 /**
  * Stock that shows what the line does not speak of: an animal nobody mentions (a brown bear under "the water was muddy", ants under
  * "concrete cracks": St. Francis film, voice 750), a subject of its own (a racing motorcycle under "gasoline storage tanks", an aquarium, a
@@ -186,6 +205,8 @@ export function strangerStock(record, line, decade) {
   const animal = CREATURE.exec(lead)?.[0]?.toLowerCase().replace(/s$/, "");
   if (animal && !new RegExp(`\\b${animal}s?\\b|\\banimals?\\b|\\bwildlife\\b`, "i").test(line)) return "animal";
   const odd = ODD.exec(lead)?.[0]?.toLowerCase();
+  // A tanker is not "the sea" (film 751: under "senior managers had flown out to the rig").
+  if (VESSEL.test(String(record ?? "").split(",").slice(0, 2).join(",")) && !AFLOAT.test(line)) return "subject";
   const said = new Set(topicWords(line));
   const named = topicWords(String(record ?? "").split(",").slice(0, 2).join(" ")).some((w) => said.has(w) || said.has(`${w}s`) || said.has(w.replace(/s$/, "")));
   if (odd && !topicWords(odd).some((w) => said.has(w) || said.has(`${w}s`))) return "subject";
@@ -247,9 +268,9 @@ export function keepStockOffOwn(video, o = {}) {
   const fails = failsAt(o.captions ?? []);
   const decade = storyDecade(sentencesOf(o.captions ?? []).map((x) => x.text).join(" ")), old = decade !== null && decade < OLD_STORY;
   /** Before the failure only a line that speaks of it may show what it left; later, a line on what came after. */
-  const timely = (/** @type {any} */ v, /** @type {any} */ e, /** @type {string} */ line) => (fails !== null && Number(v.start) >= OPENING && Number(v.end) <= fails ? !AFTERMATH.test(String(e?.title ?? "")) || FORETOLD.test(line) : inItsTime(e, line));
+  const timely = (/** @type {any} */ v, /** @type {any} */ e, /** @type {string} */ line) => !(fails !== null && Number(v.end) <= fails && RESPONSE.test(String(e?.title ?? "").replace(/[_-]+/g, " ")) && !RESPONSE_LINE.test(line)) && (fails !== null && Number(v.start) >= OPENING && Number(v.end) <= fails ? !AFTERMATH.test(String(e?.title ?? "")) || FORETOLD.test(line) : inItsTime(e, line));
   const seen = new Set();
-  const wrong = [...stockStructureShots(video, o.captions ?? []), ...overBorrowed(video, o.captions ?? []), ...tooEarly(video, o.captions ?? []), ...viewsOfToday(video, o.captions ?? [])].filter((x) => !seen.has(x.v) && seen.add(x.v)).sort((a, b) => Number(a.v.start) - Number(b.v.start));
+  const wrong = [...stockStructureShots(video, o.captions ?? []), ...overBorrowed(video, o.captions ?? []), ...tooEarly(video, o.captions ?? []), ...viewsOfToday(video, o.captions ?? []), ...responseEarly(video, o.captions ?? [])].filter((x) => !seen.has(x.v) && seen.add(x.v)).sort((a, b) => Number(a.v.start) - Number(b.v.start));
   const said = sentencesOf(o.captions ?? []).map((x) => x.text).join(" ");
   const built = filmStructure(said)?.family.record ?? /\bdam\b/i;
   const by = new Map(own.map((e) => [urlOf(e), e]));

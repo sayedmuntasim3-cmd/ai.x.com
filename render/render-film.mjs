@@ -36,6 +36,7 @@ import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
 import { saidMoments } from "./said-drawings.mjs";
+import { putOnPictures, subjectOf } from "./on-picture-plan.mjs";
 import { drawNumbers, varyNumberPairs } from "./number-drawings.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
 import { sharpenStill, sharpenStats, sharpenSummary } from "./sharpen/sharpen.mjs";
@@ -86,6 +87,7 @@ import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
 import { keepToNamedLines, picturePlainCards, seatBankOnLines, seatNamedDrawings } from "../engine/src/bank-lines.mjs";
 import { keepStockOffOwn } from "../engine/src/own-structure.mjs";
+import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
@@ -1143,10 +1145,19 @@ export async function guardTimeline(t, o) {
   { const nd = seatNamedDrawings(t.video, drawings, { captions: t.captions });
     if (nd.length) log(`Report drawings: ${nd.length} shot(s) show the drawing of the part their words name (${nd.slice(0, 6).map((x) => x.id).join(", ")}).`);
     /** @type {any} */ (sum).reportDrawings = nd.map((x) => x.id); }
+  // Last word: the picture a person matched to a line (<script>.visuals.json `pictures`) stands there.
+  if (/** @type {any} */ (t).visualPlan?.pictures?.length) { const pp = plannedPictures(t.video, /** @type {any} */ (t).visualPlan, { bank: wholeBank, clips: o.bankClips ?? [], captions: t.captions, bad, refuse: repairOpts.refuse });
+    log(`Planned pictures: ${pp.placed.length} shot(s) show the picture matched to their line; ${pp.left.length} line(s) left (${pp.left.slice(0, 12).map((x) => `"${x.quote.slice(0, 30)}": ${x.why}`).join("; ")}).`);
+    /** @type {any} */ (sum).plannedPictures = pp; }
   // Which shots show a thing of the kind and not the film's own: whoever watches the film checks that none can be read as this event.
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }
   { const off = dropFalseThirds(t.video); if (off.length) log(`Labels: ${off.length} name(s) taken off a picture that does not show them (${off.slice(0, 4).join("; ")}).`); }
+  // No office slides (owner, 26 Dec 2026): after every step that makes a card, before the names and replayed seconds are checked, so those
+  // checks see the pictures it puts under the words.
+  { const on = putOnPictures(t.video, { bank: wholeBank, captions: t.captions, subject: subjectOf(o.lock, t.captions), bad, accept: repairOpts.accept, ...(o.lock ? { general: (/** @type {any} */ c) => generalThings(c, o.lock ?? null) } : {}), hold: (v, donor) => holdPicture(v, donor, "information set on the picture") });
+    if (on.slides.length || on.repeats.length || on.numbers.length || on.dials) log(`On the picture: ${on.slides.length} slide card(s) and ${on.numbers.length} number card(s) past five set on a picture (${on.alone.length} with no true picture play it alone), ${on.repeats.length} repeated figure(s) removed, ${on.dials} dial card(s) without a real reading, ${on.kept.length} kept for want of a picture.`);
+    /** @type {any} */ (sum).onPicture = { slides: on.slides.length, numbers: on.numbers.length, repeats: on.repeats.length, dials: on.dials, alone: on.alone.length, kept: on.kept.length }; }
   applyNamedPeople(t, { bank: wholeBank, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, log, sum });
   // A drawing stays to the end of its sentence, not giving way to a photo half-way through the line.
   { const st = stayToSentenceEnd(t.video, { captions: t.captions, fps: t.fps });

@@ -1,6 +1,6 @@
 # Hyatt Regency walkway collapse pictures
 
-Script: `docs/voices/v5/27-hyatt-regency-walkway-v5.txt`, 41 paragraphs. This is the plan for the pictures, not a picture bank build. Every free item below was checked on Wikimedia Commons or in the NBS report on 26 Dec 2026. Where no free picture exists, the line says **none found**, and names the drawing or document that should stand in its place (see `27-hyatt-regency-walkway-v5.visuals.json`).
+Script: `docs/voices/v5/27-hyatt-regency-walkway-v5.txt`, 42 paragraphs. This is the plan for the pictures, not a picture bank build. Every free item below was checked on Wikimedia Commons or in the NBS report on 26 Dec 2026. Where no free picture exists, the line says **none found**, and names the drawing or document that should stand in its place (see `27-hyatt-regency-walkway-v5.visuals.json`).
 
 ## Free items used below (link and licence)
 
@@ -35,41 +35,42 @@ No free picture was found for: the 1980 atrium before the collapse, the 1981 tea
 | 4 | How does a walkway like this hang? | The walkway hanging on rods, the hollow box beam and the rod through the seam | P10 (public domain); P15 figures (public domain); planned mechanism |
 | 5 | The plans said a walkway should carry one hundred pounds | Drawing of people standing on a floor grid, with 100 lb per square foot marked | none found; planned diagram |
 | 6 | The contract drawings showed one hanger rod | Drawing of the original one-rod plan and the three box beams, two rod ends each | none found; planned mechanism (from the contract-drawing description in the NBS report) |
-| 7 | Even that plan had a flaw | Lab test of the box beam: nut pushing up under the bottom, seam opening | P13 (public domain), P15 test figures (public domain); planned mechanism |
+| 7 | And the original plan had a flaw of its own | Lab test of the box beam: nut pushing up under the bottom, seam opening | P13 (public domain), P15 test figures (public domain); planned mechanism |
 | 8 | A drawing can be wrong and still be caught | The paper path: design drawing, shop drawing, review stamp, steel | none found; planned document/diagram |
 | 9 | Several groups shared the work on the Hyatt | Name cards for the companies and the two engineers, in order | none found (no free portraits); name cards |
 | 10 | The structural drawings were issued for construction | The city code and the design rules: 100 lb per square foot, steel specification, gypsum wrap | P15 (public domain document page); document card |
 | 11 | Groundbreaking took place on March sixteenth | The site in 1978-79 and the finished building; the construction sequence | none found for 1978-79 construction; P1 (public domain, same place later, labelled) or P2 (CC BY-SA 4.0) |
-| 12 | In early nineteen seventy-nine, Havens Steel prepared its shop drawings | Shop Drawing 30 as a drawn replica: one rod, arrow to two rods with a 4-inch offset | none found (the real drawing is not online free); planned mechanism |
-| 13 | Duncan knew about the change | The review stamp and the approval date, then the missing calculation | none found; document and quote card |
-| 14 | The change did one thing, and it did it quietly | Force arrows: second-floor weight now passing into fourth-floor box beams (load doubled) | P10 (public domain); planned mechanism |
-| 15 | Why did nobody catch it? | Who was supposed to check what: three cards with the gap left open | none found; planned diagram |
-| 16 | Then, on the morning of October fourteenth | The atrium roof collapse and the fatal accident ten days later; the review that followed | none found for the 1979 roof; P15 figure (public domain) for the walkway; document card |
-| 17 | Those were years of fast-tracked building | Kemper Arena and the Hartford Civic Center today, labelled with their dates, not the collapses themselves | P16 (CC BY-SA 4.0), P17 (CC BY 2.0) |
-| 18 | The Hyatt Regency had been open for about a year | The hotel exterior, then a date stamp to 17 July 1981 | P1 (public domain) or P2 (CC BY-SA 4.0) |
-| 19 | Friday, July seventeenth, nineteen eighty-one | A clock and a crowd count, then the bandstand and the walkways above the floor | none found for the tea dance; planned timeline and drawing |
-| 20 | A reporter for a local television station | A reporter's name card, then the collapse sequence in three drawn beats | none found (no free Mahoney photo); planned timeline |
-| 21 | What broke was the connection that had been changed | Close-up of the split box beam and the pulled-through rod hole | P5 (public domain, small), P13 (public domain), P10 (public domain) |
-| 22 | The first call for help reached the Fire Department | Timeline of the first hour: 7:08, 7:09, 7:12, 7:18, 7:19, 7:23, 7:52, 8:30, 10:30 | none found; planned timeline in visuals.json |
-| 23 | The work was slow and hard | Rescuers digging in the wreckage, cranes and jackhammers; the water in the lobby | P7, P8, P9, P12, P14 (public domain, small to large) |
-| 24 | Doctor Joseph Waeckerle had run the city's emergency medical service | Name cards for the doctor and the police officer; the triage outside the hotel | none found (no free photos); name cards |
-| 25 | One hundred fourteen people died | The lobby wreckage; a plain count card; Pam Coffey as a name card only | P6, P11, P14 (public domain); none found for her photo |
-| 26 | On July twenty-first, two engineers from the National Bureau of Standards arrived | The NBS report cover, the arrival date, the wreckage warehouse | P15 cover (public domain); document card |
-| 27 | The bureau's tests answered the question | The lab test: rod through the box, nut pushing up, seam splitting | P15 test figures (public domain), P13 (public domain); planned mechanism |
-| 28 | In February nineteen eighty-two, the bureau announced its findings | The report cover and the press release date; the location 9UE on the fourth-floor beam | P15 (public domain); planned diagram |
-| 29 | The numbers were stark | Bar chart: 21,400 lb load, 40,700 lb design load, 68,000 lb expected ultimate; 18,600 lb tested capacity | none found; planned datachart |
-| 30 | The bureau also looked at the connection on the third floor | The third-floor walkway that stayed up, then the same connection drawn | P4, P9 (public domain, small) |
-| 31 | Remember the original single-rod plan | Side-by-side drawing: one continuous rod (about 60%) against two rods (about 27%) | P10 (public domain); planned mechanism |
-| 32 | What followed was long | The grand jury's December 1983 decision and the February 1984 complaint as document cards | none found; document cards |
-| 33 | In a nineteen eighty-eight opinion | Quote card: "conscious indifference to professional duty"; the seal on the drawing | none found; quote and document card |
-| 34 | The Hyatt case did more than discipline two engineers | The ASCE rule on responsibility that cannot be delegated; the report cover | P15 cover (public domain); quote card |
-| 35 | The hotel did not stay closed for long | The rebuilt hotel exterior today, labelled 2008 or 2020; the new column-supported walkway (drawing) | P1 (public domain, under 800 px) or P2 (CC BY-SA 4.0); none found for the 1981 rebuild inside |
-| 36 | The change reached beyond that one building | The memorial's site on a map; the "Sending Love" sculpture | none found with a free licence. The KC Parks page has photographs (https://kcparks.org/places/skywalk-memorial-plaza), licence not stated; ask before use. Wainwright Building: none found |
-| 37 | Other things changed too | The new city codes department and the engineering-ethics lesson as cards and a map | none found; document cards |
-| 38 | The lawsuits lasted for years | The court record and the settlement figures as cards | none found; document cards |
-| 39 | It is tempting to look for a villain | The box beam connection drawing beside the wrecked beam | P10 (public domain), P13 (public domain) |
-| 40 | A seal on a drawing is a promise that someone looked | The title card over the wreckage, then a slow push on the split seam | P12, P14, P13 (public domain) |
-| 41 | The Hyatt walkways fell because one small part was asked to hold twice | End card for the next film (Silver Bridge, 1967) over a dark frame | none found; end card |
+| 12 | Then, on the morning of October fourteenth | The atrium roof collapse and the fatal accident ten days later; the review that followed | none found for the 1979 roof; P15 figure (public domain) for the walkway; document card |
+| 13 | Those were years of fast-tracked building | Kemper Arena and the Hartford Civic Center today, labelled with their dates, not the collapses themselves | P16 (CC BY-SA 4.0), P17 (CC BY 2.0) |
+| 14 | The Hyatt Regency had been open for about a year | The hotel exterior, then a date stamp to 17 July 1981 | P1 (public domain) or P2 (CC BY-SA 4.0) |
+| 15 | Friday, July seventeenth, nineteen eighty-one | A clock and a crowd count, then the bandstand and the walkways above the floor | none found for the tea dance; planned timeline and drawing |
+| 16 | A reporter for a local television station | A reporter's name card, then the collapse sequence in three drawn beats | none found (no free Mahoney photo); planned timeline |
+| 17 | What broke was the fourth-floor connection | Close-up of the split box beam and the pulled-through rod hole | P5 (public domain, small), P13 (public domain), P10 (public domain) |
+| 18 | The first call for help reached the Fire Department | Timeline of the first hour: 7:08, 7:09, 7:12, 7:18, 7:19, 7:23, 7:52, 8:30, 10:30 | none found; planned timeline in visuals.json |
+| 19 | The work was slow and hard | Rescuers digging in the wreckage, cranes and jackhammers; the water in the lobby | P7, P8, P9, P12, P14 (public domain, small to large) |
+| 20 | Doctor Joseph Waeckerle had run the city's emergency medical service | Name cards for the doctor and the police officer; the triage outside the hotel | none found (no free photos); name cards |
+| 21 | One hundred fourteen people died | The lobby wreckage; a plain count card; Pam Coffey as a name card only | P6, P11, P14 (public domain); none found for her photo |
+| 22 | On July twenty-first, two engineers from the National Bureau of Standards arrived | The NBS report cover, the arrival date, the wreckage warehouse | P15 cover (public domain); document card |
+| 23 | The bureau's tests answered the question | The lab test: rod through the box, nut pushing up, seam splitting | P15 test figures (public domain), P13 (public domain); planned mechanism |
+| 24 | The numbers were stark | Bar chart: 21,400 lb load, 40,700 lb design load, 68,000 lb expected ultimate; 18,600 lb tested capacity | none found; planned datachart |
+| 25 | To find the answer, the bureau went back to the paper trail. | The NBS report cover and the paper trail from design drawing to shop drawing | P15 (public domain document page); none found for the shop drawings; document card
+| 26 | In early nineteen seventy-nine, Havens Steel prepared its shop drawings | Shop Drawing 30 as a drawn replica: one rod, arrow to two rods with a 4-inch offset | none found (the real drawing is not online free); planned mechanism |
+| 27 | Duncan knew about the change | The review stamp and the approval date, then the missing calculation | none found; document and quote card |
+| 28 | The change did one thing, and it did it quietly | Force arrows: second-floor weight now passing into fourth-floor box beams (load doubled) | P10 (public domain); planned mechanism |
+| 29 | Why did nobody catch it? | Who was supposed to check what: three cards with the gap left open | none found; planned diagram |
+| 30 | In February nineteen eighty-two, the bureau announced its findings | The report cover and the press release date; the location 9UE on the fourth-floor beam | P15 (public domain); planned diagram |
+| 31 | The bureau also looked at the connection on the third floor | The third-floor walkway that stayed up, then the same connection drawn | P4, P9 (public domain, small) |
+| 32 | Remember the original single-rod plan | Side-by-side drawing: one continuous rod (about 60%) against two rods (about 27%) | P10 (public domain); planned mechanism |
+| 33 | What followed was long | The grand jury's December 1983 decision and the February 1984 complaint as document cards | none found; document cards |
+| 34 | In a nineteen eighty-eight opinion | Quote card: "conscious indifference to professional duty"; the seal on the drawing | none found; quote and document card |
+| 35 | The Hyatt case did more than discipline two engineers | The ASCE rule on responsibility that cannot be delegated; the report cover | P15 cover (public domain); quote card |
+| 36 | The hotel did not stay closed for long | The rebuilt hotel exterior today, labelled 2008 or 2020; the new column-supported walkway (drawing) | P1 (public domain, under 800 px) or P2 (CC BY-SA 4.0); none found for the 1981 rebuild inside |
+| 37 | The change reached beyond that one building | The memorial's site on a map; the "Sending Love" sculpture | none found with a free licence. The KC Parks page has photographs (https://kcparks.org/places/skywalk-memorial-plaza), licence not stated; ask before use. Wainwright Building: none found |
+| 38 | Other things changed too | The new city codes department and the engineering-ethics lesson as cards and a map | none found; document cards |
+| 39 | The lawsuits lasted for years | The court record and the settlement figures as cards | none found; document cards |
+| 40 | It is tempting to look for a villain | The box beam connection drawing beside the wrecked beam | P10 (public domain), P13 (public domain) |
+| 41 | A seal on a drawing is a promise that someone looked | The title card over the wreckage, then a slow push on the split seam | P12, P14, P13 (public domain) |
+| 42 | The Hyatt walkways fell because one small part was asked to hold twice | End card for the next film (Silver Bridge, 1967) over a dark frame | none found; end card |
 
 ## Notes on resolution and licence
 
