@@ -264,6 +264,8 @@ jobs:
             exit 0
           fi
           node render/voice-runner.mjs fetch --out "in.$EXT" --script script.txt 2>&1 | tee step.log && test "${PIPESTATUS[0]}" = 0
+          # A voice made from one of our own scripts brings that script's facts and hand-matched pictures too.
+          node scripts/script-companions.mjs --script script.txt || true
       - name: How long the recording is (the long steps get time in proportion, 1 minute to 1 hour)
         id: voicelen
         timeout-minutes: 5
