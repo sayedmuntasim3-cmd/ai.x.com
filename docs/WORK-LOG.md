@@ -2,11 +2,11 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-## 26 Dec 2026, a film keeps its own opening when it already tells the event (branch `claude/opening-stands-alone`)
-
-- **Wrong:** films 728, 731, 751 opened on "The rig never let go.", film 750 on "A piece the size of an orange, they wrote": the cold-open teaser lifts a line from the middle that a new viewer cannot follow.
-- **Now:** when the recording itself names the event within its first 22 s (`engine/src/own-opening.mjs`), nothing is lifted in front of it. All five v5 scripts qualify. Slow recordings keep the teaser. Which line a teaser takes is PR #697's work, not touched.
-- **Unproven:** no film rendered with it yet; tested on the words of the scripts.
+## 26 Dec 2026, better thumbnails for every film (branch `claude/adoring-hopper-fn9f79`)
+- **Found:** the archive held far better pictures than the films wore. Pale skies were cut off as a scan's edge, so the standing block of St. Francis lost its head; a brown print of the whole dam outranked the wreck.
+- **Done:** both fixed; the failed thing stays whole; old scans are cleaner; a drawn part in a window for Teton, St. Francis, Old River and Johnstown; death counts last. Details: `docs/research/THUMBNAIL-STYLE.md` section 13.
+- **Seen:** nine thumbnails redrawn from the real pictures of films 750, 752 and 724, side by side with the old ones.
+- **Not proven:** no new film has made them by itself yet, Old River's window was not drawn on a real picture, and clicks are known only after YouTube's own test.
 
 ## 26 Dec 2026, picture team: no ants, no bear, no crane of today in an old story (PR #726)
 
@@ -40,6 +40,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Every clip of the bank was from after the failure, so lines about the city and the building got stock or the same photograph again.
 - 14 moments added, each looked at (start, middle, end): Los Angeles 1916 and concrete work there 1920 (Ford films), a Sierra power house and power lines 1922 (Department of Agriculture). None shows the dam, and no record says so (`place` in `topic-clips.mjs`).
 - Left out as too dark: the 1916 skyline and street from above. Not yet seen in a film.
+
+## 26 Dec 2026, a film keeps its own opening when it already tells the event (branch `claude/opening-stands-alone`)
+
+- **Wrong:** films 728, 731, 751 opened on "The rig never let go.", film 750 on "A piece the size of an orange, they wrote": the cold-open teaser lifts a line from the middle that a new viewer cannot follow.
+- **Now:** when the recording itself names the event within its first 22 s (`engine/src/own-opening.mjs`), nothing is lifted in front of it. All five v5 scripts qualify. Slow recordings keep the teaser. Which line a teaser takes is PR #697's work, not touched.
+- **Unproven:** no film rendered with it yet; tested on the words of the scripts.
 
 ## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
 

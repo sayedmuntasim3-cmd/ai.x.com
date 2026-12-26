@@ -479,5 +479,16 @@ break. A close-up from the film's **own** labelled drawing is the next step; a d
 **The pictures:** a stock library's clip is never the event unless its own record says the event's name (`assetOnTopic`). Ten of the fourteen best moments
 of the Johnstown film were a dry lake on another continent and a camp site on another river.
 
+**26 Dec, after the owner said ours were not yet good enough.** He likes "1 FATAL FLAW" and "DECLARED SAFE" most: the failure large, one focal
+point, one window. What was wrong with ours, and what holds now:
+- **Pale skies were cut off as if they were a scan's paper edge** (`trim()`, `inset()` in `thumb-pop.py`): 16 of 34 real pictures lost up to a sixth of
+  their height, and with it the head of the standing block. Now only a straight, sharp edge is a mat.
+- **The one thing stands whole** in the frame (`place()`), and the window never hides more than a tenth of it (`detail()`).
+- **The wreck before the postcard:** a yellowed print is no colour photograph; a picture whose title says "before the failure" steps back; one clear, large thing counts more.
+- **Old black-and-white scans:** paper grain is calmed and the light greys keep their steps (`storm()`).
+- **The drawn part** now exists for Teton, St. Francis, Old River (`leak`) and Johnstown (`outlet`, the five removed pipes). On a picture that does not show the
+  dam the window has no pointing lines: it claims no place.
+- **The dead come last of all**, also behind a line that shares a word with the title. One photograph is not on all three when another good one is there.
+
 **Checked by eye** on the real pictures of three finished films (Teton, Deepwater, Johnstown), nine thumbnails, also at 168x94.
 **Not proven:** a click. Only YouTube's own test on a published film can show it.

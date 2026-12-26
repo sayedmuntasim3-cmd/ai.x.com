@@ -38,9 +38,15 @@ def trim(im):
         if 45 < y < 185:
             return 0
         k = 0
-        while k < n * 0.16 and (np.abs(lines[k] - edge).max(1) < 48).mean() > 0.55:
+        same = lambda i: float((np.abs(lines[i] - edge).max(1) < 48).mean())
+        while k < n * 0.16 and same(k) > 0.55:
             k += 1
-        return k + int(n * 0.012) if k > ring else 0
+        # A mat ends at one straight line. A pale sky runs on, or thins out over the hills: cutting it took the head off the standing
+        # block of the St. Francis Dam and off half of our old photographs (26 Dec).
+        step = max(2, int(n * 0.012))
+        if k <= ring or k >= int(n * 0.16) or same(max(0, k - step)) < 0.8 or same(k + step) > 0.5:
+            return 0
+        return k + int(n * 0.012)
     top, bottom = side(a), side(a[::-1])
     cols = a.transpose(1, 0, 2)
     left, right = side(cols), side(cols[::-1])
@@ -71,10 +77,13 @@ def inset(im):
 
     def side(lines):
         n, k = len(lines), 0
+        flat = lambda line: float((np.abs(line - np.median(line, 0)).max(1) < 26).mean()) if float(np.median(line, 0) @ LUMA) > 150 else 0.0
         for i in range(int(n * 0.09)):
-            line = lines[i]
-            if (np.abs(line - np.median(line, 0)).max(1) < 26).mean() > 0.8 and float(np.median(line, 0) @ LUMA) > 150:
+            if flat(lines[i]) > 0.8:
                 k = i + 1
+        # Still flat behind the last line: a sky, not a mat.
+        if k and max(flat(lines[k + int(n * q)]) for q in (0.012, 0.02, 0.03)) > 0.6:
+            k = 0
         return k + int(n * 0.012)
     cols = a.transpose(1, 0, 2)
     box = (side(cols), side(a), w - side(cols[::-1]), h - side(a[::-1]))

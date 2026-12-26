@@ -342,7 +342,44 @@ def hanger():
     return (2.6, -5.0, -1.7), (0, 0, 0.05), 55
 
 
-PARTS = {"joint": joint, "eyebar": eyebar, "gusset": gusset, "leak": leak, "pipe": pipe, "hanger": hanger}
+def outlet():
+    """Five iron pipes torn out of a dam's base: empty holes in the stone, a rusted stub left in each."""
+    r = material("stone", "rock", (0.0, -0.9, -0.1), 1.35, 1.0, 1.6)
+    wall = rough_end(box((5.4, 1.4, 4.0), (0, 0, 0), r), 1, -1, 0.16, 21, 40)
+    rust = material("stub", "rust", (0, -1.0, 0), 1.0, 0.7, 2.6)
+    dark = bpy.data.materials.new("dark")
+    dark.use_nodes = True
+    dark.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.002, 0.003, 0.004, 1)
+    dark.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1
+    rnd = random.Random(5)
+    for x, z in ((-1.25, 0.62), (0, 0.72), (1.25, 0.62), (-0.66, -0.52), (0.66, -0.52)):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.47, depth=2.2, vertices=64, location=(x, -0.4, z), rotation=(math.radians(90), 0, 0))
+        cut = bpy.context.object
+        k = wall.modifiers.new("hole", "BOOLEAN")
+        k.object, k.operation, k.solver = cut, "DIFFERENCE", "EXACT"
+        cut.hide_render = True
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.5, depth=0.05, vertices=48, location=(x, 0.45, z), rotation=(math.radians(90), 0, 0))
+        finish(bpy.context.object, dark)
+        # What is left of the pipe: a thin iron ring with a torn edge.
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.44, depth=0.9, vertices=96, end_fill_type="NOTHING", location=(x, -0.5, z), rotation=(math.radians(90), 0, 0))
+        stub = bpy.context.object
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        phase = rnd.uniform(0, 6)
+        front = min(v.co.y for v in stub.data.vertices)
+        for v in stub.data.vertices:
+            if v.co.y < front + 0.01:
+                turn = math.atan2(v.co.z - z, v.co.x - x)
+                v.co.y += 0.2 + 0.14 * math.sin(turn * 3 + phase) + 0.07 * math.sin(turn * 11 + phase * 2) + rnd.uniform(-0.03, 0.03)
+        shell = stub.modifiers.new("thick", "SOLIDIFY")
+        shell.thickness = 0.06
+        finish(stub, rust)
+    ember((0, -1.5, 0.08), 34)
+    ember((0.66, -0.5, -0.52), 12)
+    ember((-1.25, -0.5, 0.62), 12)
+    return (1.3, -5.9, 0.6), (0, 0, 0.08), 56
+
+
+PARTS = {"joint": joint, "eyebar": eyebar, "gusset": gusset, "leak": leak, "pipe": pipe, "hanger": hanger, "outlet": outlet}
 
 
 def draw(name, out, size, samples):
