@@ -171,7 +171,8 @@ def sinking(sc, lib, shot):
     g2 = Gas("steam", steam, {"d": smoke_mat("gas-steam", colour=(0.85, 0.87, 0.9), thick=0.16, anis=0.3, low=0.05, grain=0.6, size=4.0)}, at=(-6, 0, -4), cell=1.6)
     white_drop = lit_mat("foam-drop", (0.85, 0.9, 0.92), 0.6)
     foam = Drops(26000, white_drop, 41, "foam")
-    hose = Drops(30000, None, 43); jets = Streaks(hose, white_drop, 0.035, "hose")
+    mist = lit_mat("foam-spray", (0.85, 0.9, 0.92), 0.7); mist.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.3
+    hose = Drops(90000, None, 43); jets = Streaks(hose, mist, 0.075, "hose")
     hull = R.paint("boat-hull", (0.05, 0.09, 0.16), 0.5, wear=0.4, scale=0.8)
     red = R.paint("boat-red", (0.35, 0.05, 0.03), 0.5, wear=0.4, scale=0.8)
     white = R.paint("boat-white", (0.6, 0.6, 0.58), 0.5, wear=0.3, scale=0.8)
@@ -206,11 +207,11 @@ def sinking(sc, lib, shot):
                 aim_ = Vector((mouth.x * 0.28, mouth.y * 0.3, 30))
                 flight = 2.6
                 v = (aim_ - mouth) / flight + Vector((0, 0, 9.81 * flight / 2))
-                n = 190
+                n = 600
                 k = (hose.at + np.arange(n)) % len(hose.r); hose.at += n
                 u = g_.random(n)[:, None] / FPS_
-                vel = np.array(v) + g_.normal(0, 0.55, (n, 3))
-                hose.p[k] = np.array(mouth) + vel * u; hose.v[k] = vel; hose.r[k] = 0.10 + 0.22 * g_.random(n) ** 3
+                vel = np.array(v) + g_.normal(0, 1.0, (n, 3))
+                hose.p[k] = np.array(mouth) + vel * u; hose.v[k] = vel; hose.r[k] = 0.035 + 0.11 * g_.random(n) ** 3
             hose.v[:, 2] -= 9.81 / FPS_; hose.p += hose.v / FPS_; hose.r[hose.p[:, 2] < 0] = 0
             state["i"] += 1
         foam.show(); jets.show()
