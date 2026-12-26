@@ -7,6 +7,10 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Teton film 752: the colour model painted bare rock pink and purple in 12 of its 90 coloured pictures, two of them in the first minute.
 - `colourise.py` now measures its own result: pink or purple over more than 10 % of the frame becomes the faint warm grey of stone. All 90 were looked at: exactly the 12 are caught, the other 78 are not touched.
 
+## 26 Dec 2026, the last opening rules kept by all five v5 scripts (branch `claude/adoring-hopper-fn9f79`)
+- **Done:** Old River names Perry Gustin at 0:26 (was 5:12). The longest lecture in the first two minutes is 15 s or less in every script (was 24, 16, 25, 22 and 15 s). The test in `local/script-check.test.mjs` now holds both.
+- **Not proven:** no film has these openings yet; viewers' numbers exist only after an upload.
+
 ## 26 Dec 2026, picture team: true film of the years before the St. Francis failure (PR #730)
 
 - Every clip of the bank was from after the failure, so lines about the city and the building got stock or the same photograph again.
