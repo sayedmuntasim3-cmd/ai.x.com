@@ -1,0 +1,74 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1Y9XeQHhxoLn22wRWOReiho7YXbzu_kN_&sz=w1920",
+  "still": true,
+  "title": "River and wetlands",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Y9XeQHhxoLn22wRWOReiho7YXbzu_kN_/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.271,
+  "for": {
+   "id": "SC0012-1",
+   "start": 91.17,
+   "end": 95.12
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1bZWPBgWRiOLYmTyIA5EfNX-YHfmdhCiD&sz=w1920",
+  "still": true,
+  "title": "Rusted waterfalls",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1bZWPBgWRiOLYmTyIA5EfNX-YHfmdhCiD/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.304,
+  "for": {
+   "id": "SC0044-2",
+   "start": 345.375,
+   "end": 349.57
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1sE2mRQ3nsf0aQScimdW7uZY4Je9w4Thu&sz=w1920",
+  "still": true,
+  "title": "Water drainage system",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1sE2mRQ3nsf0aQScimdW7uZY4Je9w4Thu/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.294,
+  "for": {
+   "id": "SC0138-1",
+   "start": 1010,
+   "end": 1013.93
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1CPv87uf_YYNmd-suCSaU4Kenz-eK3gs-&sz=w1920",
+  "still": true,
+  "title": "Two construction workers are working on a large, wet rock wall at a construction site, with a heavy-duty cable system and a water spray system in place to manage the rock.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1CPv87uf_YYNmd-suCSaU4Kenz-eK3gs-/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.338,
+  "grade": 7.2,
+  "replaces": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/ROCK_CUT%2C_FACING_WEST._-_Trail_Ridge_Road%2C_Between_Estes_Park_and_Grand_Lake%2C_Estes_Park%2C_Larimer_County%2C_CO_HAER_COLO%2C35-ESPK.V%2C7-3.tif/lossy-page1-1920px-ROCK_CUT%2C_FACING_WEST._-_Trail_Ridge_Road%2C_Between_Estes_Park_and_Grand_Lake%2C_Estes_Park%2C_Larimer_County%2C_CO_HAER_COLO%2C35-ESPK.V%2C7-3.tif.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:ROCK_CUT,_FACING_WEST._-_Trail_Ridge_Road,_Between_Estes_Park_and_Grand_Lake,_Estes_Park,_Larimer_County,_CO_HAER_COLO,35-ESPK.V,7-3.tif",
+  "replacesTitle": "ROCK CUT, FACING WEST. - Trail Ridge Road, Between Estes Park and Grand Lake, Estes Park, Larimer County, CO HAER COLO,35-ESPK.V,7-3.tif",
+  "for": {
+   "id": "SC0076-2",
+   "start": 568.58,
+   "end": 573.485
+  }
+ }
+]

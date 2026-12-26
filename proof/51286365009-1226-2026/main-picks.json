@@ -1,0 +1,53 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1Y9XeQHhxoLn22wRWOReiho7YXbzu_kN_&sz=w1920",
+  "still": true,
+  "title": "River and wetlands",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Y9XeQHhxoLn22wRWOReiho7YXbzu_kN_/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.271,
+  "for": {
+   "id": "SC0012-1",
+   "start": 91.17,
+   "end": 95.12
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1bZWPBgWRiOLYmTyIA5EfNX-YHfmdhCiD&sz=w1920",
+  "still": true,
+  "title": "Rusted waterfalls",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1bZWPBgWRiOLYmTyIA5EfNX-YHfmdhCiD/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.304,
+  "for": {
+   "id": "SC0044-2",
+   "start": 345.375,
+   "end": 349.57
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1sE2mRQ3nsf0aQScimdW7uZY4Je9w4Thu&sz=w1920",
+  "still": true,
+  "title": "Water drainage system",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1sE2mRQ3nsf0aQScimdW7uZY4Je9w4Thu/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.294,
+  "for": {
+   "id": "SC0138-1",
+   "start": 1010,
+   "end": 1013.93
+  }
+ }
+]
