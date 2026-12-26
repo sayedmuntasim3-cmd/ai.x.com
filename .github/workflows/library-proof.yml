@@ -84,7 +84,7 @@ jobs:
         run: |
           D="proof/$RUN-$(date -u +%m%d-%H%M)"
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch -q origin claude/library-proof-out && git checkout -q -B out origin/claude/library-proof-out || git checkout -q --orphan out
-          git rm -rq --cached . >/dev/null 2>&1 || true
+          # Each proof adds its own folder; earlier proofs stay on the branch.
+          if git fetch -q origin claude/library-proof-out; then git checkout -q -B out FETCH_HEAD; else git checkout -q --orphan out; git rm -rq --cached . >/dev/null 2>&1 || true; fi
           mkdir -p "$D"; cp out/* "$D"/ 2>/dev/null || true
           git add "$D"; git commit -qm "Library proof: film run $RUN ($TOPIC)" && git push -q origin out:claude/library-proof-out && echo "kept in $D"
