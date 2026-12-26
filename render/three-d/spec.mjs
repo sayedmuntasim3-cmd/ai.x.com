@@ -151,6 +151,11 @@ export function norm3d(id, d) {
     if (p.width !== undefined) out.width = range(p.width, `${name}.${pid}.width`, 0.001);
     if (p.depth !== undefined) out.depth = range(p.depth, `${name}.${pid}.depth`, 0.001);
     if (p.crest !== undefined) out.crest = range(p.crest, `${name}.${pid}.crest`, 0.1, 1);
+    if (p.threeWing !== undefined) {
+      if (p.threeWing !== true || shape !== "tower" || d.proportions === "measured" || !(out.width > 0 && out.depth > 0))
+        throw new Error(`3d ${name}.${pid}: three-wing plan requires a schematic tower with width and depth`);
+      out.threeWing = true;
+    }
     if (p.jag !== undefined) out.jag = Math.round(range(p.jag, `${name}.${pid}.jag`, 2, 14));
     if (p.label !== undefined) out.label = cap4(String(p.label));
     return out;
@@ -184,7 +189,7 @@ export function norm3d(id, d) {
   let elasticSway;
   if (d.elasticSway!==undefined) {
     const m=d.elasticSway, part=parts.find(p=>p.id===m?.part);
-    if (!part || part.shape!=="tower" || part.step!==0 || d.proportions==="measured" || ![ "X", "Y" ].includes(m.axis) || rigidMotion || failure)
+    if (!part || part.shape!=="tower" || part.threeWing || part.step!==0 || d.proportions==="measured" || ![ "X", "Y" ].includes(m.axis) || rigidMotion || failure)
       throw new Error("3d elastic sway: one visible schematic tower, no failure or lift");
     const at=range(m.at,"elastic sway start",0.15,0.75), peak=range(m.peak,"elastic sway peak",0.35,0.92), end=range(m.end,"elastic sway end",0.5,0.98);
     if (peak-at<0.08 || end-peak<0.08) throw new Error("3d elastic sway: ordered, distinct motion phases required");

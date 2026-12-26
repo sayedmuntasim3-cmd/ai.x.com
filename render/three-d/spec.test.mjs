@@ -492,3 +492,17 @@ test("elastic tower sway is illustrative and separate from structural failure", 
   assert.throws(()=>norm3d("tower-wind-sway",{...s,elasticSway:{...s.elasticSway,amplitude:1}}),/outside/);
   assert.throws(()=>norm3d("tower-wind-sway",{...s,elasticSway:{...s.elasticSway,part:"ground"}}),/elastic sway/);
 });
+
+test("tapered tower is one connected schematic plan rather than three isolated towers or wind claim", () => {
+  const s=threeDSpecFor("tapered-tower");
+  assert.equal(s.parts.length,1);
+  assert.equal(s.parts[0].threeWing,true);
+  assert.equal(s.parts[0].step,0);
+  assert.ok(s.parts[0].crest<1);
+  assert.equal(s.flows.length,0);
+  assert.equal(s.failure,null);
+  assert.equal(s.proportions,"schematic");
+  assert.throws(()=>norm3d("tapered-tower",{...s,proportions:"measured"}),/three-wing plan/);
+  assert.throws(()=>norm3d("tapered-tower",{...s,parts:[{...s.parts[0],shape:"box",size:[1,1,1]}]}),/three-wing plan/);
+  assert.throws(()=>norm3d("tapered-tower",{...s,elasticSway:{part:"body",axis:"X",at:.3,peak:.6,end:.9,amplitude:.05}}),/elastic sway/);
+});

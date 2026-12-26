@@ -467,10 +467,27 @@ def build_part(p, palette, surface_style=None):
         w = p.get("width", 1.2)
         d = p.get("depth", w)
         waist = p.get("crest", 0.55)
-        tw, td = w * waist, d * waist
-        v = [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, d / 2, 0), (-w / 2, d / 2, 0),
-             (-tw / 2, -td / 2, h), (tw / 2, -td / 2, h), (tw / 2, td / 2, h), (-tw / 2, td / 2, h)]
-        f = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+        if p.get("threeWing"):
+            # One closed, connected Y-plan prism, not three separate towers.
+            # Each wing joins the central triangular core at every elevation.
+            # The dimensions are qualitative; no structural or aerodynamic simulation.
+            plan = []
+            for i in range(3):
+                a = math.pi / 2 + i * 2 * math.pi / 3
+                for offset, r in ((-0.19, 1), (0.19, 1), (math.pi / 3, 0.36)):
+                    plan.append((w/2*r*math.cos(a+offset), d/2*r*math.sin(a+offset)))
+            v = [(x, y, 0) for x, y in plan] + [(x*waist, y*waist, h) for x, y in plan]
+            f = [(2,5,8), (11,14,17)]
+            for i in range(3):
+                a = i*3
+                wing = ((a-1)%9, a, a+1, a+2)
+                f.extend([wing, tuple(k+9 for k in wing)])
+            f.extend((i, (i+1)%9, (i+1)%9+9, i+9) for i in range(9))
+        else:
+            tw, td = w * waist, d * waist
+            v = [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, d / 2, 0), (-w / 2, d / 2, 0),
+                 (-tw / 2, -td / 2, h), (tw / 2, -td / 2, h), (tw / 2, td / 2, h), (-tw / 2, td / 2, h)]
+            f = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
         obj = mesh_object(p["id"], v, f)
         obj.location = (cx, cy, cz)
     elif shape == "dam":
@@ -501,6 +518,17 @@ def build_part(p, palette, surface_style=None):
         raise SystemExit(f"build_scene: unknown shape {shape}")
 
     assign(obj, mat)
+    if shape == "tower" and p.get("threeWing"):
+        # Mark the core on the top face using the same mesh (no disconnected cap).
+        core_mat = material("schematic-core", palette["orange"], rough=0.5)
+        obj.data.materials.append(core_mat)
+        wing_mat = material("schematic-wing", palette["cyan"], rough=0.5)
+        obj.data.materials.append(wing_mat)
+        for face in obj.data.polygons:
+            if set(face.vertices) == {11, 14, 17}:
+                face.material_index = 1
+            elif all(i >= 9 for i in face.vertices):
+                face.material_index = 2
     add_outline(obj, 0.012 if shape not in ("rod", "crack") else 0.008)
     obj["spec_id"] = p["id"]
     return obj

@@ -5142,120 +5142,74 @@
       "proportions": "schematic"
     },
     "tapered-tower": {
-      "title": "Three legs, tapering up",
+      "title": "Three wings, tapered tower",
       "steps": [
-        "Three-legged plan",
-        "Legs brace each other",
-        "The tower tapers",
-        "Wind loses its grip"
+        "Three connected wings",
+        "Tapers with height"
       ],
-      "source": "Schematic; the film's own source line",
+      "source": "Schematic; connected plan and changing width, not surveyed geometry",
       "parts": [
         {
-          "id": "legA",
+          "id": "body",
           "shape": "tower",
           "center": [
             0,
-            1.2,
+            0,
             0
           ],
-          "width": 1,
-          "depth": 2.4,
-          "height": 8,
-          "crest": 0.2,
-          "material": "cyan",
-          "step": 0,
-          "label": "Three legs"
-        },
-        {
-          "id": "legB",
-          "shape": "tower",
-          "center": [
-            1.05,
-            -0.6,
-            0
-          ],
-          "width": 2.2,
-          "depth": 1,
-          "height": 7,
-          "crest": 0.2,
-          "material": "cyan",
+          "width": 5.6,
+          "depth": 5.6,
+          "height": 8.8,
+          "crest": 0.32,
+          "threeWing": true,
+          "material": "steel",
           "step": 0
-        },
-        {
-          "id": "legC",
-          "shape": "tower",
-          "center": [
-            -1.05,
-            -0.6,
-            0
-          ],
-          "width": 2.2,
-          "depth": 1,
-          "height": 6,
-          "crest": 0.2,
-          "material": "cyan",
-          "step": 0
-        },
-        {
-          "id": "core",
-          "shape": "rod",
-          "from": [
-            0,
-            0,
-            0
-          ],
-          "to": [
-            0,
-            0,
-            8.6
-          ],
-          "radius": 0.35,
-          "material": "orange",
-          "step": 1
-        }
-      ],
-      "flows": [
-        {
-          "id": "wind",
-          "from": [
-            -7,
-            -1,
-            5
-          ],
-          "to": [
-            -1.5,
-            -1,
-            5
-          ],
-          "count": 20,
-          "radius": 0.05,
-          "material": "cyan",
-          "step": 3
         }
       ],
       "camera": {
-        "move": "orbit",
+        "move": "push",
         "from": [
-          9,
-          -11,
-          8
+          3,
+          -6,
+          21
         ],
         "to": [
-          6,
-          -7.5,
-          6
+          13,
+          -16,
+          10
         ],
         "target": [
           0,
           0,
-          4
+          4.4
         ],
-        "lens": 45,
-        "orbitDeg": 12
+        "lens": 30,
+        "orbitDeg": 0
       },
-      "labels": [],
-      "proportions": "schematic"
+      "labels": [
+        {
+          "text": "Central core",
+          "at": [
+            -1.65,
+            0.2,
+            9.0
+          ],
+          "step": 0,
+          "size": 0.3
+        },
+        {
+          "text": "Wider base",
+          "at": [
+            -2.8,
+            -4.8,
+            0.9
+          ],
+          "step": 1,
+          "size": 0.29
+        }
+      ],
+      "proportions": "schematic",
+      "ground": false
     },
     "facade-panels": {
       "title": "The outer skin",
