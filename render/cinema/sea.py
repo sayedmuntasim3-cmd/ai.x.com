@@ -18,13 +18,13 @@ import rig as R
 import water as W
 import deep as D
 import more
-from parts import Drops, Streaks, lit_mat, flicker, haze_all, fog_all, moon
+from parts import Drops, Streaks, Liquid, Puddle, wet_mat, lit_mat, flicker, haze_all, fog_all, moon
 
 
 # ---------------------------------------------------------------- the night at the rig
-def night_sea(lib, shot, sky=0.12):
+def night_sea(lib, shot, sky=0.12, rack=True):
     W.sky(os.path.join(lib, "qwantani_moonrise_puresky.hdr"), sky, shot.get("turn", 0), (0.55, 0.7, 1.0))
-    root, lamps = R.build()
+    root, lamps = R.build(rack=rack)
     sea = W.sea_mat()
     at = W.ocean(sea, wind=shot.get("wind", 8.0))
     R.lamp("SUN", (0, 0, 500), 0.12, (0.5, 0.65, 1.0), aim=(300, 200, 0))
@@ -62,18 +62,24 @@ def burning(sc, lib, shot):
 
 def blowout(sc, lib, shot):
     """On the drill floor at night: mud bursts from the well up through the derrick, then gas, then one spark."""
-    root, lamps, sea_at = night_sea(lib, shot, 0.10)
-    T_MUD, T_GAS, T_SPARK = 0.5, 2.1, 4.3
+    root, lamps, sea_at = night_sea(lib, shot, 0.10, rack=False)  # the racked pipe behind the burst reads as more streaks of mud
+    T_MUD, T_GAS, T_SPARK = 0.3, 2.1, 4.3
     base = 0
     mud = Plume((72, 72, 176), [36, 36, 3, 3.6], seed=2, buoy=0.0, weight=0.028, jet=(0.0, 0.0, 2.7), swirl=0.14, burn=0, cool=0.9, fade=0.985, soot=1.0, fuel=0.0, rough=0.55, start=int(T_MUD * FPS), grow=5, reach=60)
-    g_mud = Gas("mud", mud, {"d": smoke_mat("smoke-mud", colour=(0.30, 0.19, 0.10), thick=4.0, anis=0.0, low=0.05, grain=0.9, size=0.55)}, at=(0, 0, R.FLOOR - 0.6), cell=0.42)
+    g_mud = Gas("mud", mud, {"d": smoke_mat("smoke-mud", colour=(0.20, 0.12, 0.06), thick=1.1, anis=0.0, low=0.05, grain=0.9, size=0.55)}, at=(0, 0, R.FLOOR - 0.6), cell=0.42)
     gasp = Plume((112, 112, 112), [56, 56, 4, 9], seed=8, buoy=0.015, weight=0.0, jet=(0.0, 0.0, 1.5), swirl=0.42, burn=0, cool=0.99, fade=0.99, soot=0.7, fuel=0.0, rough=1.0, start=int(T_GAS * FPS), grow=10)
     g_gas = Gas("gas", gasp, {"d": smoke_mat("gas-white", colour=(0.82, 0.85, 0.88), thick=0.55, anis=0.3, low=0.03, grain=0.6, size=1.4)}, at=(0, 0, R.FLOOR - 1.0), cell=0.45)
-    boom = Plume((128, 128, 128), [[70, 54, 14, 12], [52, 68, 20, 9], [78, 74, 30, 8], [58, 50, 36, 7], [66, 66, 10, 13]], seed=21, buoy=0.06, weight=0.004, jet=(0.0, 0.0, 1.0), swirl=0.55, burn=0.11, cool=0.968, fade=0.997, soot=1.5, rough=1.0, start=int(T_SPARK * FPS), stop=int(T_SPARK * FPS) + 26, grow=2, expand=0.9)
-    g_boom = Gas("boom", boom, {"d": smoke_mat("smoke-boom", thick=0.9, low=0.08), "t": fire_mat("fire-boom", 2.4, low=0.15, high=2.1, grain=0.85, size=2.4)}, at=(0, 0, R.FLOOR - 4.0), cell=0.55)
-    mud_drop = lit_mat("mud-drop", (0.075, 0.045, 0.025), 0.25, 0.6)
-    drops = Drops(60000, None, 3); streaks = Streaks(drops, mud_drop, 0.03, "mud")
-    sparks = Drops(5000, None, 6); hot = Streaks(sparks, R.emit("spark", (1.0, 0.45, 0.08), 30.0), 0.022, "sparks")
+    boom = Plume((128, 128, 128), [[70, 54, 14, 12], [52, 68, 20, 9], [78, 74, 30, 8], [58, 50, 36, 7], [66, 66, 10, 13]], seed=21, buoy=0.06, weight=0.004, jet=(0.0, 0.0, 1.0), swirl=0.55, burn=0.11, cool=0.968, fade=0.997, soot=2.0, rough=1.0, start=int(T_SPARK * FPS), stop=int(T_SPARK * FPS) + 26, grow=2, expand=0.9)
+    g_boom = Gas("boom", boom, {"d": smoke_mat("smoke-boom", thick=0.8, low=0.08), "t": fire_mat("fire-boom", 2.6, low=0.2, high=2.7, grain=0.85, size=2.4)}, at=(0, 0, R.FLOOR - 4.0), cell=0.55)
+    mud_drop = wet_mat("mud-drop", (0.17, 0.085, 0.030))
+    mouth = (0, 0, R.FLOOR + 0.6)
+    gush_ = Liquid(mud_drop, mouth, T_MUD, [(900, 6.5, (0.0, 0.045), (19, 30), (0.60, 1.05), 1.5),   # the solid heart of the column
+                                            (700, 6.5, (0.02, 0.09), (16, 31), (0.22, 0.55), 1.7),  # its torn skin
+                                            (300, 6.5, (0.04, 0.17), (13, 29), (0.11, 0.28), 2.2),   # tongues peeling off it
+                                            (260, 6.5, (0.18, 0.7), (9, 20), (0.07, 0.17), 2.4)])    # gouts that rain down
+    pool = Puddle(mud_drop, (0, 0, R.FLOOR + 0.06))
+    drops = Drops(60000, None, 3); streaks = Streaks(drops, mud_drop, 0.075, "mud")
+    sparks = Drops(5000, None, 6); hot = Streaks(sparks, R.emit("spark", (1.0, 0.45, 0.08), 13.0), 0.022, "sparks")
     flash = R.lamp("POINT", (3.5, -5.5, R.FLOOR + 2.0), 0, (0.75, 0.85, 1.0), 0.15)
     bolt = R.Builder("bolt")
     spark_at = Vector((3.5, -5.5, R.FLOOR + 1.6))
@@ -95,21 +101,21 @@ def blowout(sc, lib, shot):
         sea_at(t)
         while state["i"] <= f:
             i = state["i"]; tt = i / FPS
-            if T_MUD < tt: drops.throw(1500 if tt < 4.3 else 500, (0, 0, R.FLOOR + 1.0), 0.35, min(34, 14 + (tt - T_MUD) * 22), 1.3 + (tt > 1.4) * 2.2, (0.012, 0.075))
-            if T_SPARK + 0.1 < tt < T_SPARK + 0.5: sparks.throw(260, (2.5, -4, R.FLOOR + 4), 2.0, 30, 14.0, (0.02, 0.06))
+            if T_MUD < tt: drops.throw(420, (0, 0, R.FLOOR + 1.0), 0.35, min(31, 14 + (tt - T_MUD) * 22), 2.5 + (tt > 1.4) * 2.5, (0.012, 0.03))
+            if T_SPARK + 0.1 < tt < T_SPARK + 0.5: sparks.throw(130, (2.5, -4, R.FLOOR + 4), 2.0, 30, 14.0, (0.02, 0.06))
             drops.fly(1 / FPS, R.FLOOR - 0.4); sparks.fly(1 / FPS, R.FLOOR - 0.4); state["i"] += 1
         mud.to(base + f); gasp.to(base + f); boom.to(base + f); g_mud.show(); g_gas.show(); g_boom.show()
-        streaks.show(); hot.show()
+        streaks.show(); hot.show(); gush_.show(t); pool.show(t - T_MUD - 0.5)
         lit = T_SPARK - 0.12 <= t < T_SPARK + 0.09 or T_SPARK - 0.3 <= t < T_SPARK - 0.24
         for o in bolt: o.hide_render = not lit
         flash.data.energy = 9000 if lit else 0
         heat = flicker(boom)
         jit = 1 + 0.12 * math.sin(t * 29.0) + 0.08 * math.sin(t * 47.0 + 1)
-        burst = 1 + 4.0 * math.exp(-max(0, t - T_SPARK - 0.15) * 6) * (t > T_SPARK)
+        burst = 1 + 1.5 * math.exp(-max(0, t - T_SPARK - 0.15) * 6) * (t > T_SPARK)
         for l, e in zip(glow, (0.9, 0.7, 0.6)): l.data.energy = heat * e * jit * burst
         flash.data.energy += 0
         head.data.energy = 2600 if t < T_SPARK + 0.25 else 300  # the blast puts the floor lamp out
-        sc.view_settings.exposure = shot.get("exposure", 0) + (0.5 * math.exp(-(t - T_SPARK - 0.15) * 7) if t > T_SPARK + 0.15 else 0.0)
+        sc.view_settings.exposure = shot.get("exposure", 0) + (0.15 * math.exp(-(t - T_SPARK - 0.15) * 7) if t > T_SPARK + 0.15 else 0.0)
     haze_all((0.006, 0.008, 0.013), 2200, skip=("spark",))
     return alive
 

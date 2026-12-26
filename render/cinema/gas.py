@@ -63,7 +63,7 @@ class Gas:
             img, cols, rows = _atlas(f"{name}-{key}", nx, ny, nz)
             me = bpy.data.meshes.new(f"{name}-{key}"); o = bpy.data.objects.new(f"{name}-{key}", me)
             bpy.context.scene.collection.objects.link(o)
-            o.location = at; o.rotation_euler = turn
+            o.location = [a + 0.31 * cell * len(self.parts) for a in at]; o.rotation_euler = turn  # coincident volumes leave a seam
             o.modifiers.new("gas", "NODES").node_group = _tree(f"{name}-{key}", img, (nx, ny, nz), size, cols, rows, mat)
             self.parts.append((key, img, cols, rows, o))
 

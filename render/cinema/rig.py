@@ -116,7 +116,7 @@ def lamp(kind, at, power, colour, size=1.0, aim=None, parent=None, spread=None):
 SODIUM, WHITE = (1.0, 0.62, 0.28), (0.82, 0.90, 1.0)
 
 
-def build(night=True, lit=True):
+def build(night=True, lit=True, rack=True):
     """The whole rig under one empty, which may list and sink. Returns (root, lamps)."""
     rng = np.random.default_rng(5)
     root = bpy.data.objects.new("rig", None); bpy.context.scene.collection.objects.link(root)
@@ -193,7 +193,7 @@ def build(night=True, lit=True):
     for x in (-1.0, 1.0): b.tube(steel, (x, 0, DERRICK_TOP), (x, 0, 63), 0.09, 4)
     b.box(yellow, (-1.9, -1.2, 59), (1.9, 1.2, 63)); b.box(steel, (-1.0, -0.8, 54), (1.0, 0.8, 59))  # travelling block and top drive
     b.tube(pipe, (0, 0, FLOOR), (0, 0, 54), 0.16, 10)
-    for x in np.arange(5.4, 7.6, 0.55):  # pipe stands racked in the derrick
+    for x in np.arange(5.4, 7.6, 0.55) if rack else ():  # pipe stands racked in the derrick
         for y in np.arange(-4.0, 4.1, 0.55): b.tube(pipe, (x * 0.95, y, FLOOR), (x * 0.74, y * 0.82, 70.0), 0.085, 4)
     for z in np.arange(FLOOR + 6, DERRICK_TOP - 4, 8.0):
         half = 9.0 - 5.8 * (z - FLOOR) / (DERRICK_TOP - FLOOR)
