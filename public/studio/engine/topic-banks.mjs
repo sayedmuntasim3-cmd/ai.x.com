@@ -7,6 +7,7 @@
 // bank first (film-media.mjs `mediaProviders` puts this provider at the front), matching each
 // sentence by the names, years and places it says, then by the clip score the rerank pass adds.
 
+import { bankCaption } from "./bank-captions.mjs";
 import { isQuranText, wantsIllustration } from "./owner-library.mjs";
 import { TOPIC_CLIPS } from "./topic-clips.mjs";
 
@@ -174,6 +175,14 @@ export const BANK_TOPICS = Object.freeze([
       ["dwh-clip-day-column", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056312/DOD_101056312.mp4", "https://www.dvidshub.net/video/315073", "2010", 69, 8.7, "Smoke column over the Deepwater Horizon, a ship passing", "A column of black smoke stands over the Deepwater Horizon rig as a supply ship passes, 21 April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
       ["dwh-clip-day-flames", "https://d34w7g4gy10iej.cloudfront.net/video/1312/DOD_101056312/DOD_101056312.mp4", "https://www.dvidshub.net/video/315073", "2010", 78, 12, "Flames inside the smoke of the Deepwater Horizon fire", "Flames show through the smoke of the Deepwater Horizon rig as the fire goes on, 21 April 2010.", "Courtesy video, U.S. Coast Guard Heartland, via DVIDS"],
     ],
+    // At most so many pictures of one kind of after-the-fact work (25 Dec: about 42 of 48 looked at showed the clean-up).
+    // [words in the title or caption, most]. Hand-picked pictures always stay.
+    crowds: [
+      ["\\bboom\\b|beach|tar ?ball|clean.?up|decontamin|shoreline", 30],
+      ["\\bbirds?\\b|pelican|turtle|wildlife|dolphin", 12],
+      ["air (quality|sampl|monitor)|water (test|sampl)|sediment", 6],
+      ["town hall|briefing|press conference|\\bvisits?\\b", 8],
+    ],
     // The investigation's own drawings (U.S. Chemical Safety Board, a federal agency), one region of a page each, looked at one by one (25 Dec):
     // most lines of this film speak of a part of the well or the blowout preventer that no camera saw. [id, pdf, page, [x, y, w, h] of the page, title, caption]
     figures: [
@@ -191,6 +200,9 @@ export const BANK_TOPICS = Object.freeze([
       ["dwh-csb-wires", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 37, [0.13, 0.42, 0.75, 0.21], "A miswired solenoid valve", "CSB photograph and drawing of the miswired solenoid valve from a control pod: a critical valve wired wrong.", ["miswired", "miswiring"]],
       ["dwh-csb-shear", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 43, [0.2, 0.115, 0.62, 0.45], "The blind shear ram and the off-center drill pipe", "CSB drawing of the blind shear ram blades: they cut a centered drill pipe and seal the well, but miss a buckled pipe.", ["shear ram", "shear rams", "blades"]],
       ["dwh-csb-buckle", "https://www.csb.gov/assets/1/7/vol_2_final_version.pdf", 45, [0.11, 0.065, 0.8, 0.45], "How pressure bent the drill pipe", "CSB drawing of pipe buckling: a large difference between the pressure inside and outside bends the drill pipe.", ["bent", "buckled", "buckling", "differences in pressure"]],
+      ["dwh-jit-shoe", "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/dwhfinal.pdf", 41, [0.12, 0.105, 0.73, 0.56], "The bottom of the Macondo well", "Joint investigation drawing of the bottom of the Macondo well: the shoe track, the float collar and the oil and gas sands.", ["shoe track", "float collar", "bottom of the well"], "BOEMRE and U.S. Coast Guard joint"],
+      ["dwh-jit-flow-seal", "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/dwhfinal.pdf", 66, [0.32, 0.5, 0.36, 0.31], "Gas rising outside the casing", "Joint investigation drawing of one possible path: gas flowing up outside the casing and through the seal at the wellhead.", ["outside of the pipe", "outside the casing", "annulus"], "BOEMRE and U.S. Coast Guard joint"],
+      ["dwh-jit-flow-shoe", "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/dwhfinal.pdf", 71, [0.32, 0.41, 0.36, 0.303], "Gas rising up inside the casing", "Joint investigation drawing of the path the panel found likely: gas entering at the bottom and rising up inside the casing.", ["inside the casing", "up the casing", "up the well", "hydrocarbons"], "BOEMRE and U.S. Coast Guard joint"],
     ],
     picks: [
       // Quiet pictures without a person in view, each looked at (25 Dec): a line that names somebody may not show strangers
@@ -231,6 +243,31 @@ export const BANK_TOPICS = Object.freeze([
       ["dwh-medevac", "https://upload.wikimedia.org/wikipedia/commons/d/d9/US_Coast_Guard_HH-60_medevac_Deepwater_Horizon_rig.jpg", "https://commons.wikimedia.org/wiki/File:US_Coast_Guard_HH-60_medevac_Deepwater_Horizon_rig.jpg", "2010", null, "Medics run to the rescue helicopter with Deepwater Horizon survivors", "Emergency medical technicians rush a gurney to a rescue helicopter bringing survivors of the Deepwater Horizon to New Orleans, April 2010.", "U.S. Coast Guard, Tom Atkeson"],
       ["dwh-top-kill", "https://upload.wikimedia.org/wikipedia/commons/c/c3/Q4000-Discoverer-Enterprise.jpg", "https://commons.wikimedia.org/wiki/File:Q4000-Discoverer-Enterprise.jpg", "2010", null, "Q4000 over the damaged blowout preventer", "The Q4000 holds position over the damaged Deepwater Horizon blowout preventer during the failed top kill, near the drillship Discoverer Enterprise, May 2010.", "U.S. Coast Guard, Patrick Kelley"],
       ["dwh-relief-rig", "https://upload.wikimedia.org/wikipedia/commons/8/8b/Development-driller-3.jpg", "https://commons.wikimedia.org/wiki/File:Development-driller-3.jpg", "2010", null, "Relief well rig at the Deepwater Horizon site", "The rig Development Driller III, ready to drill a relief well at the Deepwater Horizon site, 18 May 2010.", "U.S. Coast Guard, Patrick Kelley"],
+      // US Coast Guard photographs on DVIDS, each page PUBLIC DOMAIN, each looked at (25 Dec): the preventer raised, the relief well
+      // rigs and the hearing. A ninth field is the words a line must say before the picture may stand under it.
+      ["dwh-cg-1098142", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1098142/2000w_q95.jpg", "https://www.dvidshub.net/image/1098142", "2010", [0, 0, 1, 1], "The blowout preventer raised from the sea floor", "The damaged Deepwater Horizon blowout preventer comes out of the sea beside the Q4000, 4 September 2010.", "U.S. Coast Guard", ["blowout preventer", "raised from the sea floor", "blind shear ram", "five-story machine"]],
+      ["dwh-cg-1098143", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1098143/2000w_q95.jpg", "https://www.dvidshub.net/image/1098143", "2010", [0, 0, 1, 1], "The blowout preventer leaving the water", "The damaged Deepwater Horizon blowout preventer is lifted out of the Gulf by the Q4000, 4 September 2010.", "U.S. Coast Guard", ["blowout preventer", "raised from the sea floor", "blind shear ram", "five-story machine"]],
+      ["dwh-cg-1098145", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1098145/2000w_q95.jpg", "https://www.dvidshub.net/image/1098145", "2010", [0, 0, 1, 1], "The damaged blowout preventer from above", "The damaged Deepwater Horizon blowout preventer and its cap, on board the Q4000, 4 September 2010.", "U.S. Coast Guard", ["blowout preventer", "raised from the sea floor", "blind shear ram", "five-story machine"]],
+      ["dwh-cg-1098147", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1098147/2000w_q95.jpg", "https://www.dvidshub.net/image/1098147", "2010", [0, 0, 1, 1], "The blowout preventer laid on the deck", "The recovered Deepwater Horizon blowout preventer lies on the deck of the Q4000 at night, 4 September 2010.", "U.S. Coast Guard", ["blowout preventer", "raised from the sea floor", "blind shear ram", "five-story machine"]],
+      ["dwh-cg-1095699", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095699/2000w_q95.jpg", "https://www.dvidshub.net/image/1095699", "2010", [0, 0, 1, 1], "A blowout preventer control panel on a relief well rig", "The controls of a blowout preventer on the relief well rig Development Driller III, May 2010.", "U.S. Coast Guard", ["disconnect button", "pushed the button", "lights on the panel"]],
+      ["dwh-cg-1098345", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1098345/2000w_q95.jpg", "https://www.dvidshub.net/image/1098345", "2010", [0, 0, 1, 1], "The driller's control room on a relief well rig", "Drillers watch the drill floor from the control room of Development Driller III, 18 September 2010.", "U.S. Coast Guard", ["drill shack"]],
+      ["dwh-cg-1098346", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1098346/2000w_q95.jpg", "https://www.dvidshub.net/image/1098346", "2010", [0, 0, 1, 1], "Roughnecks on the drilling floor of a relief well rig", "Roughnecks handle drill collar on the drilling floor of the relief well rig Development Driller III, 18 September 2010.", "U.S. Coast Guard", ["drill floor", "rig floor"]],
+      ["dwh-cg-1097637", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1097637/2000w_q95.jpg", "https://www.dvidshub.net/image/1097637", "2010", [0, 0, 1, 1], "Watching the pressure gauges during the static kill", "Crews watch pressure gauges on the Q4000 while mud is pumped into the Macondo well, 3 August 2010.", "U.S. Coast Guard", ["pressure gauge", "one gauge", "gauge said", "pump heavier mud"]],
+      ["dwh-cg-1095288", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095288/2000w_q95.jpg", "https://www.dvidshub.net/image/1095288", "2010", [0, 0, 1, 1], "The relief well rig Development Driller III at dusk", "The drilling rig Development Driller III, lights on, at the Deepwater Horizon site, 7 May 2010.", "U.S. Coast Guard"],
+      ["dwh-cg-1097394", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1097394/2000w_q95.jpg", "https://www.dvidshub.net/image/1097394", "2010", [0, 0, 1, 1], "A rig drilling the relief well", "Development Driller III drills the relief well at the Macondo site, 20 July 2010.", "U.S. Coast Guard"],
+      ["dwh-cg-1095697", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095697/2000w_q95.jpg", "https://www.dvidshub.net/image/1095697", "2010", [0, 0, 1, 1], "A drilling rig drilling a relief well, from the air", "Development Driller II drills a relief well in the Gulf of Mexico, 20 May 2010.", "U.S. Coast Guard"],
+      ["dwh-cg-1095659", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095659/2000w_q95.jpg", "https://www.dvidshub.net/image/1095659", "2010", [0, 0, 1, 1], "Rigs and ships over the Macondo well", "The relief well rig Development Driller III and other vessels at the Deepwater Horizon site, 18 May 2010.", "U.S. Coast Guard"],
+      ["dwh-cg-1096999", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1096999/2000w_q95.jpg", "https://www.dvidshub.net/image/1096999", "2010", [0, 0, 1, 1], "A drill ship at the Deepwater Horizon site", "The drill ship Discoverer Clear Leader prepares for drilling work at the spill site, 2010.", "U.S. Coast Guard"],
+      ["dwh-cg-1097634", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1097634/2000w_q95.jpg", "https://www.dvidshub.net/image/1097634", "2010", [0, 0, 1, 1], "Crews at the valves and hoses of the static kill", "Crews manage valves on the Q4000 as mud is pumped down to the Macondo well, 3 August 2010.", "U.S. Coast Guard"],
+      ["dwh-cg-1097635", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1097635/2000w_q95.jpg", "https://www.dvidshub.net/image/1097635", "2010", [0, 0, 1, 1], "A robot's camera view of the lines on the sea floor", "A monitor on the Q4000 shows the lines feeding mud to the cap on the well, seen by an underwater robot, 3 August 2010.", "U.S. Coast Guard"],
+      ["dwh-cg-1095504", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095504/2000w_q95.jpg", "https://www.dvidshub.net/image/1095504", "2010", [0, 0, 1, 1], "Robot camera screens showing the containment chamber", "Screens aboard Viking Poseidon show the small containment dome being lowered toward the well, May 2010.", "U.S. Coast Guard", ["containment dome", "robots"]],
+      ["dwh-cg-1095366", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095366/2000w_q95.jpg", "https://www.dvidshub.net/image/1095366", "2010", [0, 0, 1, 1], "A containment dome being built on the quay", "Workers build a containment chamber for the leaking well at Port Fourchon, Louisiana, 10 May 2010.", "U.S. Coast Guard", ["containment dome"]],
+      ["dwh-cg-1095905", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095905/2000w_q95.jpg", "https://www.dvidshub.net/image/1095905", "2010", [0, 0, 1, 1], "Christopher Pleasant sworn in at the Deepwater Horizon hearing", "Christopher Pleasant, subsea supervisor on the rig, is sworn in before the joint investigation, 28 May 2010.", "U.S. Coast Guard", ["pleasant"]],
+      ["dwh-cg-1095929", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095929/2000w_q95.jpg", "https://www.dvidshub.net/image/1095929", "2010", [0, 0, 1, 1], "Miles Ezell sworn in at the Deepwater Horizon hearing", "Miles (Randy) Ezell, senior toolpusher on the rig, is sworn in before the joint investigation, 28 May 2010.", "U.S. Coast Guard", ["ezell"]],
+      ["dwh-cg-1097368", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1097368/2000w_q95.jpg", "https://www.dvidshub.net/image/1097368", "2010", [0, 0, 1, 1], "Mike Williams testifies at the Deepwater Horizon hearing", "Mike Williams, chief electronics technician on the rig, testifies before the joint investigation, July 2010.", "U.S. Coast Guard", ["mike williams"]],
+      ["dwh-cg-1097274", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1097274/2000w_q95.jpg", "https://www.dvidshub.net/image/1097274", "2010", [0, 0, 1, 1], "Stephen Bertone testifies at the Deepwater Horizon hearing", "Stephen Bertone, chief engineer of the rig, testifies before the joint investigation, 19 July 2010.", "U.S. Coast Guard", ["bertone"]],
+      ["dwh-cg-1097970", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1097970/2000w_q95.jpg", "https://www.dvidshub.net/image/1097970", "2010", [0, 0, 1, 1], "Daun Winslow testifies at the Deepwater Horizon hearing", "Daun Winslow, a visiting Transocean manager, testifies before the joint investigation, 23 August 2010.", "U.S. Coast Guard", ["winslow"]],
+      ["dwh-cg-1095879", "https://d1ldvf68ux039x.cloudfront.net/thumbs/photos/1312/1095879/2000w_q95.jpg", "https://www.dvidshub.net/image/1095879", "2010", [0, 0, 1, 1], "Captain Curt Kuchta testifies at the Deepwater Horizon hearing", "Curt Kuchta, master of the Deepwater Horizon, testifies before the joint investigation, 27 May 2010.", "U.S. Coast Guard", ["captain of deepwater horizon"]],
       ["dwh-night-flares", "https://upload.wikimedia.org/wikipedia/commons/8/87/Q4000_and_Discoverer_Enterprise_flares.jpg", "https://commons.wikimedia.org/wiki/File:Q4000_and_Discoverer_Enterprise_flares.jpg", "2010", null, "Gas flares at night over the Deepwater Horizon well", "The Q4000 and the Discoverer Enterprise burn off gas at night at the Deepwater Horizon site, 8 July 2010.", "U.S. Coast Guard, Matthew Belson"],
       ["dwh-hearing", "https://upload.wikimedia.org/wikipedia/commons/3/3b/Mark_Hafle%2C_with_BP%2C_testifying_in_Kenner%2C_La.%2C_May_28%2C_2010_regarding_Deepwater_Horizon_oil_spill.jpg", "https://commons.wikimedia.org/wiki/File:Mark_Hafle%2C_with_BP%2C_testifying_in_Kenner%2C_La.%2C_May_28%2C_2010_regarding_Deepwater_Horizon_oil_spill.jpg", "2010", null, "Oath at the Deepwater Horizon hearing", "Mark Hafle of BP is sworn in at the Deepwater Horizon joint investigation hearing in Kenner, Louisiana, 28 May 2010.", "U.S. Department of Defense"],
       ["dwh-capping-gear", "https://upload.wikimedia.org/wikipedia/commons/a/ad/Figure_2-_Subsea_Well_Containment_Response_Equipment_%287045774079%29.jpg", "https://commons.wikimedia.org/wiki/File:Figure_2-_Subsea_Well_Containment_Response_Equipment_%287045774079%29.jpg", "2012", null, "How a capping stack closes a deep well", "Diagram of the subsea well containment equipment built after the Deepwater Horizon: capping stack, riser and dispersant lines.", "U.S. Government Accountability Office"],
@@ -692,8 +729,8 @@ const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype
  */
 const NOT_THE_EVENT = /\b(?:anniversary|commemoration|observance|remembers|montage|collage)\b/i;
 
-/** Libraries of made-to-sell pictures and clips. */
-const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
+/** Libraries of made-to-sell pictures and clips. The one list: own-structure.mjs reads it from here. */
+export const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
 
 /**
  * Whether a bank asset is this topic's own picture. A topic whose name is shared by other things (a hotel chain, a
@@ -894,13 +931,23 @@ export function placeElsewhere(asset, topic) {
 }
 
 /**
+ * The topic's own moving pictures (the event's film, cut into moments), for the renderer beside the still ones (run/topic-clips.json).
+ * @param {any[]} assets @param {string} topicId @returns {any[]}
+ */
+export function bankClipList(assets, topicId) {
+  return (assets ?? []).filter((a) => a?.kind === "footage" && a?.aiGenerated !== true && a?.library !== "owner" && a?.licence !== "QUOTED" && isHandClip(a?.id) && Number(a?.durationSeconds) > 0 && bankLicenceSafe(a) && !placeElsewhere(a, topicId))
+    .map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) })).filter(({ r }) => r.mediaUrl && r.mediaType === "video")
+    .map(({ a, r }) => ({ url: r.mediaUrl, still: false, seconds: Number(a.durationSeconds), title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a.source ?? "") }));
+}
+
+/**
  * The topic's pictures as the renderer's fill list (run/topic-bank.json). `photo` marks a real photograph of the event (not a page or
  * figure scanned from an investigation report, source "report-archive"): the fill prefers photographs and opens the film on one.
  * @param {any[]} assets manifest assets, already filtered @param {string} topicId
  */
 export function bankFillList(assets, topicId, filmText = "") {
   const film = plain(filmText);
-  return (assets ?? []).filter(bankLicenceSafe).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
+  return (assets ?? []).filter((a) => bankLicenceSafe(a) && !bankCaption(a)?.leaveOut).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
     .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
     .map(({ a, r }) => ({ elsewhere: placeElsewhere(a, topicId), a, r }))
     // A picture of another structure of the story is left out of a film that never names it, and stands last in one that does.
@@ -910,13 +957,17 @@ export function bankFillList(assets, topicId, filmText = "") {
 }
 
 /**
- * The words a line must say before a bank drawing may stand under it (a seed's `figures`), or nothing for any other picture.
+ * The words a line must say before a bank drawing or hand-picked picture may stand under it (a seed's `figures` or `picks`),
+ * or nothing for any other picture.
  * Chosen by likeness alone the blind shear ram stood under "he swam to a rescue boat, got a knife".
  * @param {string} topicId @param {unknown} sourceUrl @returns {string[] | undefined}
  */
 export function drawingSays(topicId, sourceUrl) {
-  const id = /[#&]figure=([^&]+)$/.exec(String(sourceUrl ?? ""))?.[1];
-  return id ? BANK_TOPICS.find((t) => t.id === topicId)?.figures?.find((/** @type {any[]} */ f) => f[0] === id)?.[6] : undefined;
+  const url = String(sourceUrl ?? "");
+  const id = /[#&]figure=([^&]+)$/.exec(url)?.[1];
+  const topic = BANK_TOPICS.find((t) => t.id === topicId);
+  if (id) return topic?.figures?.find((/** @type {any[]} */ f) => f[0] === id)?.[6];
+  return url ? topic?.picks?.find((/** @type {any[]} */ p) => p[2] === url)?.[8] : undefined;
 }
 
 /**
@@ -966,6 +1017,7 @@ export function bankLicence(asset) {
  * @param {any} asset @param {{ topic: string, baseUrl?: string }} o
  */
 export function bankMediaResult(asset, o) {
+  const hand = bankCaption(asset);
   const topic = String(o.topic ?? asset?.topic ?? "");
   const baseUrl = o.baseUrl ?? DEFAULT_BANK_BASE_URL;
   const file = asset?.file ?? null;
@@ -975,10 +1027,10 @@ export function bankMediaResult(asset, o) {
     id: `topic-bank:${topic}:${asset?.id ?? file ?? href}`,
     source: "topic-bank",
     mediaType: mediaKindOf(asset),
-    title: asset?.title ?? asset?.caption ?? topic,
+    title: hand?.title ?? asset?.title ?? asset?.caption ?? topic,
     // The archive's own words about the picture ("side view of one of the collapsed walkways"): a NARA figure's title
     // is only "Figure 5.30 a", so the caption is what proves it is the event (bankTrusted).
-    caption: String(asset?.caption ?? "").slice(0, 400),
+    caption: String(hand?.title ?? asset?.caption ?? "").slice(0, 400),
     // The archive's own categories ("Hyatt Regency walkway collapse", a NARA series): provenance the eyes cannot see.
     categories: Array.isArray(asset?.categories) ? asset.categories.map(String).slice(0, 20) : [],
     previewUrl: thumb,
@@ -1093,7 +1145,9 @@ export function bankProvider(o = {}) {
         // A drawing with its own words is seated by them (bank-lines.mjs seatNamedDrawings), never by a search.
         .filter((/** @type {any} */ a) => !drawingSays(topic, a?.sourceUrl));
       if (!assets.length) return [];
-      return rankBankAssets(assets.filter(bankLicenceSafe), query, { kind, limit: o.limit ?? 24 })
+      // A hand caption (bank-captions.mjs) is what the picture is ranked by, and one marked left out is not offered.
+      const offered = assets.filter((a) => bankLicenceSafe(a) && !bankCaption(a)?.leaveOut).map((a) => { const t = bankCaption(a)?.title; return t ? { ...a, title: t, caption: t } : a; });
+      return rankBankAssets(offered, query, { kind, limit: o.limit ?? 24 })
         .filter((x) => x.relevance > 0)
         .map((x) => bankMediaResult(x.asset, { topic, baseUrl }));
     },

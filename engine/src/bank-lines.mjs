@@ -118,7 +118,7 @@ export function picturePlainCards(video, bank, o = {}) {
 const DRAWING_USES = 2;
 
 /**
- * The investigation's drawings sit on the lines that name their part (an entry's `says`), and nowhere else: no likeness score decides.
+ * The investigation's drawings and named witnesses sit on the lines that name their part (an entry's `says`), and nowhere else: no likeness score decides.
  * Takes a photograph or a card of plain words; a cold open, an event moment, the first 30 seconds and another drawing stay.
  * Changes `video` in place. @param {any[]} video @param {any[]} drawings bank entries with `says` @param {{ captions?: any[] }} [o]
  * @returns {{ id: string, url: string }[]}
@@ -140,7 +140,8 @@ export function seatNamedDrawings(video, drawings, o = {}) {
     const pick = found[0]?.e;
     if (!pick || rows.some((e) => e.url === v.url)) continue;
     for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "mechFill", "backdrop", "eyes", "relevance", "bankLine", "crop", "focus", "frame", "speed", "colour", "colourised", "detail", "punchIns"]) delete v[f];
-    Object.assign(v, { type: "clip", shotType: "document", url: pick.url, sourceIn: 0, still: true, motion: "push", held: false, smallDocument: true });
+    const drawn = /[#&]figure=/.test(String(pick.sourcePageUrl ?? ""));
+    Object.assign(v, { type: "clip", shotType: drawn ? "document" : "archival-photo", url: pick.url, sourceIn: 0, still: true, motion: "push", held: false, ...(drawn ? { smallDocument: true } : {}) });
     wearRecord(v, pick);
     if (!v.move) fillMove(v, moves);
     out.push({ id: String(v.id), url: pick.url });
