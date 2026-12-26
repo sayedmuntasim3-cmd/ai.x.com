@@ -2,6 +2,11 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, picture team: coloured photographs that came out pink
+
+- Teton film 752: the colour model painted bare rock pink and purple in 12 of its 90 coloured pictures, two of them in the first minute.
+- `colourise.py` now measures its own result: pink or purple over more than 10 % of the frame becomes the faint warm grey of stone. All 90 were looked at: exactly the 12 are caught, the other 78 are not touched.
+
 ## 26 Dec 2026, picture team: true film of the years before the St. Francis failure (PR #730)
 
 - Every clip of the bank was from after the failure, so lines about the city and the building got stock or the same photograph again.
