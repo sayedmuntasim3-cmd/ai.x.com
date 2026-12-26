@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, a film keeps its own opening when it already tells the event (branch `claude/opening-stands-alone`)
+
+- **Wrong:** films 728, 731, 751 opened on "The rig never let go.", film 750 on "A piece the size of an orange, they wrote": the cold-open teaser lifts a line from the middle that a new viewer cannot follow.
+- **Now:** when the recording itself names the event within its first 22 s (`engine/src/own-opening.mjs`), nothing is lifted in front of it. All five v5 scripts qualify. Slow recordings keep the teaser. Which line a teaser takes is PR #697's work, not touched.
+- **Unproven:** no film rendered with it yet; tested on the words of the scripts.
+
 ## 26 Dec 2026, picture team: no ants, no bear, no crane of today in an old story (PR #726)
 
 - St. Francis film 750 (pictures 4.6) showed 81 stock clips in 373 picture shots: a brown bear under "the water was muddy", ants under "concrete cracks", tower cranes under 1926.
