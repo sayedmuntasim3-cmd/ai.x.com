@@ -19,10 +19,13 @@ full: `{"place":"deepwater-horizon","size":"1600x900","samples":"24","step":"1",
 Locally: `python render/cinema/sea.py <spec> <folder with the two .hdr skies> <shot> <out> --frames 72:73 --size 960x540`.
 
 ## State
-- Done: the eight shots as stills (docs/missions/cinema-deepwater-stills/, items 1-4 and 7 of the list) and a 640x360 motion pass (run 51901922181).
-- Improved after the motion pass: thinning sea and mud planes (no hard bands), specks that stream past the lens, laminated rock, a grained oil sand.
-- Not done: moving clips and full render; negative pressure test (5) and cement at the bottom (6); not yet seen in a whole film.
-- The bank takes clips only from `main`: after a merge, run the workflow with `clipsRun` = the full render's run id.
+- Stills: docs/missions/cinema-deepwater-stills/ (the first round; the review's fixes to mud, fire, water, cut ground, reservoir and boat jets are in the code).
+- Final render at 1080p, 20 samples: run 51905414745 (burning, preventer, rams, sinking, oil) and run 51907664023 (blowout, mile, well).
+  The first of the two started before the seam fix for fire with smoke: look at burning and sinking for a flat bright stripe.
+- A second ask by the request file would cancel a running one; a `workflow_dispatch` on this branch with its own `shots` runs beside it.
+- Seated on the v5 script, whole and first 300 words alike: burning 0 s (opening), blowout 34, preventer 43, sinking 50, oil 60, mile 121; whole script also well 142, burning again 1078, rams 1270.
+- Not done: negative pressure test (5) and cement at the bottom (6), held until the clips are seen; not yet seen in a whole film.
+- The bank takes clips only from `main`: after a merge, run the workflow with `clipsRun` = each render's run id.
 
 ## Honest limits
 - The rig is built from the public class figures; its deck layout, cranes, boats and colours are generic.

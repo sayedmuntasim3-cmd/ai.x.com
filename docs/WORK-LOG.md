@@ -2,6 +2,10 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026: Deepwater Horizon gets its own 3D scenes (branch `claude/cinema-deepwater`)
+- Eight 6 s shots at sea in the Cinema 3D engine (`render/cinema/sea.py`), with our own fire, smoke, mud and oil: docs/missions/cinema-deepwater.md.
+- **Not proven:** not merged, not in the bank, not yet seen in a whole film.
+
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 
 - Teton film 752: the colour model painted bare rock pink and purple in 12 of its 90 coloured pictures, two of them in the first minute.
