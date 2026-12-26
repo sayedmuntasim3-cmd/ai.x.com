@@ -110,6 +110,12 @@ export function applyVisualPlan(video, plan, o = {}) {
     const gives = m.written && [last, last + 1].find((i) => ownCard(out[i]) && out[i].end > to - 0.05 && out[i].end - from <= PLAN.most);
     if (gives) { last = gives; to = out[last].end; }
     to = Math.min(to, out[last].end, gives ? from + PLAN.most : from + Math.max(7, seconds));
+    // A reconstruction never outstays its own length; what is left of the picture under it gets time to be seen, not a flash.
+    if (cinemaIn(m)) {
+      to = Math.min(to, from + seconds);
+      const rest = out[last].end - to;
+      if (rest > 0.01 && rest < PLAN.keep) to = Math.max(from + BESIDE.least, out[last].end - PLAN.keep);
+    }
     const taken = out.slice(first, last + 1);
     if (to - from < PLAN.least) { skip("too short"); continue; }
     // The film's title card is never covered: run 51599706635 drew "eleven people" over it, and the title came at 191 s.
