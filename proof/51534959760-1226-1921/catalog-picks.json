@@ -1,0 +1,271 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1QUiUL_zwoRnzhbu6Gww_oXqj2Y0UsweR&sz=w1920",
+  "still": true,
+  "title": "Oil rig drilling",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1QUiUL_zwoRnzhbu6Gww_oXqj2Y0UsweR/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.324,
+  "for": {
+   "id": "SC0029-1",
+   "start": 241.87,
+   "end": 246.03
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1yx7LmM7tfFoAsLEVUqM8MRT5YGnx_cB-&sz=w1920",
+  "still": true,
+  "title": "A submersible drilling rig is operating in the ocean, with workers on a platform and a large, complex structure extending into the water, while a large, cylindrical drill bit is actively drilling into the seabed, creating a cloud of sediment",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1yx7LmM7tfFoAsLEVUqM8MRT5YGnx_cB-/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.308,
+  "grade": 8.5,
+  "replaces": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Deepwater_Horizon_offshore_drilling_unit_on_fire.jpg/1920px-Deepwater_Horizon_offshore_drilling_unit_on_fire.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Deepwater_Horizon_offshore_drilling_unit_on_fire.jpg",
+  "replacesTitle": "Deepwater Horizon offshore drilling unit on fire",
+  "for": {
+   "id": "SC0001-2",
+   "start": 2.5,
+   "end": 3.79
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1NYAGPRFgPpQrPm4UaT0zbbbJRk3RLES8&sz=w1920",
+  "still": true,
+  "title": "A massive explosion erupts from a port facility, sending a towering plume of smoke and fire into the stormy night sky, with the fiery blast reflecting on the water below.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1NYAGPRFgPpQrPm4UaT0zbbbJRk3RLES8/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.285,
+  "grade": 7,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/7e989a245715e7ef.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Spilled_oil_from_Deepwater_Horizon_2010-04-22_2.jpg",
+  "replacesTitle": "Spilled oil from Deepwater Horizon 2010-04-22 2",
+  "for": {
+   "id": "SC0007-2",
+   "start": 50.24,
+   "end": 54.17
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1_FB9R-HBQwl_GdS34dUgstt_bGbcdEOv&sz=w1920",
+  "still": true,
+  "title": "A large, multi-level metal structure, likely a offshore oil rig or platform, is shown in the ocean at sunset, with workers on its platforms and the sun setting behind the horizon.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1_FB9R-HBQwl_GdS34dUgstt_bGbcdEOv/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.287,
+  "grade": 8.5,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/f17a0f730a8049d6.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Strands_of_oil_at_site_(5014731587).jpg",
+  "replacesTitle": "Strands of oil at site (5014731587)",
+  "for": {
+   "id": "SC0010-2",
+   "start": 78.238,
+   "end": 82.93
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1u2WRbYRTbcTrVt4AODixugtxy-JvpMUc&sz=w1920",
+  "still": true,
+  "title": "An underwater submersible vehicle, viewed from below, is suspended in the ocean, with its intricate internal structure visible through the water.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1u2WRbYRTbcTrVt4AODixugtxy-JvpMUc/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.343,
+  "grade": 8.5,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/f9a6afd9b9289156.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Baarataria_Bay_slick_(4930661834).jpg",
+  "replacesTitle": "Baarataria Bay slick (4930661834)",
+  "for": {
+   "id": "SC0018-2",
+   "start": 147.36,
+   "end": 151.81
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1ZPmYh8Oe03ls7_C6KZ_jxhLQMkoxq-DR&sz=w1920",
+  "still": true,
+  "title": "Two workers in safety gear are operating a large drilling rig on a platform over the ocean.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1ZPmYh8Oe03ls7_C6KZ_jxhLQMkoxq-DR/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.324,
+  "grade": 7.1,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/86dd8e3b39c6f297.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Terry_Adelsbach_(4930060113).jpg",
+  "replacesTitle": "Terry Adelsbach (4930060113)",
+  "for": {
+   "id": "SC0046-1",
+   "start": 360.08,
+   "end": 364.5
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=10fCnRiajtHFgTV4qmh_j5E3zcocTPiMG&sz=w1920",
+  "still": true,
+  "title": "Underwater, a diver in a yellow helmet is inspecting a large, cylindrical, man-made structure on the ocean floor, with another diver and equipment nearby.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/10fCnRiajtHFgTV4qmh_j5E3zcocTPiMG/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.289,
+  "grade": 8.5,
+  "replaces": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Oil-containment_boom_deployed_from_MV_Poppa_John_2010-05-03.jpg/1920px-Oil-containment_boom_deployed_from_MV_Poppa_John_2010-05-03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Oil-containment_boom_deployed_from_MV_Poppa_John_2010-05-03.jpg",
+  "replacesTitle": "Oil-containment boom deployed from MV Poppa John 2010-05-03",
+  "for": {
+   "id": "SC0049-1",
+   "start": 380.6,
+   "end": 385.25
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1rIoioDERBqK6YZqADGzXZnHc4hO9_y9R&sz=w1920",
+  "still": true,
+  "title": "A group of workers in orange safety suits operate a large, complex drilling rig on an oil platform, with water splashing from the machine as they work.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1rIoioDERBqK6YZqADGzXZnHc4hO9_y9R/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.302,
+  "grade": 7,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/4bfe98603935f3a4.jpg",
+  "replacesPage": "https://images.nasa.gov/details-iss024e009404",
+  "replacesTitle": "Earth Observations",
+  "for": {
+   "id": "SC0053-3",
+   "start": 418.907,
+   "end": 422.96
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1IIvQo-eIZPlkzd0y6GRx9YHWEekKp8ii&sz=w1920",
+  "still": true,
+  "title": "A team of workers in orange and yellow safety gear are operating on a large offshore drilling rig, with a massive vertical drilling column and a complex machinery system in the center, while the ocean and other rigs are visible in the background.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1IIvQo-eIZPlkzd0y6GRx9YHWEekKp8ii/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.328,
+  "grade": 7.8,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/29cf5fcec460c8e4.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:August_7,_Shrimp_boats_near_Leeville,_La_outfitted_with_oil_boom_(4901457180).jpg",
+  "replacesTitle": "August 7, Shrimp boats near Leeville, La outfitted with oil boom (4901457180)",
+  "for": {
+   "id": "SC0120-1",
+   "start": 934.24,
+   "end": 936.925
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1XqwzujWflPI9PyfgcfLBENQyNzqDqd6f&sz=w1920",
+  "still": true,
+  "title": "A large, rusted industrial tank emits thick, dark smoke into a cloudy sky.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1XqwzujWflPI9PyfgcfLBENQyNzqDqd6f/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.315,
+  "grade": 7.2,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/5b557810c139abae.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:August_7,_Nature_and_Industry_in_the_Gulf_(4900856779).jpg",
+  "replacesTitle": "August 7, Nature and Industry in the Gulf (4900856779)",
+  "for": {
+   "id": "SC0175-3",
+   "start": 1352.307,
+   "end": 1353.868
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=12RZdoLF9_GTH8Z8JxMojznIfqWTYA6Zc&sz=w1920",
+  "still": true,
+  "title": "Two scuba divers are exploring a dark, underwater ruin, using a flashlight to examine the textured, deteriorating wall.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/12RZdoLF9_GTH8Z8JxMojznIfqWTYA6Zc/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.303,
+  "grade": 8.5,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/402cd5eb858e7f0a.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:August_7,_Oil_collected_into_plastic_bags_is_put_into_containers_for_landfill_disposal_(4900859855).jpg",
+  "replacesTitle": "August 7, Oil collected into plastic bags is put into containers for landfill disposal (4900859855)",
+  "for": {
+   "id": "SC0192-1",
+   "start": 1473.695,
+   "end": 1478.088
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1Z5f8UwSOR5htzKg8Vk58A85tvnduQUuk&sz=w1920",
+  "still": true,
+  "title": "An underwater submersible vehicle is exploring a large, rusted, cylindrical structure, likely a decommissioned offshore oil rig, with marine life and debris growing on its surface.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Z5f8UwSOR5htzKg8Vk58A85tvnduQUuk/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.301,
+  "grade": 8.5,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/454c6c23670e73bc.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Defense.gov_photo_essay_100505-G-4590R-001.jpg",
+  "replacesTitle": "Defense.gov photo essay 100505-G-4590R-001",
+  "for": {
+   "id": "SC0192-2",
+   "start": 1478.088,
+   "end": 1482.48
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1w0jhPdCAZwZb5TyXFpVO7jFN96dWW7lo&sz=w1920",
+  "still": true,
+  "title": "A group of workers on a large offshore oil rig platform stands on a metal structure in the ocean during a sunset.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1w0jhPdCAZwZb5TyXFpVO7jFN96dWW7lo/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.317,
+  "grade": 8.5,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/d195b2ada6e65954.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:US_Navy_100429-N-6141B-003_In_an_undated_file_photo,_a_rapid-deployment_skimmer_system_conducts_oil_spill_response_training.jpg",
+  "replacesTitle": "US Navy 100429-N-6141B-003 In an undated file photo, a rapid-deployment skimmer system conducts oil spill response training",
+  "for": {
+   "id": "SC0208-3",
+   "start": 1610.59,
+   "end": 1613.33
+  }
+ }
+]
