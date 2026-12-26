@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, better thumbnails for every film (branch `claude/adoring-hopper-fn9f79`)
+- **Found:** the archive held far better pictures than the films wore. Pale skies were cut off as a scan's edge, so the standing block of St. Francis lost its head; a brown print of the whole dam outranked the wreck.
+- **Done:** both fixed; the failed thing stays whole; old scans are cleaner; a drawn part in a window for Teton, St. Francis, Old River and Johnstown; death counts last. Details: `docs/research/THUMBNAIL-STYLE.md` section 13.
+- **Seen:** nine thumbnails redrawn from the real pictures of films 750, 752 and 724, side by side with the old ones.
+- **Not proven:** no new film has made them by itself yet, Old River's window was not drawn on a real picture, and clicks are known only after YouTube's own test.
+
 ## 26 Dec 2026, the last opening rules kept by all five v5 scripts (branch `claude/adoring-hopper-fn9f79`)
 - **Done:** Old River names Perry Gustin at 0:26 (was 5:12). The longest lecture in the first two minutes is 15 s or less in every script (was 24, 16, 25, 22 and 15 s). The test in `local/script-check.test.mjs` now holds both.
 - **Not proven:** no film has these openings yet; viewers' numbers exist only after an upload.
