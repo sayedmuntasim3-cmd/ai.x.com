@@ -1,0 +1,61 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1bZWPBgWRiOLYmTyIA5EfNX-YHfmdhCiD&sz=w1920",
+  "still": true,
+  "title": "Rusted waterfalls",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1bZWPBgWRiOLYmTyIA5EfNX-YHfmdhCiD/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.269,
+  "for": {
+   "id": "SC0023-3",
+   "start": 204.593,
+   "end": 208.13
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=11BJqIBBHaKwj06SFjiZNRImccDnI2Vup&sz=w1920",
+  "still": true,
+  "title": "A construction crew is working on a slope, using a drilling rig and concrete forms to build a foundation for a structure.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/11BJqIBBHaKwj06SFjiZNRImccDnI2Vup/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.356,
+  "grade": 8.4,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/teton-dam/files/2c87665dd7d69175.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:2096_Teton_Flood_(6860052062).jpg",
+  "replacesTitle": "Teton flood: people inspecting broken concrete in a washed-out field",
+  "for": {
+   "id": "SC0027-2",
+   "start": 231.327,
+   "end": 234.993
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1izDiRT_FjQy0D_aYCfiSG8SmwjDPNNcB&sz=w1920",
+  "still": true,
+  "title": "A powerful, muddy waterfall cascades down a steep, rocky canyon, with the turbulent water flowing rapidly through a deep, rugged valley.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1izDiRT_FjQy0D_aYCfiSG8SmwjDPNNcB/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.308,
+  "grade": 7.1,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/teton-dam/files/30db3dd367ea0db7.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:2105_Teton_Flood_(6860054802).jpg",
+  "replacesTitle": "Rock wall of the Teton canyon",
+  "for": {
+   "id": "SC0111-2",
+   "start": 881.245,
+   "end": 884.45
+  }
+ }
+]
