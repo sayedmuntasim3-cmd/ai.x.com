@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026: Deepwater film 761 (run 51879659143, code of #733): 8.68 / 8.13 (film 728: 8.64 / 8.07), not Ready
+
+- Both faults #733 is for are gone: longest still 6.77 s -> under 6 s, frozen stretches 1 -> 0. Motion 6 -> 7.7 (88% of the film moves, 90% wanted), hook 8.8, pictures 4.5 -> 5.6 (203 distinct of 270), grade 7.
+- Animation fell 8.2 -> 6 on one card: the map SC0015-2 was read as "nothing drawn" (0.39% of it differs). Looked at: the map is there, with its square and its name; open sea has little detail. The measure is not changed here.
+- The opening's "empty", "tilted" and "28% filled" findings (SC0001-2) are real night footage of the burning rig, not an empty picture.
+
 ## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
 Dials only for real readings; box/step cards replaced by pictures with at most two timed labels (8 sets a film); no figure twice in a row; at most 5 number cards. Dam and well drawings got ground, water and a moving consequence.
 Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
