@@ -22,6 +22,8 @@ const MECHANISM_SAID = /** @type {Record<string, RegExp>} */ ({
   "uplift": /\b(uplift|lifts? the base|(water )?pressure (under|beneath) the)\b/i,
   "overtopping": /\bovertopp?\w*|\b(water|river|flood)\b[^.]{0,40}\bover the top\b/i,
   "piping-tunnel": /\b(internal erosion|seep\w*)\b|\bpiping\b/i,
+  // designFor has already checked the action and structure for both sections.
+  "shield-tbm": /\bconveyor\b/i,
   "pier-scour": /\bscour\w*\b/i,
   "rebar-corrosion": /\b(rebar|reinforc\w+)\b[^.]{0,60}\b(rust\w*|corro\w*)|\b(rust\w*|corro\w*)\b[^.]{0,60}\b(rebar|reinforc\w+)\b/i,
   "gusset-plate": /\bgusset\b/i,
@@ -98,7 +100,8 @@ export function explainWeakShots(video, o = {}) {
       const ok = g && ALLOWED.has(g.template)
         && (g.template !== "callout" || honestNumber(line, g.data))
         && (g.template !== "datestamp" || (WHOLE.test(line) && String(g.data.label ?? "").split(" ").length >= 2 && !/^(in|on)\b/i.test(String(g.data.label))))
-        && (g.template !== "mechanism" || Boolean(preset && MECHANISM_SAID[preset]?.test(line)))
+        && (g.template !== "mechanism" || Boolean(preset && MECHANISM_SAID[preset]?.test(line)
+          && !/\b(no|never|not|without|if|might|could|would|ruled out|risk of|failed to)\b|n['’]t\b|\?/i.test(line)))
         && !crowded(g.template, v.start)
         && (!preset || ((shown[`mech:${preset}`] ?? []).length < EXPLAIN.mechPerPreset && (shown[`mech:${preset}`] ?? []).every((t) => Math.abs(t - v.start) >= EXPLAIN.mechGap)));
       if (ok) {

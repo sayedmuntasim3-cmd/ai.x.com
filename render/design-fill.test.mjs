@@ -129,3 +129,36 @@ test("drawingSubject: the topic's seed names the kind; a tower on a bridge does 
   assert.equal(drawingSubject(null, "The oil rig. The drilling rig. A blowout. The drill pipe. The wellhead gave way."), "oil well");
   assert.equal(mechanismPresetFor("The weight of that column of mud pushes back against the rock.", { topic: "oil well" }), null);
 });
+
+test("bridge and tunnel sections follow the structure, action and explicit exclusions", async () => {
+  const { planAnimations } = await import("./graphics/animation-plan.mjs");
+  for (const [structure, topic, line, preset, verb] of [
+    ["rail-bridge", "Rail bridge", "The current scoured around the bridge pier.", "pier-scour", "scoured"],
+    ["metro-tunnel", "Metro tunnel", "A conveyor carried spoil back from the TBM cutterhead.", "shield-tbm", "carried"],
+  ]) {
+    assert.equal(designFor(line, topic, { structure })?.preset, preset);
+    for (const other of ["concrete", "earth-dam", "tower", structure === "rail-bridge" ? "tunnel" : "bridge"])
+      assert.equal(designFor(line, topic, { structure: other })?.preset, undefined);
+    assert.equal(designFor(line, topic, { structure, never: [preset] })?.preset, undefined);
+    const words = line.split(" ").map((text,i) => ({ text, start: 42+i*.3 }));
+    const plan = (extra = {}) => {
+      const video = [{ id:"a", type:"clip", still:true, held:true, timed:true, start:40, end:46, url:"u", filmTopic:topic, ...extra }];
+      planAnimations({ video, captions:[{ start:40, end:46, text:line, words }], structure });
+      return /** @type {any} */ (video[0]).graphic;
+    };
+    assert.equal(plan()?.preset, preset);
+    assert.equal(plan()?.data.actionAt, Number(words.find(w=>w.text===verb)?.start)-40);
+    assert.equal(plan({ owner:true }), undefined);
+  }
+});
+
+test("shield conveyor carries evenly spaced spoil toward the finished lining as the face advances", async () => {
+  const { sectionFrame } = await import("./graphics/sections.mjs");
+  const grains = (t) => [...sectionFrame("shield", t, t).split('stroke-width="2"/>').pop().matchAll(/cx="([^"]+)"/g)].map(m=>Number(m[1])).sort((a,b)=>a-b);
+  for (const t of [0, 1.5, 2, 3.9]) {
+    const xs = grains(t);
+    assert.ok(xs.length > 23);
+    assert.ok(xs.slice(1).every((x,i)=>Math.abs(x-xs[i]-3)<1e-6));
+    assert.ok(grains(t+.05).some(x=>Math.abs(xs[10]-x-.65)<1e-6));
+  }
+});
