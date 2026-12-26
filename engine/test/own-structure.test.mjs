@@ -114,7 +114,7 @@ test("a view from space does not stand under a line about an old story, except w
   const captions = [said("In 1925 Los Angeles was growing and in 1926 the dam was finished.", 0), said("Today the canyon is empty.", 10)];
   const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ sourceTitle) => ({ id, type: "clip", still: true, url: `https://x/${id}.jpg`, start, end: start + 4, sourceTitle });
   const video = [shot("A", 0, "Los Angeles, satellite image"), shot("B", 0, "Los Angeles street, 1925"), shot("C", 10, "San Francisquito Canyon, satellite image")];
-  assert.deepEqual(viewsOfToday(video, captions).map((x) => x.v.id), ["A", "F"]);
+  assert.deepEqual(viewsOfToday(video, captions).map((x) => x.v.id), ["A"]);
   assert.deepEqual(viewsOfToday(video, [said("In 1976 the dam failed.", 0)]), []);
 });
 
@@ -123,7 +123,7 @@ test("the clean-up does not stand under the years when the rig still worked, and
   const captions = [say("Every day of drilling cost the company a fortune.", 100), say("Crude reached the beaches within days.", 110), say("Then the rig exploded in the night.", 200), say("The trial went on for years.", 900)];
   const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ sourceTitle) => ({ id, type: "clip", still: true, url: `https://x/${id}.jpg`, start, end: start + 3, sourceTitle });
   const video = [shot("A", 100, "Deepwater-sealing-cap"), shot("F", 104, "Gas flares at night over the well"), shot("B", 110, "Oiled beach"), shot("C", 900, "Boom at work")];
-  assert.deepEqual(responseEarly(video, captions).map((x) => x.v.id), ["A"]);
+  assert.deepEqual(responseEarly(video, captions).map((x) => x.v.id), ["A", "F"]);
   assert.equal(strangerStock("oil tanker, ship, vessel, ocean, sea", "senior managers had flown out to the rig", 2010), "subject");
   assert.equal(strangerStock("oil tanker, ship, vessel, ocean, sea", "ships waited in the harbor", 2010), null);
 });
