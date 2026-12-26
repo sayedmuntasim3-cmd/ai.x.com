@@ -52,6 +52,20 @@ const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|brea
  * a queen's speech at the opening ("10 DEAD" stood on it). */
 const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|toy|lego|medals?|medallion|medagli\w*|coins?|stamps?|banknote|expo \d{4}|pavilion|souvenir|book cover|poster|mural|plans? (?:for|of)|statue|profile of|handbook|speech|queen|president|(?:prime )?minister|portrait|ceremony|unveiling|inauguration|remembers?|memorial|commemorat\w*|celebrat\w*)\b/i;
 
+/**
+ * The picture's title and, beside it, the name its archive filed it under. The topic banks give a picture a plain title of our own, and the
+ * rules here read titles: "Two ships on deep blue water" hid "Gulf of Mexico Oil Spill (82)" and wore "HIDDEN FAULT"
+ * (run 51879659143); "A flare against the sunset sky" hides "Flaring Operation". Pure.
+ * @param {{ title?: string, page?: string }} m
+ */
+export function realName(m) {
+  const title = String(m.title ?? "");
+  let file = /\/wiki\/File:([^?#]+)/i.exec(String(m.page ?? ""))?.[1] ?? "";
+  try { file = decodeURIComponent(file); } catch { /* an odd address keeps its signs */ }
+  file = file.replace(/\.[a-z]{3,4}$/i, "").replace(/_/g, " ").trim();
+  return !file || title.toLowerCase().includes(file.toLowerCase()) ? title : `${title} ${file}`.trim();
+}
+
 /** From here on the eyes (render/moments/look.py) call a picture drawn or printed, not photographed; see docs/WORK-LOG.md, 25 Dec. */
 const DRAWN = 0.4;
 
@@ -64,8 +78,8 @@ const DRAWN = 0.4;
  */
 export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
-  const kind = pictureKind({ title: m.title });
-  if (kind !== "photo" || Number(m.drawn) >= DRAWN || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(inThePicture(m.title)))) return -1;
+  const name = realName(m);
+  if (pictureKind({ title: name }) !== "photo" || Number(m.drawn) >= DRAWN || ON_PURPOSE.test(name) || STANDS_FOR_IT.test(name) || (DAYS_AFTER.test(name) && !IT_ITSELF.test(inThePicture(m.title)))) return -1;
   // A photograph under 640 px is a smear at thumbnail size (Teton film 704, "A CRACK" from 350 px): a large one goes first.
   // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
   // Not on a frame of small old film: its outline is as soft as the rest (Teton film 684: "A CRACK" on a 480-line frame beat a sharp photograph).
@@ -74,7 +88,7 @@ export function thumbRank(m) {
   // A yellowed print is no colour photograph: St. Francis film 750 put the whole, unbroken dam first for the brown of its paper (11.2).
   const grey = Number(m.colour) < 14;
   // The larger that one thing stands, the better it reads on a phone: the crisp block and its wreck lost to a grey hillside.
-  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + (grey ? 0 : 0.4 * up(m.colour, 45)) + 0.3 * up(m.contrast, 60) + (one ? 0.5 + 0.4 * up(m.cutout.share, 0.08) : 0) - (SPILL.test(String(m.title ?? "")) && !IT_BURNS.test(inThePicture(m.title)) ? 1.2 : 0) + (SHOWS_IT.test(inThePicture(m.title)) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (grey ? 0.75 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.cutout && Number(m.cutout.sure) < 0.1 ? 0.2 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + (grey ? 0 : 0.4 * up(m.colour, 45)) + 0.3 * up(m.contrast, 60) + (one ? 0.5 + 0.4 * up(m.cutout.share, 0.08) : 0) - (SPILL.test(name) && !IT_BURNS.test(inThePicture(m.title)) ? 1.2 : 0) + (SHOWS_IT.test(inThePicture(m.title)) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (grey ? 0.75 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.cutout && Number(m.cutout.sure) < 0.1 ? 0.2 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
 }
 
 /** Another work of the same story: the aqueduct that the St. Francis Dam fed is not the dam. */
@@ -88,12 +102,12 @@ const NOT_YET = /\b(?:before|prior to) (?:the |its |it )?(?:\d{4} )?(?:collaps\w
  * grass, photographed in 2006, three times over: it is in colour, and the photographs of March 1928 are not. In a film about a
  * failure, a picture whose title or date says it was made ten years later comes after those of its own time, and so does
  * another work of the same story. Never refused: Old River has only later ones. Pure.
- * @param {{ title?: string, date?: string, colour?: number }} m @param {{ topic: string, year?: number | null, disaster?: boolean }} o
+ * @param {{ title?: string, page?: string, date?: string, colour?: number }} m @param {{ topic: string, year?: number | null, disaster?: boolean }} o
  * @returns {number} what to take off the picture's rank
  */
 export function offTheHour(m, o) {
   if (!o.disaster) return 0;
-  const title = String(m.title ?? "");
+  const title = realName(m);
   // The date of an old grey print is often the day it was scanned; a colour picture's date is its own.
   const years = (`${Number(m.colour) >= 9 ? m.date ?? "" : ""} ${title}`.match(/\b(?:1[89]\d\d|20\d\d)\b/g) ?? []).map(Number);
   const other = OTHER_WORK.exec(title)?.[0];

@@ -267,6 +267,8 @@ Next film (51779704511, with that rule): the third thumbnail was a labelled diag
 from 0.4 on it is no thumbnail. Over 174 real candidates of 24 runs: drawings and printed pages 0.49-0.99, photographs 0.33 at most (a captioned Tacoma print), nearly all under 0.05.
 A count of the dead on a calm picture of today ("22,000 DEAD" on a modern freighter, "10 DEAD" on a cooling plant) is no longer made: in a film about a work that stands it needs a black and white picture or a title that
 shows harm (`deadBelong`). A picture no line may stand on takes no place, so Panama still gets three, all of the canal being built. Redrawn and looked at: Panama, Channel Tunnel, Hoover; Deepwater, Morandi and Surfside keep theirs.
+Full film 51879659143 (with the drawn rule, no diagram this time): 8.68, or 8.13 without the four counted tens, not Ready. Its third thumbnail, "HIDDEN FAULT" on two calm ships, passed because our bank's plain title hid the
+archive's name "Gulf of Mexico Oil Spill (82)". The thumbnail rules now read both (`realName`): of 225 real candidates only that one and a hidden "Flaring Operation" change. Redrawn: three of the real fire.
 
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 
