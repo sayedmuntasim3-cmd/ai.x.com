@@ -26,8 +26,8 @@ A 3.5-minute Deepwater video **made with ChatGPT, not here**. What it did wrong:
 same as deleting and can be undone.
 
 ## Open, in order
-1. **The hook in the finished film.** The scripts and `local/script-check.mjs` follow the rules since 25 Dec (question inside 20 s in all five v5
-   scripts; Old River still names no person before 5:12, and lectures of 16-25 s remain near 1:15-2:00). The film's own critic does not yet: one question inside 20 s, no 15 s of explanation without a person, a danger or a clock. The
+1. **The hook in the finished film.** The scripts and `local/script-check.mjs` follow the rules since 25 Dec (26 Dec, all five v5 scripts: question
+   inside 20 s, a named person inside 60 s, no lecture over 15 s in the first two minutes). The film's own critic does not yet: one question inside 20 s, no 15 s of explanation without a person, a danger or a clock. The
    session of #697 owns `opening-hook.mjs`; after it merges, measure "seconds to the first question" and "longest lecture" in `story-brief` or the critic.
 2. **The next film with a NEW opening** is still to be made and looked at. Film 751 (run 51835145964, old opening) was looked at on 26 Dec: one
    thumbnail stood on a clean-up ship, fixed in `inThePicture()` of `render/thumb-pop.mjs`; the release gate refused the film for its pictures (5.8/10).

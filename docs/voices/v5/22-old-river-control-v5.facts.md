@@ -65,3 +65,4 @@ Not opened: DTIC ADA076220 (search result only), ADA142221 (refused automated re
 | In 1839 the logjam was set on fire | S1, S4 | sources differ (the brochure says only that the state began to dislodge it) |
 
 Opening re-ordered on 25 Dec 2026 by `docs/research/YOUTUBE-RULES.md` section 4: the stakes and one question inside 20 seconds. It uses only facts of this table.
+On 26 Dec Gustin (S5) moved into the first minute, and the towns' flood and New Orleans' water (S2, S7) into the second.
