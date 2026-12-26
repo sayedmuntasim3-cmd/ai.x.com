@@ -16,6 +16,15 @@ const HVD_CREDIT = "Boulder Dam, U.S. Bureau of Reclamation film, Prelinger Arch
 // `elsewhere`: another structure than the topic's own. The clip never gets the topic's name in its record (scripts/build-bank.mjs clipAssets).
 const HVD = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "U.S. Bureau of Reclamation film", elsewhere: "Hoover Dam" });
 
+// The years before the failure. `keep`: the middle share of the frame that is cut out, where the scan shows the film's coloured edge.
+// `place`: filmed elsewhere than the topic's own site, so the record carries neither its name nor its place.
+const FORD = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "Ford Motor Company film, U.S. National Archives", place: "Los Angeles, California" });
+const USDA = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "U.S. Department of Agriculture film", place: "Sierra Nevada, California", keep: 0.92 });
+const film = (/** @type {string} */ item, /** @type {string} */ year, /** @type {string} */ credit, /** @type {any} */ from) => (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`stf-clip-${id}`, `https://archive.org/download/${item}/${item}.mp4`, `https://archive.org/details/${item}`, year, at, seconds, title, caption, credit, from];
+const la16 = film("fc-fc-10", "1916", "Ford Motor Company film, 1916, U.S. National Archives", FORD);
+const la20 = film("fc-fc-100", "1920", "Ford Motor Company film, 1920, U.S. National Archives", FORD);
+const sierra = film("33-193", "1922", "Crops and Kilowatts, U.S. Department of Agriculture, 1922", USDA);
+
 const TET_FILE = "https://archive.org/download/one-saturday-morning-1976-teton-dam-disaster/One%20Saturday%20Morning%20%281976%20Teton%20Dam%20disaster%29.mp4";
 const TET_PAGE = "https://archive.org/details/one-saturday-morning-1976-teton-dam-disaster";
 const TET_CREDIT = "One Saturday Morning, Utah Power & Light Company film; added footage Time/Life, KUTV, KSL, KID";
@@ -96,6 +105,21 @@ export const TOPIC_CLIPS = Object.freeze({
     stf("brush", 406.6, 4.8, "Uprooted trees and brush left by the flood", "Uprooted trees and brush cover a field after the St. Francis Dam flood, 1928."),
     stf("bridge-deck", 437.2, 8.6, "The torn deck of a river bridge, 1928", "The camera follows the torn deck of a bridge and a tree trunk caught in its steel after the St. Francis Dam flood."),
     stf("serving", 482, 8, "Volunteers hand out food after the flood, 1928", "Volunteers hand plates of food to children and families after the St. Francis Dam flood."),
+    // 26 Dec: the city, concrete work and electric power of the time. None shows the dam, and no title says so.
+    la16("la-park", 191.8, 6, "People walk in a Los Angeles park, 1916", "A crowd walks through Central Park in downtown Los Angeles, in a film made by the Ford Motor Company in 1916."),
+    la16("la-fountain", 199, 8, "The fountain in Central Park, Los Angeles, 1916", "People sit by the fountain in Central Park in downtown Los Angeles, in a film made by the Ford Motor Company in 1916."),
+    la16("la-store", 208.5, 4.5, "Shops and cars in Los Angeles, 1916", "Cars pass a department store in Los Angeles in a film made by the Ford Motor Company in 1916."),
+    la16("la-tunnel", 324.5, 7.5, "Cars leave a Los Angeles tunnel, 1916", "Cars drive out of the double tunnel on Hill Street in Los Angeles in a film made by the Ford Motor Company in 1916."),
+    la20("la-gravel", 124.2, 5.4, "Sand and gravel for concrete, Los Angeles, 1920", "Heaps of sand and gravel wait for the concrete mixer on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-mixer", 131.8, 9, "A steam concrete mixer at work, Los Angeles, 1920", "A steam concrete mixer lifts its bucket on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-crew", 145.4, 5.8, "A crew at the concrete mixer, Los Angeles, 1920", "Workers and cement sacks beside a concrete mixer on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-pour", 153.4, 6, "Workers pour wet concrete from a pipe, 1920", "Workers guide a pipe that pours wet concrete on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-shovel", 162.8, 6.8, "A worker levels wet concrete with a shovel, 1920", "A worker levels wet concrete with a shovel on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-smooth", 188, 5.4, "A worker smooths fresh concrete, 1920", "A worker smooths fresh concrete by hand on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-finish", 197.4, 11, "A crew finishes wet concrete, 1920", "A crew pours and rolls wet concrete on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    sierra("generator", 405.2, 11, "Generators turn in a California power house, 1922", "Generators turn in a power house in the Sierra Nevada, in a film made by the U.S. Department of Agriculture in 1922."),
+    sierra("tailrace", 427, 9, "Water rushes out of a California power house, 1922", "Water rushes out from under a power house in the Sierra Nevada, in a film made by the U.S. Department of Agriculture in 1922."),
+    sierra("lines", 462.2, 12, "Power lines cross the California mountains, 1922", "Electric power lines cross the Sierra Nevada, in a film made by the U.S. Department of Agriculture in 1922."),
     hvd("bedrock", 330, 10, "Digging down to bedrock for Hoover Dam", "Shovels and trucks dig down to solid bedrock in the canyon for Hoover Dam, then called Boulder Dam, about 1933."),
     hvd("scalers", 124, 7, "High scalers clear loose rock at Hoover Dam", "Men on ropes clear loose rock from the canyon wall for Hoover Dam, then called Boulder Dam, about 1932."),
     hvd("buckets", 611, 7, "The first concrete for Hoover Dam goes down", "Buckets lower the first concrete to the bedrock of Hoover Dam, then called Boulder Dam, June 1933."),

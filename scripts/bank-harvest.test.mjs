@@ -619,6 +619,10 @@ test("a clip of another dam never carries the topic's name: it is offered only w
   assert.ok(other.length >= 6);
   for (const c of other) assert.ok(assetOnTopic(c, seed) && placeElsewhere(c, seed) === "Hoover Dam" && !JSON.stringify([c.categories, c.place, c.title, c.caption]).includes("Francis"), c.id);
   for (const c of clips.filter((x) => x.id.startsWith("stf-"))) assert.equal(placeElsewhere(c, seed), "", c.id);
+  // The city and the concrete work of the time: let in, and never filed as the dam or its canyon.
+  const time = clips.filter((c) => /National Archives|Department of Agriculture/.test(c.credit));
+  assert.ok(time.length >= 14);
+  for (const c of time) assert.ok(assetOnTopic(c, seed) && !/francis/i.test(JSON.stringify([c.categories, c.place, c.title, c.caption])) && !/\bdam\b/i.test(c.title), c.id);
 });
 
 test("one server that goes silent does not hold the bank: the work is given up and said", async () => {
