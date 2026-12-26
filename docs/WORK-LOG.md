@@ -2,6 +2,14 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, picture team: the investigators' own film of the blowout, and pictures matched to the script by hand
+
+- Deepwater film 751: in the first two minutes washing boots, a sealing cap, a boom and a tanker stood where the rig was still working. The bank held 72 moving moments, all of them of the fire or the clean-up.
+- 20 moments of "Deepwater Horizon Blowout Animation" (U.S. Chemical Safety Board, 2014, 1080p) join the bank: the rig at night, the drill bit, the mud, the blowout preventer closing, the pipe buckling, the explosion, the sinking. Every title says it is an animation. Its split screens hold other people's pictures and are not used.
+- New: `<script>.visuals.json` may carry `pictures`: a quoted line and the titles of the bank's pictures for it (`engine/src/planned-pictures.mjs`). It runs last. Deepwater v5 has 56 such lines.
+- `own-structure.mjs`: the clean-up does not stand under the part of the story before the failure, and a tanker is not "the sea".
+- Tried on the plan of film 751 (older script): 42 shots took their matched picture. No film has been made with it.
+
 ## 26 Dec 2026, picture team: no ants, no bear, no crane of today in an old story (PR #726)
 
 - St. Francis film 750 (pictures 4.6) showed 81 stock clips in 373 picture shots: a brown bear under "the water was muddy", ants under "concrete cracks", tower cranes under 1926.
