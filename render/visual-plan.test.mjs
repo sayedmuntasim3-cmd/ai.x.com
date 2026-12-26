@@ -351,3 +351,53 @@ test("a reconstruction stands beside a title or a drawing it would run into, ins
   assert.equal(applyVisualPlan([shot("x", 0, 20, { visualPlan: true }), shot("y", 20, 22), shot("z", 22, 40, { visualPlan: true })], { moments: [cinema("low", 21, 6)] }, { fps: 30 }).left[0].why, "another designed shot there");
 
 });
+
+test("a reconstruction keeps to its own length and leaves the picture under it time to be seen", () => {
+  const video = [{ id: "a", type: "clip", url: "a", start: 0, end: 10, frames: 300 }, { id: "b", type: "clip", url: "b", start: 10, end: 16.6, frames: 198 }, { id: "c", type: "clip", url: "c", start: 16.6, end: 30, frames: 402 }];
+  const r = applyVisualPlan(video, { moments: [{ at: 10, quote: "it broke", seconds: 6, graphic: { template: "mechanism", data: { title: "", steps: [""], cinema: { shot: "fall", url: "u", seconds: 6 } } } }] }, { fps: 30 });
+  const i = r.video.findIndex((v) => v.graphic?.data?.cinema), v = r.video[i], next = r.video[i + 1];
+  assert.ok(v.end - v.start <= 6 && v.end - v.start >= 4.5, `${v.end - v.start}`);
+  assert.ok(next.end - next.start >= 1.2 - 1e-6, `${next.end - next.start}`);
+  assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 900);
+});
+
+test("cinema cap survives the later sentence hold and the heard chronology reset", () => {
+  const shot = (id,start,end,extra={}) => ({id,type:"clip",url:id,start,end,frames:Math.round((end-start)*30),...extra});
+  const video = [shot("a",0,40),shot("b",40,48),shot("c",48,60)];
+  const m={at:40,quote:"event",seconds:8,graphic:{template:"mechanism",data:{steps:[""],cinema:{shot:"fall",url:"u",seconds:10,phaseStart:40,phaseEnd:46.5}}}};
+  const r=applyVisualPlan(video,{moments:[m]},{fps:30});
+  const after=stayToSentenceEnd(r.video,{fps:30,captions:[{words:[{text:"event",start:40,end:40.5},{text:"continued.",start:47.7,end:48}]}]});
+  assert.equal(r.placed.length,1);
+  assert.deepEqual(after.video.map(v=>[v.start,v.end]),[[0,40],[40,46],[46,48],[48,60]]);
+  assert.deepEqual(after.held,[]);
+  assert.equal(after.video.reduce((n,v)=>n+v.frames,0),1800);
+});
+
+test("a capped reconstruction neither absorbs a designed map nor rewinds the following source clip", () => {
+  const shot = (id,start,end,extra={}) => ({id,type:"clip",url:id,start,end,frames:Math.round((end-start)*30),...extra});
+  const map=shot("map",46.1,47.5,{type:"card",map:{lat:1}});
+  const video=[shot("a",0,40),shot("b",40,46.1,{sourceIn:3}),map,shot("c",47.5,60)];
+  const m={at:40,quote:"event",seconds:6,graphic:{template:"mechanism",data:{steps:[""],cinema:{shot:"fall",url:"u",seconds:10,phaseStart:40,phaseEnd:46.5}}}};
+  const r=applyVisualPlan(video,{moments:[m]},{fps:30});
+  assert.equal(r.placed.length,1,JSON.stringify(r.left));
+  const [a,cinema,tail,keptMap,c]=r.video;
+  assert.ok(Math.abs(cinema.end-44.9)<1e-7);
+  assert.ok(Math.abs(tail.end-tail.start-1.2)<1e-7);
+  assert.ok(Math.abs(tail.sourceIn-7.9)<1e-7);
+  assert.deepEqual(keptMap,map);
+  assert.deepEqual([a,c],[video[0],video[3]]);
+  assert.equal(r.video.reduce((n,v)=>n+v.frames,0),1800);
+});
+
+test("the intentional opening continues to a landed guarded cue rather than flashing stock", () => {
+  const clip=(id,start,end,extra={})=>({id,type:"clip",url:id,start,end,frames:Math.round(end*30)-Math.round(start*30),...extra});
+  const video=[clip("a",0,4.297),clip("b",4.297,5.675),clip("c",5.675,8.43),clip("d",8.43,10.78),clip("e",10.78,13.13),clip("f",13.13,20)];
+  const m=(shot,at,seconds,phaseStart,opens=false)=>({at,quote:opens?"(the opening)":"event",seconds,opens,graphic:{template:"mechanism",data:{steps:[""],cinema:{shot,url:"u",seconds:10,phaseStart,phaseEnd:20}}}});
+  const r=applyVisualPlan(video,{moments:[m("opening",0,4.87,0,true),m("low",4.87,6,4.87)]},{fps:30});
+  const [a,b]=r.video;
+  assert.equal(a.graphic.data.cinema.shot,"opening");
+  assert.equal(b.graphic.data.cinema.shot,"low");
+  assert.equal(a.end,b.start);
+  assert.ok(b.start>=4.87 && a.frames<=180);
+  assert.equal(r.video.reduce((sum,v)=>sum+v.frames,0),600);
+});

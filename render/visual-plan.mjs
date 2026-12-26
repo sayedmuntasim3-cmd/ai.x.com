@@ -4,6 +4,7 @@
 import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
+import { MOTION_TARGETS } from "../engine/src/film-motion.mjs";
 
 const HOOK_SECONDS = 30;
 export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8, keep: 1.2, match: 0.8, words: 8 });
@@ -137,7 +138,8 @@ export function applyVisualPlan(video, plan, o = {}) {
     const times = [...(shown[template] ?? []), from].sort((a,b)=>a-b);
     if (!cinemaIn(m) && times.some(a=>a<=from && from<a+LAW.templateWindow &&
         times.filter(t=>t>=a&&t<a+LAW.templateWindow).length>LAW.templateCount)) { skip("same drawing kind too often"); continue; }
-    const seconds = planSeconds(m, from, words);
+    const clipSeconds = Number(cinemaIn(m)?.seconds);
+    const seconds = cinemaIn(m) ? Math.min(planSeconds(m, from, words), MOTION_TARGETS.maxShotSeconds, Number.isFinite(clipSeconds) && clipSeconds > 0 ? clipSeconds : Infinity) : planSeconds(m, from, words);
     let to = Math.min(from + seconds, m.limit ?? Infinity);
     let last = first;
     while (last < out.length - 1 && out[last].end < to) last += 1;
@@ -147,6 +149,22 @@ export function applyVisualPlan(video, plan, o = {}) {
     const gives = m.written && [last, last + 1].find((i) => ownCard(out[i]) && out[i].end > to - 0.05 && out[i].end - from <= PLAN.most);
     if (gives) { last = gives; to = out[last].end; }
     to = Math.min(to, out[last].end, gives ? from + PLAN.most : from + Math.max(7, seconds));
+    // A reconstruction never outstays its own length; what is left of the picture under it gets time to be seen, not a flash.
+    if (cinemaIn(m)) {
+      to = Math.min(to, from + seconds, m.limit ?? Infinity);
+      // The cap may undo an earlier absorption of a number card or another shot.
+      // Recompute the last actually covered source shot before replacing any frames.
+      while (last > first && out[last].start >= to - 1e-7) last -= 1;
+      const rest = out[last].end - to;
+      if (rest > 0.01 && rest < PLAN.keep) {
+        const shorter = out[last].end - PLAN.keep;
+        // Preserve the minimum readable reconstruction when the source
+        // cut and its spoken cue make a full 1.2s tail impossible. Never
+        // extend beyond the cap merely to manufacture that tail.
+        to = Math.min(to, Math.max(from + BESIDE.least, shorter));
+        while (last > first && out[last].start >= to - 1e-7) last -= 1;
+      }
+    }
     // The narration has returned to an earlier event phase. Check the FINAL placed frame, including any overlap shift or absorption of a short tail.
     const phaseEnd = cinemaIn(m)?.phaseEnd;
     if (Number.isFinite(phaseStart) && Math.round(from * fps) / fps < phaseStart - 1e-7) { skip("before the spoken event cue"); continue; }
@@ -192,6 +210,25 @@ export function applyVisualPlan(video, plan, o = {}) {
     out.splice(first, last - first + 1, ...head.filter((v) => v.frames > 0), card, ...tail.filter((v) => v.frames > 0));
     if (!cinemaIn(m)) (shown[template] ??= []).push(from);
     placed.push({ quote: m.quote, at: from, id });
+  }
+  // If a guarded second reconstruction actually landed just after the
+  // intentional cold open, preserve that cue and eliminate the short stock
+  // flash between them by continuing the opening asset. Do not move the
+  // second reconstruction earlier, or extend the opening past native length,
+  // the motion ceiling, or its known chronology reset.
+  for (let i = 0; i + 2 < out.length; i += 1) {
+    const [opening, between, next] = out.slice(i, i + 3);
+    const c = cinemaIn(opening), n = cinemaIn(next);
+    const span = Math.round(next.start * fps) - Math.round(opening.start * fps);
+    const native = Number(c?.seconds);
+    if (!c || !n || opening.start !== 0 || opening.said !== "(the opening)" ||
+        !Number.isFinite(n.phaseStart) || between.type !== "clip" || isDesigned(between) ||
+        between.frames >= PLAN.keep * fps || between.frames <= 0 || between.transition ||
+        !Number.isFinite(native) || span > Math.floor(Math.min(native, MOTION_TARGETS.maxShotSeconds) * fps + 1e-7) ||
+        (Number.isFinite(c.phaseEnd) && Math.round(next.start * fps) / fps > c.phaseEnd)) continue;
+    opening.end = next.start;
+    opening.frames = span;
+    out.splice(i + 1, 1);
   }
   keepSceneCuts(video ?? [], out);
   return { video: out, placed: placed.sort((a, b) => a.at - b.at), left };
@@ -247,7 +284,7 @@ export function stayToSentenceEnd(video, o = {}) {
     // An explicitly heard action has an authored final slot. Holding this
     // card into a new sentence alters its action clock and can depict failure
     // during unrelated narration; leave the slot intact.
-    if (v.graphic?.data?.actionEvidence?.timing==="heard") continue;
+    if (v.graphic?.data?.actionEvidence?.timing==="heard" || cinemaIn(v)) continue;
     if (v.type !== "card" || v.coldOpen || v.chapterTitle || v.locked || !MOVES_TO_THE_END.has(v.graphic?.template) || inOpening(v, out)) continue;
     const s = sentences.find((x) => x.start < v.end && x.end > v.end);
     // The drawing's own sentence: it has been on it for 2 s, or for the whole sentence so far.

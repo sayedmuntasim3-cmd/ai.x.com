@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, film 751 looked at: a clean-up ship wore "1 BENT PIPE" (branch `claude/adoring-hopper-fn9f79`)
+- **Seen:** the new full Deepwater film (run 51835145964) put its drawn-part thumbnail on a ship skimming oil a month later. The agency's caption tells the explosion in its second sentence, and `thumbRank` read that as the picture.
+- **Done:** `inThePicture()` in `render/thumb-pop.mjs` reads only the first sentence, and nothing after "following / after / near the site of". Test in `render/moments.test.mjs`.
+- **Measured on the film's own 14 moments:** old code gives the ship, new code gives the burning rig in all three; only the ship's rank changed.
+- **The film itself:** scorecard 8.5, refused by the release gate. Pictures 5.8: 42 of 200 under the relevance floor, 67 refused by the eyes and still on screen, moving footage 17.5 % (want 25). That belongs to the picture owner.
+
 ## 25 Dec 2026, the morning the dam broke, filmed shot by shot (branch `claude/pensive-hawking-gogriu`)
 
 - **Measured on the owner's Teton film (run 51775456023):** 49% stills, 20% moving footage, 28% cards that hardly move (change per quarter second 0.3, footage 5.8). Three stretches of 76 to 99 s had no moving picture at all: 10:39 (the leak itself, the tensest minute), 23:32, 25:17.
@@ -841,3 +847,18 @@ hearings and the geologists. New scenes in `render/cinema/rooms.py` for exactly 
 night, 1930-1995), `radio` (transceiver and microphone), `witness` (the microphone, the empty bench behind), `cores` (drilled rock, whole to broken).
 A room whose first line is taken now stands on a later line that says the same. On the v5 scripts: Teton 10 rooms (was 5), Deepwater 3, St. Francis 3,
 Old River 1, Johnstown 0. Stills looked at; the clips are being filmed and are stored only after they are watched in motion.
+
+## 26 Dec 2026: Teton film 752 watched; a reconstruction stands 6 s at most
+Film 752 (run 51852643566, draft, 7.6/10, blocked; film 741 had the old opening): 3D 97 s (5.9 %), video 27 %, cards 27 %, stills 41 %. The opening on the
+breaking dam and the minute of the failure hold; no company name stands on the photographs (only the satellite map's licence line).
+Wrong and not from the 3D: 16:14 rowers and 16:17-16:23 a racing motorcycle beside a jet under the logs that hit the fuel tanks (relevance 0.20-0.21, while
+photographs of the flood at 0.26-0.28 stood among the spares); photographs turned pink and green by the colouriser (0:27, 0:42); 8 borrowed shots where 4 are
+allowed; "111,000 acres" twice in a row (1:18, 1:21). The picture work belongs to the picture session, which has been told.
+From the 3D: seven shots stood 7-8 s, over the film's own 6 s motion law. Now 6 s at most, and the picture after one gets at least 1.2 s. Replay on 752's plan
+with the first five rooms: 21 shots, 116 s, 32 s of the first minute.
+
+## 26 Dec 2026: 3D clock survives sentence holding (animation draft #723)
+Replay of the real 752 source (4407 heard words, 49136 frames): landed #740's cap is undone by the later sentence-hold pass in 15 cinema shots.
+The integrated draft preserves all 22 placed cinema shots and 45 authored graphics, zero cinema shots over 6 s after hold, no title loss or heard-phase violations.
+Opening extends only to the actually placed guarded 4.9 s cue, not before it; no stock flash. Full proof in animation10/teton-752-cap-integration-2026-12-26.md.
+56 targeted tests and strict typecheck passed; held pending CI and real whole-film quality. This is a source-plan replay, not a new complete render.

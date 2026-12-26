@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PLAN } from "../visual-plan.mjs";
 import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../../engine/src/topic-banks.mjs";
+import { MOTION_TARGETS } from "../../engine/src/film-motion.mjs";
 
 const DIR = fileURLToPath(new URL("../../engine/data/cinema/", import.meta.url));
 /** What a viewer reads in the corner: a reconstruction is never passed off as footage. */
@@ -20,6 +21,8 @@ export const cinemaLabel = (/** @type {any} */ c) => (c?.room ? ROOM_LABEL : c?.
 export const CINEMA_FROM = 3;
 /** The shortest time a reconstruction is on screen, seconds. */
 const LEAST = 4.5;
+/** The longest one stands: the film's own motion law (MOTION_TARGETS.maxShotSeconds). Film 752 held seven of them 7-8 s and one, the filling lake, was dull by the fifth. */
+const MOST = MOTION_TARGETS.maxShotSeconds;
 /** Where a place's clips live among the topic banks (worker/banks-api.mjs). */
 export const cinemaBank = (/** @type {string} */ place) => `cinema-${place}`;
 
@@ -89,7 +92,7 @@ export function cinemaMoments(place, manifest, captions, o) {
       if (!hits.length) continue;
       // A room whose first line is taken may stand on a later one (filmMoments); a place's shot belongs to its own line only.
       if (first) { first.others.push(...hits); continue; }
-      first = { ...hits[0], source: "cinema", seconds: Math.min(8, Number(clip.seconds)), graphic: graphicOf(shot, clip), ...(place.rooms ? { others: hits.slice(1) } : {}) };
+      first = { ...hits[0], source: "cinema", seconds: Math.min(MOST, Number(clip.seconds)), graphic: graphicOf(shot, clip), ...(place.rooms ? { others: hits.slice(1) } : {}) };
       moments.push(first);
       if (!place.rooms) break;
     }
@@ -154,7 +157,7 @@ export function filmMoments(cinema, captions) {
   const all = [...own];
   for (const m of cinemaMoments({ ...r.place, shots: fit }, r.manifest, captions, { url: (f) => r.base + f })) {
     const { others = [], ...room } = m, clip = r.manifest.clips[room.graphic.data.cinema.shot];
-    const seconds = Math.min(8, Number(clip.seconds));
+    const seconds = Math.min(MOST, Number(clip.seconds));
     const spot = [{ at: room.at, quote: room.quote }, ...others].find((x) => all.every((o) => x.at >= o.at + o.seconds + APART || x.at + seconds + APART <= o.at));
     if (spot && seconds >= LEAST) all.push({ ...room, ...spot, seconds });
   }
