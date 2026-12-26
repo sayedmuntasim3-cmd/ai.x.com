@@ -9,6 +9,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Teton film 752 had 123 stock clips, among them rowers, a racing motorcycle, an aquarium and toilet paper: a stock clip whose main subject the line does not name now leaves too, as does one the free eyes refused for its line.
 - At most four borrowed shots a film, counted once more at the end: 752 had eight, because the auto-fix took the same film straight from archive.org, where nothing marks it as borrowed.
 - On the finished plans (no film rendered with it yet): 750 stock 81 -> 30, moving pictures 23.9 -> 13.1 %; 752 stock 123 -> 65, borrowed 8 -> 4, moving 26.6 -> 14.1 %. The banks need more true moving film before this is merged.
+- A picture of the wreckage no longer stands under a line about the years before the failure, and a satellite view no longer stands in a story of before 1960 unless the line speaks of today.
+- Two finished films planned again (St. Francis 750 / Teton 752, old code to new): wreckage too early 41 to 18 / 40 to 12, stock 88 to 38 / 119 to 79. The price: moving footage 28.7 to 16.1 % / 25.1 to 15.9 %, distinct pictures 0.518 to 0.446 / 0.774 to 0.696, returns within 10 minutes 27 to 46 / 17 to 25. A later simulation with the last word fixes and the new St. Francis clips: too early 41 to 9 / 40 to 2, returns 25 to 28 / 13 to 14. More true film of the event is the cure, not stock.
+- Why wrong pictures still pass: in film 752 our own 2B eyes looked at 161 pictures, doubted 74 and only lowered them, and 241 bank pictures were trusted by their record without a look against the line. Tried on 6 known shots, the free Groq 27B model agreed with a person on all 6, one picture a question; six pictures on one sheet: only 1 of 3 wrong ones caught. Its free share is 100 questions a day.
 
 ## 25 Dec 2026, picture team: four finished branches joined (claude/pic-boss4-join)
 

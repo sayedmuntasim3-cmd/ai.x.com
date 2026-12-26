@@ -78,8 +78,51 @@ export function otherNames(narration, own) {
 }
 
 /** A picture of what the failure left. Under a line about the years before, it tells the viewer something false. */
-const AFTERMATH = /\b(?:wreck(?:ed|age)?|ruins?|remains?|flood(?:ed)?|debris|smashed|searchers?|rescue|relief camp|survivors|broken|fragments?|last standing|standing (?:block|section|cent(?:er|re))|washed out|torn|twisted|after(?: the)? (?:failure|collapse|disaster|flood)|what was left)\b/i;
+const AFTERMATH = /\b(?:wreck(?:ed|age)?|ruins?|remains?|flood(?:ed|waters?)?(?! (?:control|gates?))|debris|smashed|damaged|searchers?|rescue|relief camp|survivors|broken (?:timber|dam|bridge|houses?|concrete|deck|pieces?|end|face)|fragments?|last standing|still standing|sheared|standing (?:block|section|cent(?:er|re))|washed out|torn|twisted|breach(?:ed)?|after (?:the |its )?(?:failure|collapse|disaster|flood)|(?:what was|what is) left|carried (?:down|away)|tombstone)\b/i;
 const AFTER_LINE = /\b(?:flood\w*|wreck\w*|ruins?|collaps\w*|fail(?:ed|ure)|broke\w*|swept|carried|mud|buried|dead|died|bod(?:y|ies)|killed|victims?|search\w*|destr\w*|disaster|sweep|tore|gone|inquest|inquir\w*|investigat\w*|commission|jury|verdict|blame\w*)\b/i;
+/** A line told before the failure that still speaks of it ("it would be the second deadliest dam failure"). */
+const FORETOLD = /\b(?:flood(?:ed|waters?)|the flood|wreck\w*|ruins?|collaps\w*|failed|failure|disaster|swept|killed|died|deadliest|bod(?:y|ies)|destroy\w*|breach\w*)\b/i;
+/** The sentence in which the thing goes. */
+const GOES = /\b(?:dam|reservoir|bridge|span|rig|tower|levee|well|gas|wall|roof|building|tunnel)\b[^.?]{0,40}\b(?:failed|collapsed|gave way|let go|broke (?:through|apart|in two)|had broken|exploded|blew up|burst)\b/i;
+const NOT_YET = /\b(?:if|would|could|might|may|never|not|until|before)\b/i;
+/** The opening tells the end first; the story proper starts after it. */
+const OPENING = 90;
+
+/**
+ * When the thing fails in the story itself, after the opening has told it once; null for a film in which nothing is said to go.
+ * @param {any[]} captions @returns {number | null}
+ */
+export function failsAt(captions) {
+  const s = sentencesOf(captions ?? []);
+  const from = Math.max(OPENING, Number(s.at(-1)?.end ?? 0) * 0.15);
+  return s.find((x) => x.start >= from && GOES.test(x.text) && !NOT_YET.test(x.text))?.start ?? null;
+}
+
+/**
+ * The film's own pictures of the wreckage standing in the part of the story before the failure, under a line that does not speak of it
+ * (film 750: the broken dam while it is still being filled; film 752: the flood under a court case three years earlier).
+ * @param {any[]} video @param {any[]} captions @returns {{ v: any, line: string }[]}
+ */
+export function tooEarly(video, captions) {
+  const fails = failsAt(captions);
+  if (fails === null) return [];
+  return video.filter((v) => v?.type === "clip" && v.url && !v.owner && !v.locked && !isStock(v) && Number(v.start) >= OPENING && Number(v.end) <= fails && AFTERMATH.test(String(v.sourceTitle ?? "")))
+    .map((v) => ({ v, line: spokenOver(captions, Number(v.start), Number(v.end)) })).filter((x) => !FORETOLD.test(x.line));
+}
+
+/** A view from space: no such picture existed in the years of an old story. */
+const SPACE_VIEW = /\b(?:satellite|landsat|sentinel-?\d?|modis|aster|from space|iss\d+|international space station|earth observ\w+)\b/i;
+/**
+ * Today's view from space under a line about an old story (film 750: Los Angeles by satellite under "in the eighteen seventies, a small,
+ * dusty town"). @param {any[]} video @param {any[]} captions @returns {{ v: any, line: string }[]}
+ */
+export function viewsOfToday(video, captions) {
+  const decade = storyDecade(sentencesOf(captions ?? []).map((x) => x.text).join(" "));
+  if (decade === null || decade >= OLD_STORY) return [];
+  return video.filter((v) => v?.type === "clip" && v.url && !v.owner && !v.locked && SPACE_VIEW.test(`${v.sourceTitle ?? ""} ${String(v.sourcePageUrl ?? "").replace(/[_+]|%20/g, " ")}`))
+    .map((v) => ({ v, line: spokenOver(captions, Number(v.start), Number(v.end)) })).filter((x) => !TODAY.test(x.line));
+}
+
 /** May this picture stand under this line, as to before and after? @param {any} e @param {string} line */
 export const inItsTime = (e, line) => !AFTERMATH.test(String(e?.title ?? "")) || AFTER_LINE.test(line) || FLOOD_LINE.test(line);
 /** The flood and its days after, as a line tells it and as a picture is titled. */
@@ -201,7 +244,12 @@ export function keepStockOffOwn(video, o = {}) {
   });
   // With no bank there is nothing true to put there, and the film is left as it was.
   if (!own.length) return { found: 0, changed: [], left: [] };
-  const wrong = [...stockStructureShots(video, o.captions ?? []), ...overBorrowed(video, o.captions ?? [])].sort((a, b) => Number(a.v.start) - Number(b.v.start));
+  const fails = failsAt(o.captions ?? []);
+  const decade = storyDecade(sentencesOf(o.captions ?? []).map((x) => x.text).join(" ")), old = decade !== null && decade < OLD_STORY;
+  /** Before the failure only a line that speaks of it may show what it left; later, a line on what came after. */
+  const timely = (/** @type {any} */ v, /** @type {any} */ e, /** @type {string} */ line) => (fails !== null && Number(v.start) >= OPENING && Number(v.end) <= fails ? !AFTERMATH.test(String(e?.title ?? "")) || FORETOLD.test(line) : inItsTime(e, line));
+  const seen = new Set();
+  const wrong = [...stockStructureShots(video, o.captions ?? []), ...overBorrowed(video, o.captions ?? []), ...tooEarly(video, o.captions ?? []), ...viewsOfToday(video, o.captions ?? [])].filter((x) => !seen.has(x.v) && seen.add(x.v)).sort((a, b) => Number(a.v.start) - Number(b.v.start));
   const said = sentencesOf(o.captions ?? []).map((x) => x.text).join(" ");
   const built = filmStructure(said)?.family.record ?? /\bdam\b/i;
   const by = new Map(own.map((e) => [urlOf(e), e]));
@@ -209,7 +257,7 @@ export function keepStockOffOwn(video, o = {}) {
   const near = (/** @type {any} */ v, /** @type {string} */ url, /** @type {number} */ window) => video.some((x) => x !== v && x.url === url && Number(x.start) < Number(v.end) + window && Number(x.end) > Number(v.start) - window);
   const uses = (/** @type {string} */ url) => showingsOf(video, url);
   // A true picture a fourth time, or a minute later, is still better than another dam; never more often or sooner than that.
-  const free = (/** @type {any} */ v, /** @type {any} */ e, /** @type {string} */ line) => e && inItsTime(e, line) && uses(urlOf(e)) < NAMES_LIMIT.showings && !near(v, urlOf(e), NO_REPEAT_SECONDS) && offeredTo(e, "");
+  const free = (/** @type {any} */ v, /** @type {any} */ e, /** @type {string} */ line) => e && timely(v, e, line) && !(old && SPACE_VIEW.test(String(e.title ?? "")) && !TODAY.test(line)) && uses(urlOf(e)) < NAMES_LIMIT.showings && !near(v, urlOf(e), NO_REPEAT_SECONDS) && offeredTo(e, "");
   /** 0 within the aim, 1 allowed. */
   const late = (/** @type {any} */ v, /** @type {any} */ e) => Number(uses(urlOf(e)) >= BEST.showings || near(v, urlOf(e), BEST.apart));
   /** @type {{ id: string, from: string, to: string, by: any }[]} */ const changed = [];
@@ -223,10 +271,14 @@ export function keepStockOffOwn(video, o = {}) {
     changed.push({ id: String(v.id), from, to: urlOf(e), by: how });
   };
   const moving = (o.clips ?? []).filter((e) => urlOf(e) && !isBorrowedShot(e) && !o.bad?.has(urlOf(e)) && !o.refuse?.(urlOf(e)) && (!o.accept || o.accept(e)));
+  /** How many of the films say a word: one that a quarter of them say ("Los Angeles", "flood") picks none. */
+  /** @type {Map<string, number>} */ const heard = new Map();
+  for (const e of moving) for (const w of new Set(topicWords(`${e.title ?? ""}`))) heard.set(w, (heard.get(w) ?? 0) + 1);
+  const telling = (/** @type {any} */ e, /** @type {Set<string>} */ need) => topicWords(String(e.title ?? "")).some((w) => need.has(w) && (heard.get(w) ?? 0) <= Math.max(3, moving.length / 4));
   const fitting = (/** @type {any} */ v, /** @type {string} */ line) => {
     const a = Number(v.start), b = Number(v.end), need = new Set(topicWords(line));
     // The event's own film first, where its words meet the line's and it runs as long as the shot. No more often than a photograph.
-    const filmed = moving.filter((e) => Number(e.seconds) >= b - a && free(v, e, line) && !late(v, e)).map((e) => ({ e, n: topicWords(`${e.title ?? ""} ${e.caption ?? ""}`).filter((w) => need.has(w)).length })).filter((x) => x.n > 1).sort((x, y) => uses(urlOf(x.e)) - uses(urlOf(y.e)) || y.n - x.n)[0];
+    const filmed = moving.filter((e) => Number(e.seconds) >= b - a && free(v, e, line) && !late(v, e)).map((e) => ({ e, n: topicWords(`${e.title ?? ""} ${e.caption ?? ""}`).filter((w) => need.has(w)).length })).filter((x) => x.n > 1 || telling(x.e, need)).sort((x, y) => uses(urlOf(x.e)) - uses(urlOf(y.e)) || y.n - x.n)[0];
     if (filmed) return { e: filmed.e, how: "film" };
     const looked = (o.lines ?? []).filter((l) => Math.min(b, l.end) - Math.max(a, l.start) >= (b - a) / 2).flatMap((l) => l.options.map((x) => by.get(String(x.url)))).filter((e) => free(v, e, line) && !late(v, e));
     if (looked.length) return { e: looked.find((e) => !uses(urlOf(e))) ?? looked[0], how: "line" };
@@ -252,11 +304,11 @@ export function keepStockOffOwn(video, o = {}) {
     if (quiet) { put(now, quiet.e, "quiet"); continue; }
     // Few pictures of its own: the true one beside it stays on, within the hold limit.
     const i = video.indexOf(now);
-    const beside = [-1, 1].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && by.has(String(d.url)) && Math.max(Number(d.end), Number(now.end)) - Math.min(Number(d.start), Number(now.start)) <= NAMES_LIMIT.hold);
+    const beside = [-1, 1].map((d) => video[i + d]).find((d) => d?.type === "clip" && d.url && by.has(String(d.url)) && timely(now, by.get(String(d.url)), line) && Math.max(Number(d.end), Number(now.end)) - Math.min(Number(d.start), Number(now.start)) <= NAMES_LIMIT.hold);
     if (beside) put(now, by.get(String(beside.url)), "beside");
     else {
       // Ants under "concrete cracks" are worse than a true picture shown once too often, as long as it did not just leave the screen.
-      const again = (isBorrowedShot(now) || strangerStock(String(now.sourceTitle ?? ""), line, storyDecade(said))) ? own.filter((e) => inItsTime(e, line) && !NOT_PLACE.test(String(e.title ?? "")) && offeredTo(e, "") && !near(now, urlOf(e), JUST_LEFT)).sort((a, b) => uses(urlOf(a)) - uses(urlOf(b)) || placeRank(b, built) - placeRank(a, built))[0] : null;
+      const again = (isBorrowedShot(now) || strangerStock(String(now.sourceTitle ?? ""), line, storyDecade(said))) ? own.filter((e) => timely(now, e, line) && !NOT_PLACE.test(String(e.title ?? "")) && offeredTo(e, "") && !near(now, urlOf(e), JUST_LEFT)).sort((a, b) => uses(urlOf(a)) - uses(urlOf(b)) || placeRank(b, built) - placeRank(a, built))[0] : null;
       if (again) put(now, again, "quiet"); else left.push(String(now.id));
     }
   }

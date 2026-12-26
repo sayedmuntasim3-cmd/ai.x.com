@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { overBorrowed, filmStructure, inItsTime, isStock, keepStockOffOwn, otherNames, speaksOfOthers, stockStructureShots, storyDecade, strangerStock } from "../src/own-structure.mjs";
+import { failsAt, tooEarly, viewsOfToday, overBorrowed, filmStructure, inItsTime, isStock, keepStockOffOwn, otherNames, speaksOfOthers, stockStructureShots, storyDecade, strangerStock } from "../src/own-structure.mjs";
 
 const caps = (/** @type {string[]} */ lines) => lines.map((text, i) => ({ start: i * 5, end: i * 5 + 5, text }));
 const NARRATION = [
@@ -98,4 +98,22 @@ test("a line about the flood gets a picture of the flood before one of the build
   const pictures = [bank("build", "Teton Dam embankment under construction"), bank("flood", "2121 Teton Flood")];
   keepStockOffOwn(video, { bank: pictures, captions: caps(["Teton Dam failed.", "Canals were choked with cars.", "A quiet day."]) });
   assert.match(video[0].url, /flood/);
+});
+
+test("the wreckage does not stand in the years before the failure, unless the line speaks of it", () => {
+  const say = [{ start: 0, end: 6, text: "The dam failed." }, { start: 100, end: 106, text: "A court heard the case." }, { start: 110, end: 116, text: "It would be the worst dam failure in the state." }, { start: 120, end: 126, text: "If the dam failed, nobody could warn them." }, { start: 200, end: 206, text: "Then the dam collapsed." }, { start: 210, end: 216, text: "A quiet morning." }, { start: 300, end: 306, text: "Nobody came." }];
+  assert.equal(failsAt(say), 200);
+  assert.equal(failsAt([{ start: 0, end: 6, text: "The dam failed." }, { start: 100, end: 106, text: "A court heard it." }]), null);
+  const at = (/** @type {number} */ start) => ({ id: `s${start}`, start, end: start + 5, type: "clip", url: `https://example.org/${start}.jpg`, sourceTitle: "2091 Teton Flood", licence: "Public domain" });
+  assert.deepEqual(tooEarly([at(0), at(100), at(110), at(210)], say).map((x) => x.v.id), ["s100"]);
+  assert.deepEqual(tooEarly([{ ...at(100), sourceTitle: "The broken grout cap of Teton Dam" }], say), []);
+});
+
+test("a view from space does not stand under a line about an old story, except where the line speaks of today", () => {
+  const said = (/** @type {string} */ text, /** @type {number} */ at) => ({ text, start: at, end: at + 5, words: text.split(" ").map((w, i) => ({ text: w, start: at + i * 0.3, end: at + i * 0.3 + 0.2 })) });
+  const captions = [said("In 1925 Los Angeles was growing and in 1926 the dam was finished.", 0), said("Today the canyon is empty.", 10)];
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ sourceTitle) => ({ id, type: "clip", still: true, url: `https://x/${id}.jpg`, start, end: start + 4, sourceTitle });
+  const video = [shot("A", 0, "Los Angeles, satellite image"), shot("B", 0, "Los Angeles street, 1925"), shot("C", 10, "San Francisquito Canyon, satellite image")];
+  assert.deepEqual(viewsOfToday(video, captions).map((x) => x.v.id), ["A"]);
+  assert.deepEqual(viewsOfToday(video, [said("In 1976 the dam failed.", 0)]), []);
 });
