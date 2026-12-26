@@ -67,9 +67,10 @@ const DW_JUNIPER = dw("1312/DOD_101058450/DOD_101058450.mp4", "315518");
  * "Deepwater Horizon Blowout Animation", the U.S. Chemical Safety Board's own film of 5 June 2014: a federal agency's work. It is drawn,
  * so every title says so. Only the drawn moments are used, never its split screens, which hold other people's pictures.
  */
+/** Listed, not used: rightsOpen in topic-banks.mjs says why. */
 const CSB_FILE = "https://archive.org/download/Deepwater_Horizon_Blowout_Animation/FCVCOWejlag.mp4";
 const CSB_PAGE = "https://archive.org/details/Deepwater_Horizon_Blowout_Animation";
-const CSB = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "U.S. Chemical Safety Board animation" });
+const CSB = Object.freeze({ source: "internet-archive", licence: "UNCONFIRMED", category: "U.S. Chemical Safety Board animation" });
 const csb = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`dwh-clip-csb-${id}`, CSB_FILE, CSB_PAGE, "2014", at, seconds, `${title} (CSB animation)`, caption, "U.S. Chemical Safety Board, animation", CSB];
 
 /** "The Valley of the Giant", U.S. Army Corps of Engineers, about 1950: 27 minutes, 1.3 GB, so each moment is cut from the address. */

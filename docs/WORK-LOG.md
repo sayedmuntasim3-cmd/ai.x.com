@@ -2,13 +2,13 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-## 26 Dec 2026, picture team: the investigators' own film of the blowout, and pictures matched to the script by hand
+## 26 Dec 2026, picture team: pictures matched to the script by hand (Deepwater), and the Chemical Safety Board's pictures on hold
 
-- Deepwater film 751: in the first two minutes washing boots, a sealing cap, a boom and a tanker stood where the rig was still working. The bank held 72 moving moments, all of them of the fire or the clean-up.
-- 20 moments of "Deepwater Horizon Blowout Animation" (U.S. Chemical Safety Board, 2014, 1080p) join the bank: the rig at night, the drill bit, the mud, the blowout preventer closing, the pipe buckling, the explosion, the sinking. Every title says it is an animation. Its split screens hold other people's pictures and are not used.
-- New: `<script>.visuals.json` may carry `pictures`: a quoted line and the titles of the bank's pictures for it (`engine/src/planned-pictures.mjs`). It runs last. Deepwater v5 has 56 such lines.
+- Deepwater film 751: in the first two minutes washing boots, a sealing cap, a boom and a tanker stood where the rig was still working.
+- New: `<script>.visuals.json` may carry `pictures`: a quoted line and the titles of the bank's pictures for it (`engine/src/planned-pictures.mjs`). It runs last. Deepwater v5 has 25 such lines.
 - `own-structure.mjs`: the clean-up does not stand under the part of the story before the failure, and a tanker is not "the sea".
-- Tried on the plan of film 751 (older script): 42 shots took their matched picture. No film has been made with it.
+- On hold: the U.S. Chemical Safety Board's blowout animation (20 moments cut and checked) and its 14 report drawings of #718. csb.gov says "All Rights Reserved", the animation's credits name a private studio, and neither report says anything on reuse. They stay in the lists; `rightsOpen` keeps them out of every bank and film until the agency says yes in writing.
+- No film has been made with this.
 
 ## 26 Dec 2026, picture team: no ants, no bear, no crane of today in an old story (PR #726)
 

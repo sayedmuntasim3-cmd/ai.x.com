@@ -2,7 +2,7 @@
  * The picture a person matched to a line stands under that line. Pure (browser + Node).
  *
  * <script>.visuals.json names it: `pictures: [{ quote, show: [title, ...] }]`, a quoted line and the titles of the bank's own pictures or
- * film moments, best first. Deepwater film (voice 751): the bank holds the investigators' own film of the well, the mud and the valves,
+ * film moments, best first. Deepwater film (voice 751): the bank holds film of the fire and of the recovered blowout preventer,
  * and matching by words put clean-up boots there. It runs after every pass that changes a picture, so none of them undoes it. A title
  * the bank does not hold, a line that is not said, a card, a drawing or a picture the owner chose: left as it is.
  */

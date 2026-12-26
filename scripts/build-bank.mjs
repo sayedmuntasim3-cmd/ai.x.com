@@ -27,7 +27,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, rightsOpen, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
 import { largestOfEach, mountBox, pixels } from "./same-picture.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
@@ -797,6 +797,7 @@ export async function figureAssets(topic, work, stats) {
   await mkdir(dir, { recursive: true });
   /** @type {Map<string, string | null>} */ const pdfs = new Map();
   for (const [id, url, page, [x, y, w, h], title, caption, , agency = "U.S. Chemical Safety Board"] of topic.figures) {
+    if (rightsOpen(id)) continue;
     try {
       if (!pdfs.has(url)) {
         pdfs.set(url, null);
