@@ -117,6 +117,11 @@ export async function pickForLines(lines, rows, o) {
  * subject (owner-choice thingFits), its catalog description must fit the line (seenFits), and its grade must be high.
  */
 export const UPGRADE_GRADE = 7;
+const NAMED_OFFICIAL = /\b(?:[Pp]resident|[Gg]overnor|[Ss]enator|[Ee]ngineer|[Ii]nspector|[Cc]aptain|[Mm]ayor|[Dd]irector|[Mm]anager|[Cc]ommissioner|[Ss]ecretary|[Cc]hief)\s+[A-Z][a-z]/;
+const GENERIC_NAME = new Set(["The", "Dam", "Bridge", "Failure", "Collapse", "Disaster", "River", "Structure", "Control", "Flood", "Explosion", "Oil", "Rig", "And", "Of", "On", "In"]);
+/** The proper names of the film's topic, as runs of capitalised words ("Teton Dam failure in Idaho" -> "Teton Dam", "Idaho"). @param {string} [topic] */
+export const subjectNames = (topic) => [...new Set((String(topic ?? "").match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*/g) ?? [])
+  .map((run) => run.split(/\s+/)).map((w) => (w.length >= 2 ? w.slice(0, 2).join("\\s+") : GENERIC_NAME.has(w[0]) || w[0].length < 3 ? "" : w[0])).filter(Boolean))];
 const REAL_FIGURE = /\b(diagram|schematic|figure|fig\.|map|chart|report|drawing|cross[- ]section|timeline)\b/i;
 export const UPGRADE_FLOOR = LINE_FLOOR + 0.02;
 /** At most this share of the film's shots changes from an outside picture to ours. */
@@ -150,6 +155,11 @@ export async function upgradeLines(lines, rows, o) {
     if (!l.vector || !theirs) continue;
     if (/video|clip|footage/i.test(String(l.pick?.kind ?? "")) || Number(l.pick?.durationSeconds) > 0) { stats.footage += 1; continue; }
     if (isLossLine(l.line) || claimsFact(l.line, o.people ?? [])) { stats.loss += 1; continue; }
+    // A line that opens on "It" points at the film's main subject, and a line about a named official is about a real person: a real
+    // picture serves both better (Old River and Teton blind pairs, 26 Dec).
+    if (/^\W*(it|its|it's)\b/i.test(l.line) || NAMED_OFFICIAL.test(l.line)) { stats.subjectLine = (stats.subjectLine ?? 0) + 1; continue; }
+    // A real photo whose title names the film's own subject ("Teton Dam Embankment Leak") is the record itself: it stays.
+    if (subjectNames(o.topic).some((n) => new RegExp(`\\b${n}\\b`, "i").test(String(l.pick?.title ?? "")))) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
     // A real drawing, map or report figure of the event explains what no illustration can: it stays.
     if (REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
     const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic));
