@@ -158,8 +158,8 @@ export async function upgradeLines(lines, rows, o) {
     // A line that opens on "It" points at the film's main subject, and a line about a named official is about a real person: a real
     // picture serves both better (Old River and Teton blind pairs, 26 Dec).
     if (/^\W*(it|its|it's)\b/i.test(l.line) || NAMED_OFFICIAL.test(l.line)) { stats.subjectLine = (stats.subjectLine ?? 0) + 1; continue; }
-    // A real photo whose title names the film's own subject ("Teton Dam Embankment Leak") is the record itself: it stays.
-    if (subjectNames(o.topic).some((n) => new RegExp(`\\b${n}\\b`, "i").test(String(l.pick?.title ?? "")))) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
+    // A real photo whose title names the film's own subject, the topic's first name ("Teton Dam Embankment Leak"), is the record itself: it stays.
+    if (subjectNames(o.topic).slice(0, 1).some((n) => new RegExp(`\\b${n}\\b`, "i").test(String(l.pick?.title ?? "")))) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
     // A real drawing, map or report figure of the event explains what no illustration can: it stays.
     if (REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
     const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic));
