@@ -16,7 +16,7 @@ export const LEAST_WORDS = 60;
 const plain = (/** @type {string} */ t) => ` ${t.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
 
 /** The prepared script that holds this text, word for word, or null. @param {string} text @param {{ name: string, text: string }[]} scripts */
-export function scriptOf(text, scripts) {
+export function preparedScriptOf(text, scripts) {
   const said = plain(text);
   if (said.trim().split(" ").length < LEAST_WORDS) return null;
   return scripts.find((s) => plain(s.text).includes(said))?.name ?? null;
@@ -26,7 +26,7 @@ export function scriptOf(text, scripts) {
 export function bringCompanions(file, dir) {
   if (!existsSync(file) || !existsSync(dir)) return { name: null, copied: [] };
   const names = readdirSync(dir).filter((f) => f.endsWith(".txt"));
-  const found = scriptOf(readFileSync(file, "utf8"), names.map((f) => ({ name: f.replace(/(-read)?\.txt$/, ""), text: readFileSync(join(dir, f), "utf8") })));
+  const found = preparedScriptOf(readFileSync(file, "utf8"), names.map((f) => ({ name: f.replace(/(-read)?\.txt$/, ""), text: readFileSync(join(dir, f), "utf8") })));
   const copied = [];
   if (found) for (const end of [".facts.md", ".visuals.json"]) {
     const to = file.replace(/\.txt$/, end);
