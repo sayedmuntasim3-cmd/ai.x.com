@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "benton-fireworks-disaster",
+  "topic": "benton-fireworks-disaster",
+  "title": "benton-fireworks-disaster",
+  "builtAt": "2026-12-26T10:14:16.646Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "benton-fireworks-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
