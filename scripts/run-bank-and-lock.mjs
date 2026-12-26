@@ -9,7 +9,7 @@
 import { readFile, readdir, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { assetOnTopic, bankFillList, bankIndexUrl, bankManifestUrl, topicForQuery } from "../engine/src/topic-banks.mjs";
+import { assetOnTopic, bankClipList, bankFillList, bankIndexUrl, bankManifestUrl, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { packFileFor, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 import { autoBankSeed } from "../engine/src/bank-seed-auto.mjs";
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
@@ -81,6 +81,7 @@ export async function writeBankAndLock(o) {
       if (!said) { try { said = String(JSON.parse(await readFile(join(o.out, "words.json"), "utf8"))?.text ?? ""); } catch { said = ""; } }
       const list = bankFillList(assets, bt.id, said);
       await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
+      await writeFile(join(o.out, "topic-clips.json"), JSON.stringify(bankClipList(assets, bt.id), null, 1));
       bank = list.length;
     }
   } catch (e) { log("run bank: bank list skipped: " + (/** @type {any} */ (e)?.message ?? e)); }

@@ -63,6 +63,16 @@ const DW_WALTON = dw("1312/DOD_101058474/DOD_101058474.mp4", "315539");
 const DW_BOOM = dw("1312/DOD_101058467/DOD_101058467.mp4", "315533");
 const DW_JUNIPER = dw("1312/DOD_101058450/DOD_101058450.mp4", "315518");
 
+/**
+ * "Deepwater Horizon Blowout Animation", the U.S. Chemical Safety Board's own film of 5 June 2014: a federal agency's work. It is drawn,
+ * so every title says so. Only the drawn moments are used, never its split screens, which hold other people's pictures.
+ */
+/** Listed, not used: rightsOpen in topic-banks.mjs says why. */
+const CSB_FILE = "https://archive.org/download/Deepwater_Horizon_Blowout_Animation/FCVCOWejlag.mp4";
+const CSB_PAGE = "https://archive.org/details/Deepwater_Horizon_Blowout_Animation";
+const CSB = Object.freeze({ source: "internet-archive", licence: "UNCONFIRMED", category: "U.S. Chemical Safety Board animation" });
+const csb = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`dwh-clip-csb-${id}`, CSB_FILE, CSB_PAGE, "2014", at, seconds, `${title} (CSB animation)`, caption, "U.S. Chemical Safety Board, animation", CSB];
+
 /** "The Valley of the Giant", U.S. Army Corps of Engineers, about 1950: 27 minutes, 1.3 GB, so each moment is cut from the address. */
 const VG_FILE = "https://archive.org/download/gov.archives.arc.12767/gov.archives.arc.12767.mpeg";
 const VG_PAGE = "https://archive.org/details/gov.archives.arc.12767";
@@ -151,6 +161,26 @@ export const TOPIC_CLIPS = Object.freeze({
     tet("cleanup", 1212, 5, "A bulldozer clears a wrecked house", "A bulldozer pulls down a house wrecked by the Teton Dam flood."),
   ],
   "deepwater-horizon": [
+    csb("rig-night", 241.8, 6.6, "The Deepwater Horizon rig lit at night", "The drilling rig Deepwater Horizon floats on its columns at night, its derrick and decks lit, before the explosion."),
+    csb("rig-line", 82.2, 7.8, "The rig, the long pipe and the well in the sea floor", "From the floating rig the riser pipe runs down through deep water to the blowout preventer and the well in the sea floor."),
+    csb("drill-bit", 91.2, 11.5, "The drill bit cuts into rock that holds oil and gas", "The drill bit turns at the bottom of the well, in rock under the sea floor that holds water, crude oil and natural gas."),
+    csb("mud", 133, 12, "Drilling mud goes down the pipe and back up the well", "Heavy drilling mud is pumped down the drill pipe, out at the bit and back up around it; its weight holds the pressure back."),
+    csb("bop-floor", 154.2, 9, "The blowout preventer standing on the sea floor", "The blowout preventer, a tall stack of valves, stands over the well on the dark sea floor."),
+    csb("bop-inside", 107.5, 11.5, "Inside the blowout preventer, with the drill pipe through it", "The view moves up inside the blowout preventer; the drill pipe runs through its open valves."),
+    csb("rams", 164.2, 7.4, "The rams of the blowout preventer around the drill pipe", "The metal rams of the blowout preventer wait on both sides of the drill pipe."),
+    csb("deep-pipe", 175, 5.6, "The riser pipe goes down through a mile of dark water", "The riser pipe goes down from the surface through deep water to the sea floor."),
+    csb("shear", 203.8, 12, "The blind shear ram closes and cuts the drill pipe", "How the blind shear ram should work: two blades close, cut the drill pipe and seal the well in an emergency."),
+    csb("gas-rises", 228.6, 8.4, "Gas and oil pass the blowout preventer and rise to the rig", "Oil and gas have already passed the blowout preventer and rise through the riser toward the rig."),
+    csb("annular", 251.6, 6.5, "The crew closes the upper rubber seal around the pipe", "A rubber annular preventer closes around the drill pipe, while oil and gas are already above it in the riser."),
+    csb("pipe-ram", 264.8, 7.4, "The pipe ram closes and the pressure builds in the well", "The pipe ram closes around the drill pipe and seals the space around it; pressure builds inside the pipe."),
+    csb("pressure", 288.5, 12, "Oil and gas push up inside the drill pipe", "Oil and gas at high pressure fill the drill pipe inside the blowout preventer."),
+    csb("buckled", 306.8, 6, "The drill pipe buckles inside the blowout preventer", "The drill pipe bends out of the centre inside the blowout preventer; the CSB calls it effective compression."),
+    csb("shear-miss", 314.7, 6.6, "The blind shear ram closes on the bent pipe", "The blades of the blind shear ram close, but the drill pipe is bent to one side and is not cut cleanly."),
+    csb("puncture", 517.8, 5, "The bent drill pipe is punctured and not sealed", "The blind shear ram punctured the bent drill pipe, and oil and gas could go on escaping."),
+    csb("explosion", 326, 12, "The rig explodes and burns at night", "Gas reaches the deck and the Deepwater Horizon explodes and burns in the night."),
+    csb("sinking", 340.4, 7.6, "The burning rig tilts and sinks", "Two days after the explosion the burning rig sinks into the Gulf of Mexico."),
+    csb("battery", 420.2, 12, "The battery of the blue control pod runs low", "In the blue control pod the backup battery is too weak to work the solenoid valve."),
+    csb("wired", 437.8, 12, "A solenoid valve in the yellow pod, wired wrong", "In the yellow control pod one coil of the solenoid valve is wired the wrong way, so the two coils work against each other."),
     DW_SKIM("skim-far", 5.5, 9, "A Coast Guard cutter skimming oil off the coast, June 2010", "A Coast Guard cutter works the water off the Alabama and Florida coast during the Deepwater Horizon oil spill, June 2010."),
     DW_SKIM("skim-boom", 27, 8, "An oil skimmer working inside orange boom", "An oil skimmer draws in oil inside a ring of orange boom, Deepwater Horizon response, June 2010."),
     DW_SKIM("skim-deck", 38, 12, "Crew watch the skimming boom from a Coast Guard cutter", "The crew of a Coast Guard cutter watch the oil boom beside the ship at dusk, June 2010."),

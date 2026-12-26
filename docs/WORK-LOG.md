@@ -6,6 +6,51 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 Dials only for real readings; box/step cards replaced by pictures with at most two timed labels (8 sets a film); no figure twice in a row; at most 5 number cards. Dam and well drawings got ground, water and a moving consequence.
 Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
 
+## 26 Dec 2026, picture team: a stronger free judge for the opening (no Claude, no owner's computer)
+
+- The owner has no computer to run a model on. `render/third-judge.mjs` shows Groq's free qwen3.8-27b one picture and one line at a time: every picture of the first 3 minutes, then those the small judges refused, at most 50 a film. A wrong one (in the opening a weak one too) is changed for a real picture of the bank that the same judge calls right; otherwise it stays.
+- Measured on Deepwater film 751, 38 pictures, checked by eye after it: it called 9 wrong and all 9 were (an oil vial, boots being washed, a harbor seal under "the cement and seals"); the small judges had passed 5 of the 9. It is weaker on time: pictures of the recovery under lines from before the explosion it called right, so `responseEarly` still decides that.
+- The free key gives 200,000 tokens a day, about 90 pictures (measured: it ended before its 100 questions did): one full film. A self-test does not use it. When the day is used up the plan stays as it was.
+- Tried on the real plan with four pictures: two changed. No film has been made with it.
+
+## 26 Dec 2026, picture team: pictures matched to the script by hand (Deepwater), and the Chemical Safety Board's pictures on hold
+
+- Deepwater film 751: in the first two minutes washing boots, a sealing cap, a boom and a tanker stood where the rig was still working.
+- New: `<script>.visuals.json` may carry `pictures`: a quoted line and the titles of the bank's pictures for it (`engine/src/planned-pictures.mjs`). It runs last. Deepwater v5 has 25 such lines.
+- `own-structure.mjs`: the clean-up does not stand under the part of the story before the failure, and a tanker is not "the sea".
+- On hold: the U.S. Chemical Safety Board's blowout animation (20 moments cut and checked) and its 14 report drawings of #718. csb.gov says "All Rights Reserved", the animation's credits name a private studio, and neither report says anything on reuse. They stay in the lists; `rightsOpen` keeps them out of every bank and film until the agency says yes in writing.
+- No film has been made with this.
+
+## 26 Dec 2026, better thumbnails for every film (branch `claude/adoring-hopper-fn9f79`)
+- **Found:** the archive held far better pictures than the films wore. Pale skies were cut off as a scan's edge, so the standing block of St. Francis lost its head; a brown print of the whole dam outranked the wreck.
+- **Done:** both fixed; the failed thing stays whole; old scans are cleaner; a drawn part in a window for Teton, St. Francis, Old River and Johnstown; death counts last. Details: `docs/research/THUMBNAIL-STYLE.md` section 13.
+- **Seen:** nine thumbnails redrawn from the real pictures of films 750, 752 and 724, side by side with the old ones.
+- **Not proven:** no new film has made them by itself yet, Old River's window was not drawn on a real picture, and clicks are known only after YouTube's own test.
+
+## 26 Dec 2026, picture team: no ants, no bear, no crane of today in an old story (PR #726)
+
+- St. Francis film 750 (pictures 4.6) showed 81 stock clips in 373 picture shots: a brown bear under "the water was muddy", ants under "concrete cracks", tower cranes under 1926.
+- `own-structure.mjs`: an animal the line does not name, and machines or streets of today in a story of before 1960, give way to the film's own pictures; the event's own moving film first (`topic-clips.json`); a picture of the wreckage only under a line about the failure.
+- Teton film 752 had 123 stock clips, among them rowers, a racing motorcycle, an aquarium and toilet paper: a stock clip whose main subject the line does not name now leaves too, as does one the free eyes refused for its line.
+- At most four borrowed shots a film, counted once more at the end: 752 had eight, because the auto-fix took the same film straight from archive.org, where nothing marks it as borrowed.
+- On the finished plans (no film rendered with it yet): 750 stock 81 -> 30, moving pictures 23.9 -> 13.1 %; 752 stock 123 -> 65, borrowed 8 -> 4, moving 26.6 -> 14.1 %. The banks need more true moving film before this is merged.
+- A picture of the wreckage no longer stands under a line about the years before the failure, and a satellite view no longer stands in a story of before 1960 unless the line speaks of today.
+- Two finished films planned again (St. Francis 750 / Teton 752, old code to new): wreckage too early 41 to 18 / 40 to 12, stock 88 to 38 / 119 to 79. The price: moving footage 28.7 to 16.1 % / 25.1 to 15.9 %, distinct pictures 0.518 to 0.446 / 0.774 to 0.696, returns within 10 minutes 27 to 46 / 17 to 25. A later simulation with the last word fixes and the new St. Francis clips: too early 41 to 9 / 40 to 2, returns 25 to 28 / 13 to 14. More true film of the event is the cure, not stock.
+- Why wrong pictures still pass: in film 752 our own 2B eyes looked at 161 pictures, doubted 74 and only lowered them, and 241 bank pictures were trusted by their record without a look against the line. Tried on 6 known shots, the free Groq 27B model agreed with a person on all 6, one picture a question; six pictures on one sheet: only 1 of 3 wrong ones caught. Its free share is 100 questions a day.
+
+## 25 Dec 2026, picture team: four finished branches joined (claude/pic-boss4-join)
+
+- Joined: one photograph once in a bank, cards cut to the picture (`scripts/same-picture.mjs`); no stock or other structure under the film's own (`own-structure.mjs`); true titles for the Teton photographs (`bank-captions.mjs`); Deepwater well drawings and Coast Guard pictures, clean-up pictures off lines about the well (`after-pictures.mjs`). One list of stock libraries, in `topic-banks.mjs`.
+- `true-credits.test.mjs` used a Teton photograph that is now left out on purpose (men reading documents); it uses a kept one.
+- No film has been made with this yet. After the merge: rebuild the banks St. Francis, Johnstown, Teton, Deepwater and Old River.
+
+
+## 26 Dec 2026, picture team: a turbine called Francis, and the bank sheet shows the real pictures
+
+- The runner of a Francis turbine at Grand Coulee stood in the St. Francis film (750, 14:01); the name alone brought it in. `otherEventOf` refuses it.
+- `bank-sheet.mjs`: 243 of the 400 files of the St. Francis bank are the owner's AI illustrations (none was used in film 750), so 32 of the 48 pictures on the sheet were those. The sheet shows real pictures only and counts the others.
+- Measured on the St. Francis plan: 376 picture shots, 124 real files in the bank, 109 of them already used; most of the rest are plans, maps and newspaper pages. Repeats come from too few true pictures, not from the choosing.
+
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 
 - Teton film 752: the colour model painted bare rock pink and purple in 12 of its 90 coloured pictures, two of them in the first minute.
@@ -20,6 +65,12 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - Every clip of the bank was from after the failure, so lines about the city and the building got stock or the same photograph again.
 - 14 moments added, each looked at (start, middle, end): Los Angeles 1916 and concrete work there 1920 (Ford films), a Sierra power house and power lines 1922 (Department of Agriculture). None shows the dam, and no record says so (`place` in `topic-clips.mjs`).
 - Left out as too dark: the 1916 skyline and street from above. Not yet seen in a film.
+
+## 26 Dec 2026, a film keeps its own opening when it already tells the event (branch `claude/opening-stands-alone`)
+
+- **Wrong:** films 728, 731, 751 opened on "The rig never let go.", film 750 on "A piece the size of an orange, they wrote": the cold-open teaser lifts a line from the middle that a new viewer cannot follow.
+- **Now:** when the recording itself names the event within its first 22 s (`engine/src/own-opening.mjs`), nothing is lifted in front of it. All five v5 scripts qualify. Slow recordings keep the teaser. Which line a teaser takes is PR #697's work, not touched.
+- **Unproven:** no film rendered with it yet; tested on the words of the scripts.
 
 ## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
 
@@ -41,6 +92,13 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **St. Francis Dam, from its name alone: done** (run 51835901258): three clips, no jump between frames, looked at.
 - **Renders** of other shots or places, and storing clips, no longer cancel each other.
 - **Still open:** 23:32 and 25:17 (hearings, money, laws) have no place to film; they need moving pictures of another kind.
+
+## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
+
+- 1928 newsreel: 19 moments of about 5 s became 28, most of them longer. Two rows showed the wrong thing under their words ("car" showed houses, "store" showed the car): fixed. The film's first four minutes are a staged version of the collapse and are not used.
+- 6 moments of the Bureau of Reclamation's Hoover Dam film (public domain), marked as another dam: only for a line that names it. Start, middle and end of all 34 looked at.
+- Not proven: no bank build and no film with them yet; rebuild the St. Francis bank after the merge.
+
 
 ## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
 
@@ -84,6 +142,12 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **Words and titles:** eight new claims with their sentence; death counts last; the title is about the fault ("The Mistake Nobody Caught for 40 Years"). No shared word between title and thumbnail while another line exists.
 - **Wrong pictures:** 10 of 14 best moments of the Johnstown film were stock clips of other places; a stock clip is no longer the event unless its record names it. The same list feeds the opening.
 - **Not proven:** the look in a new finished film; any click.
+
+## 25 Dec 2026, Picture Down 10: one photograph once, and cards cut to the picture (branch `claude/pic-d10-reports`)
+
+- **What:** bank builds compare photographs by what they show and keep the larger scan (`scripts/same-picture.mjs`); small stereo cards are read from the Library of Congress master and cut to one view; prints on a mount are cut to the print.
+- **Proof:** on local copies of four live banks, 40 second copies left out (Johnstown 30 looked at, all true); 20 Johnstown mounts cut. Engine 1796/1796; render 1301/1312 (the 11 known browser tests); typecheck 0 errors; check passes.
+- **Not proven:** no full bank build or film with it yet.
 
 ## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
 

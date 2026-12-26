@@ -55,6 +55,10 @@ on:
         description: "A re-make: the ticket of the previous film's URL (kept out of job outputs, which drop masked values)"
         type: string
         default: ""
+    secrets:
+      GROQ_API_KEY:
+        description: "The free key of the stronger picture judge (render/third-judge.mjs); without it the small judges stand alone"
+        required: false
     outputs:
       artifact:
         description: "The artifact holding out/film.mp4, its report and captions"
@@ -145,6 +149,9 @@ jobs:
       - name: Last look, every picture against its own line
         continue-on-error: true
         timeout-minutes: 55
+        env:
+          # The opening and the refused pictures are also shown to a stronger free model, which may change a wrong one (render/third-judge.mjs).
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           [ -s plan/timeline.json ] && node render/last-look.mjs --run run --timeline plan/timeline.json --out plan/last-look.json --minutes 45 2>&1 | tee -a plan/plan.log
       - uses: actions/upload-artifact@v4
