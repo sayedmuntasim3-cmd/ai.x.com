@@ -429,3 +429,18 @@ test("a rigid lift review binds source cue, all-frame geometry and decoded pixel
   assert.equal(requiresGateLiftAudit({preset:"well",fillPhase:"inflow",rigidMotion:{kind:"anchored-lift"},surfaceStyle:"schematic-grain"}),false);
   assert.equal(requiresGateLiftAudit({preset:"low-sill-gate",fillPhase:"lift",rigidMotion:{kind:"anchored-lift"},surfaceStyle:"schematic-grain"}),true);
 });
+
+test("pile foundation cuts away the default slab so the buried supports stay visible",()=>{
+  const s=threeDSpecFor("pile-foundation");
+  assert.equal(s.ground,false,"default z=0 slab would hide every underground pile");
+  assert.equal(s.proportions,"schematic");
+  const piles=s.parts.filter(p=>/^p[1-4]$/.test(p.id));
+  assert.equal(piles.length,4,"illustrative cutaway only, not an actual count");
+  for(const p of piles){
+    assert.equal(p.from[2],-.6);
+    assert.ok(p.to[2]<p.from[2]);
+  }
+  assert.equal(s.labels.find(l=>l.text==="Piles (illustrative)").size,.38);
+  assert.ok(s.flows.every(f=>f.continuous),"symbolic load paths remain visible until the shot ends");
+  assert.throws(()=>norm3d("pile-foundation",{parts:[{id:"x",shape:"box",center:[0,0,0],size:[1,1,1]}],labels:[{text:"Oversize",at:[0,0,1],size:1}]}),/label.size/);
+});

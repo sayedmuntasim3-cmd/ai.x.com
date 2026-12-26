@@ -4488,9 +4488,9 @@
       "title": "Piles under a tower",
       "steps": [
         "Tower load",
-        "Concrete raft spreads it",
-        "Piles reach deep",
-        "Ground carries the weight"
+        "Raft distributes load",
+        "Support piles",
+        "Load reaches ground"
       ],
       "source": "Schematic; the film's own source line",
       "parts": [
@@ -4509,7 +4509,7 @@
           ],
           "material": "rock",
           "step": 0,
-          "label": "Deep rock"
+          "label": "Ground support"
         },
         {
           "id": "raft",
@@ -4619,42 +4619,131 @@
           "id": "load",
           "from": [
             0,
-            0,
-            3.4
+            -1.7,
+            3.3
           ],
           "to": [
             0,
-            0,
-            -3.6
+            -1.7,
+            0.15
           ],
-          "count": 20,
-          "radius": 0.06,
+          "count": 12,
+          "radius": 0.09,
           "material": "orange",
-          "step": 3
+          "step": 3,
+          "continuous": true
+        },
+        {
+          "id": "shaftload0",
+          "from": [
+            -1.8,
+            -1.85,
+            -0.65
+          ],
+          "to": [
+            -1.8,
+            -1.85,
+            -3.65
+          ],
+          "count": 10,
+          "radius": 0.085,
+          "material": "orange",
+          "step": 3,
+          "continuous": true
+        },
+        {
+          "id": "shaftload1",
+          "from": [
+            1.8,
+            -1.85,
+            -0.65
+          ],
+          "to": [
+            1.8,
+            -1.85,
+            -3.65
+          ],
+          "count": 10,
+          "radius": 0.085,
+          "material": "orange",
+          "step": 3,
+          "continuous": true
         }
       ],
       "camera": {
         "move": "orbit",
         "from": [
-          9,
-          -11,
+          10,
+          -16,
           5
         ],
         "to": [
-          6,
-          -7.5,
-          3
+          9,
+          -14,
+          4.5
         ],
         "target": [
           0,
           0,
-          -1
+          -1.1
         ],
-        "lens": 45,
-        "orbitDeg": 12
+        "lens": 27,
+        "orbitDeg": 9
       },
-      "labels": [],
-      "proportions": "schematic"
+      "labels": [
+        {
+          "text": "Tower",
+          "at": [
+            2,
+            -1.5,
+            2.5
+          ],
+          "step": 0,
+          "size": 0.38
+        },
+        {
+          "text": "Raft",
+          "at": [
+            3.2,
+            -2,
+            -0.1
+          ],
+          "step": 1,
+          "size": 0.38
+        },
+        {
+          "text": "Piles (illustrative)",
+          "at": [
+            3.4,
+            -2.05,
+            -2.1
+          ],
+          "step": 2,
+          "size": 0.38
+        },
+        {
+          "text": "Ground",
+          "at": [
+            0,
+            -4.3,
+            -4.1
+          ],
+          "step": 0,
+          "size": 0.38
+        },
+        {
+          "text": "Load path",
+          "at": [
+            -2.9,
+            -1.9,
+            1.7
+          ],
+          "step": 3,
+          "size": 0.38
+        }
+      ],
+      "proportions": "schematic",
+      "ground": false
     },
     "concrete-pump": {
       "title": "Pumping concrete up",

@@ -187,7 +187,7 @@ export function norm3d(id, d) {
     if(delay>0 && n===0)throw new Error(`3d ${name}: a label delay needs a later step`);
     return {text:cap4(String(l?.text??"")),at:vec3(l?.at??[0,0,0],`${name}.label.at`),step:n,
       ...(delay!==undefined?{delaySeconds:delay}:{}),
-      ...(l?.size!==undefined && rigidMotion?{size:range(l.size,`${name}.label.size`,0.15,0.40)}:{})};
+      ...(l?.size!==undefined && (rigidMotion || d.proportions!=="measured")?{size:range(l.size,`${name}.label.size`,0.15,0.40)}:{})};
   }).filter((/** @type {any} */ l) => l.text);
   const flows = (d.flows ?? []).slice(0, 8).map((/** @type {any} */ f, /** @type {number} */ i) => {
     const material = String(f?.material ?? "water");
