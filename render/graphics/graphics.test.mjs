@@ -227,6 +227,79 @@ test("fillGraphicFor: a graphic stands in for a repeating picture only where the
   assert.equal(p?.data.suffix, "%");
 });
 
+test("automatic well/cement fill cannot depict a failure from a named component or tentative description", () => {
+  const topic = "oil well collapse";
+  // Replayed 728 SC0209-1 and other actual narration contexts.
+  for (const line of [
+    "A late well, a cement job that seemed to go well, a test result with a ready explanation.",
+    "The cement job was designed by the contractor.",
+    "The cement sealed the gap and a channel could have opened, letting gas escape.",
+    "If the cement and seals are good, nothing comes in. The pressure stays steady.",
+    "The well was late and the cement job was thought to be good.",
+    "The crew had to test the well before deciding what to do.",
+    "The cement sealed the gap. Gas escaped before a channel opened.",
+    "Pressure built in the well, but the seal had not failed.",
+    "The cement sealed the gap. A channel opened. Gas escaped through an unrelated valve.",
+    "The seal held the well shut. Pressure rose elsewhere. The seal failed.",
+  ]) assert.notEqual(fillGraphicFor(line, topic)?.template, "mechanism", line);
+  // A positive, ordered description can still choose the existing full preset.
+  assert.equal(fillGraphicFor("The cement sealed the gap. A channel opened, and gas escaped through it.", topic)?.preset, "cement");
+  assert.equal(fillGraphicFor("The seal held the well shut. Pressure built below. The seal failed.", topic)?.preset, "well");
+  // Other topics and numeric graphics retain their existing behavior.
+  assert.equal(fillGraphicFor("The weight hung on the buckling columns, compressed far past what they could take.")?.preset, "buckling");
+  assert.equal(fillGraphicFor("The well cost 40 million dollars.", topic)?.template, "callout");
+  // Deliberately authored graphics retain the designer's chosen mechanism.
+  assert.equal(graphicFor({type:"card",graphic:{template:"mechanism",preset:"cement"}})?.data.steps.at(-1), "Gas escapes");
+});
+
+test("phase-limited automatic oil-well diagrams keep preset caps after serialization", async () => {
+  const topic = "Deepwater Horizon oil rig";
+  const normalize = (line) => {
+    const planned = fillGraphicFor(line,topic);
+    assert.ok(planned);
+    const restored = graphicFor(JSON.parse(JSON.stringify({type:"card",graphic:planned})));
+    assert.ok(restored);
+    assert.equal(restored.data.fillPhase,planned.data.fillPhase);
+    assert.deepEqual(restored.data.steps,planned.data.steps);
+    assert.equal(restored.data.flows.length,0);
+    assert.equal(restored.data.parts.some(p=>p.failAt!==undefined),false);
+    return planned;
+  };
+  const cement = normalize("Cement is pumped down to seal the bottom of the hole.");
+  assert.equal(cement.preset,"cement");
+  assert.equal(cement.data.fillPhase,"placement");
+  assert.deepEqual(cement.data.steps,["Casing in rock","Cement around casing"]);
+  assert.equal(cement.data.parts.some(p=>p.label?.text==="Gas channel"),false);
+  const well = normalize("From that moment oil and gas were flowing into the well.");
+  assert.equal(well.preset,"well");
+  assert.equal(well.data.fillPhase,"inflow");
+  assert.equal(normalize("They believed the well was sealed. From that moment, oil and gas were flowing into the well.").data.fillPhase,"inflow");
+  assert.deepEqual(well.data.steps,["Well cross-section","Oil and gas enter"]);
+  assert.equal(well.data.parts.some(p=>p.label?.text==="Cement barrier"),false);
+  assert.equal(fillGraphicFor("If cement is pumped down to seal the hole.",topic),null);
+  assert.equal(fillGraphicFor("Gas could have been flowing into the well.",topic),null);
+});
+
+test("existing repeat-repair path falls back without inventing a cement failure, and keeps an explicit failure graphic", async () => {
+  const {enforceVariety} = await import("../../engine/src/footage-variety.mjs");
+  const {designFor} = await import("../design-fill.mjs");
+  const topic = "oil well collapse";
+  const vague = "A late well, a cement job that seemed to go well, a test result with a ready explanation.";
+  const verified = "The cement sealed the gap. A channel opened, and gas escaped through it.";
+  const video = ["a","b","a"].map((url,i)=>({id:`SC${i+1}-1`,type:"clip",url,start:4*i,end:4*i+4,frames:120,sourceIn:0}));
+  const replay = (text) => enforceVariety(video,{fps:30,captions:[{start:8,end:12,text}],fillGraphic:(said)=>fillGraphicFor(said,topic)});
+  const bad = replay(vague);
+  assert.equal(bad.report.replaced.graphic,0);
+  assert.equal(bad.video[2].type,"clip");
+  assert.ok(bad.video[2].url);
+  assert.deepEqual(bad.report.unresolved,[]);
+  assert.equal(designFor(vague,topic),null);
+  const good = replay(verified);
+  assert.equal(good.report.replaced.graphic,1);
+  assert.equal(good.video[2].graphic.preset,"cement");
+  assert.equal(designFor(verified,topic)?.preset,"cement");
+});
+
 test("graphics: a first encode that is not playable is tried again with PNG frames, and the reason is kept", async () => {
   const dir = mkdtempSync(join(tmpdir(), "zupona-graphic-"));
   try {
@@ -501,4 +574,27 @@ test("graphicFor: a counter card with a date is designed type, a real count stil
   const card = (/** @type {string} */ text) => graphicFor({ type: "card", style: "plain", counter: true, text }, { counterParts });
   assert.equal(card("On the morning of Saturday, June 5th")?.template, "kinetic");
   assert.equal(card("111,000 acres")?.template, "counter");
+});
+
+test("authored Deepwater explanations keep phase evidence and existing timing requests", async () => {
+  const {readFileSync}=await import("node:fs");
+  const {planGraphic}=await import("../visual-plan.mjs");
+  const p=JSON.parse(readFileSync(new URL("../../docs/voices/v5/26-deepwater-horizon-v5.visuals.json",import.meta.url),"utf8"));
+  for (const [quote,title,actionQuote] of [
+    ["Then came the centralizers", "Casing centralizers","keep the casing"],
+    ["The idea is simple. You reduce the pressure","Negative pressure test","reduce the pressure"],
+    ["The drill pipe had buckled and moved off center","Pipe buckling","buckled and moved"],
+  ]) {
+    const m=p.moments.find(x=>x.quote.startsWith(quote));
+    assert.ok(m);
+    assert.ok(m.seconds>=4&&m.seconds<=8);
+    assert.equal(m.actionQuote,actionQuote);
+    const g=planGraphic(m);
+    assert.equal(g.template,"mechanism");
+    assert.equal(g.data.title,title);
+    assert.equal(g.data.steps.length,3);
+    assert.equal(g.data.actionAt,undefined,"resolve from the actual heard phrase at placement, not an old fixed clock");
+    assert.equal(layoutReport(g.data,{width:1280,height:720}).ok,true);
+    assert.doesNotMatch(JSON.stringify(g.data),/No cement|Cement misses gap|A leak enters|Leak builds pressure|Cannot seal|Blades miss center/i);
+  }
 });

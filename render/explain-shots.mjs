@@ -3,6 +3,7 @@
 // shot. A line that supports no drawing keeps its picture. Winners spend 35-55 % of a film this way; ours 8 %.
 // No new drawing engine: design-fill.mjs `designFor`, the geomap, and film-laws.mjs's own limits.
 import { designFor } from "./design-fill.mjs";
+import { fillPhaseActionAt } from "./graphics/from-shot.mjs";
 import { LAW } from "./film-laws.mjs";
 
 export const EXPLAIN = Object.freeze({ floor: 0.25, after: 30, seconds: 3.5, mapSeconds: 6, mapsPerPlace: 2, mapGap: 45, mechPerPreset: 2, mechGap: 60 });
@@ -50,7 +51,7 @@ export function honestNumber(line, data) {
 
 /**
  * @param {any[]} video the finished picture list (not changed)
- * @param {{ captions?: any[], points?: { name?: string, label?: string, lat: number, lon: number, context?: string }[], topic?: string, keep?: string[], film?: { structure?: string, never?: string[] } }} [o] `keep` names a repair's re-picked shots: never drawn over
+ * @param {{ captions?: any[], points?: { name?: string, label?: string, lat: number, lon: number, context?: string }[], topic?: string, keep?: string[], only?: string[], film?: { structure?: string, never?: string[] } }} [o] `keep` names a repair's re-picked shots: never drawn over
  * @returns {{ video: any[], drawn: { id: string, template: string, line: string }[] }}
  */
 export function explainWeakShots(video, o = {}) {
@@ -64,12 +65,15 @@ export function explainWeakShots(video, o = {}) {
   const mark = (/** @type {string} */ key, /** @type {number} */ at) => (shown[key] ??= []).push(at);
   for (const v of out) {
     if (v.map) { mark(`map:${v.map.label}`, v.start); mark("geomap", v.start); }
-    if (v.graphic?.template) { mark(v.graphic.template, v.start); if (v.graphic.preset) mark(`mech:${v.graphic.preset}`, v.start); }
+    // A filmed reconstruction is a moving picture, not a mechanism drawing.
+    if (v.graphic?.template && !v.graphic.data?.cinema) { mark(v.graphic.template, v.start); if (v.graphic.preset) mark(`mech:${v.graphic.preset}`, v.start); }
   }
   // film-laws.mjs: no more than LAW.templateCount of one template inside any window.
   const crowded = (/** @type {string} */ template, /** @type {number} */ at) => {
     const all = [...(shown[template] ?? []), at].sort((a, b) => a - b);
-    return all.some((from) => all.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount);
+    // An existing crowded interval cannot forbid an unrelated later drawing.
+    // Enforce the quota only in windows containing the proposed placement.
+    return all.some((from) => from <= at && at < from + LAW.templateWindow && all.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount);
   };
   const seen = new Set();
   const base = (/** @type {any} */ id) => String(id).replace(/\..*$/, "");
@@ -83,7 +87,8 @@ export function explainWeakShots(video, o = {}) {
     if (!need || keep.has(base(v.id)) || v.start < EXPLAIN.after || v.end - v.start < EXPLAIN.seconds || v.chapterTitle || v.coldOpen) continue;
     // Never two cards in a row.
     if (out[i - 1]?.type === "card" || out[i + 1]?.type === "card") continue;
-    const line = words.filter((w) => Number(w.start) >= v.start - 0.05 && Number(w.start) < v.end - 0.05).map((w) => String(w.text)).join(" ");
+    const lineWords = words.filter((w) => Number(w.start) >= v.start - 0.05 && Number(w.start) < v.end - 0.05);
+    const line = lineWords.map((w) => String(w.text)).join(" ");
     if (!line) continue;
     const said = lower(line);
     let card = null;
@@ -102,6 +107,10 @@ export function explainWeakShots(video, o = {}) {
         && !crowded(g.template, v.start)
         && (!preset || ((shown[`mech:${preset}`] ?? []).length < EXPLAIN.mechPerPreset && (shown[`mech:${preset}`] ?? []).every((t) => Math.abs(t - v.start) >= EXPLAIN.mechGap)));
       if (ok) {
+        // Only an actual aligned verb from this shot can activate a reviewed
+        // phase-specific 3D asset. The rest keep the existing graphic.
+        const actionAt = fillPhaseActionAt(g,lineWords,v.start);
+        if (actionAt !== null) g.data = { ...g.data, actionAt };
         card = { template: g.template, set: { shotType: g.template === "timeline" || g.template === "datestamp" ? g.template : g.template === "mechanism" ? "diagram" : "stat", text: "", graphic: { template: g.template, data: g.data, ...(preset ? { preset } : {}) }, designFill: true } };
         if (preset) mark(`mech:${preset}`, v.start);
       }

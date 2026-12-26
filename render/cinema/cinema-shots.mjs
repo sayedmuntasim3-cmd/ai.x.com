@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PLAN } from "../visual-plan.mjs";
 import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../../engine/src/topic-banks.mjs";
 import { MOTION_TARGETS } from "../../engine/src/film-motion.mjs";
 
@@ -59,6 +60,23 @@ export function cinemaMoments(place, manifest, captions, o) {
   /** @type {{ at: number, start: number }[]} */
   const marks = [];
   for (const w of words) for (const p of plain(w.text).split(" ").filter(Boolean)) { marks.push({ at: line.length, start: Number(w.start) }); line += `${p} `; }
+  // A reconstruction of a failure is not the monitoring period before it.
+  // A place can declare explicit chronology resets from the spoken words.
+  // The downstream visual plan may lengthen a graphic up to its own maximum
+  // (even if its requested seconds are shorter), so fail closed before that
+  // window would cross a known reset. Do not alter pictures or the voice.
+  const stops = (place?.phaseStops ?? []).flatMap((/** @type {any} */ rule) =>
+    (rule.say ?? []).flatMap((/** @type {string} */ phrase) =>
+      [...line.matchAll(new RegExp(`\\b(?:${phrase})\\b`, "gi"))].flatMap((m) => {
+        const mark = marks.filter((x) => x.at <= m.index).pop();
+        return mark ? [{ at: mark.start, shots: rule.shots ?? [] }] : [];
+      })));
+  // A repeated phrase may have an unsafe early hit and a valid later hit:
+  // reject the known reset before picking one candidate, then check the
+  // actual scheduled window again after spacing neighboring moments.
+  const phaseEnd = (/** @type {string} */ shot, /** @type {number} */ spokenAt) => Math.min(Infinity, ...stops.filter((s) => s.at > spokenAt && s.shots.includes(shot)).map((s) => s.at));
+  const guarded = (/** @type {string} */ shot) => (place?.phaseStops ?? []).some((/** @type {any} */ rule) => (rule.shots ?? []).includes(shot));
+  const crossesStop = (/** @type {string} */ shot, /** @type {number} */ spokenAt, /** @type {number} */ placedAt = spokenAt) => placedAt + PLAN.most + 0.5 / 24 > phaseEnd(shot, spokenAt);
   /** @type {any[]} */
   const moments = [];
   const graphicOf = (/** @type {any} */ shot, /** @type {any} */ clip) => ({ template: "mechanism", data: { title: String(place.title ?? ""), steps: [""], parts: [{ kind: "path", d: "M10,70 L150,70", tone: "steel", step: 0, w: 1 }], cinema: { place: place.id, shot: shot.id, url: o.url(clip.file), seconds: Number(clip.seconds), ...(place.today ? { today: true } : {}), ...(place.rooms ? { room: true } : {}), ...(shot.sound ? { sound: shot.sound } : {}) } } });
@@ -70,7 +88,7 @@ export function cinemaMoments(place, manifest, captions, o) {
     for (const say of shot.say ?? []) {
       // Said in the first seconds and again later, it waits for the later time: film 741 lost its breaking of the dam to the opening line.
       const re = new RegExp(`\\b(?:${say.replace(/,\??/g, "").replace(/\[- \]/g, " ")})\\b`, "gi");
-      const hits = [...line.matchAll(re)].map((m) => ({ quote: m[0], at: marks.filter((x) => x.at <= m.index).pop()?.start ?? -1 })).filter((x) => x.at >= CINEMA_FROM);
+      const hits = [...line.matchAll(re)].map((m) => ({ quote: m[0], at: marks.filter((x) => x.at <= m.index).pop()?.start ?? -1 })).filter((x) => x.at >= CINEMA_FROM && !crossesStop(shot.id,x.at));
       if (!hits.length) continue;
       // A room whose first line is taken may stand on a later one (filmMoments); a place's shot belongs to its own line only.
       if (first) { first.others.push(...hits); continue; }
@@ -87,12 +105,22 @@ export function cinemaMoments(place, manifest, captions, o) {
   }
   moments.sort((a, b) => a.at - b.at);
   // The breaking is told in a few quick lines: each shot gives way to the next one's words, and none is too short to be seen.
-  moments.forEach((m, i) => {
-    const before = moments[i - 1];
+  const accepted = [];
+  for (const m of moments) {
+    const spokenAt = m.at;
+    const before = accepted[accepted.length - 1];
     if (before && m.at < before.at + LEAST) m.at = before.at + LEAST;
+    const end = phaseEnd(m.graphic.data.cinema.shot, spokenAt);
+    if (crossesStop(m.graphic.data.cinema.shot, spokenAt, m.at)) continue;
+    if (Number.isFinite(end)) m.graphic.data.cinema.phaseEnd = end;
+    // Guarded event shots may not lead their own narrated cue, even if the
+    // visual plan later borrows space beside a map or title. The intentional
+    // event-first cold open is the one explicit exception.
+    if (guarded(m.graphic.data.cinema.shot)) m.graphic.data.cinema.phaseStart = m.opens ? 0 : spokenAt;
     if (before) before.seconds = Math.min(before.seconds, m.at - before.at);
-  });
-  return moments;
+    accepted.push(m);
+  }
+  return accepted;
 }
 
 const ONES = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };

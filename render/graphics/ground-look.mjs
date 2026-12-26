@@ -11,7 +11,18 @@ const DAM_OR_WELL = /\b(dams?|embankment|levee|dike|reservoir|spillway|borehole|
 export const isDamOrWell = (m) => DAM_OR_WELL.test([m.title, ...m.steps, ...m.parts.map((p) => p.label?.text)].join(" "));
 /** The words of a step in which something goes: the drawing must show it going. */
 export const GOES = /\b(fails?|failure|gives? way|breaks?|broke|slides?|slid|collapses?|carried|washed|bursts?|falls?|apart|swept|topples?|moves|follows|ruptures?)\b/i;
-const MATERIAL = /** @type {Record<string, string>} */ ({ orange: "rock", steel: "stone", paper: "fill", cyan: "water" });
+// A fall in a *quantity* (reservoir level, pressure, flow, etc.) does not move a solid part. Nor does an
+// unexplained "it falls" identify one. Infer a body movement only when the authored step names a solid
+// subject and its physical action. An explicit part.to/failAt still has its own authored motion.
+const SOLID_EVENT = /\b(?:dams?|walls?|embankments?|levees?|dikes?|spillways?|gates?|panels?|slabs?|blocks?|beams?|columns?|piers?|towers?|casing|pipes?|rock|soil|foundations?|debris|members?|supports?)\s+(?:(?:is|are|was|were|has|have|had|now|then|suddenly|finally)\s+){0,2}(?:fails?|failed|gives? way|gave way|breaks?|broke|slides?|slid|collapses?|collapsed|carried|washed|bursts?|falls?|fell|swept|topples?|toppled|moves?|moved|ruptures?|ruptured)\b/i;
+
+const MATERIAL = /** @type {Record<string, string>} */ ({ orange: "rock", steel: "stone", paper: "fill" });
+// Cyan is also the plan's accent for steel tools, gauges, dimensions, gas and cement. Colour alone
+// is not evidence of water. A filled water body has a water-bearing label or its own step names water.
+const WATER_BODY = /\b(water|reservoirs?|lakes?|rivers?|sea|ocean|flood|pools?|ponds?|channels?)\b/i;
+const CEMENT_FILL = /\b(cement|grout|concrete)\b/i;
+const FLOW_DIRECTION = /\b(?:leaks?|seep\w*|water\s+(?:escapes?|gets through|passes|runs?|flows?|soaks?|enters?|leaves?|pours?|drains?)|river\s+(?:water|pulled in))\b/i;
+
 
 const nums = (/** @type {unknown} */ s) => (String(s ?? "").match(/-?\d*\.?\d+/g) ?? []).map(Number);
 /** The points a part runs through (a curve's handles count: they are inside the drawing too). @param {any} p @returns {[number, number][]} */
@@ -40,7 +51,14 @@ const filled = (/** @type {any} */ p) => closed(p) && (p.fill ?? (p.kind === "pa
 export function groundLook(m) {
   if (!isDamOrWell(m)) return { tex: m.parts.map(() => null), ground: null, waves: [], streams: [], moves: m.parts.map(() => null), from: -1 };
   const words = [m.title, ...m.steps, ...m.parts.map((p) => p.label?.text)].join(" ");
-  const tex = m.parts.map((p) => (filled(p) ? MATERIAL[p.tone] ?? null : null));
+  const tex = m.parts.map((p) => {
+    if (!filled(p)) return null;
+    if (p.tone !== "cyan") return MATERIAL[p.tone] ?? null;
+    const label = String(p.label?.text ?? ""), step = m.steps[p.step] ?? "";
+    if (WATER_BODY.test(label)) return "water";
+    if (CEMENT_FILL.test(step) && !/\b(?:no|not|without)\b/i.test(step)) return "fill";
+    return WATER_BODY.test(step) ? "water" : null;
+  });
   // The ground: a wide floor line low in the frame, or wide shapes standing on one level.
   const floors = m.parts.filter((p) => (p.kind === "line" || p.kind === "path") && !closed(p) && (p.tone === "orange" || GROUNDED.test(words))).map(boxOf).filter((b) => b.y1 - b.y0 < 1 && b.x1 - b.x0 >= 100 && b.y0 >= 55);
   const shapes = m.parts.filter(filled).map(boxOf);
@@ -48,10 +66,18 @@ export function groundLook(m) {
   const stand = shapes.filter((b) => low - b.y1 < 1.5);
   const span = stand.length ? Math.max(...stand.map((b) => b.x1)) - Math.min(...stand.map((b) => b.x0)) : 0;
   const ground = floors.length ? floors[0].y0 : GROUNDED.test(words) && low >= 55 && span >= 100 ? low : null;
-  const waves = m.parts.flatMap((p, i) => (tex[i] === "water" ? [{ ...boxOf(p), step: p.step }] : [])).map((b) => ({ x0: b.x0, x1: b.x1, y: b.y0, step: b.step }));
-  const streams = m.parts.flatMap((p, i) => (p.tone === "cyan" && !closed(p) ? [i] : []));
+  const waves = m.parts.flatMap((p, i) => (tex[i] === "water" && p.kind !== "circle" && !p.to ? [{ ...boxOf(p), step: p.step }] : [])).filter((b) => b.x1 - b.x0 >= 12 && b.y1 - b.y0 > 1).map((b) => ({ x0: b.x0, x1: b.x1, y: b.y0, step: b.step }));
+  // A changing level is already animated by its authored morph, and a cyan unclosed stroke can
+  // be a measurement, a physical centralizer, or a static pipe. Keep extra running water only on
+  // an explicit authored flow path or an actual water/leak arrow, never on the other accents.
+  const streams = m.parts.flatMap((p, i) => {
+    if (p.tone !== "cyan" || closed(p) || p.to) return [];
+    const ownFlow = p.kind === "path" && (m.flows ?? []).some((f) => f.d === p.d && f.step === p.step && f.tone === "cyan");
+    const waterArrow = p.kind === "arrow" && (WATER_BODY.test(String(p.label?.text ?? "")) || FLOW_DIRECTION.test(String(p.label?.text ?? "")) || FLOW_DIRECTION.test(m.steps[p.step] ?? ""));
+    return ownFlow || waterArrow ? [i] : [];
+  });
   // The consequence: in the last step that says something goes, what that step points at (or brought in) moves until the end.
-  const from = m.steps.reduce((k, text, i) => (GOES.test(text) ? i : k), -1);
+  const from = m.steps.reduce((k, text, i) => (SOLID_EVENT.test(text) ? i : k), -1);
   const moves = m.parts.map(() => /** @type {{ dx: number, dy: number, turn: number } | null} */ (null));
   // A drawing that already reshapes or breaks a part by hand (to, failAt) shows its own consequence.
   if (from >= 0 && !m.parts.some((p) => p.to || p.failAt !== undefined)) {

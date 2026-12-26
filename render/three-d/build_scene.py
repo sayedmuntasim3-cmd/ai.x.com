@@ -33,7 +33,7 @@ def args_after_dashdash():
 
 def parse_args(argv):
     o = {"spec": "", "out": "", "seconds": 8.0, "fps": 30, "width": 1920, "height": 1080,
-         "samples": 16, "outlines": True, "frame_limit": 0, "frames": 0}
+         "samples": 16, "outlines": True, "frame_limit": 0, "frames": 0, "start_frame": 1, "end_frame": 0}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -56,6 +56,10 @@ def parse_args(argv):
             o["frame_limit"] = int(nxt); i += 2
         elif a == "--frames":
             o["frames"] = int(nxt); i += 2
+        elif a == "--start-frame":
+            o["start_frame"] = int(nxt); i += 2
+        elif a == "--end-frame":
+            o["end_frame"] = int(nxt); i += 2
         elif a == "--no-outlines":
             o["outlines"] = False; i += 1
         else:
@@ -208,6 +212,29 @@ def cylinder_mesh(radius, depth, segments=24, inner=0.0):
     return v, f
 
 
+def cutaway_pipe_mesh(radius, depth, inner, arc_degrees, start_degrees, segments=64):
+    """Closed annular sector, opening toward the viewer. All dimensions are schematic."""
+    if not (0 < inner < radius and 0 < arc_degrees < 360):
+        raise ValueError("cutaway pipe needs a positive wall and a partial arc")
+    count = max(8, math.ceil(segments * arc_degrees / 360))
+    n = count + 1
+    hz = depth / 2
+    start, sweep = math.radians(start_degrees), math.radians(arc_degrees)
+    v, f = [], []
+    for r in (radius, inner):
+        for z in (-hz, hz):
+            for i in range(n):
+                a = start + sweep * i / count
+                v.append((r * math.cos(a), r * math.sin(a), z))
+    for i in range(count):
+        j = i + 1
+        f.extend(((i, j, n+j, n+i), (3*n+i, 3*n+j, 2*n+j, 2*n+i),
+                  (i, 2*n+i, 2*n+j, j), (n+i, n+j, 3*n+j, 3*n+i)))
+    # Close the two exposed cut faces, not the missing front sector.
+    f.extend(((0, n, 3*n, 2*n), (count, 2*n+count, 3*n+count, n+count)))
+    return v, f
+
+
 def poly_prism(profile, width):
     """Extrude a 2D profile (x, z) along Y by `width`: the dam body, a tower, a plate with a shape."""
     v, f = [], []
@@ -341,12 +368,44 @@ def add_ground(palette, size=(80.0, 80.0)):
 # --------------------------------------------------------------------------------------------- primitives
 
 
-def build_part(p, palette):
+def build_part(p, palette, surface_style=None):
     """One parametric primitive, built at the origin, then placed. Returns the object."""
     shape = p["shape"]
     mat = material(p["material"], palette[p["material"]], metallic=0.65 if p["material"] == "steel" else 0.1,
                    rough=0.35 if p["material"] == "steel" else 0.75,
-                   emit=0.6 if p["material"] in ("cyan", "orange") else 0.0)
+                   emit=(0.08 if p["material"] in ("cyan", "orange") else 0.0) if surface_style == "schematic-grain" else (0.16 if p["material"] == "orange" and p.get("arcDegrees") is not None else (0.6 if p["material"] in ("cyan", "orange") else 0.0)))
+
+    if surface_style == "schematic-grain" and p["material"] in ("concrete", "water"):
+        # Procedural surface grain on this isolated schematic; no archival
+        # texture copied, no claim exact real site appearance.
+        nt=mat.node_tree
+        if not nt.nodes.get("Schematic Surface Detail"):
+            noise=nt.nodes.new("ShaderNodeTexNoise")
+            noise.name="Schematic Surface Detail"
+            noise.inputs["Scale"].default_value=5.0 if p["material"]=="concrete" else 1.8
+            noise.inputs["Detail"].default_value=2.0
+            bump=nt.nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value=.16 if p["material"]=="concrete" else .32
+            bump.inputs["Distance"].default_value=.025 if p["material"]=="concrete" else .065
+            nt.links.new(noise.outputs["Fac"],bump.inputs["Height"])
+            nt.links.new(bump.outputs["Normal"],nt.nodes.get("Principled BSDF").inputs["Normal"])
+            if p["material"]=="water":
+                nt.nodes.get("Principled BSDF").inputs["Roughness"].default_value=.33
+    if shape == "pipe" and p.get("arcDegrees") is not None and p["material"] == "rock":
+        # Keep the house palette but give the exposed schematic rock face a
+        # subtle procedural relief; no external image or surveyed texture.
+        nt = mat.node_tree
+        if not nt.nodes.get("Cutaway Rock Relief"):
+            noise = nt.nodes.new("ShaderNodeTexNoise")
+            noise.name = "Cutaway Rock Relief"
+            noise.inputs["Scale"].default_value = 7.5
+            noise.inputs["Detail"].default_value = 3.0
+            noise.inputs["Roughness"].default_value = 0.65
+            bump = nt.nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = 0.22
+            bump.inputs["Distance"].default_value = 0.045
+            nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+            nt.links.new(bump.outputs["Normal"], nt.nodes.get("Principled BSDF").inputs["Normal"])
 
     if shape == "box" or shape == "plate":
         obj = mesh_object(p["id"], *box_mesh(p["size"]))
@@ -369,7 +428,15 @@ def build_part(p, palette):
         a, b = Vector(p["from"]), Vector(p["to"])
         r = p.get("radius", 0.3)
         wall = p.get("wall", r * 0.18)
-        obj = mesh_object(p["id"], *cylinder_mesh(r, (b - a).length, segments=28, inner=max(0.01, r - wall)))
+        if p.get("arcDegrees") is not None:
+            geometry = cutaway_pipe_mesh(r, (b - a).length, r - wall, p["arcDegrees"], p.get("arcStart", 0), segments=p.get("radialSegments", 64))
+        else:
+            geometry = cylinder_mesh(r, (b - a).length, segments=p.get("radialSegments", 28), inner=max(0.01, r - wall))
+        obj = mesh_object(p["id"], *geometry)
+        if p.get("smoothSides") and p.get("arcDegrees") is None:
+            for face in obj.data.polygons:
+                if abs(face.normal.z) < 0.1:
+                    face.use_smooth = True
         orient_between(obj, a, b)
     elif shape == "nut":
         obj = mesh_object(p["id"], *cylinder_mesh(p.get("radius", 0.2), p.get("height", 0.16), segments=6))
@@ -400,10 +467,27 @@ def build_part(p, palette):
         w = p.get("width", 1.2)
         d = p.get("depth", w)
         waist = p.get("crest", 0.55)
-        tw, td = w * waist, d * waist
-        v = [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, d / 2, 0), (-w / 2, d / 2, 0),
-             (-tw / 2, -td / 2, h), (tw / 2, -td / 2, h), (tw / 2, td / 2, h), (-tw / 2, td / 2, h)]
-        f = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
+        if p.get("threeWing"):
+            # One closed, connected Y-plan prism, not three separate towers.
+            # Each wing joins the central triangular core at every elevation.
+            # The dimensions are qualitative; no structural or aerodynamic simulation.
+            plan = []
+            for i in range(3):
+                a = math.pi / 2 + i * 2 * math.pi / 3
+                for offset, r in ((-0.19, 1), (0.19, 1), (math.pi / 3, 0.36)):
+                    plan.append((w/2*r*math.cos(a+offset), d/2*r*math.sin(a+offset)))
+            v = [(x, y, 0) for x, y in plan] + [(x*waist, y*waist, h) for x, y in plan]
+            f = [(2,5,8), (11,14,17)]
+            for i in range(3):
+                a = i*3
+                wing = ((a-1)%9, a, a+1, a+2)
+                f.extend([wing, tuple(k+9 for k in wing)])
+            f.extend((i, (i+1)%9, (i+1)%9+9, i+9) for i in range(9))
+        else:
+            tw, td = w * waist, d * waist
+            v = [(-w / 2, -d / 2, 0), (w / 2, -d / 2, 0), (w / 2, d / 2, 0), (-w / 2, d / 2, 0),
+                 (-tw / 2, -td / 2, h), (tw / 2, -td / 2, h), (tw / 2, td / 2, h), (-tw / 2, td / 2, h)]
+            f = [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)]
         obj = mesh_object(p["id"], v, f)
         obj.location = (cx, cy, cz)
     elif shape == "dam":
@@ -434,6 +518,17 @@ def build_part(p, palette):
         raise SystemExit(f"build_scene: unknown shape {shape}")
 
     assign(obj, mat)
+    if shape == "tower" and p.get("threeWing"):
+        # Mark the core on the top face using the same mesh (no disconnected cap).
+        core_mat = material("schematic-core", palette["orange"], rough=0.5)
+        obj.data.materials.append(core_mat)
+        wing_mat = material("schematic-wing", palette["cyan"], rough=0.5)
+        obj.data.materials.append(wing_mat)
+        for face in obj.data.polygons:
+            if set(face.vertices) == {11, 14, 17}:
+                face.material_index = 1
+            elif all(i >= 9 for i in face.vertices):
+                face.material_index = 2
     add_outline(obj, 0.012 if shape not in ("rod", "crack") else 0.008)
     obj["spec_id"] = p["id"]
     return obj
@@ -456,6 +551,28 @@ def key_visible(obj, at_frame):
     obj.keyframe_insert("scale", frame=max(1, at_frame - 1))
     obj.scale = (1.0, 1.0, 1.0)
     obj.keyframe_insert("scale", frame=max(2, at_frame + 6))
+
+
+def key_axial_reveal(obj, part, first_frame, last_frame):
+    """Reveal the cutaway along its axis at fixed radius, not a whole-part pop.
+    This is an illustrative material reveal, not a measured flow rate."""
+    a, b = Vector(part["from"]), Vector(part["to"])
+    initial = 0.001
+    # Even a wafer-thin emissive ring can look like material already placed.
+    # Do not show any part before the narrated phase actually begins.
+    obj.hide_render = True
+    obj.keyframe_insert("hide_render", frame=1)
+    obj.keyframe_insert("hide_render", frame=max(1, first_frame - 1))
+    obj.hide_render = False
+    obj.keyframe_insert("hide_render", frame=max(2, first_frame))
+    obj.scale = (1.0, 1.0, initial)
+    obj.location = a + (b - a) * (initial / 2)
+    obj.keyframe_insert("scale", frame=max(1, first_frame - 1))
+    obj.keyframe_insert("location", frame=max(1, first_frame - 1))
+    obj.scale = (1.0, 1.0, 1.0)
+    obj.location = (a + b) / 2
+    obj.keyframe_insert("scale", frame=max(first_frame + 1, last_frame))
+    obj.keyframe_insert("location", frame=max(first_frame + 1, last_frame))
 
 
 # --------------------------------------------------------------------------------------------- camera
@@ -621,6 +738,31 @@ def build_flows(spec, seconds, fps, palette):
             jitter = Vector((((i * 37) % 11 - 5) * fl["radius"] * 0.4,
                              ((i * 53) % 13 - 6) * fl["radius"] * 0.4,
                              ((i * 29) % 7 - 3) * fl["radius"] * 0.4))
+            if fl.get("continuous"):
+                # Staggered illustrative stream: particles stay visible while
+                # travelling and wrap without creating a false stop at the end.
+                # This is not a measured fluid velocity or particle simulation.
+                cycle = max(8, int(span * 0.50))
+                f0 = max(1, start + int(phase * cycle))
+                ob.scale = (0.001, 0.001, 0.001)
+                ob.keyframe_insert("scale", frame=max(1, f0 - 1))
+                while f0 <= frames:
+                    f1 = f0 + cycle - 2
+                    ob.location = a + jitter
+                    ob.keyframe_insert("location", frame=f0)
+                    ob.scale = (1.0, 1.0, 1.0)
+                    ob.keyframe_insert("scale", frame=f0)
+                    ob.keyframe_insert("scale", frame=f1)
+                    ob.location = b + jitter
+                    ob.keyframe_insert("location", frame=f1)
+                    ob.scale = (0.001, 0.001, 0.001)
+                    ob.keyframe_insert("scale", frame=f1+1)
+                    f0 += cycle
+                for curve in ob.animation_data.action.fcurves:
+                    for point in curve.keyframe_points:
+                        point.interpolation = "LINEAR"
+                made.append(ob)
+                continue
             f0 = max(1, start + int(phase * span * 0.35))
             f1 = min(frames, f0 + max(3, int(span * 0.55)))
             ob.scale = (0.001, 0.001, 0.001)
@@ -648,7 +790,7 @@ def build_labels(spec, seconds, fps, palette, camera):
         cu = bpy.data.curves.new("label-" + lab["text"], type="FONT")
         cu.body = lab["text"]
         cu.align_x = "LEFT"
-        cu.size = 0.22
+        cu.size = lab.get("size", 0.22)
         ob = link(bpy.data.objects.new("label-" + lab["text"], cu))
         ob.location = lab["at"]
         assign(ob, mat)
@@ -657,7 +799,7 @@ def build_labels(spec, seconds, fps, palette, camera):
         con.track_axis = "TRACK_Z"
         con.up_axis = "UP_Y"
         if lab["step"] > 0:
-            a = round(step_window(seconds, n, lab["step"])[0] * fps) + 4
+            a = round((step_window(seconds, n, lab["step"])[0] + lab.get("delaySeconds", 0)) * fps) + 4
             ob.scale = (0.001, 0.001, 0.001)
             ob.keyframe_insert("scale", frame=max(1, a - 1))
             ob.scale = (1.0, 1.0, 1.0)
@@ -668,14 +810,103 @@ def build_labels(spec, seconds, fps, palette, camera):
     if spec.get("proportions") != "measured":
         cu = bpy.data.curves.new("note", type="FONT")
         cu.body = "Schematic, not to scale"
-        cu.size = 0.05
+        # Derive the safe area from the actual camera lens and render aspect.
+        # The former hard-coded position was off screen on a 16:9 camera.
+        depth = -2.0
+        corners = camera.data.view_frame(scene=bpy.context.scene)
+        xs = [v.x * depth / v.z for v in corners]
+        ys = [v.y * depth / v.z for v in corners]
+        left, right, bottom, top = min(xs), max(xs), min(ys), max(ys)
+        cu.size = min((right - left) * 0.035, (top - bottom) * 0.05)
         cu.align_x = "RIGHT"
         note = link(bpy.data.objects.new("note", cu))
         assign(note, mat)
         note.parent = camera
-        note.location = (0.92, -0.72, -2.0)
+        note.location = (right - (right - left) * 0.05, bottom + (top - bottom) * 0.08, depth)
         out.append(note)
     return out
+
+
+def animate_elastic_sway(spec, objects, frames):
+    """Qualitative cantilever illustration: fixed base, continuous bent silhouette,
+    smooth return to the initial shape. Never a measured wind test or failure."""
+    m = spec.get("elasticSway")
+    if not m:
+        return
+    ob = objects[m["part"]]
+    # Rebuild the tapered prism with multiple cross sections, not just a tilted top.
+    p = next(p for p in spec["parts"] if p["id"] == m["part"])
+    h, w = p["height"], p.get("width", 1.2)
+    d, crest = p.get("depth", w), p.get("crest", 0.55)
+    segments = 32
+    verts, faces = [], []
+    for i in range(segments + 1):
+        u = i / segments
+        taper = 1 - (1 - crest) * u
+        x, y, z = w*taper/2, d*taper/2, h*u
+        verts.extend([(-x,-y,z),(x,-y,z),(x,y,z),(-x,y,z)])
+    faces.append((3,2,1,0))
+    for i in range(segments):
+        for j in range(4):
+            a,b=i*4+j,i*4+(j+1)%4
+            faces.append((a,b,b+4,a+4))
+    faces.append(tuple(range(segments*4,segments*4+4)))
+    mat = list(ob.data.materials)
+    mesh = bpy.data.meshes.new(ob.name+"-elastic")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    for material in mat:
+        mesh.materials.append(material)
+    ob.data = mesh
+    ob.shape_key_add(name="basis")
+    bent = ob.shape_key_add(name="illustrative-deflection")
+    axis = 0 if m["axis"] == "X" else 1
+    for v in bent.data:
+        u = v.co.z / h
+        # Smooth cantilever-like optical curve, zero offset and slope at base.
+        # This is not an analytical structural calculation.
+        v.co[axis] += h*m["amplitude"]*u*u*(3-u)/2
+    keys = [(1,0.0),(1+round(m["at"]*(frames-1)),0.0),
+            (1+round(m["peak"]*(frames-1)),1.0),
+            (1+round(m["end"]*(frames-1)),0.0),(frames,0.0)]
+    for f,value in keys:
+        bent.value=value
+        bent.keyframe_insert(data_path="value",frame=f)
+    for fc in mesh.shape_keys.animation_data.action.fcurves:
+        for kp in fc.keyframe_points:
+            kp.interpolation="BEZIER"
+            kp.handle_left_type="AUTO_CLAMPED"
+            kp.handle_right_type="AUTO_CLAMPED"
+
+
+def animate_rigid_lift(spec, objects, fps, frames):
+    """One source-clock curve, a rigid translation and one fixed cable end."""
+    m = spec.get("rigidMotion")
+    if not m:
+        return
+    if m["kind"] != "anchored-lift":
+        raise ValueError("unsupported rigid motion")
+    start = math.ceil(float(m["actionAt"]) * fps) + 1
+    finish = round((float(m["actionAt"]) + float(m["duration"])) * fps) + 1
+    # Never silently clamp or compress the action to a different voice slot.
+    if not 2 <= start < finish <= frames - 1:
+        raise ValueError("rigid lift cue/duration outside render clock")
+    parts = {p["id"]:p for p in spec["parts"]}
+    moving, rod = objects[m["part"]], objects[m["rod"]]
+    p = parts[m["rod"]]
+    a, b = Vector(p["from"]), Vector(p["to"])
+    delta, base = Vector(m["delta"]), moving.location.copy()
+    initial = (b-a).length
+    for f in range(start-1, finish+1):
+        u = max(0.0, min(1.0, (f-start)/(finish-start)))
+        u = u*u*(3-2*u)
+        end = b+delta*u
+        moving.location = base+delta*u
+        rod.location = (a+end)/2
+        rod.scale.z = (end-a).length/initial
+        moving.keyframe_insert("location", frame=f)
+        rod.keyframe_insert("location", frame=f)
+        rod.keyframe_insert("scale", frame=f)
 
 
 # --------------------------------------------------------------------------------------------- main
@@ -713,30 +944,44 @@ def main():
     n = max(1, len(spec["steps"]))
     objects = {}
     for p in spec["parts"]:
-        ob = build_part(p, palette)
+        ob = build_part(p, palette, spec.get("surfaceStyle"))
         if p["shape"] == "crack":
             ob["is_crack"] = True
         objects[p["id"]] = ob
         # Step 0 is the drawing's first state: it is there from frame one. Only later steps build on.
         if p["step"] > 0:
-            a = round(step_window(o["seconds"], n, p["step"])[0] * o["fps"])
-            key_visible(ob, a)
+            window = step_window(o["seconds"], n, p["step"])
+            a = round(window[0] * o["fps"])
+            if p.get("reveal") == "axial":
+                key_axial_reveal(ob, p, a, round(window[1] * o["fps"]))
+            else:
+                key_visible(ob, a + round(p.get("delaySeconds", 0) * o["fps"]))
+    animate_rigid_lift(spec, objects, o["fps"], frames)
+    animate_elastic_sway(spec, objects, frames)
     build_flows(spec, o["seconds"], o["fps"], palette)
     build_labels(spec, o["seconds"], o["fps"], palette, cam)
     failure = animate_failure(spec, o["seconds"], o["fps"], objects, palette)
 
     sc = bpy.context.scene
-    sc.frame_start = 1
-    sc.frame_end = frames
+    # Keep the complete source-time animation and camera; a range repairs only
+    # the affected frames without retiming the rest of the clip.
+    start = o["start_frame"]
+    end = o["end_frame"] or frames
+    if not 1 <= start <= end <= frames:
+        raise SystemExit("build_scene: invalid frame range")
+    sc.frame_start = start
+    sc.frame_end = end
     sc.render.filepath = os.path.join(os.path.abspath(o["out"]), "")
-    sc.frame_set(1)
+    sc.frame_set(start)
     t0 = time.time()
     bpy.ops.render.render(animation=True)
     elapsed = time.time() - t0
     report = {
         "preset": spec.get("preset"),
         "frames": frames,
-        "rendered": frames,
+        "rendered": end - start + 1,
+        "frameStart": start,
+        "frameEnd": end,
         "seconds": o["seconds"],
         "fps": o["fps"],
         "width": o["width"],
@@ -744,12 +989,13 @@ def main():
         "samples": o["samples"],
         "outlines": bool(o["outlines"]),
         "renderSeconds": round(elapsed, 2),
-        "secondsPerFrame": round(elapsed / max(1, frames), 3),
+        "secondsPerFrame": round(elapsed / max(1, end - start + 1), 3),
         "failure": failure,
         "cameraMove": c["move"],
-        "limited": bool(o["frame_limit"]),
+        "limited": bool(o["frame_limit"] or start != 1 or end != frames),
     }
     print("RENDER3D_REPORT " + json.dumps(report))
 
 
-main()
+if __name__ == "__main__":
+    main()

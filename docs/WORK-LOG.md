@@ -947,3 +947,9 @@ photographs of the flood at 0.26-0.28 stood among the spares); photographs turne
 allowed; "111,000 acres" twice in a row (1:18, 1:21). The picture work belongs to the picture session, which has been told.
 From the 3D: seven shots stood 7-8 s, over the film's own 6 s motion law. Now 6 s at most, and the picture after one gets at least 1.2 s. Replay on 752's plan
 with the first five rooms: 21 shots, 116 s, 32 s of the first minute.
+
+## 26 Dec 2026: 3D clock survives sentence holding (animation draft #723)
+Replay of the real 752 source (4407 heard words, 49136 frames): landed #740's cap is undone by the later sentence-hold pass in 15 cinema shots.
+The integrated draft preserves all 22 placed cinema shots and 45 authored graphics, zero cinema shots over 6 s after hold, no title loss or heard-phase violations.
+Opening extends only to the actually placed guarded 4.9 s cue, not before it; no stock flash. Full proof in animation10/teton-752-cap-integration-2026-12-26.md.
+56 targeted tests and strict typecheck passed; held pending CI and real whole-film quality. This is a source-plan replay, not a new complete render.

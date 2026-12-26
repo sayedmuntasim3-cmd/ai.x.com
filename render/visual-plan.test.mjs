@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
-import { applyVisualPlan, keepSceneCuts, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
+import { applyVisualPlan, authoredActionAt, keepSceneCuts, planSeconds, spokenAt, stayToSentenceEnd } from "./visual-plan.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 
 const dir = new URL("../docs/voices/v5/", import.meta.url);
@@ -112,6 +112,9 @@ test("a moving drawing stays to the end of its sentence, never past 8 s; a settl
   assert.ok(r.video.every((v, i) => !i || Math.abs(v.start - r.video[i - 1].end) < 1e-6), "no gap");
   assert.ok(r.video.every((v) => v.end - v.start >= 1.19), "no sliver");
   assert.equal(stayToSentenceEnd(shots("datachart"), { captions }).held.length, 0);
+  const clocked=shots("mechanism").map(v=>v.id==="c"?{...v,graphic:{...v.graphic,data:{actionEvidence:{timing:"heard",slotSeconds:3}}}}:v);
+  assert.deepEqual(stayToSentenceEnd(clocked,{captions}).video,clocked);
+  assert.equal(stayToSentenceEnd(clocked,{captions}).held.length,0);
   assert.equal(stayToSentenceEnd(shots("mechanism").map((v) => (v.id === "b" ? { ...v, graphic: { template: "geomap" }, type: "card" } : v)), { captions }).held.length, 0);
 });
 
@@ -183,6 +186,154 @@ test("a weak first picture given to the shot before leaves its transition to the
   assert.equal(video[1].transition, "whip");
 });
 
+test("authored action uses only an exact heard phrase and its final placed time", () => {
+  const quote = "lifted the gates";
+  const clock = (start) => quote.split(" ").map((text,i)=>({text,timing:"heard",start:start+i*.2,end:start+(i+1)*.2}));
+  assert.equal(authoredActionAt(clock(2.2),quote,0,4.5),2.2);
+  assert.equal(authoredActionAt(clock(3),quote,1,5.5),2);
+  for (const timing of ["placed","near","estimated",undefined]) {
+    assert.equal(authoredActionAt(clock(2.2).map((w,i)=>i===1?{...w,timing}:w),quote,0,5),null);
+  }
+  assert.equal(authoredActionAt([...clock(1),...clock(2.5)],quote,0,5),null);
+  assert.equal(authoredActionAt(clock(.3),quote,0,5),null);
+  assert.equal(authoredActionAt(clock(4.4),quote,0,5),null);
+  assert.equal(authoredActionAt(clock(2).map((w,i)=>i===1?{...w,estimated:true}:w),quote,0,5),null);
+});
+test("opt-in authored action passes heard time to existing motion kit, refuses uncertain words", () => {
+  const video=Array.from({length:4},(_,i)=>({id:`p${i}`,scene:`s${i}`,type:"clip",url:`u${i}`,still:true,start:30+4*i,end:34+4*i,frames:96}));
+  const words=[{text:"the",start:34.6,end:34.8,timing:"heard"},{text:"crane",start:34.8,end:35,timing:"heard"},{text:"lifted",start:36.2,end:36.4,timing:"heard"},{text:"the",start:36.4,end:36.6,timing:"heard"},{text:"gates",start:36.6,end:36.8,timing:"heard"}];
+  const g={template:"mechanism",data:{title:"Gate lift",steps:["Hold","Lift"],parts:[]}};
+  const moment={at:34.6,quote:"the crane lifted the gates",seconds:4.25,actionQuote:"lifted the gates",graphic:g};
+  const r=applyVisualPlan(video,{moments:[moment]},{captions:[{words}],fps:24});
+  const shot=r.video.find(v=>v.visualPlan);
+  assert.equal(shot.start,34); // short lead sliver absorbed; cue relative to actual start
+  assert.ok(Math.abs(shot.graphic.data.actionAt-2.2)<1e-9);
+  assert.deepEqual(shot.graphic.data.actionEvidence,{timing:"heard",actionQuote:"lifted the gates",actionAt:shot.graphic.data.actionAt,slotSeconds:shot.end-shot.start});
+  const raw={...moment,actionQuote:undefined,graphic:{...g,data:{...g.data,actionEvidence:shot.graphic.data.actionEvidence}}};
+  const unsourced=applyVisualPlan(video,{moments:[raw]},{captions:[{words:[]}],fps:24});
+  assert.equal(unsourced.video.find(v=>v.visualPlan).graphic.data.actionEvidence,undefined);
+  const uncertain=applyVisualPlan(video,{moments:[moment]},{captions:[{words:words.map(w=>({...w,timing:"placed"}))}],fps:24});
+  assert.equal(uncertain.placed.length,0);
+  assert.equal(uncertain.left[0].why,"action not uniquely heard in placed slot");
+  assert.deepEqual(uncertain.video,video);
+});
+
+test("Old River eddy and scour never draw the wing wall's failure before the spoken break", () => {
+  const plan=JSON.parse(readFileSync(new URL("22-old-river-control-v5.visuals.json",dir),"utf8"));
+  const eddy=plan.moments.find(m=>m.graphic?.data?.title==="Eddy behind the wall");
+  const sand=plan.moments.find(m=>m.graphic?.data?.title==="Sand beneath the wall");
+  const fall=plan.moments.find(m=>m.graphic?.data?.title==="Southeast wing wall");
+  assert.ok(eddy&&sand&&fall);
+  assert.equal(eddy.actionQuote,"eddy formed");
+  assert.equal(sand.actionQuote,"lifting the sand");
+  assert.equal(fall.actionQuote,"wall went");
+  assert.ok(eddy.graphic.data.parts.every(p=>p.failAt===undefined&&p.to===undefined));
+  assert.ok(sand.graphic.data.parts.every(p=>p.failAt===undefined));
+  assert.equal(fall.graphic.data.parts.filter(p=>p.failAt===1).length,1);
+  assert.ok(plan.moments.indexOf(eddy)<plan.moments.indexOf(sand)&&plan.moments.indexOf(sand)<plan.moments.indexOf(fall));
+});
+
+test("variety rule uses final placed start and does not block unrelated windows forever",()=>{
+  const video=Array.from({length:110},(_,i)=>({id:`v${i}`,type:"clip",url:`u${i}`,still:true,start:i*5,end:i*5+5,frames:150}));
+  const g={template:"mechanism",data:{title:"Mechanism",steps:["Hold","Move"],parts:[]}};
+  // An already-crowded window from the initial timeline must not reject
+  // a later unrelated authored drawing.
+  for(const i of [8,10,12,14])video[i]={...video[i],type:"card",graphic:g};
+  const later=applyVisualPlan(video,{moments:[{at:400,seconds:5,quote:"later",graphic:g}]});
+  assert.equal(later.placed.length,1);
+  const inside=applyVisualPlan(video,{moments:[{at:100,seconds:5,quote:"inside",graphic:g}]});
+  assert.equal(inside.placed.length,0);assert.equal(inside.left[0].why,"same drawing kind too often");
+  const clean=Array.from({length:100},(_,i)=>({id:`p${i}`,type:"clip",url:`u${i}`,start:i*5,end:i*5+5,frames:150}));
+  // Same first window: nominal would lie beyond 300s, but absorbing its
+  // short lead sliver moves the actual start to 339.8, inside [40,340).
+  for(const i of [8,10,12])clean[i]={...clean[i],type:"card",graphic:g};
+  const k=68;clean[k]={...clean[k],start:339.8,end:345};clean[k-1]={...clean[k-1],end:339.8};
+  const shifted=applyVisualPlan(clean,{moments:[{at:340.3,seconds:5,quote:"shifted",graphic:g}]});
+  assert.equal(shifted.placed.length,0);assert.equal(shifted.left[0].why,"same drawing kind too often");
+});
+
+test("Old River camera and cement reveals are authored to the actual spoken discovery and completion",()=>{
+  const plan=JSON.parse(readFileSync(new URL("22-old-river-control-v5.visuals.json",dir),"utf8"));
+  const camera=plan.moments.find(m=>m.graphic?.data?.title==="Under the floor");
+  const cement=plan.moments.find(m=>m.graphic?.data?.title==="Filling the hollow");
+  assert.equal(camera.actionQuote,"were fish");
+  assert.equal(cement.actionQuote,"solid block");
+  assert.ok(camera.graphic.data.parts.filter(p=>p.to?.step===0).length===2,"cable and camera body travel together in first phase");
+  assert.ok(camera.graphic.data.parts.filter(p=>p.step===1).length===2,"only the fish appear in the discovery phase");
+  assert.ok(cement.graphic.data.parts.some(p=>p.to?.step===1),"partial fill expands at the completion cue");
+});
+
+
+test("Deepwater analogy shows a moving cap, not a spray through a closed cap; kick has an entry",()=>{
+  const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
+  const soda=plan.moments.find(m=>m.graphic?.data?.title==="A bottle of soda");
+  const kick=plan.moments.find(m=>m.graphic?.data?.title==="A kick");
+  assert.equal(soda.actionQuote,"Loosen the cap");
+  assert.equal(soda.graphic.data.parts.filter(p=>p.label?.text==="The cap"&&p.to?.step===1).length,1);
+  assert.equal(soda.graphic.data.parts.some(p=>p.step===2),false);
+  assert.doesNotMatch(JSON.stringify(soda.graphic.data),/sprays out/i);
+  assert.equal(kick.actionQuote,"gas start to slip");
+  assert.ok(kick.graphic.data.flows.some(f=>f.step===1));
+  assert.ok(kick.graphic.data.parts.filter(p=>p.step>0).every(p=>p.tone==="cyan"));
+});
+
+test("Deepwater deck gas illustration does not assign an engine location or ignition mechanism",()=>{
+  const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
+  const m=plan.moments.find(m=>m.graphic?.data?.title==="Gas on deck");
+  assert.equal(m.seconds,4.5);
+  assert.doesNotMatch(JSON.stringify(m.graphic.data),/engine|ignition/i);
+  assert.equal(m.graphic.data.steps.length,1);
+  assert.ok(m.graphic.data.flows.length===2);
+});
+
+test("Deepwater foam cement displays the reported approximate design densities, not invented gauges",()=>{
+  const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
+  const m=plan.moments.find(m=>m.graphic?.data?.title==="Planned cement density");
+  assert.equal(m.graphic.template,"datachart");
+  assert.equal(m.seconds,4.5);
+  // Preserve the source comparison before the redundant centralizer chart;
+  // the earlier mechanism already explains that hardware.
+  const extraChart=plan.moments.find(x=>x.graphic.template==="datachart"&&x.graphic.data.title==="Centralizers");
+  assert.ok(plan.moments.indexOf(m)<plan.moments.indexOf(extraChart));
+  const d=m.graphic.data;
+  assert.equal(d.kind,"bars");
+  assert.equal(d.unit,"lb/gal (approx.)");
+  assert.deepEqual(d.items.map(x=>[x.label,x.value,x.text]),[["Base slurry",16.7,"16.7"],["Nitrogen foam",14.5,"14.5"]]);
+  assert.match(d.source,/National Commission/);
+  assert.doesNotMatch(JSON.stringify(d),/stability|likely poor|gauge/i);
+});
+
+test("cinema footage from an earlier planning pass does not consume the authored mechanism quota",()=>{
+  const fps=30;
+  const video=Array.from({length:70},(_,i)=>({id:`s${i}`,scene:`SC${i}`,type:"clip",url:"fixture.mp4",start:i*5,end:i*5+5,frames:150}));
+  const phrases=[["show the gate move",40],["the sand is eroded",120],["the room has drawings",150],["the wall went away",200],["the fourth mechanical action",250]];
+  const captions=[{words:phrases.flatMap(([q,t])=>say(q,t))}];
+  const mechanism=(quote,title)=>({quote,seconds:5,graphic:{template:"mechanism",data:{title}}});
+  const plan={moments:[mechanism(phrases[0][0],"Gate"),mechanism(phrases[1][0],"Sand"),mechanism(phrases[3][0],"Wall"),mechanism(phrases[4][0],"Fourth")]};
+  const room={quote:phrases[2][0],at:150,seconds:5,graphic:{template:"mechanism",data:{title:"Room",cinema:{room:true,place:"rooms",shot:"drawings",url:"fixture-room.mp4",seconds:5}}}};
+  const first=applyVisualPlan(video,{moments:[room]},{captions,fps});
+  assert.equal(first.placed.length,1);
+  const baseline=applyVisualPlan(video,plan,{captions,fps});
+  const after=applyVisualPlan(first.video,plan,{captions,fps});
+  assert.deepEqual(after.placed.map(x=>x.quote),baseline.placed.map(x=>x.quote));
+  assert.deepEqual(after.placed.map(x=>x.quote),phrases.filter((_,i)=>[0,1,3].includes(i)).map(x=>x[0]));
+  assert.equal(after.left[0].why,"same drawing kind too often");
+  assert.equal(after.video.filter(v=>v.graphic?.data?.cinema).length,1);
+  assert.equal(after.video.reduce((n,v)=>n+v.frames,0),video.reduce((n,v)=>n+v.frames,0));
+});
+
+test("Deepwater blind-shear-ram explanation follows the intended action, not the actual failed closure",()=>{
+  const plan=JSON.parse(readFileSync(new URL("26-deepwater-horizon-v5.visuals.json",dir),"utf8"));
+  const m=plan.moments.find(m=>m.graphic?.data?.title==="Blind shear ram");
+  assert.match(m.quote,/blind shear ram/);
+  assert.equal(m.actionQuote,"designed to cut");
+  assert.equal(m.graphic.data.steps[1],"Intended cut and seal");
+  assert.equal(m.graphic.data.parts.filter(p=>p.to?.step===1).length,5);
+  assert.equal(m.graphic.data.parts.find(p=>p.label?.text==="Shear blades").to.step,1);
+  assert.ok(m.graphic.data.parts.some(p=>p.step===1&&p.label?.text==="Intended seal"));
+  assert.ok(m.graphic.data.parts.every(p=>p.tone!=="red"&&p.failAt===undefined));
+});
+
 test("a reconstruction stands beside a title or a drawing it would run into, instead of being dropped (film 752)", () => {
   const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ end, /** @type {any} */ more = {}) => ({ id, scene: id, type: "clip", url: id, start, end, frames: Math.round((end - start) * 30), ...more });
   const video = [shot("open", 0, 4.9, { visualPlan: true, graphic: { template: "mechanism", data: { cinema: {} } } }), shot("stock", 4.9, 10.8), shot("drawing", 10.8, 13.1, { type: "card", graphic: { template: "mechanism", data: {} } }),
@@ -198,6 +349,7 @@ test("a reconstruction stands beside a title or a drawing it would run into, ins
   assert.equal(r.video.reduce((n, v) => n + v.frames, 0), 1500);
   // Where there is no room at all it still gives way.
   assert.equal(applyVisualPlan([shot("x", 0, 20, { visualPlan: true }), shot("y", 20, 22), shot("z", 22, 40, { visualPlan: true })], { moments: [cinema("low", 21, 6)] }, { fps: 30 }).left[0].why, "another designed shot there");
+
 });
 
 test("a reconstruction keeps to its own length and leaves the picture under it time to be seen", () => {
@@ -207,4 +359,53 @@ test("a reconstruction keeps to its own length and leaves the picture under it t
   assert.ok(v.end - v.start <= 6 && v.end - v.start >= 4.5, `${v.end - v.start}`);
   assert.ok(next.end - next.start >= 1.2 - 1e-6, `${next.end - next.start}`);
   assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 900);
+});
+
+test("cinema cap survives the later sentence hold and the heard chronology reset", () => {
+  const shot = (id,start,end,extra={}) => ({id,type:"clip",url:id,start,end,frames:Math.round((end-start)*30),...extra});
+  const video = [shot("a",0,40),shot("b",40,48),shot("c",48,60)];
+  const m={at:40,quote:"event",seconds:8,graphic:{template:"mechanism",data:{steps:[""],cinema:{shot:"fall",url:"u",seconds:10,phaseStart:40,phaseEnd:46.5}}}};
+  const r=applyVisualPlan(video,{moments:[m]},{fps:30});
+  const after=stayToSentenceEnd(r.video,{fps:30,captions:[{words:[{text:"event",start:40,end:40.5},{text:"continued.",start:47.7,end:48}]}]});
+  assert.equal(r.placed.length,1);
+  assert.deepEqual(after.video.map(v=>[v.start,v.end]),[[0,40],[40,46],[46,48],[48,60]]);
+  assert.deepEqual(after.held,[]);
+  assert.equal(after.video.reduce((n,v)=>n+v.frames,0),1800);
+});
+
+test("a capped reconstruction neither absorbs a designed map nor rewinds the following source clip", () => {
+  const shot = (id,start,end,extra={}) => ({id,type:"clip",url:id,start,end,frames:Math.round((end-start)*30),...extra});
+  const map=shot("map",46.1,47.5,{type:"card",map:{lat:1}});
+  const video=[shot("a",0,40),shot("b",40,46.1,{sourceIn:3}),map,shot("c",47.5,60)];
+  const m={at:40,quote:"event",seconds:6,graphic:{template:"mechanism",data:{steps:[""],cinema:{shot:"fall",url:"u",seconds:10,phaseStart:40,phaseEnd:46.5}}}};
+  const r=applyVisualPlan(video,{moments:[m]},{fps:30});
+  assert.equal(r.placed.length,1,JSON.stringify(r.left));
+  const [a,cinema,tail,keptMap,c]=r.video;
+  assert.ok(Math.abs(cinema.end-44.9)<1e-7);
+  assert.ok(Math.abs(tail.end-tail.start-1.2)<1e-7);
+  assert.ok(Math.abs(tail.sourceIn-7.9)<1e-7);
+  assert.deepEqual(keptMap,map);
+  assert.deepEqual([a,c],[video[0],video[3]]);
+  assert.equal(r.video.reduce((n,v)=>n+v.frames,0),1800);
+});
+
+test("the intentional opening continues to a landed guarded cue rather than flashing stock", () => {
+  const clip=(id,start,end,extra={})=>({id,type:"clip",url:id,start,end,frames:Math.round(end*30)-Math.round(start*30),...extra});
+  const video=[clip("a",0,4.297),clip("b",4.297,5.675),clip("c",5.675,8.43),clip("d",8.43,10.78),clip("e",10.78,13.13),clip("f",13.13,20)];
+  const m=(shot,at,seconds,phaseStart,opens=false)=>({at,quote:opens?"(the opening)":"event",seconds,opens,graphic:{template:"mechanism",data:{steps:[""],cinema:{shot,url:"u",seconds:10,phaseStart,phaseEnd:20}}}});
+  const r=applyVisualPlan(video,{moments:[m("opening",0,4.87,0,true),m("low",4.87,6,4.87)]},{fps:30});
+  const [a,b]=r.video;
+  assert.equal(a.graphic.data.cinema.shot,"opening");
+  assert.equal(b.graphic.data.cinema.shot,"low");
+  assert.equal(a.end,b.start);
+  assert.ok(b.start>=4.87 && a.frames<=180);
+  assert.equal(r.video.reduce((sum,v)=>sum+v.frames,0),600);
+});
+
+test("the short Gulf Coast overview lets the viewer read the regional label before the narrated coast sentence ends", () => {
+  const p=JSON.parse(readFileSync(new URL("../docs/voices/v5/26-deepwater-horizon-v5.visuals.json",import.meta.url),"utf8"));
+  const m=p.moments.find(x=>x.quote==="Oil reached the coasts of the Gulf states");
+  assert.equal(m.graphic.template,"geomap");
+  assert.deepEqual([m.graphic.data.fly,m.graphic.data.span,m.graphic.data.lat,m.graphic.data.lon],["none",13,29.6,-88.8]);
+  assert.equal(m.graphic.data.context,"Oil came ashore");
 });

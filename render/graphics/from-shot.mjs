@@ -20,7 +20,9 @@ export function graphicFor(v, helpers = {}) {
   if (g && typeof g.template === "string" && (g.template in TEMPLATES || g.template in MOTION_TEMPLATES)) {
     // A preset names a mechanism the kit already draws (well, cement, buckling); the shot script says which.
     if (g.preset && g.template === "mechanism" && g.preset in MECH_PRESETS) {
-      return { template: "mechanism", data: presetSpec(/** @type {any} */ (g.preset), { source: g.source }), alpha: false };
+      const data = fillPhaseSpec(/** @type {any} */ (g.preset), g.data?.fillPhase, g.source);
+      if (data.fillPhase && Number.isFinite(g.data?.actionAt) && g.data.actionAt >= 0) data.actionAt = g.data.actionAt;
+      return { template: "mechanism", data, alpha: false };
     }
     if (g.data && typeof g.data === "object") {
       return { template: /** @type {any} */ (g.template), data: g.data, alpha: g.template === "lowerThird" || (v.type === "clip" && g.template !== "document") };
@@ -108,6 +110,94 @@ export function isKitShot(v, helpers = {}) {
   return Boolean(g && !g.alpha && v.type === "card" && g.template in MOTION_TEMPLATES);
 }
 
+// Preserve the preset identity (the existing repeat caps count it), while
+// drawing only the supported part of the existing mechanism. Do not accept
+// an arbitrary modified preset from a caller. Only these two bounded phases
+// can be reconstructed, including after a timeline is serialized.
+function fillPhaseSpec(/** @type {string} */ preset, /** @type {string | undefined} */ phase, /** @type {string | undefined} */ source) {
+  const d = presetSpec(preset, { source });
+  if (preset === "cement" && phase === "placement") {
+    return { ...d, fillPhase: phase, title: "Cement placement", steps: ["Casing in rock", "Cement around casing"],
+      parts: d.parts.filter((/** @type {any} */ p) => p.step <= 1), flows: [], beat: undefined };
+  }
+  if (preset === "well" && phase === "inflow") {
+    return { ...d, fillPhase: phase, title: "Gas enters the well", steps: ["Well cross-section", "Oil and gas enter"],
+      // The preset's casing, reservoir and entry arrows, without its sealed
+      // barrier, pressure buildup, failure beat or escape animation.
+      parts: d.parts.filter((/** @type {any} */ p) => p.step === 0 || p.step === 2).map((/** @type {any} */ p) => ({
+        ...p, step: p.step === 2 ? 1 : 0,
+        ...(p.label?.text === "Gas reservoir" ? { label: { ...p.label, text: "Oil and gas" } } : {}),
+        ...(p.label?.text === "Rising pressure" ? { label: undefined } : {})
+      })), flows: [], beat: undefined };
+  }
+  return d;
+}
+const uncertainFill = /\b(no|not|never|without|if|whether|could|would|may|might|should|planned|proposed|seem\w*|thought|suppos\w*|believ\w*|estimate\w*|claim\w*|alleg\w*|suspect\w*|reportedly|risk|potential|hypothetic\w*)\b|n't\b|\?/;
+function supportedPartialPhase(/** @type {string} */ preset, /** @type {string} */ line) {
+  const text = line.toLowerCase().replace(/[’]/g, "'");
+  for (const sentence of text.matchAll(/[^.!?;]+[.!?;]*/g)) {
+    const t=sentence[0];
+    if (uncertainFill.test(t)) continue;
+    const m = preset === "cement"
+      ? /\bcement\b[^.!?;]{0,35}\b(pumped|placed)\b[^.!?;]{0,60}\b(?:seal|fill|around)\b/d.exec(t)
+      : preset === "well"
+      ? /\b(?:oil and gas|gas and oil|gas|oil)\b[^.!?;]{0,35}\b(flowing|flowed|entered|entering|slipping|slipped)\s+into the well\b/d.exec(t)
+      : null;
+    if (m) {
+      return { phase: preset === "cement" ? "placement" : "inflow", at:Number(sentence.index)+m.indices[1][0],
+        from:Number(sentence.index)+m.index,to:Number(sentence.index)+m.index+m[0].length };
+    }
+  }
+  return null;
+}
+
+/** Bind the same positive spoken phase to its actual ASR verb. No estimated
+ * timings or unrelated preceding words qualify a phase asset for 3D. */
+export function fillPhaseActionAt(/** @type {any} */ graphic, /** @type {any[]} */ words, /** @type {number} */ start) {
+  const phase=graphic?.data?.fillPhase;
+  if (!phase || !Array.isArray(words) || !Number.isFinite(start)) return null;
+  let line="";const spans=[];
+  for(const w of words) {
+    const text=String(w?.text??"").trim().replace(/\s+/g," ");
+    if(!text) continue;
+    if(line) line+=" ";
+    const at=line.length;line+=text;
+    // alignScript marks exact recognizer matches "heard", fuzzy matches
+    // "near", and interpolated words "placed". An absent per-word flag is
+    // not affirmative evidence of a heard verb, even if the number is finite.
+    spans.push({at,end:line.length,time:w.start,heard:w.timing==="heard"&&w.estimated!==true});
+  }
+  const match=supportedPartialPhase(String(graphic.preset??""),line);
+  if(!match || match.phase!==phase)return null;
+  const hit=spans.find(w=>w.at<=match.at && match.at<w.end);
+  const clause=spans.filter(w=>w.at<match.to&&w.end>match.from);
+  // A correctly timed verb alone is not enough if the substance or its
+  // destination was inserted from an unheard script. Keep the 2D fallback.
+  return hit && clause.length>0 && clause.every(w=>w.heard&&Number.isFinite(w.time)) && Number.isFinite(hit.time) && hit.time>=start ? hit.time-start : null;
+}
+
+// The generic oil-well presets show a complete failure sequence, not just a
+// piece of equipment. A keyword alone must not turn a retrospective, a proposed
+// design or an integrity test into a depiction of gas escaping through a seal.
+// Only the automatic fill path is constrained: a script-planned mechanism
+// may instead describe its own shorter, explicitly labelled phase.
+function supportsFillPhase(/** @type {string} */ preset, /** @type {string} */ line) {
+  if (preset !== "cement" && preset !== "well") return true;
+  const t = line.toLowerCase().replace(/[’]/g, "'");
+  if (uncertainFill.test(t)) return false;
+  // Both the prior sealed state and the subsequent failure must be spoken
+  // in that order, not inferred from the film's topic or an earlier scene.
+  const sealed = /\b(?:cement|seal|barrier)\b[^.!?;]{0,55}\b(?:sealed|held|blocked|closed)\b/.exec(t);
+  if (!sealed) return false;
+  const after = t.slice(sealed.index + sealed[0].length);
+  if (preset === "cement") {
+    const opened = /\b(?:channel|path|gap)\b[^.!?;]{0,45}\b(?:opened|formed|developed)\b/.exec(after);
+    return !!opened && /\b(?:gas|hydrocarbons?)\b[^.!?;]{0,45}\b(?:escaped|leaked|flowed|rose)\b[^.!?;]{0,35}\bthrough (?:it|(?:the|that) (?:channel|path|gap|cement))\b/.test(after.slice(opened.index + opened[0].length));
+  }
+  const pressure = /\bpressure\b[^.!?;]{0,45}\b(?:built|rose|increased)\b[^.!?;]{0,35}\b(?:below|beneath|under)\b/.exec(after);
+  return !!pressure && /\b(?:barrier|seal|cement)\b[^.!?;]{0,45}\b(?:failed|gave way|broke)\b/.test(after.slice(pressure.index + pressure[0].length));
+}
+
 /**
  * A motion-kit graphic that can stand in for a picture shot whose footage would repeat (engine/src/footage-variety.mjs),
  * only when the sentence heard over it supports one: a mechanism the words explain, or one clear number the words state
@@ -119,7 +209,9 @@ export function fillGraphicFor(text, topic) {
   const t = String(text ?? "").replace(/\s+/g, " ").trim();
   if (t.length < 12) return null;
   const preset = mechanismPresetFor(t, { topic });
-  if (preset) return { template: "mechanism", data: presetSpec(preset), preset };
+  if (preset && supportsFillPhase(preset, t)) return { template: "mechanism", data: presetSpec(preset), preset };
+  const phase = preset ? supportedPartialPhase(preset, t)?.phase : null;
+  if (preset && phase) return { template: "mechanism", data: fillPhaseSpec(preset, phase, undefined), preset };
   const m = /(?:^|[^\d.,])([$€£]?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent|million|billion|thousand)?\s+([A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z'-]+){0,5})/.exec(t);
   if (!m) return null;
   const whole = m[2].replace(/,/g, "");

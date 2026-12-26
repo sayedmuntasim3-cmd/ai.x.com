@@ -192,9 +192,9 @@
        "w": 1.0,
        "label": {
         "text": "No wells",
-        "x": 30,
-        "y": 80,
-        "anchor": "middle"
+        "x": 27,
+        "y": 74,
+        "anchor": "end"
        }
       },
       {
@@ -208,9 +208,9 @@
        "w": 1.0,
        "label": {
         "text": "No wells",
-        "x": 130,
-        "y": 80,
-        "anchor": "middle"
+        "x": 133,
+        "y": 74,
+        "anchor": "start"
        }
       },
       {
@@ -298,7 +298,7 @@
        "label": {
         "text": "Pushes up",
         "x": 112,
-        "y": 80,
+        "y": 68,
         "anchor": "start"
        }
       },
@@ -1068,7 +1068,7 @@
        "label": {
         "text": "No grout",
         "x": 60,
-        "y": 81,
+        "y": 73,
         "anchor": "end"
        }
       },
@@ -1172,9 +1172,9 @@
        "w": 1.0,
        "label": {
         "text": "Leak",
-        "x": 36,
-        "y": 80,
-        "anchor": "middle"
+        "x": 40,
+        "y": 74,
+        "anchor": "end"
        }
       },
       {
@@ -1188,9 +1188,9 @@
        "w": 1.0,
        "label": {
         "text": "Leak",
-        "x": 124,
-        "y": 80,
-        "anchor": "middle"
+        "x": 120,
+        "y": 74,
+        "anchor": "start"
        }
       }
      ],
@@ -1415,9 +1415,9 @@
        "w": 1.0,
        "label": {
         "text": "Muddy water",
-        "x": 30,
-        "y": 80,
-        "anchor": "middle"
+        "x": 36,
+        "y": 73,
+        "anchor": "end"
        }
       }
      ],
@@ -1594,7 +1594,7 @@
        "label": {
         "text": "Softens",
         "x": 30,
-        "y": 80,
+        "y": 73,
         "anchor": "middle"
        }
       }
@@ -1781,9 +1781,9 @@
        "w": 1.0,
        "label": {
         "text": "Water escapes",
-        "x": 128,
-        "y": 79,
-        "anchor": "start"
+        "x": 150,
+        "y": 74,
+        "anchor": "end"
        }
       }
      ],
@@ -1875,7 +1875,7 @@
        "label": {
         "text": "Far blocks",
         "x": 36,
-        "y": 80,
+        "y": 74,
         "anchor": "start"
        }
       }
@@ -1938,9 +1938,9 @@
        "fill": 0.5,
        "label": {
         "text": "Earth bank",
-        "x": 132,
-        "y": 52,
-        "anchor": "start"
+        "x": 148,
+        "y": 50,
+        "anchor": "end"
        }
       }
      ],

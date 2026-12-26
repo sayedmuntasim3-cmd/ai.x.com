@@ -56,3 +56,72 @@ test("an oil well film: a line that says how the well holds or fails is drawn, a
   assert.deepEqual(draw("Macondo had already shown it was a difficult well."), []);
   assert.deepEqual(draw("The cement job was designed by Halliburton."), []);
 });
+
+test("partial-phase explanation carries only the aligned verb time, including after JSON reload",async()=>{
+  const {graphicFor}=await import("./graphics/from-shot.mjs");
+  const line="Cement is pumped down to seal the bottom of the hole.";
+  const words=line.split(" ").map((text,i)=>({text,start:44+i*.3,timing:"heard"}));
+  const v={id:"a",type:"clip",url:"u",relevance:.1,start:44,end:49,frames:150};
+  const result=explainWeakShots([v],{captions:[{words}],topic:"Deepwater Horizon oil rig"});
+  assert.equal(result.drawn.length,1);
+  const g=result.video[0].graphic;
+  assert.equal(g.data.fillPhase,"placement");
+  assert.ok(Math.abs(g.data.actionAt-.6)<1e-8);
+  const restored=graphicFor(JSON.parse(JSON.stringify(result.video[0])));
+  assert.equal(restored.data.actionAt,g.data.actionAt);
+  const estimated=words.map(w=>({...w,estimated:true}));
+  const fallback=explainWeakShots([v],{captions:[{words:estimated}],topic:"Deepwater Horizon oil rig"});
+  assert.equal(fallback.video[0].graphic.data.fillPhase,"placement");
+  assert.equal(fallback.video[0].graphic.data.actionAt,undefined);
+  // The actual script aligner uses timing:"placed", not estimated:true,
+  // when an unheard word is spread between neighboring anchors.
+  for(const timing of ["placed","near","estimated",null,undefined]){
+    const changed=words.map(w=>w.text==="pumped"?{...w,timing}:w);
+    const r=explainWeakShots([v],{captions:[{words:changed}],topic:"Deepwater Horizon oil rig"});
+    assert.equal(r.video[0].graphic.data.fillPhase,"placement");
+    assert.equal(r.video[0].graphic.data.actionAt,undefined,`unverified verb timing ${timing}`);
+  }
+  const unheardNoun=words.map(w=>/^cement$/i.test(w.text)?{...w,timing:"placed"}:w);
+  assert.equal(explainWeakShots([v],{captions:[{words:unheardNoun}],topic:"Deepwater Horizon oil rig"}).video[0].graphic.data.actionAt,undefined,"heard verb with inserted substance does not qualify");
+});
+
+test("picture repair's targeted drawing preserves the heard phase, unrelated shot and existing cinema", () => {
+  const line = "Cement is pumped down to seal the bottom of the hole.";
+  const wordsAt = start => line.split(" ").map((text,i)=>({text,start:start+i*.3,timing:"heard"}));
+  const target={id:"target",type:"clip",url:"stock.mp4",relevance:.8,start:44,end:49,frames:150};
+  const unrelated={id:"other",type:"clip",url:"other.jpg",relevance:.1,start:53,end:58,frames:150};
+  const cinema={id:"existing",type:"card",url:null,visualPlan:true,start:62,end:67,frames:150,graphic:{template:"mechanism",data:{cinema:{shot:"fall",url:"native.mp4",phaseStart:62,phaseEnd:68}}}};
+  const before=[fine("a",40),target,fine("b",49),unrelated,fine("c",58),cinema];
+  const o={captions:[{words:[...wordsAt(44),...wordsAt(53)]}],topic:"Deepwater Horizon oil rig",only:["target","existing"]};
+  const r=explainWeakShots(before,o);
+  assert.deepEqual(r.drawn.map(x=>x.id),["target"]);
+  const g=r.video[1].graphic;
+  assert.equal(g.data.fillPhase,"placement");
+  assert.ok(Math.abs(g.data.actionAt-.6)<1e-8);
+  assert.deepEqual(r.video[3],unrelated);
+  assert.deepEqual(r.video[5],cinema);
+  assert.equal(r.video.reduce((n,v)=>n+v.frames,0),before.reduce((n,v)=>n+v.frames,0));
+  const unverified={...o,captions:[{words:o.captions[0].words.map(w=>w.start<49&&w.text==="pumped"?{...w,timing:"placed"}:w)}]};
+  assert.equal(explainWeakShots(before,unverified).video[1].graphic.data.actionAt,undefined);
+});
+
+test("a crowded historical drawing window cannot forbid a later requested explanation", () => {
+  const existing = [40,50,60,70].map((start,i)=>({id:"card"+i,type:"card",start,end:start+4,frames:120,graphic:{template:"callout",data:{value:i+1}}}));
+  const v=weak("later",500);
+  const r=explainWeakShots([...existing,fine("before",496),v,fine("after",504)],{captions:[cap(500,504,"for about 111,000 acres of farm land")],only:["later"]});
+  assert.deepEqual(r.drawn.map(x=>x.id),["later"]);
+  const close=weak("close",80);
+  const capped=explainWeakShots([...existing,fine("before",76),close,fine("after",84)],{captions:[cap(80,84,"for about 111,000 acres of farm land")],only:["close"]});
+  assert.deepEqual(capped.drawn,[]);
+});
+
+test("the targeted picture explanation quota does not count filmed 3D reconstructions as drawings", () => {
+  const existing=[40,50,60].map((start,i)=>({id:"cinema"+i,type:"card",start,end:start+4,frames:120,visualPlan:true,graphic:{template:"mechanism",data:{cinema:{shot:"event"+i}}}}));
+  const words="Cement is pumped down to seal the bottom of the hole.".split(" ").map((text,i)=>({text,start:84+i*.3,timing:"heard"}));
+  const v={id:"target",type:"clip",url:"stock.mp4",relevance:.8,start:84,end:89,frames:150};
+  const r=explainWeakShots([...existing,fine("before",80),v,fine("after",89)],{captions:[{words}],topic:"Deepwater Horizon oil rig",only:["target"]});
+  assert.deepEqual(r.drawn.map(x=>x.id),["target"]);
+  assert.equal(r.video[4].graphic.data.fillPhase,"placement");
+  assert.ok(Math.abs(r.video[4].graphic.data.actionAt-.6)<1e-8);
+  assert.deepEqual(r.video.slice(0,3),existing);
+});

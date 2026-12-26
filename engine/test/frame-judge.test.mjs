@@ -106,3 +106,19 @@ test("a kinetic-type card that carries a drawing or a map is not a text page (Je
   assert.equal(drawn, before, "drawn cards do not count as text");
   assert.ok(Number(plain) < Number(drawn), "the same cards without their drawing do");
 });
+
+test("animation coverage proxy discloses what it measures and does not certify decoded animation quality", () => {
+  const f = referenceFilm();
+  const tl = /** @type {any} */ (f.timeline);
+  const card = tl.video.find(s => s.graphic || s.shotType === "diagram");
+  assert.ok(card);
+  card.graphic = {template:"mechanism",data:{cinema:{place:"teton-dam",shot:"collapse",url:"fixture-only"}}};
+  const a = judgeFrames(f).dimensions.find(d => d.id === "mechanism");
+  assert.ok(a);
+  assert.match(a.measure,/graphics coverage/);
+  assert.match(a.measure,/event-specific cinema planned/);
+  assert.match(a.measure,/animation meaning and timing not verified/);
+  const staticFrames = {...f,frames:f.frames.map(x=>({...x,diff:0}))};
+  const b=judgeFrames(staticFrames).dimensions.find(d=>d.id==="mechanism");
+  assert.equal(a.score,b?.score,"coverage is unchanged by decoded movement; it must not be presented as verified quality");
+});

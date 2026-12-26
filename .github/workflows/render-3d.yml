@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       presets:
-        description: "Comma list of preset ids (empty = all 25)"
+        description: "Comma list of preset or explicit phase ids (empty = base presets only)"
         type: string
         default: ""
       groups:
@@ -65,10 +65,10 @@ jobs:
           [[ "$GROUPS" =~ ^[0-9]+$ ]] && (( GROUPS >= 1 && GROUPS <= 8 )) || { echo "::error::groups must be 1-8."; exit 1; }
           node --input-type=module -e '
             import { appendFileSync } from "node:fs";
-            import { chunk, threeDSpecs } from "./render/three-d/spec.mjs";
+            import { chunk, threeDSpecForKey, threeDSpecs } from "./render/three-d/spec.mjs";
             const all = [...threeDSpecs().keys()];
             const asked = String(process.env.PRESETS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-            const unknown = asked.filter((p) => !all.includes(p));
+            const unknown = asked.filter((p) => !threeDSpecForKey(p));
             if (unknown.length) { console.error(`::error::not a preset: ${unknown.join(", ")}`); process.exit(1); }
             const names = asked.length ? asked : all;
             const groups = chunk(names, Number(process.env.GROUPS));

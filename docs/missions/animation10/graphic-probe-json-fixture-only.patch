@@ -1,0 +1,41 @@
+diff --git a/render/graphics/graphics.test.mjs b/render/graphics/graphics.test.mjs
+index 48b9f8db..ca748f71 100644
+--- a/render/graphics/graphics.test.mjs
++++ b/render/graphics/graphics.test.mjs
+@@ -600,0 +601,16 @@ test("authored Deepwater explanations keep phase evidence and existing timing re
++
++test("graphic probe reads exact packet count when ffprobe reports stream side data", async () => {
++  const dir=mkdtempSync(join(tmpdir(),"graphic-packet-side-data-"));
++  try {
++    const ffprobe=fakeFfmpeg(dir, `case " $* " in
++        *" -of json "*) printf '%s\\n' '{"streams":[{"nb_read_packets":"163","side_data_list":[{}]}]}' ;;
++        *) printf '163,\\n' ;;
++      esac`);
++    const render=async o=>{writeFileSync(o.out,"fixture");return {out:o.out,frames:163,alpha:false}};
++    const valid=join(dir,"valid.mp4"),short=join(dir,"short.mp4");
++    await renderGraphicFile({template:"geomap",file:valid,frames:163,ffprobe},{render});
++    assert.ok(existsSync(valid));
++    await assert.rejects(renderGraphicFile({template:"geomap",file:short,frames:164,ffprobe},{render}),/not a playable video/);
++    assert.equal(existsSync(short),false);
++  } finally {rmSync(dir,{recursive:true,force:true});}
++});
+diff --git a/render/graphics/render-graphic.mjs b/render/graphics/render-graphic.mjs
+index a5d721fe..0d981695 100644
+--- a/render/graphics/render-graphic.mjs
++++ b/render/graphics/render-graphic.mjs
+@@ -179 +179 @@ function playable(file, ffprobe = "ffprobe", frames) {
+-    const p = spawn(ffprobe, ["-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", file], { stdio: ["ignore", "pipe", "ignore"] });
++    const p = spawn(ffprobe, ["-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "json", file], { stdio: ["ignore", "pipe", "ignore"] });
+@@ -184 +184,11 @@ function playable(file, ffprobe = "ffprobe", frames) {
+-    p.on("close", (c) => { clearTimeout(timer); res(c === 0 && Number(out.trim()) > 0 && (frames === undefined || Number(out.trim()) === frames)); });
++    p.on("close", (c) => {
++      clearTimeout(timer);
++      if (c !== 0) { res(false); return; }
++      // ffprobe CSV can add a delimiter for stream side data (e.g. "163,").
++      // Structured JSON keeps the exact packet count without accepting a partial file.
++      try {
++        const streams = JSON.parse(out).streams;
++        const count = Number(streams?.[0]?.nb_read_packets);
++        res(Array.isArray(streams) && streams.length === 1 && Number.isSafeInteger(count) && count > 0 && (frames === undefined || count === frames));
++      } catch { res(false); }
++    });

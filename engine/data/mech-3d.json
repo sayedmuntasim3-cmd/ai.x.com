@@ -196,7 +196,178 @@
           "step": 0
         }
       ],
-      "proportions": "schematic"
+      "proportions": "schematic",
+      "phases": {
+        "inflow": {
+          "title": "Fluid enters the well",
+          "source": "Deepwater Horizon DOI Joint Investigation Report, Vol. II",
+          "steps": [
+            "Wellbore cutaway",
+            "Oil and gas enter"
+          ],
+          "parts": [
+            {
+              "id": "rock-wall",
+              "shape": "pipe",
+              "from": [
+                0,
+                0,
+                -3.6
+              ],
+              "to": [
+                0,
+                0,
+                1.5
+              ],
+              "radius": 1.65,
+              "wall": 0.5,
+              "arcDegrees": 210,
+              "arcStart": 165,
+              "radialSegments": 72,
+              "material": "rock",
+              "step": 0
+            },
+            {
+              "id": "well-casing",
+              "shape": "pipe",
+              "from": [
+                0,
+                0,
+                -3.6
+              ],
+              "to": [
+                0,
+                0,
+                1.7
+              ],
+              "radius": 0.68,
+              "wall": 0.1,
+              "arcDegrees": 220,
+              "arcStart": 160,
+              "radialSegments": 72,
+              "material": "steel",
+              "step": 0
+            },
+            {
+              "id": "casing-leader",
+              "shape": "rod",
+              "from": [
+                -2.2,
+                -1.7,
+                0.2
+              ],
+              "to": [
+                -0.63,
+                -0.24,
+                0.2
+              ],
+              "radius": 0.012,
+              "material": "paper",
+              "step": 0
+            },
+            {
+              "id": "rock-leader",
+              "shape": "rod",
+              "from": [
+                -2.25,
+                -1.7,
+                -1.2
+              ],
+              "to": [
+                -1.5,
+                -0.4,
+                -1.2
+              ],
+              "radius": 0.012,
+              "material": "paper",
+              "step": 0
+            }
+          ],
+          "flows": [
+            {
+              "id": "inflow",
+              "from": [
+                0,
+                0,
+                -3.45
+              ],
+              "to": [
+                0,
+                0,
+                1.3
+              ],
+              "count": 20,
+              "radius": 0.09,
+              "material": "cyan",
+              "step": 1,
+              "continuous": true
+            }
+          ],
+          "labels": [
+            {
+              "text": "Well casing",
+              "at": [
+                -3.35,
+                -1.7,
+                0.35
+              ],
+              "step": 0
+            },
+            {
+              "text": "Rock wall",
+              "at": [
+                -3.35,
+                -1.7,
+                -1.05
+              ],
+              "step": 0
+            },
+            {
+              "text": "Oil and gas enter",
+              "at": [
+                2.25,
+                -1.7,
+                -1.8
+              ],
+              "step": 1,
+              "delaySeconds": 0.05
+            }
+          ],
+          "camera": {
+            "move": "orbit",
+            "from": [
+              0,
+              -13.8,
+              2.2
+            ],
+            "to": [
+              0,
+              -12.3,
+              1.3
+            ],
+            "target": [
+              0,
+              0,
+              -1.7
+            ],
+            "lens": 34,
+            "orbitDeg": 28
+          },
+          "failure": null,
+          "ground": false,
+          "proportions": "schematic",
+          "anchorTargets": {
+            "casing-leader": {
+              "part": "well-casing",
+              "endpoint": "to"
+            },
+            "rock-leader": {
+              "part": "rock-wall",
+              "endpoint": "to"
+            }
+          }
+        }
+      }
     },
     "cement": {
       "title": "Cement barrier",
@@ -366,7 +537,202 @@
           "step": 0
         }
       ],
-      "proportions": "schematic"
+      "proportions": "schematic",
+      "phases": {
+        "placement": {
+          "title": "Cement placement",
+          "source": "DOI Joint Investigation Report, Vol. II",
+          "steps": [
+            "Casing in rock",
+            "Cement surrounds casing"
+          ],
+          "parts": [
+            {
+              "id": "rock-wall",
+              "shape": "pipe",
+              "from": [
+                0,
+                0,
+                -4.5
+              ],
+              "to": [
+                0,
+                0,
+                0.5
+              ],
+              "radius": 1.55,
+              "wall": 0.42,
+              "arcDegrees": 210,
+              "arcStart": 165,
+              "material": "rock",
+              "step": 0,
+              "radialSegments": 72
+            },
+            {
+              "id": "casing",
+              "shape": "pipe",
+              "from": [
+                0,
+                0,
+                -4.6
+              ],
+              "to": [
+                0,
+                0,
+                0.9
+              ],
+              "radius": 0.42,
+              "wall": 0.09,
+              "material": "steel",
+              "step": 0,
+              "radialSegments": 72,
+              "smoothSides": true
+            },
+            {
+              "id": "cement-annulus",
+              "shape": "pipe",
+              "from": [
+                0,
+                0,
+                -4.45
+              ],
+              "to": [
+                0,
+                0,
+                0.2
+              ],
+              "radius": 1.12,
+              "wall": 0.68,
+              "arcDegrees": 220,
+              "arcStart": 160,
+              "material": "orange",
+              "step": 1,
+              "radialSegments": 72,
+              "reveal": "axial"
+            },
+            {
+              "id": "rock-leader",
+              "shape": "rod",
+              "from": [
+                -2.25,
+                -1.7,
+                -0.6
+              ],
+              "to": [
+                -1.37,
+                -0.37,
+                -0.6
+              ],
+              "radius": 0.012,
+              "material": "paper",
+              "step": 0
+            },
+            {
+              "id": "casing-leader",
+              "shape": "rod",
+              "from": [
+                -1.75,
+                -1.7,
+                -1.9
+              ],
+              "to": [
+                0,
+                -0.47,
+                -1.9
+              ],
+              "radius": 0.012,
+              "material": "paper",
+              "step": 0
+            },
+            {
+              "id": "cement-leader",
+              "shape": "rod",
+              "from": [
+                0.82,
+                -0.3,
+                -3.55
+              ],
+              "to": [
+                1.8,
+                -1.7,
+                -3.55
+              ],
+              "radius": 0.012,
+              "material": "paper",
+              "step": 1,
+              "delaySeconds": 0.375
+            }
+          ],
+          "flows": [],
+          "labels": [
+            {
+              "text": "Rock wall",
+              "at": [
+                -3.15,
+                -1.7,
+                -0.5
+              ],
+              "step": 0
+            },
+            {
+              "text": "Steel casing",
+              "at": [
+                -3.15,
+                -1.7,
+                -1.8
+              ],
+              "step": 0
+            },
+            {
+              "text": "Cement layer",
+              "at": [
+                1.85,
+                -1.7,
+                -3.43
+              ],
+              "step": 1,
+              "delaySeconds": 0.375
+            }
+          ],
+          "camera": {
+            "move": "orbit",
+            "from": [
+              0,
+              -13.3,
+              2.2
+            ],
+            "to": [
+              0,
+              -11.5,
+              1.4
+            ],
+            "target": [
+              0,
+              0,
+              -1.9
+            ],
+            "lens": 34,
+            "orbitDeg": 32
+          },
+          "failure": null,
+          "ground": false,
+          "proportions": "schematic",
+          "anchorTargets": {
+            "rock-leader": {
+              "part": "rock-wall",
+              "endpoint": "to"
+            },
+            "casing-leader": {
+              "part": "casing",
+              "endpoint": "to"
+            },
+            "cement-leader": {
+              "part": "cement-annulus",
+              "endpoint": "from"
+            }
+          }
+        }
+      }
     },
     "buckling": {
       "title": "Column buckling",
@@ -1272,16 +1638,16 @@
         {
           "text": "Wind 40 mph",
           "at": [
-            -7.0,
+            -7,
             -1.2,
-            4.0
+            4
           ],
           "step": 1
         },
         {
           "text": "Deck twists",
           "at": [
-            1.0,
+            1,
             -1.6,
             2.3
           ],
@@ -1290,7 +1656,7 @@
         {
           "text": "Twist grows",
           "at": [
-            3.0,
+            3,
             -1.6,
             4.3
           ],
@@ -1772,7 +2138,7 @@
         "from": [
           5.6,
           -9.8,
-          6.0
+          6
         ],
         "to": [
           1.4,
@@ -1824,8 +2190,8 @@
           "text": "Crack at the eye",
           "at": [
             -1.9,
-            -1.0,
-            2.0
+            -1,
+            2
           ],
           "step": 2
         }
@@ -3139,7 +3505,7 @@
           "to": [
             0,
             0,
-            3.0
+            3
           ],
           "radius": 2.7,
           "wall": 0.1,
@@ -3486,7 +3852,7 @@
           "from": [
             -2.6,
             -1.85,
-            3.0
+            3
           ],
           "to": [
             0,
@@ -3524,14 +3890,14 @@
           6.2
         ],
         "to": [
-          3.0,
-          -5.0,
+          3,
+          -5,
           3.6
         ],
         "target": [
           -0.8,
           0,
-          2.0
+          2
         ],
         "lens": 42
       },
@@ -3546,7 +3912,7 @@
           "text": "Reservoir",
           "at": [
             -5.2,
-            -2.0,
+            -2,
             3.5
           ],
           "step": 0
@@ -3555,7 +3921,7 @@
           "text": "Core",
           "at": [
             0.2,
-            -2.0,
+            -2,
             4.1
           ],
           "step": 0
@@ -3574,7 +3940,7 @@
           "at": [
             2.2,
             -2.1,
-            1.0
+            1
           ],
           "step": 3
         }
@@ -3601,7 +3967,7 @@
           ],
           "size": [
             4.8,
-            4.0,
+            4,
             3.6
           ],
           "crest": 0.45,
@@ -3619,7 +3985,7 @@
           ],
           "size": [
             3.4,
-            4.0,
+            4,
             3.1
           ],
           "material": "water",
@@ -3636,7 +4002,7 @@
           ],
           "size": [
             3.4,
-            4.0,
+            4,
             0.5
           ],
           "material": "water",
@@ -3646,7 +4012,7 @@
           "id": "screen",
           "shape": "plate",
           "center": [
-            -1.0,
+            -1,
             1.6,
             3.45
           ],
@@ -3725,12 +4091,12 @@
         "to": [
           3.6,
           -5.6,
-          4.0
+          4
         ],
         "target": [
           -0.6,
           0,
-          2.0
+          2
         ],
         "lens": 40
       },
@@ -3744,7 +4110,7 @@
         {
           "text": "Lake Conemaugh",
           "at": [
-            -5.0,
+            -5,
             -2.2,
             3.4
           ],
@@ -3754,7 +4120,7 @@
           "text": "Blocked spillway",
           "at": [
             -1.4,
-            1.0,
+            1,
             4.2
           ],
           "step": 1
@@ -4000,14 +4366,13 @@
       "proportions": "schematic"
     },
     "tower-wind-sway": {
-      "title": "Wind on a tower",
+      "title": "Wind and elastic sway",
       "steps": [
-        "Tall tower stands",
-        "Wind pushes sideways",
-        "The top sways",
-        "Shape breaks the vortices"
+        "Tower resists wind",
+        "Deflection returns to centre"
       ],
-      "source": "Schematic; the film's own source line",
+      "ground": false,
+      "source": "Qualitative illustrative tower response; not measured Jeddah displacement",
       "parts": [
         {
           "id": "ground",
@@ -4015,12 +4380,12 @@
           "center": [
             0,
             0,
-            -0.1
+            -0.2
           ],
           "size": [
-            10,
-            6,
-            0.2
+            8.3,
+            3.8,
+            0.4
           ],
           "material": "rock",
           "step": 0
@@ -4033,98 +4398,139 @@
             0,
             0
           ],
-          "width": 1.2,
-          "depth": 1.2,
+          "width": 1.65,
+          "depth": 1.45,
           "height": 8,
-          "crest": 0.35,
+          "crest": 0.48,
           "material": "cyan",
-          "step": 0,
-          "label": "Tower"
+          "step": 0
         }
       ],
       "flows": [
         {
           "id": "wind1",
           "from": [
-            -7,
+            -5.5,
             0,
-            6
+            6.7
           ],
           "to": [
-            -0.8,
+            -1,
             0,
-            6
+            6.7
           ],
-          "count": 24,
+          "count": 18,
           "radius": 0.05,
-          "material": "cyan",
-          "step": 1
+          "material": "orange",
+          "step": 0,
+          "continuous": true
         },
         {
           "id": "wind2",
           "from": [
-            -7,
+            -5.5,
             0,
-            3.5
+            4.8
           ],
           "to": [
-            -0.8,
+            -1,
             0,
-            3.5
+            4.8
           ],
-          "count": 24,
-          "radius": 0.05,
-          "material": "cyan",
-          "step": 1
-        },
-        {
-          "id": "wake",
-          "from": [
-            0.8,
-            0,
-            5
-          ],
-          "to": [
-            6,
-            0.6,
-            5
-          ],
-          "count": 20,
+          "count": 18,
           "radius": 0.05,
           "material": "orange",
-          "step": 3
+          "step": 0,
+          "continuous": true
+        },
+        {
+          "id": "wind3",
+          "from": [
+            -5.5,
+            0,
+            2.6
+          ],
+          "to": [
+            -1.1,
+            0,
+            2.6
+          ],
+          "count": 18,
+          "radius": 0.05,
+          "material": "orange",
+          "step": 0,
+          "continuous": true
         }
       ],
       "camera": {
-        "move": "orbit",
+        "move": "push",
         "from": [
-          9,
-          -11,
-          8
+          5.5,
+          -19,
+          6.7
         ],
         "to": [
-          6,
-          -7.5,
-          6
+          5.5,
+          -19,
+          6.7
         ],
         "target": [
+          -0.5,
           0,
-          0,
-          4
+          3.95
         ],
-        "lens": 45,
-        "orbitDeg": 12
+        "lens": 33
       },
-      "labels": [],
-      "proportions": "schematic"
+      "elasticSway": {
+        "part": "tower",
+        "axis": "X",
+        "at": 0.54,
+        "peak": 0.77,
+        "end": 0.96,
+        "amplitude": 0.105
+      },
+      "labels": [
+        {
+          "text": "Wind load",
+          "at": [
+            -5.2,
+            -0.3,
+            7.3
+          ],
+          "step": 0,
+          "size": 0.3
+        },
+        {
+          "text": "Sway exaggerated",
+          "at": [
+            2,
+            -0.4,
+            7.7
+          ],
+          "step": 0,
+          "size": 0.3
+        },
+        {
+          "text": "Fixed base",
+          "at": [
+            1.65,
+            -0.6,
+            1.0
+          ],
+          "step": 0,
+          "size": 0.3
+        }
+      ],
+      "proportions": "schematic",
+      "phaseOnly": true
     },
     "pile-foundation": {
       "title": "Piles under a tower",
       "steps": [
-        "Tower load",
-        "Concrete raft spreads it",
-        "Piles reach deep",
-        "Ground carries the weight"
+        "Foundation cutaway",
+        "Raft distributes load",
+        "Support piles",
+        "Load reaches ground"
       ],
       "source": "Schematic; the film's own source line",
       "parts": [
@@ -4143,7 +4549,7 @@
           ],
           "material": "rock",
           "step": 0,
-          "label": "Deep rock"
+          "label": "Ground support"
         },
         {
           "id": "raft",
@@ -4159,7 +4565,7 @@
             0.6
           ],
           "material": "concrete",
-          "step": 1,
+          "step": 0,
           "label": "Concrete raft"
         },
         {
@@ -4193,7 +4599,7 @@
           ],
           "radius": 0.18,
           "material": "cyan",
-          "step": 2,
+          "step": 0,
           "label": "Piles"
         },
         {
@@ -4211,7 +4617,7 @@
           ],
           "radius": 0.18,
           "material": "cyan",
-          "step": 2
+          "step": 0
         },
         {
           "id": "p3",
@@ -4228,7 +4634,7 @@
           ],
           "radius": 0.18,
           "material": "cyan",
-          "step": 2
+          "step": 0
         },
         {
           "id": "p4",
@@ -4245,7 +4651,7 @@
           ],
           "radius": 0.18,
           "material": "cyan",
-          "step": 2
+          "step": 0
         }
       ],
       "flows": [
@@ -4253,50 +4659,139 @@
           "id": "load",
           "from": [
             0,
-            0,
-            3.4
+            -1.7,
+            3.3
           ],
           "to": [
             0,
-            0,
-            -3.6
+            -1.7,
+            0.15
           ],
-          "count": 20,
-          "radius": 0.06,
+          "count": 12,
+          "radius": 0.09,
           "material": "orange",
-          "step": 3
+          "step": 3,
+          "continuous": true
+        },
+        {
+          "id": "shaftload0",
+          "from": [
+            -1.8,
+            -1.85,
+            -0.65
+          ],
+          "to": [
+            -1.8,
+            -1.85,
+            -3.65
+          ],
+          "count": 10,
+          "radius": 0.085,
+          "material": "orange",
+          "step": 3,
+          "continuous": true
+        },
+        {
+          "id": "shaftload1",
+          "from": [
+            1.8,
+            -1.85,
+            -0.65
+          ],
+          "to": [
+            1.8,
+            -1.85,
+            -3.65
+          ],
+          "count": 10,
+          "radius": 0.085,
+          "material": "orange",
+          "step": 3,
+          "continuous": true
         }
       ],
       "camera": {
         "move": "orbit",
         "from": [
-          9,
-          -11,
+          10,
+          -16,
           5
         ],
         "to": [
-          6,
-          -7.5,
-          3
+          9,
+          -14,
+          4.5
         ],
         "target": [
           0,
           0,
-          -1
+          -1.1
         ],
-        "lens": 45,
-        "orbitDeg": 12
+        "lens": 27,
+        "orbitDeg": 9
       },
-      "labels": [],
-      "proportions": "schematic"
+      "labels": [
+        {
+          "text": "Tower",
+          "at": [
+            2,
+            -1.5,
+            2.5
+          ],
+          "step": 0,
+          "size": 0.38
+        },
+        {
+          "text": "Raft",
+          "at": [
+            3.2,
+            -2,
+            -0.1
+          ],
+          "step": 1,
+          "size": 0.38
+        },
+        {
+          "text": "Piles (illustrative)",
+          "at": [
+            3.4,
+            -2.05,
+            -2.1
+          ],
+          "step": 2,
+          "size": 0.38
+        },
+        {
+          "text": "Ground",
+          "at": [
+            0,
+            -4.3,
+            -4.1
+          ],
+          "step": 0,
+          "size": 0.38
+        },
+        {
+          "text": "Load path",
+          "at": [
+            -2.9,
+            -1.9,
+            1.7
+          ],
+          "step": 3,
+          "size": 0.38
+        }
+      ],
+      "proportions": "schematic",
+      "ground": false
     },
     "concrete-pump": {
-      "title": "Pumping concrete up",
+      "title": "Concrete pumping path",
       "steps": [
-        "Pump at the ground",
-        "A pipe climbs the tower",
-        "Concrete pushed upward",
-        "Poured at the top"
+        "Ground pump",
+        "Connected pipe cutaway",
+        "Concrete moves upward",
+        "Intended delivery height"
       ],
       "source": "Schematic; the film's own source line",
       "parts": [
@@ -4321,15 +4816,15 @@
           "shape": "box",
           "center": [
             -3.5,
-            0,
-            0.5
+            -0.65,
+            0.55
           ],
           "size": [
             1.6,
             1.2,
-            1
+            1.1
           ],
-          "material": "orange",
+          "material": "steel",
           "step": 0,
           "label": "Pump"
         },
@@ -4349,66 +4844,199 @@
           "step": 0
         },
         {
-          "id": "pipe",
+          "id": "supply",
           "shape": "pipe",
           "from": [
-            0.3,
-            0,
-            0.3
+            -2.7,
+            -0.65,
+            0.55
           ],
           "to": [
-            0.3,
-            0,
+            -0.65,
+            -0.65,
+            0.55
+          ],
+          "radius": 0.32,
+          "wall": 0.06,
+          "arcDegrees": 180,
+          "arcStart": 247,
+          "radialSegments": 64,
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "bend",
+          "shape": "pipe",
+          "from": [
+            -0.65,
+            -0.65,
+            0.55
+          ],
+          "to": [
+            -0.15,
+            -0.65,
+            1.05
+          ],
+          "radius": 0.32,
+          "wall": 0.06,
+          "arcDegrees": 180,
+          "arcStart": -82,
+          "radialSegments": 64,
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "riser",
+          "shape": "pipe",
+          "from": [
+            -0.15,
+            -0.65,
+            1.05
+          ],
+          "to": [
+            -0.15,
+            -0.65,
             7
           ],
-          "radius": 0.12,
-          "wall": 0.03,
+          "radius": 0.32,
+          "wall": 0.06,
+          "arcDegrees": 180,
+          "arcStart": 210,
+          "radialSegments": 64,
           "material": "cyan",
-          "step": 1,
-          "label": "Pipe"
+          "step": 0
         }
       ],
       "flows": [
         {
-          "id": "concrete",
+          "id": "supply-flow",
           "from": [
             -2.7,
-            0,
-            0.3
+            -0.65,
+            0.55
           ],
           "to": [
-            0.3,
-            0,
+            -0.65,
+            -0.65,
+            0.55
+          ],
+          "count": 12,
+          "radius": 0.049,
+          "material": "orange",
+          "step": 2,
+          "continuous": true
+        },
+        {
+          "id": "bend-flow",
+          "from": [
+            -0.65,
+            -0.65,
+            0.55
+          ],
+          "to": [
+            -0.15,
+            -0.65,
+            1.05
+          ],
+          "count": 5,
+          "radius": 0.049,
+          "material": "orange",
+          "step": 2,
+          "continuous": true
+        },
+        {
+          "id": "riser-flow",
+          "from": [
+            -0.15,
+            -0.65,
+            1.05
+          ],
+          "to": [
+            -0.15,
+            -0.65,
             7
           ],
-          "count": 22,
-          "radius": 0.07,
+          "count": 28,
+          "radius": 0.049,
           "material": "orange",
-          "step": 2
+          "step": 2,
+          "continuous": true
         }
       ],
       "camera": {
         "move": "orbit",
         "from": [
           9,
-          -11,
+          -16,
           7
         ],
         "to": [
-          6,
-          -7.5,
-          5
+          8,
+          -14.8,
+          6.5
         ],
         "target": [
+          -0.65,
           0,
-          0,
-          3.5
+          3.45
         ],
-        "lens": 45,
-        "orbitDeg": 12
+        "lens": 28,
+        "orbitDeg": 10
       },
-      "labels": [],
-      "proportions": "schematic"
+      "labels": [
+        {
+          "text": "Ground pump",
+          "at": [
+            -4.65,
+            -2.2,
+            1.15
+          ],
+          "step": 0,
+          "size": 0.36
+        },
+        {
+          "text": "Pipe cutaway",
+          "at": [
+            -2.8,
+            -2.15,
+            2.2
+          ],
+          "step": 1,
+          "size": 0.36
+        },
+        {
+          "text": "Concrete flow",
+          "at": [
+            -2.8,
+            -2.1,
+            4.2
+          ],
+          "step": 2,
+          "size": 0.37
+        },
+        {
+          "text": "Tower",
+          "at": [
+            2.9,
+            -1.2,
+            4.9
+          ],
+          "step": 0,
+          "size": 0.38
+        },
+        {
+          "text": "Intended height",
+          "at": [
+            -1.6,
+            -1,
+            7.35
+          ],
+          "step": 3,
+          "size": 0.38
+        }
+      ],
+      "proportions": "schematic",
+      "ground": false
     },
     "climbing-formwork": {
       "title": "Climbing formwork",
@@ -4514,120 +5142,74 @@
       "proportions": "schematic"
     },
     "tapered-tower": {
-      "title": "Three legs, tapering up",
+      "title": "Three wings, tapered tower",
       "steps": [
-        "Three-legged plan",
-        "Legs brace each other",
-        "The tower tapers",
-        "Wind loses its grip"
+        "Three connected wings",
+        "Tapers with height"
       ],
-      "source": "Schematic; the film's own source line",
+      "source": "Schematic; connected plan and changing width, not surveyed geometry",
       "parts": [
         {
-          "id": "legA",
+          "id": "body",
           "shape": "tower",
           "center": [
             0,
-            1.2,
+            0,
             0
           ],
-          "width": 1,
-          "depth": 2.4,
-          "height": 8,
-          "crest": 0.2,
-          "material": "cyan",
-          "step": 0,
-          "label": "Three legs"
-        },
-        {
-          "id": "legB",
-          "shape": "tower",
-          "center": [
-            1.05,
-            -0.6,
-            0
-          ],
-          "width": 2.2,
-          "depth": 1,
-          "height": 7,
-          "crest": 0.2,
-          "material": "cyan",
+          "width": 5.6,
+          "depth": 5.6,
+          "height": 8.8,
+          "crest": 0.32,
+          "threeWing": true,
+          "material": "steel",
           "step": 0
-        },
-        {
-          "id": "legC",
-          "shape": "tower",
-          "center": [
-            -1.05,
-            -0.6,
-            0
-          ],
-          "width": 2.2,
-          "depth": 1,
-          "height": 6,
-          "crest": 0.2,
-          "material": "cyan",
-          "step": 0
-        },
-        {
-          "id": "core",
-          "shape": "rod",
-          "from": [
-            0,
-            0,
-            0
-          ],
-          "to": [
-            0,
-            0,
-            8.6
-          ],
-          "radius": 0.35,
-          "material": "orange",
-          "step": 1
-        }
-      ],
-      "flows": [
-        {
-          "id": "wind",
-          "from": [
-            -7,
-            -1,
-            5
-          ],
-          "to": [
-            -1.5,
-            -1,
-            5
-          ],
-          "count": 20,
-          "radius": 0.05,
-          "material": "cyan",
-          "step": 3
         }
       ],
       "camera": {
-        "move": "orbit",
+        "move": "push",
         "from": [
-          9,
-          -11,
-          8
+          3,
+          -6,
+          21
         ],
         "to": [
-          6,
-          -7.5,
-          6
+          13,
+          -16,
+          10
         ],
         "target": [
           0,
           0,
-          4
+          4.4
         ],
-        "lens": 45,
-        "orbitDeg": 12
+        "lens": 30,
+        "orbitDeg": 0
       },
-      "labels": [],
-      "proportions": "schematic"
+      "labels": [
+        {
+          "text": "Central core",
+          "at": [
+            -1.65,
+            0.2,
+            9.0
+          ],
+          "step": 0,
+          "size": 0.3
+        },
+        {
+          "text": "Wider base",
+          "at": [
+            -2.8,
+            -4.8,
+            0.9
+          ],
+          "step": 1,
+          "size": 0.29
+        }
+      ],
+      "proportions": "schematic",
+      "ground": false
     },
     "facade-panels": {
       "title": "The outer skin",

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MOTION_TEMPLATES, MECH_PRESETS, presetSpec } from "./motion-kit.mjs";
 import { loadPlaywright } from "./render-graphic.mjs";
+import { readFileSync } from "node:fs";
 
 const TEXT_SELECTOR = ".kick, .foot > div, .cap, .dg text, .lb, .nv, .num, .ln span, .nm, .co, .cn, .sn i, .sn b, .sn span";
 const BARS = { title: "The Decision", source: "US Coast Guard and BOEMRE joint investigation", items: [{ label: "On board", value: 126, text: "126" }, { label: "Evacuated", value: 115, text: "115" }, { label: "Killed", value: 11, text: "11" }] };
@@ -115,5 +116,31 @@ test("callout: the label is on screen with the number, and the count lands on th
     }
     const end = await page.evaluate(() => { /** @type {any} */ (window).__seek(3); return document.querySelector(".num")?.textContent; });
     assert.equal(end, "11");
+  } finally { await browser.close(); }
+});
+
+
+// The existing St Francis source had real overlaps that synthetic presets did not expose.
+// Sample the actual authored flat mechanisms, including at phone-size, not just the preset catalogue.
+test("actual St Francis authored mechanisms: every visible text has its own safe space", { skip: !loadPlaywright(), timeout: 240000 }, async () => {
+  const source = JSON.parse(readFileSync(new URL("../../docs/voices/v5/25-st-francis-dam-v5.visuals.json", import.meta.url), "utf8"));
+  const cases = source.moments.filter((v) => v.graphic?.template === "mechanism" && v.graphic.data?.parts?.length && !v.graphic.data.section && !v.graphic.data.cinema && !v.graphic.data.split && !v.graphic.data.simulation);
+  assert.ok(cases.length >= 21, "do not silently omit the actual source drawings");
+  const browser = await loadPlaywright().chromium.launch();
+  try {
+    for (const [W, H] of [[1280, 720], [640, 360]]) {
+      const page = await browser.newPage({ viewport: { width: W, height: H } });
+      try {
+        for (const c of cases) {
+          const seconds = c.seconds ?? 6, name = c.graphic.data.title;
+          await page.setContent(MOTION_TEMPLATES.mechanism.html(c.graphic.data, { width: W, height: H, fps: 30, seconds }));
+          for (let t = 0; t < seconds; t += 0.25) {
+            const boxes = await measureText(page, t);
+            for (const b of boxes) assert.ok(b.l >= W * 0.05 - 1 && b.r <= W * 0.95 + 1 && b.t >= H * 0.05 - 1 && b.b <= H * 0.95 + 1, `${name} ${W}px @${t}s: "${b.text}" outside the 5% title-safe area`);
+            for (let i = 0; i < boxes.length; i += 1) for (let j = i + 1; j < boxes.length; j += 1) assert.ok(!overlap(boxes[i], boxes[j]), `${name} ${W}px @${t}s: "${boxes[i].text}" overlaps "${boxes[j].text}"`);
+          }
+        }
+      } finally { await page.close(); }
+    }
   } finally { await browser.close(); }
 });

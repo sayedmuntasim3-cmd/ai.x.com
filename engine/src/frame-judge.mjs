@@ -196,7 +196,11 @@ export function judgeFrames(o) {
     const spoken = [...new Map(holes.map((s) => [s.id, s])).values()].slice(0, 6);
     // No line explains a mechanism in words the judge knows: the longest picture holds after the hook are where a drawing helps most.
     const targets = spoken.length ? spoken : pics.filter((s) => s.start >= 30).sort((a, b) => secs(b) - secs(a)).slice(0, 3).sort((a, b) => a.start - b.start);
-    add("mechanism", rangeScore(share, g), `${Math.round(share * 100)}% maps, diagrams and animation`, `${Math.round(g.lo * 100)}-${Math.round(g.hi * 100)}%`, g.source,
+    // This is a timeline occupancy proxy, not a decoded review of whether a mechanism
+    // is right, moves when the voice names it, or is cinematic. Keep the calibrated
+    // numeric recipe and fixes, but do not label coverage as verified animation quality.
+    const cinemaSecs = mech.filter((s) => s.graphic?.data?.cinema && !s.graphic.data.cinema.room).reduce((a, s) => a + secs(s), 0);
+    add("mechanism", rangeScore(share, g), `${Math.round(share * 100)}% graphics coverage (maps, diagrams and animation; ${r1(cinemaSecs)} s event-specific cinema planned); coverage only, animation meaning and timing not verified`, `${Math.round(g.lo * 100)}-${Math.round(g.hi * 100)}% graphics coverage`, g.source,
       targets.length && share < g.lo ? [order("mechanism", "insert-mechanism", targets, false, `Draw how it works where the words explain it: ${targets.map((s) => `${s.id} (${clock(s.start)})`).join(", ")}.`, `যেখানে কথায় কীভাবে কাজ করে বলা হচ্ছে সেখানে অ্যানিমেশন আঁকুন: ${targets.map((s) => `${s.id} (${clock(s.start)})`).join(", ")}।`)] : []);
   }
 

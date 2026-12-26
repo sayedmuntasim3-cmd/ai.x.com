@@ -25,6 +25,7 @@ The Coast Guard report (Volume I, dco.uscg.mil) refused the download (403) and w
 | Built in South Korea, 2001; 35,055-ft record in 2009 | S5 | confirmed |
 | Well weeks behind, $58m over budget; 'nightmare well'; Schlumberger sent home | S1 | confirmed |
 | Centralisers: 6 used, model wanted more; 21 modelled | S1 | confirmed |
+| Intended slurry density before and after foaming: approximately 16.7 to 14.5 lb/gal (design comparison, not a field measurement) | S1, PDF p. 116 | confirmed |
 | Negative pressure test: two readings, kill line zero, bladder effect (Anderson, per BP witnesses) | S1 | confirmed (exact words disputed) |
 | No standard procedure or regulation for the test | S1 | confirmed |
 | Crew had run many such tests, nearly all passed | none | removed (no source) |

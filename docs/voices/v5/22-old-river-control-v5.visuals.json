@@ -657,8 +657,7 @@
      "title": "The Low Sill",
      "steps": [
       "Concrete and steel wall",
-      "11 gates, 44 feet",
-      "Crane lifts each gate"
+      "11 gates, 44 feet"
      ],
      "parts": [
       {
@@ -802,25 +801,283 @@
         "y": 76,
         "anchor": "start"
        }
-      },
-      {
-       "kind": "rect",
-       "x": 72,
-       "y": 13,
-       "width": 16,
-       "height": 5,
-       "tone": "orange",
-       "step": 2,
-       "fill": 0.6,
-       "label": {
-        "text": "Crane",
-        "x": 92,
-        "y": 17,
-        "anchor": "start"
-       }
       }
      ],
      "flows": []
+    }
+   }
+  },
+  {
+   "quote": "A crane ran along the top and lifted the gates one at a time",
+   "source": "S1",
+   "seconds": 4.23,
+   "actionQuote": "lifted the gates",
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "A traveling crane",
+     "steps": [
+      "Crane above 11 bays",
+      "One gate lifts"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 35,
+       "width": 85,
+       "height": 4,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.65,
+       "label": {
+        "text": "11 bays",
+        "x": 50,
+        "y": 26,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 8,
+       "y": 60,
+       "width": 85,
+       "height": 3,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "rect",
+       "x": 10,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 17.4,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 24.8,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 32.2,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 39.6,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 47,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "cyan",
+       "step": 0,
+       "fill": 0.5
+      },
+      {
+       "kind": "rect",
+       "x": 54.4,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 61.8,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 69.2,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 76.6,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "rect",
+       "x": 84,
+       "y": 40,
+       "width": 5.8,
+       "height": 19,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.32
+      },
+      {
+       "kind": "path",
+       "d": "M38 30H45V34H38Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.65,
+       "fill": 0.6,
+       "to": {
+        "d": "M47 30H54V34H47Z",
+        "step": 0
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M41.5 34V40",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.5,
+       "fill": 0,
+       "to": {
+        "d": "M50.5 34V40",
+        "step": 0
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 107,
+       "y": 14,
+       "width": 42,
+       "height": 4,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.55,
+       "label": {
+        "text": "Crane",
+        "x": 128,
+        "y": 10.5,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 112,
+       "y": 18,
+       "width": 2,
+       "height": 45,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.55
+      },
+      {
+       "kind": "rect",
+       "x": 140,
+       "y": 18,
+       "width": 2,
+       "height": 45,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.55
+      },
+      {
+       "kind": "rect",
+       "x": 113,
+       "y": 62,
+       "width": 28,
+       "height": 2,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.5
+      },
+      {
+       "kind": "rect",
+       "x": 121,
+       "y": 15,
+       "width": 12,
+       "height": 5,
+       "tone": "orange",
+       "step": 0,
+       "fill": 0.7
+      },
+      {
+       "kind": "path",
+       "d": "M127 20V37",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.65,
+       "fill": 0,
+       "to": {
+        "d": "M127 20V24",
+        "step": 1
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M115 37H139V61H115Z",
+       "tone": "cyan",
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.62,
+       "to": {
+        "d": "M115 24H139V48H115Z",
+        "step": 1
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 147,
+       "y1": 53,
+       "x2": 147,
+       "y2": 31,
+       "tone": "cyan",
+       "step": 1,
+       "w": 0.85
+      }
+     ],
+     "flows": [],
+     "cam": {
+      "push": 0.016,
+      "orbit": 0.7
+     },
+     "inset": true
     }
    }
   },
@@ -938,15 +1195,14 @@
   {
    "quote": "Behind the southeast wall, the water began to turn",
    "source": "S3",
-   "seconds": 6,
+   "seconds": 7,
    "graphic": {
     "template": "mechanism",
     "data": {
      "title": "Eddy behind the wall",
      "steps": [
       "Wall guides water",
-      "An eddy turns",
-      "Sand goes, wall falls"
+      "An eddy turns"
      ],
      "parts": [
       {
@@ -970,7 +1226,7 @@
        "d": "M96,20 L66,12",
        "tone": "steel",
        "step": 0,
-       "w": 2.0,
+       "w": 2,
        "label": {
         "text": "Wing wall",
         "x": 66,
@@ -984,10 +1240,192 @@
        "tone": "paper",
        "step": 0,
        "w": 2.2,
-       "failAt": 2,
+       "label": {
+        "text": "Southeast wall",
+        "x": 60,
+        "y": 66,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 20,
+       "y1": 44,
+       "x2": 86,
+       "y2": 44,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1,
+       "label": {
+        "text": "River pulled in",
+        "x": 20,
+        "y": 38,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M92,72 C92,65 70,65 70,72 C70,79 92,79 92,72",
+       "step": 1,
+       "tone": "orange",
+       "speed": 0.7,
+       "w": 1.4
+      }
+     ]
+    }
+   },
+   "actionQuote": "eddy formed"
+  },
+  {
+   "quote": "the river was lifting the sand out from under the wall",
+   "source": "S3",
+   "seconds": 7.68,
+   "actionQuote": "lifting the sand",
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Sand beneath the wall",
+     "steps": [
+      "Sand supports wall",
+      "River lifts sand"
+     ],
+     "parts": [
+      {
+       "kind": "path",
+       "d": "M10 54 L55 54 L68 54 L75 54 L85 54 L95 54 L110 54 L148 54 L148 77 L10 77 Z",
+       "tone": "orange",
+       "step": 0,
+       "w": 0.72,
+       "fill": 0.36,
        "to": {
-        "d": "M92,70 L60,56",
-        "step": 2
+        "d": "M10 54 L55 54 L68 62 L75 70 L85 70 L95 63 L110 54 L148 54 L148 77 L10 77 Z",
+        "step": 1
+       },
+       "label": {
+        "text": "Sand bed",
+        "x": 34,
+        "y": 73,
+        "anchor": "middle"
+       }
+      },
+      {
+       "kind": "rect",
+       "x": 75,
+       "y": 18,
+       "width": 10,
+       "height": 43,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.65,
+       "label": {
+        "text": "Wing wall",
+        "x": 90,
+        "y": 23,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 17,
+       "y1": 40,
+       "x2": 63,
+       "y2": 40,
+       "tone": "cyan",
+       "step": 0,
+       "w": 1.1,
+       "label": {
+        "text": "River water",
+        "x": 19,
+        "y": 33,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "arrow",
+       "x1": 84,
+       "y1": 65,
+       "x2": 108,
+       "y2": 36,
+       "tone": "orange",
+       "step": 1,
+       "w": 0.9,
+       "label": {
+        "text": "Sand lifted",
+        "x": 111,
+        "y": 36,
+        "anchor": "start"
+       }
+      }
+     ],
+     "flows": [
+      {
+       "d": "M80 66 C95 59 100 46 115 40",
+       "step": 1,
+       "tone": "cyan",
+       "w": 0.9,
+       "speed": 0.65
+      }
+     ],
+     "cam": {
+      "push": 0.014,
+      "orbit": 0.4
+     }
+    }
+   }
+  },
+  {
+   "quote": "the foreman walked out on the dam to look around",
+   "source": "S3",
+   "seconds": 4.23,
+   "graphic": {
+    "template": "mechanism",
+    "data": {
+     "title": "Southeast wing wall",
+     "steps": [
+      "Wall still standing",
+      "Wall breaks away"
+     ],
+     "parts": [
+      {
+       "kind": "rect",
+       "x": 96,
+       "y": 20,
+       "width": 8,
+       "height": 48,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6,
+       "label": {
+        "text": "Low Sill",
+        "x": 108,
+        "y": 46,
+        "anchor": "start"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,20 L66,12",
+       "tone": "steel",
+       "step": 0,
+       "w": 2,
+       "label": {
+        "text": "Wing wall",
+        "x": 66,
+        "y": 20,
+        "anchor": "end"
+       }
+      },
+      {
+       "kind": "path",
+       "d": "M96,58 L66,66",
+       "tone": "paper",
+       "step": 0,
+       "w": 2.2,
+       "failAt": 1,
+       "to": {
+        "d": "M90,72 L60,80",
+        "step": 1
        },
        "label": {
         "text": "Southeast wall",
@@ -1004,7 +1442,7 @@
        "y2": 44,
        "tone": "cyan",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "River pulled in",
         "x": 20,
@@ -1013,17 +1451,10 @@
        }
       }
      ],
-     "flows": [
-      {
-       "d": "M84,56 C72,44 56,56 68,66 C80,74 94,66 84,56",
-       "step": 1,
-       "tone": "orange",
-       "speed": 0.7,
-       "w": 1.4
-      }
-     ]
+     "flows": []
     }
-   }
+   },
+   "actionQuote": "wall went"
   },
   {
    "quote": "It is a long, low line of 125 gates",
@@ -1138,15 +1569,14 @@
    }
   },
   {
-   "quote": "They lowered a camera into the hole",
+   "quote": "a camera into the hole",
    "source": "S3",
-   "seconds": 6,
+   "seconds": 6.75,
    "graphic": {
     "template": "mechanism",
     "data": {
      "title": "Under the floor",
      "steps": [
-      "Floor drilled open",
       "Camera goes down",
       "Fish, not ground"
      ],
@@ -1155,7 +1585,7 @@
        "kind": "rect",
        "x": 40,
        "y": 26,
-       "width": 80,
+       "width": 36,
        "height": 10,
        "tone": "steel",
        "step": 0,
@@ -1166,6 +1596,16 @@
         "y": 32,
         "anchor": "start"
        }
+      },
+      {
+       "kind": "rect",
+       "x": 84,
+       "y": 26,
+       "width": 36,
+       "height": 10,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6
       },
       {
        "kind": "rect",
@@ -1209,31 +1649,38 @@
       },
       {
        "kind": "path",
-       "d": "M80,18 L80,50",
+       "d": "M80,10 L80,18",
        "tone": "paper",
-       "step": 1,
+       "step": 0,
        "w": 0.9,
+       "to": {
+        "d": "M80,10 L80,48",
+        "step": 0
+       },
        "label": {
         "text": "Camera",
-        "x": 84,
+        "x": 85,
         "y": 18,
         "anchor": "start"
        }
       },
       {
-       "kind": "circle",
-       "cx": 80,
-       "cy": 52,
-       "r": 3,
+       "kind": "path",
+       "d": "M77,18 L83,18 L83,24 L77,24 Z",
        "tone": "paper",
-       "step": 1,
-       "fill": 0.7
+       "step": 0,
+       "w": 0.8,
+       "fill": 0.72,
+       "to": {
+        "d": "M77,48 L83,48 L83,54 L77,54 Z",
+        "step": 0
+       }
       },
       {
        "kind": "path",
-       "d": "M64,56 q5,-4 10,0 l4,-3 v6 l-4,-3 q-5,4 -10,0 z",
+       "d": "M61,58 q5,-4 10,0 l4,-3 v6 l-4,-3 q-5,4 -10,0 z",
        "tone": "orange",
-       "step": 2,
+       "step": 1,
        "w": 0.8,
        "fill": 0.8
       },
@@ -1241,14 +1688,15 @@
        "kind": "path",
        "d": "M86,62 q5,-4 10,0 l4,-3 v6 l-4,-3 q-5,4 -10,0 z",
        "tone": "orange",
-       "step": 2,
+       "step": 1,
        "w": 0.8,
        "fill": 0.8
       }
      ],
      "flows": []
     }
-   }
+   },
+   "actionQuote": "were fish"
   },
   {
    "quote": "deeper than the steel curtain that was supposed to keep it out",
@@ -1260,8 +1708,7 @@
      "title": "Below the steel curtain",
      "steps": [
       "Steel curtain in front",
-      "The river digs",
-      "Hole passes under"
+      "Scour reaches below"
      ],
      "parts": [
       {
@@ -1303,12 +1750,12 @@
       {
        "kind": "path",
        "d": "M14,38 L40,38 L64,40 L98,38",
-       "tone": "red",
-       "step": 1,
+       "tone": "orange",
+       "step": 0,
        "w": 1.6,
        "to": {
         "d": "M14,38 L40,68 L70,72 L104,38",
-        "step": 2
+        "step": 1
        },
        "fill": 0.3,
        "label": {
@@ -1326,7 +1773,7 @@
        "y2": 32,
        "tone": "cyan",
        "step": 0,
-       "w": 1.0,
+       "w": 1,
        "label": {
         "text": "River",
         "x": 16,
@@ -1337,18 +1784,18 @@
      ],
      "flows": []
     }
-   }
+   },
+   "actionQuote": "deeper than"
   },
   {
-   "quote": "pumped in a thick mixture of cement through holes in the floor",
+   "quote": "through holes in the floor, load after load",
    "source": "S3",
-   "seconds": 6,
+   "seconds": 6.485,
    "graphic": {
     "template": "mechanism",
     "data": {
      "title": "Filling the hollow",
      "steps": [
-      "Hollow under dam",
       "Cement pumped in",
       "A solid block again"
      ],
@@ -1357,7 +1804,27 @@
        "kind": "rect",
        "x": 36,
        "y": 24,
-       "width": 88,
+       "width": 22,
+       "height": 10,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "rect",
+       "x": 66,
+       "y": 24,
+       "width": 28,
+       "height": 10,
+       "tone": "steel",
+       "step": 0,
+       "fill": 0.6
+      },
+      {
+       "kind": "rect",
+       "x": 102,
+       "y": 24,
+       "width": 22,
        "height": 10,
        "tone": "steel",
        "step": 0,
@@ -1375,13 +1842,7 @@
        "tone": "cyan",
        "step": 0,
        "w": 0.8,
-       "fill": 0.15,
-       "label": {
-        "text": "Hollow",
-        "x": 80,
-        "y": 78,
-        "anchor": "middle"
-       }
+       "fill": 0.15
       },
       {
        "kind": "arrow",
@@ -1390,8 +1851,8 @@
        "x2": 62,
        "y2": 48,
        "tone": "orange",
-       "step": 1,
-       "w": 1.0,
+       "step": 0,
+       "w": 1,
        "label": {
         "text": "Cement",
         "x": 58,
@@ -1406,33 +1867,26 @@
        "x2": 98,
        "y2": 48,
        "tone": "orange",
-       "step": 1,
-       "w": 1.0
+       "step": 0,
+       "w": 1
       },
       {
-       "kind": "rect",
-       "x": 56,
-       "y": 52,
-       "width": 48,
-       "height": 18,
+       "kind": "path",
+       "d": "M50,52 L110,52 L106,70 L54,70 Z",
        "tone": "orange",
-       "step": 2,
-       "fill": 0.6
-      },
-      {
-       "kind": "rect",
-       "x": 48,
-       "y": 36,
-       "width": 64,
-       "height": 16,
-       "tone": "orange",
-       "step": 2,
-       "fill": 0.6
+       "step": 0,
+       "fill": 0.65,
+       "w": 0.8,
+       "to": {
+        "d": "M44,34 L116,34 L106,70 L54,70 Z",
+        "step": 1
+       }
       }
      ],
      "flows": []
     }
-   }
+   },
+   "actionQuote": "solid block"
   },
   {
    "quote": "The new limit was 22 feet",

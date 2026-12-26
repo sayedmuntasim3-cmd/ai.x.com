@@ -106,6 +106,45 @@ test("only ground the free survey covers is filmed, and a silent Wikipedia is no
   assert.match(busy.why, /did not answer \(HTTP 429\)/);
 });
 
+test("Teton reconstruction never crosses the actual 741 pre-failure chronology reset", async () => {
+  const { applyVisualPlan } = await import("../visual-plan.mjs");
+  const place = placeForTopic("Teton Dam Failure");
+  // Relevant exact 741 ASR word starts; synthetic 0.1s ends unused by the matcher.
+  const words = [
+    ["Two",0.06],["minutes",0.24],["later,",0.44],["the",1.06],["reservoir",1.22],
+    ["broke",1.64],["through.",1.94],["At",2.77],["its",3.19],["peak,",3.39],
+    ["more",4.11],["than",4.17],["a",4.39],["million",4.57],["cubic",4.89],
+    ["feet",5.31],["of",5.65],["water",5.79],["poured",6.03],["through",6.41],
+    ["the",6.73],["gap",6.87],["every",7.11],["second.",7.47],
+    ["For",8.97],["about",9.15],["a",9.37],["month",9.55],["before",9.83],
+    ["the",10.21],["Teton",10.39],["Dam",10.71],["failed,",10.93],
+    ["the",11.97],["water",12.05],["in",12.33],["monitoring",12.59],["wells",13.11],
+    ["the",847.07],["crest",847.17],["of",847.39],["the",847.59],["dam",847.73],["sagged",848.01]
+  ].map(([text,start]) => ({text:String(text),start:Number(start),end:Number(start)+0.1}));
+  const m = cinemaMoments(place, { clips: {
+    collapse:{ok:true,file:"collapse.mp4",seconds:10},
+    low:{ok:true,file:"low.mp4",seconds:7},
+    start:{ok:true,file:"start.mp4",seconds:5}
+  } }, [{start:0,end:850,words}], {url});
+  assert.ok(m.every(x => x.opens ? x.at===0 && x.graphic.data.cinema.phaseEnd===8.97 : x.at>=8.97),JSON.stringify(m));
+  assert.deepEqual(m.map(x=>x.graphic.data.cinema.shot),["collapse","start"]);
+  const timeline = Array.from({length:214},(_,i)=>({id:`s${i}`,scene:`s${i}`,type:"clip",url:`u${i}`,still:true,start:i*4,end:(i+1)*4,frames:96}));
+  const r = applyVisualPlan(timeline,{moments:m},{captions:[{start:0,end:850,words}],fps:24});
+  const early = r.video.filter(v=>cinemaOf(v) && v.start<8.97);
+  assert.equal(early.length,1);
+  assert.equal(early[0].start,0);
+  assert.ok(early[0].end<=8.97,JSON.stringify(early));
+});
+
+test("a repeated failure phrase skips a phase-reset crossing and keeps the safe later cue", () => {
+  const spec = {...place, phaseStops:[{say:["before the failure"],shots:["fall"]}]};
+  const captions = [...spoken("the dam was gone",4),...spoken("before the failure",8),...spoken("the dam was gone",21)];
+  const m = cinemaMoments(spec,manifest,captions,{url});
+  assert.equal(m.length,1);
+  assert.equal(m[0].at,21);
+  assert.equal(m[0].graphic.data.cinema.shot,"fall");
+});
+
 test("the event itself is the film's first picture, and comes back on its own line", async () => {
   const { applyVisualPlan } = await import("../visual-plan.mjs");
   const { applyColdOpen } = await import("../render-film.mjs");
@@ -124,6 +163,22 @@ test("the event itself is the film's first picture, and comes back on its own li
   assert.equal(cinemaOf(t.video[0]).shot, "collapse");
 });
 
+// The phrase matcher cannot foresee a later visual-plan overlap shift. A bounded
+// moment must not take the pre-failure narration after that shift or frame rounding.
+test("final cinema placement rejects an overlap shift past a spoken phase reset", async () => {
+  const { applyVisualPlan } = await import("../visual-plan.mjs");
+  const clip = (id,start,end,phaseEnd)=>({id,scene:id,type:"card",visualPlan:true,start,end,frames:Math.round((end-start)*24),graphic:{template:"mechanism",data:{cinema:{shot:id,url:id+".mp4",phaseEnd}}}});
+  const video = [clip("opening",0,6,8.97),...Array.from({length:4},(_,i)=>({id:`p${i}`,scene:`p${i}`,type:"clip",url:`u${i}`,still:true,start:6+4*i,end:10+4*i,frames:96}))];
+  const m={at:4.5,quote:"failure phase",seconds:5,graphic:{template:"mechanism",data:{title:"Failure",cinema:{shot:"low",url:"low.mp4",phaseEnd:10}}}};
+  const r=applyVisualPlan(video,{moments:[m]},{fps:24});
+  assert.equal(r.placed.length,0);
+  assert.equal(r.left[0].why,"past the spoken phase reset");
+  assert.equal(r.video[1].start,6);
+  const safe=applyVisualPlan(video,{moments:[{...m,graphic:{...m.graphic,data:{...m.graphic.data,cinema:{...m.graphic.data.cinema,phaseEnd:14}}}}]},{fps:24});
+  assert.equal(safe.placed[0].at,6);
+  assert.equal(safe.video[1].end,11);
+});
+
 test("every shot of every place can be filmed: its look exists, its path has a clock, its words are a pattern", () => {
   for (const p of cinemaPlaces()) for (const s of p.shots) {
     if (p.rooms) assert.ok(s.room && s.focus?.length, `${s.id}: a room and what is sharp in it`);
@@ -133,6 +188,17 @@ test("every shot of every place can be filmed: its look exists, its path has a c
     assert.ok(s.say.length > 0 && s.say.every((/** @type {string} */ w) => new RegExp(w)), s.id);
     if (s.seeps || s.dry) assert.ok("simAt" in s, `${s.id}: only the ground round the breach can change, so it needs simAt`);
   }
+});
+
+test("every post-failure Teton state including the new gap respects the rewind; new intact states remain usable", () => {
+  const teton = placeForTopic("Teton Dam Failure");
+  const guarded = new Set(teton.phaseStops.flatMap(r=>r.shots));
+  assert.deepEqual(teton.shots.filter(s=>s.simAt>0 && !guarded.has(s.id)).map(s=>s.id),[]);
+  for (const id of ["night","muddy","spot","hole"]) assert.equal(guarded.has(id),false);
+  const selected={clips:{gap:{ok:true,file:"gap.mp4",seconds:7},night:{ok:true,file:"night.mp4",seconds:7}}};
+  const captions=[...spoken("the dam was never rebuilt",4),...spoken("for about a month before the Teton Dam failed",8),...spoken("no one kept watch through the night",25),...spoken("the dam was never rebuilt",60)];
+  const m=cinemaMoments(teton,selected,captions,{url});
+  assert.deepEqual(m.map(x=>[x.graphic.data.cinema.shot,x.at]),[["night",25],["gap",60.4]]);
 });
 
 test("the year a film is about is heard in digits and in words", () => {
@@ -185,4 +251,42 @@ test("a room whose first line is taken by the place's own shot stands on a later
   const m = filmMoments({ place, manifest, base: "https://a/", rooms: ready, topic: "x" }, [{ words }]);
   assert.deepEqual(m.map((x) => x.graphic.data.cinema.shot), ["fall", "witness"]);
   assert.ok(m[1].at > 45 && m[1].quote === "testified that" && !("others" in m[1]));
+});
+
+test("guarded late Teton cue never borrows earlier stock beside a title, but a safe later slot is usable", () => {
+  const teton=placeForTopic("Teton Dam Failure");
+  const words=[["For",8.97],["about",9.15],["a",9.37],["month",9.55],["before",9.83],["the",10.21],["Teton",10.39],["Dam",10.71],["failed,",10.93],["the",847.07],["crest",847.17],["of",847.39],["the",847.59],["dam",847.73],["sagged",848.01]].map(([text,start])=>({text:String(text),start:Number(start),end:Number(start)+.1}));
+  const m=cinemaMoments(teton,{clips:{start:{ok:true,file:"start.mp4",seconds:5}}},[{start:0,end:866,words}],{url});
+  assert.equal(m.length,1);
+  assert.equal(m[0].graphic.data.cinema.phaseStart,847.17);
+  const shot=(id,start,end,extra={})=>({id,scene:id,type:"clip",url:id,start,end,frames:Math.round(end*30)-Math.round(start*30),...extra});
+  const title={type:"card",shotType:"title",chapterTitle:"A title"};
+  const tight=[shot("pre",0,846),shot("stock",846,850.5),shot("title",850.5,853,title),shot("next",853,866)];
+  const guarded=applyVisualPlan(tight,{moments:m},{fps:30});
+  assert.equal(guarded.placed.length,0,"borrowing would show the failure before its quoted cue");
+  // Same layout, same reconstruction without chronology guards: main's ordinary
+  // room/illustration placement may borrow the preceding stock. Do not ban it.
+  const generic=structuredClone(m);
+  delete generic[0].graphic.data.cinema.phaseStart;
+  const ordinary=applyVisualPlan(tight,{moments:generic},{fps:30});
+  assert.equal(ordinary.placed.length,1);
+  assert.ok(ordinary.placed[0].at<847.17);
+  const late=[shot("pre",0,846),shot("title",846,849,title),shot("next",849,866)];
+  const safe=applyVisualPlan(late,{moments:m},{fps:30});
+  assert.equal(safe.placed[0].at,849);
+  assert.ok(safe.video.find(v=>cinemaOf(v)).start>=847.17);
+  assert.equal(safe.video.reduce((n,v)=>n+v.frames,0),866*30);
+  assert.ok(safe.video.some(v=>v.id==="title"&&v.start===846&&v.end===849));
+});
+
+test("guarded event starts at or after its true word on the output frame clock", ()=>{
+  const shot=(id,start,end)=>({id,scene:id,type:"clip",url:id,start,end,frames:Math.round(end*30)-Math.round(start*30)});
+  const m={at:10.319,quote:"the breach",seconds:5,graphic:{template:"mechanism",data:{cinema:{shot:"breach",url:"u",phaseStart:10.319,phaseEnd:17}}}};
+  // The cue rounds upward into the next shot; it cannot absorb the previous lead.
+  const r=applyVisualPlan([shot("pre",0,10.333333333333334),shot("after",10.333333333333334,30)],{moments:[m]},{fps:30});
+  assert.equal(r.placed.length,1);
+  assert.ok(r.placed[0].at>=10.319);
+  assert.equal(r.video[0].end,10.333333333333334);
+  assert.equal(r.video.reduce((n,v)=>n+v.frames,0),900);
+  assert.ok(r.video.every(v=>v.frames>0));
 });
