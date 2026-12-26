@@ -26,9 +26,7 @@ A 3.5-minute Deepwater video **made with ChatGPT, not here**. What it did wrong:
 same as deleting and can be undone.
 
 ## Open, in order
-1. **The hook in the finished film.** The scripts and `local/script-check.mjs` follow the rules since 25 Dec (26 Dec, all five v5 scripts: question
-   inside 20 s, a named person inside 60 s, no lecture over 15 s in the first two minutes). The film's own critic does not yet: one question inside 20 s, no 15 s of explanation without a person, a danger or a clock. The
-   session of #697 owns `opening-hook.mjs`; after it merges, measure "seconds to the first question" and "longest lecture" in `story-brief` or the critic.
+1. **The hook in the finished film.** DONE in the critic (26 Dec, branch `freebuff/169bb44342d6d0b078bf4f8d`): `openingReport` in `render/critic.mjs` measures on a finished film's own captions seconds to the first question (rule: by 20 s), the first named person (by 60 s) and the longest lecture with no person, danger or clock in the first two minutes (rule: 15 s or less); notes only, never a block. One rule set now lives in `engine/src/opening-hook.mjs`, shared with `local/script-check.mjs`. **Still open:** no finished film has shown the three notes yet.
 2. **The next film with a NEW opening** is still to be made and looked at. Film 751 (run 51835145964, old opening) was looked at on 26 Dec: one
    thumbnail stood on a clean-up ship, fixed in `inThePicture()` of `render/thumb-pop.mjs`; the release gate refused the film for its pictures (5.8/10).
 3. **More drawn parts** when a film needs one: a dam's foundation sliding (St. Francis), a tank wall (Boston molasses), a deck twisting (Tacoma).

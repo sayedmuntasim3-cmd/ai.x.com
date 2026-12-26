@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, the opening rules now measured on the finished film (branch `freebuff/169bb44342d6d0b078bf4f8d`)
+
+- **Done:** `render/critic.mjs` (`openingReport`, `spokenSentences`) measures the first two minutes of a finished film's own words, from its caption word times: seconds to the first question (rule: by 20 s), seconds to the first named person (by 60 s), and the longest lecture with no person, a danger or a clock in the first two minutes (rule: 15 s or less). Notes only (advisory), never a block: a voice film's narration is the owner's recording.
+- **One rule set, not two:** the rules moved from `local/script-check.mjs` to `engine/src/opening-hook.mjs` (`openingRules`, `OPENING`, `openingRulesOfSentences`); the sentence flags come from `classifySentence` in `script-doctor.mjs`. The script check gives the same numbers as before on the five v5 scripts.
+- **Checked:** 50 tests of the touched parts (opening-hook, critic, script-check), engine typecheck, studio copy synced. Not proven yet: no finished film has this report line or these three notes.
+
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 
 - Teton film 752: the colour model painted bare rock pink and purple in 12 of its 90 coloured pictures, two of them in the first minute.
