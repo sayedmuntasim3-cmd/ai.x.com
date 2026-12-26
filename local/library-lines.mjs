@@ -133,17 +133,23 @@ export const COMPARE_QUESTION = (/** @type {string} */ line) => `Two pictures fo
  * Ask our own eyes which of two pictures is better for a line. @param {string} base the eyes' address @param {string} line @param {string} a @param {string} b
  * @returns {Promise<"first" | "second" | "">}
  */
+/** How sure the judge must be of one side (its first word's probability between "First" and "Second"). */
+export const COMPARE_SURE = 0.7;
 /** The judge's first raw answers, for the log. */
 export const lastAnswers = /** @type {string[]} */ ([]);
 export async function compareTwo(base, line, a, b, fetcher = fetch) {
   const [ia, ib] = await Promise.all([smallPicture(a, { size: 448 }), smallPicture(b, { size: 448 })]);
   const res = await fetcher(`${base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
-    body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "text", text: "First picture:" }, { type: "image_url", image_url: { url: ia } }, { type: "text", text: "Second picture:" }, { type: "image_url", image_url: { url: ib } }, { type: "text", text: COMPARE_QUESTION(line) }] }], temperature: 0, max_tokens: 12 }) });
+    body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "text", text: "First picture:" }, { type: "image_url", image_url: { url: ia } }, { type: "text", text: "Second picture:" }, { type: "image_url", image_url: { url: ib } }, { type: "text", text: COMPARE_QUESTION(line) }] }], temperature: 0, max_tokens: 1, logprobs: true, top_logprobs: 20, chat_template_kwargs: { enable_thinking: false } }) });
   if (!res.ok) { lastAnswers.push(`http ${res.status}`); return ""; }
-  const t = String((await res.json())?.choices?.[0]?.message?.content ?? "").trim().toLowerCase();
-  if (lastAnswers.length < 6) lastAnswers.push(t.slice(0, 40));
-  const first = /\b(first|1st)\b/.test(t), second = /\b(second|2nd)\b/.test(t);
-  return first && !second ? "first" : second && !first ? "second" : "";
+  // The judge's first word, weighed: a side wins only with at least COMPARE_SURE of the two answers' probability.
+  const j = await res.json(), top = j?.choices?.[0]?.logprobs?.content?.[0]?.top_logprobs ?? [];
+  let pf = 0, ps = 0;
+  for (const c of top) { const w = String(c.token ?? "").trim().toLowerCase(); if (/^first/.test(w)) pf += Math.exp(c.logprob); else if (/^second/.test(w)) ps += Math.exp(c.logprob); }
+  if (!top.length) { const t = String(j?.choices?.[0]?.message?.content ?? "").trim().toLowerCase(); pf = /^first/.test(t) ? 1 : 0; ps = /^second/.test(t) ? 1 : 0; }
+  const share = pf + ps ? pf / (pf + ps) : 0.5;
+  if (lastAnswers.length < 6) lastAnswers.push(`${String(j?.choices?.[0]?.message?.content ?? "").trim().slice(0, 12)} ${share.toFixed(2)}`);
+  return share >= COMPARE_SURE ? "first" : share <= 1 - COMPARE_SURE ? "second" : "";
 }
 
 /**
