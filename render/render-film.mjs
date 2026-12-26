@@ -86,6 +86,7 @@ import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
 import { keepToNamedLines, picturePlainCards, seatBankOnLines, seatNamedDrawings } from "../engine/src/bank-lines.mjs";
 import { keepStockOffOwn } from "../engine/src/own-structure.mjs";
+import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
@@ -1143,6 +1144,10 @@ export async function guardTimeline(t, o) {
   { const nd = seatNamedDrawings(t.video, drawings, { captions: t.captions });
     if (nd.length) log(`Report drawings: ${nd.length} shot(s) show the drawing of the part their words name (${nd.slice(0, 6).map((x) => x.id).join(", ")}).`);
     /** @type {any} */ (sum).reportDrawings = nd.map((x) => x.id); }
+  // Last word: the picture a person matched to a line (<script>.visuals.json `pictures`) stands there.
+  if (/** @type {any} */ (t).visualPlan?.pictures?.length) { const pp = plannedPictures(t.video, /** @type {any} */ (t).visualPlan, { bank: wholeBank, clips: o.bankClips ?? [], captions: t.captions, bad, refuse: repairOpts.refuse });
+    log(`Planned pictures: ${pp.placed.length} shot(s) show the picture matched to their line; ${pp.left.length} line(s) left (${pp.left.slice(0, 12).map((x) => `"${x.quote.slice(0, 30)}": ${x.why}`).join("; ")}).`);
+    /** @type {any} */ (sum).plannedPictures = pp; }
   // Which shots show a thing of the kind and not the film's own: whoever watches the film checks that none can be read as this event.
   if (o.lock) { const g = t.video.filter((/** @type {any} */ v) => v.type === "clip" && v.url && generalThings({ title: v.sourceTitle, sourcePageUrl: v.sourcePageUrl }, o.lock ?? null));
     log(`General pictures: ${g.length} shot(s), ${new Set(g.map((/** @type {any} */ v) => String(v.url))).size} different${g.length ? `: ${g.map((/** @type {any} */ v) => `${v.id} "${String(v.sourceTitle ?? "").slice(0, 40)}"`).join("; ")}` : ""}.`); /** @type {any} */ (sum).generalPictures = g.map((/** @type {any} */ v) => String(v.id)); }

@@ -140,6 +140,8 @@ test("a picture titled with another event is not this film's (Key Bridge 2024 in
   assert.equal(otherEventOf("I-35W bridge collapse Minneapolis", "Hyatt Regency walkway collapse"), "i-35w-bridge");
   assert.equal(otherEventOf("Hyatt Regency Kansas City lobby", "Hyatt Regency walkway collapse"), "");
   assert.equal(otherEventOf("Gulf of Mexico shoreline", "Deepwater Horizon, 2010"), "");
+  assert.equal(otherEventOf("Francis Runner grandcoulee.jpg", "St. Francis Dam failure, 1928"), "francis-turbine", "a turbine named Francis is not the dam");
+  assert.equal(otherEventOf("St. Francis Dam, 1928", "St. Francis Dam failure, 1928"), "");
 });
 
 test("assetOnTopic: a namesake (another city's Hyatt Regency, algae, a contact sheet) is not the Hyatt walkway's picture", async () => {
