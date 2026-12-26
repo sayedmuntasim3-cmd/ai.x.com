@@ -47,6 +47,29 @@ export function planGraphic(m) {
 /** A card the film drew by itself from the words: a number on its picture, or the map of a place. @param {any} v */
 export const ownCard = (v) => Boolean(v?.type === "card" && !v.visualPlan && v.shotType !== "title" && !v.chapterTitle && !v.coldOpen && !v.locked && !v.owner && (v.counter ? !v.graphic : Number.isFinite(v.map?.lat) || (v.kit && v.graphic?.template === "geomap")));
 
+/** A shot nothing planned later may cover. @param {any} v */
+const isDesigned = (v) => v.type === "black" || (v.type === "card" && v.shotType === "title") || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked;
+
+/** The shortest a reconstruction is shown, the longest it waits for a card to leave, and how far before its words it may start, seconds. */
+const BESIDE = Object.freeze({ least: 4.5, wait: 4, early: 3.5 });
+
+/**
+ * Room for a reconstruction whose line runs into a designed shot: after the card it is said over, up to the next one, a little early if it
+ * must. Film 752 dropped three of its own shots for a title and a diagram that overlapped them by a second, and showed stock water there.
+ * @param {any[]} out @param {number} at @returns {{ at: number, limit: number } | null}
+ */
+export function besideDesigned(out, at) {
+  const i = out.findIndex((v) => at >= v.start - 0.001 && at < v.end);
+  if (i < 0) return null;
+  let from = at;
+  if (isDesigned(out[i])) { if (out[i].end - at > BESIDE.wait) return null; from = out[i].end; }
+  const next = out.find((v) => v.start >= from - 0.001 && isDesigned(v));
+  const limit = next ? next.start : out[out.length - 1].end;
+  const floor = Math.max(0, ...out.filter((v) => isDesigned(v) && v.end <= from + 0.001).map((v) => v.end));
+  if (limit - from < BESIDE.least) from = Math.max(floor, at - BESIDE.early, limit - BESIDE.least);
+  return limit - from >= BESIDE.least - 0.001 ? { at: from, limit } : null;
+}
+
 /**
  * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number }} o
  * @returns {{ video: any[], placed: { quote: string, at: number, id: string }[], left: { quote: string, why: string }[] }}
@@ -78,7 +101,7 @@ export function applyVisualPlan(video, plan, o = {}) {
     // A sliver before the word goes to the card, not to a flash of picture.
     const from = m.at - out[first].start < PLAN.keep ? out[first].start : m.at;
     const seconds = planSeconds(m, from, words);
-    let to = from + seconds;
+    let to = Math.min(from + seconds, m.limit ?? Infinity);
     let last = first;
     while (last < out.length - 1 && out[last].end < to) last += 1;
     if (out[last].end - to < PLAN.keep) to = out[last].end;
@@ -90,7 +113,11 @@ export function applyVisualPlan(video, plan, o = {}) {
     const taken = out.slice(first, last + 1);
     if (to - from < PLAN.least) { skip("too short"); continue; }
     // The film's title card is never covered: run 51599706635 drew "eleven people" over it, and the title came at 191 s.
-    if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && (v.type === "black" || (v.type === "card" && v.shotType === "title") || v.chapterTitle || v.coldOpen || v.visualPlan || v.graphic || v.map || v.owner || v.locked))) { skip("another designed shot there"); continue; }
+    if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && isDesigned(v))) {
+      const room = cinemaIn(m) && m.limit === undefined ? besideDesigned(out, m.at) : null;
+      if (!room) { skip("another designed shot there"); continue; }
+      Object.assign(m, room); moments.splice(moments.indexOf(m) + 1, 0, m); continue;
+    }
     const before = from > out[first].start ? out[first] : out[first - 1];
     const after = to < out[last].end ? out[last] : out[last + 1];
     // A plain card of words beside it is no designed card: the card laws give it a picture later. St. Francis (run 51416961984) lost 21 of

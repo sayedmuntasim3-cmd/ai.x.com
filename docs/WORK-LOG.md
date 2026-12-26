@@ -828,3 +828,9 @@ its own time (the middle of the years the voice says; Johnstown 1889 gets none) 
 "3D illustration". On the v5 scripts: Teton 5, Deepwater 2, Old River 1, St. Francis 1, Johnstown 0. The law's page is a made-up example, not a real act.
 Also: a report page now shows the whole sentence (741 read "Lawyers concluded the federal"). Seen as stills only; not yet in a film.
 All 16 Teton shots are in the bank; film 752 (run 51852643566) is the first with them and the new opening.
+
+## 26 Dec 2026: a reconstruction makes room for itself beside a title or a drawing
+Film 752's plan (run 51852643566) placed 14 of 17 3D shots; three gave way whole to a title or a diagram that overlapped them by a second, two of
+them in the first minute, and stock water stood there. `besideDesigned` (`render/visual-plan.mjs`) now starts them after the card, or a little early,
+and ends them before the next one. Replayed on 752's own plan with the five stored rooms: 3D in the first minute 19 s -> 34 s, in the whole film
+97 s -> 134 s. Not yet in a finished film.
