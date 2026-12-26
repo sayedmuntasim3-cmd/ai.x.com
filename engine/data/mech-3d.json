@@ -4746,12 +4746,12 @@
       "ground": false
     },
     "concrete-pump": {
-      "title": "Pumping concrete up",
+      "title": "Concrete pumping path",
       "steps": [
-        "Pump at the ground",
-        "A pipe climbs the tower",
-        "Concrete pushed upward",
-        "Poured at the top"
+        "Ground pump",
+        "Connected pipe cutaway",
+        "Concrete moves upward",
+        "Intended delivery height"
       ],
       "source": "Schematic; the film's own source line",
       "parts": [
@@ -4776,15 +4776,15 @@
           "shape": "box",
           "center": [
             -3.5,
-            0,
-            0.5
+            -0.65,
+            0.55
           ],
           "size": [
             1.6,
             1.2,
-            1
+            1.1
           ],
-          "material": "orange",
+          "material": "steel",
           "step": 0,
           "label": "Pump"
         },
@@ -4804,66 +4804,199 @@
           "step": 0
         },
         {
-          "id": "pipe",
+          "id": "supply",
           "shape": "pipe",
           "from": [
-            0.3,
-            0,
-            0.3
+            -2.7,
+            -0.65,
+            0.55
           ],
           "to": [
-            0.3,
-            0,
+            -0.65,
+            -0.65,
+            0.55
+          ],
+          "radius": 0.32,
+          "wall": 0.06,
+          "arcDegrees": 180,
+          "arcStart": 247,
+          "radialSegments": 64,
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "bend",
+          "shape": "pipe",
+          "from": [
+            -0.65,
+            -0.65,
+            0.55
+          ],
+          "to": [
+            -0.15,
+            -0.65,
+            1.05
+          ],
+          "radius": 0.32,
+          "wall": 0.06,
+          "arcDegrees": 180,
+          "arcStart": -82,
+          "radialSegments": 64,
+          "material": "cyan",
+          "step": 0
+        },
+        {
+          "id": "riser",
+          "shape": "pipe",
+          "from": [
+            -0.15,
+            -0.65,
+            1.05
+          ],
+          "to": [
+            -0.15,
+            -0.65,
             7
           ],
-          "radius": 0.12,
-          "wall": 0.03,
+          "radius": 0.32,
+          "wall": 0.06,
+          "arcDegrees": 180,
+          "arcStart": 210,
+          "radialSegments": 64,
           "material": "cyan",
-          "step": 1,
-          "label": "Pipe"
+          "step": 0
         }
       ],
       "flows": [
         {
-          "id": "concrete",
+          "id": "supply-flow",
           "from": [
             -2.7,
-            0,
-            0.3
+            -0.65,
+            0.55
           ],
           "to": [
-            0.3,
-            0,
+            -0.65,
+            -0.65,
+            0.55
+          ],
+          "count": 12,
+          "radius": 0.049,
+          "material": "orange",
+          "step": 2,
+          "continuous": true
+        },
+        {
+          "id": "bend-flow",
+          "from": [
+            -0.65,
+            -0.65,
+            0.55
+          ],
+          "to": [
+            -0.15,
+            -0.65,
+            1.05
+          ],
+          "count": 5,
+          "radius": 0.049,
+          "material": "orange",
+          "step": 2,
+          "continuous": true
+        },
+        {
+          "id": "riser-flow",
+          "from": [
+            -0.15,
+            -0.65,
+            1.05
+          ],
+          "to": [
+            -0.15,
+            -0.65,
             7
           ],
-          "count": 22,
-          "radius": 0.07,
+          "count": 28,
+          "radius": 0.049,
           "material": "orange",
-          "step": 2
+          "step": 2,
+          "continuous": true
         }
       ],
       "camera": {
         "move": "orbit",
         "from": [
           9,
-          -11,
+          -16,
           7
         ],
         "to": [
-          6,
-          -7.5,
-          5
+          8,
+          -14.8,
+          6.5
         ],
         "target": [
+          -0.65,
           0,
-          0,
-          3.5
+          3.45
         ],
-        "lens": 45,
-        "orbitDeg": 12
+        "lens": 28,
+        "orbitDeg": 10
       },
-      "labels": [],
-      "proportions": "schematic"
+      "labels": [
+        {
+          "text": "Ground pump",
+          "at": [
+            -4.65,
+            -2.2,
+            1.15
+          ],
+          "step": 0,
+          "size": 0.36
+        },
+        {
+          "text": "Pipe cutaway",
+          "at": [
+            -2.8,
+            -2.15,
+            2.2
+          ],
+          "step": 1,
+          "size": 0.36
+        },
+        {
+          "text": "Concrete flow",
+          "at": [
+            -2.8,
+            -2.1,
+            4.2
+          ],
+          "step": 2,
+          "size": 0.37
+        },
+        {
+          "text": "Tower",
+          "at": [
+            2.9,
+            -1.2,
+            4.9
+          ],
+          "step": 0,
+          "size": 0.38
+        },
+        {
+          "text": "Intended height",
+          "at": [
+            -1.6,
+            -1,
+            7.35
+          ],
+          "step": 3,
+          "size": 0.38
+        }
+      ],
+      "proportions": "schematic",
+      "ground": false
     },
     "climbing-formwork": {
       "title": "Climbing formwork",

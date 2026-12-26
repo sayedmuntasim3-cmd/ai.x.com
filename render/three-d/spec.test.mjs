@@ -445,3 +445,26 @@ test("pile foundation cuts away the default slab so the buried supports stay vis
   assert.ok(s.flows.every(f=>f.continuous),"symbolic load paths remain visible until the shot ends");
   assert.throws(()=>norm3d("pile-foundation",{parts:[{id:"x",shape:"box",center:[0,0,0],size:[1,1,1]}],labels:[{text:"Oversize",at:[0,0,1],size:1}]}),/label.size/);
 });
+
+test("concrete pump schematic shows a connected cutaway path instead of airborne material",()=>{
+ const s=threeDSpecFor("concrete-pump"),pump=s.parts.find(p=>p.id==="pump");
+ const parts=["supply","bend","riser"].map(id=>s.parts.find(p=>p.id===id));
+ assert.equal(s.proportions,"schematic");
+ assert.equal(s.ground,false);
+ assert.ok(s.parts.every(p=>p.step===0),"the connected equipment exists throughout the conceptual explanation");
+ assert.equal(parts[0].from[0],pump.center[0]+pump.size[0]/2);
+ assert.deepEqual(parts[0].from.slice(1),pump.center.slice(1));
+ assert.deepEqual(parts[0].to,parts[1].from);
+ assert.deepEqual(parts[1].to,parts[2].from);
+ assert.equal(parts[2].to[2],s.parts.find(p=>p.id==="tower").height);
+ assert.ok(parts.every(p=>p.shape==="pipe"&&p.arcDegrees===180));
+ for(let i=0;i<parts.length;i++){
+   const f=s.flows[i],p=parts[i];
+   assert.deepEqual(f.from,p.from);assert.deepEqual(f.to,p.to);
+   assert.ok(f.continuous && f.step===2);
+   // The deterministic visual jitter in build_flows is bounded by 2.4 particle radii on each axis.
+   // Avoid drawing particles beyond the inner cutaway radius, even with worst-case jitter.
+   assert.ok(f.radius*(1+Math.sqrt(3)*2.4)<=p.radius-p.wall);
+ }
+ assert.ok(s.labels.some(l=>l.text==="Intended height"),"do not imply the historical tower already reached it");
+});
