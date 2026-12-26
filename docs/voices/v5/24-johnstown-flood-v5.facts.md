@@ -83,3 +83,4 @@ Verdicts: **OK** = in an opened source. **OK (secondary)** = only an encyclopedi
 | Ends of the dam and clubhouse still stand; memorial | N4 | OK. v4's 1964 and 1986 dates removed (not checked) |
 
 Opening re-ordered on 25 Dec 2026 by `docs/research/YOUTUBE-RULES.md` section 4: the stakes and one question inside 20 seconds. It uses only facts of this table.
+On 26 Dec the first patch that washed away (C, N4) was named beside the puddled earth as well.
