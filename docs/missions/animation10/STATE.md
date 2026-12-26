@@ -21,3 +21,6 @@ Resume from the live PR head and fetch current main. Check CI, preview and #674 
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
 Scope: render/graphics/sections.mjs, render/graphics/animation-plan.mjs, render/design-fill.mjs, render/design-fill.test.mjs, render/explain-shots.mjs, render/explain-shots.test.mjs. Keep #723 cinematic changes separate.
+
+27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
+Scope: render/graphics/motion-kit.mjs and render/design-fill.test.mjs. Review real footage and timing on next owner render.
