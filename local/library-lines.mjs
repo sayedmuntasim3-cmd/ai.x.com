@@ -138,7 +138,7 @@ export async function compareTwo(base, line, a, b, fetcher = fetch) {
 
 /**
  * @param {{ id: string, start: number, end: number, line: string, vector: ArrayLike<number> | null, pick: any }[]} lines lines whose shot has an outside picture
- * @param {any[]} rows library rows with `thing`, `caption`, `grade` @param {{ compare: (line: string, ours: string, theirs: string) => Promise<"first" | "second" | "">, look?: (question: string, url: string) => Promise<string>, max: number, topic?: string, sentences?: string[], people?: string[], used?: Set<string>, over?: () => boolean }} o
+ * @param {any[]} rows library rows with `thing`, `caption`, `grade` @param {{ compare: (line: string, ours: string, theirs: string) => Promise<"first" | "second" | "">, look?: (question: string, url: string) => Promise<string>, onWin?: (won: any[]) => Promise<void>, max: number, topic?: string, sentences?: string[], people?: string[], used?: Set<string>, over?: () => boolean }} o
  */
 export async function upgradeLines(lines, rows, o) {
   /** @type {any[]} */ const out = [];
@@ -174,6 +174,7 @@ export async function upgradeLines(lines, rows, o) {
     used.add(h.id);
     out.push({ url: h.video ? videoUrl(h.id) : thumbUrl(h.id, 1920), still: !h.video, title: h.row.caption || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${h.id}/view`,
       licence: OWNER_LICENCE, kind: h.kind, aiGenerated: true, sim: Math.round(h.sim * 1000) / 1000, grade: h.row.grade, replaces: theirs, replacesPage: l.pick?.sourcePageUrl ?? null, replacesTitle: l.pick?.title ?? "", for: { id: l.id, start: l.start, end: l.end } });
+    await o.onWin?.(out);
   }
   return { list: out, stats };
 }
@@ -188,7 +189,7 @@ async function lineVectors(texts, dir) {
   return { model: a.model, vectors: a.textVectors };
 }
 
-/** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, topic?: string, log?: (s: string) => void, minutes?: number, people?: string[], refresh?: boolean }} o */
+/** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, topic?: string, log?: (s: string) => void, minutes?: number, upgradeMinutes?: number, people?: string[], refresh?: boolean }} o */
 export async function libraryForLines(o) {
   const log = o.log ?? (() => {});
   // Off until it wins its blind test on two topics (docs/missions/pictures10/d2.md): no pick, so neither film path shows one.
@@ -216,6 +217,11 @@ export async function libraryForLines(o) {
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
   const { list, stats } = /** @type {{ list: any[], stats: any }} */ (await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
     { look: o.look, topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends }));
+  const file = join(o.run, "topic-bank-ai.json");
+  const old = await readFile(file, "utf8").then(JSON.parse, () => []);
+  const save = async (/** @type {any[]} */ l) => writeFile(file, JSON.stringify([...l, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));
+  // Written now, so a step stopped during the side-by-side looks below keeps the picks made so far.
+  await save(list);
   // Lines that have an outside still: ours replaces it only where it wins side by side (upgradeLines). Needs our own eyes' address.
   let up = { list: /** @type {any[]} */ ([]), stats: /** @type {any} */ ({}) };
   const eyesBase = process.env.ZUPONA_OWN_VISION_URL;
@@ -226,13 +232,11 @@ export async function libraryForLines(o) {
     }).filter((/** @type {any} */ l) => !list.some((x) => x.for.id === l.id));
     up = await upgradeLines(withPick, rows, { compare: (line, a, b) => compareTwo(eyesBase, line, a, b), look: o.look, topic: o.topic, sentences: whole, people: o.people,
       used: new Set(list.map((x) => String(x.sourcePageUrl).split("/d/")[1]?.split("/")[0] ?? "")), max: Math.max(0, Math.min(Math.floor(shots.length * UPGRADE_SHARE), Math.floor(shots.length * STRATEGY_RULE.aiShareMax) - list.length)),
-      over: () => Date.now() > ends + (o.minutes ?? 8) * 60_000 });
+      over: () => Date.now() > ends + (o.upgradeMinutes ?? 2) * 60_000, onWin: (/** @type {any[]} */ won) => save([...list, ...won]) });
     log(`Owner library, ours over a weaker outside still: ${up.list.length} won side by side twice (${JSON.stringify(up.stats)}).`);
   }
   list.push(...up.list);
-  const file = join(o.run, "topic-bank-ai.json");
-  const old = await readFile(file, "utf8").then(JSON.parse, () => []);
-  await writeFile(file, JSON.stringify([...list, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));
+  await save(list);
   log(`Owner library: ${all.length} files searched for ${stats.lines} shot(s), the empty ones first; ${list.length} line(s) got one (${stats.clips} moving), ${stats.noSubject} name nothing the library shows, ${stats.loss} speak of the real event, its people or places, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused).`);
   return { list, stats: { ...stats, upgrades: up.list.length, upgrade: up.stats } };
 }
