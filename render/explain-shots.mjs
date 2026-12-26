@@ -51,7 +51,7 @@ export function honestNumber(line, data) {
 
 /**
  * @param {any[]} video the finished picture list (not changed)
- * @param {{ captions?: any[], points?: { name?: string, label?: string, lat: number, lon: number, context?: string }[], topic?: string, keep?: string[], film?: { structure?: string, never?: string[] } }} [o] `keep` names a repair's re-picked shots: never drawn over
+ * @param {{ captions?: any[], points?: { name?: string, label?: string, lat: number, lon: number, context?: string }[], topic?: string, keep?: string[], only?: string[], film?: { structure?: string, never?: string[] } }} [o] `keep` names a repair's re-picked shots: never drawn over
  * @returns {{ video: any[], drawn: { id: string, template: string, line: string }[] }}
  */
 export function explainWeakShots(video, o = {}) {
@@ -65,19 +65,24 @@ export function explainWeakShots(video, o = {}) {
   const mark = (/** @type {string} */ key, /** @type {number} */ at) => (shown[key] ??= []).push(at);
   for (const v of out) {
     if (v.map) { mark(`map:${v.map.label}`, v.start); mark("geomap", v.start); }
-    if (v.graphic?.template) { mark(v.graphic.template, v.start); if (v.graphic.preset) mark(`mech:${v.graphic.preset}`, v.start); }
+    // A filmed reconstruction is a moving picture, not a mechanism drawing.
+    if (v.graphic?.template && !v.graphic.data?.cinema) { mark(v.graphic.template, v.start); if (v.graphic.preset) mark(`mech:${v.graphic.preset}`, v.start); }
   }
   // film-laws.mjs: no more than LAW.templateCount of one template inside any window.
   const crowded = (/** @type {string} */ template, /** @type {number} */ at) => {
     const all = [...(shown[template] ?? []), at].sort((a, b) => a - b);
-    return all.some((from) => all.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount);
+    // An existing crowded interval cannot forbid an unrelated later drawing.
+    // Enforce the quota only in windows containing the proposed placement.
+    return all.some((from) => from <= at && at < from + LAW.templateWindow && all.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount);
   };
   const seen = new Set();
   const base = (/** @type {any} */ id) => String(id).replace(/\..*$/, "");
   const keep = new Set((o.keep ?? []).map(base));
+  const only = o.only ? new Set(o.only.map(String)) : null;
   for (let i = 0; i < out.length; i += 1) {
     const v = out[i];
-    const need = picture(v) && ((Number.isFinite(v.relevance) && v.relevance < EXPLAIN.floor) || seen.has(v.url));
+    // `only`: the caller's own shots (a picture that may not stay, engine/src/own-structure.mjs), and no others.
+    const need = picture(v) && (only ? only.has(String(v.id)) : (Number.isFinite(v.relevance) && v.relevance < EXPLAIN.floor) || seen.has(v.url));
     if (picture(v)) seen.add(v.url);
     if (!need || keep.has(base(v.id)) || v.start < EXPLAIN.after || v.end - v.start < EXPLAIN.seconds || v.chapterTitle || v.coldOpen) continue;
     // Never two cards in a row.

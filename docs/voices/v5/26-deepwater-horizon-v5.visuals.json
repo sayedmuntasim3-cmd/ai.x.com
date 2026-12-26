@@ -1966,7 +1966,8 @@
      "lon": -88.8,
      "label": "Gulf Coast",
      "context": "Oil came ashore",
-     "span": 7,
+     "fly": "none",
+     "span": 13,
      "rivers": [],
      "places": []
     }

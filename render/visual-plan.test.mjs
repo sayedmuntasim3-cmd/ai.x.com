@@ -401,3 +401,11 @@ test("the intentional opening continues to a landed guarded cue rather than flas
   assert.ok(b.start>=4.87 && a.frames<=180);
   assert.equal(r.video.reduce((sum,v)=>sum+v.frames,0),600);
 });
+
+test("the short Gulf Coast overview lets the viewer read the regional label before the narrated coast sentence ends", () => {
+  const p=JSON.parse(readFileSync(new URL("../docs/voices/v5/26-deepwater-horizon-v5.visuals.json",import.meta.url),"utf8"));
+  const m=p.moments.find(x=>x.quote==="Oil reached the coasts of the Gulf states");
+  assert.equal(m.graphic.template,"geomap");
+  assert.deepEqual([m.graphic.data.fly,m.graphic.data.span,m.graphic.data.lat,m.graphic.data.lon],["none",13,29.6,-88.8]);
+  assert.equal(m.graphic.data.context,"Oil came ashore");
+});
