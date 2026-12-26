@@ -287,6 +287,13 @@ export async function frameOf(v) {
   return `data:image/jpeg;base64,${/** @type {Buffer} */ (jpg).toString("base64")}`;
 }
 
+/** "Rig on fire 2010" and "Rig on fire 2010 (cropped 3 to 2)" are one photograph. @param {unknown} title @param {unknown[]} shown */
+export function sameTitle(title, shown) {
+  const plain = (/** @type {unknown} */ t) => String(t ?? "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b\d+\b/g, " ").replace(/[^a-z]+/g, " ").trim();
+  const own = plain(title);
+  return own.split(" ").length >= 3 && shown.some((t) => plain(t) === own);
+}
+
 async function main() {
   const { values } = parseArgs({ args: process.argv.slice(2), options: { run: { type: "string" }, timeline: { type: "string" }, apply: { type: "string" }, out: { type: "string" }, minutes: { type: "string" } } });
   if (!values.timeline || !(values.run || values.apply)) { console.error("usage: node render/last-look.mjs --timeline <plan.json> (--run <run> | --apply <last-look.json>)"); process.exit(2); }
@@ -318,6 +325,7 @@ async function main() {
   const bank = read(join(run, "topic-bank.json")) ?? [];
   // The stronger free judge (render/third-judge.mjs) reads the opening beside the small ones, then what they refused.
   const key = String(process.env.ZUPONA_OUTSIDE ?? "") === "off" ? "" : String(process.env.GROQ_API_KEY ?? "").trim();
+  const titles = (timeline.video ?? []).filter((/** @type {any} */ v) => v.url).map((/** @type {any} */ v) => v.sourceTitle);
   const said = (/** @type {number} */ a, /** @type {number} */ b) => spokenOver(timeline.captions ?? [], a, b);
   const shown = (timeline.video ?? []).filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && v.url && !v.graphic && !v.owner && !v.locked && !v.planned);
   const third = (/** @type {any[]} */ list, /** @type {number} */ looks, weakToo = false) => thirdLook(list, {
@@ -325,9 +333,9 @@ async function main() {
     ask: (q, image) => askThird(q, image, { key }), frame: frameOf, about: context.about, looks, over: () => Date.now() > until,
     used: new Set((timeline.video ?? []).map((/** @type {any} */ v) => v.url).filter(Boolean)),
     line: (v) => ({ line: said(Number(v.start), Number(v.end)), before: said(Math.max(0, Number(v.start) - 8), Number(v.start)) }),
-    // Real pictures only, and no clean-up under a line from before the failure.
+    // Real pictures only, never another crop of a photograph already on screen, and no clean-up under a line from before the failure.
     options: (v, used) => [...others(v, ranked.get(baseId(v.id)) ?? [], used), ...fromBank(bank, lineOf(v, sentences, timeline.captions).sentence, used)]
-      .filter((c, i, all) => !c.ai && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
+      .filter((c, i, all) => !c.ai && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
   });
   const opening = key ? third(shown.filter((/** @type {any} */ v) => Number(v.start) < THIRD.opening), THIRD.looks, true) : null;
   const r = lineEyes

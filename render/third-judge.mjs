@@ -3,7 +3,7 @@
  * A stronger judge for the few pictures that matter most: Groq's free qwen3.8-27b looks at one picture and one line at a time.
  *
  * Our own small judges mark many pictures and are too often wrong to be allowed to change one (critic.mjs lastLookActs is off). The free
- * key gives this model about 100 pictures a day and 3 a minute, so it is shown only the opening of the film and the pictures the small
+ * key gives this model 200,000 tokens a day (about 90 pictures; 3 a minute), so it is shown only the opening of the film and the pictures the small
  * judges refused. It costs nothing; without the key, or when the day is used up, nobody is judged and the plan stays as it was.
  */
 import { smallPicture } from "./asset-rank/own-eyes.mjs";
