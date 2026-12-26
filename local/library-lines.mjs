@@ -8,6 +8,7 @@
 import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { searchIndex, thumbUrl, videoUrl } from "../engine/src/owner-index.mjs";
@@ -189,6 +190,26 @@ export async function upgradeLines(lines, rows, o) {
   return { list: out, stats };
 }
 
+/**
+ * The side-by-side judge. Our 2B eyes disagreed with a blind judge too often (26 Dec: 3 worse of 10), so the stronger picture judge the
+ * last look uses (Gemma 4 E4B, scripts/own-models.sh "see", Apache-2.0, on this runner's CPU) is started for the comparison and stopped
+ * after it, so later steps keep their memory. Without it the comparison is not made: no picture is replaced on the small eyes' word.
+ * @param {(s: string) => void} log @returns {Promise<{ base: string, stop: () => Promise<void> } | null>}
+ */
+export async function startJudge(log) {
+  if (process.env.ZUPONA_JUDGE_SEE_URL) return { base: process.env.ZUPONA_JUDGE_SEE_URL, stop: async () => {} };
+  if (process.env.ZUPONA_LIBRARY_SEE === "off") return null;
+  const env = { ...process.env, ZUPONA_OWN_SEE: "on" };
+  delete env.GITHUB_ENV; // the judge is gone after this step; later steps must not be told it runs
+  const t = Date.now();
+  await promisify(execFile)("bash", [join("scripts", "own-models.sh"), "start", "see"], { env, timeout: 6 * 60_000, maxBuffer: 8e6 }).catch(() => null);
+  const ok = await fetch("http://127.0.0.1:8095/health", { signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false);
+  if (!ok) { log("Owner library: the picture judge did not start, so no outside picture is replaced."); return null; }
+  log(`Owner library: picture judge (Gemma 4 E4B) ready in ${Math.round((Date.now() - t) / 1000)} s.`);
+  const pidFile = join(process.env.ZUPONA_OWN_MODELS ?? join(homedir(), ".cache", "zupona-own"), "see.pid");
+  return { base: "http://127.0.0.1:8095/v1", stop: async () => { const pid = Number(await readFile(pidFile, "utf8").catch(() => "")); if (pid) try { process.kill(pid); } catch { /* gone */ } } };
+}
+
 /** The lines' vectors from the model the index was made with (rank.py). @param {string[]} texts @param {string} dir */
 async function lineVectors(texts, dir) {
   await mkdir(dir, { recursive: true });
@@ -199,9 +220,9 @@ async function lineVectors(texts, dir) {
   return { model: a.model, vectors: a.textVectors };
 }
 
-/** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, topic?: string, log?: (s: string) => void, minutes?: number, upgradeMinutes?: number, people?: string[], refresh?: boolean }} o */
+/** @param {{ run: string, look: ((question: string, url: string) => Promise<string>) | null, topic?: string, log?: (s: string) => void, minutes?: number, totalMinutes?: number, people?: string[], refresh?: boolean }} o */
 export async function libraryForLines(o) {
-  const log = o.log ?? (() => {});
+  const log = o.log ?? (() => {}), started = Date.now();
   // Off until it wins its blind test on two topics (docs/missions/pictures10/d2.md): no pick, so neither film path shows one.
   if (process.env.ZUPONA_LIBRARY_PICTURES !== "on") { log("Owner library: switched off until it proves better than the film's own pictures (ZUPONA_LIBRARY_PICTURES=on turns it on)."); return null; }
   if (!o.look) { log("Owner library: no eyes in this job to check a picture against its line, so none is offered."); return null; }
@@ -225,6 +246,8 @@ export async function libraryForLines(o) {
   const near = libraryNearFilm(graded.rows.filter((/** @type {any} */ r) => r.ai), said.vectors);
   const rows = withoutRecords(near, extra.slice(THING_PROMPTS.length, -1), extra[extra.length - 1]).map((/** @type {any} */ r) => ({ ...r, thing: thingOf(r.vector, things) }));
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
+  // The film step has 15 minutes (voice-film.yml): the side-by-side looks end by 13.5 minutes after the start, so the picks are written.
+  const until = started + (o.totalMinutes ?? 13.5) * 60_000;
   const { list, stats } = /** @type {{ list: any[], stats: any }} */ (await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
     { look: o.look, topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends }));
   const file = join(o.run, "topic-bank-ai.json");
@@ -234,15 +257,17 @@ export async function libraryForLines(o) {
   await save(list);
   // Lines that have an outside still: ours replaces it only where it wins side by side (upgradeLines). Needs our own eyes' address.
   let up = { list: /** @type {any[]} */ ([]), stats: /** @type {any} */ ({}) };
-  const eyesBase = process.env.ZUPONA_OWN_VISION_URL;
-  if (process.env.ZUPONA_LIBRARY_UPGRADE !== "off" && eyesBase && catalog) {
+  const judge = process.env.ZUPONA_LIBRARY_UPGRADE !== "off" && catalog ? await startJudge(log) : null;
+  if (judge) {
+    const eyesBase = judge.base;
     const withPick = shots.filter((/** @type {any} */ s) => s.pick && String(s.sentence || s.heard || "").trim()).map((/** @type {any} */ s) => {
       const line = String(s.sentence || s.heard).trim();
       return { id: String(s.id), start: Number(s.start), end: Number(s.end), line, pick: s.pick, vector: said.vectors[whole.indexOf(line)] ?? null };
     }).filter((/** @type {any} */ l) => !list.some((x) => x.for.id === l.id));
     up = await upgradeLines(withPick, rows, { compare: (line, a, b) => compareTwo(eyesBase, line, a, b), look: o.look, topic: o.topic, sentences: whole, people: o.people,
       used: new Set(list.map((x) => String(x.sourcePageUrl).split("/d/")[1]?.split("/")[0] ?? "")), max: Math.max(0, Math.min(Math.floor(shots.length * UPGRADE_SHARE), Math.floor(shots.length * STRATEGY_RULE.aiShareMax) - list.length)),
-      over: () => Date.now() > ends + (o.upgradeMinutes ?? 2) * 60_000, onWin: (/** @type {any[]} */ won) => save([...list, ...won]) });
+      over: () => Date.now() > until, onWin: (/** @type {any[]} */ won) => save([...list, ...won]) });
+    await judge.stop();
     log(`Owner library, ours over a weaker outside still: ${up.list.length} won side by side twice (${JSON.stringify(up.stats)}).`);
   }
   list.push(...up.list);
