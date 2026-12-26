@@ -47,10 +47,16 @@ jobs:
           for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+(-film)?$")) | .name'); do
             echo "artifact: $NAME"; gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
           done
-          M=$(find film -name media-C1.json | head -1); T=$(find film -name timeline.json | head -1)
-          # A film's timeline is out/film.json when no timeline.json was kept (it holds the same "video" list).
-          [ -n "$T" ] || T=$(find film -path "*out/film.json" | head -1)
-          [ -n "$T" ] && node -e 'const v=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).video; if(!Array.isArray(v)||!v.length){console.log("no video list in "+process.argv[1]);process.exit(1)}; console.log(v.length+" shots in the timeline")' "$T" || T=""
+          M=$(find film -name media-C1.json | head -1)
+          # The timeline: whichever kept JSON holds the longest "video" list of timed shots with addresses.
+          T=$(node -e '
+            const fs = require("fs"), path = require("path"); let best = ["", 0];
+            const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".json") && fs.statSync(p).size < 60e6) try {
+              const j = JSON.parse(fs.readFileSync(p, "utf8")), v = Array.isArray(j?.video) ? j.video : Array.isArray(j?.timeline?.video) ? j.timeline.video : null;
+              const n = v ? v.filter((x) => x && x.url && Number.isFinite(Number(x.start)) && Number.isFinite(Number(x.end))).length : 0;
+              if (n > best[1]) best = [p, n, v]; } catch {} } };
+            walk("film"); console.error(`timeline: ${best[0]} (${best[1]} shots)`);
+            if (best[1]) { fs.writeFileSync("timeline.json", JSON.stringify({ video: best[2] })); console.log("timeline.json"); }')
           [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or timeline.json"; find film -maxdepth 3 -name "*.json" | head -80; exit 1; }
           echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
       - name: What the film's own picks carry (for the "ours only when better" rule)
