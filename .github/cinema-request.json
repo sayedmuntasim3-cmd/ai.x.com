@@ -1,1 +1,1 @@
-{"place": "rooms", "shots": "", "size": "1600x900", "samples": "48", "step": "1", "runners": "18"}
+{"place": "rooms", "shots": "witness,court,phone,radio,cores", "size": "1600x900", "samples": "48", "step": "1", "runners": "15"}

@@ -232,3 +232,61 @@ test("a film with no place of its own still gets the rooms, and a silent server 
   assert.equal(c.place, undefined); assert.equal(c.rooms.base, "https://b/api/banks/cinema-rooms/files/");
   assert.equal(await cinemaAll("Some Other Collapse", { bank: "https://b", fetch: /** @type {any} */ (async () => { throw new Error("down"); }) }), null);
 });
+
+test("a room keeps to the years it could have been: no dial telephone before 1930 or after 1995", () => {
+  const rooms = cinemaPlaces().find((p) => p.rooms);
+  const ready = { place: rooms, base: "https://r/", manifest: { clips: Object.fromEntries(rooms.shots.map((/** @type {any} */ s) => [s.id, { ok: true, file: `${s.id}.mp4`, seconds: s.seconds }])) } };
+  const said = (/** @type {string} */ year) => [{ words: `It was ${year}. That night the phone rang at a house in town.`.split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 })) }];
+  const shots = (/** @type {string} */ year) => filmMoments({ rooms: ready, topic: "x" }, said(year)).map((m) => m.graphic.data.cinema.shot);
+  assert.deepEqual(shots("nineteen seventy-six"), ["phone"]);
+  assert.deepEqual(shots("eighteen eighty-nine"), []);
+  assert.deepEqual(shots("two thousand ten"), []);
+});
+
+test("a room whose first line is taken by the place's own shot stands on a later line that says the same", () => {
+  const rooms = cinemaPlaces().find((p) => p.rooms);
+  const ready = { place: rooms, base: "https://r/", manifest: { clips: { witness: { ok: true, file: "w.mp4", seconds: 6 } } } };
+  const place = { id: "p", title: "T", shots: [{ id: "fall", say: ["the wall fell"] }] }, manifest = { clips: { fall: { ok: true, file: "f.mp4", seconds: 6 } } };
+  const words = `In nineteen seventy-six the wall fell. He testified that it was sound. ${"word ".repeat(40)}A professor testified that it was not.`.split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
+  const m = filmMoments({ place, manifest, base: "https://a/", rooms: ready, topic: "x" }, [{ words }]);
+  assert.deepEqual(m.map((x) => x.graphic.data.cinema.shot), ["fall", "witness"]);
+  assert.ok(m[1].at > 45 && m[1].quote === "testified that" && !("others" in m[1]));
+});
+
+test("guarded late Teton cue never borrows earlier stock beside a title, but a safe later slot is usable", () => {
+  const teton=placeForTopic("Teton Dam Failure");
+  const words=[["For",8.97],["about",9.15],["a",9.37],["month",9.55],["before",9.83],["the",10.21],["Teton",10.39],["Dam",10.71],["failed,",10.93],["the",847.07],["crest",847.17],["of",847.39],["the",847.59],["dam",847.73],["sagged",848.01]].map(([text,start])=>({text:String(text),start:Number(start),end:Number(start)+.1}));
+  const m=cinemaMoments(teton,{clips:{start:{ok:true,file:"start.mp4",seconds:5}}},[{start:0,end:866,words}],{url});
+  assert.equal(m.length,1);
+  assert.equal(m[0].graphic.data.cinema.phaseStart,847.17);
+  const shot=(id,start,end,extra={})=>({id,scene:id,type:"clip",url:id,start,end,frames:Math.round(end*30)-Math.round(start*30),...extra});
+  const title={type:"card",shotType:"title",chapterTitle:"A title"};
+  const tight=[shot("pre",0,846),shot("stock",846,850.5),shot("title",850.5,853,title),shot("next",853,866)];
+  const guarded=applyVisualPlan(tight,{moments:m},{fps:30});
+  assert.equal(guarded.placed.length,0,"borrowing would show the failure before its quoted cue");
+  // Same layout, same reconstruction without chronology guards: main's ordinary
+  // room/illustration placement may borrow the preceding stock. Do not ban it.
+  const generic=structuredClone(m);
+  delete generic[0].graphic.data.cinema.phaseStart;
+  const ordinary=applyVisualPlan(tight,{moments:generic},{fps:30});
+  assert.equal(ordinary.placed.length,1);
+  assert.ok(ordinary.placed[0].at<847.17);
+  const late=[shot("pre",0,846),shot("title",846,849,title),shot("next",849,866)];
+  const safe=applyVisualPlan(late,{moments:m},{fps:30});
+  assert.equal(safe.placed[0].at,849);
+  assert.ok(safe.video.find(v=>cinemaOf(v)).start>=847.17);
+  assert.equal(safe.video.reduce((n,v)=>n+v.frames,0),866*30);
+  assert.ok(safe.video.some(v=>v.id==="title"&&v.start===846&&v.end===849));
+});
+
+test("guarded event starts at or after its true word on the output frame clock", ()=>{
+  const shot=(id,start,end)=>({id,scene:id,type:"clip",url:id,start,end,frames:Math.round(end*30)-Math.round(start*30)});
+  const m={at:10.319,quote:"the breach",seconds:5,graphic:{template:"mechanism",data:{cinema:{shot:"breach",url:"u",phaseStart:10.319,phaseEnd:17}}}};
+  // The cue rounds upward into the next shot; it cannot absorb the previous lead.
+  const r=applyVisualPlan([shot("pre",0,10.333333333333334),shot("after",10.333333333333334,30)],{moments:[m]},{fps:30});
+  assert.equal(r.placed.length,1);
+  assert.ok(r.placed[0].at>=10.319);
+  assert.equal(r.video[0].end,10.333333333333334);
+  assert.equal(r.video.reduce((n,v)=>n+v.frames,0),900);
+  assert.ok(r.video.every(v=>v.frames>0));
+});

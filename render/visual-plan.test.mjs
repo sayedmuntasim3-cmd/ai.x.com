@@ -333,3 +333,21 @@ test("Deepwater blind-shear-ram explanation follows the intended action, not the
   assert.ok(m.graphic.data.parts.some(p=>p.step===1&&p.label?.text==="Intended seal"));
   assert.ok(m.graphic.data.parts.every(p=>p.tone!=="red"&&p.failAt===undefined));
 });
+
+test("a reconstruction stands beside a title or a drawing it would run into, instead of being dropped (film 752)", () => {
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {number} */ end, /** @type {any} */ more = {}) => ({ id, scene: id, type: "clip", url: id, start, end, frames: Math.round((end - start) * 30), ...more });
+  const video = [shot("open", 0, 4.9, { visualPlan: true, graphic: { template: "mechanism", data: { cinema: {} } } }), shot("stock", 4.9, 10.8), shot("drawing", 10.8, 13.1, { type: "card", graphic: { template: "mechanism", data: {} } }),
+    shot("a", 13.1, 22), shot("b", 22, 29.7), shot("title", 29.7, 33.2, { type: "card", shotType: "title", chapterTitle: true }), shot("c", 33.2, 41), shot("d", 41, 50)];
+  const cinema = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds) => ({ at, quote: id, seconds, graphic: { template: "mechanism", data: { title: "", steps: [""], cinema: { shot: id, url: "u", seconds } } } });
+  const r = applyVisualPlan(video, { moments: [cinema("low", 5.5, 7), cinema("rock", 26.5, 5), cinema("tall", 30, 7)] }, { fps: 30 });
+  assert.deepEqual(r.left, []);
+  const at = Object.fromEntries(r.video.filter((v) => v.graphic?.data?.cinema?.shot).map((v) => [v.graphic.data.cinema.shot, [v.start, v.end]]));
+  assert.ok(at.low[1] <= 10.8 && at.low[1] - at.low[0] >= 4.5, JSON.stringify(at));
+  assert.ok(at.rock[1] <= 29.7 + 1e-6 && at.rock[1] - at.rock[0] >= 4.5 - 1e-6 && at.rock[0] >= 24, JSON.stringify(at));
+  assert.ok(Math.abs(at.tall[0] - 33.2) < 1e-6, JSON.stringify(at));
+  assert.ok(r.video.some((v) => v.id === "title" && v.end - v.start > 3.4) && r.video.some((v) => v.id === "drawing"));
+  assert.equal(r.video.reduce((n, v) => n + v.frames, 0), 1500);
+  // Where there is no room at all it still gives way.
+  assert.equal(applyVisualPlan([shot("x", 0, 20, { visualPlan: true }), shot("y", 20, 22), shot("z", 22, 40, { visualPlan: true })], { moments: [cinema("low", 21, 6)] }, { fps: 30 }).left[0].why, "another designed shot there");
+
+});

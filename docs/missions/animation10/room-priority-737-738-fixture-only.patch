@@ -1,0 +1,37 @@
+--- a/render/render-film.mjs
++++ b/render/render-film.mjs
+@@ -1221,12 +1221,17 @@
+   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
+   // Direct a new timeline exactly once. Never re-plan inside render chunks.
+   // The script's planned drawings come first: the planner, the joins and the explain pass work around them.
++  /** @type {any[]} */
++  let deferredRooms = [];
++  let plannedCinema = false;
+   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).cinema) {
+     const c = /** @type {any} */ (t).cinema;
+-    const pv = applyVisualPlan(t.video, { moments: filmMoments(c, t.captions) }, { captions: t.captions, fps: t.fps });
++    const moments = filmMoments(c, t.captions);
++    deferredRooms = moments.filter(m => m.graphic?.data?.cinema?.room);
++    plannedCinema = true;
++    const pv = applyVisualPlan(t.video, { moments: moments.filter(m => !m.graphic?.data?.cinema?.room) }, { captions: t.captions, fps: t.fps });
+     t.video.splice(0, t.video.length, ...pv.video);
+     delete /** @type {any} */ (t).cinema;
+-    /** @type {any} */ (t).sfx = [...(t.sfx ?? []), ...cinemaSounds(t.video)];
+     log(`3D reconstructions: ${pv.placed.length} on their lines (${pv.placed.map((x) => `${x.at.toFixed(0)} s "${x.quote}"`).join("; ")})${pv.left.length ? `, ${pv.left.length} left (${pv.left.map((x) => `"${x.quote}": ${x.why}`).join("; ")})` : ""}.`);
+   }
+   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).visualPlan) {
+@@ -1234,6 +1239,14 @@
+     t.video.splice(0, t.video.length, ...pv.video);
+     log(`Planned drawings: ${pv.placed.length} placed, ${pv.left.length} left (${pv.left.slice(0, 24).map((x) => `"${x.quote.slice(0, 30)}": ${x.why}`).join("; ")}).`);
+   }
++  // Generic room illustrations are an embellishment, not a substitute for
++  // already authored source cards and the place-specific reconstruction.
++  if (deferredRooms.length) {
++    const pv=applyVisualPlan(t.video,{moments:deferredRooms},{captions:t.captions,fps:t.fps});
++    t.video.splice(0,t.video.length,...pv.video);
++    log(`3D rooms: ${pv.placed.length} placed, ${pv.left.length} left.`);
++  }
++  if (plannedCinema) /** @type {any} */ (t).sfx = [...(t.sfx ?? []), ...cinemaSounds(t.video)];
+   // Then the clock times and the sizes in feet the voice says in words, each on its own word, under the same limits.
+   if (willDraw && !o.canonical && !o.joinParts) {
+     const pv = applyVisualPlan(t.video, { moments: saidMoments(t.captions) }, { captions: t.captions, fps: t.fps });
