@@ -28,7 +28,14 @@ export const MOMENT_PREFIX = "mom-";
 export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop() ?? ""; return own.startsWith(MOMENT_PREFIX) || BANK_TOPICS.some((t) => clipRows(t).some((c) => c[0] === own)); };
 
 /** A topic's hand-picked moments: the seed's own `clips` and engine/src/topic-clips.mjs. @param {any} topic @returns {any[][]} */
-export const clipRows = (topic) => [...(topic?.clips ?? []), ...(TOPIC_CLIPS[topic?.id] ?? [])];
+export const clipRows = (topic) => [...(topic?.clips ?? []), ...(TOPIC_CLIPS[topic?.id] ?? [])].filter((c) => !rightsOpen(c[0]));
+
+/**
+ * Pictures whose right of use is not settled: the U.S. Chemical Safety Board's blowout animation and its report drawings. Its site says
+ * "All Rights Reserved", the animation's credits name a private studio, and no reuse policy was found (26 Dec 2026). They stay listed and
+ * no film or bank takes them; with the agency's written yes, empty this pattern. @param {unknown} id a bank asset's or candidate's id
+ */
+export const rightsOpen = (id) => /^dwh-(?:clip-)?csb-/.test(String(id ?? "").split(":").pop() ?? "");
 
 // Share-alike is left out on purpose: the film pipeline's licence filter refuses -SA for the whole
 // film (documentary-media-fetch.mjs classifyLicense), so a bank that held -SA assets would only
@@ -866,6 +873,8 @@ export const bankFileUrl = (topic, file, baseUrl = DEFAULT_BANK_BASE_URL) => `${
 export function otherEventOf(title, filmText) {
   const t = ` ${String(title ?? "").toLowerCase().replace(/[_\-–—,.:;()]+/g, " ").replace(/\s+/g, " ")} `;
   if (!t.trim()) return "";
+  // "Francis" is also a kind of turbine: the runner of Grand Coulee stood in the St. Francis Dam film (voice 750, 14:01).
+  if (/ francis (?:runner|turbine|type|wheel)s? /.test(t) && !/\bfrancis (?:runner|turbine)/i.test(String(filmText ?? ""))) return "francis-turbine";
   const own = topicForQuery(BANK_TOPICS, filmText)?.id ?? "";
   const ownNames = own ? [own, ...(BANK_TOPICS.find((x) => x.id === own)?.aliases ?? [])].map((n) => n.toLowerCase()) : [];
   for (const topic of BANK_TOPICS) {
@@ -995,6 +1004,7 @@ export function bankIndexEntry(topic, assets, updatedAt = new Date().toISOString
 const BANK_SAFE_LICENCES = new Set(["CC0-1.0", "CC-BY", "PEXELS", "PIXABAY", "OWNER-LIBRARY", "PD", "PDM-1.0", "US-GOV-PD", "PUBLIC-DOMAIN"]);
 /** Whether a bank asset carries a licence that is known and safe. A missing or odd licence used to be read as "Public domain". @param {any} asset */
 export function bankLicenceSafe(asset) {
+  if (rightsOpen(asset?.id)) return false;
   return BANK_SAFE_LICENCES.has(String(asset?.licence ?? asset?.license ?? "").trim().toUpperCase()) || isQuotedClip(asset);
 }
 
