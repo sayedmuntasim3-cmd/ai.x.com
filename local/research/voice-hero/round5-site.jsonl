@@ -1,0 +1,12 @@
+{"id": "read-doc", "pauses": 21.0, "pause": 0.56, "emph": 9.9, "ce": 6.733, "pq": 8.219, "mos": 4.1, "wer": 0.047, "wpm": 172, "pitch": 9.0, "hz": 90, "sec": 171.7}
+{"id": "site-kept-finalist-man-m03-203", "pauses": 17.8, "pause": 0.68, "emph": 9.7, "ce": 6.554, "pq": 8.219, "mos": 3.96, "wer": 0.041, "wpm": 162, "pitch": 7.9, "hz": 133, "sec": 182.4}
+{"id": "site-kept-finalist-woman-f04-200", "pauses": 19.1, "pause": 0.68, "emph": 10.7, "ce": 6.622, "pq": 8.175, "mos": 3.91, "wer": 0.041, "wpm": 159, "pitch": 7.4, "hz": 168, "sec": 185.4}
+{"id": "site-zupona-narrator-1", "pauses": 22.7, "pause": 0.53, "emph": 8.7, "ce": 6.467, "pq": 8.182, "mos": 3.81, "wer": 0.041, "wpm": 155, "pitch": 8.9, "hz": 127, "sec": 190.2}
+{"id": "site-zupona-narrator-2", "pauses": 19.4, "pause": 0.58, "emph": 9.5, "ce": 6.411, "pq": 8.208, "mos": 3.8, "wer": 0.039, "wpm": 149, "pitch": 9.3, "hz": 118, "sec": 197.9}
+{"id": "site-zupona-narrator-f2", "pauses": 20.1, "pause": 0.58, "emph": 9.8, "ce": 6.206, "pq": 7.947, "mos": 3.65, "wer": 0.051, "wpm": 154, "pitch": 9.0, "hz": 173, "sec": 191.2}
+{"id": "site-zupona-narrator-f3", "pauses": 19.8, "pause": 0.58, "emph": 11.0, "ce": 6.329, "pq": 8.003, "mos": 3.71, "wer": 0.051, "wpm": 148, "pitch": 8.3, "hz": 181, "sec": 199.9}
+{"id": "site-zupona-narrator-jisan", "pauses": 20.2, "pause": 0.38, "emph": 8.6, "ce": 6.557, "pq": 8.24, "mos": 3.89, "wer": 0.057, "wpm": 177, "pitch": 9.9, "hz": 119, "sec": 166.4}
+{"id": "site-zupona-narrator-rim", "pauses": 19.9, "pause": 0.41, "emph": 9.2, "ce": 6.307, "pq": 7.985, "mos": 3.77, "wer": 0.051, "wpm": 175, "pitch": 8.9, "hz": 176, "sec": 168.7}
+{"id": "site-zupona-phonon-easton", "pauses": 24.4, "pause": 0.52, "emph": 9.6, "ce": 6.487, "pq": 8.023, "mos": 3.43, "wer": 0.055, "wpm": 184, "pitch": 22.4, "hz": 137, "sec": 160.2}
+{"id": "site-zupona-phonon-zoey", "pauses": 22.6, "pause": 0.56, "emph": 11.5, "ce": 6.436, "pq": 7.923, "mos": 3.74, "wer": 0.055, "wpm": 169, "pitch": 7.6, "hz": 188, "sec": 175.0}
+{"id": "site-zupona-qwen-jisan", "pauses": 20.1, "pause": 0.46, "emph": 10.0, "ce": 6.524, "pq": 8.162, "mos": 3.69, "wer": 0.041, "wpm": 174, "pitch": 9.0, "hz": 105, "sec": 169.8}

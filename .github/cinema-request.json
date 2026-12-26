@@ -1,1 +1,1 @@
-{"name": "St. Francis Dam", "shots": "", "size": "1600x900", "samples": "6", "step": "1", "runners": "10", "n": 10}
+{"place": "rooms", "shots": "witness,court,phone,radio,cores", "size": "1600x900", "samples": "48", "step": "1", "runners": "15"}

@@ -65,7 +65,28 @@ export function dropUntrueDrawings(video, film) {
 function citedSentence(t) {
   const sentence = t.replace(/\b([A-Z]|St|Dr|Mr|Mrs|Gov|Gen|No)\./g, "$1\u0001").split(/(?<=[.!?;])\s+/).find((x) => REPORT.test(x)) ?? "";
   const out = sentence.replace(/\u0001/g, ".").replace(/[.;]+$/, "").trim();
-  return out.split(" ").length >= 4 ? out.slice(0, 140) : "";
+  return out.split(" ").length >= 4 ? page(out) : "";
+}
+
+/** What fits on the page: a long sentence stops at a word and says so. @param {string} t */
+const page = (t) => (t.length <= 140 ? t : `${t.slice(0, 139).replace(/[\s,;:]+\S*$/, "")}\u2026`);
+
+/**
+ * The full sentence a report page quotes. A shot starts and ends inside sentences, so its own words read "Lawyers concluded the federal"
+ * (film 741, 23:54); the voice's words hold the rest of it. @param {any[]} captions @param {number} start @param {number} end
+ */
+function sentenceOver(captions, start, end) {
+  const words = captions.flatMap((c) => c.words ?? []);
+  /** @type {any[]} */ let one = [];
+  for (const [i, w] of words.entries()) {
+    one.push(w);
+    if (!/[.!?]["”']?$/.test(String(w.text)) && i < words.length - 1) continue;
+    if (/^(?:[A-Z]|St|Dr|Mr|Mrs|Gov|Gen|No)\.$/.test(String(w.text)) && i < words.length - 1) continue;
+    const text = one.map((x) => x.text).join(" ");
+    if (Number(one[0].start) < end && Number(w.end ?? w.start) > start && REPORT.test(text)) return text;
+    one = [];
+  }
+  return "";
 }
 
 /** @param {string} said @param {string} [topic] @param {{ structure?: string, never?: string[] }} [film] @returns {{ template: string, data: any, preset?: string } | null} */
@@ -105,6 +126,7 @@ export function designFill(video, o = {}) {
     if (!g) continue;
     // A caption line can start in one sentence and end in the next: the shot's own sentence names what the date is about.
     if (g.template === "datestamp") for (const own of [v.said, v.text]) { const label = dateLabel(String(own ?? ""), String(g.data.date)); if (label) { g.data = { ...g.data, label }; break; } }
+    if (g.template === "document") { const whole = citedSentence(sentenceOver(o.captions ?? [], Number(v.start), Number(v.end))); if (whole) g.data = { ...g.data, text: whole, highlight: REPORT.exec(whole)?.[0] ?? g.data.highlight }; }
     v.graphic = { template: g.template, data: g.data, ...(g.preset ? { preset: g.preset } : {}) };
     v.shotType = g.template === "timeline" ? "timeline" : g.template === "datestamp" ? "datestamp" : g.template === "document" ? "document" : v.shotType;
     v.designFill = true;

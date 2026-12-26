@@ -17,17 +17,21 @@ For the next session that talks with the owner about YouTube, thumbnails, titles
 
 ## Done
 - PR #720 (merged): new thumbnail look, light, fault words, fault titles, wrong pictures refused, the rules file.
+- 26 Dec: thumbnails again (whole subject, cleaner old photographs, the wreck first, a drawn part for the dam films): `THUMBNAIL-STYLE.md` section 13, last part.
 - The drawn-part window: `render/cause-details.mjs`, `render/three-d/cause_details.py`, six drawings in `render/assets/causes/`.
 - Told: Picture Boss 3, the lead session, the animation session; comments on PRs #697 (hook), #674 and #611 (animation).
+  25 Dec, evening: Picture Boss 4, Boss 2, the cinematic film session, the animation session again, and #697 again.
 
 ## The first upload
 A 3.5-minute Deepwater video **made with ChatGPT, not here**. What it did wrong: `YOUTUBE-RULES.md` section 4. He may take it down; "private" does the
 same as deleting and can be undone.
 
 ## Open, in order
-1. **The hook in code.** Rules are written, code is not: one question inside 20 s, no 15 s of explanation without a person, a danger or a clock. The
+1. **The hook in the finished film.** The scripts and `local/script-check.mjs` follow the rules since 25 Dec (26 Dec, all five v5 scripts: question
+   inside 20 s, a named person inside 60 s, no lecture over 15 s in the first two minutes). The film's own critic does not yet: one question inside 20 s, no 15 s of explanation without a person, a danger or a clock. The
    session of #697 owns `opening-hook.mjs`; after it merges, measure "seconds to the first question" and "longest lecture" in `story-brief` or the critic.
-2. **Look at the thumbnails of the next finished film.** So far they were drawn again from old films' pictures, never in a new full run.
+2. **The next film with a NEW opening** is still to be made and looked at. Film 751 (run 51835145964, old opening) was looked at on 26 Dec: one
+   thumbnail stood on a clean-up ship, fixed in `inThePicture()` of `render/thumb-pop.mjs`; the release gate refused the film for its pictures (5.8/10).
 3. **More drawn parts** when a film needs one: a dam's foundation sliding (St. Francis), a tank wall (Boston molasses), a deck twisting (Tacoma).
 4. Studio's rulebook, sections 7-12, was never pasted. He types "continue" there; put each line in the rules with a verdict.
 5. After 5-10 uploads with 500 impressions or more each: our own numbers replace the guesses.

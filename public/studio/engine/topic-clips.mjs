@@ -10,6 +10,21 @@ const STF_PAGE = "https://archive.org/details/destruction_of_a_dam";
 const STF_CREDIT = "Destruction of a Dam (1928 newsreel), Prelinger Archives";
 const STF = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "1928 newsreel" });
 
+const HVD_FILE = "https://archive.org/download/BoulderD1931_2/BoulderD1931_2.mp4";
+const HVD_PAGE = "https://archive.org/details/BoulderD1931_2";
+const HVD_CREDIT = "Boulder Dam, U.S. Bureau of Reclamation film, Prelinger Archives";
+// `elsewhere`: another structure than the topic's own. The clip never gets the topic's name in its record (scripts/build-bank.mjs clipAssets).
+const HVD = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "U.S. Bureau of Reclamation film", elsewhere: "Hoover Dam" });
+
+// The years before the failure. `keep`: the middle share of the frame that is cut out, where the scan shows the film's coloured edge.
+// `place`: filmed elsewhere than the topic's own site, so the record carries neither its name nor its place.
+const FORD = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "Ford Motor Company film, U.S. National Archives", place: "Los Angeles, California" });
+const USDA = Object.freeze({ source: "internet-archive", licence: "PUBLIC-DOMAIN", category: "U.S. Department of Agriculture film", place: "Sierra Nevada, California", keep: 0.92 });
+const film = (/** @type {string} */ item, /** @type {string} */ year, /** @type {string} */ credit, /** @type {any} */ from) => (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`stf-clip-${id}`, `https://archive.org/download/${item}/${item}.mp4`, `https://archive.org/details/${item}`, year, at, seconds, title, caption, credit, from];
+const la16 = film("fc-fc-10", "1916", "Ford Motor Company film, 1916, U.S. National Archives", FORD);
+const la20 = film("fc-fc-100", "1920", "Ford Motor Company film, 1920, U.S. National Archives", FORD);
+const sierra = film("33-193", "1922", "Crops and Kilowatts, U.S. Department of Agriculture, 1922", USDA);
+
 const TET_FILE = "https://archive.org/download/one-saturday-morning-1976-teton-dam-disaster/One%20Saturday%20Morning%20%281976%20Teton%20Dam%20disaster%29.mp4";
 const TET_PAGE = "https://archive.org/details/one-saturday-morning-1976-teton-dam-disaster";
 const TET_CREDIT = "One Saturday Morning, Utah Power & Light Company film; added footage Time/Life, KUTV, KSL, KID";
@@ -27,6 +42,7 @@ const BC_FILE = "https://d34w7g4gy10iej.cloudfront.net/video/2204/DOD_108897787/
 const BC_PAGE = "https://www.dvidshub.net/video/837661";
 
 const stf = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`stf-clip-${id}`, STF_FILE, STF_PAGE, "1928", at, seconds, title, caption, STF_CREDIT, STF];
+const hvd = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`hvd-clip-${id}`, HVD_FILE, HVD_PAGE, "1933", at, seconds, title, caption, HVD_CREDIT, HVD];
 const tet = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`tet-clip-${id}`, TET_FILE, TET_PAGE, "1976", at, seconds, title, caption, TET_CREDIT, TET];
 const usgs = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-${id}`, USGS_FILE, USGS_PAGE, "2011", at, seconds, title, caption, "U.S. Geological Survey", USGS];
 const guard = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`orc-clip-${id}`, HESCO_FILE, HESCO_PAGE, "2011", at, seconds, title, caption, "Louisiana National Guard, via DVIDS", DVIDS];
@@ -47,6 +63,16 @@ const DW_WALTON = dw("1312/DOD_101058474/DOD_101058474.mp4", "315539");
 const DW_BOOM = dw("1312/DOD_101058467/DOD_101058467.mp4", "315533");
 const DW_JUNIPER = dw("1312/DOD_101058450/DOD_101058450.mp4", "315518");
 
+/**
+ * "Deepwater Horizon Blowout Animation", the U.S. Chemical Safety Board's own film of 5 June 2014: a federal agency's work. It is drawn,
+ * so every title says so. Only the drawn moments are used, never its split screens, which hold other people's pictures.
+ */
+/** Listed, not used: rightsOpen in topic-banks.mjs says why. */
+const CSB_FILE = "https://archive.org/download/Deepwater_Horizon_Blowout_Animation/FCVCOWejlag.mp4";
+const CSB_PAGE = "https://archive.org/details/Deepwater_Horizon_Blowout_Animation";
+const CSB = Object.freeze({ source: "internet-archive", licence: "UNCONFIRMED", category: "U.S. Chemical Safety Board animation" });
+const csb = (/** @type {string} */ id, /** @type {number} */ at, /** @type {number} */ seconds, /** @type {string} */ title, /** @type {string} */ caption) => [`dwh-clip-csb-${id}`, CSB_FILE, CSB_PAGE, "2014", at, seconds, `${title} (CSB animation)`, caption, "U.S. Chemical Safety Board, animation", CSB];
+
 /** "The Valley of the Giant", U.S. Army Corps of Engineers, about 1950: 27 minutes, 1.3 GB, so each moment is cut from the address. */
 const VG_FILE = "https://archive.org/download/gov.archives.arc.12767/gov.archives.arc.12767.mpeg";
 const VG_PAGE = "https://archive.org/details/gov.archives.arc.12767";
@@ -61,24 +87,55 @@ const vx = (/** @type {string} */ id, /** @type {number} */ at, /** @type {numbe
 export const TOPIC_CLIPS = Object.freeze({
   "st-francis-dam": [
     stf("map", 242.5, 4.8, "Newspaper map of the St. Francis Dam flood path", "A pointer follows the path of destruction on a 1928 newspaper map of the St. Francis Dam flood."),
-    stf("valley", 250.5, 5, "The valley below the St. Francis Dam after the flood, 1928", "The scoured valley floor below the St. Francis Dam after the flood of March 1928."),
-    stf("ruins", 261, 5, "The ruins of the St. Francis Dam, 1928", "The canyon with the standing centre block of the broken St. Francis Dam, March 1928."),
-    stf("block", 270, 5, "The last standing block of the St. Francis Dam", "The tall centre section of the St. Francis Dam still standing after the collapse, 1928."),
-    stf("search", 294.6, 5, "Searchers wade the flooded riverbed, March 1928", "A line of searchers wades through the mud and water looking for victims of the St. Francis Dam flood."),
-    stf("carry", 302.5, 5, "Rescue workers carry a load across the mud, 1928", "Rescue workers carry a load across the flooded riverbed after the St. Francis Dam collapse."),
-    stf("washland", 315.5, 5, "Searchers cross the washed out ground, 1928", "Searchers cross the washed out ground along the Santa Clara River after the flood."),
-    stf("school", 327.4, 5, "A school building in the flood debris, 1928", "Debris lies around a school building after the St. Francis Dam flood."),
-    stf("house", 336.3, 5, "A wrecked house after the St. Francis Dam flood", "A house pushed and wrecked by the flood water, with debris piled in front of it, 1928."),
-    stf("houses", 345, 5, "Damaged houses and debris, 1928", "Damaged houses with timber and brush piled against them after the St. Francis Dam flood."),
-    stf("car", 364, 5, "A car wedged under a house by the flood", "A car jammed against a small house by the St. Francis Dam flood, 1928."),
-    stf("store", 370.2, 5, "A wrecked grocery store after the flood", "The broken front of a grocery and meat market knocked off its footing by the flood, 1928."),
+    stf("valley", 250.5, 9, "The valley below the St. Francis Dam after the flood, 1928", "The scoured valley floor below the St. Francis Dam after the flood of March 1928."),
+    stf("ruins", 261.4, 4.7, "The ruins of the St. Francis Dam, 1928", "The canyon with the standing centre block of the broken St. Francis Dam, March 1928."),
+    stf("block", 270, 6, "The last standing block of the St. Francis Dam", "The tall centre section of the St. Francis Dam still standing after the collapse, 1928."),
+    stf("search", 294.6, 8, "Searchers wade the flooded riverbed, March 1928", "A line of searchers wades through the mud and water looking for victims of the St. Francis Dam flood."),
+    stf("carry", 305.2, 7.6, "Rescue workers carry a load across the mud, 1928", "Rescue workers carry a load across the flooded riverbed after the St. Francis Dam collapse."),
+    stf("washland", 316.2, 10.5, "Searchers cross the washed out ground, 1928", "Searchers cross the washed out ground along the Santa Clara River after the flood."),
+    stf("school", 327.4, 8.4, "A school building in the flood debris, 1928", "Debris lies around a school building after the St. Francis Dam flood."),
+    stf("house", 336.3, 7.6, "A wrecked house after the St. Francis Dam flood", "A house pushed and wrecked by the flood water, with debris piled in front of it, 1928."),
+    stf("houses", 345, 6, "Damaged houses and debris, 1928", "Damaged houses with timber and brush piled against them after the St. Francis Dam flood."),
+    stf("car", 370.2, 9, "A car wedged under a house by the flood", "A car jammed against a small house by the St. Francis Dam flood, 1928."),
+    stf("store", 379.8, 5.4, "A wrecked grocery store after the flood", "The broken front of a grocery and meat market knocked off its footing by the flood, 1928."),
     stf("debris", 401.5, 5, "Mud and wreckage across the valley, 1928", "Mud and wreckage across the valley floor with hills behind, after the St. Francis Dam flood."),
-    stf("wasteland", 415.2, 5, "The flood plain covered in wreckage", "Wreckage and mud cover the flood plain below the St. Francis Dam, 1928."),
-    stf("bridge", 423.9, 4, "A steel bridge span wrecked by the flood", "A steel bridge span lies twisted and full of debris after the St. Francis Dam flood."),
-    stf("people", 428, 5, "People stand on a broken bridge, 1928", "People stand on a broken bridge looking at the flood damage, March 1928."),
-    stf("vehicles", 447.5, 5, "Smashed cars and machinery in the mud", "Smashed automobiles and machinery heaped in the mud after the St. Francis Dam flood."),
-    stf("camp", 465, 5, "The relief camp after the St. Francis Dam flood", "People gather at a relief camp with tents after the St. Francis Dam disaster, 1928."),
-    stf("meals", 477.5, 5, "Red Cross workers serve food to survivors", "Women serve food to a crowd of survivors after the St. Francis Dam flood, 1928."),
+    stf("wasteland", 411.9, 11.4, "The flood plain covered in wreckage", "Wreckage and mud cover the flood plain below the St. Francis Dam, 1928."),
+    stf("bridge", 423.65, 4, "A steel bridge span wrecked by the flood", "A steel bridge span lies twisted and full of debris after the St. Francis Dam flood."),
+    stf("people", 428, 8.4, "People stand on a broken bridge, 1928", "People stand on a broken bridge looking at the flood damage, March 1928."),
+    stf("vehicles", 447.5, 6.5, "Smashed cars and machinery in the mud", "Smashed automobiles and machinery heaped in the mud after the St. Francis Dam flood."),
+    stf("camp", 464.4, 7.6, "The relief camp after the St. Francis Dam flood", "People gather at a relief camp with tents after the St. Francis Dam disaster, 1928."),
+    stf("meals", 475.6, 5.6, "Red Cross workers serve food to survivors", "Women serve food to a crowd of survivors after the St. Francis Dam flood, 1928."),
+    // 25 Dec: "car" and "store" pointed at the shot before their own (wrecked houses, the car); every row was looked at again.
+    stf("block-side", 276, 4, "The standing block of the St. Francis Dam against the canyon side", "The camera moves from the standing centre block of the St. Francis Dam to the bare canyon side, 1928."),
+    stf("block-face", 280.4, 5.3, "The stained face of the standing block, from below", "Dark water stains run down the broken face of the standing block of the St. Francis Dam, 1928."),
+    stf("street", 351.2, 6, "Broken houses along a mud covered street, 1928", "A row of broken wooden houses stands behind heaps of timber after the St. Francis Dam flood."),
+    stf("tracks", 357.4, 6.2, "Tracks through the mud past damaged houses, 1928", "Wheel tracks cross the deep mud in front of damaged houses after the St. Francis Dam flood."),
+    stf("torn-houses", 364, 5.6, "Houses torn open by the flood, 1928", "Wooden houses torn open and pushed out of line by the St. Francis Dam flood."),
+    stf("timber", 385.6, 4, "A heap of broken timber where buildings stood", "Broken timber and a tilted building beside a street after the St. Francis Dam flood, 1928."),
+    stf("brush", 406.6, 4.8, "Uprooted trees and brush left by the flood", "Uprooted trees and brush cover a field after the St. Francis Dam flood, 1928."),
+    stf("bridge-deck", 437.2, 8.6, "The torn deck of a river bridge, 1928", "The camera follows the torn deck of a bridge and a tree trunk caught in its steel after the St. Francis Dam flood."),
+    stf("serving", 482, 8, "Volunteers hand out food after the flood, 1928", "Volunteers hand plates of food to children and families after the St. Francis Dam flood."),
+    // 26 Dec: the city, concrete work and electric power of the time. None shows the dam, and no title says so.
+    la16("la-park", 191.8, 6, "People walk in a Los Angeles park, 1916", "A crowd walks through Central Park in downtown Los Angeles, in a film made by the Ford Motor Company in 1916."),
+    la16("la-fountain", 199, 8, "The fountain in Central Park, Los Angeles, 1916", "People sit by the fountain in Central Park in downtown Los Angeles, in a film made by the Ford Motor Company in 1916."),
+    la16("la-store", 208.5, 4.5, "Shops and cars in Los Angeles, 1916", "Cars pass a department store in Los Angeles in a film made by the Ford Motor Company in 1916."),
+    la16("la-tunnel", 324.5, 7.5, "Cars leave a Los Angeles tunnel, 1916", "Cars drive out of the double tunnel on Hill Street in Los Angeles in a film made by the Ford Motor Company in 1916."),
+    la20("la-gravel", 124.2, 5.4, "Sand and gravel for concrete, Los Angeles, 1920", "Heaps of sand and gravel wait for the concrete mixer on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-mixer", 131.8, 9, "A steam concrete mixer at work, Los Angeles, 1920", "A steam concrete mixer lifts its bucket on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-crew", 145.4, 5.8, "A crew at the concrete mixer, Los Angeles, 1920", "Workers and cement sacks beside a concrete mixer on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-pour", 153.4, 6, "Workers pour wet concrete from a pipe, 1920", "Workers guide a pipe that pours wet concrete on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-shovel", 162.8, 6.8, "A worker levels wet concrete with a shovel, 1920", "A worker levels wet concrete with a shovel on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-smooth", 188, 5.4, "A worker smooths fresh concrete, 1920", "A worker smooths fresh concrete by hand on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    la20("la-finish", 197.4, 11, "A crew finishes wet concrete, 1920", "A crew pours and rolls wet concrete on a road job in Los Angeles, in a film made by the Ford Motor Company in 1920."),
+    sierra("generator", 405.2, 11, "Generators turn in a California power house, 1922", "Generators turn in a power house in the Sierra Nevada, in a film made by the U.S. Department of Agriculture in 1922."),
+    sierra("tailrace", 427, 9, "Water rushes out of a California power house, 1922", "Water rushes out from under a power house in the Sierra Nevada, in a film made by the U.S. Department of Agriculture in 1922."),
+    sierra("lines", 462.2, 12, "Power lines cross the California mountains, 1922", "Electric power lines cross the Sierra Nevada, in a film made by the U.S. Department of Agriculture in 1922."),
+    hvd("bedrock", 330, 10, "Digging down to bedrock for Hoover Dam", "Shovels and trucks dig down to solid bedrock in the canyon for Hoover Dam, then called Boulder Dam, about 1933."),
+    hvd("scalers", 124, 7, "High scalers clear loose rock at Hoover Dam", "Men on ropes clear loose rock from the canyon wall for Hoover Dam, then called Boulder Dam, about 1932."),
+    hvd("buckets", 611, 7, "The first concrete for Hoover Dam goes down", "Buckets lower the first concrete to the bedrock of Hoover Dam, then called Boulder Dam, June 1933."),
+    hvd("pour", 711, 4.5, "Men spread wet concrete at Hoover Dam", "Workers spread wet concrete between the forms of Hoover Dam, then called Boulder Dam, 1933."),
+    hvd("blocks", 926, 7.5, "Hoover Dam rises in separate blocks", "Hoover Dam, then called Boulder Dam, rises in rows of separate concrete blocks, 1934."),
+    hvd("face", 1189, 9, "The curved face of Hoover Dam under construction", "The curved concrete face of Hoover Dam, then called Boulder Dam, under construction, about 1934."),
   ],
   "teton-dam": [
     tet("breach-1", 168, 4.8, "Water tears through the breach in the Teton Dam", "Muddy water cuts through the failing Teton Dam earth embankment, 5 June 1976."),
@@ -104,6 +161,26 @@ export const TOPIC_CLIPS = Object.freeze({
     tet("cleanup", 1212, 5, "A bulldozer clears a wrecked house", "A bulldozer pulls down a house wrecked by the Teton Dam flood."),
   ],
   "deepwater-horizon": [
+    csb("rig-night", 241.8, 6.6, "The Deepwater Horizon rig lit at night", "The drilling rig Deepwater Horizon floats on its columns at night, its derrick and decks lit, before the explosion."),
+    csb("rig-line", 82.2, 7.8, "The rig, the long pipe and the well in the sea floor", "From the floating rig the riser pipe runs down through deep water to the blowout preventer and the well in the sea floor."),
+    csb("drill-bit", 91.2, 11.5, "The drill bit cuts into rock that holds oil and gas", "The drill bit turns at the bottom of the well, in rock under the sea floor that holds water, crude oil and natural gas."),
+    csb("mud", 133, 12, "Drilling mud goes down the pipe and back up the well", "Heavy drilling mud is pumped down the drill pipe, out at the bit and back up around it; its weight holds the pressure back."),
+    csb("bop-floor", 154.2, 9, "The blowout preventer standing on the sea floor", "The blowout preventer, a tall stack of valves, stands over the well on the dark sea floor."),
+    csb("bop-inside", 107.5, 11.5, "Inside the blowout preventer, with the drill pipe through it", "The view moves up inside the blowout preventer; the drill pipe runs through its open valves."),
+    csb("rams", 164.2, 7.4, "The rams of the blowout preventer around the drill pipe", "The metal rams of the blowout preventer wait on both sides of the drill pipe."),
+    csb("deep-pipe", 175, 5.6, "The riser pipe goes down through a mile of dark water", "The riser pipe goes down from the surface through deep water to the sea floor."),
+    csb("shear", 203.8, 12, "The blind shear ram closes and cuts the drill pipe", "How the blind shear ram should work: two blades close, cut the drill pipe and seal the well in an emergency."),
+    csb("gas-rises", 228.6, 8.4, "Gas and oil pass the blowout preventer and rise to the rig", "Oil and gas have already passed the blowout preventer and rise through the riser toward the rig."),
+    csb("annular", 251.6, 6.5, "The crew closes the upper rubber seal around the pipe", "A rubber annular preventer closes around the drill pipe, while oil and gas are already above it in the riser."),
+    csb("pipe-ram", 264.8, 7.4, "The pipe ram closes and the pressure builds in the well", "The pipe ram closes around the drill pipe and seals the space around it; pressure builds inside the pipe."),
+    csb("pressure", 288.5, 12, "Oil and gas push up inside the drill pipe", "Oil and gas at high pressure fill the drill pipe inside the blowout preventer."),
+    csb("buckled", 306.8, 6, "The drill pipe buckles inside the blowout preventer", "The drill pipe bends out of the centre inside the blowout preventer; the CSB calls it effective compression."),
+    csb("shear-miss", 314.7, 6.6, "The blind shear ram closes on the bent pipe", "The blades of the blind shear ram close, but the drill pipe is bent to one side and is not cut cleanly."),
+    csb("puncture", 517.8, 5, "The bent drill pipe is punctured and not sealed", "The blind shear ram punctured the bent drill pipe, and oil and gas could go on escaping."),
+    csb("explosion", 326, 12, "The rig explodes and burns at night", "Gas reaches the deck and the Deepwater Horizon explodes and burns in the night."),
+    csb("sinking", 340.4, 7.6, "The burning rig tilts and sinks", "Two days after the explosion the burning rig sinks into the Gulf of Mexico."),
+    csb("battery", 420.2, 12, "The battery of the blue control pod runs low", "In the blue control pod the backup battery is too weak to work the solenoid valve."),
+    csb("wired", 437.8, 12, "A solenoid valve in the yellow pod, wired wrong", "In the yellow control pod one coil of the solenoid valve is wired the wrong way, so the two coils work against each other."),
     DW_SKIM("skim-far", 5.5, 9, "A Coast Guard cutter skimming oil off the coast, June 2010", "A Coast Guard cutter works the water off the Alabama and Florida coast during the Deepwater Horizon oil spill, June 2010."),
     DW_SKIM("skim-boom", 27, 8, "An oil skimmer working inside orange boom", "An oil skimmer draws in oil inside a ring of orange boom, Deepwater Horizon response, June 2010."),
     DW_SKIM("skim-deck", 38, 12, "Crew watch the skimming boom from a Coast Guard cutter", "The crew of a Coast Guard cutter watch the oil boom beside the ship at dusk, June 2010."),

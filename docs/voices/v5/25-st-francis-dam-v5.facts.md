@@ -58,3 +58,6 @@ The coroner's jury report was not opened: the site that holds it (scvhistory.com
 | A piece of the conglomerate the size of an orange fell apart in water, usually in 15 minutes to an hour | S1 | confirmed (new) |
 | Commission quote, ultimate failure inevitable unless water could have been kept from the foundation | S1 | confirmed (new, exact words) |
 | 10 drain wells, centre section only | S1 | confirmed |
+
+Opening re-ordered on 25 Dec 2026 by `docs/research/YOUTUBE-RULES.md` section 4: the stakes and one question inside 20 seconds. It uses only facts of this table.
+On 26 Dec Mulholland's first years moved before the city's growth; no fact was added.

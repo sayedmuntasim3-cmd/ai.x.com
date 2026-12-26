@@ -13,10 +13,14 @@ import { fileURLToPath } from "node:url";
 
 const HERE = join(dirname(fileURLToPath(import.meta.url)), "assets", "causes");
 
+/** A part of a dam has its place on a picture of the dam; on a picture of the drowned town the window stands without its two lines. */
+const AT_DAM = /\b(?:dam|breach|spillway|control structure|embankment)\b/i;
+
 /**
  * `is` names the part (somewhere in the film), `broke` is one sentence that says it gave way.
  * `words` is the thumbnail's line about it; `fits` are the film's other lines the drawing also answers.
- * @type {{ part: string, is: RegExp, broke: RegExp, words: string, fits: RegExp }[]}
+ * `place`: what a picture's own record must name before the window points at it.
+ * @type {{ part: string, is: RegExp, broke: RegExp, words: string, fits: RegExp, place?: RegExp }[]}
  */
 const PARTS = [
   { part: "eyebar", is: /\beyebars?\b/i, broke: /\bcrack\b[^.?!]*\b(?:grow\w*|bring it down|broke|snapped|steel bar)\b/i, words: "1 TINY CRACK", fits: /CRACK/ },
@@ -24,7 +28,11 @@ const PARTS = [
   { part: "joint", is: /\bcolumns?\b/i, broke: /\bconnections?\b[^.?!]*\b(?:columns?|slabs?)\b[^.?!]*\b(?:failed|broke|gave way)\b|\bcolumns?\b[^.?!]*\bpunched through\b/i, words: "WEAK JOINTS", fits: /JOINT/ },
   { part: "pipe", is: /\b(?:shear rams?|blowout preventer)\b/i, broke: /\bdrill pipe\b[^.?!]*\b(?:buckled|bent|off[ -]cent(?:er|re))\b/i, words: "1 BENT PIPE", fits: /PIPE/ },
   { part: "hanger", is: /\b(?:hanger )?rods?\b/i, broke: /\b(?:nuts?|rods?)\b[^.?!]*\bpulled (?:up |right )?through\b/i, words: "1 CHANGED ROD", fits: /\bROD\b/ },
-  { part: "leak", is: /\bdam\b/i, broke: /\bcause\b[^.?!]*\bpiping\b|\bwater\b[^.?!]*\b(?:washed|carried|ate)\b[^.?!]*\bfrom (?:the )?inside\b/i, words: "1 HIDDEN LEAK", fits: /HIDDEN FLAW|LEAK/ },
+  { part: "leak", is: /\bdam\b/i, place: AT_DAM, broke: /\bcause\b[^.?!]*\bpiping\b|\bwater\b[^.?!]*\b(?:washed|carried|ate)\b[^.?!]*\bfrom (?:the )?inside\b|\binside was eroding\b/i, words: "1 HIDDEN LEAK", fits: /HIDDEN FLAW|LEAK/ },
+  // The same water, where the film says that it lifted the dam or dug the ground out from under it (St. Francis, Old River).
+  { part: "leak", is: /\bdam\b/i, place: AT_DAM, broke: /\bdam\b[^.?!]*\blifted\b[^.?!]*\bwater pressure\b/i, words: "WATER UNDER IT", fits: /UNDER/ },
+  { part: "leak", is: /\bdam\b/i, place: AT_DAM, broke: /\b(?:reached|dug)\b under\b[^.?!]*\bdam\b/i, words: "HOLE UNDER IT", fits: /UNDER|FEET LEFT/ },
+  { part: "outlet", is: /\bdam\b/i, place: AT_DAM, broke: /\bpulled out\b[^.?!]*\bfive iron pipes\b/i, words: "5 PIPES GONE", fits: /PIPES/ },
 ];
 
 /** A sentence about what might happen, what did not, or another place, proves nothing. */
@@ -32,7 +40,7 @@ const NOT_SAID = /\?|\b(?:if|could|might|may|would|not|never|no|other|another|ea
 
 /**
  * @param {string} narration @param {{ dir?: string }} [o]
- * @returns {{ part: string, file: string, words: string, proof: string, fits: (line: string) => boolean } | null}
+ * @returns {{ part: string, file: string, words: string, proof: string, fits: (line: string) => boolean, points: (record: string) => boolean } | null}
  */
 export function causeDetail(narration, o = {}) {
   const text = String(narration ?? "");
@@ -41,7 +49,7 @@ export function causeDetail(narration, o = {}) {
     if (!p.is.test(text)) continue;
     const proof = sentences.find((s) => p.broke.test(s) && !NOT_SAID.test(s));
     const file = join(o.dir ?? HERE, `${p.part}.jpg`);
-    if (proof && existsSync(file)) return { part: p.part, file, words: p.words, proof: proof.trim(), fits: (line) => p.fits.test(line) };
+    if (proof && existsSync(file)) return { part: p.part, file, words: p.words, proof: proof.trim(), fits: (line) => p.fits.test(line), points: (record) => !p.place || p.place.test(record) };
   }
   return null;
 }

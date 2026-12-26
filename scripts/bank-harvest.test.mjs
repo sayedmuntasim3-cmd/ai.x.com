@@ -582,8 +582,9 @@ test("a file whose title says what happened to the topic comes before its clean-
   assert.equal(showsEvent({ title: "Deepwater_Horizon_offshore_drilling_unit_on_fire_2010" }, rig), true);
   assert.equal(showsEvent({ title: "Deepwater Horizon Boom Decon (8743618599)" }, rig), false);
   assert.equal(showsEvent({ title: "House on fire" }, rig), false);
-  const picks = pickAssets(rig);
-  assert.ok(picks.length >= 9 && picks.every((p) => p.source === "wikimedia" && /Wikimedia Commons$/.test(p.credit)));
+  const all = pickAssets(rig), picks = all.filter((p) => p.source === "wikimedia");
+  assert.ok(picks.length >= 9 && picks.every((p) => /Wikimedia Commons$/.test(p.credit)));
+  assert.ok(all.every((p) => p.source === "wikimedia" || (p.source === "dvids" && /, via DVIDS$/.test(p.credit))));
   assert.ok(picks.every((p) => /\/thumb\/.*\/1920px-/.test(p.fileUrl) && p.fileCandidates.length === 2), "the light copy first, the original last");
 });
 
@@ -608,6 +609,21 @@ test("a seed's hand-picked moments of footage: their own page and second, a cred
     assert.ok(shown.every((c) => isHandClip(c.id)) && !isHandClip("topic-bank:deepwater-horizon:found-by-search"));
     assert.equal(qualityOk({ ...clips[0], width: 320, height: 240 }), false);
   }
+});
+
+test("a clip of another dam never carries the topic's name: it is offered only where that dam is named", async () => {
+  const { clipAssets } = await import("./build-bank.mjs");
+  const { BANK_TOPICS, assetOnTopic, placeElsewhere } = await import("../engine/src/topic-banks.mjs");
+  const seed = BANK_TOPICS.find((t) => t.id === "st-francis-dam");
+  const clips = clipAssets(seed);
+  const other = clips.filter((c) => c.id.startsWith("hvd-"));
+  assert.ok(other.length >= 6);
+  for (const c of other) assert.ok(assetOnTopic(c, seed) && placeElsewhere(c, seed) === "Hoover Dam" && !JSON.stringify([c.categories, c.place, c.title, c.caption]).includes("Francis"), c.id);
+  for (const c of clips.filter((x) => x.id.startsWith("stf-"))) assert.equal(placeElsewhere(c, seed), "", c.id);
+  // The city and the concrete work of the time: let in, and never filed as the dam or its canyon.
+  const time = clips.filter((c) => /National Archives|Department of Agriculture/.test(c.credit));
+  assert.ok(time.length >= 14);
+  for (const c of time) assert.ok(assetOnTopic(c, seed) && !/francis/i.test(JSON.stringify([c.categories, c.place, c.title, c.caption])) && !/\bdam\b/i.test(c.title), c.id);
 });
 
 test("one server that goes silent does not hold the bank: the work is given up and said", async () => {

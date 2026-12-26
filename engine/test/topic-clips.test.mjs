@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TOPIC_CLIPS } from "../src/topic-clips.mjs";
-import { BANK_TOPICS, EVENT_CLIP_SECONDS, HAND_CLIP_SECONDS, bankLicenceSafe, bankMediaResult, clipRows, isHandClip, qualityOk } from "../src/topic-banks.mjs";
+import { rightsOpen, BANK_TOPICS, EVENT_CLIP_SECONDS, HAND_CLIP_SECONDS, bankLicenceSafe, bankMediaResult, clipRows, isHandClip, qualityOk } from "../src/topic-banks.mjs";
 import { classifyLicense } from "../src/documentary-media-fetch.mjs";
 import { FREE_LICENCES } from "../src/film-media.mjs";
 import { clipAssets } from "../../scripts/build-bank.mjs";
@@ -9,7 +9,8 @@ import { isBorrowed } from "../../render/asset-rank/rerank.mjs";
 
 test("every hand-picked moment belongs to a topic, has its own id, a source page, a licence and a shot's length", () => {
   const ids = new Set();
-  for (const [topic, rows] of Object.entries(TOPIC_CLIPS)) {
+  for (const [topic, all] of Object.entries(TOPIC_CLIPS)) {
+    const rows = all.filter((c) => !rightsOpen(c[0]));
     assert.ok(BANK_TOPICS.some((t) => t.id === topic), topic);
     for (const [id, file, page, year, at, seconds, title, caption, credit, from] of rows) {
       assert.ok(!ids.has(id), id);
@@ -43,4 +44,13 @@ test("the Teton film is borrowed, not free: each asset a bank build makes from i
     assert.match(String(result.creator), /KUTV/);
   }
   assert.equal(bankLicenceSafe({ id: "some-photo", licence: "QUOTED" }), false);
+});
+
+test("the Chemical Safety Board's animation and drawings wait for its written yes: listed, but no bank and no film takes them", () => {
+  const dwh = BANK_TOPICS.find((t) => t.id === "deepwater-horizon");
+  assert.equal(TOPIC_CLIPS["deepwater-horizon"].filter((c) => rightsOpen(c[0])).length, 20);
+  assert.ok(!clipRows(dwh).some((c) => /-csb-/.test(c[0])));
+  assert.equal(bankLicenceSafe({ id: "dwh-csb-shear", licence: "US-GOV-PD" }), false);
+  assert.equal(bankLicenceSafe({ id: "topic-bank:deepwater-horizon:dwh-clip-csb-mud", licence: "PUBLIC-DOMAIN" }), false);
+  assert.equal(bankLicenceSafe({ id: "dwh-jit-shoe", licence: "US-GOV-PD" }), true);
 });

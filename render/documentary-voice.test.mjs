@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { documentaryTakes, takeCap, takeFault } from "./documentary-voice.mjs";
+import { documentaryTakes, takeCap, takeFault, unreadable } from "./documentary-voice.mjs";
 
 test("documentary takes keep every word, stay short and pause longer between paragraphs", () => {
   const input = `The dam held. Then it did not.\n\n${Array(9).fill("One more sentence of exactly eight words here.").join(" ")}\n\n${Array(130).fill("word").join(" ")}, ${Array(20).fill("end").join(" ")}.`;
@@ -20,6 +20,14 @@ test("a take of an impossible length is a fault whatever was heard; a normal one
   assert.equal(takeFault("Barely.", 1.2, 0), 0);
   assert.equal(takeFault("Barely.", 12, 0), 1);
   assert.ok(takeCap(text) > 40 * 60 / 85, "the cap never cuts a slow but valid read");
+});
+
+test("one name the recogniser cannot spell does not stop a voice; two wrong words of three or an impossible length do", () => {
+  assert.equal(unreadable("The Atchafalaya.", 1.4, { wer: 0.5, wrong: 1 }), false);
+  assert.equal(unreadable("The Atchafalaya.", 1.4, { wer: 1, wrong: 2 }), true);
+  assert.equal(unreadable("The Atchafalaya.", 12, { wer: 0, wrong: 0 }), true);
+  assert.equal(unreadable("It dug under a dam in the wilderness that almost nobody knew.", 5, { wer: 0.18, wrong: 2 }), false, "above RETRY it was made again, but the words are there");
+  assert.equal(unreadable("It dug under a dam in the wilderness that almost nobody knew.", 5, { wer: 0.5, wrong: 6 }), true);
 });
 
 test("the reference voice is in the repository", () => {

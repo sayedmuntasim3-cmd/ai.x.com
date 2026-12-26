@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
-import { fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -190,6 +190,14 @@ test("the days after the event are not the event", () => {
   assert.deepEqual(failureAsks("Teton Dam", "dam").map((a) => a.split(" ").pop()), ["breach", "failure"]);
 });
 
+test("a caption that tells the event is not a picture of it (Deepwater film 751: a clean-up ship wore 1 BENT PIPE)", () => {
+  const m = { kind: "image", width: 2000, score: 3, match: 0.3, contrast: 60, colour: 45 };
+  const ship = "GULF OF MEXICO, May 22, 2010 -- Vessels conduct skimming operations in the Gulf of Mexico near the site of the Deepwater Horizon incident May 16, 2010. The Deepwater Horizon, a mobile offshore drilling unit, exploded April 20, 2010 and sank two days later.";
+  assert.equal(thumbRank({ ...m, title: ship }), -1);
+  assert.equal(thumbRank({ ...m, title: "Workers clean the shoreline of Grand Isle following the Deepwater Horizon explosion" }), -1);
+  for (const title of ["Skimming vessels near the Deepwater Horizon on fire", "Deepwater Horizon offshore drilling unit on fire 2010", "St. Francis Dam ruins after the failure of March 1928", "Two days after the explosion"]) assert.ok(thumbRank({ ...m, title }) > 0, title);
+});
+
 test("a film about a failure wears pictures of its own time, and of the thing itself, first (St. Francis, 23 Dec)", () => {
   const o = { topic: "St. Francis Dam failure 1928", year: 1928, disaster: true };
   assert.ok(offTheHour({ title: "Saint Francis Dam Ruins Looking Southwest 2006" }, o) >= 2);
@@ -232,11 +240,11 @@ print(json.dumps(out))
   }
 });
 
-test("a death count comes last, and a line that repeats the title comes after those that do not (25 Dec)", () => {
+test("a death count comes last of all, a line that repeats the title just before it (25 and 26 Dec)", () => {
   const narration = "For forty years, nobody checked the plates. It was a design error. 2,209 people died.";
   const w = (/** @type {string} */ title) => popWords({ narration, topic: "I-35W Bridge", title }).map((x) => x.words);
   assert.deepEqual(w("Why It Fell"), ["MISSED FOR 40 YEARS", "A DESIGN MISTAKE", "2,209 DEAD"]);
-  assert.equal(w("The Mistake Behind the Bridge").at(-1), "A DESIGN MISTAKE");
+  assert.deepEqual(w("The Mistake Behind the Bridge"), ["MISSED FOR 40 YEARS", "A DESIGN MISTAKE", "2,209 DEAD"]);
 });
 
 test("the dark side: words left, the failure right, corner clear; a stereo card loses its mount", { skip: !FFMPEG || !PIL }, async () => {
@@ -266,4 +274,55 @@ test("a drawing or a printed page is never a thumbnail's picture, whatever its t
   assert.equal(thumbRank({ ...m, drawn: 0.571 }), -1, "the labelled diagram of run 51779704511");
   assert.equal(thumbRank({ ...m, drawn: 0.492 }), -1, "the front page of the Boston Daily Globe");
   assert.ok(thumbRank({ ...m, title: "Torsional motion, 7 November 1940", drawn: 0.326 }) > 0, "a photograph on its captioned card");
+});
+
+test("a count of the dead never stands on a calm picture of today, unless the film is about the disaster", () => {
+  const dead = { device: "toll", words: "22,000 DEAD" };
+  const canal = { disaster: false };
+  assert.equal(deadBelong(dead, { title: "Panamakanal (154895735)", colour: 47 }, canal), false);
+  assert.equal(deadBelong(dead, { title: "An archive picture nobody measured" }, canal), false);
+  assert.equal(deadBelong(dead, { title: "Panama (4161206280)", colour: 8 }, canal), false, "a grey day, not an old print");
+  assert.equal(deadBelong({ device: "line", words: "10 WORKERS DIED" }, { title: "Channel Tunnel fans Dover", colour: 66 }, canal), false);
+  assert.equal(deadBelong(dead, { title: "Panama Canal construction LCCN2006680089", colour: 0 }, canal), true);
+  assert.equal(deadBelong(dead, { title: "Culebra Cut after the premature explosion", colour: 30 }, canal), true);
+  assert.equal(deadBelong({ device: "toll", words: "43 DEAD" }, { title: "Ponte Morandi", colour: 40 }, { disaster: true }), true);
+  assert.equal(deadBelong({ device: "size", words: "50 MILES LONG" }, { title: "Panamakanal", colour: 47 }, canal), true);
+});
+
+test("the wreck itself before the brown print of the whole dam (St. Francis film 750, 26 Dec)", () => {
+  const print = { title: "St, SFA022807434", kind: "image", score: 0.995, match: 0.34, width: 5000, colour: 11.2, contrast: 60, people: 0 };
+  const block = { title: "316333 007-p", kind: "image", score: 0.993, match: 0.3054, width: 8204, colour: 0, contrast: 56.8, people: 0, cutout: { share: 0.084, sure: 0.822 } };
+  assert.ok(thumbRank(block) > thumbRank(print));
+  const o = { topic: "St. Francis Dam", year: 1928, disaster: true };
+  assert.equal(offTheHour({ title: "The downstream face of the St. Francis Dam, before the failure" }, o), 1.2);
+  assert.equal(offTheHour({ title: "The St. Francis Dam after the failure" }, o), 0);
+});
+
+test("one photograph is not on all three when another good one is there", () => {
+  const best = { id: "breach", kind: "image", width: 1930, thumb: 3.86 }, gate = { id: "gate", kind: "image", width: 1920, thumb: 2.57 }, rock = { id: "rock", kind: "image", width: 1920, thumb: 1.59 };
+  assert.deepEqual(pictureTurns([best, gate, rock]).map((m) => `${m.id}${m.vary ?? ""}`), ["breach", "breach1", "gate", "breach2", "rock"]);
+});
+
+test("a pale sky is not a scan's mat: the picture keeps its head, a true mat still goes", { skip: !PIL && "Pillow or numpy missing" }, () => {
+  const py = fileURLToPath(new URL("./thumb-pop.py", import.meta.url));
+  const code = `
+import sys, json, runpy
+import numpy as np
+from PIL import Image
+g = runpy.run_path(sys.argv[1], run_name="lib")
+rnd = np.random.default_rng(3)
+sky = rnd.integers(60, 120, (936, 1250, 3), np.uint8)
+# A pale sky over sloping hills, and a block that stands into it.
+for x in range(1250):
+    sky[: 300 + int(x * 0.2), x] = 240
+sky[80:380, 575:850] = rnd.integers(120, 170, (300, 275, 3), np.uint8)
+mat = np.full((936, 1250, 3), 238, np.uint8)
+mat[60:876, 60:1190] = rnd.integers(40, 160, (816, 1130, 3), np.uint8)
+print(json.dumps([g["clean"](Image.fromarray(a))[1] for a in (sky, mat)]))
+`;
+  const r = spawnSync("python3", ["-c", code, py], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const [sky, mat] = JSON.parse(r.stdout);
+  assert.ok(sky[1] <= 20, `the sky was cut at ${sky[1]}`);
+  assert.ok(mat[0] >= 60 && mat[1] >= 60 && mat[2] <= 1190 && mat[3] <= 876, `the mat stayed: ${mat}`);
 });

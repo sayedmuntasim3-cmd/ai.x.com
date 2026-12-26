@@ -56,6 +56,7 @@ import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
 import { pickTeaser, withTeaser, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
+import { opensOnItsEvent } from "../engine/src/own-opening.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
 import { meaningTable, parseTanzilText, passageMeaning, planMeanings } from "../engine/src/quran-meaning.mjs";
@@ -74,7 +75,7 @@ import { packFileFor, packProvider, packSlugForNarration, topicPackForQuery } fr
 import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
 import { bankLinesRun } from "./bank-lines.mjs";
-import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
+import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankClipList, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
@@ -986,6 +987,7 @@ export async function pictures(o) {
         const script = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
         const list = bankFillList(assets, bt.id, script);
         await writeFile(join(o.out, "topic-bank.json"), JSON.stringify(list, null, 1));
+        await writeFile(join(o.out, "topic-clips.json"), JSON.stringify(bankClipList(assets, bt.id), null, 1));
         // W13: the owner's AI illustrations, kept apart (tagged, never archive): the photo-poor strategy may use them as "Illustration" (engine/src/photo-poor.mjs).
         // The pool is the topic's own AI pictures, never another topic's; each is looked at once by the free eyes and kept only if it
         // shows an engineering-disaster scene (engine/src/ai-pool.mjs). No eyes (no Groq key): no AI picture is used.
@@ -1518,7 +1520,8 @@ async function main() {
       if (!understanding.ok) process.exit(1);
     }
     // W16: the cold-open teaser (the owner's own strongest sentence first). A narration only; `--teaser off` leaves the film as recorded.
-    if (args.teaser !== "off" && understanding.kind !== "quran" && step2.words?.length) {
+    // A recording that tells its event in its first seconds keeps its own opening (own-opening.mjs).
+    if (args.teaser !== "off" && understanding.kind !== "quran" && step2.words?.length && !opensOnItsEvent(step2.words)) {
       const current = mastered ?? voicePath;
       const secs = Number((await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", current])).stdout) || step1.report.durationSeconds;
       const tz = await teaserRecording({ out, audio: current, words: step2.words, totalSeconds: secs });

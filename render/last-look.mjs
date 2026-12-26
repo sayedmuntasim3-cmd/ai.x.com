@@ -6,6 +6,8 @@
  * been looked at for their line. A refused picture is marked and the critic warns (critic.wrongPicture). Changing it and
  * stopping the release are behind one switch, off (critic.mjs lastLookActs, ZUPONA_LAST_LOOK_ACTS=on). Nothing becomes a card here.
  *
+ * The opening and the refused pictures are also shown to a stronger free model, and that one may change a picture (third-judge.mjs).
+ *
  * When the job has the two judges (frame-judge-two.mjs) they judge instead of the 2B eyes.
  *
  *   node render/last-look.mjs --run run --timeline plan/timeline.json [--minutes 45]
@@ -23,6 +25,9 @@ import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { judgeUrls, seeAnyone, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
+import { responseEarly } from "../engine/src/own-structure.mjs";
+import { spokenOver } from "../engine/src/blank-shots.mjs";
+import { THIRD, askThird, thirdLine, thirdLook } from "./third-judge.mjs";
 import { screenCredits } from "../engine/src/credit-chips.mjs";
 
 /**
@@ -282,6 +287,13 @@ export async function frameOf(v) {
   return `data:image/jpeg;base64,${/** @type {Buffer} */ (jpg).toString("base64")}`;
 }
 
+/** "Rig on fire 2010" and "Rig on fire 2010 (cropped 3 to 2)" are one photograph. @param {unknown} title @param {unknown[]} shown */
+export function sameTitle(title, shown) {
+  const plain = (/** @type {unknown} */ t) => String(t ?? "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/\b\d+\b/g, " ").replace(/[^a-z]+/g, " ").trim();
+  const own = plain(title);
+  return own.split(" ").length >= 3 && shown.some((t) => plain(t) === own);
+}
+
 async function main() {
   const { values } = parseArgs({ args: process.argv.slice(2), options: { run: { type: "string" }, timeline: { type: "string" }, apply: { type: "string" }, out: { type: "string" }, minutes: { type: "string" } } });
   if (!values.timeline || !(values.run || values.apply)) { console.error("usage: node render/last-look.mjs --timeline <plan.json> (--run <run> | --apply <last-look.json>)"); process.exit(2); }
@@ -311,9 +323,39 @@ async function main() {
   const until = Date.now() + 60_000 * minutes;
   // The line verdicts leave the people check its own minutes, so a slow judge never starves it.
   const bank = read(join(run, "topic-bank.json")) ?? [];
+  // The stronger free judge (render/third-judge.mjs) reads the opening beside the small ones, then what they refused.
+  const key = String(process.env.ZUPONA_OUTSIDE ?? "") === "off" ? "" : String(process.env.GROQ_API_KEY ?? "").trim();
+  const titles = (timeline.video ?? []).filter((/** @type {any} */ v) => v.url).map((/** @type {any} */ v) => v.sourceTitle);
+  const said = (/** @type {number} */ a, /** @type {number} */ b) => spokenOver(timeline.captions ?? [], a, b);
+  const shown = (timeline.video ?? []).filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && v.url && !v.graphic && !v.owner && !v.locked && !v.planned);
+  const third = (/** @type {any[]} */ list, /** @type {number} */ looks, weakToo = false) => thirdLook(list, {
+    weakToo,
+    ask: (q, image) => askThird(q, image, { key }), frame: frameOf, about: context.about, looks, over: () => Date.now() > until,
+    used: new Set((timeline.video ?? []).map((/** @type {any} */ v) => v.url).filter(Boolean)),
+    line: (v) => ({ line: said(Number(v.start), Number(v.end)), before: said(Math.max(0, Number(v.start) - 8), Number(v.start)) }),
+    // Real pictures only, never another crop of a photograph already on screen, and no clean-up under a line from before the failure.
+    options: (v, used) => [...others(v, ranked.get(baseId(v.id)) ?? [], used), ...fromBank(bank, lineOf(v, sentences, timeline.captions).sentence, used)]
+      .filter((c, i, all) => !c.ai && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
+  });
+  const opening = key ? third(shown.filter((/** @type {any} */ v) => Number(v.start) < THIRD.opening), THIRD.looks, true) : null;
   const r = lineEyes
     ? await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
     : { stats: null, looks: [], swaps: [] };
+  if (opening) {
+    const first = await opening;
+    console.log(thirdLine(first.stats, "the opening"));
+    const seen = new Set(first.looks.map((l) => l.shot));
+    const doubted = shown.filter((/** @type {any} */ v) => v.eyes?.fits === false && !seen.has(String(v.id))).sort((/** @type {any} */ a, /** @type {any} */ b) => (a.eyes.sure ?? 1) - (b.eyes.sure ?? 1));
+    const rest = first.stats.ended ? null : await third(doubted, THIRD.looks - first.stats.asked);
+    if (rest) console.log(thirdLine(rest.stats, "what the small judges refused"));
+    const all = [first, rest].flatMap((x) => x?.swaps ?? []), taken = new Set();
+    for (const s of all) {
+      const v = shown.find((/** @type {any} */ x) => String(x.id) === s.shot && x.url === s.from);
+      if (!v || taken.has(s.to.url)) continue;
+      taken.add(s.to.url); swap(v, s.to); delete v.eyes; r.swaps.push(s);
+    }
+    /** @type {any} */ (r).third = [first, rest].filter(Boolean);
+  } else console.log("Third judge: no free key in this job (a self-test, or none set); the opening was not looked at by it.");
   // After the line verdicts: nobody stands under another's name.
   r.swaps.push(...await namedCheck(timeline, { eyes, frame: frameOf, bank, over: () => Date.now() > until }));
   writeFileSync(values.timeline, JSON.stringify(timeline));

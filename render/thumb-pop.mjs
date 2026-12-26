@@ -35,6 +35,17 @@ const SPILL = /\b(?:oil spill|spilled oil|oil slick|polluted)\b/i;
 const IT_BURNS = /\b(?:fire|burning|blaze|flames?)\b/i;
 const IT_ITSELF = /\b(?:on fire|burning|explo\w+|sinking|collaps\w+|breach\w*)\b/i;
 
+/**
+ * What the picture itself shows. An agency's caption tells the whole story after its first sentence ("Vessels conduct skimming
+ * operations ... near the site. The Deepwater Horizon ... exploded April 20"): the event told there, or after "following",
+ * is not in the picture. Film 751 wore a clean-up ship as the failure for that word. Pure. @param {any} title
+ */
+export function inThePicture(title) {
+  const all = String(title ?? "");
+  const first = /^.{40,}?\w{4}\.(?=\s+[A-Z])/s.exec(all)?.[0] ?? all;
+  return first.length > 60 ? first.replace(/(?<=.{25})\b(?:following|after|since|resulting from|caused by|in response to|near the site of)\b.*$/is, "") : first;
+}
+
 /** The picture's own title says that it shows the failure: the split spillway goes before the same dam on a calm day (Oroville). */
 const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|fire(?! (?:rescue|dep\w*|station|truck|engine|boat|chief))|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
 /** A photograph OF something that stands for the subject, never the subject: a toy lock from a trade fair, a medal of the dam's builders,
@@ -54,19 +65,24 @@ const DRAWN = 0.4;
 export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
   const kind = pictureKind({ title: m.title });
-  if (kind !== "photo" || Number(m.drawn) >= DRAWN || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
+  if (kind !== "photo" || Number(m.drawn) >= DRAWN || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(inThePicture(m.title)))) return -1;
   // A photograph under 640 px is a smear at thumbnail size (Teton film 704, "A CRACK" from 350 px): a large one goes first.
   // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
   // Not on a frame of small old film: its outline is as soft as the rest (Teton film 684: "A CRACK" on a 480-line frame beat a sharp photograph).
   const oldFilm = m.kind === "video" && Number(m.width) < 1000;
   const one = !oldFilm && Number(m.cutout?.sure) >= 0.5 && m.cutout.share >= 0.015 && m.cutout.share <= 0.4;
-  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - (SPILL.test(String(m.title ?? "")) && !IT_BURNS.test(String(m.title ?? "")) ? 1.2 : 0) + (SHOWS_IT.test(String(m.title ?? "")) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
+  // A yellowed print is no colour photograph: St. Francis film 750 put the whole, unbroken dam first for the brown of its paper (11.2).
+  const grey = Number(m.colour) < 14;
+  // The larger that one thing stands, the better it reads on a phone: the crisp block and its wreck lost to a grey hillside.
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + (grey ? 0 : 0.4 * up(m.colour, 45)) + 0.3 * up(m.contrast, 60) + (one ? 0.5 + 0.4 * up(m.cutout.share, 0.08) : 0) - (SPILL.test(String(m.title ?? "")) && !IT_BURNS.test(inThePicture(m.title)) ? 1.2 : 0) + (SHOWS_IT.test(inThePicture(m.title)) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (grey ? 0.75 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.cutout && Number(m.cutout.sure) < 0.1 ? 0.2 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
 }
 
 /** Another work of the same story: the aqueduct that the St. Francis Dam fed is not the dam. */
 const OTHER_WORK = /\b(?:aqueduct|canal|penstocks?|power ?house|viaduct)\b/i;
 /** The title itself says it was taken years later, with no year in it: "BSEE 10 Years After Deepwater Horizon", another rig's floor, wore "11 DEAD" (run 51698831831). */
 const YEARS_ON = /\b(?:(?:\d+|one|two|three|four|five|ten|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|many|several)[ -](?:years?|decades?)[ -](?:after|later|since|on)|(?:a )?(?:decade|century)[ -](?:after|later|since|on)|(?:years?|decades?) (?:after|later)|anniversary)\b/i;
+/** Its own title says that nothing has happened yet. */
+const NOT_YET = /\b(?:before|prior to) (?:the |its |it )?(?:\d{4} )?(?:collaps\w*|fail\w*|flood|disaster|break|broke|breach|explosion|fire)\b/i;
 /**
  * How far a picture is from the event's own hour. The St. Francis film (run 51416961984) wore a lump of concrete in dry
  * grass, photographed in 2006, three times over: it is in colour, and the photographs of March 1928 are not. In a film about a
@@ -81,11 +97,13 @@ export function offTheHour(m, o) {
   // The date of an old grey print is often the day it was scanned; a colour picture's date is its own.
   const years = (`${Number(m.colour) >= 9 ? m.date ?? "" : ""} ${title}`.match(/\b(?:1[89]\d\d|20\d\d)\b/g) ?? []).map(Number);
   const other = OTHER_WORK.exec(title)?.[0];
-  return (YEARS_ON.test(title) || (o.year && years.length && Math.min(...years) >= o.year + 10) ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0);
+  return (YEARS_ON.test(title) || (o.year && years.length && Math.min(...years) >= o.year + 10) ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0) + (NOT_YET.test(title) ? 1.2 : 0);
 }
 
 /** A picture this far under the film's best one (thumbRank) is a weaker thumbnail than a second look at the best. */
 export const MUCH_WEAKER = 1;
+/** A sharp photograph of the event itself reaches this rank (the torn gate of Teton: 2.57). */
+const GOOD_ENOUGH = 2.4;
 /**
  * Which picture each thumbnail tries, in order: every picture near the best one, then the best one again, closer and
  * laid out differently, and only then the weak ones. Teton film 684 put "80 BILLION GALLONS" on a grey rock while the
@@ -97,7 +115,11 @@ export function pictureTurns(shown) {
   if (!best) return [];
   const near = shown.filter((m) => m.thumb >= best.thumb - MUCH_WEAKER);
   const closer = near.filter((m) => m.kind !== "video" && Number(m.width) >= 1400).slice(0, 2);
-  return [...near, ...[1, 2].flatMap((vary) => closer.map((m) => ({ ...m, vary }))), ...shown.filter((m) => !near.includes(m))];
+  const rest = shown.filter((m) => !near.includes(m));
+  // One photograph on all three is no test of pictures (Teton, 26 Dec): a good true one, though weaker, is seen before the third look.
+  const other = near.length === 1 ? rest.filter((m) => m.kind !== "video" && m.thumb >= GOOD_ENOUGH).slice(0, 1) : [];
+  const again = (/** @type {number} */ vary) => closer.map((m) => ({ ...m, vary }));
+  return [...near, ...again(1), ...other, ...again(2), ...rest.filter((m) => !other.includes(m))];
 }
 
 /** A stock library's clip is of anywhere (drone clips of a dry lake on another continent stood in the Johnstown film's moments). */
@@ -127,6 +149,15 @@ export function namesIt(m, topic, aliases = []) {
   if (/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(String(m.title ?? "")) && !/\b(aux\w*|replacement|rebuilt|overbank)\b/i.test(topic)) return false;
   return (key.length > 0 && key.every((w) => new RegExp(`\\b${w}\\b`).test(record))) || aliases.some((a) => record.includes(a.toLowerCase().replace(/\bsaint\b/g, "st")));
 }
+/**
+ * A count of the dead on a calm picture of today says that this ship or this building killed them ("22,000 DEAD" on a modern freighter in the
+ * Panama film, 25 Dec). In a film about a disaster the pictures are the event's. In any other, the count needs a picture
+ * whose title shows harm, or a black and white one, from the years of the work (0 to 2 of colour; a ship
+ * on a grey day of our own time has 8). Pure.
+ * @param {{ device: string, words: string }} w @param {{ title?: string, colour?: number }} m @param {{ disaster?: boolean }} o
+ */
+export const deadBelong = (w, m, o) => !(w.device === "toll" || /\b(?:DEAD|DIED|KILLED|DEATHS?)\b/.test(w.words)) || Boolean(o.disaster) || SHOWS_IT.test(String(m.title ?? "")) || (m.colour !== undefined && Number(m.colour) < 4);
+
 /** May this claim stand on this picture? Pure. @param {{ device: string }} w @param {{ people?: number, title?: string }} m */
 export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >= 0.06 || PEOPLE.test(String(m.title ?? ""))));
 
@@ -162,7 +193,9 @@ export function popWords(o) {
   const stem = (/** @type {string} */ x) => (x.toLowerCase().match(/[a-z]{4,}|\d+/g) ?? []).filter((w) => !/^(?:that|this|they|were|with|from|what|when)$/.test(w)).map((w) => w.slice(0, 4));
   const inTitle = new Set(stem(o.title ?? ""));
   const twice = (/** @type {{ words: string }} */ c) => (stem(c.words).some((w) => inTitle.has(w)) ? 1 : 0);
-  return [...claims, ...lines].sort((a, b) => twice(a) - twice(b)).filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
+  // The dead are last of all, also behind a line that shares a word with the title ("400 DEAD" went before "DECLARED SAFE", film 750).
+  const last = (/** @type {{ device: string, words: string }} */ c) => (c.device === "toll" ? 2 : twice(c));
+  return [...claims, ...lines].sort((a, b) => last(a) - last(b)).filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
 }
 
 /**
@@ -201,7 +234,12 @@ export async function popThumbnails(o) {
   const taken = new Set(o.taken ?? []);
   // Three thumbnails from one strong picture beat one strong and two weak (lead, 23 Dec): the same archive picture
   // comes round again, closer and laid out differently.
-  const shown = ranked.slice(0, o.pictures ? 12 : 7);
+  // A picture that no line of the film may stand on takes no place from one that can carry them.
+  // A picture from the topic's own checked bank is of the thing, also when the archive's title is only a number ("316177006-p").
+  const slug = String(o.topic).toLowerCase().match(/[a-z0-9]+/g)?.join("-") ?? "";
+  const ofIt = (/** @type {any} */ m) => namesIt(m, o.topic, o.aliases) || (slug !== "" && String(m.url ?? "").includes(`/api/banks/${slug}/`));
+  const mayWear = (/** @type {any} */ x, /** @type {any} */ m) => fairWords(x, m) && deadBelong(x, m, hour) && (!ABOUT_IT.has(x.device) || ofIt(m));
+  const shown = ranked.slice(0, o.pictures ? 12 : 7).filter((/** @type {any} */ m) => words.some((x) => mayWear(x, m)));
   const turns = o.pictures ? [0, 1, 2].flatMap((vary) => shown.map((/** @type {any} */ m) => ({ ...m, vary }))) : pictureTurns(shown);
   // Three thumbnails for every film (23 Dec: ten of sixteen subjects had fewer than three lines). When the lines run out,
   // a picture not shown yet wears the strongest line again: a fair test of two pictures. Never a line the film does not say.
@@ -209,6 +247,7 @@ export async function popThumbnails(o) {
   const closerStill = shown.filter((/** @type {any} */ m) => m.kind !== "video" && Number(m.width) >= 480).slice(0, 2);
   const again = o.pictures ? [] : [...turns, ...[1, 2].flatMap((vary) => closerStill.map((/** @type {any} */ m) => ({ ...m, vary })))].map((/** @type {any} */ m) => ({ ...m, repeat: true }));
   const used = new Set();
+  let noRoom = 0;
   // The strongest line again on a picture of the event's own time beats a new line on a rock photographed eighty years later.
   const late = (/** @type {any} */ m) => offTheHour(m, hour) > 0;
   const order = [...turns, ...again].filter((m) => !late(m)).concat([...turns, ...again].filter(late));
@@ -217,13 +256,13 @@ export async function popThumbnails(o) {
     if (used.has(`${m.id}/${m.vary ?? 0}`)) continue;
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + made.length)}`;
     const file = join(o.out, `film.${id}.jpg`);
-    for (const w of words.filter((x) => (m.repeat || !taken.has(x.words)) && fairWords(x, m) && (!ABOUT_IT.has(x.device) || namesIt(m, o.topic, o.aliases))).slice(0, o.pictures ? 6 : 3)) {
+    for (const w of words.filter((x) => (m.repeat || !taken.has(x.words)) && mayWear(x, m)).slice(0, o.pictures ? 6 : 3)) {
       const req = join(o.out, `.pop-${id}.json`);
       // A closer look in a circle only where the film's line is about a small part and the picture's own title names one: a circle on
       // nothing was the owner's complaint of 25 Dec.
       const callout = ["cause", "hidden", "thin"].includes(w.device) && SMALL_PART.test(String(m.title ?? "")) && !made.some((t) => t.callout);
       const drawn = part && part.fits(w.words) && !made.some((t) => t.callout) ? part.file : null;
-      const ask = (/** @type {string | null} */ detail) => JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model, vary: m.vary ?? 0, callout: callout && !drawn, detail });
+      const ask = (/** @type {string | null} */ detail) => JSON.stringify({ image: m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model, vary: m.vary ?? 0, callout: callout && !drawn, detail, pointer: !part || part.points(`${m.title ?? ""} ${m.description ?? ""} ${ofIt(m) ? o.topic : ""}`) });
       writeFileSync(req, ask(drawn));
       /** @type {any} */
       let r;
@@ -233,6 +272,8 @@ export async function popThumbnails(o) {
       let look = "panel";
       r = await draw(PANEL);
       if (r.ok && Number(r.coversPct) > WORDS_OFF) r = { ok: false, why: `the words would hide ${r.coversPct}% of the failure` };
+      // No room for the window on this picture: the next picture may have it, and this one takes the next line.
+      if (!r.ok && drawn && noRoom < 3 && !m.repeat) { noRoom += 1; log(`pop thumbnail ${id}: ${part?.part} drawing on ${m.id}: ${r.why}; the next picture is tried`); continue; }
       if (!r.ok && drawn) { log(`pop thumbnail ${id}: ${part?.part} drawing on ${m.id}: ${r.why}; without it`); writeFileSync(req, ask(null)); r = await draw(PANEL); }
       if (!r.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id}, dark side: ${r.why}; the full-frame look instead`); look = "photo"; r = await draw(DRAW); }
       if (!r.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id}: ${r.why}`); continue; }
