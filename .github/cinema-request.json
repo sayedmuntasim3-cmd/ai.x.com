@@ -1,1 +1,1 @@
-{"place": "deepwater-horizon", "size": "1600x900", "samples": "24", "step": "1", "runners": "20"}
+{"place": "deepwater-horizon", "shots": "burning,preventer,rams,sinking,oil", "size": "1920x1080", "samples": "20", "step": "1", "runners": "20"}
