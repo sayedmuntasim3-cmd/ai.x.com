@@ -166,3 +166,23 @@ test("a film with no place of its own still gets the rooms, and a silent server 
   assert.equal(c.place, undefined); assert.equal(c.rooms.base, "https://b/api/banks/cinema-rooms/files/");
   assert.equal(await cinemaAll("Some Other Collapse", { bank: "https://b", fetch: /** @type {any} */ (async () => { throw new Error("down"); }) }), null);
 });
+
+test("a room keeps to the years it could have been: no dial telephone before 1930 or after 1995", () => {
+  const rooms = cinemaPlaces().find((p) => p.rooms);
+  const ready = { place: rooms, base: "https://r/", manifest: { clips: Object.fromEntries(rooms.shots.map((/** @type {any} */ s) => [s.id, { ok: true, file: `${s.id}.mp4`, seconds: s.seconds }])) } };
+  const said = (/** @type {string} */ year) => [{ words: `It was ${year}. That night the phone rang at a house in town.`.split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 })) }];
+  const shots = (/** @type {string} */ year) => filmMoments({ rooms: ready, topic: "x" }, said(year)).map((m) => m.graphic.data.cinema.shot);
+  assert.deepEqual(shots("nineteen seventy-six"), ["phone"]);
+  assert.deepEqual(shots("eighteen eighty-nine"), []);
+  assert.deepEqual(shots("two thousand ten"), []);
+});
+
+test("a room whose first line is taken by the place's own shot stands on a later line that says the same", () => {
+  const rooms = cinemaPlaces().find((p) => p.rooms);
+  const ready = { place: rooms, base: "https://r/", manifest: { clips: { witness: { ok: true, file: "w.mp4", seconds: 6 } } } };
+  const place = { id: "p", title: "T", shots: [{ id: "fall", say: ["the wall fell"] }] }, manifest = { clips: { fall: { ok: true, file: "f.mp4", seconds: 6 } } };
+  const words = `In nineteen seventy-six the wall fell. He testified that it was sound. ${"word ".repeat(40)}A professor testified that it was not.`.split(" ").map((text, i) => ({ text, start: i, end: i + 0.8 }));
+  const m = filmMoments({ place, manifest, base: "https://a/", rooms: ready, topic: "x" }, [{ words }]);
+  assert.deepEqual(m.map((x) => x.graphic.data.cinema.shot), ["fall", "witness"]);
+  assert.ok(m[1].at > 45 && m[1].quote === "testified that" && !("others" in m[1]));
+});

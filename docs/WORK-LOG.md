@@ -16,6 +16,25 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - `true-credits.test.mjs` used a Teton photograph that is now left out on purpose (men reading documents); it uses a kept one.
 - No film has been made with this yet. After the merge: rebuild the banks St. Francis, Johnstown, Teton, Deepwater and Old River.
 
+
+## 26 Dec 2026, picture team: true film of the years before the St. Francis failure (PR #730)
+
+- Every clip of the bank was from after the failure, so lines about the city and the building got stock or the same photograph again.
+- 14 moments added, each looked at (start, middle, end): Los Angeles 1916 and concrete work there 1920 (Ford films), a Sierra power house and power lines 1922 (Department of Agriculture). None shows the dam, and no record says so (`place` in `topic-clips.mjs`).
+- Left out as too dark: the 1916 skyline and street from above. Not yet seen in a film.
+
+## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
+
+- 1928 newsreel: 19 moments of about 5 s became 28, most of them longer. Two rows showed the wrong thing under their words ("car" showed houses, "store" showed the car): fixed. The film's first four minutes are a staged version of the collapse and are not used.
+- 6 moments of the Bureau of Reclamation's Hoover Dam film (public domain), marked as another dam: only for a line that names it. Start, middle and end of all 34 looked at.
+- Not proven: no bank build and no film with them yet; rebuild the St. Francis bank after the merge.
+
+## 26 Dec 2026, film 751 looked at: a clean-up ship wore "1 BENT PIPE" (branch `claude/adoring-hopper-fn9f79`)
+- **Seen:** the new full Deepwater film (run 51835145964) put its drawn-part thumbnail on a ship skimming oil a month later. The agency's caption tells the explosion in its second sentence, and `thumbRank` read that as the picture.
+- **Done:** `inThePicture()` in `render/thumb-pop.mjs` reads only the first sentence, and nothing after "following / after / near the site of". Test in `render/moments.test.mjs`.
+- **Measured on the film's own 14 moments:** old code gives the ship, new code gives the burning rig in all three; only the ship's rank changed.
+- **The film itself:** scorecard 8.5, refused by the release gate. Pictures 5.8: 42 of 200 under the relevance floor, 67 refused by the eyes and still on screen, moving footage 17.5 % (want 25). That belongs to the picture owner.
+
 ## 25 Dec 2026, the morning the dam broke, filmed shot by shot (branch `claude/pensive-hawking-gogriu`)
 
 - **Measured on the owner's Teton film (run 51775456023):** 49% stills, 20% moving footage, 28% cards that hardly move (change per quarter second 0.3, footage 5.8). Three stretches of 76 to 99 s had no moving picture at all: 10:39 (the leak itself, the tensest minute), 23:32, 25:17.
@@ -30,6 +49,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - 1928 newsreel: 19 moments of about 5 s became 28, most of them longer. Two rows showed the wrong thing under their words ("car" showed houses, "store" showed the car): fixed. The film's first four minutes are a staged version of the collapse and are not used.
 - 6 moments of the Bureau of Reclamation's Hoover Dam film (public domain), marked as another dam: only for a line that names it. Start, middle and end of all 34 looked at.
 - Not proven: no bank build and no film with them yet; rebuild the St. Francis bank after the merge.
+
 
 ## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
 
@@ -854,3 +874,25 @@ its own time (the middle of the years the voice says; Johnstown 1889 gets none) 
 "3D illustration". On the v5 scripts: Teton 5, Deepwater 2, Old River 1, St. Francis 1, Johnstown 0. The law's page is a made-up example, not a real act.
 Also: a report page now shows the whole sentence (741 read "Lawyers concluded the federal"). Seen as stills only; not yet in a film.
 All 16 Teton shots are in the bank; film 752 (run 51852643566) is the first with them and the new opening.
+
+## 26 Dec 2026: a reconstruction makes room for itself beside a title or a drawing
+Film 752's plan (run 51852643566) placed 14 of 17 3D shots; three gave way whole to a title or a diagram that overlapped them by a second, two of
+them in the first minute, and stock water stood there. `besideDesigned` (`render/visual-plan.mjs`) now starts them after the card, or a little early,
+and ends them before the next one. Replayed on 752's own plan with the five stored rooms: 3D in the first minute 19 s -> 34 s, in the whole film
+97 s -> 134 s. Not yet in a finished film.
+
+## 26 Dec 2026: five more rooms, for the stretches of talk with nothing moving
+Film 752's plan has nine stretches of 27-67 s with no moving picture; they are the court case, the phone call, the busy lines and the radio station, the
+hearings and the geologists. New scenes in `render/cinema/rooms.py` for exactly those lines: `court` (gavel and case file), `phone` (rings on a table at
+night, 1930-1995), `radio` (transceiver and microphone), `witness` (the microphone, the empty bench behind), `cores` (drilled rock, whole to broken).
+A room whose first line is taken now stands on a later line that says the same. On the v5 scripts: Teton 10 rooms (was 5), Deepwater 3, St. Francis 3,
+Old River 1, Johnstown 0. Stills looked at; the clips are being filmed and are stored only after they are watched in motion.
+
+## 26 Dec 2026: Teton film 752 watched; a reconstruction stands 6 s at most
+Film 752 (run 51852643566, draft, 7.6/10, blocked; film 741 had the old opening): 3D 97 s (5.9 %), video 27 %, cards 27 %, stills 41 %. The opening on the
+breaking dam and the minute of the failure hold; no company name stands on the photographs (only the satellite map's licence line).
+Wrong and not from the 3D: 16:14 rowers and 16:17-16:23 a racing motorcycle beside a jet under the logs that hit the fuel tanks (relevance 0.20-0.21, while
+photographs of the flood at 0.26-0.28 stood among the spares); photographs turned pink and green by the colouriser (0:27, 0:42); 8 borrowed shots where 4 are
+allowed; "111,000 acres" twice in a row (1:18, 1:21). The picture work belongs to the picture session, which has been told.
+From the 3D: seven shots stood 7-8 s, over the film's own 6 s motion law. Now 6 s at most, and the picture after one gets at least 1.2 s. Replay on 752's plan
+with the first five rooms: 21 shots, 116 s, 32 s of the first minute.

@@ -240,6 +240,11 @@ def desk_top(kind="walnut"):
     box("wall", (-4, 2.6, -1.5), (4, 2.7, 3), plain("wall", (0.055, 0.06, 0.062), 0.9))
 
 
+def night_wall(colour=(.20, .15, .10), power=16, x=.5):
+    box("near wall", (-4, 1.25, -1.5), (4, 1.3, 3), plain("near wall", colour, .9, bump=.05, scale=25)); box("rail", (-4, 1.22, .16), (4, 1.25, .20), plain("rail", (.09, .045, .022), .4, coat=.2), .004)
+    lamp("SPOT", (x, .75, 1.35), (x - .1, 1.25, .25), power, WARM, .08, 105, 1.0)
+
+
 def report(p, out):
     desk_top(); white = plain("pages", (0.80, 0.76, 0.66), 0.85)
     z = pile(46, .212, .276, (0, 0, 0), white, 0.0007, -9)
@@ -295,7 +300,7 @@ def claims(p, out):
     return dust(110, (-.6, .6, .4), (.6, 5, 2.1), .0016)
 
 
-def hearing(p, out):
+def hearing(p, out, close=False):
     """A committee room before anyone comes in: the witness's table, the microphones, the raised bench across from it."""
     wood = plain("panel", (.105, .046, .021), .36, bump=.04, scale=60, grain=(.042, .017, .008), coat=.3); cloth = plain("felt", (.018, .055, .042), .95); dark, chrome = plain("dark", (.012, .012, .013), .4), plain("chrome", (.55, .55, .56), .22, 1.0)
     box("floor", (-6, -4, -.02), (6, 8, 0), plain("carpet", (.075, .018, .018), 1.0, bump=.3, scale=220)); box("wall", (-6, 7.0, 0), (6, 7.1, 5), plain("wall", (.32, .27, .20), .85))
@@ -313,7 +318,10 @@ def hearing(p, out):
         a, b = s.bezier_points; a.co, b.co = (x, y, z + .015), (x + dx * .11, y + dy * .11, z + .25); a.handle_left, a.handle_right = (x, y, z), (x, y, z + .16); b.handle_left, b.handle_right = (x + dx * .04, y + dy * .04, z + .25), (x + dx * .2, y + dy * .2, z + .25)
         o = bpy.data.objects.new("neck", c); bpy.context.scene.collection.objects.link(o); c.materials.append(chrome)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.024, location=(x + dx * .125, y + dy * .125, z + .253)); h = bpy.context.object; h.scale = (.8, 2.0, .8); h.rotation_euler = (0, 0, -r); h.data.materials.append(plain("mesh", (.09, .09, .095), .45, .9, bump=.9, scale=900)); bpy.ops.object.shade_smooth()
-    for x in (-.55, 0, .55): mic(x, .72, .76, 180)
+    if close:  # the witness's own seat: one heavy table microphone, the statement under it
+        for x in (-.62, .30): p.put("vintage_radio_transceiver", (x, .60, .76), 14, 1.2, part="_microphone", centre=True)
+    else:
+        for x in (-.55, 0, .55): mic(x, .72, .76, 180)
     pile(14, .215, .28, (.27, .42, .76), page, .004, -8); pile(5, .215, .28, (-.3, .45, .76), page, .003, 6)
     for x in (-.6, .02, .7): p.put("dining_chair_02", (x, -.25, 0), 180 + RNG.normal(0, 9))
     for x in np.arange(-3.0, 3.1, 1.2): p.put("modern_arm_chair_01", (x, 5.75, .70), 0, 1.15); mic(x + .2, 4.95, 1.33, 0); pile(6, .215, .28, (x - .1, 4.85, 1.33), page, .003, RNG.normal(0, 7)); box("name", (x - .16, 4.52, 1.33), (x + .16, 4.54, 1.39), dark, .003)
@@ -323,7 +331,120 @@ def hearing(p, out):
     return dust(120, (-1.6, -.2, .8), (1.6, 3.2, 2.0), .0014)
 
 
-ROOMS = {"report": report, "law": law, "drawings": drawings, "claims": claims, "hearing": hearing}
+def turned(name, profile, mat, at, turn=0.0, tilt=0.0, flat=False):
+    """A thing turned on a lathe: (radius, height) from the bottom up, smooth all round. flat: its axis lies along x."""
+    n = 72; a = np.linspace(0, 2 * math.pi, n, endpoint=False); me = bpy.data.meshes.new(name)
+    v = [(r * math.cos(t), r * math.sin(t), z) for r, z in profile for t in a]; m = len(profile)
+    f = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(m - 1) for j in range(n)] + [tuple(range(n))[::-1], tuple(range((m - 1) * n, m * n))]
+    me.from_pydata(v, [], f); me.materials.append(mat); me.polygons.foreach_set("use_smooth", [True] * (len(f) - 2) + [False] * 2)
+    o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.location = at
+    o.rotation_euler = (Matrix.Rotation(math.radians(turn), 3, "Z") @ Matrix.Rotation(math.radians(tilt), 3, "Y") @ (Matrix.Rotation(math.pi / 2, 3, "Y") if flat else Matrix.Identity(3))).to_euler()
+    b = o.modifiers.new("edge", "BEVEL"); b.width = .0012; b.segments = 2; b.limit_method = "ANGLE"; b.angle_limit = math.radians(40)
+    return o
+
+
+def wire(name, points, radius, mat):
+    c = bpy.data.curves.new(name, "CURVE"); c.dimensions = "3D"; c.bevel_depth = radius; c.bevel_resolution = 3; s = c.splines.new("NURBS"); s.points.add(len(points) - 1); s.use_endpoint_u = True; s.order_u = 4
+    for q, w in zip(s.points, points): q.co = (*w, 1)
+    c.materials.append(mat); o = bpy.data.objects.new(name, c); bpy.context.scene.collection.objects.link(o); return o
+
+
+def court(p, out):
+    """The judge's bench: a gavel on its block, the case file beside it, the empty courtroom soft behind."""
+    wood = plain("bench", (.12, .05, .022), .3, bump=.04, scale=70, grain=(.045, .018, .008), coat=.35); gav = plain("gavel", (.17, .066, .028), .24, bump=.02, scale=120, grain=(.07, .026, .011), coat=.5); brass = plain("brass", (.62, .42, .16), .24, 1.0)
+    box("top", (-1.4, -.5, -.05), (1.4, .42, 0), wood, .008); box("lip", (-1.4, .40, 0), (1.4, .44, .035), wood, .006)
+    turned("block", [(.058, 0), (.062, .004), (.062, .013), (.057, .019), (.050, .021), (.049, .024)], gav, (0, 0, 0))
+    r = [(.021, -.043), (.0265, -.040), (.0275, -.034), (.0275, -.027), (.023, -.024), (.0225, -.018), (.0245, -.012), (.0245, .012), (.0225, .018), (.023, .024), (.0275, .027), (.0275, .034), (.0265, .040), (.021, .043)]
+    turned("head", r, gav, (0, 0, .024 + .0276), 62, flat=True); turned("band", [(.0252, -.006), (.0256, -.005), (.0256, .005), (.0252, .006)], brass, (0, 0, .0516), 62, flat=True)
+    turned("handle", [(.0065, 0), (.0068, .03), (.0055, .06), (.0062, .12), (.0088, .18), (.0100, .215), (.0085, .235), (.0040, .243)], gav, (.0, .0, .0516), -28, 10.5, flat=True)
+    white = plain("pages", (.80, .76, .67), .85); z = pile(38, .212, .33, (-.27, .02, 0), white, .001, 11)
+    sheet("file", .22, .34, image_mat("file", paper(out, "file", .22, .34, (170, 146, 104), cover([("IN THE", .05, False), ("DISTRICT COURT", .082, True), ("CIVIL ACTION", .055, False)])), .8), (-.27, .02, z + .002), 11, curl=.007, thick=.0009)
+    box("floor", (-6, .5, -1.3), (6, 9, -1.28), plain("floor", (.09, .05, .03), .4)); box("wall", (-6, 8.4, -1.3), (6, 8.5, 4), plain("wall", (.30, .25, .18), .85)); pew = plain("pew", (.10, .043, .02), .4, coat=.2)
+    for row in range(6):
+        for sd in (-1, 1): y = 2.4 + row * .95; box("back", (sd * 2.05 - 1.55, y, -1.28), (sd * 2.05 + 1.55, y + .05, -.32), pew, .012); box("seat", (sd * 2.05 - 1.55, y - .42, -.86), (sd * 2.05 + 1.55, y, -.81), pew, .01)
+    for x in (-3.6, -1.2, 1.2, 3.6): box("window", (x - .45, 8.36, .5), (x + .45, 8.39, 2.9), glow(f"win{x}", DAY, 5.5))
+    lamp("AREA", (-1.5, .9, 1.1), (0, 0, 0), 30, DAY, (.5, 1.0), 95); lamp("AREA", (1.2, .7, .8), (0, 0, .03), 7, WARM, .4); lamp("AREA", (0, 5, 3.6), (0, 4.5, -1), 160, DAY, (6, 3))
+    return dust(60, (-.35, -.2, .03), (.35, .6, .4))
+
+
+def radio(p, out):
+    """The only set that could have warned anyone, on a table at night."""
+    desk_top("bench"); p.put("vintage_radio_transceiver", (0, .1, 0), 0)
+    night_wall((.10, .13, .12), 14, .35)
+    lamp("SPOT", (-.45, -.75, .75), (0, .05, .1), 44, WARM, .05, 70, .9); lamp("AREA", (1.3, .5, .9), (0, 0, .1), 16, COOL, .7)
+    return dust(22, (-.5, -.5, .05), (.5, .3, .6), .0006, .7)
+
+
+def cores(p, out):
+    """Rock drilled out from under a site, laid in its trays: whole at one end, broken at the other."""
+    desk_top("shed"); tray = plain("tray", (.30, .20, .11), .8, bump=.2, scale=40, grain=(.17, .10, .05))
+    rock = [bpy.data.materials.new(f"core{i}") for i in range(3)]
+    for i, m in enumerate(rock):
+        m.use_nodes = True; k = Nodes(m.node_tree); P = k.n("ShaderNodeTexCoord").outputs["Object"]; a, b = (((.20, .20, .20), (.40, .40, .39)), ((.10, .105, .11), (.24, .245, .25)), ((.30, .22, .18), (.46, .38, .33)))[i]
+        k.n("ShaderNodeOutputMaterial", i={"Surface": k.n("ShaderNodeBsdfPrincipled", i={"Base Color": k.mix(k.step(k.noise(P, 190, 6, .8), .42, .58), (*a, 1), (*b, 1)), "Roughness": .7, "Normal": k.n("ShaderNodeBump", i={"Strength": .5, "Distance": .002, "Height": k.noise(P, 160, 8, .7)}).outputs[0]})})
+    for t in range(2):
+        y0 = -.27 + t * .33; box("base", (-.75, y0, 0), (.75, y0 + .30, .012), tray, .002)
+        for j in range(6): y = y0 + j * .0576; box("rib", (-.75, y, .012), (.75, y + .008, .045), tray, .0015)
+        for x in (-.75, .742): box("end", (x, y0, .012), (x + .008, y0 + .296, .055), tray, .0015)
+        for j in range(5):
+            y, x = y0 + j * .0576 + .0328, -.735
+            while x < .725:
+                broken = x + RNG.normal(0, .1) > .02 + .1 * t; ln = RNG.uniform(.012, .035) if broken else RNG.uniform(.10, .26); ln = min(ln, .735 - x)
+                n, m = 28, 4; a = np.linspace(0, 2 * math.pi, n, endpoint=False); s1, s2 = RNG.normal(0, .007 if broken else .003, 2), RNG.normal(0, .007 if broken else .003, 2); rad = .0225; vs = []
+                for q in range(m):
+                    for g in a:
+                        e = (s1[0] * math.cos(g) + s1[1] * math.sin(g)) if q < 1 else (s2[0] * math.cos(g) + s2[1] * math.sin(g)) if q == m - 1 else 0
+                        rr = rad * (1 - (RNG.uniform(0, .16) if broken and q in (0, m - 1) else 0)); vs.append((ln * q / (m - 1) + e, rr * math.cos(g), rr * math.sin(g)))
+                fs = [(q * n + g, q * n + (g + 1) % n, (q + 1) * n + (g + 1) % n, (q + 1) * n + g) for q in range(m - 1) for g in range(n)] + [tuple(range(n)), tuple(range((m - 1) * n, m * n))[::-1]]
+                me = bpy.data.meshes.new("core"); me.from_pydata(vs, [], fs); me.materials.append(rock[int(RNG.choice(3, p=(.6, .3, .1)))]); me.polygons.foreach_set("use_smooth", [True] * (len(fs) - 2) + [False] * 2)
+                o = bpy.data.objects.new("core", me); bpy.context.scene.collection.objects.link(o); o.location = (x, y + (RNG.normal(0, .002) if broken else 0), .012 + rad); o.rotation_euler = (RNG.uniform(0, 6), RNG.normal(0, .05) if broken else 0, RNG.normal(0, .09) if broken else 0)
+                x += ln + (RNG.uniform(.002, .009) if broken else RNG.uniform(.001, .003))
+    night_wall((.13, .14, .14), 10, .2)
+    lamp("SPOT", (.75, .45, .6), (.2, -.05, 0), 46, (1.0, .86, .68), .03, 95, .9); lamp("AREA", (-1.2, .5, .7), (0, 0, 0), 16, COOL, .6)
+    return dust(20, (-.4, -.4, .06), (.6, .3, .45), .0006, .7)
+
+
+def phone(p, out):
+    """A house at the hour bad news comes: the telephone on the table, a lamp, the dark behind it."""
+    desk_top("night"); black = plain("bakelite", (.008, .008, .009), .16, coat=.6); steel = plain("steel", (.6, .6, .62), .2, 1.0); face = plain("face", (.72, .69, .60), .5)
+    n, m = 40, 14; vs = []
+    for j in range(m):  # the body: broad at the foot, drawn in toward the cradle, its face sloping back
+        t = j / (m - 1); w, d = .105 - .048 * t ** .8, .110 - .062 * t ** .75; y = .030 * t
+        for a in np.linspace(0, 2 * math.pi, n, endpoint=False):
+            c, q = math.cos(a), math.sin(a); e = .5; vs.append((w * math.copysign(abs(c) ** e, c), y + d * math.copysign(abs(q) ** e, q), .012 + .098 * t))
+    fs = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m - 1) for i in range(n)] + [tuple(range(n))[::-1], tuple(range((m - 1) * n, m * n))]
+    me = bpy.data.meshes.new("body"); me.from_pydata(vs, [], fs); me.materials.append(black); me.polygons.foreach_set("use_smooth", [True] * len(fs)); body = bpy.data.objects.new("body", me); b = body.modifiers.new("edge", "BEVEL"); b.width = .006; b.segments = 4; b.limit_method = "ANGLE"
+    root = bpy.data.objects.new("phone", None); bpy.context.scene.collection.objects.link(root); bpy.context.scene.collection.objects.link(body); mine = [body]
+    # the dial lies on the slope of the face
+    lean = Matrix.Translation((0, -.066, .066)) @ Matrix.Rotation(math.radians(52), 4, "X")
+    def on(o): o.matrix_world = lean @ o.matrix_basis; mine.append(o); return o
+    on(turned("ring", [(.046, -.012), (.046, .002), (.044, .004), (.040, .004)], black, (0, 0, 0))); on(turned("plate", [(.0395, .0), (.0395, .0045)], face, (0, 0, 0)))
+    disc = on(turned("disc", [(.0385, .0065), (.0385, .008)], steel, (0, 0, 0))); on(turned("hub", [(.0165, .008), (.0165, .0095), (.0150, .0102)], face, (0, 0, 0)))
+    for i in range(10):
+        a = math.radians(60 + i * 30); on(turned("hole", [(.0058, .0079), (.0058, .0084)], face if i % 1 == 0 else black, (.0285 * math.cos(a), .0285 * math.sin(a), 0)))
+    a = math.radians(-25); on(wire("stop", [(.044 * math.cos(a), .044 * math.sin(a), .010), (.036 * math.cos(a), .036 * math.sin(a), .0125), (.025 * math.cos(a), .025 * math.sin(a), .0115)], .0014, steel))
+    for x in (-.043, .043):
+        for y in (.012, .052): mine.append(box("prong", (x - .008, y - .004, .105), (x + .008, y + .004, .132), black, .003))
+    hand = [wire("grip", [(-.082, .032, .134), (-.066, .032, .158), (-.03, .032, .165), (.03, .032, .165), (.066, .032, .158), (.082, .032, .134)], .0125, black)]
+    for sd in (-1, 1): hand.append(turned("cup", [(.018, 0), (.0275, .004), (.0285, .012), (.024, .022), (.012, .030)], black, (sd * .083, .032, .112), 0, sd * 12))
+    mine += hand
+    for o in mine: o.parent = root
+    root.rotation_euler = (0, 0, math.radians(24)); bpy.context.view_layer.update()
+    pts = []
+    for i in range(150): a = i * .62; s = i / 149; pts.append((-.105 - .11 * s + .02 * math.sin(s * 5), -.02 + .17 * s, .009 + .006 * math.cos(a) + .07 * max(0, .12 - s) / .12)); pts[-1] = (pts[-1][0] + .006 * math.sin(a), pts[-1][1] + .003 * math.sin(a), pts[-1][2])
+    wire("cord", pts, .0021, black)
+    p.put("book_encyclopedia_set_01", (.42, .40, 0), 6); night_wall((.24, .19, .13), 55, .25); p.flat("stationery_supplies", "pencil_used", (.24, -.09, .006), 70); pile(12, .10, .15, (.22, -.05, 0), plain("pad", (.78, .74, .60), .85), .0006, -14, .0005)
+    lamp("SPOT", (-.17, .20, .62), (0, 0, .05), 22, WARM, .04, 90, .9); lamp("AREA", (1.4, .3, .9), (0, 0, .08), 12, COOL, (.5, 1.0)); lamp("AREA", (-.6, -1.2, .7), (0, 0, .08), 2.2, COOL, .8)
+    ring = Matrix(root.matrix_basis); quiver = [(o, Matrix(o.matrix_basis)) for o in hand]
+    def alive(t):  # it rings: two seconds on, the handset trembling in its cradle
+        live = 1.0 if .5 < t < 2.5 or 4.5 < t < 6.5 else 0.0
+        for o, w in quiver: o.matrix_basis = Matrix.Translation((.0004 * live * math.sin(t * 97), 0, .0005 * live * abs(math.sin(t * 131)))) @ w
+        specks(t)
+    specks = dust(18, (-.3, -.25, .05), (.35, .3, .45), .0006, .7); return alive
+
+
+ROOMS = {"report": report, "law": law, "drawings": drawings, "claims": claims, "hearing": hearing, "court": court, "radio": radio, "cores": cores, "phone": phone,
+         "witness": lambda p, out: hearing(p, out, True)}
 
 
 def main():

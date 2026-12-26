@@ -35,6 +35,17 @@ const SPILL = /\b(?:oil spill|spilled oil|oil slick|polluted)\b/i;
 const IT_BURNS = /\b(?:fire|burning|blaze|flames?)\b/i;
 const IT_ITSELF = /\b(?:on fire|burning|explo\w+|sinking|collaps\w+|breach\w*)\b/i;
 
+/**
+ * What the picture itself shows. An agency's caption tells the whole story after its first sentence ("Vessels conduct skimming
+ * operations ... near the site. The Deepwater Horizon ... exploded April 20"): the event told there, or after "following",
+ * is not in the picture. Film 751 wore a clean-up ship as the failure for that word. Pure. @param {any} title
+ */
+export function inThePicture(title) {
+  const all = String(title ?? "");
+  const first = /^.{40,}?\w{4}\.(?=\s+[A-Z])/s.exec(all)?.[0] ?? all;
+  return first.length > 60 ? first.replace(/(?<=.{25})\b(?:following|after|since|resulting from|caused by|in response to|near the site of)\b.*$/is, "") : first;
+}
+
 /** The picture's own title says that it shows the failure: the split spillway goes before the same dam on a calm day (Oroville). */
 const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|fire(?! (?:rescue|dep\w*|station|truck|engine|boat|chief))|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
 /** A photograph OF something that stands for the subject, never the subject: a toy lock from a trade fair, a medal of the dam's builders,
@@ -54,13 +65,13 @@ const DRAWN = 0.4;
 export function thumbRank(m) {
   const up = (/** @type {number} */ x, /** @type {number} */ top) => Math.min(Math.max(0, Number(x) || 0), top) / top;
   const kind = pictureKind({ title: m.title });
-  if (kind !== "photo" || Number(m.drawn) >= DRAWN || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(String(m.title ?? "")))) return -1;
+  if (kind !== "photo" || Number(m.drawn) >= DRAWN || ON_PURPOSE.test(String(m.title ?? "")) || STANDS_FOR_IT.test(String(m.title ?? "")) || (DAYS_AFTER.test(String(m.title ?? "")) && !IT_ITSELF.test(inThePicture(m.title)))) return -1;
   // A photograph under 640 px is a smear at thumbnail size (Teton film 704, "A CRACK" from 350 px): a large one goes first.
   // One clear thing the eye lands on at once (the red car under the fallen bridge): what the niche's best have in common.
   // Not on a frame of small old film: its outline is as soft as the rest (Teton film 684: "A CRACK" on a 480-line frame beat a sharp photograph).
   const oldFilm = m.kind === "video" && Number(m.width) < 1000;
   const one = !oldFilm && Number(m.cutout?.sure) >= 0.5 && m.cutout.share >= 0.015 && m.cutout.share <= 0.4;
-  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - (SPILL.test(String(m.title ?? "")) && !IT_BURNS.test(String(m.title ?? "")) ? 1.2 : 0) + (SHOWS_IT.test(String(m.title ?? "")) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + 0.4 * up(m.colour, 45) + 0.3 * up(m.contrast, 60) + (one ? 0.5 : 0) - (SPILL.test(String(m.title ?? "")) && !IT_BURNS.test(inThePicture(m.title)) ? 1.2 : 0) + (SHOWS_IT.test(inThePicture(m.title)) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (Number(m.colour) < 9 ? 0.8 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
 }
 
 /** Another work of the same story: the aqueduct that the St. Francis Dam fed is not the dam. */

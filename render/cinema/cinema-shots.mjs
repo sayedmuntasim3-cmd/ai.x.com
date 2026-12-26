@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../../engine/src/topic-banks.mjs";
+import { MOTION_TARGETS } from "../../engine/src/film-motion.mjs";
 
 const DIR = fileURLToPath(new URL("../../engine/data/cinema/", import.meta.url));
 /** What a viewer reads in the corner: a reconstruction is never passed off as footage. */
@@ -19,6 +20,8 @@ export const cinemaLabel = (/** @type {any} */ c) => (c?.room ? ROOM_LABEL : c?.
 export const CINEMA_FROM = 3;
 /** The shortest time a reconstruction is on screen, seconds. */
 const LEAST = 4.5;
+/** The longest one stands: the film's own motion law (MOTION_TARGETS.maxShotSeconds). Film 752 held seven of them 7-8 s and one, the filling lake, was dull by the fifth. */
+const MOST = MOTION_TARGETS.maxShotSeconds;
 /** Where a place's clips live among the topic banks (worker/banks-api.mjs). */
 export const cinemaBank = (/** @type {string} */ place) => `cinema-${place}`;
 
@@ -62,17 +65,18 @@ export function cinemaMoments(place, manifest, captions, o) {
   for (const shot of place?.shots ?? []) {
     const clip = manifest?.clips?.[shot.id];
     if (!clip?.ok || !clip.file) continue;
+    /** @type {any} */
+    let first = null;
     for (const say of shot.say ?? []) {
       // Said in the first seconds and again later, it waits for the later time: film 741 lost its breaking of the dam to the opening line.
       const re = new RegExp(`\\b(?:${say.replace(/,\??/g, "").replace(/\[- \]/g, " ")})\\b`, "gi");
-      const hit = [...line.matchAll(re)].map((m) => ({ m, mark: marks.filter((x) => x.at <= m.index).pop() })).find((x) => x.mark && x.mark.start >= CINEMA_FROM);
-      if (!hit?.mark) continue;
-      const { m, mark } = hit;
-      moments.push({
-        at: mark.start, quote: m[0], source: "cinema", seconds: Math.min(8, Number(clip.seconds)),
-        graphic: graphicOf(shot, clip),
-      });
-      break;
+      const hits = [...line.matchAll(re)].map((m) => ({ quote: m[0], at: marks.filter((x) => x.at <= m.index).pop()?.start ?? -1 })).filter((x) => x.at >= CINEMA_FROM);
+      if (!hits.length) continue;
+      // A room whose first line is taken may stand on a later one (filmMoments); a place's shot belongs to its own line only.
+      if (first) { first.others.push(...hits); continue; }
+      first = { ...hits[0], source: "cinema", seconds: Math.min(MOST, Number(clip.seconds)), graphic: graphicOf(shot, clip), ...(place.rooms ? { others: hits.slice(1) } : {}) };
+      moments.push(first);
+      if (!place.rooms) break;
     }
   }
   // The event itself is the film's first picture, sharp and at once (film 741 opened on six blurred seconds of old tape). It still comes back on its own line.
@@ -112,7 +116,7 @@ const APART = 9;
 
 /**
  * Every 3D moment of a film: the place's own shots, and between them the rooms (a hearing, a report, the claims) whose line has no
- * picture anywhere. A room keeps to its own time (no microphone in 1889) and to films it belongs to, and never takes a place's line.
+ * picture anywhere. A room keeps to its own time (no microphone in 1889, no dial telephone in 2010) and to films it belongs to, and never takes a place's line.
  * @param {any} cinema what cinemaFor returned @param {any[]} captions
  */
 export function filmMoments(cinema, captions) {
@@ -121,10 +125,13 @@ export function filmMoments(cinema, captions) {
   if (!r) return own;
   const text = (captions ?? []).flatMap((c) => (c.words ?? []).map((/** @type {any} */ w) => w.text)).join(" ");
   const year = filmYear(text), about = plain(cinema.topic);
-  const fit = r.place.shots.filter((/** @type {any} */ s) => year !== null && year >= Number(s.from ?? 0) && (!s.about || new RegExp(`\\b(?:${s.about})\\b`).test(about)));
+  const fit = r.place.shots.filter((/** @type {any} */ s) => year !== null && year >= Number(s.from ?? 0) && year <= Number(s.until ?? 9999) && (!s.about || new RegExp(`\\b(?:${s.about})\\b`).test(about)));
   const all = [...own];
   for (const m of cinemaMoments({ ...r.place, shots: fit }, r.manifest, captions, { url: (f) => r.base + f })) {
-    if (m.seconds >= LEAST && all.every((o) => m.at >= o.at + o.seconds + APART || m.at + m.seconds + APART <= o.at)) all.push(m);
+    const { others = [], ...room } = m, clip = r.manifest.clips[room.graphic.data.cinema.shot];
+    const seconds = Math.min(MOST, Number(clip.seconds));
+    const spot = [{ at: room.at, quote: room.quote }, ...others].find((x) => all.every((o) => x.at >= o.at + o.seconds + APART || x.at + seconds + APART <= o.at));
+    if (spot && seconds >= LEAST) all.push({ ...room, ...spot, seconds });
   }
   return all.sort((a, b) => a.at - b.at);
 }
@@ -138,7 +145,7 @@ async function roomsReady(o) {
     if (!r.ok) return null;
     const manifest = await r.json();
     const n = Object.values(manifest?.clips ?? {}).filter((/** @type {any} */ c) => c.ok).length;
-    if (n) o.log?.(`3D rooms (hearing, report, claims, law, drawings): ${n} clip(s) ready.`);
+    if (n) o.log?.(`3D rooms: ${n} clip(s) ready.`);
     return n ? { place, manifest, base: bankFileUrl(cinemaBank(place.id), "", o.bank ?? DEFAULT_BANK_BASE_URL) } : null;
   } catch { return null; }
 }
