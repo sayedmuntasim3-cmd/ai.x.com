@@ -1,0 +1,21 @@
+# Actual St Francis authored label layout (21 flat mechanism scenes)
+
+Starting exact draft `5773b3288df0e0704271f28c7d3e511433aae0e4`. The previous corrected fluid and solid-motion rules stay intact. Previous contact revealed `Ten relief wells`: the caption "Ends left unwatched" covered the left "No wells" label. The current synthetic preset tests did not include these actual source drawings. Run a real browser audit against every existing flat mechanism scene in `docs/voices/v5/25-st-francis-dam-v5.visuals.json` with parts (21, no cinema/splits/sections/simulation), 0.25 s samples, visible text bounding boxes and 5% margins. At 1280x720 old 504 samples found 9 scenes: 68 pairwise overlap samples, 11 out-of-safe-area text samples. This is layout evidence, not an audience-rating or full film.
+
+Change only 11 existing label coordinates/anchors in 9 source scenes. Verified the entire parsed plan is deep-identical except those label x/y/anchor values: every quote, source, duration, geometry, label text, step, timing, authored motion and caption unchanged. No shared renderer/animation engine or other team's picture/voice edits. #611/#674/#733/#697 do not edit this source or layout test (checked at 12:30).
+
+| Actual scene | Before | Change |
+| --- | --- | --- |
+| Ten relief wells | 14 overlap samples with caption and footer | move both "No wells" labels beside their own arrows, still 10 wells |
+| Uplift | 7 footer overlaps | move "Pushes up" beside dam |
+| Nothing blocks seepage | 13 caption overlaps | move "No grout" near cutoff position |
+| Leaks at edges | 7 caption overlaps | move left/right "Leak" beside respective arrows |
+| A new leak | 13 caption overlaps | move "Muddy water" left of arrow |
+| West side softens | 7 caption overlaps | move "Softens" above caption |
+| Foundation drains | 2 safe-area violations | move "Water escapes" above arrow, anchor inward |
+| The commission's view | 7 caption overlaps | move "Far blocks" beside block |
+| Mulholland Dam later | 9 safe-area violations | move "Earth bank" leftward, anchor inward |
+
+After actual 504 browser time samples at each resolution (1280x720 and 640x360): zero overlaps and zero title-safe violations, 21/21 each. Before/after source-only layout regression added to existing `render/graphics/motion-kit-layout.test.mjs`, using the existing visible text check at both sizes. Full actual regression running. Relief scene candidate selection compared five positions on both sizes: original 22 overlaps over 37 samples at each resolution, selected label (27,74,end)/(133,74,start) 0/0, near arrows and larger 3.9 drawing units vs other passing 3.5 candidate, 640x360 and 1280x720 screenshot inspected. No new words or change of visual facts. The current source correction is not a full-film solution and not release-ready. Prior full-film 755 run still at picture selection with no artifacts, and CI for 5773b3288 pending; do not supersede queued CI unnecessarily.
+
+Final correction refined labels away from diagram strokes (same 11 placements). Exact final source deep comparison still only label coordinates/anchors; final browser audit again 21/21, 504/504 samples per size, 0 overlap/0 outside. Before audit SHA `6d94a26f522fb0293e968c45aba7d179e5d0d1f3f3d8650d884c384da0d225eb`, final after summary at both sizes SHA `551ab65257524b2b79d8d49c26ec5a97faebbb78959b0952ce6f55be2b929a74`; relief candidate report `280b939696a697ffe9a433c55d3cb115c74c94f2a0d1646d0fdfe0ae61c08fc6`. Exact final durable browser regression PASSED (1/1; 33.1 seconds), running the existing layout test against both source resolutions. Actual before/after contact screens inspected for all nine, final SHA `2b625dfa2d6530280a9c02c1e609523b5a633d9f752e4e8bbbfe69c74eb6f2db`, `429cd626c43495921fb4035e071aa4e1e8b373b5ec515c39ad58c4f1035a52c2`, `f594688e189174590620269291513a13511b9acbf95197510bf578f60103e7a9`; initial concurrent screenshot attempt timed out, sequential retry succeeded. This proves text-vs-text layout and title-safe margins only, not every graphic-vs-caption interaction, factual claims or premium cinematography. Engine job for previous exact draft CI 51909274094 now success; platform still executing tests. Hold advancing the branch until current CI resolves, to avoid repeated cancellation.
