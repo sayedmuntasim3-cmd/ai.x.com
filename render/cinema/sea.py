@@ -130,19 +130,21 @@ def floor_lights(power=1.0):
 
 def mile(sc, lib, shot):
     """The long look down: the rig floating, a mile of riser through darkening water, the preventer on the sea floor."""
-    w = D.Sea(); wave = D.surface()
+    w = D.Sea(fall=(0.030, 0.20, 0.34)); wave = D.surface()
     root, lamps = R.build()
     D.riser(); D.seabed(half=9000.0, far=30000.0, front=-3.0); D.bop(); floor_lights(1.5); D.strata()
     line = D.path("riser-line", [(0, -0.6, z) for z in np.linspace(R.DECK_LOW, D.BOP_TOP, 200)])
     swim = D.rov((8.5, -7, D.FLOOR_Z + 6), 0.6, 1500)
     specks = D.snow([((-60, -90, -1500), (60, 0, -10), 9000), ((-25, -60, D.FLOOR_Z), (25, 5, D.FLOOR_Z + 40), 2500), ((-22, -60, -1500), (60, 0, -10), 6000)], 0, 3, (0.02, 0.08))
     moon(2.0)
-    near = D.motes()
+    near = D.motes(n=1100, big=1.5)
     for x in (-60, 60): R.lamp("AREA", (x, -70, D.FLOOR_Z + 60), 60000, (0.75, 0.88, 1.0), 30.0, aim=(0, 0, D.FLOOR_Z))  # so the landing place reads from a mile off
     fog_all(5200, skip=("bed", "pay", "casing", "cement", "hole"), lift=1.0)
 
     for m in bpy.data.materials:
-        if m.name.startswith("surface"): D.melt(m, 0.0, 900.0)
+        if m.name.startswith("surface"):
+            D.melt(m, 0.0, 420.0)
+            b_ = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); b_.inputs["Emission Color"].default_value = (0.02, 0.15, 0.26, 1)
         if m.name.startswith("mud"): D.melt(m, 20.0, 420.0)
 
     def alive(t, f):
@@ -157,19 +159,19 @@ def well(sc, lib, shot):
     line = D.path("well-line", [(0, -0.2, z) for z in np.linspace(D.FLOOR_Z, D.RESERVOIR_Z + 3, 400)])
     specks = D.snow([((-25, -40, D.FLOOR_Z), (25, 0, D.FLOOR_Z + 30), 1500)], 0, 5)
     moon(4.2, (1.0, 0.93, 0.82), (0.8, 0.5, -0.45))
-    oil = [R.lamp("POINT", (x, -9, D.RESERVOIR_Z - 40), 9000, (1.0, 0.55, 0.12), 3.0) for x in (-22, 0, 22)]
+    oil = [R.lamp("POINT", (x, -9, D.RESERVOIR_Z - 40), 2500, (1.0, 0.55, 0.12), 3.0) for x in (-22, 0, 22)]
     fog_all(2500, skip=("bed", "pay", "casing", "cement", "hole"))
     drops = points("bubbles", 900, R.emit("oil-bubble", (1.0, 0.55, 0.08), 1.4))
     g = np.random.default_rng(2)
     start = np.stack([g.uniform(-14, 14, 900), g.uniform(-3, -0.2, 900), g.uniform(0, 1, 900)], -1)
-    size = (0.03 + 0.1 * g.random(900) ** 3).astype(np.float32)
+    size = (0.07 + 0.2 * g.random(900) ** 3).astype(np.float32)
 
     def alive(t, f):
         w.at(sc.camera.location.z); specks(t); line(sc.camera.location)
         u = (start[:, 2] + t * 0.16) % 1.0  # oil and gas working through the sand toward the hole
         pos = np.stack([start[:, 0] * (1 - u ** 1.5 * 0.93), start[:, 1], D.RESERVOIR_Z - 44 + 46 * u ** 2 + np.sin(u * 40 + start[:, 0]) * 0.5], -1)
         place(drops, pos, size * np.sin(np.pi * u).astype(np.float32))
-        for i, l in enumerate(oil): l.data.energy = 9000 * (1 + 0.15 * math.sin(t * 5 + i * 2))
+        for i, l in enumerate(oil): l.data.energy = 2500 * (1 + 0.15 * math.sin(t * 5 + i * 2))
     return alive
 
 

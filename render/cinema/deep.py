@@ -35,7 +35,9 @@ def fogged(mat, dist, lift=1.0):
 
 class Sea:
     """What is seen where nothing stands: night sky above the water line, water below. Set each frame by the lens's depth."""
-    def __init__(self):
+    def __init__(self, fall=None):
+        """fall = the water's colour at the top: then it is one smooth fall from that to black, over `self.to` metres."""
+        self.to = 1350.0 if fall else 700.0
         w = bpy.data.worlds.new("cut"); bpy.context.scene.world = w; w.use_nodes = True
         k = Nodes(w.node_tree)
         d = k.n("ShaderNodeSeparateXYZ", i={0: k.n("ShaderNodeTexCoord").outputs["Generated"]}).outputs[2]
@@ -45,12 +47,18 @@ class Sea:
         high = k.mix(deep, (0.010, 0.052, 0.095, 1), (0.0022, 0.009, 0.018, 1))
         low = k.mix(deep, (0.006, 0.032, 0.060, 1), (0.0010, 0.004, 0.008, 1))
         water = k.mix(k.step(d, -0.5, 0.45), low, high)
+        if fall:  # with shafts of light from the surface, which die as the lens goes down
+            ray = k.noise(k.vec("MULTIPLY", k.n("ShaderNodeTexCoord").outputs["Generated"], (22.0, 22.0, 1.6)), 1.0, 3, 0.6)
+            shaft = k.math("MULTIPLY", k.math("MULTIPLY", k.step(ray, 0.45, 0.72), k.step(d, -0.6, 0.1)), k.math("MAXIMUM", k.math("SUBTRACT", 1.0, k.math("MULTIPLY", deep, 1.7)), 0.0))
+            top = k.mix(deep, (*fall, 1), (0.0003, 0.0012, 0.0028, 1))
+            water = k.mix(k.step(d, -0.9, 0.9), k.mix(0.55, top, (0.0002, 0.0008, 0.002, 1)), top)
+            water = k.mix(k.math("MULTIPLY", shaft, 0.55), water, (0.08, 0.42, 0.60, 1))
         above = k.math("MULTIPLY", k.math("GREATER_THAN", d, 0.0), k.math("SUBTRACT", 1.0, u))
         k.n("ShaderNodeOutputWorld", i={"Surface": k.n("ShaderNodeBackground", i={"Color": k.mix(above, water, sky), "Strength": 1.0})})
 
     def at(self, z):
         self.under.outputs[0].default_value = float(np.clip((8.0 - z) / 16.0, 0, 1))
-        self.deep.outputs[0].default_value = float(np.clip(-z / 700.0, 0, 1))
+        self.deep.outputs[0].default_value = float(np.clip(-z / self.to, 0, 1) ** (0.6 if self.to > 1000 else 1.0))
 
 
 def surface(cut=-55.0, far=40000.0):
@@ -141,6 +149,12 @@ def seabed(half=900.0, far=2500.0, seed=4, front=-7.0):
     me.from_pydata(np.stack([X, Y, Z], -1).reshape(-1, 3).tolist(), [], q.tolist()); me.materials.append(mud)
     me.polygons.foreach_set("use_smooth", np.ones(len(q), bool))
     bpy.context.scene.collection.objects.link(bpy.data.objects.new("seabed", me))
+    # the broken edge of the cut leans back to the rock behind it, so no black slot opens between the two
+    ap = bpy.data.meshes.new("apron")
+    av = np.concatenate([np.stack([X[0], Y[0], Z[0]], -1), np.stack([X[0], np.full(nx, 0.02), np.full(nx, FLOOR_Z - 7.0)], -1)])
+    ap.from_pydata(av.tolist(), [], [(i, nx + i, nx + i + 1, i + 1) for i in range(nx - 1)])
+    ap.materials.append(rock("mud-edge", (0.14, 0.115, 0.085), (0.21, 0.175, 0.13), 0.95, 0.9, 0.9))
+    bpy.context.scene.collection.objects.link(bpy.data.objects.new("apron", ap))
     return X, Y, Z
 
 
@@ -273,20 +287,22 @@ def rov(at, turn=0.0, lamp_power=900.0, aim=(0, 0, FLOOR_Z + 6)):
 
 
 def pay_sand():
-    """The sand that holds the oil: clumps of grey-brown grain, the oil glowing only in the gaps between them."""
+    """Porous sandstone, drawn large: dark grey-brown grains packed tight, and oil shining only in some of the gaps."""
     mat = bpy.data.materials.new("pay"); mat.use_nodes = True
     k = Nodes(mat.node_tree); P = k.n("ShaderNodeNewGeometry").outputs["Position"]
-    Q = k.vec("MULTIPLY", P, (1.0, 1.0, 1.8))
-    warp = k.vec("ADD", Q, k.n("ShaderNodeCombineXYZ", i={i: k.math("MULTIPLY", k.noise(k.vec("ADD", Q, (37.0 * i, 0, 0)), 0.07, 4, 0.6), 14.0) for i in range(3)}).outputs[0])
-    def gap(scale, wide):
-        v = k.n("ShaderNodeTexVoronoi", i={"Vector": warp, "Scale": scale}); v.feature = "DISTANCE_TO_EDGE"
-        return k.math("SUBTRACT", 1.0, k.step(v.outputs["Distance"], 0.0, wide))
-    wet = k.math("MINIMUM", k.math("ADD", gap(0.075, 0.16), k.math("MULTIPLY", gap(0.3, 0.12), 0.6)), 1.0)
-    wet = k.math("MULTIPLY", wet, k.step(k.noise(P, 0.02, 4, 0.6), 0.3, 0.62))
-    grain = k.mix(k.step(k.noise(P, 0.45, 8, 0.7), 0.4, 0.62), (0.085, 0.060, 0.040, 1), (0.26, 0.19, 0.11, 1))
-    b = k.n("ShaderNodeBsdfPrincipled", i={"Base Color": k.mix(wet, grain, (0.20, 0.07, 0.004, 1)), "Roughness": 0.6, "Specular IOR Level": 0.3,
-            "Emission Color": (1.0, 0.36, 0.02, 1), "Emission Strength": k.math("MULTIPLY", k.math("POWER", wet, 2.5), 0.55),
-            "Normal": k.n("ShaderNodeBump", i={"Strength": 1.0, "Distance": 3.0, "Height": k.math("SUBTRACT", k.noise(P, 0.3, 6, 0.6), wet)}).outputs[0]})
+    Q = k.vec("ADD", P, k.n("ShaderNodeCombineXYZ", i={a: k.math("MULTIPLY", k.noise(k.vec("ADD", P, (37.0 * a, 0, 0)), 0.3, 3, 0.5), 2.2) for a in range(3)}).outputs[0])
+    def cells(feature):
+        v = k.n("ShaderNodeTexVoronoi", i={"Vector": Q, "Scale": 0.42}); v.feature = feature
+        return v
+    edge = cells("DISTANCE_TO_EDGE").outputs["Distance"]
+    tint = k.n("ShaderNodeSeparateXYZ", i={0: cells("F1").outputs["Color"]}).outputs[0]
+    gap = k.math("SUBTRACT", 1.0, k.step(edge, 0.02, 0.11))
+    grain = k.mix(tint, (0.075, 0.063, 0.052, 1), (0.24, 0.195, 0.145, 1))
+    grain = k.mix(k.step(k.noise(P, 2.2, 6, 0.7), 0.45, 0.7), grain, (0.045, 0.038, 0.032, 1))
+    wet = k.math("MULTIPLY", gap, k.step(k.noise(P, 0.11, 3, 0.55), 0.5, 0.62))  # the oil is in patches
+    b = k.n("ShaderNodeBsdfPrincipled", i={"Base Color": k.mix(wet, k.mix(gap, grain, (0.012, 0.010, 0.008, 1)), (0.30, 0.10, 0.005, 1)), "Roughness": k.math("SUBTRACT", 0.85, k.math("MULTIPLY", wet, 0.6)),
+            "Specular IOR Level": 0.35, "Emission Color": (1.0, 0.40, 0.02, 1), "Emission Strength": k.math("MULTIPLY", wet, 0.75),
+            "Normal": k.n("ShaderNodeBump", i={"Strength": 1.0, "Distance": 2.5, "Height": k.math("ADD", k.math("POWER", k.math("MINIMUM", k.math("MULTIPLY", edge, 2.6), 1.0), 0.45), k.math("MULTIPLY", k.noise(P, 1.4, 6, 0.65), 0.25))}).outputs[0]})
     k.n("ShaderNodeOutputMaterial", i={"Surface": b})
     return mat
 
@@ -304,14 +320,14 @@ def melt(mat, y0, dist):
     k.link(k.n("ShaderNodeMixShader", i={0: f, 1: shader, 2: clear.outputs[0]}), out.inputs["Surface"])
 
 
-def motes(n=2600, box=(90.0, 70.0, 70.0), ahead=60.0, seed=9):
+def motes(n=2600, box=(90.0, 70.0, 70.0), ahead=60.0, seed=9, big=1.0):
     """Marine snow that is always round the lens: it streams past as the lens falls, so a fall reads as a fall."""
     from scene import points, place
     g = np.random.default_rng(seed)
     box = np.array(box, np.float32)
     p = g.random((n, 3)).astype(np.float32) * box
-    o = points("motes", n, R.emit("speck-near", (0.35, 0.5, 0.6), 0.5))
-    size = (0.0004 + 0.0012 * g.random(n) ** 3).astype(np.float32)  # as a share of its distance: specks stay specks
+    o = points("motes", n, R.emit("speck-near", (0.35, 0.5, 0.6), 0.5 * big))
+    size = (big * (0.0004 + 0.0012 * g.random(n) ** 3)).astype(np.float32)  # as a share of its distance: specks stay specks
 
     def at(cam, t):
         c = np.array(cam.location, np.float32)
