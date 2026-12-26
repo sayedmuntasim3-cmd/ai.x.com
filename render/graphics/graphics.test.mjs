@@ -23,7 +23,7 @@ test("brand: one easing family, monotone from 0 to 1", () => {
   assert.ok(Math.abs(ease("inOut", 0.5) - 0.5) < 0.02, "in-out is symmetric");
 });
 
-import { TEMPLATES, accentWord } from "./templates.mjs";
+import { TEMPLATES, accentWord, kineticPairTiming } from "./templates.mjs";
 import { graphicFor } from "./from-shot.mjs";
 import { counterParts } from "../render-film.mjs";
 import { SAMPLES } from "./samples.mjs";
@@ -47,6 +47,38 @@ test("templates: text is escaped and never invented", () => {
   const doc = TEMPLATES.document.html({ text: "Only these words." }, F);
   assert.doesNotMatch(doc, /class="mast"/, "no made-up masthead when none is given");
   assert.equal(accentWord("The river that built an empire"), "empire");
+});
+
+test("short paired measurements group the source words and reserve readable dwell", () => {
+  const text="about 40 and 60 gallons a minute";
+  const T=62/30; // actual old Teton rate card's corrected timing replay
+  const timing=kineticPairTiming(text,T);
+  assert.equal(timing.split,2);
+  assert.ok(T-timing.fade-timing.secondEnd>1,"whole phrase has at least one settled second");
+  assert.equal(kineticPairTiming("about 40 gallons a minute",T),null);
+  assert.equal(kineticPairTiming(text,4),null);
+  assert.equal(kineticPairTiming("about 1 million and 2 million dollars",T).split,3);
+  const html=TEMPLATES.kinetic.html({text},{...F,seconds:T});
+  assert.match(html,/const pair=\{"split":2,/);
+  assert.ok(html.includes("gallons")&&html.includes("minute"));
+});
+
+test("kinetic paired measurement seek runs its actual HTML frame script deterministically",async()=>{
+  const {runInNewContext}=await import("node:vm");
+  const text="about 40 and 60 gallons a minute", T=62/30;
+  const words=text.split(" ").map(()=>({firstChild:{style:{}}}));
+  const line={style:{}},glow={style:{}},window={};
+  const html=TEMPLATES.kinetic.html({text},{...F,seconds:T});
+  const src=/<script>([\s\S]*?)<\/script>/.exec(html)[1];
+  const document={getElementById:()=>null,querySelector:s=>s===".line"?line:s===".glow"?glow:null,querySelectorAll:s=>s===".w"?words:[]};
+  runInNewContext(src,{document,window});
+  const frame=i=>{window.__seek(i/30);return JSON.stringify({line:line.style,words:words.map(x=>x.firstChild.style)})};
+  let settled=0;
+  for(let i=0;i<62;i++){frame(i);if(line.style.opacity==="1"&&words.every(x=>x.firstChild.style.filter==="blur(0px)"))settled++}
+  assert.ok(settled>=30,`settled frames: ${settled}`);
+  const a=frame(35);frame(2);assert.equal(frame(35),a,"rewind must reproduce the same state");
+  frame(10);assert.equal(words[0].firstChild.style.opacity,"1");assert.equal(words[2].firstChild.style.opacity,"0");
+  frame(30);assert.ok(words.every(x=>x.firstChild.style.opacity==="1"));
 });
 
 test("from-shot: the existing FX fields choose the template, everything else falls back", () => {

@@ -2,6 +2,7 @@
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
 import { wordsOnly } from "./card-laws.mjs";
+import { isQualitativeComparison } from "./graphics/gauge-reading.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
 import { MOTION_TARGETS } from "../engine/src/film-motion.mjs";
@@ -191,7 +192,7 @@ export function applyVisualPlan(video, plan, o = {}) {
     const piece = (/** @type {any} */ v, /** @type {number} */ a, /** @type {number} */ b) => ({ ...v, start: a, end: b, frames: frame(b) - frame(a), ...(v.type === "clip" && !v.still ? { sourceIn: (Number(v.sourceIn) || 0) + (a - v.start) * (Number(v.speed) || 1) } : {}), punchIns: [], shakes: [] });
     // Opt-in only: old plans retain their existing clock. If the action is
     // not genuinely heard inside this slot, leave the original picture alone.
-    const actionAt = m.actionQuote === undefined ? undefined : template === "mechanism" && !cinemaIn(m) ? authoredActionAt(words, m.actionQuote, from, to) : null;
+    const actionAt = m.actionQuote === undefined ? undefined : (template === "mechanism" || template === "gauges" && isQualitativeComparison(m.graphic?.data)) && !cinemaIn(m) ? authoredActionAt(words, m.actionQuote, from, to) : null;
     if (actionAt === null) { skip("action not uniquely heard in placed slot"); continue; }
     const graphic = planGraphic(m);
     const graphicData={...graphic.data};

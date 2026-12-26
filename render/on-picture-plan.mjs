@@ -7,6 +7,8 @@
 //  4. At most MAX_NUMBER_CARDS full-screen number cards, those with the strongest stake; the rest are set on a picture.
 // The old card types stay in the code; they are only no longer chosen. A card with no picture to give its place to is kept.
 import { graphicFor } from "./graphics/from-shot.mjs";
+import { isReading, isQualitativeComparison } from "./graphics/gauge-reading.mjs";
+export { isReading };
 import { offItsLine } from "../engine/src/after-event.mjs";
 import { isVideoUrl, quotedComment } from "../engine/src/split-shots.mjs";
 import { showsPeople } from "../engine/src/named-people.mjs";
@@ -18,9 +20,6 @@ export const LABEL_GAP = 60;
 /** Two cards are "in a row" when no other card stands between them and no more than this many seconds part them. */
 const IN_A_ROW = 15;
 
-const UNIT = /%|°|\$|£|€|\b(?:percent|psi|bar|pascals?|mph|miles?(?: an hour| per hour)?|km\/h|kph|knots|feet|foot|ft|inch(?:es)?|met(?:er|re)s?|km|gallons?|barrels?|litres?|liters?|acre-?feet|cubic (?:feet|yards|met(?:er|re)s)|cfs|tons?|tonnes?|pounds?|kg|degrees?|volts?|rpm|hz|decibels?|seconds?|minutes?|hours?|days?)\b/i;
-/** A dial reading: a figure, and a unit on the figure or on the dial's own name. @param {{ text?: unknown, label?: unknown }} it */
-export const isReading = (it) => /\d/.test(String(it?.text ?? "")) && UNIT.test(`${it?.text ?? ""} ${it?.label ?? ""}`);
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SCALE = { thousand: 1e3, million: 1e6, billion: 1e9 };
@@ -52,7 +51,16 @@ export function cardFigure(g) {
   if (!m) return null;
   const scale = SCALE[/** @type {keyof typeof SCALE} */ (String(m[2] ?? "").toLowerCase())] ?? 1;
   // A date or a clock time is its whole text; any other figure is its value, whatever card draws it.
-  const key = g.template === "calpage" || g.template === "clockface" ? number : String(Number(m[1].replace(/,/g, "")) * scale);
+  let key = g.template === "calpage" || g.template === "clockface" ? number : String(Number(m[1].replace(/,/g, "")) * scale);
+  // The source crew can preserve an approximate pair in one kinetic card.
+  // A card about two values is not a duplicate of its first value alone.
+  if (g.template === "kinetic" && /^about\s/i.test(number)) {
+    const second = /^and\s+(\d[\d,]*(?:\.\d+)?)\s*(thousand|million|billion)?\b/i.exec(note.trim());
+    if (second) {
+      const secondScale = SCALE[/** @type {keyof typeof SCALE} */ (String(second[2] ?? "").toLowerCase())] ?? 1;
+      key += "&" + String(Number(second[1].replace(/,/g, "")) * secondScale);
+    }
+  }
   return { number: number.trim(), note: note.trim(), key };
 }
 
@@ -221,6 +229,9 @@ export function putOnPictures(video, o) {
   for (let i = 0; i < video.length; i += 1) {
     const g = at(i);
     if (g?.template === "gauges") {
+      // An authored physical contrast is not an office slide. Keep the explanation;
+      // a nearby unrelated photograph cannot demonstrate the two mechanisms.
+      if (isQualitativeComparison(g.data)) continue;
       const real = (g.data.items ?? []).filter(isReading);
       if (real.length) { if (real.length < g.data.items.length) { video[i].graphic = { ...video[i].graphic, template: "gauges", data: { ...g.data, items: real } }; out.dials += 1; } continue; }
       out.dials += 1;

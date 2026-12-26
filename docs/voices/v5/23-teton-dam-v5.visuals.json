@@ -71,8 +71,8 @@
        "w": 1.0,
        "label": {
         "text": "1,700 ft base",
-        "x": 44,
-        "y": 80,
+        "x": 80,
+        "y": 74,
         "anchor": "middle"
        }
       },
@@ -84,9 +84,9 @@
        "w": 0.6,
        "label": {
         "text": "305 ft",
-        "x": 146,
+        "x": 145,
         "y": 22,
-        "anchor": "middle"
+        "anchor": "end"
        }
       }
      ],
@@ -97,7 +97,7 @@
   {
    "quote": "The plan called for rows of holes",
    "source": "S3",
-   "seconds": 6,
+   "seconds": 8,
    "graphic": {
     "template": "mechanism",
     "data": {
@@ -400,7 +400,8 @@
      ],
      "flows": []
     }
-   }
+   },
+   "actionQuote": "then a row upstream"
   },
   {
    "quote": "So they dug deep slots into both walls",
@@ -591,17 +592,16 @@
    }
   },
   {
-   "quote": "On June third, two small springs appeared",
+   "quote": "about six hundred and nine hundred feet downstream",
    "source": "S1",
-   "seconds": 6,
+   "seconds": 4.25,
    "graphic": {
     "template": "mechanism",
     "data": {
      "title": "Springs appear",
      "steps": [
-      "On the right",
       "Below the dam",
-      "Water is clear"
+      "Approximate distances"
      ],
      "parts": [
       {
@@ -680,7 +680,7 @@
        "x2": 126,
        "y2": 40,
        "tone": "paper",
-       "step": 2,
+       "step": 1,
        "w": 1.0,
        "label": {
         "text": "Downstream",
@@ -718,7 +718,7 @@
        "label": {
         "text": "Right wall",
         "x": 20,
-        "y": 13,
+        "y": 36,
         "anchor": "middle"
        }
       },
@@ -732,7 +732,7 @@
        "label": {
         "text": "Left wall",
         "x": 140,
-        "y": 13,
+        "y": 36,
         "anchor": "middle"
        }
       },
@@ -754,8 +754,8 @@
        "fill": 0.7,
        "label": {
         "text": "15 ft above river",
-        "x": 48,
-        "y": 82,
+        "x": 50,
+        "y": 48,
         "anchor": "middle"
        }
       },
@@ -809,7 +809,7 @@
        "label": {
         "text": "Right wall",
         "x": 20,
-        "y": 13,
+        "y": 36,
         "anchor": "middle"
        }
       },
@@ -823,7 +823,7 @@
        "label": {
         "text": "Left wall",
         "x": 140,
-        "y": 13,
+        "y": 36,
         "anchor": "middle"
        }
       },
@@ -901,7 +901,7 @@
        "label": {
         "text": "Right wall",
         "x": 20,
-        "y": 13,
+        "y": 36,
         "anchor": "middle"
        }
       },
@@ -915,7 +915,7 @@
        "label": {
         "text": "Left wall",
         "x": 140,
-        "y": 13,
+        "y": 36,
         "anchor": "middle"
        }
       },
@@ -1521,7 +1521,8 @@
      ],
      "flows": []
     }
-   }
+   },
+   "actionQuote": "center row the one"
   },
   {
    "quote": "A well-designed earth dam protects its core",
@@ -1951,22 +1952,22 @@
     "template": "gauges",
     "data": {
      "title": "Water through the rock",
+     "comparison": "rock-flow",
      "items": [
       {
        "label": "Tight parts",
-       "value": 0.12,
        "text": "A little",
        "tone": "cyan"
       },
       {
        "label": "Cracked parts",
-       "value": 0.88,
        "text": "Large volumes",
        "tone": "red"
       }
      ]
     }
-   }
+   },
+   "actionQuote": "Other parts the Bureau's own tests showed"
   },
   {
    "quote": "It also had a weakness. Loess washes away",
@@ -1976,22 +1977,22 @@
     "template": "gauges",
     "data": {
      "title": "Loess, the core soil",
+     "comparison": "soil-erosion",
      "items": [
       {
        "label": "Holding water",
-       "value": 0.88,
        "text": "Very good",
        "tone": "cyan"
       },
       {
        "label": "Against flowing water",
-       "value": 0.08,
        "text": "Very poor",
        "tone": "red"
       }
      ]
     }
-   }
+   },
+   "actionQuote": "If water ever starts to flow through it"
   },
   {
    "quote": "Here was a material that stops water well",

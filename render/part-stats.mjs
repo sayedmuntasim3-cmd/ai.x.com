@@ -88,8 +88,12 @@ export function mergePartStats(stats, warnings, parts, read = readFileSync) {
       continue;
     }
     if (Number.isFinite(Number(report?.stats?.sparesUsed))) stats.sparesUsed ??= 0;
+    // A cinematic clip is counted lazily by the part. The fresh join does
+    // not start with this counter, so the existing-key loop used to lose it.
+    const cinematic = report?.stats?.cinemaShots;
+    if (typeof cinematic === "number" && Number.isSafeInteger(cinematic) && cinematic >= 0) stats.cinemaShots = (stats.cinemaShots ?? 0) + cinematic;
     for (const key of Object.keys(stats)) {
-      if (NOT_MERGED.has(key) || READINGS.includes(key)) continue;
+      if (key === "cinemaShots" || NOT_MERGED.has(key) || READINGS.includes(key)) continue;
       const counted = Number(report?.stats?.[key]);
       if (Number.isFinite(counted)) stats[key] += counted;
     }

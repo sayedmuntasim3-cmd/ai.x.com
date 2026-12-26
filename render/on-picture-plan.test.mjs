@@ -94,3 +94,23 @@ test("a drawn size keeps its place among the five", () => {
   putOnPictures(video, { hold });
   assert.equal(video.at(-1).type, "card");
 });
+
+test("a bound or rounded quantity survives the real kinetic-to-picture label", () => {
+  for (const [text, number, note, key] of [
+    ["more than 88 miles", "more than 88", "miles", "88"],
+    ["about 400 million dollars", "about 400 million", "dollars", "400000000"],
+    ["more than 1 million hours", "more than 1 million", "hours", "1000000"],
+    ["about 40 and 60 gallons a minute", "about 40", "and 60 gallons a minute", "40&60"],
+  ]) assert.deepEqual(cardFigure({ template: "kinetic", data: { text } }), { number, note, key });
+});
+
+
+test("paired approximate callouts are distinct from their first number", () => {
+  const f = text => cardFigure({ template: "kinetic", data: { text } });
+  assert.equal(f("about 1 million and 2 million dollars").key,"1000000&2000000");
+  assert.notEqual(f("about 40 and 60 gallons a minute").key,f("about 40 gallons a minute").key);
+  const video=[photo("p",0),card("a",5,"kinetic",{text:"about 40 gallons a minute"}),card("b",10,"kinetic",{text:"about 40 and 60 gallons a minute"}),photo("q",15)];
+  assert.deepEqual(putOnPictures(video,{hold}).repeats,[]);
+  const duplicate=[photo("p",0),card("a",5,"kinetic",{text:"about 40 and 60 gallons a minute"}),card("b",10,"kinetic",{text:"about 40 and 60 gallons a minute"}),photo("q",15)];
+  assert.deepEqual(putOnPictures(duplicate,{hold}).repeats,["b"]);
+});

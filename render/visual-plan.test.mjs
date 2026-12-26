@@ -409,3 +409,29 @@ test("the short Gulf Coast overview lets the viewer read the regional label befo
   assert.deepEqual([m.graphic.data.fly,m.graphic.data.span,m.graphic.data.lat,m.graphic.data.lon],["none",13,29.6,-88.8]);
   assert.equal(m.graphic.data.context,"Oil came ashore");
 });
+
+// Film 755's original intro cue fell inside the title, and the 60,900-ft
+// auto-counter then occupied the actual distances. Use the same authored
+// drawing inside the distance sentence, preserving the title and rate.
+test("Teton spring diagram shows the two heard distances without taking the title or flow-rate card",()=>{
+  const plan=JSON.parse(readFileSync(new URL("23-teton-dam-v5.visuals.json",dir),"utf8"));
+  const m=plan.moments.find(x=>x.graphic?.data?.title==="Springs appear");
+  assert.equal(m.quote,"about six hundred and nine hundred feet downstream");
+  const video=[
+    [608.56,609.2,"clip","lead"],[609.2,611.813,"card","title"],[611.813,612.915,"clip","canyon"],[612.915,617.27,"card","distance"],[617.27,620.64,"card","rate"],[620.64,624.01,"clip","next"]
+  ].map(([a,b,type,id])=>({id,type,start:Number(a),end:Number(b),frames:Math.round(Number(b)*30)-Math.round(Number(a)*30),shotType:id==="title"?"title":"kinetic-type",counter:id==="distance"||id==="rate",text:id==="distance"?"900 feet":id==="rate"?"60 gallons a minute":String(id),url:type==="clip"?"fixture:"+id:null}));
+  const words=[["about",613.49],["six",613.73],["hundred",613.93],["and",614.33],["nine",614.69],["hundred",614.921],["feet",615.29],["downstream",615.67],["of",616.19],["the",616.53],["dam.",616.67],["They",617.61],["were",617.75],["running",617.87],["at",618.11],["about",618.41],["forty",618.67],["and",619.13],["sixty",619.41],["gallons",619.81],["a",620.09],["minute.",620.35]].map(([text,start])=>({text:String(text),start:Number(start),end:Number(start)+.1,timing:["six","nine","hundred"].includes(String(text))?"placed":"heard"}));
+  const result=applyVisualPlan(video,{moments:[m]},{captions:[{words}],fps:30});
+  assert.equal(result.placed.length,1);
+  const card=result.video.find(v=>v.visualPlan);
+  assert.deepEqual([card.start,card.end,card.frames],[612.915,617.27,131]);
+  // The word file marks both number groups as placed, not individually heard.
+  // Do not claim a frame-specific action cue or weaken the existing guard.
+  assert.equal(card.graphic.data.actionAt,undefined);
+  assert.equal(authoredActionAt(words,"six hundred and nine hundred",612.915,617.27),null);
+  assert.deepEqual(card.graphic.data.parts.filter(p=>/^(600|900) ft$/.test(p.label?.text??"")).map(p=>p.label.text),["600 ft","900 ft"]);
+  assert.equal(card.graphic.data.steps[1],"Approximate distances");
+  assert.equal(result.video.find(v=>v.id==="title").end,611.813);
+  assert.equal(result.video.find(v=>v.id==="rate").text,"60 gallons a minute");
+  assert.equal(result.video.reduce((n,v)=>n+v.frames,0),video.reduce((n,v)=>n+v.frames,0));
+});

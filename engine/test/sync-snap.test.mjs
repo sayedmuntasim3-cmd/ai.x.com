@@ -141,3 +141,35 @@ test("landNumbers: a second graphic for a number that was just shown on its word
   assert.deepEqual(video.map((v) => v.id), ["a", "n1", "b"]);
   solid(video, frames, end);
 });
+
+test("landNumbers: adjacent paired approximations cannot fold into the first value alone", () => {
+  const number = (text) => ({ type: "card", counter: true, text });
+  const pair = number("about 40 and 60 gallons a minute");
+  const one = number("40 gallons a minute");
+  for (const [first, second, said] of [[one, pair, 4.1], [pair, one, 5.1], [pair, one, 4.1], [one, pair, 5.1]]) {
+    const video = lay([["before", 4], ["first", 1, first], ["second", 2, second], ["after", 4]]);
+    const r = landNumbers(video, [{ text: "forty", start: said, end: said + 0.3 }]);
+    assert.deepEqual(r.folded, []);
+    assert.deepEqual(video.map((v) => v.id), ["before", "first", "second", "after"]);
+    solid(video, 330, 11);
+  }
+});
+
+test("landNumbers: identical paired graphics still fold, distinct second values or units do not", () => {
+  const number = (text) => ({ type: "card", counter: true, text });
+  for (const [second, expected] of [["about 40 and 60 gallons a minute", ["second"]], ["about 40 and 70 gallons a minute", []], ["about 40 and 60 feet", []]]) {
+    const video = lay([["before", 4], ["first", 1, number("about 40 and 60 gallons a minute")], ["second", 2, number(second)], ["after", 4]]);
+    const r = landNumbers(video, [{ text: "forty", start: 4.1, end: 4.4 }]);
+    assert.deepEqual(r.folded.map((x) => x.id), expected);
+    solid(video, 330, 11);
+  }
+});
+
+test("landNumbers: identical early paired graphic can fold into its on-word duplicate", () => {
+  const number = { type: "card", counter: true, text: "about 40 and 60 gallons a minute" };
+  const video = lay([["before", 4], ["first", 1, number], ["second", 2, number], ["after", 4]]);
+  const r = landNumbers(video, [{ text: "forty", start: 5.1, end: 5.4 }]);
+  assert.deepEqual(r.folded.map((x) => x.id), ["first"]);
+  assert.deepEqual(video.map((v) => v.id), ["before", "second", "after"]);
+  solid(video, 330, 11);
+});

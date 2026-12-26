@@ -17,7 +17,7 @@ import { searchAnchor } from "./search-anchor.mjs";
 
 /** @typedef {{ sc: string, start: number, end: number, narration: string, words?: { text: string, start: number, end: number }[] }} CrewScene */
 /** @typedef {{ type: "callout" | "geomap" | "datachart" | "mechanism", text?: string, lat?: number, lon?: number, label?: string, title?: string, bars?: { label: string, value: number }[] }} CrewGraphic */
-/** @typedef {{ kind: "person" | "org" | "place" | "date" | "number" | "object" | "mechanism", name: string, queries: string[], at?: number, value?: number, unit?: string, lat?: number, lon?: number, graphic?: CrewGraphic, by?: "code" | "brain" }} Seeable */
+/** @typedef {{ kind: "person" | "org" | "place" | "date" | "number" | "object" | "mechanism", name: string, queries: string[], at?: number, value?: number, unit?: string, qualifier?: string, pairText?: string, pairAt?: number, lat?: number, lon?: number, graphic?: CrewGraphic, by?: "code" | "brain" }} Seeable */
 /** @typedef {{ sc: string, seeables: Seeable[] }} SceneSeeables */
 
 const MAX_PER_SCENE = 8;
@@ -95,17 +95,72 @@ export function spokenValue(ws) {
   return Number.isFinite(value) ? { value: Math.round(value * 1000) / 1000, year: false } : null;
 }
 
+/** Return the complete unit heard, including an explicit rate denominator, not a volume
+ * masquerading as a flow rate. Never infer a denominator not in the voice.
+ * @param {ReturnType<typeof tokensOf>} t @param {number} j
+ */
+function heardUnit(t, j) {
+  if (t[j - 1]?.brk || !t[j] || !UNITS.test(t[j].w)) return "";
+  const unit = t[j].w;
+  if (!t[j].brk && /^(?:a|an|per)$/.test(t[j + 1]?.w ?? "") && !t[j + 1]?.brk && /^(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)$/.test(t[j + 2]?.w ?? "")) {
+    return `${unit} ${t[j + 1].w} ${t[j + 2].w}`;
+  }
+  return unit;
+}
+
+/** Repeating the same explicit place value after "and" means separate quantities,
+ * not one number: "six hundred and nine hundred" is 600, 900, not 60,900.
+ * A smaller place value or plain remainder still belongs to the first number
+ * ("two thousand and three hundred", "a hundred and fifty").
+ * @param {string[]} run @param {ReturnType<typeof tokensOf>} t @param {number} k
+ */
+function repeatedScaleAfterAnd(run, t, k) {
+  const scale = run[run.length - 1];
+  if (!SCALES.has(scale)) return false;
+  for (let j = k + 1; j < t.length && isNumWord(t[j].w); j += 1) {
+    if (SCALES.has(t[j].w)) return t[j].w === scale;
+    if (t[j].brk) break;
+  }
+  return false;
+}
+
+/** The literal bound or approximation immediately preceding a number.
+ * "More than 88 miles" must never become an exact 88 on screen.
+ * @param {ReturnType<typeof tokensOf>} t @param {number} i
+ */
+function quantityQualifier(t, i) {
+  for (const count of [3, 2, 1]) {
+    const before = t.slice(Math.max(0, i - count), i);
+    if (before.length !== count || before.some(w => w.brk)) continue;
+    const phrase = before.map(w => w.w).join(" ");
+    if (/^(?:more than|less than|fewer than|at least|at most|about|around|roughly|approximately|nearly|almost|over|under|(?:no|not) (?:more than|less than|fewer than|over|under))$/.test(phrase)) return phrase;
+  }
+  return "";
+}
+
+/** @param {string} q */
+function qualifierKind(q) {
+  if (/^(?:about|around|roughly|approximately)$/.test(q)) return "approx";
+  if (/^(?:more than|over)$/.test(q)) return "greater";
+  if (/^(?:less than|fewer than|under)$/.test(q)) return "less";
+  if (/^(?:nearly|almost)$/.test(q)) return "near-below";
+  if (/^(?:no|not) (?:more than|over)$/.test(q)) return "at most";
+  if (/^(?:no|not) (?:less than|fewer than|under)$/.test(q)) return "at least";
+  return q;
+}
+
 /**
  * Every number and date the scene says, spoken or in digits.
  * @param {CrewScene} s
- * @returns {{ kind: "number" | "date", name: string, value: number, unit: string, at: number }[]}
+ * @returns {{ kind: "number" | "date", name: string, value: number, unit: string, at: number, qualifier?: string, pairText?: string, pairAt?: number }[]}
  */
 export function spokenNumbers(s) {
   const t = tokensOf(s);
-  /** @type {{ kind: "number" | "date", name: string, value: number, unit: string, at: number, from: number }[]} */
+  /** @type {{ kind: "number" | "date", name: string, value: number, unit: string, at: number, from: number, qualifier?: string, pairText?: string, pairAt?: number }[]} */
   const out = [];
   for (let i = 0; i < t.length; i += 1) {
     const w = t[i].w;
+    const qualifier = quantityQualifier(t, i);
     const dig = /^\$?(\d[\d,]*(?:\.\d+)?)(%|st|nd|rd|th)?$/.exec(w);
     if (dig) {
       if (dig[2] && dig[2] !== "%") continue;
@@ -114,9 +169,9 @@ export function spokenNumbers(s) {
       let j = i + 1;
       const scale = t[j] && SCALES.has(t[j].w) && !t[i].brk ? t[j].w : "";
       if (scale) { value *= SCALES.get(scale) ?? 1; j += 1; }
-      const unitTok = !t[j - 1].brk && t[j] && UNITS.test(t[j].w) ? t[j].w : "";
+      const unitTok = heardUnit(t, j);
       const isYear = !dig[2] && !scale && /^\d{4}$/.test(dig[1]) && value >= 1800 && value <= 2099;
-      out.push({ kind: isYear ? "date" : "number", name: isYear ? String(value) : `${dig[1]}${scale ? ` ${scale}` : ""}${dig[2] === "%" ? "%" : ""}`, value, unit: dig[2] === "%" ? "percent" : unitTok, at: t[i].at, from: i });
+      out.push({ kind: isYear ? "date" : "number", name: isYear ? String(value) : `${dig[1]}${scale ? ` ${scale}` : ""}${dig[2] === "%" ? "%" : ""}`, value, unit: dig[2] === "%" ? "percent" : unitTok, at: t[i].at, from: i, ...(!isYear && qualifier ? { qualifier } : {}) });
       i = j - 1;
       continue;
     }
@@ -129,18 +184,53 @@ export function spokenNumbers(s) {
     while (k < t.length) {
       const x = t[k].w;
       if (isNumWord(x)) run.push(x);
-      else if (x === "and" && run.length && /hundred|thousand|million/.test(run[run.length - 1]) && t[k + 1] && isNumWord(t[k + 1].w)) { /* "a hundred and twenty" */ }
+      else if (x === "and" && run.length && /hundred|thousand|million/.test(run[run.length - 1]) && t[k + 1] && isNumWord(t[k + 1].w)) {
+        if (repeatedScaleAfterAnd(run, t, k)) break;
+        /* "a hundred and twenty" */
+      }
       else if (x === "point" && run.length && t[k + 1] && ONES.has(t[k + 1].w)) run.push(x);
       else if (run.includes("point") && ONES.has(x)) run.push(x);
       else break;
       k += 1;
       if (t[k - 1].brk) break;
     }
-    const v = spokenValue(run);
-    if (!v || (v.value < 2 && !run.includes("point"))) { i = Math.max(i, k - 1); continue; }
-    const unitTok = !t[k - 1].brk && t[k] && UNITS.test(t[k].w) ? t[k].w : "";
-    out.push({ kind: v.year ? "date" : "number", name: String(v.value), value: v.value, unit: unitTok, at: t[j].at, from: i });
+    let v = spokenValue(run);
+    // A spoken half belongs to the preceding whole before any following scale:
+    // "thirty-nine and a half million dollars" is 39.5 million, not 1 million.
+    // Require the literal uninterrupted phrase and a following measurement unit.
+    let half = false;
+    if (v && !v.year && !run.includes("point") && !/^(?:thousand|million|billion)$/.test(run.at(-1) ?? "") &&
+        !t[k - 1]?.brk && t.slice(k, k + 3).map(x => x.w).join(" ") === "and a half" &&
+        !t.slice(k, k + 3).some(x => x.brk)) {
+      let end = k + 3;
+      const scale = /^(?:thousand|million|billion)$/.test(t[end]?.w ?? "") ? SCALES.get(t[end].w) ?? 1 : 1;
+      if (scale > 1) end += 1;
+      if (heardUnit(t, end)) {
+        v = { value: (v.value + 0.5) * scale, year: false };
+        k = end;
+        half = true;
+      }
+    }
+    if (!v || (v.value < 2 && !half && !run.includes("point"))) { i = Math.max(i, k - 1); continue; }
+    const unitTok = heardUnit(t, k);
+    out.push({ kind: v.year ? "date" : "number", name: String(v.value), value: v.value, unit: unitTok, at: t[j].at, from: i, ...(!v.year && qualifier ? { qualifier } : {}) });
     i = k - 1;
+  }
+  // A spoken approximate pair can share its trailing unit: "about forty
+  // and sixty gallons a minute" is two approximate flow rates, not an
+  // unlabelled 40 followed by an exact 60. Only carry the explicit
+  // approximation through an adjacent, uninterrupted numeric conjunction.
+  for (let j = 1; j < out.length; j += 1) {
+    const a = out[j - 1], b = out[j];
+    const between = t.slice(a.from, b.from);
+    if (a.kind !== "number" || b.kind !== "number" || a.unit || !b.unit || b.qualifier ||
+        qualifierKind(a.qualifier ?? "") !== "approx" || between.at(-1)?.w !== "and" ||
+        between.some(x => x.brk || !isNumWord(x.w) && !/^\$?\d[\d,.]*$/.test(x.w) && !/^(?:a|an|and|point)$/.test(x.w))) continue;
+    a.unit = b.unit;
+    b.qualifier = a.qualifier;
+    // Only one graphic is allowed per scene: keep both observations in it.
+    a.pairText = b.pairText = `${a.qualifier} ${shown(a.value)} and ${shown(b.value)} ${b.unit}`;
+    a.pairAt = b.pairAt = b.at;
   }
   // Full dates: "April 20th, 2010", "June fifth, nineteen seventy-six".
   /** @type {typeof out} */
@@ -293,7 +383,7 @@ export function extractSeeables(scenes, o = {}) {
     }
     for (const n of nums) {
       if (n.kind === "date") put({ kind: "date", name: n.name, queries: [], at: n.at, value: n.value });
-      else if (n.value >= 2 && (n.unit || n.value >= 10)) put({ kind: "number", name: `${n.value >= 1000 ? shown(n.value) : n.name}${n.unit ? ` ${n.unit}` : ""}`, queries: [], at: n.at, value: n.value, unit: n.unit });
+      else if (n.value >= 2 && (n.unit || n.value >= 10)) put({ kind: "number", name: `${n.value >= 1000 ? shown(n.value) : n.name}${n.unit ? ` ${n.unit}` : ""}`, queries: [], at: n.at, value: n.value, unit: n.unit, ...(n.qualifier ? { qualifier: n.qualifier } : {}), ...(n.pairText ? { pairText: n.pairText, pairAt: n.pairAt } : {}) });
     }
     const list = [...found.values()].map((x) => ({ ...x, queries: queriesFor(x, subject, year) }));
     // A seeable another longer one of its kind contains ("Horizon" in "Deepwater Horizon") is not listed twice.
@@ -311,7 +401,7 @@ export function extractSeeables(scenes, o = {}) {
 function codeGraphic(s) {
   if ((s.kind === "place" || s.kind === "object") && Number.isFinite(s.lat) && Number.isFinite(s.lon)) return { type: "geomap", lat: /** @type {number} */ (s.lat), lon: /** @type {number} */ (s.lon), label: s.name };
   if (s.kind === "mechanism") return { type: "mechanism", text: s.name };
-  if (s.kind === "number" && s.unit) return { type: "callout", text: s.name };
+  if (s.kind === "number" && s.unit) return { type: "callout", text: s.pairText ?? [s.qualifier, s.name].filter(Boolean).join(" ") };
   return null;
 }
 
@@ -335,6 +425,24 @@ export function validGraphic(g, scene, said) {
   if (type === "callout" || type === "mechanism") {
     const t = String(g.text ?? "").trim().slice(0, 60);
     if (!t || digitsOf(t).some((v) => !inScene(v))) return null;
+    if (type === "callout") {
+      // A model may shorten a code callout, but it cannot turn a measured
+      // rate into a quantity. Compare literal units, allowing "a" / "per" /
+      // slash notation for a spoken denominator.
+      const normalRate = (/** @type {string} */ u) => u.toLowerCase().replace(/\s*\/\s*|\s+(?:a|an|per)\s+/g, " per ").replace(/\b(seconds|minutes|hours|days|weeks|months|years)\b/g, (w) => w.slice(0,-1));
+      const spoken = spokenNumbers(scene);
+      // Match expanded quantities (400 million = 400000000). Only require a
+      // qualifier when every mention of this value in the voice has one.
+      for (const n of spokenNumbers({ sc: scene.sc, start: 0, end: 0, narration: t })) {
+        const same = spoken.filter(x => x.kind === "number" && x.value === n.value);
+        if (n.kind === "number" && same.length && same.every(x => x.qualifier) &&
+            !same.some(x => qualifierKind(x.qualifier ?? "") === qualifierKind(n.qualifier ?? ""))) return null;
+      }
+      for (const v of digitsOf(t)) {
+        const measured = spoken.filter((n) => n.kind === "number" && n.value === v && n.unit);
+        if (measured.length && measured.every((n) => /\s(?:a|an|per)\s/.test(n.unit)) && !measured.some((n) => normalRate(t).includes(normalRate(n.unit)))) return null;
+      }
+    }
     if (type === "mechanism" && !text.includes(t.toLowerCase())) return null;
     return { type, text: t };
   }
@@ -441,7 +549,7 @@ export async function researchCrew(o) {
   }
   // Code graphics for what the brain gave none, and the order the picture search wants.
   for (const sc of byId.values()) {
-    for (const x of sc.seeables) if (!x.graphic) { const g = codeGraphic(x); if (g) x.graphic = g; }
+    for (const x of sc.seeables) if (!x.graphic || x.pairText) { const g = codeGraphic(x); if (g) x.graphic = g; }
     sc.seeables.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
   }
   return { scenes: base, brainUsed: calls > 0, calls, dropped, stopped };
@@ -529,7 +637,7 @@ export function applyCrewGraphics(plan, crew, designedTypes = ["title", "kinetic
     const mine = shots.filter((s) => s.scene === sc.sc);
     const pics = mine.filter((s) => !designedTypes.includes(s.type));
     if (mine.length - pics.length > 0 || pics.length < 2 || pics.some((s) => s.scripted)) continue;
-    const at = g.at;
+    const at = g.pairAt ?? g.at;
     const target = (Number.isFinite(at) ? pics.find((s) => /** @type {number} */ (at) >= s.start && /** @type {number} */ (at) < s.end) : null) ?? pics[Math.floor(pics.length / 2)];
     const d = graphicShotText(g.graphic);
     const index = mine.indexOf(target) + 1;

@@ -86,11 +86,20 @@ export function landNumbers(video, wordsIn, o = {}) {
   let kept = 0;
   if (!words.length || !Array.isArray(video)) return { moved, kept, rippled, folded };
   const r3 = (/** @type {number} */ x) => Math.round(x * 1000) / 1000;
-  const shown = (/** @type {any} */ v) => {
+  const shownText = (/** @type {any} */ v) => {
     const g = v?.graphic;
-    if (g && !Array.isArray(g) && (g.template === "callout" || g.template === "counter")) return numberOf(String(g.data?.value ?? g.data?.text ?? ""));
-    return isNumberCard(v) ? numberOf(String(v.text ?? v.counter?.text ?? v.subject ?? "")) : null;
+    if (g && !Array.isArray(g) && (g.template === "callout" || g.template === "counter")) return String(g.data?.value ?? g.data?.text ?? "");
+    return isNumberCard(v) ? String(v.text ?? v.counter?.text ?? v.subject ?? "") : "";
   };
+  const shown = (/** @type {any} */ v) => numberOf(shownText(v));
+  // Source-backed paired approximations are one graphic with two quantities. Keep
+  // the first value for timing, but require the entire pair (including its unit)
+  // to agree before folding; a nearby single figure is not that same graphic.
+  const pair = (/** @type {any} */ v) => {
+    const text = shownText(v).toLowerCase().trim().replace(/\s+/g, " ");
+    return /^about \d[\d,.]*(?: (?:thousand|million|billion))? and \d[\d,.]*(?: |$)/.test(text) ? text : null;
+  };
+  const sameNumber = (/** @type {any} */ a, /** @type {any} */ b) => shown(a) === shown(b) && pair(a) === pair(b);
   for (let i = 1; i < video.length; i += 1) {
     const cur = video[i], prev = video[i - 1];
     const value = shown(cur);
@@ -102,7 +111,7 @@ export function landNumbers(video, wordsIn, o = {}) {
     if (Math.abs(Number(prev.end) - start) > 0.05) continue; // not adjacent: leave it
     // The shot before already says this number on its word: two graphics for one figure, the late one goes and the first holds
     // (Teton film 592, 22 Dec: "10 years" on its word, then a second "10 years" 0.9 s late).
-    if (said < start && shown(prev) === value && Math.abs(Number(prev.start) - said) <= SYNC.withinSeconds && framesOf(prev) + framesOf(cur) <= 6 * fps) {
+    if (said < start && sameNumber(prev, cur) && Math.abs(Number(prev.start) - said) <= SYNC.withinSeconds && framesOf(prev) + framesOf(cur) <= 6 * fps) {
       resize(prev, framesOf(prev) + framesOf(cur)); prev.end = cur.end;
       folded.push({ id: String(cur.id ?? i), from: r3(start), to: Number(prev.start) });
       video.splice(i, 1); i -= 1;
@@ -119,7 +128,7 @@ export function landNumbers(video, wordsIn, o = {}) {
       if (k <= 0) continue;
       const next = video[i + 1];
       // The next shot already says this number on its word: two graphics for one figure, the early one goes and the shot before holds.
-      if (next && shown(next) === value && Math.abs(Number(next.start) - said) <= SYNC.withinSeconds && Math.abs(Number(next.start) - end) <= 0.05) {
+      if (next && sameNumber(next, cur) && Math.abs(Number(next.start) - said) <= SYNC.withinSeconds && Math.abs(Number(next.start) - end) <= 0.05) {
         resize(prev, pf + cf); prev.end = next.start;
         folded.push({ id: String(cur.id ?? i), from: r3(start), to: Number(next.start) });
         video.splice(i, 1); i -= 1;

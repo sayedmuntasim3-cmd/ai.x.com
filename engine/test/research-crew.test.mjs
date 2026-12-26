@@ -139,3 +139,112 @@ test("one picture shot of a scene may become a kit graphic, never the only pictu
   assert.match(crewLine({ scenes: crew }, 2, out.graphics), /^research crew: 1 seeables, 2 shots got exact queries, 1 graphics$/);
   assert.ok(sc.narration.length);
 });
+
+// Film 755, actual SC0075/76 voice clock and source words (Dec 26): the
+// rendered first quantity was 60,900 ft, although the two distances were 600
+// and 900 ft. A flow's time denominator also vanished from its next card.
+test("actual Teton coordinated distances never become 60,900 feet", async () => {
+  const words = [
+    ["about",613.49],["six",613.73],["hundred",613.93],["and",614.33],["nine",614.69],
+    ["hundred",614.921],["feet",615.29],["downstream",615.67],["of",616.19],["the",616.53],["dam.",616.67],
+  ].map(([text,start])=>({text:String(text),start:Number(start),end:Number(start)+.1}));
+  const sc = {...scene("SC0075",words.map(w=>w.text).join(" "),612.915),words};
+  const nums=spokenNumbers(sc);
+  assert.deepEqual(nums.map(n=>[n.value,n.unit,n.at]),[[600,"feet",613.73],[900,"feet",614.69]]);
+  assert.equal(validGraphic({type:"callout",text:"60,900 feet"},sc,new Set(nums.map(n=>n.value))),null);
+  const generated=await researchCrew({scenes:[sc],topic:"Teton Dam"});
+  assert.deepEqual(generated.scenes[0].seeables.filter(x=>x.graphic?.type==="callout").map(x=>x.graphic.text),["about 600 and 900 feet","about 600 and 900 feet"]);
+  for(const [text,values] of [
+    ["a hundred and fifty feet",[150]],["two thousand and three hundred feet",[2300]],
+    ["one hundred and twenty-five feet",[125]],["one hundred and two hundred feet",[100,200]],
+    ["three thousand and four thousand feet",[3000,4000]],
+  ]) assert.deepEqual(spokenNumbers(scene("SC1",text)).map(n=>n.value),values);
+});
+
+test("the rendered unit preserves the spoken flow-rate denominator", async ()=>{
+  const words=[["about",618.41],["forty",618.67],["and",619.13],["sixty",619.41],["gallons",619.81],["a",620.09],["minute.",620.35]].map(([text,start])=>({text:String(text),start:Number(start),end:Number(start)+.1}));
+  const sc={...scene("SC0076",words.map(w=>w.text).join(" "),617.27),words};
+  assert.deepEqual(spokenNumbers(sc).map(n=>[n.value,n.unit]),[[40,"gallons a minute"],[60,"gallons a minute"]]);
+  const result=await researchCrew({scenes:[sc],topic:"Teton Dam"});
+  assert.deepEqual(result.scenes[0].seeables.filter(x=>x.graphic?.type==="callout").map(x=>x.graphic.text),["about 40 and 60 gallons a minute","about 40 and 60 gallons a minute"]);
+  // A scene may only gain one callout. Keep both source observations and
+  // target the slot containing the second spoken value.
+  const shots=[{id:"first",scene:sc.sc,type:"still",start:617.27,end:619.3},{id:"second",scene:sc.sc,type:"still",start:619.3,end:620.65}];
+  const md="SC0076 | SHOTS: (1) 0:10:17-0:10:19 R2 still image (2) 0:10:19-0:10:21 R2 still image | TYPE: still; still";
+  const plan=applyCrewGraphics({markdown:md,shots},result.scenes);
+  assert.deepEqual(plan.ids,["second"]);
+  assert.equal(plan.shots[1].subject,"about 40 and 60 gallons a minute");
+  assert.match(plan.markdown,/about 40 and 60 gallons a minute/);
+  assert.equal(validGraphic({type:"callout",text:"60 gallons"},sc,new Set([40,60])),null);
+  assert.ok(validGraphic({type:"callout",text:"about 60 gallons per minute"},sc,new Set([40,60])));
+  assert.ok(validGraphic({type:"callout",text:"about 60 gallons/minute"},sc,new Set([40,60])));
+  assert.equal(validGraphic({type:"callout",text:"60 gallons per minute"},sc,new Set([40,60])),null);
+  assert.equal(validGraphic({type:"callout",text:"about 40 gallons"},sc,new Set([40,60])),null);
+  assert.ok(validGraphic({type:"callout",text:"about 40 and 60 gallons a minute"},sc,new Set([40,60])));
+  assert.equal(spokenNumbers(scene("SC3","The pump moved 60 gallons per minute."))[0].unit,"gallons per minute");
+  assert.equal(spokenNumbers(scene("SC4","It held 60 gallons. A minute later it failed."))[0].unit,"gallons");
+});
+
+test("shared approximate units never cross a sentence, a different unit, or an explicit qualifier",()=>{
+  for (const text of [
+    "About forty. And sixty gallons a minute.",
+    "About forty people and sixty gallons a minute.",
+    "About forty and exactly sixty gallons a minute.",
+  ]) {
+    const ns=spokenNumbers(scene("SC1",text));
+    assert.equal(ns[0].qualifier,"about");
+    assert.equal(ns[1].qualifier,undefined);
+    assert.equal(ns[1].unit,"gallons a minute");
+  }
+  assert.deepEqual(spokenNumbers(scene("SC1","About 40 and 60 gallons per minute.")).map(n=>[n.value,n.unit,n.qualifier]),
+    [[40,"gallons per minute","about"],[60,"gallons per minute","about"]]);
+});
+
+// The real film755 closing cards (SC0194/SC0195) turned lower bounds and
+// rounded reported totals into bare exact numbers. Keep their source wording.
+test("Teton closing callouts keep spoken bounds and approximation",async()=>{
+  const rows=[
+    ["SC0194","By the following spring, crews had repaired more than eighty-eight miles of canals and ditches.","more than 88 miles",88,"more than","88 miles","less than 88 miles"],
+    ["SC0195","The official count of damage was about four hundred million dollars. Some estimates ran as high as two billion.","about 400 million dollars",400000000,"about","400 million dollars","at least 400 million dollars"],
+    ["SC0190","Church members gave more than a million hours of volunteer work.","more than 1 million hours",1000000,"more than","1 million hours","about 1 million hours"],
+  ];
+  for(const [id,narration,expected,value,qualifier,bare,wrong] of rows){
+    const sc=scene(String(id),String(narration));
+    const nums=spokenNumbers(sc);
+    assert.equal(nums.find(n=>n.value===value).qualifier,qualifier);
+    const crew=await researchCrew({scenes:[sc],topic:"Teton Dam"});
+    assert.ok(crew.scenes[0].seeables.some(s=>s.graphic?.text===expected));
+    const said=new Set(nums.map(n=>n.value)); if(Number(value)>=1e6)said.add(Number(value)/1e6);
+    assert.equal(validGraphic({type:"callout",text:bare},sc,said),null);
+    assert.equal(validGraphic({type:"callout",text:wrong},sc,said),null);
+    assert.ok(validGraphic({type:"callout",text:expected},sc,said));
+  }
+  assert.equal(spokenNumbers(scene("x","There were over 88 miles."))[0].qualifier,"over");
+  assert.equal(spokenNumbers(scene("x","It was about. 88 miles followed."))[0].qualifier,undefined);
+  assert.equal(spokenNumbers(scene("x","The canal measured 88 miles."))[0].qualifier,undefined);
+  assert.ok(validGraphic({type:"callout",text:"over 88 miles"},scene("x","more than eighty-eight miles"),new Set([88])));
+  assert.ok(validGraphic({type:"callout",text:"roughly 400 million dollars"},scene("x","about four hundred million dollars"),new Set([400,400000000])));
+  const upper=scene("x","The reading was no more than 88 feet.");
+  assert.equal(spokenNumbers(upper)[0].qualifier,"no more than");
+  assert.ok(validGraphic({type:"callout",text:"at most 88 feet"},upper,new Set([88])));
+  assert.equal(validGraphic({type:"callout",text:"more than 88 feet"},upper,new Set([88])),null);
+  const lower=scene("x","The reading was not less than 88 feet.");
+  assert.equal(spokenNumbers(lower)[0].qualifier,"not less than");
+  assert.ok(validGraphic({type:"callout",text:"at least 88 feet"},lower,new Set([88])));
+  assert.equal(validGraphic({type:"callout",text:"less than 88 feet"},lower,new Set([88])),null);
+
+});
+
+test("spoken half quantities preserve the whole measurement (Teton SC0015 contract)",async()=>{
+ const sc=scene("SC0015","The main contract went to the Morrison-Knudsen Company, for about thirty-nine and a half million dollars. Clearing started in February of nineteen seventy-two.");
+ assert.deepEqual(spokenNumbers(sc).map(n=>[n.value,n.unit,n.qualifier]),[[39500000,"dollars","about"],[1972,"",undefined]]);
+ const crew=await researchCrew({scenes:[sc],topic:"Teton Dam"});
+ assert.ok(crew.scenes[0].seeables.some(n=>n.graphic?.text==="about 39.5 million dollars"));
+ assert.ok(!crew.scenes[0].seeables.some(n=>n.graphic?.text==="1 million dollars"));
+ assert.equal(validGraphic({type:"callout",text:"1 million dollars"},sc,new Set([39500000,39.5,1972])),null);
+ assert.ok(validGraphic({type:"callout",text:"about 39.5 million dollars"},sc,new Set([39500000,39.5,1972])));
+ assert.deepEqual(spokenNumbers(scene("x","It moved one and a half feet. It weighed two and a half thousand pounds.")).map(n=>[n.value,n.unit]),[[1.5,"feet"],[2500,"pounds"]]);
+ // Do not make a half quantity across an interruption or sentence.
+ assert.ok(!spokenNumbers(scene("x","Thirty-nine, and a half million dollars was added.")).some(n=>n.value===39500000));
+ assert.ok(!spokenNumbers(scene("x","Thirty-nine and a half. Million dollars were counted.")).some(n=>n.value===39500000));
+});

@@ -460,13 +460,17 @@ test("actual St Francis plans: a falling reservoir or pressure must not move the
   for (const title of ["The level drops", "Foundation drains"]) {
     const d = source.moments.find((m) => m.graphic?.data?.title === title).graphic.data;
     const m = normMechanism(d), result = groundLook(m);
-    assert.ok(result.waves.length, "keep the authored water surface");
+    if (title === "The level drops") {
+      assert.equal(result.waves.length, 0, "morphing reservoir has no stale static wave");
+      assert.equal(m.parts[1].to?.step, 1);
+      assert.equal(result.streams.length, 0);
+    } else assert.ok(result.waves.length, "keep the authored water surface");
     assert.equal(result.from, -1, title);
     assert.ok(result.moves.every((x) => x === null), title);
     if (title === "Foundation drains") assert.ok(result.streams.length, "keep the authored drainage flow");
   }
   const base = source.moments.find((m) => m.graphic?.data?.title === "The level drops").graphic.data;
-  const physical = normMechanism({ ...base, steps: ["Evening gauge", "Dam collapses", "Water goes where?"] });
+  const physical = normMechanism({ ...base, parts: base.parts.map((p, i) => i === 1 ? {kind:"rect", x:8,y:32,width:62,height:38,tone:"cyan",step:0,fill:.22,label:p.label} : p), steps: ["Evening gauge", "Dam collapses", "Water goes where?"] });
   const g = groundLook(physical);
   assert.equal(g.from, 1, "a later ambiguous phrase cannot override the named physical action");
   assert.ok(g.moves.some(Boolean), "a named collapse still moves a solid body");
@@ -491,4 +495,31 @@ test("actual authored diagrams: cyan tools, dimensions, cement and levels are no
   assert.equal(drain.waves.length, 1);
   assert.deepEqual(check("25-st-francis-dam", "Where the mud began").streams, [2, 4], "authored water arrow and flow remain");
   assert.equal(check("23-teton-dam", "Springs appear").waves.length, 1, "markers do not acquire tiny fake water surfaces");
+});
+
+
+// The authored water level actually drops, without moving the dam geometry.
+test("browser: authored St Francis reservoir morph descends on every frame and the dam stays fixed", {skip: !loadPlaywright()}, async () => {
+  const source = JSON.parse(readFileSync(new URL("../../docs/voices/v5/25-st-francis-dam-v5.visuals.json", import.meta.url), "utf8"));
+  const m = source.moments.find(m=>m.graphic?.data?.title==="The level drops");
+  const browser=await loadPlaywright().chromium.launch();
+  try {
+    const page=await browser.newPage({viewport:{width:1280,height:720}});
+    const errors=[];page.on("pageerror",e=>errors.push(String(e)));
+    await page.setContent(MOTION_TEMPLATES.mechanism.html(m.graphic.data,{width:1280,height:720,fps:30,seconds:m.seconds}));
+    const result=await page.evaluate(()=>{
+      const p=document.querySelector(".p[data-d1]"), dam=[...document.querySelectorAll(".p")].find(e=>e.getAttribute("d")==="M70,24 L78,24 L108,70 L70,70 Z");
+      if(!p||!dam)throw Error("the real source geometry is missing");
+      const states=[];
+      for(let f=0;f<180;f++){window.__seek(f/30);states.push({water:p.getAttribute("d"),dam:dam.getAttribute("d"),transform:dam.getAttribute("transform")});}
+      window.__seek(0);
+      return {states,rewind:p.getAttribute("d"),title:globalThis.eval("D.title"),moves:document.querySelectorAll(".gl-go").length};
+    });
+    assert.equal(result.title,"The level drops");assert.deepEqual(errors,[]);assert.equal(result.moves,0);
+    const vals=result.states.map(x=>x.water.match(/-?\d*\.?\d+/g).map(Number));
+    assert.equal(vals[0][1],32);assert.equal(vals.at(-1)[1],44);
+    assert.ok(vals.every((v,i)=>v[0]===8&&v[2]===70&&v[3]===v[1]&&v[4]===70&&v[5]===70&&v[6]===8&&v[7]===70&&(i===0||v[1]>=vals[i-1][1])));
+    assert.ok(result.states.every(x=>x.dam===result.states[0].dam&&x.transform===result.states[0].transform));
+    assert.equal(result.rewind,result.states[0].water);
+  } finally {await browser.close()}
 });

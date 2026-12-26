@@ -9,6 +9,7 @@
 // Only motion-kit.mjs imports this file (it registers the templates); import them from there.
 import { ONPICTURE } from "./on-picture.mjs";
 import { esc } from "./templates.mjs";
+import { isReading, isQualitativeComparison } from "./gauge-reading.mjs";
 import { CHROME_CSS, TONE, cap4, chrome, kitPage } from "./motion-kit.mjs";
 
 /** @typedef {import("./motion-kit.mjs").Frame} Frame */
@@ -29,11 +30,64 @@ const draw = (f, alpha, data, svg, seek) => kitPage({ frame: f, alpha, data, gro
   body: chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${svg}</svg>`) });
 const title = (/** @type {unknown} */ s) => s ? `<text class="t" x="80" y="19" text-anchor="middle">${esc(cap4(s))}</text>` : "";
 
+// The old planner calls comparisons "gauges". The renderer must never turn
+// qualitative adjectives into an instrument reading merely because an archive
+// picture was unavailable. These are equal-area comparisons, never a scale.
+// The two physical modes are source-authored, fixed illustrative geometry, not
+// a second mechanism engine nor a relabelled arbitrary mechanism specification.
+/** @param {any} d @param {Frame} f @param {boolean} alpha */
+function qualitativeGauge(d, f, alpha) {
+  const items = list(d.items, 1, 3, "qualitative comparison");
+  const physical = isQualitativeComparison(d);
+  if (d.comparison && !physical) throw new Error("gauges: malformed qualitative comparison");
+  const cyan = TONE.cyan, soil = TONE.orange, pale = TONE.paper, edge = TONE.steel;
+  const footer = '<text class="n" x="80" y="81" text-anchor="middle">Illustrative comparison, not measured</text>';
+  if (!physical) {
+    // Equal sized rows are intentionally NOT bars. No arbitrary numeric value
+    // can affect their size, motion or placement.
+    const rows = items.map((it,i) => {
+      const y = 30 + i*16;
+      return `<g class="qual-row" data-i="${i}" opacity="0"><rect x="14" y="${y-7}" width="132" height="12" rx="2" fill="#142940" stroke="${edge}" stroke-width=".4"/><rect x="14" y="${y-7}" width="1.6" height="12" fill="${tone(it.tone,TONE.orange)}"/><text x="19" y="${y+1}">${esc(cap4(it.label))}</text><text class="v" x="141" y="${y+1}" text-anchor="end" style="fill:${tone(it.tone,TONE.orange)}">${esc(cap4(it.text))}</text></g>`;
+    }).join("");
+    return draw(f,alpha,{},`${title(d.title)}${rows}${footer}`,`$$('.qual-row').forEach(e=>{const i=+e.dataset.i,a=.35+i*.85;e.style.opacity=String(seg(t,a,a+.5));});`);
+  }
+  const labels = items.map((it,i) => {
+    const x = i ? 120 : 40;
+    return `<text x="${x}" y="29" text-anchor="middle">${esc(cap4(it.label))}</text><text class="v" data-i="${i}" x="${x}" y="72" text-anchor="middle" style="fill:${tone(it.tone,TONE.orange)}">${esc(cap4(it.text))}</text>`;
+  }).join("");
+  const frame = `<rect x="8" y="34" width="64" height="30" rx="1.4" fill="#16293c" stroke="${edge}" stroke-width=".75"/><rect x="88" y="34" width="64" height="30" rx="1.4" fill="#16293c" stroke="${edge}" stroke-width=".75"/><path d="M80 34V64" stroke="${edge}" stroke-width=".35" opacity=".55"/>`;
+  /** @param {string} path @param {number} width @param {number} step */
+  const water = (path,width,step) => `<path class="qual-water" data-step="${step}" d="${path}" fill="none" stroke="${cyan}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 1.8" opacity="0"/>`;
+  /** @param {string} path @param {number} width */
+  const rock = (path,width) => `<path d="${path}" fill="none" stroke="${pale}" stroke-width="${width}" stroke-linejoin="round" opacity=".7"/>`;
+  let scene;
+  if (d.comparison === "rock-flow") {
+    const tight="M8 48L20 45 33 50 45 46 58 51 72 48", upper="M88 43L101 45 112 39 124 46 139 41 152 44", lower="M88 56L102 51 113 59 126 53 138 58 152 52";
+    scene=`${rock(tight,.45)}${rock(upper,1.1)}${rock(lower,1.1)}${rock("M112 39L116 48 113 59 121 64",.8)}${water(tight,.6,0)}${water(upper,1.6,1)}${water(lower,1.6,1)}`;
+  } else {
+    const waterBlock=(/** @type {number} */ x)=>`<rect x="${x}" y="49" width="21" height="15" fill="${cyan}" fill-opacity=".25" stroke="${cyan}" stroke-width=".55"/>`;
+    const grains=[0,1,2].map(i=>`<circle class="qual-grain" data-i="${i}" cx="139" cy="${48+i}" r="${.60+i*.08}" fill="${soil}" opacity="0"/>`).join("");
+    scene=`${waterBlock(10)}<path d="M31 36H65V64H31Z" fill="${soil}" fill-opacity=".65" stroke="${soil}" stroke-width=".65"/>${waterBlock(90)}<path id="qual-top" d="M111 36H145V48H111Z" fill="${soil}" fill-opacity=".65" stroke="${soil}" stroke-width=".65"/><path id="qual-bottom" d="M111 48H145V64H111Z" fill="${soil}" fill-opacity=".65" stroke="${soil}" stroke-width=".65"/>${water("M90 49H111C123 49 136 52 152 52",1.4,1)}${grains}`;
+  }
+  const cue = Number.isFinite(d.actionAt) ? d.actionAt : Math.max(.8, f.seconds*.52);
+  return draw(f,alpha,{cue,mode:d.comparison},`${title(d.title)}${frame}${scene}${labels}${footer}`,`
+const a=Math.max(.65,Math.min(T-.85,D.cue)), p=ease('inOut',seg(t,a,a+Math.min(1.1,T-a-.12)));
+$$('.qual-water').forEach(e=>{const s=+e.dataset.step,start=s?a:.5;e.style.opacity=String(seg(t,start,start+.2));e.style.strokeDashoffset=String(-Math.max(0,t-start)*(s?12:6));});
+$$('.v').forEach(e=>{const s=+e.dataset.i,start=s?a:.65;e.style.opacity=String(seg(t,start,start+.35));});
+if(D.mode==='soil-erosion'){
+ $('#qual-top').setAttribute('d','M111 36H145V'+(48-7*p)+'L111 48Z');
+ $('#qual-bottom').setAttribute('d','M111 '+(48+5*p)+'L145 '+(48+10*p)+'V64H111Z');
+ $$('.qual-grain').forEach(e=>{const i=+e.dataset.i,u=((Math.max(0,t-a)*.8+i*.27)%1);e.setAttribute('cx',String(138+13*u));e.setAttribute('cy',String(50+5*u+i*.35));e.style.opacity=String(p*(1-u));});
+}`);
+}
+
 const GAUGES = {
   seconds: 6,
-  /** `value` is where the needle stands, 0 to 1 of the dial. @param {{ title?: string, items: { label: string, value: number, text: string, tone?: Tone }[] }} d @param {Frame} f */
+  /** `value` is where the needle stands, 0 to 1 of the dial. @param {{ title?: string, items: { label: string, value?: number, text: string, tone?: Tone }[], comparison?: string, actionAt?: number }} d @param {Frame} f */
   html(d, f, alpha = false) {
-    const items = list(d.items, 1, 3, "gauges"), n = items.length, r = 15.5, cy = 41;
+    const items = list(d.items, 1, 3, "gauges");
+    if (d.comparison || !items.some(isReading)) return qualitativeGauge(d,f,alpha);
+    const n = items.length, r = 15.5, cy = 41;
     const arc = (/** @type {number} */ cx, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ q) => { const p = (/** @type {number} */ g) => `${f2(cx + Math.sin(g) * q)} ${f2(cy - Math.cos(g) * q)}`; return `M${p(a)}A${q} ${q} 0 ${b - a > Math.PI ? 1 : 0} 1 ${p(b)}`; };
     const A = -2.2, B = 2.2;
     const dials = items.map((/** @type {any} */ it, /** @type {number} */ i) => {

@@ -199,13 +199,11 @@ jobs:
         run: bash .github/scripts/install.sh ffmpeg fonts-dejavu-core tesseract-ocr
       # The depth camera (render/depth/depth.py): a still photo becomes a real 2.5D move. It needs numpy and
       # onnxruntime; without them every photo keeps the flat still move, which is what the owner's films showed.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Install the depth camera (Python)
-        run: |
-          python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
-            || python3 -m pip install -q --user numpy pillow onnxruntime \
-            || echo "::warning::The depth camera is off on this part (numpy or onnxruntime could not be installed); photos keep the still move."
-          # Stage 3: the platform's own upscaler (render/sharpen) writes its network with the onnx package; without it stills keep their pixels.
-          python3 -m pip install -q --break-system-packages onnx || python3 -m pip install -q --user onnx || echo "::warning::The upscaler is off (onnx could not be installed); stills keep their own pixels."
+        run: bash .github/scripts/render-python.sh
       # The clip window picker (render/clip-probe.mjs) scores a clip's frames against the shot's own words with OpenCLIP
       # (free, on this CPU). Without it every clip keeps the timeline's in-point, and the log says so once.
       - name: Keep the clip picker's model between runs
@@ -217,8 +215,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: |
-          python3 -m pip install -q --break-system-packages torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu \
-            && python3 -m pip install -q --break-system-packages open_clip_torch==2.29.0 pillow numpy \
+          python3 -m pip install -q torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cpu \
+            && python3 -m pip install -q open_clip_torch==2.29.0 pillow numpy \
             || echo "::warning::OpenCLIP could not be installed: clips keep their timeline in-points."
       # The designed graphics (M4) are drawn by a real browser; without it every card falls back to plain
       # ffmpeg text and the film loses its motion design, so the browser is part of the render machine.
@@ -287,14 +285,13 @@ jobs:
         if: inputs.autofix > 0
         run: bash .github/scripts/again.sh 3 8 'npm ci --no-audit --no-fund && npx playwright install --with-deps chromium'
       # A part drawn again also needs the depth camera, or its photos would come back flat beside the others.
+      - uses: actions/setup-python@v5
+        if: inputs.autofix > 0
+        with:
+          python-version: '3.12'
       - name: Install the depth camera (only when a part may be drawn again)
         if: inputs.autofix > 0
-        run: |
-          python3 -m pip install -q --break-system-packages numpy pillow onnxruntime \
-            || python3 -m pip install -q --user numpy pillow onnxruntime \
-            || echo "::warning::The depth camera is off on this re-draw (numpy or onnxruntime could not be installed); photos keep the still move."
-          # Stage 3: the platform's own upscaler (render/sharpen) writes its network with the onnx package; without it stills keep their pixels.
-          python3 -m pip install -q --break-system-packages onnx || python3 -m pip install -q --user onnx || echo "::warning::The upscaler is off (onnx could not be installed); stills keep their own pixels."
+        run: bash .github/scripts/render-python.sh
       - uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.artifact }}

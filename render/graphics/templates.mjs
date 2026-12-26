@@ -52,20 +52,41 @@ export function accentWord(/** @type {string} */ text) {
   return text.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}']/gu, "")).filter((w) => w.length > 3).sort((a, b) => b.length - a.length)[0] ?? "";
 }
 
+/** A short, paired measurement needs time to be read as a whole.
+ * Keep the first quantity and its approximation together, then reveal the
+ * second quantity and shared unit as a group. Do not stretch or move the
+ * shot, or imply this is word-level audio alignment.
+ * @param {string} text @param {number} seconds
+ */
+export function kineticPairTiming(text, seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 2.8) return null;
+  const m = /^((?:about|around|roughly|approximately)\s+\d[\d,.]*(?:\s+(?:thousand|million|billion))?)\s+and\s+\d[\d,.]*(?:\s+(?:thousand|million|billion))?\s+\S/i.exec(text.trim());
+  if (!m) return null;
+  return {
+    split: m[1].split(/\s+/).length,
+    firstStart: Math.min(.05, seconds * .04),
+    firstEnd: Math.min(.26, seconds * .2),
+    secondStart: Math.min(.60, seconds * .29),
+    secondEnd: Math.min(.86, seconds * .42),
+    fade: Math.min(.12, seconds * .12),
+  };
+}
+
 export const TEMPLATES = {
   /** FX-KINETIC: a line set word by word, each rising out of a mask; the key word in the accent. */
   kinetic: {
     seconds: 4,
     html(/** @type {{ text: string, accent?: string }} */ d, /** @type {Frame} */ f, alpha = false) {
       // Whole clauses (up to ~130 characters) must fit the frame, never run off it: the size steps down with the length.
+      const pair = kineticPairTiming(d.text, f.seconds);
       const n = d.text.length; const size = n > 125 ? 4.2 : n > 100 ? 4.9 : n > 70 ? 6.2 : n > 40 ? 7.6 : n > 20 ? 9.4 : 13;
       return page({ frame: f, alpha, data: d, body: `${alpha ? "" : '<div class="glow"></div><div class="vignette"></div>'}<div class="line">${words(d.text, d.accent ?? accentWord(d.text))}</div>${alpha ? "" : GRAIN}`,
         css: `.line{position:absolute;left:10%;right:10%;top:50%;transform:translateY(-50%);font-family:var(--display);font-weight:700;font-size:${size}em;line-height:1.08;letter-spacing:-.015em;text-align:center;${alpha ? "text-shadow:0 .08em .4em rgba(0,0,0,.55);" : ""}}
 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:0 .04em .08em}.w>span{display:inline-block}.hot>span{color:var(--accent);font-style:normal}
 .glow{left:50%;top:50%;margin:-45em 0 0 -45em}${d.compact ? `.line{left:7%;right:auto;width:fit-content;max-width:90%;top:22%;font-size:${d.text.length > 40 ? 4.8 : 5.6}em;text-align:left;padding:.5em 2.4em .6em 1em;background:linear-gradient(90deg,rgba(12,17,19,.84),rgba(12,17,19,.7) 82%,rgba(12,17,19,0));border-left:.12em solid var(--accent)}` : ""}`,
         // A short card plays the same build faster and leaves later: "2 miles" on a 1 s card could be read for 0.4 s (Deepwater 51698831831).
-        seek: `const k=Math.min(1,T/2.6);const n=$$('.w').length;const step=k*Math.min(.16,1.6/Math.max(1,n));$$('.w').forEach((w,i)=>{const p=ease('out',seg(t,.15*k+i*step,.85*k+i*step));const s=w.firstChild;s.style.transform='translateY('+(1-p)*110+'%)';s.style.opacity=String(Math.min(1,p*1.6));s.style.filter='blur('+(1-p)*6+'px)';});
-const out=ease('inOut',seg(t,T-Math.min(.45,T*.12),T));$('.line').style.opacity=String(1-out);$('.line').style.transform='translateY(-50%) scale('+(1+.04*seg(t,0,T))+')';const g=$('.glow');if(g)g.style.transform='translate('+Math.sin(t*.5)*6+'em,'+Math.cos(t*.4)*4+'em)';`,
+        seek: `const pair=${JSON.stringify(pair)};const k=Math.min(1,T/2.6);const n=$$('.w').length;const step=k*Math.min(.16,1.6/Math.max(1,n));$$('.w').forEach((w,i)=>{const a=pair?(i<pair.split?pair.firstStart:pair.secondStart):.15*k+i*step;const b=pair?(i<pair.split?pair.firstEnd:pair.secondEnd):.85*k+i*step;const p=ease('out',seg(t,a,b));const s=w.firstChild;s.style.transform='translateY('+(1-p)*110+'%)';s.style.opacity=String(Math.min(1,p*1.6));s.style.filter='blur('+(1-p)*6+'px)';});
+const out=ease('inOut',seg(t,T-(pair?pair.fade:Math.min(.45,T*.12)),T));$('.line').style.opacity=String(1-out);$('.line').style.transform='translateY(-50%) scale('+(1+.04*seg(t,0,T))+')';const g=$('.glow');if(g)g.style.transform='translate('+Math.sin(t*.5)*6+'em,'+Math.cos(t*.4)*4+'em)';`,
       });
     },
   },

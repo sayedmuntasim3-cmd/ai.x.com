@@ -1455,11 +1455,12 @@
        "w": 1.0
       },
       {
-       "kind": "rect",
-       "x": 8,
-       "y": 32,
-       "width": 62,
-       "height": 38,
+       "kind": "path",
+       "d": "M8,32 L70,32 L70,70 L8,70 Z",
+       "to": {
+        "d": "M8,44 L70,44 L70,70 L8,70 Z",
+        "step": 1
+       },
        "tone": "cyan",
        "step": 0,
        "fill": 0.22,
@@ -1497,7 +1498,7 @@
        "label": {
         "text": "Falling",
         "x": 42,
-        "y": 45,
+        "y": 39,
         "anchor": "start"
        }
       },

@@ -90,3 +90,33 @@ test("T19: an AI picture drawn in a part keeps its flags in the joined plan, and
   assert.equal(applyPictureChanges(joined, pictureChanges(drawn, planned, { start: 0, end: 2 })), 2);
   assert.deepEqual([joined[0].ai, joined[0].aiGenerated, joined[1].ai], [true, true, undefined]);
 });
+
+
+// Film755 all sixteen actual part reports: cinema is recorded independently
+// from per-photo depth and authored native 3D mechanisms.
+test("Teton actual part reports: preserve separate cinematic counts in the join",()=>{
+  const rows=[[10,5,5],[8,6,2],[5,5,undefined],[4,4,undefined],[4,3,1],[6,5,1],[9,6,3],[7,4,3],[13,8,5],[6,6,undefined],[6,5,1],[3,1,2],[5,5,undefined],[3,2,1],[9,8,1],[5,3,2]];
+  const targets=rows.map((_,i)=>`part-${i+1}.mp4`);
+  const joined={...stats(),designedPlanned:0,threeDShots:0};
+  const warnings=[];
+  mergePartStats(joined,warnings,targets,file=>{
+    const [designedPlanned,designedShots,cinemaShots]=rows[Number(file.match(/part-(\d+)/)[1])-1];
+    return JSON.stringify({stats:{designedPlanned,designedShots,depthShots:0,threeDShots:0,...(cinemaShots===undefined?{}:{cinemaShots})}});
+  });
+  assert.equal(joined.designedPlanned,103);
+  assert.equal(joined.designedShots,76);
+  assert.equal(joined.cinemaShots,27);
+  assert.equal(joined.depthShots,0);
+  assert.equal(joined.threeDShots,0);
+  assert.equal(joined.designedShots+joined.threeDShots+joined.cinemaShots,103);
+  const empty=stats();
+  mergePartStats(empty,[],["old.mp4"],()=>JSON.stringify({stats:{designedShots:1}}));
+  assert.equal(empty.cinemaShots,undefined,"older missing reports make no claim");
+});
+
+test("cinema count does not accept malformed optional values after a valid part",()=>{
+  const rows=[2,undefined,-1,1.5,"9",null,3];
+  const joined=stats();
+  mergePartStats(joined,[],rows.map((_,i)=>`part-${i}.mp4`),file=>JSON.stringify({stats:{cinemaShots:rows[Number(file.match(/part-(\d+)/)[1])]}}));
+  assert.equal(joined.cinemaShots,5);
+});
