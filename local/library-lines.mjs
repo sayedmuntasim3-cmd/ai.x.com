@@ -133,13 +133,17 @@ export const COMPARE_QUESTION = (/** @type {string} */ line) => `Two pictures fo
  * Ask our own eyes which of two pictures is better for a line. @param {string} base the eyes' address @param {string} line @param {string} a @param {string} b
  * @returns {Promise<"first" | "second" | "">}
  */
+/** The judge's first raw answers, for the log. */
+export const lastAnswers = /** @type {string[]} */ ([]);
 export async function compareTwo(base, line, a, b, fetcher = fetch) {
   const [ia, ib] = await Promise.all([smallPicture(a, { size: 448 }), smallPicture(b, { size: 448 })]);
   const res = await fetcher(`${base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
-    body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: ia } }, { type: "image_url", image_url: { url: ib } }, { type: "text", text: COMPARE_QUESTION(line) }] }], temperature: 0, max_tokens: 3 }) });
-  if (!res.ok) return "";
+    body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "text", text: "First picture:" }, { type: "image_url", image_url: { url: ia } }, { type: "text", text: "Second picture:" }, { type: "image_url", image_url: { url: ib } }, { type: "text", text: COMPARE_QUESTION(line) }] }], temperature: 0, max_tokens: 12 }) });
+  if (!res.ok) { lastAnswers.push(`http ${res.status}`); return ""; }
   const t = String((await res.json())?.choices?.[0]?.message?.content ?? "").trim().toLowerCase();
-  return /^first/.test(t) ? "first" : /^second/.test(t) ? "second" : "";
+  if (lastAnswers.length < 6) lastAnswers.push(t.slice(0, 40));
+  const first = /\b(first|1st)\b/.test(t), second = /\b(second|2nd)\b/.test(t);
+  return first && !second ? "first" : second && !first ? "second" : "";
 }
 
 /**
@@ -268,7 +272,7 @@ export async function libraryForLines(o) {
       used: new Set(list.map((x) => String(x.sourcePageUrl).split("/d/")[1]?.split("/")[0] ?? "")), max: Math.max(0, Math.min(Math.floor(shots.length * UPGRADE_SHARE), Math.floor(shots.length * STRATEGY_RULE.aiShareMax) - list.length)),
       over: () => Date.now() > until, onWin: (/** @type {any[]} */ won) => save([...list, ...won]) });
     await judge.stop();
-    log(`Owner library, ours over a weaker outside still: ${up.list.length} won side by side twice (${JSON.stringify(up.stats)}).`);
+    log(`Owner library, ours over a weaker outside still: ${up.list.length} won side by side twice (${JSON.stringify(up.stats)}); judge said ${JSON.stringify(lastAnswers)}.`);
   }
   list.push(...up.list);
   await save(list);
