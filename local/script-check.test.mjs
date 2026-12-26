@@ -55,7 +55,8 @@ test("the v5 scripts open by the rules of 25 Dec: one question inside 20 s, neve
     assert.ok(o.questionAt !== null && o.questionAt <= OPENING.questionBy, `${f}: question at ${o.questionAt}`);
     assert.equal(o.questionsInRow, null, f);
     assert.deepEqual(o.dry, [], f);
-    assert.ok(o.lecture.seconds <= 25, `${f}: ${o.lecture.seconds} s from ${o.lecture.from}`);
+    assert.ok(o.lecture.seconds <= OPENING.lectureMax, `${f}: ${o.lecture.seconds} s from ${o.lecture.from}`);
+    assert.ok(o.personAt !== null && o.personAt <= OPENING.personBy, `${f}: person at ${o.personAt}`);
   }
 });
 

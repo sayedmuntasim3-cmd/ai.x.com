@@ -60,3 +60,4 @@ The coroner's jury report was not opened: the site that holds it (scvhistory.com
 | 10 drain wells, centre section only | S1 | confirmed |
 
 Opening re-ordered on 25 Dec 2026 by `docs/research/YOUTUBE-RULES.md` section 4: the stakes and one question inside 20 seconds. It uses only facts of this table.
+On 26 Dec Mulholland's first years moved before the city's growth; no fact was added.
