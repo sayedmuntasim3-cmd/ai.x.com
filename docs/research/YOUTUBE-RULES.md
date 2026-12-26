@@ -111,6 +111,11 @@ and never more than 15 s of explanation without a person, a danger or a clock.**
 | 3.5 minutes disappoints people who came for a documentary | OPINION. Our films are 20 minutes and more anyway |
 | One upload and a dozen views decide nothing; judge after 5-10 films | TRUE. RULE |
 
+**Done in the scripts (25 Dec).** The five v5 scripts open by these rules: the first question came at 0:25-1:17 and now comes at 0:18-0:20;
+three questions in a row are gone; the Teton line the adviser named as the drop-off no longer stands in the opening. The facts are the same,
+in a new order. **Before any voice is made, run `node local/script-check.mjs <script.txt>`:** it names a late question, a missing person, a
+lecture over 15 s in the first two minutes, a dry measurement and machine-sounding words, each with its time.
+
 **Hook code** is one session's work at a time (see `docs/missions/hook10/`); that session applies this table.
 
 ## 5. Story and retention

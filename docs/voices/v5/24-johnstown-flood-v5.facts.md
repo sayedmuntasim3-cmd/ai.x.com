@@ -81,3 +81,5 @@ Verdicts: **OK** = in an opened source. **OK (secondary)** = only an encyclopedi
 | 1936 flood, Army Corps walls, 1977 flood and dam failure | W, N2 | OK (secondary) |
 | Numbers the drawings write as digits, same facts as the rows above: Reilly bought it in 1875 (only the pipes are disputed); river 14 ft at 7:44, 20 ft at 10:44; 1977, 11 inches in 8 hours | N1, N7, W | OK |
 | Ends of the dam and clubhouse still stand; memorial | N4 | OK. v4's 1964 and 1986 dates removed (not checked) |
+
+Opening re-ordered on 25 Dec 2026 by `docs/research/YOUTUBE-RULES.md` section 4: the stakes and one question inside 20 seconds. It uses only facts of this table.
