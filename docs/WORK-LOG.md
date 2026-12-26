@@ -2,6 +2,12 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+## 26 Dec 2026, Hyatt Regency walkway film pack (film 27 of the five-film pack; branch `freebuff/hyatt-film-pack`)
+- **Done:** `docs/voices/v5/27-hyatt-regency-walkway-v5.txt` (4,246 words, 41 paragraphs, about 29 minutes), `.facts.md` (narrow angle, 11 opened sources, 118 statements, 7 old claims removed, five title ideas), `.visuals.json` (37 planned drawings, all quotes checked word for word), `.pictures.md` (picture advice for all 41 paragraphs with free links and licences, or none found).
+- **Angle:** a split hanger rod doubled the load nobody recalculated. Root cause held to the investigation (about 60-70 %); a turn at least every 3.5 minutes; every number from the opened NBS report or the court record, with differences written down (deaths 113/186 in the 1982 report against the final 114/216; groundbreaking March 1978 against "May 1978").
+- **Checked:** `node local/script-check.mjs` on the script: 4,246 words, question at 0:18, named person at 0:14, longest lecture 13 s, safety 10/10, no British spellings, no repeated joins; a small script found all 37 quotes in the script; all 37 graphics rendered by the live templates. Repo tests on the changed files pass (`render/visual-plan.test.mjs`, `local/script-check.test.mjs`: 26/26). The pack needed three small repo fixes to pass those tests: the film workflow now hands over `script.pictures.md` beside the script, the v5 script count test accepts six or more scripts, and visuals sit past the opening 12 s, use one source id and labels of four words or less.
+- **Not done / not proven:** only film 27 is done (films 28-31 not started, as the order asks). No film has been rendered from this script, no voice recorded, no second out-loud reading by a person, and nothing was added to the picture bank.
+
 ## 26 Dec 2026, better thumbnails for every film (branch `claude/adoring-hopper-fn9f79`)
 - **Found:** the archive held far better pictures than the films wore. Pale skies were cut off as a scan's edge, so the standing block of St. Francis lost its head; a brown print of the whole dam outranked the wreck.
 - **Done:** both fixed; the failed thing stays whole; old scans are cleaner; a drawn part in a window for Teton, St. Francis, Old River and Johnstown; death counts last. Details: `docs/research/THUMBNAIL-STYLE.md` section 13.
