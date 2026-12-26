@@ -19,7 +19,8 @@ full: `{"place":"deepwater-horizon","size":"1600x900","samples":"24","step":"1",
 Locally: `python render/cinema/sea.py <spec> <folder with the two .hdr skies> <shot> <out> --frames 72:73 --size 960x540`.
 
 ## State
-- Done: the eight shots as stills (items 1-4 and 7 of the list).
+- Done: the eight shots as stills (docs/missions/cinema-deepwater-stills/, items 1-4 and 7 of the list) and a 640x360 motion pass (run 51901922181).
+- Weak: the middle of the mile and well falls is flat (banded water, plain rock bands, a plain orange reservoir).
 - Not done: moving clips and full render; negative pressure test (5) and cement at the bottom (6); not yet seen in a whole film.
 - The bank takes clips only from `main`: after a merge, run the workflow with `clipsRun` = the full render's run id.
 
