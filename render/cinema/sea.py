@@ -16,6 +16,7 @@ from plume import Plume
 from gas import Gas, smoke_mat, fire_mat
 import rig as R
 import water as W
+import deep as D
 
 
 def haze_all(colour, dist, most=0.9, skip=()):
@@ -177,7 +178,80 @@ def blowout(sc, lib, shot):
     return alive
 
 
-SCENES = {"burning": burning, "blowout": blowout}
+# ---------------------------------------------------------------- under the sea
+def fog_all(dist, skip=(), lift=1.0):
+    for m in bpy.data.materials:
+        if m.node_tree and not any(m.name.startswith(s) for s in ("speck", "sea-edge", "rov-lens", "surface", "oil", *skip)):
+            D.fogged(m, dist, lift)
+
+
+def moon(power=1.4, colour=(0.62, 0.76, 1.0), aim=(0.35, 0.8, -0.5), name=None):
+    return R.lamp("SUN", (0, 0, 100), power, colour, aim=Vector((0, 0, 100)) + Vector(aim))
+
+
+def floor_lights(power=1.0):
+    z = D.FLOOR_Z
+    R.lamp("AREA", (-9, -11, z + 16), 2600 * power, (0.75, 0.88, 1.0), 4.0, aim=(0, 0, z + 6))
+    R.lamp("AREA", (12, -7, z + 7), 1500 * power, (1.0, 0.82, 0.6), 2.5, aim=(0, 0, z + 6))
+    R.lamp("POINT", (-5, 9, z + 12), 2500 * power, (0.35, 0.6, 1.0), 0.5)
+
+
+def mile(sc, lib, shot):
+    """The long look down: the rig floating, a mile of riser through darkening water, the preventer on the sea floor."""
+    w = D.Sea(); wave = D.surface()
+    root, lamps = R.build()
+    D.riser(); D.seabed(half=9000.0, far=30000.0, front=-3.0); D.bop(); floor_lights(1.5); D.strata()
+    line = D.path("riser-line", [(0, -0.6, z) for z in np.linspace(R.DECK_LOW, D.BOP_TOP, 200)])
+    swim = D.rov((8.5, -7, D.FLOOR_Z + 6), 0.6, 1500)
+    specks = D.snow([((-60, -90, -1500), (60, 0, -10), 9000), ((-25, -60, D.FLOOR_Z), (25, 5, D.FLOOR_Z + 40), 2500), ((-22, -60, -1500), (60, 0, -10), 6000)], 0, 3, (0.02, 0.08))
+    moon(2.0)
+    for x in (-60, 60): R.lamp("AREA", (x, -70, D.FLOOR_Z + 60), 60000, (0.75, 0.88, 1.0), 30.0, aim=(0, 0, D.FLOOR_Z))  # so the landing place reads from a mile off
+    fog_all(5200, skip=("bed", "pay", "casing", "cement", "hole"), lift=1.0)
+
+    def alive(t, f):
+        wave(t); specks(t); swim(t); w.at(sc.camera.location.z); line(sc.camera.location, 0.0017)
+    return alive
+
+
+def well(sc, lib, shot):
+    """Below the sea floor: the cut ground, the casing narrowing, thirteen thousand feet to the oil."""
+    w = D.Sea()
+    D.riser(); D.seabed(front=-3.0); D.bop(); floor_lights(1.2); D.strata()
+    line = D.path("well-line", [(0, -0.2, z) for z in np.linspace(D.FLOOR_Z, D.RESERVOIR_Z + 3, 400)])
+    specks = D.snow([((-25, -40, D.FLOOR_Z), (25, 0, D.FLOOR_Z + 30), 1500)], 0, 5)
+    moon(2.6, (1.0, 0.93, 0.82), (0.45, 0.85, -0.3))
+    oil = [R.lamp("POINT", (x, -9, D.RESERVOIR_Z - 40), 9000, (1.0, 0.55, 0.12), 3.0) for x in (-22, 0, 22)]
+    fog_all(2500, skip=("bed", "pay", "casing", "cement", "hole"))
+    drops = points("bubbles", 900, R.emit("oil-bubble", (1.0, 0.55, 0.08), 1.4))
+    g = np.random.default_rng(2)
+    start = np.stack([g.uniform(-14, 14, 900), g.uniform(-3, -0.2, 900), g.uniform(0, 1, 900)], -1)
+    size = (0.03 + 0.1 * g.random(900) ** 3).astype(np.float32)
+
+    def alive(t, f):
+        w.at(sc.camera.location.z); specks(t); line(sc.camera.location)
+        u = (start[:, 2] + t * 0.16) % 1.0  # oil and gas working through the sand toward the hole
+        pos = np.stack([start[:, 0] * (1 - u ** 1.5 * 0.93), start[:, 1], D.RESERVOIR_Z - 44 + 46 * u ** 2 + np.sin(u * 40 + start[:, 0]) * 0.5], -1)
+        place(drops, pos, size * np.sin(np.pi * u).astype(np.float32))
+        for i, l in enumerate(oil): l.data.energy = 9000 * (1 + 0.15 * math.sin(t * 5 + i * 2))
+    return alive
+
+
+def preventer(sc, lib, shot):
+    """The five-storey machine on the sea floor, seen from the mud upward; a work robot gives its size."""
+    w = D.Sea(); D.riser(); D.seabed(); D.bop()
+    floor_lights(shot.get("light", 0.8))
+    swim = D.rov((6.8, -5.2, D.FLOOR_Z + 8.5), 0.7, 2500, (0, 0, D.FLOOR_Z + 8))
+    swim2 = D.rov((-9.5, 2.0, D.FLOOR_Z + 3.0), -0.9, 1800, (0, 0, D.FLOOR_Z + 3))
+    specks = D.snow([((-16, -26, D.FLOOR_Z), (16, 6, D.FLOOR_Z + 24), 2600)], 0, 7)
+    moon(0.35)
+    fog_all(130, lift=0.7)
+
+    def alive(t, f):
+        w.at(sc.camera.location.z); specks(t); swim(t); swim2(t + 2)
+    return alive
+
+
+SCENES = {"burning": burning, "blowout": blowout, "mile": mile, "well": well, "preventer": preventer}
 
 
 def setup(a, shot):
@@ -194,7 +268,12 @@ def setup(a, shot):
 
 
 def aim(cam, shot, t):
-    x, y, z, tx, ty, tz, lens = camera_at(shot["camera"], t)
+    if shot.get("path") == "even":  # never past a key: a long fall must not overshoot the thing it lands on
+        from scipy.interpolate import PchipInterpolator
+        k_ = np.array(shot["camera"], float)
+        x, y, z, tx, ty, tz, lens = PchipInterpolator(k_[:, 0], k_[:, 1:], axis=0)(min(max(t, k_[0, 0]), k_[-1, 0]))
+    else:
+        x, y, z, tx, ty, tz, lens = camera_at(shot["camera"], t)
     k = shot.get("shake", 0.0)
     if isinstance(k, list):  # [[second, metres]]: the blast is felt
         k = float(np.interp(t, *np.array(k, float).T))
@@ -208,9 +287,15 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     sc, r, cam = setup(a, shot)
     alive = SCENES[shot["scene"]](sc, a.dir, shot)
+    if shot.get("blur"):
+        r.use_motion_blur = True; r.motion_blur_shutter = shot["blur"]
+        for f in range(f0 - 1, f1 + 2):
+            aim(cam, shot, max(0, f) / FPS); cam.keyframe_insert("location", frame=f); cam.keyframe_insert("rotation_euler", frame=f); cam.data.keyframe_insert("lens", frame=f)
     for f in range(f0, f1, a.step):
         t = f / FPS
-        aim(cam, shot, t); alive(t, f)
+        if shot.get("blur"): sc.frame_set(f)
+        else: aim(cam, shot, t)
+        alive(t, f)
         r.filepath = f"{a.out}/{f:05d}.png"; bpy.ops.render.render(write_still=True)
         print(f"frame {f} done", flush=True)
 
