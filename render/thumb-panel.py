@@ -66,13 +66,18 @@ def lines_of(words, path):
     return best and (*best[1:], cap)
 
 
-def place(m, w, h, right, limit, vary=0):
+def place(m, w, h, right, limit, vary=0, thing=None):
     """Where the photograph lies in the frame: its failure right of the words, large, the frame's right side full to the edges.
     (scale: frame pixels for one picture pixel, x and y of its top left corner, share of the failure that stays in the light)"""
     mh, mw = m.shape
     total = np.pad(m, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+    # The one thing stands whole in the frame: the standing block of the St. Francis Dam had lost its head (26 Dec).
+    whole = None
+    if thing is not None:
+        c = np.asarray(thing.resize((mw, mh), Image.BILINEAR)).astype(np.float32)
+        whole = np.pad(c / max(1.0, float(c.sum())), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
 
-    def inside(x0, y0, x1, y1):
+    def inside(x0, y0, x1, y1, total=total):
         x0, x1 = (int(np.clip(round(v * mw), 0, mw)) for v in (x0, x1))
         y0, y1 = (int(np.clip(round(v * mh), 0, mh)) for v in (y0, y1))
         return float(total[y1, x1] - total[y0, x1] - total[y1, x0] + total[y0, x0])
@@ -98,6 +103,8 @@ def place(m, w, h, right, limit, vary=0):
                 size = min(0.6, 3.5 * sx) * min(0.6, 3.5 * sy)
                 hidden = max(0.0, x - 0.30 * W) / W  # plain ground beside the words is good, a hard early edge is not
                 cost = (1 - seen) * 2.4 - size * 1.5 + abs(fx - 0.5) * 0.6 + abs(fy - 0.52) * 0.5 + hidden * 1.5 + 0.12 * (zoom - 1)
+                if whole is not None:
+                    cost += 6 * (1 - inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, whole))
                 if best is None or cost < best[0]:
                     best = (cost, s, x, y, seen)
     return best and best[1:]
@@ -137,24 +144,42 @@ def letters(im, block, path):
     return Image.fromarray(np.clip(a, 0, 255).astype("uint8")), box, behind
 
 
-def detail(im, path, f, right):
-    """The broken part, drawn close, in a round window by the words; two thin lines run to the place on the photograph (owner, 25 Dec)."""
+def detail(im, path, f, right, subject=None, pointer=True):
+    """The broken part, drawn close, in a round window by the words; two thin lines run to the place on the photograph (owner, 25 Dec).
+    `subject` (0..1 over the frame) is the failed thing: the window never hides it. `pointer` False: the photograph shows the harm and
+    not the place of the part (a town, not the dam), so no line claims a place."""
     px, py = f["x"] * W, f["y"] * H
     # Low or high beside the words, a little smaller when that keeps the failure's own middle open.
-    spots = [(right + r + 22, cy, r) for r in (176, 150) for cy in (H - r - 22, r + 22) if np.hypot(px - right - r - 22, py - cy) > r + 26]
+    spots = [(right + r + 22, cy, r) for r in (176, 150, 132) for cy in (H - r - 22, r + 22) if np.hypot(px - right - r - 22, py - cy) > r + 26]
+    # The standing block of the St. Francis Dam went behind its own window (26 Dec): at most a tenth of the thing may be hidden.
+    def hidden(c):
+        if subject is None:
+            return 0.0
+        yy, xx = np.mgrid[0:H, 0:W]
+        return float(subject[(xx - c[0]) ** 2 + (yy - c[1]) ** 2 <= c[2] ** 2].sum() / max(1.0, float(subject.sum())))
+    spots = [c for c in spots if hidden(c) <= 0.1]
     if not spots:
         return im, None
     # The calm part of the photograph gives way (the sea, the night sky), never the fire or the wreck: light and strong colour count.
     a = np.asarray(im.filter(ImageFilter.GaussianBlur(2))).astype(np.float32)
     busy = a @ LUMA * 0.4 + (a.max(2) - a.min(2))
-    cx, cy, r = min(spots, key=lambda c: float((busy[max(0, c[1] - c[2]):c[1] + c[2], round(c[0] - c[2]):round(c[0] + c[2])]).mean()) * (1 if c[2] > 160 else 1.15))
+    cx, cy, r = min(spots, key=lambda c: float((busy[max(0, c[1] - c[2]):c[1] + c[2], round(c[0] - c[2]):round(c[0] + c[2])]).mean()) * {176: 1, 150: 1.15}.get(c[2], 1.4))
     look = Image.open(path).convert("RGB")
     edge = look.width * 0.05
     look = look.crop((edge, edge, look.width - edge, look.height - edge)).resize((2 * r, 2 * r), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
+    # The lines end on the thing itself, not on the ground between its two halves.
+    if subject is not None:
+        yy, xx = np.mgrid[0:H, 0:W]
+        far = np.where((subject > 0.7) & ((xx - cx) ** 2 + (yy - cy) ** 2 > (r + 40) ** 2), np.hypot(xx - px, yy - py), np.inf)
+        if np.isfinite(far).any():
+            v, u = np.unravel_index(int(far.argmin()), far.shape)
+            # A little inside its edge, so that the tip does not float.
+            near = np.clip(subject, 0, 1) * (np.hypot(xx - u, yy - v) < 60)
+            px, py = float((near * xx).sum() / near.sum()), float((near * yy).sum() / near.sum())
     ang = np.arctan2(py - cy, px - cx)
     big = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
     d = ImageDraw.Draw(big)
-    for side in (1, -1):
+    for side in (1, -1) if pointer else ():
         t = ang + side * 1.2
         d.line([(2 * (cx + r * np.cos(t)), 2 * (cy + r * np.sin(t))), (2 * px, 2 * py)], fill=(*ORANGE, 255), width=9)
     d.ellipse([2 * (cx - r), 2 * (cy - r), 2 * (cx + r), 2 * (cy + r)], outline=(*ORANGE, 255), width=18)
@@ -238,7 +263,7 @@ def main():
         return
     probe = [ImageFont.truetype(r["panelFont"], s).getlength(l) for l, s in zip(block[0], block[1])]
     right = LEFT + max(probe)
-    at = place(m, w, h, right, 2.6 if model else 1.45, int(r.get("vary") or 0))
+    at = place(m, w, h, right, 2.6 if model else 1.45, int(r.get("vary") or 0), thing)
     if not at or (not model and at[0] > 1.45):
         print(json.dumps({"ok": False, "why": "this picture cannot stand beside the words" if not at else "the picture is too small for the frame"}))
         return
@@ -277,7 +302,12 @@ def main():
     out = Image.fromarray(np.clip(a * (1 - k) + tint * k, 0, 255).astype("uint8"))
     ring = None
     if r.get("detail") and os.path.exists(r["detail"]):
-        out, ring = detail(out, r["detail"], g, right)
+        seen_thing = None
+        if lay is not None:
+            # A faint part of the outline is still the thing (the tower beside its fallen block).
+            seen_thing = np.sqrt(np.asarray(lay).astype(np.float32) / 255)
+            seen_thing[:, :round(clear)] = 0
+        out, ring = detail(out, r["detail"], g, right, seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False)
         if ring is None:
             print(json.dumps({"ok": False, "why": "no room beside the failure for the drawn part"}))
             return
@@ -333,10 +363,20 @@ def storm(im, f, lay):
     middle = float((y * k).sum() / max(1e-6, float(k.sum())))
     g = float(np.clip(np.log(0.47) / np.log(np.clip(middle, 0.06, 0.9)), 0.6, 1.7))
     t = np.clip(y, 1e-4, 1) ** g
+    # An old black-and-white scan: its paper grain was sharpened into salt and its light concrete burnt to bare paper (St. Francis,
+    # 26 Dec). The grain is calmed where nothing stands, edges stay, and the lightest greys keep their steps.
+    flat = np.asarray(im).astype(np.float32)
+    old = float(np.clip((16 - float((flat.max(2) - flat.min(2)).mean())) / 6, 0, 1))
+    if old > 0:
+        g8 = Image.fromarray((np.clip(t, 0, 1) * 255).astype("uint8"))
+        calm = np.asarray(g8.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32) / 255
+        edge = np.clip(np.abs(calm - np.asarray(g8.filter(ImageFilter.GaussianBlur(6))).astype(np.float32) / 255) / 0.1, 0, 1)
+        t = t + (calm - t) * old * (0.85 - 0.5 * edge)
+        t = np.where(t > 0.55, t + (0.55 + 0.33 * (1 - np.exp(-(t - 0.55) / 0.33)) - t) * old, t)
     # Surface: concrete, wreckage and smoke keep their grain at phone size.
     wide = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(30))).astype(np.float32) / 255
     fine = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255
-    t = np.clip(t + (t - wide) * 0.38 + (t - fine) * 0.35, 0, 1)
+    t = np.clip(t + (t - wide) * (0.38 - 0.08 * old) + (t - fine) * (0.35 - 0.2 * old), 0, 1)
     a = np.clip(a, 0, None) * (t / np.maximum(y, 0.03))[..., None]
     k, t = k[..., None], t[..., None]
     c = a - t
