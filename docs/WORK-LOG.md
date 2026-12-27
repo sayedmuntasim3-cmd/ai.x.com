@@ -993,3 +993,10 @@ photographs of the flood at 0.26-0.28 stood among the spares); photographs turne
 allowed; "111,000 acres" twice in a row (1:18, 1:21). The picture work belongs to the picture session, which has been told.
 From the 3D: seven shots stood 7-8 s, over the film's own 6 s motion law. Now 6 s at most, and the picture after one gets at least 1.2 s. Replay on 752's plan
 with the first five rooms: 21 shots, 116 s, 32 s of the first minute.
+
+## 27 Dec, #665 film proof (Deepwater, run 52120228681 on main 502525ce + #674 + Zoey + #665)
+Scorecard 7.9 against 8.2 on main 29844cc0 (run 52038492097). Pictures rose 3.9 to 4.2 (distinct 37% to 44%, soft pictures kept 92 to 77,
+shots showing a spoken word 50% to 53%). Retention fell 9.7 to 6 (one 9 s shot against 8 s). New blocks not on the main film: 9 black or
+empty stretches (23.5 s, 79 s, 642 s), 10 text-on-black cards (SC0058-2, SC0074-2, SC0075-1, SC0075-2, SC0076-1), 12 long holds against 3,
+3 logo clips against 1, 107 same-picture pairs against 75. #665 is not merged. The two films differ by more than #665 (#763, #765, #766,
+#674 landed between them), so a plain-main film is run next to show which of these blocks main already has.
