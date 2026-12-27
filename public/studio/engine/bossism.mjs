@@ -904,7 +904,7 @@ export function applyRevision(state, plan) {
  * within loudness and peak limits, fully voiced, with no picture or voice
  * that failed to render.
  * @param {any} report render/render-film.mjs report.json
- * @param {{ measuredSeconds?: number | null, lang?: never }} [o]
+ * @param {{ measuredSeconds?: number | null, tracks?: {video:number|null, audio:number|null} | null, lang?: never }} [o]
  * @returns {Gate}
  */
 export function masterGate(report, o = {}) {
@@ -918,6 +918,17 @@ export function masterGate(report, o = {}) {
     if (m.truePeakDbtp !== null && m.truePeakDbtp > LIMITS.ceilingDbtp) f.push({ code: "master.peak", severity: "block", message: msg("master.peak", { peak: m.truePeakDbtp, ceiling: LIMITS.ceilingDbtp }) });
   }
   if (Number(report.narratedScenes) > 0 && Number(report.voicedScenes) < Number(report.narratedScenes)) f.push({ code: "master.voice", severity: "block", message: msg("master.voice", { voiced: report.voicedScenes, narrated: report.narratedScenes }) });
+  // A mux can last as long as its longest stream. Check both delivery tracks
+  // against the plan as well as each other, using the existing one-second allowance.
+  if (o.tracks !== undefined) {
+    const expected = Number(report.durationSeconds);
+    const video = o.tracks?.video, audio = o.tracks?.audio;
+    if (!video || !audio || !Number.isFinite(expected) || expected <= 0 ||
+        Math.abs(video - expected) > 1 || Math.abs(audio - expected) > 1 || Math.abs(video - audio) > 1) {
+      const params = { video: video ?? "?", audio: audio ?? "?", expected: expected > 0 ? expected : "?" };
+      f.push({ code: "master.tracks", severity: "block", message: msg("master.tracks", params) });
+    }
+  }
   if (o.measuredSeconds !== undefined && o.measuredSeconds !== null && Math.abs(o.measuredSeconds - Number(report.durationSeconds)) > 1) f.push({ code: "master.duration", severity: "block", message: msg("master.duration", { actual: Math.round(o.measuredSeconds), expected: Math.round(Number(report.durationSeconds)) }) });
   /** @type {string[]} */
   const warnings = Array.isArray(report.warnings) ? report.warnings.map(String) : [];

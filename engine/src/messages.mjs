@@ -133,6 +133,7 @@ export const MESSAGES = Object.freeze({
   "master.missing": { en: () => "There is no render report to check the finished film against.", bn: () => "শেষ ফিল্ম যাচাই করার মতো কোনো রেন্ডার রিপোর্ট নেই।" },
   "master.loudness": { en: (p) => `The master is ${p.lufs} LUFS; the target is ${p.target} ±1.`, bn: (p) => `মাস্টারের লাউডনেস ${p.lufs} LUFS; লক্ষ্য ${p.target} ±1।` },
   "master.peak": { en: (p) => `The master peaks at ${p.peak} dBTP, above ${p.ceiling}.`, bn: (p) => `মাস্টারের পিক ${p.peak} dBTP, যা ${p.ceiling}-এর বেশি।` },
+  "master.tracks": { en: (p) => `Check the MP4 tracks. Picture ${p.video} s, audio ${p.audio} s, planned ${p.expected} s. A ? means missing, unreadable or starting off time.`, bn: (p) => `MP4 ট্র্যাক পরীক্ষা করুন। ছবি ${p.video} সেকেন্ড, অডিও ${p.audio} সেকেন্ড, পরিকল্পনা ${p.expected} সেকেন্ড। ? মানে তথ্য পাওয়া যায়নি বা ট্র্যাকের শুরুর সময় ভুল।` },
   "master.duration": { en: (p) => `The master runs ${p.actual} s; the film should run ${p.expected} s.`, bn: (p) => `মাস্টার চলে ${p.actual} সেকেন্ড; ফিল্মটি চলার কথা ${p.expected} সেকেন্ড।` },
   "master.warnings": { en: (p) => `The renderer reported ${p.count} problem(s): ${p.first}`, bn: (p) => `রেন্ডারার ${p.count}টি সমস্যা জানিয়েছে: ${p.first}` },
   "master.voice": { en: (p) => `Only ${p.voiced} of ${p.narrated} narrated scenes have a voice.`, bn: (p) => `বর্ণনাসহ ${p.narrated}টি দৃশ্যের মধ্যে মাত্র ${p.voiced}টিতে কণ্ঠ আছে।` },

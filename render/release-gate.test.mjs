@@ -169,3 +169,41 @@ test("box 5: a film below 90% picture-to-voice match is held, with the numbers i
   assert.equal(await main(["--api", "https://ai.zupona.com", "--id", ID], { fetch: good.fetch, print: (l) => out.push(l) }), 0);
   assert.match(out.join("\n"), /19 of 20 shots show their words \(95%/);
 });
+
+test("delivery checks both MP4 tracks even when the container has exactly the planned duration", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-tracks-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const report = join(dir, "film.report.json");
+  const file = join(dir, "film.mp4");
+  writeFileSync(report, JSON.stringify({ durationSeconds: 4, master: { integratedLufs: null, truePeakDbtp: -3 } }));
+  const check = async () => {
+    /** @type {string[]} */
+    const lines = [];
+    assert.equal(await main(["--report", report, "--file", file], { print: (l) => lines.push(l) }), 1);
+    const gate = JSON.parse(readFileSync(join(dir, "film.master-gate.json"), "utf8"));
+    assert.equal(gate.status, "draft");
+    assert.equal(gate.verdict, "block");
+    assert.ok(gate.findings.some((/** @type {any} */ f) => f.code === "master.tracks"));
+    assert.match(lines.join(" "), /Check the MP4 tracks/);
+    assert.match(lines.join(" "), /MP4 ট্র্যাক পরীক্ষা করুন/);
+  };
+  await check();
+  writeFileSync(file, "invalid");
+  await check();
+  for (const [video, audio] of [[1, 4], [4, 1], [0, 4], [4, 0]]) {
+    execFileSync("ffmpeg", ["-v", "error", "-y",
+      ...(video ? ["-f", "lavfi", "-i", `color=s=160x90:d=${video}`] : []),
+      ...(audio ? ["-f", "lavfi", "-i", `sine=duration=${audio}`] : []),
+      "-c:v", "libx264", "-c:a", "aac", file]);
+    assert.ok(Math.abs((await probeSeconds(file) ?? 0) - 4) < 0.1);
+    await check();
+  }
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=160x90:d=4",
+    "-f", "lavfi", "-i", "sine=duration=4", "-c:v", "libx264", "-c:a", "aac", "-movflags", "+faststart", file]);
+  assert.equal(await main(["--report", report, "--file", file], { print: () => {} }), 0);
+  const bytes = readFileSync(file);
+  writeFileSync(file, bytes.subarray(0, Math.floor(bytes.length / 2)));
+  assert.ok(Math.abs((await probeSeconds(file) ?? 0) - 4) < 0.1, "the header still promises four seconds");
+  await check();
+  assert.equal(await probeSeconds(file, join(dir, "missing-ffprobe")), null);
+});
