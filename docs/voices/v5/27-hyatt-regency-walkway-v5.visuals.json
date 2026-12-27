@@ -82,8 +82,8 @@
        "fill": 0.4,
        "label": {
         "text": "Box beam",
-        "x": 80,
-        "y": 54,
+        "x": 53,
+        "y": 52,
         "anchor": "middle"
        }
       },
@@ -162,8 +162,8 @@
        "fill": 0.4,
        "label": {
         "text": "Fourth floor",
-        "x": 80,
-        "y": 30,
+        "x": 56,
+        "y": 28,
         "anchor": "middle"
        }
       },
@@ -187,7 +187,7 @@
        "fill": 0.4,
        "label": {
         "text": "Second floor",
-        "x": 80,
+        "x": 56,
         "y": 78,
         "anchor": "middle"
        }
@@ -275,10 +275,6 @@
       {
        "year": "Mar 1978",
        "label": "Groundbreaking"
-      },
-      {
-       "year": "1979",
-       "label": "Walkways built"
       },
       {
        "year": "Jul 1980",
@@ -388,21 +384,21 @@
        "w": 1.2,
        "label": {
         "text": "Bottom of box beam",
-        "x": 80,
-        "y": 34,
+        "x": 40,
+        "y": 33,
         "anchor": "middle"
        }
       },
       {
        "kind": "path",
-       "d": "M70,40 L70,84",
+       "d": "M70,8 L70,48",
        "tone": "steel",
        "step": 0,
        "w": 1.2,
        "label": {
         "text": "Hanger rod",
         "x": 62,
-        "y": 70,
+        "y": 19,
         "anchor": "end"
        }
       },
@@ -427,7 +423,7 @@
        "d": "M70,40 L70,30",
        "tone": "red",
        "step": 2,
-       "w": 2.0
+       "w": 2
       },
       {
        "kind": "arrow",
@@ -464,19 +460,11 @@
       },
       {
        "year": "7:18",
-       "label": "Seven city ambulances"
+       "label": "7 ambulances"
       },
       {
        "year": "7:52",
-       "label": "Over 100 rescuers"
-      },
-      {
-       "year": "8:30",
-       "label": "Heavy crane arrives"
-      },
-      {
-       "year": "4:30",
-       "label": "Last survivor lifted out"
+       "label": "100+ rescuers"
       }
      ],
      "active": 0
@@ -588,21 +576,21 @@
        "fill": 0.4,
        "label": {
         "text": "Box beam",
-        "x": 80,
-        "y": 26,
+        "x": 50,
+        "y": 25,
         "anchor": "middle"
        }
       },
       {
        "kind": "path",
-       "d": "M80,14 L80,80",
+       "d": "M80,10 L80,53",
        "tone": "steel",
        "step": 0,
        "w": 1.4,
        "label": {
         "text": "Rod through the hole",
-        "x": 88,
-        "y": 70,
+        "x": 90,
+        "y": 21,
         "anchor": "start"
        }
       },
@@ -626,16 +614,16 @@
       {
        "kind": "arrow",
        "x1": 80,
-       "y1": 62,
+       "y1": 67,
        "x2": 80,
-       "y2": 82,
+       "y2": 37,
        "tone": "red",
        "step": 2,
        "w": 1.2,
        "label": {
         "text": "Nut pulls through",
-        "x": 88,
-        "y": 86,
+        "x": 90,
+        "y": 63,
         "anchor": "start"
        }
       }
@@ -683,7 +671,7 @@
      "items": [
       {
        "label": "Code expects",
-       "value": 1.0,
+       "value": 1,
        "text": "100%",
        "tone": "cyan"
       },
@@ -788,8 +776,8 @@
        "fill": 0.4,
        "label": {
         "text": "Fourth floor",
-        "x": 80,
-        "y": 34,
+        "x": 100,
+        "y": 31,
         "anchor": "middle"
        }
       },
@@ -804,7 +792,7 @@
       },
       {
        "kind": "path",
-       "d": "M90,47 L90,68",
+       "d": "M90,34 L90,79",
        "tone": "red",
        "step": 2,
        "w": 1.5,
@@ -826,7 +814,7 @@
        "fill": 0.4,
        "label": {
         "text": "Second floor",
-        "x": 96,
+        "x": 116,
         "y": 84,
         "anchor": "middle"
        }
@@ -836,6 +824,16 @@
        "cx": 90,
        "cy": 79,
        "r": 2.8,
+       "tone": "red",
+       "step": 2,
+       "fill": 0.8
+      },
+      {
+       "kind": "rect",
+       "x": 86,
+       "y": 32,
+       "width": 8,
+       "height": 4,
        "tone": "red",
        "step": 2,
        "fill": 0.8
@@ -874,7 +872,7 @@
       },
       {
        "label": "After the change",
-       "value": 1.0,
+       "value": 1,
        "text": "2x",
        "tone": "red"
       }
@@ -933,13 +931,13 @@
      "title": "Share of expected strength",
      "items": [
       {
-       "label": "Third-floor connection",
+       "label": "Third floor",
        "value": 0.53,
        "text": "53%",
        "tone": "orange"
       },
       {
-       "label": "Fourth-floor connection, one rod",
+       "label": "Fourth, one rod",
        "value": 0.6,
        "text": "60%",
        "tone": "red"
@@ -957,10 +955,6 @@
     "data": {
      "items": [
       {
-       "year": "Dec 1983",
-       "label": "No criminal charges"
-      },
-      {
        "year": "Feb 1984",
        "label": "Board complaint"
       },
@@ -973,7 +967,7 @@
        "label": "Licenses revoked"
       }
      ],
-     "active": 1
+     "active": 0
     }
    }
   },
@@ -1016,10 +1010,6 @@
       {
        "year": "1 Oct 1981",
        "label": "Hotel reopens"
-      },
-      {
-       "year": "1987",
-       "label": "Renamed Hyatt Regency"
       },
       {
        "year": "2011",
