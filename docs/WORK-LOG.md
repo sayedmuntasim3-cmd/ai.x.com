@@ -334,6 +334,7 @@ Johnstown's plan got 13 more drawings (5 timelines, 5 charts, 3 maps: 25 -> 38),
 Teton's plan got 10 more the same way (18 -> 28): 26 planned + 14 said, 185 -> 235 of 1742 s (13.5%).
 With the five kinds of PR #691 (gauges, trace, barriers, depth, links; merged into this branch) Johnstown's plan has 82 drawings; on the same made-up list 57 + 11 are placed, 24 % of the time. Teton's plan the same way: 66 drawings, 56 + 11 placed, 23 %. Every drawing was looked at; no film yet.
 - An acted film is refused at the source (`archiveDrama`), not only sorted last: the 1926 Johnstown drama and the 1946 cartoon are out, the three factual Johnstown films and the Coast Guard fire film stay, and the next hit takes the place. The 1926 record says no word of drama, so "Name (year)" by a private person without a factual word is refused too.
+- 24 Dec 2026 · codex/animation-pressure-and-flow · Deepwater 51461947355 baseline animation 2.1, 9% and 8 diagram findings. V5 text replay: 7 explicit clauses across 6 processes. 43 local tests and 6 canvas seek checks pass. Film scores pending.
 
 - 24 Dec 2026 · codex/animation-joint-clearance · Tacoma script replay found 1 → 2 events (twist and collapse). Joint gap and torsional mesh tests included in 40 local passes. Existing layout gate 42/42. Browser CI and A1–A13 films pending, no run ID yet.
 

@@ -1,3 +1,13 @@
+// Keep the verb in the first capture. Full clauses separate an observed
+// change from a question, a plan, a rejected explanation or a failed attempt.
+export const processEvents=[
+  ["gas-expansion",/^(?:the )?gas (expands|expanded)(?: enormously)? as it (?:rises|rose)(?:,? because the pressure around it (?:falls|fell))?[.!]?$/,"Gas expansion","Rising gas expands",4],
+  ["mud-head",/^the weight of (?:that|the|a) column of (?:drilling )?mud (pushes|pushed) back against the pressure in the rock[.!]?$/,"Mud pressure","Opposing pressures",4],
+  ["fluid-change",/^(?:(?:then )?the heavy (?:drilling )?mud (?:is|was) (replaced) (?:with|by)|the crew (?:began )?(replacing|replaced) the heavy (?:drilling )?mud with) (?:lighter )?sea ?water[.!]?$/,"Fluid change","Mud to seawater",4],
+  ["cement-placement",/^(?:the )?cement (?:is|was) (pumped) down to seal the bottom and the gap around the casing[.!]?$/,"Cement placement","Around the casing",4],
+  ["pipe-offset",/^(?:the |a )?drill pipe (?:had |has )?(?:buckled and )?(moved|shifted) off[ -]cent(?:er|re)[.!]?$/,"Drill pipe","Off center",4],
+  ["pipe-outflow",/^(?:the )?oil (?:began |was )?(gushing|gushed|flowing|flowed) (?:out of|from) (?:the |a )?broken pipe[.!]?$/,"Broken pipe","Oil escapes",4],
+];
 export const machineEvents=[
   ["turbine",/\bturbine (?:blades? |rotor )?(spins?|turns?|rotates?|spun|turned|rotated)\b|\b(?:steam|water) (drives?|spins?|turns?|drove|spun|turned) (?:the |a )?turbine\b/,"Turbine","Flow drives shaft",4],
   ["pump",/\b(?:centrifugal pump|pump impeller) (draws?|spins?|pushes|moves?|rotates?|drew|spun|pushed|moved|rotated)\b/,"Centrifugal pump","Radial discharge",4],
@@ -6,6 +16,7 @@ export const machineEvents=[
   ["rocket",/\brocket engine (ignites?|burns?|fires?|ignited|burned|fired)\b/,"Rocket engine","Exhaust accelerates",4],
   ["dozer",/\bbulldozers? (?:were |was )?sent to push (rock|earth|soil|debris)\b/,"Bulldozer","Blade transport",4],
   ["dozer",/\bbulldozers? (?:were |was )?(sent to push|pushed|pushes)\b/,"Bulldozer","Blade transport",4],
+  ...processEvents,
 ];
 export const machineKinds=[...new Set(machineEvents.map(e=>e[0]))];
 
@@ -34,7 +45,98 @@ export function machine(canvas,kind,t,T,at){
     c.save();c.setLineDash([11,18]);c.lineDashOffset=-speed*u;c.shadowBlur=8;c.shadowColor=color;
     draw(d,color,5);c.restore();
   }
-  if(kind==="turbine"){
+  // Symbols are qualitative. Do not attach depths, flow rates, readings
+  // or failure outcomes to an illustration of a physical process.
+  const disc=(x,y,r,color)=>{
+    c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=color;c.fill();
+  };
+  function tube(x,y,w,height,color){
+    const metal=c.createLinearGradient(x,0,x+w,0);
+    metal.addColorStop(0,grey);metal.addColorStop(.12,white);
+    metal.addColorStop(.5,grey);metal.addColorStop(1,"#364d60");
+    rect(x,y,w,height,metal);
+    rect(x+12,y,w-24,height,color);
+  }
+  function caption(text,x,y,color){
+    c.font="bold 24px sans-serif";c.textAlign="center";c.fillStyle=color;c.fillText(text,x,y);
+  }
+  if(kind==="gas-expansion"){
+    // A gas parcel rises and grows. No assumed pressure ratio or depth.
+    tube(355,113,250,300,"#15445c");
+    for(let i=0;i<10;i++)rect(331,125+i*30,i%3?10:18,2,grey);
+    const y=370-195*h, r=22+30*h;
+    const glass=c.createRadialGradient(480-r*.32,y-r*.35,1,480,y,r);
+    glass.addColorStop(0,white);glass.addColorStop(.28,blue);
+    glass.addColorStop(.8,"#267c9c");glass.addColorStop(1,blue);
+    disc(480,y,r,glass);
+    draw("M664 348V175m-13 15 13-15 13 15",gold,4);
+    caption("Gas",260,y+8,white);
+    draw("M295 "+y+"H"+(470-r),grey,2);
+  }else if(kind==="mud-head"){
+    tube(396,117,168,290,"#80512d");
+    for(let i=0;i<7;i++)rect(408,121+i*39,144,2,"#af7d48");
+    rect(346,361,268,50,grey);
+    caption("Rock",480,393,ink);caption("Drilling mud",254,205,gold);
+    draw("M340 198H390",grey,2);
+    const bottom=195+50*h;
+    draw("M480 150V"+bottom+"m-14 -15 14 15 14 -15",gold,7);
+    draw("M480 360V265m-14 15 14-15 14 15",blue,7);
+    caption("Rock pressure",709,342,blue);
+    draw("M598 335H510",grey,2);
+  }else if(kind==="fluid-change"){
+    // Compare materials, not a guessed downhole displacement route or volume.
+    tube(201,119,172,236,"#985c2c");
+    caption("Heavy mud",287,395,gold);
+    c.save();c.globalAlpha=.12+.88*h;
+    tube(587,119,172,236,"#247897");caption("Seawater",673,395,blue);
+    c.restore();
+    const x=409+136*h;
+    if(u)draw("M397 241H"+x+"m-16 -14 16 14 -16 14",white,5);
+  }else if(kind==="cement-placement"){
+    rect(295,126,62,287,grey);rect(603,126,62,287,grey);rect(357,388,246,25,grey);
+    tube(403,117,154,222,ink);
+    caption("Casing",194,209,white);draw("M247 202H409",white,2);
+    if(h>.74){
+      c.save();c.globalAlpha=Math.min(1,(h-.74)*6);
+      caption("Cement",757,324,gold);draw("M703 317H592",gold,2);c.restore();
+    }
+    // One continuous path down the casing and back up both sides.
+    const length=250+100+195;
+    for(const sign of [-1,1]){
+      const x=480+sign*100;
+      c.save();c.setLineDash([length,length]);c.lineDashOffset=length*(1-h);
+      draw("M480 114V364H"+x+"V169",gold,21);c.restore();
+    }
+  }else if(kind==="pipe-offset"){
+    // Plan view isolates lateral displacement. No blade travel or seal inferred.
+    for(const [r,color] of [[151,grey],[140,white],[134,ink]])disc(480,264,r,color);
+    const x=480+75*h;
+    disc(x,264,54,gold);disc(x,264,39,ink);
+    c.save();c.setLineDash([6,7]);draw("M480 103V425M317 264H643",white,2);c.restore();
+    caption("Centerline",219,271,white);
+    caption("Pipe",736,202,gold);draw("M695 194H"+x+"v17",gold,2);
+  }else if(kind==="pipe-outflow"){
+    tube(160,214,311,103,grey);
+    draw("M161 225H460L444 246L478 268L448 289L467 306H161Z",ink,2,ink);
+    const edge=Math.min(1,u*1.45);
+    // A continuous jet at the opening breaks into entrained droplets.
+    if(u){
+      const tip=451+176*edge;
+      const surface=Array.from({length:19},(_,i)=>{
+        const f=i/18, x=451+(tip-451)*f;
+        return [x,265+f*9*Math.sin(f*8-u*5),24*(1-f)+f*(5+4*Math.sin(f*9-u*4))];
+      });
+      const profile=side=>surface.map(([x,y,r])=>x+" "+(y+side*r));
+      draw("M"+profile(-1).join("L")+"L"+profile(1).reverse().join("L")+"Z",gold,1,gold);
+    }
+    for(let i=0;i<80;i++){
+      const f=(i*.618+u*.58)%1;
+      const x=454+edge*f*338, y=265+Math.sin(i*5.17)*(10+f*f*81);
+      if(u){c.globalAlpha=edge*(1-f*f);disc(x,y,5+f*12,gold)}
+    }
+    c.globalAlpha=1;
+    flow("M184 265H440",115,gold);
+  }else if(kind==="turbine"){
     // Axial section. Opposing stator and rotor rows, seen through the casing.
     draw("M175 174H388L770 116M175 356H388L770 414",grey,11);
     rect(175,251,626,28,grey);
