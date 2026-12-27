@@ -126,6 +126,15 @@ export function spaceZoom(o) {
   return busy;
 }
 
+/**
+ * The last level's zoom over its `n` frames: as fast as the levels before it up to 1.5x, then slowly on to 1.6x at the last frame.
+ * @param {number} n @param {number} per @returns {string} an ffmpeg expression of `on`
+ */
+export function restZoom(n, per) {
+  const slow = Math.min(per * Math.log2(1.5), n - 2);
+  return `if(lt(on,${slow.toFixed(2)}),pow(2,on/${per}),1.5+0.1*(on-${slow.toFixed(2)})/${(n - 1 - slow).toFixed(2)})`;
+}
+
 /** Zooms being drawn now. @type {Map<string, Promise<string>>} */
 const drawing = new Map();
 
@@ -133,7 +142,7 @@ const drawing = new Map();
 async function drawZoom(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const from = o.from ?? SPACE_ZOOM.from, to = o.to ?? SPACE_ZOOM.to;
-  const key = createHash("sha1").update(JSON.stringify({ lat: o.lat.toFixed(4), lon: o.lon.toFixed(4), f: o.frames, fps: o.fps, w: o.width, h: o.height, from, to, v: 1 })).digest("hex").slice(0, 16);
+  const key = createHash("sha1").update(JSON.stringify({ lat: o.lat.toFixed(4), lon: o.lon.toFixed(4), f: o.frames, fps: o.fps, w: o.width, h: o.height, from, to, v: 2 })).digest("hex").slice(0, 16);
   mkdirSync(o.dir, { recursive: true });
   const out = join(o.dir, `space-${key}.mp4`);
   if (existsSync(out)) return out;
@@ -162,8 +171,8 @@ async function drawZoom(o) {
     const n = last ? o.frames - per * (levels.length - 1) : per;
     const part = join(o.dir, `zoom-${key}-${i}.mp4`);
     // Up to 2x over this level's share (2^(on/per)), then the next level starts at 1x on the same ground; the last level
-    // stops at about 1.6x and holds there.
-    const zexpr = last ? `min(pow(2,on/${per}),1.6)` : `pow(2,on/${per})`;
+    // slows at 1.5x and creeps to 1.6x until its last frame: held still, a dark sea was a frozen picture (Deepwater 51779704511).
+    const zexpr = last ? restZoom(n, per) : `pow(2,on/${per})`;
     await run(ffmpeg, ["-v", "error", "-y", "-loop", "1", "-i", levels[i], "-vf", `scale=${o.width * 2}:${o.height * 2}:flags=lanczos,zoompan=z='${zexpr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${o.width}x${o.height}:fps=${o.fps},setsar=1,format=yuv420p`, "-frames:v", String(n), "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", part]);
     parts.push(part);
   }

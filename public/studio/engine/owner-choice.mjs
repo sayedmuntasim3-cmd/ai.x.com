@@ -111,6 +111,9 @@ export function settingQuestions(topic, sentences, thing, line = "") {
   const said = (/** @type {RegExp} */ r) => r.test(topic) || sentences.filter((s) => r.test(s)).length >= 3;
   if (!said(/\b(mountains?|canyon|cliffs?|hills?|valley|gorge)\b/i)) out.push({ ask: "Are there mountains or high hills in this picture? Answer with one word, Yes or No.", pass: "no" });
   if (said(/\b(offshore|oil rig|the rig|seabed|sea floor|at sea)\b/i) && AT_SEA_TOO.has(THINGS[thing]?.name ?? "")) out.push({ ask: "Is this picture taken on a ship, on a platform at sea, or under the sea? Answer with one word, Yes or No.", pass: "yes" });
+  // The film's own kind of structure: an earthen dam is not a concrete one, a floating rig does not stand on legs (Teton, Deepwater blind pairs).
+  if (said(/\b(earth(en)?|embankment|earthfill|earth-fill|rockfill)\b/i) && /dam|gate|tall building|tunnel/.test(THINGS[thing]?.name ?? "")) out.push({ ask: "Is the structure in this picture made of concrete or steel? Answer with one word, Yes or No.", pass: "no" });
+  if (said(/\b(semi-?submersible|pontoons?|floating rig|floated|thrusters?)\b/i) && /rig|platform/.test(THINGS[thing]?.name ?? "")) out.push({ ask: "Does this platform stand on fixed steel legs that reach down into the water? Answer with one word, Yes or No.", pass: "no" });
   // Its description can be silent on the harm: an oil spill with dead fish was described as a mangrove, under "river scientists awake".
   if (!HARM_LINE.test(line)) out.push({ ask: "Does this picture show pollution, dead animals, or something destroyed? Answer with one word, Yes or No.", pass: "no" });
   return out;
@@ -144,7 +147,8 @@ const STRUCTURES = new Set(["an oil drilling rig at sea", "a bridge", "a dam", "
  */
 export function aboutTheReal(line, names = new Set()) {
   const t = String(line ?? "");
-  return REAL_PERSON.test(t) || DATED.test(t) || REAL_PLACE.test(t) || PAST.test(t.replace(PRESENT_PASSIVE, "$1")) || (t.match(/\b[A-Z][a-z]{2,}/g) ?? []).some((w) => names.has(w));
+  // A line that opens on "It" points at the film's own structure ("It stands a short distance to the south"): Old River, 26 Dec.
+  return /^\W*(it|its|it's)\b/i.test(t) || REAL_PERSON.test(t) || DATED.test(t) || REAL_PLACE.test(t) || PAST.test(t.replace(PRESENT_PASSIVE, "$1")) || (t.match(/\b[A-Z][a-z]{2,}/g) ?? []).some((w) => names.has(w));
 }
 const PRESENT_PASSIVE = /\b(is|are|be|being|get|gets)\s+(\w+ed|built|made|held|put|left|found|sent|broken|driven|set)\b/gi;
 const PAST = /\b(was|were|had|did|came|went|gave|took|told|saw|said|began|stood|fell|rose|wrote|held|got|sent|knew|felt|broke|built|made|left|ran|found|put|brought|thought|became|could|would|\w+[^e\s]ed)\b/i;

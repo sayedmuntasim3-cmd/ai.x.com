@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { blurAndFlicker, designedDip, chapterMusic, critique, cutsPerMinute, designedAt, designedMoments, designedStill, hookReport, measurePicture, parsePicture, STANDARD, subtitleFit, verdictOf } from "./critic.mjs";
+import { blurAndFlicker, designedDip, chapterMusic, critique, cutsPerMinute, designedAt, designedMoments, designedStill, hookReport, measurePicture, openingReport, parsePicture, STANDARD, subtitleFit, verdictOf } from "./critic.mjs";
 import { visualSyncFindings } from "../engine/src/visual-sync.mjs";
 
 /** A timeline of equal shots, as the renderer builds one (only the fields the critic reads). */
@@ -390,6 +390,45 @@ test("picture taste: no evidence (an older render) adds nothing, so the gate is 
   const t = timeline([{ start: 0, end: 4 }]);
   const a = critique(t, {}, {});
   assert.ok(!a.findings.some((f) => /^critic\.(unfilled|samePicture|logo|textOnBlack)$/.test(f.code)));
+});
+
+test("the opening rules are measured on the finished film's own words: a late question and a long lecture are notes, never a block", () => {
+  const shots = Array.from({ length: 30 }, (_, i) => ({ start: i * 6, end: (i + 1) * 6 }));
+  const late = timeline(shots, {
+    captions: [
+      { start: 0, end: 4, text: "The plan was signed that spring." },
+      { start: 4, end: 8, text: "The dam stood three hundred feet tall." },
+      { start: 8, end: 12, text: "The fill was packed in layers." },
+      { start: 12, end: 16, text: "The layers were rolled flat by machine." },
+      { start: 16, end: 20, text: "The designs were approved in the spring." },
+      { start: 20, end: 25, text: "The valley was surveyed first." },
+      { start: 25, end: 30, text: "The ground was stripped bare." },
+      { start: 30, end: 35, text: "Who saw it coming?" },
+      { start: 70, end: 73, text: "Arthur Brown was there." },
+    ],
+  });
+  const o = openingReport(late);
+  assert.equal(o.questionAt, 30);
+  assert.equal(o.personAt, 70);
+  assert.equal(o.lecture.from, 0);
+  assert.ok(o.lecture.seconds > 15, `lecture ${o.lecture.seconds} s`);
+  const r = critique(late, { master: { integratedLufs: -14, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] } }, { channels: 2 });
+  const notes = r.advisory.map((f) => f.code);
+  assert.ok(notes.includes("critic.openingQuestion") && notes.includes("critic.openingPerson") && notes.includes("critic.openingLecture"));
+  for (const f of r.advisory) assert.equal(f.severity, "note");
+  assert.ok(!r.findings.some((f) => String(f.code).startsWith("critic.opening") && f.code !== "critic.opening"), "opening rules never enter the findings");
+  assert.equal(r.measures.opening.questionAt, 30);
+  assert.ok(r.measures.opening.lectureSeconds > 15);
+
+  const early = timeline(shots, {
+    captions: [
+      { start: 0, end: 4, text: "The warning came too late." },
+      { start: 4, end: 8, text: "Why did the dam break?" },
+      { start: 8, end: 12, text: "Arthur Brown watched the crack." },
+    ],
+  });
+  const good = critique(early, { master: { integratedLufs: -14, truePeakDbtp: -1.4, loudnessRangeLu: 8, black: [] } }, { channels: 2 });
+  assert.deepEqual(good.advisory.filter((f) => String(f.code).startsWith("critic.opening")), []);
 });
 
 test("the reference bar's practice targets are advisory: listed in the report, never in the findings or the verdict", async () => {

@@ -97,3 +97,102 @@ test("with ZUPONA_LIBRARY_PICTURES unset a GitHub film gets no library pick, so 
   assert.match(stdout, /switched off/);
   assert.deepEqual(await readdir(run), []);
 });
+
+// The catalog (scripts/library-catalog.mjs, engine/src/owner-catalog.mjs)
+import { withCatalog, catalogById, rankScore } from "../engine/src/owner-catalog.mjs";
+import { gradeFile, hamming } from "../scripts/library-catalog.mjs";
+
+test("catalog: a blurry picture, writing over a picture and a copy are never offered; an unknown file stays", () => {
+  const cat = { items: [
+    { id: "good", usable: true, grade: 7, caption: "A concrete dam holding back a reservoir." },
+    { id: "copy", usable: false, grade: 7, duplicateOf: 1 },
+    { id: "low", usable: true, grade: 3 },
+    { id: "corner", usable: false, grade: 4, mark: true },
+  ] };
+  const rows = ["good", "copy", "low", "corner", "new"].map((id) => ({ id }));
+  const { rows: kept, refused, known } = withCatalog(rows, catalogById(cat));
+  assert.deepEqual(kept.map((r) => r.id), ["good", "new"]);
+  assert.equal(refused, 3);
+  assert.equal(known, 4);
+  assert.equal(kept[0].caption, "A concrete dam holding back a reservoir.");
+});
+
+test("catalog: grade breaks a near tie, a clip still goes first", () => {
+  const a = { sim: 0.30, row: { grade: 9 } }, b = { sim: 0.31, row: { grade: 4 } }, c = { sim: 0.30, video: true, row: { grade: 6 } };
+  assert.ok(rankScore(a, 0.02) > rankScore(b, 0.02));
+  assert.ok(rankScore(c, 0.02) > rankScore(a, 0.02));
+});
+
+test("catalog: grades from what was measured", () => {
+  assert.equal(gradeFile({ caption: null, error: "x" }).usable, false);
+  const sharp = gradeFile({ caption: "a dam", aesthetic: 7, sharp: 500, contrast: 50, bright: 120 });
+  assert.ok(sharp.grade >= 7 && sharp.usable);
+  const blur = gradeFile({ caption: "a dam", aesthetic: 5, sharp: 20, contrast: 50, bright: 120 });
+  assert.equal(blur.usable, false);
+  const text = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 3, area: 0.1, mark: false, words: "BREAKING NEWS" } });
+  assert.equal(text.usable, false);
+  const mark = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 1, area: 0.002, mark: true, words: "Wikimedia Commons" } });
+  assert.equal(mark.usable, false);
+  assert.equal(mark.mark, true);
+  const sign = gradeFile({ caption: "a dam", aesthetic: 6, sharp: 300, contrast: 50, bright: 120, text: { boxes: 2, area: 0.01, mark: false, words: "GATE 3" } });
+  assert.equal(sign.usable, true);
+  assert.equal(hamming("ffff000000000000", "fff0000000000000"), 4);
+});
+
+// Ours over a weaker outside still (upgradeLines) and its seat (seatForLines `replaces`)
+import { upgradeLines } from "./library-lines.mjs";
+
+test("upgrade: ours replaces an outside still only after winning twice with the sides swapped; never footage, never a loss line", async () => {
+  const v = new Float32Array(INDEX_DIM); v[0] = 1;
+  const dam = THINGS.findIndex((t) => t.name === "a dam");
+  const rows = [{ id: "ours1", ai: true, video: false, vector: v, thing: dam, caption: "A tall concrete dam with water flowing over its spillway.", grade: 8.5, phash: "0" }];
+  const line = (id, text, pick) => ({ id, start: 0, end: 3, line: text, vector: v, pick });
+  const still = { kind: "image", mediaUrl: "https://upload.example/dam.jpg", sourcePageUrl: "https://commons.example/dam" };
+  const asked = [];
+  const compare = async (l, a, b) => { asked.push([a.includes("drive.google") ? "ours" : "theirs", b.includes("drive.google") ? "ours" : "theirs"]); return a.includes("drive.google") ? "first" : "second"; };
+  const won = await upgradeLines([line("a", "The dam held back the reservoir for years.", still)], rows, { compare, max: 5, topic: "St. Francis Dam failure" });
+  assert.equal(won.list.length, 1);
+  assert.deepEqual(asked, [["ours", "theirs"], ["theirs", "ours"]]);
+  assert.equal(won.list[0].replaces, still.mediaUrl);
+  assert.equal(won.list[0].aiGenerated, true);
+  const lost = await upgradeLines([line("b", "The dam held back the reservoir for years.", still)], rows, { compare: async () => "first", max: 5, topic: "St. Francis Dam failure" });
+  assert.equal(lost.list.length, 0, "the same side both times is position bias, not a win");
+  const footage = await upgradeLines([line("c", "The dam held back the reservoir.", { kind: "video", mediaUrl: "https://x/y.mp4", durationSeconds: 8 })], rows, { compare, max: 5, topic: "St. Francis Dam failure" });
+  assert.equal(footage.list.length, 0);
+  const loss = await upgradeLines([line("d", "The dam burst and 431 people died.", still)], rows, { compare, max: 5, topic: "St. Francis Dam failure" });
+  assert.equal(loss.list.length, 0);
+});
+
+test("upgrade: the seat takes the replaced outside picture's place, and only that one", () => {
+  const video = [
+    { id: "1", start: 0, end: 3, type: "clip", url: "https://upload.example/dam.jpg", sourceTitle: "dam" },
+    ...Array.from({ length: 9 }, (_, i) => ({ id: String(i + 2), start: 3 + 3 * i, end: 6 + 3 * i, type: "clip", url: `https://upload.example/other${i}.jpg`, sourceTitle: "other" })),
+  ];
+  const seated = seatForLines(video, [{ url: "https://drive.google.com/thumbnail?id=ours1&sz=w1920", for: { start: 0, end: 3 }, replaces: "https://upload.example/dam.jpg", licence: "OWNER-LIBRARY" }]);
+  assert.deepEqual(seated.map((s) => s.id), ["1"]);
+  assert.equal(video[0].chip, "Illustration");
+  assert.equal(video[1].url, "https://upload.example/other0.jpg");
+});
+
+test("upgrade: a line on the main subject, a named official, or a real photo titled with the film's subject keeps the real picture", async () => {
+  const v = new Float32Array(INDEX_DIM); v[0] = 1;
+  const dam = THINGS.findIndex((t) => t.name === "a dam");
+  const rows = [{ id: "ours1", ai: true, video: false, vector: v, thing: dam, caption: "A tall dam holding back a reservoir.", grade: 8.5, phash: "0" }];
+  const still = (title) => ({ kind: "image", mediaUrl: `https://upload.example/${title.length}.jpg`, title });
+  const compare = async (l, a) => (a.includes("drive.google") ? "first" : "second");
+  const run = (text, title) => upgradeLines([{ id: "x", start: 0, end: 3, line: text, vector: v, pick: still(title) }], rows, { compare, max: 5, topic: "Teton Dam failure in Idaho" });
+  assert.equal((await run("It held the reservoir behind the dam.", "dam")).list.length, 0);
+  assert.equal((await run("President Jimmy Carter ordered a review of every dam.", "dam")).list.length, 0);
+  assert.equal((await run("The dam held the reservoir for years.", "Teton Dam Embankment Leak")).list.length, 0);
+  assert.equal((await run("The dam held the reservoir for years.", "A reservoir in Utah")).list.length, 1);
+});
+
+test("setting: an earthen dam film refuses a concrete dam; a floating rig film refuses a platform on legs", () => {
+  const dam = THINGS.findIndex((t) => t.name === "a dam"), rig = THINGS.findIndex((t) => t.name === "an oil drilling rig at sea");
+  const earth = settingQuestions("Teton Dam failure", ["It was an earthen dam.", "The earthen embankment held.", "An earth dam leaks."], dam, "The dam failed and the water broke through.");
+  assert.ok(earth.some((q) => /concrete/.test(q.ask) && q.pass === "no"));
+  const gate = THINGS.findIndex((t) => /gate/.test(t.name));
+  assert.ok(settingQuestions("Teton Dam failure", ["It was an earthen dam.", "The earthen embankment held.", "An earth dam leaks."], gate, "Water came through.").some((q) => /concrete/.test(q.ask)));
+  const float = settingQuestions("Deepwater Horizon", ["It floated on pontoons.", "Thrusters held it.", "A semi-submersible rig."], rig, "The rig burned.");
+  assert.ok(float.some((q) => /legs/.test(q.ask) && q.pass === "no"));
+});
