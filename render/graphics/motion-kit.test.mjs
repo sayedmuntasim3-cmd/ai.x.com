@@ -372,8 +372,11 @@ test("every drawing carries the camera and the freeze beat on its failing step (
 test("W9: a mechanism drawing is never another subject's: a condo collapse gets no dam uplift, a dam gets no bridge drawing", () => {
   const foundation = "The foundation sat on soft ground underneath the pool deck.";
   assert.equal(mechanismPresetFor(foundation, { topic: "Champlain Towers South collapse" }), null);
-  assert.equal(mechanismPresetFor(foundation, { topic: "St. Francis Dam failure" }), "uplift");
-  assert.equal(mechanismPresetFor(foundation), "uplift", "no topic known: the keyword rule as before");
+  assert.equal(mechanismPresetFor(foundation, { topic: "St. Francis Dam failure" }), null);
+  const pressure = "Water pressure built up beneath the foundation.";
+  assert.equal(mechanismPresetFor(pressure, { topic: "St. Francis Dam failure" }), "uplift");
+  assert.equal(mechanismPresetFor(pressure, { topic: "Champlain Towers South collapse" }), null);
+  assert.equal(mechanismPresetFor(foundation), null, "a foundation alone says nothing about water pressure");
   assert.equal(mechanismPresetFor("A gusset plate was too thin.", { topic: "Teton Dam failure" }), null);
   assert.equal(mechanismPresetFor("A gusset plate was too thin.", { topic: "I-35W bridge collapse" }), "gusset-plate");
   assert.equal(mechanismPresetFor("The slab punches through at the column.", { topic: "Champlain Towers South collapse" }), "punching-shear");

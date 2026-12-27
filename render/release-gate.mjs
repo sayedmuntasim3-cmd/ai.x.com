@@ -23,15 +23,45 @@ import { EXACT_PICTURE_FLOOR } from "../engine/src/picture-engine.mjs";
 import { filmMotion, motionMessage } from "../engine/src/film-motion.mjs";
 import { say } from "../engine/src/messages.mjs";
 
-/** @param {string} file @returns {Promise<number | null>} seconds, from the file itself */
-export function probeSeconds(file, ffprobe = "ffprobe") {
+/** Read the delivery MP4 itself. Cover art is not a video track.
+ * @param {string} file @param {string} [ffprobe]
+ * @returns {Promise<{seconds:number, video: number|null, audio:number|null} | null>}
+ */
+export function probeMaster(file, ffprobe = "ffprobe") {
   return new Promise((ok) => {
-    const p = spawn(ffprobe, ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file], { stdio: ["ignore", "pipe", "ignore"] });
+    const p = spawn(ffprobe, ["-v", "error", "-count_packets", "-show_entries",
+      "format=duration:stream=codec_type,start_time,duration,nb_frames,nb_read_packets:stream_disposition=attached_pic,default",
+      "-of", "json", file], { stdio: ["ignore", "pipe", "ignore"], timeout: 180000 });
     let out = "";
     p.stdout.on("data", (d) => { out += d; });
     p.on("error", () => ok(null));
-    p.on("close", (code) => { const n = Number(out.trim()); ok(code === 0 && Number.isFinite(n) ? n : null); });
+    p.on("close", (code) => {
+      if (code !== 0) return ok(null);
+      try {
+        const data = JSON.parse(out);
+        const seconds = Number(data.format?.duration);
+        if (!Number.isFinite(seconds) || seconds <= 0) return ok(null);
+        const length = (/** @type {string} */ kind) => {
+          const tracks = data.streams.filter((/** @type {any} */ t) => t.codec_type === kind && !t.disposition?.attached_pic);
+          const t = tracks.find((/** @type {any} */ x) => x.disposition?.default) ?? tracks[0];
+          const duration = Number(t?.duration);
+          if (!Number.isFinite(duration) || duration <= 0 || !(Number(t?.nb_frames) > 0)) return null;
+          // Fast-start MP4 headers survive a truncated transfer. Our H.264/AAC
+          // masters store one packet per sample. Read the data without decoding.
+          if (Number(t.nb_read_packets) !== Number(t.nb_frames)) return null;
+          if (kind === "video" && Number(t.nb_frames) < 2) return null;
+          // A delayed stream cannot cover the opening even if its length looks right.
+          return Math.abs(Number(t.start_time)) <= 0.1 ? duration : null;
+        };
+        ok({ seconds, video: length("video"), audio: length("audio") });
+      } catch { ok(null); }
+    });
   });
+}
+
+/** @param {string} file @param {string} [ffprobe] */
+export async function probeSeconds(file, ffprobe = "ffprobe") {
+  return (await probeMaster(file, ffprobe))?.seconds ?? null;
 }
 
 /** @param {{ code: string, params?: any }} m */
@@ -39,7 +69,7 @@ const both = (m) => `${say(m, "en")}\n${say(m, "bn")}`;
 
 /**
  * @param {string[]} argv
- * @param {{ fetch?: typeof fetch, print?: (line: string) => void, probe?: (file: string) => Promise<number | null> }} [deps]
+ * @param {{ fetch?: typeof fetch, print?: (line: string) => void }} [deps]
  * @returns {Promise<number>} the exit code
  */
 export async function main(argv, deps = {}) {
@@ -81,8 +111,9 @@ export async function main(argv, deps = {}) {
 
   if (values.report) {
     const report = existsSync(values.report) ? JSON.parse(readFileSync(values.report, "utf8")) : null;
-    const measuredSeconds = values.file && existsSync(values.file) ? await (deps.probe ?? probeSeconds)(values.file) : null;
-    const g = masterGate(report, { measuredSeconds });
+    const tracks = values.file && existsSync(values.file) ? await probeMaster(values.file) : null;
+    const measuredSeconds = tracks?.seconds ?? null;
+    const g = masterGate(report, { measuredSeconds, tracks });
     // M6: the critic's verdict is part of the release, not decoration. A film that is complete but not
     // good (a flat wall of sound, a stock montage rhythm, a slideshow, black picture) does not go out.
     const critic = report?.critic ?? null;
@@ -114,7 +145,7 @@ export async function main(argv, deps = {}) {
     const wordMatch = timeline?.wordMatch ?? null;
     const wordsBlocked = Boolean(wordMatch && wordMatch.ok === false);
     if (wordMatch) print(`${wordMatch.matched} of ${wordMatch.shots} shots show a word they speak (${wordMatch.share}%, floor ${wordMatch.floor}%): ${wordMatch.ok ? "pass" : "BLOCK"}\n${wordMatch.matched}/${wordMatch.shots} শট নিজের কথার সাথে মেলে (${wordMatch.share}%, ন্যূনতম ${wordMatch.floor}%)।`);
-    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, words: wordMatch ? { ok: wordMatch.ok, share: wordMatch.share, matched: wordMatch.matched, shots: wordMatch.shots, floor: wordMatch.floor, lowerThirds: wordMatch.lowerThirds, maps: wordMatch.maps } : null, measuredSeconds, status: g.verdict !== "block" && critic?.verdict !== "block" && !holdBlocked && !retentionBlocked && !soundBlocked && !motionBlocked && !wordsBlocked ? "released" : "draft", at: new Date().toISOString() }, null, 1));
+    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, tracks, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, words: wordMatch ? { ok: wordMatch.ok, share: wordMatch.share, matched: wordMatch.matched, shots: wordMatch.shots, floor: wordMatch.floor, lowerThirds: wordMatch.lowerThirds, maps: wordMatch.maps } : null, measuredSeconds, status: g.verdict !== "block" && critic?.verdict !== "block" && !holdBlocked && !retentionBlocked && !soundBlocked && !motionBlocked && !wordsBlocked ? "released" : "draft", at: new Date().toISOString() }, null, 1));
     if (hold) print(both({ code: holdBlocked ? "hold.below" : "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
     for (const f of g.findings) print(`${f.severity.toUpperCase()}: ${both(f.message)}`);
     for (const f of critic?.findings ?? []) print(`${f.severity.toUpperCase()} ${f.code}: ${f.en}\n${f.bn}`);

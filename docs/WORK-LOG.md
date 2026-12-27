@@ -2,6 +2,16 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+27 Dec 2026 · Subtitle delivery · codex/voice-subtitle-delivery · Reflow downloadable SRT and VTT using timed words and SUB rules. Protect legitimate separate words beside compounds. Deepwater 722 replay, all 4,420 timed words preserved, weak endings 195 → 0, cues over 20 characters/s 7 → 0, no overlaps. 70 focused tests passed. No new full render or picture changes.
+
+27 Dec 2026 · Delivery QA · codex/verify-delivery-tracks · Check both MP4 streams and packet counts before release. Deepwater 722 (1779.7 s) unchanged, still draft for other checks. A copy with 30.099 s picture under full audio passed the old master check and is now blocked, as is a 15 MB partial transfer. Draft delivery now includes bilingual master findings before critic reasons. Three local test files passed. Packet counts do not certify visual content or audibility.
+
+27 Dec 2026 · Film 27 · Integrate #751 Hyatt pack with the current film workflow. 4,225 words, opening question at 11 s, 37 sourced cues. Compare the changed fourth-floor load with the original design arrangement, not with breaking strength. Picture notes travel with the script. Repositioned labels in five mechanisms, shortened two gauge labels, corrected the nut pull-through arrow, and kept three visible milestones per timeline after the layout test flagged ten drawings. Full film and viewer grade still pending.
+
+27 Dec 2026 · codex/animation-ground-failure-scenes · Require narrated structural action for buckling, spillway headcut and foundation uplift. Reproduced Jeddah column false positive. Six unsupported preset choices removed across 946 archived word windows, none added. 24 local routing and explainer tests passed. No new film or score.
+
+27 Dec 2026 · codex/animation-master-picture-copy · Verify the joined animation survives the initial audio mux and each gain pass before replacing the long-form master. Real archived MP4 probe accepted six Teton and Deepwater files and refused three audio-only Jeddah files. Three local clock tests passed. Shorts wiring remains separate in #683. No new film or grade.
+
 27 Dec 2026 · codex/animation-structure-motion · Keep rhetorical twists out of the bridge failure drawing and separate tower wind cues from windows and winding roads. Replaying 946 archived shot word windows removed only the wrong Jeddah SC0008-1 bridge. Local routing and explainer tests passed. No new film or score.
 
 27 Dec 2026 · codex/animation-headless-voice-plan · Plan compact spoken labels without Playwright on the canonical planner. Local Teton 752 historical timeline replay fitted two grounded labels. Ten tests including synthetic 40-minute timing. No new full film or new grade.

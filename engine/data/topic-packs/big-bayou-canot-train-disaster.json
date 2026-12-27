@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "big-bayou-canot-train-disaster",
+  "topic": "big-bayou-canot-train-disaster",
+  "title": "big-bayou-canot-train-disaster",
+  "builtAt": "2026-12-27T10:27:53.332Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "big-bayou-canot-train-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -483,6 +483,30 @@ export function workerBrain(c, o = {}) {
   };
 }
 
+/** Give broken delivery tracks priority in the studio's three visible reasons.
+ * A missing or unreadable sidecar must not prevent private draft delivery.
+ * @param {unknown} path @param {any} report
+ */
+export function draftReasons(path, report) {
+  const reasons = new Map();
+  if (typeof path === "string" && path.endsWith(".report.json")) {
+    try {
+      const gate = JSON.parse(readFileSync(path.replace(/\.report\.json$/, ".master-gate.json"), "utf8"));
+      if (gate.status === "draft" && Array.isArray(gate.findings)) {
+        for (const f of gate.findings) {
+          if (f?.severity === "block" && f.message?.en && f.message?.bn)
+            reasons.set(f.code, { code: f.code, en: f.message.en, bn: f.message.bn });
+        }
+      }
+    } catch { /* Older runs may only have critic findings. */ }
+  }
+  for (const f of report?.critic?.findings ?? []) {
+    if (f.severity === "block" && !reasons.has(f.code))
+      reasons.set(f.code, { code: String(f.code), en: String(f.en ?? f.code), bn: String(f.bn ?? f.code) });
+  }
+  return { blocks: [...reasons.values()].slice(0, 3), codes: [...reasons.keys()] };
+}
+
 async function main() {
   const a = parseArgs(process.argv.slice(2));
   // The workflow's self-test (voice-film.yml, selftest: yes) has no studio recording: nothing is sent.
@@ -592,12 +616,8 @@ async function main() {
       return;
     }
     const small = report ? { durationSeconds: report.durationSeconds ?? null, width: report.width ?? null, height: report.height ?? null, stats: report.stats ?? null, warnings: (report.warnings ?? []).slice(0, 20) } : undefined;
-    // --draft: the film did not pass the quality check after the auto-fix rounds; it is delivered anyway, marked,
-    // with the plain reasons the critic gave (never relabelled as released, never a lowered threshold).
-    const blocks = a.draft === true ? (report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => ({ code: String(f.code), en: String(f.en ?? f.code), bn: String(f.bn ?? f.code) })).slice(0, 3) : [];
-    // Every blocked code (not only the three shown), so the studio can say in plain words what is weak and what is not.
-    const codes = a.draft === true ? [...new Set((report?.critic?.findings ?? []).filter((/** @type {any} */ f) => f.severity === "block").map((/** @type {any} */ f) => String(f.code)))] : [];
-    await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, fullReport: report, ...(a.draft === true ? { draft: true, blocks, codes } : {}) });
+    const reasons = a.draft === true ? draftReasons(a.report, report) : {};
+    await deliver(c, String(a.file), { seconds: report?.durationSeconds ?? (Number(a.seconds) || null), review: a.review === true, report: small, fullReport: report, ...(a.draft === true ? { draft: true, ...reasons } : {}) });
     console.log("delivered");
   } else throw new Error("Use fetch, progress, beat, summary, ledger, editpack, thumbs, extras or deliver.");
 }

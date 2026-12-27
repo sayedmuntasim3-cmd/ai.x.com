@@ -75,6 +75,7 @@ import { coverVoice } from "../engine/src/voice-cover.mjs";
 import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
 import { pickFilmStyle } from "../engine/src/film-style.mjs";
 import { breakLongPatterns } from "../engine/src/film-motion.mjs";
+import { deliveryCaptions } from "../engine/src/subtitles.mjs";
 import { breathWindows, buildTimeline, enforceEffectRules, fillSoundGaps, MAX_VOICE_TEMPO, settleEffects, toSrt, toVtt } from "../engine/src/timeline.mjs";
 import { depthShots, easeExpr, moveFilter, profileFor } from "../engine/src/motion.mjs";
 import { parseSceneLines } from "../engine/src/scene-lines.mjs";
@@ -82,7 +83,7 @@ import { cutBriefs, renderCuts } from "./cuts.mjs";
 import { renderThumbnails, thumbnailBriefs } from "./thumbnails.mjs";
 import { applyPictureChanges, mergePartStats, pictureChanges, pictureOf, wearPicture } from "./part-stats.mjs";
 import { applyStandInCard } from "./fallback-card.mjs";
-import { exactShots, keepClock } from "./picture-clock.mjs";
+import { exactShots, keepClock, verifyPictureCopy } from "./picture-clock.mjs";
 import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
@@ -2683,6 +2684,7 @@ export async function renderFilm(o) {
   } else {
     await muxAudio(soundtrack ?? narrationFile, "");
   }
+  await verifyPictureCopy(videoFile, o.outFile + ".part.mp4", t.fps, ffprobe);
   renameSync(o.outFile + ".part.mp4", o.outFile);
   // The picture's own judges, side by side and beside the loudness passes. They read the joined picture, which has
   // the master's very frames; the timeline is not changed past this point.
@@ -2707,6 +2709,7 @@ export async function renderFilm(o) {
       const { gain, af } = fix;
       try {
         await run(ffmpeg, ["-v", "error", "-y", "-i", o.outFile, "-map", "0", "-c:v", "copy", "-c:s", "copy", "-af", af, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", o.outFile + ".gain.mp4"]);
+        await verifyPictureCopy(videoFile, o.outFile + ".gain.mp4", t.fps, ffprobe);
         renameSync(o.outFile + ".gain.mp4", o.outFile);
         master = await measureMaster(o.outFile, ffmpeg, master);
         log(gain ? `master: loudness pass ${pass} moved ${gain > 0 ? "+" : ""}${gain} dB to ${master.integratedLufs} LUFS (target -14)` : `master: pass ${pass} limited the true peak to ${master.truePeakDbtp} dBTP`);
@@ -2792,8 +2795,9 @@ export async function renderFilm(o) {
   if (critic.verdict === "block") for (const f of critic.findings.filter((x) => x.severity === "block")) warnings.push(`Critic: ${f.en}`);
   const base = o.outFile.replace(/\.mp4$/i, "");
   // The caption track ships beside the film, for the YouTube upload: SubRip and WebVTT of the same cues.
-  writeFileSync(base + ".srt", toSrt(t.captions));
-  writeFileSync(base + ".vtt", toVtt(t.captions));
+  const uploadCaptions = deliveryCaptions(t.captions);
+  writeFileSync(base + ".srt", toSrt(uploadCaptions));
+  writeFileSync(base + ".vtt", toVtt(uploadCaptions));
   const licences = [...new Map(t.video.filter((v) => v.type === "clip").map((v) => [v.url, { url: v.url, sourcePageUrl: v.sourcePageUrl, licence: v.licence, title: v.sourceTitle ?? "", creator: shotAuthor(v) }])).values()];
   const creditsWrong = creditFaults(t.video);
   // What the Edit Director's plan put on screen (punch-ins and shakes drawn, glitches into scenes).

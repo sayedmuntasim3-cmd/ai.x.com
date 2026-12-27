@@ -8,8 +8,9 @@ import { checkScript, OPENING, scriptCheckText, SLACK_SECONDS } from "./script-c
 const DIR = new URL("../docs/voices/v5/", import.meta.url).pathname;
 const files = readdirSync(DIR).filter((f) => /^\d+-.*-v5\.txt$/.test(f)).sort();
 
-test("the five v5 scripts are read: long films, American spelling, no slack stretch", () => {
-  assert.equal(files.length, 5);
+test("all v5 scripts are read: long films, American spelling, no slack stretch", () => {
+  assert.ok(files.length >= 6);
+  assert.ok(files.includes("27-hyatt-regency-walkway-v5.txt"));
   for (const f of files) {
     const text = readFileSync(join(DIR, f), "utf8");
     const r = checkScript(text);
