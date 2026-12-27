@@ -154,6 +154,6 @@ test("the studio voices reach the runner with a ticket and a wait long enough fo
 });
 
 test("only the page's five voices are accepted for a new voice", () => {
-  for (const narrator of ["zupona-documentary", "zupona-miles", "zupona-narrator-jisan", "zupona-clara", "zupona-narrator-rim"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, true, narrator);
+  for (const narrator of ["zupona-documentary", "zupona-miles", "zupona-narrator-jisan", "zupona-clara", "zupona-narrator-rim", "zupona-phonon-zoey"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, true, narrator);
   for (const narrator of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f1", "zupona-narrator-f2", "zupona-phonon-easton", "zupona-qwen-jisan"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, false, narrator);
 });
