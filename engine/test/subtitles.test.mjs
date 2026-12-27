@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SUB, WEAK_END, captionLines, respellFromScript, scriptNames, srtCues, srtText, srtTime, subtitlesFor } from "../src/subtitles.mjs";
+import { SUB, WEAK_END, deliveryCaptions, captionLines, respellFromScript, scriptNames, srtCues, srtText, srtTime, subtitlesFor } from "../src/subtitles.mjs";
 
 /** Words at 2.4 words a second, the way a documentary reads. */
 function wordsOf(text, start = 0) {
@@ -64,4 +64,34 @@ test("srtCues: no word is dropped, and a full line never ends on a weak word (Te
   assert.equal(cues.reduce((n, c) => n + c.text.split(/\s+/).filter(Boolean).length, 0), words.length);
   for (const c of cues) for (const l of c.lines.slice(0, -1)) assert.ok(!WEAK_END.test(l.split(" ").at(-1) ?? ""), l);
   for (const c of cues) assert.ok(c.lines.length <= SUB.maxLines && c.lines.every((l) => l.length <= SUB.maxChars), c.text);
+});
+
+test("delivery respects word times, sentence pauses, names and units without editing the timeline", () => {
+  const words = wordsOf("The rig never let go. The pressure reached 900 psi near the Deepwater Horizon well.");
+  for (const word of words.slice(5)) { word.start += 0.6; word.end += 0.6; }
+  const input = [{ start: 0, end: words.at(-1)?.end ?? 0, words, text: words.map(w => w.text).join(" ") }];
+  const snapshot = structuredClone(input);
+  const cues = deliveryCaptions(input);
+  assert.deepEqual(input, snapshot);
+  assert.deepEqual(cues.flatMap(c => c.words ?? []), words);
+  assert.equal(cues[0].text, "The rig never let go.");
+  assert.ok(cues.some(c => c.text.includes("900 psi")));
+  assert.ok(cues.some(c => c.text.includes("Deepwater Horizon")));
+  assert.equal(cues.at(-1)?.end, input[0].end);
+  for (const [i, cue] of cues.entries()) {
+    assert.ok(cue.text.length <= SUB.maxChars);
+    assert.equal(cue.start, cue.words?.[0].start);
+    if (i) assert.equal(cues[i - 1].end, cue.start);
+    assert.ok(!WEAK_END.test(cue.text.split(" ").at(-1) ?? ""));
+  }
+});
+
+test("delivery never rewrites edited text, fills pauses or clips an unbreakable token", () => {
+  const input = [
+    { text: "12:30", start: 0, end: 1, words: wordsOf("12 30") },
+    { text: "Wait.", start: 2, end: 3, words: wordsOf("Wait.", 2) },
+    { text: "X".repeat(50), start: 4, end: 5, words: wordsOf("X".repeat(50), 4) },
+    { text: "A manual caption.", start: 6, end: 7 },
+  ];
+  assert.deepEqual(deliveryCaptions(input), input);
 });

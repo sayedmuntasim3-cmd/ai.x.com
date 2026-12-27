@@ -91,7 +91,12 @@ export function formatCaptionText(text, o = {}) {
     // A split word rejoins only when the recording itself uses the joined form.
     if (last !== undefined && /^[a-z]{1,4}$/.test(last) && /^[a-z]{2,}$/.test(raw)) {
       const joined = last + raw;
-      if (vocab.has(joined)) { out[out.length - 1] = joined; continue; }
+      // A compound elsewhere is not proof of a recognition error here.
+      // Preserve articles, proper names and independently attested words:
+      // "a way", "deep water" and "back up" all occur beside their compounds.
+      const separate = /^(a|an|the)$/.test(last) || names.has(joined) ||
+        (vocab.has(last) && (vocab.has(raw) || FUNCTION_WORDS.has(raw) || raw === "up"));
+      if (!separate && vocab.has(joined)) { out[out.length - 1] = joined; continue; }
     }
     out.push(raw);
   }
