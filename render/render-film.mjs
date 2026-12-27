@@ -16,7 +16,7 @@
  */
 import { creditFaults, creditRecord, screenChip, screenCreditTop, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropOffPicture, cropStill } from "./crop-still.mjs";
-import { creditLines, readStillText, stillTextAction } from "./still-text.mjs";
+import { blurStillText, creditLines, readStillText, stillTextAction } from "./still-text.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
@@ -1561,8 +1561,17 @@ export async function renderFilm(o) {
                 stats.stillTextRefused = (stats.stillTextRefused ?? 0) + 1;
                 throw Object.assign(new Error(`credit text burned into the picture ("${act.text}")`), { black: true });
               }
-              stats.stillTextKept = (stats.stillTextKept ?? 0) + 1;
-              warnings.push(`${v.id}: credit text burned into the picture, no other picture to take the shot ("${act.text}").`);
+              // No spare: the credit lines are blurred where they stand, so the text cannot be read (never left as it is).
+              const blurred = await blurStillText(framedRaw, act.boxes, dirs.cards, ffmpeg);
+              if (blurred !== framedRaw) {
+                raw = blurred;
+                textCut = true;
+                stats.stillTextBlurred = (stats.stillTextBlurred ?? 0) + 1;
+                warnings.push(`${v.id}: credit text burned into the picture blurred, no other picture to take the shot ("${act.text}").`);
+              } else {
+                stats.stillTextKept = (stats.stillTextKept ?? 0) + 1;
+                warnings.push(`${v.id}: credit text burned into the picture, no other picture to take the shot ("${act.text}").`);
+              }
             }
           }
         }

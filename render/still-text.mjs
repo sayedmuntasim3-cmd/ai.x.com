@@ -37,7 +37,7 @@ export function creditLines(lines) {
  * "crop": every credit line sits in the top or the bottom band, and cutting that band away keeps enough of the picture.
  * "refuse": a credit line sits across the middle, or both bands hold one and too little would be left.
  * @param {{ text: string, box: { x: number, y: number, w: number, h: number } }[]} credits creditLines of the picture
- * @returns {{ action: "keep" } | { action: "crop", crop: { x: number, y: number, w: number, h: number }, text: string } | { action: "refuse", text: string }}
+ * @returns {{ action: "keep" } | { action: "crop", crop: { x: number, y: number, w: number, h: number }, text: string } | { action: "refuse", text: string, boxes: { x: number, y: number, w: number, h: number }[] }}
  */
 export function stillTextAction(credits) {
   if (!credits?.length) return { action: "keep" };
@@ -45,11 +45,12 @@ export function stillTextAction(credits) {
   const text = credits.map((c) => c.text).join(" | ").slice(0, 120);
   const bottom = credits.filter((c) => c.box.y >= 1 - band);
   const top = credits.filter((c) => c.box.y + c.box.h <= band);
-  if (bottom.length + top.length < credits.length) return { action: "refuse", text };
+  const boxes = credits.map((c) => c.box);
+  if (bottom.length + top.length < credits.length) return { action: "refuse", text, boxes };
   const y0 = top.length ? Math.min(1, Math.max(...top.map((c) => c.box.y + c.box.h)) + margin) : 0;
   const y1 = bottom.length ? Math.max(0, Math.min(...bottom.map((c) => c.box.y)) - margin) : 1;
   const h = y1 - y0;
-  if (h < keep) return { action: "refuse", text };
+  if (h < keep) return { action: "refuse", text, boxes };
   return { action: "crop", crop: { x: 0, y: Number(y0.toFixed(4)), w: 1, h: Number(h.toFixed(4)) }, text };
 }
 
@@ -74,5 +75,46 @@ export async function readStillText(file, o = {}) {
     return linesFromTsv(tsv, W * scale, H * scale);
   } catch {
     return null;
+  }
+}
+
+/** Room left around a credit line when it is blurred, as a share of the picture. */
+export const BLUR_PAD = 0.02;
+
+/**
+ * The ffmpeg filter graph that blurs each credit line's box (padded, kept inside the picture). Pure.
+ * @param {{ x: number, y: number, w: number, h: number }[]} boxes fractions of the picture
+ * @returns {string} "" when there is nothing to blur
+ */
+export function blurGraph(boxes) {
+  const f = (/** @type {number} */ n) => Math.min(1, Math.max(0, n)).toFixed(4);
+  const parts = (boxes ?? []).filter((b) => b && b.w > 0 && b.h > 0).map((b) => {
+    const x = Math.max(0, b.x - BLUR_PAD), y = Math.max(0, b.y - BLUR_PAD);
+    return { x, y, w: Math.min(1 - x, b.w + 2 * BLUR_PAD), h: Math.min(1 - y, b.h + 2 * BLUR_PAD) };
+  });
+  if (!parts.length) return "";
+  let graph = "", last = "0:v";
+  parts.forEach((b, i) => {
+    graph += `[0:v]crop=trunc(iw*${f(b.w)}/2)*2:trunc(ih*${f(b.h)}/2)*2:trunc(iw*${f(b.x)}):trunc(ih*${f(b.y)}),boxblur=luma_radius=min(w\\,h)/5:luma_power=3:chroma_radius=min(cw\\,ch)/5:chroma_power=3[b${i}];`;
+    graph += `[${last}][b${i}]overlay=trunc(main_w*${f(b.x)}):trunc(main_h*${f(b.y)})[o${i}];`;
+    last = `o${i}`;
+  });
+  return graph.replace(/;$/, "").replace(new RegExp(`\\[o${parts.length - 1}\\]$`), "");
+}
+
+/**
+ * Blur the credit lines of a still that has no spare to take its shot: a blurred strip reads as part of the picture,
+ * a credit line does not. Returns the blurred file, or the source itself when the blur could not be made.
+ * @param {string} src @param {{ x: number, y: number, w: number, h: number }[]} boxes @param {string} dir @param {string} [ffmpeg]
+ */
+export async function blurStillText(src, boxes, dir, ffmpeg = "ffmpeg") {
+  const graph = blurGraph(boxes);
+  if (!graph) return src;
+  const out = `${dir}/still-text-blur-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
+  try {
+    await run(ffmpeg, ["-v", "error", "-y", "-i", src, "-filter_complex", graph, "-frames:v", "1", out]);
+    return out;
+  } catch {
+    return src;
   }
 }
