@@ -64,3 +64,27 @@ export async function keepClock(o) {
   }
   throw new Error(`the joined picture is ${before.seconds.toFixed(1)} s (${before.frames} frames) but ${want.toFixed(1)} s (${o.frames} frames) were planned: refused, or the picture would leave the voice.`);
 }
+
+/** Audio mixing and gain passes must stream-copy the joined animation.
+ * Read the video track itself, excluding cover art. An audio track can give
+ * a broken MP4 the correct container duration even when its picture is gone.
+ * @param {string} source @param {string} candidate @param {number} fps @param {string} [ffprobe]
+ */
+export async function verifyPictureCopy(source, candidate, fps, ffprobe = "ffprobe") {
+  const read = async (/** @type {string} */ file) => {
+    const data = await call(ffprobe, ["-v", "error", "-select_streams", "V:0", "-show_entries",
+      "stream=nb_frames,start_time,duration,width,height", "-of", "json", file]);
+    const s = JSON.parse(data).streams?.[0];
+    const track = { frames: Number(s?.nb_frames), start: Number(s?.start_time), seconds: Number(s?.duration),
+      width: Number(s?.width), height: Number(s?.height) };
+    if (!Object.values(track).every(Number.isFinite) || track.frames < 1 || track.seconds <= 0 || track.width < 1 || track.height < 1)
+      throw new Error(`PICTURE CLOCK: missing video or incomplete video metadata in ${file}`);
+    return track;
+  };
+  const [before, after] = await Promise.all([read(source), read(candidate)]);
+  // Permit MP4 timescale rounding, never a lost frame.
+  const tolerance = 0.5 / fps;
+  if (before.frames !== after.frames || before.width !== after.width || before.height !== after.height ||
+      Math.abs(before.start - after.start) > tolerance || Math.abs(before.seconds - after.seconds) > tolerance)
+    throw new Error(`PICTURE CLOCK: picture changed during audio mux in ${candidate}: ${JSON.stringify(before)} -> ${JSON.stringify(after)}`);
+}

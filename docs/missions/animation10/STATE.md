@@ -36,3 +36,6 @@ Scope: render/said-drawings.mjs, render/said-drawings.test.mjs, render/render-fi
 
 27 Dec 2026 · codex/animation-structure-motion · Keep rhetorical twists out of the bridge failure drawing and separate tower wind cues from windows and winding roads. Replaying 946 archived shot word windows removed only the wrong Jeddah SC0008-1 bridge. Local routing and explainer tests passed. No new film or score.
 Scope: render/graphics/motion-kit.mjs and render/design-fill.test.mjs. Verify at final assembly on the next real tower film.
+
+27 Dec 2026 · codex/animation-master-picture-copy · Verify the joined animation survives the initial audio mux and each gain pass before replacing the long-form master. Real archived MP4 probe accepted six Teton and Deepwater files and refused three audio-only Jeddah files. Three local clock tests passed. Shorts wiring remains separate in #683. No new film or grade.
+Scope: render/picture-clock.mjs and tests, render/render-film.mjs before promoting each copy. Verify the final master on the next real film.
