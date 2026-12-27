@@ -57,6 +57,11 @@ jobs:
               if (n > best[1]) best = [p, n, v]; } catch {} } };
             walk("film"); console.error(`timeline: ${best[0]} (${best[1]} shots)`);
             if (best[1]) { fs.writeFileSync("timeline.json", JSON.stringify({ video: best[2] })); console.log("timeline.json"); }')
+          # A film still rendering has no timeline yet: the plan's own chosen pictures stand in (media-C1.json picks).
+          [ -n "$T" ] || T=$(node -e '
+            const fs = require("fs"), m = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const video = (m.shots ?? []).filter((s) => s.pick && (s.pick.mediaUrl || s.pick.previewUrl)).map((s) => ({ id: s.id, start: s.start, end: s.end, url: s.pick.previewUrl || s.pick.mediaUrl, type: "clip" }));
+            if (video.length) { fs.writeFileSync("timeline.json", JSON.stringify({ video })); console.error(`timeline from the plan: ${video.length} shots`); console.log("timeline.json"); }' "$M")
           [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or timeline.json"; find film -maxdepth 3 -name "*.json" | head -80; exit 1; }
           echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
       - name: What the film's own picks carry (for the "ours only when better" rule)
