@@ -75,6 +75,39 @@ function candidate(v,captions) {
   return engineering.test(text) || v.shotType==="diagram" ? {evidence:text.slice(0,160)} : null;
 }
 
+// A short spoken name can carry two stages when the cause is heard at the
+// start. Do not accelerate four captions into a short slot.
+function briefErosion(v, captions, g, built) {
+  if (g.preset!=="piping-tunnel" || built!=="earth-dam" || duration(v)<2.5 || v.visualPlan) return false;
+  const {text,words}=speech(v,captions);
+  if (!/^(?:piping[.,:]?\s+)?internal erosion[.!]?$/i.test(text) || !words.length) return false;
+  const cue=words[0].start-v.start;
+  if (!(cue>=0 && cue<=.35 && words.at(-1).start<=v.end-.55)) return false;
+  // Keep the signature for the repeat budget. A preset would be expanded
+  // back into four steps by graphicFor, so deliver the composed data directly.
+  const {data}=g;
+  data.section="pipe-brief";
+  data.steps=["Water seeps in","Soil washes out"];
+  for (const part of data.parts) if (part.step>0) part.step=1;
+  return true;
+}
+
+// A plain narration lead-in and its answer can share one canvas. Keep the
+// first half intact until the answer is spoken. No image or cut is borrowed.
+function erosionLead(video,i,captions,decisions) {
+  const lead=video[i-1], v=video[i];
+  if (lead?.type!=="card" || lead.shotType!=="kinetic-type" || !lead.scene || lead.scene!==v.scene ||
+      keepsFromCutaway(lead) || lead.url || lead.backdrop || lead.visualPlan || lead.title || lead.chip ||
+      lead.source || lead.credit || lead.sound || lead.sfx || lead.punchIns?.length || lead.shakes?.length || v.transition || v.sound || v.sfx || inOpening(lead,video) ||
+      decisions.some(d=>d.id===lead.id) || video[i-2]?.type!=="clip" || video[i+2]?.type!=="clip") return;
+  if (lead.end!==v.start || !Number.isInteger(lead.frames) || !Number.isInteger(v.frames) ||
+      lead.frames<=0 || v.frames<=0 || Math.abs(duration(lead)-duration(v))>.1 || v.end-lead.start>6) return;
+  const before=speech(lead,captions);
+  if (!/\b(?:same (?:thing|cause|conclusion|answer)|one (?:thing|cause|answer)|the cause|the answer)[.:!]?$/i.test(before.text)) return;
+  if (!before.words.length || negative.test(before.text) || /[0-9“”"]/.test(before.text) || engineering.test(before.text)) return;
+  return lead;
+}
+
 export function planAnimations(t,level) {
   const decisions=directScenes(t,level);
   const video=t.video??[], captions=t.captions??[];
@@ -86,7 +119,8 @@ export function planAnimations(t,level) {
     const key=v.graphic?.signature || v.graphic?.preset;
     if (key) uses.set(key,[...(uses.get(key)??[]),v.start]);
   }
-  for (const [i,v] of video.entries()) {
+  for (let i=0;i<video.length;i++) {
+    const v=video[i];
     if (v.type==="black" || v.graphic?.template==="mechanism") continue;
     if (inOpening(v,video) && !diagram(v)) continue;
     // Some canonical map cards arrive tagged as diagrams. Use their
@@ -123,23 +157,38 @@ export function planAnimations(t,level) {
       skip("protected"); continue;
     }
     const seconds=duration(v);
-    if (seconds<(g.cutaway ? 3.2 : Math.max(2.6,g.data.steps.length*.95))) { skip("short"); continue; }
-    if (diagram(video[i-1]) || diagram(video[i+1]) || (video[i-1]?.type==="card" && video[i+1]?.type==="card")) { skip("adjacent"); continue; }
-    if ((uses.get(g.signature)??[]).some(at=>Math.abs(v.start-at)<45) || (g.cutaway && (uses.get(g.signature)??[]).length>=CUTAWAY_USES)
+    const short=seconds<(g.cutaway ? 3.2 : Math.max(2.6,g.data.steps.length*.95));
+    if (short && !briefErosion(v,captions,g,built)) { skip("short"); continue; }
+    const between=video[i-1]?.type==="card" && video[i+1]?.type==="card";
+    const lead=short && between && !diagram(video[i+1]) ? erosionLead(video,i,captions,decisions) : null;
+    if (diagram(video[i-1]) || diagram(video[i+1]) || (between && !lead)) { skip("adjacent"); continue; }
+    const start=lead?.start??v.start;
+    const span=seconds+(lead?duration(lead):0);
+    if ((uses.get(g.signature)??[]).some(at=>Math.min(Math.abs(v.start-at),Math.abs(start-at))<45) || (g.cutaway && (uses.get(g.signature)??[]).length>=CUTAWAY_USES)
         || (uses.get(g.signature)??[]).length>=(t.visualPlan?.most?.[g.signature]??Infinity)) { skip("repeat"); continue; }
     // Budget by seconds, not shot count. A single standalone graphic can fill
     // its slot. An already requested diagram is part of the existing budget.
-    if (video.length>1 && !graphic(v) && occupied+seconds>total*.55) { skip("budget"); continue; }
-    if (!graphic(v)) occupied+=seconds;
-    uses.set(g.signature,[...(uses.get(g.signature)??[]),v.start]);
+    if (video.length>1 && !graphic(v) && occupied+span>total*.55) { skip("budget"); continue; }
+    if (!graphic(v)) occupied+=span;
+    uses.set(g.signature,[...(uses.get(g.signature)??[]),start]);
     // Preserve shot identity, editorial timing, source narration and transition.
     // Image-specific attribution and motion must not leak into the drawing.
     const next={...v,type:"card",shotType:"diagram",motion:"none",url:null,sourcePageUrl:null,
       licence:null,still:false,held:false,text:g.data.title,said:v.said||speech(v,captions).text,
-      graphic:g,animationPlanned:true};
+      graphic:short ? {...g,preset:undefined} : g,animationPlanned:true};
     for (const k of ["move","frame","focus","fileHash","sourceTitle","sourceIn","spares","relevance","backdrop","kinetic","speed","contiguous","punchIns","shakes","detail","colour","colourised","credit","creditTop",...(g.cutaway?["title","chip"]:[])]) delete next[k];
-    video[i]=next;
-    decisions.push({...row,reason:"added",signature:g.signature,actionAt:g.data.actionAt});
+    if (lead) {
+      g.data.section="pipe-reveal";
+      g.data.title=next.text="Inside the dam";
+      g.data.steps=["Reservoir","Earth core","Piping","Soil washes out"];
+      for (const part of g.data.parts) if (part.step>0) part.step=3;
+      if ("seconds" in next) next.seconds=span;
+      Object.assign(next,{start,frames:lead.frames+v.frames,transition:lead.transition,
+        said:speech(lead,captions).text+" "+next.said});
+      video.splice(i-1,2,next);
+      i--;
+    } else video[i]=next;
+    decisions.push({...row,start,reason:"added",signature:g.signature,actionAt:g.data.actionAt});
   }
   if(level==null || level>=6){
     const sections=planExplanations(t);

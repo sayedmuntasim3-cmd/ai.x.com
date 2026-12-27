@@ -24,3 +24,6 @@ Scope: render/graphics/sections.mjs, render/graphics/animation-plan.mjs, render/
 
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 Scope: render/graphics/motion-kit.mjs and render/design-fill.test.mjs. Review real footage and timing on next owner render.
+
+27 Dec 2026 · codex/animation-short-erosion-cue · Short earth-dam internal erosion cues, two stages or a same-scene neutral lead. Local design-fill and explain-shots 22 passed. Teton 752 reconstructed planner replay: 79 frames skipped → 158 planned including lead, 49,136 total unchanged. Not a rendered film score.
+Scope: render/graphics/animation-plan.mjs, render/graphics/sections.mjs and render/design-fill.test.mjs. Historical source artifact 17881240409 + captions and structure from 17887401764. Projected input using media picks, rounded shot bounds and source shot types. SC0155-1 and SC0155-2 cover 1202.733–1208.000 together. No claim of exact production timeline parity. Check the following repair passes, final pixels, label timing, scorecard and independent full film before acceptance.
