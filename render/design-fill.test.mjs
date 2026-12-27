@@ -261,3 +261,22 @@ test("a rhetorical twist never tears down a bridge and windows do not animate wi
   assert.equal(route("The gate twisted in the wind.","bridge"),null);
   assert.equal(route("The torsional flutter of the bridge deck.","bridge"),"torsional-flutter");
 });
+
+test("a location, structural member or unspecified erosion cannot establish a failure", () => {
+  for (const line of ["The design avoids relying on many conventional columns.", "Fireboats poured water on the rig. Columns",
+    "The drill pipe had buckled and moved off center.", "The strut did not buckle.", "A column of smoke rose above the ship.",
+    "The columns were inspected. A pipe buckled.", "Engineers worked to prevent column buckling."])
+    assert.notEqual(mechanismPresetFor(line), "buckling", line);
+  for (const line of ["The column buckled under load.", "The buckling columns compressed.", "The strut began to buckle."])
+    assert.equal(mechanismPresetFor(line), "buckling", line);
+  assert.equal(mechanismPresetFor("The drill pipe had buckled. The pressure changed.", { topic: "Deepwater" }), null);
+  const route = (line) => mechanismPresetFor(line, { topic: "Dam failure" });
+  for (const line of ["The family went to bed in the cottage under the dam.", "Where the foundation is bad,",
+    "The erosion speeds up.", "The spillway opened.", "Erosion was found. The spillway was clear.",
+    "No uplift under the dam.", "They prevented spillway erosion.", "They sealed the cracks in the foundation."])
+    assert.equal(route(line), null, line);
+  assert.equal(route("Water pressure built up under the dam foundation."), "uplift");
+  assert.equal(route("Water under the dam pushes up."), "uplift");
+  assert.equal(route("The spillway eroded back toward the lip."), "spillway-headcut");
+  assert.equal(route("A headcut moved upstream along the spillway."), "spillway-headcut");
+});
