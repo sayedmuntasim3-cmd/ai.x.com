@@ -27,3 +27,21 @@ test("J1 gate: ffmpeg frames: the beige vignette is blank, a text card is not", 
     assert.equal((await isBlankSegment({ file: join(dir, "text.mp4"), seconds: 2 })).blank, false);
   }
 });
+
+
+test("animation recovery sees an interior blackout even with detailed frames on both sides", {skip:!have},async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"animation-check-"));
+  const mk=(name,filter)=>{
+    const file=join(dir,name+".mp4");
+    const result=spawnSync("ffmpeg",["-v","error","-f","lavfi","-i","testsrc2=size=320x180:rate=30:duration=4","-vf",filter,"-threads","1",file]);
+    assert.equal(result.status,0,String(result.stderr));
+    return {file,seconds:4,animation:true};
+  };
+  const broken=mk("gap","drawbox=c=black:t=fill:enable='between(t,1.0,2.0)'");
+  assert.equal((await isBlankSegment({...broken,animation:false})).blank,false);
+  assert.equal((await isBlankSegment(broken)).blank,true);
+  assert.equal((await isBlankSegment(mk("fade","fade=in:d=0.25,fade=out:st=3.7:d=0.3"))).blank,false);
+  assert.equal((await isBlankSegment(mk("static","select='eq(n,0)',tpad=stop_mode=clone:stop=119"))).frozen,true);
+  assert.equal((await isBlankSegment({...broken,seconds:7})).truncated,true);
+  await assert.rejects(isBlankSegment({file:join(dir,"missing.mp4"),seconds:4,animation:true}));
+});

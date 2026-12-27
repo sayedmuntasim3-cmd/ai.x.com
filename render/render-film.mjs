@@ -1433,7 +1433,13 @@ export async function renderFilm(o) {
   // J1 gate: after the shots are drawn each one is measured; a blank one becomes a designed text card with the spoken words and is drawn again.
   /** @type {Set<number> | null} */
   let only = null;
+  const repairedGraphics = new Set();
   for (let pass = 0; pass < 2; pass += 1) {
+  // One fresh draw per failed graphic. Do not take a broken segment or its
+  // source animation from the same cache on the second attempt.
+  const checked = new Set();
+  const rejected = new Set();
+  const retry = new Set();
   /** @param {any} v @param {number} i @param {any} stats this shot's own counters @param {string[]} warnings this shot's own warnings */
   const drawShot = async (v, i, stats, warnings) => {
     if (i < first || i >= range.end) return;
@@ -1450,10 +1456,10 @@ export async function renderFilm(o) {
     // The look of an M4 shot joins the key only for shots it draws, so every other cached shot stays valid.
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
-    const clip3d = designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
-    const version = designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
+    const clip3d = !retry.has(i) && designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
+    const version = retry.has(i) ? "verified-redraw-1" : designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 26, bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 26, ...(retry.has(i) ? { redraw: 1 } : {}), bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -2095,17 +2101,52 @@ export async function renderFilm(o) {
     }
   };
   await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
-    const own = { segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+    if (i < first || i >= range.end || (only && !only.has(i)) || !(Number(v.frames)>0)) return;
+    const counts = () => ({ segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 });
+    let own = counts();
     /** @type {string[]} */
     const said = [];
-    try { await drawShot(v, i, own, said); } catch (error) {
+    const template = v.type==="card" ? graphicFor(v,{counterParts})?.template : null;
+    try {
+      await drawShot(v, i, own, said);
+      if (o.guard && (template || v.map || v.chart || v.counter || repairedGraphics.has(i))) {
+        const check = async () => {
+          try {
+            const result = await isBlankSegment({file:segments[i],seconds:Number(v.frames)/t.fps,ffmpeg,animation:true});
+            if (result.truncated) return "truncated";
+            if (result.blank) return "empty frames";
+            if (template==="mechanism" && result.frozen) return "frozen mechanism";
+            return "";
+          } catch { return "decode failed"; }
+        };
+        let problem = await check();
+        if (problem && !pass && template && graphicsOn) {
+          retry.add(i);
+          own=counts();
+          said.push(`${v.id}: ${problem} in rendered graphic, retrying with a separate cache.`);
+          await drawShot(v,i,own,said);
+          problem=await check();
+        }
+        checked.add(i);
+        if (problem) {
+          rejected.add(i);
+          repairedGraphics.add(i);
+          said.push(`${v.id}: graphic check failed (${problem}).`);
+        }
+      }
+    } catch (error) {
       // Anything the shot's own nets did not catch (its card, chart, camera move): a stand-in, never a lost film.
       if (machineFault(error) || (o.requireGraphics && /required animation/.test(String(error)))) throw error;
+      if (template && o.guard) repairedGraphics.add(i);
+      if (o.requireGraphics && template==="mechanism") throw new Error(`${v.id}: required animation failed during recovery`);
       own.clipsFailed += 1;
       said.push(`${v.id}: the shot could not be drawn (${error instanceof Error ? error.message.slice(0, 200) : error}); a card stands in.`);
       await standInShot(v, i, own, said);
     }
-    if (!segments[i] || !existsSync(segments[i])) return;
+    if (!segments[i] || !existsSync(segments[i])) {
+      if (o.guard && (template || repairedGraphics.has(i))) throw new Error(`${v.id}: graphic output missing`);
+      return;
+    }
     const noteFile = join(dirs.notes, basename(segments[i]) + ".json");
     if (own.segmentsRendered) {
       const { segmentsRendered, segmentsCached, exposure, ...counts } = /** @type {any} */ (own);
@@ -2125,12 +2166,23 @@ export async function renderFilm(o) {
   /** @type {number[]} */
   const blank = [];
   await pool(t.video.map((_, i) => i).filter((i) => i >= first && i < range.end && Number(t.video[i].frames) > 0 && t.video[i].type !== "black" && (!only || only.has(i))), 3, async (i) => {
-    const m = await isBlankSegment({ file: segments[i], seconds: Number(t.video[i].frames) / t.fps, ffmpeg }).catch(() => ({ blank: false, detail: -1 }));
-    if (m.blank) blank.push(i);
+    if (checked.has(i)) {
+      if (rejected.has(i)) blank.push(i);
+      return;
+    }
+    try {
+      const m = await isBlankSegment({ file: segments[i], seconds: Number(t.video[i].frames) / t.fps, ffmpeg });
+      if (m.blank) blank.push(i);
+    } catch {
+      warnings.push(`${t.video[i].id}: segment could not be decoded for the blank check.`);
+      blank.push(i);
+    }
   });
   const gate = /** @type {any} */ (stats);
   gate.blankShots = { pass: pass + 1, found: blank.length, ids: blank.map((i) => t.video[i].id).slice(0, 40) };
   if (!blank.length) break;
+  if (pass===1 && blank.some(i=>repairedGraphics.has(i)))
+    throw new Error("Graphic replacement failed verification: "+blank.filter(i=>repairedGraphics.has(i)).map(i=>t.video[i].id).join(", "));
   if (pass === 1) { warnings.push(`BLANK SHOTS after the second draw: ${blank.map((i) => t.video[i].id).join(", ")}`); break; }
   log(`Blank shots found in the render: ${blank.length} (${blank.slice(0, 8).map((i) => t.video[i].id).join(", ")}); drawn again as text cards.`);
   only = new Set(blank);

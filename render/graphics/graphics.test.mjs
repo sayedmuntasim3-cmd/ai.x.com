@@ -368,7 +368,7 @@ test("unresolved explanations remain visible after repair, with zero planned ani
 
 test("timed captions survive real plan, JSON reload and chunk render without a source picture", {skip:!haveFfmpeg||!loadPlaywright(),timeout:60000}, async()=>{
   const {renderFilm}=await import("../render-film.mjs");
-  const {readFileSync}=await import("node:fs");
+  const {readFileSync,readdirSync}=await import("node:fs");
   const dir=mkdtempSync(join(tmpdir(),"voice-plan-"));
   try {
     const timeline={width:480,height:270,fps:12,durationSeconds:4,frames:48,video:[voiceShot(0,"")],
@@ -388,6 +388,20 @@ test("timed captions survive real plan, JSON reload and chunk render without a s
     assert.equal(report.stats.blankShots.found,0);
     const frames=spawnSync("ffprobe",["-v","error","-select_streams","v:0","-count_packets","-show_entries","stream=nb_read_packets","-of","csv=p=0",outFile],{encoding:"utf8"});
     assert.equal(Number(frames.stdout.trim()),48);
+    // A cached file can be playable, the right length, and still lose a whole second.
+    const folder=join(dir,"segments");
+    const file=readdirSync(folder).find(name=>/^00000-.*\.mp4$/.test(name));
+    assert.ok(file);
+    const broken=spawnSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","testsrc2=size=480x270:rate=12:duration=4",
+      "-vf","drawbox=c=black:t=fill:enable='between(t,1,2)'","-threads","1",join(folder,file)]);
+    assert.equal(broken.status,0,String(broken.stderr));
+    const repaired=await renderFilm({...render,timeline:JSON.parse(readFileSync(planFile,"utf8"))});
+    assert.equal(repaired.stats.designedShots,1);
+    assert.equal(repaired.stats.animationFallbacks,0);
+    assert.ok(repaired.warnings.some(w=>String(w).includes("retrying with a separate cache")));
+    const {isBlankSegment}=await import("../blank-check.mjs");
+    const check=await isBlankSegment({file:outFile,seconds:4,animation:true});
+    assert.equal(check.blank||check.frozen||check.truncated,false);
     await assert.rejects(renderFilm({...render,graphics:false}),/required animation unavailable/);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
