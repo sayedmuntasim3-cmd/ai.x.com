@@ -1245,8 +1245,11 @@ function rawMechanismPresetFor(text, o = {}) {
   if (!denied && /\b(overtopp?(?:ed|ing|s)?|over the top|fish screen)\b/i.test(t)) return "overtopping";
   // These drawings end in structural failure. Require the structure and
   // its mechanism together, without borrowing an action from the next line.
+  // "Beyond what they could carry" describes capacity, not uncertainty
+  // about an observed failure. Keep the modal guard on the event itself.
+  const capacity = /\bwhat (?:they|it|the (?:columns?|struts?)) could (?:take|carry|support|withstand|bear)\b/gi;
   const clauses = t.split(/[.!?;]/).filter(line => !deniesMechanism(line)
-    && !/\b(prevent\w*|avoid\w*|risk of|might|could|may|possible|suspect\w*)\b|n['’]t\b/i.test(line));
+    && !/\b(prevent\w*|avoid\w*|risk of|might|could|may|possible|suspect\w*)\b|n['’]t\b/i.test(line.replace(capacity, "")));
   if (!t.includes("?") && clauses.some(line => /\bspillway\b/i.test(line)
     && /\b(head[- ]?cut\w*|erod\w*|erosion|crater\w*|cutting back)\b/i.test(line))) return "spillway-headcut";
   if (!t.includes("?") && clauses.some(line => /\buplift\b/i.test(line)
