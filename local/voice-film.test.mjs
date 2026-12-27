@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { tokenizeArabic } from "../engine/src/arabic.mjs";
 import { AYAH_COUNTS, ayahText, buildQuranIndex } from "../engine/src/quran.mjs";
-import { cutSlice, hasFfmpeg, intake, parseArgs, parseSlice, pictures, resumeState, retakeRecording, runSignature, sliceWords, speechToTextNameArgs, voiceReport } from "./voice-film.mjs";
+import { cutSlice, hasFfmpeg, intake, parseArgs, parseSlice, pictures, resumeState, retakeRecording, runSignature, sliceWords, speechToTextNameArgs, voiceReport, teaserRecording } from "./voice-film.mjs";
 
 const tanzilIndex = buildQuranIndex(JSON.parse(readFileSync(new URL("../engine/data/quran/tanzil-quran-simple-1.0.2.json", import.meta.url), "utf8")));
 
@@ -396,4 +396,15 @@ test("a design gap is a note, not a stop; every other plan finding still stops",
   assert.match(designGapNote([gap])[0].en, /still made.*quality note|14 s to 234 s/);
   assert.match(designGapNote([gap])[0].bn, /তবুও তৈরি/);
   assert.deepEqual(designGapNote([]), []);
+});
+
+
+test("the voice-film teaser entry keeps six self-contained documentary openings", async () => {
+  const { opensOnItsEvent } = await import("../engine/src/own-opening.mjs");
+  for (const name of ["22-old-river-control", "23-teton-dam", "24-johnstown-flood", "25-st-francis-dam", "26-deepwater-horizon", "27-hyatt-regency-walkway"]) {
+    const source=readFileSync(new URL(`../docs/voices/v5/${name}-v5.txt`,import.meta.url),"utf8");
+    const words=source.trim().split(/\s+/).map((text,i)=>({text,start:i*.4,end:i*.4+.36}));
+    assert.equal(opensOnItsEvent(words),true,name+" must be retained before any audio operation");
+    assert.equal(await teaserRecording({out:"/tmp/unused-teaser-check",audio:"/tmp/never-needs-audio.wav",words,totalSeconds:words.at(-1)?.end??0}),null,name);
+  }
 });

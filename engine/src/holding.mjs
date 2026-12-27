@@ -11,7 +11,7 @@
  *   1. thumbnail continuity: the promise the thumbnail makes is on screen in words by the measured second;
  *   2. flash-forward cold open: when the opening lines tell the backstory, the first 3-8 s show the disaster's
  *      strongest TRUE picture the plan already found, then the film returns to its own order;
- *   3. a visible marker for every open loop, and the unpaid ones named for the script coach;
+ *   3. a visible marker for eligible complete, evidenced paid loops, and unverified ones named for the script coach;
  *   4. an on-screen clock when the narration counts time toward the disaster;
  *   5. a chapter card at every chapter, with the re-hook the upload kit already planned;
  *   6. no slow zone: no stretch longer than the target without a new fact on screen;
@@ -27,7 +27,9 @@
  * invented, and no face is ever made up (pictures come only from the subjects the plan already found).
  */
 import { filmLoops } from "./curiosity.mjs";
+import { questionLine } from "./loop-reminders.mjs";
 import { DESIGNED_TYPES } from "./shot-plan.mjs";
+import { sentencesOf as timedVoiceSentences } from "./voice-coach.mjs";
 
 /** The house floor for each holding rule. A measured target never loosens one: the stricter of the two runs. */
 export const HOUSE_HOLD = Object.freeze({
@@ -120,17 +122,21 @@ function place(shots, at, seconds, make) {
   const s = shots[k];
   const len = s.end - s.start;
   if (!(len >= 2.5)) return null;
-  const card = r3(Math.min(seconds, Math.max(1.2, len * 0.6)));
-  const start = r3(Math.max(s.start, Math.min(at, s.end - card)));
+  let card = r3(Math.min(seconds, Math.max(1.2, len * 0.6)));
+  let start = r3(Math.max(s.start, Math.min(at, s.end - card)));
+  // Do not leave 0.2–0.4s unreadable fragments (actual 728/741).
+  // Snap shallow splits to the existing shot edges and conserve its full time.
+  if(start-s.start<0.5){card=r3(card+start-s.start);start=s.start;}
+  if(s.end-start-card<0.5)card=r3(s.end-start);
   /** @type {any[]} */
   const out = [];
-  if (start > s.start + 0.15) out.push({ ...s, end: start, seconds: r3(start - s.start) });
+  if (start > s.start) out.push({ ...s, end: start, seconds: r3(start - s.start) });
   const made = make({ id: nextId([...shots, ...out], s.scene), scene: s.scene, start, end: r3(start + card), seconds: card });
   made.start = start;
   made.end = r3(start + card);
   made.seconds = card;
   out.push(made);
-  if (start + card < s.end - 0.15) out.push({ ...s, id: nextId([...shots, ...out], s.scene), start: r3(start + card), seconds: r3(s.end - start - card) });
+  if (r3(start + card) < r3(s.end)) out.push({ ...s, id: nextId([...shots, ...out], s.scene), start: r3(start + card), seconds: r3(s.end - start - card) });
   shots.splice(k, 1, ...out);
   return { shot: made, at: start, seconds: card };
 }
@@ -208,25 +214,38 @@ export function applyHolding(o) {
     const first = scenes[0];
     const opening = said(first?.narration);
     const backstory = opening && !EVENT_WORDS.test(opening);
-    const striking = shots.find((s) => s.start > 20 && DISASTER_PICTURE.test(said(s.subject)) && !DESIGNED_TYPES.includes(s.type) && s.type !== "title");
+    // Search descriptions are not footage. Do not promote a pre-event
+    // shot just because its query says "explosion" (actual 728).
+    // The existing cold-open source/phase gate still must verify the media.
+    const preEvent=(/** @type {string} */ text)=>/\b(?:before|prior to|pre[- ]event|pre[- ]disaster|pre[- ]collapse|pre[- ]explosion)\b/i.test(text);
+    const striking = shots.find((s) => s.start > 20 && DISASTER_PICTURE.test(said(s.subject)) && !preEvent(said(s.subject)) && !DESIGNED_TYPES.includes(s.type) && s.type !== "title");
     const alreadyOpen = shots.some((s) => s.start < 1 && DISASTER_PICTURE.test(said(s.subject)) && !DESIGNED_TYPES.includes(s.type));
     if (!opening) skipped.push({ rule: "flash-forward", at: 0, detail: "no opening line to read" });
     else if (!backstory) notes.push({ rule: "flash-forward", at: 0, detail: "the opening lines already report the event; no flash-forward needed" });
     else if (alreadyOpen) notes.push({ rule: "flash-forward", at: 0, detail: "the film already opens on the disaster" });
     else if (!striking) skipped.push({ rule: "flash-forward", at: 0, detail: "the plan holds no true picture of the disaster to open on" });
     else {
-      const put = place(shots, 0.4, t.flashForward, (/** @type {any} */ c) => ({ ...c, type: striking.type === "live-video" || striking.type === "archival-video" ? striking.type : "photo-2.5D", rung: striking.rung ?? "R3", subject: striking.subject, move: "push-in", sound: "impact", boss: "flash-forward" }));
-      if (put) { openedFor = put.seconds; changes.push({ rule: "flash-forward", at: put.at, detail: `opens on "${striking.subject}" for ${put.seconds} s, then returns to the film's own order` }); }
+      const put = place(shots, 0, t.flashForward, (/** @type {any} */ c) => ({ ...c, type: striking.type === "live-video" || striking.type === "archival-video" ? striking.type : "photo-2.5D", rung: striking.rung ?? "R3", subject: striking.subject, move: "push-in", sound: "impact", boss: "flash-forward" }));
+      if (put) { openedFor = put.seconds; changes.push({ rule: "flash-forward", at: put.at, detail: `requests "${striking.subject}" for ${put.seconds} s; source and event phase require verification` }); }
       else skipped.push({ rule: "flash-forward", at: 0.4, detail: "no picture time at the very start" });
     }
   }
 
   // 2. Thumbnail continuity: the thumbnail's promise is on screen in words by the measured second.
   {
-    const words = promise.toLowerCase().split(/[^a-z0-9$%,.]+/).filter((w) => w.length > 3);
-    const onScreen = shots.some((s) => s.start < t.promiseBy && (String(s.subject ?? "").toLowerCase().split(/[^a-z0-9$%,.]+/).some((w) => words.includes(w)) || (DESIGNED_TYPES.includes(s.type) && words.some((w) => said(s.subject).toLowerCase().includes(w)))));
+    // A search brief is not words on screen. Old River 705 scored a late
+    // title as perfect; the planner similarly claimed one shared word in a
+    // photo brief had already displayed the entire thumbnail promise.
+    // Count only explicit intended visible words, never a generic noun.
+    const normal=(/** @type {any} */ v)=>String(v??"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+    const phrase=normal(promise);
+    const onScreen=phrase?shots.find(s=>{
+      if(!(Number(s.start)<t.promiseBy))return false;
+      const displayed=[s.title,s.chapterTitle,...(CARD_TYPES.includes(s.type)?[s.subject]:[])].map(normal).filter(Boolean);
+      return displayed.some(text=>(` ${text} `).includes(` ${phrase} `));
+    }):null;
     if (!promise) skipped.push({ rule: "promise", at: 0, detail: "no title or topic to carry" });
-    else if (onScreen) notes.push({ rule: "promise", at: shots.find((s) => s.start < t.promiseBy)?.start ?? 0, detail: `the thumbnail's promise already shows by ${t.promiseBy} s` });
+    else if (onScreen) notes.push({ rule: "promise", at: onScreen.start, detail: `the full thumbnail promise is planned as visible words by ${t.promiseBy} s; actual rendering still needs review` });
     else {
       const at = openedFor ? Math.min(t.promiseBy - 1, openedFor + 1) : 1.5;
       const put = place(shots, at, 3.5, card("kinetic-type", promise, "impact", "hold-promise"));
@@ -235,15 +254,30 @@ export function applyHolding(o) {
     }
   }
 
-  // 3. A visible marker for every open loop: the ones the narration opens, and the questions the curiosity engine
-  // plants before the film's own answers (engine/src/curiosity.mjs). The shot plan's own cards count.
+  // 3. Only an evidence-linked complete question may get an additional visible marker.
+  // The voice stays as recorded, even when a question needs an editorial answer check.
   const loops = filmLoops(scenes, { duration, planted: o.planted !== false });
   for (const loop of loops) {
     if (duration > 0 && loop.openedAt > duration - t.endScreenSeconds) continue; // the end-screen area stays clear
-    const marked = shots.some((s) => Math.abs(s.start - loop.openedAt) <= t.loopMarkerWindow && CARD_TYPES.includes(s.type));
+    const q = questionLine(loop.question);
+    if (!loop.paid || !q || typeof loop.paidAt !== "number" || loop.paidAt - loop.openedAt < 3.2) {
+      skipped.push({ rule: "loop", at: loop.openedAt, detail: `${loop.id}: no additional marker without a complete question and evidenced later answer` });
+      continue;
+    }
+    const marked = shots.some((s) => Math.abs(s.start - loop.openedAt) <= t.loopMarkerWindow && CARD_TYPES.includes(s.type)
+      && questionLine(String(s.subject ?? ""))?.toLowerCase() === q.toLowerCase());
     if (marked) continue;
-    const put = place(shots, loop.openedAt + 0.2, 3, card("kinetic-type", loop.question, "whoosh", "hold-loop"));
-    if (put) changes.push({ rule: "loop", at: put.at, detail: `${loop.id} marked on screen: "${loop.question}"` });
+    const at = loop.openedAt + 0.2;
+    const slot = shots.find((v) => at >= v.start && at < v.end);
+    // Do not replace another designed fact/title, or let place() slide a marker to
+    // before the question. Require a plain 3-second window before the answer.
+    if (!slot || CARD_TYPES.includes(slot.type) || DESIGNED_TYPES.includes(slot.type) ||
+        slot.end - at < 3 || at + 3 > loop.paidAt + 1e-6) {
+      skipped.push({ rule: "loop", at: loop.openedAt, detail: `${loop.id}: no unoccupied 3-second question window` });
+      continue;
+    }
+    const put = place(shots, at, 3, card("kinetic-type", q, "whoosh", "hold-loop"));
+    if (put) changes.push({ rule: "loop", at: put.at, detail: `${loop.id} marked on screen: "${q}"` });
     else skipped.push({ rule: "loop", at: loop.openedAt, detail: `${loop.id} has no picture time for its marker` });
   }
   const unpaid = loops.filter((l) => !l.paid);
@@ -252,6 +286,11 @@ export function applyHolding(o) {
   for (const scene of scenes) {
     const m = CLOCK.exec(said(scene.narration));
     if (!m) continue;
+    // Teton 741 opened on an isolated "two minutes later". No additional
+    // time card is useful until the actual antecedent has been established.
+    if(Number(scene.start)<1&&m.index===0&&/\b(?:later|earlier|after|before)\b/i.test(m[0])){
+      skipped.push({rule:"clock",at:Number(scene.start),detail:"opening relative time has no prior context"});continue;
+    }
     const marked = shots.some((s) => s.scene === scene.sc && ["timeline", "stat"].includes(s.type) && s.start < Number(scene.start) + t.loopMarkerWindow);
     if (marked) continue;
     const put = place(shots, Number(scene.start) + 0.2, 3.5, card("timeline", m[0], "whoosh", "hold-clock"));
@@ -274,23 +313,38 @@ export function applyHolding(o) {
   // 6 and 7. No slow zone, and a pattern interrupt at the measured rate: walk the pictures in order.
   {
     let lastFact = 0;
+    let lastMissing=-Infinity;
+    const usedFacts=new Set();
     for (const s of shots) {
       const designed = DESIGNED_TYPES.includes(s.type);
       if (duration > 0 && s.start > duration - t.endScreenSeconds) break; // the end-screen area stays clear
       if (designed || s.type === "map") lastFact = s.start;
       else if (s.start - lastFact > t.noFactMax) {
         const scene = scenes.find((x) => Number(x.start) <= s.start && Number(x.end) > s.start);
-        const figure = /(\d[\d,.]*\s*(?:percent|%|million|billion|thousand|feet|metres|meters|tonnes?|tons?|people|hours?|minutes?|seconds?)?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b)/i.exec(said(scene?.narration));
-        const put = place(shots, s.start + 0.2, 3.5, card(figure ? "stat" : "kinetic-type", figure ? figure[0] : said(scene?.narration).slice(0, 60), "impact", "hold-fact"));
-        if (put) { changes.push({ rule: "no-slow-zone", at: put.at, detail: `a ${figure ? "number card" : "word card"} breaks a ${Math.round(s.start - lastFact)} s gap at ${put.at} s` }); lastFact = put.at; }
-        else skipped.push({ rule: "no-slow-zone", at: s.start, detail: `a ${Math.round(s.start - lastFact)} s gap with no new fact and no picture time to break it` });
+        // A card has to advance the story, not repeat the first words of a
+        // 30-second scene or steal its number out of context. Use the recorded
+        // sentence and its actual word clock; an editorial gap remains a gap
+        // when no suitable fact is available.
+        const timed=Array.isArray(scene?.words)&&scene.words.length>0
+          ?timedVoiceSentences(scene.words):[];
+        const fact=timed.find(x=>x.start>=s.start-.1&&x.start<s.start+1.5&&x.end<=s.end&&x.wordCount>=5&&x.wordCount<=14&&x.number&&!x.question&&
+          /\b(?:feet|metres|meters|tonnes?|tons?|percent|seconds?|minutes?|hours?|days?|miles?|kilometres?|kilometers?|pounds?|gallons?|watts?|pascal|psi|degrees)\b|%/i.test(x.text)&&
+          !/\b(?:could|might|would|perhaps|possibly|if)\b/i.test(x.text)&&/[.!]$/.test(x.text)&&!usedFacts.has(x.text.toLowerCase()));
+        if(fact){
+          const put=place(shots,Math.max(s.start,fact.start),3.5,card("stat",fact.text,"impact","hold-fact"));
+          if(put){usedFacts.add(fact.text.toLowerCase());changes.push({rule:"no-slow-zone",at:put.at,detail:"source-clocked complete fact: "+fact.text});lastFact=put.at;continue;}
+        }
+        if(s.start-lastMissing>=t.noFactMax){
+          skipped.push({rule:"no-slow-zone",at:s.start,detail:"no new short source-clocked fact here; review footage, explanation or story progression rather than repeat a text card"});
+          lastMissing=s.start;
+        }
       }
     }
     shots.sort((a, b) => a.start - b.start || String(a.id).localeCompare(String(b.id)));
     let lastInterrupt = 0;
     for (const s of shots) {
       if (DESIGNED_TYPES.includes(s.type) || s.sound) lastInterrupt = s.start;
-      else if (s.start - lastInterrupt > t.interruptEvery && !s.boss) {
+      else if (s.start - lastInterrupt >= t.interruptEvery && !s.boss) {
         s.sound = "impact";
         s.boss = "hold-interrupt";
         changes.push({ rule: "interrupt", at: s.start, detail: `sound hit on "${said(s.subject).slice(0, 40)}" after ${Math.round(s.start - lastInterrupt)} s of quiet` });
@@ -367,7 +421,7 @@ export function holdMarkdown(r) {
   for (const c of r.changes) lines.push(`- ${/** @type {any} */ (said)[c.rule] ?? c.rule} at ${c.at} s: ${c.detail}`);
   for (const n of r.notes ?? []) lines.push(`- already in place (${n.rule}): ${n.detail}`);
   for (const s of r.skipped) lines.push(`- not done (${s.rule}): ${s.detail}`);
-  if (r.unpaid.length) lines.push("", `Loops the narration opens and the film never pays: ${r.unpaid.map((l) => `${l.id} "${l.question}"`).join("; ")}. These go to the script coach.`);
+  if (r.unpaid.length) lines.push("", `Loops the narration opens but whose payoff the checker could not substantiate: ${r.unpaid.map((l) => `${l.id} "${l.question}"`).join("; ")}. These go to the script coach.`);
   lines.push("", `Targets: a new fact every ${r.targets.noFactMax} s at most, an interrupt every ${r.targets.interruptEvery} s, the promise by ${r.targets.promiseBy} s (${r.targets.source}).`, "");
   return lines.join("\n");
 }
