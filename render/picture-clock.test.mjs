@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { exactShots, keepClock, pictureLength } from "./picture-clock.mjs";
+import { exactShots, keepClock, pictureLength, verifyPictureCopy } from "./picture-clock.mjs";
 
 const enc = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-r", "30", "-video_track_timescale", "90000", "-an"];
 const dir = mkdtempSync(join(tmpdir(), "clock-"));
@@ -32,4 +32,23 @@ test("frames whose clock ran wrong are timed again; missing picture is refused; 
   assert.ok(now.frames === 120 && Math.abs(now.seconds - 4) < 0.05);
   await assert.rejects(keepClock({ file: fast, frames: 300, fps: 30, enc }), /refused/);
   await assert.rejects(exactShots({ files: [shot("empty", 0)], frames: [30], ids: ["E"], enc }), /empty/);
+});
+
+test("only a complete picture copy can replace the master, even when the audio covers the full timeline", async () => {
+  const source = shot("animation", 60);
+  const mux = (/** @type {string} */ name, /** @type {string[]} */ inputs, /** @type {string[]} */ maps) => {
+    const out = join(dir, name + ".mp4");
+    ff("-f", "lavfi", "-i", "anullsrc=d=2:r=48000", ...inputs, "-map", "0:a", ...maps, "-c:a", "aac", "-c:v", "copy", out);
+    return out;
+  };
+  const video = ["-map", "1:v"];
+  const ok = mux("good", ["-i", source], video);
+  await verifyPictureCopy(source, ok, 30);
+  await verifyPictureCopy(source, mux("again", ["-i", ok], video), 30);
+  await assert.rejects(verifyPictureCopy(source, mux("sound", [], []), 30), /missing video/);
+  await assert.rejects(verifyPictureCopy(source, mux("early", ["-i", shot("half", 30)], video), 30), /picture changed/);
+  await assert.rejects(verifyPictureCopy(source, mux("late", ["-itsoffset", "0.5", "-i", source], video), 30), /picture changed/);
+  const wide = join(dir, "wide.mp4");
+  ff("-i", source, "-vf", "scale=320:180", ...enc, wide);
+  await assert.rejects(verifyPictureCopy(source, mux("wrong-size", ["-i", wide], video), 30), /picture changed/);
 });
