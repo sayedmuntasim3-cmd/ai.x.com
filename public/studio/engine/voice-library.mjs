@@ -47,6 +47,15 @@ export const EMON_VOICE = Object.freeze({
   id: EMON_VOICE_ID, name: "Emon", gender: "male", rank: 2, score: null,
   character: { en: "All-rounder · natural American English", bn: "সব ধরনের লেখা · স্বাভাবিক আমেরিকান ইংরেজি" }, measured: null,
 });
+/** Zoey is the licensed Phonon Zoey voice (Apache-2.0, pinned like Emon): the owner chose her by ear on 27 Dec 2026. Text → Voice only. */
+export const ZOEY_VOICE_ID = "zupona-phonon-zoey";
+/** @type {LibraryVoice} */
+export const ZOEY_VOICE = Object.freeze({
+  id: ZOEY_VOICE_ID, name: "Zoey", gender: "female", rank: 3, score: null,
+  character: { en: "All-rounder · natural American English", bn: "সব ধরনের লেখা · স্বাভাবিক আমেরিকান ইংরেজি" }, measured: null,
+});
+/** Voices read by render/phonon-text.py (licensed Phonon voices): Text → Voice only. @type {readonly string[]} */
+export const PHONON_VOICE_IDS = Object.freeze([EMON_VOICE_ID, ZOEY_VOICE_ID]);
 /** The documentary voice: designed from a text description, no real person (docs/voices/documentary-2026-12-24). Text → Voice only. */
 export const DOCUMENTARY_VOICE_ID = "zupona-documentary";
 /** @type {LibraryVoice} */
@@ -73,11 +82,11 @@ export const STUDIO_VOICE_IDS = Object.freeze([DOCUMENTARY_VOICE_ID, miles.id, c
 /** @param {readonly LibraryVoice[]} list @param {string} id */
 const kept = (list, id) => /** @type {LibraryVoice} */ (list.find((v) => v.id === id));
 /**
- * The Voice page's visible list: exactly these five (25 Dec 2026, the owner gave the choice away: what is world class goes on the page,
+ * The Voice page's visible list: these five (25 Dec 2026, the owner gave the choice away: what is world class goes on the page,
  * what is not comes off). Maya and Emon came off with the weakest marks. Every voice not here keeps its recipe, preview and id for old
- * jobs and films, but is not offered and not accepted for a new voice.
+ * jobs and films, but is not offered and not accepted for a new voice. Zoey was added on 27 Dec 2026, the owner's own pick by ear.
  */
 export const TEXT_VOICE_LIBRARY = Object.freeze({
-  female: Object.freeze([clara, Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-rim"), rank: 2 })]),
+  female: Object.freeze([clara, Object.freeze({ ...kept(VOICE_LIBRARY.female, "zupona-narrator-rim"), rank: 2 }), ZOEY_VOICE]),
   male: Object.freeze([documentary, miles, Object.freeze({ ...kept(VOICE_LIBRARY.male, "zupona-narrator-jisan"), rank: 3 })]),
 });

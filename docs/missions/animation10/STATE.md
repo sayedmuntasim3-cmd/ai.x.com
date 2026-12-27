@@ -42,3 +42,10 @@ Scope: render/picture-clock.mjs and tests, render/render-film.mjs before promoti
 
 27 Dec 2026 · codex/animation-ground-failure-scenes · Require narrated structural action for buckling, spillway headcut and foundation uplift. Reproduced Jeddah column false positive. Six unsupported preset choices removed across 946 archived word windows, none added. 24 local routing and explainer tests passed. No new film or score.
 Scope: motion-kit preset matcher and tests, design-fill regressions. No changes to authored diagrams or #674 pipe animation.
+## Pressure and flow • 24 Dec 2026
+
+Base 737bae1. Deepwater 51461947355 scored 2.1 for animation, 9% mechanism, eight critic.diagram findings. Extend machines.mjs, machines.test.mjs and the caption matching and protection logic in voice-scenes.mjs. Test the existing V5 script, known wrong readings, actual canvas motion and preserving real footage. No changes to #667, score thresholds or map work. Keep 51495794150 alone while running.
+
+24 Dec 2026 · codex/animation-pressure-and-flow · Deepwater 51461947355 baseline animation 2.1, 9% and 8 diagram findings. V5 text replay: 7 explicit clauses across 6 processes. 43 local tests and 6 canvas seek checks pass. Film scores pending.
+
+No claim of fixing the eight blank or clipped cards. Verify their shot IDs against the joined timeline before attributing a cause. Keep A1–A13 pending two real runs on each topic.

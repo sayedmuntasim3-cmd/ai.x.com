@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { NARRATORS } from "../src/narrator.mjs";
-import { DOCUMENTARY_VOICE_ID, EMON_VOICE_ID, QWEN_JISAN_ID, RETIRED_VOICES, STUDIO_VOICE_IDS, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../src/voice-library.mjs";
+import { DOCUMENTARY_VOICE_ID, EMON_VOICE_ID, PHONON_VOICE_IDS, QWEN_JISAN_ID, RETIRED_VOICES, STUDIO_VOICE_IDS, TEXT_VOICE_LIBRARY, VOICE_LIBRARY } from "../src/voice-library.mjs";
 
 const all = [...VOICE_LIBRARY.female, ...VOICE_LIBRARY.male];
 
@@ -50,9 +50,9 @@ test("every voice is a designed split blend (more than one style in each half), 
   assert.ok(Object.hasOwn(NARRATORS,"zupona-narrator-rim"));
 });
 
-test("the Voice page offers exactly these five voices, in this order; the rest keep their ids for old jobs", () => {
+test("the Voice page offers exactly these six voices, in this order; the rest keep their ids for old jobs", () => {
   assert.deepEqual(TEXT_VOICE_LIBRARY.male.map((v) => [v.rank, v.id, v.name]), [[1, DOCUMENTARY_VOICE_ID, "New Documentary"], [2, "zupona-miles", "Miles"], [3, "zupona-narrator-jisan", "Jisan (original)"]]);
-  assert.deepEqual(TEXT_VOICE_LIBRARY.female.map((v) => [v.rank, v.id, v.name]), [[1, "zupona-clara", "Clara"], [2, "zupona-narrator-rim", "Rim"]]);
+  assert.deepEqual(TEXT_VOICE_LIBRARY.female.map((v) => [v.rank, v.id, v.name]), [[1, "zupona-clara", "Clara"], [2, "zupona-narrator-rim", "Rim"], [3, "zupona-phonon-zoey", "Zoey"]]);
   for (const v of [...TEXT_VOICE_LIBRARY.male, ...TEXT_VOICE_LIBRARY.female]) assert.ok(existsSync(new URL(`../../public/voices/${v.id}.mp3`, import.meta.url)), `${v.id} preview`);
   assert.deepEqual(STUDIO_VOICE_IDS, [DOCUMENTARY_VOICE_ID, "zupona-miles", "zupona-clara"]);
   for (const id of STUDIO_VOICE_IDS) {
@@ -62,6 +62,8 @@ test("the Voice page offers exactly these five voices, in this order; the rest k
   assert.ok(existsSync(new URL(`../../public/voices/${EMON_VOICE_ID}.mp3`, import.meta.url)), "Emon left the list, his preview did not");
   for (const id of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f2"]) assert.ok(Object.hasOwn(NARRATORS, id), `${id} is not deleted`);
   assert.ok(!Object.hasOwn(NARRATORS, EMON_VOICE_ID), "Text to Voice only");
+  assert.deepEqual(PHONON_VOICE_IDS, [EMON_VOICE_ID, "zupona-phonon-zoey"]);
+  for (const id of PHONON_VOICE_IDS) assert.ok(!Object.hasOwn(NARRATORS, id), `${id}: Text to Voice only (render/phonon-text.py)`);
 });
 
 

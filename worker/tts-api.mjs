@@ -18,7 +18,7 @@
 import { msg } from "../engine/src/messages.mjs";
 import { DEFAULT_ALLROUNDER_STYLE, isAllrounder, isAllrounderStyle } from "../engine/src/allrounder-voice.mjs";
 import { NARRATORS } from "../engine/src/narrator.mjs";
-import { EMON_VOICE_ID, QWEN_JISAN_ID, STUDIO_VOICE_IDS, TEXT_VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
+import { PHONON_VOICE_IDS, QWEN_JISAN_ID, STUDIO_VOICE_IDS, TEXT_VOICE_LIBRARY } from "../engine/src/voice-library.mjs";
 import { checkTicket, dispatchWorkflow, makeTicket } from "./voice-api.mjs";
 
 /** Most words one voice takes (a 40-minute read; 3,500 words is the longest the owner asked for). */
@@ -63,7 +63,7 @@ export function checkTtsRequest(body) {
   if (!words) return { ok: false, error: msg("tts.noText") };
   if (words > TTS_MAX_WORDS) return { ok: false, error: msg("tts.tooLong", { words: String(words), max: String(TTS_MAX_WORDS) }) };
   const narrator = String(body?.narrator ?? "");
-  if (!VOICE_LIBRARY_IDS.has(narrator) || (!STUDIO_VOICE_IDS.includes(narrator) && narrator !== EMON_VOICE_ID && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
+  if (!VOICE_LIBRARY_IDS.has(narrator) || (!STUDIO_VOICE_IDS.includes(narrator) && !PHONON_VOICE_IDS.includes(narrator) && !Object.hasOwn(NARRATORS, narrator))) return { ok: false, error: msg("tts.badNarrator") };
   const variant = isAllrounder(narrator);
   const style = variant ? (body?.style ?? DEFAULT_ALLROUNDER_STYLE) : undefined;
   if ((variant && !isAllrounderStyle(style)) || (!variant && body?.style !== undefined)) {

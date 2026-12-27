@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Free English text-to-voice backend; separate from the film narrator/alignment system.
 
-Pinned Phonon-31m-en q8 and the licensed built-in US Easton voice, Apache-2.0 weights and
+Pinned Phonon-31m-en q8 and the licensed built-in US Easton and Zoey voices, Apache-2.0 weights and
 voice catalog; ptts runtime MIT OR Apache-2.0. No remote inference or cloning.
 Model source: https://huggingface.co/gradium/phonon-31m-en
 Voice source: https://huggingface.co/gradium/phonon-voices
@@ -26,6 +26,7 @@ DURATION_DELTA = .3
 SEED = 4242424242424242
 VOICES = {
     "zupona-phonon-easton": ("Easton", "voices/LMDIYE0Oa377Qh6Z.safetensors", "45c582673cb20edb04ddcca2b5a8865ddfb0a82599efadb269021e87d20fbdd4"),
+    "zupona-phonon-zoey": ("Zoey", "voices/NbpkqMVS3CJeq2j8.safetensors", "97c7f8c253413574406ab80dd23f49c3ebb2517163b00a9bf86b9c4cf43e7e23"),
 }
 FILES = {
     "config.json": "b5d0f88353638370d94035b7d73d7d6577c0554d78f8d7ecfd40490aae39ae85",

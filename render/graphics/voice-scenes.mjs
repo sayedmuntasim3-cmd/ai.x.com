@@ -1,4 +1,4 @@
-import { machineEvents } from "./machines.mjs";
+import { machineEvents, processEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
 import { layerEvents,layers } from "./layers.mjs";
@@ -33,7 +33,11 @@ function sentences(captions) {
   for(const c of captions) {
     const tokens=String(c.text??"").trim().split(/\s+/);
     const list=c.words?.length?c.words:tokens.map((text,i)=>({text,start:c.start+(c.end-c.start)*i/tokens.length,estimated:true}));
-    for(const w of list){
+    // ASR tokens may carry leading spaces or a whole phrase. Match on
+    // normalized tokens but retain each supplied timestamp.
+    for(const item of list) for(const token of String(item?.text??"").trim().split(/\s+/)){
+      if(!token)continue;
+      const w={...item,text:token};
       if(words.length && w.start-words.at(-1).start>2) flush();
       words.push(w);
       if(/[.!?]["’”]?$/.test(w.text)) flush();
@@ -74,6 +78,13 @@ export function directScenes(t,level=stage){
        /^(title|quote|map|diagram|document|timeline|stat|photo-designed)$/.test(v.shotType)) continue;
     if(v.end-v.start<2.3 || v.end-e.at<.45 || e.at-(last.get(e.kind)??-Infinity)<40 ||
        [video[i-1],video[i+1]].some(b=>b?.graphic?.template==="mechanism"))continue;
+    if(processEvents.some(([kind])=>kind===e.kind)){
+      // Avoid a static card waiting for a late cue, keep protected images
+      // and leave room to read the change after the spoken verb.
+      if(v.coldOpen || /owner/i.test(String(v.licence??"")) || v.end-e.at<2 || e.at-v.start>3)continue;
+      const limit=t.visualPlan?.most?.[e.kind];
+      if(Number.isFinite(limit) && video.filter(s=>s.graphic?.signature===e.kind).length>=limit)continue;
+    }
     if(e.kind==="deck-twist" || e.kind==="deck-oscillation"){
       const minimum=e.kind==="deck-oscillation"?3:1.6;
       if(v.end-e.at<minimum || v.coldOpen || /owner/i.test(String(v.licence??"")))continue;
