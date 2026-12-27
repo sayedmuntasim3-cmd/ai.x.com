@@ -82,9 +82,9 @@
        "fill": 0.4,
        "label": {
         "text": "Box beam",
-        "x": 80,
-        "y": 54,
-        "anchor": "middle"
+        "x": 36,
+        "y": 63,
+        "anchor": "end"
        }
       },
       {
@@ -162,9 +162,9 @@
        "fill": 0.4,
        "label": {
         "text": "Fourth floor",
-        "x": 80,
-        "y": 30,
-        "anchor": "middle"
+        "x": 40,
+        "y": 38,
+        "anchor": "end"
        }
       },
       {
@@ -187,9 +187,9 @@
        "fill": 0.4,
        "label": {
         "text": "Second floor",
-        "x": 80,
-        "y": 78,
-        "anchor": "middle"
+        "x": 40,
+        "y": 68,
+        "anchor": "end"
        }
       },
       {
@@ -275,10 +275,6 @@
       {
        "year": "Mar 1978",
        "label": "Groundbreaking"
-      },
-      {
-       "year": "1979",
-       "label": "Walkways built"
       },
       {
        "year": "Jul 1980",
@@ -388,9 +384,9 @@
        "w": 1.2,
        "label": {
         "text": "Bottom of box beam",
-        "x": 80,
+        "x": 140,
         "y": 34,
-        "anchor": "middle"
+        "anchor": "end"
        }
       },
       {
@@ -463,20 +459,12 @@
        "label": "First fire call"
       },
       {
-       "year": "7:18",
-       "label": "Seven city ambulances"
-      },
-      {
        "year": "7:52",
        "label": "Over 100 rescuers"
       },
       {
-       "year": "8:30",
-       "label": "Heavy crane arrives"
-      },
-      {
        "year": "4:30",
-       "label": "Last survivor lifted out"
+       "label": "Last survivor freed"
       }
      ],
      "active": 0
@@ -588,9 +576,9 @@
        "fill": 0.4,
        "label": {
         "text": "Box beam",
-        "x": 80,
+        "x": 90,
         "y": 26,
-        "anchor": "middle"
+        "anchor": "start"
        }
       },
       {
@@ -826,9 +814,9 @@
        "fill": 0.4,
        "label": {
         "text": "Second floor",
-        "x": 96,
-        "y": 84,
-        "anchor": "middle"
+        "x": 56,
+        "y": 74,
+        "anchor": "end"
        }
       },
       {
@@ -933,13 +921,13 @@
      "title": "Share of expected strength",
      "items": [
       {
-       "label": "Third-floor connection",
+       "label": "Third floor",
        "value": 0.53,
        "text": "53%",
        "tone": "orange"
       },
       {
-       "label": "Fourth-floor connection, one rod",
+       "label": "Fourth floor rod",
        "value": 0.6,
        "text": "60%",
        "tone": "red"
@@ -957,10 +945,6 @@
     "data": {
      "items": [
       {
-       "year": "Dec 1983",
-       "label": "No criminal charges"
-      },
-      {
        "year": "Feb 1984",
        "label": "Board complaint"
       },
@@ -973,7 +957,7 @@
        "label": "Licenses revoked"
       }
      ],
-     "active": 1
+     "active": 0
     }
    }
   },
@@ -1010,16 +994,12 @@
     "data": {
      "items": [
       {
-       "year": "17 Jul 1981",
+       "year": "Jul 1981",
        "label": "Collapse"
       },
       {
-       "year": "1 Oct 1981",
+       "year": "Oct 1981",
        "label": "Hotel reopens"
-      },
-      {
-       "year": "1987",
-       "label": "Renamed Hyatt Regency"
       },
       {
        "year": "2011",
