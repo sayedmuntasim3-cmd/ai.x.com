@@ -86,3 +86,38 @@ test("settleEffects: the opening's title keeps a hit of its own, softer when a n
   assert.equal(soft.length, 1);
   assert.notEqual(soft[0].token, "AUTO-IMPACT");
 });
+
+test("late graphics get a quiet click in a breath at the reveal, once, without moving the mix", () => {
+  const words = [
+    { start: 0, end: 1, text: "Start." },
+    { start: 49.5, end: 49.67, text: "About" },
+    { start: 50, end: 50.7, text: "12" },
+    { start: 58, end: 59, text: "seconds." },
+  ];
+  const mix = [{ token: "AUTO-IMPACT", kind: "hit", start: 43, end: 44, scene: "prior" }];
+  const video = [{ scene: "map", start: 46, end: 55, moment: { at: 50, kind: "labels" } }];
+  const run = (sounds) => settleEffects(sounds, words, video, { duration: 55 });
+  const out = run(mix);
+  const marks = out.filter((e) => e.token === "AUTO-CLICK");
+  assert.equal(marks.length, 1);
+  assert.equal(marks[0].scene, "map");
+  assert.ok(marks[0].start >= 49.71 && marks[0].end <= 49.96);
+  assert.deepEqual(out.filter((e) => e.token !== "AUTO-CLICK"), mix);
+  assert.deepEqual(sfxViolations(out, words), []);
+  assert.deepEqual(run(out), out);
+});
+
+test("a late click respects speech, nearby cues, failed graphics, opening and the silence before collapse", () => {
+  const words = [{ start: 0, end: 1, text: "Opening." }, { start: 48, end: 49, text: "spoken" }, { start: 60, end: 61, text: "end." }];
+  const hits = [{ token: "AUTO-IMPACT", kind: "hit", start: 40, end: 41 }, { token: "AUTO-BOOM", kind: "hit", start: 57, end: 59 }];
+  const video = [
+    { start: 32, end: 35, map: {} },
+    { start: 41, end: 43, chart: {} },
+    { start: 44, end: 46, moment: { failed: true } },
+    { start: 46, end: 48, type: "black", map: {} },
+    { start: 48.5, end: 50, counter: {} },
+    { start: 55, end: 56, kinetic: {} },
+  ];
+  const out = settleEffects(hits, words, video, { duration: 62, collapseAt: 57 });
+  assert.ok(!out.some((e) => e.token === "AUTO-CLICK"));
+});

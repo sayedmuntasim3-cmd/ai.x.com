@@ -1280,6 +1280,30 @@ export function settleEffects(sounds, words, video, o = {}) {
   const before = new Set([...kept, ...clicks]);
   const filled = words?.length ? fillSoundGaps([...before], words, video, { gap, soft: 12, ...(o.duration ? { duration: o.duration } : {}) }) : [...before];
   for (const e of filled) if (!before.has(e)) (isClick(e) ? clicks : near([e], kept) ? [] : kept).push(e);
+  // Graphics can be placed after the first sound pass. Mark their reveal in a
+  // breath only, after all loud effects and the archive shutters have settled.
+  // Keep the opening, pre-collapse silence and authored-only mixes intact.
+  if (words?.length && video?.length && sounds.some((e) => e.kind !== "bed" && !written(e))) {
+    const lines = sentencesOfWords(words);
+    const firstEnd = lines[0].end, lastEnd = lines[lines.length - 1].end;
+    const duration = o.duration ?? Number(video[video.length - 1].end);
+    for (const v of video) {
+      if (v.type === "black" || v.moment?.failed || !(v.map || v.chart || v.counter || v.kinetic || v.moment)) continue;
+      const at = Number(v.moment?.at ?? v.start);
+      if (!Number.isFinite(at) || at < 40 || at >= duration - 1) continue;
+      // A short lead into the cut is preferable to clicking over a word.
+      for (const offset of [0, -0.05, 0.05, -0.1, 0.1, -0.15, 0.15, -0.2, 0.2, -0.25, -0.3, -0.35]) {
+        const start = round3(at + offset);
+        const end = round3(start + len);
+        if (start < Math.max(40, firstEnd) || end > lastEnd || end > v.end || (collapse !== null && start < collapse && end > collapse - 3)) continue;
+        if (kept.some((e) => Math.abs(e.start - start) < 2.5 || (e.start < end + 0.15 && e.end > start - 0.15))) continue;
+        if (clicks.some((e) => Math.abs(e.start - start) < 5)) continue;
+        if (words.some((w) => w.start < end + 0.04 && w.end > start - 0.04)) continue;
+        clicks.push({ token: "AUTO-CLICK", kind: "hit", scene: v.scene ?? "", start, end });
+        break;
+      }
+    }
+  }
   return [...beds, ...kept, ...clicks].sort((a, b) => a.start - b.start);
 }
 
