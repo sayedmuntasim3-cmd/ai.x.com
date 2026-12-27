@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+28 Dec 2026 · codex/restore-daily-queue · Daily run 51993189391 stopped at 15 uploaded topics. Reproduced HTTP 502 with mocked storage and dispatch. Four more training topics match existing bank seeds. The same request now returns 202 for Oroville, then 409 on an immediate retry. Log remaining slots and warn at two or fewer. 49 tests pass. Deepwater 722 (1779.7 s, draft) stays outside the queue. No render or publication triggered. Refill again before the fourth new upload is used.
+
 27 Dec 2026 · Subtitle delivery · codex/voice-subtitle-delivery · Reflow downloadable SRT and VTT using timed words and SUB rules. Protect legitimate separate words beside compounds. Deepwater 722 replay, all 4,420 timed words preserved, weak endings 195 → 0, cues over 20 characters/s 7 → 0, no overlaps. 70 focused tests passed. No new full render or picture changes.
 
 27 Dec 2026 · Delivery QA · codex/verify-delivery-tracks · Check both MP4 streams and packet counts before release. Deepwater 722 (1779.7 s) unchanged, still draft for other checks. A copy with 30.099 s picture under full audio passed the old master check and is now blocked, as is a 15 MB partial transfer. Draft delivery now includes bilingual master findings before critic reasons. Three local test files passed. Packet counts do not certify visual content or audibility.

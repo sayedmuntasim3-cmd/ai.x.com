@@ -30,6 +30,11 @@ export const DAILY_TOPICS = Object.freeze([
   { id: "golden-gate-bridge", title: "The Golden Gate Bridge: spanning the strait they said could not be bridged", question: "How did engineers hang a bridge across one of the windiest, deepest harbor mouths in America?", pillar: "B", wiki: ["Golden Gate Bridge"], lexicon: [] },
   { id: "great-molasses-flood", title: "The Great Molasses Flood of Boston", question: "How did a giant tank of molasses burst and send a deadly wave through a Boston neighborhood?", pillar: "A", wiki: ["Great Molasses Flood"], lexicon: [] },
   { id: "big-dig", title: "The Big Dig: Boston's buried highway", question: "How did a plan to bury one highway become the most expensive highway project in American history?", pillar: "B", wiki: ["Big Dig"], lexicon: [] },
+  // Continue the original queue in place. Each id also names a BANK_TOPICS seed.
+  { id: "oroville-dam", title: "Oroville Dam: when both spillways were in trouble", question: "What could operators do when both Oroville spillways were damaged?", pillar: "A", wiki: ["Oroville Dam crisis"], lexicon: [{ term: "Oroville", say: "OR-uh-vill" }] },
+  { id: "francis-scott-key-bridge", title: "Francis Scott Key Bridge: the minutes before impact", question: "What could still be stopped after the ship lost power in Baltimore?", pillar: "A", wiki: ["Francis Scott Key Bridge collapse"], lexicon: [] },
+  { id: "challenger", title: "Space Shuttle Challenger: the launch decision", question: "Why did Challenger launch after engineers raised concerns about the cold?", pillar: "A", wiki: ["Space Shuttle Challenger disaster"], lexicon: [] },
+  { id: "apollo-11", title: "Apollo 11: the alarms on the way down", question: "Why did Mission Control clear Apollo 11 to land despite computer alarms?", pillar: "B", wiki: ["Apollo 11"], lexicon: [] },
 ]);
 
 /**
