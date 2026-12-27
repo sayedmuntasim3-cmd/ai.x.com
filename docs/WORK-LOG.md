@@ -4,6 +4,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 28 Dec 2026 · codex/sound-graphics-pauses · Recheck graphic cues in the final effects pass. Short clicks in speech gaps only, preserve existing cues and the pre-collapse pause. Replayed the actual 793 and 722 Deepwater timelines with the unchanged critic. 53/79 → 58/79 and 93/104 → 95/104 marked, zero effect violations, identical on a second pass. 63 local tests passed. This clears only critic.cues in replay. No new film render or release.
 
+28 Dec 2026 · codex/animation-walkway-load-path · Replayed Hyatt SC0069-1 at 138 frames, fixed the missing easing curve, drew the two suspended spans and corrected original vs as-built hanger geometry. NBS BSS 143. Full film unchanged.
+
 28 Dec 2026 · codex/restore-daily-queue · Daily run 51993189391 stopped at 15 uploaded topics. Reproduced HTTP 502 with mocked storage and dispatch. Four more training topics match existing bank seeds. The same request now returns 202 for Oroville, then 409 on an immediate retry. Log remaining slots and warn at two or fewer. 49 tests pass. Deepwater 722 (1779.7 s, draft) stays outside the queue. No render or publication triggered. Refill again before the fourth new upload is used.
 
 27 Dec 2026 · codex/thumbnail-source-variety · Shortlist eligible thumbnail sources before repeated downloads. Controlled replay using six real 722 photos with equal test ranking inputs (not the original moment scores): one source across three variants before, three afterwards. Same claims, layout, all three style checks 100, no audience CTR measurement. Handles identical source pages and labelled Commons crops, not arbitrary visual near-duplicates.
