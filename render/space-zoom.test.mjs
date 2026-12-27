@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { centreCrop, levelGrid, spaceZoom, seaLevel, stateLevel, tileXY, zoomLevels } from "./space-zoom.mjs";
+import { centreCrop, levelGrid, restZoom, spaceZoom, seaLevel, stateLevel, tileXY, zoomLevels } from "./space-zoom.mjs";
 
 test("tileXY: Web Mercator tile coordinates", () => {
   const p = tileXY(0, 0, 1);
@@ -70,4 +70,16 @@ test("a place at sea keeps a coast in the frame; a place on land still ends at t
   assert.deepEqual(zoomLevels({ lat: 29.7604, lon: -95.3698, label: "Houston" }), {});
   assert.deepEqual(zoomLevels({ lat: 37.8199, lon: -122.4783, label: "Golden Gate Bridge" }), {}, "a bridge over water by the shore keeps its close view");
   assert.deepEqual(zoomLevels({ lat: 44, lon: -114, label: "Idaho" }), { from: 3, to: 6 });
+});
+
+test("the zoom never stands still: it slows at 1.5x and is still closing in at its last frame", () => {
+  const at = (/** @type {number} */ on, /** @type {number} */ n, /** @type {number} */ per) => {
+    const m = /lt\(on,([\d.]+)\),pow\(2,on\/([\d.]+)\),1\.5\+0\.1\*\(on-[\d.]+\)\/([\d.]+)\)/.exec(restZoom(n, per));
+    assert.ok(m);
+    return on < Number(m[1]) ? 2 ** (on / Number(m[2])) : 1.5 + (0.1 * (on - Number(m[1]))) / Number(m[3]);
+  };
+  for (const [n, per] of [[110, 20], [90, 35], [40, 2]]) {
+    for (let on = 1; on < n; on += 1) assert.ok(at(on, n, per) > at(on - 1, n, per), `frame ${on} of ${n}`);
+    assert.ok(Math.abs(at(n - 1, n, per) - 1.6) < 0.001, "ends as close as before, so a coast at sea stays in view");
+  }
 });

@@ -16,6 +16,7 @@
  */
 import { creditFaults, creditRecord, screenChip, screenCreditTop, settleCredits, shotAuthor, wearRecord } from "../engine/src/credit-chips.mjs";
 import { cropOffPicture, cropStill } from "./crop-still.mjs";
+import { blurStillText, creditLines, readStillText, stillTextAction } from "./still-text.mjs";
 import { MAP_FLY, mapSvg, routeSvgs } from "./maps.mjs";
 import { SPACE_ZOOM, spaceZoom, stateLevel, zoomLevels } from "./space-zoom.mjs";
 import { synthSounds } from "./sfx-synth.mjs";
@@ -1109,7 +1110,11 @@ export async function guardTimeline(t, o) {
   { const last = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (last.split.length) { t.video.splice(0, t.video.length, ...last.video); log(`Beats (final pass): ${last.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${last.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); /** @type {any} */ (sum).beatsFinal = last.split.length; } }
   applySettledEffects(t, log);
   const repicked = String(process.env.ZUPONA_KEEP_SHOTS ?? "").split(",").filter(Boolean);
-  { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked }); if (jw.joined.length) { keepSceneCuts(t.video, jw.video); t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
+  /** @type {Map<string, number | null>} */
+  const fileSeconds = new Map();
+  const duration = async (/** @type {string} */ url) => { if (!fileSeconds.has(url)) fileSeconds.set(url, await dlPre(url).then((file) => clipDuration({ file, ffmpeg })).catch(() => null)); return fileSeconds.get(url) ?? null; };
+  for (const v of t.video) if (v.type === "clip" && v.url && !v.still && isVideoUrl(v.url)) await duration(v.url);
+  { const jw = joinWeakShots(t.video, { fps: t.fps, keep: repicked, lengths: fileSeconds }); if (jw.joined.length) { keepSceneCuts(t.video, jw.video); t.video.splice(0, t.video.length, ...jw.video); log(`Weak or repeated pictures given to the shot before: ${jw.joined.length}.`); } }
   { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film }); if (ex.drawn.length) { t.video.splice(0, t.video.length, ...ex.video); log(`Weak or repeated pictures drawn as explanations: ${ex.drawn.length} (${[...new Set(ex.drawn.map((d) => d.template))].join(", ")}).`); } }
   { const nd = drawNumbers(t.video, { fps: t.fps, keep: repicked }); if (nd.drawn.length) { t.video.splice(0, t.video.length, ...nd.video); log(`Numbers drawn as what they count: ${nd.drawn.length} (${nd.drawn.slice(0, 5).map((d) => d.text).join(", ")}).`); } }
   { const np = varyNumberPairs(t.video, { keep: repicked }); if (np.drawn.length) log(`Number cards back to back: ${np.drawn.length} drawn as a callout (${np.drawn.slice(0, 4).join(", ")}).`); }
@@ -1164,9 +1169,7 @@ export async function guardTimeline(t, o) {
     if (st.held.length) { t.video.splice(0, t.video.length, ...st.video); log(`Drawings held to the end of their sentence: ${st.held.length} (+${st.held.reduce((n, x) => n + x.by, 0).toFixed(1)} s; ${st.held.slice(0, 6).map((x) => x.id).join(", ")}).`); }
     /** @type {any} */ (sum).drawingsHeld = st.held.length; }
   // No second of a clip twice (engine/src/own-seconds.mjs): after every pass that sets or moves an in-point.
-  { const lengths = new Map();
-    const duration = async (/** @type {string} */ url) => { if (!lengths.has(url)) lengths.set(url, await dlPre(url).then((file) => clipDuration({ file, ffmpeg })).catch(() => null)); return lengths.get(url); };
-    const own = await ownSeconds(t.video, { duration, fps: t.fps, keep: repicked, bank: wholeBank, lines: o.bankLines ?? [], captions: t.captions, firstSecond: (url, length) => (ARCHIVE_FILM.test(url) ? pastTitles(0, length) : 0), refuse: (u) => bad.has(u) || press.pages.has(u) });
+  { const own = await ownSeconds(t.video, { duration, fps: t.fps, keep: repicked, bank: wholeBank, lines: o.bankLines ?? [], captions: t.captions, firstSecond: (url, length) => (ARCHIVE_FILM.test(url) ? pastTitles(0, length) : 0), refuse: (u) => bad.has(u) || press.pages.has(u) });
     t.video.splice(0, t.video.length, ...own.video);
     const by = (/** @type {string} */ how) => own.changed.filter((c) => c.how === how).length;
     if (own.changed.length || own.left.length) log(`Own seconds: ${own.changed.length + own.left.length} shot(s) would have replayed a clip: ${by("piece")} took another piece, ${by("spare")} a fitting spare, ${by("return")} came back once after three minutes or more, ${by("before") + by("after")} gave their time to the shot beside them; ${own.left.length} stayed (${own.left.slice(0, 6).join(", ")}).`);
@@ -1551,7 +1554,43 @@ export async function renderFilm(o) {
             if (v.style === "paper") delete v.style;
           }
         }
-        const raw = v.crop ? await cropStill(whole, v.crop, dirs.cards, ffmpeg) : whole; // W13: a figure / line / detail framing
+        const framedRaw = v.crop ? await cropStill(whole, v.crop, dirs.cards, ffmpeg) : whole; // W13: a figure / line / detail framing
+        // Credit text burned into the picture ("Wikimedia Commons", "© Getty Images", "Photo: …", a stock mark): a band at the
+        // top or bottom is cut away; text across the middle gives the shot to a spare, if there is one (render/still-text.mjs).
+        // The owner's own pictures and our drawings carry none. ZUPONA_STILL_TEXT=off turns the reading off.
+        let raw = framedRaw;
+        let textCut = false;
+        if (process.env.ZUPONA_STILL_TEXT !== "off" && v.licence !== OWNER_LICENCE && !v.ai && !v.illustration) {
+          const lines = await readStillText(framedRaw, { ffmpeg, dir: dirs.cards });
+          if (lines) {
+            stats.stillsRead = (stats.stillsRead ?? 0) + 1;
+            const act = stillTextAction(creditLines(lines));
+            if (act.action !== "keep") stats.stillTextFound = (stats.stillTextFound ?? 0) + 1;
+            if (act.action === "crop") {
+              raw = await cropStill(framedRaw, act.crop, dirs.cards, ffmpeg);
+              textCut = true;
+              stats.stillTextCut = (stats.stillTextCut ?? 0) + 1;
+              warnings.push(`${v.id}: credit text burned into the picture cut away ("${act.text}").`);
+            } else if (act.action === "refuse") {
+              // Only a spare takes the shot: holding the neighbour's picture is itself a defect the gate blocks ("could not be used").
+              if (spares.length) {
+                stats.stillTextRefused = (stats.stillTextRefused ?? 0) + 1;
+                throw Object.assign(new Error(`credit text burned into the picture ("${act.text}")`), { black: true });
+              }
+              // No spare: the credit lines are blurred where they stand, so the text cannot be read (never left as it is).
+              const blurred = await blurStillText(framedRaw, act.boxes, dirs.cards, ffmpeg);
+              if (blurred !== framedRaw) {
+                raw = blurred;
+                textCut = true;
+                stats.stillTextBlurred = (stats.stillTextBlurred ?? 0) + 1;
+                warnings.push(`${v.id}: credit text burned into the picture blurred, no other picture to take the shot ("${act.text}").`);
+              } else {
+                stats.stillTextKept = (stats.stillTextKept ?? 0) + 1;
+                warnings.push(`${v.id}: credit text burned into the picture, no other picture to take the shot ("${act.text}").`);
+              }
+            }
+          }
+        }
         // Stage 3: a still that would be shown soft (enlarged to fill, a cut-out detail, a soft scan) is first enlarged by the
         // platform's own upscaler (render/sharpen); a sharp picture, or any failure, keeps its own pixels.
         const src = await sharpenStill(raw, { dir: dirs.cards, width: Math.round(t.width * 1.25), height: Math.round(t.height * 1.25), log });
@@ -1570,7 +1609,7 @@ export async function renderFilm(o) {
         const n = v.frames;
         const W = t.width;
         const H = t.height;
-        const plateKey = hash({ still: v.url, w: W, h: H, ...(v.crop ? { crop: v.crop } : {}) });
+        const plateKey = hash({ still: v.url, w: W, h: H, ...(v.crop ? { crop: v.crop } : {}), ...(textCut ? { textCut: raw } : {}) });
         // Full frame, always (owner's note on film e0b87efb: small pictures in black, in tilted white borders): the picture's real
         // content box is cut out (no black, no white border, no jagged mosaic edge), then framed by its shape: a camera's crop
         // toward the subject, a slow pan across a panorama or down a portrait; a blurred copy only for a picture too small to

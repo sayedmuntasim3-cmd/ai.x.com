@@ -174,4 +174,5 @@ Cloudflare: the red builds of main are those of a second account (254c..., sayed
 - 5, second film 51662354523: 8.47 / 7.82, #699 merged. Under 8: pictures 5.8, hook 6, animation 6, grade 7, thumbnail 7.8.
 - 25 Dec: third Deepwater film 51698831831: 8.6 / 7.99 (all 13 / without the four counted), hook 8.6, not Ready: pictures, animation and motion at 6. #701 and #705 merged.
 - 25 Dec: fourth Deepwater film 51779704511 (#708): 8.64 / 8.07, animation 8.2, not Ready: pictures 4.5 (far fewer distinct pictures, not from #708), motion 6, grade 7.
+- 26 Dec: fifth Deepwater film 51879659143 (#733): 8.68 / 8.13, hook 8.8, motion 7.7, not Ready: pictures 5.6, animation 6 (one sea map read as empty), grade 7.
 - 6 (hook within 0.3) and 7 (8 and 60 minutes): scripts ready (`docs/voices/v3/30-*`, `31-*`), films not run.

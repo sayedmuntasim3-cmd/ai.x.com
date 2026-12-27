@@ -50,6 +50,8 @@ export const MOTION_PROFILES = Object.freeze({
   technology: { id: "technology", name: "Technology and innovation", level: "balanced", rotation: ["push", "pan", "drift", "hold"], intents: { read: "hold", detail: "push" }, flashGap: 40, allow: { flash: true, glitch: true, shake: false } },
   business: { id: "business", name: "Business, finance and economics", level: "balanced", rotation: ["push", "pan", "hold", "pull"], intents: { read: "hold", reveal: "push", tension: "push" }, flashGap: 40, allow: { flash: true, glitch: false, shake: false } },
   investigative: { id: "investigative", name: "Investigation, mystery and crime", level: "balanced", rotation: ["push", "drift", "push", "pan"], intents: { tension: "push", question: "push", read: "drift", reveal: "push" }, flashGap: 30, allow: { flash: true, glitch: true, shake: false } },
+  // The studio's own niche. A dam film is full of rivers, canyons and maps, yet it is cut like a disaster, not like a travel film.
+  engineering: { id: "engineering", name: "Engineering disasters and megaprojects", level: "balanced", rotation: ["push", "pan", "pull", "drift"], intents: { establish: "pan", detail: "push", reflect: "pull", read: "drift", tension: "push", reveal: "push", question: "push" }, flashGap: 10, allow: { flash: true, glitch: false, shake: true } },
   geography: { id: "geography", name: "Geography, travel and culture", level: "calm", rotation: ["pan", "pull", "drift", "push"], intents: { establish: "pan", detail: "push", reflect: "pull" }, flashGap: 60, allow: { flash: false, glitch: false, shake: false } },
   story: { id: "story", name: "Dramatised stories", level: "dynamic", rotation: ["push", "drift", "pan", "pull"], intents: { tension: "push", reveal: "push", reflect: "pull", establish: "pan" }, flashGap: 20, allow: { flash: true, glitch: false, shake: true } },
 });
@@ -66,6 +68,7 @@ const FORMAT_PROFILE = Object.freeze({
 
 /** Words that mark each motion language, for a film with no format (a voiceover, a free idea). */
 const GENRE_CUES = /** @type {[string, RegExp][]} */ ([
+  ["engineering", /\b(dams?|levees?|spillways?|reservoirs?|bridges?|tunnels?|skyscrapers?|cranes?|oil rigs?|drilling rigs?|blowouts?|collaps(e|es|ed|ing)|engineers?|engineering|floodgates?|floodwalls?|floods?|steel gates?|the gates|corps of engineers|control structure|disasters?|concrete|foundations?|girders?|megaprojects?)\b/g],
   ["nature", /\b(wildlife|animals?|forests?|oceans?|reefs?|species|migration|birds?|jungles?|predators?|habitat|lions?|whales?)\b/g],
   ["science", /\b(space|planets?|galax(y|ies)|universe|physics|quantum|black holes?|stars?|mars|atoms?|cells?|dna|experiment|scientists?|nasa|orbit)\b/g],
   ["technology", /\b(ai|software|computers?|internet|chips?|robots?|technology|algorithm|app|startup|code)\b/g],
@@ -93,10 +96,14 @@ export function profileFor(film) {
   const text = String(film.text ?? "").toLowerCase().slice(0, 40000);
   let best = "documentary";
   let most = 0;
+  let built = 0;
   for (const [id, re] of GENRE_CUES) {
     const score = 3 * (topic.match(re) ?? []).length + (text.match(re) ?? []).length;
+    if (id === "engineering") built = score;
     if (score > most) { best = id; most = score; }
   }
+  // Rivers, canyons and maps are only the setting when the film keeps naming what was built there: a film about a dam says "river" more often than "dam".
+  if ((best === "geography" || best === "nature") && built >= 3 && built * 4 >= most) best = "engineering";
   return most >= 3 ? MOTION_PROFILES[/** @type {keyof typeof MOTION_PROFILES} */ (best)] : MOTION_PROFILES.documentary;
 }
 
