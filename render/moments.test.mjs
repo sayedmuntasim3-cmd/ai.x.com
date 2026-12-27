@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
-import { realName, deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { distinctSourcesFirst, realName, deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -338,4 +338,24 @@ test("a plain title from our own bank does not hide what the archive calls the p
   assert.equal(thumbRank({ ...flare, page: at("Flickr_-_DVIDSHUB_-_Deepwater_Horizon_Flaring_Operation_(1).jpg") }), -1, "gas burned on purpose");
   const fire = { ...m, title: "Smoke over the burning Deepwater Horizon" };
   assert.equal(thumbRank({ ...fire, page: at("Deepwater_Horizon_fire_2010-04-21.jpg") }), thumbRank(fire));
+});
+
+test("Deepwater: a bank copy, original and named crop get one first turn across the thumbnail set", () => {
+  const base = "https://commons.wikimedia.org/wiki/File:";
+  const pictures = ["Rig_on_fire.jpg", "Rig%20on%20fire.jpg?download=1", "Rig_on_fire_(cropped_3_to_2).jpg",
+    "Smoke.jpg", "Smoke.jpg", "Vessels.jpg"].map((file, id) => ({
+      id, page: base + file, url: "https://bank/" + id, thumb: 3, width: 1920, kind: "image",
+    }));
+  const order = distinctSourcesFirst(pictures);
+  assert.deepEqual(order.map(m => m.id), [0, 3, 5, 1, 2, 4]);
+  assert.deepEqual(pictureTurns(order).slice(0, 3).map(m => m.id), [0, 3, 5]);
+  assert.equal(pictures[1].id, 1);
+  const weak = { ...pictures[3], thumb: 1.1 };
+  assert.ok(!pictureTurns(distinctSourcesFirst([pictures[0], pictures[1], weak])).slice(0, 3).includes(weak));
+});
+
+test("a duplicate source cannot use up the shortlist, separate film times and untitled records stay independent", () => {
+  const copies = Array.from({ length: 9 }, (_, id) => ({ id, page: "same" }));
+  const rest = [{ page: "clip", at: 0 }, { page: "clip", at: 7 }, {}, {}, { page: "other" }];
+  assert.deepEqual(distinctSourcesFirst([...copies, ...rest]), [copies[0], ...rest, ...copies.slice(1)]);
 });
