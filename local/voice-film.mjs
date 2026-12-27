@@ -55,7 +55,7 @@ import { measureWavFile } from "../engine/src/wav.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { alignScript, checkTranscript, normalizeTranscript } from "../engine/src/transcript.mjs";
 import { understandVoice } from "../engine/src/voice-understand.mjs";
-import { pickTeaser, withTeaser, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
+import { pickOpeningTeaser, withTeaser, teaserFilter, TEASER, withoutTeaser, wordsFitRecording } from "../engine/src/teaser-voice.mjs";
 import { opensOnItsEvent } from "../engine/src/own-opening.mjs";
 import { buildQuranIndex } from "../engine/src/quran.mjs";
 import { locateRecitation, spansFromWords } from "../engine/src/quran-locate.mjs";
@@ -573,7 +573,8 @@ export async function intake(o) {
  * @param {{ out: string, audio: string, words: any[], totalSeconds: number }} o
  */
 export async function teaserRecording(o) {
-  const t = pickTeaser(o.words, { totalSeconds: o.totalSeconds });
+  if (opensOnItsEvent(o.words)) return null;
+  const t = pickOpeningTeaser(o.words, { totalSeconds: o.totalSeconds });
   if (!t) return null;
   const file = join(o.out, "teaser-voice.wav");
   try {
@@ -1120,14 +1121,16 @@ export async function pictures(o) {
     const chapters = /** @type {{ at: number, title: string }[]} */ (crew?.packaging?.kit?.chapters ?? []).filter((c) => Number.isFinite(Number(c?.at)));
     hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? filmTitle ?? "", chapters, targets: craft, durationSeconds: totalSeconds, topic: filmTitle, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS });
     if (hold.changes.length) plan.shots = hold.shots;
-    // W6: the first spoken "fell"/"dead" in the hook never lands on a page of plans (engine/src/retention-planner.mjs).
-    {
-      const echo = echoDisasterPicture({ shots: plan.shots, words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []) });
-      if (echo.echoed) { plan.shots = echo.shots; console.log(`- hook echo: the disaster picture under "${echo.echoed.word}" at ${echo.echoed.at} s.`); }
+    // W6: flag the opening visual for source-specific review; never swap another
+    // disaster into the hook just because its caption contains a failure keyword.
+    const hookEchoReview = echoDisasterPicture({ shots: plan.shots, words: u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []) }).review;
+    if (hookEchoReview) {
+      console.log(`- hook visual review at ${hookEchoReview.at} s: ${hookEchoReview.reason}`);
+      if (crew) crew.shotFindings = [...(crew.shotFindings ?? []), { code: "retention.hook-source", severity: "warn", note: `${hookEchoReview.at}s: ${hookEchoReview.reason}` }];
     }
     curve = holdingCurve({ shots: plan.shots, durationSeconds: totalSeconds });
     holdVerdict = holdingVerdict(curve);
-    await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules, mechanism: hold.mechanism, teaser: hold.teaser }, null, 1));
+    await writeFile(join(o.out, "hold-rules.json"), JSON.stringify({ targets: hold.targets, changes: hold.changes, skipped: hold.skipped, unpaid: hold.unpaid, rules: hold.rules, mechanism: hold.mechanism, teaser: hold.teaser, hookEchoReview }, null, 1));
     await writeFile(join(o.out, "hold-rules.md"), holdMarkdown(hold) + "\n");
     if (hold.changes.length || hold.skipped.length) planMessages.push(msg("hold.rules", { changes: hold.changes.length, skipped: hold.skipped.length, rules: hold.rules.join(", ") || "—", unpaid: hold.unpaid.length }));
   }
@@ -1270,8 +1273,8 @@ export async function pictures(o) {
   {
     const rWords = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
     const rDuration = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
-    const rBefore = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration });
     const rLoops = filmLoops(u.scenes, { duration: rDuration, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS });
+    const rBefore = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration, loops: rLoops });
     const rPlan = planRetentionBeats({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration, loops: rLoops });
     if (!resume?.edit) { cut.edit = rPlan.edit; await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1)); }
     const rAfter = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration, loops: rLoops });

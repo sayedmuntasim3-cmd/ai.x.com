@@ -26,3 +26,13 @@ test("a denial, a supposing and an event told too late do not count", () => {
   assert.equal(opensOnItsEvent(words("The rig never broke loose. The dam could have failed.")), false);
   assert.equal(opensOnItsEvent(words(`${"One quiet word after another came along. ".repeat(10)} The dam failed.`)), false);
 });
+
+
+test("a relative clause or a question is not by itself a stated opening event", () => {
+  for (const text of [
+    "Before the dam collapsed, the gauge recorded a reading.",
+    "Why did the tower that collapsed attract attention?",
+    "Two hours after the bridge collapsed, the report was written."
+  ]) assert.equal(opensOnItsEvent(words(text)),false,text);
+  assert.equal(opensOnItsEvent(words("Before the inspection finished, the dam collapsed.")),true);
+});

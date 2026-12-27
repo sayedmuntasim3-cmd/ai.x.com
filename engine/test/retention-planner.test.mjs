@@ -79,24 +79,40 @@ test("the gate names a minute that sits still and a minute over the cut limit", 
   assert.ok(frantic.misses.some((m) => m.rule === "retention.cuts"));
 });
 
-test("hook echo: the spoken disaster never lands on a page of plans", () => {
+test("hook echo: a document under a failure word is flagged, not silently replaced by another event", () => {
   const shots = [
-    { id: "a", start: 0, end: 3.5, type: "photo-2.5D", subject: "rubble of the collapsed walkway", move: "slow drift" },
-    { id: "b", start: 3.5, end: 7, type: "photo-2.5D", subject: "a page of the record: Figure 3.1 plan of the atrium" },
-    { id: "c", start: 7, end: 20, type: "photo-2.5D", subject: "blueprint drawing of the walkway rods" },
+    { id: "other", start: 0, end: 3.5, type: "photo-2.5D", subject: "rubble of a different collapsed walkway", move: "slow drift" },
+    { id: "a", start: 3.5, end: 7, type: "photo-2.5D", subject: "a page of the record: Figure 3.1 plan of the atrium" },
+    { id: "b", start: 7, end: 20, type: "photo-2.5D", subject: "blueprint drawing of the walkway rods", sourceId: "verified-original" },
   ];
   const words = [{ text: "Within", start: 8 }, { text: "minutes,", start: 8.4 }, { text: "walkways", start: 9 }, { text: "fell", start: 10 }];
-  const before = hookStrength({ shots, words, duration: 100 });
-  const { shots: out, echoed } = echoDisasterPicture({ shots, words });
-  assert.equal(echoed?.word, "fell");
-  assert.equal(out[2].boss, "hook-echo");
-  assert.match(out[2].subject, /rubble/);
-  assert.equal(out.length, shots.length);
-  const after = hookStrength({ shots: out, words, duration: 100 });
-  console.log(`hook ${before.strength} -> ${after.strength}`);
-  assert.ok(after.strength > before.strength && after.pictureUnderDisasterWord);
-  // a real picture under the word is left alone
-  assert.equal(echoDisasterPicture({ shots: out, words }).echoed, null);
+  const { shots: out, echoed, review } = echoDisasterPicture({ shots, words });
+  assert.equal(echoed, null);
+  assert.equal(review?.word, "fell");
+  assert.equal(review?.shot, "b");
+  assert.equal(review?.candidates[0].shot, "other");
+  assert.deepEqual(out, shots, "the original source, subject, and phase remain unchanged");
+  assert.equal(hookStrength({ shots: out, words, duration: 100 }).pictureUnderDisasterWord, false);
+});
+
+test("opening documentary source review flags maps at zero, missing pictures, and leaves relevant photos unchanged", () => {
+  const words = [{ text: "failed.", start: 2.64 }, { text: "died.", start: 6.9 }];
+  const map = [{ id: "m", type: "map", start: 0, end: 6, subject: "Idaho map" }];
+  // The first configured disaster word is died at 6.9; no picture covers it.
+  const hole = echoDisasterPicture({ shots: map, words });
+  assert.equal(hole.review?.shot, null);
+  const early = echoDisasterPicture({ shots: [{ ...map[0], end: 10 }], words });
+  assert.equal(early.review?.shot, "m");
+  const photo = [{ id: "p", start: 0, end: 10, type: "photo-2.5D", subject: "verified Teton dam archive" }];
+  assert.equal(echoDisasterPicture({ shots: photo, words }).review, null);
+});
+
+test("retention planner reports are scheduling heuristics, never viewer measurements", () => {
+  const f = film();
+  const report = minuteRetentionReport(f);
+  assert.equal(report.audienceRetention, null);
+  assert.equal(report.scoreKind, "planned-edit-heuristic");
+  assert.equal(report.first30.audienceRetention, null);
 });
 
 test("a hook made of text cards fails even when it cuts often (the second Hyatt run: 55 s of cards)", () => {
@@ -104,4 +120,21 @@ test("a hook made of text cards fails even when it cuts often (the second Hyatt 
   const h = hookStrength({ shots: cards, words: [{ text: "fell", start: 12 }], duration: 100 });
   assert.equal(h.ok, false);
   assert.ok(h.cardShare > 0.9);
+});
+
+
+test("unpaid, invalid and reversed planted loops cannot create fake sound/reveal beats", () => {
+  const shots = [{ scene: "A", start: 0, end: 60, type: "live-video" }];
+  const common = { planted: true, question: "Why?", answer: "Evidence", openedAt: 10 };
+  const loops = [
+    { ...common, paid: false, paidAt: null },
+    { ...common, paid: true, paidAt: null },
+    { ...common, paid: true, paidAt: 5 },
+    { ...common, paid: true, paidAt: 60 },
+    { ...common, paid: true, paidAt: 30, answer: "" },
+    { ...common, paid: true, paidAt: 35 },
+  ];
+  const plan = planRetentionBeats({ shots, words: [], duration: 60, loops });
+  assert.deepEqual(plan.beats.map(b => [b.kind, b.at]), [["question", 10], ["reveal", 35]]);
+  assert.equal(minuteRetentionReport({ shots, words: [], edit: plan.edit, duration: 60, loops }).beats.total, 2);
 });

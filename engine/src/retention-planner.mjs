@@ -44,7 +44,7 @@ const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const clamp = (/** @type {number} */ n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
 const norm = (/** @type {any} */ t) => String(t ?? "").toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9%]+$/g, "");
 
-export const DISASTER = /\b(collaps\w*|disaster|explo\w*|fire|flood\w*|sank|sink\w*|snapp\w*|crash\w*|fail\w*|burst|broke|killed|dead|died|rubble|wreck\w*)\b/i;
+export { DISASTER };
 const CARDLIKE = new Set(["black", "title", "card", ...DESIGNED_TYPES]);
 const MOVING = new Set(["live-video", "archival-video", "clip"]);
 const SCALE = /^(hundred|hundreds|thousand|thousands|million|millions|billion|billions)$/;
@@ -110,6 +110,21 @@ export function visualEvents(shots, edit) {
   return ev.sort((a, b) => a.at - b.at);
 }
 
+/** Only a planted question with a real, later paid answer may schedule an
+ * answer impact. Number(null) previously fabricated a reveal at zero.
+ * @param {any[]} loops @param {number} duration
+ */
+function verifiedPlantedBeats(loops, duration) {
+  return loops.filter(l => l?.planted === true && l.paid === true &&
+    Number.isFinite(l.openedAt) && Number.isFinite(l.paidAt) &&
+    l.openedAt >= 0 && l.paidAt > l.openedAt && l.paidAt < duration &&
+    String(l.question ?? "").trim() && String(l.answer ?? "").trim())
+    .flatMap(l => [
+      { at: l.openedAt, kind: "question", text: String(l.question).slice(0, 80), sound: "whoosh" },
+      { at: l.paidAt, kind: "reveal", text: String(l.answer).slice(0, 80), sound: "impact" },
+    ]);
+}
+
 /** Sound hits: the edit's hits and the shots' own sound cues. @param {any[]} shots @param {any} edit */
 export function soundEvents(shots, edit) {
   /** @type {number[]} */
@@ -162,7 +177,7 @@ export function hookStrength(o) {
   const coldPart = teased ? (disasterShot && wordCovered ? 15 : disasterShot || wordCovered ? 8 : 0) : 15;
   const strength = Math.round(gapPart + realPart + motionPart + coldPart);
   return {
-    strength, events: events.length, longestGapSeconds: longest, cardSeconds: r1(cardSeconds), documentSeconds: r1(documentSeconds), pictureUnderDisasterWord: wordCovered, slowStillSeconds: r1(slowStillSeconds),
+    strength, scoreKind: "planned-edit-heuristic", audienceRetention: null, events: events.length, longestGapSeconds: longest, cardSeconds: r1(cardSeconds), documentSeconds: r1(documentSeconds), pictureUnderDisasterWord: wordCovered, slowStillSeconds: r1(slowStillSeconds),
     movingShare: r1((moving / total) * 100) / 100, teasesClimax: teased, coldOpenAt: disasterShot ? Number(disasterShot.start) : null,
     cardShare: r1((cardSeconds / total) * 100) / 100,
     ok: strength >= RETENTION.gateFirst30 && cardSeconds / total <= RETENTION.hookCardShare,
@@ -227,10 +242,7 @@ export function planRetentionBeats(o) {
 
   // The curiosity engine's planted questions (engine/src/curiosity.mjs) are beats too: a whoosh as the question
   // card opens and an impact where the film's own words answer it, so the viewer hears the gap open and close.
-  const loopBeats = (o.loops ?? []).filter((/** @type {any} */ l) => l?.planted).flatMap((/** @type {any} */ l) => [
-    { at: Number(l.openedAt), kind: "question", text: String(l.question ?? "").slice(0, 80), sound: "whoosh" },
-    { at: Number(l.paidAt), kind: "reveal", text: String(l.answer ?? "").slice(0, 80), sound: "impact" },
-  ]).filter((/** @type {any} */ m) => Number.isFinite(m.at) && m.at >= 0 && m.at <= duration);
+  const loopBeats = verifiedPlantedBeats(o.loops ?? [], duration);
   const moments = [...beatMoments(o.words ?? []), ...loopBeats].sort((a, b) => a.at - b.at);
   /** @type {{ at: number, kind: string, text: string, visual: string | null, hit: boolean }[]} */
   const placed = [];
@@ -277,10 +289,7 @@ export function minuteRetentionReport(o) {
   const sounds = soundEvents(shots, o.edit);
   // The curiosity engine's planted questions (engine/src/curiosity.mjs) are beats too: a whoosh as the question
   // card opens and an impact where the film's own words answer it, so the viewer hears the gap open and close.
-  const loopBeats = (o.loops ?? []).filter((/** @type {any} */ l) => l?.planted).flatMap((/** @type {any} */ l) => [
-    { at: Number(l.openedAt), kind: "question", text: String(l.question ?? "").slice(0, 80), sound: "whoosh" },
-    { at: Number(l.paidAt), kind: "reveal", text: String(l.answer ?? "").slice(0, 80), sound: "impact" },
-  ]).filter((/** @type {any} */ m) => Number.isFinite(m.at) && m.at >= 0 && m.at <= duration);
+  const loopBeats = verifiedPlantedBeats(o.loops ?? [], duration);
   const moments = [...beatMoments(o.words ?? []), ...loopBeats].sort((a, b) => a.at - b.at);
   const covered = (/** @type {number} */ at) => events.some((e) => Math.abs(e.at - at) <= RETENTION.beatWindow) || sounds.some((h) => Math.abs(h - at) <= RETENTION.beatWindow);
   const whole = gapsOf(events.map((e) => e.at), duration, RETENTION.gapMax);
@@ -322,7 +331,7 @@ export function minuteRetentionReport(o) {
   if (maxCuts > RETENTION.blockCutsPerMinute) misses.push({ rule: "retention.cuts", detail: `${maxCuts} cuts in one minute (limit ${RETENTION.blockCutsPerMinute}); use moves, not more cuts` });
   else if (maxCuts > RETENTION.maxCutsPerMinute) warnings.push({ rule: "retention.cuts", detail: `${maxCuts} cuts in one minute (the house wants at most ${RETENTION.maxCutsPerMinute}); longer shots with moves, not more cuts` });
   return {
-    durationSeconds: r1(duration), score,
+    durationSeconds: r1(duration), score, scoreKind: "planned-edit-heuristic", audienceRetention: null,
     longestStaticGapSeconds: whole.longest, gapsOverLimit: whole.gaps,
     changesPerMinute: duration ? r1((events.length / duration) * 60) : 0,
     beats: { total: moments.length, covered: moments.filter((m) => covered(m.at)).length },
@@ -336,7 +345,7 @@ export function minuteRetentionReport(o) {
 // The numbers come from the same holding rules that apply them (engine/src/holding.mjs); nothing is a second planner.
 // ---------------------------------------------------------------------------------------------------------------
 import { HOUSE_HOLD, rehookEvents, longestWithoutRehook, MECHANISM_TYPES } from "./holding.mjs";
-import { identifyLoops } from "./open-loops.mjs";
+import { DISASTER, identifyLoops } from "./open-loops.mjs";
 
 /** Sentences that explain: the "value moments" a viewer keeps watching for (derived from the owner's words only). */
 const EXPLAINS = /\b(because|the reason|that is why|that's why|which means|that means|turns out|was caused|caused by|as a result|the answer|in other words|what happened (was|next)|here is how|this is how)\b/i;
@@ -394,7 +403,7 @@ export function longformReport(o) {
   if (!takeaway) advice.push("no takeaway card before the end-screen area");
   mech.forEach((ok, i) => { if (!ok) advice.push(`chapter "${chapters[i].title ?? i + 1}" at ${Math.round(Number(chapters[i].at))} s has no how-it-failed picture`); });
   return {
-    score, rehook: { events: events.length, perMinute: r1(events.length / minutes), longestSeconds: r1(longest.seconds), from: r1(longest.from), limit },
+    score, scoreKind: "planned-edit-heuristic", audienceRetention: null, rehook: { events: events.length, perMinute: r1(events.length / minutes), longestSeconds: r1(longest.seconds), from: r1(longest.from), limit },
     chapters: { count: chapters.length, perMinute: r1(chapters.length / minutes), longestSeconds: r1(longestChapter) },
     mechanism: { chapters: chapters.length, covered: mech.filter(Boolean).length },
     loops: { opened: loops.length, paid: paid.length, perMinute: r1(loops.length / minutes), medianPaySeconds: waits.length ? r1(waits[Math.floor(waits.length / 2)]) : null, longestOpenSeconds: waits.length ? r1(waits[waits.length - 1]) : null },
@@ -403,22 +412,24 @@ export function longformReport(o) {
 }
 
 /**
- * The hook's climax echo: the first spoken "fell" / "dead" / "collapsed" in the first 30 s must not land on a page of plans,
- * a map or a card. The film's own strongest disaster picture (a re-use, like the cold open's flash-forward) is put under
- * the word, with the opposite camera move. Pure: returns new shots; nothing is removed.
+ * Review the visual under an opening disaster word. A lexical match to a later
+ * disaster picture does not establish the same event, location or chronology.
+ * Never replace the existing shot on that evidence: a real film may contain
+ * comparisons to other failures, and an archive's metadata is not a shot review.
  * @param {{ shots: any[], words: any[] }} o
  */
 export function echoDisasterPicture(o) {
   const shots = (o.shots ?? []).map((s) => ({ ...s }));
   const H = RETENTION.hookSeconds;
-  const dw = (o.words ?? []).find((w) => Number(w.start) < H && DISASTER_WORD.test(norm(w.text)));
-  if (!dw) return { shots, echoed: null };
+  const dw = (o.words ?? []).find((w) => Number.isFinite(w.start) && w.start >= 0 && w.start < H && DISASTER_WORD.test(norm(w.text)));
+  if (!dw) return { shots, echoed: null, review: null };
   const at = Number(dw.start);
   const k = shots.findIndex((s) => Number(s.start) <= at && Number(s.end) > at);
-  if (k < 0 || Number(shots[k].start) < 1 || !(isDocument(shots[k]) || String(shots[k].type) === "map")) return { shots, echoed: null };
-  const strong = shots.find((s, i) => i !== k && !CARDLIKE.has(String(s.type)) && !isDocument(s) && DISASTER.test(said(s)));
-  if (!strong) return { shots, echoed: null };
+  if (k >= 0 && !isDocument(shots[k]) && !CARDLIKE.has(String(shots[k].type))) return { shots, echoed: null, review: null };
   const was = shots[k];
-  shots[k] = { ...was, type: strong.type, rung: strong.rung ?? was.rung, subject: strong.subject, move: String(strong.move).includes("push-in") ? "pull-out" : "push-in", sound: was.sound || "impact", boss: "hook-echo" };
-  return { shots, echoed: { at: r1(at), word: String(dw.text), shot: was.id ?? null, picture: String(strong.subject ?? "").slice(0, 60) } };
+  // Candidate IDs are for human/editor review ONLY; not approved assets.
+  const candidates = shots.filter((s, i) => i !== k && !CARDLIKE.has(String(s.type)) && !isDocument(s) && DISASTER.test(said(s)))
+    .map(s => ({ shot: s.id ?? null, start: Number(s.start), subject: String(s.subject ?? "").slice(0, 120) })).slice(0, 5);
+  return { shots, echoed: null, review: { at: r1(at), word: String(dw.text), shot: was?.id ?? null, candidates,
+    reason: "Verify the same event, location, and spoken phase before replacing the opening picture; a disaster keyword is not source evidence." } };
 }

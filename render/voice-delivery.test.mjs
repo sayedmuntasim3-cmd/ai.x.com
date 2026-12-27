@@ -128,3 +128,27 @@ test("the thumbnails go to the studio before the film, alone and without the che
   const [gate, sent, film, again] = ["- name: Check the finished film", "voice-runner.mjs thumbs", "- name: Send the film to the studio (private)", "thumb-guarantee.mjs --keep"].map((x) => yml.indexOf(x));
   assert.ok(gate > 0 && gate < sent && sent < film && film < again, `${gate} ${sent} ${film} ${again}`);
 });
+
+test("delivery follows the final release decision even with every extra and a clean technical master", () => {
+  const f = folders();
+  try {
+    const path = join(f.out, "film.master-gate.json");
+    const check = () => writeDelivery({ out: f.out, facts: gatherDelivery(f).facts });
+    writeFileSync(join(f.out, "film.mp4"), "mp4");
+    assert.equal(check().blocked, true, "no gate for a rendered film");
+    writeFileSync(path, "{");
+    assert.equal(check().blocked, true, "unreadable gate");
+    writeFileSync(path, JSON.stringify({ verdict: "pass", status: "draft" }));
+    assert.equal(check().blocked, true, "old draft without reason codes");
+    writeFileSync(path, JSON.stringify({ verdict: "pass", status: "draft", blockedBy: ["critic", "words"] }));
+    const record = check();
+    assert.equal(record.ok, false);
+    assert.equal(record.blocked, true);
+    assert.deepEqual(record.missing, ["gate"]);
+    assert.match(readFileSync(join(f.out, "delivery.md"), "utf8"), /critic, words/);
+    writeFileSync(path, JSON.stringify({ verdict: "pass", status: "released", blockedBy: [] }));
+    assert.equal(check().ok, true);
+    writeFileSync(path, JSON.stringify({ verdict: "pass" }));
+    assert.equal(check().ok, true, "legacy technical pass");
+  } finally { rmSync(f.dir, { recursive: true, force: true }); }
+});

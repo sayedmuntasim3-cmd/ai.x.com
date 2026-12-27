@@ -22,7 +22,21 @@ export function opensOnItsEvent(words, within = OWN_OPENING_SECONDS) {
   if (!ws.length) return false;
   const zero = Number(ws[0].start);
   const said = teaserSentences(ws);
-  // "It broke." speaks of the thing the sentence before it named.
-  const named = (/** @type {number} */ i) => THING.test(said[i].text) || (i > 0 && /^it\b/i.test(said[i].text) && THING.test(said[i - 1].text));
-  return said.some((s, i) => s.from - zero < within && s.to - zero <= within + 6 && named(i) && HAPPENED.test(s.text) && !NOT_SAID.test(s.text));
+  // A subordinate relative-time reference does not itself show a stated event.
+  // "Before the dam collapsed, the gauge recorded a reading" describes a test.
+  // Keep the independent clause when it is available; do not infer it.
+  const asserted = (/** @type {string} */ text) => {
+    if (/\?\s*$/.test(text)) return "";
+    if (/^\s*(?:(?:about|roughly|nearly|just|only)\s+)?(?:[\w:-]+\s+){0,6}(?:before|after)\b/i.test(text)) {
+      const comma = text.indexOf(",");
+      return comma < 0 ? "" : text.slice(comma + 1).trim();
+    }
+    return text;
+  };
+  return said.some((s,i) => {
+    if(s.from-zero>=within||s.to-zero>within+6)return false;
+    const statement=asserted(s.text);
+    const named=THING.test(statement)||(i>0&&/^it\b/i.test(statement)&&THING.test(said[i-1].text));
+    return named&&HAPPENED.test(statement)&&!NOT_SAID.test(statement);
+  });
 }
