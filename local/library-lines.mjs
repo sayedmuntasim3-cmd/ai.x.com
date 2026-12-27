@@ -12,7 +12,7 @@ import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { searchIndex, thumbUrl, videoUrl } from "../engine/src/owner-index.mjs";
-import { SEEN_QUESTION, THING_PROMPTS, filmThings, aboutTheReal, filmNames, isLossLine, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
+import { SEEN_QUESTION, THING_PROMPTS, filmThings, aboutTheReal, filmNames, isLossLine, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
 import { OWNER_LICENCE } from "../engine/src/owner-library.mjs";
 import { catalogById, rankScore, withCatalog } from "../engine/src/owner-catalog.mjs";
 import { STRATEGY_RULE, claimsFact } from "../engine/src/photo-poor.mjs";
@@ -123,6 +123,10 @@ const GENERIC_NAME = new Set(["The", "Dam", "Bridge", "Failure", "Collapse", "Di
 /** The proper names of the film's topic, as runs of capitalised words ("Teton Dam failure in Idaho" -> "Teton Dam", "Idaho"). @param {string} [topic] */
 export const subjectNames = (topic) => [...new Set((String(topic ?? "").match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*/g) ?? [])
   .map((run) => run.split(/\s+/)).map((w) => (w.length >= 2 ? w.slice(0, 2).join("\\s+") : GENERIC_NAME.has(w[0]) || w[0].length < 3 ? "" : w[0])).filter(Boolean))];
+/** Single words of the topic's names that are not generic ("Johnstown Flood South Fork Dam" -> Johnstown, South, Fork). @param {string} [topic] */
+export const topicWords = (topic) => [...new Set((String(topic ?? "").match(/\b[A-Z][a-z]{3,}\b/g) ?? []).filter((w) => !GENERIC_NAME.has(w)))];
+/** A real photo that dates itself or names the topic's place or people is the record: no illustration replaces it. @param {string} title @param {string} [topic] */
+export const datedRecord = (title, topic) => /\b(1[7-9]\d\d|20[0-2]\d)s?\b/.test(title) || topicWords(topic).some((w) => new RegExp(`\\b${w}\\b`).test(title));
 const REAL_FIGURE = /\b(diagram|schematic|figure|fig\.|map|chart|report|drawing|cross[- ]section|timeline)\b/i;
 export const UPGRADE_FLOOR = LINE_FLOOR + 0.02;
 /** At most this share of the film's shots changes from an outside picture to ours. */
@@ -171,9 +175,13 @@ export async function upgradeLines(lines, rows, o) {
     if (/^\W*(it|its|it's)\b/i.test(l.line) || NAMED_OFFICIAL.test(l.line)) { stats.subjectLine = (stats.subjectLine ?? 0) + 1; continue; }
     // A real photo whose title names the film's own subject, the topic's first name ("Teton Dam Embankment Leak"), is the record itself: it stays.
     if (subjectNames(o.topic).slice(0, 1).some((n) => new RegExp(`\\b${n}\\b`, "i").test(String(l.pick?.title ?? "")))) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
+    // So is a dated photo, or one whose title names any place or name of the topic: both Johnstown pairs (27 Dec) took an AI train
+    // over "The broken South Fork Dam ..., 1889" and "Bedford Street after the flood, Johnstown".
+    if (datedRecord(String(l.pick?.title ?? ""), o.topic)) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
     // A real drawing, map or report figure of the event explains what no illustration can: it stays.
     if (REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
-    const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic));
+    const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
+      && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []));
     const h = searchIndex(fits, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
     if (!h) { stats.noMatch += 1; continue; }
     stats.asked += 1;
