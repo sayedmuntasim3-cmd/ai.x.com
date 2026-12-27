@@ -12,6 +12,9 @@
  * later "paid" any question, so the ledger showed a question open for most of a long film and no other could be asked.
  */
 export const PAY_WITHIN_SECONDS = 240;
+
+/** Shared lexical disaster cue. A match is not a verified event or source. */
+export const DISASTER = /\b(collaps\w*|disaster|explo\w*|fire|flood\w*|sank|sink\w*|snapp\w*|crash\w*|fail\w*|burst|broke|killed|dead|died|rubble|wreck\w*)\b/i;
 /** A word the film says in more than this share of its sentences ("river", "dam") ties no answer to a question. */
 const EVERYWHERE_SHARE = 0.04;
 /** An explicit answer can connect an immediately adjacent question, but not one minutes before it. */

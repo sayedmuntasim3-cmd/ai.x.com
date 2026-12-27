@@ -44,7 +44,7 @@ const r3 = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const clamp = (/** @type {number} */ n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));
 const norm = (/** @type {any} */ t) => String(t ?? "").toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9%]+$/g, "");
 
-export const DISASTER = /\b(collaps\w*|disaster|explo\w*|fire|flood\w*|sank|sink\w*|snapp\w*|crash\w*|fail\w*|burst|broke|killed|dead|died|rubble|wreck\w*)\b/i;
+export { DISASTER };
 const CARDLIKE = new Set(["black", "title", "card", ...DESIGNED_TYPES]);
 const MOVING = new Set(["live-video", "archival-video", "clip"]);
 const SCALE = /^(hundred|hundreds|thousand|thousands|million|millions|billion|billions)$/;
@@ -345,7 +345,7 @@ export function minuteRetentionReport(o) {
 // The numbers come from the same holding rules that apply them (engine/src/holding.mjs); nothing is a second planner.
 // ---------------------------------------------------------------------------------------------------------------
 import { HOUSE_HOLD, rehookEvents, longestWithoutRehook, MECHANISM_TYPES } from "./holding.mjs";
-import { identifyLoops } from "./open-loops.mjs";
+import { DISASTER, identifyLoops } from "./open-loops.mjs";
 
 /** Sentences that explain: the "value moments" a viewer keeps watching for (derived from the owner's words only). */
 const EXPLAINS = /\b(because|the reason|that is why|that's why|which means|that means|turns out|was caused|caused by|as a result|the answer|in other words|what happened (was|next)|here is how|this is how)\b/i;

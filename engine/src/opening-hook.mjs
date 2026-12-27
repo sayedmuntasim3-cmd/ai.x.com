@@ -12,7 +12,7 @@
  * the first two minutes.
  */
 import { classifySentence, personNames } from "./script-doctor.mjs";
-import { DISASTER } from "./retention-planner.mjs";
+
 
 /**
  * The opening rules from docs/research/YOUTUBE-RULES.md sections 4, 5 and 13 (25 Dec): the average viewer of the
@@ -75,7 +75,7 @@ const STRONG_OPEN = new Set(["live-video", "archival-video", "photo-2.5D", "phot
 
 /** A designed moment in the first 3 seconds is a strong hook. */
 // A designed visual is not sound. Planned cues and timed speech are separate evidence.
-import { opensLoop } from "./open-loops.mjs";
+import { DISASTER, opensLoop } from "./open-loops.mjs";
 
 // Human relevance is a concrete story beat, not a mandatory disaster motif.
 // These patterns are deliberately conservative; they recognize explicit action
