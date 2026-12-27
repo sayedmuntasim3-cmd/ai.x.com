@@ -207,6 +207,10 @@ test("beatTime: a freeze beat holds the failing frame, labels it, then resumes",
 test("Hyatt load path changes at the upper beam, not the roof", () => {
   assert.equal(mechanismPresetFor("One long rod carried two walkways."), "hanger-rod-single");
   assert.equal(mechanismPresetFor("Two hanger rods replaced it."), "hanger-rod-double");
+  const topic = "Hyatt Regency walkway";
+  assert.equal(mechanismPresetFor("One rod, both floors", { topic }), "hanger-rod-single");
+  assert.equal(mechanismPresetFor("Two rods, one offset", { topic }), "hanger-rod-double");
+  assert.equal(mechanismPresetFor("Two rods, one offset", { topic: "reactor" }), null);
   const rods = (/** @type {string} */ id) => (MECH_PRESETS[id].parts ?? [])
     .filter(p => p.kind === "line" && p.x1 === p.x2)
     .map(p => [p.y1, p.y2]);

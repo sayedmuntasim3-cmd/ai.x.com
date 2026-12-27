@@ -1233,8 +1233,13 @@ function rawMechanismPresetFor(text, o = {}) {
   }
   if (/\b(plate girder|stiff\w*|deep truss)\b/i.test(t)) return "deck-stiffness";
   if (/\b(truss|load path)\b/i.test(t)) return "truss-load-path";
-  if (/\b(hangers?|rod from the ceiling|one long rod|two (?:hanger )?rod(?:s| sets)|split rods?)\b/i.test(t)) {
-    return /\b(two (?:hanger )?rod(?:s| sets)|split rods?|own rod|separate (?:hanger )?rods?|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
+  const walkwayTopic = /\b(hyatt|walkways?|skywalks?)\b/i.test(o.topic ?? "");
+  if (!denied && (walkwayTopic || !o.topic)) {
+    if (/\b(two (?:hanger )?rod sets|two hanger rods|split (?:hanger )?rods?)\b/i.test(t)
+        || (walkwayTopic && /\btwo rods\b/i.test(t))) return "hanger-rod-double";
+    if (/\b(hangers?|rod from the ceiling|one long rod)\b/i.test(t) || (walkwayTopic && /\bone rod\b/i.test(t))) {
+      return /\b(own rod|separate (?:hanger )?rods?|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
+    }
   }
   if (/\b(nut|washer)\b/i.test(t)) return "rod-nut-pull";
   if (/\b(box beam|weld seam|two channels|welded)\b/i.test(t)) return "box-beam-weld";
