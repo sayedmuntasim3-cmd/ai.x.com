@@ -1,3 +1,4 @@
+import { BANK_TOPICS, topicForQuery } from "../engine/src/topic-banks.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,9 +35,14 @@ test("a written film with nothing to narrate is refused, not half-filmed", async
   await assert.rejects(writeScript({ c: /** @type {any} */ ({}), topic: { id: "x", written: short }, out: dir, log: () => {} }), /too short to be a documentary/);
 });
 
-test("the topic queue: fifteen engineering topics, never repeated", () => {
-  assert.equal(DAILY_TOPICS.length, 15);
-  assert.equal(new Set(DAILY_TOPICS.map((t) => t.id)).size, 15);
+test("the topic queue: engineering topics, never repeated", () => {
+  assert.ok(DAILY_TOPICS.length >= 19);
+  assert.equal(new Set(DAILY_TOPICS.map((t) => t.id)).size, DAILY_TOPICS.length);
+  for (const t of DAILY_TOPICS.slice(15)) {
+    assert.equal(topicForQuery(BANK_TOPICS, [t.title, ...t.wiki].join(" "))?.id, t.id);
+    assert.equal(dailyTopic(t.id), t);
+    assert.ok(t.question.split(/\s+/).length <= 15);
+  }
   for (const t of DAILY_TOPICS) assert.ok(t.wiki.length && t.question.endsWith("?"), t.id);
   assert.equal(nextDailyTopic([])?.id, "tacoma-narrows-1940");
   assert.equal(nextDailyTopic(["tacoma-narrows-1940"])?.id, "st-francis-dam");
