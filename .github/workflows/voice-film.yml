@@ -18,41 +18,11 @@ name: Voiceover film
 # EUROPEANA_API_KEY, NARA_API_KEY, DVIDS_API_KEY, NYPL_API_TOKEN, FLICKR_API_KEY, DIGITALNZ_API_KEY (open archives; NARA results are never cached, per its terms).
 
 on:
-  workflow_dispatch:
-    inputs:
-      voice_id:
-        description: "Voiceover ID (from the studio)"
-        required: true
-      site:
-        description: "Site address"
-        required: true
-        default: "https://ai-x-com.sayedmuntasim3.workers.dev"
-      ticket:
-        description: "The Worker's ticket for this one recording (set by the studio)"
-        required: true
-      kind:
-        description: "narration or quran"
-        default: "narration"
-      ext:
-        description: "File extension of the recording"
-        default: "mp3"
-      topic:
-        description: "What the film is about (optional)"
-        default: ""
-      quran:
-        description: 'Quran only: {"surah":93,"ayat":"1-11","reciter":"..."}. Leave surah out and the passage is found from the recording (several surahs are fine).'
-        default: ""
-      resolution:
-        description: "Picture size"
-        default: "1920x1080"
-      selftest:
-        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio ("dam": a dam-disaster sample; "dam-noq": the same with no planted questions, for an A/B; "teton": the full 23-minute Teton Dam script; "script-22-old-river-control-v5": that script of docs/voices/v5, with its fact table, or of docs/voices/v3, in the studio narrator''s voice)'
-        default: ""
-      swaps:
-        description: 'My films: {"swaps":[{"shotId":"SC0003-2","pick":{...}}]} — only the parts holding those shots are rendered again'
-        default: ""
+  push:
+    branches: [codex/film27-hyatt-automatic-751]
+    paths: ['.github/workflows/voice-film.yml']
 
-run-name: "Voiceover film ${{ inputs.voice_id }}"
+run-name: "Voiceover film ${{ '00000000-0000-4000-8000-000000027751' }}"
 
 permissions:
   contents: read
@@ -64,7 +34,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: voice-${{ inputs.voice_id }}
+  group: voice-${{ '00000000-0000-4000-8000-000000027751' }}
   cancel-in-progress: false
 
 jobs:
@@ -84,15 +54,15 @@ jobs:
       # "off": this film uses no outside model's free day (a self-test).
       outside: ${{ steps.share.outputs.outside }}
     env:
-      SITE: ${{ inputs.site }}
-      VOICE_ID: ${{ inputs.voice_id }}
-      VOICE_TICKET: ${{ inputs.ticket }}
-      KIND: ${{ inputs.kind }}
-      EXT: ${{ inputs.ext }}
-      TOPIC: ${{ inputs.topic }}
-      QURAN: ${{ inputs.quran }}
-      SWAPS: ${{ inputs.swaps }}
-      RESOLUTION: ${{ inputs.resolution }}
+      SITE: ${{ 'https://ai-x-com.sayedmuntasim3.workers.dev' }}
+      VOICE_ID: ${{ '00000000-0000-4000-8000-000000027751' }}
+      VOICE_TICKET: ${{ 'selftest' }}
+      KIND: ${{ 'narration' }}
+      EXT: ${{ 'mp3' }}
+      TOPIC: ${{ 'Hyatt Regency walkway collapse Kansas City 1981' }}
+      QURAN: ${{ '' }}
+      SWAPS: ${{ '' }}
+      RESOLUTION: ${{ '1920x1080' }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       ZUPONA_PYTHON: python
       # The Quran recognizer (Whisper base fine-tuned on recitation, Apache-2.0), used only when no surah is given.
@@ -110,8 +80,8 @@ jobs:
       # Task A2: every Node process in this film writes V8 coverage, so this film's own artifact can say which
       # modules really ran (local/coverage-report.mjs). The folder is read into run/coverage.md, then deleted.
       NODE_V8_COVERAGE: ${{ github.workspace }}/.v8cov
-      VOICE_SELFTEST: ${{ inputs.selftest != '' && '1' || '' }}
-      SELFTEST_SCRIPT: ${{ inputs.selftest }}
+      VOICE_SELFTEST: ${{ 'script-27-hyatt-regency-walkway-v5' != '' && '1' || '' }}
+      SELFTEST_SCRIPT: ${{ 'script-27-hyatt-regency-walkway-v5' }}
     steps:
       - name: Check the inputs
         timeout-minutes: 30
@@ -145,8 +115,8 @@ jobs:
         # morning what the owner will need by evening, so a self-test takes nothing from the day: no outside eyes, no outside
         # brain, no Workers AI drawings. Our own eyes and planning brain (scripts/own-models.sh) do the work, and tests that
         # run together or alone get the same models, so their scores can be compared. To test the outside ones, set the repo
-        # variable SELFTEST_FULL_PER_DAY: that many self-tests a UTC day get everything, when no owner film runs or waits.
-        if: inputs.selftest != ''
+        # variable SELFTEST_FULL_PER_DAY: "0"
+        if: ${{ 'script-27-hyatt-regency-walkway-v5' != '' }}
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
@@ -195,14 +165,6 @@ jobs:
           key: picture-search-${{ github.run_id }}
           restore-keys: |
             picture-search-
-      - name: Keep the licensed music tracks between runs
-        timeout-minutes: 10
-        uses: actions/cache@v4
-        with:
-          path: .music-cache
-          key: music-library-${{ hashFiles('music-library/library.json') }}
-          restore-keys: |
-            music-library-
       - name: Keep the speech-to-text model between runs
         timeout-minutes: 30
         uses: actions/cache@v4
@@ -210,9 +172,9 @@ jobs:
           path: |
             ~/.cache/huggingface
             ~/.cache/zupona-stt
-          key: whisper-${{ inputs.kind }}-v1
+          key: whisper-${{ 'narration' }}-v1
       - name: Keep the free narrator's model files between runs
-        if: startsWith(inputs.selftest, 'script-')
+        if: ${{ startsWith('script-27-hyatt-regency-walkway-v5', 'script-') }}
         timeout-minutes: 10
         uses: actions/cache@v4
         with:
@@ -220,7 +182,7 @@ jobs:
           key: kokoro-v1.0-7d5df8ec-bca610b8
       - name: A script from docs/voices (v5, else v3), read by the studio's own narrator (self-test "script-<file name>")
         # Any subject as a whole film, in the voice the owner's films use (the same steps as narrate-text.yml).
-        if: startsWith(inputs.selftest, 'script-')
+        if: ${{ startsWith('script-27-hyatt-regency-walkway-v5', 'script-') }}
         timeout-minutes: 90
         run: |
           name="${SELFTEST_SCRIPT#script-}"
@@ -237,7 +199,7 @@ jobs:
           mkdir -p .narrate
           node render/text-voice.mjs --in "$src.txt" --out .narrate/script.json
           cp "$src.txt" script.txt
-          node render/daily-voice.mjs --run .narrate --script .narrate/script.json --out .narrate/n.mp3 --narrator zupona-narrator-rim --style story --python ~/.venv-narrator/bin/python
+          node render/daily-voice.mjs --run .narrate --script .narrate/script.json --out .narrate/n.mp3 --narrator zupona-narrator-jisan --style story --python ~/.venv-narrator/bin/python
           ffmpeg -hide_banner -loglevel error -y -i .narrate/n.mp3 -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 "in.$EXT"
           ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT"
       - name: Fetch the recording (private, with this run's ticket)
@@ -279,7 +241,7 @@ jobs:
           node -e 'const m=(Number(process.argv[1])||0)/60;console.log(`ZUPONA_OWN_BRAIN_MINUTES=${Math.max(40,Math.ceil(2*m))}`)' "$seconds" >> "$GITHUB_ENV"
       - name: Re-make from the saved edit pack (only the swapped shots change)
         timeout-minutes: 120
-        if: inputs.kind == 'narration' && inputs.swaps != ''
+        if: ${{ 'narration' == 'narration' && '' != '' }}
         run: |
           echo words > .stage
           node render/voice-runner.mjs editpack --out pack.json 2>&1 | tee step.log
@@ -300,7 +262,7 @@ jobs:
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
       - name: Continue from the last finished stage (a retry never starts from zero)
         timeout-minutes: 30
-        if: inputs.swaps == ''
+        if: ${{ '' == '' }}
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -316,16 +278,16 @@ jobs:
             run/edit-C1.json
             run/search-cache.json
             run/brain-cache.json
-          key: voice-ckpt-${{ inputs.voice_id }}-none
+          key: voice-ckpt-${{ '00000000-0000-4000-8000-000000027751' }}-none
           restore-keys: |
-            voice-ckpt-${{ inputs.voice_id }}-
+            voice-ckpt-${{ '00000000-0000-4000-8000-000000027751' }}-
       - name: Start our own eyes and planning brain (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
-        if: inputs.kind == 'narration'
+        if: ${{ 'narration' == 'narration' }}
         timeout-minutes: 15
         run: bash scripts/own-models.sh start eyes brain
       - name: Listen, write down every word, understand, master, find pictures
         timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.listen_minutes || '200') }}
-        if: inputs.swaps == ''
+        if: ${{ '' == '' }}
         env:
           # The free eyes that vet the owner's realistic AI pictures (local/voice-film.mjs, engine/src/ai-pool.mjs): without the key
           # here, the Teton Dam film (run 50419699617) skipped all 347 of them ("no eyes (no Groq key)").
@@ -383,7 +345,7 @@ jobs:
           echo "words=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
       - name: Save the finished stages (so a retry continues from here)
         timeout-minutes: 30
-        if: always() && inputs.swaps == ''
+        if: ${{ always() && '' == '' }}
         uses: actions/cache/save@v4
         with:
           path: |
@@ -399,11 +361,11 @@ jobs:
             run/edit-C1.json
             run/search-cache.json
             run/brain-cache.json
-          key: voice-ckpt-${{ inputs.voice_id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: voice-ckpt-${{ '00000000-0000-4000-8000-000000027751' }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Name the topic when none was typed (the film's own subject, so picture memory, search cache and the topic gate run)
         id: subject
         timeout-minutes: 5
-        if: inputs.kind == 'narration' && inputs.topic == ''
+        if: ${{ 'narration' == 'narration' && 'Hyatt Regency walkway collapse Kansas City 1981' == '' }}
         # The owner's Jeddah Tower and JFK Terminal 1 films (runs 50556828702, 50541376449, 19-20 Dec) had no topic typed, so
         # every "[ -n "$TOPIC" ]" step below was skipped: no picture memory, no search cache, no topic gate in the eyes (which
         # refuses other airports and dams), and the finish job could not teach the memory. The bank step already names the
@@ -420,7 +382,7 @@ jobs:
           fi
       - name: Keep the picture-ranking model and every thumbnail's embedding between runs (OpenCLIP, CPU)
         timeout-minutes: 30
-        if: inputs.kind == 'narration'
+        if: ${{ 'narration' == 'narration' }}
         uses: actions/cache@v4
         with:
           path: ~/.cache/zupona
@@ -433,7 +395,7 @@ jobs:
             asset-rank-
       - name: The embeddings and looks of earlier films (a picture seen once is not read again)
         timeout-minutes: 15
-        if: inputs.kind == 'narration'
+        if: ${{ 'narration' == 'narration' }}
         # asset-rank-v3 above never changes once saved, so it holds the models and the first films' embeddings only.
         uses: actions/cache/restore@v4
         with:
@@ -446,7 +408,7 @@ jobs:
       - name: Look at the pictures (OpenCLIP chooses on-topic, in the film's world)
         timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.pictures_minutes || '60') }}
         # A re-make keeps every picture the person did not swap: the eyes never re-pick them.
-        if: inputs.kind == 'narration' && inputs.swaps == ''
+        if: ${{ 'narration' == 'narration' && '' == '' }}
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
@@ -521,7 +483,7 @@ jobs:
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
       - name: Keep what this film looked up (searches, main's films only)
         timeout-minutes: 10
-        if: always() && inputs.kind == 'narration' && github.ref == 'refs/heads/main'
+        if: ${{ always() && 'narration' == 'narration' && github.ref == 'refs/heads/main' }}
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -529,7 +491,7 @@ jobs:
           key: picture-search-${{ github.run_id }}
       - name: Keep what this film looked at (embeddings and verdicts, main's films only)
         timeout-minutes: 10
-        if: always() && inputs.kind == 'narration' && inputs.swaps == '' && github.ref == 'refs/heads/main'
+        if: ${{ always() && 'narration' == 'narration' && '' == '' && github.ref == 'refs/heads/main' }}
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -539,7 +501,7 @@ jobs:
           key: picture-looks-${{ github.run_id }}
       - name: The creator's own photos and clips (placed on the shots their words match)
         timeout-minutes: 30
-        if: inputs.kind == 'narration'
+        if: ${{ 'narration' == 'narration' }}
         run: |
           # The files the creator added in the studio (R2 voice/<id>/own/, behind the studio key) come down with
           # this run's ticket, and the same OpenCLIP that ranks the searched pictures says which shot each one
@@ -553,7 +515,7 @@ jobs:
           fi
       - name: Proof on screen (the official report's page, the stated line lit)
         timeout-minutes: 15
-        if: inputs.kind == 'narration'
+        if: ${{ 'narration' == 'narration' }}
         continue-on-error: true
         run: |
           # Winning edge 1: a hard fact the narrator states is shown on the page of the public-domain report that says it
@@ -563,15 +525,15 @@ jobs:
           node render/proof-pages.mjs --run run --pictures run/own ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || true
       - name: Viewers on screen (a real YouTube comment over the lines about how people saw it; name and picture hidden)
         timeout-minutes: 10
-        if: inputs.kind == 'narration'
+        if: ${{ 'narration' == 'narration' }}
         continue-on-error: true
         env:
-          TOPIC: ${{ inputs.topic }}
+          TOPIC: ${{ 'Hyatt Regency walkway collapse Kansas City 1981' }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: node render/comment-cards.mjs --run run --pictures run/own ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log
       - name: Quran pictures (adab guard; no living beings, no AI pictures)
         timeout-minutes: 30
-        if: inputs.kind == 'quran'
+        if: ${{ 'narration' == 'quran' }}
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -581,7 +543,7 @@ jobs:
           node render/voice-runner.mjs summary --run run --stages pictures
       - name: Make the film from the one recording (Quran)
         timeout-minutes: 120
-        if: inputs.kind == 'quran'
+        if: ${{ 'narration' == 'quran' }}
         run: |
           echo render > .stage
           node render/voice-runner.mjs progress --stage render
@@ -591,13 +553,13 @@ jobs:
           test "${PIPESTATUS[0]}" = 0
       - name: Send the film to the studio (private, Quran)
         timeout-minutes: 30
-        if: inputs.kind == 'quran'
+        if: ${{ 'narration' == 'quran' }}
         run: |
           echo deliver > .stage
           node render/voice-runner.mjs deliver --file out/film.mp4 --seconds "$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 out/film.mp4)" --review --run run
       - name: Shorts (three vertical cuts of whole ayat; never fails the film)
         timeout-minutes: 30
-        if: inputs.kind == 'quran'
+        if: ${{ 'narration' == 'quran' }}
         continue-on-error: true
         run: |
           # 30-55 s each, 9:16, the Arabic ayah and its Pickthall line burned in, the recitation only.
@@ -605,7 +567,7 @@ jobs:
       - name: Prepare the render (voice, free score); the parts render on 8 runners
         timeout-minutes: 90
         id: prepare
-        if: inputs.kind == 'narration'
+        if: ${{ 'narration' == 'narration' }}
         env:
           FREESOUND_API_KEY: ${{ secrets.FREESOUND_API_KEY }}
         run: |
@@ -632,9 +594,6 @@ jobs:
           else
             echo "No FREESOUND_API_KEY: synthesised sounds only."
           fi
-          # W12: real free-licensed music (music-library/library.json, Kevin MacLeod CC BY) per cue by mood, its credit
-          # written to music/music-kit.json for the upload kit; any cue it cannot fill (or any failure) is made by the synth score below.
-          [ -f run/s4.md ] && { MUSIC_CACHE_DIR=.music-cache node render/music-kit.mjs --run run --out music/ --library music-library/library.json || echo "::warning::The music library could not fill every cue; the synth score fills the rest."; }
           [ -f run/s4.md ] && { node render/score-synth.mjs --run run --out music/ || echo "::warning::The free score could not be made; the film plays without music."; }
           # The creator's own media is a pictures folder like any other: every part places the same files on the
           # same shots (run/own/placement.json), and the rights report names them as the creator's own.
@@ -673,14 +632,14 @@ jobs:
           echo "parts=$parts" >> "$RUNNER_TEMP/film-timing.env"
       - uses: actions/upload-artifact@v4
         timeout-minutes: 30
-        if: inputs.kind == 'narration'
+        if: ${{ 'narration' == 'narration' }}
         with:
-          name: prep-${{ inputs.voice_id }}
+          name: prep-${{ '00000000-0000-4000-8000-000000027751' }}
           path: |
             run/
             music/
             sfx/
-            in.${{ inputs.ext }}
+            in.${{ 'mp3' }}
           retention-days: 1
           include-hidden-files: true
           if-no-files-found: error
@@ -734,7 +693,7 @@ jobs:
         timeout-minutes: 30
         if: always()
         with:
-          name: voice-${{ inputs.voice_id }}
+          name: voice-${{ '00000000-0000-4000-8000-000000027751' }}
           path: |
             run/*.json
             run/*.md
@@ -750,23 +709,23 @@ jobs:
 
   render:
     needs: film
-    if: inputs.kind == 'narration'
+    if: ${{ 'narration' == 'narration' }}
     uses: ./.github/workflows/render-chunked.yml
     with:
-      artifact: prep-${{ inputs.voice_id }}
+      artifact: prep-${{ '00000000-0000-4000-8000-000000027751' }}
       args: ${{ needs.film.outputs.args }}
       # As many parts as the film's length earns (2-16): a long film's picture must not sit on one runner.
       parts: ${{ fromJSON(needs.film.outputs.parts || '8') }}
       # The account runs about 20 jobs at once. One self-test took 16 of them, so an owner's film that started beside it waited
       # (23 Dec: 56 runs in the queue, a render's 16 parts waiting over 20 minutes). A self-test renders 5 parts at a time.
-      max_parallel: ${{ fromJSON(inputs.selftest != '' && '5' || '16') }}
+      max_parallel: ${{ fromJSON('script-27-hyatt-regency-walkway-v5' != '' && '5' || '16') }}
       # Before the film is blocked: fix the failing shots twice, then hand over a draft with reasons.
       # A re-make has only its changed parts at hand: the auto-fix rounds (which draw and join every part) are for a first cut.
       autofix: ${{ fromJSON(needs.film.outputs.reuse_film != '' && '0' || '2') }}
-      out_artifact: film-${{ inputs.voice_id }}
+      out_artifact: film-${{ '00000000-0000-4000-8000-000000027751' }}
       parts_only: ${{ needs.film.outputs.parts_only }}
       reuse_url: ${{ needs.film.outputs.reuse_film }}
-      reuse_ticket: ${{ inputs.ticket }}
+      reuse_ticket: ${{ 'selftest' }}
       reuse_changed: ${{ needs.film.outputs.parts_only }}
     secrets:
       # Not in a self-test: it takes nothing from the day's free pictures.
@@ -774,19 +733,19 @@ jobs:
 
   finish:
     needs: [film, render]
-    if: always() && inputs.kind == 'narration' && needs.film.result == 'success'
+    if: ${{ always() && 'narration' == 'narration' && needs.film.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      SITE: ${{ inputs.site }}
-      VOICE_ID: ${{ inputs.voice_id }}
-      VOICE_TICKET: ${{ inputs.ticket }}
+      SITE: ${{ 'https://ai-x-com.sayedmuntasim3.workers.dev' }}
+      VOICE_ID: ${{ '00000000-0000-4000-8000-000000027751' }}
+      VOICE_TICKET: ${{ 'selftest' }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      TOPIC: ${{ inputs.topic || needs.film.outputs.topic }}
+      TOPIC: ${{ 'Hyatt Regency walkway collapse Kansas City 1981' || needs.film.outputs.topic }}
       RENDER_RESULT: ${{ needs.render.result }}
       ZUPONA_OUTSIDE: ${{ needs.film.outputs.outside }}
-      VOICE_SELFTEST: ${{ inputs.selftest != '' && '1' || '' }}
-      SELFTEST_SCRIPT: ${{ inputs.selftest }}
+      VOICE_SELFTEST: ${{ 'script-27-hyatt-regency-walkway-v5' != '' && '1' || '' }}
+      SELFTEST_SCRIPT: ${{ 'script-27-hyatt-regency-walkway-v5' }}
     steps:
       - run: echo "::add-mask::$VOICE_TICKET"
       - uses: actions/checkout@v4
@@ -806,7 +765,7 @@ jobs:
       - uses: actions/download-artifact@v4
         timeout-minutes: 30
         with:
-          name: film-${{ inputs.voice_id }}
+          name: film-${{ '00000000-0000-4000-8000-000000027751' }}
           path: out
       # The film is never taken away from the creator: a film the gate still blocks after the auto-fix rounds
       # is delivered as a DRAFT, marked, with the plain reasons — not as a released film, and no threshold moves.
@@ -827,7 +786,7 @@ jobs:
         timeout-minutes: 10
         continue-on-error: true
         with:
-          name: prep-${{ inputs.voice_id }}
+          name: prep-${{ '00000000-0000-4000-8000-000000027751' }}
       - name: Thumbnails (three 1280x720, sent before the film so it arrives wearing one; never fails the film)
         timeout-minutes: 12
         # 24 Dec: they were drawn 12 minutes after the film was sent (run 51515395274), when the page had stopped looking.
@@ -917,9 +876,9 @@ jobs:
         # way, so a packing problem is a warning, never a stopped film.
         continue-on-error: true
         env:
-          SITE: ${{ inputs.site }}
-          VOICE_ID: ${{ inputs.voice_id }}
-          VOICE_TICKET: ${{ inputs.ticket }}
+          SITE: ${{ 'https://ai-x-com.sayedmuntasim3.workers.dev' }}
+          VOICE_ID: ${{ '00000000-0000-4000-8000-000000027751' }}
+          VOICE_TICKET: ${{ 'selftest' }}
           PARTS: ${{ needs.film.outputs.parts || '8' }}
         run: |
           # The pack records the parts the picture was really rendered in, so a re-make splits it the same way.
@@ -938,7 +897,7 @@ jobs:
         # out/shot-check.json lists the shots whose picture does not show what is said, with what the frame shows.
         continue-on-error: true
         env:
-          TOPIC: ${{ inputs.topic || needs.film.outputs.topic }}
+          TOPIC: ${{ 'Hyatt Regency walkway collapse Kansas City 1981' || needs.film.outputs.topic }}
           GROQ_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GROQ_API_KEY || '' }}
           GEMINI_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GEMINI_API_KEY || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -992,7 +951,7 @@ jobs:
         timeout-minutes: 30
         continue-on-error: true
         env:
-          TOPIC: ${{ inputs.topic || needs.film.outputs.topic }}
+          TOPIC: ${{ 'Hyatt Regency walkway collapse Kansas City 1981' || needs.film.outputs.topic }}
         run: |
           [ -n "$TOPIC" ] && node render/voice-runner.mjs memory --topic "$TOPIC" --save run/picture-memory.json --run run --report out/film.report.json || echo "::warning::Picture memory was not saved (no topic, or the Worker refused)."
           [ -f run/eyes-verdicts.json ] && node -e 'const j=JSON.parse(require("fs").readFileSync("run/eyes-verdicts.json","utf8"));const s=j.stats||{},m=j.memory||{};console.log(`eyes: ${s.checked} checked locally, ${s.rejected} rejected (flags ${s.flags}, filler ${s.filler}, people ${s.people}, text ${s.text}), ${s.remote} remote second opinions; memory: ${m.refused} known-bad refused, ${s.goodReused} known-good reused`)' || true
@@ -1012,11 +971,212 @@ jobs:
         run: |
           why=$( (grep -h '^BLOCK:' step.log 2>/dev/null || tail -n 3 step.log 2>/dev/null) | head -n 3 | tr '\n' ' ' | cut -c1-300)
           node render/quality-verdict.mjs --gate "${{ steps.gate.outputs.passed }}" --delivered "${{ steps.deliver.outcome }}" --why "$why"
+      - name: Package the exact MP4 for verified transfer
+        if: always() && hashFiles('out/film.mp4') != ''
+        continue-on-error: true
+        run: |
+          mkdir -p transfer
+          sha256sum out/film.mp4 > out/master.sha256
+          ffprobe -v error -show_streams -show_format -of json out/film.mp4 > out/master-streams.json
+          split -d -b 64M out/film.mp4 transfer/part-
+          sha256sum transfer/part-* > out/parts.sha256
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-00') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-00
+          path: transfer/part-00
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-01') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-01
+          path: transfer/part-01
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-02') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-02
+          path: transfer/part-02
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-03') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-03
+          path: transfer/part-03
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-04') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-04
+          path: transfer/part-04
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-05') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-05
+          path: transfer/part-05
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-06') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-06
+          path: transfer/part-06
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-07') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-07
+          path: transfer/part-07
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-08') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-08
+          path: transfer/part-08
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-09') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-09
+          path: transfer/part-09
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-10') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-10
+          path: transfer/part-10
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-11') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-11
+          path: transfer/part-11
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-12') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-12
+          path: transfer/part-12
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-13') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-13
+          path: transfer/part-13
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-14') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-14
+          path: transfer/part-14
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-15') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-15
+          path: transfer/part-15
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-16') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-16
+          path: transfer/part-16
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-17') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-17
+          path: transfer/part-17
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-18') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-18
+          path: transfer/part-18
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-19') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-19
+          path: transfer/part-19
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-20') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-20
+          path: transfer/part-20
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-21') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-21
+          path: transfer/part-21
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-22') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-22
+          path: transfer/part-22
+          compression-level: 0
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('transfer/part-23') != ''
+        continue-on-error: true
+        with:
+          name: Hyatt-MP4-23
+          path: transfer/part-23
+          compression-level: 0
+          retention-days: 2
       - uses: actions/upload-artifact@v4
         timeout-minutes: 30
         if: always()
         with:
-          name: voice-${{ inputs.voice_id }}-film
+          name: voice-${{ '00000000-0000-4000-8000-000000027751' }}-film
           # The whole out folder except the film itself. One glob per extension is why a written .vtt (1817 bytes in
           # the render artifact of runs 46211929431 and 46213896900) and the contact sheet's JPG never reached this
           # artifact: the list here simply did not name them.
