@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+27 Dec 2026 · codex/thumbnail-source-variety · Shortlist eligible thumbnail sources before repeated downloads. Controlled replay using six real 722 photos with equal test ranking inputs (not the original moment scores): one source across three variants before, three afterwards. Same claims, layout, all three style checks 100, no audience CTR measurement. Handles identical source pages and labelled Commons crops, not arbitrary visual near-duplicates.
+
 27 Dec 2026 · codex/final-delivery-verdict · Deepwater 722 replay: the technical master passed but status was draft. Delivery wrongly showed a gate pass. Use the combined verdict and record failed checks (critic, motion, words on this film). No change to release thresholds, media or private access. Test a complete extras folder, invalid gate, sound-only block and legacy records.
 
 27 Dec 2026 · Subtitle delivery · codex/voice-subtitle-delivery · Reflow downloadable SRT and VTT using timed words and SUB rules. Protect legitimate separate words beside compounds. Deepwater 722 replay, all 4,420 timed words preserved, weak endings 195 → 0, cues over 20 characters/s 7 → 0, no overlaps. 70 focused tests passed. No new full render or picture changes.

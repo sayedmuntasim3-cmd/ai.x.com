@@ -114,6 +114,37 @@ export function offTheHour(m, o) {
   return (YEARS_ON.test(title) || (o.year && years.length && Math.min(...years) >= o.year + 10) ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0) + (NOT_YET.test(title) ? 1.2 : 0);
 }
 
+/**
+ * A bank copy and an archive download can have different IDs, titles,
+ * paths and sizes but point at one source photograph. Keep the strongest
+ * copy first and retain the others in case composition rejects it. Never
+ * collapse separate in-points of a film or unrelated records lacking a URL.
+ * @param {any[]} ranked
+ * @returns {any[]}
+ */
+export function distinctSourcesFirst(ranked) {
+  const seen = new Set();
+  /** @type {any[]} */
+  const first = [];
+  /** @type {any[]} */
+  const copies = [];
+  for (const m of ranked) {
+    const page = String(m.page || m.url || "").trim();
+    if (!page) { first.push(m); continue; }
+    const commons = /^https?:\/\/commons\.wikimedia\.org\/wiki\/File:([^?#]+)/i.exec(page);
+    let source = page;
+    if (commons) {
+      let file = commons[1];
+      try { file = decodeURIComponent(file); } catch { /* keep the original spelling */ }
+      source = "commons:" + file.replace(/_/g, " ").replace(/\s+\(cropped(?: [^()]*)?\)(?=\.[a-z]+$)/i, "");
+    }
+    const key = JSON.stringify([source, m.at ?? null]);
+    (seen.has(key) ? copies : first).push(m);
+    seen.add(key);
+  }
+  return [...first, ...copies];
+}
+
 /** A picture this far under the film's best one (thumbRank) is a weaker thumbnail than a second look at the best. */
 export const MUCH_WEAKER = 1;
 /** A sharp photograph of the event itself reaches this rank (the torn gate of Teton: 2.57). */
@@ -253,7 +284,10 @@ export async function popThumbnails(o) {
   const slug = String(o.topic).toLowerCase().match(/[a-z0-9]+/g)?.join("-") ?? "";
   const ofIt = (/** @type {any} */ m) => namesIt(m, o.topic, o.aliases) || (slug !== "" && String(m.url ?? "").includes(`/api/banks/${slug}/`));
   const mayWear = (/** @type {any} */ x, /** @type {any} */ m) => fairWords(x, m) && deadBelong(x, m, hour) && (!ABOUT_IT.has(x.device) || ofIt(m));
-  const shown = ranked.slice(0, o.pictures ? 12 : 7).filter((/** @type {any} */ m) => words.some((x) => mayWear(x, m)));
+  // Apply the candidate limit after the eligibility check. Duplicate downloads
+  // must not crowd a different usable source out of the seven available slots.
+  const eligible = ranked.filter((/** @type {any} */ m) => words.some((x) => mayWear(x, m)));
+  const shown = distinctSourcesFirst(eligible).slice(0, o.pictures ? 12 : 7);
   const turns = o.pictures ? [0, 1, 2].flatMap((vary) => shown.map((/** @type {any} */ m) => ({ ...m, vary }))) : pictureTurns(shown);
   // Three thumbnails for every film (23 Dec: ten of sixteen subjects had fewer than three lines). When the lines run out,
   // a picture not shown yet wears the strongest line again: a fair test of two pictures. Never a line the film does not say.
