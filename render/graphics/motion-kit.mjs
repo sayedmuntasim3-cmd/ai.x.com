@@ -620,34 +620,37 @@ export const MECH_PRESETS = {
   // Each of the owner's eleven films explains its own mechanism. These drawings are the curated set for
   // them, built from PARTS so a drawing is one short, readable spec; the shot scripts name them by key.
 
-  // Hyatt Regency, Kansas City, 1981: one rod carried both walkways.
+  // NBS BSS 143: compare demand at the fourth-floor connection, not rod strength.
   "hanger-rod-single": {
-    title: "One rod, two walkways",
-    steps: ["Ceiling and rod", "Two walkways hung", "One nut takes both", "Connection fails"],
+    title: "Original design",
+    steps: ["Continuous rod", "Two walkways", "Separate nuts", "One deck per nut"],
     parts: [
-      ...PARTS.beam({ x: 24, y: 14, len: 112, w: 1.4, label: { text: "Atrium ceiling", x: 26, y: 17.5 } }),
-      ...PARTS.rod({ x1: 80, y1: 14, x2: 80, y2: 82, w: 1, step: 0, failAt: 3, label: { text: "One rod", x: 84, y: 18 } }),
-      ...PARTS.deck({ x: 52, y: 30, width: 56, step: 1, label: { text: "Upper walkway", x: 110, y: 33 } }),
-      ...PARTS.deck({ x: 52, y: 56, width: 56, step: 1, label: { text: "Lower walkway", x: 110, y: 59 } }),
-      ...PARTS.nut({ cx: 80, cy: 60, r: 2.6, step: 2, failAt: 3 }),
-      ...PARTS.loadArrow({ x: 68, y: 16, n: 3, spread: 8, step: 2, label: { text: "Double load", x: 96, y: 27 } }),
+      ...PARTS.beam({ x: 24, y: 14, len: 112, w: 1.4 }),
+      ...PARTS.rod({ x1: 80, y1: 14, x2: 80, y2: 66, w: 1 }),
+      ...PARTS.deck({ x: 52, y: 32, width: 56, step: 1, label: { text: "4th floor", x: 111, y: 35 } }),
+      ...PARTS.deck({ x: 52, y: 58, width: 56, step: 1, label: { text: "2nd floor", x: 111, y: 61 } }),
+      ...PARTS.nut({ cx: 80, cy: 37, r: 2.6, step: 2 }),
+      ...PARTS.nut({ cx: 80, cy: 63, r: 2.6, step: 2 }),
+      ...PARTS.loadArrow({ x: 66, y: 22, n: 1, step: 3 }),
+      ...PARTS.loadArrow({ x: 94, y: 48, n: 1, step: 3 }),
     ],
     flows: [],
   },
-  // Hyatt Regency: the change that was meant to fix it, each walkway on its own rod set.
   "hanger-rod-double": {
-    title: "Two rod sets",
-    steps: ["Walkways stacked", "Each on its own rods", "Load shared twice", "Nut pulls through"],
+    title: "As built",
+    steps: ["Upper hanger", "Lower hanger", "Both deck loads", "Upper joint: ~2×"],
     parts: [
-      ...PARTS.beam({ x: 24, y: 16, len: 112, w: 1.4 }),
-      ...PARTS.rod({ x1: 66, y1: 16, x2: 66, y2: 40, w: 0.9 }),
-      ...PARTS.rod({ x1: 94, y1: 16, x2: 94, y2: 40, w: 0.9 }),
-      ...PARTS.deck({ x: 52, y: 38, width: 56, step: 1 }),
-      ...PARTS.rod({ x1: 58, y1: 16, x2: 58, y2: 66, w: 0.9, step: 1, failAt: 3 }),
-      ...PARTS.rod({ x1: 102, y1: 16, x2: 102, y2: 66, w: 0.9, step: 1 }),
-      ...PARTS.deck({ x: 52, y: 64, width: 56, step: 2, label: { text: "Own rod set", x: 110, y: 67 } }),
-      ...PARTS.nut({ cx: 58, cy: 43, r: 2.4, step: 2, failAt: 3, label: { text: "Nut", x: 44, y: 47 } }),
-      ...PARTS.loadArrow({ x: 66, y: 24, n: 3, spread: 14, step: 2 }),
+      ...PARTS.beam({ x: 24, y: 14, len: 112, w: 1.4 }),
+      ...PARTS.rod({ x1: 74, y1: 14, x2: 74, y2: 40, w: 1 }),
+      ...PARTS.deck({ x: 52, y: 32, width: 56, label: { text: "4th floor", x: 111, y: 35 } }),
+      ...PARTS.nut({ cx: 74, cy: 37, r: 2.6 }),
+      ...PARTS.rod({ x1: 86, y1: 26, x2: 86, y2: 66, w: 1, step: 1 }),
+      ...PARTS.nut({ cx: 86, cy: 29.7, r: 2.6, step: 1 }),
+      ...PARTS.deck({ x: 52, y: 58, width: 56, step: 1, label: { text: "2nd floor", x: 111, y: 61 } }),
+      ...PARTS.nut({ cx: 86, cy: 63, r: 2.6, step: 1 }),
+      ...PARTS.loadArrow({ x: 62, y: 22, n: 1, step: 2 }),
+      ...PARTS.loadArrow({ x: 98, y: 48, n: 1, step: 2 }),
+      ...PARTS.loadArrow({ x: 86, y: 18, n: 1, step: 3 }),
     ],
     flows: [],
   },
@@ -1230,7 +1233,9 @@ function rawMechanismPresetFor(text, o = {}) {
   }
   if (/\b(plate girder|stiff\w*|deep truss)\b/i.test(t)) return "deck-stiffness";
   if (/\b(truss|load path)\b/i.test(t)) return "truss-load-path";
-  if (/\b(hanger|rod from the ceiling|one long rod|two rod sets)\b/i.test(t)) return /\b(two|own rod|separate|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
+  if (/\b(hangers?|rod from the ceiling|one long rod|two (?:hanger )?rod(?:s| sets)|split rods?)\b/i.test(t)) {
+    return /\b(two (?:hanger )?rod(?:s| sets)|split rods?|own rod|separate (?:hanger )?rods?|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
+  }
   if (/\b(nut|washer)\b/i.test(t)) return "rod-nut-pull";
   if (/\b(box beam|weld seam|two channels|welded)\b/i.test(t)) return "box-beam-weld";
   if (denied && /\b(internal erosion|overtopp?\w*|seep\w*|piping|scour\w*|cutterhead|tbm)\b/i.test(t)) return null;

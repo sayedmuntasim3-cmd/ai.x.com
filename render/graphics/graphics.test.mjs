@@ -285,6 +285,57 @@ test("the collapse graphic's page builds (its seek script had unescaped template
   assert.match(String(html), /\$\{fall\*/);
 });
 
+test("SC0069-1 selects the two suspended spans only when the fall is narrated", async () => {
+  const { diagramFor } = await import("./templates.mjs");
+  const topic = "Hyatt Regency walkway collapse";
+  const v = { type: "card", shotType: "diagram", filmTopic: topic, text: "The second-floor and fourth-floor walkways fell." };
+  const g = graphicFor(v, { counterParts });
+  assert.equal(g?.template, "collapse");
+  assert.equal(g?.data.walkwayPair, true);
+  for (const line of ["The third-floor walkway remained.", "The walkways never fell.", "The fourth floor was open."]) {
+    assert.equal(diagramFor(line, { topic }), null);
+  }
+  assert.equal(diagramFor("The floors collapsed one after another.")?.template, "collapse");
+});
+
+test("collapse executes every seek and rewinds, including the generic floor animation", () => {
+  for (const walkwayPair of [true, false]) {
+    const html = TEMPLATES.collapse.html({ walkwayPair }, { width: 640, height: 360, fps: 30, seconds: 138 / 30 });
+    const script = String(html).split("<script>")[1].split("</script>")[0];
+    const attrs = new Map();
+    const element = (/** @type {string} */ id) => ({
+      dataset: {}, appendChild() {},
+      setAttribute(/** @type {string} */ name, /** @type {string} */ value) { attrs.set(id + name, value); },
+    });
+    const floors = Array.from({ length: 6 }, (_, i) => element(String(i)));
+    const doc = { getElementById: () => null, querySelector: element, querySelectorAll: () => floors, createElementNS: () => element("") };
+    const seek = new Function("window", "document", script + ";return window.__seek;")({}, doc);
+    const sample = (/** @type {number} */ i) => { seek(i / 30); return JSON.stringify([...attrs]); };
+    const frames = Array.from({ length: 138 }, (_, i) => sample(i));
+    assert.ok(new Set(frames).size > 90);
+    assert.doesNotMatch(frames.join(""), /NaN|Infinity/);
+    if (walkwayPair) {
+      assert.equal(attrs.get("#uppertransform"), "translate(0 644)");
+      assert.equal(attrs.get("#lowertransform"), "translate(0 718)");
+    }
+    assert.equal(sample(71), frames[71]);
+  }
+});
+
+test("SC0069-1 encodes all 138 frames in Chromium", { skip: !loadPlaywright() || !haveFfmpeg, timeout: 180_000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-walkway-"));
+  const browser = await loadPlaywright().chromium.launch();
+  try {
+    const file = join(dir, "walkway.mp4");
+    await renderGraphicFile({ template: "collapse", data: { walkwayPair: true }, out: "", file, frames: 138, width: 640, height: 360, fps: 30, browser });
+    const n = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", file], { encoding: "utf8" });
+    assert.equal(n.stdout.trim(), "138");
+  } finally {
+    await browser.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("an oil-well drawing is never drawn for another subject (Hyatt SC0007-2: 'builders were under pressure' drew drill pipe and a cement barrier)", async () => {
   const { diagramFor } = await import("./templates.mjs");
   const { mechanismPresetFor } = await import("./motion-kit.mjs");

@@ -204,6 +204,16 @@ test("beatTime: a freeze beat holds the failing frame, labels it, then resumes",
   assert.deepEqual(beatTime(6, 4), { t: 4.8, frozen: false }, "a hold defaults to 1.2 s");
 });
 
+test("Hyatt load path changes at the upper beam, not the roof", () => {
+  assert.equal(mechanismPresetFor("One long rod carried two walkways."), "hanger-rod-single");
+  assert.equal(mechanismPresetFor("Two hanger rods replaced it."), "hanger-rod-double");
+  const rods = (/** @type {string} */ id) => (MECH_PRESETS[id].parts ?? [])
+    .filter(p => p.kind === "line" && p.x1 === p.x2)
+    .map(p => [p.y1, p.y2]);
+  assert.deepEqual(rods("hanger-rod-single"), [[14, 66]]);
+  assert.deepEqual(rods("hanger-rod-double"), [[14, 40], [26, 66]]);
+});
+
 test("the 25 mechanism presets: one for every mechanism of the eleven films, all drawable", () => {
   assert.equal(Object.keys(MECH_PRESETS).length, 42, "includes pier scour, shield tunnelling and the eight dam cutaways");
   const routes = {

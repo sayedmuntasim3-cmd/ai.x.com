@@ -52,6 +52,53 @@ export function accentWord(/** @type {string} */ text) {
   return text.split(/\s+/).map((w) => w.replace(/[^\p{L}\p{N}']/gu, "")).filter((w) => w.length > 3).sort((a, b) => b.length - a.length)[0] ?? "";
 }
 
+// NBS BSS 143. Side elevation of the two stacked spans only. The third was offset.
+// Positions illustrate the final stack, not measured fall times or a failure simulation.
+function walkwayFall(/** @type {Frame} */ f) {
+  const hangers = [460, 873, 1286];
+  const span = (/** @type {string} */ color, /** @type {string} */ label) => `
+    <path d="M316 -43H1410V0H316Z" fill="#99cde3" fill-opacity=".1" stroke="${color}" stroke-width="3"/>
+    ${Array.from({ length: 24 }, (_, i) => `<path d="M${316 + i * 47.56} -43v43" stroke="${color}" stroke-width="3"/>`).join("")}
+    <path d="M301 0h1124v30H301Z" fill="url(#steel)" stroke="${color}" stroke-width="3"/>
+    <path d="M301 4h1124" stroke="${color}" stroke-width="7"/>
+    ${hangers.map(x => `<rect x="${x-24}" width="74" height="34" rx="2" fill="#263c50" stroke="${color}" stroke-width="3"/>
+      <circle cx="${x+13}" cy="17" r="6" fill="${color}"/>`).join("")}
+    <text x="262" y="21" text-anchor="end" font-size="42" font-weight="700" fill="${color}">${label}</text>`;
+  const rods = (/** @type {number} */ dx, /** @type {number} */ length) => hangers.map(x =>
+    `<path d="M${x+dx} 0v${length}" stroke="#b8c9d7" stroke-width="6"/>
+     <path d="M${x+dx-11} ${length}h22" stroke="#e3eaf1" stroke-width="9"/>`).join("");
+  return page({ frame: f, data: {}, css: ".stage svg{width:100%;height:100%;font-family:var(--text)}",
+    body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+    <defs>
+      <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#8298ab"/><stop offset=".8" stop-color="#253b50"/><stop offset="1" stop-color="#8ba5b7"/></linearGradient>
+      <radialGradient id="atrium"><stop stop-color="#203950"/><stop offset="1" stop-color="#091420"/></radialGradient>
+      <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse"><path d="M0 54V0H54" fill="none" stroke="#96bfd2" opacity=".15"/></pattern>
+    </defs>
+    <rect width="1600" height="900" fill="url(#atrium)"/>
+    <rect x="290" y="178" width="1150" height="578" fill="url(#grid)"/>
+    <text x="115" y="126" font-size="55" font-weight="700" fill="#f7f6ee">Walkway collapse</text>
+    <text x="1465" y="120" text-anchor="end" font-size="26" letter-spacing="3" fill="#a2bbcf">SCHEMATIC · NOT TO SCALE</text>
+    <path d="M290 175H1440M110 760H1490" stroke="#93b3c6" stroke-width="5"/>
+    <path d="M290 320H1440M290 538H1440" stroke="#90a8bb" stroke-dasharray="10 10" stroke-width="3" opacity=".6"/>
+    <g transform="translate(0 178)">${rods(0,178)}</g>
+    <g id="focus" fill="none" stroke="#ffbc52" stroke-width="4">
+      ${hangers.map(x => `<circle cx="${x}" cy="346" r="44"/>`).join("")}
+    </g>
+    <g id="links">${rods(26,254)}</g>
+    <g id="upper">${span("#ffbc52", "4TH")}</g>
+    <g id="lower">${span("#7ce1e6", "2ND")}</g>
+    <path id="contact" d="M300 758H1426" stroke="#7ce1e6" stroke-width="7"/>
+    </svg>`,
+    seek: `const p=seg(t,.15*T,.82*T)**2;
+      $('#focus').setAttribute('opacity',String(.18+.82*seg(t,0,.14*T)-seg(t,.15*T,.30*T)));
+      $('#contact').setAttribute('opacity',String(seg(t,.64*T,.66*T)*(1-seg(t,.66*T,T))));
+      const upper=320+324*p, lower=Math.min(718,538+324*p);
+      $('#upper').setAttribute('transform','translate(0 '+upper+')');
+      $('#lower').setAttribute('transform','translate(0 '+lower+')');
+      $('#links').setAttribute('transform','translate(0 '+upper+') scale(1 '+((lower-upper+36)/254)+')');`,
+  });
+}
+
 export const TEMPLATES = {
   /** FX-KINETIC: a line set word by word, each rising out of a mask; the key word in the accent. */
   kinetic: {
@@ -275,9 +322,10 @@ const h=ease('out',seg(t,T*.55,T*.55+1));$('mark').style.backgroundSize=(100*h)+
   collapse: {
     seconds: 5,
     html(d, f) {
+      if (d.walkwayPair === true) return walkwayFall(f);
       return page({ frame: f, data: d, body: `<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%"><g id="floors"></g></svg><div class="cap">${esc(d.caption ?? "collapse")}</div>`,
         css: `.cap{position:absolute;left:8%;bottom:6%;font-size:4.5em;color:var(--muted)}`,
-        seek: `const g=$('g#floors'); if(!g.dataset.built){g.dataset.built='1'; for(let i=0;i<6;i++){const r=document.createElementNS('http://www.w3.org/2000/svg','rect'); r.setAttribute('x','30'); r.setAttribute('y',String(10+i*12)); r.setAttribute('width','40'); r.setAttribute('height','10'); r.setAttribute('fill','#9aa'); r.setAttribute('stroke','#f2a93b'); r.setAttribute('stroke-width','.3'); r.dataset.i=String(i); g.appendChild(r);} } $$('g#floors rect').forEach((r,i)=>{ const p=seg(t, i*.12, T); const fall=ease('in',seg(t,.1+i*.1,T)); r.setAttribute('transform',\`translate(0,\${fall* (6-i)*8}) rotate(\${fall* (i%2?8:-8)} 50 \${10+i*12+5})\`); r.setAttribute('opacity',String(1-fall*.3)); });`,
+        seek: `const g=$('g#floors'); if(!g.dataset.built){g.dataset.built='1'; for(let i=0;i<6;i++){const r=document.createElementNS('http://www.w3.org/2000/svg','rect'); r.setAttribute('x','30'); r.setAttribute('y',String(10+i*12)); r.setAttribute('width','40'); r.setAttribute('height','10'); r.setAttribute('fill','#9aa'); r.setAttribute('stroke','#f2a93b'); r.setAttribute('stroke-width','.3'); r.dataset.i=String(i); g.appendChild(r);} } $$('g#floors rect').forEach((r,i)=>{ const fall=seg(t,.1+i*.1,T)**2; r.setAttribute('transform',\`translate(0,\${fall* (6-i)*8}) rotate(\${fall* (i%2?8:-8)} 50 \${10+i*12+5})\`); r.setAttribute('opacity',String(1-fall*.3)); });`,
       });
     },
   },
@@ -344,7 +392,7 @@ const MECHANISMS = [
   { template: "pier", what: "pier impact", test: /\b(ship|vessel|barge|pier|collision|struck)\b/i },
   { template: "bridge", what: "bridge span", test: /\b(bridge|span|girder|truss|deck|load)\b/i },
   { template: "dam", what: "dam and water level", test: /\b(dam|spillway|seepage|reservoir)\b/i },
-  { template: "collapse", what: "progressive collapse", test: /\b(collapse|floors?|columns?|progressive)\b/i },
+  { template: "collapse", what: "progressive collapse", test: /\b(collapse[ds]?|floors?|columns?|progressive)\b/i },
   { template: "rocket", what: "joint and O-ring", test: /\b(rocket|booster|o-?ring|joint|shuttle|stage)\b/i },
   { template: "crack", what: "cross-section and crack", test: /\b(crack|fracture|fatigue|weld|cross[- ]?section)\b/i },
   { template: "scale", what: "scale comparison", test: /\b(scale|compared|as big as|size of|times the size)\b/i },
@@ -355,14 +403,20 @@ const MECHANISMS = [
  * The diagram that explains a sentence, with the labels its card carries (the voice's own words).
  * Null when the sentence names no mechanism: the shot keeps whatever the renderer draws.
  * @param {string} text @param {{ source?: string, topic?: string }} [o]
- * @returns {{ template: TemplateName, data: { label: string, caption: string, source?: string } } | null}
+ * @returns {{ template: TemplateName, data: { label: string, caption: string, source?: string, walkwayPair?: boolean } } | null}
  */
 export function diagramFor(text, o = {}) {
   const said = String(text ?? "").replace(/\s+/g, " ").trim();
   if (!said) return null;
   // With the film's topic known (o.topic is a string; "" means unknown), a drawing that belongs to one domain (an oil well) is drawn only
   // for a film of that domain: "builders were under pressure to finish quickly" is not a well (Hyatt run 48623848529, SC0007-2).
-  const hit = MECHANISMS.find((m) => m.test.test(said) && (typeof o.topic !== "string" || !m.domain || m.domain.test(o.topic)));
+  const walkway = /\b(walkways?|skywalks?)\b/i.test(said) || /\bhyatt\b/i.test(o.topic ?? "");
+  const denied = /\b(no|never|not|didn't|would|could|might|if)\b/i.test(said);
+  if (walkway && !denied && /\b(?:walkways|skywalks) (?:both )?(?:fell|collapsed)\b/i.test(said)
+      && (/\bhyatt\b/i.test(o.topic ?? "") || /\bsecond[ -]floor and fourth[ -]floor\b/i.test(said))) {
+    return { template: "collapse", data: { label: "Walkway collapse", caption: said, walkwayPair: true } };
+  }
+  const hit = MECHANISMS.find((m) => m.test.test(said) && (m.template !== "collapse" || (!walkway && !denied && /\b(collaps(?:e[ds]?|ing)|fell|fall(?:s|ing)?)\b/i.test(said))) && (typeof o.topic !== "string" || !m.domain || m.domain.test(o.topic)));
   if (!hit) return null;
   // The label is the few words around the mechanism, so the card is labelled from the narration itself.
   const words = said.replace(/[.!?]+$/, "").split(" ");

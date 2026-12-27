@@ -49,3 +49,8 @@ Base 737bae1. Deepwater 51461947355 scored 2.1 for animation, 9% mechanism, eigh
 24 Dec 2026 · codex/animation-pressure-and-flow · Deepwater 51461947355 baseline animation 2.1, 9% and 8 diagram findings. V5 text replay: 7 explicit clauses across 6 processes. 43 local tests and 6 canvas seek checks pass. Film scores pending.
 
 No claim of fixing the eight blank or clipped cards. Verify their shot IDs against the joined timeline before attributing a cause. Keep A1–A13 pending two real runs on each topic.
+
+
+## 28 Dec 2026 · Hyatt SC0069-1
+
+Run 52099427396 fell back to text at 503.47 s. Reproduced the undefined easing lookup on frame zero. Replayed all 138 seeks plus rewind with the timeline line. The schematic shows only the stacked spans. Timing is illustrative. Compare upper connection demand against NBS BSS 143 (abstract). The earlier draft and its rating remain unchanged.
