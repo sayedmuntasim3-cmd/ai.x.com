@@ -32,6 +32,7 @@ import { practiceCheck, practiceMeasures } from "../engine/src/reference-bar.mjs
 import { designedEventNear, transitionBetween } from "./designed-events.mjs";
 import { footageKey } from "../engine/src/footage-key.mjs";
 import { biggestStep } from "./clip-probe.mjs";
+import { OPENING, openingRulesOfSentences } from "../engine/src/opening-hook.mjs";
 
 /**
  * The house standard. Numbers, not taste: each one is a failure the owner's
@@ -217,6 +218,63 @@ export function hookReport(timeline) {
   score += firstSentenceWords > 0 && firstSentenceWords <= 15 ? 1 : 0;
   score += hook.length > 0 && hook.every((/** @type {any} */ v) => Number(v.end) - Number(v.start) <= 8.5) ? 1 : 0;
   return { score: round(score, 1), beats, titleAt, designedFirstMinute: designed, firstSentenceWords };
+}
+
+/**
+ * The spoken sentences of a finished film with their real times: from the captions when the film has them (the
+ * recording's own word times), else split inside each narration scene by its length. Used for the opening rules.
+ * @param {any} timeline @returns {{ at: number, end: number, text: string }[]}
+ */
+export function spokenSentences(timeline) {
+  const clean = (/** @type {any} */ v) => String(v ?? "").replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
+  const captions = (timeline?.captions ?? [])
+    .map((/** @type {any} */ c) => {
+      const words = Array.isArray(c.words) && c.words.length ? c.words : null;
+      return { start: Number(c.start), end: words ? Number(words[words.length - 1].end) : Number(c.end), text: clean(c.text) };
+    })
+    .filter((/** @type {any} */ c) => c.text && Number.isFinite(c.start) && Number.isFinite(c.end) && c.end >= c.start)
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => a.start - b.start);
+  /** @type {{ at: number, end: number, text: string }[]} */
+  const sentences = [];
+  // A caption line can end in the middle of a sentence, or hold two short ones: join captions until a sentence
+  // ends, then split that block at its own sentence ends by its length.
+  const split = (/** @type {{ at: number, end: number, text: string }} */ s) => {
+    const parts = s.text.split(/(?<=[.!?]["”')]?)\s+/).filter(Boolean);
+    const total = parts.reduce((/** @type {number} */ n, /** @type {string} */ p) => n + p.length, 0) || 1;
+    let t = s.at;
+    for (const p of parts) { const span = ((s.end - s.at) * p.length) / total; sentences.push({ at: t, end: t + span, text: p }); t += span; }
+  };
+  if (captions.length) {
+    /** @type {{ at: number, end: number, text: string } | null} */
+    let cur = null;
+    for (const c of captions) {
+      if (!cur) cur = { at: c.start, end: c.end, text: c.text };
+      else { cur.end = c.end; cur.text = `${cur.text} ${c.text}`; }
+      if (/[.!?]["”')]?$/.test(c.text)) { split(cur); cur = null; }
+    }
+    if (cur) split(cur);
+    return sentences;
+  }
+  for (const n of (timeline?.narration ?? [])) {
+    const text = clean(n?.text), start = Number(n?.start), end = Number(n?.end);
+    if (!text || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+    const parts = text.split(/(?<=[.!?]["”')]?)\s+/).filter(Boolean);
+    const total = parts.reduce((/** @type {number} */ k, /** @type {string} */ p) => k + p.length, 0) || 1;
+    let t = start;
+    for (const p of parts) { const span = ((end - start) * p.length) / total; sentences.push({ at: t, end: t + span, text: p }); t += span; }
+  }
+  return sentences;
+}
+
+/**
+ * The opening rules of docs/research/YOUTUBE-RULES.md (sections 4 and 13, 25-26 Dec) measured on the finished film's
+ * own words: seconds to the first question (rule: by 20 s), to the first named person (by 60 s), and the longest
+ * lecture with no person, a danger or a clock in the first two minutes (rule: 15 s or less).
+ * @param {any} timeline
+ */
+export function openingReport(timeline) {
+  const o = openingRulesOfSentences(spokenSentences(timeline));
+  return { questionAt: o.questionAt, personAt: o.personAt, lecture: o.lecture, questionsInRow: o.questionsInRow };
 }
 
 /**
@@ -579,7 +637,25 @@ export function critique(timeline, report = {}, evidence = {}) {
   const practice = practiceCheck(practiceMeasures(timeline));
   // They stay out of `findings` (the gate and the verdict never see them): their own list, printed by reportCritic.
   const advisory = practice.filter((x) => x.result === "fail").map((r) => ({ ...msg("critic.practiceBelow", { label: r.label, value: r.value, lo: r.lo, hi: r.hi }), code: "critic.practiceBelow", severity: /** @type {const} */ ("note"), value: r.value }));
+  // --- the opening rules of YOUTUBE-RULES.md sections 4 and 13, on the film's own words -------------
+  // Measured on the finished film, not the script (render/critic.mjs openingReport): advisory notes only — a voice
+  // film's narration is the owner's recording and never sent back — but a late question or a lecture with no person,
+  // a danger or a clock is where viewers leave (the channel's first upload lost its average viewer at 0:57).
+  const spokenLines = spokenSentences(timeline);
+  const opening = openingRulesOfSentences(spokenLines);
+  if (seconds >= 120 && spokenLines.length > 0) {
+    if (opening.questionAt === null || opening.questionAt > OPENING.questionBy) {
+      advisory.push({ ...msg("critic.openingQuestion", { at: opening.questionAt === null ? "none" : round(opening.questionAt, 1), by: OPENING.questionBy }), code: "critic.openingQuestion", severity: "note", value: opening.questionAt });
+    }
+    if (opening.personAt === null || opening.personAt > OPENING.personBy) {
+      advisory.push({ ...msg("critic.openingPerson", { at: opening.personAt === null ? "none" : round(opening.personAt, 1), by: OPENING.personBy }), code: "critic.openingPerson", severity: "note", value: opening.personAt });
+    }
+    if (opening.lecture.seconds > OPENING.lectureMax) {
+      advisory.push({ ...msg("critic.openingLecture", { seconds: opening.lecture.seconds, from: opening.lecture.from, max: OPENING.lectureMax, watch: OPENING.watch / 60 }), code: "critic.openingLecture", severity: "note", value: opening.lecture.seconds });
+    }
+  }
   /** @type {any} */ (measures).practice = practice;
+  /** @type {any} */ (measures).opening = { questionAt: opening.questionAt === null ? null : round(opening.questionAt, 1), personAt: opening.personAt === null ? null : round(opening.personAt, 1), lectureSeconds: opening.lecture.seconds, lectureFrom: opening.lecture.from, questionsInRow: opening.questionsInRow === null ? null : round(opening.questionsInRow, 1) };
   if (!evidence.craft?.targets) return { verdict: verdictOf(findings), findings, measures, advisory };
   const craft = craftReport(measures, evidence.craft);
   /** @param {any} v */
