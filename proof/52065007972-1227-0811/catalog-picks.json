@@ -1,0 +1,61 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1-DbVX3CL97U-53OWAtv0pdeym0c2nqaC&sz=w1920",
+  "still": true,
+  "title": "Explosion of power transformer",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1-DbVX3CL97U-53OWAtv0pdeym0c2nqaC/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.283,
+  "for": {
+   "id": "SC0151-2",
+   "start": 1096.19,
+   "end": 1098.82
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1sti9szg6XIbtaOVrM50HwbZX2vXqg5a8&sz=w1920",
+  "still": true,
+  "title": "A yellow train is traveling through a misty, foggy forest, with the mist swirling around the tracks and the surrounding trees.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1sti9szg6XIbtaOVrM50HwbZX2vXqg5a8/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.294,
+  "grade": 7.5,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/8fd88cb06c9de087.jpg",
+  "replacesPage": "https://archive.org/details/transactionsofamciven24amer#page=539&n=4",
+  "replacesTitle": "The broken South Fork Dam looking south, with stones the flood left on the valley sides, 1889",
+  "for": {
+   "id": "SC0088-2",
+   "start": 630.457,
+   "end": 634.443
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1qva2WxHS0GWfuJbfXmVOSFJmZGopSxJS&sz=w1920",
+  "still": true,
+  "title": "A dark blue train speeds through a misty, rain-soaked forest, its headlights cutting through the fog and illuminating the wet tracks.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1qva2WxHS0GWfuJbfXmVOSFJmZGopSxJS/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.283,
+  "grade": 8,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/johnstown-flood/files/c29e7f359fae155f.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Bedford_Street_after_the_flood,_Johnstown,_Pa.,_U.S.A,_from_Robert_N._Dennis_collection_of_stereoscopic_views.jpg",
+  "replacesTitle": "Bedford Street after the flood, Johnstown, Pa., U.S.A. Alternate Title: Popular series.",
+  "for": {
+   "id": "SC0088-3",
+   "start": 634.443,
+   "end": 638.43
+  }
+ }
+]
