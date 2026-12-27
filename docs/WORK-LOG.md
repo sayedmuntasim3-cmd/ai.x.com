@@ -54,6 +54,11 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - The runner of a Francis turbine at Grand Coulee stood in the St. Francis film (750, 14:01); the name alone brought it in. `otherEventOf` refuses it.
 - `bank-sheet.mjs`: 243 of the 400 files of the St. Francis bank are the owner's AI illustrations (none was used in film 750), so 32 of the 48 pictures on the sheet were those. The sheet shows real pictures only and counts the others.
 - Measured on the St. Francis plan: 376 picture shots, 124 real files in the bank, 109 of them already used; most of the rest are plans, maps and newspaper pages. Repeats come from too few true pictures, not from the choosing.
+## 26 Dec 2026, the opening rules now measured on the finished film (branch `freebuff/169bb44342d6d0b078bf4f8d`)
+
+- **Done:** `render/critic.mjs` (`openingReport`, `spokenSentences`) measures the first two minutes of a finished film's own words, from its caption word times: seconds to the first question (rule: by 20 s), seconds to the first named person (by 60 s), and the longest lecture with no person, a danger or a clock in the first two minutes (rule: 15 s or less). Notes only (advisory), never a block: a voice film's narration is the owner's recording.
+- **One rule set, not two:** the rules moved from `local/script-check.mjs` to `engine/src/opening-hook.mjs` (`openingRules`, `OPENING`, `openingRulesOfSentences`); the sentence flags come from `classifySentence` in `script-doctor.mjs`. The script check gives the same numbers as before on the five v5 scripts.
+- **Checked:** 50 tests of the touched parts (opening-hook, critic, script-check), engine typecheck, studio copy synced. Not proven yet: no finished film has this report line or these three notes.
 
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 

@@ -14,20 +14,12 @@ import { FACT_ROLES } from "../engine/src/film-score.mjs";
 import { runScriptAgents } from "../engine/src/script-agents.mjs";
 import { isBeat, practiceMeasures, PRACTICE_TARGETS } from "../engine/src/reference-bar.mjs";
 import { DISASTER } from "../engine/src/retention-planner.mjs";
+import { OPENING, openingRules } from "../engine/src/opening-hook.mjs";
 import { BRITISH, DOCTOR, personNames, readLines } from "../engine/src/script-doctor.mjs";
 
 /** Longer than this with no new question, number or person, and the middle is slack. */
 export const SLACK_SECONDS = 100;
-/**
- * How a film opens, from docs/research/YOUTUBE-RULES.md sections 4, 5 and 13 (25 Dec): the average viewer of the channel's first upload
- * left at the end of a 35-second lecture that came before any question. Seconds.
- */
-export const OPENING = Object.freeze({ questionBy: 20, personBy: 60, lectureMax: 15, watch: 120 });
-const DANGER = /\b(?:holes?|digging|shook|shak\w+|warn\w*|menace|threat\w*|danger\w*|leak\w*|crack\w*|kill\w*|could fall|wash(?:ed)? away|disappear\w*)\b/i;
-/** Two capitals that are no person: a sentence's first word, a month, a place, the event's own name. */
-const NOT_A_PERSON = /^(?:In|On|At|By|From|So|Then|And|But|The|Near|For|When|After|Before)\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December|Flood|Horizon|Orleans|Rouge|Angeles|Francisquito|Company|Club|Nevada)\b/;
-const DRY = /\b(?:feet|foot|miles?|tons?|acres?|yards?|meters?)\b[^.?!]{0,20}\b(?:tall|high|long|wide|deep|thick)\b/i;
-const CHEAP = /\b(?:furthermore|in conclusion|catastrophic\w*|delv(?:e|es|ing)|testament to|crucial\w*|it is worth noting|unprecedented|in this (?:video|film)|welcome back|(?:like and )?subscribe)\b/gi;
+export { OPENING };
 const JOIN = /^["“']?(But|And|So|Yet|Then|Now)\b/;
 
 const clock = (/** @type {number} */ s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -48,31 +40,10 @@ function longestGap(marks, duration, from = 0, to = duration) {
 }
 
 /**
- * The opening rules on a script's own lines.
+ * The opening rules on a script's own lines (the rules live in engine/src/opening-hook.mjs, shared with the film critic).
  * @param {ReturnType<typeof readLines>} lines
  */
-export function openingRules(lines) {
-  const alive = (/** @type {typeof lines[number]} */ l) => l.question || l.stake || l.heat > 0 || DISASTER.test(l.text) || DANGER.test(l.text) || (l.person && !l.named) || personNames(l.text).some((n) => !NOT_A_PERSON.test(n));
-  let lecture = { seconds: 0, from: 0 }, from = -1, row = 0, inRow = null;
-  for (const l of lines.filter((x) => x.at < OPENING.watch)) {
-    if (alive(l)) from = -1;
-    else {
-      if (from < 0) from = l.at;
-      if (l.end - from > lecture.seconds) lecture = { seconds: l.end - from, from };
-    }
-    row = l.question ? row + 1 : 0;
-    if (row >= 3 && inRow === null) inRow = l.at;
-  }
-  const person = lines.find((l) => personNames(l.text).some((n) => !NOT_A_PERSON.test(n)));
-  return {
-    questionAt: lines.find((l) => l.question)?.at ?? null,
-    personAt: person?.at ?? null,
-    lecture: { seconds: Math.round(lecture.seconds), from: Math.round(lecture.from) },
-    questionsInRow: inRow,
-    dry: lines.filter((l) => l.at < OPENING.personBy && DRY.test(l.text) && !l.stake && !DISASTER.test(l.text) && !DANGER.test(l.text)).map((l) => ({ at: l.at, line: l.text })),
-    cheap: lines.flatMap((l) => (l.text.match(CHEAP) ?? []).map((word) => ({ word: word.toLowerCase(), at: l.at }))),
-  };
-}
+export { openingRules };
 
 /** @param {string} text */
 export function checkScript(text) {
