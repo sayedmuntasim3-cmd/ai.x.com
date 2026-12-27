@@ -1243,12 +1243,26 @@ function rawMechanismPresetFor(text, o = {}) {
     return loss.test(t) ? "piping-tunnel" : null;
   }
   if (!denied && /\b(overtopp?(?:ed|ing|s)?|over the top|fish screen)\b/i.test(t)) return "overtopping";
-  if (/\b(spillway|erosion|crater|weir|head cut)\b/i.test(t)) return "spillway-headcut";
-  if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";
+  // These drawings end in structural failure. Require the structure and
+  // its mechanism together, without borrowing an action from the next line.
+  // "Beyond what they could carry" describes capacity, not uncertainty
+  // about an observed failure. Keep the modal guard on the event itself.
+  const capacity = /\bwhat (?:they|it|the (?:columns?|struts?)) could (?:take|carry|support|withstand|bear)\b/gi;
+  const clauses = t.split(/[.!?;]/).filter(line => !deniesMechanism(line)
+    && !/\b(prevent\w*|avoid\w*|risk of|might|could|may|possible|suspect\w*)\b|n['’]t\b/i.test(line.replace(capacity, "")));
+  if (!t.includes("?") && clauses.some(line => /\bspillway\b/i.test(line)
+    && /\b(head[- ]?cut\w*|erod\w*|erosion|crater\w*|cutting back)\b/i.test(line))) return "spillway-headcut";
+  if (!t.includes("?") && clauses.some(line => /\buplift\b/i.test(line)
+    || /\bpressure (?:built up |rose |increased )?(?:under|underneath|beneath) (?:the )?(?:dam|base|foundation)\b/i.test(line)
+    || /\bwater\b[^,]{0,45}\b(?:under|beneath) (?:the )?dam\b[^,]{0,30}\b(?:push\w* up|lift\w*)\b/i.test(line))) return "uplift";
   if (/\b(abutment|schist|conglomerate|rock on either side)\b/i.test(t)) return "abutment-slide";
   if (oilOk && /\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
-  // A "column of mud" is a weight of liquid, not a strut: Deepwater drew a buckling column under it.
-  if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t) && !/\bcolumns? of (?:\w+ )?(?:mud|water|fluid|gas|oil|smoke|liquid)\b/i.test(t)) return "buckling";
+  // A pipe buckling in a well and a column of fluid are not a loaded strut.
+  // A bent pipe also does not establish that the cement barrier gave way.
+  if (/\b(?:drill )?pipe\b[^.!?;]{0,45}\bbuckl\w*\b|\bbuckl\w*\b[^.!?;]{0,30}\b(?:drill )?pipe\b/i.test(t)) return null;
+  if (!t.includes("?") && clauses.some(line =>
+    /\b(?:columns?|struts?) (?:had |has |have |began to |started to |was |were |is |are )?buckl(?:e[ds]?|ing)\b|\bbuckl(?:ed|ing) (?:columns?|struts?)\b|\bbuckling of (?:the )?(?:columns?|struts?)\b/i.test(line)
+    && !/\bcolumns? of\b/i.test(line))) return "buckling";
   if (oilOk && /\b(cement|barrier|casing)\b/i.test(t)) return "cement";
   if (oilOk && /\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";
   return null;

@@ -39,3 +39,6 @@ Scope: render/graphics/motion-kit.mjs and render/design-fill.test.mjs. Verify at
 
 27 Dec 2026 · codex/animation-master-picture-copy · Verify the joined animation survives the initial audio mux and each gain pass before replacing the long-form master. Real archived MP4 probe accepted six Teton and Deepwater files and refused three audio-only Jeddah files. Three local clock tests passed. Shorts wiring remains separate in #683. No new film or grade.
 Scope: render/picture-clock.mjs and tests, render/render-film.mjs before promoting each copy. Verify the final master on the next real film.
+
+27 Dec 2026 · codex/animation-ground-failure-scenes · Require narrated structural action for buckling, spillway headcut and foundation uplift. Reproduced Jeddah column false positive. Six unsupported preset choices removed across 946 archived word windows, none added. 24 local routing and explainer tests passed. No new film or score.
+Scope: motion-kit preset matcher and tests, design-fill regressions. No changes to authored diagrams or #674 pipe animation.
