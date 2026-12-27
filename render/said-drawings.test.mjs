@@ -1,3 +1,4 @@
+import {attachSpokenAccents} from "./said-drawings.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { saidDrawings, saidMoments } from "./said-drawings.mjs";
@@ -76,4 +77,38 @@ test("money, weight, speed, a percentage and a large count said in words are dra
   assert.deepEqual(of("Nearly one hundred and ninety thousand people were told to leave."), ["~190000 people"]);
   for (const line of ["In November twenty eighteen, residents were told it was safe.", "In 2018 residents were told it was safe.", "It moved at thirty to forty miles an hour.", "It was twenty percent thinner.", "The load grew by about twenty percent.",
     "It carried three thousand pounds per square inch.", "They paid two thousand dollars a day.", "It was not a million dollars.", "A hundred dollars was missing.", "A one hundred percent chance."]) assert.ok(!of(line).some((x) => !/^40 mph$/.test(x)), `${line} ${of(line)}`);
+});
+
+
+test("a browserless plan fits spoken accents only to an open window on the original shot", () => {
+  const plan = (line,extra={})=>{
+    const video=[{id:"test",type:"clip",start:29,end:35,url:"image",...extra}];
+    const words=line.split(" ").map((text,i)=>({text,start:30+.3*i,end:30+.3*i+.25}));
+    attachSpokenAccents(video,words,70);
+    return /** @type {any} */ (video[0]).moment;
+  };
+  const amount=plan("About seventeen hundred feet thick at its base.");
+  assert.equal(amount?.data.text,"About 1,700 feet thick");
+  assert.equal(amount?.at,30.1);
+  const label=plan("Idaho Falls was downstream.");
+  assert.equal(label?.template,"kinetic");
+  assert.equal(label?.data.text,"Idaho Falls");
+  for(const extra of [{locked:true},{owner:true},{type:"card"},{end:31},{map:{}},{graphic:{}},{frame:"print"},{visualPlan:true}])
+    assert.equal(plan("Idaho Falls was downstream.",extra),undefined);
+  for(const line of ["May and June passed.", "Over seventeen hundred feet thick.", "No more than seventeen hundred feet thick."])
+    assert.equal(plan(line),undefined);
+});
+
+test("40 minute cue stress test keeps authored graphics and transitions across subjects",()=>{
+  const lines=["Idaho Falls was downstream.","The workers reached Central Station.","About seventeen hundred feet thick at its base."];
+  const video=Array.from({length:480},(_,i)=>({id:String(i),type:"clip",url:"still",start:i*5,end:i*5+5,frames:150,transition:"blur",
+    ...(i%13===0?{graphic:{template:"mechanism"}}:{})}));
+  const words=video.flatMap((v,i)=>lines[i%3].split(" ").map((text,j)=>({text,start:v.start+.4+j*.3,end:v.start+.6+j*.3})));
+  const {placed}=attachSpokenAccents(video,words,2400);
+  assert.ok(placed.length>0 && placed.length<=3);
+  for (const m of placed){
+    const v=video[Number(m.shot)];
+    assert.ok(!v.graphic && m.at>=v.start && m.at+m.seconds<=v.end && m.seconds>=2.2);
+  }
+  assert.ok(video.every(v=>v.frames===150 && v.transition==="blur"));
 });

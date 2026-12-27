@@ -30,3 +30,6 @@ Scope: render/graphics/animation-plan.mjs, render/graphics/sections.mjs and rend
 
 27 Dec 2026 · codex/animation-segment-recovery · Guard rendered graphics against sustained empty intervals, truncation and frozen mechanisms. Recheck after retry. Local ffmpeg regression passed for the previously missed 1 s interior blackout. Full film score pending.
 Scope: render/blank-check.mjs, render/blank-check.test.mjs, render/render-film.mjs (J1 and shot cache), render/graphics/graphics.test.mjs (existing chunk test). Independent of #723 source probe. Check the final assembly separately, including transitions, on real runs.
+
+27 Dec 2026 · codex/animation-headless-voice-plan · Plan compact spoken labels without Playwright on the canonical planner. Local Teton 752 historical timeline replay fitted two grounded labels. Ten tests including synthetic 40-minute timing. No new full film or new grade.
+Scope: render/said-drawings.mjs, render/said-drawings.test.mjs, render/render-film.mjs (CLI plan-only and after picture repair). Verify the final parts and the assembled film on the next production run.
