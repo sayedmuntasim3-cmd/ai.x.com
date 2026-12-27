@@ -245,3 +245,19 @@ test("same-scene lead and erosion answer share one canvas without moving the nex
     play({},{transition:"blur"}),play({},{owner:true}),play({},{},"The reservoir was full.")])
     assert.deepEqual(v.map(s=>s.id),["a","b","c","d","e"]);
 });
+
+test("a rhetorical twist never tears down a bridge and windows do not animate wind",()=>{
+  const route=(line,topic)=>mechanismPresetFor(line,{topic});
+  const phrase="Now here is the twist. This tower was";
+  for(const topic of ["tower","bridge","",undefined]) assert.equal(route(phrase,topic),null);
+  for(const line of ["The windows looked out over the sea.","A winding road led to the tower.","The tower had a twist in its plan.","They moved the crane sideways.","The tower never swayed."])
+    assert.equal(route(line,"tower"),null,line);
+  assert.equal(route("The tower began to sway in the wind.","tower"),"tower-wind-sway");
+  assert.equal(route("Now here is the twist. The deck twisted in the wind and tore apart.","Tacoma Narrows bridge"),"torsional-flutter");
+  assert.equal(route("The deck did not twist in the wind.","bridge"),null);
+  assert.equal(route("The deck twisted in the wind but remained intact.","bridge"),null);
+  assert.equal(route("Engineers prevented torsional flutter.","bridge"),null);
+  assert.equal(route("How do you build without letting the wind take control?","tower"),"tower-wind-sway");
+  assert.equal(route("The gate twisted in the wind.","bridge"),null);
+  assert.equal(route("The torsional flutter of the bridge deck.","bridge"),"torsional-flutter");
+});

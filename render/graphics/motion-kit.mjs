@@ -1186,7 +1186,7 @@ const PRESET_FAMILY = /** @type {Record<string, RegExp>} */ ({
   "gusset-plate": /\b(bridge|truss|span|girder|i-35w)\b/i,
   "truss-load-path": /\b(bridge|truss|span|girder|i-35w)\b/i,
   "deck-stiffness": /\b(bridge|suspension|span|girder|tacoma)\b/i,
-  "torsional-flutter": /\b(bridge|suspension|span|girder|tacoma|tower)\b/i,
+  "torsional-flutter": /\b(bridge|suspension|span|girder|tacoma)\b/i,
 });
 
 /** @param {string} text @param {{ topic?: string }} o @returns {keyof typeof MECH_PRESETS | null} */
@@ -1209,7 +1209,7 @@ function rawMechanismPresetFor(text, o = {}) {
     if (/\b(facade|façade|curtain wall|cladding|outer skin|glass panels?)\b/i.test(t)) return "facade-panels";
     if (/\b(elevators?|sky lobby|sky lobbies)\b/i.test(t)) return "elevator-zones";
     if (/\b(tapers?|tapering|three[- ]legged|three wings|y[- ]shaped|three-petal\w*)\b/i.test(t)) return "tapered-tower";
-    if (/\b(wind\w*|sway\w*|vortex\w*|vortices|sideways)\b/i.test(t)) return "tower-wind-sway";
+    if (!deniesMechanism(t.replace(/\bwithout letting\b/gi, "")) && /\b(winds?|windy|windloads?|sway(?:s|ed|ing)?|vortex(?:es)?|vortices)\b/i.test(t)) return "tower-wind-sway";
   }
   const dam = damLine(t, o);
   if (dam) return dam;
@@ -1220,7 +1220,14 @@ function rawMechanismPresetFor(text, o = {}) {
   if (/\b(hoop|bulg\w*|tank wall)\b/i.test(t)) return "hoop-stress";
   if (/\b(eyebar|chain link)\b/i.test(t)) return /\bcrack/i.test(t) ? "eyebar-crack" : "eyebar-pin";
   if (/\b(gusset)\b/i.test(t)) return "gusset-plate";
-  if (/\b(flutter|twist\w*|torsion\w*|oscillat\w*)\b/i.test(t)) return "torsional-flutter";
+  // This drawing ends with a torn deck. A narrative twist, vibration or a
+  // twisting gate alone cannot justify showing a bridge failure.
+  if (!denied && !/\b(might|could|may|would|prevent\w*|risk|possible|if)\b|n['’]t\b|\?/i.test(t)) {
+    if (/\btorsional[- ]flutter\b/i.test(t)) return "torsional-flutter";
+    const deckTwist = /\b(deck|span|bridge) (?:itself )?(?:began to |started to |was |is )?twist(?:ed|ing|s)?\b/i;
+    if (t.split(/[.!?;]/).some(line => deckTwist.test(line) && /\bwinds?\b/i.test(line)
+      && /\b(tore|tears?|torn|ripped|collapse[ds]?|failed|broke)\b/i.test(line))) return "torsional-flutter";
+  }
   if (/\b(plate girder|stiff\w*|deep truss)\b/i.test(t)) return "deck-stiffness";
   if (/\b(truss|load path)\b/i.test(t)) return "truss-load-path";
   if (/\b(hanger|rod from the ceiling|one long rod|two rod sets)\b/i.test(t)) return /\b(two|own rod|separate|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
