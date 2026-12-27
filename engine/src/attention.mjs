@@ -9,12 +9,13 @@
  *   - an open-loop question (an open loop is scheduled in the window).
  *
  * Rules from the craft ledger (checked separately, reported as a list of failures):
- *   - first 30 s: a picture change every 2-3 s, the disaster named by 10 s, a concrete number by 20 s;
+ *   - first 30 s: the recipe limits picture-change gaps; an evidenced story beat by 10 s, not a generic shot;
  *   - no 15 s window without a change;
  *   - a re-hook every 2-3 minutes.
  */
 
 import { filmRecipe, hookShotCeiling } from "./film-recipe.mjs";
+import { openingStorySignal } from "./opening-hook.mjs";
 
 export const DEFAULT_WINDOW = 5;
 export const HARD_GAP_SECONDS = 15;
@@ -44,6 +45,11 @@ function inWindow(t, w) { return t >= w.start && t < w.end; }
 
 /** @param {any} text */
 function hasDigit(text) { return /\d/.test(String(text ?? "")); }
+/** Transcribed numbers are often written out, e.g. "forty years". A bare "one" in
+ * "one day" is still a number, but the gate makes no claim about its relevance. @param {unknown} text */
+function hasSpokenNumber(text) {
+  return hasDigit(text) || /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b/i.test(String(text ?? ""));
+}
 
 /**
  * Compute the attention curve.
@@ -53,7 +59,7 @@ function hasDigit(text) { return /\d/.test(String(text ?? "")); }
  *   shots?: { start: number, end?: number, move?: any }[],
  *   words?: { text: string, start: number }[],
  *   sfx?: { start: number }[],
- *   openLoops?: { time: number }[] | number[],
+ *   openLoops?: { time: number, paid?: boolean, paidAt?: number | null }[] | number[],
  * }} [o]
  * @returns {{ windows: { start: number, end: number, score: number, signals: { visualChange: boolean, newFact: boolean, movement: boolean, sound: boolean, openLoop: boolean } }[], totalScore: number, avgScore: number }}
  */
@@ -64,7 +70,13 @@ export function attentionWindows(o = {}) {
   const words = Array.isArray(o.words) ? o.words : [];
   const sfx = Array.isArray(o.sfx) ? o.sfx : [];
   const loops = Array.isArray(o.openLoops) ? o.openLoops : [];
-  const loopTimes = loops.map((l) => (typeof l === "number" ? l : Number(l?.time))).filter(Number.isFinite);
+  const loopTimes = loops.flatMap((l) => {
+    // The ledger can distinguish an unpaid question from a planned / paid one.
+    if (typeof l === "number") return Number.isFinite(l) ? [l] : [];
+    if (l?.paid === false || typeof l?.time !== "number" || !Number.isFinite(l.time)) return [];
+    if (l.paid === true && (typeof l.paidAt !== "number" || !Number.isFinite(l.paidAt) || l.paidAt <= l.time || l.paidAt > duration)) return [];
+    return [l.time];
+  }).filter((t) => t >= 0 && t < duration);
 
   const ws = windows(duration, windowSize);
   const out = ws.map((w) => {
@@ -74,7 +86,7 @@ export function attentionWindows(o = {}) {
     const openLoop = loopTimes.some((t) => inWindow(t, w));
     // new fact/number: a word in the window contains a digit, or a new word not seen in previous windows
     const windowWords = words.filter((wd) => inWindow(Number(wd?.start), w));
-    const newFact = windowWords.some((wd) => hasDigit(wd?.text));
+    const newFact = windowWords.some((wd) => hasSpokenNumber(wd?.text));
     const signals = { visualChange, newFact, movement, sound, openLoop };
     const score = Object.values(signals).filter(Boolean).length;
     return { start: w.start, end: w.end, score, signals };
@@ -91,8 +103,8 @@ export function attentionWindows(o = {}) {
  *   shots?: { start: number, end?: number, move?: any }[],
  *   words?: { text: string, start: number }[],
  *   sfx?: { start: number }[],
- *   openLoops?: { time: number }[] | number[],
- *   disasterBySeconds?: number,   // when the disaster is named (default 10)
+ *   openLoops?: { time: number, paid?: boolean, paidAt?: number | null }[] | number[],
+ *   disasterBySeconds?: number,   // legacy option name: when the topic-specific story beat is evidenced (default 10)
  *   numberBySeconds?: number,     // when a concrete number appears (default: the recipe's, film-recipe.mjs)
  *   recipe?: ReturnType<typeof filmRecipe>,
  * }} [o]
@@ -104,7 +116,13 @@ export function attentionRules(o = {}) {
   const words = Array.isArray(o.words) ? o.words : [];
   const sfx = Array.isArray(o.sfx) ? o.sfx : [];
   const loops = Array.isArray(o.openLoops) ? o.openLoops : [];
-  const loopTimes = loops.map((l) => (typeof l === "number" ? l : Number(l?.time))).filter(Number.isFinite);
+  const loopTimes = loops.flatMap((l) => {
+    // The ledger can distinguish an unpaid question from a planned / paid one.
+    if (typeof l === "number") return Number.isFinite(l) ? [l] : [];
+    if (l?.paid === false || typeof l?.time !== "number" || !Number.isFinite(l.time)) return [];
+    if (l.paid === true && (typeof l.paidAt !== "number" || !Number.isFinite(l.paidAt) || l.paidAt <= l.time || l.paidAt > duration)) return [];
+    return [l.time];
+  }).filter((t) => t >= 0 && t < duration);
   const disasterBy = Number.isFinite(o?.disasterBySeconds) ? Number(o.disasterBySeconds) : 10;
   const recipe = o.recipe ?? filmRecipe();
   // W16: the number and the hook cadence come from the one recipe (film-recipe.mjs), not from numbers kept here.
@@ -123,16 +141,20 @@ export function attentionRules(o = {}) {
     if (t - last > maxGap) maxGap = t - last;
     last = t;
   }
+  // The tail after the last planned cut is a gap too (including a 30s single hold).
+  maxGap = Math.max(maxGap, Math.min(30, duration) - last);
   if (first30Shots.length === 0 || maxGap > hookGap) {
     failures.push(`first 30s: picture change gap ${maxGap.toFixed(1)}s exceeds ${hookGap}s`);
   }
 
-  // disaster named by 10s: a shot or word before 10s? We check that some word before disasterBy contains a known disaster token? Instead, check that there is activity (a shot) before 10s.
-  const hasEarlyShot = shots.some((sh) => Number(sh?.start) <= disasterBy);
-  if (!hasEarlyShot) failures.push(`disaster not shown by ${disasterBy}s`);
+  // A shot alone is not a story beat. Use the actual timed transcript, not a niche label;
+  // if the words give no evidence, the plan has not established the opening hook.
+  const early = words.filter((w) => Number.isFinite(w.start) && w.start >= 0 && w.start < disasterBy)
+    .sort((a, b) => a.start - b.start).map((w) => String(w.text ?? "")).join(" ");
+  if (!openingStorySignal(early)) failures.push(`no concrete story beat evidenced in the first ${disasterBy}s`);
 
   // concrete number by 20s
-  const earlyNumber = words.some((wd) => Number(wd?.start) <= numberBy && /\d/.test(String(wd?.text)));
+  const earlyNumber = words.some((wd) => Number(wd?.start) <= numberBy && hasSpokenNumber(wd?.text));
   // also accept shots with numbers in their text
   if (!earlyNumber) failures.push(`no concrete number by ${numberBy}s`);
 
@@ -149,14 +171,14 @@ export function attentionRules(o = {}) {
     }
   }
 
-  // re-hook every 2-3 minutes: open loop or shot change burst every 120-180s
-  if (duration >= 120) {
-    const hookWindow = 180;
-    for (let s = 0; s + hookWindow <= duration; s += hookWindow) {
-      const end = s + hookWindow;
-      const hasHook = loopTimes.some((t) => t >= s && t < end) || shots.some((sh) => Number(sh?.start) >= s + hookWindow - 30 && Number(sh?.start) < end);
-      if (!hasHook) {
-        failures.push(`no re-hook between ${s}s and ${end}s`);
+  // A routine cut is not a new question. Measure rolling gaps between eligible
+  // ledger openings (including the beginning/end). Keep the existing 180 s ceiling.
+  if (duration >= 180) {
+    const times = [...new Set(loopTimes)].sort((a, b) => a - b);
+    const edges = [0, ...times, duration];
+    for (let i = 1; i < edges.length; i++) {
+      if (edges[i] - edges[i - 1] > 180 || !times.length) {
+        failures.push(`no re-hook evidenced between ${edges[i - 1]}s and ${edges[i]}s (plan ledger; a cut is not a re-hook)`);
         break;
       }
     }
