@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+27 Dec 2026 · Film 27 · Integrate #751 Hyatt pack with the current film workflow. 4,225 words, opening question at 11 s, 37 sourced cues. Compare the changed fourth-floor load with the original design arrangement, not with breaking strength. Picture notes travel with the script. Repositioned labels in five mechanisms, shortened two gauge labels, corrected the nut pull-through arrow, and kept three visible milestones per timeline after the layout test flagged ten drawings. Full film and viewer grade still pending.
+
 27 Dec 2026 · codex/animation-ground-failure-scenes · Require narrated structural action for buckling, spillway headcut and foundation uplift. Reproduced Jeddah column false positive. Six unsupported preset choices removed across 946 archived word windows, none added. 24 local routing and explainer tests passed. No new film or score.
 
 27 Dec 2026 · codex/animation-master-picture-copy · Verify the joined animation survives the initial audio mux and each gain pass before replacing the long-form master. Real archived MP4 probe accepted six Teton and Deepwater files and refused three audio-only Jeddah files. Three local clock tests passed. Shorts wiring remains separate in #683. No new film or grade.
