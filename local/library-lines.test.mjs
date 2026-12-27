@@ -8,7 +8,7 @@ import test from "node:test";
 import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
 import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
-import { SEEN_QUESTION, THINGS, filmThings, filmYear, isLossLine, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
+import { SEEN_QUESTION, THINGS, filmThings, isLossLine, settingYear, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
 import { datedRecord, libraryNearFilm, pickForLines, withoutRecords } from "./library-lines.mjs";
 
 const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
@@ -198,9 +198,9 @@ test("setting: an earthen dam film refuses a concrete dam; a floating rig film r
 });
 
 test("era: a film set before 1950 refuses modern machines and keeps its dated or named real photos", async () => {
-  assert.equal(filmYear("Johnstown Flood 1889"), 1889);
-  assert.equal(filmYear("Teton Dam failure", ["In 1976 it failed.", "By 1977 a report came."]), 1977);
-  assert.equal(filmYear("Deepwater Horizon"), Infinity);
+  assert.equal(settingYear("Johnstown Flood 1889"), 1889);
+  assert.equal(settingYear("Teton Dam failure", ["In 1976 it failed.", "By 1977 a report came."]), 1977);
+  assert.equal(settingYear("Deepwater Horizon"), Infinity);
   assert.ok(modernInOldFilm("A diesel train with its headlights on in the fog.", "Johnstown Flood 1889"));
   assert.ok(!modernInOldFilm("A diesel train with its headlights on in the fog.", "Deepwater Horizon 2010"));
   assert.ok(!modernInOldFilm("Water pours over a stone dam.", "Johnstown Flood 1889"));
