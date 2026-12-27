@@ -20,7 +20,7 @@ on:
         description: "The Worker's ticket for this one voice (set by the Worker)"
         required: true
       narrator:
-        description: "The page offers zupona-documentary, zupona-miles, zupona-clara, zupona-narrator-jisan and zupona-narrator-rim (engine/src/voice-library.mjs). Older ids still render here by hand: zupona-phonon-easton, zupona-narrator-f1..f4, 1..4, zupona-qwen-jisan"
+        description: "The page offers zupona-documentary, zupona-miles, zupona-clara, zupona-narrator-jisan, zupona-narrator-rim and zupona-phonon-zoey (engine/src/voice-library.mjs). Older ids still render here by hand: zupona-phonon-easton, zupona-narrator-f1..f4, 1..4, zupona-qwen-jisan"
         required: true
         default: "zupona-documentary"
       style:
@@ -54,7 +54,7 @@ jobs:
           echo "::add-mask::$TTS_TICKET"
           [[ "$TTS_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::Bad voice ID."; exit 1; }
           [[ "$SITE" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Bad site."; exit 1; }
-          [[ "$NARRATOR" =~ ^(zupona-narrator-(f?[1-4]|jisan|rim)|zupona-qwen-jisan|zupona-phonon-easton|zupona-(documentary|miles|clara))$ ]] || { echo "::error::Bad narrator."; exit 1; }
+          [[ "$NARRATOR" =~ ^(zupona-narrator-(f?[1-4]|jisan|rim)|zupona-qwen-jisan|zupona-phonon-(easton|zoey)|zupona-(documentary|miles|clara))$ ]] || { echo "::error::Bad narrator."; exit 1; }
           if [[ "$NARRATOR" =~ ^zupona-narrator-(jisan|rim)$ ]]; then
             [[ -z "$DELIVERY_STYLE" || "$DELIVERY_STYLE" =~ ^(conversation|explain|news|story|promotion)$ ]] || { echo "::error::Bad delivery style."; exit 1; }
           else
@@ -114,14 +114,14 @@ jobs:
           if [[ -n "$DELIVERY_STYLE" ]]; then style_args=(--style "$DELIVERY_STYLE"); fi
           node render/daily-voice.mjs --run run --script run/script.json --out narration.mp3 --narrator "$NARRATOR" "${style_args[@]}" --python ~/.venv-narrator/bin/python 2>&1 | tee step.log
           test "${PIPESTATUS[0]}" = 0
-      - name: Keep Emon model files
-        if: env.NARRATOR == 'zupona-phonon-easton'
+      - name: Keep the Phonon model files (Emon, Zoey)
+        if: startsWith(env.NARRATOR, 'zupona-phonon-')
         uses: actions/cache@v4
         with:
           path: ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203
           key: phonon-31m-en-q8-a924866d-6eb68203-ptts-0.10.1
-      - name: Narrate Emon (licensed Phonon Easton)
-        if: env.NARRATOR == 'zupona-phonon-easton'
+      - name: Narrate a licensed Phonon voice (Emon = Easton, Zoey)
+        if: startsWith(env.NARRATOR, 'zupona-phonon-')
         run: |
           set -o pipefail
           python3 -m venv ~/.venv-phonon
@@ -129,7 +129,7 @@ jobs:
           ~/.venv-phonon/bin/python render/phonon-text.py --narrator "$NARRATOR" --in text.txt --out narration.wav --models ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203 2>&1 | tee step.log
       - name: Master to -16 LUFS and send the MP3
         run: |
-          if [[ "$NARRATOR" == zupona-phonon-easton ]]; then
+          if [[ "$NARRATOR" == zupona-phonon-* ]]; then
             ffmpeg_bin=$(~/.venv-phonon/bin/python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
             "$ffmpeg_bin" -hide_banner -loglevel error -y -i narration.wav -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k voice.mp3
             seconds=$(python3 -c 'import wave; f=wave.open("narration.wav"); print(f.getnframes()/f.getframerate())')
