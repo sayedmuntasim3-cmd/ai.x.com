@@ -60,6 +60,7 @@ test("before publishing: the master is measured with ffprobe and compared with t
   assert.equal(await main(["--report", report, "--file", mp4], { print: () => {} }), 0);
   const written = JSON.parse(readFileSync(join(dir, `${ID}.master-gate.json`), "utf8"));
   assert.equal(written.verdict, "pass");
+  assert.deepEqual(written.blockedBy, []);
   assert.equal(written.status, "released", "a film that passed says so in its own record");
   assert.ok(Math.abs(written.measuredSeconds - 2) < 0.2, "the gate records what it measured");
 
@@ -109,6 +110,10 @@ test("box 10: a measured sound-sync miss beside the report holds the film, in bo
   assert.equal(await main(["--report", report, "--file", mp4], { print: (l) => out.push(l) }), 1);
   assert.match(out.join("\n"), /The sound is held: sync: 1 graphic number\(s\) off by more than 0.3 s/);
   assert.match(out.join("\n"), /সাউন্ড আটকে আছে/);
+  const draft = JSON.parse(readFileSync(join(dir, `${ID}.master-gate.json`), "utf8"));
+  assert.equal(draft.verdict, "pass");
+  assert.equal(draft.status, "draft");
+  assert.deepEqual(draft.blockedBy, ["sound"]);
   writeFileSync(join(dir, `${ID}.sound-score.json`), JSON.stringify({ score: 9.4, gate: { ok: true, problems: [] } }));
   assert.equal(await main(["--report", report, "--file", mp4], { print: () => {} }), 0);
 });

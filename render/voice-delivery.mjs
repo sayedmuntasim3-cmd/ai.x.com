@@ -62,9 +62,16 @@ export function gatherDelivery(o) {
   const skipped = readJson(`${judgeBase}.skipped.json`);
   const judge = has(`${judgeBase}.json`) ? "ran" : has(`${judgeBase}.sheet.json`) ? "sheet" : skipped?.why ? String(skipped.why).slice(0, 200) : null;
   const crew = readJson(join(o.out, "research-crew.json"));
-  // The master gate's verdict (render/release-gate.mjs writes it beside the film): a blocked film says so first.
-  const masterGate = readJson(join(o.out, "film.master-gate.json"));
-  const gateWhy = masterGate ? (masterGate.findings ?? []).filter((/** @type {any} */ x) => x.severity === "block").map((/** @type {any} */ x) => String(x.message?.en ?? x.code ?? "")).filter(Boolean)[0] ?? "" : "";
+  // "verdict" only describes the technical master. Final "status" also
+  // includes the critic, motion, word match, hold, retention and sound.
+  const gatePath = join(o.out, "film.master-gate.json");
+  const master = readJson(gatePath);
+  const needsGate = existsSync(gatePath) || (has(join(o.out, "film.mp4")) && has(join(o.out, "film.report.json")));
+  const reasons = Array.isArray(master?.blockedBy) ? master.blockedBy : [];
+  const failed = Array.isArray(master?.findings) ? master.findings.find((/** @type {any} */ f) => f?.severity === "block") : null;
+  const passed = ["pass", "release"].includes(master?.verdict) && !failed && !reasons.length &&
+    (master.status === "released" || master.status === undefined);
+  const why = failed?.message?.en || failed?.code || reasons.join(", ") || (master?.status === "draft" ? "release.draft" : "master-gate.json");
   const picturesPlan = readJson(join(o.run, "pictures-plan.json"));
   const facts = {
     film: true,
@@ -79,7 +86,7 @@ export function gatherDelivery(o) {
     // The crew's exact queries went into the shot plan, or a shot script matched the film's world: a line that says so exists.
     shotMatch: Boolean(crew && (Number(crew.shotsWithExactQueries) > 0 || picturesPlan?.shotScript)),
     judge,
-    gate: masterGate ? { verdict: String(masterGate.verdict ?? ""), why: gateWhy.split("\n")[0] } : null,
+    gate: needsGate ? { verdict: passed ? "pass" : "block", why: passed ? "" : String(why).split("\n")[0] } : null,
   };
   return { files, facts, shorts };
 }

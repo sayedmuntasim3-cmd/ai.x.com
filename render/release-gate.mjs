@@ -145,14 +145,21 @@ export async function main(argv, deps = {}) {
     const wordMatch = timeline?.wordMatch ?? null;
     const wordsBlocked = Boolean(wordMatch && wordMatch.ok === false);
     if (wordMatch) print(`${wordMatch.matched} of ${wordMatch.shots} shots show a word they speak (${wordMatch.share}%, floor ${wordMatch.floor}%): ${wordMatch.ok ? "pass" : "BLOCK"}\n${wordMatch.matched}/${wordMatch.shots} শট নিজের কথার সাথে মেলে (${wordMatch.share}%, ন্যূনতম ${wordMatch.floor}%)।`);
-    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, tracks, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, words: wordMatch ? { ok: wordMatch.ok, share: wordMatch.share, matched: wordMatch.matched, shots: wordMatch.shots, floor: wordMatch.floor, lowerThirds: wordMatch.lowerThirds, maps: wordMatch.maps } : null, measuredSeconds, status: g.verdict !== "block" && critic?.verdict !== "block" && !holdBlocked && !retentionBlocked && !soundBlocked && !motionBlocked && !wordsBlocked ? "released" : "draft", at: new Date().toISOString() }, null, 1));
+    // A clean audio/video master can still fail the editorial checks. Keep
+    // one decision for the run exit code, the studio and the package.
+    const blockedBy = Object.entries({
+      master: g.verdict === "block", critic: critic?.verdict === "block",
+      hold: holdBlocked, retention: retentionBlocked, sound: soundBlocked,
+      motion: motionBlocked, words: wordsBlocked,
+    }).filter(([, failed]) => failed).map(([name]) => name);
+    const blocked = blockedBy.length > 0;
+    writeFileSync(values.report.replace(/\.report\.json$/, "") + ".master-gate.json", JSON.stringify({ ...g, tracks, critic: critic ? { verdict: critic.verdict, measures: critic.measures, ...(critic.craft ? { craft: critic.craft } : {}) } : null, hold: hold ? { ok: hold.ok, first30: hold.first30, midpoint: hold.midpoint, target: hold.target ?? null } : null, motion: motion ? { ok: motion.ok, longestShotSeconds: motion.longestShotSeconds, longestStillSeconds: motion.longestStillSeconds, stillsWithMotionShare: motion.stillsWithMotionShare, patternBreaksPerMinute: motion.patternBreaksPerMinute, maxPatternGapSeconds: motion.maxPatternGapSeconds, coldOpen: motion.coldOpen, misses: motion.misses } : null, words: wordMatch ? { ok: wordMatch.ok, share: wordMatch.share, matched: wordMatch.matched, shots: wordMatch.shots, floor: wordMatch.floor, lowerThirds: wordMatch.lowerThirds, maps: wordMatch.maps } : null, measuredSeconds, blockedBy, status: blocked ? "draft" : "released", at: new Date().toISOString() }, null, 1));
     if (hold) print(both({ code: holdBlocked ? "hold.below" : "hold.pass", params: { first30: hold.first30, first30Target: hold.target?.first30 ?? 70, midpoint: hold.midpoint, midpointTarget: hold.target?.midpoint ?? 50 } }));
     for (const f of g.findings) print(`${f.severity.toUpperCase()}: ${both(f.message)}`);
     for (const f of critic?.findings ?? []) print(`${f.severity.toUpperCase()} ${f.code}: ${f.en}\n${f.bn}`);
     if (critic) print(`Critic: ${String(critic.verdict).toUpperCase()}\nক্রিটিক: ${critic.verdict === "pass" ? "পাস" : "ব্লক"}`);
     // The Craft Ledger's number for this film (0-100 against its genre's calibrated targets): reported, never a block.
     if (critic?.craft) print(both({ code: "craft.index", params: { index: critic.craft.index, filmId: critic.craft.filmId ?? report?.filmId ?? values.id ?? "this film", genre: critic.craft.genre } }));
-    const blocked = g.verdict === "block" || critic?.verdict === "block" || holdBlocked || retentionBlocked || soundBlocked || motionBlocked || wordsBlocked;
     print(both({ code: `gate.${blocked ? "block" : "pass"}`, params: { gate: "master" } }));
     // The film's own status, said plainly: a film that failed a check is a DRAFT for inspection, never a release.
     print(both({ code: blocked ? "release.draft" : "release.released" }));

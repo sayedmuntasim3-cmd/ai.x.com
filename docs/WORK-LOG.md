@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+27 Dec 2026 · codex/final-delivery-verdict · Deepwater 722 replay: the technical master passed but status was draft. Delivery wrongly showed a gate pass. Use the combined verdict and record failed checks (critic, motion, words on this film). No change to release thresholds, media or private access. Test a complete extras folder, invalid gate, sound-only block and legacy records.
+
 27 Dec 2026 · Subtitle delivery · codex/voice-subtitle-delivery · Reflow downloadable SRT and VTT using timed words and SUB rules. Protect legitimate separate words beside compounds. Deepwater 722 replay, all 4,420 timed words preserved, weak endings 195 → 0, cues over 20 characters/s 7 → 0, no overlaps. 70 focused tests passed. No new full render or picture changes.
 
 27 Dec 2026 · Delivery QA · codex/verify-delivery-tracks · Check both MP4 streams and packet counts before release. Deepwater 722 (1779.7 s) unchanged, still draft for other checks. A copy with 30.099 s picture under full audio passed the old master check and is now blocked, as is a 15 MB partial transfer. Draft delivery now includes bilingual master findings before critic reasons. Three local test files passed. Packet counts do not certify visual content or audibility.
