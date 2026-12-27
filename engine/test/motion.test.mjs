@@ -40,6 +40,10 @@ test("each genre has its own motion language: nature pans a wide place calmly, a
   assert.equal(profileFor({ topic: "Stop Wasting Your Teenage Years: 7 Hard Truths Every Teen Needs to Hear" }).id, "motivation");
   assert.equal(profileFor({ topic: "Wake Island: The Last Stand That Stunned Japan" , text: "The Marines dug in. Japanese bombers came at noon; the pilots of four Wildcats climbed to meet them." }).id, "war");
   assert.equal(profileFor({ text: "Why do cells divide? Step by step, the DNA is copied, and the cell splits in two. Scientists explained it in 1882." }).id, "science");
+  const dam = profileFor({ topic: "St. Francis Dam failure 1928", text: "The river ran down the canyon to the capital. A map of the river. The desert, the mountains, the city, the river. The dam collapsed; its concrete lay in the river." });
+  assert.equal(dam.id, "engineering", "rivers and maps do not make a dam film a travel film");
+  assert.ok(dam.allow.flash && dam.level === "balanced", "its whips and flashes stay");
+  assert.equal(profileFor({ text: "The country has three rivers, two mountains and one border. The capital is an island city." }).id, "geography");
   assert.equal(profileFor({ text: "It was a quiet morning." }).id, "documentary", "too few cues: the general documentary");
 });
 
