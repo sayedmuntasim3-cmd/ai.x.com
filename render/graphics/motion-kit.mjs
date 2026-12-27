@@ -638,11 +638,13 @@ export const MECH_PRESETS = {
   },
   "hanger-rod-double": {
     title: "As built",
-    steps: ["Upper hanger", "Lower hanger", "Both deck loads", "Upper joint: ~2×"],
+    steps: ["Upper hanger", "Lower hanger", "Upper joint: ~2×", "Nut pulls through"],
     parts: [
       ...PARTS.beam({ x: 24, y: 14, len: 112, w: 1.4 }),
       ...PARTS.rod({ x1: 74, y1: 14, x2: 74, y2: 40, w: 1 }),
       ...PARTS.deck({ x: 52, y: 32, width: 56, label: { text: "4th floor", x: 111, y: 35 } }),
+      // Highlight the failing beam seat above the nut. The hanger itself stays intact.
+      ...PARTS.rod({ x1: 70, y1: 34.6, x2: 78, y2: 34.6, w: 1.4, step: 0, failAt: 3 }),
       ...PARTS.nut({ cx: 74, cy: 37, r: 2.6 }),
       ...PARTS.rod({ x1: 86, y1: 26, x2: 86, y2: 66, w: 1, step: 1 }),
       ...PARTS.nut({ cx: 86, cy: 29.7, r: 2.6, step: 1 }),
@@ -650,7 +652,7 @@ export const MECH_PRESETS = {
       ...PARTS.nut({ cx: 86, cy: 63, r: 2.6, step: 1 }),
       ...PARTS.loadArrow({ x: 62, y: 22, n: 1, step: 2 }),
       ...PARTS.loadArrow({ x: 98, y: 48, n: 1, step: 2 }),
-      ...PARTS.loadArrow({ x: 86, y: 18, n: 1, step: 3 }),
+      ...PARTS.loadArrow({ x: 86, y: 18, n: 1, step: 2 }),
     ],
     flows: [],
   },
@@ -1234,11 +1236,13 @@ function rawMechanismPresetFor(text, o = {}) {
   if (/\b(plate girder|stiff\w*|deep truss)\b/i.test(t)) return "deck-stiffness";
   if (/\b(truss|load path)\b/i.test(t)) return "truss-load-path";
   const walkwayTopic = /\b(hyatt|walkways?|skywalks?)\b/i.test(o.topic ?? "");
-  if (!denied && (walkwayTopic || !o.topic)) {
-    if (/\b(two (?:hanger )?rod sets|two hanger rods|split (?:hanger )?rods?)\b/i.test(t)
-        || (walkwayTopic && /\btwo rods\b/i.test(t))) return "hanger-rod-double";
-    if (/\b(hangers?|rod from the ceiling|one long rod)\b/i.test(t) || (walkwayTopic && /\bone rod\b/i.test(t))) {
-      return /\b(own rod|separate (?:hanger )?rods?|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
+  // scriptPreset joins many beats. A denial in a different sentence cannot cancel a named rod change.
+  if (walkwayTopic || !o.topic) {
+    const affirmed = t.split(/[.!?;]/).filter(line => !deniesMechanism(line)).join(" ");
+    if (/\b(two (?:hanger )?rod sets|two hanger rods|split (?:hanger )?rods?)\b/i.test(affirmed)
+        || (walkwayTopic && /\btwo rods\b/i.test(affirmed))) return "hanger-rod-double";
+    if (/\b(hangers?|rod from the ceiling|one long rod)\b/i.test(affirmed) || (walkwayTopic && /\bone rod\b/i.test(affirmed))) {
+      return /\b(own rod|separate (?:hanger )?rods?|doubled)\b/i.test(affirmed) ? "hanger-rod-double" : "hanger-rod-single";
     }
   }
   if (/\b(nut|washer)\b/i.test(t)) return "rod-nut-pull";

@@ -211,6 +211,8 @@ test("Hyatt load path changes at the upper beam, not the roof", () => {
   assert.equal(mechanismPresetFor("One rod, both floors", { topic }), "hanger-rod-single");
   assert.equal(mechanismPresetFor("Two rods, one offset", { topic }), "hanger-rod-double");
   assert.equal(mechanismPresetFor("Two rods, one offset", { topic: "reactor" }), null);
+  assert.equal(mechanismPresetFor("No fire. The design used two rod sets.", { topic }), "hanger-rod-double");
+  assert.notEqual(mechanismPresetFor("There were never two rod sets.", { topic }), "hanger-rod-double");
   const rods = (/** @type {string} */ id) => (MECH_PRESETS[id].parts ?? [])
     .filter(p => p.kind === "line" && p.x1 === p.x2)
     .map(p => [p.y1, p.y2]);
