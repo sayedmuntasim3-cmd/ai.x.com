@@ -35,7 +35,7 @@ import { ensureStillMoves, movedStill } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
-import { saidMoments } from "./said-drawings.mjs";
+import { attachSpokenAccents, saidMoments } from "./said-drawings.mjs";
 import { putOnPictures, subjectOf } from "./on-picture-plan.mjs";
 import { drawNumbers, varyNumberPairs } from "./number-drawings.mjs";
 import { archiveGrade, gradeAsArchive } from "../engine/src/picture-craft.mjs";
@@ -577,7 +577,7 @@ export function retryAfterSeconds(v, now = Date.now()) {
  * @typedef {import("../engine/src/timeline.mjs").Timeline} Timeline
  * oneTrack: the voice system's path: one recording is the whole narration, laid from 0:00, never sped up,
  *   slowed, cut or re-ordered (the timeline was built on its own word times); per-scene voice is ignored.
- * @typedef {{ timeline: Timeline, workDir: string, outFile: string, oneTrack?: { file: string }, voice?: Record<string, string>, music?: Record<string, string>, sfx?: Record<string, string>, fetchClip?: (url: string) => Promise<string>, fontFile?: string, concurrency?: number, ffmpeg?: string, ffprobe?: string, log?: (line: string) => void, part?: { index: number, count: number }, joinParts?: string[], edits?: any[], craft?: any, agentsPlan?: any[], lock?: import("../engine/src/topic-lock.mjs").TopicLock | null, guard?: boolean, canonical?: boolean, planFile?: string, bank?: any[] }} RenderOptions
+ * @typedef {{ timeline: Timeline, workDir: string, outFile: string, oneTrack?: { file: string }, voice?: Record<string, string>, music?: Record<string, string>, sfx?: Record<string, string>, fetchClip?: (url: string) => Promise<string>, fontFile?: string, concurrency?: number, ffmpeg?: string, ffprobe?: string, log?: (line: string) => void, part?: { index: number, count: number }, joinParts?: string[], edits?: any[], craft?: any, agentsPlan?: any[], lock?: import("../engine/src/topic-lock.mjs").TopicLock | null, guard?: boolean, canonical?: boolean, planFile?: string, deferredWords?: import("../engine/src/voice-moments.mjs").Word[], bank?: any[] }} RenderOptions
  *   edits: the Edit Director's plans (edit-C1.json ...), so the critic can say whether what the editor asked for reached the film.
  */
 
@@ -1298,6 +1298,14 @@ export async function renderFilm(o) {
   // The saved plan carries the same still moves and impact shakes the drawing step gives, so the judge and the critic read the film that is drawn (W8).
   nameWornPictures(t.video);
   if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); softenGraphicHits(t.sfx ?? [], t.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
+  // A browserless planner only places text. The canonical parts render it
+  // with Chromium. Wait for picture repair so no label displaces a cutaway.
+  if (willDraw && o.planFile && !o.canonical && o.deferredWords?.length) {
+    const fitted = attachSpokenAccents(t.video, o.deferredWords, t.durationSeconds);
+    const record = /** @type {any} */ (t);
+    record.moments = { brainPlanned:designedMoments(t.video).length-fitted.placed.length, ...fitted, deferred:true };
+    log("Voice overlays on the shared plan: "+fitted.placed.length);
+  }
   const auditPlan = () => {
     if (!decisions) return;
     const audit = animationAudit(t, decisions, v => graphicFor(v, {counterParts}));
@@ -2984,10 +2992,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (own.applied.length) console.log(`own pictures: ${own.applied.length}`);
     if (own.ownMedia?.length) console.log(`own media: ${own.ownMedia.length} shot(s) use the creator's own media (${own.ownMedia.join(", ")})`);
   }
+  /** @type {import("../engine/src/voice-moments.mjs").Word[] | undefined} */
+  let deferredWords;
   // Designed moments for a voice film, found in its words (engine/src/voice-moments.mjs): names, big numbers, dates, places,
   // quotes and a title, laid over the existing pictures. The brain's own designed shots are kept and the plan fills the gaps.
   if (!canonical && oneTrack && typeof args.words === "string" && !process.argv.includes("--no-moments")) {
-    if (!loadPlaywright() || process.argv.includes("--no-graphics")) {
+    if (writeTimeline && !process.argv.includes("--no-graphics") && !loadPlaywright()) {
+      deferredWords = JSON.parse(readFileSync(args.words,"utf8")).words ?? [];
+    } else if (!loadPlaywright() || process.argv.includes("--no-graphics")) {
       timeline.notes.push("moments: no graphics browser on this machine, so the words' own designed moments were not planned.");
     } else {
       const spoken = JSON.parse(readFileSync(args.words, "utf8")).words ?? [];
@@ -3058,7 +3070,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const momentsFile = args.run ? join(args.run, "moments.json") : "";
   let moments = null;
   try { if (momentsFile && existsSync(momentsFile)) moments = JSON.parse(readFileSync(momentsFile, "utf8")); } catch { moments = null; }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) {

@@ -1,3 +1,4 @@
+import {planMoments,attachMoments,PACE} from "../engine/src/voice-moments.mjs";
 // A clock time, a date, a distance in miles, a volume, and a height, a depth or a length in feet, said in words ("nine forty-one", "five thousand feet of water"), drawn: a clock
 // face whose hands turn to the time, and the size to scale beside a thing whose size everyone knows (graphics/motion-kit.mjs clockface, toscale).
 // The numbers in a script are written as words, so nothing that looks for digits ever saw them. Only a whole phrase counts: a range, a
@@ -188,4 +189,56 @@ export function saidMoments(captions) {
     }
   }
   return out;
+}
+
+
+// The planning runner has no browser. Only place accents on the repaired
+// timeline, after the mechanisms, maps, footage and designed cards are final.
+// Keep labels verbatim: a capitalised span can be a town, not a person.
+/** @param {any[]} video @param {import("../engine/src/voice-moments.mjs").Word[]} words @param {number} duration */
+export function attachSpokenAccents(video, words, duration) {
+  const designed = (/** @type {any} */ v) => v.counter || v.kinetic || v.chart || v.map || v.chapterTitle || v.moment || v.graphic;
+  const existing = video.filter(designed).map(v=>({ start:Number(v.start), end:Number(v.end) }));
+  const plan = planMoments({ words, duration, existing, hasTitle:true });
+  const seen = new Set();
+  /** @type {import("../engine/src/voice-moments.mjs").Moment[]} */
+  const allowed = [];
+  let last = -Infinity;
+  for (const m of plan.moments) {
+    const cue = m.at + PACE.lead;
+    const shot = video.find(v=>Number(v.start)<=cue && Number(v.end)>cue);
+    if (!shot || shot.type!=="clip" || designed(shot) || shot.visualPlan || shot.coldOpen || shot.owner || shot.locked ||
+        shot.title || shot.chip || shot.creditTop || shot.illustration || shot.highlight || shot.split?.length ||
+        shot.style==="paper" || shot.frame==="print" || shot.kit || shot.animationPlanned || shot.start<MOMENT_OPEN.untilSeconds) continue;
+    const at = Math.max(m.at, Number(shot.start)+.05);
+    const seconds = Math.min(m.seconds, Number(shot.end)-at-.16);
+    if (seconds<PACE.least || at-last<SAID.apart || at>cue+.06) continue;
+    const phrase = words.filter(w=>w.start>=cue-.015 && w.start<at+seconds);
+    if (!phrase.length || Math.abs(phrase[0].start-cue)>.015) continue;
+    if (phrase.some(w=>/^(estimated|interpolated)$/.test(/** @type {any} */ (w).timing))) continue;
+    const raw = phrase.map(w=>w.text).join(" ");
+    let text = String(m.data.name ?? m.data.text ?? m.data.quote ?? "");
+    if (m.kind==="counter") {
+      // Verify the count and unit together. A neighbouring year, a range,
+      // an approximation or an isolated number must not turn into an exact quantity.
+      const unit = plain(String(m.data.after ?? ""));
+      if (!/^(?:feet|miles|meters|metres|kilometers|tonnes|tons|percent|dollars|people|workers|homes|gallons|pounds)(?: (?:high|long|deep|wide|thick|tall))?$/.test(unit)) continue;
+      const prior = words.filter(w=>w.start<cue-.015).slice(-5).map(w=>w.text).join(" ").split(/[.!?]/).pop() ?? "";
+      if (/n['’]t\b|\b(?:no|not|never|between|from|over|under|almost|nearly|at least|more than|less than|up to|fewer than)\b|\bto\s*$/i.test(prior)) continue;
+      const n = plain(raw).split(" ");
+      const i = n.indexOf(unit.split(" ")[0]);
+      if (i<1 || !n.slice(0,i).every(w=>/^(?:\d+|and|hundred|thousand|million|billion)$/.test(w) || value(w)>0) || n.slice(i,i+unit.split(" ").length).join(" ")!==unit || value(n.slice(0,i).join(" "))!==m.data.value) continue;
+      if (/^(?:per|a|each|to|through|or)$/.test(n[i+unit.split(" ").length]??"")) continue;
+      const about = /\b(?:about|around|roughly|approximately)\s*$/i.test(prior);
+      text = (about?"About ":"")+m.data.value.toLocaleString("en-US")+" "+unit;
+    } else {
+      if (m.kind==="date" && !/\d|\b(?:first|second|third|\w+th)\b/i.test(text)) continue;
+      if (!text || !(plain(raw)+" ").startsWith(plain(text)+" ")) continue;
+    }
+    if (text.split(/\s+/).some(w=>w.length>22) || text.length>38 || text.split(/\s+/).length>Math.min(6,Math.floor(seconds*2)) || seen.has(plain(text))) continue;
+    seen.add(plain(text));
+    last=at;
+    allowed.push({...m,id:"voice-"+m.id,at,seconds,template:"kinetic",data:{text,compact:true}});
+  }
+  return attachMoments(video,allowed);
 }
