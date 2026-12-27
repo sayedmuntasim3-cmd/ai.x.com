@@ -2,7 +2,7 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-27 Dec 2026 · Delivery QA · codex/verify-delivery-tracks · Check both MP4 streams and packet counts before release. Deepwater 722 (1779.7 s) unchanged, still draft for other checks. A copy with 30.099 s picture under full audio passed the old master check and is now blocked, as is a 15 MB partial transfer. 10 local tests passed. Packet counts do not certify visual content or audibility.
+27 Dec 2026 · Delivery QA · codex/verify-delivery-tracks · Check both MP4 streams and packet counts before release. Deepwater 722 (1779.7 s) unchanged, still draft for other checks. A copy with 30.099 s picture under full audio passed the old master check and is now blocked, as is a 15 MB partial transfer. Draft delivery now includes bilingual master findings before critic reasons. Three local test files passed. Packet counts do not certify visual content or audibility.
 
 27 Dec 2026 · Film 27 · Integrate #751 Hyatt pack with the current film workflow. 4,225 words, opening question at 11 s, 37 sourced cues. Compare the changed fourth-floor load with the original design arrangement, not with breaking strength. Picture notes travel with the script. Repositioned labels in five mechanisms, shortened two gauge labels, corrected the nut pull-through arrow, and kept three visible milestones per timeline after the layout test flagged ten drawings. Full film and viewer grade still pending.
 

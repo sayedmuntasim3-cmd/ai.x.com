@@ -3,10 +3,10 @@ import { test } from "node:test";
 import { workerBrain } from "./voice-runner.mjs";
 import { GROQ_TOKENS_PER_MINUTE, promptTokensOf } from "../worker/groq-pacing.mjs";
 import { estimateBrainBudget } from "../engine/src/brain-budget.mjs";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deliver, pictureMemory, send } from "./voice-runner.mjs";
+import { deliver, draftReasons, pictureMemory, send } from "./voice-runner.mjs";
 import { isKnownBad } from "./picture-memory.mjs";
 
 const REQ = { stage: "V4", system: [{ text: "system" }], messages: [{ role: "user", content: [{ text: "pictures for these scenes" }] }], maxTokens: 4000 };
@@ -242,4 +242,20 @@ test("a burned-in logo the master check found is remembered against its file, so
   const done = await pictureMemory({ site: "https://ai.example.com", id: "x", ticket: "t", fetch: f }, { topic: "Teton Dam", save: join(dir, "none.json"), report });
   assert.equal(done.findings, 1);
   assert.ok(isKnownBad(saved, url));
+});
+
+test("a master failure reaches the studio alongside the critic, even when three reasons already exist", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "zupona-draft-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, "film.report.json");
+  const gate = join(dir, "film.master-gate.json");
+  const report = { critic: { findings: ["a", "b", "c"].map(code => ({ severity: "block", code })) } };
+  const message = { en: "Incomplete", bn: "অসম্পূর্ণ" };
+  writeFileSync(gate, JSON.stringify({ status: "draft", findings: [{ code: "master.tracks", severity: "block", message }] }));
+  const { blocks, codes } = draftReasons(path, report);
+  assert.equal(blocks.length, 3);
+  assert.deepEqual(blocks[0], { code: "master.tracks", ...message });
+  assert.deepEqual(codes, ["master.tracks", "a", "b", "c"]);
+  writeFileSync(gate, "{");
+  assert.deepEqual(draftReasons(path, report).codes, ["a", "b", "c"]);
 });
