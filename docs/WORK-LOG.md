@@ -2,6 +2,29 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+27 Dec 2026 · Film 27 · Integrate #751 Hyatt pack with the current film workflow. 4,225 words, opening question at 11 s, 37 sourced cues. Compare the changed fourth-floor load with the original design arrangement, not with breaking strength. Picture notes travel with the script. Full film and viewer grade still pending.
+
+27 Dec 2026 · codex/animation-ground-failure-scenes · Require narrated structural action for buckling, spillway headcut and foundation uplift. Reproduced Jeddah column false positive. Six unsupported preset choices removed across 946 archived word windows, none added. 24 local routing and explainer tests passed. No new film or score.
+
+27 Dec 2026 · codex/animation-master-picture-copy · Verify the joined animation survives the initial audio mux and each gain pass before replacing the long-form master. Real archived MP4 probe accepted six Teton and Deepwater files and refused three audio-only Jeddah files. Three local clock tests passed. Shorts wiring remains separate in #683. No new film or grade.
+
+27 Dec 2026 · codex/animation-structure-motion · Keep rhetorical twists out of the bridge failure drawing and separate tower wind cues from windows and winding roads. Replaying 946 archived shot word windows removed only the wrong Jeddah SC0008-1 bridge. Local routing and explainer tests passed. No new film or score.
+
+27 Dec 2026 · codex/animation-headless-voice-plan · Plan compact spoken labels without Playwright on the canonical planner. Local Teton 752 historical timeline replay fitted two grounded labels. Ten tests including synthetic 40-minute timing. No new full film or new grade.
+
+27 Dec 2026 · codex/animation-segment-recovery · Guard rendered graphics against sustained empty intervals, truncation and frozen mechanisms. Recheck after retry. Local ffmpeg regression passed for the previously missed 1 s interior blackout. Full film score pending.
+
+27 Dec 2026 · codex/animation-short-erosion-cue · Short earth-dam internal erosion cues, two stages or a same-scene neutral lead. Local design-fill and explain-shots 22 passed. Teton 752 reconstructed planner replay: 79 frames skipped → 158 planned including lead, 49,136 total unchanged. Not a rendered film score.
+
+27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
+
+27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 26 Dec 2026: Deepwater film 761 (run 51879659143, code of #733): 8.68 / 8.13 (film 728: 8.64 / 8.07), not Ready
+
+- Both faults #733 is for are gone: longest still 6.77 s -> under 6 s, frozen stretches 1 -> 0. Motion 6 -> 7.7 (88% of the film moves, 90% wanted), hook 8.8, pictures 4.5 -> 5.6 (203 distinct of 270), grade 7.
+- Animation fell 8.2 -> 6 on one card: the map SC0015-2 was read as "nothing drawn" (0.39% of it differs). Looked at: the map is there, with its square and its name; open sea has little detail. The measure is not changed here.
+- The opening's "empty", "tilted" and "28% filled" findings (SC0001-2) are real night footage of the burning rig, not an empty picture.
+
 ## 26 Dec 2026: graphics without slides (branch claude/graphics-no-slides, not merged)
 Dials only for real readings; box/step cards replaced by pictures with at most two timed labels (8 sets a film); no figure twice in a row; at most 5 number cards. Dam and well drawings got ground, water and a moving consequence.
 Samples from films 750-752 looked at; no full film rendered yet. Details: docs/missions/graphics-no-slides.md.
@@ -20,12 +43,6 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - `own-structure.mjs`: the clean-up does not stand under the part of the story before the failure, and a tanker is not "the sea".
 - On hold: the U.S. Chemical Safety Board's blowout animation (20 moments cut and checked) and its 14 report drawings of #718. csb.gov says "All Rights Reserved", the animation's credits name a private studio, and neither report says anything on reuse. They stay in the lists; `rightsOpen` keeps them out of every bank and film until the agency says yes in writing.
 - No film has been made with this.
-## 26 Dec 2026, Hyatt Regency walkway film pack (film 27 of the five-film pack; branch `freebuff/hyatt-film-pack`, PR #751)
-- **Done:** `docs/voices/v5/27-hyatt-regency-walkway-v5.txt` (4,239 words, 42 paragraphs, about 29.4 minutes), `.facts.md` (narrow angle, 11 opened sources, 118 statements, 8 removed claims, five title ideas, review changes written down), `.visuals.json` (37 planned drawings, all quotes checked word for word), `.pictures.md` (picture advice for all 42 paragraphs with free links and licences, or none found).
-- **Angle:** a split hanger rod doubled the load nobody recalculated. Root cause position (measured, 26 Dec review): the rod change is first named at 60.1 % of the script, the two-rod arrangement at 61.6 %, Duncan's approval at 62.7-64.9 %, the doubled load at 66.1 %, and the reasons nobody caught it close at 69.4 %; the February 1982 findings follow at 69.4-72.3 %. Before 60 % there are only clues and open questions. (The first draft had "twice the load" at 2.6 % and the full rod change by 30 %; fixed.) A turn at least every 3.5 minutes; every number from the opened NBS report or the court record, with differences written down (deaths 113/186 in the 1982 report against the final 114/216; groundbreaking March 1978 against "May 1978").
-- **Review fixes (26 Dec):** root cause moved to 60-69 %; "two years" changed to "about a year" (hotel open 1 July 1980 to 17 July 1981); the unsourced line that Duncan had never designed hanging walkways cut; ending now says "a bridge", not "another bridge"; facts, visuals, pictures and the 37 quotes rechecked; latest `main` merged in with both WORK-LOG entries kept.
-- **Checked:** `node local/script-check.mjs` on the script: 4,239 words, question at 0:18, named person at 0:14, longest lecture 12 s, safety 10/10, no British spellings, no repeated joins; a small script found all 37 quotes in the script; all 37 graphics rendered by the live templates. Repo tests on the changed files pass after the merge with `main` (`render/visual-plan.test.mjs`, `local/script-check.test.mjs`, `engine/test/script-companions.test.mjs`: 29/29). The pack needed three small repo fixes to pass those tests: the film workflow now hands over `script.pictures.md` beside the script, the v5 script count test accepts six or more scripts, and visuals sit past the opening 12 s, use one source id and labels of four words or less.
-- **Not done / not proven:** only film 27 is done (films 28-31 not started, as the order asks). No film has been rendered from this script, no voice recorded, no second out-loud reading by a person, and nothing was added to the picture bank.
 
 ## 26 Dec 2026, better thumbnails for every film (branch `claude/adoring-hopper-fn9f79`)
 - **Found:** the archive held far better pictures than the films wore. Pale skies were cut off as a scan's edge, so the standing block of St. Francis lost its head; a brown print of the whole dam outranked the wreck.
@@ -56,6 +73,11 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - The runner of a Francis turbine at Grand Coulee stood in the St. Francis film (750, 14:01); the name alone brought it in. `otherEventOf` refuses it.
 - `bank-sheet.mjs`: 243 of the 400 files of the St. Francis bank are the owner's AI illustrations (none was used in film 750), so 32 of the 48 pictures on the sheet were those. The sheet shows real pictures only and counts the others.
 - Measured on the St. Francis plan: 376 picture shots, 124 real files in the bank, 109 of them already used; most of the rest are plans, maps and newspaper pages. Repeats come from too few true pictures, not from the choosing.
+## 26 Dec 2026, the opening rules now measured on the finished film (branch `freebuff/169bb44342d6d0b078bf4f8d`)
+
+- **Done:** `render/critic.mjs` (`openingReport`, `spokenSentences`) measures the first two minutes of a finished film's own words, from its caption word times: seconds to the first question (rule: by 20 s), seconds to the first named person (by 60 s), and the longest lecture with no person, a danger or a clock in the first two minutes (rule: 15 s or less). Notes only (advisory), never a block: a voice film's narration is the owner's recording.
+- **One rule set, not two:** the rules moved from `local/script-check.mjs` to `engine/src/opening-hook.mjs` (`openingRules`, `OPENING`, `openingRulesOfSentences`); the sentence flags come from `classifySentence` in `script-doctor.mjs`. The script check gives the same numbers as before on the five v5 scripts.
+- **Checked:** 50 tests of the touched parts (opening-hook, critic, script-check), engine typecheck, studio copy synced. Not proven yet: no finished film has this report line or these three notes.
 
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 
@@ -89,6 +111,14 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **Done:** `inThePicture()` in `render/thumb-pop.mjs` reads only the first sentence, and nothing after "following / after / near the site of". Test in `render/moments.test.mjs`.
 - **Measured on the film's own 14 moments:** old code gives the ship, new code gives the burning rig in all three; only the ship's rank changed.
 - **The film itself:** scorecard 8.5, refused by the release gate. Pictures 5.8: 42 of 200 under the relevance floor, 67 refused by the eyes and still on screen, moving footage 17.5 % (want 25). That belongs to the picture owner.
+
+## 25 Dec 2026: St. Francis field test (750), and why its cuts went soft (branch `claude/modest-johnson-fh6ou8`)
+
+- **Film 750, run 51828715207:** 8.4, and 7.8 without the four counted lines (Teton 727: 8.3 / 8.0). Low: pictures 4.6 (35% distinct), animation 3.9 (17% against 35-55%), motion 6. Not Ready.
+- **Found:** 34 of 57 transitions were lost. The film was taken for a travel film (its script says river, canyon, map), and that style never flashes and turns every whip into a slide. Teton v5 and Old River v5 would have had the same.
+- **Fixed:** a motion style for the studio's own niche (`engine/src/motion.mjs`, "engineering"); rivers and maps no longer decide a film about what was built there. Replayed on the two films' own edit plans: 36 of 57 lost becomes 0, and 0 of 60 on Teton. All 13 v3-v5 scripts now get it. Not yet seen in a film.
+- **Fair to compare:** outside eyes are off in every self-test by design, so 727 and 750 chose pictures by the same models.
+- **Seen by eye, for the picture team:** a bear at 11:40, and a modern crane site standing for the 1920s at 5:40 and 27:45.
 
 ## 25 Dec 2026, the morning the dam broke, filmed shot by shot (branch `claude/pensive-hawking-gogriu`)
 
@@ -207,6 +237,7 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - Hook 8.6 on this film and on the one before it (not the same code).
 - Pictures: 165 distinct of 260 (before: 225 of 280). Not from #708: a replay of the plan gives 171 of 285 pictures with it and without it. On main 9be8f10b with #708 it is 171 of 283, so the newer picture work does not bring them back yet.
 - Motion: the plan keeps every still to 6 s. One 5 s clip had been joined up to 6.8 s, its file was too short, and a photograph took the whole 6.77 s. Next: a clip is never joined past its own length. One frozen stretch: maps and counted cards stand still once settled.
+- #708 merged (52180410), production opened after it. Next change, not yet seen on a film: a clip is never joined past its own file (replay of film 728's plan: six clips over 4.9 s -> none; shots 392 -> 398, distinct 171 either way), and the zoom from space keeps closing in to its last frame (the frozen stretch was the sea map at 12:19).
 
 ## 25 Dec 2026, second Deepwater film (run 51662354523, code 0c03095b), #699 merged
 
@@ -273,6 +304,8 @@ Next film (51779704511, with that rule): the third thumbnail was a labelled diag
 from 0.4 on it is no thumbnail. Over 174 real candidates of 24 runs: drawings and printed pages 0.49-0.99, photographs 0.33 at most (a captioned Tacoma print), nearly all under 0.05.
 A count of the dead on a calm picture of today ("22,000 DEAD" on a modern freighter, "10 DEAD" on a cooling plant) is no longer made: in a film about a work that stands it needs a black and white picture or a title that
 shows harm (`deadBelong`). A picture no line may stand on takes no place, so Panama still gets three, all of the canal being built. Redrawn and looked at: Panama, Channel Tunnel, Hoover; Deepwater, Morandi and Surfside keep theirs.
+Full film 51879659143 (with the drawn rule, no diagram this time): 8.68, or 8.13 without the four counted tens, not Ready. Its third thumbnail, "HIDDEN FAULT" on two calm ships, passed because our bank's plain title hid the
+archive's name "Gulf of Mexico Oil Spill (82)". The thumbnail rules now read both (`realName`): of 225 real candidates only that one and a hidden "Flaring Operation" change. Redrawn: three of the real fire.
 
 ## 24 Dec 2026, the hand-picked clips of the event stay on screen
 

@@ -1,6 +1,6 @@
-At seven oh five on a Friday evening, two suspended walkways in the lobby of a Kansas City hotel fell onto a tea dance. One hundred fourteen people died. The hotel was one year old. Its project engineer was a licensed man named Daniel Duncan. So how could two steel walkways fall under the weight of a dance?
+Two walkways fell onto a crowded dance floor at the Hyatt Regency in Kansas City. One hundred fourteen people died. The hotel was barely a year old. How did a steel connection fail under just over half the load it was supposed to carry?
 
-The answer was not in the crowd. It was above the dance floor, in a small steel connection, and in the papers that were supposed to check it. Who was supposed to check those papers? This is the story of a small part, and of the people whose job was to ask whether it was strong enough.
+At seven oh five that Friday evening, the fourth-floor walkway fell onto the second. Both came down into the lobby. Project engineer Daniel Duncan had seen the drawings. Keep your eye on one detail in those drawings. Follow the steel rod down from the roof, and watch where it ends.
 
 The hotel was the Hyatt Regency Kansas City, at Crown Center. Crown Center was a Hallmark development, and the hotel was owned by the Crown Center Redevelopment Corporation. The building had a forty-story tower, a function block, and a large open atrium between them. The engineers who planned the hotel designed the walkways to look as if they floated in the air. The National Bureau of Standards measured the atrium at about one hundred seventeen feet by one hundred forty-five feet, with a ceiling about fifty feet high. Engineers had to hang three walkways across that open space, at the second, third, and fourth floors. Each was about one hundred twenty feet long. So what held them up? The fourth-floor walkway hung directly above the second-floor walkway. The third-floor walkway was offset to the side, on its own set of hangers.
 
@@ -80,4 +80,4 @@ It is tempting to look for a villain in this story. There is no single one. Ther
 
 A seal on a drawing is a promise that someone looked. At the Hyatt, the seal was there, the drawing was there, and the load was written nowhere. The mistake was small enough to fit on one sheet of paper, and it stayed hidden for about a year in a building full of people.
 
-The Hyatt walkways fell because one small part was asked to hold twice what it was built for. In nineteen sixty-seven, a bridge in another river town failed, and the question was whether anyone had checked it either. That is the next story.
+The change in the rods put roughly twice the original load on each fourth-floor connection. Even the original connection fell short of the building code. In nineteen sixty-seven, a bridge in another river town failed, and the question was whether anyone had checked it either. That is the next story.

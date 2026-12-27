@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "alabern-bridge-disaster",
+  "topic": "alabern-bridge-disaster",
+  "title": "alabern-bridge-disaster",
+  "builtAt": "2026-12-26T10:14:15.781Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "alabern-bridge-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

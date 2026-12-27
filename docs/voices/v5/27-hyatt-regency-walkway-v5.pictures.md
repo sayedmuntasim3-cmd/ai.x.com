@@ -29,8 +29,8 @@ No free picture was found for: the 1980 atrium before the collapse, the 1981 tea
 
 | # | Paragraph (start) | True picture that should be on screen | Free one (link and licence) |
 |---|---|---|---|
-| 1 | At seven oh five on a Friday evening, two suspended walkways | The wreckage in the lobby, then the gap where the walkways hung | P12, P14 (public domain), P6 (public domain, small) |
-| 2 | The answer was not in the crowd | The connection at the box beam: a drawn rod, nut, washer and seam | P10 (public domain); planned diagram in visuals.json |
+| 1 | Two walkways fell onto a crowded dance floor | The wreckage in the lobby, then the gap where the walkways hung | P12, P14 (public domain), P6 (public domain, small) |
+| 2 | At seven oh five that Friday evening | The connection at the box beam: a drawn rod, nut, washer and seam | P10 (public domain); planned diagram in visuals.json |
 | 3 | The hotel was the Hyatt Regency Kansas City | The hotel tower and Crown Center, then a map pin on Kansas City and a drawn atrium section | P1 (public domain, under 800 px) or P2 (CC BY-SA 4.0); map is the geomap in visuals.json; section from P15 figure |
 | 4 | How does a walkway like this hang? | The walkway hanging on rods, the hollow box beam and the rod through the seam | P10 (public domain); P15 figures (public domain); planned mechanism |
 | 5 | The plans said a walkway should carry one hundred pounds | Drawing of people standing on a floor grid, with 100 lb per square foot marked | none found; planned diagram |
@@ -70,7 +70,7 @@ No free picture was found for: the 1980 atrium before the collapse, the 1981 tea
 | 39 | The lawsuits lasted for years | The court record and the settlement figures as cards | none found; document cards |
 | 40 | It is tempting to look for a villain | The box beam connection drawing beside the wrecked beam | P10 (public domain), P13 (public domain) |
 | 41 | A seal on a drawing is a promise that someone looked | The title card over the wreckage, then a slow push on the split seam | P12, P14, P13 (public domain) |
-| 42 | The Hyatt walkways fell because one small part was asked to hold twice | End card for the next film (Silver Bridge, 1967) over a dark frame | none found; end card |
+| 42 | The change in the rods put roughly twice the original load | End card for the next film (Silver Bridge, 1967) over a dark frame | none found; end card |
 
 ## Notes on resolution and licence
 

@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
-import { deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { realName, deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -325,4 +325,17 @@ print(json.dumps([g["clean"](Image.fromarray(a))[1] for a in (sky, mat)]))
   const [sky, mat] = JSON.parse(r.stdout);
   assert.ok(sky[1] <= 20, `the sky was cut at ${sky[1]}`);
   assert.ok(mat[0] >= 60 && mat[1] >= 60 && mat[2] <= 1190 && mat[3] <= 876, `the mat stayed: ${mat}`);
+});
+
+test("a plain title from our own bank does not hide what the archive calls the picture", () => {
+  const at = (/** @type {string} */ f) => `https://commons.wikimedia.org/wiki/File:${f}`;
+  const m = { kind: "image", score: 1, match: 0.3, width: 1920, colour: 40, contrast: 50 };
+  const calm = { ...m, title: "Two ships on deep blue water" }, flare = { ...m, title: "A flare against the sunset sky" };
+  assert.equal(realName({ title: "Two ships", page: at("Gulf_of_Mexico_Oil_Spill_(82).jpg?x=1") }), "Two ships Gulf of Mexico Oil Spill (82)");
+  assert.equal(realName({ title: "Teton Dam", page: "https://www.usgs.gov/media/images/1" }), "Teton Dam");
+  assert.equal(realName({ title: "100% wrong", page: at("100%_wrong.jpg") }), "100% wrong");
+  assert.ok(thumbRank({ ...calm, page: at("Gulf_of_Mexico_Oil_Spill_(82)_(4592120335).jpg") }) <= thumbRank(calm) - 1.1, "the calm oil comes last");
+  assert.equal(thumbRank({ ...flare, page: at("Flickr_-_DVIDSHUB_-_Deepwater_Horizon_Flaring_Operation_(1).jpg") }), -1, "gas burned on purpose");
+  const fire = { ...m, title: "Smoke over the burning Deepwater Horizon" };
+  assert.equal(thumbRank({ ...fire, page: at("Deepwater_Horizon_fire_2010-04-21.jpg") }), thumbRank(fire));
 });

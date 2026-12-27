@@ -42,3 +42,11 @@ test("a photograph without the still mark is a still: its file says so", () => {
   assert.deepEqual(joined("https://p/fire.jpg?utm_source=x", 45.9), ["a"]);
   assert.deepEqual(joined("https://p/fire.mp4", 46.2), ["a"], "footage keeps its 7 s");
 });
+
+test("a clip is never stretched past its own file", () => {
+  const joined = (/** @type {number} */ end, /** @type {[string, number | null][]} */ known) => ids(joinWeakShots([shot("a", 40, 44), shot("b", 44, end, { relevance: 0.1 })], { lengths: new Map(known) }));
+  assert.deepEqual(joined(46.8, [["a.mp4", 5]]), ["a", "b"], "5 s of film cannot fill 6.8 s");
+  assert.deepEqual(joined(45, [["a.mp4", 5]]), ["a"]);
+  assert.deepEqual(joined(46.8, [["a.mp4", 12]]), ["a"], "a long file still stops at 7 s");
+  assert.deepEqual(joined(46.8, [["a.mp4", null]]), ["a"], "an unread length changes nothing");
+});

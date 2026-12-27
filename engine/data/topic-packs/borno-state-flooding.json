@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "borno-state-flooding",
+  "topic": "borno-state-flooding",
+  "title": "borno-state-flooding",
+  "builtAt": "2026-12-27T10:27:53.687Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "borno-state-flooding",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

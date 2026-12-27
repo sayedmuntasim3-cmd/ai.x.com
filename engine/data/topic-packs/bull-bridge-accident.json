@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "bull-bridge-accident",
+  "topic": "bull-bridge-accident",
+  "title": "bull-bridge-accident",
+  "builtAt": "2026-12-27T10:27:54.267Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "bull-bridge-accident",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

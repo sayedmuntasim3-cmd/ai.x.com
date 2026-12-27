@@ -18,3 +18,27 @@ PR #668, run 51497347163: all four new cases ran, but every-test-runs requires t
 
 Checkpoint • 24 Dec • 01 tank and lock level direction from explicit narration. 02 check visible captions at sampled seeks, worst crop time. 03 exact illustrative slab collisions. Lead: rejected cuts no longer reserve evidence or cooldown, preserve owner licence and cold opens in section pass. Reproduced both scheduling and protection defects before fixing. 51 local passes, three Chromium launches blocked. Static layouts 42/42. No new film run.
 Resume from the live PR head and fetch current main. Check CI, preview and #674 (separate, conflicting); preserve concurrent notes. No changes to #611. Before dispatch verify runner idle and latest voice. Queue Teton, Deepwater and an unfamiliar megaproject without a visuals plan, twice each in saver mode, one at a time. Log run, finish and join IDs. A1–A13 all unproven for these changes. Baseline only: Teton 51286365009 1.9, Old River 51360071052 2.5. Keep 35–55% until held-out evidence. Audit foreground freezes independently of grain, blank cards and text duration; compare 40 random line/drawing pairs, five film designs, three references, other dimensions and total render time before claiming acceptance.
+
+27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+Scope: render/graphics/sections.mjs, render/graphics/animation-plan.mjs, render/design-fill.mjs, render/design-fill.test.mjs, render/explain-shots.mjs, render/explain-shots.test.mjs. Keep #723 cinematic changes separate.
+
+27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
+Scope: render/graphics/motion-kit.mjs and render/design-fill.test.mjs. Review real footage and timing on next owner render.
+
+27 Dec 2026 · codex/animation-short-erosion-cue · Short earth-dam internal erosion cues, two stages or a same-scene neutral lead. Local design-fill and explain-shots 22 passed. Teton 752 reconstructed planner replay: 79 frames skipped → 158 planned including lead, 49,136 total unchanged. Not a rendered film score.
+Scope: render/graphics/animation-plan.mjs, render/graphics/sections.mjs and render/design-fill.test.mjs. Historical source artifact 17881240409 + captions and structure from 17887401764. Projected input using media picks, rounded shot bounds and source shot types. SC0155-1 and SC0155-2 cover 1202.733–1208.000 together. No claim of exact production timeline parity. Check the following repair passes, final pixels, label timing, scorecard and independent full film before acceptance.
+
+27 Dec 2026 · codex/animation-segment-recovery · Guard rendered graphics against sustained empty intervals, truncation and frozen mechanisms. Recheck after retry. Local ffmpeg regression passed for the previously missed 1 s interior blackout. Full film score pending.
+Scope: render/blank-check.mjs, render/blank-check.test.mjs, render/render-film.mjs (J1 and shot cache), render/graphics/graphics.test.mjs (existing chunk test). Independent of #723 source probe. Check the final assembly separately, including transitions, on real runs.
+
+27 Dec 2026 · codex/animation-headless-voice-plan · Plan compact spoken labels without Playwright on the canonical planner. Local Teton 752 historical timeline replay fitted two grounded labels. Ten tests including synthetic 40-minute timing. No new full film or new grade.
+Scope: render/said-drawings.mjs, render/said-drawings.test.mjs, render/render-film.mjs (CLI plan-only and after picture repair). Verify the final parts and the assembled film on the next production run.
+
+27 Dec 2026 · codex/animation-structure-motion · Keep rhetorical twists out of the bridge failure drawing and separate tower wind cues from windows and winding roads. Replaying 946 archived shot word windows removed only the wrong Jeddah SC0008-1 bridge. Local routing and explainer tests passed. No new film or score.
+Scope: render/graphics/motion-kit.mjs and render/design-fill.test.mjs. Verify at final assembly on the next real tower film.
+
+27 Dec 2026 · codex/animation-master-picture-copy · Verify the joined animation survives the initial audio mux and each gain pass before replacing the long-form master. Real archived MP4 probe accepted six Teton and Deepwater files and refused three audio-only Jeddah files. Three local clock tests passed. Shorts wiring remains separate in #683. No new film or grade.
+Scope: render/picture-clock.mjs and tests, render/render-film.mjs before promoting each copy. Verify the final master on the next real film.
+
+27 Dec 2026 · codex/animation-ground-failure-scenes · Require narrated structural action for buckling, spillway headcut and foundation uplift. Reproduced Jeddah column false positive. Six unsupported preset choices removed across 946 archived word windows, none added. 24 local routing and explainer tests passed. No new film or score.
+Scope: motion-kit preset matcher and tests, design-fill regressions. No changes to authored diagrams or #674 pipe animation.

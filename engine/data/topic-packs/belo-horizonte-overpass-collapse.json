@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "belo-horizonte-overpass-collapse",
+  "topic": "belo-horizonte-overpass-collapse",
+  "title": "belo-horizonte-overpass-collapse",
+  "builtAt": "2026-12-26T10:14:16.522Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "belo-horizonte-overpass-collapse",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

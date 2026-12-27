@@ -2,6 +2,7 @@
 // designed graphic its own spoken words support: an animated mechanism or one stated number (fillGraphicFor), a timeline when
 // the line names two or more years, a date stamp for one date, a report page close-up when the line cites a report.
 // Never invents a fact: every word and number comes from what is said over the shot. A line that supports nothing stays a card.
+import { sectionFits, sectionAction } from "./graphics/sections.mjs";
 import { fillGraphicFor } from "./graphics/from-shot.mjs";
 import { dateLabel } from "./graphics/date-label.mjs";
 import { mechanismPresetFor, presetSpec } from "./graphics/motion-kit.mjs";
@@ -32,15 +33,14 @@ export function damMaterial(narration) {
 }
 
 /**
- * A mechanism that is false for this structure. Every drawing with a `section` cuts through an earth dam (core, filter, key trench, pipe in
- * the fill): the St. Francis film, a concrete dam, showed three of them (run 51416961984). `never` is the visual plan's own list.
+ * A mechanism that is false for this structure. Only dam sections require earth fill: the St. Francis film, a concrete dam, showed three of them (run 51416961984). `never` is the visual plan's own list.
  * @param {any} graphic @param {{ structure?: string, never?: string[] }} [film]
  */
 export function untrueDrawing(graphic, film = {}) {
   if (graphic?.template !== "mechanism") return false;
   if (film.never?.includes(String(graphic.preset ?? ""))) return true;
   const data = graphic.data ?? (graphic.preset ? presetSpec(graphic.preset) : null);
-  return Boolean(film.structure && film.structure !== "earth-dam" && data?.section);
+  return !sectionFits(data?.section, film.structure);
 }
 
 /**
@@ -103,6 +103,8 @@ export function designFor(said, topic, film = {}) {
     if (items.length >= 2) return { template: "timeline", data: { items, active: items.length - 1 } };
   }
   const mech = fillGraphicFor(t, topic);
+  const section = mech?.data?.section;
+  if ((section === "pier" || section === "shield") && !sectionAction(section, t)) return null;
   if (mech && !untrueDrawing(mech, film)) return /** @type {any} */ (mech);
   const full = DATE.exec(t)?.[0] ?? (years.length === 1 ? years[0] : null);
   if (full) return { template: "datestamp", data: { date: full, label: dateLabel(t, full) } };

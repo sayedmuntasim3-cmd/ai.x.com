@@ -1084,15 +1084,15 @@
    }
   },
   {
-   "quote": "The Hyatt walkways fell because one small part was asked to hold twice what it was built for.",
+   "quote": "The change in the rods put roughly twice the original load on each fourth-floor connection.",
    "source": "S1",
    "seconds": 6,
    "graphic": {
     "template": "callout",
     "data": {
      "value": 2,
-     "text": "times the load it was built for",
-     "sub": "one changed hanger rod",
+     "text": "the original connection load",
+     "sub": "fourth floor, approximate",
      "prefix": "",
      "suffix": "x"
     }

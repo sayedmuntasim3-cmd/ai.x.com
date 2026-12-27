@@ -71,7 +71,8 @@ function makesRun(kinds, i, kind) {
 /**
  * Library pictures onto the shots they were chosen for, before the empty shots are repaired. The repair (blank-shots.mjs) fills every empty
  * shot of a locked film with a bank picture even when no word fits, so by the time `applyStrategy` runs no plain card is left (Deepwater run
- * 51461947355: 75 empty -> 0, then "0 shots re-chosen"). Only an empty shot or a plain card is given one; each picture is shown once.
+ * 51461947355: 75 empty -> 0, then "0 shots re-chosen"). Only an empty shot or a plain card is given one, or the very outside picture a
+ * pick beat side by side (`replaces`); each picture is shown once.
  * Changes `video` in place. @param {any[]} video @param {any[]} picks entries with `for: {start, end}`
  * @param {{ empty?: Iterable<string>, bad?: Set<string>, people?: string[], narrationAt?: (a: number, b: number) => string, aiShareMax?: number }} [o]
  * @returns {{ id: string, url: string }[]}
@@ -89,7 +90,10 @@ export function seatForLines(video, picks, o = {}) {
     let at = -1, most = 0;
     for (let i = 0; i < video.length; i += 1) {
       const a = Number(video[i].start), b = Number(video[i].end), over = Math.min(b, p.for.end) - Math.max(a, p.for.start);
-      if (kinds[i] !== "kinetic" || over < (b - a) / 2 || over <= most || makesRun(kinds, i, "ai")) continue;
+      // A pick that won the side-by-side test against the outside picture on this line (local/library-lines.mjs upgradeLines) takes
+      // that picture's place; any other pick takes only an empty shot or a plain card.
+      const mine = p.replaces ? kinds[i] === "photo" && (video[i].url === p.replaces || (p.replacesPage && video[i].sourcePageUrl === p.replacesPage)) : kinds[i] === "kinetic";
+      if (!mine || over < (b - a) / 2 || over <= most || makesRun(kinds, i, "ai")) continue;
       if (claimsFact(o.narrationAt ? o.narrationAt(a, b) : String(video[i].text ?? ""), o.people)) continue;
       at = i; most = over;
     }

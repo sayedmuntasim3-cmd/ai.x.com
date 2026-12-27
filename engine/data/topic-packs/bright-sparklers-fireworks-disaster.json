@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "bright-sparklers-fireworks-disaster",
+  "topic": "bright-sparklers-fireworks-disaster",
+  "title": "bright-sparklers-fireworks-disaster",
+  "builtAt": "2026-12-27T10:27:54.036Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "bright-sparklers-fireworks-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

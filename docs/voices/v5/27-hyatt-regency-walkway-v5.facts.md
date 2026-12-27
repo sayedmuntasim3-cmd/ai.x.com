@@ -2,7 +2,7 @@
 
 Narrow angle: **A split hanger rod doubled the load nobody recalculated.** (9 words)
 
-Script: `27-hyatt-regency-walkway-v5.txt` (4,239 words by `wc -w`, about 29.4 minutes at 143 words a minute).
+Script: `27-hyatt-regency-walkway-v5.txt` (4,225 words, about 29.3 minutes at 144 words a minute).
 Old file kept: `docs/voices/01-hyatt-regency.txt`. It was used for ideas only, never as a source.
 
 Verdicts: **OK** = in an opened source. **OK (secondary)** = only an encyclopedia, a news story or a later account says it. **Sources differ** = opened sources give different numbers; both are written here, and the script says only what is certain. **Removed** = the old script said it, no source was found, so v5 leaves it out.
@@ -162,6 +162,10 @@ The Independent Panel and other reports named in the task were not used. Nothing
 Count: 118 statements in the table; 118 confirmed in opened sources (some secondary, marked); 8 claims removed (7 from the old script, 1 cut in review).
 
 Opening re-ordered for `docs/research/YOUTUBE-RULES.md` section 4: stakes and one question inside 20 seconds, a named person inside 60 seconds, no lecture over 15 seconds in the first two minutes. Facts unchanged.
+
+## Recording revision (27 Dec 2026)
+
+The opening uses the estimated maximum of 21,400 lb compared with the 40,700 lb design load (S1 pp. 240, 249). The first question begins at about 11 seconds. The last callout compares the two rod arrangements under equivalent loading, not the actual load to the breaking strength. The two-rod explanation remains in paragraph 26 and the load change is stated at 66 percent. The earlier review below describes the previous edit.
 
 ## Review changes (26 Dec 2026): root cause held back, four corrections
 

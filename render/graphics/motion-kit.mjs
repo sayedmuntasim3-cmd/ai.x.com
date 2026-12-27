@@ -1186,7 +1186,7 @@ const PRESET_FAMILY = /** @type {Record<string, RegExp>} */ ({
   "gusset-plate": /\b(bridge|truss|span|girder|i-35w)\b/i,
   "truss-load-path": /\b(bridge|truss|span|girder|i-35w)\b/i,
   "deck-stiffness": /\b(bridge|suspension|span|girder|tacoma)\b/i,
-  "torsional-flutter": /\b(bridge|suspension|span|girder|tacoma|tower)\b/i,
+  "torsional-flutter": /\b(bridge|suspension|span|girder|tacoma)\b/i,
 });
 
 /** @param {string} text @param {{ topic?: string }} o @returns {keyof typeof MECH_PRESETS | null} */
@@ -1209,7 +1209,7 @@ function rawMechanismPresetFor(text, o = {}) {
     if (/\b(facade|façade|curtain wall|cladding|outer skin|glass panels?)\b/i.test(t)) return "facade-panels";
     if (/\b(elevators?|sky lobby|sky lobbies)\b/i.test(t)) return "elevator-zones";
     if (/\b(tapers?|tapering|three[- ]legged|three wings|y[- ]shaped|three-petal\w*)\b/i.test(t)) return "tapered-tower";
-    if (/\b(wind\w*|sway\w*|vortex\w*|vortices|sideways)\b/i.test(t)) return "tower-wind-sway";
+    if (!deniesMechanism(t.replace(/\bwithout letting\b/gi, "")) && /\b(winds?|windy|windloads?|sway(?:s|ed|ing)?|vortex(?:es)?|vortices)\b/i.test(t)) return "tower-wind-sway";
   }
   const dam = damLine(t, o);
   if (dam) return dam;
@@ -1220,21 +1220,49 @@ function rawMechanismPresetFor(text, o = {}) {
   if (/\b(hoop|bulg\w*|tank wall)\b/i.test(t)) return "hoop-stress";
   if (/\b(eyebar|chain link)\b/i.test(t)) return /\bcrack/i.test(t) ? "eyebar-crack" : "eyebar-pin";
   if (/\b(gusset)\b/i.test(t)) return "gusset-plate";
-  if (/\b(flutter|twist\w*|torsion\w*|oscillat\w*)\b/i.test(t)) return "torsional-flutter";
+  // This drawing ends with a torn deck. A narrative twist, vibration or a
+  // twisting gate alone cannot justify showing a bridge failure.
+  if (!denied && !/\b(might|could|may|would|prevent\w*|risk|possible|if)\b|n['’]t\b|\?/i.test(t)) {
+    if (/\btorsional[- ]flutter\b/i.test(t)) return "torsional-flutter";
+    const deckTwist = /\b(deck|span|bridge) (?:itself )?(?:began to |started to |was |is )?twist(?:ed|ing|s)?\b/i;
+    if (t.split(/[.!?;]/).some(line => deckTwist.test(line) && /\bwinds?\b/i.test(line)
+      && /\b(tore|tears?|torn|ripped|collapse[ds]?|failed|broke)\b/i.test(line))) return "torsional-flutter";
+  }
   if (/\b(plate girder|stiff\w*|deep truss)\b/i.test(t)) return "deck-stiffness";
   if (/\b(truss|load path)\b/i.test(t)) return "truss-load-path";
   if (/\b(hanger|rod from the ceiling|one long rod|two rod sets)\b/i.test(t)) return /\b(two|own rod|separate|doubled)\b/i.test(t) ? "hanger-rod-double" : "hanger-rod-single";
   if (/\b(nut|washer)\b/i.test(t)) return "rod-nut-pull";
   if (/\b(box beam|weld seam|two channels|welded)\b/i.test(t)) return "box-beam-weld";
   if (denied && /\b(internal erosion|overtopp?\w*|seep\w*|piping|scour\w*|cutterhead|tbm)\b/i.test(t)) return null;
-  if (!denied && /\b(internal erosion|piping|seep\w*|clay core|core of the dam|finding a path|path through the (?:dam|core))\b/i.test(t)) return "piping-tunnel";
+  // This section ends with soil leaving a widening channel. A wet spot or a
+  // path through a dam does not establish that, even when material is unknown.
+  if (/\b(internal erosion|piping|seep\w*|clay core|core of the dam|finding a path|path through the (?:dam|core))\b/i.test(t)) {
+    if (denied || /\b(cannot|could|might|may|would|if|prevent\w*|possible|potential|risk of|suspect\w*|ruled out|concrete|masonry|(?:steel|plastic|metal|copper|drainage|pvc) piping)\b|n['’]t\b|\?/i.test(t)) return null;
+    if (/\binternal erosion\b|\bpiping (?:through|inside|within|in) (?:the |an? )?(?:dam|core|embankment|soil|fill)\b/i.test(t)) return "piping-tunnel";
+    const loss = /\b(?:seepage|seeping water|water seeping(?: through (?:the )?(?:dam|core|soil|fill))?) (?:was |is |had )?(?:carr(?:ies|ied|ying)|wash(?:es|ed|ing)) (?:out |away )?(?:the )?(?:fine )?(?:soil|sand|silt|grains|particles)\b/i;
+    return loss.test(t) ? "piping-tunnel" : null;
+  }
   if (!denied && /\b(overtopp?(?:ed|ing|s)?|over the top|fish screen)\b/i.test(t)) return "overtopping";
-  if (/\b(spillway|erosion|crater|weir|head cut)\b/i.test(t)) return "spillway-headcut";
-  if (/\b(uplift|underneath|foundation|up under|under the dam|lifts? the base)\b/i.test(t)) return "uplift";
+  // These drawings end in structural failure. Require the structure and
+  // its mechanism together, without borrowing an action from the next line.
+  // "Beyond what they could carry" describes capacity, not uncertainty
+  // about an observed failure. Keep the modal guard on the event itself.
+  const capacity = /\bwhat (?:they|it|the (?:columns?|struts?)) could (?:take|carry|support|withstand|bear)\b/gi;
+  const clauses = t.split(/[.!?;]/).filter(line => !deniesMechanism(line)
+    && !/\b(prevent\w*|avoid\w*|risk of|might|could|may|possible|suspect\w*)\b|n['’]t\b/i.test(line.replace(capacity, "")));
+  if (!t.includes("?") && clauses.some(line => /\bspillway\b/i.test(line)
+    && /\b(head[- ]?cut\w*|erod\w*|erosion|crater\w*|cutting back)\b/i.test(line))) return "spillway-headcut";
+  if (!t.includes("?") && clauses.some(line => /\buplift\b/i.test(line)
+    || /\bpressure (?:built up |rose |increased )?(?:under|underneath|beneath) (?:the )?(?:dam|base|foundation)\b/i.test(line)
+    || /\bwater\b[^,]{0,45}\b(?:under|beneath) (?:the )?dam\b[^,]{0,30}\b(?:push\w* up|lift\w*)\b/i.test(line))) return "uplift";
   if (/\b(abutment|schist|conglomerate|rock on either side)\b/i.test(t)) return "abutment-slide";
   if (oilOk && /\b(drilling window|mud weight|fracture pressure|pore pressure)\b/i.test(t)) return "drilling-window";
-  // A "column of mud" is a weight of liquid, not a strut: Deepwater drew a buckling column under it.
-  if (/\b(buckl\w*|columns?|compress\w*|struts?)\b/i.test(t) && !/\bcolumns? of (?:\w+ )?(?:mud|water|fluid|gas|oil|smoke|liquid)\b/i.test(t)) return "buckling";
+  // A pipe buckling in a well and a column of fluid are not a loaded strut.
+  // A bent pipe also does not establish that the cement barrier gave way.
+  if (/\b(?:drill )?pipe\b[^.!?;]{0,45}\bbuckl\w*\b|\bbuckl\w*\b[^.!?;]{0,30}\b(?:drill )?pipe\b/i.test(t)) return null;
+  if (!t.includes("?") && clauses.some(line =>
+    /\b(?:columns?|struts?) (?:had |has |have |began to |started to |was |were |is |are )?buckl(?:e[ds]?|ing)\b|\bbuckl(?:ed|ing) (?:columns?|struts?)\b|\bbuckling of (?:the )?(?:columns?|struts?)\b/i.test(line)
+    && !/\bcolumns? of\b/i.test(line))) return "buckling";
   if (oilOk && /\b(cement|barrier|casing)\b/i.test(t)) return "cement";
   if (oilOk && /\b(well|riser|drill ?pipe|gas kick|pressure|blowout)\b/i.test(t)) return "well";
   return null;

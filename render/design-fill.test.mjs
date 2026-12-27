@@ -129,3 +129,154 @@ test("drawingSubject: the topic's seed names the kind; a tower on a bridge does 
   assert.equal(drawingSubject(null, "The oil rig. The drilling rig. A blowout. The drill pipe. The wellhead gave way."), "oil well");
   assert.equal(mechanismPresetFor("The weight of that column of mud pushes back against the rock.", { topic: "oil well" }), null);
 });
+
+test("bridge and tunnel sections follow the structure, action and explicit exclusions", async () => {
+  const { planAnimations } = await import("./graphics/animation-plan.mjs");
+  for (const [structure, topic, line, preset, verb] of [
+    ["rail-bridge", "Rail bridge", "The current scoured around the bridge pier.", "pier-scour", "scoured"],
+    ["metro-tunnel", "Metro tunnel", "A conveyor carried spoil back from the TBM cutterhead.", "shield-tbm", "carried"],
+  ]) {
+    assert.equal(designFor(line, topic, { structure })?.preset, preset);
+    for (const other of ["concrete", "earth-dam", "tower", structure === "rail-bridge" ? "tunnel" : "bridge"])
+      assert.equal(designFor(line, topic, { structure: other })?.preset, undefined);
+    assert.equal(designFor(line, topic, { structure, never: [preset] })?.preset, undefined);
+    const words = line.split(" ").map((text,i) => ({ text, start: 42+i*.3 }));
+    const plan = (extra = {}) => {
+      const video = [{ id:"a", type:"clip", still:true, held:true, timed:true, start:40, end:46, url:"u", filmTopic:topic, ...extra }];
+      planAnimations({ video, captions:[{ start:40, end:46, text:line, words }], structure });
+      return /** @type {any} */ (video[0]).graphic;
+    };
+    assert.equal(plan()?.preset, preset);
+    assert.equal(plan()?.data.actionAt, Number(words.find(w=>w.text===verb)?.start)-40);
+    assert.equal(plan({ owner:true }), undefined);
+  }
+});
+
+test("shield conveyor carries evenly spaced spoil toward the finished lining as the face advances", async () => {
+  const { sectionFrame } = await import("./graphics/sections.mjs");
+  const grains = (t) => [...sectionFrame("shield", t, t).split('stroke-width="2"/>').pop().matchAll(/cx="([^"]+)"/g)].map(m=>Number(m[1])).sort((a,b)=>a-b);
+  for (const t of [0, 1.5, 2, 3.9]) {
+    const xs = grains(t);
+    assert.ok(xs.length > 23);
+    assert.ok(xs.slice(1).every((x,i)=>Math.abs(x-xs[i]-3)<1e-6));
+    assert.ok(grains(t+.05).some(x=>Math.abs(xs[10]-x-.65)<1e-6));
+  }
+});
+
+test("seepage alone does not establish a widening erosion channel, even without material metadata", () => {
+  const topic = "reservoir dam";
+  for (const line of [
+    "Clear water seeping through concrete is a dam doing what dams do.",
+    "The seepage had hardly changed.",
+    "Water was finding a path through the dam.",
+    "The seepage carried no soil away.",
+    "Engineers ruled out internal erosion.",
+    "Internal erosion was possible.",
+    "Filters prevent internal erosion.",
+    "The steel piping carried water out.",
+    "The crew installed steel piping through the dam.",
+    "The seepage was clear. A truck carried soil away.",
+  ]) {
+    assert.notEqual(mechanismPresetFor(line, { topic }), "piping-tunnel", line);
+    assert.notEqual(designFor(line, topic)?.preset, "piping-tunnel", line);
+  }
+  for (const line of ["Internal erosion.", "Piping through the core.", "Seepage carried soil away.", "Water seeping through the dam washed out fine sand."]) {
+    assert.equal(designFor(line, topic)?.preset, "piping-tunnel", line);
+    assert.notEqual(designFor(line, topic, { structure:"concrete" })?.preset, "piping-tunnel");
+    assert.notEqual(designFor(line, "rail bridge")?.preset, "piping-tunnel");
+  }
+});
+
+test("short timed internal erosion uses two readable stages and keeps the whole channel motion", async () => {
+  const { planAnimations } = await import("./graphics/animation-plan.mjs");
+  const { graphicFor } = await import("./graphics/from-shot.mjs");
+  const { sectionFrame } = await import("./graphics/sections.mjs");
+  const { presetSpec } = await import("./graphics/motion-kit.mjs");
+  const plan = (over = {}, structure = "earth-dam", cue = .13, never = [], line = "Piping. Internal erosion.") => {
+    const shot = { id:"x", start:100, end:100+79/30, frames:79, type:"clip", shotType:"live-video",
+      filmTopic:"dam", url:"stock", sourcePageUrl:"https://pixabay.com/videos/", ...over };
+    const words = line.split(" ").map((text,i)=>({ text, start:100+[cue,1.25,1.59][i] }));
+    const t = { video:[shot], visualPlan:{structure,never}, captions:[{start:100,end:102.63,text:line,words}] };
+    planAnimations(t,1);
+    return /** @type {any} */ (t.video[0]);
+  };
+  const v=plan();
+  assert.equal(v.graphic?.signature,"piping-tunnel");
+  assert.deepEqual([v.start,v.end,v.frames],[100,100+79/30,79]);
+  const data=graphicFor(v).data;
+  assert.deepEqual(data.steps,["Water seeps in","Soil washes out"]);
+  assert.ok(data.parts.every(p=>(p.step??0)<2));
+  for(const u of [0,1,1.9,2,1]) assert.equal(sectionFrame(data.section,u,1),sectionFrame("pipe",2*u,1));
+  assert.equal(presetSpec("piping-tunnel").steps.length,4);
+  assert.equal(graphicFor(plan({end:105,frames:150})).data.steps.length,4);
+  for(const s of [plan({owner:true}), plan({frame:"print"}), plan({end:102.4,frames:72}), plan({},"concrete"), plan({},""), plan({},"earth-dam",.75),
+    plan({},"earth-dam",.13,["piping-tunnel"]), plan({},"earth-dam",.13,[],"No internal erosion."), plan({sourcePageUrl:"https://archive.org/details/film"})])
+    assert.equal(s.type,"clip");
+});
+
+test("same-scene lead and erosion answer share one canvas without moving the next cut", async () => {
+  const {planAnimations}=await import("./graphics/animation-plan.mjs");
+  const {sectionFrame}=await import("./graphics/sections.mjs");
+  const {graphicFor}=await import("./graphics/from-shot.mjs");
+  const play=(lead={},answer={},intro="Both pointed to the same thing.")=>{
+    const a=100,b=a+79/30,c=a+158/30;
+    const clip={type:"clip",url:"stock",scene:"x",filmTopic:"dam"};
+    const card={type:"card",shotType:"kinetic-type",scene:"x"};
+    const video=[
+      {...clip,id:"a",start:95,end:a,frames:150},
+      {...card,id:"b",start:a,end:b,frames:79,transition:"blur",...lead},
+      {...clip,id:"c",start:b,end:c,frames:79,...answer},
+      {...card,id:"d",start:c,end:c+3,frames:90,text:"Think of a sandcastle."},
+      {...clip,id:"e",start:c+3,end:c+8,frames:150}
+    ];
+    const captions=[{start:a,end:b,text:intro,words:intro.split(" ").map((text,i)=>({text,start:a+.2+i*.24}))},
+      {start:b,end:c,text:"Piping. Internal erosion.",words:["Piping.","Internal","erosion."].map((text,i)=>({text,start:b+[.13,1.25,1.59][i]}))}];
+    planAnimations({video,captions,structure:"earth-dam"},1);
+    return video;
+  };
+  const video=play();
+  assert.deepEqual(video.map(v=>v.id),["a","c","d","e"]);
+  const v=video[1], data=graphicFor(v).data;
+  assert.deepEqual([v.start,v.frames,v.end,v.transition],[100,158,video[2].start,"blur"]);
+  assert.equal(data.section,"pipe-reveal");
+  assert.equal(sectionFrame(data.section,1.99,2),sectionFrame("pipe",0,2));
+  assert.equal(sectionFrame(data.section,4,5),sectionFrame("pipe",4,5));
+  for(const v of [play({locked:true}),play({owner:true}),play({scene:"other"}),play({frame:"print"}),
+    play({},{transition:"blur"}),play({},{owner:true}),play({},{},"The reservoir was full.")])
+    assert.deepEqual(v.map(s=>s.id),["a","b","c","d","e"]);
+});
+
+test("a rhetorical twist never tears down a bridge and windows do not animate wind",()=>{
+  const route=(line,topic)=>mechanismPresetFor(line,{topic});
+  const phrase="Now here is the twist. This tower was";
+  for(const topic of ["tower","bridge","",undefined]) assert.equal(route(phrase,topic),null);
+  for(const line of ["The windows looked out over the sea.","A winding road led to the tower.","The tower had a twist in its plan.","They moved the crane sideways.","The tower never swayed."])
+    assert.equal(route(line,"tower"),null,line);
+  assert.equal(route("The tower began to sway in the wind.","tower"),"tower-wind-sway");
+  assert.equal(route("Now here is the twist. The deck twisted in the wind and tore apart.","Tacoma Narrows bridge"),"torsional-flutter");
+  assert.equal(route("The deck did not twist in the wind.","bridge"),null);
+  assert.equal(route("The deck twisted in the wind but remained intact.","bridge"),null);
+  assert.equal(route("Engineers prevented torsional flutter.","bridge"),null);
+  assert.equal(route("How do you build without letting the wind take control?","tower"),"tower-wind-sway");
+  assert.equal(route("The gate twisted in the wind.","bridge"),null);
+  assert.equal(route("The torsional flutter of the bridge deck.","bridge"),"torsional-flutter");
+});
+
+test("a location, structural member or unspecified erosion cannot establish a failure", () => {
+  for (const line of ["The design avoids relying on many conventional columns.", "Fireboats poured water on the rig. Columns",
+    "The drill pipe had buckled and moved off center.", "The strut did not buckle.", "A column of smoke rose above the ship.",
+    "The columns were inspected. A pipe buckled.", "Engineers worked to prevent column buckling."])
+    assert.notEqual(mechanismPresetFor(line), "buckling", line);
+  for (const line of ["The column buckled under load.", "The buckling columns compressed.", "The strut began to buckle."])
+    assert.equal(mechanismPresetFor(line), "buckling", line);
+  assert.equal(mechanismPresetFor("The drill pipe had buckled. The pressure changed.", { topic: "Deepwater" }), null);
+  const route = (line) => mechanismPresetFor(line, { topic: "Dam failure" });
+  for (const line of ["The family went to bed in the cottage under the dam.", "Where the foundation is bad,",
+    "The erosion speeds up.", "The spillway opened.", "Erosion was found. The spillway was clear.",
+    "No uplift under the dam.", "They prevented spillway erosion.", "They sealed the cracks in the foundation."])
+    assert.equal(route(line), null, line);
+  assert.equal(route("Water pressure built up under the dam foundation."), "uplift");
+  assert.equal(route("Water under the dam pushes up."), "uplift");
+  assert.equal(route("The spillway eroded back toward the lip."), "spillway-headcut");
+  assert.equal(route("A headcut moved upstream along the spillway."), "spillway-headcut");
+});

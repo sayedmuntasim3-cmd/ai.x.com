@@ -1,0 +1,90 @@
+# Proof for the owner's Drive library: on a film that was already made, the library answers its lines twice, once as on main (no
+# catalog) and once with the catalog (engine/data/owner-library-catalog.json), and each answer is laid beside the picture the film
+# really showed, sides shuffled (docs/missions/pictures10/tools/library-pairs.mjs). The sheets and keys are pushed to the branch
+# claude/library-proof-out so a judge who did not build it can look before the keys are opened. Read only on Drive. No key, no cost.
+# Runs on a push to claude/library-proof-run*; that branch's .library-proof-run says "run=<film run id>" and "topic=<topic>".
+name: Library proof
+
+on:
+  push:
+    branches: ["claude/library-proof-run*"]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: library-proof-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: asset-rank-v3
+          restore-keys: asset-rank-v
+      - name: Install ffmpeg, OpenCLIP; start our own eyes
+        run: |
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy
+          bash scripts/own-models.sh start eyes
+      - name: The film's saved plan
+        run: |
+          RUN=$(grep -E '^run=[0-9]+$' .library-proof-run | cut -d= -f2); TOPIC=$(grep -E '^topic=[A-Za-z0-9 .,-]+$' .library-proof-run | cut -d= -f2-)
+          echo "RUN=$RUN" >> "$GITHUB_ENV"; echo "TOPIC=$TOPIC" >> "$GITHUB_ENV"
+          # The plan is in voice-<id> (run/*.json); the timeline may be there or in voice-<id>-film.
+          for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+(-film)?$")) | .name'); do
+            echo "artifact: $NAME"; gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
+          done
+          M=$(find film -name media-C1.json | head -1)
+          # The timeline: whichever kept JSON holds the longest "video" list of timed shots with addresses.
+          T=$(node -e '
+            const fs = require("fs"), path = require("path"); let best = ["", 0];
+            const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith(".json") && fs.statSync(p).size < 60e6) try {
+              const j = JSON.parse(fs.readFileSync(p, "utf8")), v = Array.isArray(j?.video) ? j.video : Array.isArray(j?.timeline?.video) ? j.timeline.video : null;
+              const n = v ? v.filter((x) => x && x.url && Number.isFinite(Number(x.start)) && Number.isFinite(Number(x.end))).length : 0;
+              if (n > best[1]) best = [p, n, v]; } catch {} } };
+            walk("film"); console.error(`timeline: ${best[0]} (${best[1]} shots)`);
+            if (best[1]) { fs.writeFileSync("timeline.json", JSON.stringify({ video: best[2] })); console.log("timeline.json"); }')
+          [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or timeline.json"; find film -maxdepth 3 -name "*.json" | head -80; exit 1; }
+          echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
+      - name: What the film's own picks carry (for the "ours only when better" rule)
+        run: |
+          mkdir -p out
+          node -e '
+            const m = JSON.parse(require("fs").readFileSync(process.argv[1] + "/media-C1.json", "utf8")), shots = m.shots ?? [], picks = shots.filter((s) => s.pick);
+            const count = {}; for (const s of picks) for (const k of Object.keys(s.pick)) count[k] = (count[k] ?? 0) + 1;
+            require("fs").writeFileSync("out/pick-fields.json", JSON.stringify({ shots: shots.length, picks: picks.length, shotKeys: Object.keys(shots[0] ?? {}), fields: count, sample: picks.slice(0, 4) }, null, 1));
+          ' "$PLAN"
+      - name: Main's library (no catalog), then with the catalog
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python
+          mkdir -p out
+          for side in main catalog; do
+            rm -rf "w-$side"; cp -r "$PLAN" "w-$side"; rm -f "w-$side/topic-bank-ai.json"
+            if [ "$side" = main ]; then mv engine/data/owner-library-catalog.json /tmp/cat.json 2>/dev/null || true; fi
+            node docs/missions/pictures10/tools/library-replay.mjs "w-$side" "$TOPIC" 25 2>&1 | tee "out/$side.log" | tail -5
+            if [ "$side" = main ]; then mv /tmp/cat.json engine/data/owner-library-catalog.json 2>/dev/null || true; fi
+            cp "w-$side/topic-bank-ai.json" "out/$side-picks.json" 2>/dev/null || echo "[]" > "out/$side-picks.json"
+            node docs/missions/pictures10/tools/library-pairs.mjs "w-$side" "$TIMELINE" "out/$side" 12 | tee -a "out/$side.log"
+          done
+      - name: Keep the sheets on claude/library-proof-out
+        if: always()
+        run: |
+          D="proof/$RUN-$(date -u +%m%d-%H%M)"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Each proof adds its own folder; earlier proofs stay on the branch.
+          if git fetch -q origin claude/library-proof-out; then git checkout -q -B out FETCH_HEAD; else git checkout -q --orphan out; git rm -rq --cached . >/dev/null 2>&1 || true; fi
+          mkdir -p "$D"; cp out/* "$D"/ 2>/dev/null || true
+          git add "$D"; git commit -qm "Library proof: film run $RUN ($TOPIC)" && git push -q origin out:claude/library-proof-out && echo "kept in $D"
