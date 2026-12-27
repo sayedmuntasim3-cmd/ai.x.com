@@ -216,3 +216,84 @@ export function subtitlesFor(words, o = {}) {
 
 /** Exported so a caller can reuse the caption formatter on a cue's own text. */
 export { formatCaptionText };
+
+/** @typedef {{text:string, start:number, end:number}} DisplayWord */
+/** @typedef {DisplayWord & {words?:DisplayWord[]}} DisplayCue */
+
+/**
+ * Reflow only the downloadable track. The edit, graphics and Shorts still use
+ * the original cues. Keep manual text, pauses and ambiguous timings intact.
+ * @param {DisplayCue[]} captions
+ * @returns {DisplayCue[]}
+ */
+export function deliveryCaptions(captions) {
+  /** @type {DisplayCue[]} */
+  const out = [];
+  /** @type {DisplayCue[]} */
+  let run = [];
+  const flush = () => {
+    if (run.length) out.push(...balanceRun(run));
+    run = [];
+  };
+  for (const c of captions) {
+    const words = c.words;
+    if (run.length && run[run.length - 1].end !== c.start) flush();
+    if (!words?.length || c.text !== words.map(w => w.text).join(" ") ||
+        words[0].start !== c.start || !(c.end > c.start) ||
+        words.some((w, i) => !w.text.trim() || !(w.end >= w.start && w.end <= c.end) ||
+          (i > 0 && w.start < words[i - 1].end))) {
+      flush();
+      out.push(c);
+    } else run.push(c);
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Find line breaks over the complete run, so fixing one weak end doesn't
+ * strand a single word on the next line. Only consider one line's worth of
+ * successors per word. Each cut lands on a real word onset.
+ * @param {DisplayCue[]} run
+ * @returns {DisplayCue[]}
+ */
+function balanceRun(run) {
+  const words = run.flatMap(c => c.words ?? []);
+  const n = words.length, end = run[run.length - 1].end;
+  const cost = new Float64Array(n + 1).fill(Infinity);
+  const next = new Int32Array(n);
+  cost[n] = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    let chars = 0, carried = 0;
+    for (let j = i + 1; j <= n; j++) {
+      const last = words[j - 1], after = words[j];
+      chars += last.text.length + (j > i + 1 ? 1 : 0);
+      const seconds = (after?.start ?? end) - words[i].start;
+      if (chars > SUB.maxChars || seconds > SUB.maxSeconds) break;
+      if (j > i + 1 && /[.!?]["”']?$/.test(words[j - 2].text) && words[j - 2].end < last.start - 0.2) carried += 6;
+      if (seconds + 1e-6 < SUB.minSeconds || !Number.isFinite(cost[j])) continue;
+      const stop = /[.!?]["”']?$/.test(last.text) && !/^(?:Mr|Dr|Mrs|Ms|St|[A-Z]|[A-Z]\.[A-Z])\.$/.test(last.text);
+      let penalty = 3 + carried + (chars > 20 * seconds + 1e-6 ? 30 : 0) + ((chars - 32) / 16) ** 2 + Math.max(0, chars / seconds - 17) ** 2;
+      if (after) {
+        if (WEAK_END.test(last.text)) penalty += 24;
+        if (/^[A-Z]/.test(last.text) && /^[A-Z]/.test(after.text) && !stop) penalty += 12;
+        if (/\d$/.test(last.text) && /^(?:%|kg|km|m|ft|mph|psi|feet|miles|meters|tons|million|billion)\b/i.test(after.text)) penalty += 18;
+        if (stop) penalty -= 2.8;
+        else if (/[,;:]$/.test(last.text) || after.start - last.end >= 0.35) penalty -= 1.4;
+      }
+      if (cost[j] + penalty < cost[i]) {
+        cost[i] = cost[j] + penalty;
+        next[i] = j;
+      }
+    }
+  }
+  if (!Number.isFinite(cost[0])) return run;
+  /** @type {DisplayCue[]} */
+  const result = [];
+  for (let i = 0; i < n; i = next[i]) {
+    const line = words.slice(i, next[i]);
+    result.push({ start: words[i].start, end: words[next[i]]?.start ?? end,
+      text: line.map(w => w.text).join(" "), words: line });
+  }
+  return result;
+}

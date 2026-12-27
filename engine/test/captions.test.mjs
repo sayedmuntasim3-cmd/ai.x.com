@@ -69,3 +69,10 @@ test("a function word is never a name: one stray capital 'The' must not capitali
   assert.equal(v.names.has("hyatt"), true);
   assert.equal(formatCaptionText("from the ceiling the hyatt walkway", v), "from the ceiling the Hyatt walkway");
 });
+
+test("a compound elsewhere does not turn water depth into a rig name or change the meaning of a phrase", () => {
+  const vocab = new Set(["away", "backup", "back", "deepwater", "together"]);
+  const names = new Set(["deepwater"]);
+  assert.equal(formatCaptionText("a way to gether back up under deep water", { vocab, names }),
+    "a way together back up under deep water");
+});
