@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+27 Dec 2026 · codex/animation-short-erosion-cue · Short earth-dam internal erosion cues, two stages or a same-scene neutral lead. Local design-fill and explain-shots 22 passed. Teton 752 reconstructed planner replay: 79 frames skipped → 158 planned including lead, 49,136 total unchanged. Not a rendered film score.
+
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.

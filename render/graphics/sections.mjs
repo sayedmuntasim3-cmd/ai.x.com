@@ -163,6 +163,9 @@ export function sectionFrame(key, u, t) {
       `<g opacity="${push}">`+repeat(5,i=>{ const k=7-i*.9; return path(`M${70+i*8} ${66}V${66-k}M${68.8+i*8} ${67.6-k}L${70+i*8} ${65.6-k}L${71.2+i*8} ${67.6-k}`,"none",cyan,.8); })+"</g>"+
       show(2.9,3.4,path("M114 40H130M127 37.6L130.4 40L127 42.4","none","#ff6b4a",1));
   }
+  // The two-caption view traverses the same four geometry stages. Particle speed stays in seconds.
+  if (key==="pipe-brief") u*=2;
+  if (key==="pipe-reveal") u=Math.max(0,(u-2)*2);
   const over=key==="crest";
   const level=over?46-19*ramp(0,1.85):37;
   const loss=over?ramp(2.8,4):0;

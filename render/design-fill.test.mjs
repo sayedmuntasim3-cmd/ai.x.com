@@ -186,3 +186,62 @@ test("seepage alone does not establish a widening erosion channel, even without 
     assert.notEqual(designFor(line, "rail bridge")?.preset, "piping-tunnel");
   }
 });
+
+test("short timed internal erosion uses two readable stages and keeps the whole channel motion", async () => {
+  const { planAnimations } = await import("./graphics/animation-plan.mjs");
+  const { graphicFor } = await import("./graphics/from-shot.mjs");
+  const { sectionFrame } = await import("./graphics/sections.mjs");
+  const { presetSpec } = await import("./graphics/motion-kit.mjs");
+  const plan = (over = {}, structure = "earth-dam", cue = .13, never = [], line = "Piping. Internal erosion.") => {
+    const shot = { id:"x", start:100, end:100+79/30, frames:79, type:"clip", shotType:"live-video",
+      filmTopic:"dam", url:"stock", sourcePageUrl:"https://pixabay.com/videos/", ...over };
+    const words = line.split(" ").map((text,i)=>({ text, start:100+[cue,1.25,1.59][i] }));
+    const t = { video:[shot], visualPlan:{structure,never}, captions:[{start:100,end:102.63,text:line,words}] };
+    planAnimations(t,1);
+    return /** @type {any} */ (t.video[0]);
+  };
+  const v=plan();
+  assert.equal(v.graphic?.signature,"piping-tunnel");
+  assert.deepEqual([v.start,v.end,v.frames],[100,100+79/30,79]);
+  const data=graphicFor(v).data;
+  assert.deepEqual(data.steps,["Water seeps in","Soil washes out"]);
+  assert.ok(data.parts.every(p=>(p.step??0)<2));
+  for(const u of [0,1,1.9,2,1]) assert.equal(sectionFrame(data.section,u,1),sectionFrame("pipe",2*u,1));
+  assert.equal(presetSpec("piping-tunnel").steps.length,4);
+  assert.equal(graphicFor(plan({end:105,frames:150})).data.steps.length,4);
+  for(const s of [plan({owner:true}), plan({frame:"print"}), plan({end:102.4,frames:72}), plan({},"concrete"), plan({},""), plan({},"earth-dam",.75),
+    plan({},"earth-dam",.13,["piping-tunnel"]), plan({},"earth-dam",.13,[],"No internal erosion."), plan({sourcePageUrl:"https://archive.org/details/film"})])
+    assert.equal(s.type,"clip");
+});
+
+test("same-scene lead and erosion answer share one canvas without moving the next cut", async () => {
+  const {planAnimations}=await import("./graphics/animation-plan.mjs");
+  const {sectionFrame}=await import("./graphics/sections.mjs");
+  const {graphicFor}=await import("./graphics/from-shot.mjs");
+  const play=(lead={},answer={},intro="Both pointed to the same thing.")=>{
+    const a=100,b=a+79/30,c=a+158/30;
+    const clip={type:"clip",url:"stock",scene:"x",filmTopic:"dam"};
+    const card={type:"card",shotType:"kinetic-type",scene:"x"};
+    const video=[
+      {...clip,id:"a",start:95,end:a,frames:150},
+      {...card,id:"b",start:a,end:b,frames:79,transition:"blur",...lead},
+      {...clip,id:"c",start:b,end:c,frames:79,...answer},
+      {...card,id:"d",start:c,end:c+3,frames:90,text:"Think of a sandcastle."},
+      {...clip,id:"e",start:c+3,end:c+8,frames:150}
+    ];
+    const captions=[{start:a,end:b,text:intro,words:intro.split(" ").map((text,i)=>({text,start:a+.2+i*.24}))},
+      {start:b,end:c,text:"Piping. Internal erosion.",words:["Piping.","Internal","erosion."].map((text,i)=>({text,start:b+[.13,1.25,1.59][i]}))}];
+    planAnimations({video,captions,structure:"earth-dam"},1);
+    return video;
+  };
+  const video=play();
+  assert.deepEqual(video.map(v=>v.id),["a","c","d","e"]);
+  const v=video[1], data=graphicFor(v).data;
+  assert.deepEqual([v.start,v.frames,v.end,v.transition],[100,158,video[2].start,"blur"]);
+  assert.equal(data.section,"pipe-reveal");
+  assert.equal(sectionFrame(data.section,1.99,2),sectionFrame("pipe",0,2));
+  assert.equal(sectionFrame(data.section,4,5),sectionFrame("pipe",4,5));
+  for(const v of [play({locked:true}),play({owner:true}),play({scene:"other"}),play({frame:"print"}),
+    play({},{transition:"blur"}),play({},{owner:true}),play({},{},"The reservoir was full.")])
+    assert.deepEqual(v.map(s=>s.id),["a","b","c","d","e"]);
+});
