@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+27 Dec 2026 · codex/animation-structure-motion · Keep rhetorical twists out of the bridge failure drawing and separate tower wind cues from windows and winding roads. Replaying 946 archived shot word windows removed only the wrong Jeddah SC0008-1 bridge. Local routing and explainer tests passed. No new film or score.
+
 27 Dec 2026 · codex/animation-headless-voice-plan · Plan compact spoken labels without Playwright on the canonical planner. Local Teton 752 historical timeline replay fitted two grounded labels. Ten tests including synthetic 40-minute timing. No new full film or new grade.
 
 27 Dec 2026 · codex/animation-segment-recovery · Guard rendered graphics against sustained empty intervals, truncation and frozen mechanisms. Recheck after retry. Local ffmpeg regression passed for the previously missed 1 s interior blackout. Full film score pending.
