@@ -833,6 +833,23 @@ jobs:
         continue-on-error: true
         with:
           name: prep-${{ inputs.voice_id }}
+      - name: Show this self-test in the studio's My films, marked TEST (main and the live site only; never fails the film)
+        # 28 Dec, owner: "I cannot see the test films in the studio". GitHub's identity token (no stored key) asks the live
+        # site for a record of its own (POST /api/voice/selftest); the film, thumbnails, kit and edit pack then go there.
+        # The self-test's ledger, memories and quota share stay as they were.
+        if: inputs.selftest != '' && github.ref == 'refs/heads/main' && inputs.site == 'https://ai-x-com.sayedmuntasim3.workers.dev'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          tok=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=zupona-selftest" | jq -r '.value // empty')
+          [ -n "$tok" ] || { echo "::warning::No identity token, so this test stays out of the studio."; exit 0; }
+          body=$(jq -nc --arg t "${TOPIC:-$SELFTEST_SCRIPT}" --arg r "$RUN_URL" '{topic: $t, runUrl: $r}')
+          r=$(curl -sS -m 60 -X POST "$SITE/api/voice/selftest" -H "authorization: Bearer $tok" -H 'content-type: application/json' --data "$body" || true)
+          id=$(printf '%s' "$r" | jq -r '.id // empty' 2>/dev/null || true); ticket=$(printf '%s' "$r" | jq -r '.ticket // empty' 2>/dev/null || true)
+          [ -n "$id" ] && [ -n "$ticket" ] || { echo "::warning::The studio did not take this test: ${r:0:200}"; exit 0; }
+          echo "::add-mask::$ticket"
+          { echo "STUDIO_TEST=1"; echo "STUDIO_TEST_ID=$id"; echo "STUDIO_TEST_TICKET=$ticket"; } >> "$GITHUB_ENV"
+          echo "::notice::This test film goes to My films in the studio (record $id, marked TEST)."
       - name: Thumbnails (three 1280x720, sent before the film so it arrives wearing one; never fails the film)
         timeout-minutes: 12
         # 24 Dec: they were drawn 12 minutes after the film was sent (run 51515395274), when the page had stopped looking.
