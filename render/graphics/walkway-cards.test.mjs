@@ -62,3 +62,16 @@ test("late design fills cannot bring the rejected animation back",()=>{
   assert.deepEqual(video.map(v=>graphicFor(v)?.template),["kinetic","kinetic","mechanism","mechanism"]);
   assert.equal(graphicFor(video[2])?.data.title,"Beam support");
 });
+
+import {acceptedMoments, unrelatedWalkwaySource} from "./walkway-sources.mjs";
+test("a late cold open cannot restore a rejected source or unrelated walkway sketch",()=>{
+  const sketch={url:"https://example.com/Digital_sketch_of_Skywalk_design_with_curving_footpath.jpg"};
+  const real={url:"https://example.com/archive.jpg",title:"Hyatt Kansas City Collapse"};
+  const pack={moments:[{url:"bad"},sketch,real]};
+  assert.deepEqual(acceptedMoments(pack,new Set(["bad"]),"Hyatt Regency").moments,[real]);
+  assert.equal(pack.moments.length,3);
+  assert.equal(unrelatedWalkwaySource(sketch,"Dutch architecture"),false);
+  assert.equal(unrelatedWalkwaySource({title:"Postage stamp Kansas City"},"Hyatt walkway"),true);
+  assert.equal(unrelatedWalkwaySource({title:"The Old Hospital, Fort Scott, Kansas"},"Hyatt walkway"),true);
+  assert.equal(unrelatedWalkwaySource({...sketch,locked:true},"Hyatt walkway"),false);
+});

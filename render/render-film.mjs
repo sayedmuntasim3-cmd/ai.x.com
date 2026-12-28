@@ -1,3 +1,4 @@
+import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 #!/usr/bin/env node
 /**
  * Render a film run to an MP4 with ffmpeg: picture from the timeline (stock
@@ -1010,6 +1011,10 @@ export async function guardTimeline(t, o) {
     }
     for (const [url, e] of by) if (!onTopic({ title: [...e.titles].join(" "), sourcePageUrl: e.page })) { bad.add(url); lockOff.push(url); why.set(url, "off-topic picture"); }
   }
+  const subjectText = String(t.video.find((/** @type {any} */ v) => v.filmTopic)?.filmTopic || t.title || "");
+  for (const v of t.video) if (v.type === "clip" && v.url && !bad.has(v.url) && unrelatedWalkwaySource(v, subjectText)) {
+    bad.add(v.url); lockOff.push(v.url); why.set(v.url, "unrelated location or illustration");
+  }
   // Footage of another kind of event (police shootout, combat, a game trailer) that the words around the shot never talk about is refused
   // even when no topic was typed and there is no lock (Teton run 50664149817: 9 of 26 moving shots were shootout/bodycam videos).
   {
@@ -1078,7 +1083,7 @@ export async function guardTimeline(t, o) {
   // The visual editor (W13, #362) on the one plan: documents cropped to the figure or the spoken line with a paper frame and a highlight; repeats reframed.
   await applyVisualEdit(t, o, { bad, refuse: repairOpts.refuse, fetchClip: dlPre, ffmpeg, ffprobe: o.ffprobe ?? "ffprobe", log, warnings: /** @type {any} */ (t).notes ?? [], stats: sum });
   await applyHookFloor(t, o, log);
-  await applyColdOpen(t, o, log);
+  await applyColdOpen(t, { ...o, moments: acceptedMoments(o.moments, bad, subjectText) }, log);
   // A card of words sits on a blurred picture (the one beside it, else an unused bank picture), never on plain black.
   { const pool = [...(o.bank ?? []).filter((/** @type {any} */ e) => e?.url && e.origin !== "owner-library"), ...(o.bankAi ?? [])].filter((/** @type {any} */ e) => !bad.has(e.url) && (!o.lock || onTopic(e)));
     const bk = backdropCards(t.video, { pool }); const pictured = unphrasedToPictures(t.video, { pool });
