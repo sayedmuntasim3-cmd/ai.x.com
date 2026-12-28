@@ -7,7 +7,8 @@ export const QWEN_JISAN_ID = "zupona-qwen-jisan";
  * measured = the same two passages (wer: the first one; the second holds dates the recogniser writes in digits).
  * Order: best score first after the owner's own picks (signature Jisan and Maya). Scores remain measurements, not owner rankings.
  * Previews are public/voices/<id>.mp3. All-rounders preview conversation style.
- * @typedef {{ id: string, name: string, gender: "female" | "male", rank: number, score: number | null, character: { en: string, bn: string }, measured: { wer: number, pitchMovement: number, medianHz: number, wpm: number } | null }} LibraryVoice
+ * @typedef {{ id: string, name: string, gender: "female" | "male", rank: number, score: number | null, character: { en: string, bn: string }, measured: { wer: number, pitchMovement: number, medianHz: number, wpm: number } | null, niche?: { en: string, bn: string } }} LibraryVoice
+ * niche: the one niche a voice is measured best for, shown small under its name on the Voice page (only where it truly won).
  * @type {Readonly<Record<"female" | "male", readonly LibraryVoice[]>>}
  */
 export const VOICE_LIBRARY = Object.freeze({
@@ -62,6 +63,10 @@ export const DOCUMENTARY_VOICE_ID = "zupona-documentary";
 const documentary = Object.freeze({
   id: DOCUMENTARY_VOICE_ID, name: "New Documentary", gender: "male", rank: 1, score: 4.01,
   character: { en: "Documentary · calm and deep", bn: "ডকুমেন্টারি · শান্ত ও গভীর" }, measured: { wer: 0, pitchMovement: 10.5, medianHz: 88, wpm: 156 },
+  // 28 Dec 2026 niche bake-off (local/research/voice-niche on branch claude/voice-niche-bakeoff): every male voice read one passage at the
+  // measured niche pace (top channels 167-181 words a minute, pauses included). New Documentary read 180 natively and scored highest
+  // (UTMOSv2 4.00, aesthetics 6.68/8.19); next were Jisan (original) story 3.89 and Jisan 3.84. No female voice won clearly, so none is marked.
+  niche: { en: "Engineering Disaster", bn: "ইঞ্জিনিয়ারিং ডিজাস্টার" },
 });
 /**
  * The studio's storytellers, chosen 25 Dec 2026 from the designed voices by how near their readings are to human narrators in melody,
