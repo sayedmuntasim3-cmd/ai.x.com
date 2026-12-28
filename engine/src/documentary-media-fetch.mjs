@@ -11,15 +11,16 @@
  * @typedef {"image" | "video"} MediaKind
  * @typedef {1 | 2 | 3 | 4 | 5} MediaLayer
  * @typedef {{ id: string, source: string, mediaType: MediaKind, title: string, previewUrl: string | null, mediaUrl: string | null, sourcePageUrl: string, creator: string | null, license: string | null, licenseUrl: string | null, durationSeconds: number | null, width: number | null, height: number | null, attributionRequired: boolean, restrictions?: string | null }} MediaResult
- * @typedef {"CC0-1.0" | "PDM-1.0" | "PUBLIC-DOMAIN" | "CC-BY" | "FREE-WITH-CREDIT" | "US-GOV-PD" | "PEXELS" | "PIXABAY" | "OWNER-LIBRARY" | "MUSEUM-OPEN-ACCESS" | "ZUPONA-PROCEDURAL" | "ZUPONA-GENERATED" | "QUOTED" | "UNKNOWN"} LicenseId
+ * @typedef {"CC0-1.0" | "PDM-1.0" | "PUBLIC-DOMAIN" | "CC-BY" | "CC-BY-SA" | "FREE-WITH-CREDIT" | "US-GOV-PD" | "PEXELS" | "PIXABAY" | "OWNER-LIBRARY" | "MUSEUM-OPEN-ACCESS" | "ZUPONA-PROCEDURAL" | "ZUPONA-GENERATED" | "QUOTED" | "UNKNOWN"} LicenseId
  * @typedef {{ licenseId: LicenseId, allowed: boolean, needsPageCheck: boolean, reason: string }} LicenseDecision
  * @typedef {MediaResult & { layer: MediaLayer, rights: LicenseDecision }} MediaCandidate
  */
 
 /**
  * Map a provider result to a licence decision from its search metadata.
- * Share-alike, non-commercial, no-derivatives and anything unrecognised are
- * blocked. Licences that are reusable but whose item page can still carry
+ * Non-commercial, no-derivatives and anything unrecognised are blocked. Share-alike is allowed with credit since the
+ * owner's 28 Dec decision (audit: Commons' commonest free licence was refused, 49 Deepwater pictures in one bank build);
+ * ZUPONA_SHARE_ALIKE=off refuses it again. Licences that are reusable but whose item page can still carry
  * restrictions (third-party credits, trademarks, personality rights) are
  * allowed with needsPageCheck: true; fetchShotMedia drops those unless an
  * item-level verifier clears them.
@@ -45,9 +46,12 @@ export function classifyLicense(result) {
   if (result.source === "topic-bank" && /^borrowed footage$/i.test(raw)) return decide("QUOTED", true, false, "Borrowed footage, used for commentary (no licence)");
   if (result.source === "pexels") return decide("PEXELS", true, false, "Pexels License");
   if (result.source === "pixabay") return decide("PIXABAY", true, false, "Pixabay Content License");
-  if (/-sa\b|by-sa|sharealike|share-alike/.test(text)) return decide("UNKNOWN", false, false, "Share-alike licences would put conditions on the whole film.");
   if (/-nc\b|noncommercial|non-commercial/.test(text)) return decide("UNKNOWN", false, false, "Non-commercial licences do not allow a monetised film.");
   if (/-nd\b|noderiv|no-deriv/.test(text)) return decide("UNKNOWN", false, false, "No-derivatives licences do not allow grading, cropping or editing.");
+  if (/-sa\b|by-sa|sharealike|share-alike/.test(text)) {
+    return globalThis.process?.env?.ZUPONA_SHARE_ALIKE !== "off" ? decide("CC-BY-SA", true, true, "Share-alike licence: credit the author and name the licence (owner's 28 Dec decision).")
+      : decide("UNKNOWN", false, false, "Share-alike licences would put conditions on the whole film.");
+  }
   if (result.source === "nasa") {
     if (/©|\(c\)|copyright|courtesy|\besa\b|jaxa|roscosmos|spacex|getty|reuters|\bap\b|associated press/.test(text)) {
       return decide("UNKNOWN", false, false, "NASA item credits a third party; NASA's own rule does not cover it.");

@@ -143,7 +143,7 @@ const NASA = { collection: { items: [
   { href: "https://images-assets.nasa.gov/image/esa-1/collection.json", data: [{ nasa_id: "esa-1", media_type: "image", title: "Comet near the Moon landing site", secondary_creator: "ESA/Rosetta", description: "Image courtesy of ESA." }], links: [{ href: "https://images-assets.nasa.gov/image/esa-1/esa-1~thumb.jpg", rel: "preview" }] },
 ] } };
 
-test("free archives: Commons and NASA results carry their own rights; share-alike, restricted and third-party items are refused", async () => {
+test("free archives: Commons and NASA results carry their own rights; share-alike, restricted and third-party items are refused", async (t) => { process.env.ZUPONA_SHARE_ALIKE = "off"; t.after(() => { delete process.env.ZUPONA_SHARE_ALIKE; }); // the old rule, still one switch away
   /** @type {{ url: string, headers: any }[]} */
   const calls = [];
   const f = /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => { calls.push({ url, headers: init?.headers ?? {} }); return Response.json(url.includes("wikimedia") ? COMMONS : NASA); });
@@ -226,7 +226,7 @@ async function archiveFetch(url) {
   return Response.json({});
 }
 
-test("more legal sources: the Library of Congress, the Met, the Art Institute, Openverse and the Smithsonian keep only free items", async () => {
+test("more legal sources: the Library of Congress, the Met, the Art Institute, Openverse and the Smithsonian keep only free items", async (t) => { process.env.ZUPONA_SHARE_ALIKE = "off"; t.after(() => { delete process.env.ZUPONA_SHARE_ALIKE; }); // the old rule, still one switch away
   const { locProvider, metProvider, articProvider, openverseProvider, smithsonianProvider, verifyArchiveItem } = await import("../src/film-media.mjs");
   const { classifyLicense } = await import("../src/documentary-media-fetch.mjs");
   const f = /** @type {any} */ (archiveFetch);

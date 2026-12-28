@@ -37,11 +37,10 @@ export const clipRows = (topic) => [...(topic?.clips ?? []), ...(TOPIC_CLIPS[top
  */
 export const rightsOpen = (id) => /^dwh-(?:clip-)?csb-/.test(String(id ?? "").split(":").pop() ?? "");
 
-// Share-alike is left out on purpose: the film pipeline's licence filter refuses -SA for the whole
-// film (documentary-media-fetch.mjs classifyLicense), so a bank that held -SA assets would only
-// collect pictures no film could use.
+// Share-alike joined on 28 Dec (owner's decision after the audit): credited like CC BY, the licence named
+// (documentary-media-fetch.mjs classifyLicense allows it unless ZUPONA_SHARE_ALIKE=off).
 export const LICENCE_OK = Object.freeze([
-  "PD", "PDM-1.0", "CC0-1.0", "CC-BY",
+  "PD", "PDM-1.0", "CC0-1.0", "CC-BY", "CC-BY-SA",
   "US-GOV-PD", "PUBLIC-DOMAIN", "PEXELS", "PIXABAY",
   // The owner's own picture library (engine/src/owner-library.mjs): his own files and his own AI illustrations.
   "OWNER-LIBRARY",
@@ -1001,7 +1000,7 @@ export function bankIndexEntry(topic, assets, updatedAt = new Date().toISOString
 }
 
 /** The licence ids the bank builders write (scripts/build-bank.mjs, bank-sources.mjs): every one is free for a YouTube film. Anything else (empty, "CC-BY-SA", "unknown") is not. */
-const BANK_SAFE_LICENCES = new Set(["CC0-1.0", "CC-BY", "PEXELS", "PIXABAY", "OWNER-LIBRARY", "PD", "PDM-1.0", "US-GOV-PD", "PUBLIC-DOMAIN"]);
+const BANK_SAFE_LICENCES = new Set(["CC0-1.0", "CC-BY", "CC-BY-SA", "PEXELS", "PIXABAY", "OWNER-LIBRARY", "PD", "PDM-1.0", "US-GOV-PD", "PUBLIC-DOMAIN"]);
 /** Whether a bank asset carries a licence that is known and safe. A missing or odd licence used to be read as "Public domain". @param {any} asset */
 export function bankLicenceSafe(asset) {
   if (rightsOpen(asset?.id)) return false;
@@ -1012,6 +1011,7 @@ export function bankLicenceSafe(asset) {
 export function bankLicence(asset) {
   const licence = String(asset?.licence ?? asset?.license ?? "").toUpperCase();
   if (licence === "CC0-1.0") return { license: "CC0 1.0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", attributionRequired: false };
+  if (licence === "CC-BY-SA") return { license: `CC BY-SA ${asset?.licenceVersion ?? "4.0"}`.trim(), licenseUrl: asset?.licenceUrl ?? `https://creativecommons.org/licenses/by-sa/${asset?.licenceVersion ?? "4.0"}/`, attributionRequired: true };
   if (licence === "CC-BY") return { license: `CC BY ${asset?.licenceVersion ?? "4.0"}`.trim(), licenseUrl: asset?.licenceUrl ?? "https://creativecommons.org/licenses/by/4.0/", attributionRequired: true };
   if (licence === "PEXELS") return { license: "Pexels License", licenseUrl: "https://www.pexels.com/license/", attributionRequired: false };
   if (licence === "OWNER-LIBRARY") return { license: "Owner's own library", licenseUrl: "", attributionRequired: false };

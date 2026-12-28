@@ -32,12 +32,14 @@ const ATTRIBUTION_LICENSES = new Set([
 
 /** The licence ids and names the picture search itself decides (FREE_LICENCES and classifyLicense's reasons). */
 const OWN_TERMS = [
-  { test: /^(cc-by|free-with-credit)$|^attribution licence|^commons free-use file/, credit: true },
+  { test: /^(cc-by|cc-by-sa|free-with-credit)$|^attribution licence|^commons free-use file/, credit: true },
   { test: /^(pexels|pixabay|cc0-1\.0|pdm-1\.0|public-domain|us-gov-pd|owner-library|museum-open-access)$|^(pixabay content license|pexels license|public domain mark)$|^the owner's own picture library$|^commons public-domain file|^creative commons public domain dedication|^open archive: (public domain|no known (copyright )?restrictions)|^library of congress: no known restrictions|^internet archive public-domain|^met open access|^art institute public-domain|^nasa media|^ai-generated/, credit: false },
 ];
 
-/** CC BY-SA, BY-ND, BY-NC (and their long names): refused for a film. */
+/** CC BY-ND, BY-NC (and their long names): refused for a film. CC BY-SA too when ZUPONA_SHARE_ALIKE=off (allowed with credit
+ * since the owner's 28 Dec decision). */
 const SA_ND_NC = /(^|[^a-z])(sa|nd|nc)([^a-z]|$)|share.?alike|no.?deriv|non.?commercial/;
+const ND_NC = /(^|[^a-z])(nd|nc)([^a-z]|$)|no.?deriv|non.?commercial/;
 
 /** Licenses that are NOT safe for commercial use. */
 const UNSAFE_PATTERNS = /all rights reserved|copyright|©|shutterstock|getty|licensed|restricted|editorial only|non.commercial|nc\b/i;
@@ -58,7 +60,7 @@ export function checkLicense(source = {}) {
   }
 
   // Share-alike and no-derivatives variants are refused whatever else the name says ("CC BY-SA 4.0" holds "cc by"): CLAUDE.md, 19 Nov.
-  if (SA_ND_NC.test(license)) {
+  if (((globalThis.process?.env?.ZUPONA_SHARE_ALIKE !== "off") ? ND_NC : SA_ND_NC).test(license)) {
     problems.push(`not usable on YouTube (share-alike, no-derivatives or non-commercial): ${license}`);
     return { safe: false, needsAttribution: false, license, problems };
   }
@@ -66,6 +68,7 @@ export function checkLicense(source = {}) {
   // The film's own licence decisions (documentary-media-fetch.mjs classifyLicense: id and name), which the timeline carries
   // as the name: test film 9 (17 Dec) scored safety 0/10, "0 of 18 pictures under a safe licence", on Pixabay clips and
   // Library of Congress photos, because "Pixabay Content License" and "PUBLIC-DOMAIN" were never in this list.
+  if (/share.?alike|(^|[^a-z])by.?sa([^a-z]|$)/.test(license)) return { safe: true, needsAttribution: true, license, problems };
   const own = OWN_TERMS.find((t) => t.test.test(license));
   if (own) return { safe: true, needsAttribution: own.credit, license, problems };
 

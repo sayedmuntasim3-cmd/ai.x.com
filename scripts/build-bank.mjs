@@ -108,7 +108,13 @@ function commonsLicence(meta) {
   const short = stripTags(meta?.LicenseShortName?.value);
   const code = stripTags(meta?.License?.value).toLowerCase();
   const text = `${short} ${code}`;
-  if (/cc[ -]?by[ -]?(sa|nc|nd)|share[ -]?alike|noncommercial|no[ -]?deriv/i.test(text)) return null;
+  if (/cc[ -]?by[ -]?(?:sa[ -]?)?(nc|nd)|noncommercial|no[ -]?deriv/i.test(text)) return null;
+  // Share-alike with credit since the owner's 28 Dec decision (the Deepwater bank refused 49 such pictures); ZUPONA_SHARE_ALIKE=off refuses it.
+  if (/cc[ -]?by[ -]?sa|share[ -]?alike/i.test(text)) {
+    if (process.env.ZUPONA_SHARE_ALIKE === "off") return null;
+    const v = /(\d(?:\.\d)?)/.exec(short) ?? /by-sa-(\d(?:\.\d)?)/.exec(code);
+    return { licence: "CC-BY-SA", licenceVersion: v?.[1] ?? "4.0" };
+  }
   if (/^cc0|cc[ -]?zero/i.test(text)) return { licence: "CC0-1.0" };
   if (/public domain|^pd\b|no known restrictions|\bpd-|pd-[a-z]/i.test(text)) return { licence: "PUBLIC-DOMAIN" };
   const by = /^cc[ -]?by[ -]?(\d(?:\.\d)?)?/i.exec(short) ?? /\bcc-by-(\d(?:\.\d)?)/i.exec(code);
@@ -180,7 +186,7 @@ async function harvestCommons(topic, o, stats, articleImages = []) {
     const thumbCandidates = isImage ? [thumb, commonsThumbUrl(String(info.url), 1280), String(info.url)].filter((u) => u && u !== served.url) : [];
     if (sha) seenSha.add(sha);
     seenTitle.add(page.title);
-    const credit = creditOf(stripTags(meta.Artist?.value), stripTags(meta.Credit?.value), "Wikimedia Commons", lic.licence === "CC-BY" ? `CC BY ${lic.licenceVersion ?? "4.0"}` : "");
+    const credit = creditOf(stripTags(meta.Artist?.value), stripTags(meta.Credit?.value), "Wikimedia Commons", lic.licence === "CC-BY" ? `CC BY ${lic.licenceVersion ?? "4.0"}` : lic.licence === "CC-BY-SA" ? `CC BY-SA ${lic.licenceVersion ?? "4.0"}` : "");
     const year = (/\b(1[5-9]\d\d|20[0-2]\d)\b/.exec(stripTags(meta.DateTimeOriginal?.value)) ?? [])[1] ?? "";
     found.push({
       id: sha ? sha.slice(0, 16) : `commons-${found.length}`,
@@ -194,7 +200,7 @@ async function harvestCommons(topic, o, stats, articleImages = []) {
       creator: stripTags(meta.Artist?.value).slice(0, 160) || null,
       licence: lic.licence,
       licenceVersion: lic.licenceVersion,
-      licenceUrl: lic.licence === "CC-BY" ? `https://creativecommons.org/licenses/by/${lic.licenceVersion ?? "4.0"}/` : "https://creativecommons.org/publicdomain/mark/1.0/",
+      licenceUrl: lic.licence === "CC-BY" ? `https://creativecommons.org/licenses/by/${lic.licenceVersion ?? "4.0"}/` : lic.licence === "CC-BY-SA" ? `https://creativecommons.org/licenses/by-sa/${lic.licenceVersion ?? "4.0"}/` : "https://creativecommons.org/publicdomain/mark/1.0/",
       source: "wikimedia",
       sourceUrl: String(info.descriptionurl ?? `https://commons.wikimedia.org/wiki/${encodeURIComponent(page.title)}`),
       fileUrl: served.url,
@@ -1609,12 +1615,15 @@ async function buildOne(o, seed) {
   // whole 5 minutes asking 18 sources, found 23 candidates and was stopped before one was downloaded (0 -> 0 pictures).
   // A source is not asked past the search deadline, and a slow one is left behind at it; what came back is downloaded.
   const searchEnds = o.searchDeadline ?? Infinity;
+  // A source not asked, or left behind, at the search deadline makes this a cut build too: Deepwater run 52038492097
+  // (27 Dec) asked one source in its 4 minutes, kept 0, and its empty manifest replaced the stored bank of 354.
+  let searchCut = false;
   /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] */
   const step = async (name, p, most = Infinity) => {
     // --only <step>: ask one source alone (a check of the owner's new reels: --only owner-library --no-upload).
     if (o.only && name !== o.only) { if (typeof p !== "function") p.catch(() => {}); return; }
     const left = Math.min(searchEnds - Date.now(), most);
-    if (left <= 0) { if (typeof p !== "function") p.catch(() => {}); console.log(`  ${name}: not asked (the search time is used; downloading what was found)`); return; }
+    if (left <= 0) { searchCut = true; if (typeof p !== "function") p.catch(() => {}); console.log(`  ${name}: not asked (the search time is used; downloading what was found)`); return; }
     const ask = typeof p === "function" ? p() : p;
     /** @type {any} */
     let timer;
@@ -1622,7 +1631,7 @@ async function buildOne(o, seed) {
     const began = Date.now();
     const got = await Promise.race([ask, late]);
     clearTimeout(timer);
-    if (got === null) { ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
+    if (got === null) { searchCut = true; ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
     const list = got;
     harvested.push(...list);
     console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far, ${minutesSince(began)} min)`);
@@ -1815,15 +1824,17 @@ async function buildOne(o, seed) {
     assets: kept,
   };
   await writeFile(join(work, "manifest.json"), JSON.stringify(manifest, null, 1));
-  return { manifest, stats, cut: stoppedAtDeadline, topic };
+  return { manifest, stats, cut: stoppedAtDeadline || searchCut, topic };
 }
 
 /**
- * A build the deadline cut, with less to use than the stored bank, never replaces it.
+ * A build the deadline cut, with less to use than the stored bank, never replaces it. A build that kept nothing never
+ * replaces a bank that has pictures, cut or not (an empty answer is a failed harvest, not proof the pictures are gone).
  * @param {any} stored its index entry, with `usable` when its manifest was read @param {number} kept the new build's usable pictures @param {boolean} cut
  */
 export function keepStored(stored, kept, cut) {
-  return Boolean(cut) && (stored?.usable ?? stored?.assets ?? 0) > kept;
+  const had = stored?.usable ?? stored?.assets ?? 0;
+  return had > kept && (Boolean(cut) || kept === 0);
 }
 
 /**
