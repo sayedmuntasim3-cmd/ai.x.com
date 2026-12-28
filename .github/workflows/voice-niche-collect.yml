@@ -17,10 +17,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           run=$(tr -dc 0-9 < local/research/voice-niche-collect.txt)
-          mkdir -p local/research/voice-niche/long
+          mkdir -p local/research/voice-niche/results
           gh run download "$run" -R "$GITHUB_REPOSITORY" -D x
-          for d in x/*/; do cp "$d"* local/research/voice-niche/long/ 2>/dev/null || true; done
-          ls local/research/voice-niche/long | head -80
+          for d in x/*/; do cp "$d"* local/research/voice-niche/results/ 2>/dev/null || true; done
+          ls local/research/voice-niche/results | head -80
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add local/research/voice-niche/long
+          git add local/research/voice-niche/results
           git commit -m "Voice niche bake-off long voices of run $run [skip ci]" && git push
