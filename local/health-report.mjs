@@ -250,7 +250,7 @@ async function main() {
     readRun({ repo, file: "daily-film.yml", fetch, token }),
     readRun({ repo, file: "voice-film.yml", fetch, token }),
     readSite({ url: `${site}/`, fetch }),
-    readSite({ url: `${site}/studio/`, fetch }),
+    readSite({ url: `${site}/studio/engine/messages.mjs`, fetch }), // Tools loads the engine here; the old /studio/ page closed 28 Dec
   ]);
 
   const report = buildReport({
@@ -259,7 +259,7 @@ async function main() {
       { file: "daily-film.yml", label: "Daily film", ...(daily ?? {}) },
       { file: "voice-film.yml", label: "Voice film", ...(voice ?? {}) },
     ].map((r) => /** @type {RunRow} */ (r)),
-    sites: [home, { ...studio, url: `${site}/studio/` }],
+    sites: [home, { ...studio, url: `${site}/studio/engine/messages.mjs` }],
   });
 
   const text = `${report.ok ? "OK" : "PROBLEMS"} — ${report.summaryBn}\n\n${report.body}`;

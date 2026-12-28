@@ -75,6 +75,9 @@ import { brainFromEnv, brainHealth } from "./brain.mjs";
 import { healthDigest } from "./brain-pool.mjs";
 import { dispatchRender, prepareBank } from "./github.mjs";
 import { listFilms } from "./films.mjs";
+
+/** The old advanced studio's pages, closed on 28 Dec 2026 (one studio): they send the browser to Tools. */
+export const OLD_STUDIO_PAGES = new Set(["/studio", "/studio/", "/studio/index.html", "/studio/app.js", "/studio/film.js", "/studio/studio.css", "/studio/voice-upload.js", "/studio/audio-worker.js"]);
 import { handleHealthReport } from "./health-api.mjs";
 import { handleYoutubeWatch } from "./youtube-watch-api.mjs";
 import { radarSearch, videoDetails } from "./youtube.mjs";
@@ -283,12 +286,16 @@ export default {
     // The site lock (worker/site-lock.mjs): every page asks for the studio key while SITE_LOCK is not "off".
     const locked = await siteLock(request, url, env);
     if (locked instanceof Response) return locked;
+    if (OLD_STUDIO_PAGES.has(url.pathname) && !(locked instanceof Response)) return Response.redirect(`${url.origin}/#/tools`, 301);
     if (locked?.renew && !url.pathname.startsWith("/api/")) {
       const page = await env.ASSETS.fetch(request);
       const renewed = new Response(page.body, page);
       renewed.headers.append("set-cookie", locked.renew);
       return renewed;
     }
+    // 28 Dec 2026 (owner): one studio. The old advanced studio's page is closed; its tools live at #/tools.
+    // Its data files (/studio/engine/, /studio/data/, /studio/facts/) stay, because Tools reads them.
+    if (OLD_STUDIO_PAGES.has(url.pathname)) return Response.redirect(`${url.origin}/#/tools`, 301);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       const media = await handleMedia(request, url, env, { waitUntil: ctx?.waitUntil ? (p) => ctx.waitUntil(p) : undefined });

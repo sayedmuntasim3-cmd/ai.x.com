@@ -734,16 +734,6 @@ export function FilmScreen({ id }: { id: string }) {
             </div>
           )}
           {film.extras && <UploadPack extras={film.extras} delivery={film.delivery} />}
-          <div className={`${card} mt-4 p-5`}>
-            <p className="text-[15px] font-medium text-ink">{t("film.edit")}</p>
-            <p className="mt-1 text-[13.5px] leading-relaxed text-ink-2">{t("film.edithelp")}</p>
-            <a
-              href={`/studio/#${film.id}`}
-              className="mt-3 inline-flex h-11 items-center gap-1.5 rounded-full border border-line-strong px-4 text-[14px] font-medium text-ink transition hover:border-ink/40"
-            >
-              {t("film.openstudio")} <ArrowUpRightIcon size={15} />
-            </a>
-          </div>
         </>
       )}
     </section>
