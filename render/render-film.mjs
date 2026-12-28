@@ -1,5 +1,5 @@
-import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 #!/usr/bin/env node
+import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 /**
  * Render a film run to an MP4 with ffmpeg: picture from the timeline (stock
  * clips scaled and cropped to the frame, text cards, black), narration laid
