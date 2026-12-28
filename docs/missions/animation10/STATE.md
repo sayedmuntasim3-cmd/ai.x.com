@@ -54,3 +54,8 @@ No claim of fixing the eight blank or clipped cards. Verify their shot IDs again
 ## 28 Dec 2026 · Hyatt SC0069-1
 
 Run 52099427396 fell back to text at 503.47 s. Reproduced the undefined easing lookup on frame zero. Replayed all 138 seeks plus rewind with the timeline line. The schematic shows only the stacked spans. Timing is illustrative. Compare upper connection demand against NBS BSS 143 (abstract). The earlier draft and its rating remain unchanged.
+
+
+## Hyatt 52224064637 · 28 Dec 2026
+
+Full automatic draft, 27:29.4, SHA-256 054f320999c154dc09a6fa6ad2e95a537d76d3784765b0a900c42a13ef37cd0c. 42 of 47 cues placed. Animation 3.7 → 4.1, still below target. Verified a reset at 504.98 seconds. Plan replay combines 45 and 138 frames and corrects the automatic choices at SC0017-1, SC0126-2 and SC0154-1. Check the next master before release. The unrelated Dutch sketch in the opening, 197 weak picture matches and the flagged final shot need separate verification. Protect the original draft and keep #782 and #723 separate.

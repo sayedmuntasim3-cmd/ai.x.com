@@ -1,3 +1,4 @@
+import { walkwayFill } from "./graphics/walkway-cards.mjs";
 // D3: a shot no picture fits is DRAWN, not typed. A plain text card (the narration set as words with nothing else) becomes the
 // designed graphic its own spoken words support: an animated mechanism or one stated number (fillGraphicFor), a timeline when
 // the line names two or more years, a date stamp for one date, a report page close-up when the line cites a report.
@@ -124,7 +125,8 @@ export function designFill(video, o = {}) {
   const designed = [];
   for (const v of plain) {
     const said = spokenOver(o.captions ?? [], Number(v.start), Number(v.end)) || String(v.text ?? "");
-    const g = designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined, o.film);
+    const proposed = designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined, o.film);
+    const g = walkwayFill(v, proposed, said, o.film?.structure);
     if (!g) continue;
     // A caption line can start in one sentence and end in the next: the shot's own sentence names what the date is about.
     if (g.template === "datestamp") for (const own of [v.said, v.text]) { const label = dateLabel(String(own ?? ""), String(g.data.date)); if (label) { g.data = { ...g.data, label }; break; } }
