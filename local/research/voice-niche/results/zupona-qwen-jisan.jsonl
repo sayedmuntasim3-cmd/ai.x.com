@@ -1,0 +1,5 @@
+Downloading pretrained weights for `fusion_stage3`...
+Done.
+Loaded checkpoint from /home/runner/.cache/utmosv2/models/fusion_stage3/fold0_s42_best_model.pth
+{"id": "zupona-qwen-jisan.default", "pauses": 12.4, "pause": 0.56, "emph": 9.0, "ce": 6.536, "pq": 8.127, "mos": 3.75, "wer": 0.089, "wpm": 175, "pitch": 8.9, "hz": 103, "sec": 57.8}
+{"id": "zupona-qwen-jisan.tuned", "pauses": 12.1, "pause": 0.58, "emph": 9.4, "ce": 6.399, "pq": 7.862, "mos": 3.26, "wer": 0.083, "wpm": 170, "pitch": 9.0, "hz": 103, "sec": 59.6}

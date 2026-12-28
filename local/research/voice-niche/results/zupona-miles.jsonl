@@ -1,0 +1,5 @@
+Downloading pretrained weights for `fusion_stage3`...
+Done.
+Loaded checkpoint from /home/runner/.cache/utmosv2/models/fusion_stage3/fold0_s42_best_model.pth
+{"id": "zupona-miles.default", "pauses": 14.9, "pause": 0.62, "emph": 9.0, "ce": 6.621, "pq": 8.228, "mos": 4.04, "wer": 0.083, "wpm": 194, "pitch": 9.7, "hz": 108, "sec": 52.2}
+{"id": "zupona-miles.tuned", "pauses": 13.1, "pause": 0.7, "emph": 10.1, "ce": 6.311, "pq": 7.626, "mos": 3.34, "wer": 0.089, "wpm": 170, "pitch": 9.8, "hz": 106, "sec": 59.6}

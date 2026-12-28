@@ -1,0 +1,5 @@
+Downloading pretrained weights for `fusion_stage3`...
+Done.
+Loaded checkpoint from /home/runner/.cache/utmosv2/models/fusion_stage3/fold0_s42_best_model.pth
+{"id": "zupona-phonon-easton.default", "pauses": 17.9, "pause": 0.55, "emph": 8.5, "ce": 6.46, "pq": 7.953, "mos": 3.65, "wer": 0.089, "wpm": 189, "pitch": 10.9, "hz": 129, "sec": 53.7}
+{"id": "zupona-phonon-easton.tuned", "pauses": 16.1, "pause": 0.6, "emph": 9.2, "ce": 6.138, "pq": 6.982, "mos": 3.09, "wer": 0.083, "wpm": 170, "pitch": 11.1, "hz": 129, "sec": 59.6}

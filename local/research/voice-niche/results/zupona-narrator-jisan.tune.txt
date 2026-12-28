@@ -1,0 +1,3 @@
+default pace 176 wpm, tempo x0.9531
+    I:         -16.6 LUFS
+    LRA:         1.6 LU
