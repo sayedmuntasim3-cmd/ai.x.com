@@ -28,6 +28,7 @@
  *   PUT  /api/voice/:id/extra/:name      one of the files a film comes with (thumb-A.jpg, short-1.mp4, upload-kit.json ...)   (ticket)
  *   GET  /api/voice/:id/extra/:name      that file   (ticket=download, or Bearer STUDIO_TOKEN; ?inline=1 shows a thumbnail)
  *   GET  /api/voice/:id/film             the finished MP4   (?ticket= from GET /api/voice/:id, or Bearer STUDIO_TOKEN)
+ *   POST /api/voice/selftest             { topic, runUrl } -> { id, ticket }: a self-test film's own record, so it shows in My films   (GitHub's OIDC token of voice-film.yml on main)
  *   POST /api/voice/daily                start today's daily film (the next unused topic)   (Bearer STUDIO_TOKEN, or GitHub's OIDC token of daily-film.yml's schedule)
  *   POST /api/voice/:id/brain            { req: { stage, system, messages, maxTokens } } (or { system, prompt }) one free-brain call (Groq, then Gemini)   (ticket, narration)
  *   POST /api/voice/:id/voice            { bytes } -> open the upload of the daily film's narration; then parts/:n and complete   (ticket, daily film only)
@@ -369,7 +370,7 @@ const extrasTicket = (secret, id, at) => makeTicket(secret, id, "download", DOWN
 /** A record as the creator sees it (no upload ids, no keys). @param {any} rec */
 function publicView(rec) {
   const draft = rec.film?.draft === true;
-  return { id: rec.id, swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: (rec.progress ?? []).map((/** @type {any} */ p) => (isTokenStop(p) ? tokenEntry(p.at) : p)), run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], verdict: draft ? draftVerdict(rec.film?.codes?.length ? rec.film.codes : cleanBlocks(rec.film?.blocks).map((b) => b.code), Boolean(rec.film?.codes?.length)) : null, release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, delivery: rec.delivery ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
+  return { id: rec.id, ...(rec.selftest ? { selftest: true } : {}), swaps: Array.isArray(rec.swaps) ? rec.swaps.length : 0, kind: rec.kind, topic: rec.topic, fileName: rec.fileName, bytes: rec.bytes, surah: rec.surah, ayat: rec.ayat, reciter: rec.reciter, createdAt: rec.createdAt, status: statusOf(rec), progress: (rec.progress ?? []).map((/** @type {any} */ p) => (isTokenStop(p) ? tokenEntry(p.at) : p)), run: rec.run ?? null, film: rec.film ? { bytes: rec.film.bytes, seconds: rec.film.seconds ?? null } : null, draft, blocks: draft ? cleanBlocks(rec.film?.blocks) : [], verdict: draft ? draftVerdict(rec.film?.codes?.length ? rec.film.codes : cleanBlocks(rec.film?.blocks).map((b) => b.code), Boolean(rec.film?.codes?.length)) : null, release: rec.release ?? null, report: rec.report ?? null, judge: rec.judge ?? null, delivery: rec.delivery ?? null, ownFiles: Array.isArray(rec.ownFiles) ? rec.ownFiles : [] };
 }
 
 /**
@@ -533,6 +534,21 @@ export async function handleVoice(request, env, url, deps = {}) {
       return json({ id, partSize: PART_SIZE, parts: partsFor(v.bytes) }, 201);
     }
     return json({ error: "Not found." }, 404);
+  }
+
+  if (parts[0] === "selftest" && parts.length === 1 && method === "POST") {
+    // A self-test film of voice-film.yml on main (GitHub's identity token, no stored secret) gets its own record and a
+    // runner ticket, so the finished test film is delivered to "My films" like any other, marked as a test (28 Dec, owner:
+    // "I cannot see the test films in the studio"). The record has no uploaded recording: no watchdog, retry or doctor restarts it.
+    const proved = !owner && bearer.split(".").length === 3 && env.GITHUB_REPO && (await checkGithubOidc(bearer, { repo: env.GITHUB_REPO, workflow: "voice-film.yml", audience: "zupona-selftest", now: now(), fetch: deps.fetch }));
+    if (!owner && !proved) return json({ error: "Wrong studio token." }, 401);
+    const body = /** @type {any} */ (await request.json().catch(() => null));
+    const topic = cleanTopic(String(body?.topic ?? "")).slice(0, 200) || "Self-test film";
+    const runUrl = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/actions\/runs\/\d+$/.test(String(body?.runUrl ?? "")) ? String(body.runUrl) : "";
+    const id = (deps.uuid ?? (() => crypto.randomUUID()))();
+    const rec = { id, kind: "narration", ext: "wav", fileName: "self-test.wav", bytes: 0, topic: `TEST · ${topic}`, surah: null, ayat: "", reciter: "", audioKey: `voice/${id}/audio.wav`, selftest: { runUrl }, createdAt: new Date(now()).toISOString(), progress: [progressEntry("render")] };
+    await save(bucket, rec);
+    return json({ id, ticket: await makeTicket(env.STUDIO_TOKEN, id, "runner", RUNNER_TICKET_SECONDS, now()) }, 201);
   }
 
   if (parts[0] === "daily" && parts.length === 1 && method === "POST") {

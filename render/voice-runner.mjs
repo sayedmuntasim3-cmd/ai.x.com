@@ -507,6 +507,9 @@ export function draftReasons(path, report) {
   return { blocks: [...reasons.values()].slice(0, 3), codes: [...reasons.keys()] };
 }
 
+/** What a self-test that the studio took sends to its own record (nothing that teaches or counts). */
+export const STUDIO_TEST_SENDS = new Set(["progress", "thumbs", "deliver", "extras", "editpack"]);
+
 async function main() {
   const a = parseArgs(process.argv.slice(2));
   // The workflow's self-test (voice-film.yml, selftest: yes) has no studio recording: nothing is sent.
@@ -514,8 +517,13 @@ async function main() {
   if (process.env.VOICE_SELFTEST === "1" && a._ === "ledger" && typeof a.report === "string") {
     try { console.log(`sameness (self-test, not compared): ${JSON.stringify(signatureOf(a))}`); } catch (e) { console.log(`sameness: not measured (${e instanceof Error ? e.message.slice(0, 120) : e})`); }
   }
-  if (process.env.VOICE_SELFTEST === "1") { console.log(`self-test, not sent to the studio: ${a._}${a.stage ? ` ${a.stage}` : ""}${a.error ? `: ${a.error}` : ""}`); return; }
-  const c = { site: String(process.env.SITE ?? ""), id: String(process.env.VOICE_ID ?? ""), ticket: String(process.env.VOICE_TICKET ?? "") };
+  // 28 Dec: a self-test that the studio took (voice-film.yml's finish job, POST /api/voice/selftest) is delivered to
+  // "My films" marked TEST: the film and what it comes with go up; the ledger and memories stay as a self-test's.
+  const studioTest = process.env.STUDIO_TEST === "1" && STUDIO_TEST_SENDS.has(String(a._));
+  if (process.env.VOICE_SELFTEST === "1" && !studioTest) { console.log(`self-test, not sent to the studio: ${a._}${a.stage ? ` ${a.stage}` : ""}${a.error ? `: ${a.error}` : ""}`); return; }
+  const c = studioTest
+    ? { site: String(process.env.SITE ?? ""), id: String(process.env.STUDIO_TEST_ID ?? ""), ticket: String(process.env.STUDIO_TEST_TICKET ?? "") }
+    : { site: String(process.env.SITE ?? ""), id: String(process.env.VOICE_ID ?? ""), ticket: String(process.env.VOICE_TICKET ?? "") };
   if (!/^https?:\/\/[\w.-]+(:\d+)?$/.test(c.site) || !/^[0-9a-f-]{36}$/.test(c.id) || !c.ticket) throw new Error("Set SITE, VOICE_ID and VOICE_TICKET.");
   const runUrl = process.env.RUN_URL || undefined;
   if (a._ === "fetch") {
