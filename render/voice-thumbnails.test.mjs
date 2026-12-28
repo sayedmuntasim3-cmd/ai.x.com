@@ -162,7 +162,7 @@ test("true pictures of the subject become three different concepts, each measure
   }
 });
 
-test("the archive asks name the subject; only free, unrestricted bitmaps are kept (share-alike is refused)", () => {
+test("the archive asks name the subject; only free, unrestricted bitmaps are kept (share-alike is refused with its switch off)", (t) => { process.env.ZUPONA_SHARE_ALIKE = "off"; t.after(() => { delete process.env.ZUPONA_SHARE_ALIKE; });
   assert.deepEqual(commonsAsks("Hyatt Regency walkway collapse, Kansas City, 1981"), ['incategory:"Hyatt Regency walkway collapse"', "Hyatt Regency walkway collapse", 'incategory:"Hyatt Regency walkway"', "Hyatt Regency walkway", "hyatt kansas city"]);
   // The thing is asked for without the event's word too; a town alone is not.
   assert.ok(commonsAsks("Old River Control Structure 1973 flood").includes("Old River Control Structure"));

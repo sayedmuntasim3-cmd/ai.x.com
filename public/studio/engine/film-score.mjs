@@ -233,6 +233,11 @@ export function scorecard(files) {
   if (q?.licence?.measured && q.licence.total > 0) read("safety", "picture licences", (10 * q.licence.safe) / q.licence.total, `${q.licence.safe} of ${q.licence.total} pictures under a safe licence`);
   if (q?.arc?.measured) read("script", "story arc", 10 - 2 * (q.arc.problems?.length ?? 0), `house rule: 10, minus 2 a problem (${q.arc.problems?.length ?? 0})`);
   const agents = f("agents.json")?.agents;
+  // Sync is also the picture on the spoken word (engine/src/visual-sync.mjs), not only cuts and cards against the voice:
+  // Deepwater 794 read sync 10/10 (99 % within 0.3 s) while its pictures showed only 53 % of spoken things (28 Dec audit).
+  const vs = Array.isArray(agents) ? agents.find((/** @type {any} */ a) => a?.role === "visual-sync") : null;
+  const vsShare = /visual sync (\d+)%/.exec(String(vs?.note ?? ""));
+  if (vsShare) read("sync", "pictures on the spoken words", (10 * Number(vsShare[1])) / 60, `${vsShare[1]} % of spoken things on screen within 0.5 s against the 60 % floor`);
   if (Array.isArray(agents)) {
     const facts = agents.filter((/** @type {any} */ a) => FACT_ROLES.includes(a?.role));
     if (facts.length) {
@@ -269,12 +274,16 @@ export function scorecard(files) {
     ...dimensions.filter((d) => !d.measured).map((d) => msg("scorecard.unmeasured", { dimension: d.id, owner: d.owner })),
   ];
   const verdict = msg("scorecard.verdict", { ready: ready ? 1 : 0, score: score ?? "", measured: scored.length, mean: SCORECARD.mean, min: SCORECARD.min });
-  return { score, outOf: 10, ready, measured: scored.length, of: dimensions.length, lowest, floor: { mean: SCORECARD.mean, min: SCORECARD.min }, dimensions, verdict, notes };
+  // The same average without the dimensions whose weakest reading is a house rule (a count turned into a score, e.g. title,
+  // script, safety, packaging): those read 10 on nearly every film, so the plain average hides the weak ones (28 Dec audit).
+  const measuredOnly = scored.filter((d) => !/house rule/.test(String(d.weakest ?? "")));
+  const withoutHouseRules = measuredOnly.length ? r1(measuredOnly.reduce((t, d) => t + Number(d.score), 0) / measuredOnly.length) : null;
+  return { score, withoutHouseRules, withoutHouseRulesOf: measuredOnly.length, outOf: 10, ready, measured: scored.length, of: dimensions.length, lowest, floor: { mean: SCORECARD.mean, min: SCORECARD.min }, dimensions, verdict, notes };
 }
 
 /** @param {ReturnType<typeof scorecard>} r */
 export function scorecardMarkdown(r) {
-  const L = [`# ${r.verdict.en}`, "", r.verdict.bn, "", "| Dimension | Score | Weakest reading |", "|---|---|---|"];
+  const L = [`# ${r.verdict.en}`, "", r.verdict.bn, ...(r.withoutHouseRules != null ? ["", `Without house-rule scores: ${r.withoutHouseRules}/10 over ${r.withoutHouseRulesOf} dimensions.`] : []), "", "| Dimension | Score | Weakest reading |", "|---|---|---|"];
   for (const d of r.dimensions) L.push(`| ${d.id} | ${d.score === null ? "not measured" : `${d.score}/10`} | ${d.weakest ?? "no reading in this film"} |`);
   if (r.notes.length) { L.push("", "## What keeps it below 8"); for (const n of r.notes) L.push(`- ${n.en}`, `  - ${n.bn}`); }
   L.push("", "Each dimension takes its weakest reading; a count turned into a score is marked as a house rule. Nothing here is guessed: an absent reading is \"not measured\".");

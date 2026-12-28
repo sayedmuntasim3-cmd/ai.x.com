@@ -43,13 +43,19 @@ await test("licence classifier allows only clearly reusable licences", () => {
   ];
   for (const [source, license] of allowed) assert.equal(classifyLicense({ source, license, licenseUrl: null }).allowed, true, source + ": " + license);
   const blocked = [
-    ["openverse", "by-sa 4.0"], ["wikimedia", "CC BY-SA 3.0"], ["wikimedia", "CC BY-SA 3.0 igo"], ["flickr", "CC BY-SA 2.0"],
     ["europeana", "Creative Commons Attribution-NonCommercial 4.0"], ["internet_archive", "http://creativecommons.org/licenses/by-nc/3.0/"],
     ["internet_archive", "http://creativecommons.org/licenses/by-nd/4.0/"], ["loc", "Library of Congress rights/advisory status must be checked on the item page"],
     ["europeana", "http://rightsstatements.org/vocab/InC/1.0/"], ["dpla", null], ["wikimedia", "Check file page license"],
     ["nasa", "Image courtesy ESA"], ["nasa", "© SpaceX"],
   ];
   for (const [source, license] of blocked) assert.equal(classifyLicense({ source, license, licenseUrl: null }).allowed, false, source + ": " + license);
+  // Share-alike: allowed with credit since the owner's 28 Dec decision; ZUPONA_SHARE_ALIKE=off refuses it again; NC-SA never.
+  const sa = [["openverse", "by-sa 4.0"], ["wikimedia", "CC BY-SA 3.0"], ["wikimedia", "CC BY-SA 3.0 igo"], ["flickr", "CC BY-SA 2.0"]];
+  for (const [source, license] of sa) assert.equal(classifyLicense({ source, license, licenseUrl: null }).licenseId, "CC-BY-SA", source + ": " + license);
+  assert.equal(classifyLicense({ source: "flickr", license: "CC BY-NC-SA 2.0", licenseUrl: null }).allowed, false);
+  process.env.ZUPONA_SHARE_ALIKE = "off";
+  for (const [source, license] of sa) assert.equal(classifyLicense({ source, license, licenseUrl: null }).allowed, false, "off: " + source);
+  delete process.env.ZUPONA_SHARE_ALIKE;
 });
 await test("only Pexels, Pixabay and Smithsonian CC0 skip the item-page check", () => {
   for (const [source, license] of [["pexels", "x"], ["pixabay", "x"], ["smithsonian", "CC0"]]) assert.equal(classifyLicense({ source, license, licenseUrl: null }).needsPageCheck, false, source);
@@ -67,7 +73,7 @@ await test("items needing a page check are dropped unless a verifier clears them
   const picky = { verifyItem: async (c) => { if (c.id === "openverse:1") throw new Error("page gone"); return true; } };
   assert.deepEqual((await fetchShotMedia({ shotId: "s", query: "old map", kind: "image" }, deps(providers, picky))).candidates.map((c) => c.id), ["openverse:2"]);
 });
-await test("blocked licences are dropped and Layer 2 tops up Layer 1", async () => {
+await test("blocked licences are dropped and Layer 2 tops up Layer 1", async () => { process.env.ZUPONA_SHARE_ALIKE = "off"; // the old rule, still one switch away (reset by the next test)
   const d = deps([
     provider("openverse", 1, [item("openverse", "1", "cc0 1.0"), item("openverse", "2", "by-sa 4.0")]),
     provider("pexels", 2, [item("pexels", "3", "Pexels License"), item("pexels", "4", "Pexels License")]),
@@ -93,7 +99,7 @@ await test("a corrupt cache entry or a non-array provider answer is ignored, not
   const odd = await fetchShotMedia({ shotId: "s", query: "camel", kind: "image" }, deps([provider("pexels", 2, { results: [] })]));
   assert.equal(odd.trace[0].outcome, "empty");
 });
-await test("identical searches at the same moment share one upstream call", async () => {
+await test("identical searches at the same moment share one upstream call", async () => { delete process.env.ZUPONA_SHARE_ALIKE;
   const calls = { n: 0 };
   const slow = provider("pexels", 2, [], calls, { search: async () => { calls.n += 1; await new Promise((r) => setTimeout(r, 50)); return [item("pexels", "a", "Pexels License")]; } });
   const d = deps([slow], { cache: null });

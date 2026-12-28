@@ -2161,14 +2161,17 @@ export async function rerankRun(o) {
   // unused on-topic picture, then a fitting one again outside the repeat window, then a near one again. Never an unchecked one.
   const firstPass = chosen;
   const nearOnce = nearChoice(plan, chosen);
-  chosen = secondChoice(plan, nearOnce, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
-  chosen = secondChoice(plan.map((p) => ({ ...p, ranked: p.near })), chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
+  // A picture may stand in a film twice at most here (it was 3): Deepwater 794 had 93 second uses and 123 same-picture pairs
+  // (28 Dec audit). Once is the critic's rule; going straight to once could leave up to those 93 shots for word cards, so twice holds until the bigger pool (share-alike, restored banks) is measured. ZUPONA_PICTURE_USES sets it.
+  const uses = Math.max(1, Number(process.env.ZUPONA_PICTURE_USES) || 2);
+  chosen = secondChoice(plan, nearOnce, { floorSeconds: REPEAT_RULE.windowSeconds, limit: Math.min(uses, REPEAT_RULE.limit) });
+  chosen = secondChoice(plan.map((p) => ({ ...p, ranked: p.near })), chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: Math.min(uses, REPEAT_RULE.limit) });
   log(`Fill: ${firstPass.filter(Boolean).length} shot(s) by fit, ${nearOnce.filter((x, i) => x && !firstPass[i]).length} by the nearest unused on-topic picture, ${chosen.filter((x, i) => x && !nearOnce[i]).length} a second use, ${chosen.filter((x) => !x).length} left for a card.`);
   if (o.look) {
     let stopped = "";
     void small.fetchAhead(plan.flatMap((p, i) => (chosen[i] && p.s.sentence && chosen[i].c.source !== "illustration" && verdicts.get(vkey(p, chosen[i]))?.by !== "eyes" ? [chosen[i].c] : [])), () => Boolean(stopped) || overLook());
     const seen = await lookAtFills(plan, chosen, {
-      floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, over: () => Boolean(stopped) || overLook(),
+      floorSeconds: REPEAT_RULE.windowSeconds, limit: Math.min(uses, REPEAT_RULE.limit), over: () => Boolean(stopped) || overLook(),
       judge: async (p, pick) => {
         const old = verdicts.get(vkey(p, pick));
         if (old?.by === "eyes" || pick.c.source === "illustration") return null;

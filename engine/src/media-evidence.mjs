@@ -84,7 +84,7 @@ export function rightsEvidence(pick) {
   const pageUrl = pick?.sourcePageUrl ? String(pick.sourcePageUrl) : null;
   const assetUrl = pick?.mediaUrl ? String(pick.mediaUrl) : pick?.previewUrl ? String(pick.previewUrl) : null;
   const creator = pick?.creator ? String(pick.creator) : licence?.creator ? String(licence.creator) : null;
-  const attributionRequired = Boolean(licence?.attributionRequired) || licenseId === "CC-BY";
+  const attributionRequired = Boolean(licence?.attributionRequired) || licenseId === "CC-BY" || licenseId === "CC-BY-SA";
   /** @type {string[]} */
   const missing = [];
   if (!licenseId) missing.push("licence id");

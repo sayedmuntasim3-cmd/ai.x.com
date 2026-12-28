@@ -1377,7 +1377,7 @@ export function pictureCredits(chapters) {
       const what = p.title ? `"${String(p.title).slice(0, 120)}"` : "Picture";
       const who = p.licence?.creator || p.creator;
       const id = p.licence?.licenseId;
-      const licence = id === "CC-BY" ? `CC BY${p.licence?.licenseUrl ? ` (${p.licence.licenseUrl})` : ""}` : p.source === "nasa" ? "courtesy of NASA" : p.source === "loc" ? "no known restrictions on publication" : id === "CC0-1.0" ? "CC0" : "public domain";
+      const licence = id === "CC-BY-SA" ? `CC BY-SA${p.licence?.licenseUrl ? ` (${p.licence.licenseUrl})` : ""}` : id === "CC-BY" ? `CC BY${p.licence?.licenseUrl ? ` (${p.licence.licenseUrl})` : ""}` : p.source === "nasa" ? "courtesy of NASA" : p.source === "loc" ? "no known restrictions on publication" : id === "CC0-1.0" ? "CC0" : "public domain";
       lines.set(p.id, `${what}${who ? ` by ${String(who).slice(0, 80)}` : ""}, ${licence}, via ${ARCHIVE_NAMES[p.source]}: ${p.sourcePageUrl}`);
     }
   }

@@ -150,7 +150,9 @@ jobs:
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-          FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '0' }}
+          # 28 Dec (owner's ask after the audit): the first 2 self-tests of a UTC day get the full stack, so measured films show the
+          # real platform (outside eyes, outside brain, drawings). An owner film running or waiting still turns this off.
+          FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '2' }}
         run: |
           day=$(date -u +%Y-%m-%d)
           runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, (.display_title | test("00000000-0000-4000-8000-")), .status] | @tsv' 2>/dev/null) || runs=""

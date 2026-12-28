@@ -41,11 +41,14 @@ export const CHIP_MAX = 60;
 /** @param {unknown} url */
 function hostOf(url) { try { return new URL(String(url ?? "")).hostname.toLowerCase(); } catch { return ""; } }
 
-/** A licence short enough for a corner: "CC BY 4.0", "CC BY-SA" is never here (refused for films). @param {unknown} licence */
+/** A licence short enough for a corner: "CC BY 4.0", "CC BY-SA 4.0". @param {unknown} licence */
 function shortLicence(licence) {
   const t = String(licence ?? "");
+  if (/\b(NC|ND)\b/i.test(t)) return "";
+  const sa = /\bCC[- ]?BY[- ]SA(?:[- ](\d\.\d))?\b/i.exec(t);
+  if (sa) return `CC BY-SA${sa[1] ? ` ${sa[1]}` : ""}`;
   const m = /\bCC[- ]?BY(?:[- ](\d\.\d))?\b/i.exec(t) ?? /^(?:attribution licence)()/i.exec(t);
-  return m && !/\b(SA|NC|ND)\b/i.test(t) ? `CC BY${m[1] ? ` ${m[1]}` : ""}` : "";
+  return m && !/\bSA\b/i.test(t) ? `CC BY${m[1] ? ` ${m[1]}` : ""}` : "";
 }
 
 /** A creator name that reads as a person or body, not a username, path or "Unknown". @param {unknown} name */

@@ -101,7 +101,7 @@ import { replaceRepeats } from "../engine/src/owner-repeat.mjs";
 import { filmNames } from "../engine/src/owner-choice.mjs";
 import { aiPictures } from "../engine/src/kit-credits.mjs";
 import { labelAiShots, moveAiLabel } from "../engine/src/owner-library.mjs";
-import { afterPicturesToTheirLines } from "./after-pictures.mjs";
+import { afterPicturesToTheirLines, seaBackdrops, SEA_GRADE } from "./after-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
 import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames } from "../engine/src/named-people.mjs";
 import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
@@ -1175,6 +1175,9 @@ export async function guardTimeline(t, o) {
     const by = (/** @type {string} */ how) => own.changed.filter((c) => c.how === how).length;
     if (own.changed.length || own.left.length) log(`Own seconds: ${own.changed.length + own.left.length} shot(s) would have replayed a clip: ${by("piece")} took another piece, ${by("spare")} a fitting spare, ${by("return")} came back once after three minutes or more, ${by("before") + by("after")} gave their time to the shot beside them; ${own.left.length} stayed (${own.left.slice(0, 6).join(", ")}).`);
     /** @type {any} */ (sum).ownSeconds = { changed: own.changed, left: own.left }; }
+  const backed = await seaBackdrops(t.video, { captions: t.captions, duration, bad, refuse: repairOpts.refuse,
+    usable: async (url, at, span) => (await emptyShare({ file: await dlPre(url), at, span, ffmpeg })) === 0 });
+  if (backed.length) log(`Late cards: ${backed.length} use previously unseen water footage behind the words (${backed.join(", ")}).`);
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
@@ -1471,7 +1474,7 @@ export async function renderFilm(o) {
     const clip3d = !retry.has(i) && designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = retry.has(i) ? "verified-redraw-1" : designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 26, ...(retry.has(i) ? { redraw: 1 } : {}), bd: v.backdrop ?? null, ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 26, ...(retry.has(i) ? { redraw: 1 } : {}), bd: v.backdrop ?? null, ...(v.ambientBackdrop ? { ambient: SEA_GRADE } : {}), ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1875,7 +1878,7 @@ export async function renderFilm(o) {
         const bd = await fetchClip(String(v.backdrop));
         const moving = isVideoUrl(bd);
         input = [...(moving ? ["-stream_loop", "-1", "-ss", String(Math.max(0, Number(v.backdropIn) || 0)), "-i", bd] : ["-loop", "1", "-framerate", String(t.fps), "-i", bd]), "-i", over];
-        chain.push(`[0:v]scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},gblur=sigma=${v.coldOpen ? 5 : 14},${underWords(String(designed.template))},fps=${t.fps},setsar=1[b];[1:v]format=yuva444p10le[m];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p,setsar=1`);
+        chain.push(`[0:v]scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},${v.ambientBackdrop ? SEA_GRADE : `gblur=sigma=${v.coldOpen ? 5 : 14},${underWords(String(designed.template))}`},fps=${t.fps},setsar=1[b];[1:v]format=yuva444p10le[m];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p,setsar=1`);
         complex = true;
         mapped = true;
         stats.designedShots += 1;
@@ -1927,14 +1930,14 @@ export async function renderFilm(o) {
           const bd = await fetchClip(String(v.backdrop));
           // A neighbour's picture may be a film: it plays behind the words (-loop is a still's option and ffmpeg refuses it on an mp4).
           input = /\.(mp4|webm|ogv|mov|m4v)$/i.test(bd) ? ["-stream_loop", "-1", "-ss", String(Math.max(0, Number(v.backdropIn) || 0)), "-i", bd] : ["-loop", "1", "-framerate", String(t.fps), "-i", bd];
-          chain.push(`scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},${v.coldOpen ? "gblur=sigma=5,eq=brightness=-0.24:saturation=0.9" : "gblur=sigma=22,eq=brightness=-0.32:saturation=0.75"},fps=${t.fps},setsar=1`);
+          chain.push(`scale=${t.width}:${t.height}:force_original_aspect_ratio=increase,crop=${t.width}:${t.height},${v.ambientBackdrop ? SEA_GRADE : v.coldOpen ? "gblur=sigma=5,eq=brightness=-0.24:saturation=0.9" : "gblur=sigma=22,eq=brightness=-0.32:saturation=0.75"},fps=${t.fps},setsar=1`);
           backdropOn = true;
         } catch { /* the plain dark card */ }
       }
       // A plain card (no picture behind it) gets the slow drifting light instead of one flat colour (livingCard).
       if (type === "card" && !paper && !backdropOn) { const lc = livingCard(String(v.id ?? i), t.width, t.height, t.fps); input = lc.input; chain.push(...lc.filters); }
       if (type === "card") {
-        chain.push(backdropOn ? `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, v.frames / t.fps / 4).toFixed(3)}` : CARD_BG(v.frames));
+        chain.push(v.ambientBackdrop && backdropOn ? "vignette=PI/4" : backdropOn ? `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, v.frames / t.fps / 4).toFixed(3)}` : CARD_BG(v.frames));
         const cardStyle = `fontfile='${escPath((paper ? serif : font) ?? "")}':fontcolor=${paper ? "0x1d1a16" : "0xe4ede7"}:fontsize=${Math.round(H * 0.065)}:line_spacing=${Math.round(H * 0.02)}:x=(w-text_w)/2:${rise(v.kinetic, "(h-text_h)/2")}`;
         const count = v.counter ? counterParts(v.text) : null;
         // A card whose only content is its graphic (a callout, a timeline) still says its facts when the browser cannot
@@ -3061,7 +3064,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // the Edit Director come first), a journey flies on the map, a jump in time wipes with its date, an impact gets one
   // rationed flash, and the count is kept against the film's own target.
   if (!canonical && !process.argv.includes("--no-transitions")) {
-    const { planTransitions } = await import("../engine/src/transitions.mjs");
+    const { planTransitions, restoreAskedTransitions } = await import("../engine/src/transitions.mjs");
+    // What the Edit Director asked for comes first: put back where a later pass took the scene's first shot away.
+    const back = restoreAskedTransitions(timeline.video, chapters.map((c) => c.edit).filter(Boolean));
+    if (back.restored.length) console.log(`transitions the edit asked for, put back: ${back.restored.map((r) => `${r.shot} ${r.kind}`).join(", ")}`);
     const plan = planTransitions(timeline.video, { sfx: timeline.sfx });
     if (plan.changes.length) console.log(`transitions: ${plan.changes.map((c) => `${c.shot} ${c.kind}`).join(", ")}`);
     if (plan.tooMany) timeline.notes.push(`transitions: ${plan.named} named transitions in ${Math.round(timeline.durationSeconds)} s (${plan.perMinute} a minute); the target is at most ${plan.target.max}. A hard cut is the default.`);

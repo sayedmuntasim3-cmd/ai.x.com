@@ -34,7 +34,7 @@ export const REPEAT_WINDOW_SECONDS = REPEAT_RULE.windowSeconds;
 // QUOTED: a news photo borrowed for commentary with no licence (owner's decision, 21 Dec 2026: the platform may use
 // borrowed material where it makes the film world-class, and changes course if a channel warning arrives). Every such
 // picture is named in out/sources-by-time.tsv so a claim can be traced to its shot.
-export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM-1.0", "PUBLIC-DOMAIN", "US-GOV-PD", "CC-BY", "OWNER-LIBRARY", "QUOTED"]);
+export const FREE_LICENCES = Object.freeze(["PEXELS", "PIXABAY", "CC0-1.0", "PDM-1.0", "PUBLIC-DOMAIN", "US-GOV-PD", "CC-BY", "CC-BY-SA", "OWNER-LIBRARY", "QUOTED"]);
 
 /**
  * Archives: real, historical, scientific and museum pictures, free for

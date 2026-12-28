@@ -62,7 +62,7 @@ test("eyes: hard filters (licence, size, frame, watermark, another country's tag
   const ok = { mediaType: "video", width: 1920, height: 1080, title: "street, bengaluru, india", rights: { allowed: true, licenseId: "PIXABAY" } };
   const seen = { watermark: 0.1 };
   assert.equal(refusal(ok, seen, INDIA), "");
-  assert.equal(refusal({ ...ok, rights: { allowed: true, licenseId: "CC-BY-SA" } }, seen), "licence");
+  assert.equal(refusal({ ...ok, rights: { allowed: true, licenseId: "CC-BY-NC" } }, seen), "licence");
   assert.equal(refusal({ ...ok, width: 1280, height: 720 }, seen), "too small");
   assert.equal(refusal({ ...ok, mediaType: "image", width: 1600, height: 1067 }, seen), "");
   assert.equal(refusal({ ...ok, width: null }, seen), "size unknown");
@@ -242,7 +242,7 @@ test("speed: the pool is capped before any download, and what a thumbnail could 
   const list = [
     candidate("portrait", { title: "rupee notes", width: 2160, height: 3840 }),
     candidate("small", { title: "rupee notes", width: 1280, height: 720 }),
-    candidate("licence", { title: "rupee notes", rights: { allowed: true, licenseId: "CC-BY-SA" } }),
+    candidate("licence", { title: "rupee notes", rights: { allowed: true, licenseId: "CC-BY-NC" } }),
     candidate("pakistan", { title: "money, currency, rupees, pakistan" }),
     candidate("green", { title: "scissors, green screen, cut" }),
     candidate("nopreview", { title: "rupee notes", previewUrl: null }),

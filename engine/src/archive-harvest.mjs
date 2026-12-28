@@ -92,7 +92,7 @@ export function harvestProvider(inner, o = {}) {
   const gapMs = o.gapMs ?? Math.min(pace, 1200);
   /** @type {Map<string, Map<string, any>>} */
   const pool = new Map();
-  const stats = { id: inner.id, asked: 0, ok: 0, empty: 0, failed: 0, records: 0, seconds: 0, answered: 0, answeredEmpty: 0, live: 0, stopped: /** @type {string | null} */ (null) };
+  const stats = { id: inner.id, asked: 0, ok: 0, empty: 0, failed: 0, records: 0, seconds: 0, answered: 0, answeredEmpty: 0, live: 0, stopped: /** @type {string | null} */ (null), why: /** @type {string | null} */ (null) };
   /** @type {Promise<void> | null} */
   let ready = null;
   let liveLeft = o.liveFallbacks ?? 25;
@@ -125,7 +125,9 @@ export function harvestProvider(inner, o = {}) {
           const bucket = pool.get(t.kind) ?? new Map();
           pool.set(t.kind, bucket);
           for (const c of found ?? []) if (c?.id && !bucket.has(c.id)) bucket.set(c.id, { c, hay: hayOf(c) });
-        } catch {
+        } catch (e) {
+          // The first failure's reason is kept for the log: LoC failed 7 of 7 in every film to 27 Dec and no log said why.
+          stats.why ??= String(/** @type {any} */ (e)?.kind ?? /** @type {any} */ (e)?.name ?? "error") + ": " + String(/** @type {any} */ (e)?.message ?? e).slice(0, 120);
           stats.failed += 1; misses += 1;
         }
       }
@@ -171,7 +173,7 @@ export function harvestProvider(inner, o = {}) {
 
 /** The log line for a harvest: one per provider. @param {ReturnType<ReturnType<typeof harvestProvider>["stats"]>} s */
 export function harvestLine(s) {
-  return `${s.id} ${s.asked} asked (${s.ok} found / ${s.empty} empty / ${s.failed} failed) -> ${s.records} records in ${Math.round(s.seconds)} s${s.stopped ? `, stopped: ${s.stopped}` : ""}; ${s.answered} shot searches answered from the pool (${s.answeredEmpty} empty, ${s.live} live)`;
+  return `${s.id} ${s.asked} asked (${s.ok} found / ${s.empty} empty / ${s.failed} failed) -> ${s.records} records in ${Math.round(s.seconds)} s${s.stopped ? `, stopped: ${s.stopped}` : ""}${s.failed && s.why ? ` (first failure: ${s.why})` : ""}; ${s.answered} shot searches answered from the pool (${s.answeredEmpty} empty, ${s.live} live)`;
 }
 
 /**
