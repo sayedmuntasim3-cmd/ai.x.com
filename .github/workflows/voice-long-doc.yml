@@ -15,8 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        job: ["15-silver-bridge-v2:silver-bridge-1967", "20-tacoma-narrows-v2:tacoma-narrows-1940", "16-i35w-bridge-v2:i35w-bridge-2007",
-              "19-boston-molasses-flood-v2:boston-molasses-flood-1919", "18-champlain-towers-surfside-v2:surfside-condo-2021", "14-deepwater-horizon-v2:deepwater-horizon-2010"]
+        job: ["16-i35w-bridge-v2:i35w-bridge-2007"]   # retry: the first I-35W run failed on 28 Dec
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,6 +48,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: x }
       - run: |
-          mkdir -p local/research/voice-niche/long && cp x/*/* local/research/voice-niche/long/
+          mkdir -p local/research/voice-niche/long && cp x/*/* local/research/voice-niche/long/ 2>/dev/null || true
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add local/research/voice-niche/long && git commit -m "Long test voices, New Documentary [skip ci]" && git pull --rebase -q && git push
