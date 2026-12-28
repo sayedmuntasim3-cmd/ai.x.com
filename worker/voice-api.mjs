@@ -58,7 +58,7 @@ import { applySwaps, autoSwapsFor, changedParts, checkEditPack, checkSwaps, EDIT
 import { addAudience, addRecord, emptyLedger, ledgerJson, parseLedger, recordFromReport } from "../engine/src/craft-memory.mjs";
 import { GROQ_MODELS, GROQ_PROMPT_LIMIT, groqMessages, groqModel, promptTokens } from "./groq.mjs";
 import { freeBrainPool } from "./brain-pool.mjs";
-import { nextDailyTopic } from "./daily-film.mjs";
+import { DAILY_TOPICS, nextDailyTopic } from "./daily-film.mjs";
 import { checkGithubOidc } from "./github-oidc.mjs";
 import { checkJudgeRecord } from "../engine/src/film-judge.mjs";
 import { machineFileName } from "../engine/src/picture-ladder.mjs";
@@ -426,7 +426,8 @@ export async function startDailyFilm(env, deps = {}) {
   // A dead token starts nothing: say so without leaving an empty failed film behind every day.
   const token = await githubTokenState(env, { fetch: deps.fetch, now: deps.now, fresh: true });
   if (token === "bad" || token === "no-permission") return { ok: false, error: msg("voice.github.token").en };
-  const topic = nextDailyTopic(daily.filter((r) => r.uploaded).map((r) => r.daily.topicId));
+  const used = new Set(daily.filter((r) => r.uploaded).map((r) => r.daily.topicId));
+  const topic = nextDailyTopic(used);
   if (!topic) return { ok: false, error: "Every topic in the daily queue (worker/daily-film.mjs) has a film; add more topics." };
   // B1 part 2: build this topic's picture bank in the background, so its pictures ask the bank first.
   void prepareBank(env, `${topic.title} ${topic.wiki.join(" ")}`, { ref: env.GITHUB_REF || "main", fetch: deps.fetch }).catch(() => null);
@@ -437,7 +438,12 @@ export async function startDailyFilm(env, deps = {}) {
   rec.progress.push(started.ok ? progressEntry("queued") : startFailed(started));
   if (started.ok) rec.run = { actionsUrl: started.actionsUrl };
   await save(env.FILMS, rec);
-  return started.ok ? { ok: true, id, topic: topic.id, actionsUrl: started.actionsUrl } : { ok: false, error: started.error };
+  if (!started.ok) return { ok: false, error: started.error };
+  // The scheduled job prints this response. Count unused queue entries, not records:
+  // retries and hand-written films must not shrink the reserve.
+  const remainingAfterThisFilm = DAILY_TOPICS.filter((t) => t.id !== topic.id && !used.has(t.id)).length;
+  const warning = remainingAfterThisFilm <= 2 ? "Add more topics to worker/daily-film.mjs before the daily queue runs out." : undefined;
+  return { ok: true, id, topic: topic.id, actionsUrl: started.actionsUrl, remainingAfterThisFilm, warning };
 }
 
 /**

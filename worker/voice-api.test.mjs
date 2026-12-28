@@ -1,3 +1,4 @@
+import { DAILY_TOPICS } from "./daily-film.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { byteRange, checkTicket, checkVoiceRequest, handleVoice, makeTicket, PART_SIZE, partsFor } from "./voice-api.mjs";
@@ -470,6 +471,45 @@ test("the Craft Ledger: the runner reads it and records the film; the audience h
   assert.equal(after.films[0].audience.at30, 70);
   const unknown = await ledgerAudience(bucket, "99999999-2222-3333-4444-555555555555", { at30: 70, end: 35, curve }, "2026-11-26T00:00:00Z");
   assert.equal(unknown?.code, "craft.noFilm");
+});
+
+test("the daily schedule continues past the original fifteen and warns before exhaustion", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const now = () => Date.parse("2026-12-28T10:23:00Z");
+  /** @type {string[]} */
+  const dispatched = [];
+  const net = async (/** @type {string} */ u, /** @type {any} */ init) => {
+    if (u.includes("daily-film.yml/dispatches")) dispatched.push(JSON.parse(init.body).inputs.topic_id);
+    return new Response(null, { status: 204 });
+  };
+  let i = 0;
+  async function seed(/** @type {string} */ topicId, uploaded = true) {
+    const id = String(++i).padStart(36, "0");
+    await env.FILMS.put(`voice/${id}/voice.json`, JSON.stringify({ id, daily: { topicId }, uploaded, createdAt: "2026-11-01T00:00:00Z" }));
+  }
+  const start = () => call(env, "POST", "/api/voice/daily", { headers: OWNER, fetch: net, now });
+  for (const topic of DAILY_TOPICS.slice(0, 15)) await seed(topic.id);
+  await seed("teton-dam");
+  await seed("deepwater-horizon");
+  await seed("oroville-dam", false);
+  const first = await start();
+  assert.equal(first.status, 202);
+  assert.equal(first.data.topic, "oroville-dam");
+  assert.equal(first.data.remainingAfterThisFilm, DAILY_TOPICS.length - 16);
+  assert.equal((await start()).status, 409);
+  // Simulate later days by replacing today's pending record with an older upload.
+  await env.FILMS.delete([`voice/${ID}/voice.json`]);
+  for (const topic of DAILY_TOPICS.slice(15, -1)) await seed(topic.id);
+  const last = await start();
+  assert.equal(last.status, 202);
+  assert.equal(last.data.remainingAfterThisFilm, 0);
+  assert.match(last.data.warning, /add more topics/i);
+  await env.FILMS.delete([`voice/${ID}/voice.json`]);
+  await seed(last.data.topic);
+  const empty = await start();
+  assert.equal(empty.status, 502);
+  assert.match(empty.data.error, /add more topics/i);
+  assert.deepEqual(dispatched, ["oroville-dam", DAILY_TOPICS.at(-1)?.id]);
 });
 
 test("the daily film: one a day, the next unused topic, the brain and the voice through the runner's ticket", async () => {
