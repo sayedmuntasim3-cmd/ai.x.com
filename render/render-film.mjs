@@ -968,6 +968,13 @@ export async function guardTimeline(t, o) {
   const bad = new Set();
   /** @type {Map<string, string>} */
   const why = new Map();
+  // Film-only exclusion of three mismatched sources confirmed in the baseline.
+  if (t.visualPlan?.structure === "suspended-walkway") {
+    for (const url of urls) if (/019EE5jmsds2s|V0012672|Digital_sketch_of_Skywalk_design/i.test(url)) {
+      bad.add(url);
+      why.set(url, "Unrelated stamp, Fort Scott hospital or curved skywalk concept");
+    }
+  }
   // The plan's own minutes, so a slow one says where they went (run 51131939625: 11.5 silent minutes here).
   let since = Date.now();
   const minutes = () => { const m = ((Date.now() - since) / 60_000).toFixed(1); since = Date.now(); return m; };
