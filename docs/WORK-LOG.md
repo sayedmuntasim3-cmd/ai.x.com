@@ -94,6 +94,9 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **Done:** `render/critic.mjs` (`openingReport`, `spokenSentences`) measures the first two minutes of a finished film's own words, from its caption word times: seconds to the first question (rule: by 20 s), seconds to the first named person (by 60 s), and the longest lecture with no person, a danger or a clock in the first two minutes (rule: 15 s or less). Notes only (advisory), never a block: a voice film's narration is the owner's recording.
 - **One rule set, not two:** the rules moved from `local/script-check.mjs` to `engine/src/opening-hook.mjs` (`openingRules`, `OPENING`, `openingRulesOfSentences`); the sentence flags come from `classifySentence` in `script-doctor.mjs`. The script check gives the same numbers as before on the five v5 scripts.
 - **Checked:** 50 tests of the touched parts (opening-hook, critic, script-check), engine typecheck, studio copy synced. Not proven yet: no finished film has this report line or these three notes.
+## 26 Dec 2026: Deepwater Horizon gets its own 3D scenes (branch `claude/cinema-deepwater`)
+- Eight 6 s shots at sea in the Cinema 3D engine (`render/cinema/sea.py`), with our own fire, smoke, mud and oil: docs/missions/cinema-deepwater.md.
+- **Not proven:** not merged, not in the bank, not yet seen in a whole film.
 
 ## 26 Dec 2026, picture team: coloured photographs that came out pink
 
