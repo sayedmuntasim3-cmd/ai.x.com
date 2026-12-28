@@ -1,0 +1,78 @@
+name: Voice niche bake-off
+# Every voice reads one passage, is tuned to the measured niche pace (168 wpm, pauses included) and -16 LUFS, then scored.
+# local/research/voice-niche/README.md. Runs only on its own branch; touches no film, queue or site.
+on:
+  push:
+    branches: [claude/voice-niche-bakeoff]
+    paths: [local/research/voice-niche/**, .github/workflows/voice-niche.yml]
+permissions:
+  contents: read
+concurrency:
+  group: voice-niche-${{ github.sha }}
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 8   # leaves machines for the films
+      matrix:
+        job: [zupona-documentary, zupona-miles, zupona-clara, zupona-qwen-jisan, zupona-phonon-easton, zupona-phonon-zoey,
+              zupona-narrator-jisan, zupona-narrator-jisan.story, zupona-narrator-rim, zupona-narrator-rim.story,
+              zupona-narrator-1, zupona-narrator-2, zupona-narrator-3, zupona-narrator-4,
+              zupona-narrator-f1, zupona-narrator-f2, zupona-narrator-f3, zupona-narrator-f4]
+    env:
+      JOB: ${{ matrix.job }}
+      TARGET_WPM: "168"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Engine
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox build-essential libopenblas-dev rubberband-cli > /dev/null
+          id="${JOB%%.*}"; echo "VID=$id" >> "$GITHUB_ENV"; [[ "$JOB" == *.* ]] && echo "VSTYLE=${JOB#*.}" >> "$GITHUB_ENV" || true
+          case "$id" in
+            zupona-documentary|zupona-miles|zupona-clara) bash render/documentary-voice-setup.sh ;;
+            zupona-qwen-jisan) bash render/qwen-jisan-setup.sh ;;
+            zupona-phonon-*) python3 -m venv ~/n && ~/n/bin/pip install -q ptts==0.10.1 imageio-ffmpeg==0.6.0 ;;
+            *) mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -sSfL --retry 3 -O "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
+               python3 -m venv ~/n && ~/n/bin/pip install -q kokoro-onnx==0.6.1 soundfile ;;
+          esac
+      - name: Read the passage
+        run: |
+          set -o pipefail; set -a; [ -f "$GITHUB_ENV" ] && . "$GITHUB_ENV"; set +a
+          cp local/research/voice-niche/passage.txt text.txt
+          case "$VID" in
+            zupona-documentary|zupona-miles|zupona-clara) node render/documentary-voice.mjs text.txt narration.mp3 "$VID" ;;
+            zupona-qwen-jisan) node render/qwen-jisan.mjs text.txt narration.mp3 ;;
+            zupona-phonon-*) ~/n/bin/python render/phonon-text.py --narrator "$VID" --in text.txt --out narration.wav --models ~/.cache/zupona/phonon-31m-en-a924866d-6eb68203 ;;
+            *) node render/text-voice.mjs --in text.txt --out run/script.json
+               a=(); [[ -n "${VSTYLE:-}" ]] && a=(--style "$VSTYLE")
+               node render/daily-voice.mjs --run run --script run/script.json --out narration.mp3 --narrator "$VID" "${a[@]}" --python ~/n/bin/python ;;
+          esac
+      - name: Tune to the niche pace and loudness
+        run: |
+          mkdir -p out; f=$(ls narration.* | head -1)
+          ffmpeg -v error -y -i "$f" -ac 1 -ar 44100 raw.wav
+          words=$(wc -w < text.txt); sec=$(ffprobe -v error -show_entries format=duration -of csv=p=0 raw.wav)
+          tempo=$(python3 -c "w=$words;s=$sec;t=$TARGET_WPM/(w*60/s);print(round(min(1.25,max(0.8,t)),4))")
+          echo "default pace $(python3 -c "print(round($words*60/$sec))") wpm, tempo x$tempo" | tee out/$JOB.tune.txt
+          rubberband -q -t $(python3 -c "print(1/$tempo)") -F raw.wav tuned.wav
+          ffmpeg -v error -y -i raw.wav -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a libmp3lame -b:a 128k "out/$JOB.default.mp3"
+          ffmpeg -v error -y -i tuned.wav -af loudnorm=I=-16:TP=-1.5:LRA=7 -c:a libmp3lame -b:a 128k "out/$JOB.tuned.mp3"
+          ffmpeg -hide_banner -i "out/$JOB.tuned.mp3" -af ebur128 -f null - 2>&1 | grep -E "^\s+(I|LRA):" | tee -a out/$JOB.tune.txt
+      - name: Score
+        shell: bash
+        run: |
+          pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper==1.2.1 librosa==0.11.0 audiobox_aesthetics==0.0.4 'git+https://github.com/sarulab-speech/UTMOSv2.git@cc2700db57bb83ee13dc31ebe1b868c254e15d09'
+          python local/research/voice-hero/score.py text.txt out/*.mp3 | tee "out/$JOB.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: niche-${{ matrix.job }}
+          path: out/
+          retention-days: 30
