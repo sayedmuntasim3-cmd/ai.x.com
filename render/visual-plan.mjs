@@ -408,3 +408,30 @@ export function fitPartViews(video, captions, requests, plan = {}) {
   }
   return added;
 }
+
+// Count every request, including refusals and missing receipts. Sample each
+// delivered shot once, even when multiple requests competed for that shot.
+// Keep the review list blind to template names, scores and expected answers.
+export function drawingReview(video, stats, pick) {
+  const fates = stats?.drawingFates, receipts = stats?.drawingReceipts;
+  if (!fates?.length || !receipts?.length) throw new Error("Joined drawing report required");
+  const counts = Object.create(null), sources = Object.create(null);
+  for (const {source, fate} of fates) {
+    counts[fate] = (counts[fate] ?? 0) + 1;
+    const group = sources[source] ??= {requested:0, drawn:0};
+    group.requested++;
+    if (fate === "drawn") group.drawn++;
+  }
+  const ids = new Set(receipts.filter(r=>r.template && r.seconds>0).map(r=>r.id));
+  const pool = [];
+  for (const v of video) {
+    if (!ids.delete(v.id)) continue;
+    if (!(v.start >= 0 && v.end > v.start)) throw new Error("Invalid drawing interval");
+    pool.push({start:v.start,end:v.end});
+  }
+  if (ids.size) throw new Error("Receipt does not match the timeline");
+  const delivered = pool.length, sample = [];
+  while (pool.length && sample.length<20) sample.push(pool.splice(pick(pool.length),1)[0]);
+  return {counts,sources,requested:fates.length,drawnFraction:(counts.drawn ?? 0)/fates.length,
+    delivered,sample,shortfall:20-sample.length};
+}

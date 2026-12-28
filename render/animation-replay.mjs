@@ -7,7 +7,8 @@ import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { stage } from "./graphics/voice-scenes.mjs";
 import { graphicFor } from "./graphics/from-shot.mjs";
 import { loadPlaywright,renderGraphicFile } from "./graphics/render-graphic.mjs";
-import { fitSpokenDrawings,fitPartViews } from "./visual-plan.mjs";
+import { randomInt } from "node:crypto";
+import { drawingReview,fitSpokenDrawings,fitPartViews } from "./visual-plan.mjs";
 import { saidMoments } from "./said-drawings.mjs";
 import assert from "node:assert/strict";
 
@@ -15,6 +16,15 @@ const dir=process.argv[2]||"original", src=dir+"/film.mp4", out="proof/teton.mp4
 const original=JSON.parse(readFileSync(dir+"/film.timeline.json","utf8"));
 const score=timeline=>judgeFrames({timeline}).dimensions.find(x=>x.id==="mechanism").score;
 const timeline=structuredClone(original);
+// Use the canonical timeline and joined report from the same run. Send only
+// the sample intervals and the corresponding film to the independent reviewer.
+if (process.argv.includes("--review")) {
+  const report=JSON.parse(readFileSync(dir+"/film.report.json","utf8"));
+  assert(Math.abs(report.durationSeconds-original.durationSeconds)<.001,"Different film lengths");
+  const review=drawingReview(original.video,report.stats,n=>randomInt(n));
+  console.log(JSON.stringify(review,null,2));
+  process.exit(review.shortfall ? 1 : 0);
+}
 // Legacy timelines predate receipts. Infer only uniquely anchored, surviving
 // placements. A projection measures opportunity, never delivered frames.
 if (process.argv.includes("--delivery")) {

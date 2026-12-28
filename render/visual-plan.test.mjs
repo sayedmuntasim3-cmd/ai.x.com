@@ -209,7 +209,7 @@ test("a reconstruction keeps to its own length and leaves the picture under it t
   assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 900);
 });
 
-import { drawingReceipt, drawingFates, fitPartViews, fitSpokenDrawings } from "./visual-plan.mjs";
+import { drawingReceipt, drawingReview, drawingFates, fitPartViews, fitSpokenDrawings } from "./visual-plan.mjs";
 import { mergePartStats } from "./part-stats.mjs";
 import { putOnPictures } from "./on-picture-plan.mjs";
 import { saidMoments } from "./said-drawings.mjs";
@@ -303,4 +303,20 @@ test("a headcount cannot announce a later outcome or turn an estimate into a pre
   assert.deepEqual(run("A three man team"),{value:3,text:"men"});
   assert.equal(run("about three men"),undefined);
   assert.equal(run("three hours"),undefined);
+});
+
+test("blind review samples unique rendered intervals and reports every lost request",()=>{
+  const video=Array.from({length:24},(_,id)=>({id,start:id*5,end:id*5+5}));
+  const receipts=video.map(v=>({id:v.id,template:"span",seconds:5}));
+  const stats={drawingFates:["drawn","refused","unverified","trimmed"].map(fate=>({source:"spoken",fate})),
+    drawingReceipts:[...receipts,receipts[0]]};
+  const review=drawingReview(video,stats,n=>n-1);
+  assert.equal(review.drawnFraction,.25);
+  assert.equal(review.delivered,24);
+  assert.equal(review.shortfall,0);
+  assert.equal(new Set(review.sample.map(s=>s.start)).size,20);
+  assert.deepEqual(review.sample[0],{start:115,end:120});
+  assert.equal(drawingReview(video,{...stats,drawingReceipts:receipts.slice(0,3)},()=>0).shortfall,17);
+  assert.throws(()=>drawingReview(video,{},()=>0),/Joined/);
+  assert.throws(()=>drawingReview(video.slice(1),stats,()=>0),/match/);
 });
