@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MESSAGES } from "../src/messages.mjs";
 import { creditsText, findQuranMedia, mediaTable, rejectWhy, relevant, searchLadder } from "../src/quran-media.mjs";
+// These cases were written for the rule before 28 Dec, when share-alike was refused; they keep it with the switch.
+process.env.ZUPONA_SHARE_ALIKE = "off";
 
 /** @param {Partial<import("../src/documentary-media-fetch.mjs").MediaResult> & { id: string }} r @returns {import("../src/documentary-media-fetch.mjs").MediaResult} */
 const result = (r) => ({ source: "pexels", mediaType: "video", title: "olive grove at sunrise", previewUrl: null, mediaUrl: "https://x/v.mp4", sourcePageUrl: "https://x/page", creator: "A. Filmer", license: "Pexels License", licenseUrl: null, durationSeconds: 20, width: 3840, height: 2160, attributionRequired: false, ...r });

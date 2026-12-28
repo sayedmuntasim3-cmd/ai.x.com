@@ -60,7 +60,7 @@ export function checkLicense(source = {}) {
   }
 
   // Share-alike and no-derivatives variants are refused whatever else the name says ("CC BY-SA 4.0" holds "cc by"): CLAUDE.md, 19 Nov.
-  if (((globalThis.process?.env?.ZUPONA_SHARE_ALIKE !== "off") ? ND_NC : SA_ND_NC).test(license)) {
+  if (((/** @type {any} */ (globalThis).process?.env?.ZUPONA_SHARE_ALIKE !== "off") ? ND_NC : SA_ND_NC).test(license)) {
     problems.push(`not usable on YouTube (share-alike, no-derivatives or non-commercial): ${license}`);
     return { safe: false, needsAttribution: false, license, problems };
   }

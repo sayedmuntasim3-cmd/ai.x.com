@@ -9,6 +9,8 @@ import { alignScript, normalizeTranscript } from "../src/transcript.mjs";
 import { understandVoice } from "../src/voice-understand.mjs";
 import { brainBatches, namePhrases, nounsAfterDeterminers, planVoiceVisuals, quranVisualAdabGuard, topicSpelling, topicSubjects, voiceScore, withMusic, wordsPlan } from "../src/voice-visuals.mjs";
 import { titleHasWords } from "../src/film-media.mjs";
+// These cases were written for the rule before 28 Dec, when share-alike was refused; they keep it with the switch.
+process.env.ZUPONA_SHARE_ALIKE = "off";
 
 const fixture = (/** @type {string} */ name) => readFileSync(new URL("./fixtures/voice/" + name, import.meta.url), "utf8");
 const truth = JSON.parse(fixture("gettysburg-truth.json"));
@@ -130,7 +132,7 @@ test("quran-visual-adab-guard: nature and patterns pass; living beings, AI, musi
 
   const bad = quranVisualAdabGuard({
     plan: { ...plan, audio: { ...plan.audio, music: true } }, index,
-    assets: [{ scene: ayat[0].id, source: "wikimedia", title: "Camels crossing the desert", licence: pd }, { scene: ayat[1].id, source: "fal", title: "Golden sky", licence: pd }, { scene: ayat[2].id, source: "openverse", title: "Mountains", licence: { licenseId: "CC-BY-SA" } }],
+    assets: [{ scene: ayat[0].id, source: "wikimedia", title: "Camels crossing the desert", licence: pd }, { scene: ayat[1].id, source: "fal", title: "Golden sky", licence: pd }, { scene: ayat[2].id, source: "openverse", title: "Mountains", licence: { licenseId: "CC-BY-NC" } }],
     meanings: { [ayat[0].id]: { text: "Say: He is God, the One.", source: "some site", licence: "", allowsUse: false } },
   });
   assert.equal(bad.ok, false);

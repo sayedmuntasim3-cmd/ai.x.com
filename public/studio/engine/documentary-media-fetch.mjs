@@ -49,7 +49,7 @@ export function classifyLicense(result) {
   if (/-nc\b|noncommercial|non-commercial/.test(text)) return decide("UNKNOWN", false, false, "Non-commercial licences do not allow a monetised film.");
   if (/-nd\b|noderiv|no-deriv/.test(text)) return decide("UNKNOWN", false, false, "No-derivatives licences do not allow grading, cropping or editing.");
   if (/-sa\b|by-sa|sharealike|share-alike/.test(text)) {
-    return globalThis.process?.env?.ZUPONA_SHARE_ALIKE !== "off" ? decide("CC-BY-SA", true, true, "Share-alike licence: credit the author and name the licence (owner's 28 Dec decision).")
+    return /** @type {any} */ (globalThis).process?.env?.ZUPONA_SHARE_ALIKE !== "off" ? decide("CC-BY-SA", true, true, "Share-alike licence: credit the author and name the licence (owner's 28 Dec decision).")
       : decide("UNKNOWN", false, false, "Share-alike licences would put conditions on the whole film.");
   }
   if (result.source === "nasa") {
