@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+28 Dec 2026 · codex/hyatt-continuous-drop · Full render 52224064637 (draft 7.4, animation 4.1): corrected duplicate walkway drop and unsupported inferred rod cards in replay. All 49,482 frames retained. No score changes or publication.
+
 28 Dec 2026 · codex/offshore-card-backdrops · Deepwater 794 flagged 12 text-on-black shots, 11 lacked any backdrop after the late picture passes. Reserve unshown water footage from credited Pixabay clips in the same offshore film, outside all existing uses. In a controlled SC0077-1 render using the saved SC0071-1 sample, the whole phrase now sits on moving water. Replay with only known source windows found 4 usable leads. No full rerender. Existing clip darkness and unrelated wrong pictures remain open.
 
 28 Dec 2026 · codex/sound-graphics-pauses · Recheck graphic cues in the final effects pass. Short clicks in speech gaps only, preserve existing cues and the pre-collapse pause. Replayed the actual 793 and 722 Deepwater timelines with the unchanged critic. 53/79 → 58/79 and 93/104 → 95/104 marked, zero effect violations, identical on a second pass. 63 local tests passed. This clears only critic.cues in replay. No new film render or release.
