@@ -79,6 +79,14 @@ export function saidDrawings(line) {
   const s = plain(line);
   /** @type {{ at: number, template: "clockface" | "toscale" | "people" | "span" | "calpage" | "distance" | "cube" | "share" | "gauges" | "callout", data: any, key: string }[]} */
   const out = [];
+  // Transcribed audio can contain "9:04 p.m.". Keep the colon until the
+  // meridiem is confirmed, since a bare ratio or timecode is ambiguous.
+  for (const m of line.matchAll(/\b(at|by)\s+(?:(about|around|roughly)\s+)?(0?[1-9]|1[0-2]):([0-5]\d)\s*([ap])\.?m\b/gi)) {
+    const before = plain(line.slice(0, m.index));
+    if (/\b(not|never|n't|before|until)(?: [a-z]+){0,3}$/.test(before) || /\d[:.]\d+$/.test(line.slice(0, m.index))) continue;
+    const hour = Number(m[3]), minute = Number(m[4]), period = m[5].toUpperCase() + "M";
+    out.push({ at: before.length + (before ? 1 : 0), template: "clockface", data: { hour, minute, about: Boolean(m[2]), text: period }, key: 'clock:' + hour + ':' + minute + ':' + period });
+  }
   for (const [re, read] of CLOCKS) for (const m of s.matchAll(re)) {
     const t = read(/** @type {any} */ (m));
     if (!t || !(t[0] >= 1 && t[0] <= 12) || !(t[1] >= 0 && t[1] < 60) || out.some((o) => Math.abs(o.at - /** @type {number} */ (m.index)) < 25)) continue;

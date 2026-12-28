@@ -71,7 +71,7 @@ export function besideDesigned(out, at) {
 }
 
 /**
- * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number }} o
+ * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number, requests?: any[], source?: string }} o
  * @returns {{ video: any[], placed: { quote: string, at: number, id: string }[], left: { quote: string, why: string }[] }}
  */
 export function applyVisualPlan(video, plan, o = {}) {
@@ -84,9 +84,13 @@ export function applyVisualPlan(video, plan, o = {}) {
   const shown = {};
   for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
-  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, written: !Number.isFinite(m.at) || Boolean(cinemaIn(m)), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m, index) => ({ ...m, index, written: !Number.isFinite(m.at) || Boolean(cinemaIn(m)), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {
-    const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
+    const request = { source: o.source, index: m.index, template: m.graphic?.template, seconds: Number(m.seconds) || PLAN.seconds, at: m.at };
+    const skip = (/** @type {string} */ why) => {
+      left.push({ quote: m.quote, why });
+      o.requests?.push({ ...request, why, data: m.graphic?.data });
+    };
     if (m.at === null) { skip("not said"); continue; }
     // The first seconds belong to a real picture of the thing: no drawing opens a film, planned or not.
     // A reconstruction is a moving picture of the event itself: it may stand in the opening, and the one its place marks `opens` is the first shot.
@@ -146,6 +150,7 @@ export function applyVisualPlan(video, plan, o = {}) {
     // A rest shorter than half a frame is no shot: its empty file broke the clock of a whole part (Old River, 23 Dec).
     out.splice(first, last - first + 1, ...head.filter((v) => v.frames > 0), card, ...tail.filter((v) => v.frames > 0));
     if (!cinemaIn(m)) (shown[template] ??= []).push(from);
+    o.requests?.push({ ...request, id, data: structuredClone(card.graphic.data) });
     placed.push({ quote: m.quote, at: from, id });
   }
   keepSceneCuts(video ?? [], out);
@@ -234,4 +239,67 @@ export function stayToSentenceEnd(video, o = {}) {
   }
   keepSceneCuts(video ?? [], out);
   return { video: out, held };
+}
+
+// Carry the request through canonical planning, part renders and join. A plan alone
+// never proves delivery. The index distinguishes two requests for the same words.
+export function drawingReceipt(v) {
+  const g = v.type === "card" ? v.graphic : v.type === "clip" && !v.moment?.failed ? v.moment : null;
+  return { id: v.id, template: g?.template ?? null, data: g?.data,
+    seconds: g ? Math.min(v.end - v.start, g.seconds ?? Infinity) : 0 };
+}
+
+export function drawingFates(requests, video, receipts) {
+  const shots = new Map(video.map(v => [v.id, v]));
+  const rendered = new Map(receipts.map(r => [r.id, r]));
+  return requests.map(({ data, ...row }) => {
+    if (!row.id) return { ...row, fate: "refused" };
+    const v = shots.get(row.id), r = rendered.get(row.id);
+    const changed = why => ({ ...row, fate: "replaced", why });
+    if (!v) return changed("shot removed or joined during edit");
+    if (!r) return { ...row, fate: "unverified", why: "no render receipt" };
+    if (r.template !== row.template) return changed(r.why ?? r.template ?? "plain picture or fallback");
+    if (JSON.stringify(data) !== JSON.stringify(r.data)) return changed("drawing data changed");
+    return { ...row, fate: r.seconds + .001 < row.seconds ? "trimmed" : "drawn", actual: r.seconds };
+  });
+}
+
+// After picture repair, keep the original clock or counted units on the actual
+// footage. Never lift a slide, a bare numeral or a repeated figure back in.
+const OVERLAY = new Set(["clockface", "span", "people", "share"]);
+export function fitSpokenDrawings(video, requests, never = []) {
+  const duration = v => v.end - v.start;
+  const total = video.reduce((n,v) => n + duration(v), 0);
+  let room = total * .45 - video.reduce((n,v) =>
+    n + (v.graphic || v.map || v.chart || v.counter || v.moment || v.type === "card" ? duration(v) : 0), 0);
+  const fitted = [];
+  for (const row of requests) {
+    if (row.source === "automatic" || !OVERLAY.has(row.template) || never.includes(row.template) || !row.data) continue;
+    const restore = Boolean(row.id);
+    // Only a conflict with a neighbour can be resolved by an overlay.
+    if (!restore && (row.source !== "spoken" || row.why !== "next to a card")) continue;
+    const i = video.findIndex(v => restore ? v.id === row.id : row.at >= v.start && row.at < v.end);
+    const v = video[i];
+    if (!v || v.type !== "clip" || !v.url || v.start < HOOK_SECONDS || v.owner || v.locked || v.coldOpen || v.chapterTitle ||
+        v.split?.length || v.graphic || v.highlight || v.map || v.counter || v.chart || v.dateStamp ||
+        v.frame === "print" || v.shotType === "photo-designed" || inOpening(v, video) ||
+        duration(v) < PLAN.least || duration(v) > PLAN.most || duration(v) > room) continue;
+    if (restore) {
+      if (v.moment?.template !== "onPicture" || v.moment.kind !== "number" || !v.visualPlan) continue;
+    } else if (v.moment || v.visualPlan || !(v.held || v.still) || row.at - v.start > .5) continue;
+    if ([video[i-1], video[i+1]].some(x => x && (x.moment?.template ?? x.graphic?.template) === row.template)) continue;
+    const times = video.filter(x => (x.moment?.template ?? x.graphic?.template) === row.template).map(x => x.start);
+    times.push(v.start);
+    if (times.some(a => a <= v.start && v.start < a + LAW.templateWindow &&
+        times.filter(b => b >= a && b < a + LAW.templateWindow).length > LAW.templateCount)) continue;
+    const graphic = { template: row.template, data: row.data };
+    v.moment = { ...graphic, id: "ON-" + v.id, at: v.start, seconds: duration(v), kind: "number" };
+    v.graphic = graphic;
+    row.id = v.id;
+    row.delivery = "overlay";
+    delete row.why;
+    room -= duration(v);
+    fitted.push(v.id);
+  }
+  return fitted;
 }

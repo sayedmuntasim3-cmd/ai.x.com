@@ -75,7 +75,12 @@ export function chrome(c, inner) {
  * @param {Parameters<typeof page>[0]} p
  */
 export function kitPage(p) {
-  return page({ ...p, seek: `${p.seek};{const st=$('.stage');if(st){st.style.transformOrigin='50% 50%';st.style.transform='scale('+(1+${KIT_PUSH}*t/T)+') translate('+(-0.35*Math.sin(t*.4))+'%,'+(0.25*Math.cos(t*.33))+'%)';}}` });
+  // Only the numeric overlays opt in. chrome() otherwise paints an opaque
+  // navy ground even in an alpha movie, hiding the footage below it.
+  const veil = p.alpha && /** @type {any} */ (p.data)?.overFootage
+    ? ".stage .bgn,.stage .bpg,.stage .gr,.stage .vig{display:none}.stage{background:radial-gradient(ellipse at center,rgba(4,14,27,.84),rgba(4,14,27,.48))}.stage .dg,.stage .cn,.stage .sn{filter:drop-shadow(0 .2em .4em #031020)}"
+    : "";
+  return page({ ...p, css: (p.css ?? "") + veil, seek: `${p.seek};{const st=$('.stage');if(st){st.style.transformOrigin='50% 50%';st.style.transform='scale('+(1+${KIT_PUSH}*t/T)+') translate('+(-0.35*Math.sin(t*.4))+'%,'+(0.25*Math.cos(t*.33))+'%)';}}` });
 }
 /** The slow push every kit graphic carries over its whole length (2.4 %). */
 export const KIT_PUSH = 0.024;
@@ -1521,7 +1526,7 @@ function countGrid(n, o) {
 function countPage(d, f, alpha, units, lit) {
   const value = Number(d.value);
   const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${units}</svg><div class="cn"><b></b><span>${esc(cap4(d.text ?? ""))}</span></div>`);
-  return kitPage({ frame: f, alpha, data: { value, lit, suf: d.suffix ?? "" }, body, ground: "night",
+  return kitPage({ frame: f, alpha, data: { overFootage: alpha, value, lit, suf: d.suffix ?? "" }, body, ground: "night",
     css: `${CHROME_CSS}.dg{position:absolute;inset:0;width:100%;height:100%}.u{opacity:.2}
 .cn{position:absolute;left:8%;right:8%;top:64%;text-align:center;white-space:nowrap;color:#EEF0EA;font:700 6.4em var(--display);line-height:1}
 .cn b{font:800 14em var(--display);font-size:2.1em;color:${TONE.orange};margin-right:.22em;font-variant-numeric:tabular-nums}`,
@@ -1587,7 +1592,7 @@ const CLOCKFACE = {
     const ticks = Array.from({ length: 60 }, (_, i) => { const a = (i * Math.PI) / 30, big = i % 5 === 0, k = r - (big ? 4.4 : 2.2); return `<line x1="${(cx + Math.sin(a) * (r - 1)).toFixed(2)}" y1="${(cy - Math.cos(a) * (r - 1)).toFixed(2)}" x2="${(cx + Math.sin(a) * k).toFixed(2)}" y2="${(cy - Math.cos(a) * k).toFixed(2)}" stroke="#EEF0EA" stroke-width="${big ? 0.9 : 0.35}" opacity="${big ? 0.95 : 0.5}"/>`; }).join("");
     const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet"><circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(238,240,234,.05)" stroke="#EEF0EA" stroke-width="1.2"/><path id="wd" fill="${TONE.cyan}" opacity=".26"/>${ticks}
 <line id="hh" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r * 0.52}" stroke="#EEF0EA" stroke-width="2.1" stroke-linecap="round"/><line id="mh" x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r * 0.8}" stroke="${TONE.orange}" stroke-width="1.4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="1.7" fill="${TONE.orange}"/></svg>${sideNumber(d.about ? "about" : "", d.text ?? "")}`);
-    return kitPage({ frame: f, alpha, data: { at: (h % 12) * 60 + m, cx, cy, r }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}`,
+    return kitPage({ frame: f, alpha, data: { overFootage: alpha, at: (h % 12) * 60 + m, cx, cy, r }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}`,
       // The hands come from forty minutes before; the wedge is the ground the minute hand covers.
       seek: `const p=ease('inOut',seg(t,.1,Math.min(1.7,T*.45)));const now=D.at-40*(1-p),a=now*6,b=(D.at-40)*6;
 $('#mh').setAttribute('transform','rotate('+a+' '+D.cx+' '+D.cy+')');$('#hh').setAttribute('transform','rotate('+(now/2)+' '+D.cx+' '+D.cy+')');

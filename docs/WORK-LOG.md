@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+28 Dec 2026 · codex/anim-drawing-delivery · Deepwater 52171761254 audit, renderer receipts and numeric overlays, three spoken process views. Uniform synthetic timing recovered 16 overlays. Real score and release unverified. See docs/missions/animation10/STATE.md.
+
 28 Dec 2026 · codex/sound-graphics-pauses · Recheck graphic cues in the final effects pass. Short clicks in speech gaps only, preserve existing cues and the pre-collapse pause. Replayed the actual 793 and 722 Deepwater timelines with the unchanged critic. 53/79 → 58/79 and 93/104 → 95/104 marked, zero effect violations, identical on a second pass. 63 local tests passed. This clears only critic.cues in replay. No new film render or release.
 
 28 Dec 2026 · codex/animation-walkway-load-path · Replayed Hyatt SC0069-1 at 138 frames, fixed the missing easing curve, drew the two suspended spans and corrected original vs as-built hanger geometry. NBS BSS 143. Full film unchanged.

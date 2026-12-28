@@ -208,3 +208,54 @@ test("a reconstruction keeps to its own length and leaves the picture under it t
   assert.ok(next.end - next.start >= 1.2 - 1e-6, `${next.end - next.start}`);
   assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 900);
 });
+
+import { drawingReceipt, drawingFates, fitSpokenDrawings } from "./visual-plan.mjs";
+import { mergePartStats } from "./part-stats.mjs";
+import { putOnPictures } from "./on-picture-plan.mjs";
+import { saidMoments } from "./said-drawings.mjs";
+import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
+
+test("an unplanned voice keeps its counted units through the five-card cap and part join", () => {
+  const captions = [{ words: say("They waited for twelve minutes.", 60) }];
+  const requests = [];
+  const clips = Array.from({length:25}, (_,i) => ({id:"p"+i, type:"clip", still:true, url:"https://example.org/"+i+".jpg", start:i*5,end:i*5+5,frames:150}));
+  const {video} = applyVisualPlan(clips, { moments: saidMoments(captions) }, { captions, requests, source:"spoken" });
+  assert.equal(requests.length,1);
+  const v = video.find(x => x.id === requests[0].id);
+  putOnPictures(video, { captions, max:0, hold:(x,d) => { x.url=d.url; } });
+  assert.equal(v.moment.template,"onPicture");
+  assert.deepEqual(fitSpokenDrawings(video,requests),[v.id]);
+  assert.equal(v.type,"clip");
+  assert.equal(v.moment.data.value,12);
+  assert.equal(v.moment.template,"span");
+  assert.deepEqual(fitSpokenDrawings(video,requests),[]);
+  const html = MOTION_TEMPLATES.span.html(v.moment.data,{width:640,height:360,seconds:5,fps:30},true);
+  assert.equal(html.match(/class="u"/g).length,12);
+  assert.match(html,/\.stage .bgn.*display:none/);
+  const stats = {};
+  mergePartStats(stats,[],["part.mp4"],()=>JSON.stringify({stats:{drawingReceipts:[drawingReceipt(v)]}}));
+  const fate = receipts => drawingFates(requests,video,receipts)[0].fate;
+  assert.equal(fate(stats.drawingReceipts),"drawn");
+  assert.equal(fate([]),"unverified");
+  assert.equal(fate([{...drawingReceipt(v),seconds:3}]),"trimmed");
+  assert.equal(fate([{...drawingReceipt(v),data:{value:13}}]),"replaced");
+  v.moment.failed=true;
+  assert.equal(fate([drawingReceipt(v)]),"replaced");
+});
+
+test("a declined cue needs its own free still, spoken anchor, budget and variety", () => {
+  const run = (extra={}, neighbours=[], at=50.2, why="next to a card") => {
+    const row = { source:"spoken", template:"people", data:{value:11,text:"men"}, at, why };
+    const v = {id:"x",start:50,end:55,type:"clip",still:true,url:"pic",...extra};
+    const video = [{start:0,end:50},v,...neighbours,{start:neighbours.at(-1)?.end ?? 55,end:180}];
+    const ids = fitSpokenDrawings(video,[row]);
+    assert.equal(drawingFates([row],video,[])[0].fate,ids.length?"unverified":"refused");
+    return ids;
+  };
+  assert.deepEqual(run(),["x"]);
+  for (const extra of [{locked:true},{owner:true},{still:false},{moment:{}},{highlight:{}},{end:59},{chapterTitle:"Title"}]) assert.deepEqual(run(extra),[]);
+  assert.deepEqual(run({},[{start:55,end:60,graphic:{template:"people"}}]),[]);
+  assert.deepEqual(run({},[],52),[]);
+  assert.deepEqual(run({},[],50,"same drawing kind too often"),[]);
+  assert.deepEqual(run({},[{start:55,end:157,type:"card"}]),[]);
+});

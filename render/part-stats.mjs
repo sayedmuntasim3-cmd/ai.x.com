@@ -65,7 +65,7 @@ const NOT_MERGED = new Set(["segmentsRendered", "segmentsCached"]);
  * (render/render-film.mjs), which the finish card reads for the brightness jump at every cut. The join draws no shot,
  * so before this its card measured nothing and said "0 jumps" on every film rendered in parts.
  */
-const READINGS = Object.freeze(["exposure", "pictureChanges", "spareSwaps"]);
+const READINGS = Object.freeze(["exposure", "pictureChanges", "spareSwaps", "drawingReceipts"]);
 
 /**
  * @param {Record<string, any>} stats the joined render's own counters (mutated)
