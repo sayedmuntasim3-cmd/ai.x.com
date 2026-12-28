@@ -1,0 +1,60 @@
+name: Voice niche bake-off 2
+# Round 2: each Kokoro voice at its own native speed tuned to ~170 wpm (factors found by local pace runs), no time-stretch,
+# mastered exactly like round 1's default takes, scored, and the results committed to this branch.
+on:
+  push:
+    branches: [claude/voice-niche-bakeoff]
+    paths: [.github/workflows/voice-niche-2.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        job: ["zupona-narrator-1 - 1.165", "zupona-narrator-2 - 1.15", "zupona-narrator-3 - 1.113", "zupona-narrator-4 - 1.065",
+              "zupona-narrator-f1 - 1.096", "zupona-narrator-f2 - 1.13", "zupona-narrator-f3 - 1.13", "zupona-narrator-f4 - 1.11",
+              "zupona-narrator-jisan story 1.04", "zupona-narrator-rim story 1.045", "zupona-narrator-jisan - 0.96", "zupona-narrator-rim - 0.993"]
+    env:
+      JOB: ${{ matrix.job }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Read at native speed
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do curl -sSfL --retry 3 -O "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
+          pip install -q kokoro-onnx==0.6.1 soundfile
+          read -r id style factor <<< "$JOB"; name="$id.$style.x$factor"; echo "NAME=$name" >> "$GITHUB_ENV"
+          P=local/research/voice-niche/passage.txt; cp $P text.txt
+          node local/research/voice-niche2/speed.mjs "$id" "$style" "$factor" $P take
+          mkdir -p out; echo "$name pace $(bash local/research/voice-niche2/pace.sh take $(wc -w < $P)) wpm" | tee "out/$name.tune.txt"
+          ffmpeg -v error -y -i take/all.wav -ac 1 -ar 44100 -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a libmp3lame -b:a 128k "out/$name.native.mp3"
+      - name: Score
+        run: |
+          pip install -q torch==2.9.1 torchaudio==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper==1.2.1 librosa==0.11.0 audiobox_aesthetics==0.0.4 'git+https://github.com/sarulab-speech/UTMOSv2.git@cc2700db57bb83ee13dc31ebe1b868c254e15d09'
+          python local/research/voice-hero/score.py text.txt out/*.mp3 | tee "out/$NAME.jsonl"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: niche2-${{ strategy.job-index }}
+          path: out/
+  collect:
+    needs: voice
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: x }
+      - run: |
+          mkdir -p local/research/voice-niche/results2 && cp x/*/* local/research/voice-niche/results2/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add local/research/voice-niche/results2 && git commit -m "Voice niche round 2 results [skip ci]" && git pull --rebase -q && git push
