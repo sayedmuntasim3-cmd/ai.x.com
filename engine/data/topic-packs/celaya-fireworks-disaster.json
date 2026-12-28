@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "celaya-fireworks-disaster",
+  "topic": "celaya-fireworks-disaster",
+  "title": "celaya-fireworks-disaster",
+  "builtAt": "2026-12-28T11:47:18.844Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "celaya-fireworks-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

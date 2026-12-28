@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "castlecary-rail-accidents",
+  "topic": "castlecary-rail-accidents",
+  "title": "castlecary-rail-accidents",
+  "builtAt": "2026-12-28T11:47:18.643Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "castlecary-rail-accidents",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

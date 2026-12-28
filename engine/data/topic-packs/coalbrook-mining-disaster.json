@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "coalbrook-mining-disaster",
+  "topic": "coalbrook-mining-disaster",
+  "title": "coalbrook-mining-disaster",
+  "builtAt": "2026-12-28T11:47:19.594Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "coalbrook-mining-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
