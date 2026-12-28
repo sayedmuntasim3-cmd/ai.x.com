@@ -96,3 +96,36 @@ test("late backgrounds leave unrelated films, credited choices and unavailable o
     assert.deepEqual(await seaBackdrops([sea, { ...card, ...override }], context), []);
   }
 });
+
+test("a black prefix tries the tail, unreadable windows never take a card", async () => {
+  const v = { ...card };
+  const donor = { ...sea, sourceIn: 6 };
+  const tried = [];
+  await seaBackdrops([donor, v], { ...context, usable: async (_, at) => { tried.push(at); return at > 1; } });
+  assert.deepEqual(tried, [0.5, 10.5]);
+  assert.equal(v.backdropIn, 10.5);
+  for (const usable of [async () => false, async () => { throw Error("decode"); }]) {
+    assert.deepEqual(await seaBackdrops([donor, { ...card }], { ...context, usable }), []);
+  }
+});
+
+test("the encoded kinetic card keeps visible footage under the words", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { renderFilm } = await import("./render-film.mjs");
+  const { emptyShare } = await import("./clip-probe.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "zupona-sea-"));
+  try {
+    const file = join(dir, "source.mp4"), outFile = join(dir, "test.mp4");
+    execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=30:d=6", "-c:v", "libx264", "-preset", "ultrafast", file]);
+    const v = { ...card, end: 102, scene: "SC0077", text: "The negative pressure test.", frames: 60, motion: "none", style: "plain" };
+    await seaBackdrops([{ ...sea, end: 11 }, v], { ...context, duration: async () => 6 });
+    assert.equal(v.backdropIn, 0.5);
+    const timeline = { width: 640, height: 360, fps: 30, frames: 60, durationSeconds: 2, video: [{ ...v, start: 0, end: 2 }], notes: [], captions: [], music: [], sfx: [], narration: [] };
+    const report = await renderFilm({ timeline, outFile, canonical: true, workDir: dir, part: { index: 0, count: 1 }, fetchClip: async () => file, graphics: !!process.env.CI });
+    if (process.env.CI) assert.equal(report.stats.designedShots, 1, report.warnings.join("\n"));
+    assert.equal(await emptyShare({ file: outFile, at: 0, span: 2 }), 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

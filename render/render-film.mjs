@@ -1175,7 +1175,8 @@ export async function guardTimeline(t, o) {
     const by = (/** @type {string} */ how) => own.changed.filter((c) => c.how === how).length;
     if (own.changed.length || own.left.length) log(`Own seconds: ${own.changed.length + own.left.length} shot(s) would have replayed a clip: ${by("piece")} took another piece, ${by("spare")} a fitting spare, ${by("return")} came back once after three minutes or more, ${by("before") + by("after")} gave their time to the shot beside them; ${own.left.length} stayed (${own.left.slice(0, 6).join(", ")}).`);
     /** @type {any} */ (sum).ownSeconds = { changed: own.changed, left: own.left }; }
-  const backed = await seaBackdrops(t.video, { captions: t.captions, duration, bad, refuse: repairOpts.refuse });
+  const backed = await seaBackdrops(t.video, { captions: t.captions, duration, bad, refuse: repairOpts.refuse,
+    usable: async (url, at, span) => (await emptyShare({ file: await dlPre(url), at, span, ffmpeg })) === 0 });
   if (backed.length) log(`Late cards: ${backed.length} use previously unseen water footage behind the words (${backed.join(", ")}).`);
   if (closeSoftly(t.video, t.fps)) log("The film's last picture fades out instead of stopping dead.");
   const cards = plainCardShare(t.video);
@@ -1936,7 +1937,7 @@ export async function renderFilm(o) {
       // A plain card (no picture behind it) gets the slow drifting light instead of one flat colour (livingCard).
       if (type === "card" && !paper && !backdropOn) { const lc = livingCard(String(v.id ?? i), t.width, t.height, t.fps); input = lc.input; chain.push(...lc.filters); }
       if (type === "card") {
-        chain.push(backdropOn ? `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, v.frames / t.fps / 4).toFixed(3)}` : CARD_BG(v.frames));
+        chain.push(v.ambientBackdrop && backdropOn ? "vignette=PI/4" : backdropOn ? `vignette=PI/4,fade=t=in:st=0:d=${Math.min(0.25, v.frames / t.fps / 4).toFixed(3)}` : CARD_BG(v.frames));
         const cardStyle = `fontfile='${escPath((paper ? serif : font) ?? "")}':fontcolor=${paper ? "0x1d1a16" : "0xe4ede7"}:fontsize=${Math.round(H * 0.065)}:line_spacing=${Math.round(H * 0.02)}:x=(w-text_w)/2:${rise(v.kinetic, "(h-text_h)/2")}`;
         const count = v.counter ? counterParts(v.text) : null;
         // A card whose only content is its graphic (a callout, a timeline) still says its facts when the browser cannot

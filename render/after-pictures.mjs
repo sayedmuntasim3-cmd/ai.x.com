@@ -113,7 +113,7 @@ export function afterPicturesToTheirLines(video, o = {}) {
  * backdropCards ran. Use an unshown stretch of an already credited, ambient
  * sea clip for offshore films. Never imply that stock shows people or the rig.
  * @param {any[]} video
- * @param {{captions: any[], duration: (url: string) => Promise<number|null>, bad?: Set<string>, refuse?: (url:string)=>boolean}} o
+ * @param {{captions: any[], duration: (url: string) => Promise<number|null>, usable?: (url:string, at:number, span:number)=>Promise<boolean>, bad?: Set<string>, refuse?: (url:string)=>boolean}} o
  */
 export async function seaBackdrops(video, o) {
   const cards = video.filter(v => bareWordsCard(v) && v.shotType === "kinetic-type" && !v.backdrop &&
@@ -149,8 +149,14 @@ export async function seaBackdrops(video, o) {
     const prefix = Math.min(source.first, length) - 1;
     const i = cards.findIndex(v => v.end - v.start <= Math.max(prefix, length - tail - 0.5));
     if (i < 0) continue;
-    const [v] = cards.splice(i, 1);
-    const start = v.end - v.start <= prefix ? 0.5 : tail;
+    const v = cards[i], span = v.end - v.start;
+    const choices = [0.5, tail].filter((at, index) => index ? at + span + 0.5 <= length : span <= prefix);
+    let start;
+    for (const at of choices) {
+      if (!o.usable || await o.usable(source.url, at, span).catch(() => false)) { start = at; break; }
+    }
+    if (start === undefined) continue;
+    cards.splice(i, 1);
     Object.assign(v, { backdrop: source.url, backdropIn: start, ambientBackdrop: true });
     const copy = { ...v };
     wholeCardText([copy], o.captions);
