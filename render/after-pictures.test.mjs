@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { afterKind, offItsLine } from "../engine/src/after-event.mjs";
-import { afterPicturesToTheirLines } from "./after-pictures.mjs";
+import { afterPicturesToTheirLines, seaBackdrops } from "./after-pictures.mjs";
 
 const clip = (id, start, title, said, extra = {}) => ({ id, scene: id, type: "clip", still: true, url: `https://x/${encodeURIComponent(title)}.jpg`, sourceTitle: title, sourcePageUrl: "https://x/p", licence: "Public domain", start, end: start + 4, said, ...extra });
 
@@ -62,4 +62,37 @@ test("a clean-up picture with nothing fitting gives way to the sea, the rig or t
   afterPicturesToTheirLines(bare, { cards: 1, captions: [{ start: 0, end: 4, text: "They decided the well was safe" }] });
   assert.equal(bare[0].type, "card");
   assert.match(bare[0].text, /well was safe/);
+});
+
+const sea = { id: "sea", type: "clip", url: "https://cdn.pixabay.com/video/1.mp4", licence: "Pixabay Content License", sourcePageUrl: "https://pixabay.com/videos/id-1/", sourceTitle: "sea, ocean, wave, water", sourceIn: 3, start: 10, end: 14 };
+const card = { id: "words", type: "card", shotType: "kinetic-type", start: 100, end: 104, text: "The pressure stayed steady." };
+const context = { captions: [{ start: 0, end: 4, text: "The offshore well in the Gulf." }], duration: async () => 20 };
+
+test("a late card uses unshown water beyond all uses, never recycling the same film for the next card", async () => {
+  const video = [{ ...sea }, { ...card }, { ...card, id: "two" }, { ...sea, sourceIn: 10, start: 144, end: 148 }];
+  assert.deepEqual(await seaBackdrops(video, context), ["words"]);
+  assert.equal(video[1].backdropIn, 14.5);
+  assert.equal(video[1].backdrop, sea.url);
+  assert.deepEqual(await seaBackdrops(video, context), []);
+  assert.deepEqual(video[0], sea);
+});
+
+test("a late card can fit ahead of the first use, leaving room at both ends", async () => {
+  const v = { ...card };
+  await seaBackdrops([{ ...sea, sourceIn: 5 }, v], { ...context, duration: async () => 9 });
+  assert.equal(v.backdropIn, 0.5);
+});
+
+test("late backgrounds leave unrelated films, credited choices and unavailable or unsuitable footage alone", async () => {
+  for (const override of [{ licence: "" }, { owner: true }, { elsewhere: true }, { eyes: { fits: false } },
+    { sourceTitle: "ocean, wave, people, boat" }, { sourceTitle: "ocean, wave, dark, 3d" }, { sourceTitle: "sea, wave, naval battle" }]) {
+    assert.deepEqual(await seaBackdrops([{ ...sea, ...override }, { ...card }], context), []);
+  }
+  for (const options of [{ duration: async () => 8 }, { duration: async () => null }, { duration: async () => { throw Error("offline"); } },
+    { bad: new Set([sea.url]) }, { refuse: () => true }, { captions: [{ text: "The bridge was closed." }] }]) {
+    assert.deepEqual(await seaBackdrops([sea, { ...card }], { ...context, ...options }), []);
+  }
+  for (const override of [{ locked: true }, { backdrop: "picked" }, { coldOpen: true }, { map: {} }, { moment: {} }, { graphic: {} }]) {
+    assert.deepEqual(await seaBackdrops([sea, { ...card, ...override }], context), []);
+  }
 });
