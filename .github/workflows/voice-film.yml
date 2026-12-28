@@ -155,7 +155,9 @@ jobs:
           FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '2' }}
         run: |
           day=$(date -u +%Y-%m-%d)
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, (.display_title | test("00000000-0000-4000-8000-")), .status] | @tsv' 2>/dev/null) || runs=""
+          # An owner film is "Voiceover film <his voice id>"; a test under another name (a codex review run, "Review the full
+          # Hyatt film ...") is not his and must not turn the full stack off (28 Dec). Field 2 is true for anything not his.
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, ((.display_title | test("00000000-0000-4000-8000-")) or ((.display_title | test("^Voiceover film ")) | not)), .status] | @tsv' 2>/dev/null) || runs=""
           earlier=$(printf '%s\n' "$runs" | awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 != "" && $1 < me && $2 == "true"' | wc -l)
           owner=$(printf '%s\n' "$runs" | awk -F'\t' '$2 == "false" && ($3 == "in_progress" || $3 == "queued")' | wc -l)
           if [ "$owner" -gt 0 ] || [ "$earlier" -ge "$FULL_PER_DAY" ]; then
