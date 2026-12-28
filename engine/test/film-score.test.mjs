@@ -124,3 +124,15 @@ test("scorecard: a wordless test variant beside a chosen hero caps the thumbnail
   const d = scorecard({ "thumbnails.json": thumbs }).dimensions.find((x) => x.id === "thumbnail");
   assert.ok(d.score <= 7 && d.score > 3, String(d.score));
 });
+
+test("sync also reads the picture on the spoken word, and the card shows the average without house rules (28 Dec audit)", () => {
+  const card = scorecard({
+    "sync-audit.json": { share: 0.99 },
+    "agents.json": { agents: [{ role: "visual-sync", note: "visual sync 53%, mean lag 0.5 s" }] },
+    "quality.json": { arc: { measured: true, problems: [] } },
+  });
+  const sync = card.dimensions.find((d) => d.id === "sync");
+  assert.equal(sync.score, 8.8);
+  assert.match(String(sync.weakest), /spoken words/);
+  assert.equal(card.withoutHouseRules, 8.8, "the script's house-rule 10 is left out");
+});

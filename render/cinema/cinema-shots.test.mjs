@@ -127,6 +127,7 @@ test("the event itself is the film's first picture, and comes back on its own li
 test("every shot of every place can be filmed: its look exists, its path has a clock, its words are a pattern", () => {
   for (const p of cinemaPlaces()) for (const s of p.shots) {
     if (p.rooms) assert.ok(s.room && s.focus?.length, `${s.id}: a room and what is sharp in it`);
+    else if (p.sea) assert.ok(typeof s.scene === "string" && s.scene, `${s.id}: which scene at sea`);
     else assert.ok(p.looks[s.look], `${p.id} ${s.id}: look ${s.look}`);
     assert.ok(s.seconds >= 4.5 && s.seconds <= 10, `${s.id}: ${s.seconds} s`);
     if (Array.isArray(s.camera)) { assert.equal(s.camera[0][0], 0, s.id); assert.equal(s.camera.at(-1)[0], s.seconds, s.id); assert.ok(s.camera.every((/** @type {any[]} */ k) => k.length === 8), s.id); }

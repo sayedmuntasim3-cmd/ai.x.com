@@ -52,6 +52,7 @@ function main() {
     writeFileSync(`${film}.scorecard.json`, JSON.stringify({ ...card, second }, null, 1));
     writeFileSync(`${film}.scorecard.md`, `${scorecardMarkdown(card)}\n${secondReadingMarkdown(second)}`);
     console.log(card.verdict.en);
+    if (card.withoutHouseRules != null) console.log(`Without house-rule scores: ${card.withoutHouseRules}/10 over ${card.withoutHouseRulesOf} dimensions (the honest average).`);
     for (const d of card.dimensions) console.log(`- ${d.id}: ${d.score === null ? "not measured" : `${d.score}/10`}${d.weakest ? ` (${d.weakest})` : ""}`);
     for (const n of secondReadingNotes(second)) console.log(`- ${n.en}`);
     return;

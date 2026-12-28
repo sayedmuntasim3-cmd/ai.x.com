@@ -6,6 +6,8 @@ import { applyRevision, cleared, dependents, GATES_VERSION, gateMessage, masterG
 import { MESSAGES, msg, say } from "../src/messages.mjs";
 import { applyFixes, checkChapter, parseSceneLines } from "../src/scene-lines.mjs";
 import { buildTimeline } from "../src/timeline.mjs";
+// These cases were written for the rule before 28 Dec, when share-alike was refused; they keep it with the switch.
+process.env.ZUPONA_SHARE_ALIKE = "off";
 
 const USA = new URL("../../productions/ramesh-babu/USA/", import.meta.url);
 /** A read-only store over the finished Ramesh Babu film. */
@@ -136,7 +138,7 @@ function smallRun(/** @type {Record<string, string>} */ over = {}) {
     "viewer.json": JSON.stringify({ stayScore: 4, why: "slow start", leaves: [{ viewer: "the 19-year-old", scene: "SC0001", reason: "nothing happens" }] }),
     "media-C1.json": JSON.stringify({ shots: [
       { scene: "SC0001", shot: 1, status: "found", review: "fit", description: "mill", pick: { id: "wikimedia:1", source: "wikimedia", title: "Mill", sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Mill.jpg", licence: { licenseId: "CC-BY", licenseUrl: "https://creativecommons.org/licenses/by/2.0", creator: "Ann" } } },
-      { scene: "SC0002", shot: 1, status: "found", description: "wheel", pick: { id: "x:2", source: "x", sourcePageUrl: "https://x/2", licence: { licenseId: "CC-BY-SA" } } },
+      { scene: "SC0002", shot: 1, status: "found", description: "wheel", pick: { id: "x:2", source: "x", sourcePageUrl: "https://x/2", licence: { licenseId: "CC-BY-NC" } } },
       { scene: "SC0002", shot: 2, status: "missing", description: "the mill's last miller", query: "miller 1921" },
     ] }),
     "s7.md": "## S7\n**Final title: THE MILL**",

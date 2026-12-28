@@ -8,8 +8,8 @@ import test from "node:test";
 import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
 import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
-import { SEEN_QUESTION, THINGS, filmThings, isLossLine, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
-import { libraryNearFilm, pickForLines, withoutRecords } from "./library-lines.mjs";
+import { SEEN_QUESTION, THINGS, filmThings, isLossLine, settingYear, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
+import { datedRecord, libraryNearFilm, pickForLines, withoutRecords } from "./library-lines.mjs";
 
 const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
 const dam = THINGS.findIndex((t) => t.name === "a dam");
@@ -195,4 +195,25 @@ test("setting: an earthen dam film refuses a concrete dam; a floating rig film r
   assert.ok(settingQuestions("Teton Dam failure", ["It was an earthen dam.", "The earthen embankment held.", "An earth dam leaks."], gate, "Water came through.").some((q) => /concrete/.test(q.ask)));
   const float = settingQuestions("Deepwater Horizon", ["It floated on pontoons.", "Thrusters held it.", "A semi-submersible rig."], rig, "The rig burned.");
   assert.ok(float.some((q) => /legs/.test(q.ask) && q.pass === "no"));
+});
+
+test("era: a film set before 1950 refuses modern machines and keeps its dated or named real photos", async () => {
+  assert.equal(settingYear("Johnstown Flood 1889"), 1889);
+  assert.equal(settingYear("Teton Dam failure", ["In 1976 it failed.", "By 1977 a report came."]), 1977);
+  assert.equal(settingYear("Deepwater Horizon"), Infinity);
+  assert.ok(modernInOldFilm("A diesel train with its headlights on in the fog.", "Johnstown Flood 1889"));
+  assert.ok(!modernInOldFilm("A diesel train with its headlights on in the fog.", "Deepwater Horizon 2010"));
+  assert.ok(!modernInOldFilm("Water pours over a stone dam.", "Johnstown Flood 1889"));
+  assert.ok(settingQuestions("Johnstown Flood 1889", [], 0, "").some((q) => /modern vehicles/.test(q.ask) && q.pass === "no"));
+  assert.ok(!settingQuestions("Deepwater Horizon 2010", [], 0, "").some((q) => /modern/.test(q.ask)));
+  assert.ok(datedRecord("The broken South Fork Dam looking south, 1889", ""));
+  assert.ok(datedRecord("Bedford Street after the flood, Johnstown, Pa.", "Johnstown Flood South Fork Dam failure in Pennsylvania"));
+  assert.ok(!datedRecord("A reservoir in Utah", "Teton Dam failure in Idaho"));
+  const v = new Float32Array(INDEX_DIM); v[0] = 1;
+  const train = THINGS.findIndex((t) => t.name === "a train or railway");
+  const rows = [{ id: "ours1", ai: true, video: false, vector: v, thing: train, caption: "A yellow diesel train in a misty forest.", grade: 8.5, phash: "0" }];
+  const compare = async (l, a) => (a.includes("drive.google") ? "first" : "second");
+  const run = (topic) => upgradeLines([{ id: "x", start: 0, end: 3, line: "Warnings had to travel along the railway line.", vector: v, pick: { kind: "image", mediaUrl: "https://upload.example/a.jpg", title: "A signal post" } }], rows, { compare, max: 5, topic });
+  assert.equal((await run("Railway signal failures 1889")).list.length, 0);
+  assert.equal((await run("Railway signal failures 2010")).list.length, 1);
 });

@@ -644,6 +644,9 @@ test("a build the deadline cut never replaces a bigger bank", () => {
   assert.equal(keepStored({ assets: 385 }, 267, false), false);
   assert.equal(keepStored({ assets: 100 }, 267, true), false);
   assert.equal(keepStored(undefined, 0, true), false);
+  // Deepwater run 52038492097: an uncut build that kept nothing wiped a bank of 354.
+  assert.equal(keepStored({ assets: 354 }, 0, false), true);
+  assert.equal(keepStored({ assets: 0 }, 0, false), false);
 });
 
 test("a cut build is weighed by usable pictures, not by files", () => {

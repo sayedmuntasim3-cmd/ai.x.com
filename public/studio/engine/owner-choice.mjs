@@ -1,3 +1,4 @@
+import { filmYear } from "./film-year.mjs";
 /**
  * When is a library picture the right one for a line, and when is there none? Pure (browser + Node).
  *
@@ -116,8 +117,22 @@ export function settingQuestions(topic, sentences, thing, line = "") {
   if (said(/\b(semi-?submersible|pontoons?|floating rig|floated|thrusters?)\b/i) && /rig|platform/.test(THINGS[thing]?.name ?? "")) out.push({ ask: "Does this platform stand on fixed steel legs that reach down into the water? Answer with one word, Yes or No.", pass: "no" });
   // Its description can be silent on the harm: an oil spill with dead fish was described as a mangrove, under "river scientists awake".
   if (!HARM_LINE.test(line)) out.push({ ask: "Does this picture show pollution, dead animals, or something destroyed? Answer with one word, Yes or No.", pass: "no" });
+  // A film set before 1950 gets nothing from the modern world: a diesel train stood under an 1889 Johnstown line (blind pair, 27 Dec).
+  if (settingYear(topic, sentences) < ERA_MODERN) {
+    out.push({ ask: "Does this picture show modern vehicles or machines, such as diesel or electric trains, cars, trucks, aircraft, cranes or excavators? Answer with one word, Yes or No.", pass: "no" });
+    out.push({ ask: "Do the people in this picture wear modern clothing, such as hard hats, high-visibility vests or jeans? Answer with one word, Yes or No.", pass: "no" });
+  }
   return out;
 }
+
+/** Films set before this year get the era check. */
+export const ERA_MODERN = 1950;
+/** The year the film is set in: the one its topic names, else the middle one its sentences say (Infinity when nothing says, so an undated film gets no era check). @param {string} topic @param {string[]} [sentences] */
+export const settingYear = (topic, sentences = []) => filmYear(topic) ?? filmYear(sentences.join(" ")) ?? Infinity;
+/** Words in our own description that belong to the modern world only. */
+export const MODERN_SEEN = /\b(diesel|electric train|high-speed|bullet train|cars?|trucks?|highway|motorway|airplanes?|aircraft|jets?|helicopters?|drones?|excavators?|bulldozers?|cranes?|computers?|laptops?|screens?|monitors?|smartphones?|phones?|hard hats?|helmets?|safety vests?|high-visibility|hi-vis|robotic|robots?|headlights?|neon|LED|satellite|containers?|plastic)\b/i;
+/** Does our description show the modern world in a film set before 1950? @param {string} caption @param {string} topic @param {string[]} [sentences] */
+export const modernInOldFilm = (caption, topic, sentences = []) => settingYear(topic, sentences) < ERA_MODERN && MODERN_SEEN.test(String(caption ?? ""));
 const AT_SEA_TOO = new Set(["machinery and pipes close up", "a control room with instruments", "workers on a construction site", "a pipeline", "engineers looking at blueprints", "an office meeting"]);
 
 /** Does everything our eyes name in the picture belong under this line? @param {string} description @param {string} line @param {string} [topic] */

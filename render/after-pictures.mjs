@@ -1,3 +1,4 @@
+import { bareWordsCard, wholeCardText, isFragment } from "../engine/src/card-text.mjs";
 /**
  * The last word on pictures of the days after an accident (engine/src/after-event.mjs): on the finished plan such a picture stays only
  * where the scene speaks of what it shows, whatever pass put it there. Any other shot takes a picture that speaks of its line, or goes on
@@ -106,3 +107,64 @@ export function afterPicturesToTheirLines(video, o = {}) {
   }
   return { changed, kept };
 }
+
+/**
+ * The after-event pass can turn unrelated pictures into word cards AFTER
+ * backdropCards ran. Use an unshown stretch of an already credited, ambient
+ * sea clip for offshore films. Never imply that stock shows people or the rig.
+ * @param {any[]} video
+ * @param {{captions: any[], duration: (url: string) => Promise<number|null>, usable?: (url:string, at:number, span:number)=>Promise<boolean>, bad?: Set<string>, refuse?: (url:string)=>boolean}} o
+ */
+export async function seaBackdrops(video, o) {
+  const cards = video.filter(v => bareWordsCard(v) && v.shotType === "kinetic-type" && !v.backdrop &&
+    !v.moment && !v.locked && !v.owner && !v.coldOpen && v.start >= 30 && v.end > v.start);
+  const script = (o.captions ?? []).map(c => c.text).join(" ");
+  if (!cards.length || !/\b(offshore|drilling rig|oil rig)\b/i.test(script) || !/\b(sea|ocean|gulf|seafloor)\b/i.test(script)) return [];
+  const file = (/** @type {string} */ u) => u.split(/[?#]/)[0];
+  const used = new Set(video.filter(v => v.backdrop).map(v => file(v.backdrop)));
+  // One new background per source. Keep the whole span between first and last use
+  // reserved, including later shots and retimed footage.
+  /** @type {Map<string, {url:string, first:number, end:number}>} */
+  const pool = new Map();
+  for (const v of video) {
+    if (v.type !== "clip" || v.still || !/^https:\/\/cdn\.pixabay\.com\/video\/.*\.mp4$/i.test(v.url)) continue;
+    const key = file(v.url);
+    const title = String(v.sourceTitle ?? "");
+    if (v.licence !== "Pixabay Content License" || !/^https:\/\/pixabay\.com\/videos\//.test(v.sourcePageUrl) || v.owner || v.elsewhere || v.eyes?.fits === false ||
+        o.bad?.has(v.url) || o.refuse?.(v.url) || !/^(ocean|sea|waves?|water),/i.test(title) ||
+        !/\b(waves?|swell|ripple|foam)\b/i.test(title) ||
+        /\b(3d|animation|render|generated|cgi|people|person|human|swimmer|surfing|surfer|boat|ships?|raft|pier|telescope|battle|naval|fire|oil|birds?|animals?|fish|seal|dolphin|whale|sunset|night|storm|dark)\b/i.test(title)) {
+      used.add(key);
+      continue;
+    }
+    const end = Number(v.sourceIn ?? 0) + (v.end - v.start) * Math.max(1, Number(v.speed ?? 1));
+    pool.set(key, { url: v.url, first: Math.min(Number(v.sourceIn ?? 0), pool.get(key)?.first ?? Infinity), end: Math.max(end, pool.get(key)?.end ?? 0) });
+  }
+  const placed = [];
+  for (const [key, source] of pool) {
+    if (used.has(key) || !cards.length || !Number.isFinite(source.end)) continue;
+    const tail = Math.ceil((source.end + 0.5) * 100) / 100;
+    const length = await o.duration(source.url).catch(() => null);
+    if (!length || !Number.isFinite(length) || length < source.end - 0.1) continue;
+    const prefix = Math.min(source.first, length) - 1;
+    const i = cards.findIndex(v => v.end - v.start <= Math.max(prefix, length - tail - 0.5));
+    if (i < 0) continue;
+    const v = cards[i], span = v.end - v.start;
+    const choices = [0.5, tail].filter((at, index) => index ? at + span + 0.5 <= length : span <= prefix);
+    let start;
+    for (const at of choices) {
+      if (!o.usable || await o.usable(source.url, at, span).catch(() => false)) { start = at; break; }
+    }
+    if (start === undefined) continue;
+    cards.splice(i, 1);
+    Object.assign(v, { backdrop: source.url, backdropIn: start, ambientBackdrop: true });
+    const copy = { ...v };
+    wholeCardText([copy], o.captions);
+    if (copy.text !== v.text && !isFragment(copy.text) && copy.text.split(/\s+/).length <= 7 && v.text.includes(copy.text)) v.text = copy.text;
+    placed.push(v.id);
+  }
+  return placed;
+}
+
+// Compress highlights instead of subtracting brightness and crushing the dark water to black.
+export const SEA_GRADE = "gblur=sigma=9,eq=contrast=0.42:brightness=-0.225:saturation=0.55";

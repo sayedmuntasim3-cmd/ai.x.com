@@ -76,8 +76,18 @@ test("the film's own licence ids and names count as safe (test film 9: 0 of 18 r
   assert.equal(checkLicense({ license: "All rights reserved" }).safe, false);
 });
 
-test("share-alike, no-derivatives and non-commercial variants are never safe", async () => {
+test("share-alike, no-derivatives and non-commercial variants are never safe", async (t) => { process.env.ZUPONA_SHARE_ALIKE = "off"; t.after(() => { delete process.env.ZUPONA_SHARE_ALIKE; }); // the old rule, still one switch away
   const { checkLicense } = await import("../src/license-check.mjs");
   for (const l of ["CC BY-SA 4.0", "cc by sa", "CC BY-ND 2.0", "CC BY-NC 4.0", "CC-BY-SA", "Attribution-ShareAlike"]) assert.equal(checkLicense({ license: l }).safe, false, l);
   for (const l of ["CC BY 4.0", "CC-BY", "CC0-1.0", "US-GOV-PD", "PUBLIC-DOMAIN"]) assert.equal(checkLicense({ license: l }).safe, true, l);
+});
+
+test("share-alike is safe with credit (owner, 28 Dec); no-derivatives and non-commercial stay refused", async () => {
+  delete process.env.ZUPONA_SHARE_ALIKE;
+  for (const l of ["CC BY-SA 4.0", "cc-by-sa", "Attribution-ShareAlike"]) {
+    const r = checkLicense({ license: l });
+    assert.equal(r.safe, true, l);
+    assert.equal(r.needsAttribution, true, l);
+  }
+  for (const l of ["CC BY-NC-SA 4.0", "CC BY-ND 2.0", "CC BY-NC 4.0"]) assert.equal(checkLicense({ license: l }).safe, false, l);
 });

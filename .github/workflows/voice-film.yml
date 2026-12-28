@@ -150,10 +150,14 @@ jobs:
         timeout-minutes: 5
         env:
           GH_TOKEN: ${{ github.token }}
-          FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '0' }}
+          # 28 Dec (owner's ask after the audit): the first 3 self-tests of a UTC day (another session's test counts too) get the full stack, so measured films show the
+          # real platform (outside eyes, outside brain, drawings). An owner film running or waiting still turns this off.
+          FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '3' }}
         run: |
           day=$(date -u +%Y-%m-%d)
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, (.display_title | test("00000000-0000-4000-8000-")), .status] | @tsv' 2>/dev/null) || runs=""
+          # An owner film is "Voiceover film <his voice id>"; a test under another name (a codex review run, "Review the full
+          # Hyatt film ...") is not his and must not turn the full stack off (28 Dec). Field 2 is true for anything not his.
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, ((.display_title | test("00000000-0000-4000-8000-")) or ((.display_title | test("^Voiceover film ")) | not)), .status] | @tsv' 2>/dev/null) || runs=""
           earlier=$(printf '%s\n' "$runs" | awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 != "" && $1 < me && $2 == "true"' | wc -l)
           owner=$(printf '%s\n' "$runs" | awk -F'\t' '$2 == "false" && ($3 == "in_progress" || $3 == "queued")' | wc -l)
           if [ "$owner" -gt 0 ] || [ "$earlier" -ge "$FULL_PER_DAY" ]; then

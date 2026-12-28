@@ -49,9 +49,11 @@ function bytes(bin, args) {
  * @returns {Promise<{ found: boolean, corner: string, share: number, motion: number }>}
  */
 export async function clipLogo(o) {
+  // The frame is cover-cropped to 16:9 as the film frames it: a 4:3 news clip read squeezed put its station mark where
+  // the critic, reading the finished master, never looks, so 5 bottom-left marks passed the guard (Deepwater 794, 27 Dec).
   const w = 128, h = 72;
   const grab = o.grab ?? (async (/** @type {number} */ t) => {
-    const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-ss", t.toFixed(2), "-i", o.file, "-frames:v", "1", "-vf", `scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
+    const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-ss", t.toFixed(2), "-i", o.file, "-frames:v", "1", "-vf", `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=area,crop=${w}:${h},format=gray`, "-f", "rawvideo", "-"]);
     if (buf.length < w * h) throw new Error("no frame");
     return { gray: new Uint8Array(buf.buffer, buf.byteOffset, w * h), w, h };
   });

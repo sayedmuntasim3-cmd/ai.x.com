@@ -91,6 +91,37 @@ export function chooseTransition(o) {
 }
 
 /**
+ * The transitions the Edit Director asked for, put back on the cut into their scene when a later pass took that cut's
+ * first shot away (a drawing laid in its place, a weak shot joined into the one before): Deepwater 726 lost 25 of 53
+ * this way. Never on the film's first shot, a dip, a cut that already carries one, or a shot the motion rules refused
+ * one on (`governed`); a flash or glitch only with no other within 30 s (one flash, never a sequence). In place.
+ * @param {any[]} video @param {{ scenes?: { scene?: string, transition?: string }[] }[]} edits
+ * @returns {{ restored: { shot: string, kind: string }[] }}
+ */
+export function restoreAskedTransitions(video, edits = []) {
+  const asked = new Map();
+  for (const plan of edits ?? []) for (const s of plan?.scenes ?? []) if (s?.scene && s.transition && s.transition !== "cut") asked.set(String(s.scene), String(s.transition));
+  const ordered = [...(video ?? [])].filter((v) => v && Number.isFinite(Number(v.start))).sort((a, b) => Number(a.start) - Number(b.start));
+  const seen = new Set();
+  const flashes = ordered.filter((v) => v.transition === "flash" || v.transition === "glitch").map((v) => Number(v.start));
+  /** @type {{ shot: string, kind: string }[]} */
+  const restored = [];
+  ordered.forEach((v, i) => {
+    const scene = String(v.scene ?? "");
+    if (!scene || seen.has(scene)) return;
+    seen.add(scene);
+    const want = asked.get(scene);
+    if (!want || i === 0 || v.transition || v.governed || v.fadeIn || v.type === "black") return;
+    if ((want === "flash" || want === "glitch") && flashes.some((t) => Math.abs(t - Number(v.start)) < 30)) { v.governed = want; return; }
+    v.transition = want;
+    v.restored = true;
+    if (want === "flash" || want === "glitch") flashes.push(Number(v.start));
+    restored.push({ shot: String(v.id ?? `#${i}`), kind: want });
+  });
+  return { restored };
+}
+
+/**
  * The transition plan of a film, applied to its timeline in place: only cuts that no one else decided, only where
  * the film asks for one, and the accents rationed against each other and against the film's own length.
  * @param {{ id?: string, start?: number, end?: number, transition?: string, dateStamp?: number }[]} video

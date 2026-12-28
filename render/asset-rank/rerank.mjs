@@ -1360,6 +1360,12 @@ export function previewOrder(lists) {
  * check every pick against its sentence; a miss is re-picked from the next candidates, at most twice.
  * @param {{ run: string, sources?: { stock: any[], archives: any[] }, searchOnly?: boolean, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, draw?: ((req: { prompt: string, reference?: string | null }) => Promise<{ image: string, model: string, referenced?: boolean }>) | null, topic?: string }} o
  */
+/** The picture step's time kept back from the look, for the drawings and the steps after the ranking (bank lines 11 min,
+ * moments 15 min). */
+const DRAW_RESERVE_MS = 15 * 60_000;
+/** Drawings, which come after the look, stop this long before the step budget's end (the hard limit is 10 min after it). */
+const DRAW_STOP_MS = 8 * 60_000;
+
 export async function rerankRun(o) {
   // P2: shard support — run only a subset of shots so the picture step can be split across N runners.
   // o.shard is "i/N" (1-based i). When set, only shots whose index (in media.shots order) falls in this
@@ -1976,7 +1982,9 @@ export async function rerankRun(o) {
   const t2 = Date.now();
   // W20: the eyes never run past the step's own end (ten minutes before its limit): past that what is chosen stays chosen and the
   // film goes on. Up to there they have the time the film's length needs, so every shot is looked at (T9).
-  const lookDeadline = Math.min(t2 + lookBudgetMs(plan.length, env), stepEnd);
+  // The look ends early enough for the drawings and the steps after the ranking (run 52239949489: the look ran to the
+  // step budget, drawings went on, and the step's hard limit lost the film).
+  const lookDeadline = Math.min(t2 + lookBudgetMs(plan.length, env), stepEnd - DRAW_RESERVE_MS);
   const overLook = () => Date.now() > lookDeadline;
   if (o.brain) {
     for (let round = 0; round < 3 && !overLook(); round += 1) {
@@ -2089,6 +2097,9 @@ export async function rerankRun(o) {
     const empty = [...plan.keys()].filter((i) => !chosen[i]);
     for (const i of canCheck ? [...empty, ...weak] : []) {
       if (illustrationStats.made >= illustrationStats.cap) break;
+      // Drawings stop with time for the steps after this one (bank lines, moments): the first full self-test (run 52239949489,
+      // 28 Dec) drew one by one past the picture step's 89 minutes and the whole film was lost.
+      if (Date.now() > stepEnd - DRAW_STOP_MS) { log(`Drawings: stopped at the picture step's time budget (${illustrationStats.made} made).`); break; }
       const p = plan[i];
       const over = Boolean(chosen[i]);
       const subject = String(p.s.query || p.s.queries?.[0] || "").trim();
@@ -2129,6 +2140,7 @@ export async function rerankRun(o) {
     const dir = join(o.run, "illustrations");
     if (illustrationStats.cap > 0) await mkdir(dir, { recursive: true });
     for (let i = 0; i < plan.length && illustrationStats.made < illustrationStats.cap; i += 1) {
+      if (Date.now() > stepEnd - DRAW_STOP_MS) { log(`Illustrations: stopped at the picture step's time budget (${illustrationStats.made} made).`); break; }
       const p = plan[i];
       const sentence = String(p.s.sentence || p.s.heard || "");
       if (chosen[i] || p.ranked.length || !sentence) continue;
@@ -2161,14 +2173,17 @@ export async function rerankRun(o) {
   // unused on-topic picture, then a fitting one again outside the repeat window, then a near one again. Never an unchecked one.
   const firstPass = chosen;
   const nearOnce = nearChoice(plan, chosen);
-  chosen = secondChoice(plan, nearOnce, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
-  chosen = secondChoice(plan.map((p) => ({ ...p, ranked: p.near })), chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit });
+  // A picture may stand in a film twice at most here (it was 3): Deepwater 794 had 93 second uses and 123 same-picture pairs
+  // (28 Dec audit). Once is the critic's rule; going straight to once could leave up to those 93 shots for word cards, so twice holds until the bigger pool (share-alike, restored banks) is measured. ZUPONA_PICTURE_USES sets it.
+  const uses = Math.max(1, Number(process.env.ZUPONA_PICTURE_USES) || 2);
+  chosen = secondChoice(plan, nearOnce, { floorSeconds: REPEAT_RULE.windowSeconds, limit: Math.min(uses, REPEAT_RULE.limit) });
+  chosen = secondChoice(plan.map((p) => ({ ...p, ranked: p.near })), chosen, { floorSeconds: REPEAT_RULE.windowSeconds, limit: Math.min(uses, REPEAT_RULE.limit) });
   log(`Fill: ${firstPass.filter(Boolean).length} shot(s) by fit, ${nearOnce.filter((x, i) => x && !firstPass[i]).length} by the nearest unused on-topic picture, ${chosen.filter((x, i) => x && !nearOnce[i]).length} a second use, ${chosen.filter((x) => !x).length} left for a card.`);
   if (o.look) {
     let stopped = "";
     void small.fetchAhead(plan.flatMap((p, i) => (chosen[i] && p.s.sentence && chosen[i].c.source !== "illustration" && verdicts.get(vkey(p, chosen[i]))?.by !== "eyes" ? [chosen[i].c] : [])), () => Boolean(stopped) || overLook());
     const seen = await lookAtFills(plan, chosen, {
-      floorSeconds: REPEAT_RULE.windowSeconds, limit: REPEAT_RULE.limit, over: () => Boolean(stopped) || overLook(),
+      floorSeconds: REPEAT_RULE.windowSeconds, limit: Math.min(uses, REPEAT_RULE.limit), over: () => Boolean(stopped) || overLook(),
       judge: async (p, pick) => {
         const old = verdicts.get(vkey(p, pick));
         if (old?.by === "eyes" || pick.c.source === "illustration") return null;

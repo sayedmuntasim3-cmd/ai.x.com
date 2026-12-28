@@ -89,7 +89,10 @@ test("a bank asset becomes an engine MediaResult with its credit and a licence t
   assert.equal(r.creator, "US Coast Guard");
   assert.match(r.license, /public domain/i);
   assert.equal(bankLicence({ licence: "CC-BY", licenceVersion: "2.0" }).attributionRequired, true);
-  assert.equal(bankLicence({ licence: "CC-BY-SA" }).license, "Public domain", "an unexpected code never passes as share-alike");
+  // Share-alike with credit since 28 Dec (owner's decision): named, linked and credited like CC BY.
+  assert.equal(bankLicence({ licence: "CC-BY-SA", licenceVersion: "3.0" }).license, "CC BY-SA 3.0");
+  assert.equal(bankLicence({ licence: "CC-BY-SA" }).attributionRequired, true);
+  assert.equal(bankLicence({ licence: "CC-BY-NC" }).license, "Public domain", "an unexpected code never passes as a licence");
 });
 
 test("the provider reads the index once, picks the topic, and falls back quietly", async () => {
