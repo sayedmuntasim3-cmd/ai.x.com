@@ -50,3 +50,15 @@ test("an independent hanger is not the shared suspension, and support is not pul
   assert.equal(fill("rod-nut-pull","Under each beam, a nut and a washer hold the beam up on the threaded rod.")?.data.title,"Beam support");
   assert.equal(fill("rod-nut-pull","The nut slipped through the opening.")?.data.title,"Nut through the beam");
 });
+
+import {designFill} from "../design-fill.mjs";
+test("late design fills cannot bring the rejected animation back",()=>{
+  const video=["Its hangers were separate from the other two walkways.","The drawing showed the hanger.","Under each beam, a nut and a washer hold the beam up on the threaded rod.","The nut slipped through the opening."].map((text,i)=>({
+    id:String(i),start:100+i*6,end:105+i*6,type:"card",shotType:"kinetic-type",text,filmTopic:"Hyatt Regency walkway",kinetic:true
+  }));
+  const pass=()=>designFill(video,{film:{structure:"suspended-walkway"}});
+  assert.equal(pass().designed.length,2);
+  assert.equal(pass().designed.length,0);
+  assert.deepEqual(video.map(v=>graphicFor(v)?.template),["kinetic","kinetic","mechanism","mechanism"]);
+  assert.equal(graphicFor(video[2])?.data.title,"Beam support");
+});
