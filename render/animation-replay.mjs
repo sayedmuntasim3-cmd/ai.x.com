@@ -7,12 +7,35 @@ import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { stage } from "./graphics/voice-scenes.mjs";
 import { graphicFor } from "./graphics/from-shot.mjs";
 import { loadPlaywright,renderGraphicFile } from "./graphics/render-graphic.mjs";
+import { fitSpokenDrawings,fitPartViews } from "./visual-plan.mjs";
+import { saidMoments } from "./said-drawings.mjs";
 import assert from "node:assert/strict";
 
 const dir=process.argv[2]||"original", src=dir+"/film.mp4", out="proof/teton.mp4";
 const original=JSON.parse(readFileSync(dir+"/film.timeline.json","utf8"));
 const score=timeline=>judgeFrames({timeline}).dimensions.find(x=>x.id==="mechanism").score;
 const timeline=structuredClone(original);
+// Legacy timelines predate receipts. Infer only uniquely anchored, surviving
+// placements. A projection measures opportunity, never delivered frames.
+if (process.argv.includes("--delivery")) {
+  const video=timeline.video, captions=timeline.captions ?? [], plan=timeline.visualPlan;
+  const cues=saidMoments(captions), requests=[];
+  for (const v of video.filter(x=>x.visualPlan && x.said)) {
+    const written=(plan?.moments ?? []).filter(m=>m.quote===v.said);
+    const hits=written.length ? written : cues.filter(m=>m.quote===v.said && Math.abs(m.at-v.start)<1.25);
+    if (hits.length===1 && hits[0].graphic) requests.push({...hits[0].graphic,id:v.id,source:"replay",seconds:hits[0].seconds});
+  }
+  for (const m of cues) {
+    if (m.graphic?.template==="cube") requests.push({...m.graphic,source:"spoken",why:"another designed shot there",at:m.at,seconds:m.seconds});
+  }
+  const numbers=fitSpokenDrawings(video,requests,plan?.never,captions);
+  const parts=fitPartViews(video,captions,requests,plan);
+  const cuts=video.filter(v=>numbers.includes(v.id)||parts.includes(v.id)).map(v=>[v.id,v.graphic.template,v.start,v.end]);
+  const measure=t=>judgeFrames({timeline:t}).dimensions.find(x=>x.id==="mechanism");
+  console.log(JSON.stringify({mode:"plan only, no render receipts",shots:video.length,baseline:measure(original),
+    projected:measure(timeline),numbers:numbers.length,parts:parts.length,cuts},null,2));
+  process.exit(0);
+}
 const decisions=planAnimations(timeline);
 const audit=animationAudit(timeline,decisions,graphicFor);
 console.log("REPLAY AUDIT",JSON.stringify({gaps:audit.gaps,protected:decisions.filter(x=>x.reason==="protected").map(x=>[x.id,x.signature])}));

@@ -1,6 +1,7 @@
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
+import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
@@ -266,8 +267,11 @@ export function drawingFates(requests, video, receipts) {
 
 // After picture repair, keep the original clock or counted units on the actual
 // footage. Never lift a slide, a bare numeral or a repeated figure back in.
-const OVERLAY = new Set(["clockface", "span", "people", "share"]);
-export function fitSpokenDrawings(video, requests, never = []) {
+const reservedImage = v => v.illustration || v.style === "paper" || v.frame === "print" ||
+  /^(title|quote|document|stat|timeline|datestamp|map|chart|photo-designed|mechanism)$/.test(v.shotType);
+const OVERLAY = new Set(["clockface", "span", "people", "share", "calpage", "cube", "toscale"]);
+export function fitSpokenDrawings(video, requests, never = [], captions = []) {
+  const words = captions.flatMap(c => c.words ?? []);
   const duration = v => v.end - v.start;
   const total = video.reduce((n,v) => n + duration(v), 0);
   let room = total * .45 - video.reduce((n,v) =>
@@ -276,30 +280,131 @@ export function fitSpokenDrawings(video, requests, never = []) {
   for (const row of requests) {
     if (row.source === "automatic" || !OVERLAY.has(row.template) || never.includes(row.template) || !row.data) continue;
     const restore = Boolean(row.id);
-    // Only a conflict with a neighbour can be resolved by an overlay.
-    if (!restore && (row.source !== "spoken" || row.why !== "next to a card")) continue;
+    // A rejected spoken quantity can still have an aligned number layer.
+    // Replace that layer only if its number and unit match the spoken value.
+    if (!restore && (row.source !== "spoken" || !["next to a card","another designed shot there"].includes(row.why))) continue;
     const i = video.findIndex(v => restore ? v.id === row.id : row.at >= v.start && row.at < v.end);
     const v = video[i];
-    if (!v || v.type !== "clip" || !v.url || v.start < HOOK_SECONDS || v.owner || v.locked || v.coldOpen || v.chapterTitle ||
+    if (!v || v.type !== "clip" || !v.url || v.start < HOOK_SECONDS || /owner/i.test(String(v.licence ?? "")) || v.owner || v.locked || v.coldOpen || v.chapterTitle ||
         v.split?.length || v.graphic || v.highlight || v.map || v.counter || v.chart || v.dateStamp ||
-        v.frame === "print" || v.shotType === "photo-designed" || inOpening(v, video) ||
+        reservedImage(v) || inOpening(v, video) ||
         duration(v) < PLAN.least || duration(v) > PLAN.most || duration(v) > room) continue;
+    let data = row.data;
+    if (row.template === "people" && words.length) {
+      const spoken = inDigits(words.filter(w=>w.start>=v.start-.5 && w.start<v.end).map(w=>w.text).join(" "));
+      const head = /^(people|men|women|workers|crew|passengers|survivors|children)\b/i.exec(data.text)?.[1];
+      if (!Number.isInteger(data.value)) continue;
+      const count = new RegExp("\\b"+data.value+"[ -](people|men|man|women|workers|crew|passengers|survivors|children)\\b","i").exec(spoken);
+      if (!count || /\b(?:not|over|under|about|nearly|than|least|around|approximately|almost|roughly)$/i.test(spoken.slice(0,count.index).trim())) continue;
+      // Do not bring an outcome from later in the story onto this image.
+      const group = count[1].toLowerCase();
+      data = {...data,text:head?.toLowerCase()===group ? head : group==="man" ? "men" : group};
+    }
+    if (row.template === "span" && words.length) {
+      const unit = String(data.text).match(/^(minutes?|hours?|days?|weeks?|months?|years?)\b/i)?.[0];
+      if (!unit || !Number.isInteger(data.value)) continue;
+      const context = inDigits(words.filter(w=>w.start>=v.start-1 && w.start<v.end+.3).map(w=>w.text).join(" "));
+      const hit = new RegExp("\\b"+data.value+" "+unit+"\\b","i").exec(context);
+      if (!hit) continue;
+      const lead = context.slice(0,hit.index).trim();
+      if (/\b(not|never|least|than|over|under|nearly|almost|to|or|between|maximum|minimum)$/i.test(lead) ||
+          /^\s+(past|to|old|ago|per|a day|an hour)\b/i.test(context.slice(hit.index+hit[0].length))) continue;
+      if (/\b(about|around|roughly|approximately)$/i.test(lead)) data = {...data, approx:true};
+    }
     if (restore) {
       if (v.moment?.template !== "onPicture" || v.moment.kind !== "number" || !v.visualPlan) continue;
+    } else if (row.why === "another designed shot there") {
+      const n = v.moment?.data;
+      if (row.template !== "cube" || v.moment?.template !== "onPicture" || v.moment.kind !== "number" ||
+          !v.still || row.at - v.start > 2 || v.end - row.at < 2 || !(typeof n?.note==="string" && (n.note.toLowerCase().startsWith(data.unit + " ") || n.note === data.unit))) continue;
+      const val = /^([\d,.]+)( million| billion)?$/.exec(String(n.number));
+      if (!val || Number(val[1].replaceAll(",","")) * (val[2] === " million" ? 1e6 : val[2] ? 1e9 : 1) !== data.value) continue;
     } else if (v.moment || v.visualPlan || !(v.held || v.still) || row.at - v.start > .5) continue;
     if ([video[i-1], video[i+1]].some(x => x && (x.moment?.template ?? x.graphic?.template) === row.template)) continue;
     const times = video.filter(x => (x.moment?.template ?? x.graphic?.template) === row.template).map(x => x.start);
     times.push(v.start);
     if (times.some(a => a <= v.start && v.start < a + LAW.templateWindow &&
         times.filter(b => b >= a && b < a + LAW.templateWindow).length > LAW.templateCount)) continue;
-    const graphic = { template: row.template, data: row.data };
+    const graphic = { template: row.template, data };
+    row.data = data;
     v.moment = { ...graphic, id: "ON-" + v.id, at: v.start, seconds: duration(v), kind: "number" };
     v.graphic = graphic;
     row.id = v.id;
     row.delivery = "overlay";
+    if (!restore && row.why !== "another designed shot there") room -= duration(v);
     delete row.why;
-    room -= duration(v);
     fitted.push(v.id);
   }
   return fitted;
+}
+
+// Identification is intentionally separate from simulating a failure. Never
+// infer a movement, a load, a leak path or a test result from a component name.
+const PART_CUES = [
+  ["foamMix", /\b(?:nitrogen |foamed |foam )(?:foam )?cement\b/i],
+  ["separator", /\bmud[ -]gas separator\b/i],
+  ["propeller", /\b(?:bow thrusters?|marine propellers?)\b/i],
+  ["battery", /\b(?:a battery|backup battery|battery terminals)\b/i],
+  ["generator", /\b(?:standby |electric |diesel |emergency )generator\b/i],
+  ["cylinder", /\b(?:pressure between the inside and outside|internal and external pressure)\b/i],
+  ["pumpHead", /\bcentrifugal pump\b/i],
+  ["cableCore", /\b(?:electrical|copper|power) cables?\b/i],
+  ["shear", /\b(?:blind )?shear rams?\b/i],
+  ["annulus", /\b(?:annulus|gap around the casing|outside of the casing)\b/i],
+  ["cementSheath", /\b(?:cement sheath|cement around the casing|cement fills evenly around it)\b/i],
+  ["riser", /\b(?:drilling riser|marine riser|called the riser)\b/i],
+  ["seal", /\b(?:rubber seals? around the pipe|annular preventer)\b/i],
+  ["drillPipe", /\bdrill pipe\b/i],
+  ["casing", /\b(?:steel casing|final casing|casing design|the casing|called casing)\b/i],
+  ["preventer", /\bblowout preventers?\b/i],
+  ["offshore", /\b(?:floating drilling rig|floating oil rig|offshore drilling rig)\b/i],
+  ["valve", /\b(?:gate valve|shutoff valve|shut-off valve)\b/i],
+  ["gear", /\b(?:spur gear|gear teeth|pinion gear)\b/i],
+  ["beamSection", /\b(?:steel )?i[- ]beam\b/i]
+];
+
+export function fitPartViews(video, captions, requests, plan = {}) {
+  const words = (captions ?? []).flatMap(c => c.words ?? []);
+  if (!words.length) return [];
+  const len = v => v.end - v.start;
+  let room = video.reduce((n,v) => n + len(v) * .45 -
+    (v.graphic || v.map || v.chart || v.counter || v.moment || v.type === "card" ? len(v) : 0), 0);
+  const added = [];
+  const well = /\b(?:drill pipe|oil well|blowout preventer|drilling mud)\b/i.test(words.map(w=>w.text).join(" "));
+  for (const [index,v] of video.entries()) {
+    const authored = v.visualPlan && requests.some(r=>r.id===v.id && ["gauges","links","timeline","barriers"].includes(r.template));
+    if (room < 3 || v.start < HOOK_SECONDS || len(v) < 3 || len(v) > PLAN.most || len(v) > room ||
+        v.type !== "clip" || !v.url || !(v.still || authored && v.held) || v.moment || v.graphic || v.map || v.counter ||
+        v.chart || v.kit || v.split?.length || v.highlight || v.locked || v.owner || v.coldOpen ||
+        v.title || v.chip || v.dateStamp || v.chapterTitle || v.comment || v.docMoment || v.elsewhere ||
+        reservedImage(v) || inOpening(v, video) || /owner/i.test(String(v.licence ?? ""))) continue;
+    const line = words.filter(w=>w.start>=v.start && w.start<v.end);
+    const s = line.map(w=>String(w.text).trim()).join(" ");
+    if (!s || /\b(?:not (?:a|the)|no|never had|without|if|suppose|imagine|unlike|mistaken for|toy|model of|imaginary)\b/i.test(s)) continue;
+    for (const [template, re] of PART_CUES) {
+      const match = re.exec(s);
+      if (!match || (Array.isArray(plan?.never) && plan.never.includes(template)) ||
+          (!well && ["casing","annulus","cementSheath","riser","shear","seal"].includes(template))) continue;
+      if (template==="shear" && /\b(?:off[ -]cent(?:er|re)|buckled|bent|displaced|misaligned|in that position)\b/i.test(s)) continue;
+      if (template==="casing" && /\b(?:bullet|shell|door|window|cartridge|motor|pump|engine)\b/i.test(s)) continue;
+      if (template==="cylinder" && !/\bpipe\b/i.test(s)) continue;
+      const at = line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
+      if (!Number.isFinite(at) || at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4) continue;
+      const uses = video.filter(x=>x.graphic?.template===template || x.moment?.template===template);
+      if (uses.length >= (plan?.most?.[template] ?? Infinity) ||
+          uses.some(x=>Math.abs(x.start-v.start)<LAW.templateWindow/LAW.templateCount)) continue;
+      const adjacent = i=>video[i]?.type==="card" || video[i]?.moment || video[i]?.graphic;
+      const diagram = i => video[i]?.moment?.kind === "diagram";
+      if ((adjacent(index-1) && adjacent(index+1)) || (diagram(index-1) && diagram(index-2)) ||
+          (diagram(index+1) && diagram(index+2))) continue;
+      const data = {cue: at-v.start};
+      v.graphic = {template,data};
+      v.moment = {template,data,id:"ON-"+v.id,kind:"diagram",at:v.start,seconds:len(v)};
+      requests.push({source:"part",index,at,id:v.id,template,data,seconds:len(v),evidence:match[0]});
+      added.push(v.id);
+      room -= len(v);
+      break;
+    }
+  }
+  return added;
 }

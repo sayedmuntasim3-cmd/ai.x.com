@@ -1526,13 +1526,13 @@ function countGrid(n, o) {
 function countPage(d, f, alpha, units, lit) {
   const value = Number(d.value);
   const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${units}</svg><div class="cn"><b></b><span>${esc(cap4(d.text ?? ""))}</span></div>`);
-  return kitPage({ frame: f, alpha, data: { overFootage: alpha, value, lit, suf: d.suffix ?? "" }, body, ground: "night",
+  return kitPage({ frame: f, alpha, data: { overFootage: alpha, value, lit, approx: Boolean(d.approx), suf: d.suffix ?? "" }, body, ground: "night",
     css: `${CHROME_CSS}.dg{position:absolute;inset:0;width:100%;height:100%}.u{opacity:.2}
 .cn{position:absolute;left:8%;right:8%;top:64%;text-align:center;white-space:nowrap;color:#EEF0EA;font:700 6.4em var(--display);line-height:1}
 .cn b{font:800 14em var(--display);font-size:2.1em;color:${TONE.orange};margin-right:.22em;font-variant-numeric:tabular-nums}`,
     // All lit well before the shot ends, however short it is.
     seek: `const E=Math.min(2.2,T*.55),p=seg(t,.15,E);const us=$$('.u');us.forEach((g)=>{const i=+g.dataset.i;const on=i<D.lit?ease('out',seg(p*D.lit,i,i+1)):0;g.style.opacity=String(.2+.8*on);});
-$('.cn b').textContent=Math.round(D.value*p).toLocaleString('en-US')+D.suf;`,
+$('.cn b').textContent=(D.approx?'≈':'')+Math.round(D.value*p).toLocaleString('en-US')+D.suf;`,
   });
 }
 
@@ -1629,7 +1629,7 @@ const TOSCALE = {
       ? `<rect id="bar" x="12" y="33" width="${size.toFixed(2)}" height="7" fill="${TONE.orange}"/><path d="M12 30v13M${(12 + size).toFixed(2)} 30v13" stroke="#EEF0EA" stroke-width=".7"/>${thing(12, Math.max(56, 47 + rs * 0.444))}<text class="rl" x="12" y="${(Math.max(56, 47 + rs * 0.444) + 7).toFixed(1)}">${esc(ref.name)}</text>`
       : `<rect id="bar" x="52" y="${(base - size).toFixed(2)}" width="24" height="${size.toFixed(2)}" fill="${water ? TONE.cyan : TONE.orange}" opacity="${water ? 0.6 : 0.92}"/>${d.way === "down" ? `<path d="M12 ${(base - size).toFixed(2)}H80" stroke="${water ? TONE.cyan : "#EEF0EA"}" stroke-width=".8"/>` : ""}<path d="M12 ${base}H80" stroke="#EEF0EA" stroke-width=".8"/>${thing(32, base)}<text class="rl" x="12" y="78">${esc(ref.name)}</text>`;
     const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${svg}</svg>${sideNumber(d.about ?? "", d.text ?? "")}`);
-    return kitPage({ frame: f, alpha, data: { n, long, down: d.way === "down", size, base }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}`,
+    return kitPage({ frame: f, alpha, data: { overFootage: alpha, n, long, down: d.way === "down", size, base }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}`,
       seek: `const p=ease('inOut',seg(t,.35,Math.min(2.3,T*.5)));const b=$('#bar');
 if(D.long)b.setAttribute('width',D.size*p);else{b.setAttribute('height',D.size*p);b.setAttribute('y',D.down?D.base-D.size:D.base-D.size*p);}
 $$('.ref,.rl').forEach((e)=>{e.style.opacity=String(seg(t,.05,.4));});$('.sn').style.opacity=String(seg(t,.05,.35));
@@ -1648,7 +1648,7 @@ const CALPAGE = {
     const from = Math.max(1, day - 4), days = Array.from({ length: day - from + 1 }, (_, i) => from + i);
     const pages = days.slice().reverse().map((n) => `<div class="pg" data-n="${n}"><b>${n}</b></div>`).join("");
     const body = chrome({}, `<div class="cal"><div class="hd">${MONTHS[mo - 1]}</div><div class="pp">${pages}</div>${year ? `<div class="yr">${year}</div>` : ""}</div>`);
-    return kitPage({ frame: f, alpha, data: { day, n: days.length }, body, ground: "night", css: `${CHROME_CSS}
+    return kitPage({ frame: f, alpha, data: { overFootage: alpha, day, n: days.length }, body, ground: "night", css: `${CHROME_CSS}
 .cal{position:absolute;left:50%;top:50%;width:58em;margin-left:-29em;height:54em;margin-top:-27em;color:${NAVY};font-size:1em}
 .cal .hd{position:relative;z-index:9;background:${TONE.red};color:#fff;text-align:center;font:800 6.6em var(--display);height:1.8em;line-height:1.7em;border-radius:.18em .18em 0 0}
 .cal .pp{position:absolute;left:0;right:0;top:11.8em;bottom:0;background:#D8D0BE;border-radius:0 0 1.2em 1.2em;overflow:hidden;z-index:0}
@@ -1702,7 +1702,7 @@ const CUBE = {
     const body = chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet"><path d="M13 ${base}H${F(Math.max(82, x + a + 3))}" stroke="#EEF0EA" stroke-width=".8"/><g id="fill"><path id="fr" fill="${tone}" opacity=".78"/><path id="sd" fill="${tone}" opacity=".5"/><path id="tp" fill="${tone}"/></g><path d="${frame}" fill="none" stroke="#EEF0EA" stroke-width=".7" stroke-linejoin="round"/>
 <path class="ref" d="${ref.d}" fill="#EEF0EA" fill-rule="evenodd" transform="translate(23 ${base}) scale(${rs.toFixed(3)})"/><text class="rl" x="13" y="78">${esc(ref.name)}</text></svg>${sideNumber(d.about ?? "", `${d.unit}, in one cube`)}`);
     const [cut, word] = n >= 1e9 ? [1e9, " billion"] : n >= 1e6 ? [1e6, " million"] : [1, ""];
-    return kitPage({ frame: f, alpha, data: { v: n / cut, word, x, a, o, base }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}.sn{left:58%;right:7%}.sn{font-size:4.6em}.sn b{font-size:2.05em}`,
+    return kitPage({ frame: f, alpha, data: { overFootage: alpha, v: n / cut, word, x, a, o, base }, body, ground: "night", css: `${CHROME_CSS}${SIDE_CSS}.sn{left:58%;right:7%}.sn{font-size:4.6em}.sn b{font-size:2.05em}`,
       seek: `const p=ease('inOut',seg(t,.35,Math.min(2.6,T*.55))),h=D.a*p,y=D.base-h,x=D.x,r=D.x+D.a,o=D.o,b=D.base;
 $('#fr').setAttribute('d','M'+x+' '+y+'H'+r+'V'+b+'H'+x+'Z');$('#sd').setAttribute('d','M'+r+' '+y+'l'+o+' '+(-o)+'V'+(b-o)+'L'+r+' '+b+'Z');$('#tp').setAttribute('d',p>0?'M'+x+' '+y+'l'+o+' '+(-o)+'H'+(r+o)+'L'+r+' '+y+'Z':'');
 $('.sn').style.opacity=String(seg(t,.05,.35));const dp=D.word?(String(D.v).split('.')[1]||'').length:0;$('.sn b').textContent=(D.v*p).toLocaleString('en-US',{minimumFractionDigits:Math.min(2,dp),maximumFractionDigits:Math.min(2,dp)})+D.word;` });

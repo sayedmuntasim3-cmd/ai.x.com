@@ -93,7 +93,7 @@ import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
-import { drawingFates, drawingReceipt, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
+import { drawingFates, drawingReceipt, fitPartViews, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { ownSeconds } from "../engine/src/own-seconds.mjs";
@@ -1315,9 +1315,10 @@ export async function renderFilm(o) {
   // The saved plan carries the same still moves and impact shakes the drawing step gives, so the judge and the critic read the film that is drawn (W8).
   nameWornPictures(t.video);
   if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); softenGraphicHits(t.sfx ?? [], t.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
-  if (decisions && requests.length) {
+  if (decisions) {
     drawingRecord.drawingRequests = requests;
-    const overlays = fitSpokenDrawings(t.video, requests, drawingRecord.visualPlan?.never);
+    const overlays = fitSpokenDrawings(t.video, requests, drawingRecord.visualPlan?.never, t.captions);
+    overlays.push(...fitPartViews(t.video, t.captions, requests, drawingRecord.visualPlan));
     if (overlays.length) log("Drawings over footage: " + overlays.join(", "));
   }
   // A browserless planner only places text. The canonical parts render it

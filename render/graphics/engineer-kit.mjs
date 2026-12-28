@@ -155,4 +155,61 @@ $$('.ar').forEach((g)=>{const i=+g.dataset.i,p=seg(t,at(i)-.4,at(i)+.15),q=g.dat
   },
 };
 
-export const ENGINEER_TEMPLATES = { gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE };
+
+
+// Part identification, not an inference about how a particular accident
+// happened. The reveal traces geometry. Only an explicit motion cue may
+// select an operating view in machines.mjs.
+const sectionInk = `<defs>
+<linearGradient id="wall"><stop stop-color="#466380"/><stop offset=".32" stop-color="#ecf7fa"/><stop offset="1" stop-color="#6b879d"/></linearGradient>
+<pattern id="cut" patternUnits="userSpaceOnUse" width="3" height="3"><path d="M0 3L3 0" stroke="#91b6d3" stroke-width=".45"/></pattern>
+</defs>`;
+const pipe = '<path fill="url(#wall)" d="M72 24h3v44h-3zM85 24h3v44h-3z"/>';
+const vessel = '<path d="M56 32H104L99 38H61Z" fill="#7797aa"/><path d="M69 31V26H91V31M74 26L80 15L86 26M77 22H83" stroke="#d2e3ed" stroke-width="1" fill="none"/><path d="M38 35H122" stroke="#56dceb"/>';
+const bubbles = Array.from({length:18},(_,i)=>'<circle cx="'+(66+(i%3)*13+(i%2)*3)+'" cy="'+(26+Math.floor(i/3)*7.4)+'" r="'+(1.45+i%3*.46)+'" stroke="#b4eeff" stroke-width=".6" fill="#164259"/>').join("");
+/** @satisfies {Record<string,[string,string,string,string,number,number,number,number]>} */
+const sectionViews = {
+  foamMix: ["Cement","Gas bubbles",'<rect x="58" y="20" width="44" height="49" rx="4" fill="#947451"/>'+bubbles,"M58 24V65Q58 69 62 69H98Q102 69 102 65V24Q102 20 98 20H62Q58 20 58 24",60,34,95,48],
+  separator: ["Gas","Mud",'<rect x="59" y="20" width="42" height="49" rx="9" stroke="url(#wall)" stroke-width="2" fill="#17435b"/><path d="M60 45H100V60Q100 68 92 68H68Q60 68 60 60Z" fill="#956339"/><g fill="none" stroke="#92dff3" stroke-width=".8"><circle cx="70" cy="34" r="3"/><circle cx="87" cy="27" r="2"/><circle cx="82" cy="38" r="2.5"/></g>',"M60 45H100M67 34a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",70,34,94,54],
+  propeller: ["Blades","Hub",'<circle cx="80" cy="45" r="25" stroke="#94b1ca" stroke-width="2" fill="#11374e"/>'+[0,120,240].map(a=>'<path transform="rotate('+a+' 80 45)" d="M78 43Q66 22 81 23Q92 26 83 43Z" fill="url(#wall)"/>').join("")+'<circle cx="80" cy="45" r="5" fill="#dfb875"/>',"M55 45a25 25 0 1 0 50 0a25 25 0 1 0 -50 0",78,31,83,46],
+  battery: ["Terminals","Battery",'<rect x="55" y="31" width="50" height="30" rx="4" fill="#163a51" stroke="#84a6c0"/><path d="M61 31V26H70V31M90 31V26H99V31" fill="url(#wall)"/><path d="M62 41H70M66 37V45M90 41H98" stroke="#aee0ef" stroke-width="1.3"/>',"M61 31V26H70V31M90 31V26H99V31M55 46V61H105V46",66,28,103,54],
+  generator: ["Rotor","Stator",'<circle cx="80" cy="45" r="25" fill="url(#wall)"/><circle cx="80" cy="45" r="19" fill="#102b41"/>'+Array.from({length:12},(_,i)=>'<rect transform="rotate('+(i*30)+' 80 45)" x="77" y="21" width="6" height="7" rx="1" fill="#c3814e"/>').join("")+'<circle cx="80" cy="45" r="14" fill="#326283"/><circle cx="80" cy="45" r="5" fill="url(#wall)"/>',"M66 45a14 14 0 1 0 28 0a14 14 0 1 0 -28 0",70,40,101,51],
+  cylinder: ["Inside","Outside",'<circle cx="80" cy="45" r="19" fill="#184459" stroke="url(#wall)" stroke-width="5"/><g stroke="#5ad7df" stroke-width="1.3" fill="none">'+[0,90,180,270].map(a=>'<path transform="rotate('+a+' 80 45)" d="M80 40V31M77 34L80 31L83 34M80 16V21M77 18L80 21L83 18"/>').join("")+'</g>',"M61 45a19 19 0 1 0 38 0a19 19 0 1 0 -38 0",72,41,104,52],
+  pumpHead: ["Impeller","Outlet",'<circle cx="79" cy="46" r="22" fill="#184865" stroke="url(#wall)" stroke-width="2"/><path d="M79 24H118V34H98" stroke="#a7d5ed" stroke-width="1.4" fill="#184865"/>'+[0,60,120,180,240,300].map(a=>'<path transform="rotate('+a+' 79 46)" d="M79 43Q76 32 88 31" fill="none" stroke="#89d6f6" stroke-width="2"/>').join("")+'<circle cx="79" cy="46" r="5" fill="url(#wall)"/>',"M57 46a22 22 0 0 1 22 -22H118",70,40,111,29],
+  cableCore: ["Insulation","Conductor",'<circle cx="80" cy="45" r="23" fill="#547588"/><circle cx="80" cy="45" r="15" fill="#a05c36"/>'+[0,60,120,180,240,300].map(a=>'<circle transform="rotate('+a+' 80 45)" cx="80" cy="35" r="4.3" fill="#e1a665"/>').join("")+'<circle cx="80" cy="45" r="5" fill="#f5ba79"/>',"M65 45a15 15 0 1 0 30 0a15 15 0 1 0 -30 0",62,37,87,50],
+
+  offshore: ["Floating rig","Seabed",vessel+'<path d="M35 37H125V66H35Z" fill="#239bc3" opacity=".16"/><path d="M35 66H125V74H35Z" fill="url(#cut)"/>',"M56 32H104L99 38H61ZM35 66H125",56,32,110,66],
+  riser: ["Rig","Riser",vessel+pipe.replaceAll("24h3v44","38h3v30")+'<path d="M62 69H98" stroke="#a6bacd"/>',"M72 38V68M88 38V68",56,32,88,54],
+  casing: ["Casing","Bore",'<circle cx="80" cy="45" r="27" fill="url(#cut)"/><circle cx="80" cy="45" r="22" fill="#13283d"/><circle cx="80" cy="45" r="16" fill="url(#wall)"/><circle cx="80" cy="45" r="13" fill="#11263b"/>',"M64 45a16 16 0 1 0 32 0a16 16 0 1 0 -32 0",67,37,86,51],
+  annulus: ["Casing","Outer gap",'<path fill="url(#cut)" d="M48 22H60V69H48ZM100 22H112V69H100Z"/>'+pipe+'<path fill="#41bed8" opacity=".4" d="M60 22H72V69H60ZM88 22H100V69H88Z"/>',"M60 22H72V69H60ZM88 22H100V69H88Z",73,35,94,53],
+  cementSheath: ["Casing","Cement",pipe+'<path fill="#947148" d="M59 24H72V68H59ZM88 24H101V68H88Z"/><path fill="url(#cut)" d="M59 24H72V68H59ZM88 24H101V68H88Z"/>',"M59 24H72V68H59ZM88 24H101V68H88Z",73,35,94,53],
+  drillPipe: ["Pipe wall","Bore",pipe+'<ellipse cx="80" cy="24" rx="8" ry="3" fill="#a8c6d5"/><ellipse cx="80" cy="24" rx="5" ry="2" fill="#0c2032"/><path fill="#51d3e5" opacity=".25" d="M75 27H85V68H75Z"/>',"M75 28V68M85 28V68",73,36,80,50],
+  shear: ["Blade","Drill pipe",'<circle cx="80" cy="45" r="24" fill="#17374e" stroke="#89a0b4"/><circle cx="80" cy="45" r="8" stroke="url(#wall)" stroke-width="3" fill="#122135"/><path fill="url(#wall)" d="M41 36H62L68 45L62 54H41ZM119 36H98L92 45L98 54H119Z"/>',"M62 36L68 45L62 54M98 36L92 45L98 54",53,39,85,51],
+  seal: ["Seal","Pipe",'<circle cx="80" cy="45" r="24" fill="url(#wall)"/><circle cx="80" cy="45" r="21" fill="#174256"/><circle cx="80" cy="45" r="10" stroke="#b9d5df" stroke-width="3" fill="#122135"/>',"M59 45a21 21 0 1 0 42 0a21 21 0 1 0 -42 0",64,39,87,52],
+  valve: ["Stem","Valve",'<path d="M44 42H116V56H44Z" fill="#16374b" stroke="#94adbf"/><path d="M80 21V44M66 21H94" stroke="#a8c6d5" stroke-width="3"/><path d="M67 40L93 58V40L67 58Z" fill="url(#wall)"/>',"M67 40L93 58V40L67 58Z",80,28,90,52],
+  preventer: ["Valve stack","Bore",pipe+[28,42,56].map(y=>'<rect x="57" y="'+y+'" width="46" height="10" rx="2" fill="url(#wall)"/><rect x="75" y="'+y+'" width="10" height="10" fill="#12374d"/>').join(""),"M75 24V68M85 24V68",57,33,80,49],
+  gear: ["Teeth","Bore",'<circle cx="80" cy="45" r="19" fill="url(#wall)"/>'+Array.from({length:16},(_,i)=>'<rect transform="rotate('+(i*22.5)+' 80 45)" x="77.5" y="22" width="5" height="6" fill="#a8c6d5"/>').join("")+'<circle cx="80" cy="45" r="8" fill="#18344b"/>',"M72 45a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",59,36,85,49],
+  beamSection: ["Flange","Web",'<path d="M57 21H103V27H83V63H103V69H57V63H77V27H57Z" fill="url(#wall)"/>',"M57 21H103V27H83V63H103V69H57V63H77V27H57Z",60,24,81,51]
+};
+/** @param {keyof typeof sectionViews} kind */
+function anatomy(kind) {
+  return {seconds:5,html(/** @type {{ cue?: number }} */ d, /** @type {Frame} */ f, alpha=false) {
+    const [a,b,body,path,x,y,u,v]=sectionViews[kind];
+    const labels = (/** @type {unknown} */ text, /** @type {number} */ at, /** @type {number} */ top) =>
+      '<text x="'+at+'" y="'+top+'" text-anchor="middle">'+esc(String(text))+'</text>';
+    return draw(f,alpha,{overFootage:alpha,cue:Math.max(0,Math.min(Number(d.cue)||0,f.seconds-1.4))},
+      sectionInk+'<rect x="7" y="13" width="146" height="64" rx="4" fill="#071c30" opacity=".62"/><g id="section">'+body+
+      '<path id="outline" d="'+path+'" fill="none" stroke="#ffbc56" stroke-width="1.25" pathLength="1" stroke-dasharray="1"/></g>'+
+      '<g id="keys"><path id="leaders" pathLength="1" stroke-dasharray="1" d="M27 36L'+x+' '+y+'M133 56L'+u+' '+v+'" stroke="#b3eaf7" stroke-width=".55" fill="none"/>'+
+      '<circle cx="'+x+'" cy="'+y+'" r="1" fill="#ffbc56"/><circle cx="'+u+'" cy="'+v+'" r="1" fill="#ffbc56"/>'+
+      labels(a,26,31)+labels(b,133,kind==='offshore'?51:63)+'</g><text class="n" x="12" y="72">Schematic</text>',
+      `const at=D.cue,p=ease('inOut',seg(t,at,at+(T-at)*.78));
+      $('#outline').setAttribute('stroke-dashoffset',String(1-p));
+      $('#section').style.opacity=String(.4+.6*seg(t,0,.45));
+      $('#leaders').setAttribute('stroke-dashoffset',String(1-ease('out',seg(t,at,at+.55))));
+      $('#keys').style.opacity=String(seg(t,at,at+.45));`);
+  }};
+}
+
+export const SECTION_NAMES = Object.keys(sectionViews);
+export const ENGINEER_TEMPLATES = { gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(SECTION_NAMES.map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])) };
