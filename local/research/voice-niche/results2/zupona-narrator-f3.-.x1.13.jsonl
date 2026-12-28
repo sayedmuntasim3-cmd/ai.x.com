@@ -1,0 +1,4 @@
+Downloading pretrained weights for `fusion_stage3`...
+Done.
+Loaded checkpoint from /home/runner/.cache/utmosv2/models/fusion_stage3/fold0_s42_best_model.pth
+{"id": "zupona-narrator-f3.-.x1.13.native", "pauses": 18.4, "pause": 0.48, "emph": 8.3, "ce": 6.401, "pq": 8.055, "mos": 3.67, "wer": 0.083, "wpm": 172, "pitch": 7.8, "hz": 178, "sec": 58.8}
