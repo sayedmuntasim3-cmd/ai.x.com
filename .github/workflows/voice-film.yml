@@ -675,6 +675,7 @@ jobs:
           echo "The film is ${seconds} s long: $parts render parts." | tee -a "$GITHUB_STEP_SUMMARY"
           echo "prepare=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
           echo "parts=$parts" >> "$RUNNER_TEMP/film-timing.env"
+      # The voice goes up as in.$EXT (env.EXT): a self-test switches it to wav above, and inputs.ext (mp3 by default) left in.wav out, so the 28 Dec join stopped on "in.wav: No such file".
       - uses: actions/upload-artifact@v4
         timeout-minutes: 30
         if: inputs.kind == 'narration'
@@ -684,7 +685,7 @@ jobs:
             run/
             music/
             sfx/
-            in.${{ inputs.ext }}
+            in.${{ env.EXT }}
           retention-days: 1
           include-hidden-files: true
           if-no-files-found: error
