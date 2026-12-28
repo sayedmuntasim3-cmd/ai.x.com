@@ -22,3 +22,12 @@ test("my films are listed newest first with status and spend, across pages", asy
     { id: a, topic: "Old film", minutes: 10, status: "done", costUsd: 5.2, createdAt: "2026-11-01T10:00:00Z" },
   ]);
 });
+
+test("a folder with only a voice film's retention.json is not listed as an Idea film", async () => {
+  const objects = new Map([["films/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/retention.json", "{}"]]);
+  const bucket = {
+    list: async () => ({ delimitedPrefixes: ["films/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/"], truncated: false }),
+    get: async (/** @type {string} */ k) => (objects.has(k) ? { text: async () => String(objects.get(k)) } : null),
+  };
+  assert.deepEqual(await listFilms(bucket), []);
+});

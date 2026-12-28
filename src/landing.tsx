@@ -66,6 +66,7 @@ import { VoiceFilm } from "./voice-film";
 import { TextVoicePanel } from "./text-voice";
 import { href, useRoute, type Route } from "./routes";
 import { readLang, t, useLang } from "./i18n";
+import { ToolsScreen } from "./tools";
 import { AccountScreen, FilmScreen, GuideScreen, HowItWorks, LibraryScreen, MyFilmsScreen, NotFoundScreen, RunningStrip } from "./screens";
 
 const DRAFT_KEY = "zupona:studio-draft:v1";
@@ -342,6 +343,7 @@ export default function Landing() {
         )}
         {route.screen === "guide" && <GuideScreen />}
         {route.screen === "account" && <AccountScreen />}
+        {route.screen === "tools" && <ToolsScreen />}
         {route.screen === "notfound" && <NotFoundScreen />}
         {route.screen === "home" && (
           <>
