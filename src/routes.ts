@@ -9,10 +9,11 @@
  *   #/library     Library (the open archives)
  *   #/account     Account (key, language, theme, today)
  *   #/guide       Guide (how it works + questions)
+ *   #/tools       Tools (script check, topic radar, YouTube, daily report; once only in /studio/)
  */
 import { useEffect, useState } from "react";
 
-export type Screen = "home" | "create" | "films" | "film" | "library" | "account" | "guide" | "notfound";
+export type Screen = "home" | "create" | "films" | "film" | "library" | "account" | "guide" | "tools" | "notfound";
 export type Route = { screen: Screen; id?: string };
 
 export const href = {
@@ -23,6 +24,7 @@ export const href = {
   library: "#/library",
   account: "#/account",
   guide: "#/guide",
+  tools: "#/tools",
 };
 
 export function parseRoute(hash?: string): Route {
@@ -45,6 +47,8 @@ export function parseRoute(hash?: string): Route {
       return { screen: "account" };
     case "guide":
       return { screen: "guide" };
+    case "tools":
+      return { screen: "tools" };
     default:
       return { screen: "notfound" };
   }
