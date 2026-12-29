@@ -1019,3 +1019,14 @@ Plain-main film (run 52171761254, main 475619b7): 8.0. Pictures 4.4, retention 6
 1022 s), 12 text-on-black cards (SC0066-2, SC0067-1, SC0068-2, SC0075-1, SC0075-2), 5 logo clips, 9 long holds. So these blocks came in on main
 between 29844cc0 and 475619b7 (#674, #751, #763, #765, #766, #770), not from #665. #665 scored lower than main on this film (pictures 4.2 vs 4.4),
 so it stays unmerged.
+
+## 29 Dec 2026: picture banks grow instead of starting again; event video from 480 lines
+Film 797 (Deepwater, run 52313561972): pictures 5.2, 58 % distinct, 43 same-picture pairs, 63 returns within 600 s; 152 of 372 picks move and 113 of
+those are Pixabay stock (topic bank 38). Cause in the bank: the Deepwater build (run 52258107907) had 2113 candidates, the deadline stopped the downloads
+after 418 (366 kept), the limit is 400, and every build started from nothing, so the same first 418 were tried each time.
+Now (scripts/build-bank.mjs): a build reads the stored manifest, skips what it holds (id, hash, a photograph's page), downloads only new candidates, leaves
+out new scans of stored photographs (same-picture.mjs on the stored thumbs) and stores the stored bank plus what it added; only new files are uploaded.
+The film topics (GROW_TOPICS: Deepwater, Teton, Johnstown, St. Francis, Old River, Oroville) grow to 1000 assets (about 0.9 GB each, estimate from
+Deepwater's 317 MB for 365); the rest keep the limit (400). `--fresh` rebuilds from nothing, `--most` sets the cap.
+A Commons video whose own record names the event is kept from 480 lines (`eventVideo`), as hand-picked moments already were; the film's qualityOk agrees.
+Left: measure on the next combined test film (distinct pictures, returns, moving share, Pixabay share).

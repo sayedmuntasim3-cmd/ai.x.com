@@ -57,7 +57,8 @@ export function qualityOk(asset) {
   const h = Number(asset.height);
   const kind = String(asset.kind || "").toLowerCase();
   if (kind === "footage" || kind === "video") {
-    if (!Number.isFinite(h) || h < (isHandClip(asset?.id) ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) return false;
+    // A hand-picked moment, or a video whose own record names the event (scripts/build-bank.mjs eventVideo), from 480 lines.
+    if (!Number.isFinite(h) || h < (isHandClip(asset?.id) || asset?.eventVideo === true ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) return false;
   } else {
     if (!Number.isFinite(w) || w < MIN_PHOTO_WIDTH) {
       // unique historical photos may be marked archive-small

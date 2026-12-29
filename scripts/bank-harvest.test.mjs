@@ -10,7 +10,7 @@ import {
   chroniclingOcrUrl, indexDateOf, newspaperNameOf, parseChroniclingAmerica,
   flickrLicence, parseCleveland, parseDigitalCommonwealth, parseDigitalNz, parseFlickr, parseNasaSvs, parseNypl, parseRijksRecord, parseWellcome, topicRelevant,
 } from "./bank-sources.mjs";
-import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount, onceOnly } from "./build-bank.mjs";
+import { fetchAsset, figureCaption, harvestFlickr, harvestNewspapers, harvestNypl, resolveReportPdf, oldestFirst, keepStored, usableCount, onceOnly, notStored, storedStillUsable, growMost, GROW_MOST } from "./build-bank.mjs";
 
 const topic = { id: "t", title: "Hyatt Regency walkway collapse", aliases: ["hyatt regency"], year: "1981", place: "Kansas City", things: ["walkway", "atrium"], locQueries: ["Hyatt Regency Kansas City"] };
 const freshStats = () => ({ refusedLicence: 0, refusedSmall: 0, refusedLogo: 0, refusedSize: 0, refusedNotPicture: 0, errors: [] });
@@ -763,4 +763,32 @@ test("no page or plate of a report is listed twice for a topic", async () => {
       assert.ok(w <= 0 || h <= 0 || w * h < small / 2, `${topic}: ${a.page} is listed twice (${a.crop} and ${b.crop})`);
     }
   }
+});
+
+test("a grown bank downloads only what it does not hold: by id, by hash, by a photograph's page", () => {
+  const stored = [
+    { id: "a1", sha1: "h1", file: "a1.jpg", sourceUrl: "https://c/p1", kind: "photo" },
+    { id: "clip1", file: "c1.mp4", sourceUrl: "https://ia/film", kind: "footage" },
+  ];
+  const candidates = [
+    { id: "a1", kind: "photo" },
+    { id: "b2", sha1: "h1", kind: "photo" },
+    { id: "b3", sourceUrl: "https://c/p1", kind: "photo" },
+    { id: "clip2", sourceUrl: "https://ia/film", kind: "footage" },
+    { id: "new", sourceUrl: "https://c/p9", kind: "photo" },
+  ];
+  assert.deepEqual(notStored(candidates, stored).map((a) => a.id), ["clip2", "new"]);
+});
+
+test("a grown bank keeps stored assets once, with a file, of the event", () => {
+  const topic = { id: "deepwater-horizon", title: "Deepwater Horizon", aliases: ["deepwater horizon"], mustSay: ["deepwater horizon"] };
+  const ok = { id: "x", file: "x.jpg", title: "Deepwater Horizon on fire", caption: "", topic: topic.id };
+  const kept = storedStillUsable([ok, { ...ok }, { id: "y", title: "no file" }, { id: "o", file: "o.jpg", library: "owner", title: "anything" }], topic);
+  assert.deepEqual(kept.map((a) => a.id), ["x", "o"]);
+});
+
+test("film topics grow to GROW_MOST; the rest keep the limit; --most wins", () => {
+  assert.equal(growMost({ limit: 400 }, { id: "deepwater-horizon" }), GROW_MOST);
+  assert.equal(growMost({ limit: 400 }, { id: "hoover-dam" }), 400);
+  assert.equal(growMost({ limit: 400, most: 600 }, { id: "hoover-dam" }), 600);
 });
