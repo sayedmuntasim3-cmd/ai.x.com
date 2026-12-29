@@ -44,7 +44,7 @@ export function validatePair(a,b,report,review) {
   });
 }
 
-export function summarize(key,answers) {
+export function summarizeDrawingPairs(key,answers) {
   check(typeof key?.id==="string" && key.id && answers?.id===key.id && key.rows?.length===20 && answers.rows?.length===20,"Wrong or incomplete review");
   const preference={candidate:0,main:0,tie:0,neither:0}, flags=[];
   for(const [i,{candidate,start,end}] of key.rows.entries()){
@@ -84,16 +84,16 @@ function build(main,pr,sample,out) {
   for(const [i,r] of key.rows.entries()){
     for(const s of sides) cut(files[Number(s===r.candidate)],join(blind,(i+1)+s+".mp4"),r.start,r.end-r.start);
   }
-  writeFileSync(join(blind,"index.html"),page(key.id),{flag:"wx"});
+  writeFileSync(join(blind,"index.html"),drawingReviewPage(key.id),{flag:"wx"});
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
   const [cmd,...args]=process.argv.slice(2);
   if(cmd==="build" && args.length===4) build(...args);
-  else if(cmd==="read" && args.length===2) console.log(JSON.stringify(summarize(json(join(args[0],"key.json")),json(args[1])),null,2));
+  else if(cmd==="read" && args.length===2) console.log(JSON.stringify(summarizeDrawingPairs(json(join(args[0],"key.json")),json(args[1])),null,2));
   else throw new Error("build MAIN_DIR PR_DIR review.json NEW_DIR | read NEW_DIR answers.json");
 }
 
-export function page(id){
+export function drawingReviewPage(id){
   check(/^[a-f0-9-]{36}$/.test(id),"Invalid review ID");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drawing review</title>

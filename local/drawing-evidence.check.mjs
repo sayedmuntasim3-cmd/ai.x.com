@@ -1,7 +1,7 @@
 // node --test local/drawing-evidence.check.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validatePair,summarize,page} from "./drawing-evidence.mjs";
+import {validatePair,summarizeDrawingPairs,drawingReviewPage} from "./drawing-evidence.mjs";
 
 const video=Array.from({length:20},(_,i)=>({id:"s"+i,start:i,end:i+1}));
 const timeline={durationSeconds:20,video,captions:[{words:[{text:"pipe",start:.5}]}]};
@@ -28,11 +28,11 @@ test("decode per-pair orientation, keep ties and report uncertain evidence",()=>
   const key={id,rows:sample.map((s,i)=>({...s,candidate:i%2?"A":"B"}))};
   const rows=sample.map((_,i)=>({number:i+1,A:"clear",B:"clear",note:"",choice:"A"}));
   rows[0].choice="tie";rows[1].choice="neither";rows[3].A="uncertain";rows[4].A="wrong";
-  const result=summarize(key,{id,rows});
+  const result=summarizeDrawingPairs(key,{id,rows});
   assert.deepEqual(result.preference,{candidate:9,main:9,tie:1,neither:1});
   assert.equal(result.candidateFlags,1);
   assert.deepEqual(result.flags.map(f=>[f.start,f.version]),[[3,"candidate"],[4,"main"]]);
   for(const invalid of [{id:"other",rows},{id,rows:rows.slice(1)},{id,rows:[{...rows[0],A:""},...rows.slice(1)]},
-    {id,rows:[rows[1],...rows.slice(1)]}]) assert.throws(()=>summarize(key,invalid));
-  assert.doesNotMatch(page(id),/candidate|film\.mp4|drawingReceipts|key\.json/);
+    {id,rows:[rows[1],...rows.slice(1)]}]) assert.throws(()=>summarizeDrawingPairs(key,invalid));
+  assert.doesNotMatch(drawingReviewPage(id),/candidate|film\.mp4|drawingReceipts|key\.json/);
 });
