@@ -10,7 +10,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { scorecard, scorecardMarkdown } from "../engine/src/film-score.mjs";
+import { FACT_ROLES, scorecard, scorecardMarkdown } from "../engine/src/film-score.mjs";
 import { secondReading, secondReadingMarkdown, secondReadingNotes, srtLines } from "../engine/src/second-reading.mjs";
 import { analyzeStyle } from "../engine/src/doc-style.mjs";
 import { checkSources } from "../engine/src/license-check.mjs";
@@ -34,6 +34,26 @@ export function filmQuality(f) {
   };
 }
 
+/**
+ * The safety score's fact findings as log lines: a count per agent and code, then up to `each` examples of each. Pure.
+ * @param {any} agents agents.json @param {number} [each]
+ * @returns {string[]}
+ */
+export function factFindingLines(agents, each = 3) {
+  const list = Array.isArray(agents) ? agents : Array.isArray(agents?.agents) ? agents.agents : [];
+  const facts = list.filter((/** @type {any} */ a) => FACT_ROLES.includes(a?.role) && Array.isArray(a.findings) && a.findings.length);
+  if (!facts.length) return [];
+  /** @type {Map<string, any[]>} */
+  const by = new Map();
+  for (const a of facts) for (const f of a.findings) { const k = `${a.role} ${f?.code ?? "finding"}`; by.set(k, [...(by.get(k) ?? []), f]); }
+  const out = [`Fact findings behind the safety score (${facts.reduce((n, /** @type {any} */ a) => n + a.findings.length, 0)}):`];
+  for (const [k, fs] of [...by.entries()].sort((a, b) => b[1].length - a[1].length)) {
+    out.push(`  ${k}: ${fs.length}`);
+    for (const f of fs.slice(0, each)) out.push(`    ${f?.scene ?? "?"}: ${String(f?.detail ?? "").slice(0, 160)}`);
+  }
+  return out;
+}
+
 function main() {
   const arg = (/** @type {string} */ k, /** @type {string} */ d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
   const film = arg("--film", ""); const run = arg("--run", "run");
@@ -55,6 +75,9 @@ function main() {
     if (card.withoutHouseRules != null) console.log(`Without house-rule scores: ${card.withoutHouseRules}/10 over ${card.withoutHouseRulesOf} dimensions (the honest average).`);
     for (const d of card.dimensions) console.log(`- ${d.id}: ${d.score === null ? "not measured" : `${d.score}/10`}${d.weakest ? ` (${d.weakest})` : ""}`);
     for (const n of secondReadingNotes(second)) console.log(`- ${n.en}`);
+    // The fact findings behind the safety score, by kind, with a few of each: the Oroville film (29 Dec) scored safety 0 on
+    // "45 findings" and no log said which, so nobody could tell a real error from a style warning.
+    for (const line of factFindingLines(files["agents.json"] ?? files["film.agents.json"])) console.log(line);
     return;
   }
   const u = read(join(run, "understanding.json"));
