@@ -408,7 +408,7 @@ test("motion training is deterministic and supports a new annotated predicate wi
 });
 
 test("new combinations across five variables preserve the narrated direction and exact cue time",()=>{
-  const subjects=[["level","river level"],["pressure","hydraulic pressure"],["load","load on the pier"],["heat","coolant temperature"],["flow","flow rate"]];
+  const subjects=[["level","river level"],["pressure","hydraulic pressure"],["load","load on the deck"],["heat","coolant temperature"],["flow","flow rate"]];
   for(const [kind,name] of subjects) for(const [direction,phrases] of [
     ["up",["slowly rose","had already risen","was steadily increasing","suddenly went up"]],
     ["down",["quickly fell","had already fallen","was steadily decreasing","suddenly went down"]]
@@ -423,7 +423,7 @@ test("new combinations across five variables preserve the narrated direction and
     "The bed of the river rose.","Flow rate remained unchanged.","Water level and temperature rose.",
     "The crew expected the water level to rise.","The pressure went up and down.","The lake had not moved.",
     "The flow rate dropped or rose.","The load on the deck nearly doubled.","The pressure varied.",
-    "The deck load built down.","The water level was still low.","The current went down the channel."])
+    "The wind load increased.","The load on the cable grew.","The axial load doubled.","The deck load built down.","The water level was still low.","The current went down the channel."])
     assert.equal(learnedMotion(say(text)),null,text);
 });
 

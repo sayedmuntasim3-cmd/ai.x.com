@@ -45,7 +45,7 @@ const subjects=[
   ["pressure",/\b(?:(?:water|fluid|gas|steam|oil|hydraulic|well|air|pore|tank|reactor|pipe|line|chamber) )?pressure(?: (?:in|on|inside) the (?:drill pipe|well|pipe|line|tank|vessel|chamber|reactor))?\b/i],
   ["flow",/\b(?:flow rate|water flow|discharge rate|coolant flow|flow of water|flow)\b/i],
   ["heat",/\b(?:(?:core|steam|coolant|reactor|gas|air|water|oil) )?temperature\b/i],
-  ["load",/\b(?:axial load|structural load|live load|deck load|beam load|wind load|snow load|load on the (?:beam|column|deck|pier|cable|joint|foundation|support|bridge))\b/i]
+  ["load",/\b(?:live load|deck load|beam load|snow load|load on the (?:beam|deck|bridge))\b/i]
 ];
 const unsafe=/\b(?:no|not|never|cannot|without|before|until|unless|if|whether|will|shall|future|forecast|projected|attempted|intended|recommended|requested|demanded|assuming|assumed|assume|warned|warning|estimated|hypothesis|fictional|imaginary|uncertain|questioned|disproved|suggested|doubted|mistaken|supposedly|theory|misread|falsely|might|could|would|should|may|allegedly|reportedly|suspect\w*|claims?|claimed|disputed|denied|predicted|forecast\w*|possible|risk|likely|expected|designed|plans?|prevent\w*|avoid\w*|mistakenly|supposed|believed|thought|fear\w*|simulation|model|testified|appeared|seemed|incorrectly|hypothetical|false|failed to|suppose|imagine|perhaps|rumou?rs?)\b|n['’]t\b|\?/i;
 const modifiers=/^(?:slowly|rapidly|quickly|gradually|still|steadily|sharply|now|fast|suddenly|again|then|finally|further|about|roughly|approximately|significantly|slightly|dramatically|already|consistently|briefly|continuously)$/;
