@@ -1,5 +1,7 @@
 # Zupona AI Studio: working rules (read first, every session)
 
+**Entry point (29 Dec 2026): read `docs/ULTIMATE-MASTER.md` first, then `AGENTS.md`.** One file with the audit, the bars, the any-story plan and the work list; every session takes the top unticked item in its lane.
+
 **Before any work, read `AGENTS.md`** (working rules for every person and AI: at most 2 sessions at once, one owner per area, check existing code and open PRs first, work is done only when merged to `main`, merge yourself when tested together and nothing breaks, fix or revert any breakage, always report to the owner, measure on a real film, keep `docs/WORK-LOG.md`).
 
 Owner writes in Bangla: reply in Bangla, short and plain. Work continues on the
