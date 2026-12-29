@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "croma-n-nightclub-fire",
+  "topic": "croma-n-nightclub-fire",
+  "title": "croma-n-nightclub-fire",
+  "builtAt": "2026-12-29T11:15:39.550Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "croma-n-nightclub-fire",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

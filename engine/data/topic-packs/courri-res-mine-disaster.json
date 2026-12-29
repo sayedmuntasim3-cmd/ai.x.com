@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "courri-res-mine-disaster",
+  "topic": "courri-res-mine-disaster",
+  "title": "courri-res-mine-disaster",
+  "builtAt": "2026-12-29T11:15:39.405Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "courri-res-mine-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "culemborg-fireworks-disaster",
+  "topic": "culemborg-fireworks-disaster",
+  "title": "culemborg-fireworks-disaster",
+  "builtAt": "2026-12-29T11:15:39.823Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "culemborg-fireworks-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

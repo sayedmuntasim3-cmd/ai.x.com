@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "de-la-concorde-overpass-collapse",
+  "topic": "de-la-concorde-overpass-collapse",
+  "title": "de-la-concorde-overpass-collapse",
+  "builtAt": "2026-12-29T11:15:40.101Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "de-la-concorde-overpass-collapse",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "crowd-collapses-and-crushes",
+  "topic": "crowd-collapses-and-crushes",
+  "title": "crowd-collapses-and-crushes",
+  "builtAt": "2026-12-29T11:15:39.686Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "crowd-collapses-and-crushes",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
