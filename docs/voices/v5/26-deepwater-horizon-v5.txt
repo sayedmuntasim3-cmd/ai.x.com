@@ -24,7 +24,7 @@ It had a proud record. In two thousand nine, in another part of the Gulf, Deepwa
 
 On the night of April twentieth, there were about one hundred and twenty-six people on board. About eighty worked for Transocean. There were a few BP men, cooks, laundry workers, and specialists from other contractors. Most worked twelve hour shifts, for three weeks straight, and then went home for three weeks.
 
-The company that hired them had a troubled record on safety. In two thousand five, an explosion at BP's refinery in Texas City had killed fifteen workers. In two thousand six, a badly corroded BP pipeline in Alaska caused a major spill.
+The company that hired them had a troubled record on safety. In two thousand five, an explosion at BP's refinery in Texas City had killed fifteen workers. In two thousand six, a badly corroded BP pipeline in Alaska caused a major spill. So anyone was out there, a mile deep, in the first place because the last big oil lay down there, and every day on the well was worth a fortune.
 
 So what exactly were they holding back, a mile of water and two and a half miles of rock below their feet?
 
@@ -40,7 +40,7 @@ That is a blowout. And once it reaches the rig, it is a cloud of flammable gas s
 
 When the drilling is finished, the well is sealed so it can be left safely and later turned into a production well. Steel pipe called casing lines the hole. Cement is pumped down to seal the bottom and the gap around the casing. Then the heavy mud is replaced with lighter seawater.
 
-That last step is the dangerous one. Once the heavy mud is gone, only the cement and mechanical seals are holding the oil and gas down.
+That last step is the dangerous one. Once the heavy mud is gone, only the cement and mechanical seals are holding the oil and gas down. That is what they were holding back: oil and gas under huge pressure, held in place because the rock below their feet was a sealed bottle, two and a half miles deep.
 
 So how do you know that the seal you cannot see is really holding?
 
@@ -62,7 +62,7 @@ The cement job was designed by Halliburton. It used a special nitrogen foam ceme
 
 BP chose a design for the final casing that left fewer barriers against gas flowing up the outside of the pipe. Then came the centralizers, devices that keep the casing in the middle of the hole, so that cement fills evenly around it. The contractor's computer model said the well needed more than six of them. When it was run again with twenty-one, the danger of gas channeling looked much smaller. The casing went down with only six.
 
-And a test called a cement bond log, which could have checked the quality of the cement, was not run. A three man team from the service company Schlumberger had been flown out to run it. That morning, because the cement job seemed to have gone well, they were sent home on the eleven o'clock helicopter. It saved time, and a fee of about a hundred and twenty-eight thousand dollars.
+And a test called a cement bond log, which could have checked the quality of the cement, was not run. A three man team from the service company Schlumberger had been flown out to run it. That morning, because the cement job seemed to have gone well, they were sent home on the eleven o'clock helicopter. It saved time, and a fee of about a hundred and twenty-eight thousand dollars. So the answer was one last test of whether the seal you cannot see was really holding, and it was still to come that evening: the negative pressure test.
 
 At fourteen minutes past ten, BP's new drilling operations manager for the well sent an email to his team. Great job guys, he wrote.
 
@@ -92,7 +92,7 @@ According to BP witnesses, Anderson said he had seen this before and called it t
 
 One gauge said pressure. The other said zero. Which one would you believe?
 
-The test was declared a success. The crew began replacing the heavy mud with seawater.
+The test was declared a success. The crew began replacing the heavy mud with seawater. That night, the rig came so close to destruction because the one test that warned of danger had just been called a success.
 
 Why would experienced people accept a result that did not make sense? The investigators pointed to several things at once. The well was late. The cement job was thought to be good. And there was no standard procedure for running or reading this test, neither in the government's regulations nor in written industry rules. The regulations did not even require it.
 
@@ -116,7 +116,7 @@ Ezell's phone rang. It was an assistant driller, Steve Curtis, on the rig floor.
 
 On the supply ship alongside, the Damon Bankston, the captain saw mud falling on his deck, like a black rain. A mud covered seagull and an egret dropped out of the sky.
 
-The separator was quickly overwhelmed. Gas spread across the rig.
+The separator was quickly overwhelmed. Gas spread across the rig. Experienced people had accepted a result that made no sense because the well was late and no rule said how to read the test, and now that choice was making itself felt.
 
 And the men on the drill floor were still at their posts. What happened next?
 
@@ -140,7 +140,7 @@ By then the lifeboats were gone. The last group climbed into a life raft, still 
 
 Above them, on the helicopter deck, someone was running at full speed. It was Mike Williams. He leapt off the edge, surfaced, and swam for the Bankston.
 
-The captain of Deepwater Horizon, unable to get into the raft, jumped more than a hundred feet into the Gulf. He swam to a rescue boat, got a knife, swam back, and cut the raft free.
+The captain of Deepwater Horizon, unable to get into the raft, jumped more than a hundred feet into the Gulf. He swam to a rescue boat, got a knife, swam back, and cut the raft free. That is what happened next, and as a result the well beneath them was still open, with nothing left on the rig to close it.
 
 The Bankston took them aboard. Some cried, others prayed. The first Coast Guard helicopter arrived at twenty-two minutes past eleven.
 
@@ -162,7 +162,7 @@ When the blowout preventer was raised from the sea floor and examined, the answe
 
 The last line of defense had a weakness that matched the disaster perfectly.
 
-Think of trying to cut a straw with scissors while someone is pushing it sideways against one blade. The cut goes wrong. A piece of straw is pinched in the gap, and the blades cannot close. That is roughly what happened a mile under the sea, with steel pipe instead of a straw.
+Think of trying to cut a straw with scissors while someone is pushing it sideways against one blade. The cut goes wrong. A piece of straw is pinched in the gap, and the blades cannot close. That is roughly what happened a mile under the sea, with steel pipe instead of a straw. The machine built for exactly this moment did not stop it because its blades met a bent, off-center pipe they could not close on.
 
 There was worse. The Board found that for much of the drilling, the blind shear ram could not have reliably cut the drill pipe that was in use, and that nothing required its emergency system to be tested.
 
@@ -194,11 +194,11 @@ The presidential commission's report was published in January two thousand eleve
 
 A presidential commission investigated. Its report said the disaster was not caused by a single mistake. It was caused by a series of decisions by BP, Halliburton and Transocean that increased risk, often in ways that saved time. And it said those failures were rooted in systemic problems in how the industry and its regulators managed safety.
 
-The commission's words were blunt. The disaster was avoidable.
+The commission's words were blunt. The disaster was avoidable. It found that BP, Halliburton and Transocean were all responsible, each for its own share of the decisions.
 
 It listed the failures one by one. A cement mixture that was likely unstable. A casing design with fewer barriers. Fewer centralizers than the modeling recommended. A cement test that was never run. A pressure test that failed and was called a success. Forty minutes of warning signs in the data. A gas alarm that sounded late. And a blowout preventer that could not cut the pipe.
 
-Any one of those barriers, working as intended, might have stopped the blowout or reduced it. Every one of them failed on the same night.
+Any one of those barriers, working as intended, might have stopped the blowout or reduced it. Every one of them failed on the same night. Those failures led to the bill for what the spill had already done, and the companies would pay most of it. So how did experienced people read a warning and talk themselves out of it?
 
 If it was avoidable, who was supposed to be watching?
 
@@ -218,7 +218,7 @@ Later, BP agreed to pay more than twenty billion dollars to settle claims from t
 
 So here is the hardest part of this story. The test worked. The negative pressure test told the truth. The data told the truth. The warnings were there to be read.
 
-What failed was the willingness to believe bad news when good news was easier.
+The answer is that experienced people talked themselves out of a warning because good news was easier to believe than bad news. And the new rules were not enough on their own, because a warning only works when someone believes it.
 
 The sociologist Diane Vaughan gave this a name, the normalization of deviance. Her original example was the space shuttle Challenger disaster. It means that when a warning sign appears again and again without anything terrible happening, people slowly start to treat it as normal. The odd reading becomes expected. The shortcut becomes the procedure.
 
