@@ -222,9 +222,12 @@ export function breakLongPatterns(video, o = {}) {
       const a = edges[k - 1], b = edges[k];
       if (b - a <= maxGap) continue;
       const mid = (a + b) / 2;
-      const pick = out.map((v, i) => ({ v, i })).filter(({ v, i }) => i > 0 && Number(v.start) > a + 3 && Number(v.start) < b - 3
-        && !v.transition && v.type !== "black" && out[i - 1].type !== "black" && v.type !== "card")
-        .sort((x, y) => Math.abs(Number(x.v.start) - mid) - Math.abs(Number(y.v.start) - mid))[0];
+      const inside = out.map((v, i) => ({ v, i })).filter(({ v, i }) => i > 0 && Number(v.start) > a + 3 && Number(v.start) < b - 3
+        && v.type !== "black" && out[i - 1].type !== "black" && v.type !== "card");
+      const nearest = (/** @type {{ v: any, i: number }[]} */ xs) => xs.sort((x, y) => Math.abs(Number(x.v.start) - mid) - Math.abs(Number(y.v.start) - mid))[0];
+      // A plain cut first; when every cut in the stretch already carries a soft transition (a dissolve or fade, which is
+      // no break), the one nearest the middle becomes the break: Deepwater 798 kept a 33.43 s stretch after this guard ran.
+      const pick = nearest(inside.filter(({ v }) => !v.transition)) ?? nearest(inside.slice());
       if (!pick) continue;
       const at = Number(pick.v.start);
       const transition = whooshAt.some((t) => Math.abs(t + 0.25 - at) < 0.5) ? "whip" : "zoom";
