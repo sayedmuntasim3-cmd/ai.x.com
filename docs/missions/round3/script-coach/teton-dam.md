@@ -1,13 +1,13 @@
 # Script coach report: Teton Dam failure
 
-Measured 2026-12-04 (script coach v1). 85 sentences, 914 words, about 6:21 at 2.4 words a second. The draft itself was never edited.
+Measured 2026-12-04 (script coach v2). 85 sentences, 914 words, about 6:21 at 2.4 words a second. The draft itself was never edited.
 
 ## Score card
 
 | Score | Value | What was measured |
 |---|---|---|
 | Hook | 10 / 10 | The disaster is named at 20 s; a number or a name lands at 12 s. |
-| Open loops | 5 / 10 | The longest gap without an open loop is 280 s (the standard is 90 s); the re-hook is at 2:39. |
+| Open loops | 5 / 10 | The longest gap without an open loop is 280 s (the standard is 90 s); the re-hook is at 2:39. A question is held open in 42 % of the film (the winners: 93 %). |
 | Pace | 10 / 10 | 0 sentence(s) over 38 words; the average sentence is 11 words. |
 | Clarity | 10 / 10 | 0 acronym(s) never written out. |
 | Facts | 10 / 10 | 33 of 33 number(s) carry a source in the draft or its shot script; 7 date(s) checked against the shot script. |
@@ -19,7 +19,17 @@ Measured 2026-12-04 (script coach v1). 85 sentences, 914 words, about 6:21 at 2.
 
 ## Marks
 
-### 1. absolute
+### 1. loop-held
+
+At 34 s into the read.
+
+> So what went wrong?
+
+**Why:** This question is answered at once, or never clearly answered: the viewer has nothing to wait for.
+
+**One suggested rewrite:** Tell the story that leads to the answer first, and give the answer 1 to 3 minutes later, repeating a word of the question ("because", "the answer was").
+
+### 2. absolute
 
 At 1:42 into the read.
 
@@ -29,7 +39,7 @@ At 1:42 into the read.
 
 **One suggested rewrite:** Say what was measured instead (a number or a named report).
 
-### 2. loop-gap
+### 3. loop-gap
 
 At 2:02 into the read.
 
@@ -39,7 +49,27 @@ At 2:02 into the read.
 
 **One suggested rewrite:** Ask a question here, or promise the answer the film gives.
 
-### 3. absolute
+### 4. loop-held
+
+At 5:15 into the read.
+
+> What did the investigation find?
+
+**Why:** This question is answered at once, or never clearly answered: the viewer has nothing to wait for.
+
+**One suggested rewrite:** Tell the story that leads to the answer first, and give the answer 1 to 3 minutes later, repeating a word of the question ("because", "the answer was").
+
+### 5. loop-held
+
+At 5:46 into the read.
+
+> What changed?
+
+**Why:** This question is answered at once, or never clearly answered: the viewer has nothing to wait for.
+
+**One suggested rewrite:** Tell the story that leads to the answer first, and give the answer 1 to 3 minutes later, repeating a word of the question ("because", "the answer was").
+
+### 6. absolute
 
 At 6:07 into the read.
 

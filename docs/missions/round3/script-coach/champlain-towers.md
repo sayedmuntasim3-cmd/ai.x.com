@@ -1,13 +1,13 @@
 # Script coach report: Champlain Towers South collapse
 
-Measured 2026-12-04 (script coach v1). 73 sentences, 874 words, about 6:04 at 2.4 words a second. The draft itself was never edited.
+Measured 2026-12-04 (script coach v2). 73 sentences, 874 words, about 6:04 at 2.4 words a second. The draft itself was never edited.
 
 ## Score card
 
 | Score | Value | What was measured |
 |---|---|---|
 | Hook | 10 / 10 | The disaster is named at 0 s; a number or a name lands at 0 s. |
-| Open loops | 5 / 10 | The longest gap without an open loop is 305 s (the standard is 90 s); the re-hook is at 2:27. |
+| Open loops | 3 / 10 | The longest gap without an open loop is 305 s (the standard is 90 s); the re-hook is at 2:27. A question is held open in 0 % of the film (the winners: 93 %). |
 | Pace | 10 / 10 | 0 sentence(s) over 38 words; the average sentence is 12 words. |
 | Clarity | 8 / 10 | 1 acronym(s) never written out. |
 | Facts | 10 / 10 | 45 of 45 number(s) carry a source in the draft or its shot script; 4 date(s) checked against the shot script. |
@@ -48,6 +48,16 @@ At 4:34 into the read.
 **Why:** NIST is never written out.
 
 **One suggested rewrite:** Write its full name once, then the short form.
+
+### 4. loop-held
+
+At 5:05 into the read.
+
+> So what changed?
+
+**Why:** This question is answered at once, or never clearly answered: the viewer has nothing to wait for.
+
+**One suggested rewrite:** Tell the story that leads to the answer first, and give the answer 1 to 3 minutes later, repeating a word of the question ("because", "the answer was").
 
 ## Notes
 

@@ -8,16 +8,16 @@ edited: each mark is advice he accepts or ignores. Read time is 2.4 words a seco
 
 | Draft | Hook | Loops | Pace | Clarity | Facts | Safety | Marks | Failed rules |
 |---|---|---|---|---|---|---|---|---|
-| [hyatt-regency](hyatt-regency.md) | 10/10 | 5/10 | 10/10 | 10/10 | 10/10 | 7/10 | 3 | 3 |
-| [tacoma-narrows](tacoma-narrows.md) | 10/10 | 6/10 | 10/10 | 10/10 | 10/10 | 7/10 | 3 | 3 |
-| [st-francis-dam](st-francis-dam.md) | 7/10 | 7/10 | 10/10 | 10/10 | 10/10 | 6/10 | 5 | 5 |
-| [teton-dam](teton-dam.md) | 10/10 | 5/10 | 10/10 | 10/10 | 10/10 | 7/10 | 3 | 3 |
-| [silver-bridge](silver-bridge.md) | 10/10 | 9/10 | 10/10 | 10/10 | 10/10 | 6/10 | 4 | 4 |
-| [i35w-bridge](i35w-bridge.md) | 10/10 | 6/10 | 10/10 | 8/10 | 10/10 | 7/10 | 4 | 4 |
-| [champlain-towers](champlain-towers.md) | 10/10 | 5/10 | 10/10 | 8/10 | 10/10 | 9/10 | 3 | 3 |
-| [boston-molasses-flood](boston-molasses-flood.md) | 10/10 | 7/10 | 10/10 | 10/10 | 10/10 | 10/10 | 2 | 2 |
-| [oroville-dam](oroville-dam.md) | 10/10 | 5/10 | 9/10 | 10/10 | 10/10 | 6/10 | 5 | 5 |
-| [johnstown-flood](johnstown-flood.md) | 10/10 | 5/10 | 10/10 | 10/10 | 10/10 | 3/10 | 5 | 5 |
+| [hyatt-regency](hyatt-regency.md) | 10/10 | 3/10 | 10/10 | 10/10 | 10/10 | 7/10 | 5 | 5 |
+| [tacoma-narrows](tacoma-narrows.md) | 10/10 | 4/10 | 10/10 | 10/10 | 10/10 | 7/10 | 5 | 5 |
+| [st-francis-dam](st-francis-dam.md) | 7/10 | 5/10 | 10/10 | 10/10 | 10/10 | 6/10 | 8 | 8 |
+| [teton-dam](teton-dam.md) | 10/10 | 5/10 | 10/10 | 10/10 | 10/10 | 7/10 | 6 | 6 |
+| [silver-bridge](silver-bridge.md) | 10/10 | 6/10 | 10/10 | 10/10 | 10/10 | 6/10 | 7 | 7 |
+| [i35w-bridge](i35w-bridge.md) | 10/10 | 4/10 | 10/10 | 8/10 | 10/10 | 7/10 | 6 | 6 |
+| [champlain-towers](champlain-towers.md) | 10/10 | 3/10 | 10/10 | 8/10 | 10/10 | 9/10 | 4 | 4 |
+| [boston-molasses-flood](boston-molasses-flood.md) | 10/10 | 5/10 | 10/10 | 10/10 | 10/10 | 10/10 | 5 | 5 |
+| [oroville-dam](oroville-dam.md) | 10/10 | 3/10 | 9/10 | 10/10 | 10/10 | 6/10 | 7 | 7 |
+| [johnstown-flood](johnstown-flood.md) | 10/10 | 3/10 | 10/10 | 10/10 | 10/10 | 3/10 | 6 | 6 |
 
 ## What is not measured
 
