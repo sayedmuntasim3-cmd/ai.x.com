@@ -49,7 +49,10 @@ const hasGraphic = (v) => Boolean(v && (v.graphic || v.chart || v.map || v.count
 export function finishReport(timeline) {
   const video = timeline?.video ?? [];
   const seconds = Number(timeline?.durationSeconds) > 0 ? Number(timeline?.durationSeconds) : Number(video[video.length - 1]?.end ?? 0);
-  const pictures = video.filter((v) => v && v.type === "clip");
+  // A clip the graphic itself draws (a mechanism, a chart, a map) is a drawing, not a picture: the grade loop below counts it
+  // as graphics, so it is no picture here either. Counting it in one place and not the other blocked Deepwater 797 and 798
+  // on "21 of 388 pictures carry no grade" when every one of those 21 was a drawing (29 Dec).
+  const pictures = video.filter((v) => v && v.type === "clip" && !(v.graphic || v.chart || v.map));
   const cards = video.filter((v) => v && v.type === "card" && String(v.text ?? "").trim());
   /** @type {{ code: string, severity: "warn" | "block", reason: string, fix?: string }[]} */
   const findings = [];
