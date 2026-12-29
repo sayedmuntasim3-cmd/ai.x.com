@@ -828,16 +828,38 @@ export async function applyHookFloor(t, o, log) {
  */
 export async function applyColdOpen(t, o, log) {
   if (o.coldOpen === false || process.env.NO_COLD_OPEN) return;
-  if (t.video[0] && cinemaOf(t.video[0])) { log("cold open: the film opens on the filmed reconstruction of the event."); return; }
+  if (t.video[0] && cinemaOf(t.video[0])) { log("cold open: the film opens on the filmed reconstruction of the event."); await applyOpeningStamp(t, log); return; }
   try {
     const { coldOpen } = await import("../engine/src/cold-open.mjs");
     const narration = (/** @type {number} */ a, /** @type {number} */ b) => (t.captions ?? []).filter((/** @type {any} */ c) => c.start < b && c.end > a).map((/** @type {any} */ c) => c.text).join(" ");
     const r = coldOpen(t.video, { narrationAt: narration, moments: o.moments });
-    if (!r.change) { log(`cold open: not used (${r.why})`); return; }
-    t.video.splice(0, t.video.length, ...r.video);
-    if (r.change.moments) { log(`cold open: the film opens on the event's own moments: ${r.change.moments.map((m) => `${m.id} at ${m.start.toFixed(1)} s <- ${m.moment}${m.at !== undefined ? ` (${m.at} s into its film)` : ""}`).join("; ")}`); return; }
-    log(`cold open: ${r.change.id} now shows the real footage of the disaster from ${r.change.climax} (at ${Math.round(r.change.at)} s), from ${r.change.sourceIn} s into the clip`);
+    if (!r.change) log(`cold open: not used (${r.why})`);
+    else {
+      t.video.splice(0, t.video.length, ...r.video);
+      if (r.change.moments) {
+        log(`cold open: the film opens on the event's own moments: ${r.change.moments.map((m) => `${m.id} at ${m.start.toFixed(1)} s <- ${m.moment}${m.at !== undefined ? ` (${m.at} s into its film)` : ""}`).join("; ")}`);
+        const maps = r.change.moments.filter((m) => m.mapTo !== undefined);
+        if (maps.length) log(`cold open: ${maps.map((m) => (m.mapTo ? `the map at ${m.id} moved to ${m.mapTo}, after the line that tells the event` : `the map at ${m.id} gave its seconds to the event (no later picture free)`)).join("; ")}`);
+      } else log(`cold open: ${r.change.id} now shows the real footage of the disaster from ${r.change.climax} (at ${Math.round(r.change.at)} s), from ${r.change.sourceIn} s into the clip`);
+    }
   } catch (error) { log(`cold open skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+  await applyOpeningStamp(t, log);
+}
+
+/**
+ * The first picture names the film's subject and the voice's date on a plate (engine/src/cold-open.mjs openingStamp).
+ * NO_OPENING_STAMP=1 turns it off. @param {any} t @param {(line: string) => void} log
+ */
+export async function applyOpeningStamp(t, log) {
+  if (process.env.NO_OPENING_STAMP) return;
+  try {
+    const { openingStamp, OPEN_STAMP } = await import("../engine/src/cold-open.mjs");
+    const titled = (t.video ?? []).find((/** @type {any} */ v) => v.shotType === "title" && String(v.text ?? "").trim());
+    const title = String(titled?.text ?? (t.video ?? []).find((/** @type {any} */ v) => v.filmTopic)?.filmTopic ?? t.title ?? "");
+    const narration = (t.captions ?? []).filter((/** @type {any} */ c) => Number(c.start) < OPEN_STAMP.saidWithin).map((/** @type {any} */ c) => c.text).join(" ");
+    const plate = openingStamp(t.video, { title, narration });
+    if (plate) log(`opening plate: "${plate}" on the first picture`);
+  } catch (error) { log(`opening plate skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
 }
 
 /**

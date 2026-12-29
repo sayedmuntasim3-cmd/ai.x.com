@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { understandVoice } from "../src/voice-understand.mjs";
-import { beatFindings, filmGenre, filmWorld, parseBeatLine, planBeats, worldBrief, setField, sentencesOf, designedMoment, codeEdit, qaSheet, wordsBeat } from "../src/shot-plan.mjs";
+import { beatFindings, filmGenre, filmWorld, parseBeatLine, planBeats, worldBrief, setField, sentencesOf, designedMoment, codeEdit, qaSheet, wordsBeat, sayDigits } from "../src/shot-plan.mjs";
 
 // A Bengaluru life story told in rupees, as the first minutes of film 993f09ea are (words written for the test).
 const text = "In 1979 a nine year old boy in Bengaluru lost his father. His mother worked as a cook to pay the school fees. " +
@@ -94,7 +94,8 @@ test("shot plan: every shot typed from the closed vocabulary, the hook and the t
   const title = plan.shots.find((s) => s.type === "title");
   assert.ok(title && title.start <= 40 && title.subject === topic);
   // Cards show only the voice's words; pictures carry the world's place and the beat's era.
-  for (const s of plan.shots.filter((x) => DESIGNED_TYPES.includes(x.type) && x.type !== "title" && x.type !== "timeline")) assert.ok(text.includes(s.subject.replace(/^“|”(?: — .*)?$/g, "")), s.subject);
+  // A number card shows the voice's number in digits ("thirteen" -> "13"): the same words (29 Dec 2026).
+  for (const s of plan.shots.filter((x) => DESIGNED_TYPES.includes(x.type) && x.type !== "title" && x.type !== "timeline")) assert.ok(text.includes(s.subject.replace(/^“|”(?: — .*)?$/g, "")) || sayDigits(text).includes(s.subject), s.subject);
   assert.ok(plan.shots.filter((s) => s.rung !== "R1").every((s) => s.place === "Bengaluru, India" && s.era));
   // The scene lines keep the voice's words and times, and carry one TYPE per shot.
   for (const l of parseSceneLines(plan.markdown)) {
@@ -389,7 +390,9 @@ test("BOSS 12: a comma or point inside a number never cuts a card line (film 530
   assert.equal(numberLine("In 1976, the dam failed, and 80,000 acre-feet of water ran 3.5 miles in an hour."), "80,000 acre-feet");
   assert.equal(numberLine("Its reservoir held 12 billion gallons of water above a valley of farms and towns."), "12 billion gallons");
   assert.equal(numberLine("The flood began on June 5, 1976 near the town of Rexburg in Idaho."), "", "a date is not a hard number");
-  assert.equal(numberLine("Eleven people died, and 13,000 cattle were lost."), "Eleven people died, and 13,000 cattle were lost.");
+  // 29 Dec: a number said in words reads as digits now, and the dead come first.
+  assert.equal(numberLine("Eleven people died, and 13,000 cattle were lost."), "11 people died");
+  assert.equal(numberLine("Then 13,000 cattle were lost in the flood."), "13,000 cattle were lost in the flood");
   for (const s of ["Lighthouses have guarded dangerous coasts for more than 2,000 years.", "Crews poured 3.5 million cubic yards of fill into the canyon, day and night."]) {
     const line = phraseLine(s) || numberLine(s);
     assert.doesNotMatch(line, /\b\d+$|^\d{3}\b/, `no number cut in half: ${line}`);
@@ -401,4 +404,12 @@ test("a generic word the voice itself says is not a generic-visual finding (soil
   const b = { goal: "understand", emotion: "curiosity", rung: "R3", visual: "soil particles washing out of the dam core", place: "", era: "", people: "", words: "The soil particles were carried out by the water." };
   assert.equal(beatFindings(b, { ...w, country: "", cities: [], currency: "" }).some((f) => f.code === "generic-visual"), false);
   assert.equal(beatFindings({ ...b, words: "The water rose." }, { ...w, country: "", cities: [], currency: "" }).some((f) => f.code === "generic-visual"), true);
+});
+
+test("29 Dec, film 797: a number the voice says in words is the cold open's hard number, in digits", async () => {
+  const { numberLine } = await import("../src/shot-plan.mjs");
+  assert.equal(numberLine("Eleven men died.").replace(/\.$/, ""), "11 men died");
+  assert.match(numberLine("It would flow for eighty-seven days."), /87 days/);
+  assert.equal(numberLine("On the night of April twentieth, twenty ten, an oil rig exploded."), "", "a year said in words is still a year");
+  assert.equal(numberLine("One of the men at that test was Jason Anderson."), "", "one alone stays a word");
 });

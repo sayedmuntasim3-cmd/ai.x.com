@@ -230,7 +230,8 @@ export function hookReport(timeline) {
   const titlePhrase=normal(titleText(titled));
   const anchor=titlePhrase?video.find((/** @type {any} */ v)=>{
     if(v.start>=HOUSE_HOLD.promiseBy)return false;
-    const shown=[v.title,...(v.type==="card"||v.shotType==="title"?[v.text]:[]),...(v.graphic?.template?[v.graphic.data?.title]:[])].map(normal).filter(Boolean);
+    // The opening plate (cold-open.mjs openingStamp) is drawn on the picture too: "DEEPWATER HORIZON · APRIL 20, 2010" at 0 s.
+    const shown=[v.title,v.dateStamp,...(v.type==="card"||v.shotType==="title"?[v.text]:[]),...(v.graphic?.template?[v.graphic.data?.title]:[])].map(normal).filter(Boolean);
     return shown.some(text=>(` ${text} `).includes(` ${titlePhrase} `));
   }):null;
   const topicAnchorAt=anchor?round(anchor.start,1):null;
