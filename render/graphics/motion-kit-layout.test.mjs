@@ -7,8 +7,9 @@ import { loadPlaywright } from "./render-graphic.mjs";
 
 const TEXT_SELECTOR = ".kick, .foot > div, .cap, .dg text, .lb, .nv, .num, .ln span, .nm, .co, .cn, .sn i, .sn b, .sn span";
 const BARS = { title: "The Decision", source: "US Coast Guard and BOEMRE joint investigation", items: [{ label: "On board", value: 126, text: "126" }, { label: "Evacuated", value: 115, text: "115" }, { label: "Killed", value: 11, text: "11" }] };
-import { SECTION_NAMES } from "./engineer-kit.mjs";
+import { SECTION_NAMES, OPERATION_NAMES } from "./engineer-kit.mjs";
 const CASES = [
+  ...OPERATION_NAMES.map(template=>({name:template,template,data:{actionAt:1,label:"≈12,345 ft"},seconds:4})),
   ...["pressure","load","heat","flow","level"].map(kind=>({name:"trend/"+kind,template:"trend",data:{kind,direction:"down",cue:.1,actionAt:1.25},seconds:4})),
   ...SECTION_NAMES.map(template => ({name:template,template,data:{cue:1},seconds:4})),
   ...Object.keys(MECH_PRESETS).map((name) => ({ name: `mechanism/${name}`, template: "mechanism", data: presetSpec(/** @type {any} */ (name), { source: "Deepwater Horizon investigation, 2011" }), seconds: 8 })),
@@ -160,4 +161,23 @@ test("a learned direction stays hidden until the voice, changes the diagram and 
       assert.deepEqual(await read(1.99),before);
     }
   } finally {await browser.close();}
+});
+
+test("well operations reveal results on cue and can rewind exactly", {skip:!loadPlaywright()},async()=>{
+  const browser=await loadPlaywright().chromium.launch();
+  try {
+    const page=await browser.newPage();
+    for(const kind of OPERATION_NAMES){
+      await page.goto("about:blank");
+      await page.setContent(MOTION_TEMPLATES[kind].html({actionAt:1,label:"≈5,000 ft"},{width:640,height:360,fps:24,seconds:4},true));
+      const frames=await page.evaluate(()=>[0,.8,2,3.9,0].map(t=>{
+        /** @type {any} */ (window).__seek(t);
+        return [document.querySelector(".dg").innerHTML,document.querySelector("#result").style.opacity];
+      }));
+      assert.equal(frames[1][1],"0",kind);
+      assert.equal(frames[2][1],"1",kind);
+      assert.notEqual(frames[0][0],frames[3][0],kind);
+      assert.deepEqual(frames[4],frames[0],kind);
+    }
+  } finally { await browser.close(); }
 });

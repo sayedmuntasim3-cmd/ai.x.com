@@ -316,4 +316,72 @@ const TREND = {
   }
 };
 
-export const ENGINEER_TEMPLATES = { trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };
+// Animated sections for operations with an explicit spoken action. The
+// geometry is schematic. Nothing here extrapolates measured rates or forces.
+const cross = '<path d="M80 17V73M53 45H107" stroke="#88a7c1" stroke-width=".55" stroke-dasharray="2 2"/>';
+const housing = '<circle cx="80" cy="45" r="24" fill="#142e45" stroke="url(#wall)" stroke-width="3"/>'+cross;
+const column = '<path fill="url(#wall)" d="M64 20H68V70H64ZM92 20H96V70H92Z"/>';
+const liquid = '<linearGradient id="deep" x2="0" y2="1"><stop stop-color="#298eab"/><stop offset="1" stop-color="#0b253d"/></linearGradient>';
+const flecks = Array.from({length:14},(_,i)=>'<circle class="gas" r="'+(1+i%4*.48)+'" stroke="#c0faff" stroke-width=".42" fill="#65e4ff" fill-opacity=".35"/>').join("");
+const stack = '<g fill="url(#wall)">'+[0,1,2].map(i=>'<rect x="64" y="'+(40+i*7)+'" width="32" height="5.6" rx="1"/>').join("")+'<path fill="#19384b" d="M75 37H85V62H75Z"/></g>';
+/** @satisfies {Record<string, [string,string,string,string]>} */
+const operations = {
+  waterColumn:["Surface","Seabed",
+    '<defs>'+liquid+'</defs><path d="M51 24H109V65H51Z" fill="url(#deep)"/><path d="M51 24H109" stroke="#91f7ff"/><path d="M51 65H109V71H51Z" fill="url(#cut)"/><path d="M51 65H109" stroke="#bda480"/>'+
+    '<path id="depthLine" d="M80 24V65" stroke="#ffca65" stroke-width="1.3" pathLength="1" stroke-dasharray="1"/><path id="mark" d="M77 23L80 26L83 23" fill="none" stroke="#ffca65"/><text id="depth" x="95" y="49" text-anchor="middle" style="font-size:4px"></text>',
+    "$('#depthLine').setAttribute('stroke-dashoffset',String(1-p));move('#mark',0,39*p);$('#depth').textContent=D.label;$('#depth').style.opacity=String(seg(p,.48,.84));"],
+  expandingGas:["Gas","Rising",
+    '<path d="M68 20H92V70H68Z" fill="#15405a"/>'+column+'<clipPath id="boreClip"><rect x="68" y="20" width="24" height="50"/></clipPath><g clip-path="url(#boreClip)">'+flecks+'</g>',
+    "$$('.gas').forEach((b,i)=>{const y=(i*17.37+u*(12+i%5))%56;b.setAttribute('cx',String(72+i*7%17+Math.sin(i+y*.15)));b.setAttribute('cy',String(73-y));});"],
+  blockedRam:["Off center","Open gap",
+    housing+'<path id="leftBlade" d="M38 36H56L61 45L56 54H38Z" fill="url(#wall)"/><path id="rightBlade" d="M122 36H104L99 45L104 54H122Z" fill="url(#wall)"/>'+
+    '<circle cx="80" cy="35" r="10" fill="#0c2438" stroke="#ffbd55" stroke-width="2.6"/><path id="gap" d="M76 53V58M76 56H84M84 53V58" stroke="#ff8466" fill="none" stroke-width="1.1"/>',
+    "move('#leftBlade',13.7*p,0);move('#rightBlade',-13.7*p,0);$('#gap').style.opacity=String(seg(p,.65,.94));"],
+  pipeBuckling:["Centerline","Bent pipe",
+    '<path d="M80 18V72" stroke="#82adcc" stroke-dasharray="2 2"/><path d="M53 20V70M107 20V70" stroke="#779bb9" stroke-width="2"/>'+
+    '<path id="outer" stroke="#b4d3e6" stroke-width="11" fill="none"/><path id="inner" stroke="#173f56" stroke-width="6.8" fill="none"/><circle id="offset" cx="80" cy="45" r="1.6" fill="#ffd17a"/>',
+    "const x=80+23*p;for(const id of ['#outer','#inner'])$(id).setAttribute('d','M80 20C'+x+' 32 '+x+' 58 80 70');move('#offset',17.25*p,0);"],
+  podDischarge:["Battery","Charge lost",
+    '<rect x="55" y="32" width="48" height="26" rx="3" stroke="url(#wall)" stroke-width="2" fill="#102a3b"/><path d="M104 39H108V51H104Z" fill="#b9d0de"/>'+
+    '<rect id="charge" x="59" y="36" width="40" height="18" rx="1" fill="#59dfcc"/><path id="warning" d="M73 38L87 52M87 38L73 52" stroke="#ff8068" stroke-width="2"/>',
+    "$('#charge').setAttribute('width',String(40*(1-p)));$('#warning').style.opacity=String(seg(p,.8,1));"],
+  valveWiring:["Valve","Wiring fault",
+    '<path d="M51 49H109V59H51Z" stroke="#98b8cf" fill="#204766"/><path d="M71 47L89 61V47L71 61Z" fill="url(#wall)"/><path d="M80 35V54" stroke="#cddde6" stroke-width="2"/>'+
+    '<rect x="72" y="27" width="16" height="10" rx="2" fill="#6385a1"/><path id="wire" d="M106 21H94V32H88" fill="none" stroke="#ffca6b" stroke-width="1.3" pathLength="1" stroke-dasharray="1"/>'+
+    '<path id="fault" d="M90 28L98 36M90 36L98 28" stroke="#ff7467" stroke-width="1.7"/>',
+    "$('#wire').setAttribute('stroke-dashoffset',String(1-p));$('#fault').style.opacity=String(seg(p,.55,.86));"],
+  stackLift:["Seabed","Lift",
+    '<path d="M47 63H113V71H47Z" fill="url(#cut)"/><path d="M47 63H113" stroke="#b59c7c"/><g id="lift">'+stack+'</g><path id="rise" d="M104 58V37L101 40M104 37L107 40" stroke="#ffca6b" fill="none" stroke-width="1.3"/>',
+    "move('#lift',0,-19*p);$('#rise').style.opacity=String(p);"],
+  lineReading:["Kill line","Zero",
+    '<circle cx="80" cy="45" r="23" fill="#0c2336" stroke="url(#wall)" stroke-width="2.2"/>'+
+    Array.from({length:13},(_,i)=>'<path transform="rotate('+(i*20-120)+' 80 45)" d="M80 25V28" stroke="#94b8d3"/>').join("")+
+    '<g id="reading"><path d="M80 45L65 53" stroke="#ffc65e" stroke-width="1.7"/><circle cx="80" cy="45" r="2" fill="#ffca6b"/><text x="80" y="61" text-anchor="middle" class="v">0</text></g>',
+    "$('#reading').style.opacity=String(seg(p,0,.36));"],
+  slurryReturn:["Casing","Cement",
+    '<path d="M52 19V69H108V19" stroke="#a19683" fill="none" stroke-width="2"/>'+column.replaceAll('V70','V60')+
+    '<path id="down" d="M80 21V64" stroke="#ffb250" stroke-width="10" pathLength="1" stroke-dasharray="1"/>'+
+    '<g fill="none" stroke="#ffb250" stroke-width="8"><path class="return" d="M80 64H58V23" pathLength="1" stroke-dasharray="1"/><path class="return" d="M80 64H102V23" pathLength="1" stroke-dasharray="1"/></g>',
+    "$('#down').setAttribute('stroke-dashoffset',String(1-seg(p,0,.42)));$$('.return').forEach(e=>e.setAttribute('stroke-dashoffset',String(1-seg(p,.42,1))));"],
+  fluidContrast:["Heavy mud","Seawater",
+    '<g stroke="#a8c9d8" stroke-width="1.2" fill="none"><path d="M52 21V66H72V21M88 21V66H108V21"/></g>'+
+    '<path d="M53 30H71V65H53Z" fill="#b77740"/><rect id="water" x="89" y="30" width="18" height="35" fill="#31b8de"/><path id="swap" d="M75 45H85L82 42M85 45L82 48" stroke="#ffc266" stroke-width="1.2" fill="none"/>',
+    "$('#water').style.opacity=String(p);$('#swap').style.opacity=String(seg(p,0,.35));"],
+};
+export const OPERATION_NAMES = Object.keys(operations);
+/** @param {keyof typeof operations} kind */
+function operatingView(kind) {
+  return {seconds:5,html(/** @type {{actionAt?:number,label?:string}} */ data,/** @type {Frame} */ f,alpha=false){
+    const [a,b,body,seek]=operations[kind];
+    return draw(f,alpha,{overFootage:alpha,actionAt:data.actionAt??1,label:data.label??""},
+      sectionInk+'<rect x="7" y="13" width="146" height="64" rx="4" fill="#081c2e" opacity=".95"/>'+
+      '<path d="M46 18V72M114 18V72" stroke="#84b1cc" opacity=".18" stroke-width=".35"/>'+body+
+      '<text x="27" y="37" text-anchor="middle">'+esc(a)+'</text><text id="result" x="133" y="53" text-anchor="middle" fill="#ffbd62">'+esc(b)+'</text>'+
+      '<text class="n" x="12" y="72">Schematic</text>',
+      "const u=Math.max(0,t-D.actionAt),p=ease('inOut',seg(t,D.actionAt,D.actionAt+.85*(T-D.actionAt)));"+
+      "const move=(s,x,y)=>$(s).setAttribute('transform','translate('+x+' '+y+')');"+
+      "$('#result').style.opacity=String(seg(t,D.actionAt,D.actionAt+.3));"+seek);
+  }};
+}
+
+export const ENGINEER_TEMPLATES = { ...Object.fromEntries(OPERATION_NAMES.map(k=>[k,operatingView(/** @type {keyof typeof operations} */ (k))])), trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };

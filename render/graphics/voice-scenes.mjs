@@ -1,3 +1,4 @@
+import { inDigits } from "../../engine/src/spoken-digits.mjs";
 import { machineEvents, processEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
@@ -100,4 +101,51 @@ export function directScenes(t,level=stage){
     last.set(e.kind,e.at);
   }
   return cuts;
+}
+
+// Bind each section to a complete, affirmative clause. Two negative clauses
+// describe actual failures. Match them literally, including the negation.
+const operationRules = [
+  ["stackLift", /^(?:when )?the blowout preventer was (raised|lifted) from the sea ?floor(?: and examined, the answer was inside)?[.!]?$/],
+  ["pipeBuckling", /^(?:the |a )?drill pipe (?:had |has )?(buckled) and (?:moved|shifted) off[ -]cent(?:er|re)[.!]?$/],
+  ["blockedRam", /^the (?:blind )?shear ram could not fully (close) on (?:the )?(?:drill )?pipe in that position(?:,? and so it could not seal)?[.!]?$/],
+  ["slurryReturn", /^(?:the )?cement (?:is|was) (pumped) down to seal the bottom and the gap around the casing[.!]?$/],
+  ["fluidContrast", /^(?:then )?the heavy (?:drilling )?mud (?:is|was) (replaced) (?:with|by) lighter sea ?water[.!]?$/],
+  ["lineReading", /^(?:this time,? )?the kill line read (zero|0)[.!]?$/],
+  ["expandingGas", /^(?:when the crew finally realized what was happening, )?the gas was (?:already )?(rising)(?: fast)?[.!]?$/],
+  ["podDischarge", /^(?:in one, )?the miswiring had (drained) (?:a|the) battery(?:, so that pod could not work)?[.!]?$/],
+  ["valveWiring", /^(?:in the other, )?a critical valve was (?:also )?(miswired)[.!]?$/],
+  ["waterColumn", /^(?:it was drilling a well called [a-z0-9-]+, )?in (about|approximately|roughly) ([a-z0-9, -]+) feet of water(?:, (?:about |approximately )?[a-z0-9 -]+ miles off the coast of [a-z -]+)?[.!]?$/]
+];
+
+export function operationCues(captions) {
+  const cues=[], history=[];
+  const lines=sentences(captions);
+  for(const [index,words] of lines.entries()){
+    const phrase=words.map(w=>w.text.toLowerCase()).join(" ");
+    const context=history.slice(-3);
+    history.push(words.some(w=>w.estimated) ? "" : phrase);
+    if(words.some(w=>w.estimated || !Number.isFinite(w.start))) continue;
+    for(const [template,re] of operationRules){
+      const m=new RegExp(re.source,"d").exec(phrase);
+      if(!m)continue;
+      // Use the side view when the next sentence discusses bending.
+      // Otherwise the existing top view is the more direct explanation.
+      if(template==="pipeBuckling" && !/\b(?:pressure|pressures)\b.*\b(?:bent|bending)\b/i.test(
+          (lines[index+1]??[]).map(w=>w.text).join(" ")))continue;
+      if(template==="blockedRam" && !context.some(line=>/^(?:the |a )?drill pipe (?:had |has )?buckled and (?:moved|shifted) off[ -]cent(?:er|re)[.!]$/.test(line)))continue;
+      if(["podDischarge","valveWiring"].includes(template) && !context.some(line=>/^(?:its |the )?two control pods had both been wired wrongly[.!]$/.test(line)))continue;
+      if(template==="expandingGas" && !/\b(?:well|drill pipe|kill line|drilling mud)\b/.test(context.join(" ")))continue;
+      const at=words[phrase.slice(0,m.indices[1][0]).trim().split(/\s+/).filter(Boolean).length]?.start;
+      if(!Number.isFinite(at))continue;
+      const cue={template,at,evidence:phrase};
+      if(template==="waterColumn"){
+        const value=inDigits(m[2]);
+        if(!/^(?:[1-9]\d{0,4}|[1-9]\d?,\d{3})$/.test(value))continue;
+        cue.label="≈"+Number(value.replace(",","")).toLocaleString("en-US")+" ft";
+      }
+      cues.push(cue);
+    }
+  }
+  return cues;
 }

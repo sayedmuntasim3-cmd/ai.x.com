@@ -536,3 +536,32 @@ test("a device name split across beats belongs only to the continuous picture",(
   assert.equal(run("boat","mud"),undefined);
   assert.equal(run("rig","mud."),undefined);
 });
+
+import { operationCues } from "./graphics/voice-scenes.mjs";
+
+test("well operations anchor the spoken action and require affirmative, timed evidence",()=>{
+  const read=text=>operationCues([{words:say(text,60)}]);
+  const [depth]=read("It was drilling a well called About, in about five thousand feet of water, about fifty miles off the coast of Louisiana.");
+  assert.equal(depth.at,63.2);
+  assert.equal(depth.label,"≈5,000 ft");
+  const fault="Its two control pods had both been wired wrongly.";
+  const battery="In one, the miswiring had drained a battery.";
+  assert.equal(read(fault+" "+battery)[0].template,"podDischarge");
+  for(const text of [battery,"It is false that "+fault+" "+battery,fault+" A. B. C. "+battery,
+    "If the kill line read zero.","The kill line did not read zero.","The gas was rising.",
+    "The shear ram could not fully close on the pipe in that position."])
+    assert.deepEqual(read(text),[],text);
+  assert.deepEqual(operationCues([{words:say("The kill line read zero.").map(w=>({...w,estimated:true}))}]),[]);
+});
+
+test("well drawings preserve locks, plans and elapsed action time",()=>{
+  const run=(patch={},plan={})=>{
+    const shot={id:"operation",type:"clip",url:"bank",start:60,end:66,frames:180,still:true,held:true,...patch};
+    fitPartViews([{start:0,end:60},shot,{start:66,end:130}],[{words:say("The kill line read zero.",60)}],[],plan);
+    return shot.moment;
+  };
+  assert.equal(run().template,"lineReading");
+  assert.ok(Math.abs(run().data.actionAt-1.6)<.001);
+  for(const patch of [{still:false},{locked:true},{owner:true},{end:62}])assert.equal(run(patch),undefined);
+  for(const plan of [{never:["lineReading"]},{most:{lineReading:0}}])assert.equal(run({},plan),undefined);
+});

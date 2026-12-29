@@ -6,7 +6,7 @@ import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { processEvents } from "./graphics/machines.mjs";
-import { inOpening, voiceScenes } from "./graphics/voice-scenes.mjs";
+import { inOpening, operationCues, voiceScenes } from "./graphics/voice-scenes.mjs";
 
 const HOOK_SECONDS = 30;
 export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8, keep: 1.2, match: 0.8, words: 8 });
@@ -396,6 +396,14 @@ export function fitPartViews(video, captions, requests, plan = {}) {
   const added = [];
   // The final still can differ from the one available to directScenes.
   // Use the same complete-sentence selector, never guess action from a noun.
+  const aliases={pipeBuckling:"pipe-offset",slurryReturn:"cement-placement",fluidContrast:"fluid-change"};
+  const operations=operationCues(captions).filter(o=>{
+    const kind=aliases[o.template];
+    if(!kind)return true;
+    return !plan?.never?.includes?.(kind) && !plan?.never?.includes?.("mechanism") &&
+      !video.some(v=>v.graphic?.data?.simulation===kind && Math.abs(v.start-o.at)<100) &&
+      video.filter(v=>v.graphic?.data?.simulation===kind).length<(plan?.most?.[kind]??Infinity);
+  });
   const processes=voiceScenes(captions).filter(e=>!e.estimated && processEvents.some(([kind])=>kind===e.kind));
   const well = /\b(?:drill pipe|oil well|blowout preventer|drilling mud)\b/i.test(words.map(w=>w.text).join(" "));
   // Seat and force explanations take precedence over a neighbouring part
@@ -416,7 +424,9 @@ export function fitPartViews(video, captions, requests, plan = {}) {
     const line = words.filter(w=>w.start>=v.start && w.start<v.end);
     const s = line.map(w=>String(w.text).trim()).join(" ");
     const lead = words.filter(w => w.start >= v.start - 2 && w.start < v.start).map(w => w.text).join(" ").split(/[.!?;]/).pop();
-    if (/\b(?:no|not|never|without|if|might|could|would|hypothetical|unlike|suppose|imagine)\b|n['’]t\b|\?/i.test(lead + " " + s)) continue;
+    const op=v.still && !v.animationPlanned && operations.find(o=>o.at>=v.start && o.at<=v.end-.9 &&
+      o.at-v.start<=3.5 && !plan?.never?.includes?.(o.template));
+    if (!op && /\b(?:no|not|never|without|if|might|could|would|hypothetical|unlike|suppose|imagine)\b|n['’]t\b|\?/i.test(lead + " " + s)) continue;
     if (!s || /\b(?:suppose|imagine|unlike|mistaken for|toy|model of|imaginary)\b/i.test(s)) continue;
     // A beat split may put the actual comparison at the very start of a
     // second hold. Only borrow context from the same continuous still,
@@ -444,7 +454,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       e.at-v.start<=2.5 && v.end-e.at>=1.4 && !plan?.never?.includes?.(e.kind) &&
       !video.some(x=>x.graphic?.data?.simulation===e.kind && Math.abs(x.start-v.start)<100) &&
       video.filter(x=>x.graphic?.data?.simulation===e.kind).length<(plan?.most?.[e.kind]??Infinity));
-    const choices=[...(event?[["mechanism",null]]:[]), ...PART_CUES, ...(trend?[["trend",null]]:[])];
+    const choices=op ? [[op.template,null]] : [...(event?[["mechanism",null]]:[]), ...PART_CUES, ...(trend?[["trend",null]]:[])];
     for (const [template, re] of choices) {
       const joined = template==="connectionDemand" && Boolean(prior);
       const evidence = joined ? prior+" "+s : s;
@@ -458,7 +468,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       const compound=template==="separator" && v.contiguous && prev?.still && v.still &&
         prev.url===v.url && prev.scene===v.scene && Math.abs(prev.end-v.start)<.002 &&
         /\bmud\s*$/i.test(lead) && /^gas separator\b/i.test(s);
-      const match = process ? [process.evidence] : change ? [change.evidence] :
+      const match = op ? [op.evidence] : process ? [process.evidence] : change ? [change.evidence] :
         compound ? ["mud gas separator"] : re.exec(evidence);
       if (!match || (Array.isArray(plan?.never) && plan.never.includes(template)) ||
           (!well && ["casing","annulus","cementSheath","riser","shear","seal","centralizer","controlPods"].includes(template))) continue;
@@ -466,8 +476,8 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       if ((template==="shear" || template==="drillPipe") && /\b(?:off[ -]cent(?:er|re)|buckled|bent|displaced|misaligned|in that position)\b/i.test(s)) continue;
       if (template==="casing" && /\b(?:bullet|shell|door|window|cartridge|motor|pump|engine)\b/i.test(s)) continue;
       if (template==="cylinder" && !/\bpipe\b/i.test(s)) continue;
-      const at = process ? process.at : change ? change.start : joined || compound ? line[0]?.start : line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
-      if (!Number.isFinite(at) || at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4) continue;
+      const at = op ? op.at : process ? process.at : change ? change.start : joined || compound ? line[0]?.start : line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
+      if (!Number.isFinite(at) || (!op && (at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4))) continue;
       const uses = video.filter(x=>x.graphic?.template===template || x.moment?.template===template);
       if (uses.length >= (plan?.most?.[template] ?? Infinity) ||
           (process ? [...uses,v].some(x=>x.start<=v.start && v.start<x.start+LAW.templateWindow &&
@@ -478,7 +488,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       const diagram = i => video[i]?.moment?.kind === "diagram";
       if ((adjacent(index-1) && adjacent(index+1)) || (diagram(index-1) && diagram(index-2)) ||
           (diagram(index+1) && diagram(index+2))) continue;
-      const data = process ? {simulation:process.kind,title:process.title,
+      const data = op ? {actionAt:op.at-v.start,...(op.label?{label:op.label}:{})} : process ? {simulation:process.kind,title:process.title,
         steps:["Reconstruction",process.outcome],eventAt:at-v.start} : {cue: at-v.start};
       if(change) Object.assign(data,{kind:change.kind,direction:change.direction,actionAt:change.at-v.start});
       if (SUPPORT_CUES.some(([name])=>name===template)) {
