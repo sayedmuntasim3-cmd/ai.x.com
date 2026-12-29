@@ -1,6 +1,7 @@
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
+import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
 import { inOpening } from "./graphics/voice-scenes.mjs";
@@ -58,20 +59,20 @@ const BESIDE = Object.freeze({ least: 4.5, wait: 4, early: 3.5 });
  * must. Film 752 dropped three of its own shots for a title and a diagram that overlapped them by a second, and showed stock water there.
  * @param {any[]} out @param {number} at @returns {{ at: number, limit: number } | null}
  */
-export function besideDesigned(out, at) {
+export function besideDesigned(out, at, earliest = 0) {
   const i = out.findIndex((v) => at >= v.start - 0.001 && at < v.end);
   if (i < 0) return null;
-  let from = at;
+  let from = Math.max(at, earliest);
   if (isDesigned(out[i])) { if (out[i].end - at > BESIDE.wait) return null; from = out[i].end; }
   const next = out.find((v) => v.start >= from - 0.001 && isDesigned(v));
   const limit = next ? next.start : out[out.length - 1].end;
   const floor = Math.max(0, ...out.filter((v) => isDesigned(v) && v.end <= from + 0.001).map((v) => v.end));
-  if (limit - from < BESIDE.least) from = Math.max(floor, at - BESIDE.early, limit - BESIDE.least);
+  if (limit - from < BESIDE.least) from = Math.max(floor, earliest, at - BESIDE.early, limit - BESIDE.least);
   return limit - from >= BESIDE.least - 0.001 ? { at: from, limit } : null;
 }
 
 /**
- * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number }} o
+ * @param {any[]} video not changed @param {any} plan { moments } @param {{ captions?: any[], fps?: number, requests?: any[], source?: string }} o
  * @returns {{ video: any[], placed: { quote: string, at: number, id: string }[], left: { quote: string, why: string }[] }}
  */
 export function applyVisualPlan(video, plan, o = {}) {
@@ -84,9 +85,13 @@ export function applyVisualPlan(video, plan, o = {}) {
   const shown = {};
   for (const v of out) if (v.graphic?.template) (shown[v.graphic.template] ??= []).push(v.start);
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
-  const moments = (plan?.moments ?? []).map((/** @type {any} */ m) => ({ ...m, written: !Number.isFinite(m.at) || Boolean(cinemaIn(m)), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
+  const moments = (plan?.moments ?? []).map((/** @type {any} */ m, index) => ({ ...m, index, written: !Number.isFinite(m.at) || Boolean(cinemaIn(m)), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {
-    const skip = (/** @type {string} */ why) => left.push({ quote: m.quote, why });
+    const request = { source: o.source, index: m.index, template: m.graphic?.template, seconds: Number(m.seconds) || PLAN.seconds, at: m.at };
+    const skip = (/** @type {string} */ why) => {
+      left.push({ quote: m.quote, why });
+      o.requests?.push({ ...request, why, data: m.graphic?.data });
+    };
     if (m.at === null) { skip("not said"); continue; }
     // The first seconds belong to a real picture of the thing: no drawing opens a film, planned or not.
     // A reconstruction is a moving picture of the event itself: it may stand in the opening, and the one its place marks `opens` is the first shot.
@@ -94,12 +99,15 @@ export function applyVisualPlan(video, plan, o = {}) {
     const template = String(m.graphic?.template ?? "");
     const times = [...(shown[template] ?? []), m.at].sort((a, b) => a - b);
     if (!cinemaIn(m) && times.some((from) => times.filter((t) => t >= from && t < from + LAW.templateWindow).length > LAW.templateCount)) { skip("same drawing kind too often"); continue; }
+    const phaseStart = cinemaIn(m)?.phaseStart;
+    const earliest = Number.isFinite(phaseStart) ? Math.ceil(phaseStart * fps - 1e-7) / fps : 0;
+    if (Number.isFinite(phaseStart)) m.at = Math.max(m.at, earliest);
     let first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
     if (first < 0) { skip("no shot there"); continue; }
     // Two reconstructions told in one breath: the second starts when the first leaves, never dropped for a second they share.
     if (cinemaIn(m) && cinemaIn(out[first]) && m.at > out[first].start + 1 && out[first].end - m.at < 2.5 && out[first + 1]) { m.at = out[first].end; first += 1; }
     // A sliver before the word goes to the card, not to a flash of picture.
-    const from = m.at - out[first].start < PLAN.keep ? out[first].start : m.at;
+    const from = Math.max(earliest, m.at - out[first].start < PLAN.keep ? out[first].start : m.at);
     const seconds = planSeconds(m, from, words);
     let to = Math.min(from + seconds, m.limit ?? Infinity);
     let last = first;
@@ -116,11 +124,14 @@ export function applyVisualPlan(video, plan, o = {}) {
       const rest = out[last].end - to;
       if (rest > 0.01 && rest < PLAN.keep) to = Math.max(from + BESIDE.least, out[last].end - PLAN.keep);
     }
+    const phaseEnd = cinemaIn(m)?.phaseEnd;
+    if (Number.isFinite(phaseStart) && Math.round(from * fps) / fps < phaseStart - 1e-7) { skip("before the spoken event cue"); continue; }
+    if (Number.isFinite(phaseEnd) && Math.round(to * fps) / fps > phaseEnd) { skip("past the spoken phase reset"); continue; }
     const taken = out.slice(first, last + 1);
     if (to - from < PLAN.least) { skip("too short"); continue; }
     // The film's title card is never covered: run 51599706635 drew "eleven people" over it, and the title came at 191 s.
     if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && isDesigned(v))) {
-      const room = cinemaIn(m) && m.limit === undefined ? besideDesigned(out, m.at) : null;
+      const room = cinemaIn(m) && m.limit === undefined ? besideDesigned(out, m.at, earliest) : null;
       if (!room) { skip("another designed shot there"); continue; }
       Object.assign(m, room); moments.splice(moments.indexOf(m) + 1, 0, m); continue;
     }
@@ -146,6 +157,7 @@ export function applyVisualPlan(video, plan, o = {}) {
     // A rest shorter than half a frame is no shot: its empty file broke the clock of a whole part (Old River, 23 Dec).
     out.splice(first, last - first + 1, ...head.filter((v) => v.frames > 0), card, ...tail.filter((v) => v.frames > 0));
     if (!cinemaIn(m)) (shown[template] ??= []).push(from);
+    o.requests?.push({ ...request, id, data: structuredClone(card.graphic.data) });
     placed.push({ quote: m.quote, at: from, id });
   }
   keepSceneCuts(video ?? [], out);
@@ -234,4 +246,202 @@ export function stayToSentenceEnd(video, o = {}) {
   }
   keepSceneCuts(video ?? [], out);
   return { video: out, held };
+}
+
+// Carry the request through canonical planning, part renders and join. A plan alone
+// never proves delivery. The index distinguishes two requests for the same words.
+export function drawingReceipt(v) {
+  const g = v.type === "card" ? v.graphic : v.type === "clip" && !v.moment?.failed ? v.moment : null;
+  return { id: v.id, template: g?.template ?? null, data: g?.data,
+    seconds: g ? Math.min(v.end - v.start, g.seconds ?? Infinity) : 0 };
+}
+
+export function drawingFates(requests, video, receipts) {
+  const shots = new Map(video.map(v => [v.id, v]));
+  const rendered = new Map(receipts.map(r => [r.id, r]));
+  return requests.map(({ data, ...row }) => {
+    if (!row.id) return { ...row, fate: "refused" };
+    const v = shots.get(row.id), r = rendered.get(row.id);
+    const changed = why => ({ ...row, fate: "replaced", why });
+    if (!v) return changed("shot removed or joined during edit");
+    if (!r) return { ...row, fate: "unverified", why: "no render receipt" };
+    if (r.template !== row.template) return changed(r.why ?? r.template ?? "plain picture or fallback");
+    if (JSON.stringify(data) !== JSON.stringify(r.data)) return changed("drawing data changed");
+    return { ...row, fate: r.seconds + .001 < row.seconds ? "trimmed" : "drawn", actual: r.seconds };
+  });
+}
+
+// After picture repair, keep the original clock or counted units on the actual
+// footage. Never lift a slide, a bare numeral or a repeated figure back in.
+const reservedImage = v => v.illustration || v.style === "paper" || v.frame === "print" ||
+  /^(title|quote|document|stat|timeline|datestamp|map|chart|photo-designed|mechanism)$/.test(v.shotType);
+const OVERLAY = new Set(["clockface", "span", "people", "share", "calpage", "cube", "toscale"]);
+export function fitSpokenDrawings(video, requests, never = [], captions = []) {
+  const words = captions.flatMap(c => c.words ?? []);
+  const duration = v => v.end - v.start;
+  const total = video.reduce((n,v) => n + duration(v), 0);
+  let room = total * .45 - video.reduce((n,v) =>
+    n + (v.graphic || v.map || v.chart || v.counter || v.moment || v.type === "card" ? duration(v) : 0), 0);
+  const fitted = [];
+  for (const row of requests) {
+    if (row.source === "automatic" || !OVERLAY.has(row.template) || never.includes(row.template) || !row.data) continue;
+    const restore = Boolean(row.id);
+    // A rejected spoken quantity can still have an aligned number layer.
+    // Replace that layer only if its number and unit match the spoken value.
+    if (!restore && (row.source !== "spoken" || !["next to a card","another designed shot there"].includes(row.why))) continue;
+    const i = video.findIndex(v => restore ? v.id === row.id : row.at >= v.start && row.at < v.end);
+    const v = video[i];
+    if (!v || v.type !== "clip" || !v.url || v.start < HOOK_SECONDS || /owner/i.test(String(v.licence ?? "")) || v.owner || v.locked || v.coldOpen || v.chapterTitle ||
+        v.split?.length || v.graphic || v.highlight || v.map || v.counter || v.chart || v.dateStamp ||
+        reservedImage(v) || inOpening(v, video) ||
+        duration(v) < PLAN.least || duration(v) > PLAN.most || duration(v) > room) continue;
+    let data = row.data;
+    if (row.template === "people" && words.length) {
+      const spoken = inDigits(words.filter(w=>w.start>=v.start-.5 && w.start<v.end).map(w=>w.text).join(" "));
+      const head = /^(people|men|women|workers|crew|passengers|survivors|children)\b/i.exec(data.text)?.[1];
+      if (!Number.isInteger(data.value)) continue;
+      const count = new RegExp("\\b"+data.value+"[ -](people|men|man|women|workers|crew|passengers|survivors|children)\\b","i").exec(spoken);
+      if (!count || /\b(?:not|over|under|about|nearly|than|least|around|approximately|almost|roughly)$/i.test(spoken.slice(0,count.index).trim())) continue;
+      // Do not bring an outcome from later in the story onto this image.
+      const group = count[1].toLowerCase();
+      data = {...data,text:head?.toLowerCase()===group ? head : group==="man" ? "men" : group};
+    }
+    if (row.template === "span" && words.length) {
+      const unit = String(data.text).match(/^(minutes?|hours?|days?|weeks?|months?|years?)\b/i)?.[0];
+      if (!unit || !Number.isInteger(data.value)) continue;
+      const context = inDigits(words.filter(w=>w.start>=v.start-1 && w.start<v.end+.3).map(w=>w.text).join(" "));
+      const hit = new RegExp("\\b"+data.value+" "+unit+"\\b","i").exec(context);
+      if (!hit) continue;
+      const lead = context.slice(0,hit.index).trim();
+      if (/\b(not|never|least|than|over|under|nearly|almost|to|or|between|maximum|minimum)$/i.test(lead) ||
+          /^\s+(past|to|old|ago|per|a day|an hour)\b/i.test(context.slice(hit.index+hit[0].length))) continue;
+      if (/\b(about|around|roughly|approximately)$/i.test(lead)) data = {...data, approx:true};
+    }
+    if (restore) {
+      if (v.moment?.template !== "onPicture" || v.moment.kind !== "number" || !v.visualPlan) continue;
+    } else if (row.why === "another designed shot there") {
+      const n = v.moment?.data;
+      if (row.template !== "cube" || v.moment?.template !== "onPicture" || v.moment.kind !== "number" ||
+          !v.still || row.at - v.start > 2 || v.end - row.at < 2 || !(typeof n?.note==="string" && (n.note.toLowerCase().startsWith(data.unit + " ") || n.note === data.unit))) continue;
+      const val = /^([\d,.]+)( million| billion)?$/.exec(String(n.number));
+      if (!val || Number(val[1].replaceAll(",","")) * (val[2] === " million" ? 1e6 : val[2] ? 1e9 : 1) !== data.value) continue;
+    } else if (v.moment || v.visualPlan || !(v.held || v.still) || row.at - v.start > .5) continue;
+    if ([video[i-1], video[i+1]].some(x => x && (x.moment?.template ?? x.graphic?.template) === row.template)) continue;
+    const times = video.filter(x => (x.moment?.template ?? x.graphic?.template) === row.template).map(x => x.start);
+    times.push(v.start);
+    if (times.some(a => a <= v.start && v.start < a + LAW.templateWindow &&
+        times.filter(b => b >= a && b < a + LAW.templateWindow).length > LAW.templateCount)) continue;
+    const graphic = { template: row.template, data };
+    row.data = data;
+    v.moment = { ...graphic, id: "ON-" + v.id, at: v.start, seconds: duration(v), kind: "number" };
+    v.graphic = graphic;
+    row.id = v.id;
+    row.delivery = "overlay";
+    if (!restore && row.why !== "another designed shot there") room -= duration(v);
+    delete row.why;
+    fitted.push(v.id);
+  }
+  return fitted;
+}
+
+// Identification is intentionally separate from simulating a failure. Never
+// infer a movement, a load, a leak path or a test result from a component name.
+const PART_CUES = [
+  ["independentHangers", /\bhangers (?:were|are) (?:separate|independent) (?:from|of) the other (?:two )?walkways\b/i],
+  ["foamMix", /\b(?:nitrogen |foamed |foam )(?:foam )?cement\b/i],
+  ["separator", /\bmud[ -]gas separator\b/i],
+  ["propeller", /\b(?:bow thrusters?|marine propellers?)\b/i],
+  ["battery", /\b(?:a battery|backup battery|battery terminals)\b/i],
+  ["generator", /\b(?:standby |electric |diesel |emergency )generator\b/i],
+  ["cylinder", /\b(?:pressure between the inside and outside|internal and external pressure)\b/i],
+  ["pumpHead", /\bcentrifugal pump\b/i],
+  ["cableCore", /\b(?:electrical|copper|power) cables?\b/i],
+  ["shear", /\b(?:blind )?shear rams?\b/i],
+  ["annulus", /\b(?:annulus|gap around the casing|outside of the casing)\b/i],
+  ["cementSheath", /\b(?:cement sheath|cement around the casing|cement fills evenly around it)\b/i],
+  ["riser", /\b(?:drilling riser|marine riser|called the riser)\b/i],
+  ["seal", /\b(?:rubber seals? around the pipe|annular preventer)\b/i],
+  ["drillPipe", /\bdrill pipe\b/i],
+  ["casing", /\b(?:steel casing|final casing|casing design|the casing|called casing)\b/i],
+  ["preventer", /\bblowout preventers?\b/i],
+  ["offshore", /\b(?:floating drilling rig|floating oil rig|offshore drilling rig)\b/i],
+  ["valve", /\b(?:gate valve|shutoff valve|shut-off valve)\b/i],
+  ["gear", /\b(?:spur gear|gear teeth|pinion gear)\b/i],
+  ["beamSection", /\b(?:steel )?i[- ]beam\b/i]
+];
+
+export function fitPartViews(video, captions, requests, plan = {}) {
+  const words = (captions ?? []).flatMap(c => c.words ?? []);
+  if (!words.length) return [];
+  const len = v => v.end - v.start;
+  let room = video.reduce((n,v) => n + len(v) * .45 -
+    (v.graphic || v.map || v.chart || v.counter || v.moment || v.type === "card" ? len(v) : 0), 0);
+  const added = [];
+  const well = /\b(?:drill pipe|oil well|blowout preventer|drilling mud)\b/i.test(words.map(w=>w.text).join(" "));
+  for (const [index,v] of video.entries()) {
+    const authored = v.visualPlan && requests.some(r=>r.id===v.id && ["gauges","links","timeline","barriers"].includes(r.template));
+    if (room < 3 || v.start < HOOK_SECONDS || len(v) < 3 || len(v) > PLAN.most || len(v) > room ||
+        v.type !== "clip" || !v.url || !(v.still || authored && v.held) || v.moment || v.graphic || v.map || v.counter ||
+        v.chart || v.kit || v.split?.length || v.highlight || v.locked || v.owner || v.coldOpen ||
+        v.title || v.chip || v.dateStamp || v.chapterTitle || v.comment || v.docMoment || v.elsewhere ||
+        reservedImage(v) || inOpening(v, video) || /owner/i.test(String(v.licence ?? ""))) continue;
+    const line = words.filter(w=>w.start>=v.start && w.start<v.end);
+    const s = line.map(w=>String(w.text).trim()).join(" ");
+    const lead = words.filter(w => w.start >= v.start - 2 && w.start < v.start).map(w => w.text).join(" ").split(/[.!?;]/).pop();
+    if (/\b(?:no|not|never|without|if|might|could|would|hypothetical|unlike|suppose|imagine)\b|n['’]t\b|\?/i.test(lead + " " + s)) continue;
+    if (!s || /\b(?:suppose|imagine|unlike|mistaken for|toy|model of|imaginary)\b/i.test(s)) continue;
+    for (const [template, re] of PART_CUES) {
+      const match = re.exec(s);
+      if (!match || (Array.isArray(plan?.never) && plan.never.includes(template)) ||
+          (!well && ["casing","annulus","cementSheath","riser","shear","seal"].includes(template))) continue;
+      if (template==="independentHangers" && (!v.held || !v.still)) continue;
+      if (template==="shear" && /\b(?:off[ -]cent(?:er|re)|buckled|bent|displaced|misaligned|in that position)\b/i.test(s)) continue;
+      if (template==="casing" && /\b(?:bullet|shell|door|window|cartridge|motor|pump|engine)\b/i.test(s)) continue;
+      if (template==="cylinder" && !/\bpipe\b/i.test(s)) continue;
+      const at = line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
+      if (!Number.isFinite(at) || at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4) continue;
+      const uses = video.filter(x=>x.graphic?.template===template || x.moment?.template===template);
+      if (uses.length >= (plan?.most?.[template] ?? Infinity) ||
+          uses.some(x=>Math.abs(x.start-v.start)<LAW.templateWindow/LAW.templateCount)) continue;
+      const adjacent = i=>video[i]?.type==="card" || video[i]?.moment || video[i]?.graphic;
+      const diagram = i => video[i]?.moment?.kind === "diagram";
+      if ((adjacent(index-1) && adjacent(index+1)) || (diagram(index-1) && diagram(index-2)) ||
+          (diagram(index+1) && diagram(index+2))) continue;
+      const data = {cue: at-v.start};
+      v.graphic = {template,data};
+      v.moment = {template,data,id:"ON-"+v.id,kind:"diagram",at:v.start,seconds:len(v)};
+      requests.push({source:"part",index,at,id:v.id,template,data,seconds:len(v),evidence:match[0]});
+      added.push(v.id);
+      room -= len(v);
+      break;
+    }
+  }
+  return added;
+}
+
+// Count every request, including refusals and missing receipts. Sample each
+// delivered shot once, even when multiple requests competed for that shot.
+// Keep the review list blind to template names, scores and expected answers.
+export function drawingReview(video, stats, pick) {
+  const fates = stats?.drawingFates, receipts = stats?.drawingReceipts;
+  if (!fates?.length || !receipts?.length) throw new Error("Joined drawing report required");
+  const counts = Object.create(null), sources = Object.create(null);
+  for (const {source, fate} of fates) {
+    counts[fate] = (counts[fate] ?? 0) + 1;
+    const group = sources[source] ??= {requested:0, drawn:0};
+    group.requested++;
+    if (fate === "drawn") group.drawn++;
+  }
+  const ids = new Set(receipts.filter(r=>r.template && r.seconds>0).map(r=>r.id));
+  const pool = [];
+  for (const v of video) {
+    if (!ids.delete(v.id)) continue;
+    if (!(v.start >= 0 && v.end > v.start)) throw new Error("Invalid drawing interval");
+    pool.push({start:v.start,end:v.end});
+  }
+  if (ids.size) throw new Error("Receipt does not match the timeline");
+  const delivered = pool.length, sample = [];
+  while (pool.length && sample.length<20) sample.push(pool.splice(pick(pool.length),1)[0]);
+  return {counts,sources,requested:fates.length,drawnFraction:(counts.drawn ?? 0)/fates.length,
+    delivered,sample,shortfall:20-sample.length};
 }

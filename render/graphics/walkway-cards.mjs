@@ -64,8 +64,14 @@ export function walkwayFill(v, graphic, line, structure) {
           {kind:"rect", x:73, y:50, width:14, height:7, fill:.8, tone:"orange", step:2}
         ]}};
     }
-    const supported = !/\b(?:never|not|didn't|without)\b/i.test(line) && (preset === "rod-nut-pull"
-      ? /\b(?:nut|washer)\b/i.test(line) && /\b(?:pull\w*|slip\w*|tore|went|broke|fail\w*|bent)\b/i.test(line)
-      : /\brods?\b/i.test(line) && !/\b(?:third[- ]floor|separate from|independent\w*)\b/i.test(line));
+    // Never borrow a quantity or a failure verb from the next sentence.
+    const supported = line.split(/[.!?;]/).some(clause => {
+      if (/\b(?:never|not|no|without|if|could|might|would|may|third[- ]floor|separate from|independent\w*)\b|n['’]t\b/i.test(clause)) return false;
+      if (preset === "rod-nut-pull") return /\b(?:nut|washer)\b/i.test(clause) &&
+        /\b(?:pull\w*|slip\w*|tore|broke|fail\w*|bent|went through)\b/i.test(clause);
+      if (preset === "hanger-rod-single") return /\b(?:one|single|continuous|unbroken|one long|one continuous) (?:hanger )?rod\b/i.test(clause)
+        && /\b(?:both|two|walkways|floors|decks|ceiling)\b/i.test(clause);
+      return /\b(?:two (?:hanger )?rod(?:s| sets)|split (?:hanger )?rods?|separate (?:hanger )?rods?)\b/i.test(clause);
+    });
     return supported ? graphic : null;
 }

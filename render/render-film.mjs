@@ -94,7 +94,7 @@ import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
-import { applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
+import { drawingFates, drawingReceipt, fitPartViews, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { ownSeconds } from "../engine/src/own-seconds.mjs";
@@ -1248,29 +1248,39 @@ export async function renderFilm(o) {
   for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
+  const drawingRecord = /** @type {any} */ (t);
+  const requests = o.canonical || o.joinParts ? drawingRecord.drawingRequests ?? [] : [];
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
   // The script's planned drawings come first: the planner, the joins and the explain pass work around them.
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).cinema) {
     const c = /** @type {any} */ (t).cinema;
-    const pv = applyVisualPlan(t.video, { moments: filmMoments(c, t.captions) }, { captions: t.captions, fps: t.fps });
+    const pv = applyVisualPlan(t.video, { moments: filmMoments(c, t.captions) }, { captions: t.captions, fps: t.fps, requests, source: "cinema" });
     t.video.splice(0, t.video.length, ...pv.video);
     delete /** @type {any} */ (t).cinema;
     /** @type {any} */ (t).sfx = [...(t.sfx ?? []), ...cinemaSounds(t.video)];
     log(`3D reconstructions: ${pv.placed.length} on their lines (${pv.placed.map((x) => `${x.at.toFixed(0)} s "${x.quote}"`).join("; ")})${pv.left.length ? `, ${pv.left.length} left (${pv.left.map((x) => `"${x.quote}": ${x.why}`).join("; ")})` : ""}.`);
   }
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).visualPlan) {
-    const pv = applyVisualPlan(t.video, /** @type {any} */ (t).visualPlan, { captions: t.captions, fps: t.fps });
+    const pv = applyVisualPlan(t.video, /** @type {any} */ (t).visualPlan, { captions: t.captions, fps: t.fps, requests, source: "written" });
     t.video.splice(0, t.video.length, ...pv.video);
     log(`Planned drawings: ${pv.placed.length} placed, ${pv.left.length} left (${pv.left.slice(0, 24).map((x) => `"${x.quote.slice(0, 30)}": ${x.why}`).join("; ")}).`);
   }
   // Then the clock times and the sizes in feet the voice says in words, each on its own word, under the same limits.
   if (willDraw && !o.canonical && !o.joinParts) {
-    const pv = applyVisualPlan(t.video, { moments: saidMoments(t.captions) }, { captions: t.captions, fps: t.fps });
+    const pv = applyVisualPlan(t.video, { moments: saidMoments(t.captions) }, { captions: t.captions, fps: t.fps, requests, source: "spoken" });
     if (pv.placed.length) t.video.splice(0, t.video.length, ...pv.video);
     log(`Times and sizes drawn: ${pv.placed.length} placed, ${pv.left.length} left (${pv.left.slice(0, 6).map((x) => x.why).join("; ")}).`);
   }
   const decisions = willDraw && !o.canonical && !o.joinParts ? planAnimations(t) : null;
+  if (decisions) {
+    const placed = new Set(requests.map((/** @type {any} */ r) => r.id));
+    for (const [index, v] of t.video.entries()) {
+      if (!v.animationPlanned || !v.graphic || placed.has(v.id)) continue;
+      requests.push({ source: "automatic", index, id: v.id, template: v.graphic.template,
+        data: structuredClone(v.graphic.data), at: v.start, seconds: v.end - v.start });
+    }
+  }
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
   if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.bankLines ? { bankLines: o.bankLines } : {}), ...(o.bankClips ? { bankClips: o.bankClips } : {}), ...(o.bankAi?.some((/** @type {any} */ e) => e?.for) ? { libraryPicks: o.bankAi.filter((/** @type {any} */ e) => e?.for) } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
@@ -1310,6 +1320,12 @@ export async function renderFilm(o) {
   // The saved plan carries the same still moves and impact shakes the drawing step gives, so the judge and the critic read the film that is drawn (W8).
   nameWornPictures(t.video);
   if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); softenGraphicHits(t.sfx ?? [], t.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
+  if (decisions) {
+    drawingRecord.drawingRequests = requests;
+    const overlays = fitSpokenDrawings(t.video, requests, drawingRecord.visualPlan?.never, t.captions);
+    overlays.push(...fitPartViews(t.video, t.captions, requests, drawingRecord.visualPlan));
+    if (overlays.length) log("Drawings over footage: " + overlays.join(", "));
+  }
   // A browserless planner only places text. The canonical parts render it
   // with Chromium. Wait for picture repair so no label displaces a cutaway.
   if (willDraw && o.planFile && !o.canonical && o.deferredWords?.length) {
@@ -1431,6 +1447,8 @@ export async function renderFilm(o) {
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
   const segments = new Array(t.video.length);
+  const tracked = new Set(requests.map((/** @type {any} */ r) => r.id).filter(Boolean));
+  const receipts = new Map();
   const planned = t.video.map((/** @type {any} */ v) => ({ url: v.url, type: v.type }));
   const range = o.part ? partRange(t.video, o.part.index, o.part.count) : { start: 0, end: t.video.length, frames: 0 };
   // A part's first shot that opens with a move from the shot before needs that shot too (its last frame), and
@@ -1921,6 +1939,7 @@ export async function renderFilm(o) {
         } else warnings.push(`${v.id}: the ${designed.template} graphic could not be drawn (${why}); the card shows its words instead.`);
       }
     }
+    if (!mapped && requested && tracked.has(v.id)) segments[i] = file.replace(/\.mp4$/, "-fallback.mp4");
     if (!mapped && requested?.template === "mechanism") {
       stats.animationFallbacks += 1;
       warnings.push(`${v.id}: animation missing from rendered shot, review this cut at ${v.start}s.`);
@@ -2213,6 +2232,13 @@ export async function renderFilm(o) {
     } else if (existsSync(noteFile)) {
       try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); wearPicture(v, note.picture); } catch { /* an unreadable note */ }
     }
+    if (tracked.has(v.id)) {
+      const receipt = drawingReceipt(v);
+      const drawn = v.type === "clip" ? /** @type {any} */ (own).momentsDrawn : own.designedShots || own.threeDShots || /** @type {any} */ (own).cinemaShots;
+      if (drawn) receipts.set(i, receipt);
+      else if (own.segmentsCached) receipts.delete(i);
+      else receipts.set(i, { id: v.id, why: "no designed render" });
+    }
     // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
     const film = /** @type {any} */ (stats);
     if (film.exposure) film.exposure = film.exposure.filter((/** @type {any} */ e) => e.at !== i);
@@ -2310,6 +2336,7 @@ export async function renderFilm(o) {
     return /** @type {any} */ (report);
   }
   if (!o.joinParts) { const changes = pictureChanges(t.video, planned, range); if (changes.length) /** @type {any} */ (stats).pictureChanges = changes; }
+  if (receipts.size) /** @type {any} */ (stats).drawingReceipts = [...receipts.values()];
   const videoList = join(o.workDir, "video.txt");
   // Every shot is counted, every joined picture measured: the picture never leaves the voice's clock (render/picture-clock.mjs).
   const exact = o.joinParts ? null : await exactShots({ files: segments.slice(range.start, range.end), frames: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => Number(v.frames)), ids: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => String(v.id)), enc, ffmpeg, ffprobe });
@@ -2350,6 +2377,16 @@ export async function renderFilm(o) {
       const s = settleCredits(t.video, { records: /** @type {any} */ (t).pictureCredits ?? [], place: false });
       t.video.splice(0, t.video.length, ...s.video);
       log(`picture: ${changed} shot(s) show another picture than planned; the film's record now says which.`);
+    }
+  }
+  if (requests.length) {
+    const report = /** @type {any} */ (stats);
+    report.drawingFates = drawingFates(requests, t.video, report.drawingReceipts ?? []);
+    for (const row of report.drawingFates) log("Drawing fate " + JSON.stringify(row));
+    for (const v of t.video) {
+      if (v.type !== "clip" || !v.graphic || v.moment?.id !== "ON-" + v.id) continue;
+      const receipt = report.drawingReceipts?.find((/** @type {any} */ r) => r.id === v.id);
+      if (!receipt?.template) { delete v.graphic; v.moment.failed = true; }
     }
   }
   if (o.requireGraphics && stats.animationFallbacks > 0)

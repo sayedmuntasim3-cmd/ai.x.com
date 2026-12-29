@@ -75,3 +75,23 @@ test("a late cold open cannot restore a rejected source or unrelated walkway ske
   assert.equal(unrelatedWalkwaySource({title:"The Old Hospital, Fort Scott, Kansas"},"Hyatt walkway"),true);
   assert.equal(unrelatedWalkwaySource({...sketch,locked:true},"Hyatt walkway"),false);
 });
+
+test("52329050440: late repair follows the drawing number, not the next sentence's hanger rods",()=>{
+  const card = {id:"generic",type:"card",shotType:"kinetic-type",start:964.733,end:967.067,
+    text:"ninth. One drawing was numbered thirty.",filmTopic:"Hyatt Regency walkway"};
+  const captions=[{start:965,end:967,text:"numbered thirty. It showed the hanger rods"}];
+  const video=[{...card}];
+  designFill(video,{captions});
+  assert.equal(graphicFor(video[0]).template,"document");
+  assert.equal(graphicFor(video[0]).data.highlight,"30");
+  assert.equal(designFill(video,{captions}).designed.length,0);
+  for(const text of ["A drawing was numbered thirteen.","The drawing was numbered thirty-one.","The drawing showed the hanger rods."]){
+    const other=[{...card,text}];
+    designFill(other,{captions});
+    assert.equal(graphicFor(other[0]).template,"kinetic");
+  }
+  assert.equal(fill("hanger-rod-single","The hanger rods. One drawing showed two walkways.")?.template,"kinetic");
+  assert.equal(fill("hanger-rod-double","Two hanger rods might have failed.")?.template,"kinetic");
+  assert.equal(fill("hanger-rod-double","Two hanger rods replaced it.")?.template,"mechanism");
+  assert.equal(fill("rod-nut-pull","A washer. The building failed.")?.template,"kinetic");
+});

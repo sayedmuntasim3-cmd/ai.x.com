@@ -1,6 +1,9 @@
 // Keep the verb in the first capture. Full clauses separate an observed
 // change from a question, a plan, a rejected explanation or a failed attempt.
 export const processEvents=[
+  ["casing-ring",/^(?:then came the centralizers, devices that|(?:the )?centralizers) (keep|kept) the casing in the (?:middle|center) of the (?:hole|wellbore)(?:, so that cement fills evenly around it)?[.!]?$/,"Centralizers","Casing stays centered",4],
+  ["pressure-return",/^the pressure(?: in the (?:pipe|line|well))? (built|builds) back up(?: again)?[.!]?$/,"Pressure","Pressure returns",4],
+  ["well-entry",/^(?:from that moment, )?oil and gas (?:were |are )?(flowing|flowed|flow) into the well[.!]?$/,"Well inflow","Oil and gas enter",4],
   ["gas-expansion",/^(?:the )?gas (expands|expanded)(?: enormously)? as it (?:rises|rose)(?:,? because the pressure around it (?:falls|fell))?[.!]?$/,"Gas expansion","Rising gas expands",4],
   ["mud-head",/^the weight of (?:that|the|a) column of (?:drilling )?mud (pushes|pushed) back against the pressure in the rock[.!]?$/,"Mud pressure","Opposing pressures",4],
   ["fluid-change",/^(?:(?:then )?the heavy (?:drilling )?mud (?:is|was) (replaced) (?:with|by)|the crew (?:began )?(replacing|replaced) the heavy (?:drilling )?mud with) (?:lighter )?sea ?water[.!]?$/,"Fluid change","Mud to seawater",4],
@@ -60,7 +63,69 @@ export function machine(canvas,kind,t,T,at){
   function caption(text,x,y,color){
     c.font="bold 24px sans-serif";c.textAlign="center";c.fillStyle=color;c.fillText(text,x,y);
   }
-  if(kind==="gas-expansion"){
+  if(kind==="casing-ring"){
+    // End view of the spacing function, without a guessed cement path,
+    // displacement, or a count of the tools placed along the well.
+    const rim=c.createRadialGradient(452,199,12,480,263,137);
+    rim.addColorStop(0,"#182f45");rim.addColorStop(.94,"#24566a");rim.addColorStop(1,ink);
+    disc(480,263,142,"#786556");disc(480,263,130,rim);
+    disc(480,263,72,grey);disc(480,263,65,white);disc(480,263,59,ink);
+    c.save();c.translate(480,263);
+    for(let k=0;k<4;k++){
+      c.rotate(Math.PI/2);
+      draw("M-24 -68Q0 -180 24 -68",gold,7);
+      if(u){
+        c.save();c.rotate(Math.PI/4);
+        draw("M0 -78V"+(-78-44*h),blue,4);c.restore();
+      }
+    }
+    c.restore();
+    draw("M253 217H316L420 242",grey,2);
+    caption("Casing",203,225,white);
+    draw("M726 255H610",grey,2);
+    caption("Centralizer",805,263,gold);
+    c.save();c.globalAlpha=h;caption("Gap",704,382,blue);
+    draw("M674 374L553 331",blue,2);c.restore();
+  }else if(kind==="pressure-return"){
+    // Direction only. No units, thresholds or invented time series.
+    const x=480,y=272;
+    disc(x,y,139,grey);disc(x,y,132,ink);
+    const a=.85*Math.PI,b=2.15*Math.PI;
+    function arc(end,color,w){
+      c.beginPath();c.arc(x,y,106,a,end);c.strokeStyle=color;c.lineWidth=w;c.stroke();
+    }
+    arc(b,"#32526a",10);
+    const angle=a+.24+(b-a-.91)*h;
+    arc(angle,blue,10);
+    c.save();c.translate(x,y);c.rotate(angle);
+    draw("M-22 -6L95 0L-22 6Z",gold,2,gold);c.restore();
+    disc(x,y,13,white);disc(x,y,7,ink);
+    caption("Lower",268,340,white);caption("Higher",692,340,white);
+    caption("Illustration",480,365,grey);
+  }else if(kind==="well-entry"){
+    // Flow crosses a symbolic boundary. No choice of failed seal or
+    // downhole route is implied by the side the symbols enter from.
+    disc(480,264,112,"#19364a");
+    caption("Well",480,212,white);
+    for(const sign of [-1,1]){
+      const left=sign<0;
+      const name=left?"Oil":"Gas",color=left?gold:blue;
+      caption(name,480+sign*265,231,color);
+      const path="M"+(480+sign*274)+" 264H"+(480+sign*32);
+      draw(path,"#54758a",2);
+      if(!u) continue;
+      for(let i=0;i<7;i++){
+        const q=(p*1.55+i/7)%1;
+        const x=480+sign*(274-242*q);
+        c.save();c.globalAlpha=Math.min(1,u*3,q*8,(1-q)*8);
+        disc(x,264,9,color);
+        if(!left)disc(x,264,5,ink);
+        c.restore();
+      }
+      const x=480+sign*28;
+      draw("M"+(x+sign*14)+" 250L"+x+" 264L"+(x+sign*14)+" 278",color,4);
+    }
+  }else if(kind==="gas-expansion"){
     // A gas parcel rises and grows. No assumed pressure ratio or depth.
     tube(355,113,250,300,"#15445c");
     for(let i=0;i<10;i++)rect(331,125+i*30,i%3?10:18,2,grey);

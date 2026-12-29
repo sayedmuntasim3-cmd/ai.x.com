@@ -112,3 +112,9 @@ test("40 minute cue stress test keeps authored graphics and transitions across s
   }
   assert.ok(video.every(v=>v.frames===150 && v.transition==="blur"));
 });
+
+test("digit clocks need a meridiem and retain AM/PM on an unseen voice", () => {
+  assert.deepEqual(saidDrawings("It started at about 9:04 p.m.")[0].data, {hour:9, minute:4, about:true, text:"PM"});
+  assert.deepEqual(clocks("By 12:00 AM the line was clear."), ["12:00"]);
+  for (const s of ["Not at 9:04 PM.", "At 9:71 AM.", "At 13:41 pm.", "At 9:04 the ratio changed.", "At 12:40:01 PM."]) assert.deepEqual(clocks(s),[]);
+});

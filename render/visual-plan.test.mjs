@@ -208,3 +208,130 @@ test("a reconstruction keeps to its own length and leaves the picture under it t
   assert.ok(next.end - next.start >= 1.2 - 1e-6, `${next.end - next.start}`);
   assert.equal(r.video.reduce((n, x) => n + x.frames, 0), 900);
 });
+
+import { drawingReceipt, drawingReview, drawingFates, fitPartViews, fitSpokenDrawings } from "./visual-plan.mjs";
+import { mergePartStats } from "./part-stats.mjs";
+import { putOnPictures } from "./on-picture-plan.mjs";
+import { saidMoments } from "./said-drawings.mjs";
+import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
+
+test("an unplanned voice keeps its counted units through the five-card cap and part join", () => {
+  const captions = [{ words: say("They waited for twelve minutes.", 60) }];
+  const requests = [];
+  const clips = Array.from({length:25}, (_,i) => ({id:"p"+i, type:"clip", still:true, url:"https://example.org/"+i+".jpg", start:i*5,end:i*5+5,frames:150}));
+  const {video} = applyVisualPlan(clips, { moments: saidMoments(captions) }, { captions, requests, source:"spoken" });
+  assert.equal(requests.length,1);
+  const v = video.find(x => x.id === requests[0].id);
+  putOnPictures(video, { captions, max:0, hold:(x,d) => { x.url=d.url; } });
+  assert.equal(v.moment.template,"onPicture");
+  assert.deepEqual(fitSpokenDrawings(video,requests),[v.id]);
+  assert.equal(v.type,"clip");
+  assert.equal(v.moment.data.value,12);
+  assert.equal(v.moment.template,"span");
+  assert.deepEqual(fitSpokenDrawings(video,requests),[]);
+  const html = MOTION_TEMPLATES.span.html(v.moment.data,{width:640,height:360,seconds:5,fps:30},true);
+  assert.equal(html.match(/class="u"/g).length,12);
+  assert.match(html,/\.stage .bgn.*display:none/);
+  const stats = {};
+  mergePartStats(stats,[],["part.mp4"],()=>JSON.stringify({stats:{drawingReceipts:[drawingReceipt(v)]}}));
+  const fate = receipts => drawingFates(requests,video,receipts)[0].fate;
+  assert.equal(fate(stats.drawingReceipts),"drawn");
+  assert.equal(fate([]),"unverified");
+  assert.equal(fate([{...drawingReceipt(v),seconds:3}]),"trimmed");
+  assert.equal(fate([{...drawingReceipt(v),data:{value:13}}]),"replaced");
+  v.moment.failed=true;
+  assert.equal(fate([drawingReceipt(v)]),"replaced");
+});
+
+test("a declined cue needs its own free still, spoken anchor, budget and variety", () => {
+  const run = (extra={}, neighbours=[], at=50.2, why="next to a card") => {
+    const row = { source:"spoken", template:"people", data:{value:11,text:"men"}, at, why };
+    const v = {id:"x",start:50,end:55,type:"clip",still:true,url:"pic",...extra};
+    const video = [{start:0,end:50},v,...neighbours,{start:neighbours.at(-1)?.end ?? 55,end:180}];
+    const ids = fitSpokenDrawings(video,[row]);
+    assert.equal(drawingFates([row],video,[])[0].fate,ids.length?"unverified":"refused");
+    return ids;
+  };
+  assert.deepEqual(run(),["x"]);
+  for (const extra of [{locked:true},{owner:true},{still:false},{moment:{}},{highlight:{}},{end:59},{chapterTitle:"Title"}]) assert.deepEqual(run(extra),[]);
+  assert.deepEqual(run({},[{start:55,end:60,graphic:{template:"people"}}]),[]);
+  assert.deepEqual(run({},[],52),[]);
+  assert.deepEqual(run({},[],50,"same drawing kind too often"),[]);
+  assert.deepEqual(run({},[{start:55,end:157,type:"card"}]),[]);
+});
+
+test("a schematic needs the part in this shot, room, an unprotected image and a real receipt", () => {
+  const run=(text,extra={},plan={})=>{
+    const requests=[], v={id:"v",start:60,end:66,type:"clip",url:"pic",still:true,...extra};
+    const video=[{start:0,end:60},v,{start:66,end:130}];
+    const captions=[{words:say(text,60)}];
+    const ids=fitPartViews(video,captions,requests,plan);
+    assert.deepEqual(fitPartViews(video,captions,requests,plan),[]);
+    if(ids.length){
+      assert.equal(requests.length,1);
+      assert.equal(drawingFates(requests,video,[])[0].fate,"unverified");
+      assert.equal(drawingFates(requests,video,[drawingReceipt(v)])[0].fate,"drawn");
+    }
+    return v.graphic?.template;
+  };
+  const phrase="A mud gas separator";
+  assert.equal(run(phrase),"separator");
+  assert.equal(run("The blowout preventer"),"preventer");
+  for (const text of ["no mud gas separator","a separator","the casing","if a mud gas separator","a rocket thruster","the drill","a blade"]) assert.equal(run(text),undefined);
+  for (const extra of [{licence:"owner footage"},{locked:true},{moment:{}},{still:false},{frame:"print"},{end:62},{end:69},{start:20,end:26}]) assert.equal(run(phrase,extra),undefined);
+  assert.equal(run(phrase,{}, {never:["separator"]}),undefined);
+  assert.equal(run(phrase,{}, {most:{separator:0}}),undefined);
+});
+
+test("spoken duration keeps approximation and rejects a range or a different unit",()=>{
+  const run=text=>{
+    const v={id:"v",start:60,end:66,type:"clip",url:"pic",still:true,visualPlan:true,moment:{template:"onPicture",kind:"number"}};
+    fitSpokenDrawings([{start:0,end:60},v],[{id:"v",source:"spoken",template:"span",data:{value:12,text:"minutes"}}],[],[{words:say(text,60)}]);
+    return v.graphic?.data;
+  };
+  assert.equal(run("about twelve minutes").approx,true);
+  assert.equal(run("twelve minutes").value,12);
+  for(const text of ["over twelve minutes","Nearly twelve minutes","ten to twelve minutes","twelve minutes to noon","twelve hours"]) assert.equal(run(text),undefined);
+});
+
+test("a headcount cannot announce a later outcome or turn an estimate into a precise toll",()=>{
+  const run=text=>{
+    const v={id:"v",start:60,end:66,type:"clip",url:"pic",still:true,visualPlan:true,moment:{template:"onPicture",kind:"number"}};
+    fitSpokenDrawings([{start:0,end:60},v],[{id:"v",source:"written",template:"people",data:{value:3,text:"testers, sent home"}}],[],[{words:say(text,60)}]);
+    return v.graphic?.data;
+  };
+  assert.deepEqual(run("A three man team"),{value:3,text:"men"});
+  assert.equal(run("about three men"),undefined);
+  assert.equal(run("three hours"),undefined);
+});
+
+test("blind review samples unique rendered intervals and reports every lost request",()=>{
+  const video=Array.from({length:24},(_,id)=>({id,start:id*5,end:id*5+5}));
+  const receipts=video.map(v=>({id:v.id,template:"span",seconds:5}));
+  const stats={drawingFates:["drawn","refused","unverified","trimmed"].map(fate=>({source:"spoken",fate})),
+    drawingReceipts:[...receipts,receipts[0]]};
+  const review=drawingReview(video,stats,n=>n-1);
+  assert.equal(review.drawnFraction,.25);
+  assert.equal(review.delivered,24);
+  assert.equal(review.shortfall,0);
+  assert.equal(new Set(review.sample.map(s=>s.start)).size,20);
+  assert.deepEqual(review.sample[0],{start:115,end:120});
+  assert.equal(drawingReview(video,{...stats,drawingReceipts:receipts.slice(0,3)},()=>0).shortfall,17);
+  assert.throws(()=>drawingReview(video,{},()=>0),/Joined/);
+  assert.throws(()=>drawingReview(video.slice(1),stats,()=>0),/match/);
+});
+
+test("a separate suspension is traced only over a held still, on an explicit spoken cue",()=>{
+  const run=(text,held=true,before=[])=>{
+    const v={id:"v",start:60,end:64,type:"clip",still:true,held,url:"photo"};
+    const words=[...before,...text.split(" ").map((text,i)=>({text,start:60.4+i*.22}))];
+    fitPartViews([{start:0,end:60},v,{start:64,end:70,type:"card"}],[{words}],[]);
+    return v.moment?.template;
+  };
+  const line="Its hangers were separate from the other two walkways.";
+  assert.equal(run(line),"independentHangers");
+  assert.equal(run(line,false),undefined);
+  assert.equal(run(line,true,[{text:"if",start:59.9}]),undefined);
+  assert.equal(run("Its hangers were not separate from the other two walkways."),undefined);
+  assert.equal(run("The drawing showed the hanger rods."),undefined);
+});
