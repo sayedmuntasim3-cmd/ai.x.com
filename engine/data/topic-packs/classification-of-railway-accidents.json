@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "classification-of-railway-accidents",
+  "topic": "classification-of-railway-accidents",
+  "title": "classification-of-railway-accidents",
+  "builtAt": "2026-12-28T11:47:19.490Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "classification-of-railway-accidents",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

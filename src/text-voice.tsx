@@ -348,6 +348,7 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
                       {fill(t("tts.top", lang), { n: v.rank })}
                     </span>
                   </span>
+                  {v.niche && <span className="mt-0.5 block text-[12px] font-medium leading-snug text-brand-ink">{v.niche[lang]}</span>}
                   <span className="mt-1 block text-[14px] leading-snug text-muted">{v.character[lang]}</span>
                 </span>
               </button>

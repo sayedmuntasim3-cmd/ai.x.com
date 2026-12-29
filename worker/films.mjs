@@ -24,6 +24,8 @@ export async function listFilms(bucket, max = 100) {
   const read = async (/** @type {string} */ key) => { try { const o = await bucket.get(key); return o ? JSON.parse(await o.text()) : null; } catch { return null; } };
   const films = await Promise.all(ids.map(async (id) => {
     const [film, run] = await Promise.all([read(`films/${id}/film.json`), read(`films/${id}/run.json`)]);
+    // A folder with neither (a voice film's retention.json, learned from YouTube in Tools) is not an Idea film.
+    if (!film && !run) return null;
     const f = run?.film ?? film ?? {};
     return {
       id,
@@ -34,5 +36,5 @@ export async function listFilms(bucket, max = 100) {
       createdAt: typeof film?.createdAt === "string" ? film.createdAt : null,
     };
   }));
-  return films.sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))).slice(0, max);
+  return /** @type {FilmSummary[]} */ (films.filter(Boolean)).sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))).slice(0, max);
 }

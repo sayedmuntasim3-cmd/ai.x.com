@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "collapse-of-c-n-th-bridge",
+  "topic": "collapse-of-c-n-th-bridge",
+  "title": "collapse-of-c-n-th-bridge",
+  "builtAt": "2026-12-29T11:15:38.989Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "collapse-of-c-n-th-bridge",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

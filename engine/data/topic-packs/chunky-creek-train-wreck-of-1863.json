@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "chunky-creek-train-wreck-of-1863",
+  "topic": "chunky-creek-train-wreck-of-1863",
+  "title": "chunky-creek-train-wreck-of-1863",
+  "builtAt": "2026-12-28T11:47:19.381Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "chunky-creek-train-wreck-of-1863",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

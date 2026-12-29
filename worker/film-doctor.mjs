@@ -39,6 +39,7 @@ export function planDoctor(films, state, nowMs) {
   const retry = [], giveUp = [], skipped = [];
   for (const f of films) {
     const id = String(f.id);
+    if (f.selftest) { skipped.push({ id, why: "a self-test film (no recording to start again)" }); continue; }
     if (f.status !== "failed") { skipped.push({ id, why: f.status }); if (state[id] && ["running", "queued", "uploaded"].includes(f.status)) next[id] = state[id]; continue; } // done, draft, review, uploading: not ours; a run in flight keeps its count
     const last = f.progress?.at(-1);
     if (last?.stage === "doctor") { next[id] = { ...(state[id] ?? { attempts: DOCTOR_MAX_RETRIES }), gaveUp: true }; skipped.push({ id, why: "the doctor gave up (3 retries)" }); continue; }

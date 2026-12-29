@@ -1,3 +1,5 @@
+import { inDigits } from "../engine/src/spoken-digits.mjs";
+import { walkwayFill } from "./graphics/walkway-cards.mjs";
 // D3: a shot no picture fits is DRAWN, not typed. A plain text card (the narration set as words with nothing else) becomes the
 // designed graphic its own spoken words support: an animated mechanism or one stated number (fillGraphicFor), a timeline when
 // the line names two or more years, a date stamp for one date, a report page close-up when the line cites a report.
@@ -113,6 +115,17 @@ export function designFor(said, topic, film = {}) {
   return null;
 }
 
+// A drawing number is a reference, not a count or a description of the
+// structure. Require the same identifier on the card and on the voice clock.
+function drawingReference(v, said) {
+  if (v.owner || v.locked || v.coldOpen || v.visualPlan || v.moment || v.end - v.start < 2) return null;
+  const match = /\b((?:drawing|sheet|figure|diagram) (?:was |is )?number(?:ed)? (\d{1,3}))(?=[.!?](?:\s|$)|$)/i.exec(inDigits(v.text));
+  if (!match || /\b(?:never|not|if|could|might|would|no)\b/i.test(v.text)) return null;
+  const id = match[2];
+  if (!new RegExp("\\bnumber(?:ed)? " + id + "(?=[.!?](?:\\s|$)|$)", "i").test(inDigits(said))) return null;
+  return {template:"document", data:{kind:"document", text:match[1], highlight:id, masthead:""}};
+}
+
 /**
  * Turn plain text cards into designed graphics, in place.
  * @param {any[]} video @param {{ captions?: any[], film?: { structure?: string, never?: string[] } }} [o]
@@ -124,11 +137,13 @@ export function designFill(video, o = {}) {
   const designed = [];
   for (const v of plain) {
     const said = spokenOver(o.captions ?? [], Number(v.start), Number(v.end)) || String(v.text ?? "");
-    const g = designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined, o.film);
+    const reference = drawingReference(v, said);
+    const proposed = reference ?? designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined, o.film);
+    const g = walkwayFill(v, proposed, said, o.film?.structure);
     if (!g) continue;
     // A caption line can start in one sentence and end in the next: the shot's own sentence names what the date is about.
     if (g.template === "datestamp") for (const own of [v.said, v.text]) { const label = dateLabel(String(own ?? ""), String(g.data.date)); if (label) { g.data = { ...g.data, label }; break; } }
-    if (g.template === "document") { const whole = citedSentence(sentenceOver(o.captions ?? [], Number(v.start), Number(v.end))); if (whole) g.data = { ...g.data, text: whole, highlight: REPORT.exec(whole)?.[0] ?? g.data.highlight }; }
+    if (!reference && g.template === "document") { const whole = citedSentence(sentenceOver(o.captions ?? [], Number(v.start), Number(v.end))); if (whole) g.data = { ...g.data, text: whole, highlight: REPORT.exec(whole)?.[0] ?? g.data.highlight }; }
     v.graphic = { template: g.template, data: g.data, ...(g.preset ? { preset: g.preset } : {}) };
     v.shotType = g.template === "timeline" ? "timeline" : g.template === "datestamp" ? "datestamp" : g.template === "document" ? "document" : v.shotType;
     v.designFill = true;

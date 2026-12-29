@@ -55,19 +55,7 @@ No claim of fixing the eight blank or clipped cards. Verify their shot IDs again
 
 Run 52099427396 fell back to text at 503.47 s. Reproduced the undefined easing lookup on frame zero. Replayed all 138 seeks plus rewind with the timeline line. The schematic shows only the stacked spans. Timing is illustrative. Compare upper connection demand against NBS BSS 143 (abstract). The earlier draft and its rating remain unchanged.
 
-## 28 Dec 2026 · codex/anim-drawing-delivery · Deepwater only · pending film proof
 
-Base ed5360c. Baseline 52171761254 (475619b7), animation 3.7. Canon job 161378829038 placed 64/77 written requests and 15/32 spoken candidates. The later picture pass reported 31 slides and 30 excess numbers set on pictures. Those populations overlap. The original log cannot attribute all losses to individual requests. SC0066-2 and SC0067-1 appear in the aftermath repair and later among kinetic fillers. Coordinate the separate picture fix in #777.
+## Hyatt 52224064637 · 28 Dec 2026
 
-Keep the five full-screen number limit. Recover counted time, people, shares and clocks with the existing alpha movie path. Three new process views use the original machine clock and only explicit clauses. Render stats now carry drawingReceipts from parts and drawingFates at join. Use source + index to count written, spoken, cinema and automatic separately. A refused candidate is not a completed drawing. A receipt reports renderer output, not visual truth.
-
-Offline estimate only. On the Deepwater v5 text with uniform words over 1636 seconds, 409 synthetic four-second stills, applyVisualPlan, saidMoments and putOnPictures, fitSpokenDrawings recovered 16 overlays (85.76 s), or 13 (66.31 s) without the written plan. The first 30 seconds are reserved. These are not additions measured on a real film. Chromium seeks and rewinds passed on the process views. The 42 mechanism layout checks passed.
-
-Remaining proof, all unverified on a new real run
-1. Measure actual moving explanation share and the lowest animation reading. No 8/10 or 10/10 claim.
-2. Obtain an independent blind review of 20 drawn shots on each qualifying film.
-3. Check empty frames, border cuts, words on black, repeats, text share and moving cards.
-4. Check actual delivery by source, including missing part reports and edits. No 90% claim.
-5. Compare every other score, motion, retention and delivery against the same voice on main.
-
-First request for the practice runner is Deepwater v5 on this change against matching main with outside AI off. Save the canonical timeline, all part reports, joined scorecard and final film. Only after that proof continue with the other two voices. No scoring or release threshold changed.
+Full automatic draft, 27:29.4, SHA-256 054f320999c154dc09a6fa6ad2e95a537d76d3784765b0a900c42a13ef37cd0c. 42 of 47 cues placed. Animation 3.7 → 4.1, still below target. Verified a reset at 504.98 seconds. Plan replay combines 45 and 138 frames and corrects the automatic choices at SC0017-1, SC0126-2 and SC0154-1. Check the next master before release. The unrelated Dutch sketch in the opening, 197 weak picture matches and the flagged final shot need separate verification. Protect the original draft and keep #782 and #723 separate.

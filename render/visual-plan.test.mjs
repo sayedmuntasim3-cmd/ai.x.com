@@ -320,3 +320,219 @@ test("blind review samples unique rendered intervals and reports every lost requ
   assert.throws(()=>drawingReview(video,{},()=>0),/Joined/);
   assert.throws(()=>drawingReview(video.slice(1),stats,()=>0),/match/);
 });
+
+test("a separate suspension is traced only over a held still, on an explicit spoken cue",()=>{
+  const run=(text,held=true,before=[])=>{
+    const v={id:"v",start:60,end:64,type:"clip",still:true,held,url:"photo"};
+    const words=[...before,...text.split(" ").map((text,i)=>({text,start:60.4+i*.22}))];
+    fitPartViews([{start:0,end:60},v,{start:64,end:70,type:"card"}],[{words}],[]);
+    return v.moment?.template;
+  };
+  const line="Its hangers were separate from the other two walkways.";
+  assert.equal(run(line),"independentHangers");
+  assert.equal(run(line,false),undefined);
+  assert.equal(run(line,true,[{text:"if",start:59.9}]),undefined);
+  assert.equal(run("Its hangers were not separate from the other two walkways."),undefined);
+  assert.equal(run("The drawing showed the hanger rods."),undefined);
+});
+
+test("support drawings follow both spoken landmarks and preserve the original film clock",()=>{
+  const samples=[
+    ["stackedWalkways","The fourth-floor walkway hung directly above the second-floor walkway.","second-floor"],
+    ["throughBeam","The rods pass through steel crossbeams.","crossbeams."],
+    ["bearingSeat","Under each beam, a nut and a washer hold the beam up on the threaded rod.","washer"],
+    ["deckStringers","A concrete deck laid on steel stringers.","stringers."],
+    ["stringerSeat","The stringers rested on the box beams.","box"],
+    ["washerReaction","The nut and washer on the rod pushed up under the bottom of the box.","pushed"],
+    ["connectionDemand","The load on the beam-to-rod connections roughly doubled.","roughly"]
+  ];
+  const fit=(text,extra={},plan={},requests=[])=>{
+    const v={id:"a",type:"clip",held:true,still:true,url:"image",start:40,end:45,frames:150,...extra};
+    const video=[{start:0,end:40},v,{start:45,end:90}];
+    const words=text.split(" ").map((text,i)=>({text,start:40+i*.22}));
+    const captions=[{words}];
+    fitPartViews(video,captions,requests,plan);
+    assert.deepEqual(fitPartViews(video,captions,requests,plan),[]);
+    assert.deepEqual([v.start,v.end,v.frames,v.url],[40,45,150,"image"]);
+    return {v,words,requests};
+  };
+  for(const [kind,text,detail] of samples){
+    const {v,words,requests}=fit(text);
+    assert.equal(v.moment?.template,kind);
+    assert.equal(v.moment.data.detailAt,words.find(w=>w.text===detail).start-40);
+    assert.equal(requests.length,1);
+    assert.equal(fit(text,{},{never:[kind]}).v.moment,undefined);
+    for(const extra of [{held:false},{owner:true},{locked:true},{visualPlan:true},{still:false},{frame:"print"}])
+      assert.equal(fit(text,extra).v.moment,undefined);
+    for(const prefix of ["If ","It was disputed whether ","It was not true that "])
+      assert.equal(fit(prefix+text).v.moment,undefined);
+  }
+  const gauge={id:"a",template:"gauges",data:{items:[{text:"1x"},{text:"2x"}]}};
+  assert.equal(fit(samples.at(-1)[1],{visualPlan:true},{},[gauge]).v.moment.template,"connectionDemand");
+  for(const line of ["The washer failed.","The load doubled.","The steel rods passed near a beam.","The deck. Steel stringers."])
+    assert.equal(fit(line).v.moment,undefined);
+});
+
+test("a beat split on doubled keeps the comparison on the second hold only",()=>{
+  const run=(patch={},prefix="The load on the fourth-floor beam-to-rod connections roughly",requests=true)=>{
+    const v={id:"v",type:"clip",start:60,end:63.7,held:true,still:true,url:"same",visualPlan:true,scene:"A"};
+    const next={...v,id:"v.2",contiguous:true,start:v.end,end:66.7,...patch};
+    const req=requests?[{id:"v",template:"gauges",data:{items:[{text:"1x"},{text:"2x"}]}}]:[];
+    const words=[...say(prefix,60),{text:"doubled.",start:63.7}];
+    fitPartViews([{start:0,end:60},v,next,{start:66.7,end:130}],[{words}],req);
+    assert.equal(v.moment,undefined);
+    return next.moment;
+  };
+  assert.equal(run().template,"connectionDemand");
+  assert.equal(run().data.detailAt,0);
+  for(const patch of [{url:"other"},{scene:"B"},{contiguous:false},{owner:true},{locked:true},{held:false}])
+    assert.equal(run(patch),undefined);
+  assert.equal(run({},"If the load on the beam-to-rod connections roughly"),undefined);
+  assert.equal(run({},undefined,false),undefined);
+});
+
+import {learnedMotion,trainMotion} from "./graphics/motion-learning.mjs";
+import {examples} from "./graphics/motion-examples.mjs";
+
+test("motion training is deterministic and supports a new annotated predicate without a renderer edit",()=>{
+  const first=trainMotion(examples),second=trainMotion(examples);
+  const extended=trainMotion({...examples,up:[...examples.up,"[skyrocketed]"]});
+  assert.equal(first(["skyrocketed"]),null);
+  assert.equal(extended(["skyrocketed"]).direction,"up");
+  for (const [label,rows] of Object.entries(examples)) for(const sentence of rows){
+    const words=sentence.replace(/[\[\]]/g,"").split(" ");
+    const inferred=first(words);
+    assert.deepEqual(inferred,second(words));
+    assert.equal(inferred?.direction??"abstain",label,sentence);
+  }
+});
+
+test("new combinations across five variables preserve the narrated direction and exact cue time",()=>{
+  const subjects=[["level","river level"],["pressure","hydraulic pressure"],["load","load on the deck"],["heat","coolant temperature"],["flow","flow rate"]];
+  for(const [kind,name] of subjects) for(const [direction,phrases] of [
+    ["up",["slowly rose","had already risen","was steadily increasing","suddenly went up"]],
+    ["down",["quickly fell","had already fallen","was steadily decreasing","suddenly went down"]]
+  ]) for(const phrase of phrases){
+    const words=say("The "+name+" "+phrase+".",55);
+    const result=learnedMotion(words);
+    assert.deepEqual([result?.kind,result?.direction,result?.at],[kind,direction,words.at(-1).start],name+" "+phrase);
+  }
+  for(const text of ["A false report claimed the pressure rose.","Pressure never increased.","The river rose, then fell.",
+    "The lake level might rise.","If the pressure drops.","The load on the beam was thought to have doubled.",
+    "The pressure rose?","Political pressure grew.","The pressure was high.","The temperature stopped falling.",
+    "The bed of the river rose.","Flow rate remained unchanged.","Water level and temperature rose.",
+    "The crew expected the water level to rise.","The pressure went up and down.","The lake had not moved.",
+    "The flow rate dropped or rose.","The load on the deck nearly doubled.","The pressure varied.",
+    "The wind load increased.","The load on the cable grew.","The axial load doubled.","The deck load built down.","The water level was still low.","The current went down the channel."])
+    assert.equal(learnedMotion(say(text)),null,text);
+});
+
+test("learned cues pass through shot protections, pacing, repeat limits and actual drawing receipts",()=>{
+  const run=(patch={},plan={},before=[])=>{
+    const shot={id:"subject",type:"clip",url:"bank",start:60,end:66,frames:180,still:true,held:true,...patch};
+    const after={...shot,id:"repeat",start:90,end:96};
+    const video=[{start:0,end:60},shot,{start:66,end:90},after,{start:96,end:130}];
+    const words=[...before,...say("The coolant temperature steadily rose.",60),...say("The coolant temperature steadily rose.",90)];
+    const requests=[];
+    fitPartViews(video,[{words}],requests,plan);
+    assert.equal(after.moment,undefined);
+    return {shot,requests,video};
+  };
+  const {shot,requests,video}=run();
+  assert.equal(shot.moment.template,"trend");
+  assert.equal(requests[0].model,"motion-v1");
+  assert.equal(shot.moment.data.kind,"heat");
+  assert.ok(Math.abs(shot.moment.data.actionAt-1.6)<.001);
+  assert.equal(drawingFates(requests,video,[])[0].fate,"unverified");
+  assert.equal(drawingFates(requests,video,[drawingReceipt(shot)])[0].fate,"drawn");
+  for(const patch of [{held:false},{still:false},{owner:true},{locked:true},{visualPlan:true},{contiguous:true},{frame:"print"},{chip:"owned"}])
+    assert.equal(run(patch).shot.moment,undefined);
+  for(const plan of [{never:["trend"]},{never:["heat"]},{most:{trend:0}}])assert.equal(run({},plan).shot.moment,undefined);
+});
+
+test("the six source scripts exercise the trained planner independently of film IDs",()=>{
+  // Sentence-level probe on a held still, not a rendered-film score.
+  const actual=[];
+  for(const file of readdirSync(dir).filter(f=>f.endsWith("v5.txt")).sort()){
+    const script=readFileSync(new URL(file,dir),"utf8");
+    for(const sentence of script.split(/(?<=[.!?])\s+|\n/)){
+      const words=sentence.trim().split(/\s+/).map((text,i)=>({text,start:60+i*.23}));
+      const v={id:"anonymous",type:"clip",url:"a",still:true,held:true,start:60,end:67};
+      const requests=[];
+      fitPartViews([{start:0,end:60},v,{start:67,end:150}],[{words}],requests);
+      if(v.moment?.template==="trend")actual.push([file.slice(0,2),v.moment.data.kind,v.moment.data.direction]);
+    }
+  }
+  for(const item of [["22","level","down"],["23","level","up"],["24","level","up"],["25","level","down"],["26","pressure","up"]])
+    assert.ok(actual.some(hit=>hit.join()===item.join()),item.join());
+});
+
+test("a denial or qualification outside the cut cannot create a confident cue",()=>{
+  for(const extra of [{start:55,text:"Unless"},{start:65.1,text:"instead"},{start:65.1,text:"and"}]){
+    const v={id:"x",type:"clip",held:true,still:true,url:"x",start:60,end:65};
+    const words=[...say("The reactor temperature dropped",60),extra].sort((a,b)=>a.start-b.start);
+    fitPartViews([{start:0,end:60},v,{start:65,end:120}],[{words}],[]);
+    assert.equal(v.moment,undefined);
+  }
+});
+
+import { beatSplit } from "../engine/src/split-shots.mjs";
+import { continueBeatMoments } from "./visual-plan.mjs";
+
+test("a long still keeps one overlay clock through cuts, JSON and independent chunks",()=>{
+  const moment={id:"ON-x",at:60.5,seconds:12,template:"onPicture",kind:"labels"};
+  const v={id:"x",type:"clip",still:true,url:"image",start:60,end:75,frames:450,moment};
+  const cuts=beatSplit([v],{fps:30}).video;
+  assert.ok(cuts.length>=3);
+  const parts=JSON.parse(JSON.stringify(continueBeatMoments(cuts,30)));
+  let frames=0;
+  for (const part of parts){
+    if(frames>=375) assert.equal(part.moment,undefined);
+    else assert.equal(part.moment.sourceFrame??0,Math.max(0,frames-15));
+    frames+=part.frames;
+  }
+  assert.equal(frames,450);
+  assert.equal(moment.sourceFrame,undefined);
+  assert.deepEqual(continueBeatMoments(structuredClone(parts),30),parts);
+});
+
+test("completed overlays stay off and distinct moments sharing a name do not inherit offsets",()=>{
+  const moment={at:10,seconds:2,template:"onPicture"};
+  const a={start:10,end:14,frames:120,moment};
+  const b={start:14,end:18,frames:120,moment,contiguous:true};
+  const c={start:18,end:22,frames:120,moment:{...moment,at:18},contiguous:true};
+  continueBeatMoments([a,b,c],30);
+  assert.equal(b.moment,undefined);
+  assert.equal(c.moment.sourceFrame,undefined);
+});
+
+test("late machine views require the entire spoken operation, a measured cue and available time",()=>{
+  const run=(line,extra={},plan={})=>{
+    const v={id:"m",start:60,end:66,url:"photo",type:"clip",still:true,...extra};
+    const requests=[];
+    fitPartViews([{start:0,end:60},v,{start:66,end:140}], [{words:say(line,60)}], requests,plan);
+    return v.graphic;
+  };
+  const line="The drill pipe had buckled and moved off center.";
+  const g=run(line);
+  assert.equal(g.data.simulation,"pipe-offset");
+  assert.ok(Math.abs(g.data.eventAt-2.4)<.001);
+  assert.equal(run(line,{still:false}),undefined);
+  assert.equal(run(line,{locked:true}),undefined);
+  assert.equal(run(line,{}, {never:["pipe-offset","drillPipe"]}),undefined);
+  assert.equal(run("The drill pipe never moved off center."),undefined);
+  assert.equal(run("A battery").template,"battery");
+  assert.equal(run("Its two control pods had both been wired wrongly."),undefined);
+});
+
+test("a device name split across beats belongs only to the continuous picture",()=>{
+  const run=(url,word)=>{
+    const before={id:"m",scene:"s",start:60,end:64,type:"clip",still:true,url:"rig"};
+    const v={id:"m.2",scene:"s",start:64,end:68,type:"clip",contiguous:true,still:true,url};
+    fitPartViews([{start:0,end:60},before,v,{start:68,end:140}], [{words:[{text:word,start:63.8},...say("gas separator.",64)]}], []);
+    return v.graphic?.template;
+  };
+  assert.equal(run("rig","mud"),"separator");
+  assert.equal(run("boat","mud"),undefined);
+  assert.equal(run("rig","mud."),undefined);
+});

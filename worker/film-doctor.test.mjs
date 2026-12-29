@@ -129,3 +129,9 @@ test("a failed re-make of a film already delivered (a draft or a released film) 
   assert.deepEqual(p.retry.map((r) => r.id), ["first"]);
   assert.ok(p.skipped.some((s) => s.id === "remade" && /delivered film stays/.test(s.why)));
 });
+
+test("a self-test film is never started again by the doctor (it has no recording)", () => {
+  const plan = planDoctor([{ id: "a", status: "failed", selftest: true, progress: [{ stage: "render", ok: false }] }], {}, Date.parse("2026-12-28T18:00:00Z"));
+  assert.equal(plan.retry.length, 0);
+  assert.equal(plan.skipped[0].id, "a");
+});

@@ -1,3 +1,4 @@
+import { resolveWalkwayCards } from "./walkway-cards.mjs";
 import { sectionFits, sectionAction } from "./sections.mjs";
 import {planExplanations,sectionKinds} from "./explanation-plan.mjs";
 import {directCamera} from "./direction.mjs";
@@ -109,7 +110,8 @@ function erosionLead(video,i,captions,decisions) {
 }
 
 export function planAnimations(t,level) {
-  const decisions=directScenes(t,level);
+  const decisions=resolveWalkwayCards(t,graphicFor,speech);
+  decisions.push(...directScenes(t,level));
   const video=t.video??[], captions=t.captions??[];
   const total=video.reduce((n,v)=>n+duration(v),0);
   let occupied=video.filter(graphic).reduce((n,v)=>n+duration(v),0);

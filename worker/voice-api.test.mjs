@@ -949,3 +949,33 @@ test("a dead GitHub token: the start says it plainly, a retry drops nothing, and
   const again = await call(env, "POST", `/api/voice/${ID}/retry`, { headers: OWNER, fetch: async (/** @type {any} */ u) => new Response(null, { status: String(u).endsWith("/dispatches") ? 204 : 200 }) });
   assert.equal(again.status, 202);
 });
+
+test("a self-test of voice-film.yml on main gets its own TEST record and a runner ticket; nobody else does", async () => {
+  const pair = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+  const pub = /** @type {any} */ (await crypto.subtle.exportKey("jwk", pair.publicKey));
+  const jwks = async () => new Response(JSON.stringify({ keys: [{ ...pub, kid: "k1" }] }));
+  const enc = (/** @type {any} */ o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const now = Date.parse("2026-12-28T18:00:00Z");
+  const t = Math.floor(now / 1000);
+  const claims = { iss: "https://token.actions.githubusercontent.com", aud: "zupona-selftest", repository: "o/r", ref: "refs/heads/main", workflow_ref: "o/r/.github/workflows/voice-film.yml@refs/heads/main", exp: t + 300, nbf: t - 10 };
+  const sign = async (/** @type {any} */ c) => {
+    const head = `${enc({ alg: "RS256", kid: "k1" })}.${enc(c)}`;
+    return `${head}.${Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(head))).toString("base64url")}`;
+  };
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const o = (/** @type {string} */ token) => ({ headers: { authorization: `Bearer ${token}` }, body: { topic: "Teton Dam", runUrl: "https://github.com/o/r/actions/runs/52313561972" }, fetch: jwks, now: () => now });
+  assert.equal((await call(env, "POST", "/api/voice/selftest", o(await sign({ ...claims, aud: "zupona-daily" })))).status, 401);
+  assert.equal((await call(env, "POST", "/api/voice/selftest", o(await sign({ ...claims, workflow_ref: "o/r/.github/workflows/voice-film.yml@refs/heads/dev", ref: "refs/heads/dev" })))).status, 401);
+  assert.equal((await call(env, "POST", "/api/voice/selftest", o("wrong"))).status, 401);
+  const made = await call(env, "POST", "/api/voice/selftest", o(await sign(claims)));
+  assert.equal(made.status, 201);
+  assert.equal(made.data.id, ID);
+  assert.equal(await checkTicket("owner-token", ID, made.data.ticket, ["runner"], now), true);
+  const list = await call(env, "GET", "/api/voice", { headers: OWNER, now: () => now });
+  const film = list.data.films.find((/** @type {any} */ f) => f.id === ID);
+  assert.equal(film.selftest, true);
+  assert.match(film.topic, /^TEST · Teton Dam/);
+  assert.equal(film.status, "running");
+  // No recording was uploaded: a retry is refused, so the film doctor's cron never loops on it.
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/retry`, { headers: OWNER, now: () => now })).status, 409);
+});

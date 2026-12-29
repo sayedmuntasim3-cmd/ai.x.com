@@ -46,6 +46,7 @@ working rules. If the two ever disagree, the stricter rule wins.
 
 ## Limits that stay
 
+- 28 Dec 2026 (owner): **one studio only**: https://ai-x-com.sayedmuntasim3.workers.dev/ . The old advanced studio page (/studio/) is closed and its tools (script check, topic radar, YouTube retention, daily report) live at `#/tools` (`src/tools.tsx`). The second Cloudflare account (254c..., ai-x-com.sayedmuntasim4.workers.dev, old landing page and branch previews) is not the platform: never connect work, links or tests to it.
 - No money: no paid API, no purchase, no paid plan.
 - Do not change the landing page look (colours, fonts, layout, the mode switch) without the owner's yes.
 - Do not publish to YouTube or open new accounts for the owner.

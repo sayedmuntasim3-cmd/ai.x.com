@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "convention-on-the-transboundary-effects-of-industrial-accidents",
+  "topic": "convention-on-the-transboundary-effects-of-industrial-accidents",
+  "title": "convention-on-the-transboundary-effects-of-industrial-accidents",
+  "builtAt": "2026-12-29T11:15:39.269Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "convention-on-the-transboundary-effects-of-industrial-accidents",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

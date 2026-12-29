@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "coastal-flood",
+  "topic": "coastal-flood",
+  "title": "coastal-flood",
+  "builtAt": "2026-12-29T11:15:38.848Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "coastal-flood",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

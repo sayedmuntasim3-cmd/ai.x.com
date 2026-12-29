@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "dam-failure",
+  "topic": "dam-failure",
+  "title": "dam-failure",
+  "builtAt": "2026-12-29T11:15:39.956Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "dam-failure",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

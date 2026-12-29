@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "chester-disaster",
+  "topic": "chester-disaster",
+  "title": "chester-disaster",
+  "builtAt": "2026-12-28T11:47:19.159Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "chester-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

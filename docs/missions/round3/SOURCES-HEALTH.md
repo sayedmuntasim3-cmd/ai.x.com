@@ -1,10 +1,10 @@
 # SOURCES-HEALTH (weekly HTTP endpoint probe)
 
-Checked 217 declared source URLs at 2026-12-21T13:40:39.019Z.
+Checked 217 declared source URLs at 2026-12-28T14:57:19.790Z.
 
 **Important:** this is an HTTP reachability probe only. It does not run a source-specific search query, validate API credentials, inspect returned media URLs, verify full-resolution downloads, or check item-level licences. An HTTP 2xx response is **not** proof that the archive is integrated or usable by Zupona.
 
-HTTP responses received: 205/217; HTTP 2xx: 106/217.
+HTTP responses received: 212/217; HTTP 2xx: 110/217.
 
 | id | name | declared URL response |
 |---|---|---|
@@ -28,7 +28,7 @@ HTTP responses received: 205/217; HTTP 2xx: 106/217.
 | noirlab | NOIRLab | HTTP 404 |
 | nypl | New York Public Library | network-error |
 | pixabay | Pixabay | HTTP 400 |
-| rijksmuseum | Rijksmuseum | network-error |
+| rijksmuseum | Rijksmuseum | HTTP 200 |
 | smithsonian | Smithsonian Open Access | HTTP 403 |
 | smk | SMK (Denmark) | HTTP 404 |
 | unsplash | Unsplash | HTTP 401 |
@@ -41,12 +41,12 @@ HTTP responses received: 205/217; HTTP 2xx: 106/217.
 | dvids | DVIDS | HTTP 403 |
 | usbr | Bureau of Reclamation (USBR) | HTTP 404 |
 | usace | US Army Corps of Engineers digital library | HTTP 403 |
-| fhwa | Federal Highway Administration | timeout |
+| fhwa | Federal Highway Administration | HTTP 500 |
 | usgs | USGS multimedia | HTTP 403 |
 | noaa-photo | NOAA Photo Library | HTTP 403 |
 | ntsb | NTSB dockets | HTTP 200 |
 | nist | NIST disaster reports | HTTP 200 |
-| fema | FEMA multimedia library | HTTP 403 |
+| fema | FEMA multimedia library | HTTP 200 |
 | csb | Chemical Safety Board | HTTP 200 |
 | nps | National Park Service | HTTP 200 |
 | habs-haer-hals | HABS/HAER/HALS (LOC) | HTTP 403 |
@@ -57,8 +57,8 @@ HTTP responses received: 205/217; HTTP 2xx: 106/217.
 | usda | USDA image gallery | HTTP 403 |
 | faa | FAA photo library | HTTP 200 |
 | usgs-water | USGS water resources | HTTP 403 |
-| usbr-dams | USBR dam photos | timeout |
-| fhwa-bridges | FHWA bridge photos | timeout |
+| usbr-dams | USBR dam photos | HTTP 200 |
+| fhwa-bridges | FHWA bridge photos | HTTP 500 |
 | dpla | Digital Public Library of America | HTTP 404 |
 | calisphere | Calisphere (UC) | HTTP 202 |
 | digital-commonwealth-ma | Digital Commonwealth | HTTP 200 |
@@ -89,7 +89,7 @@ HTTP responses received: 205/217; HTTP 2xx: 106/217.
 | geograph | Geograph | HTTP 403 |
 | uk-parliament | UK Parliament | HTTP 403 |
 | bl | British Library | HTTP 200 |
-| na-uk | National Archives (UK) | HTTP 200 |
+| na-uk | National Archives (UK) | HTTP 503 |
 | nla-pictures | National Library of Australia pictures | HTTP 200 |
 | nz-national-lib | National Library of NZ | HTTP 200 |
 | deutsche-fotothek | Deutsche Fotothek | HTTP 200 |
@@ -110,7 +110,7 @@ HTTP responses received: 205/217; HTTP 2xx: 106/217.
 | videvo | Videvo | HTTP 403 |
 | usgs-video | USGS video | HTTP 403 |
 | noaa-video | NOAA video | HTTP 403 |
-| fema-video | FEMA video | HTTP 403 |
+| fema-video | FEMA video | HTTP 200 |
 | mit | MIT digital collections | HTTP 200 |
 | caltech | Caltech digital library | network-error |
 | berkeley-eer | Berkeley Earthquake Engineering | HTTP 200 |
@@ -141,20 +141,20 @@ HTTP responses received: 205/217; HTTP 2xx: 106/217.
 | nasa-great | NASA Great Images | HTTP 200 |
 | usgs-photos | USGS Photo Library | HTTP 403 |
 | noaa-fisheries | NOAA Fisheries | HTTP 200 |
-| usfs | US Forest Service | HTTP 200 |
+| usfs | US Forest Service | HTTP 403 |
 | blm | Bureau of Land Management | HTTP 200 |
 | nps-photos | NPS Photos | HTTP 404 |
 | usace-photos2 | USACE photos | HTTP 403 |
-| fhwa-photos | FHWA photos | timeout |
+| fhwa-photos | FHWA photos | HTTP 500 |
 | dot-photos | DOT photos | HTTP 200 |
-| fema-photos | FEMA photos | HTTP 403 |
+| fema-photos | FEMA photos | HTTP 200 |
 | usgs-volcano | USGS Volcano Hazards | HTTP 403 |
 | noaa-storm | NOAA Storm Events | HTTP 200 |
 | usgs-landslide | USGS Landslide Hazards | HTTP 403 |
 | nist-ncstar | NIST NCSTAR reports | HTTP 200 |
 | ntsb-reports | NTSB reports | HTTP 200 |
 | csb-reports | CSB reports | HTTP 200 |
-| fema-reports | FEMA reports | HTTP 403 |
+| fema-reports | FEMA reports | HTTP 200 |
 | noaa-reports | NOAA reports | HTTP 403 |
 | usgs-reports | USGS reports | HTTP 403 |
 | nasa-reports | NASA reports | HTTP 200 |
@@ -185,7 +185,7 @@ HTTP responses received: 205/217; HTTP 2xx: 106/217.
 | met2 | Met | HTTP 429 |
 | artic2 | Art Institute Chicago | HTTP 403 |
 | cleveland2 | Cleveland Museum | HTTP 200 |
-| getty | Getty Museum | HTTP 200 |
+| getty | Getty Museum | HTTP 403 |
 | lacma | LACMA | HTTP 200 |
 | sfmoma | SFMOMA | HTTP 200 |
 | moma | MoMA | HTTP 403 |
@@ -211,17 +211,17 @@ HTTP responses received: 205/217; HTTP 2xx: 106/217.
 | nara-main | NARA main | HTTP 200 |
 | usgs-main | USGS main | HTTP 403 |
 | noaa-main | NOAA main | HTTP 403 |
-| fema-main | FEMA main | HTTP 403 |
+| fema-main | FEMA main | HTTP 200 |
 | nist-main | NIST main | HTTP 200 |
 | ntsb-main | NTSB main | HTTP 200 |
-| usbr-main | USBR main | timeout |
+| usbr-main | USBR main | HTTP 200 |
 | usace-main | USACE main | HTTP 403 |
-| fhwa-main | FHWA main | timeout |
+| fhwa-main | FHWA main | HTTP 500 |
 | dvids-main | DVIDS main | HTTP 200 |
 | pixabay-main | Pixabay main | HTTP 403 |
 | pexels-main | Pexels main | HTTP 403 |
 | unsplash-main | Unsplash main | HTTP 401 |
 | flickr-main | Flickr main | HTTP 200 |
 | openverse-main | Openverse main | HTTP 403 |
-| trove-main | Trove main | HTTP 200 |
+| trove-main | Trove main | HTTP 418 |
 | digitalnz-main | DigitalNZ main | HTTP 403 |

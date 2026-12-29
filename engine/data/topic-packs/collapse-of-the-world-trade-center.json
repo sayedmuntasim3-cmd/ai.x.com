@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "collapse-of-the-world-trade-center",
+  "topic": "collapse-of-the-world-trade-center",
+  "title": "collapse-of-the-world-trade-center",
+  "builtAt": "2026-12-29T11:15:39.129Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "collapse-of-the-world-trade-center",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -8,7 +8,8 @@ import { stage } from "./graphics/voice-scenes.mjs";
 import { graphicFor } from "./graphics/from-shot.mjs";
 import { loadPlaywright,renderGraphicFile } from "./graphics/render-graphic.mjs";
 import { randomInt } from "node:crypto";
-import { drawingReview,fitSpokenDrawings,fitPartViews } from "./visual-plan.mjs";
+import { beatSplit } from "../engine/src/split-shots.mjs";
+import { continueBeatMoments,drawingReview,fitSpokenDrawings,fitPartViews } from "./visual-plan.mjs";
 import { saidMoments } from "./said-drawings.mjs";
 import assert from "node:assert/strict";
 
@@ -28,7 +29,10 @@ if (process.argv.includes("--review")) {
 // Legacy timelines predate receipts. Infer only uniquely anchored, surviving
 // placements. A projection measures opportunity, never delivered frames.
 if (process.argv.includes("--delivery")) {
-  const video=timeline.video, captions=timeline.captions ?? [], plan=timeline.visualPlan;
+  const captions=timeline.captions ?? [], plan=timeline.visualPlan;
+  const beats=beatSplit(timeline.video,{fps:timeline.fps,captions});
+  const video=timeline.video=continueBeatMoments(beats.video,timeline.fps);
+  const continued=video.filter(v=>v.moment?.sourceFrame).map(v=>[v.id,v.moment.sourceFrame]);
   const cues=saidMoments(captions), requests=[];
   for (const v of video.filter(x=>x.visualPlan && x.said)) {
     const written=(plan?.moments ?? []).filter(m=>m.quote===v.said);
@@ -42,7 +46,7 @@ if (process.argv.includes("--delivery")) {
   const parts=fitPartViews(video,captions,requests,plan);
   const cuts=video.filter(v=>numbers.includes(v.id)||parts.includes(v.id)).map(v=>[v.id,v.graphic.template,v.start,v.end]);
   const measure=t=>judgeFrames({timeline:t}).dimensions.find(x=>x.id==="mechanism");
-  console.log(JSON.stringify({mode:"plan only, no render receipts",shots:video.length,baseline:measure(original),
+  console.log(JSON.stringify({mode:"plan only, no render receipts",shots:video.length,continued,baseline:measure(original),
     projected:measure(timeline),numbers:numbers.length,parts:parts.length,cuts},null,2));
   process.exit(0);
 }
