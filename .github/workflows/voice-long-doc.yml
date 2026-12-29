@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        job: ["16-i35w-bridge-v2:i35w-bridge-2007"]   # retry 3: spoken form of the road name
+        job: ["16-i35w-bridge-v2:i35w-bridge-2007"]   # retry 4: also the sum the recogniser blocked
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +30,7 @@ jobs:
           bash render/documentary-voice-setup.sh
           set -a; . "$GITHUB_ENV"; set +a
           src="${JOB%%:*}"; name="${JOB##*:}"
-          sed "s/I-35W/I thirty-five W/g" "docs/voices/v2/$src.txt" > said.txt   # the recogniser blocked takes holding the written name
+          sed -e "s/I-35W/I thirty-five W/g" -e "s/two hundred and thirty-four million dollars/two hundred thirty-four million dollars/" "docs/voices/v2/$src.txt" > said.txt   # the recogniser blocked takes holding the written name
           node render/documentary-voice.mjs said.txt narration.mp3 zupona-documentary 2>&1 | tail -40 | tee voice.log || { echo "::error::$(grep -m1 BLOCK voice.log)"; exit 1; }
           mkdir -p out
           ffmpeg -v error -y -i narration.mp3 -af loudnorm=I=-16:TP=-1.5:LRA=11 -ac 1 -ar 44100 -c:a libmp3lame -b:a 128k "out/zupona-male-newdoc-$name-full.mp3"
