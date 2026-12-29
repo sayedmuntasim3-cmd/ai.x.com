@@ -45,3 +45,26 @@ test("the archive film's matte is cut before the logo's corner: its box fits onl
   const src = (await import("node:fs")).readFileSync(new URL("./render-film.mjs", import.meta.url), "utf8");
   assert.ok(src.indexOf("await archiveFilmFix(") < src.indexOf("chain.push(cropAway("), "the renderer keeps that order");
 });
+
+test("a still window is read again across the whole clip, so a mark on a locked-off clip is caught", async () => {
+  const { wideTimes } = await import("./clip-logo.mjs");
+  assert.deepEqual(wideTimes(20), [2, 10, 18]);
+  assert.deepEqual(wideTimes(0), []);
+  // The window: the same frame three times (no motion), mark on. Across the clip: the scene changes, the mark stays.
+  const seen = /** @type {number[]} */ ([]);
+  const grab = async (/** @type {number} */ t) => { seen.push(t); return t < 1.9 ? frame(1, true) : frame(Math.round(t), true); };
+  const r = await clipLogo({ file: "x", at: 0.2, need: 1.5, duration: 20, grab });
+  assert.equal(r.found, true);
+  assert.equal(r.corner, "top-right");
+  assert.equal(seen.length, 6, "three moments of the window, then three across the clip");
+  const clean = await clipLogo({ file: "x", at: 0.2, need: 1.5, duration: 20, grab: async (t) => (t < 1.9 ? frame(1, false) : frame(Math.round(t), false)) });
+  assert.equal(clean.found, false);
+  const moving = await clipLogo({ file: "x", at: 0, need: 3, duration: 20, grab: async () => { seen.push(-1); return frame(seen.length, false); } });
+  assert.equal(moving.found, false);
+});
+
+test("the guard reads a clip cut out of its bars as the film frames it", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("./render-film.mjs", import.meta.url), "utf8");
+  assert.match(src, /clipLogo\(\{[^}]*before: bars\.filter/);
+  assert.doesNotMatch(src, /bars\.filter \|\| unmarkedStock\(v\.url\) \? null : await clipLogo/);
+});

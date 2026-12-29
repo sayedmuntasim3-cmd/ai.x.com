@@ -42,23 +42,45 @@ function bytes(bin, args) {
   });
 }
 
+/** Three moments spread over the whole clip (10 %, 50 % and 90 % in), for a window too still to tell a mark from the scene. Pure. */
+export function wideTimes(duration) {
+  const d = Number(duration);
+  return d > 1 ? [d * 0.1, d * 0.5, d * 0.9] : [];
+}
+
+/** @param {string} bin @param {string} file @returns {Promise<number>} */
+async function seconds(bin, file) {
+  const out = await bytes(bin, ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file]);
+  return Number(String(out).trim()) || 0;
+}
+
 /**
  * Whether the clip's window carries a corner logo the critic would call one.
- * @param {{ file: string, at: number, need: number, ffmpeg?: string, skip?: Set<string>, grab?: (t: number) => Promise<{ gray: Uint8Array, w: number, h: number }> }} o
- *   skip: the corners the film covers with its own text on this shot (ownOverlayCorners); grab: a frame reader (tests)
+ * @param {{ file: string, at: number, need: number, ffmpeg?: string, ffprobe?: string, before?: string, duration?: number, skip?: Set<string>, grab?: (t: number) => Promise<{ gray: Uint8Array, w: number, h: number }> }} o
+ *   skip: the corners the film covers with its own text on this shot (ownOverlayCorners); grab: a frame reader (tests);
+ *   before: the filter the film puts on the clip first (the crop out of burned-in bars), so the corners read are the film's
  * @returns {Promise<{ found: boolean, corner: string, share: number, motion: number }>}
  */
 export async function clipLogo(o) {
   // The frame is cover-cropped to 16:9 as the film frames it: a 4:3 news clip read squeezed put its station mark where
   // the critic, reading the finished master, never looks, so 5 bottom-left marks passed the guard (Deepwater 794, 27 Dec).
   const w = 128, h = 72;
+  const vf = `${o.before ? `${o.before},` : ""}scale=${w}:${h}:force_original_aspect_ratio=increase:flags=area,crop=${w}:${h},format=gray`;
   const grab = o.grab ?? (async (/** @type {number} */ t) => {
-    const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-ss", t.toFixed(2), "-i", o.file, "-frames:v", "1", "-vf", `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=area,crop=${w}:${h},format=gray`, "-f", "rawvideo", "-"]);
+    const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-ss", t.toFixed(2), "-i", o.file, "-frames:v", "1", "-vf", vf, "-f", "rawvideo", "-"]);
     if (buf.length < w * h) throw new Error("no frame");
     return { gray: new Uint8Array(buf.buffer, buf.byteOffset, w * h), w, h };
   });
-  const frames = await Promise.all(lookTimes(o.at, o.need).map((t) => grab(t)));
-  return cornerLogo(frames, { skip: o.skip });
+  const near = cornerLogo(await Promise.all(lookTimes(o.at, o.need).map((t) => grab(t))), { skip: o.skip });
+  if (near.found || near.motion >= 6) return near;
+  // A window that hardly moves can't show a mark apart from the scene (cornerLogo needs the picture to move around it), but
+  // the film then puts its own camera move on such a clip and the critic sees the mark: all 5 logos of film 797 (28 Dec) were
+  // bank clips the guard passed this way. A station's mark stays through the whole clip, so three moments across it decide.
+  const duration = o.duration ?? (o.grab ? 0 : await seconds(o.ffprobe ?? String(o.ffmpeg ?? "ffmpeg").replace(/ffmpeg$/, "ffprobe"), o.file).catch(() => 0));
+  const times = wideTimes(duration);
+  if (!times.length) return near;
+  const wide = cornerLogo(await Promise.all(times.map((t) => grab(t))), { skip: o.skip });
+  return wide.found ? wide : near;
 }
 
 /**
