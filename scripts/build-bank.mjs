@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, rightsOpen, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
-import { largestOfEach, mountBox, pixels } from "./same-picture.mjs";
+import { largestOfEach, mountBox, pixels, samePairs } from "./same-picture.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
 import {
@@ -50,7 +50,7 @@ const run = promisify(execFile);
 /** @param {string[]} argv */
 function args(argv) {
   /** @type {Record<string, any>} */
-  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60, reports: true };
+  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60, reports: true, grow: true, most: 0 };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--topic") o.topic = argv[++i] ?? "";
@@ -71,6 +71,8 @@ function args(argv) {
     else if (a === "--only") o.only = argv[++i] ?? "";
     else if (a === "--library-folder") (o.libraryFolders ??= []).push(argv[++i] ?? "");
     else if (a === "--no-report") o.reports = false;
+    else if (a === "--fresh") o.grow = false;
+    else if (a === "--most") o.most = Number(argv[++i]);
     else if (a === "--help" || a === "-h") o.help = true;
   }
   // Downloads stop this many minutes after the start, so the upload still fits in the job's 90 minutes.
@@ -96,6 +98,8 @@ const HELP = `build-bank: harvest a topic's picture bank.
   --minutes <n>        stop downloading this many minutes after the start; what finished is uploaded (default 60)
   --no-download        manifest only, no files
   --no-upload          local only
+  --fresh              build from nothing: the stored bank is replaced, not grown
+  --most <n>           most assets a grown bank holds (default 1000 for a film topic, the --limit for the rest)
 `;
 
 const sleep = (/** @type {number} */ ms) => net.sleep(ms);
@@ -177,7 +181,10 @@ async function harvestCommons(topic, o, stats, articleImages = []) {
     // A small free picture whose OWN record names the event (a Commons diagram of the collapse, 333-480 px) is kept as a document figure: the
     // film shows it framed on a page behind it, never filling the screen (render/picture-taste.mjs). Never a small photograph of something else.
     const smallDocument = !isVideo && !archiveSmall && width >= 320 && width < MIN_PHOTO_WIDTH && strongNames.some((n) => ownText.includes(n));
-    if (isVideo ? height < MIN_VIDEO_HEIGHT : width < MIN_PHOTO_WIDTH && !archiveSmall && !smallDocument) { stats.refusedSmall += 1; sample("small", page, `${width}x${height}`); return; }
+    // A video whose own record names the event is the event moving: kept from 480 lines, like a hand-picked moment (Deepwater's
+    // Commons videos of the rig and the spill were refused at 480 and 640x360 on 28 Dec while 113 of a film's 152 clips were stock).
+    const eventVideo = isVideo && height >= MIN_EVENT_VIDEO_HEIGHT && height < MIN_VIDEO_HEIGHT && strongNames.some((n) => ownText.includes(n));
+    if (isVideo ? height < MIN_VIDEO_HEIGHT && !eventVideo : width < MIN_PHOTO_WIDTH && !archiveSmall && !smallDocument) { stats.refusedSmall += 1; sample("small", page, `${width}x${height}`); return; }
     // The photo is taken at 1920 px wide (a 4K original is not needed for a 1080p film and costs
     // requests and disk); a smaller original stays its own size. The width kept is the width served.
     const thumb = isImage ? (width > MAX_PICTURE_WIDTH && info.thumburl ? String(info.thumburl).split("?")[0] : commonsThumbUrl(String(info.url))) : null;
@@ -192,6 +199,7 @@ async function harvestCommons(topic, o, stats, articleImages = []) {
       id: sha ? sha.slice(0, 16) : `commons-${found.length}`,
       topic: topic.id,
       kind: isVideo ? "footage" : "photo",
+      ...(eventVideo ? { eventVideo: true } : {}),
       title,
       caption: stripTags(meta.ImageDescription?.value).slice(0, 400),
       // The file's own Commons categories ("A|B|C"): what tells the event's own photo from a namesake (mustSay).
@@ -1354,7 +1362,7 @@ export async function fetchExcerpt(asset, dir, stats) {
         await writeFile(raw, Buffer.from(await res.arrayBuffer()));
       }
       const size = await clipSize(raw);
-      if (!size.height || size.height < (hand ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { if (!hand) await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
+      if (!size.height || size.height < (hand || asset.eventVideo ? MIN_EVENT_VIDEO_HEIGHT : MIN_VIDEO_HEIGHT)) { if (!hand) await rm(raw, { force: true }); stats.refusedSmall += 1; continue; }
       // An archive film opens on its agency's bumper (NASA Earth Science, a CSB title card): the cut starts
       // past it, in the footage itself, unless the caller asked for a time.
       const skip = size.duration > 60 ? Math.min(45, Math.round(size.duration * 0.2)) : 10;
@@ -1744,6 +1752,18 @@ async function buildOne(o, seed) {
   const over = capCrowds(ordered, topic.crowds, pickIds);
   if (over) console.log(`  pictures of one kind past its share: ${over} left out`);
 
+  // Grow, never start again (29 Dec): the bank kept from earlier builds stays, and this build downloads only what it does not hold.
+  // Deepwater, run 52258107907: 2113 candidates, the deadline stopped the downloads after 418 (366 kept), and the next build
+  // would have tried the same first 418 again. A 27-minute film has 372 shots and 290 bank pictures to give them.
+  const grown = o.grow && o.download ? await storedBank(o, topic) : null;
+  let limit = o.limit;
+  if (grown) {
+    const before = ordered.length;
+    ordered.splice(0, ordered.length, ...notStored(ordered, grown.assets));
+    limit = Math.max(0, Math.min(o.limit, growMost(o, topic) - grown.assets.length));
+    console.log(`  grow: the stored bank holds ${grown.assets.length}; ${before - ordered.length} candidates are already in it, ${ordered.length} are new, up to ${limit} more are kept`);
+  }
+
   // Downloads run several at once and stop at the deadline: one at a time, 1,500 candidates ran past the
   // job's 90 minutes and the whole bank was lost (runs 47261862283, 4 Dec). What finished is kept and uploaded.
   /** @type {any[]} */
@@ -1754,7 +1774,7 @@ async function buildOne(o, seed) {
   let tried = 0;
   let stoppedAtDeadline = false;
   const worker = async () => {
-    while (next < ordered.length && kept.length + inFlight < o.limit) {
+    while (next < ordered.length && kept.length + inFlight < limit) {
       if (Date.now() > deadline) { stoppedAtDeadline = true; return; }
       const asset = ordered[next++];
       inFlight += 1;
@@ -1764,7 +1784,7 @@ async function buildOne(o, seed) {
       inFlight -= 1;
       tried += 1;
       if (tried % 50 === 0) console.log(`  downloaded ${tried} of ${ordered.length} candidates, kept ${kept.length}`);
-      if (!row || kept.length >= o.limit) continue;
+      if (!row || kept.length >= limit) continue;
       if (!o.download) { row.file = null; }
       kept.push({
         ...row,
@@ -1805,6 +1825,17 @@ async function buildOne(o, seed) {
     kept.splice(0, kept.length, ...distinct);
   }
 
+  // What this build adds to the stored bank: never a photograph the bank already holds from another archive's scan.
+  const added = [...kept];
+  if (grown) {
+    const again = o.download && (await hasFfmpeg()) ? await sameAsStored(kept, grown.assets, dir, o, topic.id) : new Set();
+    if (again.size) console.log(`  grow: ${again.size} new pictures are scans of pictures the bank holds, left out`);
+    stats.refusedDuplicate += again.size;
+    added.splice(0, added.length, ...kept.filter((a) => !again.has(a)));
+    kept.splice(0, kept.length, ...grown.assets, ...added);
+    console.log(`  grow: ${added.length} added to the ${grown.assets.length} stored`);
+  }
+
   const manifest = {
     version: 1,
     topic: topic.id,
@@ -1818,13 +1849,93 @@ async function buildOne(o, seed) {
       assets: kept.length,
       photos: kept.filter((a) => a.kind !== "footage").length,
       footage: kept.filter((a) => a.kind === "footage").length,
+      added: added.length,
       refused: { licence: stats.refusedLicence, small: stats.refusedSmall, duplicate: stats.refusedDuplicate, logo: stats.refusedLogo, kind: stats.refusedKind, size: stats.refusedSize, notPicture: stats.refusedNotPicture, unrelated: stats.refusedUnrelated },
     },
     errors: stats.errors.slice(0, 20),
     assets: kept,
   };
   await writeFile(join(work, "manifest.json"), JSON.stringify(manifest, null, 1));
-  return { manifest, stats, cut: stoppedAtDeadline || searchCut, topic };
+  return { manifest, stats, cut: stoppedAtDeadline || searchCut, topic, added: grown ? added : null };
+}
+
+/** The topics films are made of (v5 scripts and the owner's own films): their banks grow to this many assets. */
+export const GROW_TOPICS = new Set(["deepwater-horizon", "teton-dam", "johnstown-flood", "st-francis-dam", "old-river-control", "oroville-dam"]);
+/** 1000 assets is about 0.9 GB a bank (Deepwater: 365 assets, 317 MB on 28 Dec); the other topics keep the --limit. */
+export const GROW_MOST = 1000;
+/** The most a grown bank may hold. @param {any} o @param {any} topic */
+export function growMost(o, topic) {
+  if (Number(o.most) > 0) return Number(o.most);
+  return GROW_TOPICS.has(topic?.id) ? Math.max(GROW_MOST, o.limit) : o.limit;
+}
+
+/** The stored bank of this topic, its assets a film may still use; null when there is none or it cannot be read. @param {any} o @param {any} topic */
+async function storedBank(o, topic) {
+  const there = await fetch(bankManifestUrl(topic.id, o.base), { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!Array.isArray(there?.assets) || !there.assets.length) return null;
+  return { assets: storedStillUsable(there.assets, topic) };
+}
+
+/**
+ * The stored assets a grown bank keeps: each once, with a file, and of this event under today's walls (the owner's library and the
+ * pictures of the same kind of structure as they were). @param {any[]} assets @param {any} topic
+ */
+export function storedStillUsable(assets, topic) {
+  const seen = new Set();
+  return (assets ?? []).filter((a) => {
+    if (!a || !a.file || !a.id || seen.has(a.id)) return false;
+    seen.add(a.id);
+    return a.library === "owner" || a.kindOnly || (assetOnTopic(a, topic) && !placeElsewhere(a, topic));
+  });
+}
+
+/** Candidates the stored bank does not hold already: by id, by the file's hash, by its page. @param {any[]} candidates @param {any[]} stored */
+export function notStored(candidates, stored) {
+  const ids = new Set(), hashes = new Set(), pages = new Set();
+  for (const a of stored ?? []) {
+    if (a?.id) ids.add(String(a.id));
+    if (a?.sha1) hashes.add(String(a.sha1));
+    const page = String(a?.sourceUrl ?? a?.page ?? "").trim();
+    if (page && a?.kind !== "footage") pages.add(page);
+  }
+  return (candidates ?? []).filter((a) => {
+    if (!a) return false;
+    if (ids.has(String(a.id)) || (a.sha1 && hashes.has(String(a.sha1)))) return false;
+    // Several clips may share one page (moments of a long film); a photograph's page is the photograph.
+    const page = String(a.sourceUrl ?? a.page ?? "").trim();
+    return !(page && a.kind !== "footage" && pages.has(page));
+  });
+}
+
+/**
+ * The new photographs that are another scan of a photograph the stored bank holds (scripts/same-picture.mjs), read from the
+ * stored thumbs. A thumb that cannot be read leaves its picture out of the comparison. @param {any[]} fresh @param {any[]} stored
+ * @param {string} dir @param {any} o @param {string} topicId @returns {Promise<Set<any>>}
+ */
+async function sameAsStored(fresh, stored, dir, o, topicId) {
+  const photo = (/** @type {any} */ a) => a && a.kind !== "footage" && a.library !== "owner" && a.width && a.height;
+  const mine = fresh.filter((a) => photo(a) && a.file);
+  const theirs = stored.filter((a) => photo(a) && (a.thumb || a.file));
+  if (!mine.length || !theirs.length) return new Set();
+  /** @type {any[]} */
+  const pictures = [];
+  let i = 0;
+  const reads = theirs.map(() => /** @type {any} */ (null));
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let k = i++; k < theirs.length; k = i++) {
+      const a = theirs[k];
+      const bytes = await fetch(bankFileUrl(topicId, a.thumb || a.file, o.base), { signal: AbortSignal.timeout(30_000) }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+      reads[k] = bytes ? await pixels(Buffer.from(bytes), a.width, a.height, 240) : null;
+    }
+  }));
+  pictures.push(...reads);
+  for (const a of mine) pictures.push(await pixels(join(dir, a.file), a.width, a.height, 240));
+  const out = new Set();
+  for (const [x, y] of samePairs(pictures)) {
+    const [s, f] = x < theirs.length ? [x, y] : [y, x];
+    if (s < theirs.length && f >= theirs.length) out.add(mine[f - theirs.length]);
+  }
+  return out;
 }
 
 /**
@@ -1937,7 +2048,8 @@ async function upload(o, built, indexed = built) {
     }
     let files = 0;
     // Six at once: one at a time, 406 files took 10 of the job's 90 minutes. The manifest goes last, when every file it names is there.
-    const names = [...new Set(manifest.assets.filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))];
+    // A grown bank sends only its new files: the stored ones are already there.
+    const names = [...new Set((b.added ?? manifest.assets).filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))];
     await Promise.all(Array.from({ length: 6 }, async () => {
       for (let name = names.shift(); name; name = names.shift()) { await putFile(bankFileUrl(topic, name, o.base), token, await readFile(join(o.out, topic, "files", name))); files += 1; }
     }));
@@ -2026,7 +2138,7 @@ async function main() {
       console.error(`  ${topic.id} failed: ${error instanceof Error ? error.message : error}`); process.exitCode = 1; continue;
     }
     const { manifest, stats, cut } = result;
-    const item = { manifest, cut, topic: result.topic };
+    const item = { manifest, cut, topic: result.topic, added: result.added };
     built.push(item);
     console.log(`  kept ${manifest.counts.assets} (${manifest.counts.photos} photos, ${manifest.counts.footage} footage) from ${manifest.sources.join(", ") || "no source answered"}`);
     console.log(`  resized ${stats.resized} oversized pictures to <= ${MAX_PICTURE_WIDTH} px`);
