@@ -1,5 +1,7 @@
 # Read this first: rules for everyone who works on this platform
 
+**Entry point (29 Dec 2026): read `docs/ULTIMATE-MASTER.md` first.** It holds the full audit, the 13-dimension bars from research, the any-story plan and the tickable work list in 4 lanes. Take the top unticked item in your lane, finish it, tick it with evidence. / **প্রবেশপথ: আগে `docs/ULTIMATE-MASTER.md` পড়ো।**
+
 Every person, AI agent or session (Claude, ChatGPT, Codex, Gemini, a contractor, an auditor) reads this
 file **before** touching the code. `CLAUDE.md` holds the owner's dated decisions; this file holds the
 working rules. If the two ever disagree, the stricter rule wins.
