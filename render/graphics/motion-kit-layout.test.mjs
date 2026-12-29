@@ -9,6 +9,7 @@ const TEXT_SELECTOR = ".kick, .foot > div, .cap, .dg text, .lb, .nv, .num, .ln s
 const BARS = { title: "The Decision", source: "US Coast Guard and BOEMRE joint investigation", items: [{ label: "On board", value: 126, text: "126" }, { label: "Evacuated", value: 115, text: "115" }, { label: "Killed", value: 11, text: "11" }] };
 import { SECTION_NAMES } from "./engineer-kit.mjs";
 const CASES = [
+  ...["pressure","load","heat","flow","level"].map(kind=>({name:"trend/"+kind,template:"trend",data:{kind,direction:"down",cue:.1,actionAt:1.25},seconds:4})),
   ...SECTION_NAMES.map(template => ({name:template,template,data:{cue:1},seconds:4})),
   ...Object.keys(MECH_PRESETS).map((name) => ({ name: `mechanism/${name}`, template: "mechanism", data: presetSpec(/** @type {any} */ (name), { source: "Deepwater Horizon investigation, 2011" }), seconds: 8 })),
   { name: "geomap", template: "geomap", data: { lat: 28.74, lon: -88.37, label: "Macondo well", context: "Gulf of Mexico", source: "Deepwater Horizon investigation, 2011" }, seconds: 6 },
@@ -137,4 +138,26 @@ test("connection demand starts on the comparison word, lands at twice the baseli
     assert.equal(await height(2.3),mid);
     assert.equal(await height(0),0);
   } finally { await browser.close(); }
+});
+
+test("a learned direction stays hidden until the voice, changes the diagram and seeks backwards exactly", {skip:!loadPlaywright()},async()=>{
+  const browser=await loadPlaywright().chromium.launch();
+  try {
+    const page=await browser.newPage({viewport:{width:960,height:540}});
+    for(const kind of ["level","pressure","flow","heat","load"]) for(const direction of ["up","down"]){
+      await page.goto("about:blank");
+      await page.setContent(MOTION_TEMPLATES.trend.html({kind,direction,cue:.2,actionAt:2},{width:960,height:540,seconds:5,fps:30},true));
+      const read=time=>page.evaluate(t=>{
+        window.__seek(t);
+        const q=document.querySelector("#direction");
+        return [q.textContent,Number(q.style.opacity),document.querySelector("#moving").outerHTML];
+      },time);
+      const before=await read(1.99),end=await read(4.5);
+      assert.equal(before[1],0);
+      assert.equal(end[0],direction==="up"?"Rising":"Falling");
+      assert.equal(end[1],1);
+      assert.notEqual(before[2],end[2]);
+      assert.deepEqual(await read(1.99),before);
+    }
+  } finally {await browser.close();}
 });

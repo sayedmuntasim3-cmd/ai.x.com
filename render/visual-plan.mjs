@@ -1,6 +1,7 @@
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
+import { learnedMotion } from "./graphics/motion-learning.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
@@ -421,19 +422,34 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       !prev.coldOpen && !reservedImage(prev) && /^doubled\b/i.test(s);
     const prior = continuation ? words.filter(w=>w.start>=prev.start && w.start<v.start)
       .map(w=>w.text).join(" ").split(/[.!?;]/).pop().trim() : "";
-    for (const [template, re] of PART_CUES) {
+    // The learned fallback cannot displace a scripted drawing, a unique
+    // photograph or a more specific component view. It shares all limits.
+    const previousClause=words.filter(w=>w.start>=v.start-8 && w.start<v.start)
+      .map(w=>w.text).join(" ").split(/[.!?;]/).pop();
+    const endWord=String(line.at(-1)?.text ?? "");
+    const following=/[.!?;]$/.test(endWord) ? "" : words.filter(w=>w.start>=v.end && w.start<v.end+3)
+      .map(w=>w.text).join(" ").split(/[.!?;]/)[0];
+    const trend = !/\b(?:apart|back|instead|then|but|and|again|only|except|if|unless|or|before|until|through|into|towards?|across)\b/i.test(following) &&
+      v.held && v.still && !v.visualPlan && !v.contiguous &&
+      !video[index-1]?.moment && !video[index+1]?.moment &&
+      video[index-1]?.type!=="card" && video[index+1]?.type!=="card"
+      ? learnedMotion(line,previousClause) : null;
+    const choices=trend ? [...PART_CUES,["trend",null]] : PART_CUES;
+    for (const [template, re] of choices) {
       const joined = template==="connectionDemand" && Boolean(prior);
       const evidence = joined ? prior+" "+s : s;
       if (joined && (/\b(?:no|not|never|if|may|might|could|would|without|possible|alleged|hypothetical|disputed|whether|should|claimed|denied|planned|proposed)\b|n['’]t\b/i.test(prior) ||
           !/^(?:the )?load on /i.test(prior))) continue;
-      const match = re.exec(evidence);
+      const change=template==="trend" ? trend : null;
+      if (change && (v.end-change.at<1.25 || plan?.never?.includes?.(change.kind))) continue;
+      const match = change ? [change.evidence] : re.exec(evidence);
       if (!match || (Array.isArray(plan?.never) && plan.never.includes(template)) ||
           (!well && ["casing","annulus","cementSheath","riser","shear","seal"].includes(template))) continue;
       if (template==="independentHangers" && (!v.held || !v.still)) continue;
       if (template==="shear" && /\b(?:off[ -]cent(?:er|re)|buckled|bent|displaced|misaligned|in that position)\b/i.test(s)) continue;
       if (template==="casing" && /\b(?:bullet|shell|door|window|cartridge|motor|pump|engine)\b/i.test(s)) continue;
       if (template==="cylinder" && !/\bpipe\b/i.test(s)) continue;
-      const at = joined ? line[0]?.start : line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
+      const at = change ? change.start : joined ? line[0]?.start : line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
       if (!Number.isFinite(at) || at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4) continue;
       const uses = video.filter(x=>x.graphic?.template===template || x.moment?.template===template);
       if (uses.length >= (plan?.most?.[template] ?? Infinity) ||
@@ -443,6 +459,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       if ((adjacent(index-1) && adjacent(index+1)) || (diagram(index-1) && diagram(index-2)) ||
           (diagram(index+1) && diagram(index+2))) continue;
       const data = {cue: at-v.start};
+      if(change) Object.assign(data,{kind:change.kind,direction:change.direction,actionAt:change.at-v.start});
       if (SUPPORT_CUES.some(([name])=>name===template)) {
         // Only rescue a held still. Never obscure a unique photograph,
         // a scripted visual or consecutive narration with a chain of overlays.
@@ -458,7 +475,8 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       }
       v.graphic = {template,data};
       v.moment = {template,data,id:"ON-"+v.id,kind:"diagram",at:v.start,seconds:len(v)};
-      requests.push({source:"part",index,at,id:v.id,template,data,seconds:len(v),evidence:match[0]});
+      requests.push({source:"part",index,at,id:v.id,template,data,seconds:len(v),evidence:match[0],
+        ...(change?{model:"motion-v1",score:change.score,action:change.action}: {})});
       added.push(v.id);
       room -= len(v);
       break;
