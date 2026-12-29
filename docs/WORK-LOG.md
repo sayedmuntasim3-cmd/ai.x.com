@@ -2,7 +2,7 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-29 Dec 2026 · codex/animation-spoken-supports · Added seven word-timed support views. Hyatt 52329050440 replay selects five new explanations over held stills, retaining 49,482 frames. Projection 5.1 for mechanism, pending measurement on a new full master. No score or threshold changes.
+29 Dec 2026 · codex/animation-spoken-supports · Added seven word-timed support views. Hyatt 52329050440 replay selects five new explanations over held stills, retaining 49,482 frames. Projection 5.1 before #791, 5.0 after its final beat split. Recover the comparison only on the same held image when the verb starts its second part. Pending measurement on a new full master. No score or threshold changes.
 
 29 Dec 2026 · codex/animation-verified-cues · Integrated drawing delivery from #782 and the cinema chronology guard from #723 on current main. Hyatt 52329050440 replay: SC0126-2 shows drawing 30, SC0154-1 traces independent suspension, 10 spoken overlays restored, all 49482 frames retained. Projection only, not a new master or a release score. Full film review remains pending.
 

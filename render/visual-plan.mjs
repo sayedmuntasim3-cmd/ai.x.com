@@ -411,15 +411,29 @@ export function fitPartViews(video, captions, requests, plan = {}) {
     const lead = words.filter(w => w.start >= v.start - 2 && w.start < v.start).map(w => w.text).join(" ").split(/[.!?;]/).pop();
     if (/\b(?:no|not|never|without|if|might|could|would|hypothetical|unlike|suppose|imagine)\b|n['’]t\b|\?/i.test(lead + " " + s)) continue;
     if (!s || /\b(?:suppose|imagine|unlike|mistaken for|toy|model of|imaginary)\b/i.test(s)) continue;
+    // A beat split may put the actual comparison at the very start of a
+    // second hold. Only borrow context from the same continuous still,
+    // never the verb or its timing. Do not move either cut.
+    const prev = video[index-1];
+    const continuation = v.contiguous && v.held && v.still && prev?.held && prev.still &&
+      prev.url===v.url && prev.scene===v.scene && v.id===prev.id+".2" &&
+      Math.abs(prev.end-v.start)<.001 && !prev.graphic && !prev.moment && !prev.owner && !prev.locked &&
+      !prev.coldOpen && !reservedImage(prev) && /^doubled\b/i.test(s);
+    const prior = continuation ? words.filter(w=>w.start>=prev.start && w.start<v.start)
+      .map(w=>w.text).join(" ").split(/[.!?;]/).pop().trim() : "";
     for (const [template, re] of PART_CUES) {
-      const match = re.exec(s);
+      const joined = template==="connectionDemand" && Boolean(prior);
+      const evidence = joined ? prior+" "+s : s;
+      if (joined && (/\b(?:no|not|never|if|may|might|could|would|without|possible|alleged|hypothetical|disputed|whether|should|claimed|denied|planned|proposed)\b|n['’]t\b/i.test(prior) ||
+          !/^(?:the )?load on /i.test(prior))) continue;
+      const match = re.exec(evidence);
       if (!match || (Array.isArray(plan?.never) && plan.never.includes(template)) ||
           (!well && ["casing","annulus","cementSheath","riser","shear","seal"].includes(template))) continue;
       if (template==="independentHangers" && (!v.held || !v.still)) continue;
       if (template==="shear" && /\b(?:off[ -]cent(?:er|re)|buckled|bent|displaced|misaligned|in that position)\b/i.test(s)) continue;
       if (template==="casing" && /\b(?:bullet|shell|door|window|cartridge|motor|pump|engine)\b/i.test(s)) continue;
       if (template==="cylinder" && !/\bpipe\b/i.test(s)) continue;
-      const at = line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
+      const at = joined ? line[0]?.start : line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
       if (!Number.isFinite(at) || at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4) continue;
       const uses = video.filter(x=>x.graphic?.template===template || x.moment?.template===template);
       if (uses.length >= (plan?.most?.[template] ?? Infinity) ||
@@ -433,13 +447,13 @@ export function fitPartViews(video, captions, requests, plan = {}) {
         // Only rescue a held still. Never obscure a unique photograph,
         // a scripted visual or consecutive narration with a chain of overlays.
         const matchingGauge = template==="connectionDemand" && requests.some(r =>
-          r.id===v.id && r.template==="gauges" && r.data?.items?.length===2 &&
+          r.id===(joined ? prev.id : v.id) && r.template==="gauges" && r.data?.items?.length===2 &&
           r.data.items[0]?.text==="1x" && r.data.items[1]?.text==="2x");
-        if (!v.held || !v.still || (v.visualPlan && !matchingGauge) || diagram(index-1) || diagram(index+1) ||
+        if (!v.held || !v.still || ((v.visualPlan || joined) && !matchingGauge) || diagram(index-1) || diagram(index+1) ||
             /\b(?:planned|proposed|alleged|theory|possible|potential|claimed|denied|disputed|should|may|whether|instead of|rather than|ruled out)\b/i.test(lead+" "+s)) continue;
         const second = match.index + match[0].lastIndexOf(match[2]);
-        const word = line[s.slice(0,second).trim().split(/\s+/).filter(Boolean).length];
-        if (!Number.isFinite(word?.start) || word.start<=at || v.end-word.start<.78) continue;
+        const word = joined ? line[0] : line[s.slice(0,second).trim().split(/\s+/).filter(Boolean).length];
+        if (!Number.isFinite(word?.start) || (!joined && word.start<=at) || v.end-word.start<.78) continue;
         data.detailAt = word.start-v.start;
       }
       v.graphic = {template,data};

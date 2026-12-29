@@ -372,3 +372,21 @@ test("support drawings follow both spoken landmarks and preserve the original fi
   for(const line of ["The washer failed.","The load doubled.","The steel rods passed near a beam.","The deck. Steel stringers."])
     assert.equal(fit(line).v.moment,undefined);
 });
+
+test("a beat split on doubled keeps the comparison on the second hold only",()=>{
+  const run=(patch={},prefix="The load on the fourth-floor beam-to-rod connections roughly",requests=true)=>{
+    const v={id:"v",type:"clip",start:60,end:63.7,held:true,still:true,url:"same",visualPlan:true,scene:"A"};
+    const next={...v,id:"v.2",contiguous:true,start:v.end,end:66.7,...patch};
+    const req=requests?[{id:"v",template:"gauges",data:{items:[{text:"1x"},{text:"2x"}]}}]:[];
+    const words=[...say(prefix,60),{text:"doubled.",start:63.7}];
+    fitPartViews([{start:0,end:60},v,next,{start:66.7,end:130}],[{words}],req);
+    assert.equal(v.moment,undefined);
+    return next.moment;
+  };
+  assert.equal(run().template,"connectionDemand");
+  assert.equal(run().data.detailAt,0);
+  for(const patch of [{url:"other"},{scene:"B"},{contiguous:false},{owner:true},{locked:true},{held:false}])
+    assert.equal(run(patch),undefined);
+  assert.equal(run({},"If the load on the beam-to-rod connections roughly"),undefined);
+  assert.equal(run({},undefined,false),undefined);
+});
