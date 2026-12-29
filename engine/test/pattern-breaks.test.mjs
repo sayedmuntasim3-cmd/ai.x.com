@@ -17,3 +17,10 @@ test("a film already broken often enough is left alone", () => {
   const mixed = video.map((v, i) => (i % 3 === 0 ? { ...v, still: true, shotType: "archive-photo" } : v));
   assert.equal(breakLongPatterns(mixed, { duration: 50 }).added.length, 0);
 });
+
+test("a long stretch whose every cut is a soft dissolve still gets a break (Deepwater 798 kept 33.43 s)", () => {
+  const video = Array.from({ length: 8 }, (_, i) => ({ id: `s${i}`, type: "clip", still: true, start: i * 5, end: i * 5 + 5, ...(i ? { transition: "dissolve" } : {}) }));
+  const r = breakLongPatterns(video, { duration: 40 });
+  assert.ok(r.added.length >= 1, "a dissolve near the middle becomes a break");
+  assert.ok(r.video.some((v) => v.transition === "zoom" || v.transition === "whip"));
+});
