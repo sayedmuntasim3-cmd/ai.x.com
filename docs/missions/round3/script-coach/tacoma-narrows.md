@@ -1,13 +1,13 @@
 # Script coach report: Tacoma Narrows Bridge collapse
 
-Measured 2026-12-04 (script coach v1). 79 sentences, 862 words, about 5:59 at 2.4 words a second. The draft itself was never edited.
+Measured 2026-12-04 (script coach v2). 79 sentences, 862 words, about 5:59 at 2.4 words a second. The draft itself was never edited.
 
 ## Score card
 
 | Score | Value | What was measured |
 |---|---|---|
 | Hook | 10 / 10 | The disaster is named at 0 s; a number or a name lands at 7 s. |
-| Open loops | 6 / 10 | The longest gap without an open loop is 248 s (the standard is 90 s); the re-hook is at 2:25. |
+| Open loops | 4 / 10 | The longest gap without an open loop is 248 s (the standard is 90 s); the re-hook is at 2:25. A question is held open in 0 % of the film (the winners: 93 %). |
 | Pace | 10 / 10 | 0 sentence(s) over 38 words; the average sentence is 11 words. |
 | Clarity | 10 / 10 | 0 acronym(s) never written out. |
 | Facts | 10 / 10 | 17 of 17 number(s) carry a source in the draft or its shot script; 6 date(s) checked against the shot script. |
@@ -48,6 +48,26 @@ At 4:06 into the read.
 **Why:** "the only" is an absolute claim.
 
 **One suggested rewrite:** Say what was measured instead (a number or a named report).
+
+### 4. loop-held
+
+At 4:08 into the read.
+
+> So what actually happened?
+
+**Why:** This question is answered at once, or never clearly answered: the viewer has nothing to wait for.
+
+**One suggested rewrite:** Tell the story that leads to the answer first, and give the answer 1 to 3 minutes later, repeating a word of the question ("because", "the answer was").
+
+### 5. loop-held
+
+At 5:10 into the read.
+
+> What changed afterward?
+
+**Why:** This question is answered at once, or never clearly answered: the viewer has nothing to wait for.
+
+**One suggested rewrite:** Tell the story that leads to the answer first, and give the answer 1 to 3 minutes later, repeating a word of the question ("because", "the answer was").
 
 ## Notes
 

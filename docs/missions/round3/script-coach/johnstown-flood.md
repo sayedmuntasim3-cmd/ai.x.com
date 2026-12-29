@@ -1,13 +1,13 @@
 # Script coach report: Johnstown Flood
 
-Measured 2026-12-04 (script coach v1). 71 sentences, 915 words, about 6:21 at 2.4 words a second. The draft itself was never edited.
+Measured 2026-12-04 (script coach v2). 71 sentences, 915 words, about 6:21 at 2.4 words a second. The draft itself was never edited.
 
 ## Score card
 
 | Score | Value | What was measured |
 |---|---|---|
 | Hook | 10 / 10 | The disaster is named at 8 s; a number or a name lands at 0 s. |
-| Open loops | 5 / 10 | The longest gap without an open loop is 318 s (the standard is 90 s); the re-hook is at 2:41. |
+| Open loops | 3 / 10 | The longest gap without an open loop is 318 s (the standard is 90 s); the re-hook is at 2:41. A question is held open in 0 % of the film (the winners: 93 %). |
 | Pace | 10 / 10 | 0 sentence(s) over 38 words; the average sentence is 13 words. |
 | Clarity | 10 / 10 | 0 acronym(s) never written out. |
 | Facts | 10 / 10 | 34 of 34 number(s) carry a source in the draft or its shot script; 4 date(s) checked against the shot script. |
@@ -39,7 +39,17 @@ At 1:47 into the read.
 
 **One suggested rewrite:** Say what was measured instead (a number or a named report).
 
-### 3. blame
+### 3. loop-held
+
+At 5:18 into the read.
+
+> What changed afterward?
+
+**Why:** This question is answered at once, or never clearly answered: the viewer has nothing to wait for.
+
+**One suggested rewrite:** Tell the story that leads to the answer first, and give the answer 1 to 3 minutes later, repeating a word of the question ("because", "the answer was").
+
+### 4. blame
 
 At 5:35 into the read.
 
@@ -49,7 +59,7 @@ At 5:35 into the read.
 
 **One suggested rewrite:** Name the report, the court or the regulator that found it.
 
-### 4. absolute
+### 5. absolute
 
 At 5:41 into the read.
 
@@ -59,7 +69,7 @@ At 5:41 into the read.
 
 **One suggested rewrite:** Say what was measured instead (a number or a named report).
 
-### 5. absolute
+### 6. absolute
 
 At 6:08 into the read.
 
