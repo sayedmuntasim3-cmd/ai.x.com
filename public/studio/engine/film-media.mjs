@@ -1090,7 +1090,10 @@ export function locProvider(o = {}) {
     id: "loc", layer: 1, kinds: ["image"], cacheTtlSeconds: 86_400, rate: { capacity: 20, windowSeconds: 10 },
     async search(query, kind, signal) {
       if (kind !== "image") return [];
-      const res = await get(`https://www.loc.gov/photos/?${new URLSearchParams({ q: query.slice(0, 200), fo: "json", c: String(o.perPage ?? 20), fa: "online-format:image", at: "results" })}`, { headers: { "user-agent": COMMONS_UA }, signal });
+      // No facet filter: the bank's search (scripts/build-bank.mjs harvestLoc, same /photos/ listing, no `fa`) answers on the runners
+      // (122 and 531 candidates, run 52283949426) while this one with `fa=online-format:image` timed out 7 of 8 even at 60 s
+      // (film 797, run 52313561972). Records without a picture are dropped below (image_url).
+      const res = await get(`https://www.loc.gov/photos/?${new URLSearchParams({ q: query.slice(0, 200), fo: "json", c: String(o.perPage ?? 20), at: "results" })}`, { headers: { "user-agent": COMMONS_UA }, signal });
       if (!res.ok) throw httpError(res);
       const data = /** @type {any} */ (await res.json());
       // The search answer already carries the record's own rights statement (item.rights_advisory, checked live 18 Dec 2026), so no

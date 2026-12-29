@@ -1720,7 +1720,9 @@ export async function renderFilm(o) {
         if (bars.action === "crop") warnings.push(`${v.id}: burned-in bars cut away (the picture was ${Math.round(bars.share * 100)}% of the clip).`);
         // A burned-in corner logo (a station's mark, a stock site's watermark), read with the critic's own detector on the
         // window this shot shows: the shot gives way to a spare, or the corner is cut away (render/clip-logo.mjs).
-        const logo = small || process.env.ZUPONA_LOGO_GUARD === "off" || bars.filter || unmarkedStock(v.url) ? null : await clipLogo({ file: src, at: win.start ?? 0, need, ffmpeg, skip: ownOverlayCorners(v) }).catch(() => null);
+        // A clip cut out of its bars is read as the film frames it (the bars' crop first): it was skipped before, and a pillarboxed
+        // news clip is where a station's mark sits.
+        const logo = small || process.env.ZUPONA_LOGO_GUARD === "off" || unmarkedStock(v.url) ? null : await clipLogo({ file: src, at: win.start ?? 0, need, ffmpeg, before: bars.filter || "", skip: ownOverlayCorners(v) }).catch(() => null);
         if (logo?.found && spares.length) { stats.logosRefused += 1; throw Object.assign(new Error(`a burned-in logo in the ${logo.corner} corner`), { black: true }); }
         if (logo?.found) { stats.logosCut += 1; warnings.push(`${v.id}: a burned-in logo in the ${logo.corner} corner cut away (no spare).`); }
         // Footage that stands still on its own gets the camera a still would get.
