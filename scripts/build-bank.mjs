@@ -591,7 +591,8 @@ export async function harvestDvids(topic, o, stats) {
   for (const q of topicQueries(topic, 4)) {
     try {
       const res = await http(`https://api.dvidshub.net/search?api_key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}&type%5B%5D=image&type%5B%5D=video&max_results=50&sort=score`);
-      if (!res.ok) { stats.errors.push(`dvids "${q}": ${res.status}`); continue; }
+      // Why DVIDS says no (403 on every query since 27 Dec): its own words, the key never.
+      if (!res.ok) { const why = (await res.text().catch(() => "")).replace(/\s+/g, " ").replace(key, "KEY").slice(0, 160); stats.errors.push(`dvids "${q}": ${res.status} ${why}`); continue; }
       for (const c of parseDvids(await res.json(), topic, stats)) {
         if (c.dvidsAssetId) {
           const files = await http(`https://api.dvidshub.net/asset?api_key=${encodeURIComponent(key)}&id=${encodeURIComponent(c.dvidsAssetId)}`).then((r) => (r.ok ? r.json() : null)).then((d) => (d ? parseDvidsAsset(d) : [])).catch(() => []);
@@ -688,7 +689,8 @@ export async function harvestInternetArchive(topic, o, stats) {
       const query = `title:(${names.map((n) => `"${String(n).replace(/"/g, "")}"`).join(" OR ")}) AND mediatype:movies`;
       const res = await http(`https://archive.org/advancedsearch.php?q=${encodeURIComponent(query)}&${fl}&rows=80&sort%5B%5D=downloads+desc&output=json`);
       if (!res.ok) stats.errors.push(`internet archive footage: ${res.status}`);
-      else for (const d of footageDocs((await res.json())?.response?.docs ?? [], topic).slice(0, 10)) {
+      // 20 films, not 10: a grown bank already holds the first ten (Deepwater kept 75 clips on 28 Dec and again on 29 Dec).
+      else for (const d of footageDocs((await res.json())?.response?.docs ?? [], topic).slice(0, 20)) {
         const meta = await http(`https://archive.org/metadata/${encodeURIComponent(d.identifier)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
         const files = meta ? footageFiles(meta) : [];
         if (files.length) found.push({ ...footageCandidate(topic, d), fileUrl: files[0], fileCandidates: files.slice(1, 3), excerptSeconds: EXCERPT_SECONDS, excerptAt: 0 });
