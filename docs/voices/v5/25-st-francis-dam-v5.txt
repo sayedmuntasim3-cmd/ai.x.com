@@ -18,7 +18,7 @@ William Mulholland was an immigrant from Ireland. In the eighteen seventies, Los
 
 By nineteen oh two he was running the city's water system. The city had passed a hundred thousand people, and it was plain that the river would not be enough.
 
-Mulholland had no university degree. Everything he knew, he had taught himself, and almost everything he had tried had worked.
+Mulholland had no university degree. Everything he knew, he had taught himself, and almost everything he had tried had worked. That is part of how the man who understood water better than anyone could miss the danger: because his methods had always worked, he trusted his own judgment.
 
 And his great project was the Los Angeles Aqueduct.
 
@@ -34,7 +34,7 @@ So Mulholland wanted a reservoir close to home. A big one. A reserve that could 
 
 He chose San Francisquito Canyon, roughly forty miles northwest of downtown. The city would build a concrete wall across it and fill the valley behind it with water. When full, it would hold about thirty-eight thousand acre-feet, enough to last the whole city for about a year.
 
-But a question hangs over every dam, and it is not how strong the concrete is. It is this. What is the dam standing on?
+But a question hangs over every dam, and it is not how strong the concrete is. It is the thing he would miss, because the answer was hidden underground. It is this. What is the dam standing on?
 
 Construction started in nineteen twenty-four, and the dam was finished in nineteen twenty-six. It was a curved concrete gravity dam. It stood about one hundred and ninety-five feet above the stream bed, and two hundred and five feet from its deepest foundation to the top.
 
@@ -58,11 +58,11 @@ How was that allowed? California had passed a law in nineteen seventeen to licen
 
 And yet good practice for the time was already written down. A widely used engineering textbook, published in nineteen twenty-three, had a whole section on dam foundations. According to that book, for a dam over two hundred feet, the only suitable foundation was firm, hard rock, without open seams, fissures or faulting. It asked for test pits, and for core borings at least twenty feet deep. And it asked for a report from a practical geologist.
 
-At St. Francis, there were no test pits. There were four or five borings, all on one side, the west, and they stopped fourteen to sixteen feet down.
+At St. Francis, there were no test pits. There were four or five borings, all on one side, the west, and they stopped fourteen to sixteen feet down. So the answer was that nobody outside the department checked this: no test pits, a few shallow borings on one side, and no report from a geologist.
 
 What was wrong with that ground? And did anyone notice before the reservoir filled?
 
-The canyon had two very different kinds of rock, one on each side of the dam.
+The canyon had two very different kinds of rock, one on each side of the dam. As a result, the dam was standing on two different rocks, and each was weak in its own way.
 
 On the east side was mica schist, a flaky rock layered like the pages of a book. Workers on the aqueduct, years before, had complained about this same kind of rock, how it leaned dangerously and swelled once it was opened to the air. They called it heavy ground.
 
@@ -74,9 +74,9 @@ The engineer J. David Rogers later concluded that the east side of the dam leane
 
 To learn about that east side, workers had blasted a tunnel about thirty feet into the schist, big enough for a man to push a wheelbarrow through. It was left open until construction began. Both blasting and air can do real damage to a rock like that.
 
-Then the concrete was poured. Construction photographs show work going ahead before all the loose rock was cleared from the slopes. There was no program to pump grout into cracks in the rock, although that was standard practice for tall concrete dams. And there was no deep trench cut into the foundation to block seeping water.
+Then the concrete was poured. Construction photographs show work going ahead before all the loose rock was cleared from the slopes. There was no program to pump grout into cracks in the rock, although that was standard practice for tall concrete dams. And there was no deep trench cut into the foundation to block seeping water. That is what was wrong with that ground, and nothing sealed it, because there was no grouting and no trench.
 
-So here is the full picture. A dam made taller without a wider base, leaning on an old landslide on one side and on a rock that softens in water on the other, designed and approved inside one office, and about to be filled for the very first time.
+So here is the full picture. A dam made taller without a wider base, leaning on an old landslide on one side and on a rock that softens in water on the other, designed and approved inside one office, and about to be filled for the very first time. That was allowed because city engineers were exempt from outside review, so everything was approved inside one office.
 
 In March nineteen twenty-six, the gates were closed and the reservoir began to fill.
 
@@ -84,7 +84,7 @@ Almost at once, the dam began to show signs. There were cracks in the concrete, 
 
 One leak on the west side ran so steadily that a two-inch pipe was laid to it, and the water was carried down to the dam keeper's cottage, for use in the house.
 
-Mulholland judged the leaks ordinary. Concrete cracks. Dams leak. By the spring of nineteen twenty-seven, with the water within a few feet of the top, the seepage had hardly changed. He said that of all the dams he had ever built or seen, it was the driest dam of its size.
+Mulholland judged the leaks ordinary. Concrete cracks. Dams leak. By the spring of nineteen twenty-seven, with the water within a few feet of the top, the seepage had hardly changed. He said that of all the dams he had ever built or seen, it was the driest dam of its size. People had noticed the leaks long before the reservoir filled, and the answer was always the same: Mulholland judged them ordinary.
 
 How many warnings can one man explain away before the water answers?
 
@@ -112,7 +112,7 @@ It was a Monday. Mulholland and his assistant, Harvey Van Norman, drove up the c
 
 Van Norman followed the muddy stream back to where it started. The water coming out of the leak itself, he found, was clear. It was picking up its mud lower down, from loose soil beside a newly cut access road.
 
-The two men estimated the flow at two to three cubic feet every second. Twice, they saw it surge. Mulholland thought some repair work would be needed, but that it could be done later. They spent an hour and a half to two hours walking the dam with the keeper, looking at one leak after another. Then they drove back to Los Angeles.
+The two men estimated the flow at two to three cubic feet every second. Twice, they saw it surge. Mulholland thought some repair work would be needed, but that it could be done later. They spent an hour and a half to two hours walking the dam with the keeper, looking at one leak after another. Then they drove back to Los Angeles. So the muddy leak that morning was one more warning that one man explained away, because the mud seemed to come from a new road.
 
 But looking is not measuring. There were ten small relief wells under the dam, only two inches wide, and all of them in the middle hundred and twenty feet. The dam was six hundred and sixty-one feet long. Under both ends, there was nothing to relieve the water pressure, and nothing to measure it.
 
@@ -132,7 +132,7 @@ The dam had failed. No one who saw it break lived to describe it. What we know, 
 
 The dam did not fall in one piece. Large sections at both ends broke away, some weighing thousands of tons, and were carried far downstream. Only part of the middle stood, a lone slab of concrete more than a hundred feet high in an empty canyon. A reporter gave it a name. The Tombstone.
 
-About twelve billion gallons of water, the entire reservoir, was gone in little more than an hour.
+About twelve billion gallons of water, the entire reservoir, was gone in little more than an hour. In Rogers's reading, the answer was that the water was going under the dam, lifting it off the canyon floor.
 
 Why did a wall that had stood for two years break at both ends in one night?
 
@@ -144,7 +144,7 @@ Lillian Curtis woke to the roar. She scrambled up the hillside with her young so
 
 Farther down, six members of the Ruiz family were killed. Their graves still stand side by side in the canyon.
 
-At about one in the morning, the flood burst out of the narrow canyon into the valley of the Santa Clara River, carrying rock, mud, trees and pieces of the dam itself. It wrecked an electrical substation, and much of the valley lost its power.
+At about one in the morning, the flood burst out of the narrow canyon into the valley of the Santa Clara River, carrying rock, mud, trees and pieces of the dam itself. It wrecked an electrical substation, and much of the valley lost its power. The wall that had stood for two years broke at both ends because, for the first time, a full reservoir was pressing into rock that water could soften and push up from below.
 
 Near there, an assistant patrolman at the substation, Raymond Starbard, was nearly swept away. He got a ride to a garage and telephoned the sheriff. He is credited with raising the first alarm.
 
@@ -164,7 +164,7 @@ How many people did those calls and sirens save? No one can count them exactly. 
 
 The flood tore through farms and orchards. It reached Piru, Fillmore and Bardsdale. It went on to Santa Paula and Saticoy. It carried mud, barns, cattle, cars, houses and people.
 
-Around half past five in the morning, after more than fifty miles, the water reached the Pacific Ocean between Oxnard and Ventura.
+Around half past five in the morning, after more than fifty miles, the water reached the Pacific Ocean between Oxnard and Ventura. Those calls and sirens saved people because Louise Gipe, Thornton Edwards and Stanley Baker used the time the canyon never had.
 
 When the sun came up, the valley was a different place. Fields were buried in mud. Whole farms were gone. Along the river, and for weeks along the coast, searchers began to find the dead.
 
@@ -202,7 +202,7 @@ The third link was the height. The dam was made taller, and the base was not mad
 
 The fourth link was the full reservoir. This was the first time the dam had been filled to the top. For the first time, every weakness it had was loaded at once.
 
-And the fifth link was people. No independent expert had studied the rock. Nobody was measuring the pressure under the ends of the dam. And the man who was asked to judge the leaks was the man who had built it.
+And the fifth link was people. No independent expert had studied the rock. Nobody was measuring the pressure under the ends of the dam. And the man who was asked to judge the leaks was the man who had built it. That is what went wrong: the investigators found that the ground, the uplift, the height, the full reservoir and the people failed together, in a chain.
 
 What happened to the man who had said it was safe?
 
@@ -214,17 +214,17 @@ The jury found that the dam was destroyed by the failure of the rock it was buil
 
 Read that verdict again, knowing what you know now, about the height, the base and the drains. Was the design really free of error? J. David Rogers would later say it was not.
 
-Mulholland left his post in March nineteen twenty-nine. His long-time assistant, Van Norman, took over. Mulholland largely withdrew from public life and died in nineteen thirty-five.
+Mulholland left his post in March nineteen twenty-nine. His long-time assistant, Van Norman, took over. Mulholland largely withdrew from public life and died in nineteen thirty-five. As a result, the man who had said it was safe took the blame, and left his post a year after the flood.
 
 And the dam? It was never rebuilt. The Tombstone drew crowds. People climbed the ruins and took pieces home. In May nineteen twenty-eight, a young man of eighteen fell to his death from it. A year later, it was brought down with dynamite. Broken concrete was left lying in the canyon.
 
-The city looked again at its other dams, too. Above Hollywood stood Mulholland Dam, which shared some of the same design. A massive bank of earth was later piled against its face to strengthen it.
+The city looked again at its other dams, too. Above Hollywood stood Mulholland Dam, which shared some of the same design. A massive bank of earth was later piled against its face to strengthen it. Rogers found that the design had not been free of error, because a taller dam on the same base, with no drains under its ends, was part of the chain.
 
 So the question is, what did the state of California do about it?
 
 Almost immediately, in nineteen twenty-nine, California tightened its laws, so that dams had to be built under the supervision of a licensed engineer, and the state took a far stronger role in checking them.
 
-This is the part that matters most. The disaster did not just change one state's laws. It helped change an idea, that someone other than the designer should check a dam. In the summer of nineteen twenty-eight, engineers from six countries also founded an international commission on large dams, to set shared standards. The failure at St. Francis added urgency to that effort.
+This is the part that matters most. The disaster did not just change one state's laws. It helped change an idea, that someone other than the designer should check a dam. In the summer of nineteen twenty-eight, engineers from six countries also founded an international commission on large dams, to set shared standards. The failure at St. Francis added urgency to that effort. As a result, what the state of California did became part of a wider idea: someone other than the designer should check a dam.
 
 Is that enough? Could it happen again?
 
@@ -232,7 +232,7 @@ The knowledge to avoid this is well established. Dams are built with drains in t
 
 In twenty nineteen, ninety-one years after that night, a law created a national memorial at the site. The people who care for it plan a wall with the names of the victims.
 
-So have we solved the problem? Not entirely. Engineers still worry about the same thing Mulholland missed: the ground you cannot see.
+So have we solved the problem? Not entirely. Engineers still worry about the same thing Mulholland missed: the ground you cannot see. It could happen again, because good rules are enough only when someone is allowed to doubt that ground.
 
 It is not that Mulholland was a fool. He was one of the most gifted engineers of his day, and that is the point. Experience is not the same as checking.
 

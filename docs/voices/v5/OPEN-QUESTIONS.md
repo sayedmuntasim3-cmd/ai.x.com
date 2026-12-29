@@ -21,4 +21,16 @@ answered it in the next sentence, so retention scored 6.6/10 on that alone.
     node local/loop-coverage.mjs docs/voices/v5/<script>.txt --wps 2.8
 
 `--wps` is the speaking speed. The self-test voice runs about 2.8 words a second, and a human narrator about 2.3-2.5.
-Aim for 70 % or more at the narrator's speed. Deepwater v5 now holds 77 %; the other v5 scripts still hold 0-1 %.
+Aim for 70 % or more at the narrator's speed.
+
+| Script | Before (29 Dec) | Now at 2.8 words/s | Now at 2.4 words/s |
+|---|---|---|---|
+| 22 Old River | 0 % | 69 % | 51 % |
+| 23 Teton | 0 % | 74 % | 64 % |
+| 24 Johnstown | 0 % | 70 % | 62 % |
+| 25 St. Francis | 1 % | 71 % | 48 % |
+| 26 Deepwater Horizon | 1 % | 77 % | 76 % |
+| 27 Hyatt Regency | 0 % | 63 % | 26 % |
+
+At a slower human pace some answers land past the 240-second limit, so Hyatt and St. Francis need more work before a
+human narrator records them.
