@@ -217,5 +217,56 @@ function anatomy(kind) {
   }};
 }
 
-export const SECTION_NAMES = Object.keys(sectionViews);
-export const ENGINEER_TEMPLATES = { gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(SECTION_NAMES.map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])) };
+// Two spoken landmarks on the same cut. The first highlights the member,
+// the second traces the interface. A load arrow is not a displacement.
+const steelBeam = '<path d="M49 34H111V51H49Z" fill="#183751" stroke="#acd1e4" stroke-width="1.3"/><path d="M49 34H111V37H49ZM49 48H111V51H49Z" fill="url(#wall)"/>';
+const threaded = '<path d="M78 20H82V67H78Z" fill="url(#wall)"/>'+Array.from({length:9},(_,i)=>'<path d="M78 '+(51+i*1.8)+'l4 -1" stroke="#263d53" stroke-width=".6"/>').join("");
+const seat = '<path d="M68 51H92V54H68Z" fill="#5cd3dd"/><path d="M72 54H88V61H72Z" fill="url(#wall)" stroke="#dbe9f0" stroke-width=".5"/>';
+const stringers = [55,91].map(x=>'<path transform="translate('+x+' 0)" d="M0 36H14V39H9V51H14V54H0V51H5V39H0Z" fill="url(#wall)" stroke="#ace2ec" stroke-width=".4"/>').join("");
+/** @satisfies {Record<string,[string,string,string,string,number,number,number,number]>} */
+const supports = {
+  stackedWalkways:["4th floor","2nd floor",
+    '<path d="M49 26H111V33H49Z" fill="#28688b" stroke="#a4ebf0"/><path d="M49 56H111V63H49Z" fill="#285576" stroke="#a4ebf0"/><path d="M49 35V54M111 35V54" stroke="#8bacc0" stroke-dasharray="2 2" fill="none"/>',
+    "M49 56H111V63H49Z",55,30,106,60],
+  throughBeam:["Rod","Crossbeam",steelBeam+threaded,
+    "M80 21V66",80,27,102,43],
+  bearingSeat:["Beam","Washer",steelBeam+threaded+seat,
+    "M68 51H92V54H68Z",56,42,90,52],
+  deckStringers:["Deck","Stringers",stringers+'<path d="M45 26H115V36H45Z" fill="#919da7"/><path d="M45 26H115V36H45Z" fill="url(#cut)"/>',
+    "M55 36H69M91 36H105",54,31,98,46],
+  stringerSeat:["Stringers","Box beam",stringers+'<path d="M46 54H114V67H46Z" stroke="#9be4ef" stroke-width="1.4" fill="#193852"/>',
+    "M55 54H69M91 54H105",62,44,108,61],
+  washerReaction:["Nut + washer","Upward force",steelBeam+threaded+seat,
+    "M70 68V54M67 58L70 54L73 58M90 68V54M87 58L90 54L93 58",76,56,90,57],
+  connectionDemand:["Earlier load","About 2×",
+    '<path d="M51 66V22M51 66H111" stroke="#91aabc" stroke-width=".5"/><path fill="#60cadd" d="M57 45H74V66H57Z"/>',
+    "M86 66V24H103V66",65,49,99,41]
+};
+
+/** @param {keyof typeof supports} kind */
+function supportView(kind) {
+  return {seconds:5,html(/** @type {{cue?:number,detailAt?:number}} */ d, /** @type {Frame} */ f, alpha=false) {
+    const [a,b,body,path,x,y,u,v]=supports[kind];
+    const cue = Number(d.cue) || 0;
+    const detail = d.detailAt ?? cue+(f.seconds-cue)*.45;
+    const label = (/** @type {string} */ name, /** @type {number} */ left, /** @type {number} */ top, /** @type {number} */ px, /** @type {number} */ py, /** @type {string} */ color) =>
+      '<text x="'+left+'" y="'+top+'" text-anchor="middle">'+esc(name)+'</text><path d="M'+left+' '+(top+4)+'H'+(left<80?43:117)+'L'+px+' '+py+'" fill="none" stroke="'+color+'" stroke-width=".48"/><circle cx="'+px+'" cy="'+py+'" r="1.2" fill="'+color+'"/>';
+    const comparison = kind==="connectionDemand";
+    return draw(f,alpha,{overFootage:alpha,cue,detail,comparison},
+      sectionInk+'<g id="assembly"><rect x="7" y="13" width="146" height="64" rx="4" fill="#071c30" opacity=".92"/>'+
+      '<path d="M45 18H115V72H45Z" stroke="#4d708d" stroke-width=".25" fill="#102a43"/>'+body+
+      '<g id="member">'+label(a,26,29,x,y,"#a4ebf0")+'</g>'+
+      '<g id="seat">'+(comparison ? '<rect id="demand" x="86" y="24" width="17" height="42" fill="#dc8a32"/>' : '')+
+      '<path id="trace" d="'+path+'" fill="none" stroke="#ffbc56" stroke-width="1.3" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/>'+
+      label(b,133,55,u,v,"#ffbc56")+'</g><text class="n" x="12" y="72">Schematic</text></g>',
+      "const p=ease('out',seg(t,D.detail,D.detail+Math.min(.72,(T-D.detail)*.8)));"+
+      "$('#assembly').style.opacity=String(seg(t,Math.max(0,D.cue-.18),D.cue+.18));"+
+      "$('#member').style.opacity=String(seg(t,D.cue,D.cue+.28));"+
+      "$('#seat').style.opacity=String(seg(t,D.detail,D.detail+.23));"+
+      "if(D.comparison){$('#demand').setAttribute('height',String(42*p));$('#demand').setAttribute('y',String(66-42*p));}"+
+      "$('#trace').setAttribute('stroke-dashoffset',String(1-p));");
+  }};
+}
+
+export const SECTION_NAMES = [...Object.keys(sectionViews),...Object.keys(supports)];
+export const ENGINEER_TEMPLATES = { gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };

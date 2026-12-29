@@ -346,7 +346,20 @@ export function fitSpokenDrawings(video, requests, never = [], captions = []) {
 
 // Identification is intentionally separate from simulating a failure. Never
 // infer a movement, a load, a leak path or a test result from a component name.
+// The second capture is a spoken landmark. Keep the two labels on their
+// own word clocks. These are relationships, never simulations of failure.
+const SUPPORT_CUES = [
+  ["stackedWalkways", /\b(fourth[- ]floor walkway) (?:hung|hangs|was|is) directly above the (second[- ]floor walkway)\b/i],
+  ["throughBeam", /\b((?:hanger )?rods?) pass(?:es)? through (?:the |a )?(?:steel )?(cross[- ]?beams?)\b/i],
+  ["bearingSeat", /\b(beam),? (?:a |the )?nut and (?:a |the )?(washer) (?:hold|held|support)(?:s)? (?:the beam|it)(?: up)? on (?:the |a )?(?:threaded )?rod\b/i],
+  ["deckStringers", /\b((?:concrete )?deck) (?:laid|rested|rests|sits) on (?:the )?(?:steel )?(stringers)\b/i],
+  ["stringerSeat", /\b(stringers) (?:rested|rest|sat|sit) on (?:the )?(box beams)\b/i],
+  ["washerReaction", /\b(nut and (?:the |a )?washer) on the rod (pushed up) under the bottom of the (?:box|beam)\b/i],
+  ["connectionDemand", /\b(load) on the (?:fourth[- ]floor )?beam[- ]to[- ]rod connections? ((?:roughly|nearly|approximately|almost|about) doubled)\b/i]
+];
+
 const PART_CUES = [
+  ...SUPPORT_CUES,
   ["independentHangers", /\bhangers (?:were|are) (?:separate|independent) (?:from|of) the other (?:two )?walkways\b/i],
   ["foamMix", /\b(?:nitrogen |foamed |foam )(?:foam )?cement\b/i],
   ["separator", /\bmud[ -]gas separator\b/i],
@@ -378,7 +391,15 @@ export function fitPartViews(video, captions, requests, plan = {}) {
     (v.graphic || v.map || v.chart || v.counter || v.moment || v.type === "card" ? len(v) : 0), 0);
   const added = [];
   const well = /\b(?:drill pipe|oil well|blowout preventer|drilling mud)\b/i.test(words.map(w=>w.text).join(" "));
-  for (const [index,v] of video.entries()) {
+  // Seat and force explanations take precedence over a neighbouring part
+  // name. Resolve the full set before checking adjacency in either direction.
+  const priority = (v) => {
+    if (!v.held || !v.still) return 1;
+    const text = words.filter(w=>w.start>=v.start && w.start<v.end).map(w=>w.text).join(" ");
+    return SUPPORT_CUES.some(([kind,re])=>["bearingSeat","washerReaction"].includes(kind) && re.test(text)) ? 0 : 1;
+  };
+  const order = video.map((v,index)=>({v,index,rank:priority(v)})).sort((a,b)=>a.rank-b.rank);
+  for (const {index,v} of order) {
     const authored = v.visualPlan && requests.some(r=>r.id===v.id && ["gauges","links","timeline","barriers"].includes(r.template));
     if (room < 3 || v.start < HOOK_SECONDS || len(v) < 3 || len(v) > PLAN.most || len(v) > room ||
         v.type !== "clip" || !v.url || !(v.still || authored && v.held) || v.moment || v.graphic || v.map || v.counter ||
@@ -390,15 +411,29 @@ export function fitPartViews(video, captions, requests, plan = {}) {
     const lead = words.filter(w => w.start >= v.start - 2 && w.start < v.start).map(w => w.text).join(" ").split(/[.!?;]/).pop();
     if (/\b(?:no|not|never|without|if|might|could|would|hypothetical|unlike|suppose|imagine)\b|n['’]t\b|\?/i.test(lead + " " + s)) continue;
     if (!s || /\b(?:suppose|imagine|unlike|mistaken for|toy|model of|imaginary)\b/i.test(s)) continue;
+    // A beat split may put the actual comparison at the very start of a
+    // second hold. Only borrow context from the same continuous still,
+    // never the verb or its timing. Do not move either cut.
+    const prev = video[index-1];
+    const continuation = v.contiguous && v.held && v.still && prev?.held && prev.still &&
+      prev.url===v.url && prev.scene===v.scene && v.id===prev.id+".2" &&
+      Math.abs(prev.end-v.start)<.001 && !prev.graphic && !prev.moment && !prev.owner && !prev.locked &&
+      !prev.coldOpen && !reservedImage(prev) && /^doubled\b/i.test(s);
+    const prior = continuation ? words.filter(w=>w.start>=prev.start && w.start<v.start)
+      .map(w=>w.text).join(" ").split(/[.!?;]/).pop().trim() : "";
     for (const [template, re] of PART_CUES) {
-      const match = re.exec(s);
+      const joined = template==="connectionDemand" && Boolean(prior);
+      const evidence = joined ? prior+" "+s : s;
+      if (joined && (/\b(?:no|not|never|if|may|might|could|would|without|possible|alleged|hypothetical|disputed|whether|should|claimed|denied|planned|proposed)\b|n['’]t\b/i.test(prior) ||
+          !/^(?:the )?load on /i.test(prior))) continue;
+      const match = re.exec(evidence);
       if (!match || (Array.isArray(plan?.never) && plan.never.includes(template)) ||
           (!well && ["casing","annulus","cementSheath","riser","shear","seal"].includes(template))) continue;
       if (template==="independentHangers" && (!v.held || !v.still)) continue;
       if (template==="shear" && /\b(?:off[ -]cent(?:er|re)|buckled|bent|displaced|misaligned|in that position)\b/i.test(s)) continue;
       if (template==="casing" && /\b(?:bullet|shell|door|window|cartridge|motor|pump|engine)\b/i.test(s)) continue;
       if (template==="cylinder" && !/\bpipe\b/i.test(s)) continue;
-      const at = line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
+      const at = joined ? line[0]?.start : line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
       if (!Number.isFinite(at) || at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4) continue;
       const uses = video.filter(x=>x.graphic?.template===template || x.moment?.template===template);
       if (uses.length >= (plan?.most?.[template] ?? Infinity) ||
@@ -408,6 +443,19 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       if ((adjacent(index-1) && adjacent(index+1)) || (diagram(index-1) && diagram(index-2)) ||
           (diagram(index+1) && diagram(index+2))) continue;
       const data = {cue: at-v.start};
+      if (SUPPORT_CUES.some(([name])=>name===template)) {
+        // Only rescue a held still. Never obscure a unique photograph,
+        // a scripted visual or consecutive narration with a chain of overlays.
+        const matchingGauge = template==="connectionDemand" && requests.some(r =>
+          r.id===(joined ? prev.id : v.id) && r.template==="gauges" && r.data?.items?.length===2 &&
+          r.data.items[0]?.text==="1x" && r.data.items[1]?.text==="2x");
+        if (!v.held || !v.still || ((v.visualPlan || joined) && !matchingGauge) || diagram(index-1) || diagram(index+1) ||
+            /\b(?:planned|proposed|alleged|theory|possible|potential|claimed|denied|disputed|should|may|whether|instead of|rather than|ruled out)\b/i.test(lead+" "+s)) continue;
+        const second = match.index + match[0].lastIndexOf(match[2]);
+        const word = joined ? line[0] : line[s.slice(0,second).trim().split(/\s+/).filter(Boolean).length];
+        if (!Number.isFinite(word?.start) || (!joined && word.start<=at) || v.end-word.start<.78) continue;
+        data.detailAt = word.start-v.start;
+      }
       v.graphic = {template,data};
       v.moment = {template,data,id:"ON-"+v.id,kind:"diagram",at:v.start,seconds:len(v)};
       requests.push({source:"part",index,at,id:v.id,template,data,seconds:len(v),evidence:match[0]});
