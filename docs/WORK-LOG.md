@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+29 Dec 2026 · codex/animation-spoken-supports · Added seven word-timed support views. Hyatt 52329050440 replay selects five new explanations over held stills, retaining 49,482 frames. Projection 5.1 for mechanism, pending measurement on a new full master. No score or threshold changes.
+
 29 Dec 2026 · codex/animation-verified-cues · Integrated drawing delivery from #782 and the cinema chronology guard from #723 on current main. Hyatt 52329050440 replay: SC0126-2 shows drawing 30, SC0154-1 traces independent suspension, 10 spoken overlays restored, all 49482 frames retained. Projection only, not a new master or a release score. Full film review remains pending.
 
 28 Dec 2026 · codex/hyatt-continuous-drop · Full render 52224064637 (draft 7.4, animation 4.1): corrected duplicate walkway drop and unsupported inferred rod cards in replay. All 49,482 frames retained. Applied the same check during late design fill. The opener replay keeps SC0001-1 and SC0001-3, rejecting the unrelated Dutch sketch at SC0002-2. No score changes or publication.

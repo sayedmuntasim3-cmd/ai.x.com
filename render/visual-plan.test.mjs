@@ -335,3 +335,40 @@ test("a separate suspension is traced only over a held still, on an explicit spo
   assert.equal(run("Its hangers were not separate from the other two walkways."),undefined);
   assert.equal(run("The drawing showed the hanger rods."),undefined);
 });
+
+test("support drawings follow both spoken landmarks and preserve the original film clock",()=>{
+  const samples=[
+    ["stackedWalkways","The fourth-floor walkway hung directly above the second-floor walkway.","second-floor"],
+    ["throughBeam","The rods pass through steel crossbeams.","crossbeams."],
+    ["bearingSeat","Under each beam, a nut and a washer hold the beam up on the threaded rod.","washer"],
+    ["deckStringers","A concrete deck laid on steel stringers.","stringers."],
+    ["stringerSeat","The stringers rested on the box beams.","box"],
+    ["washerReaction","The nut and washer on the rod pushed up under the bottom of the box.","pushed"],
+    ["connectionDemand","The load on the beam-to-rod connections roughly doubled.","roughly"]
+  ];
+  const fit=(text,extra={},plan={},requests=[])=>{
+    const v={id:"a",type:"clip",held:true,still:true,url:"image",start:40,end:45,frames:150,...extra};
+    const video=[{start:0,end:40},v,{start:45,end:90}];
+    const words=text.split(" ").map((text,i)=>({text,start:40+i*.22}));
+    const captions=[{words}];
+    fitPartViews(video,captions,requests,plan);
+    assert.deepEqual(fitPartViews(video,captions,requests,plan),[]);
+    assert.deepEqual([v.start,v.end,v.frames,v.url],[40,45,150,"image"]);
+    return {v,words,requests};
+  };
+  for(const [kind,text,detail] of samples){
+    const {v,words,requests}=fit(text);
+    assert.equal(v.moment?.template,kind);
+    assert.equal(v.moment.data.detailAt,words.find(w=>w.text===detail).start-40);
+    assert.equal(requests.length,1);
+    assert.equal(fit(text,{},{never:[kind]}).v.moment,undefined);
+    for(const extra of [{held:false},{owner:true},{locked:true},{visualPlan:true},{still:false},{frame:"print"}])
+      assert.equal(fit(text,extra).v.moment,undefined);
+    for(const prefix of ["If ","It was disputed whether ","It was not true that "])
+      assert.equal(fit(prefix+text).v.moment,undefined);
+  }
+  const gauge={id:"a",template:"gauges",data:{items:[{text:"1x"},{text:"2x"}]}};
+  assert.equal(fit(samples.at(-1)[1],{visualPlan:true},{},[gauge]).v.moment.template,"connectionDemand");
+  for(const line of ["The washer failed.","The load doubled.","The steel rods passed near a beam.","The deck. Steel stringers."])
+    assert.equal(fit(line).v.moment,undefined);
+});

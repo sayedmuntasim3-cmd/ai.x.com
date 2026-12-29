@@ -120,3 +120,21 @@ test("callout: the label is on screen with the number, and the count lands on th
     assert.equal(end, "11");
   } finally { await browser.close(); }
 });
+
+test("connection demand starts on the comparison word, lands at twice the baseline and rewinds", {skip: !loadPlaywright()}, async()=>{
+  const browser=await loadPlaywright().chromium.launch();
+  try {
+    const page=await browser.newPage();
+    await page.setContent(MOTION_TEMPLATES.connectionDemand.html({cue:.3,detailAt:2},{width:960,height:540,seconds:4,fps:30},true));
+    const height=t=>page.evaluate(time=>{
+      window.__seek(time);
+      return Number(document.querySelector("#demand").getAttribute("height"));
+    },t);
+    assert.equal(await height(1.99),0);
+    const mid=await height(2.3);
+    assert.ok(mid>0 && mid<42);
+    assert.equal(await height(3.5),42);
+    assert.equal(await height(2.3),mid);
+    assert.equal(await height(0),0);
+  } finally { await browser.close(); }
+});
