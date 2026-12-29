@@ -269,4 +269,43 @@ function supportView(kind) {
 }
 
 export const SECTION_NAMES = [...Object.keys(sectionViews),...Object.keys(supports)];
-export const ENGINEER_TEMPLATES = { gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };
+
+// One qualitative change, anchored to a narrated action. The reference
+// marker stays fixed. No fabricated scale, reading, cause or failure.
+const trendNames = {level:"Water level",pressure:"Pressure",load:"Load",heat:"Temperature",flow:"Flow rate"};
+const TREND = {
+  seconds:5,
+  html(/** @type {{kind:keyof typeof trendNames,direction:"up"|"down",cue:number,actionAt:number}} */ d, /** @type {Frame} */ f, alpha=false){
+    if (!Object.hasOwn(trendNames,d.kind) || !["up","down"].includes(d.direction) ||
+        !Number.isFinite(d.actionAt) || !(d.cue>=0 && d.cue<d.actionAt && d.actionAt<f.seconds)) throw new Error("Invalid change cue");
+    const up=d.direction==="up";
+    const tick=Array.from({length:13},(_,i)=>'<path transform="rotate('+(-120+20*i)+' 56 45)" d="M56 24v'+(i%3?2:4)+'" stroke="#b9e7fa" stroke-width=".7"/>').join("");
+    const pictures={
+      pressure:'<circle cx="56" cy="45" r="24" fill="#0c1d2e" stroke="url(#wall)" stroke-width="2"/>'+tick+
+        '<path id="moving" d="M55 46L56 26L57 46Z" fill="#ffbc56"/><circle cx="56" cy="45" r="2" fill="#e6f6ff"/>',
+      level:'<path d="M19 37L34 64H78L93 37V69H19Z" fill="url(#cut)"/><clipPath id="pool"><path d="M16 32L34 64H78L96 32Z"/></clipPath>'+
+        '<g clip-path="url(#pool)"><g id="moving"><rect x="16" y="48" width="80" height="40" fill="#1580a8"/><path d="M16 48H96" stroke="#7ff6ff" stroke-width="1.2"/></g></g>',
+      heat:'<rect x="52" y="22" width="8" height="39" rx="4" fill="#092034" stroke="#99bdd0"/><circle cx="56" cy="61" r="7" fill="#ed9242"/>'+
+        '<rect id="moving" x="54" y="44" width="4" height="17" fill="#ed9242"/>'+[27,33,39,45,51].map(y=>'<path d="M62 '+y+'h5" stroke="#bbdeed"/>').join(""),
+      load:'<path fill="url(#wall)" d="M24 54H88V60H24Z"/><path fill="#89b0c9" d="M34 60l-6 7h12ZM78 60l-6 7h12Z"/>'+
+        '<g id="moving" fill="#ffbc56">'+[36,56,76].map(x=>'<path transform="translate('+x+' 52)" d="M-1 -20H1V-5H4L0 0L-4 -5H-1Z"/>').join("")+'</g>',
+      flow:'<path fill="url(#wall)" d="M22 32H90V37H22ZM22 55H90V60H22Z"/><path id="moving" d="M22 46H90" stroke="#7aedff" stroke-width="4" stroke-dasharray="7 4"/>'
+    };
+    return draw(f,alpha,{...d,up,overFootage:alpha},
+      sectionInk+'<g id="trend"><rect x="7" y="13" width="146" height="64" rx="4" fill="#071c30" opacity=".94"/>'+
+      pictures[d.kind]+'<path d="M98 22V68" stroke="#547791" stroke-width=".32"/>'+
+      '<text x="104" y="34">'+trendNames[d.kind]+'</text><text class="n" x="104" y="66">Schematic</text>'+
+      '<g id="direction"><path d="'+(up?'M108 54V42M104 46L108 42L112 46':'M108 42V54M104 50L108 54L112 50')+'" fill="none" stroke="#ffbc56" stroke-width="1.3"/>'+
+      '<text class="t" x="116" y="50">'+(up?"Rising":"Falling")+'</text></g></g>',
+      "const dt=Math.max(0,t-D.actionAt),span=Math.min(1.8,(T-D.actionAt)*.82),p=ease('inOut',seg(dt,0,span)),x=D.up?p:1-p;"+
+      "$('#trend').style.opacity=String(seg(t,D.cue,D.cue+.24));$('#direction').style.opacity=String(seg(dt,0,.28));"+
+      "const item=$('#moving'), set=(a,b)=>item.setAttribute(a,String(b));"+
+      "if(D.kind==='pressure')set('transform','rotate('+(-60+120*x)+' 56 45)');"+
+      "if(D.kind==='level')set('transform','translate(0 '+(8-20*x)+')');"+
+      "if(D.kind==='heat'){set('y',50-21*x);set('height',11+21*x);}"+
+      "if(D.kind==='load')set('transform','translate(0 52) scale(1 '+(.58+.82*x)+') translate(0 -52)');"+
+      "if(D.kind==='flow'){const a=Math.min(dt,span),area=a*a/(2*span)+Math.max(0,dt-span);set('stroke-dashoffset',-12*t-26*(D.up?area:t-area));}");
+  }
+};
+
+export const ENGINEER_TEMPLATES = { trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };

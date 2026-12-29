@@ -390,3 +390,88 @@ test("a beat split on doubled keeps the comparison on the second hold only",()=>
   assert.equal(run({},"If the load on the beam-to-rod connections roughly"),undefined);
   assert.equal(run({},undefined,false),undefined);
 });
+
+import {learnedMotion,trainMotion} from "./graphics/motion-learning.mjs";
+import {examples} from "./graphics/motion-examples.mjs";
+
+test("motion training is deterministic and supports a new annotated predicate without a renderer edit",()=>{
+  const first=trainMotion(examples),second=trainMotion(examples);
+  const extended=trainMotion({...examples,up:[...examples.up,"[skyrocketed]"]});
+  assert.equal(first(["skyrocketed"]),null);
+  assert.equal(extended(["skyrocketed"]).direction,"up");
+  for (const [label,rows] of Object.entries(examples)) for(const sentence of rows){
+    const words=sentence.replace(/[\[\]]/g,"").split(" ");
+    const inferred=first(words);
+    assert.deepEqual(inferred,second(words));
+    assert.equal(inferred?.direction??"abstain",label,sentence);
+  }
+});
+
+test("new combinations across five variables preserve the narrated direction and exact cue time",()=>{
+  const subjects=[["level","river level"],["pressure","hydraulic pressure"],["load","load on the pier"],["heat","coolant temperature"],["flow","flow rate"]];
+  for(const [kind,name] of subjects) for(const [direction,phrases] of [
+    ["up",["slowly rose","had already risen","was steadily increasing","suddenly went up"]],
+    ["down",["quickly fell","had already fallen","was steadily decreasing","suddenly went down"]]
+  ]) for(const phrase of phrases){
+    const words=say("The "+name+" "+phrase+".",55);
+    const result=learnedMotion(words);
+    assert.deepEqual([result?.kind,result?.direction,result?.at],[kind,direction,words.at(-1).start],name+" "+phrase);
+  }
+  for(const text of ["A false report claimed the pressure rose.","Pressure never increased.","The river rose, then fell.",
+    "The lake level might rise.","If the pressure drops.","The load on the beam was thought to have doubled.",
+    "The pressure rose?","Political pressure grew.","The pressure was high.","The temperature stopped falling.",
+    "The bed of the river rose.","Flow rate remained unchanged.","Water level and temperature rose.",
+    "The crew expected the water level to rise.","The pressure went up and down.","The lake had not moved.",
+    "The flow rate dropped or rose.","The load on the deck nearly doubled.","The pressure varied.",
+    "The deck load built down.","The water level was still low.","The current went down the channel."])
+    assert.equal(learnedMotion(say(text)),null,text);
+});
+
+test("learned cues pass through shot protections, pacing, repeat limits and actual drawing receipts",()=>{
+  const run=(patch={},plan={},before=[])=>{
+    const shot={id:"subject",type:"clip",url:"bank",start:60,end:66,frames:180,still:true,held:true,...patch};
+    const after={...shot,id:"repeat",start:90,end:96};
+    const video=[{start:0,end:60},shot,{start:66,end:90},after,{start:96,end:130}];
+    const words=[...before,...say("The coolant temperature steadily rose.",60),...say("The coolant temperature steadily rose.",90)];
+    const requests=[];
+    fitPartViews(video,[{words}],requests,plan);
+    assert.equal(after.moment,undefined);
+    return {shot,requests,video};
+  };
+  const {shot,requests,video}=run();
+  assert.equal(shot.moment.template,"trend");
+  assert.equal(requests[0].model,"motion-v1");
+  assert.equal(shot.moment.data.kind,"heat");
+  assert.ok(Math.abs(shot.moment.data.actionAt-1.6)<.001);
+  assert.equal(drawingFates(requests,video,[])[0].fate,"unverified");
+  assert.equal(drawingFates(requests,video,[drawingReceipt(shot)])[0].fate,"drawn");
+  for(const patch of [{held:false},{still:false},{owner:true},{locked:true},{visualPlan:true},{contiguous:true},{frame:"print"},{chip:"owned"}])
+    assert.equal(run(patch).shot.moment,undefined);
+  for(const plan of [{never:["trend"]},{never:["heat"]},{most:{trend:0}}])assert.equal(run({},plan).shot.moment,undefined);
+});
+
+test("the six source scripts exercise the trained planner independently of film IDs",()=>{
+  // Sentence-level probe on a held still, not a rendered-film score.
+  const actual=[];
+  for(const file of readdirSync(dir).filter(f=>f.endsWith("v5.txt")).sort()){
+    const script=readFileSync(new URL(file,dir),"utf8");
+    for(const sentence of script.split(/(?<=[.!?])\s+|\n/)){
+      const words=sentence.trim().split(/\s+/).map((text,i)=>({text,start:60+i*.23}));
+      const v={id:"anonymous",type:"clip",url:"a",still:true,held:true,start:60,end:67};
+      const requests=[];
+      fitPartViews([{start:0,end:60},v,{start:67,end:150}],[{words}],requests);
+      if(v.moment?.template==="trend")actual.push([file.slice(0,2),v.moment.data.kind,v.moment.data.direction]);
+    }
+  }
+  for(const item of [["22","level","down"],["23","level","up"],["24","level","up"],["25","level","down"],["26","pressure","up"]])
+    assert.ok(actual.some(hit=>hit.join()===item.join()),item.join());
+});
+
+test("a denial or qualification outside the cut cannot create a confident cue",()=>{
+  for(const extra of [{start:55,text:"Unless"},{start:65.1,text:"instead"},{start:65.1,text:"and"}]){
+    const v={id:"x",type:"clip",held:true,still:true,url:"x",start:60,end:65};
+    const words=[...say("The reactor temperature dropped",60),extra].sort((a,b)=>a.start-b.start);
+    fitPartViews([{start:0,end:60},v,{start:65,end:120}],[{words}],[]);
+    assert.equal(v.moment,undefined);
+  }
+});
