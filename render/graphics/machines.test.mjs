@@ -83,3 +83,22 @@ test("browser: all process frames move on cue and reproduce after rewind",{skip:
     }
   }finally{await browser.close()}
 });
+
+test("process cues describe an action without guessing a failure or reading",()=>{
+  for(const text of [
+    "Did the pressure build back up?", "The pressure built back up to 400 psi.",
+    "The pressure never built back up.", "The pressure might have built back up.",
+    "If oil and gas flowed into the well, the crew would know.",
+    "Oil and gas were flowing out of the well.", "Centralizers failed to keep the casing in the middle of the hole."
+  ]) assert.deepEqual(voiceScenes([{text,start:0,end:5}]),[],text);
+  for(const [text,kind] of [
+    ["The pressure built back up.","pressure-return"],
+    ["Oil and gas flowed into the well.","well-entry"],
+    ["Centralizers keep the casing in the center of the hole.","casing-ring"]
+  ]){
+    const video=[{id:"a",type:"clip",still:true,start:0,end:6}];
+    const cues=directScenes({video,captions:[{text,start:0,end:3}]});
+    assert.equal(cues[0].kind,kind);
+    assert.equal(video[0].graphic.data.eventAt,cues[0].at);
+  }
+});

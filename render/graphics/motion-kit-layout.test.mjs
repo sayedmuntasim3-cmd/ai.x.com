@@ -7,7 +7,9 @@ import { loadPlaywright } from "./render-graphic.mjs";
 
 const TEXT_SELECTOR = ".kick, .foot > div, .cap, .dg text, .lb, .nv, .num, .ln span, .nm, .co, .cn, .sn i, .sn b, .sn span";
 const BARS = { title: "The Decision", source: "US Coast Guard and BOEMRE joint investigation", items: [{ label: "On board", value: 126, text: "126" }, { label: "Evacuated", value: 115, text: "115" }, { label: "Killed", value: 11, text: "11" }] };
+import { SECTION_NAMES } from "./engineer-kit.mjs";
 const CASES = [
+  ...SECTION_NAMES.map(template => ({name:template,template,data:{cue:1},seconds:4})),
   ...Object.keys(MECH_PRESETS).map((name) => ({ name: `mechanism/${name}`, template: "mechanism", data: presetSpec(/** @type {any} */ (name), { source: "Deepwater Horizon investigation, 2011" }), seconds: 8 })),
   { name: "geomap", template: "geomap", data: { lat: 28.74, lon: -88.37, label: "Macondo well", context: "Gulf of Mexico", source: "Deepwater Horizon investigation, 2011" }, seconds: 6 },
   { name: "datachart/bars", template: "datachart", data: BARS, seconds: 6 },
@@ -64,16 +66,17 @@ test("layout: no two texts overlap and none leaves the 5% title-safe area, at ev
   const W = 960, H = 540;
   const browser = await loadPlaywright().chromium.launch();
   try {
+    const page = await browser.newPage({ viewport: { width: W, height: H } });
     for (const c of CASES) {
-      const page = await browser.newPage({ viewport: { width: W, height: H } });
+      await page.goto("about:blank");
       await page.setContent(/** @type {any} */ (MOTION_TEMPLATES[/** @type {"mechanism"} */ (c.template)]).html(c.data, { width: W, height: H, fps: 30, seconds: c.seconds }));
       for (let t = 0; t <= c.seconds; t += 0.25) {
         const boxes = await measureText(page, t);
         for (const b of boxes) assert.ok(b.l >= W * 0.05 - 1 && b.r <= W * 0.95 + 1 && b.t >= H * 0.05 - 1 && b.b <= H * 0.95 + 1, `${c.name} @${t}s: "${b.text}" is outside the 5% safe area (${Math.round(b.l)},${Math.round(b.t)},${Math.round(b.r)},${Math.round(b.b)})`);
         for (let i = 0; i < boxes.length; i += 1) for (let j = i + 1; j < boxes.length; j += 1) assert.ok(!overlap(boxes[i], boxes[j]), `${c.name} @${t}s: "${boxes[i].text}" overlaps "${boxes[j].text}"`);
       }
-      await page.close();
     }
+    await page.close();
   } finally { await browser.close(); }
 });
 

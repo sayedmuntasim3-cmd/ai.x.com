@@ -2,6 +2,15 @@
  "id": "teton-dam",
  "title": "Teton Dam, Idaho",
  "when": "June 5, 1976",
+ "phaseStops": [
+  {
+   "shots": ["start", "collapse", "low", "crest", "above", "morning", "gap"],
+   "say": [
+    "(?:for )?(?:about |approximately |nearly |almost )?(?:a|an|one|two|three|four|[0-9]+) (?:days?|weeks?|months?|years?) before (?:the )?teton dam (?:failed|collapsed|broke)",
+    "before (?:the )?teton dam (?:failed|collapsed|broke)"
+   ]
+  }
+ ],
  "lat": 43.91,
  "lon": -111.54187,
  "half": 1000,
