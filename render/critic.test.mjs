@@ -554,6 +554,12 @@ test("an exact visible topic anchor can precede a later cinematic title, but a g
   video[0].graphic.data.title="An oil rig";assert.equal(hookReport(t).topicAnchorAt,null);
 });
 
+test("29 Dec: the opening plate on the first picture is a visible topic anchor",()=>{
+  const video=[{start:0,end:4,type:"clip",url:"https://example.invalid/fire.mp4",dateStamp:"DEEPWATER HORIZON · APRIL 20, 2010"},{start:4,end:8,type:"clip",url:"https://example.invalid/sea.mp4"},{start:21,end:24,type:"card",shotType:"title",text:"Deepwater Horizon"}];
+  assert.equal(hookReport(timeline(video)).topicAnchorAt,0);
+  video[0].dateStamp="APRIL 20, 2010";assert.equal(hookReport(timeline(video)).topicAnchorAt,null);
+});
+
 test("known unresolved historical opening pictures are a release blocker, not a pacing score pass",()=>{
   const t=timeline(Array.from({length:10},(_,i)=>({start:i*3,end:(i+1)*3,type:"clip",url:`https://example.invalid/${i}.mp4`})));
   t.durationSeconds=1980;

@@ -78,3 +78,46 @@ test("no footage of the failure: the film opens on a photograph whose own record
   assert.equal(r.video[0].coldOpen, true);
   assert.equal(coldOpen([shot("a", 0, "Canyon survey crew"), shot("d", 200, "Engineer portrait")], { narrationAt: said }).change, null);
 });
+
+test("29 Dec, film 797: a map under the line that tells the event moves after it, and a moment takes its seconds", async () => {
+  const film = { kind: "video", url: "https://archive.org/download/x/x.mp4", page: "https://archive.org/details/x", title: "Rig fire", license: "PD", width: 1280, seconds: 600 };
+  const moments = { moments: [{ id: "m0", ...film, at: 40, score: 1, rank: 0.9 }, { id: "m1", ...film, at: 120, score: 1, rank: 0.8 }, { id: "m2", ...film, at: 300, score: 1, rank: 0.7 }] };
+  const map = { id: "M", start: 3.5, end: 7, type: "card", text: "Gulf of Mexico", map: { lat: 28.7, lon: -88.4 }, shotType: "locator", transition: "zoom" };
+  const video = [shot("A", 0, 3.5), map, shot("B", 7, 10), { id: "N", start: 10, end: 12, type: "card", text: "11 men died" }, shot("C", 13, 17), shot("D", 17, 21)];
+  const lines = [[0, 3.5, "On the night of April 20, 2010, an oil rig in the Gulf of Mexico"], [3.5, 7, "exploded. Eleven men died."], [7, 13, "In the hours before the explosion the crew ran a test."], [13, 17, "The test said it was not safe."], [17, 21, "They decided it was."]];
+  const narrationAt = (a, b) => lines.filter(([s, e]) => s < b && e > a).map((l) => l[2]).join(" ");
+  const r = coldOpen(video, { moments, narrationAt });
+  const m = r.video.find((v) => v.id === "M");
+  assert.equal(m.type, "clip", "the event line shows the event");
+  assert.equal(m.map, undefined);
+  const moved = r.video.find((v) => v.map);
+  assert.equal(moved.id, "C", "the map stands on the first plain picture after the event lines, not on one that says the explosion");
+  assert.equal(moved.start, 13);
+  assert.equal(moved.mapFrom, "M");
+  assert.equal(moved.url, undefined);
+  assert.equal(r.change?.moments?.find((x) => x.id === "M")?.mapTo, "C");
+});
+
+test("29 Dec: a map in the opening that tells no event stays where it is", () => {
+  const film = { kind: "video", url: "https://archive.org/download/x/x.mp4", page: "https://archive.org/details/x", title: "Rig fire", license: "PD", width: 1280, seconds: 600 };
+  const moments = { moments: [{ id: "m0", ...film, at: 40, score: 1, rank: 0.9 }, { id: "m1", ...film, at: 300, score: 1, rank: 0.8 }] };
+  const video = [shot("A", 0, 3.5), { id: "M", start: 3.5, end: 7, type: "card", text: "Idaho", map: { lat: 43, lon: -111 } }, shot("B", 7, 10)];
+  const r = coldOpen(video, { moments, narrationAt: () => "The Teton River runs through Idaho" });
+  assert.ok(r.video.find((v) => v.id === "M").map);
+});
+
+test("29 Dec: the opening plate names the subject and the voice's date on the first picture", async () => {
+  const { openingStamp, spokenDate } = await import("../src/cold-open.mjs");
+  assert.equal(spokenDate("On the night of April twentieth, twenty ten, an oil rig exploded."), "APRIL 20, 2010");
+  assert.equal(spokenDate("On the 31st of May, 1889, the dam broke"), "MAY 31, 1889");
+  assert.equal(spokenDate("In 1907 the bridge fell"), "1907");
+  assert.equal(spokenDate("Nothing dated here"), "");
+  const video = [{ id: "T", start: 0, end: 3, type: "card", text: "x" }, shot("A", 0.5, 4), shot("B", 4, 8)];
+  assert.equal(openingStamp(video, { title: "Deepwater Horizon", narration: "On the night of April twentieth, twenty ten, an oil rig exploded." }), "DEEPWATER HORIZON · APRIL 20, 2010");
+  assert.equal(video[1].dateStamp, "DEEPWATER HORIZON · APRIL 20, 2010");
+  assert.equal(openingStamp(video, { title: "Deepwater Horizon" }), "", "written once");
+  const late = [shot("A", 5, 9)];
+  assert.equal(openingStamp(late, { title: "Teton Dam" }), "", "only the film's first picture");
+  const dated = [shot("A", 0, 4)];
+  assert.equal(openingStamp(dated, { title: "The St. Francis Dam failure, 1928", narration: "In 1928 the dam" }), "THE ST. FRANCIS DAM FAILURE, 1928");
+});

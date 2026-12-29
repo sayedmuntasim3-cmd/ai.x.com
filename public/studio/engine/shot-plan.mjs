@@ -10,6 +10,7 @@
  * never a generic stock picture (Boss, 21 Nov 2026: abstract film strips, random foreigners, the Amazon for India).
  */
 import { opensLoop } from "./open-loops.mjs";
+import { inDigits } from "./spoken-digits.mjs";
 import { msg } from "./messages.mjs";
 import { barBrief } from "./reference-bar.mjs";
 import { roleCraft } from "./role-craft.mjs";
@@ -474,6 +475,11 @@ function phrasesOf(sentence, breakBefore = BREAK_BEFORE) {
   return phrases.map(clean).filter((t) => { const n = t.split(" ").length; return n >= 3 && n <= 9; });
 }
 
+/** A voice script's numbers in digits ("about a thousand people" -> "about 1,000 people"), for the cards and their checks. @param {unknown} t */
+export const sayDigits = (t) => inDigits(String(t ?? "").replace(/\b(?:a|an)\s+(hundred|thousand|million|billion)\b/gi, "one $1"));
+/** A number that counts a loss: the cold open's first choice over a crowd or a size said a few seconds earlier. */
+const LOSS = /\b(?:dead|died|deaths?|killed|lost|drowned|injured|missing|victims?|destroyed)\b/i;
+
 const MONTH = /^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i;
 const HUMAN_COST = /\b(?:dead|died|deaths?|killed|lives|injured|wounded|missing|victims?|people|workers|passengers|homes|million|billion|tons?|tonnes?|feet|miles|percent)\b/i;
 
@@ -486,8 +492,13 @@ const HUMAN_COST = /\b(?:dead|died|deaths?|killed|lives|injured|wounded|missing|
 export function numberLine(sentence) {
   const real = (/** @type {string} */ t) => {
     const w = t.split(" ");
-    return w.some((x, i) => { const n = x.replace(/[^\d,.]/g, ""); if (!/\d/.test(n) || / ,/.test(t)) return false; if (/^(1[89]\d\d|20[0-4]\d)$/.test(n)) return false; return !MONTH.test((w[i - 1] ?? "").replace(/[^A-Za-z]/g, "")); });
+    // An age ("a 9 year old boy") says who, not what was at stake.
+    return w.some((x, i) => { const n = x.replace(/[^\d,.]/g, ""); if (!/\d/.test(n) || / ,/.test(t)) return false; if (/^(1[89]\d\d|20[0-4]\d)$/.test(n)) return false; if (/^\d+-?years?-?old\b/i.test(x) || /^years?(?:-old)?$/i.test(w[i + 1] ?? "") && /^old\b/i.test(w[i + 2] ?? "")) return false; return !MONTH.test((w[i - 1] ?? "").replace(/[^A-Za-z]/g, "")); });
   };
+  // 29 Dec Deepwater v5 film 797: the voice said "Eleven men died" at 6 s and the film's first number came at 124.6 s. A script
+  // written out for the voice carries its numbers in words; read them as digits (spoken-digits.mjs, the thumbnails' reader too),
+  // so the card counts up "11 men died". "twenty ten" reads as the year 2010 and stays out like any year.
+  sentence = sayDigits(sentence);
   // 21 Dec Teton film: its first card counted up "At 11.55 in the morning". A time of day is not a hard number.
   sentence = String(sentence ?? "").replace(/\b(?:at|by|around|about|before|after|until|just after|just before)?\s*\d{1,2}(?:[.:]\d\d)?\s*(?:a\.?m\.?|p\.?m\.?|o ?'?clock|in the (?:morning|afternoon|evening)|at night)\b,?|\b(?:at|by)\s+\d{1,2}[.:]\d\d\b,?/gi, " ").replace(/\s+/g, " ").trim();
   const cand = [cardLine(sentence), ...phrasesOf(sentence)].filter((t) => t && real(t));
@@ -601,10 +612,11 @@ export function planShots(o) {
   const title = String(o.topic ?? "").trim();
   // The cold open (Dept Hook, 4 Dec 2026): the first hard number on screen by 0:20 (a stat card, counted up, with a hit),
   // then the stake the voice raises as a question card, then the title sting near 0:30 to close the open.
-  for (const s of o.scenes.filter((x) => x.start < HOOK.numberBy)) {
-    const x = sentencesOf(s).find((y) => y.start < HOOK.numberBy && numberLine(y.text));
-    if (x) { design.set(s.sc, { type: "stat", text: numberLine(x.text), at: x.start, until: Math.min(s.end, x.end + 0.8, x.start + HOOK.shotMax) }); break; }
-  }
+  // The first number said; a loss said before 0:20 goes before a crowd or a size ("about a thousand people packed the lobby",
+  // then "114 people were dead": the dead are the stake).
+  const numbered = o.scenes.filter((x) => x.start < HOOK.numberBy).flatMap((s) => sentencesOf(s).filter((y) => y.start < HOOK.numberBy && numberLine(y.text)).map((x) => ({ s, x, line: numberLine(x.text) })));
+  const opener = numbered.find((n) => LOSS.test(n.line)) ?? numbered[0];
+  if (opener) design.set(opener.s.sc, { type: "stat", text: opener.line, at: opener.x.start, until: Math.min(opener.s.end, opener.x.end + 0.8, opener.x.start + HOOK.shotMax) });
   const stakeIn = o.scenes.filter((x) => !design.has(x.sc) && x.start >= 8 && x.start < HOOK.stakeBy)
     .flatMap((s) => sentencesOf(s).filter((y) => y.start >= 8 && y.start < HOOK.stakeBy && stakeLine(y.text)).map((y) => ({ s, y })))[0];
   if (stakeIn) design.set(stakeIn.s.sc, { type: "kinetic-type", text: stakeLine(stakeIn.y.text), at: stakeIn.y.start, until: Math.min(stakeIn.s.end, stakeIn.y.start + 2.6) });
@@ -895,6 +907,8 @@ export function shotFindings(o) {
   const rhythm = GENRE_RHYTHM[/** @type {keyof typeof GENRE_RHYTHM} */ (o.genre)] ?? GENRE_RHYTHM.documentary;
   for (const f of checkVoiceChapter(o.markdown, o.scenes)) out.push({ shot: f.scene ?? "-", code: f.code, detail: f.detail });
   const said = o.scenes.map((s) => s.narration).join(" ").replace(/\s+/g, " ");
+  // A number card shows the voice's number in digits ("Eleven men died" -> "11 men died"): the same words.
+  const saidDigits = sayDigits(said);
   const lines = new Map(parseSceneLines(o.markdown).map((l) => [l.sc, l]));
   for (const sh of o.shots) {
     if (!SHOT_TYPES.includes(sh.type)) out.push({ shot: sh.id, code: "type-unknown", detail: `type "${sh.type}"` });
@@ -902,7 +916,7 @@ export function shotFindings(o) {
     if (DESIGNED_TYPES.includes(sh.type) && sh.type !== "title") {
       // A card shows only words the voice says (the timeline's years and labels, the quote, the kinetic line).
       const parts = sh.type === "timeline" ? (sh.items ?? []).flatMap((/** @type {any} */ i) => [i.year, i.label]) : [sh.subject.replace(/^“|”(?: — .*)?$/g, "")];
-      for (const p of parts) if (p && !said.includes(p)) out.push({ shot: sh.id, code: "card-words-invented", detail: `"${p}" is not in the voice` });
+      for (const p of parts) if (p && !said.includes(p) && !saidDigits.includes(p)) out.push({ shot: sh.id, code: "card-words-invented", detail: `"${p}" is not in the voice` });
     }
     if (o.world.currency && o.world.currency !== "dollars" && DOLLAR.test(sh.subject) && !DOLLAR.test(said)) out.push({ shot: sh.id, code: "wrong-currency", detail: sh.subject });
     const foreign = o.world.country ? WORLDS.filter((w) => w.country !== o.world.country).flatMap((w) => [w.country, ...w.cities]).filter((n) => new RegExp(`\\b${n}\\b`, "i").test(sh.subject) && !said.includes(n)) : [];
