@@ -205,6 +205,7 @@ export const MESSAGES = Object.freeze({
   "attention.rejectedPicture": { en: (p) => `The picture was rejected for its own line: ${p.reason ?? "source and scene do not match"}.`, bn: (p) => `ছবিটি তার বক্তব্যের সঙ্গে মেলেনি: ${p.reason ?? "উৎস ও দৃশ্য এক নয়"}।` },
   "attention.gap": { en: (p) => `The picture sits still too long: ${p.reason ?? "nothing changes for 15 s"}.`, bn: (p) => `ছবি অনেকক্ষণ স্থির: ${p.reason ?? "১৫ সেকেন্ড ধরে কিছুই বদলাচ্ছে না"}।` },
   "critic.short": { en: (p) => `The film is ${p.value} s; a documentary is at least ${p.min} s.`, bn: (p) => `ফিল্মটি ${p.value} সেকেন্ড; ডকুমেন্টারি কমপক্ষে ${p.min} সেকেন্ড হওয়া দরকার।` },
+  "finish.ungraded": { en: (p) => `${p.reason ?? "Some pictures carry no grade."}`, bn: (p) => `ফিনিশ: ${p.reason ?? "কিছু ছবিতে কোনো গ্রেড নেই।"}` },
   "finish.still-frozen": { en: (p) => `${p.reason ?? "A still picture does not move."}`, bn: (p) => `ফিনিশ: ${p.reason ?? "একটি স্থির ছবি নড়ছে না।"}` },
   "finish.no-breath": { en: (p) => `${p.reason ?? "A modern shot sits on a locked-off frame."}`, bn: (p) => `ফিনিশ: ${p.reason ?? "একটি আধুনিক শট লক করা ফ্রেমে বসে আছে।"}` },
   "finish.impact-no-shake": { en: (p) => `${p.reason ?? "An impact sound lands with no camera shake."}`, bn: (p) => `ফিনিশ: ${p.reason ?? "একটি আঘাতের শব্দে ক্যামেরা কম্পন নেই।"}` },
