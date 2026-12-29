@@ -46,7 +46,7 @@ on:
         description: "Picture size"
         default: "1920x1080"
       selftest:
-        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio ("dam": a dam-disaster sample; "dam-noq": the same with no planted questions, for an A/B; "teton": the full 23-minute Teton Dam script; "script-22-old-river-control-v5": that script of docs/voices/v5, with its fact table, or of docs/voices/v3, in the studio narrator''s voice)'
+        description: 'Self-test: "yes" makes a short spoken sample here and sends nothing to the studio ("dam": a dam-disaster sample; "dam-noq": the same with no planted questions, for an A/B; "teton": the full 23-minute Teton Dam script; "script-22-old-river-control-v5": that script of docs/voices/v5, with its fact table, or of docs/voices/v3, in the studio narrator''s voice; "script-26-deepwater-horizon-v5@0-4": fast test, only minutes 0-4 of it, own models, docs/FAST-TEST.md)'
         default: ""
       swaps:
         description: 'My films: {"swaps":[{"shotId":"SC0003-2","pick":{...}}]} — only the parts holding those shots are rendered again'
@@ -154,10 +154,16 @@ jobs:
           # real platform (outside eyes, outside brain, drawings). An owner film running or waiting still turns this off.
           FULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || '3' }}
         run: |
+          # A fast segment test ("script-...@0-4") always runs on our own models, so its scores compare with each other
+          # and it never uses the free outside quota or the day's full-test share (29 Dec).
+          if [[ "$SELFTEST_SCRIPT" == *@* ]]; then
+            echo "ZUPONA_OUTSIDE=off" >> "$GITHUB_ENV"; echo "outside=off" >> "$GITHUB_OUTPUT"; echo "ZUPONA_ILLUSTRATE=off" >> "$GITHUB_ENV"
+            echo "::notice::Fast segment test: our own models only."; exit 0
+          fi
           day=$(date -u +%Y-%m-%d)
           # An owner film is "Voiceover film <his voice id>"; a test under another name (a codex review run, "Review the full
           # Hyatt film ...") is not his and must not turn the full stack off (28 Dec). Field 2 is true for anything not his.
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, ((.display_title | test("00000000-0000-4000-8000-")) or ((.display_title | test("^Voiceover film ")) | not)), .status] | @tsv' 2>/dev/null) || runs=""
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=100&created=>=${day}T00:00:00Z" --jq '.workflow_runs[] | [.id, (((.display_title | test("00000000-0000-4000-8000-")) and ((.display_title | test("-8000-5e6")) | not)) or ((.display_title | test("^Voiceover film ")) | not)), .status] | @tsv' 2>/dev/null) || runs=""
           earlier=$(printf '%s\n' "$runs" | awk -F'\t' -v me="$GITHUB_RUN_ID" '$1 != "" && $1 < me && $2 == "true"' | wc -l)
           owner=$(printf '%s\n' "$runs" | awk -F'\t' '$2 == "false" && ($3 == "in_progress" || $3 == "queued")' | wc -l)
           if [ "$owner" -gt 0 ] || [ "$earlier" -ge "$FULL_PER_DAY" ]; then
@@ -228,7 +234,11 @@ jobs:
         timeout-minutes: 90
         run: |
           name="${SELFTEST_SCRIPT#script-}"
+          # Fast test (29 Dec): "script-<name>@<from>-<to>" films only those minutes of the script (whole paragraphs,
+          # @0-4 = the opening, so hook and thumbnail are judged too); the rest of the path and the scorecard are the same.
+          window=""; [[ "$name" == *@* ]] && { window="${name#*@}"; name="${name%%@*}"; }
           [[ "$name" =~ ^[0-9a-z-]+$ ]] || { echo "::error::Not a script name."; exit 1; }
+          [ -z "$window" ] || [[ "$window" =~ ^[0-9]+(\.[0-9]+)?-[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::A window is @<from>-<to> in minutes, like @0-4."; exit 1; }
           src="docs/voices/v5/$name"; [ -f "$src.txt" ] || src="docs/voices/v3/$name"
           [ -f "$src.txt" ] || { echo "::error::No such script in docs/voices/v5 or v3."; exit 1; }
           # The film finds the fact table beside the script (script.facts.md).
@@ -239,8 +249,13 @@ jobs:
           mkdir -p ~/.cache/zupona/kokoro && (cd ~/.cache/zupona/kokoro && for f in kokoro-v1.0.onnx voices-v1.0.bin; do [ -f "$f" ] || curl -sSfL --retry 3 -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"; done)
           python3 -m venv ~/.venv-narrator && ~/.venv-narrator/bin/pip install -q kokoro-onnx==0.6.1 soundfile
           mkdir -p .narrate
-          node render/text-voice.mjs --in "$src.txt" --out .narrate/script.json
-          cp "$src.txt" script.txt
+          text="$src.txt"
+          if [ -n "$window" ]; then
+            node scripts/segment-text.mjs "$src.txt" .narrate/segment.txt "${window%-*}" "${window#*-}"
+            text=.narrate/segment.txt
+          fi
+          node render/text-voice.mjs --in "$text" --out .narrate/script.json
+          cp "$text" script.txt
           node render/daily-voice.mjs --run .narrate --script .narrate/script.json --out .narrate/n.mp3 --narrator zupona-narrator-rim --style story --python ~/.venv-narrator/bin/python
           ffmpeg -hide_banner -loglevel error -y -i .narrate/n.mp3 -af "loudnorm=I=-16:TP=-1.5:LRA=11" -ac 1 -ar 44100 "in.$EXT"
           ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT"
