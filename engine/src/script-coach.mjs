@@ -11,6 +11,7 @@
  * never quietly passed.
  */
 import { CRAFT_TARGETS } from "./craft-targets.mjs";
+import { identifyLoops } from "./open-loops.mjs";
 import { msg } from "./messages.mjs";
 import { spokenValue } from "./research-crew.mjs";
 
@@ -24,10 +25,12 @@ const both = (/** @type {string} */ code, /** @type {Record<string, any>} */ par
 };
 
 export const COACH = Object.freeze({
-  version: 1,
+  version: 2,
   wordsPerSecond: 2.4, // the same read time the shot script counts (145 words a minute)
   hookSeconds: 30,
   loopSeconds: 90,
+  heldReference: 0.93, // the winners hold a question open in 93 % of five-second windows (the film's attention ruler)
+  heldSeconds: 20, // a question answered sooner than this was not held
   rehookShare: 0.1,
   rehookMinSeconds: 30,
   sentenceWords: 38,
@@ -334,6 +337,22 @@ export function coachScript(o) {
     mark(gapSentence.start, gapSentence.end, "loop-gap", both("coach.mark.loopGap", { seconds: Math.round(maxGap) }), both("coach.fix.loopGap"));
   }
 
+  // --- held questions: the film's attention ruler (engine/src/retention-proxy.mjs) counts a 5-second window only while a
+  // question the voice asked is still open and is answered later. Deepwater v5 asked a question every 90 s and still held
+  // one open in 1-3 % of windows (film 797, 28 Dec), because each was answered in the next sentence: the gap check alone
+  // gave it full marks. The same ledger as the film (engine/src/open-loops.mjs), on the read time.
+  const asked = identifyLoops(sentences.map((x, k) => ({ sc: `S${k + 1}`, start: x.at, end: x.endsAt, narration: x.text })));
+  const heldLoops = asked.filter((l) => l.paid && typeof l.paidAt === "number" && l.paidAt - l.openedAt >= COACH.heldSeconds);
+  let heldWindows = 0, windows = 0;
+  for (let w = 0; w + 5 <= seconds + 1e-9; w += 5) { windows += 1; if (heldLoops.some((l) => l.openedAt <= w && Number(l.paidAt) >= w + 5)) heldWindows += 1; }
+  const heldShare = windows ? heldWindows / windows : 0;
+  // The questions that were not held: asked with a question mark and either answered at once or never linked to an answer.
+  const notHeld = asked.filter((l) => /\?/.test(l.question) && !heldLoops.includes(l)).slice(0, 3);
+  for (const l of notHeld) {
+    const x = sentences.find((y) => y.text.includes(l.question) || l.question.includes(y.text.trim()));
+    if (x) mark(x.start, x.end, "loop-held", both("coach.mark.loopHeld"), both("coach.fix.loopHeld"));
+  }
+
   // --- re-hook: a new question, number or name near the middle.
   const mid = seconds / 2;
   const window = Math.max(COACH.rehookMinSeconds, seconds * COACH.rehookShare);
@@ -493,11 +512,14 @@ export function coachScript(o) {
   });
 
   const loopGapScore = maxGap <= COACH.loopSeconds ? 10 : Math.max(0, 10 - 2 * Math.ceil((maxGap - COACH.loopSeconds) / 45));
-  const loopsValue = Math.round((loopGapScore + rehookScore) / 2);
+  const heldScore = clamp(Math.round((10 * heldShare) / COACH.heldReference), 0, 10);
+  const loopsValue = Math.round((loopGapScore + rehookScore + heldScore) / 3);
   const loopsMeasured = both("coach.measured.loops", {
     gap: Math.round(maxGap),
     limit: COACH.loopSeconds,
     rehook: rehookFound ? clock(rehookAt ?? mid) : "—",
+    held: Math.round(heldShare * 100),
+    reference: Math.round(COACH.heldReference * 100),
   });
 
   const paceValue = clamp(10 - Math.round(longShare * 40) - (averageWords > 28 ? 2 : 0), 0, 10);
@@ -548,6 +570,8 @@ export function coachScript(o) {
       tailGapSeconds: tailGap,
       loopGaps: gaps,
       loopMarkers: loopTimes.length,
+      heldQuestionShare: round2(heldShare),
+      heldQuestions: heldLoops.length,
       rehook: { found: rehookFound, at: rehookAt, windowSeconds: round2(window) },
       longSentences: longCount,
       longestSentenceWords: sentencesOver,
@@ -676,7 +700,7 @@ export function coachReportMarkdown(/** @type {any} */ report, /** @type {{ titl
 export const COACH_SYSTEM = [
   "You are the script coach of a documentary channel. You read a narration draft the owner is about to record and mark only the places that break one rule. You never rewrite the draft.",
   'Answer with one JSON array only: [{"quote":"the exact words from the draft, one sentence or less","rule":"hook|loop|rehook|pace|clarity|fact|safety|story","why":"one short reason for the owner","fix":"one suggested rewrite, advice only"}].',
-  "Rules: the hook names the disaster and lands a number or a name in the first 30 s; an open loop at least every 90 s; a re-hook near the middle; no sentence over 38 words; every acronym written out; no absolute claim; no living person or company blamed without a source; every number sourced; the dates match the film's shot script.",
+  "Rules: the hook names the disaster and lands a number or a name in the first 30 s; an open loop at least every 90 s, held 1 to 3 minutes before its answer; a re-hook near the middle; no sentence over 38 words; every acronym written out; no absolute claim; no living person or company blamed without a source; every number sourced; the dates match the film's shot script.",
   "Quote the draft word for word. If a rule is already met, say nothing about it. At most 12 marks; an empty array is a good answer.",
 ].join("\n");
 

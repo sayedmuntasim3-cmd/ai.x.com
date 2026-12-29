@@ -18,7 +18,13 @@ NUMBERS = set(hear.ONES) | set(hear.TENS) | {"hundred", "thousand", "million", "
 
 
 def compared(text):
-    return [w for w in re.findall(r"[a-z']+", text.lower().replace("’", "'").replace("-", " ").replace("percent", "")) if w not in NUMBERS and not re.fullmatch(r"(st|nd|rd|th|\w+teenth)", w)]
+    """The words both sides are compared on. 29 Dec 2026: "$234 million" (heard) and "two hundred and thirty-four million dollars"
+    (written) are the same reading, so a dollar sign counts as the word "dollars" and the "and" inside a spoken number is left out;
+    before this the I-35W long voice stopped three times on that one line."""
+    t = text.lower().replace("’", "'")
+    t = re.sub(r"\$\s?([\d.,]+)(\s*(?:thousand|million|billion|trillion))?", lambda m: m.group(1) + (m.group(2) or "") + " dollars", t)
+    t = re.sub(r"\b(hundred|thousand|million|billion)\s+and\b", r"\1", t)
+    return [w for w in re.findall(r"[a-z']+", t.replace("-", " ").replace("percent", "")) if w not in NUMBERS and not re.fullmatch(r"(st|nd|rd|th|\w+teenth)", w)]
 
 
 def wrong(said, text):

@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { documentaryTakes, takeCap, takeFault, unreadable } from "./documentary-voice.mjs";
 
 test("documentary takes keep every word, stay short and pause longer between paragraphs", () => {
@@ -32,4 +34,13 @@ test("one name the recogniser cannot spell does not stop a voice; two wrong word
 
 test("the reference voice is in the repository", () => {
   assert.ok(existsSync(new URL("./voices/documentary-reference.flac", import.meta.url)));
+});
+
+test("the word check hears a dollar sum and its written words as the same reading (the I-35W long voice, 29 Dec 2026)", () => {
+  const py = fileURLToPath(new URL("./documentary-voice-hear.py", import.meta.url));
+  const code = "import importlib.util,sys,json\ns=importlib.util.spec_from_file_location('h',sys.argv[1]);h=importlib.util.module_from_spec(s);s.loader.exec_module(h)\n" +
+    "print(json.dumps([h.wrong('It cost $234 million.','It cost two hundred and thirty-four million dollars.'), h.wrong('He sold bread.','He sold bread and water.')]))";
+  const r = spawnSync("python3", ["-c", code, py], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), [0, 2]);
 });
