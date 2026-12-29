@@ -295,3 +295,11 @@ test("a film of a recent event is not told that it lost its old pictures; an old
   assert.equal(flagged(film(["BP containment 2010-04-26", "Texas City, 1947"])), true);
   assert.equal(flagged(film(["Oil on the marsh", "A rig"])), true);
 });
+
+test("a film whose voice puts it in our own time is not told that no picture carries a date; an older age keeps the warning", () => {
+  const film = (/** @type {string} */ said) => finishReport({ durationSeconds: 8, captions: [{ text: said }], video: ["Oil on the marsh", "A rig"].map((sourceTitle, i) => ({ id: `s${i}`, type: "clip", still: true, url: `u${i}`, sourceTitle, start: i * 4, end: i * 4 + 4, grade: "clean" })) });
+  const flagged = (/** @type {any} */ r) => JSON.stringify(r).includes("finish.no-era-picture");
+  assert.equal(flagged(film("On April 20, 2010, the Deepwater Horizon rig exploded in the Gulf of Mexico.")), false);
+  assert.equal(flagged(film("In 1928 the St. Francis Dam failed just before midnight.")), true);
+  assert.equal(flagged(film("The dam failed just before midnight.")), true, "no year said: the warning stands");
+});

@@ -68,3 +68,11 @@ test("the guard reads a clip cut out of its bars as the film frames it", async (
   assert.match(src, /clipLogo\(\{[^}]*before: bars\.filter/);
   assert.doesNotMatch(src, /bars\.filter \|\| unmarkedStock\(v\.url\) \? null : await clipLogo/);
 });
+
+test("the plan's stills are split once more after every late pass, just before the plan is written", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("./render-film.mjs", import.meta.url), "utf8");
+  const end = src.indexOf("Beats (before the plan is written)");
+  assert.ok(end > 0, "the last beat split is there");
+  assert.ok(end > src.indexOf("Stock structures: "), "after the late picture passes");
+  assert.ok(end < src.indexOf("writeFileSync(o.planFile"), "before the plan is written");
+});

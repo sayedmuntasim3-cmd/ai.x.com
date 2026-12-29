@@ -13,6 +13,7 @@
 import { motionBreath, impactSync } from "./motion.mjs";
 import { transitionReport } from "./transitions.mjs";
 import { eraOfYear, yearOfShot, yearOfText } from "./era.mjs";
+import { filmYear } from "./film-year.mjs";
 
 /** The finish numbers. They are floors and ceilings, never moved by a caller to let a film through. */
 export const FINISH_STANDARD = Object.freeze({
@@ -42,6 +43,7 @@ const hasGraphic = (v) => Boolean(v && (v.graphic || v.chart || v.map || v.count
  *   finish?: { exposure?: { fixes?: { id: string, brightness: number }[], jumps?: { before: string, after: string, jump: number }[], measured?: number } | null } | null,
  *   shorts?: { shorts?: { id: string, captions?: { share: number }, loop?: { ok: boolean }, reframe?: string, seconds?: number, failed?: string }[] } | null,
  *   level?: "reduced" | "calm" | "balanced" | "dynamic",
+ *   captions?: { text?: string, words?: { text?: string }[] }[],
  * }} timeline
  */
 export function finishReport(timeline) {
@@ -73,10 +75,14 @@ export function finishReport(timeline) {
   if (pictures.length && grade.share < FINISH_STANDARD.gradedShare) flag("finish.ungraded", "block", `${pictures.length - graded} of ${pictures.length} pictures carry no grade`, "every picture is graded: its era's look or the film's house grade.");
   // A film of a recent event has no old picture to grade: its pictures' own titles say 2010 (Deepwater 51534959760). Titles only answer
   // this question; an old year that stands in a title and was not graded is still flagged.
-  const recent = !dated.length && (() => {
+  // The voice says when the film is: Deepwater (2010) was told "no picture carries a date" on every film (797, 28 Dec), as its pictures'
+  // titles name no year, though every picture is of its own modern time. A film the voice puts in an older age keeps the warning.
+  const said = (timeline?.captions ?? []).map((/** @type {any} */ c) => String(c?.text ?? (c?.words ?? []).map((/** @type {any} */ w) => w?.text ?? "").join(" "))).join(" ");
+  const voiceYear = said ? filmYear(said) : null;
+  const recent = !dated.length && ((() => {
     const years = pictures.map((v) => yearOfShot(v) ?? yearOfText(v.sourceTitle)).filter((y) => y !== null);
     return years.length > 0 && years.every((y) => eraOfYear(Number(y)) === "clean");
-  })();
+  })() || (voiceYear !== null && eraOfYear(voiceYear) === "clean"));
   if (!dated.length && !recent) flag("finish.no-era-picture", "warn", "no picture carries a date, so no era grade could be applied: the film is graded modern throughout", "keep the archive records' own year on the shot, so a 1929 still is not graded like drone footage.");
 
   // 2. Exposure jumps: what the renderer measured, or the shots' own readings when it has not run yet.
