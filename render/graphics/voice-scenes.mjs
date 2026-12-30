@@ -54,12 +54,20 @@ export function voiceScenes(captions,level=stage) {
     if(/\b(no|never|not|without|might|could|may|would|if|whether|supposedly|apparently|disputed|feared|predicted|unlikely|perhaps|rumou?r\w*|alleg\w*|reportedly|planned|prevent\w*|simulation|risk of|ruled out|believed|almost)\b|n['’]t\b|\?/.test(text))continue;
     // A flooded room does not establish a travelling wave. A tower crane
     // is not a tower collapse. Reject an intervening subject or qualifier.
-    const localFlow=voiceAction(words)?.fluid || /\b(?:flood|surge|wave) (?:rushed|surged|swept) (?:into|out of|through) (?:the |a )?(?:basement|building|garage|tunnel|room|station|shaft|hull|compartment)\b/.test(text);
     const matches=events.filter(e=>(e[4]??1)<=level).map(e=>[e,e[1].exec(text)]).filter(([e,m])=>{
-      if(!m || e[0]==="surge"&&localFlow)return false;
-      if(!["bridge","building","dam"].includes(e[0]))return true;
-      const prior=text.slice(0,m.index).trim();
-      if(/\b(?:in|inside|under|near|above|below|on|from|around|of|by|at|across|beside|behind|over) (?:the |a |an )?(?:main |old |new )?$/.test(prior+" "))return false;
+      if(!m)return false;
+      if(!["bridge","building","dam","surge"].includes(e[0]))return true;
+      if(/\b(?:test|tests|simulation|prototype|mock|drill|prediction|theory|false|myth|model|misleading|denied|exercise|warned|expected|feared|supposed|disputed)\b/.test(text))return false;
+      if(e[0]==="surge"){
+        if(voiceAction(words)?.fluid || /\b(?:flood|surge|wave) (?:rushed|surged|swept) (?:into|out of|through) (?:the |a )?(?:basement|building|garage|tunnel|room|station|shaft|hull|compartment)\b/.test(text))return false;
+        if(/\b(?:(?:heat|cold|pressure|shock|sound|radio|seismic|electrical|power|voltage|current) (?:wave|surge)|(?:wave|surge|flood|torrent) of (?!water\b|mud\b|seawater\b|debris\b))/.test(text))return false;
+        return true;
+      }
+      // Do not promote a component or a place in a modifier ("pressure
+      // inside the reactor building fell") to the subject of a collapse.
+      const prior=text.slice(0,m.index).split(",").pop().trim();
+      if(!/^(?:(?:then|finally|suddenly|later|and|when|as|in \d{4}) )?(?:(?:the|a|an|both|several|two) )?(?:(?:main|old|new|north|south|east|west|entire|whole|upper|lower|residential|office|apartment|suspension|railway|road|steel|earth|earthen|concrete|highway|pedestrian) )*$/.test(prior?prior+" ":""))return false;
+      if(/\b(?:fell (?:silent|short|behind|out of|under|into disrepair|in value)|failed to|collapsed (?:in price|in value))\b/.test(text))return false;
       const subject=m[0].slice(0,m[0].lastIndexOf(m[1])).trim();
       return /^(?:bridge(?: deck| span)?|viaduct|tower|building|floors|apartment block|parking garage|dam|embankment|crest of the dam)(?: (?:then|finally|suddenly|partially|completely|had|also|itself|slowly|eventually|first|all|already))*$/.test(subject);
     });

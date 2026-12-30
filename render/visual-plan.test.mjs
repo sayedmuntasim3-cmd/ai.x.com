@@ -677,3 +677,14 @@ test("trial annotations report gains and losses on a whole voice without storing
   assert.deepEqual(trialActions(words,{}),{added:[],lost:[]});
   assert.throws(()=>trialActions(words,{invent:["[built]"]}));
 });
+
+test("a place, test, or figure of speech is not evidence of a disaster",()=>{
+  for(const s of ["The pressure inside the reactor building fell.","The price of steel for the bridge fell.",
+    "A flood of complaints hit the company.","In a test, the tower collapsed.","The company that owned the building collapsed.",
+    "A heat wave struck the city.","The tower fell silent.","A wave of panic swept the region.",
+    "The power surge hit the transformer.","The dam failed to open the gates.","The bridge fell into disrepair."])
+    assert.deepEqual(voiceScenes([{words:say(s)}]),[],s);
+  for(const s of ["The north tower suddenly collapsed.","The suspension bridge fell into the river.",
+    "The flood swept through the valley.","A wall of water struck the coast.","The second wave hit the harbor."])
+    assert.equal(voiceScenes([{words:say(s)}]).length,1,s);
+});
