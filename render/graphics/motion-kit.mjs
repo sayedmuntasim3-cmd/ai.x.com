@@ -558,7 +558,7 @@ ${f.bar ? inBars(f.bar) : d.inset ? ".dA{position:absolute;left:0;right:0;top:15
       seek: `${KICK_JS}
 (${light.toString()})($('.dg'),D.look,t,T);
 if(Number.isFinite(D.actionAt) && T>2){
- const cue=Math.max(.65,Math.min(T-.85,D.actionAt)), step=.5+(T-1.3)/D.n;
+ const cue=Math.max(${Number.isFinite(f.clockOffset) ? .4 : .65},Math.min(T-.85,D.actionAt)), step=.5+(T-1.3)/D.n;
  t=t<cue?t*step/cue:step+(t-cue)*(T-step)/(T-cue);
 }
 ${FREEZE_JS}

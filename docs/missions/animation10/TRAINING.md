@@ -21,3 +21,11 @@ The voice-actions-v1 router uses a supervised phrase table, typed subjects and a
 - After review, add the labelled patterns to render/graphics/voice-actions.mjs, add different component and counterexample sentences to render/visual-plan.test.mjs, and run the layout and planner tests. Resolve collisions before merging. Each worker builds its own read-only index. New event physics still require a separately tested drawing.
 
 On the Surfside 799 evidence, the plan adds a partial pool deck fall into the garage across two cuts at the second mention. The opening and the unique matched picture under the pipe outflow stay protected. The replay judge counts whole graphic shots. The scheduled illustration spans 4.187 seconds, less than the combined shot length. No final master score is inferred.
+
+## Context and paraphrase checks
+
+The English action router expands a reviewed verb within its inflection family while retaining the preposition. Test both directions with trialActions. An explicit label takes priority and conflicting inferred labels abstain. Unknown verbs need a reviewed example and new forms need a family in voice-context.mjs. No service uploads or automatic model updates are involved.
+
+For “it” and “they”, require a single recognized subject in a supported state immediately beforehand, number agreement and a gap of at most two seconds between word starts. Passive flooding retains the receiving place. Load transfer uses an explicit path or a narrowly described prior load. A transfer graphic illustrates redistribution only. Do not draw failure or quantify the load from that sentence.
+
+Inspect each cue against its verb time, source, receiver and nearest cut. Compare planned and unplaced events separately. A match on script text says nothing about final frame quality. Keep an independent set of completed, human-reviewed timelines for evaluation.

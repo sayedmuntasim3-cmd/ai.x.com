@@ -16,10 +16,10 @@ const timing=(line,re)=>line.find(w=>new RegExp("^("+re+")$").test(clean(w)))?.s
 const incompatible=/\b(?:alleged|hypothetical|suppose|imagine|denied|false|disputed|myth|incorrect|untrue|unconfirmed|misleading|fictional|theory|rumou?r|simulation|might|could|would|if|never|not)\b|n['’]t\b/i;
 function* sentences(words){
   for(const {line,text,previous,event} of narratedActionClauses(words)){
-    if(line.length<=36 && !incompatible.test(previous) && !incompatible.test(text)){
+    if(line.length<=36 && (event?.kind==="transfer" || (!incompatible.test(previous) && !incompatible.test(text)))){
       const rule=rules.find(([,re])=>re.test(text));
       if(rule)yield {line,text,kind:rule[0],times:rule[2].map(re=>timing(line,re))};
-      else if(event)yield {line,text,kind:event.kind,times:[event.at],event};
+      else if(event)yield {line,text,kind:event.kind,times:[event.at],event,previous};
       else {
         const change=learnedMotion(line);
         if(change)yield {line,text,kind:change.kind,times:[change.at],change};
@@ -34,9 +34,9 @@ const banned={zone:"punching-shear","shear":"punching-shear",rust:"rebar-corrosi
 // its own absolute offset in the SAME drawing, including the camera clock.
 export function spokenSections(video,words,plan,room,eligible){
   const result=[],used=new Set(),taken=new Set();
-  for(const {line,text,kind,times,change,event} of sentences(words)){
+  for(const {line,text,kind,times,change,event,previous} of sentences(words)){
     const template=event?(event.fluid?"flowPath":"voiceMechanism"):change?"trend":"sectionStudy";
-    const names=[template,kind,banned[kind],event?.object,event?.receiver,event?.fluid,event?.drawing?"mechanism":null].filter(Boolean);
+    const names=[template,kind,banned[kind],event?.object,event?.source,event?.receiver,event?.fluid,event?.drawing?"mechanism":null].filter(Boolean);
     if(names.some(k=>plan?.never?.includes(k)))continue;
     const first=line[0].start,last=line.at(-1).start;
     const i=video.findIndex(v=>v.start<=first&&first<v.end);
@@ -52,7 +52,7 @@ export function spokenSections(video,words,plan,room,eligible){
     // Do not carry a short voice event into unrelated narration.
     const next=event && words.find(w=>w.start>last && w.start<video[j].end);
     const end=next?next.start:video[j].end,span=end-start;
-    if(event && (end-video[j].start<.6 || event.drawing && (event.at-start<.65||end-event.at<.9)))continue;
+    if(event && (end-video[j].start<.6 || event.drawing && (event.at-start<.4-1e-8||end-event.at<.9)))continue;
     if(span<2.4||span>10||span>room||first-start>1.3||end-last>2.6||end-times.at(-1)<.6||
        times.some((x,n)=>!Number.isFinite(x)||x<start||x>=end||n&&x<=times[n-1]))continue;
     const cuts=video.slice(i,j+1);
@@ -71,9 +71,9 @@ export function spokenSections(video,words,plan,room,eligible){
       taken.add(v.id);
       const at=Math.max(start,v.start);
       const data={kind,offset:at-start,span,cue:(change?.start??first)-start,
-        ...(event?{object:event.object,...(event.receiver?{receiver:event.receiver}:{}),actionAt:event.at-start,...(event.fluid?{fluid:event.fluid}:{drawing:event.drawing})}:change?{direction:change.direction,actionAt:change.at-start}:{times:times.map(x=>x-start)})};
+        ...(event?{object:event.object,...(event.source?{source:event.source}:{}),...(event.receiver?{receiver:event.receiver}:{}),actionAt:event.at-start,...(event.fluid?{fluid:event.fluid}:{drawing:event.drawing})}:change?{direction:change.direction,actionAt:change.at-start}:{times:times.map(x=>x-start)})};
       group.parts.push({index:i+n,id:v.id,template,data,seconds:Math.min(v.end,end)-at,at,evidence:text,
-        ...(event?{model:event.model,action:event.action}:change?{model:"motion-v1",score:change.score,action:change.action}:{})});
+        ...(event?{model:event.model,action:event.action,...(event.basis?{basis:event.basis}:{}),...(event.basis==="previous subject"?{context:previous}:{})}:change?{model:"motion-v1",score:change.score,action:change.action}:{})});
     }
     result.push(group);room-=span;
   }

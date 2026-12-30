@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+30 Dec 2026 · BOSS 10 · codex/voice-action-context · Resolve immediate English subjects, inflections, passive flooding and load transfers. Tested on 120 subject/state/timing combinations and replayed Surfside 799 across two cuts. Script-only cue matches rose from 6 to 16 on 17 development scripts. Full-film quality remains unverified.
+
 30 Dec 2026 · codex/voice-action-routing · Add reviewed component and action matching across voice cuts, directional flow and a local voice review and trial mode. Catch pressure drops mistaken for a building collapse. Surfside 799 replay adds one partial fall across two cuts and leaves the first mention and pipe picture untouched. New render and independent review outstanding.
 
 30 Dec 2026 · codex/animation-section-clock · Surfside 799 had a medal at SC0037-2 after a planned mechanism disappeared. Report lost existing mechanisms, time seven concrete sections and cross-cut trend views from whole statements. Replay over 37,400 existing frames adds 28.674 s in 12 shots. Mechanism 1.5 to 2.2 projected only. A same-image silent tail raised placements on ten known sentences with 100 seeded timing variations each from 629 to 1000. No master rerender or threshold changes.
