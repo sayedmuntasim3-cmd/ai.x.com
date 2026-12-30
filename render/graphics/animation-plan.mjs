@@ -211,6 +211,14 @@ export function planAnimations(t,level) {
 export function animationAudit(t, decisions, resolve) {
   const gaps=[], shots=[];
   for (const v of t.video) {
+    const m=v.moment;
+    // A spoken section can start part way through the shot. Count just the
+    // scheduled interval, never an absent or failed overlay.
+    if(v.type==="clip" && m?.id==="ON-"+v.id && !m.failed && m.template===v.graphic?.template &&
+       ["sectionStudy","trend"].includes(m.template) && m.seconds>0 && m.at>=v.start && m.at<v.end){
+      shots.push({id:v.id,start:m.at,seconds:Math.min(m.seconds,v.end-m.at),title:m.data?.kind,template:m.template});
+      continue;
+    }
     if (!diagram(v)) continue;
     const g=resolve(v);
     if(g?.template==="geomap" && v.animationPlanned){
@@ -222,8 +230,11 @@ export function animationAudit(t, decisions, resolve) {
   const ids=new Set(shots.map(v=>v.id));
   for (const d of decisions) {
     if (ids.has(d.id)) continue;
-    if (d.reason==="added" || d.reason==="unresolved" || d.reason==="short" || d.reason==="budget")
-      if (!gaps.some(g=>g.id===d.id)) gaps.push({...d,reason:d.reason==="added"?"replaced":d.reason});
+    // An existing diagram can also disappear during picture repair.
+    const lost=d.reason==="existing" && d.signature==="mechanism" &&
+      !t.video.some(v=>v.id===d.id && diagram(v) && resolve(v)?.template==="mechanism");
+    if (lost || d.reason==="added" || d.reason==="unresolved" || d.reason==="short" || d.reason==="budget")
+      if (!gaps.some(g=>g.id===d.id)) gaps.push({...d,reason:lost||d.reason==="added"?"replaced":d.reason});
   }
   return {plannedSeconds:+shots.reduce((n,v)=>n+v.seconds,0).toFixed(3),shots,decisions,gaps};
 }

@@ -272,12 +272,57 @@ export const SECTION_NAMES = [...Object.keys(sectionViews),...Object.keys(suppor
 
 // One qualitative change, anchored to a narrated action. The reference
 // marker stays fixed. No fabricated scale, reading, cause or failure.
+// Section views share the spoken clock even across independently encoded cuts.
+const studyNames={compression:"Compression",tension:"Tension",joint:"Slab and column",zone:"Shear perimeter",shear:"Punching shear",rust:"Steel corrosion",spall:"Spalling"};
+const STUDY={
+  seconds:5,
+  html(/** @type {{kind:keyof typeof studyNames,times:number[],offset:number,span:number,cue:number}} */ d, /** @type {Frame} */ f, alpha=false){
+    const k=d.kind;
+    if(!Object.hasOwn(studyNames,k)||!(d.offset>=0&&d.offset<d.span&&d.span<=10&&d.cue>=0)||
+       d.times.length!==(["rust","shear"].includes(k)?3:1)||
+       d.times.some((v,i)=>!(v>=d.cue&&v<d.span)||i>0&&v<=d.times[i-1]))throw new Error("Invalid section timing");
+    const defs=sectionInk+'<defs><pattern id="mix" width="9" height="7" patternUnits="userSpaceOnUse"><rect width="9" height="7" fill="#718ba0"/><path d="M1 2l2-1 1 2-2 1zM6 5l2-1v2z" fill="#46637b"/><path d="M5 1l2 1M1 6h2" stroke="#b5c4ca" stroke-width=".5"/></pattern></defs>';
+    const top='<text class="t" x="14" y="23">'+studyNames[k]+'</text><text class="n" text-anchor="end" x="145" y="23">Schematic</text>';
+    const arrow='<path d="M0 -1H16V-4L22 0L16 4V1H0Z" fill="#ffbe59"/>';
+    const panel='<path fill="url(#mix)" stroke="#bdd5dc" stroke-width=".45" d="M43 36h74v22H43Z"/>';
+    const bar='<path d="M41 47H119" stroke="#223644" stroke-width="5"/><path d="M41 47H119" stroke="#a7e9fc" stroke-width="3.4"/><path d="M42 47H119" stroke="#508ba4" stroke-width="3.4" stroke-dasharray="1 3"/>';
+    const base='<path d="M73 42H87V71H73Z" fill="url(#mix)" stroke="#b9d4db" stroke-width=".45"/>';
+    let art="",seek="";
+    if(k==="tension"||k==="compression"){
+      const tension=k==="tension";
+      art=panel+(tension?bar:"")+'<g id="force">'+arrow+'</g><g id="other">'+arrow+'</g><text text-anchor="middle" x="80" y="69">'+(tension?"Steel reinforcement":"Concrete")+'</text>';
+      seek="const x="+(tension?"40-6*p":"12+8*p")+";attr('force','transform','translate('+x+' 47) rotate("+(tension?180:0)+")');attr('other','transform','translate('+(160-x)+' 47) rotate("+(tension?0:180)+")');opacity('force',p);opacity('other',p);";
+    }else if(k==="joint"||k==="shear"){
+      art=base+'<path d="M60 32H100L87 43H73Z" fill="url(#mix)"/><g id="wings" fill="url(#mix)"><path d="M18 32H60L73 43H18ZM100 32H142V43H87Z"/><path d="M18 32H60M100 32H142" stroke="#dfecef" stroke-width=".6"/></g>';
+      if(k==="joint"){
+        art+='<g id="mark" fill="none" stroke="#ffbe59" stroke-width=".9"><ellipse cx="80" cy="43" rx="16" ry="7"/><path d="M96 43L110 56H131"/></g><text x="22" y="54">Slab</text><text x="101" y="64">Column</text><path d="M27 49V42M99 62H84" stroke="#c7ecf9" stroke-width=".6"/>';
+        seek="opacity('mark',p);attr('mark','transform','translate(80 43) scale('+(1.3-.3*p)+') translate(-80 -43)');";
+      }else{
+        art+='<g id="force" fill="#ffbe59"><path d="M45 25h2v3h2l-3 3-3-3h2ZM116 25h2v3h2l-3 3-3-3h2Z"/></g><path id="fracture" d="M73 43L60 32M87 43L100 32" pathLength="1" stroke-dasharray="1" stroke="#ffae45" stroke-width="1.2" fill="none"/>';
+        seek="const fall=15*r;opacity('force',p);attr('force','transform','translate(0 '+fall+')');attr('fracture','stroke-dashoffset',1-q);attr('wings','transform','translate(0 '+fall+')');";
+      }
+    }else if(k==="zone"){
+      art='<path d="M25 31H135V67H25Z" fill="url(#mix)"/><rect x="72" y="41" width="16" height="16" fill="#173745" stroke="#bcf1ff"/><rect id="zone" x="65" y="35" width="30" height="28" rx="4" stroke="#ffb64c" stroke-width="1.5" stroke-dasharray="1" pathLength="1" fill="none"/><text x="30" y="51">Plan view</text>';
+      seek="attr('zone','stroke-dashoffset',1-p);";
+    }else if(k==="rust"){
+      art=panel+bar+'<g id="water" stroke="#66edff" stroke-width="1.3" fill="none">'+[68,80,92].map(x=>'<path d="M'+x+' 28v8l-2 4 3 5" pathLength="1" stroke-dasharray="1"/>').join("")+'</g><path id="rust" d="M80 47H60M80 47H100" stroke="#b34215" stroke-width="4.3" pathLength="1" stroke-dasharray="1"/><text x="80" y="68" text-anchor="middle">Reinforcing steel</text>';
+      seek="attr('water','stroke-dashoffset',1-.44*p-.56*q);attr('rust','stroke-dashoffset',1-r);";
+    }else{
+      art='<path d="M28 30H132V52H93L86 45L75 48L68 45L60 52H28Z" fill="url(#mix)"/><path id="flake" d="M60 52L68 45L75 48L86 45L93 52Z" fill="url(#mix)"/>';
+      seek="attr('flake','transform','translate(0 '+(15*p*p)+') rotate('+(p*13)+' 76 49)');";
+    }
+    return draw(f,alpha,{...d,overFootage:alpha,sectionClock:true},defs+'<rect x="7" y="13" width="146" height="64" rx="3" fill="#071c30" opacity=".98"/>'+top+art,
+      "const attr=(s,a,v)=>$('#'+s).setAttribute(a,String(v)),opacity=(s,v)=>attr(s,'opacity',v),u=t+D.offset;"+
+      "const step=i=>i>=D.times.length?0:ease('inOut',seg(u,D.times[i],D.times[i]+Math.min(.78,((D.times[i+1]??D.span)-D.times[i])*.86)));const p=step(0),q=step(1),r=step(2);"+seek);
+  }
+};
+
 const trendNames = {level:"Water level",pressure:"Pressure",load:"Load",heat:"Temperature",flow:"Flow rate"};
 const TREND = {
   seconds:5,
-  html(/** @type {{kind:keyof typeof trendNames,direction:"up"|"down",cue:number,actionAt:number}} */ d, /** @type {Frame} */ f, alpha=false){
+  html(/** @type {{kind:keyof typeof trendNames,direction:"up"|"down",offset?:number,span?:number,cue:number,actionAt:number}} */ d, /** @type {Frame} */ f, alpha=false){
     if (!Object.hasOwn(trendNames,d.kind) || !["up","down"].includes(d.direction) ||
-        !Number.isFinite(d.actionAt) || !(d.cue>=0 && d.cue<d.actionAt && d.actionAt<f.seconds)) throw new Error("Invalid change cue");
+        !Number.isFinite(d.actionAt) || !(d.cue>=0 && d.cue<d.actionAt && d.actionAt<(d.span??f.seconds))) throw new Error("Invalid change cue");
     const up=d.direction==="up";
     const tick=Array.from({length:13},(_,i)=>'<path transform="rotate('+(-120+20*i)+' 56 45)" d="M56 24v'+(i%3?2:4)+'" stroke="#b9e7fa" stroke-width=".7"/>').join("");
     const pictures={
@@ -291,21 +336,21 @@ const TREND = {
         '<g id="moving" fill="#ffbc56">'+[36,56,76].map(x=>'<path transform="translate('+x+' 52)" d="M-1 -20H1V-5H4L0 0L-4 -5H-1Z"/>').join("")+'</g>',
       flow:'<path fill="url(#wall)" d="M22 32H90V37H22ZM22 55H90V60H22Z"/><path id="moving" d="M22 46H90" stroke="#7aedff" stroke-width="4" stroke-dasharray="7 4"/>'
     };
-    return draw(f,alpha,{...d,up,overFootage:alpha},
+    return draw(f,alpha,{...d,up,overFootage:alpha,sectionClock:d.span!=null},
       sectionInk+'<g id="trend"><rect x="7" y="13" width="146" height="64" rx="4" fill="#071c30" opacity=".94"/>'+
       pictures[d.kind]+'<path d="M98 22V68" stroke="#547791" stroke-width=".32"/>'+
       '<text x="104" y="34">'+trendNames[d.kind]+'</text><text class="n" x="104" y="66">Schematic</text>'+
       '<g id="direction"><path d="'+(up?'M108 54V42M104 46L108 42L112 46':'M108 42V54M104 50L108 54L112 50')+'" fill="none" stroke="#ffbc56" stroke-width="1.3"/>'+
       '<text class="t" x="116" y="50">'+(up?"Rising":"Falling")+'</text></g></g>',
-      "const dt=Math.max(0,t-D.actionAt),span=Math.min(1.8,(T-D.actionAt)*.82),p=ease('inOut',seg(dt,0,span)),x=D.up?p:1-p;"+
-      "$('#trend').style.opacity=String(seg(t,D.cue,D.cue+.24));$('#direction').style.opacity=String(seg(dt,0,.28));"+
+      "{const clock=t+(D.offset??0);const dt=Math.max(0,clock-D.actionAt),span=Math.min(1.8,((D.span??T)-D.actionAt)*.82),p=ease('inOut',seg(dt,0,span)),x=D.up?p:1-p;"+
+      "$('#trend').style.opacity=String(seg(clock,D.cue,D.cue+.24));$('#direction').style.opacity=String(seg(dt,0,.28));"+
       "const item=$('#moving'), set=(a,b)=>item.setAttribute(a,String(b));"+
       "if(D.kind==='pressure')set('transform','rotate('+(-60+120*x)+' 56 45)');"+
       "if(D.kind==='level')set('transform','translate(0 '+(8-20*x)+')');"+
       "if(D.kind==='heat'){set('y',50-21*x);set('height',11+21*x);}"+
       "if(D.kind==='load')set('transform','translate(0 52) scale(1 '+(.58+.82*x)+') translate(0 -52)');"+
-      "if(D.kind==='flow'){const a=Math.min(dt,span),area=a*a/(2*span)+Math.max(0,dt-span);set('stroke-dashoffset',-12*t-26*(D.up?area:t-area));}");
+      "if(D.kind==='flow'){const a=Math.min(dt,span),area=a*a/(2*span)+Math.max(0,dt-span);set('stroke-dashoffset',-12*clock-26*(D.up?area:clock-area));}}");
   }
 };
 
-export const ENGINEER_TEMPLATES = { trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };
+export const ENGINEER_TEMPLATES = { sectionStudy:STUDY, trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };

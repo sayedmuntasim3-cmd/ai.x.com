@@ -145,3 +145,16 @@ test("automated sections preserve licensed owner pictures and explicit cold open
     assert.deepEqual(t.video[1],before);
   }
 });
+
+test("a mechanism displaced by a picture is visible to review, a timed section only covers its actual span",()=>{
+  const v={id:"a",start:72,end:77,type:"clip",still:true,url:"image"};
+  const audit=()=>animationAudit({video:[v]},[{id:v.id,reason:"existing",signature:"mechanism"}],graphicFor);
+  assert.equal(audit().gaps[0].reason,"replaced");
+  v.graphic={template:"sectionStudy",data:{kind:"joint"}};
+  v.moment={...v.graphic,id:"ON-a",at:74,seconds:3};
+  assert.equal(audit().plannedSeconds,3);
+  assert.deepEqual(audit().gaps,[]);
+  v.moment.failed=true;
+  assert.equal(audit().plannedSeconds,0);
+  assert.equal(audit().gaps[0].reason,"replaced");
+});
