@@ -697,3 +697,95 @@ test("a named structure or a location qualifier keeps its own event, never the p
   for(const s of ["Pressure in the Northern Crossing Bridge fell.","The price of repairs to the South Fork Dam fell."])
     assert.deepEqual(voiceScenes([{words:say(s)}]),[],s);
 });
+
+test("only one recent, compatible subject licenses a pronoun at its own verb",()=>{
+  for(const [subject,ref,verb,kind,obj] of [
+    ["The steel cable","It","snapped","separate","cable"],
+    ["Both columns","They","buckled","buckle","column"],
+    ["The girder","It","sagged","sag","girder"],
+    ["The pipes","They","ruptured","separate","pipe"],
+    ["The slab","It","dropped","descend","slab"],
+    ["The foundation","It","settled","settle","foundation"]
+  ])for(const state of ["intact","under load","stable","in place","damaged"])
+    for(const gap of [.22,.5,1,2]){
+      const before=say(subject+(ref==="It"?" was ":" were ")+state+".",60);
+      const after=say(ref+" "+verb+".",before.at(-1).start+gap);
+      const hits=[...narratedActionClauses(before.concat(after))].filter(x=>x.event);
+      assert.equal(hits.length,1,subject);
+      const e=hits[0].event;
+      assert.deepEqual([e.kind,e.object,e.at,e.basis],[kind,obj,after[1].start,"previous subject"]);
+    }
+  for(const s of ["The cable and beam were intact. It snapped.","The cable was under tension. They snapped.",
+    "The cables were intact. It snapped.","The cable was intact. Nothing changed. It snapped.",
+    "The cable was under tension. It never snapped.","The cable was allegedly intact. It snapped.",
+    "The cable was intact. It almost snapped.","The cable was intact. It snapped?",
+    "In a simulation, the column buckled.","The walkway fell silent.","The tank split open in theory.",
+    "The loads remained. They shifted onto the columns.","Beam cracks.","The beam was intact. It flooded the tunnel."])
+    assert.ok(![...narratedActionClauses(say(s))].some(x=>x.event),s);
+  const stale=say("The cable was intact.").concat(say("It snapped.",4));
+  assert.ok(![...narratedActionClauses(stale)].some(x=>x.event));
+});
+
+test("one reviewed action generalizes within its direction and conflicting labels abstain",()=>{
+  const rows={...actions,enter:[...actions.enter,"[trickled] into"]};
+  const read=trainActions(rows);
+  for(const verb of ["trickles","was trickling","began to trickle","is trickling"])
+    for(const place of ["garage","tunnel","station","turbine hall"]){
+      const words=say("Water "+verb+" into the "+place+".");
+      const e=read(words);
+      assert.deepEqual([e.kind,e.object,e.at],["enter",place,words.find(w=>w.text.startsWith("trick")).start]);
+      assert.equal(read(say("Water "+verb+" from the "+place+".")),undefined);
+    }
+  const conflict=trainActions({...rows,leave:[...actions.leave,"[trickles] into"]});
+  assert.equal(conflict(say("Water was trickling into the garage.")),undefined);
+});
+
+test("passive flooding, spillway overflow and load transfer preserve roles and time",()=>{
+  for(const s of ["The station was flooded by seawater.","The station was inundated with seawater."]){
+    const e=voiceAction(say(s));
+    assert.deepEqual([e.kind,e.fluid,e.object,e.at],["enter","seawater","station",say(s)[3].start]);
+  }
+  assert.equal(voiceAction(say("The station was flooded by complaints.")),undefined);
+  assert.equal(voiceAction(say("Water flowed over the emergency spillway.")).kind,"overflow");
+  const a=voiceAction(say("The load shifted from the girder to the column."));
+  assert.deepEqual([a.kind,a.source,a.receiver],["transfer","girder","column"]);
+  const words=say("The loads that those two connections had carried did not disappear. They shifted onto the neighboring connections, which were not strong enough to take them.");
+  const e=[...narratedActionClauses(words)].at(-1).event;
+  assert.deepEqual([e.kind,e.source,e.receiver,e.at],["transfer","connections","connections",words.find(w=>w.text==="shifted").start]);
+  assert.deepEqual(e.drawing.steps,["Initial load","Load shifts"]);
+});
+
+test("resolved transfer survives adjacent cuts with one clock and honors the source exclusion",()=>{
+  const before=say("The loads that those two connections had carried did not disappear.",55);
+  const words=say("They shifted onto the neighboring connections, which were not strong enough to take them.",60);
+  const run=plan=>{
+    const video=[{start:0,end:60},...[60,63].map(start=>({id:String(start),start,end:start+3,type:"clip",url:"still",still:true,held:true})),{start:66,end:160}];
+    const req=[],captions=[{words:before},{words}];
+    fitPartViews(video,captions,req,plan);
+    return {req,captions,video};
+  };
+  const t=run({});
+  assert.deepEqual(t.req.map(x=>[x.data.kind,x.data.offset,x.data.source]),[["transfer",0,"connections"],["transfer",3,"connections"]]);
+  assert.ok(t.req.every(x=>x.at-x.data.offset+x.data.actionAt===words[1].start));
+  assert.equal(reviewVoice(t).cues[0].status,"planned");
+  assert.equal(run({never:["connections"]}).req.length,0);
+});
+
+test("onset phrases keep the fluid and a hairline crack never draws a split member",()=>{
+  for(const [text,kind,fluid,object,verb] of [
+    ["In 1993, rainwater started pouring into the service tunnel.","enter","rainwater","service tunnel","pouring"],
+    ["Groundwater began seeping through the opening.","pass","groundwater","opening","seeping"],
+    ["The basement filled with muddy water.","enter","muddy water","basement","filled"],
+    ["The chamber filled with steam.","enter","steam","chamber","filled"],
+    ["The tunnel was flooded with muddy water.","enter","muddy water","tunnel","flooded"]
+  ]){
+    const e=voiceAction(say(text));
+    assert.deepEqual([e.kind,e.fluid,e.object,e.action],[kind,fluid,object,verb]);
+  }
+  const crack=voiceAction(say("A hairline crack opened along the beam."));
+  assert.deepEqual([crack.kind,crack.object,crack.action,crack.basis],["fracture","beam","opened","hairline"]);
+  assert.equal(crack.drawing.parts.filter(x=>x.step===1).length,1);
+  for(const s of ["A hairline crack might have formed on the pier.","The station filled with people.",
+    "Water cut a path through the dam.","The tunnel never filled with water.","The beam appeared to crack."])
+    assert.equal(voiceAction(say(s)),undefined,s);
+});
