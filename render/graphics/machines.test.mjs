@@ -114,6 +114,7 @@ import {MOTION_TEMPLATES} from "./motion-kit.mjs";
 const timedPlant=(s,t=60.1,step=.35)=>s.split(" ").map((text,i)=>({text,start:t+i*step}));
 const cases=[
  ["sluice","spillway gate","rose","descended","The reservoir was at its seasonal high."],
+ ["liftGate","vertical lift gates","went up","went down","The shift supervisor watched from the control room."],
  ["bascule","bascule bridge","opened","closed","A vessel approached the crossing."],
  ["bore","tunnel borer","moved forward","backed up","The crew watched the cutting face."],
  ["reactorRod","reactor control rods","moved down","moved up","An operator checked the position indicators."],
@@ -129,7 +130,7 @@ const cases=[
  ["railPoints","switch rails","moved left","moved right","The train stopped outside the station."]
 ];
 
-test("112 synthetic microstories preserve each operation, direction and order, plus 112 denials",()=>{
+test("120 synthetic microstories preserve each operation, direction and order, plus 120 denials",()=>{
   const unique=new Set();
   for(const [kind,subject,a,b,setup] of cases)for(const [x,y] of [[a,b],[b,a]]){
     const ref=subject.endsWith("s")?"They":"It";
@@ -152,7 +153,7 @@ test("112 synthetic microstories preserve each operation, direction and order, p
     assert.ok(moving.length);
     assert.deepEqual(moving.map(p=>p.d),two.drawing.parts.filter(p=>p.to).map(p=>p.to.d));
   }
-  assert.equal(unique.size,112);
+  assert.equal(unique.size,120);
 });
 test("real planner reserves both sides of an equipment reversal and records missing, changed and shifted deliveries",()=>{
   for(const [kind,subject,a,b] of cases){
@@ -204,7 +205,7 @@ test("master evidence distinguishes movement, black, held and truncated interval
   const out=await inspectAnimationMaster("missing.mp4",{video:[{...rows[0],graphic:{template:"mechanism"}}]},{},"missing-ffmpeg");
   assert.equal(out.measurement,"decode failed");
 });
-test("all 28 equipment paths move on their verb, reverse and rewind on a shared clock",{skip:!loadPlaywright()},async()=>{
+test("all 30 equipment paths move on their verb, reverse and rewind on a shared clock",{skip:!loadPlaywright()},async()=>{
   const browser=await loadPlaywright().chromium.launch();
   try{
     const page=await browser.newPage();
@@ -227,4 +228,24 @@ test("all 28 equipment paths move on their verb, reverse and rewind on a shared 
       assert.deepEqual(await sample(.95),after,s);
     }
   }finally{await browser.close();}
+});
+
+test("reported support damage only marks the named components and counts",()=>{
+  for(const [s,n,kind] of [
+    ["In early June twenty twenty-one, two connections between columns in the garage and the pool deck failed.",2,"jointFailure"],
+    ["Two supporting columns in the middle of the tower, already damaged by their connection to the pool deck, failed.",2,"supportFailure"],
+    ["Three piers failed.",3,"supportFailure"],
+    ["Four joints between girders and the platform failed.",4,"jointFailure"]
+  ]){
+    const w=timedPlant(s),e=voiceAction(w);
+    assert.equal(e?.kind,kind,s);
+    assert.equal(e.at,w.at(-1).start);
+    assert.equal(e.drawing.parts.filter(p=>p.kind==="circle"&&p.step===1).length,n);
+    assert.ok(!e.drawing.parts.some(p=>p.to||p.failAt));
+  }
+  for(const s of ["Two piers nearly failed.","Two columns failed to align.","Two support crews failed.","Two columns might have failed.","One piers failed."])
+    assert.equal(voiceAction(timedPlant(s)),undefined,s);
+  const gates=voiceAction(timedPlant("The gates went up and the gates went down."));
+  assert.deepEqual(gates.beats.map(x=>x.action),["up","down"]);
+  assert.ok(!gates.drawing.flows);
 });

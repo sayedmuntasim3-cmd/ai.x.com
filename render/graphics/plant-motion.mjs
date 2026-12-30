@@ -14,10 +14,14 @@ const core=()=>Array.from({length:6},(_,i)=>outline(block(55+i*9,41,5,17),"steel
 // Select exact subjects before predicates. The subject is the scope of
 // the drawing, not a guess at the location of an accident.
 const mechanisms=[
-  ["sluice","sluice gate|spillway gate|floodgate","opened|rose|was raised","closed|descended|was lowered","Gate opens","Gate closes",()=>[
+  ["sluice","sluice gate|spillway gate|floodgate|sluice gates|spillway gates|floodgates","opened|rose|was raised|were raised|went up","closed|descended|was lowered|were lowered|went down","Gate opens","Gate closes",()=>[
     bed(),water("M19 34H76V61H19Z"),water("M84 52H141V61H84Z"),
     outline("M70 62V20H90V62M65 20H95"),lift(77,34,6,28,-13),
     slide("M77 61H83V61H77Z","M77 49H83V61H77Z","cyan",.5)]],
+  // An unspecified gate going up is not proof of water flowing.
+  ["liftGate","gates|lift gates|vertical lift gates","went up|were raised","went down|were lowered","Gates rise","Gates descend",()=>[
+    bed(),outline("M30 62V18H130V62M80 18V62","steel",0,1.6),
+    ...[32,82].flatMap(x=>[lift(x,37,46,24,-16),slide("M"+(x+23)+" 19v18","M"+(x+23)+" 19v2","steel",0)])]],
   ["bascule","drawbridge|bascule bridge","opened|rose","closed|lowered","Span lifts","Span lowers",()=>[
     water("M20 57H140V64H20Z"),outline(block(38,44,5,20)),outline(block(117,44,5,20)),outline("M16 44H40M120 44H144","steel",0,2),
     slide("M40 42L80 42L80 46L40 46Z","M39 43L69 17L72 20L41 46Z"),
@@ -77,14 +81,14 @@ export function machineCue(s,line){
     const hit=m.match.exec(s);
     if(!hit)continue;
     const [,object,phrase]=hit;
-    const clauses=phrase.split(/ (?:and then|then|and) /);
+    const clauses=phrase.split(/ (?:and then|then|and) /).map(c=>c.startsWith("the "+object+" ")?c.slice(object.length+5):c);
     if(clauses.length>3)return;
     const indices=clauses.map(c=>m.verbs.findIndex(v=>v.includes(normal(c))));
     if(indices.some((i,k)=>i<0||indices[k-1]===i))return;
     let cursor=0;
     const beats=[];
     for(const c of clauses){
-      const action=normal(c).replace(/^(?:was|were) /,"").split(" ")[0];
+      const action=normal(c).replace(/^went /,"").replace(/^(?:was|were) /,"").split(" ")[0];
       const i=line.findIndex((w,j)=>j>cursor&&w.text.toLowerCase().replace(/[.!]$/,"")===action);
       if(i<0||!Number.isFinite(line[i].start)||line[i].start<=line[cursor].start)return;
       cursor=i;beats.push({at:line[i].start,action});
@@ -94,4 +98,31 @@ export function machineCue(s,line){
     const drawing={title:object,steps:["Initial position",...indices.map(i=>m.labels[i])],parts};
     return {kind:m.kind,object,...beats[0],beats,drawing,basis:"equipment",model:"voice-actions-v1"};
   }
+}
+
+// A failed support is not proof of a specific fracture, buckling direction
+// or initiating cause. Mark the reported interface or member in place.
+export function supportState(s,line){
+  const joint=/^(?:the )?(one|two|three|four|a) (connections?|joints?) between (?:the )?(columns?|piers?|beams?|girders?)(?: in the (?:garage|basement|station))? and (?:the )?(pool deck|deck|slab|floor|span|platform) failed$/.exec(s);
+  const member=/^(?:the )?(one|two|three|four|a) (?:supporting |central |main )?(columns?|piers?)(?: in the (?:middle|center|centre) of the (?:tower|bridge|building))?(?:, already damaged by their connection to the (?:pool deck|deck|slab|floor|span|platform),)? failed$/.exec(s);
+  const match=joint??member;
+  if(!match)return;
+  const count={a:1,one:1,two:2,three:3,four:4}[match[1]];
+  if((count>1)!==match[2].endsWith("s"))return;
+  const at=line.at(-1).start;
+  if(!Number.isFinite(at)||at<=line[0].start)return;
+  const object=match[2],receiver=joint?.[4],source=joint?.[3];
+  const parts=[];
+  if(joint)parts.push({...outline(block(25,25,110,6)),label:{text:receiver,x:80,y:22,anchor:"middle"}});
+  for(let i=0;i<count;i++){
+    const x=80+(i-(count-1)/2)*Math.min(39,86/Math.max(1,count-1));
+    if(joint&&/beam|girder/.test(source)){
+      parts.push(outline(block(x-7,31,14,3)+block(x-1,34,2,14)+block(x-7,48,14,3)));
+    }else parts.push(outline(block(x-5,31,10,28)));
+    const y=joint?31:44;
+    parts.push({...disc(x,y,8),step:1,tone:"red",w:1.2,fill:.16},
+      {...outline("M"+(x-4)+" "+(y-4)+"l8 8m-8 0l8 -8","red",0,1.1),step:1});
+  }
+  const drawing={title:joint?"Connection status":"Support status",steps:[source??object,object+" failed"],parts};
+  return {kind:joint?"jointFailure":"supportFailure",object,source,receiver,at,action:"failed",drawing,model:"voice-actions-v1",basis:"reported state"};
 }

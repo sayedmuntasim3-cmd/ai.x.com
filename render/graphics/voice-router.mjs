@@ -1,4 +1,4 @@
-import {machineCue} from "./plant-motion.mjs";
+import {machineCue,supportState} from "./plant-motion.mjs";
 import {subjectResolver,learnInflections,simplifyNarration,loadRelation,carriedLoad} from "./voice-context.mjs";
 import {actions} from "./voice-actions.mjs";
 import {composeMechanism} from "./compose-mechanism.mjs";
@@ -76,7 +76,10 @@ export function trainActions(rows=actions){
     const direct=simplifyNarration(raw,line.map(w=>w.text).join(" "));
     const ref=direct&&resolveSubject(direct,context);
     const clean=ref?.text??direct;
-    if(!clean||!/^[a-z ]+$/.test(clean))return;
+    if(!clean)return;
+    const support=supportState(clean,line);
+    if(support)return support;
+    if(!/^[a-z ]+$/.test(clean))return;
     const machine=machineCue(clean,line);
     if(machine)return machine;
     let s=clean.split(" ").filter(w=>!filler.test(w)).join(" ").replace(/\b(?:had|has|have) been /,"was ").replace(/\b(?:had|has|have) /,"").replace(/\bwere /,"was ");

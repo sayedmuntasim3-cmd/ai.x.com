@@ -69,6 +69,9 @@ const floors=/\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|te
 export function simplifyNarration(raw,original){
   if(/\b(?:allegedly|suspected|hypothetical|failure to|in case|unless|test|reports?|a claim|believes?|theories|proposal|planning|simulation|experiment|before|attempt|almost|predicted|disputed|prevent|rumour|likelihood|possibility|dream|training|fiction|story|scenario|exercise)\b/.test(raw))return;
   const s=raw.replace(time,"").replace(/^for the first time since (?:nineteen|twenty) [a-z-]+, /,"").replace(/^(these|those|both) /,"the ").replace(/^one of the /,"the ").replace(floors,"")
+    .replace(/^(?:the )?(?:central |main )?span dropped first$/,"span dropped")
+    .replace(/^(?:a |the )?(?:giant |large )?steel tank (?:on the waterfront |at the plant )?split open$/,"tank split open")
+    .replace(/^water from (?:broken |ruptured )?(?:sprinkler |supply )?pipes flooded the (floor|basement|garage|station)(?:, which put .+ at risk of drowning)?$/,"water flooded the $1")
     .replace(/^(?:the )?(?:center|centre) of the bridge /,"the span ")
     .replace(/^(the |a )?box beam /,"the beam ")
     .replace(/^(the |a )?((?:steel |concrete )?(?:tank|column|pipe|beam|girder|deck|cable|rail)) (inside it|itself) /,"$2 ")
