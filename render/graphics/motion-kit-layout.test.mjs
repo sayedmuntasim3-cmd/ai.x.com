@@ -11,7 +11,7 @@ import { SECTION_NAMES } from "./engineer-kit.mjs";
 import {voiceAction} from "./voice-router.mjs";
 const CASES = [
   ...["enter","leave","pass","across"].map(kind=>({name:"flow/"+kind,template:"flowPath",data:{kind,fluid:"drilling mud",object:kind==="pass"?"service tunnel":kind==="across"?"deck":"reactor building",actionAt:1,offset:0,span:5},seconds:5})),
-  ...["The load shifted from the girder to the column.","The tank split open.","The crane lifted a beam.","Part of the pool deck collapsed into the parking garage.","The steel column buckled."].map(s=>({name:s,template:"voiceMechanism",data:{drawing:voiceAction(s.split(" ").map((text,start)=>({text,start}))).drawing,actionAt:1,offset:0,span:5},seconds:5})),
+  ...["A hairline crack appeared on the column.","The load shifted from the girder to the column.","The tank split open.","The crane lifted a beam.","Part of the pool deck collapsed into the parking garage.","The steel column buckled."].map(s=>({name:s,template:"voiceMechanism",data:{drawing:voiceAction(s.split(" ").map((text,start)=>({text,start}))).drawing,actionAt:1,offset:0,span:5},seconds:5})),
   ...["compression","tension","joint","zone","shear","rust","spall"].map(kind=>({name:"study/"+kind,template:"sectionStudy",data:{kind,offset:0,span:5,cue:.1,times:["rust","shear"].includes(kind)?[1,2,3]:[1]},seconds:5})),
   ...["pressure","load","heat","flow","level"].map(kind=>({name:"trend/"+kind,template:"trend",data:{kind,direction:"down",cue:.1,actionAt:1.25},seconds:4})),
   ...SECTION_NAMES.map(template => ({name:template,template,data:{cue:1},seconds:4})),

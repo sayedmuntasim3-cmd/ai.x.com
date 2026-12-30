@@ -4,7 +4,7 @@ import {composeMechanism} from "./compose-mechanism.mjs";
 
 // Normalize subjects separately from predicates. The vocabulary exposed
 // to the drawing kit consists entirely of reviewed component names.
-const fluid="flood water|oil and gas|drilling mud|water|seawater|floodwater|groundwater|rainwater|coolant|oil|steam|gas|air|fuel|mud|slurry";
+const fluid="muddy water|flood water|oil and gas|drilling mud|water|seawater|floodwater|groundwater|rainwater|coolant|oil|steam|gas|air|fuel|mud|slurry";
 const destination="gap|opening|valley|field|rig|deck|floor|rock|tunnel|basement|building|garage|station|subway|shaft|room|hull|compartment|chamber|pipe|pipeline|tank|reactor|vessel|conduit|channel|canal|drain|valve|pump|riser|well|lobby|plant|reservoir|intake|outlet|duct|spillway|penstock|generator room|engine room|pump room|turbine hall|parking garage|power plant|reactor building|service tunnel|access tunnel|rail tunnel";
 const structure="tank|beam|girder|span|deck|slab|rail|rod|cable|bar|pipe|shaft|column|plate|joint|truss|wall|panel|segment|caisson|pile|tower|pier|foundation|platform|block|walkway|chain|link|eyebar|flange|brace|fastener|bolt|hanger|strut|strand|lining|riser|anchorage|gasket|seal|shell";
 const resolveSubject=subjectResolver(structure,fluid);
@@ -12,7 +12,7 @@ const article="(?:(?:the|a|an|its) )?";
 const actor=new RegExp("^"+article+"(?:(?:steel|concrete|supporting|support|suspension|bridge|roof|deck|main|central|drill|load bearing|precast|tunnel|reinforced concrete) )?("+structure+")s? (.+)$");
 const partial=/^(?:part|a section|a portion) of (?:the |a )?(pool deck|deck|slab|roof|ceiling|floor|walkway|platform) (.+?) (?:the |a )?(garage|basement|parking garage|room|hall|tunnel|station|lobby|chamber|river|canal)$/;
 const path=new RegExp("^"+article+"("+fluid+") (.+?) "+article+"(?:narrow |broken |surrounding |damaged |main |lower |upper )?("+destination+")s?$");
-const reverse=new RegExp("^"+article+"("+destination+")s? (?:was|is|are) (flooded|inundated|filled) (?:by|with) ("+fluid+")$");
+const reverse=new RegExp("^"+article+"("+destination+")s? (?:(?:was|is|are) (flooded|inundated|filled) (?:by|with)|filled with) ("+fluid+")$");
 const crew=new RegExp("^(?:the )?(?:crew|workers|engineers|crane|cranes|jacks) (lifted|raised|hoisted|lowered) "+article+"(?:steel |concrete |precast |bridge )?("+structure+")s?( into (?:place|position))?$");
 const allowed={
   sag:"beam girder span deck slab truss walkway cable rail platform",
@@ -76,9 +76,21 @@ export function trainActions(rows=actions){
     const clean=ref?.text??direct;
     if(!clean||!/^[a-z ]+$/.test(clean))return;
     let s=clean.split(" ").filter(w=>!filler.test(w)).join(" ").replace(/\b(?:had|has|have) been /,"was ").replace(/\b(?:had|has|have) /,"").replace(/\bwere /,"was ");
+    // A fine surface crack does not establish a through-fracture.
+    const hairline=/^(?:a |the )?hairline crack (opened|formed|appeared|developed) (?:along|in|on) (?:the |a )?(?:steel |concrete )?(beam|girder|column|wall|deck|slab|pier|shell|lining|plate|foundation)$/.exec(s);
+    if(hairline){
+      const [,action,object]=hairline;
+      const at=line.find(w=>w.text.toLowerCase()===action)?.start;
+      if(!(at>line[0].start&&Number.isFinite(at)))return;
+      const drawing={title:"Hairline crack",steps:[object,"Crack appears"],parts:[
+        {kind:"rect",x:26,y:28,width:108,height:32,fill:.22},
+        {kind:"path",d:"M58 44L66 43L72 45L81 42L88 43L99 41",tone:"orange",step:1,w:.55}
+      ]};
+      return {kind:"fracture",basis:"hairline",action,object,at,drawing,model:"voice-actions-v1"};
+    }
     const reversed=reverse.exec(s);
     if(reversed){
-      if(!/^(water|seawater|groundwater|rainwater|floodwater|flood water)$/.test(reversed[3])&&reversed[2]!=="filled")return;
+      if(!/^(water|seawater|groundwater|rainwater|floodwater|flood water|muddy water)$/.test(reversed[3])&&(reversed[2]??"filled")!=="filled")return;
       s=reversed[3]+" entered the "+reversed[1];
     }
     const over=/^(?:the )?water (flowed|flows|poured|spilled|rushed) over (?:the |a )?(spillway|chute)$/.exec(s);
@@ -95,14 +107,14 @@ export function trainActions(rows=actions){
     if(/^(?:cracks|fractures|drops|leaks|falls)$/.test(predicate)&&!table.has(predicate))return;
     const match=table.get(predicate)??learned.get(predicate);
     if(!match||match.kind==="reject")return;
-    const kind=match.kind,trigger=reversed?.[2]??match.trigger;
+    const kind=match.kind,trigger=reversed?(reversed[2]??"filled"):match.trigger;
     const basis=ref?"previous subject":reversed?"passive":!table.has(predicate)?"inflection":null;
     if(part){
       if(kind!=="partial")return;
     }else if(f){
       if(!inOut.has(kind)||kind==="pass"&&!safePath.has(object))return;
       if(kind==="across"&&!["field","rig","deck","floor","valley"].includes(object))return;
-      if(!/^(?:floodwater|flood water|seawater|groundwater|rainwater|water)$/.test(f[1]) && /^(?:flood|seep)/.test(match.trigger))return;
+      if(!/^(?:floodwater|flood water|muddy water|seawater|groundwater|rainwater|water)$/.test(f[1]) && /^(?:flood|seep)/.test(match.trigger))return;
     }else if(!allowed[kind]?.split(" ").includes(object))return;
     const word=line.find(w=>String(w.text).trim().toLowerCase().replace(/[.!]$/,"")===trigger);
     if(!word||!Number.isFinite(word.start)||!(word.start>line[0].start))return;

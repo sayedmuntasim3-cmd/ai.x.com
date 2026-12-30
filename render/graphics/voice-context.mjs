@@ -47,7 +47,7 @@ export function learnInflections(table){
     const remainder=phrase.slice(trigger.length);
     if(!phrase.startsWith(trigger)||!/^($| (?:from|out of|into|through|across|downward|downwards|laterally|sideways|lengthwise))$/.test(remainder))continue;
     for(const word of row){
-      const keys=word.endsWith("ing")?["was "+word,"is "+word,"are "+word]:
+      const keys=word.endsWith("ing")?["was "+word,"is "+word,"are "+word,"began "+word,"started "+word]:
         word===row[0]?["started to "+word,"began to "+word]:[word];
       for(const root of keys){
         const key=root+remainder;
@@ -77,7 +77,6 @@ export function simplifyNarration(raw,original){
     .replace(/^(the )?(pipe|drill pipe|column|girder|beam|cable) (?:had )?(buckled|snapped|fractured|sagged) as (?:the|a) .+$/,"$2 $3")
     .replace(/^(a |the )?(beam|girder) split along the (seam|weld)(?: where .+)?$/,"$2 split along the $3")
     .replace(/^(the )?walkway dropped (?:several|a few|[0-9]+) (?:inches|feet)(?: and stopped)?$/,"walkway dropped")
-    .replace(/^((?:the )?(?:seawater|floodwater|water|steam|oil|gas|air|coolant)) (?:began|started) ([a-z]+ing) /,"$1 was $2 ")
     .replace(/^((?:the )?(?:seawater|floodwater|water|steam|oil|gas|air|coolant)) (.+?) (?:the )?(?:main|emergency) spillway$/,"$1 $2 the spillway");
   return s;
 }

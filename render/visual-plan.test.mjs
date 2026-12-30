@@ -770,3 +770,22 @@ test("resolved transfer survives adjacent cuts with one clock and honors the sou
   assert.equal(reviewVoice(t).cues[0].status,"planned");
   assert.equal(run({never:["connections"]}).req.length,0);
 });
+
+test("onset phrases keep the fluid and a hairline crack never draws a split member",()=>{
+  for(const [text,kind,fluid,object,verb] of [
+    ["In 1993, rainwater started pouring into the service tunnel.","enter","rainwater","service tunnel","pouring"],
+    ["Groundwater began seeping through the opening.","pass","groundwater","opening","seeping"],
+    ["The basement filled with muddy water.","enter","muddy water","basement","filled"],
+    ["The chamber filled with steam.","enter","steam","chamber","filled"],
+    ["The tunnel was flooded with muddy water.","enter","muddy water","tunnel","flooded"]
+  ]){
+    const e=voiceAction(say(text));
+    assert.deepEqual([e.kind,e.fluid,e.object,e.action],[kind,fluid,object,verb]);
+  }
+  const crack=voiceAction(say("A hairline crack opened along the beam."));
+  assert.deepEqual([crack.kind,crack.object,crack.action,crack.basis],["fracture","beam","opened","hairline"]);
+  assert.equal(crack.drawing.parts.filter(x=>x.step===1).length,1);
+  for(const s of ["A hairline crack might have formed on the pier.","The station filled with people.",
+    "Water cut a path through the dam.","The tunnel never filled with water.","The beam appeared to crack."])
+    assert.equal(voiceAction(say(s)),undefined,s);
+});
