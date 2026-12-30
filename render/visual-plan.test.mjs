@@ -688,3 +688,12 @@ test("a place, test, or figure of speech is not evidence of a disaster",()=>{
     "The flood swept through the valley.","A wall of water struck the coast.","The second wave hit the harbor."])
     assert.equal(voiceScenes([{words:say(s)}]).length,1,s);
 });
+
+test("a named structure or a location qualifier keeps its own event, never the pressure reading",()=>{
+  for(const s of ["The center of the Northern Crossing Bridge broke apart.",
+    "The South Fork Dam gave way.","The Austin Dam in Pennsylvania failed.",
+    "A dam above the town gave way.","Fifty minutes after the dam failed, the road closed."])
+    assert.equal(voiceScenes([{words:say(s)}]).length,1,s);
+  for(const s of ["Pressure in the Northern Crossing Bridge fell.","The price of repairs to the South Fork Dam fell."])
+    assert.deepEqual(voiceScenes([{words:say(s)}]),[],s);
+});

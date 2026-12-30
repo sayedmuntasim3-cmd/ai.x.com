@@ -65,10 +65,18 @@ export function voiceScenes(captions,level=stage) {
       }
       // Do not promote a component or a place in a modifier ("pressure
       // inside the reactor building fell") to the subject of a collapse.
-      const prior=text.slice(0,m.index).split(",").pop().trim();
+      const original=words.map(w=>w.text).join(" ");
+      const prefix=original.slice(0,m.index).split(",").pop().trim();
+      // A qualified span ("center of the ... bridge") or a proper name is
+      // still a structure. Do not strip the object of a pressure reading.
+      const prior=prefix.replace(/^.*?\b(?:after|when) /i,"")
+        .replace(/^(?:the )?(?:cent(?:er|re)|middle|main span) of /i,"")
+        .replace(/^(?:[Tt]he )?(?:[A-Z][a-z]+(?:[- ][A-Z][a-z]+){0,3})$/,"").toLowerCase();
       if(!/^(?:(?:then|finally|suddenly|later|and|when|as|in \d{4}) )?(?:(?:the|a|an|both|several|two) )?(?:(?:main|old|new|north|south|east|west|entire|whole|upper|lower|residential|office|apartment|suspension|railway|road|steel|earth|earthen|concrete|highway|pedestrian) )*$/.test(prior?prior+" ":""))return false;
       if(/\b(?:fell (?:silent|short|behind|out of|under|into disrepair|in value)|failed to|collapsed (?:in price|in value))\b/.test(text))return false;
-      const subject=m[0].slice(0,m[0].lastIndexOf(m[1])).trim();
+      const subject=m[0].slice(0,m[0].lastIndexOf(m[1])).trim()
+        .replace(/ (?:above|below|near) (?:the )?(?:town|city|village|river|valley)$/,"")
+        .replace(/ in [a-z-]+$/,(place)=>original.includes(" in "+place[4].toUpperCase()+place.slice(5))?"":place);
       return /^(?:bridge(?: deck| span)?|viaduct|tower|building|floors|apartment block|parking garage|dam|embankment|crest of the dam)(?: (?:then|finally|suddenly|partially|completely|had|also|itself|slowly|eventually|first|all|already))*$/.test(subject);
     });
     if(!matches.length)continue;
