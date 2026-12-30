@@ -1,6 +1,7 @@
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
+import { spokenSections } from "./graphics/spoken-sections.mjs";
 import { learnedMotion } from "./graphics/motion-learning.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { wordsOnly } from "./card-laws.mjs";
@@ -481,6 +482,20 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       room -= len(v);
       break;
     }
+  }
+  // The final picture repair may have broken a single explanation into
+  // several short shots. Cover only mismatched or held stills and stock.
+  const eligible = v => v.type==="clip" && v.id && v.url && v.start>=HOOK_SECONDS && !inOpening(v,video) &&
+    (v.still && (v.held || v.eyes?.fits===false) || /^https:\/\/cdn\.pixabay\.com\/video\//i.test(v.url)) &&
+    !v.owner && !v.locked && !v.visualPlan && !v.coldOpen && !reservedImage(v) && !v.moment && !v.graphic &&
+    !v.map && !v.chart && !v.counter && !v.kit && !v.highlight && !v.split?.length && !v.title && !v.chip &&
+    !v.dateStamp && !v.chapterTitle && !v.comment && !v.docMoment && !v.elsewhere && !/owner/i.test(v.licence??"");
+  for (const part of spokenSections(video,words,plan,room,eligible)) {
+    const v=video[part.index];
+    v.graphic={template:part.template,data:part.data};
+    v.moment={...v.graphic,id:"ON-"+v.id,kind:"diagram",at:part.at,seconds:part.seconds};
+    requests.push({source:"part",...part});
+    added.push(v.id);
   }
   return added;
 }

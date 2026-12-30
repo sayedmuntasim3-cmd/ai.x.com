@@ -9,6 +9,7 @@ const TEXT_SELECTOR = ".kick, .foot > div, .cap, .dg text, .lb, .nv, .num, .ln s
 const BARS = { title: "The Decision", source: "US Coast Guard and BOEMRE joint investigation", items: [{ label: "On board", value: 126, text: "126" }, { label: "Evacuated", value: 115, text: "115" }, { label: "Killed", value: 11, text: "11" }] };
 import { SECTION_NAMES } from "./engineer-kit.mjs";
 const CASES = [
+  ...["compression","tension","joint","zone","shear","rust","spall"].map(kind=>({name:"study/"+kind,template:"sectionStudy",data:{kind,offset:0,span:5,cue:.1,times:["rust","shear"].includes(kind)?[1,2,3]:[1]},seconds:5})),
   ...["pressure","load","heat","flow","level"].map(kind=>({name:"trend/"+kind,template:"trend",data:{kind,direction:"down",cue:.1,actionAt:1.25},seconds:4})),
   ...SECTION_NAMES.map(template => ({name:template,template,data:{cue:1},seconds:4})),
   ...Object.keys(MECH_PRESETS).map((name) => ({ name: `mechanism/${name}`, template: "mechanism", data: presetSpec(/** @type {any} */ (name), { source: "Deepwater Horizon investigation, 2011" }), seconds: 8 })),
@@ -160,4 +161,27 @@ test("a learned direction stays hidden until the voice, changes the diagram and 
       assert.deepEqual(await read(1.99),before);
     }
   } finally {await browser.close();}
+});
+
+test("adjacent workers draw the same state and camera at the boundary, even after rewind",{skip:!loadPlaywright()},async()=>{
+  const browser=await loadPlaywright().chromium.launch();
+  try{
+    const page=await browser.newPage({viewport:{width:960,height:540}});
+    for(const [template,details] of [["sectionStudy",{kind:"shear",times:[.8,1.6,3]}],
+      ["sectionStudy",{kind:"rust",times:[.8,1.6,3]}],["trend",{kind:"flow",direction:"up",actionAt:1.4}]]){
+      async function frame(offset,t){
+        await page.goto("about:blank");
+        await page.setContent(MOTION_TEMPLATES[template].html({...details,span:5,cue:.1,offset},{width:960,height:540,seconds:5-offset,fps:30},true));
+        return page.evaluate(time=>{
+          window.__seek(2.8);window.__seek(time);
+          return [document.querySelector(".stage").style.transform,document.querySelector(".dg").outerHTML];
+        },t);
+      }
+      assert.deepEqual(await frame(0,2),await frame(2,0));
+      if(details.kind==="shear"){
+        assert.match((await frame(2,.99))[1],/id="wings"[^>]*translate\(0 0\)/);
+        assert.match((await frame(2,2.8))[1],/id="wings"[^>]*translate\(0 15\)/);
+      }
+    }
+  }finally{await browser.close();}
 });

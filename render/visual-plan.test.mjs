@@ -475,3 +475,109 @@ test("a denial or qualification outside the cut cannot create a confident cue",(
     assert.equal(v.moment,undefined);
   }
 });
+
+const narratedDrop="The slab is forced down around a column until a cone of concrete breaks free and the slab drops.";
+function studyTrial(text=narratedDrop,patch={},plan={},cuts=[60,63,65,68]){
+  const words=say(text,60.1);
+  const video=[{start:0,end:60},...cuts.slice(1).map((end,i)=>({
+    type:"clip",id:"part"+i,url:"image",still:true,held:true,start:cuts[i],end,
+    frames:Math.round(30*(end-cuts[i])),...(i===1?patch:{})
+  })),{start:cuts.at(-1),end:150}];
+  const clock=video.map(v=>[v.id,v.start,v.end,v.frames,v.url]);
+  const requests=[];
+  fitPartViews(video,[{words}],requests,plan);
+  assert.deepEqual(video.map(v=>[v.id,v.start,v.end,v.frames,v.url]),clock);
+  return {video,words,requests};
+}
+test("a continuous slab section survives three separate render parts on one speech clock",()=>{
+  const {requests,video,words}=studyTrial();
+  assert.equal(requests.length,3);
+  for(const r of requests){
+    assert.equal(r.data.kind,"shear");
+    assert.equal(r.data.offset,r.at-60);
+    assert.deepEqual(r.data.times,["down","breaks","drops."].map(word=>words.find(w=>w.text===word).start-60));
+  }
+  assert.deepEqual(fitPartViews(video,[{words}],requests),[]);
+  assert.equal(requests.length,3);
+  const receipts=video.slice(1,-1).map(drawingReceipt);
+  assert.deepEqual(drawingFates(requests,video,receipts).map(r=>r.fate),["drawn","drawn","drawn"]);
+  receipts.splice(1,1);
+  assert.equal(drawingFates(requests,video,receipts)[1].fate,"unverified");
+});
+test("a missing stage, adverse context or protected middle cut cancels the whole sequence",()=>{
+  for(const patch of [{owner:true},{locked:true},{map:{}},{still:false},{title:"Evidence"},{still:true,held:false},
+    {transition:"whip"},{graphic:{template:"people"}},{visualPlan:true},{shotType:"document"}])
+    assert.equal(studyTrial(narratedDrop,patch).requests.length,0,JSON.stringify(patch));
+  for(const text of ["Imagine "+narratedDrop,"If "+narratedDrop,narratedDrop.replace("breaks free","remains intact"),
+    narratedDrop.replace("drops.","does not drop."),narratedDrop.replace("drops.","drops?"),"Concrete cracks.","A column fell."])
+    assert.equal(studyTrial(text).requests.length,0,text);
+  for(const plan of [{never:["punching-shear"]},{most:{sectionStudy:0}},{never:["shear"]}])
+    assert.equal(studyTrial(narratedDrop,{},plan).requests.length,0);
+});
+test("a concept does not imply collapse, rust does not imply spalling, and the verbs are timed",()=>{
+  for(const [text,kind] of [["This is called punching shear.","zone"],["A slab rests on a column.","joint"],
+    ["Concrete resists compression.","compression"],["Reinforcing bars carry tension.","tension"],
+    ["The concrete spalled.","spall"],["When moisture reaches rebar in concrete, the rebar corrodes.","rust"]]){
+    const {requests}=studyTrial(text,{}, {},[60,kind==="rust"?64.5:62.6]);
+    assert.deepEqual(requests.map(r=>r.data.kind),[kind],text);
+  }
+});
+test("a learned direction split between two pictures runs once, and a reversal is refused",()=>{
+  for(const subject of ["coolant temperature","river level","deck load","flow rate","hydraulic pressure"]){
+    const {requests}=studyTrial("The "+subject+" steadily increased.",{},{},[60,61.3,63]);
+    assert.deepEqual(requests.map(r=>r.data.direction),["up","up"],subject);
+    assert.ok(requests[1].data.offset>1);
+    assert.equal(studyTrial("The "+subject+" rose then fell.",{},{},[60,61.3,63]).requests.length,0);
+  }
+});
+
+test("ten known sentences on 100 seeded cut patterns each, including a silent tail, denials and owner protection",()=>{
+  let seed=719;
+  const roll=()=>((seed=seed*16807%2147483647)/2147483647);
+  let counts={},bad=0,no=0;
+  const lines=[
+   ["pressure","The hydraulic pressure steadily increased."],
+   ["flow","The flow rate gradually dropped."],
+   ["heat","The reactor temperature quickly rose."],
+   ["level","The water level slowly fell."],
+   ["load","The deck load steadily increased."],
+   ["tension","Reinforcing bars in concrete carry tensile forces."],
+   ["rust","When moisture reaches rebar in concrete, the rebar corrodes."],
+   ["joint","The slab rests on a column."],
+   ["shear","The slab is pushed down around the column until a cone of concrete breaks free and the slab drops."],
+   ["spall","Engineers call the flaking of concrete spalling."]];
+  for(let [kind,original] of lines)for(let n=0;n<100;n++){
+   let t=60.1;
+   let words=original.split(' ').map(text=>{let start=t;t+=.22+.23*roll();return {text,start}});
+   let end=Math.max(62.9,t+1.1),edge=61+roll()*(end-62);
+   const id="case"+n;
+   const video=[{start:0,end:60},...[{start:60,end:edge},{start:edge,end}].map((v,i)=>({...v,id:id+i,type:"clip",still:true,held:true,url:"bank"})),{start:end,end:180}];
+   const check=(line,locked=false)=>{
+    const v=structuredClone(video);if(locked)v[2].owner=true;
+    const r=[];fitPartViews(v,[{words:line}],r);if(locked)assert.ok(!v[2].graphic);
+    assert.deepEqual(v.map(x=>[x.start,x.end,x.url]),video.map(x=>[x.start,x.end,x.url]));
+    return r;
+   };
+   let res=check(words);
+   if(res.length){counts[kind]=(counts[kind]||0)+1;for(let r of res){
+     if(r.data.kind!==kind)bad++;
+     if(r.template==="trend"&&r.data.direction!==( /dropped|fell/.test(original)?"down":"up"))bad++;
+   }}else no++;
+   check(words,true);
+   if(check([{text:'If',start:60.02},...words]).length)bad++;
+  }
+  assert.equal(bad,0);
+  assert.equal(no,0);
+  assert.deepEqual(Object.values(counts),Array(10).fill(100));
+});
+
+test("a short trailing action cannot borrow an unrelated picture or the next sentence",()=>{
+  const words=say("The river level rose.",60.1);
+  for (const reason of ["new picture","new words","protected","transition"]){
+    const video=[{start:0,end:60},{id:"a",type:"clip",still:true,held:true,url:"a",start:60,end:61.5},
+      {id:"b",type:"clip",still:true,held:true,url:reason==="new picture"?"b":"a",start:61.5,end:63.2,
+       transition:reason==="transition"?"whip":undefined,locked:reason==="protected"},{start:63.2,end:140}];
+    const line=reason==="new words"?[...words,...say("Elsewhere.",61.6)]:words;
+    assert.deepEqual(fitPartViews(video,[{words:line}],[]),[],reason);
+  }
+});
