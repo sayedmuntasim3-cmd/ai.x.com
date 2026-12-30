@@ -353,4 +353,31 @@ const TREND = {
   }
 };
 
-export const ENGINEER_TEMPLATES = { sectionStudy:STUDY, trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };
+// A boundary, not a site reconstruction. Neither a breach nor a water
+// level is asserted by an entry or exit statement.
+const FLOW_PATH={
+  seconds:4,
+  html(/** @type {{kind:"enter"|"leave"|"pass"|"across",fluid:string,object:string,actionAt:number,offset:number,span:number}} */ d,/** @type {Frame} */ f,alpha=false){
+    if(!["enter","leave","pass","across"].includes(d.kind)||![d.fluid,d.object].every(v=>/^[a-z ]{1,20}$/.test(v))||
+        !(d.offset>=0&&d.offset<d.span&&d.span<=10&&d.actionAt>=0&&d.actionAt<d.span))throw Error("Invalid flow evidence");
+    const across=d.kind==="across",pass=d.kind==="pass"||across,out=d.kind==="leave";
+    const x=out?115:23,end=pass?137:out?23:115;
+    const name=(/** @type {string} */ v)=>esc(v[0].toUpperCase()+v.slice(1));
+    const boundary=across?'M30 58H130':pass?'M42 33H118M42 58H118':'M81 39V28H142V62H81V51';
+    const title=across?"Across":pass?"Through":out?"Out of":"Into";
+    const marks=Array.from({length:8},(_,i)=>'<circle id="drop'+i+'" cy="'+(42+(i*5%7))+'" r=".92" fill="#cef7fc"/>').join("");
+    return draw(f,alpha,{...d,sectionClock:true,overFootage:alpha,x,end},sectionInk+
+      '<rect x="7" y="13" width="146" height="64" rx="3" fill="#071c30" opacity=".98"/>'+
+      '<text class="t" x="15" y="24">'+name(d.fluid)+'</text><text class="n" x="145" y="24" text-anchor="end">Schematic</text>'+
+      '<path d="'+boundary+'" fill="none" stroke="url(#wall)" stroke-width="3"/>'+
+      '<text x="'+(pass?80:111)+'" y="70" text-anchor="middle">'+name(d.object)+'</text>'+
+      '<g id="current"><path id="stream" fill="none" stroke="#127593" stroke-width="8" stroke-linecap="round"/>'+marks+
+      '<path id="tip" fill="#ffbe59" d="M0 0L-8 -6V6Z"/><text x="16" y="70">'+title+'</text></g>',
+      "const dt=t+D.offset-D.actionAt,p=seg(dt,0,Math.min(1.3,(D.span-D.actionAt)*.78)),dx=D.end-D.x,tip=D.x+dx*p;"+
+      "$('#current').style.opacity=String(seg(dt,0,.14));$('#stream').setAttribute('d','M'+D.x+' 45H'+tip);"+
+      "$('#tip').setAttribute('transform','translate('+tip+' 45) scale('+Math.sign(dx)+' 1)');"+
+      "for(let i=0;i<8;i++)$('#drop'+i).setAttribute('cx',D.x+dx*p*.9*((i/8+Math.max(0,dt)*.46)%1));");
+  }
+};
+
+export const ENGINEER_TEMPLATES = { flowPath:FLOW_PATH, sectionStudy:STUDY, trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };

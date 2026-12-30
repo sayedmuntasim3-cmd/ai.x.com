@@ -2,6 +2,7 @@
 // No image sourcing, speech synthesis, model calls, deployment or media upload.
 import { readFileSync,mkdirSync,writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import {reviewVoice,trialActions} from "./graphics/voice-router.mjs";
 import { judgeFrames } from "../engine/src/frame-judge.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
 import { stage } from "./graphics/voice-scenes.mjs";
@@ -14,6 +15,14 @@ import assert from "node:assert/strict";
 
 const dir=process.argv[2]||"original", src=dir+"/film.mp4", out="proof/teton.mp4";
 const original=JSON.parse(readFileSync(dir+"/film.timeline.json","utf8"));
+if(process.argv.includes("--voice-review")){
+  const words=(original.captions??[]).flatMap(c=>c.words??[]);
+  const at=process.argv.indexOf("--trial-actions");
+  const result=reviewVoice(original);
+  const trial=at<0?null:trialActions(words,JSON.parse(readFileSync(process.argv[at+1],"utf8")));
+  console.log(JSON.stringify({mode:"voice review only",...result,trial},null,2));
+  process.exit(0);
+}
 const score=timeline=>judgeFrames({timeline}).dimensions.find(x=>x.id==="mechanism").score;
 const timeline=structuredClone(original);
 // Use the canonical timeline and joined report from the same run. Send only

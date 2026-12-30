@@ -581,3 +581,99 @@ test("a short trailing action cannot borrow an unrelated picture or the next sen
     assert.deepEqual(fitPartViews(video,[{words:line}],[]),[],reason);
   }
 });
+
+import {voiceAction,trainActions,voiceLines,reviewVoice} from "./graphics/voice-router.mjs";
+import {actions} from "./graphics/voice-actions.mjs";
+import {voiceScenes} from "./graphics/voice-scenes.mjs";
+
+test("reviewed examples transfer to unseen component and date combinations at the exact verb",()=>{
+  for(const prefix of ["","In 2000, ","In 2008, ","In 2019, ","In Japan, ","Near Osaka, "])
+    for(const [subject,kind,object,trigger] of [
+      ["seawater rushed into the turbine hall.","enter","turbine hall","rushed"],
+      ["water slowly drained from the basement.","leave","basement","drained"],
+      ["coolant was pumped through the pipe.","pass","pipe","pumped"],
+      ["gas spread across the deck.","across","deck","spread"],
+      ["the bridge girder sagged.","sag","girder","sagged"],
+      ["the supporting column suddenly buckled.","buckle","column","buckled"],
+      ["a suspension cable snapped.","separate","cable","snapped"],
+      ["the tunnel lining fractured.","fracture","lining","fractured"],
+      ["a steel rod grew longer.","extend","rod","grew"],
+      ["the rails slowly contracted.","shorten","rail","contracted"],
+      ["the crew hoisted a precast segment into place.","hoist","segment","hoisted"],
+      ["the caisson was lowered into position.","lower","caisson","lowered"],
+      ["the deck shifted sideways.","lateral","deck","shifted"],
+      ["a foundation slowly subsided.","settle","foundation","subsided"],
+      ["a section of the ceiling fell into the station.","partial","ceiling","fell"]
+    ]){
+      const words=say(prefix+subject,60),r=voiceAction(words);
+      assert.deepEqual([r?.kind,r?.object,r?.at],[kind,object,words.find(w=>w.text.startsWith(trigger)).start],prefix+subject);
+    }
+});
+test("opposite actions, metaphor, plans, qualifications and ambiguous speakers never supply a drawing",()=>{
+  for(const s of ["Water never entered the tunnel.","Did water enter the basement?","The cable might snap.",
+    "The bridge tolls fell.","The deck of cards was lifted.","The joint account was closed.","The tower crane fell.",
+    "The column of smoke buckled.","The crew raised concerns.","The decision was reversed.","The steel cable buckled.",
+    "The pipe was inspected.","The rail expanded in a simulation.","The crane lifted people.",
+    "Water rushed into the building and drained from the basement.","If a pump stopped, and water entered the station.",
+    "The warning was disputed, and oil leaked from the pipe.","The pipe ruptured, but that was false.",
+    "Water rushed toward the tunnel.","The whole building was damaged.","The wall almost collapsed.",
+    "The engineers feared this. Water flooded the hall.","The prototype was tested. The crane might lift a beam.",
+    "Water poured out of the pipes","Water rushed into the sea.","The soil was wet."]){
+    assert.deepEqual([...voiceLines(say(s,60))].filter(x=>x.event),[],s);
+  }
+  for(const s of ["The tower crane fell.","The bridge tolls fell.","Water pressure in the building fell.",
+    "The dam inspection failed.","A flood rushed into the basement.","The tower lights suddenly fell."])
+    assert.deepEqual(voiceScenes([{words:say(s,60)}]),[],s);
+  for(const s of ["The tower collapsed.","The bridge finally gave way.","The dam failed."])
+    assert.equal(voiceScenes([{words:say(s,60)}]).length,1,s);
+});
+test("a reviewed predicate learns a new phrasing without changing the renderer or the shipped table",()=>{
+  const approved={...actions,enter:[...actions.enter,"[trickled] into"]};
+  const next=trainActions(approved);
+  for(const name of ["chamber","garage","engine room"]){
+    const w=say("Rainwater trickled into the "+name+".",60);
+    assert.equal(voiceAction(w),undefined);
+    assert.equal(next(w).object,name);
+    assert.equal(next(w).kind,"enter");
+    assert.equal(next(say("Rainwater never trickled into the "+name+".",60)),undefined);
+  }
+  assert.throws(()=>trainActions({...approved,leave:[...actions.leave,"[trickled] into"]}),/Conflicting/);
+});
+test("separate speaker clauses, retain the actual action clock and record protected and missing opportunities",()=>{
+  const words=say("The pumps stopped, and seawater rushed into the garage.",60);
+  const line=[...voiceLines(words)].find(v=>v.event);
+  assert.equal(line.event.at,words[5].start);
+  const t={captions:[{words}],video:[{start:0,end:60},{type:"clip",still:true,held:true,id:"p",url:"file",start:60,end:65},{start:65,end:130}]};
+  const req=[];
+  assert.equal(reviewVoice(t).cues[0].status,"unplaced");
+  fitPartViews(t.video,t.captions,req);
+  assert.equal(req[0].model,"voice-actions-v1");
+  assert.equal(req[0].at+req[0].data.actionAt,line.event.at);
+  assert.equal(reviewVoice(t).cues[0].status,"planned");
+  t.video[1].moment.failed=true;
+  assert.equal(reviewVoice(t).cues[0].status,"unplaced");
+  assert.ok(reviewVoice({...t,captions:[{words:say("The valve jammed.",60)}]}).review.length);
+});
+test("word timing, protected material, repeat budget and adjacent cuts constrain learned actions",()=>{
+  const text="In 2019, seawater rushed into the station.";
+  const run=(patch={},plan={})=>studyTrial(text,patch,plan,[60,61.9,64]).requests;
+  const list=run();
+  assert.deepEqual(list.map(r=>r.template),["flowPath","flowPath"]);
+  assert.equal(list[0].data.actionAt,list[1].data.actionAt);
+  for(const patch of [{owner:true},{locked:true},{still:false},{chapterTitle:"Title"},{graphic:{}},{transition:"wipe"}])
+    assert.equal(run(patch).length,0);
+  for(const plan of [{never:["station"]},{never:["flowPath"]},{most:{enter:0}}])
+    assert.equal(run({},plan).length,0);
+  assert.equal(studyTrial("The crane hoisted the girder.",{}, {},[60,63.5]).requests[0].template,"voiceMechanism");
+});
+
+import {trialActions} from "./graphics/voice-router.mjs";
+test("trial annotations report gains and losses on a whole voice without storing narration",()=>{
+  const words=say("Water entered the tunnel. Oil trickled into the engine room. Water never trickled into the station.",60);
+  const result=trialActions(words,{enter:["[trickled] into"]});
+  assert.equal(result.added.length,1);
+  assert.deepEqual([result.added[0].object,result.added[0].fluid],["engine room","oil"]);
+  assert.deepEqual(result.lost,[]);
+  assert.deepEqual(trialActions(words,{}),{added:[],lost:[]});
+  assert.throws(()=>trialActions(words,{invent:["[built]"]}));
+});

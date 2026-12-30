@@ -1712,5 +1712,12 @@ $('.sn').style.opacity=String(seg(t,.05,.35));const dp=D.word?(String(D.v).split
 };
 
 /** The motion kit's templates, beside TEMPLATES (templates.mjs). */
-export const MOTION_TEMPLATES = { mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };
+const VOICE_MECHANISM={
+  seconds:5,
+  html(/** @type {{drawing:MechSpec,span:number,offset:number,actionAt:number}} */ d,/** @type {Frame} */ f,alpha=false){
+    if(!(d.offset>=0&&d.offset<d.span&&d.span<=10&&d.actionAt>=0&&d.actionAt<d.span))throw Error("Invalid voice clock");
+    return MECHANISM.html({...d.drawing,actionAt:d.actionAt},{...f,seconds:d.span,clockOffset:d.offset},alpha);
+  }
+};
+export const MOTION_TEMPLATES = { voiceMechanism:VOICE_MECHANISM, mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };
 /** @typedef {keyof typeof MOTION_TEMPLATES} MotionTemplateName */

@@ -8,7 +8,10 @@ import { loadPlaywright } from "./render-graphic.mjs";
 const TEXT_SELECTOR = ".kick, .foot > div, .cap, .dg text, .lb, .nv, .num, .ln span, .nm, .co, .cn, .sn i, .sn b, .sn span";
 const BARS = { title: "The Decision", source: "US Coast Guard and BOEMRE joint investigation", items: [{ label: "On board", value: 126, text: "126" }, { label: "Evacuated", value: 115, text: "115" }, { label: "Killed", value: 11, text: "11" }] };
 import { SECTION_NAMES } from "./engineer-kit.mjs";
+import {voiceAction} from "./voice-router.mjs";
 const CASES = [
+  ...["enter","leave","pass","across"].map(kind=>({name:"flow/"+kind,template:"flowPath",data:{kind,fluid:"drilling mud",object:kind==="pass"?"service tunnel":kind==="across"?"deck":"reactor building",actionAt:1,offset:0,span:5},seconds:5})),
+  ...["The crane lifted a beam.","Part of the pool deck collapsed into the parking garage.","The steel column buckled."].map(s=>({name:s,template:"voiceMechanism",data:{drawing:voiceAction(s.split(" ").map((text,start)=>({text,start}))).drawing,actionAt:1,offset:0,span:5},seconds:5})),
   ...["compression","tension","joint","zone","shear","rust","spall"].map(kind=>({name:"study/"+kind,template:"sectionStudy",data:{kind,offset:0,span:5,cue:.1,times:["rust","shear"].includes(kind)?[1,2,3]:[1]},seconds:5})),
   ...["pressure","load","heat","flow","level"].map(kind=>({name:"trend/"+kind,template:"trend",data:{kind,direction:"down",cue:.1,actionAt:1.25},seconds:4})),
   ...SECTION_NAMES.map(template => ({name:template,template,data:{cue:1},seconds:4})),
@@ -184,4 +187,24 @@ test("adjacent workers draw the same state and camera at the boundary, even afte
       }
     }
   }finally{await browser.close();}
+});
+
+test("a spoken flow respects direction and its clock across cuts without inventing a level",{skip:!loadPlaywright()},async()=>{
+  const b=await loadPlaywright().chromium.launch();
+  try{
+    const page=await b.newPage({viewport:{width:800,height:450}});
+    for(const kind of ["enter","leave","pass","across"]){
+      const frame=async(offset,time)=>{
+        await page.goto("about:blank");
+        await page.setContent(MOTION_TEMPLATES.flowPath.html({kind,object:"tunnel",fluid:"water",offset,span:5,actionAt:1.5},{width:800,height:450,fps:30,seconds:5-offset},true));
+        return page.evaluate(t=>{
+          window.__seek(2.8);window.__seek(t);
+          return [document.getElementById("current").style.opacity,document.getElementById("stream").getAttribute("d"),document.querySelector(".stage").style.transform];
+        },time);
+      };
+      assert.equal((await frame(0,1.49))[0],"0");
+      assert.deepEqual(await frame(0,2),await frame(2,0));
+      assert.equal((await frame(2,2))[1],kind==="leave"?"M115 45H23":kind==="enter"?"M23 45H115":"M23 45H137");
+    }
+  } finally {await b.close();}
 });

@@ -1,3 +1,4 @@
+import {voiceAction} from "./voice-router.mjs";
 import { machineEvents, processEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
@@ -50,8 +51,18 @@ export function voiceScenes(captions,level=stage) {
   const out=[];
   for(const words of sentences(captions)){
     const text=words.map(w=>w.text.toLowerCase()).join(" ");
-    if(/\b(no|never|not|without|might|could|may|would|if|whether|rumou?r\w*|alleg\w*|reportedly|planned|prevent\w*|simulation|risk of|ruled out|believed|almost)\b|n['’]t\b|\?/.test(text))continue;
-    const matches=events.filter(e=>(e[4]??1)<=level).map(e=>[e,e[1].exec(text)]).filter(x=>x[1]);
+    if(/\b(no|never|not|without|might|could|may|would|if|whether|supposedly|apparently|disputed|feared|predicted|unlikely|perhaps|rumou?r\w*|alleg\w*|reportedly|planned|prevent\w*|simulation|risk of|ruled out|believed|almost)\b|n['’]t\b|\?/.test(text))continue;
+    // A flooded room does not establish a travelling wave. A tower crane
+    // is not a tower collapse. Reject an intervening subject or qualifier.
+    const localFlow=voiceAction(words)?.fluid || /\b(?:flood|surge|wave) (?:rushed|surged|swept) (?:into|out of|through) (?:the |a )?(?:basement|building|garage|tunnel|room|station|shaft|hull|compartment)\b/.test(text);
+    const matches=events.filter(e=>(e[4]??1)<=level).map(e=>[e,e[1].exec(text)]).filter(([e,m])=>{
+      if(!m || e[0]==="surge"&&localFlow)return false;
+      if(!["bridge","building","dam"].includes(e[0]))return true;
+      const prior=text.slice(0,m.index).trim();
+      if(/\b(?:in|inside|under|near|above|below|on|from|around|of|by|at|across|beside|behind|over) (?:the |a |an )?(?:main |old |new )?$/.test(prior+" "))return false;
+      const subject=m[0].slice(0,m[0].lastIndexOf(m[1])).trim();
+      return /^(?:bridge(?: deck| span)?|viaduct|tower|building|floors|apartment block|parking garage|dam|embankment|crest of the dam)(?: (?:then|finally|suddenly|partially|completely|had|also|itself|slowly|eventually|first|all|already))*$/.test(subject);
+    });
     if(!matches.length)continue;
     const [[kind,,title,outcome,phase=1],m]=matches[0];
     const index=text.slice(0,m.index+m[0].lastIndexOf(m.slice(1).find(Boolean))).split(" ").length-1;
