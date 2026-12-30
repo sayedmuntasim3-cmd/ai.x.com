@@ -80,7 +80,9 @@ export function kitPage(p) {
   const veil = p.alpha && /** @type {any} */ (p.data)?.overFootage
     ? ".stage .bgn,.stage .bpg,.stage .gr,.stage .vig{display:none}.stage{background:radial-gradient(ellipse at center,rgba(4,14,27,.84),rgba(4,14,27,.48))}.stage .dg,.stage .cn,.stage .sn{filter:drop-shadow(0 .2em .4em #031020)}"
     : "";
-  return page({ ...p, css: (p.css ?? "") + veil, seek: `${p.seek};{if(D?.sectionClock){t+=D.offset;grain(t)}const st=$('.stage');if(st){st.style.transformOrigin='50% 50%';st.style.transform='scale('+(1+${KIT_PUSH}*t/(D?.sectionClock?D.span:T))+') translate('+(-0.35*Math.sin(t*.4))+'%,'+(0.25*Math.cos(t*.33))+'%)';}}` });
+  // Only fragmented sections use the whole explanation for the camera and grain.
+  const shared = /** @type {any} */ (p.data)?.sectionClock;
+  return page({ ...p, css: (p.css ?? "") + veil, seek: `${p.seek};{${shared?"t+=D.offset;grain(t);":""}const st=$('.stage');if(st){st.style.transformOrigin='50% 50%';st.style.transform='scale('+(1+${KIT_PUSH}*t/${shared?"D.span":"T"})+') translate('+(-0.35*Math.sin(t*.4))+'%,'+(0.25*Math.cos(t*.33))+'%)';}}` });
 }
 /** The slow push every kit graphic carries over its whole length (2.4 %). */
 export const KIT_PUSH = 0.024;

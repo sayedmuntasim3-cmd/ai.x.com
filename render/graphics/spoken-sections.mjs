@@ -43,7 +43,13 @@ export function spokenSections(video,words,plan,room,eligible){
     if(names.some(k=>plan?.never?.includes(k)))continue;
     const first=line[0].start,last=line.at(-1).start;
     const i=video.findIndex(v=>v.start<=first&&first<v.end);
-    const j=video.findIndex(v=>v.start<=last&&last<v.end);
+    let j=video.findIndex(v=>v.start<=last&&last<v.end);
+    // Finish an action during an immediately following silent hold. Do not
+    // extend over another word or a new picture, even if the new cut is short.
+    const tail=video[j+1],head=video[j];
+    if(i>=0 && j>=i && tail?.held && tail.still && head.still && head.url===tail.url &&
+       tail.end-last<=2.6 && (head.end-times.at(-1)<.6 || head.end-video[i].start<2.65) &&
+       !words.some(w=>w.start>last && w.start<tail.end))j++;
     if(i<0||j<i||j-i>3||change&&i===j)continue;
     const start=Math.max(video[i].start,Math.min(first-.25,video[i].end-.8));
     const end=video[j].end,span=end-start;

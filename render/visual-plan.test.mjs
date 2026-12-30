@@ -530,3 +530,54 @@ test("a learned direction split between two pictures runs once, and a reversal i
     assert.equal(studyTrial("The "+subject+" rose then fell.",{},{},[60,61.3,63]).requests.length,0);
   }
 });
+
+test("ten known sentences on 100 seeded cut patterns each, including a silent tail, denials and owner protection",()=>{
+  let seed=719;
+  const roll=()=>((seed=seed*16807%2147483647)/2147483647);
+  let counts={},bad=0,no=0;
+  const lines=[
+   ["pressure","The hydraulic pressure steadily increased."],
+   ["flow","The flow rate gradually dropped."],
+   ["heat","The reactor temperature quickly rose."],
+   ["level","The water level slowly fell."],
+   ["load","The deck load steadily increased."],
+   ["tension","Reinforcing bars in concrete carry tensile forces."],
+   ["rust","When moisture reaches rebar in concrete, the rebar corrodes."],
+   ["joint","The slab rests on a column."],
+   ["shear","The slab is pushed down around the column until a cone of concrete breaks free and the slab drops."],
+   ["spall","Engineers call the flaking of concrete spalling."]];
+  for(let [kind,original] of lines)for(let n=0;n<100;n++){
+   let t=60.1;
+   let words=original.split(' ').map(text=>{let start=t;t+=.22+.23*roll();return {text,start}});
+   let end=Math.max(62.9,t+1.1),edge=61+roll()*(end-62);
+   const id="case"+n;
+   const video=[{start:0,end:60},...[{start:60,end:edge},{start:edge,end}].map((v,i)=>({...v,id:id+i,type:"clip",still:true,held:true,url:"bank"})),{start:end,end:180}];
+   const check=(line,locked=false)=>{
+    const v=structuredClone(video);if(locked)v[2].owner=true;
+    const r=[];fitPartViews(v,[{words:line}],r);if(locked)assert.ok(!v[2].graphic);
+    assert.deepEqual(v.map(x=>[x.start,x.end,x.url]),video.map(x=>[x.start,x.end,x.url]));
+    return r;
+   };
+   let res=check(words);
+   if(res.length){counts[kind]=(counts[kind]||0)+1;for(let r of res){
+     if(r.data.kind!==kind)bad++;
+     if(r.template==="trend"&&r.data.direction!==( /dropped|fell/.test(original)?"down":"up"))bad++;
+   }}else no++;
+   check(words,true);
+   if(check([{text:'If',start:60.02},...words]).length)bad++;
+  }
+  assert.equal(bad,0);
+  assert.equal(no,0);
+  assert.deepEqual(Object.values(counts),Array(10).fill(100));
+});
+
+test("a short trailing action cannot borrow an unrelated picture or the next sentence",()=>{
+  const words=say("The river level rose.",60.1);
+  for (const reason of ["new picture","new words","protected","transition"]){
+    const video=[{start:0,end:60},{id:"a",type:"clip",still:true,held:true,url:"a",start:60,end:61.5},
+      {id:"b",type:"clip",still:true,held:true,url:reason==="new picture"?"b":"a",start:61.5,end:63.2,
+       transition:reason==="transition"?"whip":undefined,locked:reason==="protected"},{start:63.2,end:140}];
+    const line=reason==="new words"?[...words,...say("Elsewhere.",61.6)]:words;
+    assert.deepEqual(fitPartViews(video,[{words:line}],[]),[],reason);
+  }
+});
