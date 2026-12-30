@@ -59,6 +59,7 @@ import { measureAgents } from "./film-agents.mjs";
 import { contentBox, holdOverCards, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
+import { inspectAnimationMaster } from "./animation-evidence.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../engine/src/voice-moments.mjs";
 import { spawn, execFile } from "node:child_process";
@@ -2887,6 +2888,16 @@ export async function renderFilm(o) {
   });
   // Counted again from the shots as they were drawn: a spare drawn in may be an AI picture the count before drawing never saw (T19).
   { const n = aiPictures(t.video); if (n > (Number(/** @type {any} */ (t).aiIllustrations) || 0)) /** @type {any} */ (t).aiIllustrations = n; }
+  // Run only on the joined master. Do not modify media or overwrite the critic.
+  try {
+    const evidence = await inspectAnimationMaster(o.outFile, t, stats, ffmpeg);
+    const flagged = evidence.pixels?.windows.filter(w=>w.flags.length).length ?? 0;
+    const needsReview = evidence.issues.length + flagged + evidence.rows.filter(r=>r.status!=="matched").length;
+    if(needsReview || !["sampled","no windows"].includes(evidence.measurement))
+      warnings.push("Animation evidence: "+evidence.measurement+", "+needsReview+" findings. See animation-evidence.json.");
+    writeFileSync(base + ".animation-evidence.json", JSON.stringify(evidence,null,1));
+    /** @type {any} */ (stats).animationEvidence={measurement:evidence.measurement,flagged,needsReview};
+  } catch { warnings.push("Animation evidence unavailable. Master needs manual review."); }
   const report = { file: basename(o.outFile), durationSeconds: t.durationSeconds, width: t.width, height: t.height, fps: t.fps, stats: { ...t.stats, ...stats, edit }, shots, // One recording (the voice system) voices every scene: it is laid from 0:00 under the whole film.
     score,
     ...(t.animationPlan ? {animationPlan:t.animationPlan} : {}),

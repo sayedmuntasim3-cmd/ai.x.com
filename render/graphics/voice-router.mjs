@@ -1,3 +1,4 @@
+import {machineCue,supportState} from "./plant-motion.mjs";
 import {subjectResolver,learnInflections,simplifyNarration,loadRelation,carriedLoad} from "./voice-context.mjs";
 import {actions} from "./voice-actions.mjs";
 import {composeMechanism} from "./compose-mechanism.mjs";
@@ -5,7 +6,7 @@ import {composeMechanism} from "./compose-mechanism.mjs";
 // Normalize subjects separately from predicates. The vocabulary exposed
 // to the drawing kit consists entirely of reviewed component names.
 const fluid="muddy water|flood water|oil and gas|drilling mud|water|seawater|floodwater|groundwater|rainwater|coolant|oil|steam|gas|air|fuel|mud|slurry";
-const destination="gap|opening|valley|field|rig|deck|floor|rock|tunnel|basement|building|garage|station|subway|shaft|room|hull|compartment|chamber|pipe|pipeline|tank|reactor|vessel|conduit|channel|canal|drain|valve|pump|riser|well|lobby|plant|reservoir|intake|outlet|duct|spillway|penstock|generator room|engine room|pump room|turbine hall|parking garage|power plant|reactor building|service tunnel|access tunnel|rail tunnel";
+const destination="breach|gap|opening|valley|field|rig|deck|floor|rock|tunnel|basement|building|garage|station|subway|shaft|room|hull|compartment|chamber|pipe|pipeline|tank|reactor|vessel|conduit|channel|canal|drain|valve|pump|riser|well|lobby|plant|reservoir|intake|outlet|duct|spillway|penstock|generator room|engine room|pump room|turbine hall|parking garage|power plant|reactor building|service tunnel|access tunnel|rail tunnel";
 const structure="tank|beam|girder|span|deck|slab|rail|rod|cable|bar|pipe|shaft|column|plate|joint|truss|wall|panel|segment|caisson|pile|tower|pier|foundation|platform|block|walkway|chain|link|eyebar|flange|brace|fastener|bolt|hanger|strut|strand|lining|riser|anchorage|gasket|seal|shell";
 const resolveSubject=subjectResolver(structure,fluid);
 const article="(?:(?:the|a|an|its) )?";
@@ -28,7 +29,7 @@ const allowed={
   settle:"pier column foundation tower platform caisson pile",
 };
 const canonical={descend:"dropped",sag:"sagged",buckle:"buckled",separate:"snapped",fracture:"cracked",extend:"elongated",shorten:"shortened",hoist:"was hoisted",lower:"was lowered",lateral:"shifted sideways",settle:"settled"};
-const safePath=new Set(["gap","opening","valley","pipe","pipeline","conduit","riser","drain","shaft","tunnel","duct","channel","spillway","penstock","canal","valve","pump","intake","outlet","service tunnel","access tunnel","rail tunnel"]);
+const safePath=new Set(["breach","gap","opening","valley","pipe","pipeline","conduit","riser","drain","shaft","tunnel","duct","channel","spillway","penstock","canal","valve","pump","intake","outlet","service tunnel","access tunnel","rail tunnel"]);
 const inOut=new Set(["enter","leave","pass","across"]);
 function partialDrawing(member,receiver){
   // No initiation point, dimension or collapse mechanism is known.
@@ -70,11 +71,17 @@ export function trainActions(rows=actions){
     const raw=text.slice(location?.[0].length??0,-1)
       .replace(/^(?:(?:in|by|during) (?:18|19|20)\d\d|then|later|finally|meanwhile|afterward|at first|over time|at (?:its|the) peak|from that moment|either way|in the (?:days|months|weeks) before the disaster),? /,"")
       .replace(/^(?:more than |about |over )?(?:(?:a|an|half|and|one|two|three|four|five|six|seven|eight|nine|ten|twenty|hundred|thousand|million|billion|[0-9]+) ){1,10}(?:tons|gallons|cubic feet|cubic meters) of /,"")
+      .replace(/^(water|oil|gas) per second /,"$1 ")
       .replace(/ (?:all at once|every second|where people were trapped|in a [a-z]+ sheet)$/,"");
     const direct=simplifyNarration(raw,line.map(w=>w.text).join(" "));
     const ref=direct&&resolveSubject(direct,context);
     const clean=ref?.text??direct;
-    if(!clean||!/^[a-z ]+$/.test(clean))return;
+    if(!clean)return;
+    const support=supportState(clean,line);
+    if(support)return support;
+    if(!/^[a-z ]+$/.test(clean))return;
+    const machine=machineCue(clean,line);
+    if(machine)return machine;
     let s=clean.split(" ").filter(w=>!filler.test(w)).join(" ").replace(/\b(?:had|has|have) been /,"was ").replace(/\b(?:had|has|have) /,"").replace(/\bwere /,"was ");
     // A fine surface crack does not establish a through-fracture.
     const hairline=/^(?:a |the )?hairline crack (opened|formed|appeared|developed) (?:along|in|on) (?:the |a )?(?:steel |concrete )?(beam|girder|column|wall|deck|slab|pier|shell|lining|plate|foundation)$/.exec(s);
@@ -130,7 +137,33 @@ export const voiceAction=trainActions();
 
 // Read the existing word clock. Never treat a mid-sentence pause or a
 // dropped punctuation mark as the end of a conditional statement.
+// Join a single unambiguous machine changing state over successive
+// sentences. Keep the original words and their times for every beat.
 export function* narratedActionClauses(words,classify=voiceAction){
+  let pending;
+  for(const row of actionSentences(words,classify)){
+    if(pending){
+      const e=pending.event,plural=/s$/.test(e.object)&&e.object!=="landing gear";
+      const ref= /^(?:then |later )?(it|they) ([a-z ]+)[.!]$/.exec(row.text.toLowerCase());
+      const gap=row.line[0].start-pending.line.at(-1).start;
+      if(!row.event&&ref&&plural===(ref[1]==="they")&&gap>0&&gap<=2&&!risk.test(row.text)){
+        const line=pending.line.concat(row.line);
+        const phrase=pending.phrase+" then "+ref[2];
+        const event=machineCue(phrase,line);
+        if(event&&event.beats.length===e.beats.length+1){
+          pending={...pending,line,text:pending.text+" "+row.text,phrase,event};
+          continue;
+        }
+      }
+      yield pending;
+      pending=null;
+    }
+    if(row.event?.beats)pending={...row,phrase:row.event.object+" "+row.text.toLowerCase().split(row.event.object+" ").at(-1).slice(0,-1)};
+    else yield row;
+  }
+  if(pending)yield pending;
+}
+function* actionSentences(words,classify){
   let line=[],previous="",priorEnd;
   for(const w of words){
     for(const token of String(w.text??"").trim().split(/\s+/)){
@@ -184,8 +217,8 @@ export function reviewVoice(t){
     const graphic=on?m:!m?shot.graphic:null;
     if(event){
       const exact=graphic?.data?.kind===event.kind&&graphic?.data?.object===event.object&&
-        graphic?.data?.fluid===event.fluid&&graphic?.data?.receiver===event.receiver&&graphic?.data?.source===event.source;
-      cues.push({id:shot.id,at,kind:event.kind,object:event.object,fluid:event.fluid,receiver:event.receiver,basis:event.basis,source:event.source,
+        graphic?.data?.fluid===event.fluid&&graphic?.data?.receiver===event.receiver&&graphic?.data?.source===event.source&&(!event.beats||JSON.stringify(graphic?.data?.drawing?.steps)===JSON.stringify(event.drawing.steps));
+      cues.push({id:shot.id,at,...(event.beats?{beats:event.beats}:{}),kind:event.kind,object:event.object,fluid:event.fluid,receiver:event.receiver,basis:event.basis,source:event.source,
         status:exact?"planned":graphic?"other graphic":"unplaced"});
     }else if(!graphic&&!review.some(r=>r.id===shot.id)){
       review.push({id:shot.id,at,reason:risk.test(previous+" "+text)?"qualified":"check narration"});

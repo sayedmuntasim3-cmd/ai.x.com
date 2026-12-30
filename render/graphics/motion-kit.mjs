@@ -95,7 +95,7 @@ const KICK_JS = `${GRAIN_JS}const kk=$('.kick i');if(kk)kk.style.width=(9*ease('
  *   fill?: number, d?: string, x?: number, y?: number, width?: number, height?: number, x1?: number, y1?: number, x2?: number, y2?: number,
  *   cx?: number, cy?: number, r?: number, points?: string, label?: { text: string, x: number, y: number, anchor?: "start" | "middle" | "end" },
  *   to?: { d: string, step: number }, failAt?: number, reveal?: "shell" | "core" }} MechPart
- * @typedef {{ actionAt?: number, section?: string, title?: string, source?: string, dy?: number, steps: (string | { note: string })[], parts: MechPart[],
+ * @typedef {{ actionAt?: number, beatTimes?: number[], section?: string, title?: string, source?: string, dy?: number, steps: (string | { note: string })[], parts: MechPart[],
  *   flows?: { d: string, step?: number, tone?: keyof typeof TONE, speed?: number, w?: number, failAt?: number }[],
  *   cam?: { orbit?: number, push?: number }, reveal?: "cutaway" | "xray" | "exploded",
  *   beat?: { at?: number, hold?: number, label?: string }, split?: { before: MechSpec, after: MechSpec } }} MechSpec
@@ -137,7 +137,7 @@ export function normMechanism(d) {
   if (reveal !== null && !MECH_REVEALS.includes(reveal)) throw new Error(`mechanism: reveal must be one of ${MECH_REVEALS.join(", ")}`);
   const failStep = parts.find((p) => p.failAt !== undefined)?.failAt;
   const beat = d.beat ? { at: at(d.beat.at ?? failStep ?? n - 1), hold: lim(ne(d.beat.hold), 0, 4), label: cap4(d.beat.label ?? "") } : null;
-  return { look:d.look, actionAt: d.actionAt, section: d.section, dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
+  return { look:d.look, beatTimes:d.beatTimes, actionAt: d.actionAt, section: d.section, dy: ne(d.dy), title: cap4(d.title ?? ""), source: String(d.source ?? "").slice(0, 90), steps, n, parts, flows, cam, reveal, beat };
 }
 
 /** @param {ReturnType<typeof normMechanism>["parts"][number]} p */
@@ -448,7 +448,15 @@ const nr=/-?\\d*\\.?\\d+/g;const morph=(a,b,p)=>{let i=0;const nb=b.match(nr);re
 const drawPane=(sel,T,N,intro=.5,tail=.8)=>{const w=(T-intro-tail)/N,S=(s)=>intro+s*w,RED='${TONE.red}';
 $$(sel+' .p').forEach((e)=>{const s=+e.dataset.step,a=S(s);const p=ease('out',seg(t,a,a+w*.55));e.style.strokeDashoffset=String(1-p);
  const f=+e.dataset.fill;if(f)e.style.fillOpacity=String(f*seg(t,a+w*.3,a+w*.7));
- if(e.dataset.d1){const ms=S(+e.dataset.mstep);e.setAttribute('d',morph(e.dataset.d0,e.dataset.d1,ease('inOut',seg(t,ms,ms+w*.8))));}
+ if(e.dataset.d1){
+   let mix=0;
+   const last=Array.isArray(D.beatTimes)?N-1:+e.dataset.mstep;
+   for(let j=+e.dataset.mstep;j<=last;j++){
+     const ms=S(j),u=ease('inOut',seg(t,ms,ms+w*.8));
+     mix+=j===+e.dataset.mstep||j%2===1?u:-u;
+   }
+   e.setAttribute('d',morph(e.dataset.d0,e.dataset.d1,mix));
+ }
  if(e.dataset.fail!==undefined){const fs=S(+e.dataset.fail),k=seg(t,fs,fs+.3);const c=k>0?RED:e.dataset.col;e.style.stroke=c;e.style.fill=c;if(k>0){if(f)e.style.fillOpacity=String(Math.max(f,.38)*k);e.style.transform='translate('+(Math.sin(t*70)*.45*(1-seg(t,fs+.3,fs+1.3)))+'px,0)';}}});
 $$(sel+' .head').forEach((e)=>{const a=S(+e.dataset.step);e.style.opacity=String(seg(t,a+w*.45,a+w*.6));});
 $$(sel+' .l').forEach((e)=>{const a=S(+e.dataset.step);const p=ease('out',seg(t,a+w*.35,a+w*.65));e.style.opacity=String(p);e.setAttribute('transform','translate(0,'+(1.2*(1-p))+')');});
@@ -557,7 +565,12 @@ ${f.bar ? inBars(f.bar) : d.inset ? ".dA{position:absolute;left:0;right:0;top:15
       // carry actionAt. No timers: reverse seeks reproduce the same state.
       seek: `${KICK_JS}
 (${light.toString()})($('.dg'),D.look,t,T);
-if(Number.isFinite(D.actionAt) && T>2){
+if(Array.isArray(D.beatTimes)&&D.beatTimes.length===D.n-1){
+ const anchors=[0,...D.beatTimes,T], w=(T-1.3)/D.n;
+ const k=D.beatTimes.filter(a=>a<=t).length;
+ const left=k ? .5+k*w:0,right=k===D.n-1?T:.5+(k+1)*w;
+ t=left+(right-left)*seg(t,anchors[k],anchors[k+1]);
+}else if(Number.isFinite(D.actionAt) && T>2){
  const cue=Math.max(${Number.isFinite(f.clockOffset) ? .4 : .65},Math.min(T-.85,D.actionAt)), step=.5+(T-1.3)/D.n;
  t=t<cue?t*step/cue:step+(t-cue)*(T-step)/(T-cue);
 }
@@ -1714,9 +1727,12 @@ $('.sn').style.opacity=String(seg(t,.05,.35));const dp=D.word?(String(D.v).split
 /** The motion kit's templates, beside TEMPLATES (templates.mjs). */
 const VOICE_MECHANISM={
   seconds:5,
-  html(/** @type {{drawing:MechSpec,span:number,offset:number,actionAt:number}} */ d,/** @type {Frame} */ f,alpha=false){
+  html(/** @type {{drawing:MechSpec,span:number,offset:number,actionAt:number,beatTimes?:number[]}} */ d,/** @type {Frame} */ f,alpha=false){
     if(!(d.offset>=0&&d.offset<d.span&&d.span<=10&&d.actionAt>=0&&d.actionAt<d.span))throw Error("Invalid voice clock");
-    return MECHANISM.html({...d.drawing,actionAt:d.actionAt},{...f,seconds:d.span,clockOffset:d.offset},alpha);
+    if(d.beatTimes && (!Array.isArray(d.beatTimes)||d.beatTimes.length!==d.drawing.steps.length-1||
+      d.beatTimes[0]!==d.actionAt||d.beatTimes.some((v,i)=>!Number.isFinite(v)||v>=d.span||i>0&&v<=d.beatTimes[i-1])))
+      throw Error("Invalid equipment beats");
+    return MECHANISM.html({...d.drawing,beatTimes:d.beatTimes,actionAt:d.actionAt},{...f,seconds:d.span,clockOffset:d.offset},alpha);
   }
 };
 export const MOTION_TEMPLATES = { voiceMechanism:VOICE_MECHANISM, mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };

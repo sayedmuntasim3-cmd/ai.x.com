@@ -29,3 +29,13 @@ The English action router expands a reviewed verb within its inflection family w
 For “it” and “they”, require a single recognized subject in a supported state immediately beforehand, number agreement and a gap of at most two seconds between word starts. Passive flooding retains the receiving place. Load transfer uses an explicit path or a narrowly described prior load. A transfer graphic illustrates redistribution only. Do not draw failure or quantify the load from that sentence.
 
 Inspect each cue against its verb time, source, receiver and nearest cut. Compare planned and unplaced events separately. A match on script text says nothing about final frame quality. Keep an independent set of completed, human-reviewed timelines for evaluation.
+
+## Equipment and joined evidence
+
+The plant-motion catalog defines two explicit endpoints per mechanism. It covers lift gates, sluice gates, bascule bridges, tunnel borers, control rods, flaps, landing gear, preventer rams, gate valves, circuit breakers, hydraulic pistons, crane hooks, canal locks, ballast tanks and railway points. These are conceptual sections. Geometry, scale, speed and component count are illustrative. They must not be treated as surveyed project geometry.
+
+A supported subject can change state up to three times. Match the exact action in each clause, including a recent compatible "it" or "they". Test reverse seeking, the original verb clock and adjacent offsets. Short, protected or busy shots may remain uncovered. Run node --test render/graphics/machines.test.mjs render/graphics/motion-kit-layout.test.mjs. The 120 paired synthetic examples are regression fixtures with shared vocabulary, not an independent film benchmark.
+
+The final renderer writes a sibling .animation-evidence.json with request fates, receipt comparisons, missing and shifted actions, and a review queue. Frame activity is sampled at 8 Hz in a reduced grayscale image. A long hold can be intentional. Movement can be unrelated background footage. A single-frame glitch, a wrong diagram or a late sound may escape this test. Decode failures and absent receipts stay explicit. Never use the count of moving samples as a release score.
+
+For a repeatable miss, locate the cue by id and time in the original captions. Add a synthetic positive and a contrasting negative with a marked predicate to approvedCorrections in action-feedback.mjs. Check the direction and component against a second story, run the planner tests and inspect the resulting frames before merging. Tests reject duplicate labels, negative matches and cases that were already solved. No recordings or private narration are used as shared training data.
