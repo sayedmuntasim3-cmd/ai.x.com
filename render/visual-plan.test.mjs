@@ -565,3 +565,16 @@ test("well drawings preserve locks, plans and elapsed action time",()=>{
   for(const patch of [{still:false},{locked:true},{owner:true},{end:62}])assert.equal(run(patch),undefined);
   for(const plan of [{never:["lineReading"]},{most:{lineReading:0}}])assert.equal(run({},plan),undefined);
 });
+
+test("review and delivery exclude late starts, spent source frames and invalid durations",()=>{
+  const shot={id:"a",type:"clip",start:10,end:15,moment:{template:"span",at:12,seconds:5}};
+  const req=[{id:"a",template:"span",seconds:5}];
+  const receipt=drawingReceipt(shot,24);
+  const fates=r=>drawingFates(req,[shot],[r]);
+  assert.equal(receipt.seconds,3);
+  assert.equal(fates(receipt)[0].fate,"trimmed");
+  assert.deepEqual(drawingReview([shot],{drawingFates:fates(receipt),drawingReceipts:[receipt]},()=>0).sample,[{start:12,end:15}]);
+  const tail=drawingReceipt({...shot,moment:{...shot.moment,at:7,sourceFrame:96}},24);
+  assert.equal(tail.seconds,1);
+  for(const seconds of [undefined,NaN,0,Infinity,10]) assert.equal(fates({...receipt,seconds})[0].fate,"unverified");
+});

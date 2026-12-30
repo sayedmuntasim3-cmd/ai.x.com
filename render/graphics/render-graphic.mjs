@@ -128,6 +128,47 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 /** One render per finished file at a time: two shots with the same graphic share one render. @type {Map<string, Promise<string>>} */
 const inFlight = new Map();
 
+// A title fading in does not prove that the equipment moved. Each timed
+// diagram opts in with the horizontal bounds of its mechanism on a 160x90 grid.
+/** @param {string} template */
+export function checksMotion(template) {
+  return Boolean(/** @type {any} */ (MOTION_TEMPLATES)[template]?.motionBounds);
+}
+
+/** @param {string} file @param {Parameters<typeof renderGraphic>[0]} o */
+export async function verifyDiagramMotion(file,o) {
+  const tpl=/** @type {any} */ (MOTION_TEMPLATES)[o.template];
+  if (!tpl?.motionBounds) return;
+  const [left,right]=tpl.motionBounds;
+  const fps=o.fps??30, frames=o.frames??Math.round((o.seconds??tpl.seconds)*fps);
+  const start=Math.floor((o.data?.actionAt??1)*fps);
+  if (!Number.isSafeInteger(start) || start<0 || start>=frames-1) throw Error("action outside drawing");
+  const stride=160*90*4;
+  const {stdout}=await promisify(execFile)(o.ffmpeg??"ffmpeg",[
+    "-v","error","-xerror","-threads","2","-i",file,"-map","0:v:0",
+    "-vf","scale=160:90:flags=area,format=rgba","-vsync","0","-frames:v",String(frames+1),
+    "-f","rawvideo","-"
+  ],{encoding:"buffer",timeout:30000,maxBuffer:stride*(frames+2)});
+  if(stdout.length!==stride*frames) throw Error("incomplete decoded drawing");
+  // Compare visible ink after premultiplication, ignoring hidden RGB and
+  // compression noise. Allow an intentional hold before and after the action.
+  const prior=new Uint8Array(160*90);
+  let steps=0;
+  for(let f=start;f<frames;f++){
+    let visible=0,changed=0;
+    for(let y=16;y<74;y++)for(let x=left;x<right;x++){
+      const pixel=y*160+x,i=f*stride+pixel*4;
+      const value=Math.round((stdout[i]+2*stdout[i+1]+stdout[i+2])*stdout[i+3]/1020);
+      if(value>74)visible++;
+      if(Math.abs(value-prior[pixel])>16)changed++;
+      prior[pixel]=value;
+    }
+    if(visible<6) throw Error("empty drawing at frame "+f);
+    if(f>start && changed>=5)steps++;
+  }
+  if(steps<Math.min(3,frames-start-1)) throw Error("frozen drawing after action cue");
+}
+
 /**
  * Render a graphic to `file` safely: into a temp file of its own, checked with ffprobe (a video stream
  * with frames), and renamed only then. On any failure the temp file is deleted and the error thrown,
@@ -137,7 +178,7 @@ const inFlight = new Map();
  * @returns {Promise<string>} the finished file
  */
 export function renderGraphicFile(o, deps = {}) {
-  if (existsSync(o.file)) return Promise.resolve(o.file);
+  if (!checksMotion(o.template) && existsSync(o.file)) return Promise.resolve(o.file);
   const running = inFlight.get(o.file);
   if (running) return running;
   const job = (async () => {
@@ -148,10 +189,20 @@ export function renderGraphicFile(o, deps = {}) {
     /** @type {string[]} */
     const why = [];
     try {
+      if (existsSync(o.file)) {
+        try {
+          await verifyDiagramMotion(o.file,o);
+          return o.file;
+        } catch { /* Replace a damaged cache entry only after verification. */ }
+      }
       for (const png of [false, true]) {
         try {
           await (deps.render ?? renderGraphic)({ ...o, out: tmp, ...(png ? { png: true } : {}) });
-          if (await probe(tmp)) { renameSync(tmp, o.file); return o.file; }
+          if (await probe(tmp)) {
+            await verifyDiagramMotion(tmp,o);
+            renameSync(tmp, o.file);
+            return o.file;
+          }
           why.push(`${png ? "png" : "jpeg"} frames: not playable (${existsSync(tmp) ? statSync(tmp).size : 0} bytes)`);
         } catch (error) {
           const m = error instanceof Error ? error.message : String(error);

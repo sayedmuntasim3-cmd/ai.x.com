@@ -25,7 +25,7 @@ const f2 = (/** @type {number} */ n) => n.toFixed(2);
 // Drawing and words stay between y 14 and y 76 of 90: a film with cinema bars covers the rest.
 const css = () => `${CHROME_CSS}.dg{position:absolute;inset:0;width:100%;height:100%}.dg text{font:700 4.8px var(--text);fill:${INK}}.dg text.t{font:800 5.6px var(--display)}.dg text.v{font:800 6.4px var(--display)}.dg text.n{font:600 4.2px var(--text);opacity:.75}`;
 /** @param {Frame} f @param {boolean} alpha @param {any} data @param {string} svg @param {string} seek */
-const draw = (f, alpha, data, svg, seek) => kitPage({ frame: f, alpha, data, ground: "night", css: css(), seek,
+const draw = (f, alpha, data, svg, seek) => kitPage({ frame: f, alpha, data, ground: "night", css: css() + (Number.isFinite(data.actionAt) ? ".stage{transform:none!important}" : ""), seek,
   body: chrome({}, `<svg class="dg" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet">${svg}</svg>`) });
 const title = (/** @type {unknown} */ s) => s ? `<text class="t" x="80" y="19" text-anchor="middle">${esc(cap4(s))}</text>` : "";
 
@@ -282,6 +282,7 @@ export const SECTION_NAMES = [...Object.keys(sectionViews),...Object.keys(suppor
 // marker stays fixed. No fabricated scale, reading, cause or failure.
 const trendNames = {level:"Water level",pressure:"Pressure",load:"Load",heat:"Temperature",flow:"Flow rate"};
 const TREND = {
+  motionBounds:[16,94],
   seconds:5,
   html(/** @type {{kind:keyof typeof trendNames,direction:"up"|"down",cue:number,actionAt:number}} */ d, /** @type {Frame} */ f, alpha=false){
     if (!Object.hasOwn(trendNames,d.kind) || !["up","down"].includes(d.direction) ||
@@ -371,7 +372,7 @@ const operations = {
 export const OPERATION_NAMES = Object.keys(operations);
 /** @param {keyof typeof operations} kind */
 function operatingView(kind) {
-  return {seconds:5,html(/** @type {{actionAt?:number,label?:string}} */ data,/** @type {Frame} */ f,alpha=false){
+  return {seconds:5,motionBounds:[47,113],html(/** @type {{actionAt?:number,label?:string}} */ data,/** @type {Frame} */ f,alpha=false){
     const [a,b,body,seek]=operations[kind];
     return draw(f,alpha,{overFootage:alpha,actionAt:data.actionAt??1,label:data.label??""},
       sectionInk+'<rect x="7" y="13" width="146" height="64" rx="4" fill="#081c2e" opacity=".95"/>'+

@@ -252,10 +252,15 @@ export function stayToSentenceEnd(video, o = {}) {
 
 // Carry the request through canonical planning, part renders and join. A plan alone
 // never proves delivery. The index distinguishes two requests for the same words.
-export function drawingReceipt(v) {
+export function drawingReceipt(v, fps = 30) {
   const g = v.type === "card" ? v.graphic : v.type === "clip" && !v.moment?.failed ? v.moment : null;
+  // The overlay renderer delays late starts and trims source frames on
+  // continuations. Neither interval counts toward visible drawing time.
+  const delay = v.type==="clip" && Number.isFinite(g?.at) ? Math.max(0,g.at-v.start) : 0;
+  const offset = v.type==="clip" && Number.isSafeInteger(g?.sourceFrame) ? Math.max(0,g.sourceFrame)/fps : 0;
   return { id: v.id, template: g?.template ?? null, data: g?.data,
-    seconds: g ? Math.min(v.end - v.start, g.seconds ?? Infinity) : 0 };
+    ...(delay ? {delay} : {}),
+    seconds: g ? Math.max(0,Math.min(v.end-v.start-delay,(g.seconds??Infinity)-offset)) : 0 };
 }
 
 export function drawingFates(requests, video, receipts) {
@@ -269,6 +274,8 @@ export function drawingFates(requests, video, receipts) {
     if (!r) return { ...row, fate: "unverified", why: "no render receipt" };
     if (r.template !== row.template) return changed(r.why ?? r.template ?? "plain picture or fallback");
     if (JSON.stringify(data) !== JSON.stringify(r.data)) return changed("drawing data changed");
+    if (!Number.isFinite(r.seconds) || r.seconds<=0 || r.seconds>v.end-v.start+.001)
+      return { ...row, fate:"unverified", why:"invalid drawing duration" };
     return { ...row, fate: r.seconds + .001 < row.seconds ? "trimmed" : "drawn", actual: r.seconds };
   });
 }
@@ -529,12 +536,15 @@ export function drawingReview(video, stats, pick) {
     group.requested++;
     if (fate === "drawn") group.drawn++;
   }
-  const ids = new Set(receipts.filter(r=>r.template && r.seconds>0).map(r=>r.id));
+  const ids = new Map(receipts.filter(r=>r.template && r.seconds>0).map(r=>[r.id,r]));
   const pool = [];
   for (const v of video) {
+    const receipt=ids.get(v.id);
     if (!ids.delete(v.id)) continue;
-    if (!(v.start >= 0 && v.end > v.start)) throw new Error("Invalid drawing interval");
-    pool.push({start:v.start,end:v.end});
+    const start=v.start+(receipt.delay??0), end=Math.min(v.end,start+receipt.seconds);
+    if (!Number.isFinite(start) || !Number.isFinite(receipt.seconds) || !(v.start>=0 && start>=v.start && end>start))
+      throw new Error("Invalid drawing interval");
+    pool.push({start,end});
   }
   if (ids.size) throw new Error("Receipt does not match the timeline");
   const delivered = pool.length, sample = [];
