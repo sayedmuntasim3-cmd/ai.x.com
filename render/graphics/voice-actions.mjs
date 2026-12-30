@@ -1,6 +1,7 @@
 // Reviewed predicate examples. A label selects a family of motions. The
 // bracket marks its first audible action. Never learn from a render's score.
-export const actions={
+import {approvedCorrections,reviewedVocabulary} from "./action-feedback.mjs";
+export const initialActions={
   partial:["[collapsed] into","[fell] into","[dropped] into","[caved] into"],
   descend:["[dropped]","[dropped] away","[fell]","[came] down"],
   enter:["was [pumped] into","was [diverted] into","was [discharged] into","was [routed] into","[flooded] into","[infiltrated]","[penetrated]","[inundated]","[burst] into","[spilled] inside","[gushed] into","[swept] into","[ran] into","[went] into","[pushed] into","was [flowing] into","[leaked] away into","[entered]","[enters]","[flowed] into","[flows] into","[poured] into","[rushed] into","[flooded]","[seeped] into","[leaked] into","[surged] into","[got] into","[spilled] into","[streamed] into","[made] its way into","[began] flowing into"],
@@ -19,3 +20,5 @@ export const actions={
   settle:["[settled]","[sank]","[subsided]","[settled] downward"],
   reject:["was expected to fail","almost failed","did not move","might collapse","was tested","stopped flowing into","was repaired","was under pressure","remained intact","was inspected","seemed to move","appeared to crack"]
 };
+
+export const actions=reviewedVocabulary(initialActions,approvedCorrections);

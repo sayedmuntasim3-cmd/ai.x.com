@@ -1,4 +1,4 @@
-import {voiceAction} from "./voice-router.mjs";
+import {voiceAction,narratedActionClauses} from "./voice-router.mjs";
 import { machineEvents, processEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
@@ -49,13 +49,21 @@ function sentences(captions) {
 }
 export function voiceScenes(captions,level=stage) {
   const out=[];
-  for(const words of sentences(captions)){
+  const lines=sentences(captions);
+  const gateSequences=new Set();
+  if(lines.some(line=>line.some(w=>/^gate$/i.test(w.text)))){
+    for(const {event} of narratedActionClauses(lines.flat()))
+      if(event?.kind==="sluice"&&event.beats.length>1)gateSequences.add(event.at);
+  }
+  for(const words of lines){
     const text=words.map(w=>w.text.toLowerCase()).join(" ");
     if(/\b(no|never|not|without|might|could|may|would|if|whether|supposedly|apparently|disputed|feared|predicted|unlikely|perhaps|rumou?r\w*|alleg\w*|reportedly|planned|prevent\w*|simulation|risk of|ruled out|believed|almost)\b|n['’]t\b|\?/.test(text))continue;
     // A flooded room does not establish a travelling wave. A tower crane
     // is not a tower collapse. Reject an intervening subject or qualifier.
     const matches=events.filter(e=>(e[4]??1)<=level).map(e=>[e,e[1].exec(text)]).filter(([e,m])=>{
       if(!m)return false;
+      // The one-way gate simulation cannot show a reversal.
+      if(e[0]==="gate" && (/\b(?:closed|lowered|descended|failed|test|model)\b/.test(text)||voiceAction(words)?.beats?.length>1))return false;
       if(!["bridge","building","dam","surge"].includes(e[0]))return true;
       if(/\b(?:test|tests|simulation|prototype|mock|drill|prediction|theory|false|myth|model|misleading|denied|exercise|warned|expected|feared|supposed|disputed)\b/.test(text))return false;
       if(e[0]==="surge"){
@@ -83,6 +91,7 @@ export function voiceScenes(captions,level=stage) {
     const [[kind,,title,outcome,phase=1],m]=matches[0];
     const index=text.slice(0,m.index+m[0].lastIndexOf(m.slice(1).find(Boolean))).split(" ").length-1;
     const w=words[index];
+    if(kind==="gate"&&gateSequences.has(w?.start))continue;
     if(!Number.isFinite(w?.start))continue;
     out.push({kind,title,outcome,phase,at:w.start,estimated:!!w.estimated,evidence:m[0]});
   }

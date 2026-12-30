@@ -36,6 +36,7 @@ const forms=[
   "bend bends bent bending","deflect deflects deflected deflecting",
   "collapse collapses collapsed collapsing","fall falls fell falling","drop drops dropped dropping",
   "lift lifts lifted lifting","raise raises raised raising","lower lowers lowered lowering","hoist hoists hoisted hoisting",
+  "filter filters filtered filtering","drip drips dripped dripping","slip slips slipped slipping",
   "trickle trickles trickled trickling","gush gushes gushed gushing","surge surges surged surging"
 ].map(x=>x.split(" "));
 export function learnInflections(table){
