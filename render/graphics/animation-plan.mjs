@@ -1,3 +1,4 @@
+import {reviewVoice} from "./voice-router.mjs";
 import { resolveWalkwayCards } from "./walkway-cards.mjs";
 import { sectionFits, sectionAction } from "./sections.mjs";
 import {planExplanations,sectionKinds} from "./explanation-plan.mjs";
@@ -215,7 +216,7 @@ export function animationAudit(t, decisions, resolve) {
     // A spoken section can start part way through the shot. Count just the
     // scheduled interval, never an absent or failed overlay.
     if(v.type==="clip" && m?.id==="ON-"+v.id && !m.failed && m.template===v.graphic?.template &&
-       ["sectionStudy","trend"].includes(m.template) && m.seconds>0 && m.at>=v.start && m.at<v.end){
+       ["sectionStudy","trend","flowPath","voiceMechanism"].includes(m.template) && m.seconds>0 && m.at>=v.start && m.at<v.end){
       shots.push({id:v.id,start:m.at,seconds:Math.min(m.seconds,v.end-m.at),title:m.data?.kind,template:m.template});
       continue;
     }
@@ -236,5 +237,5 @@ export function animationAudit(t, decisions, resolve) {
     if (lost || d.reason==="added" || d.reason==="unresolved" || d.reason==="short" || d.reason==="budget")
       if (!gaps.some(g=>g.id===d.id)) gaps.push({...d,reason:lost||d.reason==="added"?"replaced":d.reason});
   }
-  return {plannedSeconds:+shots.reduce((n,v)=>n+v.seconds,0).toFixed(3),shots,decisions,gaps};
+  return {voice:reviewVoice(t),plannedSeconds:+shots.reduce((n,v)=>n+v.seconds,0).toFixed(3),shots,decisions,gaps};
 }

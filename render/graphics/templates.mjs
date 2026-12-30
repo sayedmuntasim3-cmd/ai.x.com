@@ -4,7 +4,7 @@
 // two renders of the same data are identical. No CSS animations or transitions are used for that reason.
 import { brandCss, EASE } from "./brand/brand.mjs";
 
-/** @typedef {{ width: number, height: number, fps: number, seconds: number, bar?: number }} Frame */
+/** @typedef {{ width: number, height: number, fps: number, seconds: number, clockOffset?: number, bar?: number }} Frame */
 
 export const esc = (/** @type {unknown} */ s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 
@@ -38,7 +38,7 @@ body{font-family:var(--text);color:var(--ink);font-size:${p.frame.height / 100}p
 .glow{position:absolute;width:90em;height:90em;border-radius:50%;background:radial-gradient(circle,rgba(242,169,59,.16),transparent 62%)}
 ${p.css}</style></head><body><div class="stage">${p.body}</div>
 <script>${RUNTIME}const D=${JSON.stringify(p.data).replace(/</g, "\\u003c")};const T=${p.frame.seconds};
-window.__seek=function(t){grain(t);${p.seek}};window.__seek(0);</script></body></html>`;
+window.__seek=function(t){${Number.isFinite(p.frame.clockOffset)?"t+="+Number(p.frame.clockOffset)+";":""}grain(t);${p.seek}};window.__seek(0);</script></body></html>`;
 }
 
 /** Split words into spans (data-i in order); words in `accent` get the accent class. */

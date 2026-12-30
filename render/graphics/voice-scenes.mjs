@@ -1,3 +1,4 @@
+import {voiceAction} from "./voice-router.mjs";
 import { machineEvents, processEvents } from "./machines.mjs";
 // Match complete spoken sentences across caption boundaries, then bind the
 // action to its own word. No match on a title, a topic keyword or a question.
@@ -50,8 +51,34 @@ export function voiceScenes(captions,level=stage) {
   const out=[];
   for(const words of sentences(captions)){
     const text=words.map(w=>w.text.toLowerCase()).join(" ");
-    if(/\b(no|never|not|without|might|could|may|would|if|whether|rumou?r\w*|alleg\w*|reportedly|planned|prevent\w*|simulation|risk of|ruled out|believed|almost)\b|n['’]t\b|\?/.test(text))continue;
-    const matches=events.filter(e=>(e[4]??1)<=level).map(e=>[e,e[1].exec(text)]).filter(x=>x[1]);
+    if(/\b(no|never|not|without|might|could|may|would|if|whether|supposedly|apparently|disputed|feared|predicted|unlikely|perhaps|rumou?r\w*|alleg\w*|reportedly|planned|prevent\w*|simulation|risk of|ruled out|believed|almost)\b|n['’]t\b|\?/.test(text))continue;
+    // A flooded room does not establish a travelling wave. A tower crane
+    // is not a tower collapse. Reject an intervening subject or qualifier.
+    const matches=events.filter(e=>(e[4]??1)<=level).map(e=>[e,e[1].exec(text)]).filter(([e,m])=>{
+      if(!m)return false;
+      if(!["bridge","building","dam","surge"].includes(e[0]))return true;
+      if(/\b(?:test|tests|simulation|prototype|mock|drill|prediction|theory|false|myth|model|misleading|denied|exercise|warned|expected|feared|supposed|disputed)\b/.test(text))return false;
+      if(e[0]==="surge"){
+        if(voiceAction(words)?.fluid || /\b(?:flood|surge|wave) (?:rushed|surged|swept) (?:into|out of|through) (?:the |a )?(?:basement|building|garage|tunnel|room|station|shaft|hull|compartment)\b/.test(text))return false;
+        if(/\b(?:(?:heat|cold|pressure|shock|sound|radio|seismic|electrical|power|voltage|current) (?:wave|surge)|(?:wave|surge|flood|torrent) of (?!water\b|mud\b|seawater\b|debris\b))/.test(text))return false;
+        return true;
+      }
+      // Do not promote a component or a place in a modifier ("pressure
+      // inside the reactor building fell") to the subject of a collapse.
+      const original=words.map(w=>w.text).join(" ");
+      const prefix=original.slice(0,m.index).split(",").pop().trim();
+      // A qualified span ("center of the ... bridge") or a proper name is
+      // still a structure. Do not strip the object of a pressure reading.
+      const prior=prefix.replace(/^.*?\b(?:after|when) /i,"")
+        .replace(/^(?:the )?(?:cent(?:er|re)|middle|main span) of /i,"")
+        .replace(/^(?:[Tt]he )?(?:[A-Z][a-z]+(?:[- ][A-Z][a-z]+){0,3})$/,"").toLowerCase();
+      if(!/^(?:(?:then|finally|suddenly|later|and|when|as|in \d{4}) )?(?:(?:the|a|an|both|several|two) )?(?:(?:main|old|new|north|south|east|west|entire|whole|upper|lower|residential|office|apartment|suspension|railway|road|steel|earth|earthen|concrete|highway|pedestrian) )*$/.test(prior?prior+" ":""))return false;
+      if(/\b(?:fell (?:silent|short|behind|out of|under|into disrepair|in value)|failed to|collapsed (?:in price|in value))\b/.test(text))return false;
+      const subject=m[0].slice(0,m[0].lastIndexOf(m[1])).trim()
+        .replace(/ (?:above|below|near) (?:the )?(?:town|city|village|river|valley)$/,"")
+        .replace(/ in [a-z-]+$/,(place)=>original.includes(" in "+place[4].toUpperCase()+place.slice(5))?"":place);
+      return /^(?:bridge(?: deck| span)?|viaduct|tower|building|floors|apartment block|parking garage|dam|embankment|crest of the dam)(?: (?:then|finally|suddenly|partially|completely|had|also|itself|slowly|eventually|first|all|already))*$/.test(subject);
+    });
     if(!matches.length)continue;
     const [[kind,,title,outcome,phase=1],m]=matches[0];
     const index=text.slice(0,m.index+m[0].lastIndexOf(m.slice(1).find(Boolean))).split(" ").length-1;
