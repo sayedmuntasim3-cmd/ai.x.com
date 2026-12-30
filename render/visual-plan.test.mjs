@@ -582,7 +582,7 @@ test("a short trailing action cannot borrow an unrelated picture or the next sen
   }
 });
 
-import {voiceAction,trainActions,voiceLines,reviewVoice} from "./graphics/voice-router.mjs";
+import {voiceAction,trainActions,narratedActionClauses,reviewVoice} from "./graphics/voice-router.mjs";
 import {actions} from "./graphics/voice-actions.mjs";
 import {voiceScenes} from "./graphics/voice-scenes.mjs";
 
@@ -619,7 +619,7 @@ test("opposite actions, metaphor, plans, qualifications and ambiguous speakers n
     "Water rushed toward the tunnel.","The whole building was damaged.","The wall almost collapsed.",
     "The engineers feared this. Water flooded the hall.","The prototype was tested. The crane might lift a beam.",
     "Water poured out of the pipes","Water rushed into the sea.","The soil was wet."]){
-    assert.deepEqual([...voiceLines(say(s,60))].filter(x=>x.event),[],s);
+    assert.deepEqual([...narratedActionClauses(say(s,60))].filter(x=>x.event),[],s);
   }
   for(const s of ["The tower crane fell.","The bridge tolls fell.","Water pressure in the building fell.",
     "The dam inspection failed.","A flood rushed into the basement.","The tower lights suddenly fell."])
@@ -641,7 +641,7 @@ test("a reviewed predicate learns a new phrasing without changing the renderer o
 });
 test("separate speaker clauses, retain the actual action clock and record protected and missing opportunities",()=>{
   const words=say("The pumps stopped, and seawater rushed into the garage.",60);
-  const line=[...voiceLines(words)].find(v=>v.event);
+  const line=[...narratedActionClauses(words)].find(v=>v.event);
   assert.equal(line.event.at,words[5].start);
   const t={captions:[{words}],video:[{start:0,end:60},{type:"clip",still:true,held:true,id:"p",url:"file",start:60,end:65},{start:65,end:130}]};
   const req=[];

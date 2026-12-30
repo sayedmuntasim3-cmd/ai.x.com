@@ -90,7 +90,7 @@ export const voiceAction=trainActions();
 
 // Read the existing word clock. Never treat a mid-sentence pause or a
 // dropped punctuation mark as the end of a conditional statement.
-export function* voiceLines(words,classify=voiceAction){
+export function* narratedActionClauses(words,classify=voiceAction){
   let line=[],previous="";
   for(const w of words){
     for(const token of String(w.text??"").trim().split(/\s+/)){
@@ -131,7 +131,7 @@ const change=/\b(?:broke|buckled|carried|collapsed|snapped|leaked|flowed|poured|
 export function reviewVoice(t){
   const words=(t.captions??[]).flatMap(c=>c.words??[]),video=t.video??[];
   const cues=[],review=[];
-  for(const {line,text,event,previous} of voiceLines(words)){
+  for(const {line,text,event,previous} of narratedActionClauses(words)){
     const at=event?.at??line[0].start;
     if(!event && (!technical.test(text)||!change.test(text)))continue;
     const shot=video.find(v=>v.start<=at&&at<v.end);
@@ -160,7 +160,7 @@ export function trialActions(words,extra){
     if(!Object.hasOwn(actions,kind)||!Array.isArray(rows))throw Error("Invalid review label");
     proposed[kind]=[...actions[kind],...rows];
   }
-  const snapshot=classify=>[...voiceLines(words,classify)].filter(x=>x.event).map(({event:e})=>
+  const snapshot=classify=>[...narratedActionClauses(words,classify)].filter(x=>x.event).map(({event:e})=>
     ({at:e.at,kind:e.kind,object:e.object,fluid:e.fluid,receiver:e.receiver,action:e.action}));
   const before=snapshot(voiceAction),after=snapshot(trainActions(proposed));
   const diff=(a,b)=>{const keys=new Set(b.map(r=>JSON.stringify(r)));return a.filter(r=>!keys.has(JSON.stringify(r)));};

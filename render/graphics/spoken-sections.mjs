@@ -1,6 +1,6 @@
 // Whole narrated relations. No topic, project, shot ID or supplied brief can
 // substitute for a spoken action. A failure requires the full sequence.
-import {voiceLines} from "./voice-router.mjs";
+import {narratedActionClauses} from "./voice-router.mjs";
 import {learnedMotion} from "./motion-learning.mjs";
 const rules=[
   ["zone",/^(?:in concrete, )?this (?:failure )?is called punching shear[.!]$/i,["punching"]],
@@ -15,7 +15,7 @@ const clean=w=>String(w.text).toLowerCase().replace(/[.,!]$/,"");
 const timing=(line,re)=>line.find(w=>new RegExp("^("+re+")$").test(clean(w)))?.start;
 const incompatible=/\b(?:alleged|hypothetical|suppose|imagine|denied|false|disputed|myth|incorrect|untrue|unconfirmed|misleading|fictional|theory|rumou?r|simulation|might|could|would|if|never|not)\b|n['’]t\b/i;
 function* sentences(words){
-  for(const {line,text,previous,event} of voiceLines(words)){
+  for(const {line,text,previous,event} of narratedActionClauses(words)){
     if(line.length<=36 && !incompatible.test(previous) && !incompatible.test(text)){
       const rule=rules.find(([,re])=>re.test(text));
       if(rule)yield {line,text,kind:rule[0],times:rule[2].map(re=>timing(line,re))};
