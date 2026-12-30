@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "desjardins-canal-disaster",
+  "topic": "desjardins-canal-disaster",
+  "title": "desjardins-canal-disaster",
+  "builtAt": "2026-12-30T10:54:01.377Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "desjardins-canal-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

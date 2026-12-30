@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "dee-bridge-disaster",
+  "topic": "dee-bridge-disaster",
+  "title": "dee-bridge-disaster",
+  "builtAt": "2026-12-30T10:54:00.824Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "dee-bridge-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

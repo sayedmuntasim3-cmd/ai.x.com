@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "derailment",
+  "topic": "derailment",
+  "title": "derailment",
+  "builtAt": "2026-12-30T10:54:01.189Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "derailment",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

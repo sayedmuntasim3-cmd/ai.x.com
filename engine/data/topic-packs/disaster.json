@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "disaster",
+  "topic": "disaster",
+  "title": "disaster",
+  "builtAt": "2026-12-30T10:54:01.464Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

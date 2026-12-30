@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "deepwater-horizon-explosion",
+  "topic": "deepwater-horizon-explosion",
+  "title": "deepwater-horizon-explosion",
+  "builtAt": "2026-12-30T10:54:00.913Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "deepwater-horizon-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
