@@ -76,6 +76,17 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 31 Dec 2026, Voice page: a line of niche under every voice, Rim off, Emon back; a good reading is no longer thrown away for its spelling (branch `claude/voice-page-niche`)
+- The owner's two-word test ("Assalamu alaikum", Clara) failed twice: she read it, the checker heard "As-salamu alaykum" and stopped on the spelling. The check now also compares the letters (alike 0.8 or more is the same words).
+  Oroville's long voice was lost the same way on one line ("face the trap" for "faced a trap"). A take that would still stop a voice gets two more seeds first.
+- Each voice card is two short lines now, about 80 px high instead of 137 on his phone width: name; rank, one word of tone, and the niche small in the right corner.
+- My films opened in 7.2 s every time (two slow lists asked one after the other, nothing remembered). Measured in a browser with the live answer times: first visit 4.7 s, every later one 0.13 s; one film
+  opened from the list 0.1 s. The last list is kept on the device (only while a key is saved) and stays on the screen when the studio does not answer. The Worker also read only the first 100 film folders by
+  id, so films past 100 were missing at random: it reads all and sends the newest 100.
+- The main voice is now called Victor on the page (the owner's name for New Documentary; same id and sound).
+- Rank measured again on 14 readings (`local/research/voice-hero/round13-page.jsonl`): the order stands.
+- List: `TEXT_VOICE_LIBRARY`. Only New Documentary's niche is measured (28 Dec bake-off); the other lines describe how the voice reads.
+
 ## 31 Dec 2026: the open green work joined and tested together (claude/join-31dec)
 
 - **In, by the owner's word ("merge what is not merged, with judgement"):** #815, #816, #819 (through #824), #823, #825, #826, #827, #828, #829, #830, #831.
