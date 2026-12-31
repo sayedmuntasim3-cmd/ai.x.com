@@ -10,6 +10,7 @@
  * Readers: `render/render-film.mjs --run` (writes `<film>.finish.md` and `.finish.json`), the critic and the
  * release gate (`render/film-agents.mjs` roles), and `docs/missions/round3/FINISH-LOG.md`.
  */
+import { drawingTime } from "./film-recipe.mjs";
 import { motionBreath, impactSync } from "./motion.mjs";
 import { transitionReport } from "./transitions.mjs";
 import { eraOfYear, yearOfShot, yearOfText } from "./era.mjs";
@@ -131,6 +132,7 @@ export function finishReport(timeline) {
     exposure: { measured: exposure?.measured ?? 0, jumps, fixes: exposure?.fixes ?? [] },
     motion: breath,
     impacts,
+    drawings: drawingTime(video, seconds),
     cards: { cards: cards.length, animated, share: r2(cardShare), static: staticCards.slice(0, 20) },
     transitions,
     shorts: shortCards,
@@ -158,6 +160,7 @@ export function finishMarkdown(card, o = {}) {
     `| Stills over 1 s that do not move | ${card.motion.frozen.length} | 0 |`,
     `| Modern clips without a handheld breath | ${card.motion.noBreath.length} | 0 |`,
     `| Impact sounds without a shake (${FINISH_STANDARD.impactWindow} s) | ${card.impacts.missing.length} of ${card.impacts.hits} | 0 |`,
+    ...(card.drawings ? [`| Maps, diagrams and animation | ${r2(card.drawings.seconds)} s (${pct(card.drawings.share)}) | visible timeline time |`] : []),
     `| Cards with a designed animation | ${card.cards.animated} of ${card.cards.cards} (${pct(card.cards.share)}) | ${pct(FINISH_STANDARD.cardsAnimated)} or more |`,
     `| Named transitions | ${card.transitions.named} (${card.transitions.perMinute} a minute) | ${card.transitions.target.min}–${card.transitions.target.max} a minute |`,
     `| Shorts with captions under ${pct(FINISH_STANDARD.captionShare)} of the words | ${card.shorts.filter((s) => (s.share ?? 1) < FINISH_STANDARD.captionShare).length} | 0 |`,
