@@ -3,6 +3,7 @@
  * film may use it. Pure (browser + Node). A film reads it so that a blurry picture, one with writing over it, or a copy of another is
  * never offered, and so the description our eyes wrote once stands in for asking them again at film time.
  */
+import { categorize } from "./owner-category.mjs";
 
 /** Below this grade (1-10) a file is not offered: measured sharpness, light, writing and look together. */
 export const GRADE_FLOOR = 4.5;
@@ -27,7 +28,9 @@ export function withCatalog(rows, byId) {
     if (!f) { out.push(r); continue; }
     known += 1;
     if (!f.usable || f.duplicateOf || (f.grade ?? 0) < GRADE_FLOOR || f.mark) { refused += 1; continue; }
-    out.push({ ...r, caption: f.caption ?? "", grade: f.grade ?? null, seconds: f.seconds ?? null, motion: f.motion ?? null });
+    // Its place in the category tree (engine/src/owner-category.mjs): the line's own category is checked against it.
+    const c = categorize({ ...f, video: r.video });
+    out.push({ ...r, caption: f.caption ?? "", grade: f.grade ?? null, seconds: f.seconds ?? null, motion: f.motion ?? null, category: c.category, domain: c.domain, state: c.state, era: c.era });
   }
   return { rows: out, refused, known };
 }
