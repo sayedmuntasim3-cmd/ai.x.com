@@ -1,0 +1,57 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1OIWoUXZg7Ld_zBQg2kP4yB5jrmyw8omA&sz=w1920",
+  "still": true,
+  "title": "Rocket launch",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1OIWoUXZg7Ld_zBQg2kP4yB5jrmyw8omA/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.297,
+  "for": {
+   "id": "SC0035-2",
+   "start": 331.5,
+   "end": 335.83
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1dEA097kBBI4Ue6JmGUuBo8ZvYT5YxAEN&sz=w1920",
+  "still": true,
+  "title": "Firefighters battling fire on escalator",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1dEA097kBBI4Ue6JmGUuBo8ZvYT5YxAEN/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.261,
+  "for": {
+   "id": "SC0037-1",
+   "start": 341.82,
+   "end": 345.075
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1Pl1Dn7dds_m8CHapvlBRSjfu4aE9JNTi&sz=w1920",
+  "still": true,
+  "title": "A close-up view of burning wooden posts, with glowing embers and sparks rising from the charred wood, creating a dramatic and intense scene.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Pl1Dn7dds_m8CHapvlBRSjfu4aE9JNTi/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.281,
+  "grade": 7.1,
+  "replaces": "https://images-assets.nasa.gov/image/51A-90014/51A-90014~large.jpg",
+  "replacesPage": "https://images.nasa.gov/details/51A-90014",
+  "replacesTitle": "Aerial view of the launch of STS 51-A shuttle Discovery",
+  "for": {
+   "id": "SC0056-1",
+   "start": 474.03,
+   "end": 477.165
+  }
+ }
+]
