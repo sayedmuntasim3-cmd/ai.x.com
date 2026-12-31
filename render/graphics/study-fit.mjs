@@ -32,6 +32,7 @@ export function fitStudies(video,words,plan,room,eligible) {
         j-i>3 || at-(seen.get(kind)??-Infinity)<90 || at-(parts.at(-1)?.end??-Infinity)<.25) continue;
     const cuts=video.slice(i,j+1);
     if (cuts.some(v=>Math.min(end,v.end)-Math.max(at,v.start)<.5)) continue;
+    if (video.some(v=>v.moment?.data?.study && v.moment.data.kind===kind && Math.abs(v.moment.at-at)<90)) continue;
     const prior=video.filter(v=>v.graphic?.template===template || v.moment?.template===template);
     const repeats=parts.filter(p=>p.template===template && !p.data.offset);
     if (prior.some(v=>Math.abs(v.start-at)<10) || repeats.some(v=>at-v.at<10) ||

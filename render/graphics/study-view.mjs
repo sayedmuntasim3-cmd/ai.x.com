@@ -47,7 +47,8 @@ const fileViews = {
   plans:()=>paper(400)+later(wire(574))+cross(424,405),
   excluded:()=>repeat(3,i=>path(`M300 344H472L720 ${237+i*105}H842`,"#6999ad",5)+dot(842,237+i*105,19,amber))+
     move(search(700,260),145,140),
-  exclude:()=>path("M248 349H969","#527488",6)+dot(251,349,34,cyan)+dot(953,349,34,amber)+
+  exclude:()=>dot(251,349,34,cyan)+dot(953,349,34,amber)+
+    group(search(316,349),'id="inspection"')+
     trace("M300 349H496M697 349H899",pale,6)+cross(598,349),
   salt:()=>concrete(230,340,740,128)+steel(264,394,670)+repeat(14,i=>move(dot(310+i*43,240+i%4*15,7,cyan),0,68+i%4*8)),
 };
@@ -155,6 +156,11 @@ const view={
       $$('.flow').forEach(g=>{g.style.strokeDashoffset=-t*70;g.style.opacity=seg(t,D.cue,D.cue+.25)});
       $$('.later').forEach(g=>g.style.opacity=seg(t,D.reveal,D.reveal+.26));
       $$('.travel').forEach(g=>g.setAttribute('transform','translate('+g.dataset.x*p+' '+g.dataset.y*p+')'));
+      if($('#inspection')){
+        const scan=seg(t,0,D.reveal);
+        $('#inspection').setAttribute('transform','translate('+(515*scan)+' 0)');
+        $('#inspection').style.opacity=1-seg(t,D.reveal,D.reveal+.16);
+      }
       if($('#bend'))$('#bend').setAttribute('d','M251 347 Q600 '+(347+160*p)+' 944 347');
       if($('#bubble')){const b=$('#bubble');b.setAttribute('cx',631);b.setAttribute('cy',418-141*p);b.setAttribute('r',10+32*p)}
     `});

@@ -7,6 +7,7 @@
 //   links     who or what leads to what: one box to the next, or one box to several
 // Nothing here is measured unless the plan gives the number: a dial or a trace without figures says "Illustration".
 // Only motion-kit.mjs imports this file (it registers the templates); import them from there.
+import {STUDY_VIEWS} from "./study-view.mjs";
 import { ONPICTURE } from "./on-picture.mjs";
 import { esc } from "./templates.mjs";
 import { CHROME_CSS, TONE, cap4, chrome, kitPage } from "./motion-kit.mjs";
@@ -380,4 +381,4 @@ const FLOW_PATH={
   }
 };
 
-export const ENGINEER_TEMPLATES = { flowPath:FLOW_PATH, sectionStudy:STUDY, trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };
+export const ENGINEER_TEMPLATES = { ...STUDY_VIEWS, flowPath:FLOW_PATH, sectionStudy:STUDY, trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };
