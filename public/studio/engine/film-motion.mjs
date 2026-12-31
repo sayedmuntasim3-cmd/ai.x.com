@@ -88,6 +88,15 @@ function isDramatic(text) {
 }
 
 /**
+ * The moment shown and not said: the cold open's own picture of the event, by its record, and not refused by the eyes. The Surfside
+ * film opened on the video of the building coming down and was marked "no dramatic moment" (run 52985660615).
+ * @param {any} v
+ */
+function showsIt(v) {
+  return v.coldOpen === true && Boolean(v.url) && v.eyes?.fits !== false && /\b(?:collaps|explo|crash|on fire|burning|blaze|breach|sinking|wreck|ruins)/i.test(String(v.sourceTitle ?? ""));
+}
+
+/**
  * The film's motion numbers and the misses that stop it.
  * @param {any[]} video the timeline's segments
  * @param {{ captions?: { start: number, end: number, text: string }[], sfx?: { start?: number, kind?: string }[] }} [o]
@@ -156,7 +165,7 @@ export function filmMotion(video = [], o = {}) {
   const titleAt = titleShot ? Math.round(Number(titleShot.start) * 100) / 100 : null;
   const hits = sfx.filter((s) => String(s?.kind ?? "").toLowerCase() === "hit").map((s) => Number(s.start)).filter((n) => Number.isFinite(n));
   const titleHit = titleAt !== null && hits.some((t) => t <= titleAt + 0.5 && t >= titleAt - 2.5);
-  const momentShot = timed.find((v, i) => Number(v.start) < MOTION_TARGETS.hookMomentBy && isDramatic(`${v.text ?? ""} ${saidOver(captions, Number(v.start), Number(v.start) + lengthOf(v, timed[i + 1]))}`));
+  const momentShot = timed.find((v, i) => Number(v.start) < MOTION_TARGETS.hookMomentBy && (showsIt(v) || isDramatic(`${v.text ?? ""} ${saidOver(captions, Number(v.start), Number(v.start) + lengthOf(v, timed[i + 1]))}`)));
   const momentAt = momentShot ? Math.round(Number(momentShot.start) * 100) / 100 : null;
   const coldOpenOk = momentAt !== null && titleAt !== null && titleAt <= MOTION_TARGETS.titleBy && (titleHit || hits.length === 0) && titleAt >= momentAt;
 
@@ -168,7 +177,7 @@ export function filmMotion(video = [], o = {}) {
   if (longestStillSeconds !== null && longestStillSeconds > MOTION_TARGETS.maxStillSeconds) misses.push(`longest still: ${r2(longestStillSeconds)} s (must be at most ${MOTION_TARGETS.maxStillSeconds} s)`);
   if (stills.length && stillsWithMotion.length < stills.length) misses.push(`stills without motion: ${stills.length - stillsWithMotion.length} of ${stills.length} (every still gets its own Ken Burns move)`);
   if (maxPatternGapSeconds > MOTION_TARGETS.patternBreakGapSeconds) misses.push(`no pattern break for ${r2(maxPatternGapSeconds)} s (a break at least every ${MOTION_TARGETS.patternBreakGapSeconds} s)`);
-  if (momentAt === null) misses.push(`cold open: no dramatic moment (a hard number or a loss word) in the first ${MOTION_TARGETS.hookMomentBy} s`);
+  if (momentAt === null) misses.push(`cold open: no dramatic moment (the event shown, a hard number or a loss word) in the first ${MOTION_TARGETS.hookMomentBy} s`);
   if (titleAt === null) misses.push(`cold open: no title at all`);
   else if (titleAt > MOTION_TARGETS.titleBy) misses.push(`cold open: the title lands at ${r2(titleAt)} s (by ${MOTION_TARGETS.titleBy} s)`);
   else if (momentAt !== null && titleAt < momentAt) misses.push(`cold open: the title at ${r2(titleAt)} s comes before the strongest moment at ${r2(momentAt)} s`);

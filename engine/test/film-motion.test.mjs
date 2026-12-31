@@ -96,3 +96,11 @@ test("a kit drawing that moves to its end (held to its sentence's end, Challenge
   assert.ok(filmMotion([kit("geomap", 10.4)]).misses.some((x) => /longest drawing: 10.4 s/.test(x)), "past 10 s it is still held");
   assert.ok(filmMotion([kit("bars", 7.17)]).misses.some((x) => /longest shot: 7.17 s/.test(x)), "a chart outside the visual plan settles in 2-3 s: the 6 s law");
 });
+
+test("a film that opens on the event itself has its moment, a stranger or a refused picture does not count", () => {
+  const film = (/** @type {any} */ first) => filmMotion([{ id: "a", type: "clip", start: 0, end: 4, url: "u.mp4", ...first }, { id: "t", type: "card", shotType: "title", start: 20, end: 23 }], { captions: [{ start: 0, end: 4, text: "Think of a pipe that freezes in winter." }] }).coldOpen;
+  assert.equal(film({ coldOpen: true, sourceTitle: "Collapse process of Champlain Towers South" }).momentAt, 0);
+  assert.equal(film({ coldOpen: true, sourceTitle: "Sunrise at the beach" }).momentAt, null);
+  assert.equal(film({ sourceTitle: "Collapse process of Champlain Towers South" }).momentAt, null);
+  assert.equal(film({ coldOpen: true, sourceTitle: "Collapse process", eyes: { fits: false } }).momentAt, null);
+});
