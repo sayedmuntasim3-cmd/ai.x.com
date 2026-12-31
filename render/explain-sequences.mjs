@@ -94,6 +94,8 @@ export function planSequences(words, o = {}) {
     if (o.never?.includes(name) || o.never?.includes(SEQUENCE.template)) continue;
     // A dam scene belongs to a film about a dam, not to one that names a dam once.
     if ((whole.match(new RegExp(scene.about.source, "gi")) ?? []).length < 4) continue;
+    // Which kind of dam, bridge or tank: said at least twice in the film, else the scene is not this film's.
+    if (scene.film && (whole.match(new RegExp(scene.film.source, "gi")) ?? []).length < 2) continue;
     let aside = false;
     const told = S.map((s) => {
       if (ANALOGY.test(s.text)) { aside = true; return []; }
@@ -150,7 +152,7 @@ function groups(S, { name, scene, told }, topic, taken) {
     const start = S[i].start, end = Math.min(S[last].end, Math.max(lineOf(cues[cues.length - 1].at).end, cues[cues.length - 1].at + SEQUENCE.settle));
     if (new Set(cues.map((c) => c.a)).size >= (scene.replay ? SEQUENCE.replayActions : SEQUENCE.actions) && end - start - holes.reduce((n, [a, b]) => n + b - a, 0) >= SEQUENCE.least && scene.about.test(`${topic} ${text}`)
         && (!scene.need || scene.need.test(text)) && (!scene.replay || cues.some((c) => scene.actions[c.a].fail && !c.ghost))) {
-      const facts = name === "damAcrossValley" ? valleyFacts(text) : {};
+      const facts = name === "damAcrossValley" ? valleyFacts(text) : scene.facts ? { facts: scene.facts(`${topic} ${S.map((s) => s.text).join(" ")}`) } : {};
       // Which side went first is never guessed.
       if (!(/** @type {any} */ (facts).unsided)) all.push({ scene: name, start, end, holes, cues, marks: [...S.slice(i + 1, last + 1).map((s) => s.start), ...cues.map((c) => c.at - 0.15)], text, ...facts });
     }
@@ -207,7 +209,7 @@ export function applySequences(video, sequences, o = {}) {
     const edge = (/** @type {number} */ t) => free.flat().find((e) => Math.abs(e - t) < 1 / fps) ?? snap(t);
     const cuts = [...new Set([q.start, ...free.flatMap(([a, b]) => shotCuts(a, b, q.marks).map(edge)), q.end])].sort((a, b) => a - b);
     const shots = cameras(q, cuts), id = `EX${k + 1}`, span = q.end - q.start;
-    const spec = { scene: q.scene, sequence: id, span, shots, cues: q.cues.map((/** @type {any} */ c) => ({ ...c, at: Math.max(0, c.at - q.start) })), ...(q.sides ? { flip: q.flip, sides: q.sides, slide: q.slide } : {}) };
+    const spec = { scene: q.scene, sequence: id, span, shots, cues: q.cues.map((/** @type {any} */ c) => ({ ...c, at: Math.max(0, c.at - q.start) })), ...(q.facts ?? {}), ...(q.sides ? { flip: q.flip, sides: q.sides, slide: q.slide } : {}) };
     const next = out.flatMap((v) => {
       /** @type {any[]} */
       let parts = [{ ...v }];

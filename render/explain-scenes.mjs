@@ -4,6 +4,7 @@
 // not said. An action the voice gives only as a possibility ("it can slide") is drawn as a dashed ghost, never as a thing that happened.
 // The scene has one clock for the whole explanation: its shots are drawn by different machines and still join exactly.
 import { page, esc } from "./graphics/templates.mjs";
+import { moreScenes } from "./explain-scenes-more.mjs";
 
 const W = 1600, H = 900;
 const C = Object.freeze({ ink: "#F1EADB", water: "#3FB6DC", deep: "#14577C", red: "#F0563B", amber: "#F5B041", rock: "#6B5442", rock2: "#4A3A2F" });
@@ -36,7 +37,7 @@ const surf=(x0,x1,y,floor,t)=>{let d='M'+x0+' '+floor+'L'+x0+' '+y;for(let x=x0;
 `;
 
 /** @typedef {{ re: RegExp, say: string, neg?: boolean, fail?: boolean, focus: [number, number, number] }} Action */
-/** @typedef {{ title: string, about: RegExp, need?: RegExp, replay?: boolean, actions: Record<string, Action>, svg: (d: any) => string, draw: string }} Scene */
+/** @typedef {{ title: string, about: RegExp, need?: RegExp, film?: RegExp, facts?: (whole: string) => any, replay?: boolean, actions: Record<string, Action>, svg: (d: any) => string, draw: string }} Scene */
 
 /** @type {Record<string, Scene>} */
 export const SCENES = {
@@ -194,6 +195,7 @@ $$('.pk').forEach((e)=>{e.style.strokeDasharray='1';e.style.strokeDashoffset=Str
 X('deck',{transform:'translate(0 '+(fall+10*pu)+')'});O('fallcone',pu>0?1:0);
 O('th',P('thick',1));O('st',P('steelThere',1.2));O('lS',1-dn);O('lC',Math.max(P('punch',1),P('thick',1),P('steelThere',1),P('load',1)));O('lR',Math.max(ru,wi)*(1-sp));`,
   },
+  ...moreScenes({ W, H, C, label }),
 };
 
 /** Camera, captions and the frame round every scene. @type {{ seconds: number, html: (d: any, f: any) => string }} */
