@@ -421,7 +421,9 @@ export function pairTitles(titles, thumbnails) {
   return thumbnails.map((t) => {
     const key = String(t.words ?? "").toLowerCase().split(/\s+/).filter((w) => w.length > 2 || /\d/.test(w));
     const fits = titles.filter((title) => !key.some((w) => title.toLowerCase().includes(w)));
-    const title = fits.find((x) => !used.has(x)) ?? titles.find((x) => !used.has(x)) ?? titles[0] ?? "";
+    // A title that repeats the thumbnail's own words breaks the pair (title-differs); a title used twice only makes that test
+    // one of thumbnails. So a fitting title, even used, comes before an unused one that repeats the words (31 Dec 2026).
+    const title = fits.find((x) => !used.has(x)) ?? fits[0] ?? titles.find((x) => !used.has(x)) ?? titles[0] ?? "";
     used.add(title);
     return { thumbnail: t.id, words: t.words, title };
   });

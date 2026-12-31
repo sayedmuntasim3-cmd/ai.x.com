@@ -1,0 +1,183 @@
+{
+  "about": "Sentences that do make a thumbnail claim (31 Dec 2026), with the line expected among thumbClaims' words. year: the event's year where the line needs it. At least 90 % must be found.",
+  "sentences": [
+    [
+      "The ship suffered 2 power outages as it left port.",
+      "LOST POWER TWICE"
+    ],
+    [
+      "The tsunami flooded the generators and the plant lost all power.",
+      "LOST POWER"
+    ],
+    [
+      "Minutes earlier, the ship lost power.",
+      "LOST POWER"
+    ],
+    [
+      "Galloping Gertie lasted about four months, and then it fell.",
+      "LASTED 4 MONTHS"
+    ],
+    [
+      "The bridge lasted only six weeks before it collapsed.",
+      "LASTED 6 WEEKS"
+    ],
+    [
+      "At about nine forty-five, winds of roughly forty miles an hour began shaking the bridge.",
+      "40 MPH WIND"
+    ],
+    [
+      "Years before it opened, David Steinman publicly predicted this bridge would fail.",
+      "PREDICTED TO FAIL"
+    ],
+    [
+      "On March seventh, the water was 3 inches below the spillway crest.",
+      "3 INCHES TO SPARE"
+    ],
+    [
+      "A month later, monitoring showed that groundwater was moving 1,000 times faster than expected.",
+      "1,000 TIMES FASTER"
+    ],
+    [
+      "The filling rate was doubled again, to 4 feet a day.",
+      "FILL RATE DOUBLED"
+    ],
+    [
+      "Investigators traced the collapse to a crack that was only one tenth of an inch deep.",
+      "TENTH-INCH CRACK"
+    ],
+    [
+      "Earlier bridges of this kind used 4 or more eyebars per link. The Silver Bridge used only 2.",
+      "ONLY 2 EYEBARS"
+    ],
+    [
+      "111 vehicles went down with it.",
+      "111 VEHICLES WENT DOWN"
+    ],
+    [
+      "In all, about 1,600 homes were destroyed.",
+      "1,600 HOMES DESTROYED"
+    ],
+    [
+      "By February thirteenth, about 188,000 people had left.",
+      "188,000 EVACUATED"
+    ],
+    [
+      "Years of inspections had never caught the flaw.",
+      "INSPECTIONS MISSED IT"
+    ],
+    [
+      "It reached under 7 of the dam's 11 gates.",
+      "7 OF 11 GATES"
+    ],
+    [
+      "The record-low temperatures had stiffened the rubber O-rings, and the seal failed.",
+      "RECORD-LOW COLD"
+    ],
+    [
+      "Engineers had recommended a redesign, but the managers approved the launch anyway.",
+      "THEY APPROVED IT ANYWAY"
+    ],
+    [
+      "The dam gave way just before midnight. Hundreds died. That same day, the man who built it had inspected it.",
+      "INSPECTED THAT DAY"
+    ],
+    [
+      "The dam had been filling for the very first time. That morning a muddy leak appeared, and by noon the dam collapsed.",
+      "FAILED FIRST FILLING"
+    ],
+    [
+      "It found that a connection carried only about 60 percent of the capacity the code required.",
+      "ONLY 60%"
+    ],
+    [
+      "The span collapsed in 12 seconds.",
+      "GONE IN 12 SECONDS"
+    ],
+    [
+      "The building had stood for 40 years.",
+      "STOOD 40 YEARS"
+    ],
+    [
+      "Engineers at Thiokol had warned the managers that the seals could fail in the cold.",
+      "THEY WERE WARNED"
+    ],
+    [
+      "The dam was declared safe the day before it failed.",
+      "DECLARED SAFE"
+    ],
+    [
+      "Engineers had known about the cracks for years.",
+      "THEY KNEW"
+    ],
+    [
+      "The warnings were ignored.",
+      "THEY IGNORED IT"
+    ],
+    [
+      "The gusset plates were simply too thin.",
+      "TOO THIN"
+    ],
+    [
+      "The steel had been wired wrong.",
+      "WIRED WRONG"
+    ],
+    [
+      "It was a design mistake.",
+      "A DESIGN MISTAKE"
+    ],
+    [
+      "The wall had never been inspected.",
+      "NEVER INSPECTED"
+    ],
+    [
+      "Nobody checked the new design.",
+      "NOBODY CHECKED"
+    ],
+    [
+      "The rig burned for two days.",
+      "BURNED 2 DAYS"
+    ],
+    [
+      "Both of the bulldozers were swallowed by the breach.",
+      "BULLDOZERS SWALLOWED"
+    ],
+    [
+      "Around 80 billion gallons of water burst through the breach.",
+      "80 BILLION GALLONS"
+    ],
+    [
+      "The bridge was only four months old when the wind tore it apart.",
+      "4 MONTHS OLD"
+    ],
+    [
+      "For thirty years, nobody checked the joint.",
+      "MISSED FOR 30 YEARS"
+    ],
+    [
+      "The building fell without warning.",
+      "NO WARNING"
+    ]
+  ],
+  "withYear": [
+    [
+      "In 2005, three environmental groups raised concerns about the hillside.",
+      "WARNED 12 YEARS BEFORE",
+      2017
+    ],
+    [
+      "In 1990, the federal government rated the bridge structurally deficient.",
+      "FLAGGED 17 YEARS BEFORE",
+      2007
+    ],
+    [
+      "For the first time since 1968, water flowed over the emergency spillway.",
+      "FIRST IN 49 YEARS",
+      2017
+    ],
+    [
+      "In November 1981, the booster showed the first in-flight O-ring erosion.",
+      "WARNING SIGNS SINCE 1981",
+      1986
+    ]
+  ]
+}
