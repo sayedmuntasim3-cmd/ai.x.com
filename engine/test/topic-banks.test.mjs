@@ -251,6 +251,8 @@ test("a shared name is not the event: Surfside, Apollo and Key Bridge namesakes 
   for (const t of ["Sunrise at Surfside, Nantucket", "The \"Surfside,\" Gloucester, Mass.", "Margarita Sierra 1961", "Surfside Beach (Aruba)", "Airman's Medal and ribbon in presentation case"]) assert.equal(T(t, "champlain-towers", "surfside 6"), false, t);
   for (const t of ["Surfside condominium collapse photo from Miami-Dade Fire Rescue 2", "Champlain Towers South (87th Terrace view, Surfside, Miami, FL)"]) assert.equal(T(t, "champlain-towers"), true, t);
   assert.equal(T("Apollo und Daphne II", "apollo-11"), false);
+  assert.equal(T("DHS Secretary Alejandro Mayorkas Visits Surfside Condo Collapse Site (51390531)", "champlain-towers"), false, "an official's visit is not the event");
+  assert.equal(T("President Biden Visit (53635680568)", "francis-scott-key-bridge", "Francis Scott Key Bridge"), false);
   assert.equal(T("AS11-42-6243 - Apollo 11", "apollo-11"), true);
   assert.equal(T("Aeroplane view of the Key Bridge and Georgetown College", "francis-scott-key-bridge"), false);
   assert.equal(T("Challenger Glacier crevasses", "challenger"), false);

@@ -8,7 +8,7 @@
  * Data first: the lock is read from a topic pack (title, aliases, first timeline step, mechPreset), so any niche or topic works.
  * Pure.
  */
-import { wrongPlace } from "./place-guard.mjs";
+import { OFFICIAL_VISIT, wrongPlace } from "./place-guard.mjs";
 const STOP = new Set("the a an and or of to in on at for by with from as is was were be this that its it into over under after before during while which who what when where why how not no but their his her our your you we they he she i".split(" "));
 /** Words that say a picture shows the event itself (wreckage, collapse), not only the building. */
 const EVENT = /\b(collaps\w*|disaster|wreck\w*|debris|rubble|rescue|victims?|investigation|failure|failed|fell|fall|crash\w*|catastroph\w*|accident)\b/i;
@@ -92,6 +92,7 @@ export function topicLocked(c, lock) {
   // A picture that names another city, state or country than the topic's is not this event's, even from the topic's own bank.
   const wp = lock.placeText ? wrongPlace(c, lock.placeText) : null;
   if (wp?.wrong) return { ok: false, why: `wrong place: ${wp.why}` };
+  if (OFFICIAL_VISIT.test(String(c.title ?? ""))) return { ok: false, why: "an official's visit, not the event" };
   if (c.source === "topic-pack" || c.source === "topic-bank") return { ok: true, why: "the topic's own bank picture" };
   const page = String(c.sourcePageUrl ?? "");
   let path = "";

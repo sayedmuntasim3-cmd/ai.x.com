@@ -7,6 +7,7 @@
 // bank first (film-media.mjs `mediaProviders` puts this provider at the front), matching each
 // sentence by the names, years and places it says, then by the clip score the rerank pass adds.
 
+import { OFFICIAL_VISIT } from "./place-guard.mjs";
 import { bankCaption } from "./bank-captions.mjs";
 import { isQuranText, wantsIllustration } from "./owner-library.mjs";
 import { TOPIC_CLIPS } from "./topic-clips.mjs";
@@ -477,7 +478,7 @@ export const BANK_TOPICS = Object.freeze([
     mustSay: ["champlain towers", "surfside condo", "surfside building", "surfside collapse", "florida surfside", "surfside, florida", "surfside, fl", "surfside, miami", "surfside florida", "surfside-florida"],
     refuse: ["mayor reception", "visit miami-dade fire rescue department"],
     things: ["condominium", "collapse", "concrete", "rescue"],
-    commonsCategories: ["Category:Champlain Towers South collapse"],
+    commonsCategories: ["Category:Surfside condominium building collapse"],
     commonsQueries: ["Champlain Towers South collapse", "Surfside building collapse"],
     nasaQueries: [],
     locQueries: ["Champlain Towers Surfside"],
@@ -756,7 +757,7 @@ export function assetOnTopic(asset, topic) {
   if (asset?.library === "owner") return true;
   // A specimen sheet or a breeder's ledger that carries the place's name is never the event.
   if (NOT_A_SCENE.test(`${asset?.title ?? ""} ${asset?.caption ?? ""} ${(asset?.categories ?? []).join(" ")}`)) return false;
-  if (NOT_THE_EVENT.test(String(asset?.title ?? ""))) return false;
+  if (NOT_THE_EVENT.test(String(asset?.title ?? "")) || OFFICIAL_VISIT.test(String(asset?.title ?? ""))) return false;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   // A dated picture from before the story's own structure existed is another story of the same place (`since`: a year).
   const dated = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
