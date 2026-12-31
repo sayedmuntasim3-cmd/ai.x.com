@@ -1,18 +1,43 @@
 # Platform state
 
-Built 2026-12-31T08:29:02.497Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
+Built 2026-12-31T08:34:20.101Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
 
 ## Main
 
-- 750c493f Opening plate names the subject; titles without a wrong "the"; codes and past instants are not fact findings (#814) (2026-12-31T08:15:24+00:00)
+- f7b5b20 Platform state script and workflow (M1): one command prints PRs, film scorecards against bars, switches, banks, fate, claims and open work per lane (2026-12-31T08:33:51Z)
 
-## Open PRs: 0
+## Open PRs: 26
 
-- not readable (GitHub API refused or rate-limited (no token in this run))
+- #817 [pass] docs: ANIMATION-10-FINAL, the one animation brief; ULTIMATE-MASTER after the 29-31 Dec films
+- #816 [pending] Owner library: category tree, 6 new Drive folders, catalog of new files only
+- #815 [pending] Drawings planned by rule without a brain; a new story's bank built in full first
+- #812 [pass] Animation: 3D physical sections, reviewed cue learning and master verification
+- #782 [pass] Animation: continue overlay motion across still cuts and prepare blind review clips
+- #768 [fail] Film proof for #665: Deepwater pictures under a topic lock
+- #723 [pass] Animation: keep Teton reconstruction within the spoken event phase
+- #697 [pass] Long-form hook continuation: source-bound moments and honest opening evidence
+- #683 [pass] Shorts joint test: integrated evidence, picker, framing, delivery and three-film replay
+- #682 [pass] Shorts Phase 6: interim acceptance report and integration handoff
+- #681 [pass] Shorts Phase 5: per-Short upload kit and honest delivery status (partial)
+- #680 [pass] Shorts Phase 4: rendered pixel diagnostics and real Teton evidence (partial)
+- #679 [pass] Shorts research addendum: 719 ultra-viral English-language listings
+- #678 [pass] Shorts Phase 3: grounded hooks, story cues and opening-match preference (partial)
+- #677 [pass] Shorts Phase 2: deterministic measured evidence judge foundation (uncalibrated)
+- #676 [pass] Shorts Phase 1: partial research and real Teton baseline (not calibrated)
+- #675 [pass] Shorts Phase 0: current pipeline and acceptance plan
+- #665 [pass] General engineering footage for a locked topic; pictures of the days after only on their own lines
+- #646 [pass] Add optional pinned Phonon English voice backend
+- #612 [pass] Audience scripts, clean: first five films and v5 scripts (replaces #604)
+- #611 [pass] [Animation 6] Draw hydraulic explanations across the full voice timeline
+- #610 [pass] Keep the source and line score of the picture that survived rendering
+- #587 [pass] Score shared pictures on the receiving line before any fallback
+- #95 [fail] Pipeline: word-by-word highlight plumbing (AlignedAyah.words → scene.words)
+- #6 [pass] Write documentary scripts from the idea with a Cloudflare Worker (Gemini, Groq fallback)
+- #4 [fail] Search 30 open image archives from one Visual library
 
 ## Last 5 films (scorecard from the finish job log)
 
-- none readable (no GitHub token in this run: job logs need one)
+- none readable
 ## Latest scorecard against the §3.3 bar (pass = 8, no scorecard readable)
 
 - no scorecard found in the last film runs
