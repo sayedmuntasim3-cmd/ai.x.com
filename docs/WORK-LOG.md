@@ -76,6 +76,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 31 Dec 2026, pictures: a shared name is not the event (lead)
+- 165 of the 202 Surfside bank pictures were other places called Surfside (Nantucket, Aruba, a 1961 TV series, Marines), and they stood in the film. The bank, the topic lock and the last look refuse them; Apollo, Challenger and Key Bridge had the same fault.
+- 46 of 53 Hyatt pictures were titled only "Figure 5.6", so the judges could not read them. The title now says what the caption says.
+- A refused stranger with no other picture gives way to the event's own photograph. The pictures score reads the film as it plays, not the first picks.
+- Safety score by severity and rate: a wrong figure or an accusation holds it at 3 or lower. Older safety scores are not comparable.
+
 ## 31 Dec 2026: the open green work joined and tested together (claude/join-31dec)
 
 - **In, by the owner's word ("merge what is not merged, with judgement"):** #815, #816, #819 (through #824), #823, #825, #826, #827, #828, #829, #830, #831.
