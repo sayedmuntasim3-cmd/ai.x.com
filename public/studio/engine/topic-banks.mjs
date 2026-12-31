@@ -328,6 +328,8 @@ export const BANK_TOPICS = Object.freeze([
     year: "2024",
     place: "Baltimore",
     mustSay: ["key bridge", "francis scott key", "container ship dali", "baltimore bridge"],
+    // The other Key Bridge crosses the Potomac in Washington, and one is in the Florida Keys.
+    refuse: ["georgetown", "rosslyn", "arlington", "potomac", "plantation key", "m street"],
     things: ["bridge collapse", "container ship", "truss bridge", "harbor", "salvage"],
     commonsCategories: ["Category:Francis Scott Key Bridge collapse", "Category:Francis Scott Key Bridge (Baltimore)"],
     commonsQueries: ["Francis Scott Key Bridge collapse", "Key Bridge Baltimore", "Dali container ship Baltimore", "Francis Scott Key Bridge", "Baltimore harbor bridge wreckage", "Fort McHenry Baltimore"],
@@ -343,7 +345,7 @@ export const BANK_TOPICS = Object.freeze([
     year: "1986",
     place: "Cape Canaveral",
     mustSay: ["challenger", "sts-51-l", "sts-51l", "51-l", "rogers commission"],
-    refuse: ["challenger tank", "bombardier"],
+    refuse: ["challenger tank", "bombardier", "day of remembrance", "day of rememberance", "memorial", "wreath", "plaque", "glacier", "brakeman"],
     things: ["space shuttle", "solid rocket booster", "launch", "orbiter", "crew"],
     commonsCategories: ["Category:Space Shuttle Challenger disaster", "Category:STS-51-L"],
     commonsQueries: ["Space Shuttle Challenger disaster", "STS-51-L", "Challenger launch", "Challenger crew", "Rogers Commission", "solid rocket booster field joint"],
@@ -425,7 +427,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["apollo 11", "apollo", "armstrong", "aldrin", "saturn v"],
     year: "1969",
     place: "Moon",
-    mustSay: ["apollo", "aldrin", "saturn v", "neil armstrong"],
+    mustSay: ["apollo 11", "apollo xi", "apollo-11", "as11-", "ap11", "aldrin", "saturn v", "neil armstrong"],
     things: ["lunar module", "command module", "saturn v", "launch", "moonwalk"],
     commonsCategories: ["Category:Apollo 11", "Category:Apollo 11 (mission)"],
     commonsQueries: ["Apollo 11", "Apollo 11 lunar module", "Buzz Aldrin moon", "Saturn V launch Apollo 11"],
@@ -470,7 +472,10 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["champlain towers", "surfside", "surfside collapse"],
     year: "2021",
     place: "Surfside, Florida",
-    mustSay: ["champlain towers", "surfside"],
+    // "Surfside" alone is a beach, a hotel and a bus line all over the world: 165 of the bank's 202 pictures were Nantucket, Gloucester,
+    // Aruba, a 1961 TV series and Marines, and they stood in the film (run 52985660615). The town's name counts only with its state or the building.
+    mustSay: ["champlain towers", "surfside condo", "surfside building", "surfside collapse", "florida surfside", "surfside, florida", "surfside, fl", "surfside, miami", "surfside florida", "surfside-florida"],
+    refuse: ["mayor reception", "visit miami-dade fire rescue department"],
     things: ["condominium", "collapse", "concrete", "rescue"],
     commonsCategories: ["Category:Champlain Towers South collapse"],
     commonsQueries: ["Champlain Towers South collapse", "Surfside building collapse"],
@@ -1022,6 +1027,30 @@ export function bankLicence(asset) {
   return { license: "Public domain", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", attributionRequired: false };
 }
 
+/** A title that only numbers the file: "Figure 5.6", "KSC-2011-1236", "E69728". */
+const NUMBER_TITLE = /^(?:fig(?:ure|\.)?\s*\d[\w.]*(?:\s+[a-z])?|[A-Z]{1,5}[-_ ]?\d[\d_-]*[a-z]?)$/i;
+
+/**
+ * What the picture shows, for a file whose title is only a number: the caption's own words, with the number kept. The judges read
+ * the title, and "Figure 5.6" says nothing: 4 of 65 Hyatt pictures "named their line" and 21 true photographs of the fallen
+ * walkways were refused (run 52975478289). Null when the title already speaks or the caption does not.
+ * @param {any} asset @returns {string | null}
+ */
+export function saysTitle(asset) {
+  const title = String(asset?.title ?? "").trim();
+  if (!NUMBER_TITLE.test(title)) return null;
+  const said = String(asset?.caption ?? "").replace(/\s+/g, " ")
+    .replace(/^\s*scope and content:\s*/i, "")
+    .replace(/^[A-Z .]+,\s*[A-Z][a-z]+\.\s*[-\u2013\u2014]+\s*/, "") // "CAPE CANAVERAL, Fla. -- "
+    .replace(/^[\s\-\u2013\u2014.:]+/, "")
+    .replace(/^this (?:photographs?|pictures?|images?|figures?|drawings?) (?:shows?|depicts?|is (?:of )?)\s*/i, "")
+    .replace(/^is\s+/i, "").trim();
+  if (/^(?:the following information|please, have this description)\b/i.test(said) || said.split(" ").length < 3) return null;
+  const first = (/^.{12,}?[a-z)]{2}\.(?=\s|$)/.exec(said)?.[0] ?? said).replace(/\.$/, "");
+  const short = first.length <= 120 ? first : first.slice(0, 120).replace(/\s+\S*$/, "");
+  return `${short[0].toUpperCase()}${short.slice(1)} (${title})`;
+}
+
 /**
  * One bank asset as the engine's MediaResult, so the whole picture path (licence filter, page
  * verifier, ranking, pick) treats it like any other free archive's result.
@@ -1038,7 +1067,7 @@ export function bankMediaResult(asset, o) {
     id: `topic-bank:${topic}:${asset?.id ?? file ?? href}`,
     source: "topic-bank",
     mediaType: mediaKindOf(asset),
-    title: hand?.title ?? asset?.title ?? asset?.caption ?? topic,
+    title: hand?.title ?? saysTitle(asset) ?? asset?.title ?? asset?.caption ?? topic,
     // The archive's own words about the picture ("side view of one of the collapsed walkways"): a NARA figure's title
     // is only "Figure 5.30 a", so the caption is what proves it is the event (bankTrusted).
     caption: String(hand?.title ?? asset?.caption ?? "").slice(0, 400),

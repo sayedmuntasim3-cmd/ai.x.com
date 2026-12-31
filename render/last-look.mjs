@@ -123,11 +123,31 @@ export function swap(v, c) {
   if (v.spares) v.spares = v.spares.filter((/** @type {any} */ s) => s.url !== c.url);
 }
 
+/** Seconds between two showings of one picture of the event, when it stands in for a stranger. */
+export const AGAIN = 45;
+
+/**
+ * A stranger (not from the topic's checked bank) that the eyes refused, with no other picture and nothing to draw: the event's own
+ * photograph stands there instead, one not yet shown first, else the one shown longest away. Run 52985660615 kept Marines at a table,
+ * an airman's medal and a 1961 actress under the story of a fallen building. No bank: null, and the shot stays marked.
+ * @param {any} v @param {any[]} bank @param {any[]} video @param {(v: any, c: any) => boolean} [ok]
+ */
+export function eventInstead(v, bank, video, ok = () => true) {
+  const own = (bank ?? []).filter((b) => b.still && b.url && !b.document && b.ai !== true && b.aiGenerated !== true);
+  if (own.some((b) => b.url === v.url)) return null; // already the event itself: only its line is weak
+  const far = (/** @type {string} */ url) => Math.min(Infinity, ...video.filter((x) => x !== v && x.url === url).map((x) => Math.max(Number(x.start) - Number(v.end), Number(v.start) - Number(x.end))));
+  const best = own.map((b) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true, far: far(b.url) }))
+    .filter((c) => c.far >= AGAIN && ok(v, c)).sort((a, b) => (a.far === b.far ? 0 : b.far - a.far))[0];
+  if (!best) return null;
+  const { far: _, ...c } = best;
+  return c;
+}
+
 /**
  * @param {any} timeline changed in place
  * @param {{ look: (question: string, url: string) => Promise<string>, frame: (v: any) => Promise<string>, sentences?: Map<string, string>,
  *   ranked?: Map<string, any[]>, bank?: any[], known?: { shot: string, url: string, fits: boolean, sees?: string, why?: string }[], world?: any,
- *   over?: () => boolean, act?: boolean, draw?: (ids: string[]) => string[],
+ *   over?: () => boolean, act?: boolean, draw?: (ids: string[]) => string[], fits?: (v: any, c: any) => boolean,
  *   judge?: (shot: { line: string, title: string }, image: string) => Promise<{ fits: boolean | null, sees: string, why: string }> }} o
  */
 export async function lastLook(timeline, o) {
@@ -137,7 +157,7 @@ export async function lastLook(timeline, o) {
   /** @type {Map<string, { fits: boolean | null, sees: string, why: string }>} */
   const memo = new Map();
   for (const k of o.known ?? []) memo.set(`${k.shot}\n${k.url}`, { fits: k.fits, sees: k.sees ?? "", why: k.why ?? "" });
-  const stats = { pictures: 0, looked: 0, reused: 0, refused: 0, swapped: 0, doubtful: 0, left: 0, drawn: 0, unread: 0, notReached: 0 };
+  const stats = { pictures: 0, looked: 0, reused: 0, refused: 0, swapped: 0, doubtful: 0, left: 0, drawn: 0, event: 0, unread: 0, notReached: 0 };
   const acts = o.act ?? (process.env.ZUPONA_LAST_LOOK_ACTS ? lastLookActs() : Boolean(o.judge));
   /** @type {string[]} shots surely wrong with no other picture */ const open = [];
   /** @type {any[]} */ const looks = [];
@@ -193,6 +213,15 @@ export async function lastLook(timeline, o) {
     const from = new Map(video.filter((/** @type {any} */ v) => open.includes(String(v.id))).map((/** @type {any} */ v) => [String(v.id), v.url]));
     for (const id of o.draw(open)) drawn.push({ shot: id, from: from.get(id), to: { ...timeline.video.find((/** @type {any} */ v) => String(v.id) === id) } });
     stats.drawn = drawn.length; stats.left -= drawn.length;
+  }
+  for (const id of open) {
+    const v = timeline.video.find((/** @type {any} */ x) => String(x.id) === id);
+    const c = v && !drawn.some((d) => d.shot === id) ? eventInstead(v, o.bank ?? [], timeline.video, o.fits) : null;
+    if (!c) continue;
+    const from = v.url;
+    swap(v, c); delete v.eyes;
+    swaps.push({ shot: id, from, to: c });
+    stats.event += 1; stats.left -= 1;
   }
   return { stats, looks, swaps, drawn };
 }
@@ -298,7 +327,7 @@ export function applyLooks(timeline, saved) {
   return { swapped, marked };
 }
 
-export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
+export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.event ?? 0} given the event's own photograph, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
 
 /** Every refused picture with what it was judged against, one line each, to be checked by eye. @param {any[]} looks */
 export function refusedLines(looks) {
@@ -394,7 +423,7 @@ async function main() {
     return ex.drawn.map((d) => d.id);
   };
   const r = lineEyes
-    ? await lastLook(timeline, { draw, look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
+    ? await lastLook(timeline, { draw, fits: (v, c) => !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length, look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
     : { stats: null, looks: [], swaps: [], drawn: [] };
   if (opening) {
     const first = await opening;

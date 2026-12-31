@@ -848,3 +848,10 @@ test("request time credits a shared receipt only once and exposes the biggest lo
     {reason:"hook",seconds:10},{reason:"shared receipt",seconds:4},{reason:"trimmed",seconds:1}
   ]});
 });
+
+test("a share-alike photograph is not the owner's own file, his library still is", async () => {
+  const { ownersFile } = await import("./visual-plan.mjs");
+  assert.equal(ownersFile({ licence: "Share-alike licence: credit the author and name the licence (owner's 28 Dec decision)." }), false);
+  assert.equal(ownersFile({ licence: "Owner's library" }), true);
+  assert.equal(ownersFile({}), false);
+});

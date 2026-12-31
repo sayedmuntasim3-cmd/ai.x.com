@@ -109,8 +109,9 @@ import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
 import { echoDisasterPicture, planRetentionBeats, minuteRetentionReport, longformReport } from "../engine/src/retention-planner.mjs";
-import { checkLoops, formatLedger } from "../engine/src/open-loops.mjs";
+import { checkLoops, formatLedger, identifyLoops } from "../engine/src/open-loops.mjs";
 import { filmLoops } from "../engine/src/curiosity.mjs";
+import { answerLoops, LOOP_STAGE } from "../engine/src/loop-answers.mjs";
 import { ATTENTION, attentionCurve } from "../engine/src/retention-proxy.mjs";
 import { syncAudit, syncFindings } from "../engine/src/sync-audit.mjs";
 import { seenSyncRun } from "./seen-sync.mjs";
@@ -1117,10 +1118,26 @@ export async function pictures(o) {
   // and the Boss round and the gate judged nothing. The voice's own length is the end of its last scene.
   const totalSeconds = Number(o.totalSeconds) || Number(u.scenes.at(-1)?.end) || 0;
   let holdVerdict = null;
+  // The voice's own questions with the line that answers each (engine/src/loop-answers.mjs): one request to the free brain, kept for a
+  // resumed film. Our own small brain is not asked: it named wrong lines (31 Dec 2026). Without an answer the ledger stands as it is.
+  /** @type {any[]} */
+  let voiceLoops = identifyLoops(u.scenes);
+  if (u.kind !== "quran") {
+    const file = join(o.out, "loop-answers.json");
+    const kept = await readJson(file);
+    if (kept?.loops?.length === voiceLoops.length && kept.loops.every((/** @type {any} */ l, /** @type {number} */ i) => l.question === voiceLoops[i].question && l.openedAt === voiceLoops[i].openedAt)) voiceLoops = kept.loops;
+    else if (brain && !brain.ownOnly?.()) {
+      try {
+        const r = await answerLoops(voiceLoops, u.scenes, async (system, user) => String((await brain.call({ stage: LOOP_STAGE, system: [{ text: system }], messages: [{ role: "user", content: [{ text: user }] }], maxTokens: 2000, effort: "low" })).text ?? ""));
+        voiceLoops = r.loops;
+        if (r.asked) { await writeFile(file, JSON.stringify(r, null, 1)); console.log(`- Questions the voice asks: ${r.found} of ${r.asked} more have their answering line`); }
+      } catch (e) { console.log(`- The voice's questions keep the ledger's own answers: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
+    }
+  }
   if (!resume?.shots) {
     const craft = Object.fromEntries(Object.entries(doctrine.targets ?? {}).map(([k, v]) => [k, /** @type {any} */ (v)?.value ?? v]));
     const chapters = /** @type {{ at: number, title: string }[]} */ (crew?.packaging?.kit?.chapters ?? []).filter((c) => Number.isFinite(Number(c?.at)));
-    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? filmTitle ?? "", chapters, targets: craft, durationSeconds: totalSeconds, topic: filmTitle, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS });
+    hold = applyHolding({ shots: plan.shots, scenes: u.scenes, promise: crew?.packaging?.title ?? filmTitle ?? "", chapters, targets: craft, durationSeconds: totalSeconds, topic: filmTitle, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS, voiceLoops });
     if (hold.changes.length) plan.shots = hold.shots;
     // W6: flag the opening visual for source-specific review; never swap another
     // disaster into the hook just because its caption contains a failure keyword.
@@ -1175,7 +1192,7 @@ export async function pictures(o) {
   // The loop ledger (engine/src/open-loops.mjs): every question or stake the voice opens and where it is paid; the shot
   // plan already put the open ones on screen as question cards. open-loops.md is the human record of it.
   {
-    const loops = filmLoops(u.scenes, { duration: totalSeconds, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS });
+    const loops = filmLoops(u.scenes, { duration: totalSeconds, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS, voice: voiceLoops });
     await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), loops }, null, 1));
     await writeFile(join(o.out, "open-loops.md"), formatLedger(loops) + "\n");
     // The sync auditor (BIG-5 part 3, engine/src/sync-audit.mjs): every cut, number card and sound cue measured
@@ -1274,7 +1291,7 @@ export async function pictures(o) {
   {
     const rWords = u.scenes.flatMap((/** @type {any} */ s) => s.words ?? []);
     const rDuration = plan.shots.reduce((m, /** @type {any} */ x) => Math.max(m, Number(x.end) || 0), 0);
-    const rLoops = filmLoops(u.scenes, { duration: rDuration, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS });
+    const rLoops = filmLoops(u.scenes, { duration: rDuration, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS, voice: voiceLoops });
     const rBefore = minuteRetentionReport({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration, loops: rLoops });
     const rPlan = planRetentionBeats({ shots: plan.shots, words: rWords, edit: cut.edit, duration: rDuration, loops: rLoops });
     if (!resume?.edit) { cut.edit = rPlan.edit; await writeFile(join(o.out, "edit-C1.json"), JSON.stringify(cut.edit, null, 1)); }

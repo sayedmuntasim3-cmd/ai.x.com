@@ -106,7 +106,9 @@ export function topicLocked(c, lock) {
   const event = EVENT.test(text);
   // A place of the topic is named by all its words ("kansas" and "city"), or by its first (distinctive) word
   const placed = lock.place.length > 0 && place.length > 0 && (place.length >= 2 || place[0] === lock.place[0]);
-  if (placed && hits.length >= 1) return { ok: true, why: `place ${place.join(" ")} + ${hits.join(" ")}` };
+  // One word may not prove both: "surfside" is the subject and the place of the Surfside collapse, so every Surfside on earth passed.
+  const beyond = hits.some((h) => !place.includes(h)) || (place.length >= 2 && hits.length >= 1) || event;
+  if (placed && hits.length >= 1 && beyond) return { ok: true, why: `place ${place.join(" ")} + ${hits.join(" ")}` };
   if (hits.length >= 2 && (event || year)) return { ok: true, why: `${hits.join(" ")} + ${event ? "the event" : "the year"}` };
   // The subject's own full name in a row ("Deepwater Horizon", "Teton Dam") is the subject: "Deepwater Horizon offshore drilling unit on
   // fire" was refused for naming no "collapse" and no year (49 of the 357 picks of run 51534959760).

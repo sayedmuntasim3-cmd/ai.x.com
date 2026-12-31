@@ -1354,10 +1354,10 @@ export async function guardTimeline(t, o) {
     const sh = spreadHolds(t.video, { pool, bad, captions: t.captions });
     if (sh.spread.length || sh.stuck.length) log(`Held runs: ${sh.spread.length} beat(s) past 9 s of one picture took another (${sh.spread.slice(0, 4).map((x) => x.id).join(", ")}); ${sh.stuck.length} found none free.`);
     /** @type {any} */ (sum).holdsSpread = sh.spread.length; /** @type {any} */ (sum).holdsStuck = sh.stuck.length; }
-  // The opening keeps the winners' pace: at most 8 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
+  // The opening keeps the winners' pace: about 6 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
   // A held film clip plays on; it is never frozen on the file's first frame (engine/src/held-footage.mjs). Before the opening merges shots.
   { const on = playHeldFootage(t.video); if (on.length) log(`Held footage: ${on.length} clip(s) play on instead of freezing (${on.slice(0, 4).map((x) => `${x.id} from ${x.sourceIn} s`).join(", ")}).`); }
-  { const hook = calmHook(t.video, { fps: t.fps });
+  { const hook = calmHook(t.video, { fps: t.fps, words: (t.captions ?? []).flatMap((/** @type {any} */ c) => c.words ?? []) });
     if (hook.given.length) {
       t.video.splice(0, t.video.length, ...hook.video);
       t.sfx = (t.sfx ?? []).filter((/** @type {any} */ e) => !(String(e.token).startsWith("AUTO-") && e.kind !== "bed" && hook.given.some((g) => Math.abs(Number(e.start) - g.at) <= 0.1)));

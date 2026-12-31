@@ -16,7 +16,13 @@ For the next platform lead ("Boss"). You take over the whole role from the sessi
 - Ask the owner to start a fresh lead before the context passes about 300k tokens. Then update section 3 and hand over the same way.
 
 ## 3. State
-@@STATE@@
+As of 31 Dec 2026, 18:25 UTC.
+- **#834 is merged** (main `e1fd4725`, production opened and fine): lane A stage 3, lane B and lane C. Its joint film (run 52985660615, Surfside, 5 minutes): 7.3 against 7.4 before. Animation 3.3 (was 0.5), pictures 4.9, hook 6, safety 4 (was 8: two borrowed clips without a clear licence, from code already in `main`).
+- **`claude/lane-b-namesakes`** (after #834): 165 of the 202 Surfside bank pictures were other places called Surfside; the bank, the topic lock and the last look now refuse them. A file titled only "Figure 5.6" now says what its caption says (46 of the 53 Hyatt pictures). The score reads the pictures the film plays, not the first picks. Test films: runs 53014901014 (Surfside), 53015388370 (Hyatt).
+- **`claude/lane-t-thumbnails`**: the owner's order of 31 Dec (thumbnails 10/10, three different kinds per film, a scorer measured against the niche's top 20). State: `docs/missions/lane-t-state.md` on that branch.
+- **Safety scoring** (was `claude/lane-c-safety-scoring`) is accepted and in the same branch: a wrong figure or an accusation holds the score at 3 or lower, other open warnings cost by their rate. Scores from before it are not comparable on safety.
+- Other films' scores: Teton 7.8, Johnstown 8.2, Hyatt 8.2 (pictures only 0.7), St Francis 7.7.
+- Known, not fixed: the hook is 6 because no dramatic moment is spoken in the first 20 seconds; the open-loop check calls 20 of 24 St Francis questions "not evidenced"; the drawings `base-uplift` and `overtopping` are nearly blank; `scripts/bank-for-film.mjs` counts a bank's raw pictures, not the ones on topic.
 
 ## 4. Order of work
 1. **Pictures (5.1 on both films):** refused pictures still on screen, then line match to 80 %. State: `docs/missions/lane-b-state.md`.
