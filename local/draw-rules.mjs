@@ -231,3 +231,102 @@ export function ruleDrawings(text) {
 
 /** @param {any} c */
 export const ruleLine = (c) => (c.k === "timeline" ? c.items.map((/** @type {any} */ i) => `${i.year} ${i.label}`).join(" · ") : drawingLine(c));
+
+// The final pass knows the actual narration clock, including an uploaded
+// voice that has no script plan. Match a complete assertion. The first
+// capture is the spoken label, the second (optional) is a later reveal.
+// A model's inferred cause, a topic name or picture metadata cannot trigger it.
+/** @type {Array<[string,string,RegExp]>} */
+const studies = [
+  ["suspension", "hanger", /^(?:the )?(?:original )?(?:design|plan) called for (one long rod) on each (hanger)$/],
+  ["suspension", "washer", /^under each beam, a (nut and a washer) hold the beam up on the (threaded rod)$/],
+  ["suspension", "crossbeam", /^(?:the |steel )?(rods) pass through (steel crossbeams) that carry the floor$/],
+  ["bridge", "eyebar", /^(?:each link in the chain was |the link was )a long (steel bar), called an (eyebar), with a round hole at each end$/],
+  ["bridge", "deckTwist", /^(?:the )?(?:bridge )?(deck) (?:began to |started to )(twist)(?:, with one side rising while the other fell(?:, and the twisting grew larger with every cycle)?)?$/],
+  ["hydrology", "silt", /^where the (water slows down), the (soil drops)$/],
+  ["dam", "core", /^it holds water because the center, called the (core), is made of material that (water cannot easily pass through)$/],
+  ["dam", "gravity", /^(?:a |the )(gravity dam) holds back (water) (?:mostly |mainly )?by being heavy$/],
+  ["dam", "resistance", /^(?:the )?(?:sheer )?(mass of concrete) resists the (push of the water)$/],
+  ["pressure", "tank", /^a (full tank) holds (?:an enormous amount of |a large amount of )?(stored energy)$/],
+  ["survey", "survey", /^(?:investigators|engineers|they) had to work out what the (?:building|bridge|structure|dam|tower) was (supposed to be), what it (actually was)(?:, and how it changed over [a-z -]+ years)?$/],
+  ["ruling", "excluded", /^(?:(?!never |not |nobody |none |no |nothing )[a-z]{2,8}|investigators|engineers|the team) (?:also )?(ruled out) (?:some |several )?(?:popular )?(explanations|theories)$/],
+  ["evidence", "salt", /^(?:they|investigators|engineers) (?:studied|examined) how far (salt and water) had attacked the (concrete)$/],
+  ["load", "combined", /^it is a list of (margins) that were too thin, of (weights) that crept up, and of steel that rusted$/],
+  ["resistance", "capacity", /^(?:it|the structure) carries its (load) every second of every day, and it fails when the load becomes (greater than what is left)$/],
+  ["evidence", "sample", /^(?:it|they|investigators|engineers|the team) (collected (?:pieces|samples|fragments)) of the (?:structure|dam|bridge|building|aircraft|wreckage)(?:, (tested) the concrete and the steel, reviewed the drawings and records, and built detailed computer models)?$/],
+  ["comparison", "compare", /^(?:they|investigators|engineers|the team) compared the (original (?:drawings|plans|blueprints)) (?:with|against|to) the ((?:real|actual|finished) (?:building|structure|bridge|tunnel|dam))$/],
+  ["laboratory", "materials", /^(?:they|investigators|engineers|the team) (tested the concrete) and (measured the steel)$/],
+  ["evidence", "model", /^(?:and )?(?:they|investigators|engineers|the team) (?:used|built|created) (?:detailed )?(computer models) to (?:test|study|examine|compare)(?:, one by one,)? (?:every explanation that people had suggested|the design|the structure|the bridge|the dam|the tower|the tunnel|the building|the failure|the collapse|the accident)$/],
+  ["record", "report", /^(?:in (?:january|february|march|april|may|june|july|august|september|october|november|december)(?: [a-z-]+){0,4}, )?(?:(?!never |not |nobody |none |no |nothing )[a-z]{2,8}|the (?:board|team|agency|commission)|investigators) (?:published|released) (?:its |their |the )?((?:technical|final|preliminary) (?:findings|report))$/],
+  ["comparison", "code", /^(?:the )?(?:original )?(?:design|building|structure|bridge|dam|tunnel) (did not meet) the ((?:building|safety|design) (?:codes|standards))(?: that were in force when it was built)?$/],
+  ["record", "plans", /^(?:the )?(?:building|bridge|dam|tunnel|structure)(?: as built)? (did not follow) (?:its own|the|the original) (blueprints|plans|drawings)(?:, which reduced the margins even further)?$/],
+  ["resistance", "margin", /^(?:the )?(?:building|design|structure|bridge|dam|tunnel|tank|tower|deck|platform) had (inadequate margins of safety|too little reserve strength|very little extra strength in reserve)$/],
+  ["resistance", "reserve", /^(?:it|the (?:building|structure|bridge|tower|dam|tunnel|platform)) had (very little extra strength) in reserve$/],
+  ["load", "weight", /^(?:(?:later )?(?:changes and additions|additions|repairs) to the (?:pool deck|deck|bridge|roof|structure)|(?:the )?(?:new|extra) (?:equipment|concrete|machinery|pavement)) (?:did )?(added weight|add weight|increased the load)(?:, and the slab was never designed to grow heavier forever)?$/],
+  ["load", "progression", /^(one failure) (?:causes|caused|triggers|triggered) (another)(?:, and another)?(?:, until much more falls than the first piece)?$/],
+  ["finding", "exclude", /^(?:it|they|the team|investigators) found that (vibration from nearby construction|corrosion|vibration|wind|flooding|erosion|water pressure|fatigue|the earthquake|the fire) was (not the cause)$/],
+  ["materials", "slab", /^(?:(?:now, )?the floors in (?:this|the) building were |(?:a|the) (?:building|structure) (?:was|is) held up by columns and )((?:flat )?(?:concrete )?slabs)(?:, resting directly on (columns), with no beams between them)?$/],
+  ["materials", "seal", /^the (?:deck|roof|slab|tunnel) had a (waterproofing layer) under its surface to keep the (water) out of the (?:slab|concrete|tunnel)$/],
+  ["water", "ponding", /^the (?:waterproofing|deck|surface|roof) had (not been sloped), so (rainwater) sat on it instead of draining away$/],
+  ["materials", "expansion", /^(?:and )?(rust) (?:takes|took) up (more room) than steel$/],
+  ["materials", "corrosion", /^(?:the )?(corrosion) of the (rebar) in the concrete weakened (?:it|the slab|the deck|the structure)$/],
+  ["bridge", "plate", /^(?:at those joints, )?(?:they|the members|the beams) (?:are|were) connected by (?:large )?(?:flat )?(steel sheets) called (gusset plates)$/],
+  ["bridge", "bow", /^(?:inspection photographs (?:from [a-z -]+ )?(?:later )?showed that )?(?:some |the )?(gusset plates) (?:were|had) (bowed)$/],
+  ["bridge", "truss", /^(?:the )?(?:main section|bridge|span) (?:was|is) a (steel truss), a framework of (triangles) built to carry weight$/],
+  ["hydrology", "blockage", /^(?:they tried to unclog the spillway, where )?(?:the )?(?:grate and the fish trap|screens|grates) were (blocked with debris)$/],
+  ["hydrology", "screen", /^(?:they|workers|crews|engineers) (?:put|installed|placed) a (fish screen) across the (spillway)$/],
+  ["water", "spill", /^(?:(?:for the first time since [a-z -]+|on [a-z -]+), )?(?:water (?:flowed|spilled|poured) over|operators sent water down) the ((?:main |emergency )?spillway)(?: and soon noticed an unusual flow)?$/],
+  ["hydrology", "bypass", /^(?:a |the other is a )(spillway)(?: at one end carried flood water|, a channel that carries overflow) (around the dam)$/],
+  ["water", "rise", /^(?:(?:when he got back|for about a month), )?(?:the )?(water|lake|reservoir)(?: in the wells beside it)? (?:was|had been) (?:still )?(rising)(?: fast| at a startling rate| rapidly)?$/],
+  ["pressure", "expansionGas", /^(gas) expands(?: enormously| rapidly)? as it (rises)(?:, because the pressure around it falls)?$/],
+  ["pressure", "balance", /^the weight of (?:that|the) (column of mud) pushes back against the (pressure) in the rock$/],
+  ["well", "replacement", /^(?:then )?(?:the )?(heavy mud|drilling mud) (?:is|was) replaced (?:with|by) (?:lighter )?(seawater)$/],
+  ["well", "mud", /^(?:the crew|they) (?:holds?|held) them down with (heavy drilling mud) filling the (well)$/],
+  ["tunnel", "ingress", /^(?:the )?(seawater|water|floodwater|groundwater) (?:poured|flowed|rushed|seeped) into the ((?:rail |access |service |subway )?tunnel)(?: through (?:a|the) (?:gap|opening|crack))?$/],
+  ["tunnel", "pump", /^(?:the )?(pumps) (?:removed|drained|pumped) (?:the )?water (?:out of|from) the (tunnel|basement|garage|shaft)$/]
+];
+
+const disputed = /\b(?:hypothes\w+|theor(?:y|ies)|if|could|might|would|may|alleged\w*|deny|denied|speculation|fiction|suppose|rumou?r|simulation|incorrect|unconfirmed|imagine|scenario|supposedly|uncertain|myth|false|disputed|claim(?:ed|s)?|assume|assumed|prediction|perhaps|probably)\b|\?/i;
+
+/** @param {any[]} words */
+export function timedStudies(words) {
+  const out = [];
+  /** @type {any[]} */
+  let line = [];
+  let prior = "";
+  for (const [i,w] of words.entries()) {
+    line.push(w);
+    if (!/[.!?]$/.test(String(w.text))) continue;
+    const row = line;
+    line = [];
+    const text = row.map(x=>String(x.text).trim()).join(" ");
+    const previous = prior;
+    prior = text;
+    if (row.some(x=>/\s/.test(String(x.text).trim())) || row.length>42 || disputed.test(text.replace(/ruled out (?:some |several )?(?:popular )?theories/i,"")) || disputed.test(previous) ||
+        row.some((x,k)=>!Number.isFinite(x.start) || x.confidence!=null && x.confidence<.6 ||
+          k && (x.start<=row[k-1].start || x.start-row[k-1].start>1.9))) continue;
+    const s = text.toLowerCase().replace(/^(?:and )?(?:first|second|third|fourth|fifth|sixth), /,"").slice(0,-1);
+    for (const [family,kind,re] of studies) {
+      const m = re.exec(s);
+      if (!m) continue;
+      // Labels are bounded literal phrases selected by the grammar. Respect
+      // token boundaries ("water" must not fire on "waterproofing").
+      const cueAt = (/** @type {string} */ phrase) => {
+        const source = text.toLowerCase();
+        const pos = source.search(new RegExp("\\b"+phrase+"\\b"));
+        return pos<0 ? undefined : row[source.slice(0,pos).split(/\s+/).filter(Boolean).length]?.start;
+      };
+      const cue = cueAt(m[1]);
+      const reveal = m[2] ? cueAt(m[2]) : cue;
+      const next = words[i+1]?.start;
+      if (!Number.isFinite(cue) || !Number.isFinite(reveal) || reveal<cue || reveal-cue>5.8) break;
+      const end = Math.min(Number.isFinite(next)?next:Infinity, Number(w.end??w.start)+.65);
+      if (!Number.isFinite(end) || !(end>reveal+.35) || end-w.start>2.5) break;
+      const start = Math.max(row[0].start, Math.min(cue-.45,end-3.2),reveal-5.8);
+      const structure = /\b(bridge|tunnel|dam|building|tower)\b/.exec(s)?.[1] ?? "";
+      out.push({family,kind,structure,label:m[1],detail:m[2]??"",text,at:start,cue,reveal,end:Math.min(end,start+7.8)});
+      break;
+    }
+  }
+  return out;
+}

@@ -848,3 +848,127 @@ test("request time credits a shared receipt only once and exposes the biggest lo
     {reason:"hook",seconds:10},{reason:"shared receipt",seconds:4},{reason:"trimmed",seconds:1}
   ]});
 });
+
+import { timedStudies } from "../local/draw-rules.mjs";
+import { fitStudies } from "./graphics/study-fit.mjs";
+import { continuityIssues } from "./graphics/visual-verification.mjs";
+import { loadPlaywright } from "./graphics/render-graphic.mjs";
+
+const studyExamples=[
+"The original design called for one long rod on each hanger.",
+"Under each beam, a nut and a washer hold the beam up on the threaded rod.",
+"The rods pass through steel crossbeams that carry the floor.",
+"Each link in the chain was a long steel bar, called an eyebar, with a round hole at each end.",
+"The deck began to twist, with one side rising while the other fell.",
+"Where the water slows down, the soil drops.",
+"It holds water because the center, called the core, is made of material that water cannot easily pass through.",
+"A gravity dam holds back water mostly by being heavy.",
+"The sheer mass of concrete resists the push of the water.",
+"A full tank holds an enormous amount of stored energy.",
+"Investigators had to work out what the bridge was supposed to be, what it actually was.",
+"The team ruled out some popular explanations.",
+"It is a list of margins that were too thin, of weights that crept up, and of steel that rusted.",
+"It carries its load every second of every day, and it fails when the load becomes greater than what is left.",
+"They collected samples of the aircraft.",
+"They compared the original drawings with the real structure.",
+"They tested the concrete and measured the steel.",
+"Investigators used computer models to test the design.",
+"The board released its technical findings.",
+"The original design did not meet the building codes.",
+"The building as built did not follow its own blueprints.",
+"The bridge had inadequate margins of safety.",
+"It had very little extra strength in reserve.",
+"Later changes and additions to the pool deck added weight.",
+"One failure causes another, and another, until much more falls than the first piece.",
+"It found that vibration from nearby construction was not the cause.",
+"The floors in this building were flat concrete slabs, resting directly on columns, with no beams between them.",
+"The deck had a waterproofing layer under its surface to keep the water out of the slab.",
+"The waterproofing had not been sloped, so rainwater sat on it instead of draining away.",
+"And rust takes up more room than steel.",
+"Corrosion of the rebar in the concrete weakened it.",
+"At those joints, they are connected by large flat steel sheets called gusset plates.",
+"Inspection photographs from June two thousand three later showed that some gusset plates were bowed.",
+"The main section was a steel truss, a framework of triangles built to carry weight.",
+"They tried to unclog the spillway, where the grate and the fish trap were blocked with debris.",
+"They put a fish screen across the spillway.",
+"For the first time since nineteen sixty-eight, water flowed over the emergency spillway.",
+"A spillway at one end carried flood water around the dam.",
+"When he got back, the water was still rising at a startling rate.",
+"Gas expands enormously as it rises, because the pressure around it falls.",
+"The weight of that column of mud pushes back against the pressure in the rock.",
+"Then the heavy mud is replaced with lighter seawater.",
+"The crew holds them down with heavy drilling mud filling the well.",
+"Water poured into the service tunnel through a crack.",
+"The pumps removed water from the basement."
+]
+const studyWords=s=>s.split(" ").map((text,i)=>({text,start:60+i*.42,end:60+i*.42+.35}));
+const studyRows=studyExamples.map(s=>timedStudies(studyWords(s))[0]);
+
+test("45 spoken studies preserve labels in the same sentence, with no hypothetical action",()=>{
+  assert.equal(new Set(studyRows.map(r=>r.kind)).size,45);
+  for(const [i,r] of studyRows.entries()){
+    const text=studyExamples[i];
+    assert.equal(text,r.text);
+    assert.ok(text.toLowerCase().includes(r.label) && text.toLowerCase().includes(r.detail));
+    assert.ok(r.at<=r.cue && r.cue<=r.reveal && r.reveal<r.end);
+    for(const prefix of ["Imagine that ","This claim was disputed. ","What if ","It might be false. "])
+      assert.deepEqual(timedStudies(studyWords(prefix+text)),[]);
+    assert.deepEqual(timedStudies(studyWords(text.replace(".","?"))),[]);
+  }
+  const seal=studyRows.find(r=>r.kind==="seal");
+  assert.equal(studyWords(seal.text).find(w=>w.text==="water").start,seal.reveal);
+  for (const s of ["No water flowed over the spillway.","The pumps never removed water from the basement.",
+      "They found that wind was the cause.","The design met the building codes.","The bridge almost failed.",
+      "Water might have entered the service tunnel.","Pressure to finish the project was rising."])
+    assert.deepEqual(timedStudies(studyWords(s)),[]);
+});
+
+test("studies keep independent cut clocks, guards and join receipts",()=>{
+  const words=studyWords("The original design did not meet the building codes.");
+  const clips=[{start:0,end:60},...[0,1].map(i=>({id:"v"+i,type:"clip",still:true,url:"stock",held:true,
+      start:60+2*i,end:62+2*i})),{start:64,end:150}];
+  for(const flag of ["owner","locked","evidence","manual","sequence","visualPlan","chapterTitle","graphic","moment","chip","coldOpen"]){
+    const v=structuredClone(clips),req=[];v[2][flag]=true;
+    fitPartViews(v,[{words}],req);
+    assert.equal(req.filter(x=>x.source==="study").length,0,flag);
+  }
+  for(const plan of [{never:["studies"]},{never:["code"]},{most:{comparisonStudy:0}}])
+    assert.deepEqual(fitStudies(clips,words,plan,99,v=>!!v.id),[]);
+  const req=[];
+  fitPartViews(clips,[{words}],req);
+  assert.equal(req.length,2);
+  assert.equal(req[0].data.label,"did not meet");
+  assert.equal(req[0].at,req[1].at-req[1].data.offset);
+  assert.deepEqual(fitPartViews(clips,[{words}],req),[]);
+  const stats={drawingReceipts:clips.map(drawingReceipt)};
+  assert.deepEqual(continuityIssues({video:clips},stats),[]);
+  stats.drawingReceipts.splice(2,1);
+  assert.ok(continuityIssues({video:clips},stats).length);
+});
+
+test("all field views draw within the frame, seek backwards and keep negation until spoken",{skip:!loadPlaywright()},async()=>{
+  const browser=await loadPlaywright().chromium.launch();
+  try{
+    const p=await browser.newPage({viewport:{width:640,height:360}});
+    const errors=[];p.on("pageerror",e=>errors.push(e.message));
+    for (const r of studyRows){
+      const d={...r,offset:0,span:r.end-r.at,cue:r.cue-r.at,reveal:r.reveal-r.at};
+      const html=MOTION_TEMPLATES[r.family+"Study"].html(d,{width:640,height:360,fps:30,seconds:d.span},true);
+      await p.goto("about:blank");
+      await p.setContent(html);
+      const check=await p.evaluate(()=>{
+        const seek=t=>{window.__seek(t);return document.querySelector("#scene")?.innerHTML ?? document.querySelector("canvas").toDataURL()};
+        const last=seek(D.span-.01);
+        const safe=[...document.querySelectorAll("text")].filter(x=>x.textContent).every(x=>{
+          const b=x.getBoundingClientRect();return b.left>20 && b.right<620 && b.top>10 && b.bottom<350;
+        });
+        const first=seek(0);
+        seek(Math.max(0,D.reveal-.05));
+        const hidden=D.kind!=="exclude" || ["label","detail"].every(id=>document.getElementById(id).style.opacity==="0");
+        return {safe,hidden,reproducible:last===seek(D.span-.01),drawn:first.length>80};
+      });
+      assert.deepEqual(check,{safe:true,hidden:true,reproducible:true,drawn:true},r.kind);
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close()}
+});

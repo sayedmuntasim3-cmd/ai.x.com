@@ -1,3 +1,4 @@
+import {fitStudies} from "./graphics/study-fit.mjs";
 import { supportPaths } from "./graphics/support-path.mjs";
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
@@ -501,6 +502,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
   // The final picture repair may have broken a single explanation into
   // several short shots. Cover only mismatched or held stills and stock.
   for (const part of spokenSections(video,words,plan,room,eligible)) attachPart(part);
+  for (const part of fitStudies(video,words,plan,room,eligible)) attachPart(part);
   return added;
 }
 

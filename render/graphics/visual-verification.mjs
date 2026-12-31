@@ -74,7 +74,7 @@ export function continuityIssues(t,stats){
   const groups=new Map();
   for(const v of t.video??[]){
     const m=v.moment,d=m?.data;
-    if(!["voiceMechanism","flowPath","sectionStudy"].includes(m?.template)||!(d?.span>0)||!Number.isFinite(d.offset))continue;
+    if(!(d?.study && m.template===d.family+"Study" || ["voiceMechanism","flowPath","sectionStudy"].includes(m?.template))||!(d?.span>0)||!Number.isFinite(d.offset))continue;
     const origin=m.at-d.offset,key=JSON.stringify([m.template,d.kind,d.object,d.fluid,d.receiver,Math.round(origin*1000)]);
     if(!groups.has(key))groups.set(key,{origin,span:d.span,parts:[]});
     const r=receipts.get(v.id);
