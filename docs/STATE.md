@@ -1,10 +1,10 @@
 # Platform state
 
-Built 2026-12-31T08:34:20.101Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
+Built 2026-12-31T08:39:31.060Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
 
 ## Main
 
-- f7b5b20 Platform state script and workflow (M1): one command prints PRs, film scorecards against bars, switches, banks, fate, claims and open work per lane (2026-12-31T08:33:51Z)
+- cfca5d2 Platform state: read the scorecard as printed in the finish log (list form) as well as the table form (2026-12-31T08:39:09Z)
 
 ## Open PRs: 26
 
