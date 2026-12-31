@@ -136,3 +136,14 @@ test("sync also reads the picture on the spoken word, and the card shows the ave
   assert.match(String(sync.weakest), /spoken words/);
   assert.equal(card.withoutHouseRules, 8.8, "the script's house-rule 10 is left out");
 });
+
+test("the pictures are scored as the film plays them, not as they were first picked (run 52975478289: 4 of 65 picks, 58 pictures shown)", () => {
+  const v = (/** @type {number} */ sure, fits = true) => ({ type: "clip", url: `${Math.random()}.jpg`, eyes: { sure, fits } });
+  const read = (/** @type {any} */ files) => scorecard(files).dimensions.find((/** @type {any} */ d) => d.id === "pictures");
+  const picks = { shots: 65, matched: 4, share: 6.2 };
+  const film = { video: [v(1), v(0.9), v(0.6), v(0.1), v(0, false), { type: "card", url: "x" }] };
+  const now = read({ "match-score.json": picks, "timeline.json": film });
+  assert.match(now.weakest, /as it plays/);
+  assert.equal(now.score, 7.1, "3 of 5: a refusal and an unsure yes both count as no");
+  assert.match(read({ "match-score.json": picks, "timeline.json": { video: [v(1), { type: "clip", url: "b" }] } }).weakest, /as shown/, "pictures nobody judged keep the old reading");
+});

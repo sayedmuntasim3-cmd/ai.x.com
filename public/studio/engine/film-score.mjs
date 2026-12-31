@@ -6,6 +6,7 @@
  * Pure: the caller passes the parsed files by name (the same shape as agents-report.mjs).
  */
 
+import { shownMatch } from "./match-score.mjs";
 import { resolvedOnScreen } from "./source-lines.mjs";
 import { curiosityDevice } from "./thumbnail-style.mjs";
 import { msg } from "./messages.mjs";
@@ -268,8 +269,10 @@ export function scorecard(files) {
     const pct = /\((\d+) ?%\)/.exec(String(match?.note ?? ""));
     if (pct && typeof f("match-score.json")?.share !== "number") read("pictures", "pictures that name their line (planned)", (10 * Number(pct[1])) / 85, `${pct[1]} % against the 85 % floor`);
   }
+  const onFilm = shownMatch(f("timeline.json"));
   const shown = f("match-score.json");
-  if (typeof shown?.share === "number" && Number(shown.shots) > 0) read("pictures", "pictures that name their line (as shown)", (10 * Number(shown.share)) / 85, `${shown.matched} of ${shown.shots} shown pictures name their line (${Math.round(shown.share)} %) against the 85 % floor`);
+  if (onFilm) read("pictures", "pictures the judges say show their line (the film as it plays)", (10 * onFilm.share) / 85, `${onFilm.matched} of ${onFilm.shots} pictures (${Math.round(onFilm.share)} %), ${onFilm.refused} refused, against the 85 % floor`);
+  else if (typeof shown?.share === "number" && Number(shown.shots) > 0) read("pictures", "pictures that name their line (as shown)", (10 * Number(shown.share)) / 85, `${shown.matched} of ${shown.shots} shown pictures name their line (${Math.round(shown.share)} %) against the 85 % floor`);
   for (const p of f("proof.json")?.numbers ?? []) if (PROOF_DIM[p?.id] && p.ok === false) cap(PROOF_DIM[p.id], `proof: ${p.id}`, SCORECARD.failedProofCap, `${p.value} against ${p.target}`);
 
   const dimensions = SCORECARD_DIMENSIONS.map(({ id, owner }) => {
