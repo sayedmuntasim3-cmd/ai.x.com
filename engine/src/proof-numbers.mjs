@@ -26,7 +26,7 @@ export const OWNERS = Object.freeze({
   longestStillSeconds: "engine/src/pacing.mjs",
   stillsWithMotionShare: "engine/src/pacing.mjs",
   patternBreaksPerMinute: "engine/src/shot-plan.mjs",
-  coldOpenHook: "engine/src/shot-plan.mjs",
+  coldOpenHook: "engine/src/opening-title.mjs",
   repeatsWithin60: "engine/src/footage-variety.mjs",
   soundScore: "engine/src/sound-score.mjs",
   masterLoudness: "render/mix.mjs",
