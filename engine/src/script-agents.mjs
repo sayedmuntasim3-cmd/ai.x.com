@@ -14,7 +14,8 @@ import { inDigits } from "./spoken-digits.mjs";
 
 /** @param {string} t @returns {string[]} */
 export function sentencesOf(t) {
-  return String(t).replace(/\s+/g, " ").split(/(?<=[.!?…])["”’]?\s+(?=["“‘]?[A-Z0-9])/).map((x) => x.trim()).filter(Boolean);
+  // "St. Francis", "Dr. Smith", "Mt. Hood": an abbreviation's dot ends no sentence.
+  return String(t).replace(/\s+/g, " ").split(/(?<=[.!?…])(?<!\b(?:St|Mr|Mrs|Ms|Dr|Mt|Ft|Jr|Sr)\.)["”’]?\s+(?=["“‘]?[A-Z0-9])/).map((x) => x.trim()).filter(Boolean);
 }
 
 const YEAR = /\b(1[5-9]\d\d|20[0-4]\d)\b/;
@@ -39,6 +40,8 @@ const CONDITIONAL_RULE = /^["“]?(?:even\s+)?(?:if|unless|should|whenever)\b/i;
 const PRESENT_VISIT = /\b(?:you|we|visitors?|tourists?|today|now|currently|nowadays)\b/i;
 /** "The next chapter will examine ...", "In this film we will look at ...": the film announcing itself; the claim comes later and is read there. */
 const FILM_PREVIEW = /^["“]?(?:(?:in|over)\s+)?(?:the|this)\s+(?:next|following|coming|last|final|this)?\s*(?:chapter|part|section|episode|film|video)\b[^.!?]{0,40}\b(?:will|we'll|we will|is going to)\s+(?:examine|explore|look|see|show|follow|ask|trace|turn|tell|cover|return|reveal)\b/i;
+/** "You will also see the one question ...": the narrator telling the viewer what comes; the claim is made, and read, later. */
+const VIEWER_PREVIEW = /^["“]?(?:by the end of (?:this|the) (?:film|video|story),? )?(?:and )?you(?:'ll| will) (?:also )?(?:see|understand|learn|find out|discover|meet)\b/i;
 
 /**
  * research-freshness: a claim that is true only today ("currently", "the latest", "the largest ever",
@@ -60,7 +63,7 @@ export function researchFreshness(lines, o = {}) {
     if (/^at the moment$/i.test(m[0]) && /^\s+(?:of|the|when|that|it|he|she|they|we|its|his|her|their|a|an)\b/i.test(s.slice((m.index ?? 0) + m[0].length))) continue;
     // A conditional rule and the film's own preview of a chapter claim nothing about today (31 Dec 2026, Challenger film).
     if (/^still\b/i.test(m[0]) && CONDITIONAL_RULE.test(s) && !PRESENT_VISIT.test(s)) continue;
-    if (FILM_PREVIEW.test(s)) continue;
+    if (FILM_PREVIEW.test(s) || VIEWER_PREVIEW.test(s)) continue;
     const years = yearsIn(s);
     // "As of 2024", or any recent year in the same sentence (in digits or spoken), dates the claim.
     if (years.some((y) => y >= now - 1)) continue;
@@ -253,6 +256,8 @@ export function qualityHallucination(lines) {
       // A time of day ("by 9 o'clock", "at 11.55 in the morning", "between 730 and 8 in the morning") is its own context:
       // the Teton film (run 50332059096) flagged six clock times, which transcription splits ("o 'clock", "730").
       if (CLOCK_CONTEXT.test(s) && /^\d{1,4}(?:[.:]\d{2})?$/.test(m[0])) continue;
+      // "The official death toll that August was 385.": the sentence names what is counted before the figure (31 Dec 2026).
+      if (/\b(?:death toll|toll|number of (?:the )?(?:dead|deaths|victims|injured)|fatalities)\b[^.,;]{0,30}\b(?:was|is|stood at|reached|rose to|climbed to|of|at)\s+(?:about |around |at least |more than |over |nearly )?$/i.test(s.slice(0, idx))) continue;
       // A figure the sentence attributes ("Other accounts say 16,000") carries its source in the verb.
       if (ATTRIBUTED.test(s.slice(0, idx))) continue;
       // "At about 10.30", "between 930 and 10": a clock time written without its hour sign, after a time word.

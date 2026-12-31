@@ -961,6 +961,41 @@ export async function applyLoopReminders(t, o, log) {
 }
 
 /**
+ * Source lines (engine/src/source-lines.mjs): "SOURCE: J. DAVID ROGERS" or "AS OF 2026" where the voice cites nobody or says
+ * "today" and a page this run opened names the finder or says the same now. Saved on the plan for the scorecard.
+ * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
+ */
+export async function applySourceLines(t, o, log) {
+  if (!o.sourcePack || !o.sourceAgents?.length || !t.captions?.length) return;
+  try {
+    const { sourceLines, placeSourceLines } = await import("../engine/src/source-lines.mjs");
+    const { spokenSentences } = await import("../engine/src/screen-beats.mjs");
+    const r = placeSourceLines(t.video, sourceLines({ agents: o.sourceAgents, sentences: spokenSentences(t.captions), pack: o.sourcePack }));
+    t.video.splice(0, t.video.length, ...r.video);
+    /** @type {any} */ (t).sourceLines = r.placed;
+    if (r.placed.length) log(`Source lines: ${r.placed.map((x) => `${x.at.toFixed(0)} s "${x.text}" (${x.evidence})`).join("; ")}.`);
+  } catch (error) { log(`source lines skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
+ * Screen beats (engine/src/screen-beats.mjs): the stake by 33 s, a re-hook every 32 s through the first three minutes, each question
+ * asked and closed on screen, and one takeaway line at the end, all as lower-thirds in the voice's own words over pictures already
+ * there. Runs after the picture passes that turn planned cards back into pictures. NO_SCREEN_BEATS=1 turns it off.
+ * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
+ */
+export async function applyScreenBeats(t, o, log) {
+  if (o.screenBeats === false || process.env.NO_SCREEN_BEATS || !t.captions?.length) return;
+  try {
+    const { screenBeats } = await import("../engine/src/screen-beats.mjs");
+    const duration = Number(t.durationSeconds) || t.video.reduce((m, /** @type {any} */ v) => Math.max(m, Number(v.end) || 0), 0);
+    const r = screenBeats({ video: t.video, captions: t.captions, loops: Array.isArray(o.loops) ? o.loops : [], duration });
+    t.video.splice(0, t.video.length, ...r.video);
+    /** @type {any} */ (t).screenBeats = { placed: r.placed, skipped: r.skipped, closed: r.closed };
+    log(`Screen beats: ${r.placed.length} line(s) of the voice over pictures (${r.placed.slice(0, 4).map((x) => `${x.at.toFixed(0)} s ${x.kind} "${x.text.slice(0, 40)}"`).join("; ")}); ${r.skipped.length} not placed.`);
+  } catch (error) { log(`screen beats skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
  * W6 hook picture floor (engine/src/hook-pictures.mjs): the first 30 s are never a wall of cards. Cards become the strongest picture the
  * bank has (photo > figure > mechanism > fact-free tagged illustration). Runs after the visual editor and W13's strategy; NO_HOOK_FLOOR=1 turns it off.
  * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
@@ -1582,6 +1617,8 @@ export async function renderFilm(o) {
   if (!o.canonical && !o.joinParts) { const cap = capShots(t.video, { fps: t.fps, captions: t.captions }); if (cap.changed || cap.stuck.length) log(capLine(cap)); if (cap.changed) t.video.splice(0, t.video.length, ...cap.video); }
   // The title card of the opening, after every pass that turns a card into a picture (a canonical plan already has it).
   if (!o.canonical) await applyOpeningTitle(t, log);
+  // Last, on the final cuts: the source lines and the voice's own lines over pictures (after the opening title, so neither lands on it).
+  if (!o.canonical && !o.joinParts && o.guard) { await applySourceLines(t, o, log); await applyScreenBeats(t, o, log); }
   nameWornPictures(t.video);
   if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); softenGraphicHits(t.sfx ?? [], t.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
   if (decisions) {
@@ -1630,7 +1667,7 @@ export async function renderFilm(o) {
   // A still coloured on the plan is drawn from its coloured file (render/colorize/colourise.mjs).
   const fetchClip = colourFetch(t, o.fetchClip ?? ((url) => downloadClip(url, dirs.clips)));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
-  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyColdOpen(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
+  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyColdOpen(t, o, log); await applyLoopReminders(t, o, log); await applySourceLines(t, o, log); await applyScreenBeats(t, o, log); applyLandNumbers(t, log); }
   auditPlan();
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
@@ -3276,7 +3313,9 @@ export async function renderFilm(o) {
   } catch (error) { warnings.push(`The rendered hold could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   // Attention signals in the rendered timeline, compared with the synthetic house reference; no viewer data.
   try {
-    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: Array.isArray(o.loops) ? o.loops : [], durationSeconds: t.durationSeconds });
+    // A question the stake line answers early counts as open only until then (screen-beats.mjs, saved on the plan).
+    const closed = /** @type {any} */ (t).screenBeats?.closed ?? {};
+    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: (Array.isArray(o.loops) ? o.loops : []).map((/** @type {any} */ l) => (closed[l.id] !== undefined ? { ...l, paidAt: closed[l.id] } : l)), durationSeconds: t.durationSeconds });
     writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".attention-seen.json", JSON.stringify({ at: new Date().toISOString(), ...seenAtt, audienceRetention: null }, null, 1));
     log(`Technical attention proxy: ${seenAtt.score} of 100 vs synthetic reference ${seenAtt.winner} (${seenAtt.outOf10}/10, not audience quality); evidenced question ${Math.round(seenAtt.signals.question * 100)} % (reference ${Math.round(seenAtt.winnerSignals.question * 100)} %), sound ${Math.round(seenAtt.signals.sound * 100)} % (${Math.round(seenAtt.winnerSignals.sound * 100)} %), moving ${Math.round(seenAtt.signals.movement * 100)} %; ${seenAtt.boringSeconds} s in weak stretches${seenAtt.boring.length ? `, longest ${seenAtt.boring[0].seconds} s at ${Math.round(seenAtt.boring[0].from)} s` : ""}.`);
   } catch (error) { warnings.push(`The rendered attention could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
@@ -3601,6 +3640,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // W6: the run's open-loops ledger (the questions the narration asks), for the long-film loop reminders.
   const loopsFile = args.run ? join(args.run, "open-loops.json") : null;
   const loops = loopsFile && existsSync(loopsFile) ? (JSON.parse(readFileSync(loopsFile, "utf8")).loops ?? []) : [];
+  // The pages the run opened and the crew's findings, for the source lines on screen.
+  const readRun = (/** @type {string} */ n) => { try { return args.run ? JSON.parse(readFileSync(join(args.run, n), "utf8")) : null; } catch { return null; } };
+  const sourcePack = readRun("fact-pack.json"), sourceAgents = readRun("agents.json")?.agents ?? [];
   const bankClipsFile = args.run ? join(args.run, "topic-clips.json") : null;
   const bankClips = bankClipsFile && existsSync(bankClipsFile) ? JSON.parse(readFileSync(bankClipsFile, "utf8")) : [];
   const bankLinesFile = args.run ? join(args.run, "topic-bank-lines.json") : null;
@@ -3623,7 +3665,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const momentsFile = args.run ? join(args.run, "moments.json") : "";
   let moments = null;
   try { if (momentsFile && existsSync(momentsFile)) moments = JSON.parse(readFileSync(momentsFile, "utf8")); } catch { moments = null; }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(sourcePack ? { sourcePack, sourceAgents } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) {
