@@ -16,10 +16,21 @@ import { packFileFor, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 
 export const MIN_PICTURES = 40;
 const FRESH_MS = 24 * 3600 * 1000;
-/** The in-film refresh never holds a film more than this: run 48519607505 spent 63 min here. The nightly bank-build does the full harvest. */
-export const MAX_REFRESH_MS = 5 * 60 * 1000;
+/** The in-film refresh never holds a film more than this: run 48519607505 spent 63 min here. The nightly bank-build does the full harvest.
+ * 8, not 5 (31 Dec): the refresh downloads for 4 minutes and then uploads; at 5 the upload was cut and nothing new reached the film (Surfside, 163 -> 163). */
+export const MAX_REFRESH_MS = 8 * 60 * 1000;
 /** A film with NO bank at all (a subject nobody curated) may wait longer: Jeddah Tower run 50332736850 spent the whole 5 min searching (22 Commons candidates, slow LOC) and was stopped before any picture was downloaded or uploaded, so the bank stayed empty. The film runs for hours; 12 min once is cheap. */
 export const MAX_FIRST_BANK_MS = 12 * 60 * 1000;
+/**
+ * Pre-production (S2 in docs/ULTIMATE-MASTER.md): a new story's bank is built in full BEFORE the film chooses pictures. Surfside
+ * (run 52595262043, 29 Dec): a bank of 163, the 4-minute refresh asked 2 of 23 sources and was stopped before its 17 new pictures were
+ * uploaded (163 -> 163), the nightly "all" build reaches one topic a night (Panama Canal, 30 Dec), and the film showed one picture in
+ * 348 same-picture pairs. A bank under `below` that was not built in the last day gets a real harvest here: every source asked,
+ * downloads for `minutes`, then the upload. Only where the site takes the upload (main's films): elsewhere the film could not read it.
+ */
+export const DEEP = Object.freeze({ below: 400, minutes: 30, killMs: 42 * 60 * 1000 });
+/** Whether this film builds its bank in full first. @param {{ token: boolean, before: number, fresh: boolean, env?: Record<string, string | undefined> }} o */
+export const deepHarvest = (o) => { const env = o.env ?? process.env; return o.token && o.before < DEEP.below && !o.fresh && env.ZUPONA_BANK_DEEP !== "off" && (env.GITHUB_REF ?? "refs/heads/main") === "refs/heads/main"; };
 
 /** @param {string} base */
 async function readIndex(base) {
@@ -82,12 +93,14 @@ export async function ensureTopicBank(o) {
   const env = token ? { STUDIO_TOKEN: token } : {};
   const up = [...(token ? [] : ["--no-upload"]), "--no-owner-library"];
   if (!token) log("bank: no identity token here; harvesting without upload (the film reads it from this run)");
-  log(`bank: ${seed.id} has ${before} pictures, harvesting (gate ${min})`);
-  await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", before === 0 ? "9" : "4", "--base", base, "--out", join(dir, "banks"), ...up], env, before === 0 ? MAX_FIRST_BANK_MS : MAX_REFRESH_MS);
+  const fresh = Boolean(found) && Date.now() - Date.parse(found?.updatedAt ?? 0) < FRESH_MS;
+  const deep = deepHarvest({ token: Boolean(token), before, fresh });
+  log(deep ? `bank: ${seed.id} has ${before} pictures (a new story's bank, under ${DEEP.below}): the full pre-production harvest runs first, every source, up to ${DEEP.minutes} min of downloads, then the film` : `bank: ${seed.id} has ${before} pictures, harvesting (gate ${min})`);
+  await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", deep ? String(DEEP.minutes) : before === 0 ? "9" : "4", "--base", base, "--out", join(dir, "banks"), ...up], env, deep ? DEEP.killMs : before === 0 ? MAX_FIRST_BANK_MS : MAX_REFRESH_MS);
   let after = count(topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), named || seed.title));
   if (after < min) log(`bank: only ${after} pictures, under the gate ${min}: the nightly bank-build harvests wider (the film does not wait)`);
   log(`bank: ${seed.id} ${before} -> ${after} pictures; gate ${after >= min ? "passed" : "NOT passed"} (${min})`);
-  return { id: seed.id, title: seed.title, before, after, gate: after >= min, harvested: true };
+  return { id: seed.id, title: seed.title, before, after, gate: after >= min, harvested: true, deep };
 }
 
 async function main() {
