@@ -490,5 +490,9 @@ point, one window. What was wrong with ours, and what holds now:
   dam the window has no pointing lines: it claims no place.
 - **The dead come last of all**, also behind a line that shares a word with the title. One photograph is not on all three when another good one is there.
 
+**31 Dec, both looks joined.** Old prints keep the whole wreck (`keep`), a few points of saliency are given up for it. #821 made the failure larger (saliency bar) and that stays. It had also sharpened old scans back into salt and cut the
+thing at the frame's edge; now an old scan is sharpened far less and wholeness weighs more in `place()`. "FAILED FIRST TIME" stood on St. Francis, a dam
+that had stood for two years: a sentence with "for the first time" or "stood for" no longer makes that line. A saliency number is not enough: look at the picture.
+
 **Checked by eye** on the real pictures of three finished films (Teton, Deepwater, Johnstown), nine thumbnails, also at 168x94.
 **Not proven:** a click. Only YouTube's own test on a published film can show it.

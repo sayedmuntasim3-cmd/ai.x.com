@@ -30,6 +30,8 @@ export function savePlanDownloads(timeline, cache, out, nameOf, cap = PLAN_DOWNL
     const size = statSync(from).size;
     if (done.bytes + size > cap) { done.left += 1; continue; }
     if (!existsSync(join(out, name))) place(from, join(out, name));
+    // A clip of which only the first part was fetched (render-film.mjs partialClip) travels with its marker, so the parts know where it ends.
+    if (existsSync(`${from}.partial`) && !existsSync(join(out, `${name}.partial`))) place(`${from}.partial`, join(out, `${name}.partial`));
     done.files += 1;
     done.bytes += size;
   }
