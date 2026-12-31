@@ -354,7 +354,8 @@ export function keyNumbers(narration) {
     // A year, a date or a clock time is not a quantity.
     if (!m[2] && /^(1[5-9]\d\d|20\d\d)$/.test(value)) continue;
     if (/\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+$/i.test(before)) continue;
-    if (m[2] === "%") {
+    // "only about 60 percent of the capacity" is a share too, written out (Hyatt v5 script).
+    if (m[2] === "%" || /^percent\b/i.test(after)) {
       if (/\bonly\s+(?:about\s+|around\s+|roughly\s+)?$/i.test(before)) out.push({ kind: "share", value: `${value}%`, words: `ONLY ${value}%`, at: m.index });
       continue;
     }
