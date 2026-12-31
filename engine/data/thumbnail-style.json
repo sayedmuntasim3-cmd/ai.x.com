@@ -63,7 +63,8 @@
     { "id": "cap-height", "limitPctOfHeight": 15, "reason": "BIG-7 PART 2: the words' measured cap height is >= 15 % of the frame." },
     { "id": "ring-on-failure", "reason": "BIG-7 PART 2: the ring sits on a failure the picture shows (the 5 Dec ring circled nothing). (The hero layout only; the pop layout of 22 Dec has no ring.)" },
     { "id": "source-sharp", "limit": 1280, "reason": "BIG-7 PART 2: at least 1280 source pixels across the frame (or a real upscale); the 5 Dec sources were soft 480 px." },
-    { "id": "three-pictures", "limit": 3, "reason": "BIG-7 PART 2: the 3 variants come from 3 different pictures." },
+    { "id": "three-pictures", "limit": 3, "reason": "BIG-7 PART 2: the 3 variants come from 3 different pictures (a drawn-part view counts as a third view on a cause film, THUMBNAIL-A-PICTURES-CHATGPT.md section 5 A2, 31 Dec 2026)." },
+    { "id": "distinct-ideas", "limit": 3, "reason": "31 Dec 2026, THUMBNAIL-A-PICTURES-CHATGPT.md section 5 A2 (owner rule: YouTube Test & Compare needs three different ideas; Challenger run 52811123447 shipped TH-A and TH-C as the same photograph with the same words, only closer): no two variants may be the same idea. An idea is the same picture (same source page or perceptual hash) AND the same words AND the same kind of view. Same picture with new words is allowed when the film has one good picture; same words on a new picture when the lines run out; never both. A drawn-part window is a different kind of view." },
     { "id": "words-off-failure", "limitPct": 30, "reason": "22 Dec: the niche's winners set huge words on the picture itself, beside the thing that fails; the words never sit on it (measured on the failure's heat, render/thumb-pop.py)." },
     { "id": "claim-proof", "reason": "Honesty: a claim on a thumbnail (THEY KNEW) needs the film's own sentence that says it (engine/src/thumb-claims.mjs keeps it)." }
   ],

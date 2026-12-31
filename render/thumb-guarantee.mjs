@@ -16,6 +16,7 @@ import { parseArgs } from "node:util";
 import { promisify } from "node:util";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
 import { measureThumb } from "../tools/research/thumb-drift.mjs";
+import { proofSheet } from "./thumb-proof-sheet.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
 import { filmTopic, frameThumbnails, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
 
@@ -48,10 +49,13 @@ export function chooseBest(list) {
   // the measured subject box (thumb-drift measureThumb) stands in where the hero step measured none.
   // 22 Dec: a thumbnail drawn from the event's own moment (render/thumb-pop.mjs) carries how good its picture and claim are;
   // it beats a hero whose picture nobody looked at, and the better picture and claim win, not the bigger letters.
-  const score = (/** @type {any} */ t) => (t.layout === "pop" ? 1000 + 100 * (Number(t.quality) || 0) : 0) + (t.source === "hero" ? 1000 : t.source === "film-frame" || t.source === "archive-picture" ? 100 : 0) + (Number(t.subjectPct) || Number(t.measured?.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
+  // A1 (31 Dec 2026): the saliency subject box (salientPct, measured like the niche's top thumbnails) decides, not the
+  // drawer's panel share (subjectPct).
+  const score = (/** @type {any} */ t) => (t.layout === "pop" ? 1000 + 25 * (Number(t.quality) || 0) + 4 * (Number(t.salientPct) || Number(t.measured?.subjectPct) || 0) : 0) + (t.source === "hero" ? 1000 : t.source === "film-frame" || t.source === "archive-picture" ? 100 : 0) + (Number(t.salientPct) || Number(t.measured?.subjectPct) || Number(t.subjectPct) || 0) + Math.min(Number(t.capHeightPct) || 0, 18) + stake(t) + Math.min(Number(t.sourcePx) || 0, 2560) / 100;
   const best = [...list].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
   const bits = [best.source === "hero" ? "a real picture of the subject" : best.source === "film-frame" ? "the film's own strongest frame" : best.source === "archive-picture" ? "words on an archive picture" : "a plain film frame"];
-  if (best.subjectPct) bits.push(`subject ${best.subjectPct}% of the frame`);
+  if (best.salientPct) bits.push(`salient subject ${best.salientPct}% of the frame`);
+  else if (best.subjectPct) bits.push(`subject ${best.subjectPct}% of the frame`);
   if (best.capHeightPct) bits.push(`letters ${best.capHeightPct}% tall`);
   if (best.layout === "pop") bits[0] = `the event itself (${best.heroFrom})`;
   if (best.words) bits.push(`words "${best.words}"`);
@@ -153,9 +157,11 @@ export async function guaranteeThumbnails(o) {
       if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s`, onTopicChecked: spot !== undefined || !seed }); missing.splice(missing.indexOf(k), 1); }
     }
   }
-  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit, ...(t.layout === "pop" ? { layout: "pop", quality: t.quality, device: t.device, wordsProof: t.wordsProof, heroFrom: t.heroFrom, momentScore: t.momentScore, contrast: t.contrast, upscaled: t.upscaled } : {}) }));
+  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit, ...(t.layout === "pop" ? { layout: "pop", quality: t.quality, device: t.device, wordsProof: t.wordsProof, heroFrom: t.heroFrom, momentScore: t.momentScore, contrast: t.contrast, upscaled: t.upscaled, view: t.view, callout: t.callout, drawnPart: t.drawnPart } : {}) }));
   // Measured the way the niche's top thumbnails were (tools/research/thumb-drift.mjs): the scorecard reads these.
-  for (const t of thumbnails) { const m = await measureThumb(join(o.out, t.file), ffmpeg).catch(() => null); if (m) /** @type {any} */ (t).measured = m; }
+  // A1 (31 Dec 2026): salientPct is the saliency subject box (measureThumb's subjectPct), next to the drawer's panel
+  // subjectPct; film-score.mjs reads salientPct.
+  for (const t of thumbnails) { const m = await measureThumb(join(o.out, t.file), ffmpeg).catch(() => null); if (m) { /** @type {any} */ (t).measured = m; /** @type {any} */ (t).salientPct = m.subjectPct; } }
   const best = chooseBest(thumbnails);
   const marked = thumbnails.map((t) => ({ ...t, chosen: best?.id === t.id }));
   const note = `${marked.length} of 3 thumbnails delivered (1280x720)${fills.length ? `; ${fills.length} filled from the film's own frames` : ""}${best ? `; ${best.reason}` : ""}`;
@@ -164,6 +170,11 @@ export async function guaranteeThumbnails(o) {
   if (best) copyFileSync(join(o.out, `thumb-${best.id.slice(3)}.jpg`), join(o.out, "thumb-chosen.jpg"));
   for (const dir of [o.out, o.run].filter(Boolean)) annotateKit(/** @type {string} */ (dir), best, marked);
   log(note);
+  // A4 (31 Dec 2026): one phone proof sheet per film, from our own three variants only (no other channel's thumbnail is stored).
+  try {
+    const sheet = await proofSheet({ ours: o.out, out: join(o.out, "proof-sheet.png"), ffmpeg });
+    if (sheet.file) log(`thumbnail proof sheet: ${sheet.file} (1280x720, 320x180, 168x94; ${sheet.ours} variants)`);
+  } catch (e) { log(`thumbnail proof sheet skipped: ${String(/** @type {any} */ (e)?.message ?? e).split("\n")[0]}`); }
   return record;
 }
 

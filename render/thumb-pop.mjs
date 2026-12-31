@@ -335,19 +335,24 @@ export async function popThumbnails(o) {
       if (!r.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id}, dark side: ${r.why}; the full-frame look instead`); look = "photo"; r = await draw(DRAW); }
       if (!r.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id}: ${r.why}`); continue; }
       const box = (/** @type {number[]} */ b) => ({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
+      const view = drawn && r.callout ? "drawn-part" : callout && !drawn && r.callout ? "closer-look" : "photo";
       const plan = {
         layout: /** @type {const} */ ("pop"), words: r.words, wordHeightPct: Math.round((r.size / 720) * 1000) / 10, subjectPct: r.subjectPct, focalPoints: 1, ringCount: 0,
         textPairs: [{ fg: "#FFFFFF", bg: "#080C14" }, { fg: "#FF6A1A", bg: "#080C14" }], title: o.title ?? "", topic: o.topic, phone: { words: r.phonePx >= 12 && r.contrast >= 2.2, seam: false, ring: false },
         frame: { w: 1280, h: 720 }, subjectBox: box(r.subjectBox), wordsBox: box(r.wordsBox), coversPct: r.coversPct, capHeightPct: r.capHeightPct, edgeDrawing: false, sourcePx: r.sourcePx, upscaled: r.upscaled,
-        picture: m.page || m.title, pictureKind: /** @type {const} */ (m.kind === "video" ? "film-frame" : "photo"), wordsProof: w.proof,
+        picture: m.page || m.title, pictureKind: /** @type {const} */ (m.kind === "video" ? "film-frame" : "photo"), view, wordsProof: w.proof,
       };
       const gate = checkThumbnailPlan(plan, THUMBNAIL_STYLE);
       if (!gate.ok) { log(`pop thumbnail ${id}: "${w.words}" on ${m.id} refused: ${gate.broken.map((b) => b.why).join("; ")}`); continue; }
+      // A2 (31 Dec 2026): never the same idea twice. Same picture, same words and the same kind of view is a near-copy.
+      const ideaWords = (/** @type {string} */ x) => String(x ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+      const copy = made.some((t) => (t.moment === m.id || (t.credit?.page && t.credit.page === (m.page || m.title))) && ideaWords(t.words) === ideaWords(r.words) && (t.view ?? "photo") === view);
+      if (copy) { log(`pop thumbnail ${id}: "${r.words}" on ${m.id} skipped: same picture, words and view as another variant (one idea twice is no test)`); continue; }
       taken.add(w.words);
       used.add(`${m.id}/${m.vary ?? 0}`);
       made.push({
-        id, file, words: r.words, source: "hero", layout: "pop", look, ...(r.callout ? { callout: r.callout, ...(drawn ? { drawnPart: part?.part, drawnProof: part?.proof } : {}) } : {}), device: w.device, wordsProof: w.proof, picture: m.title || m.page, moment: m.id, momentScore: m.score, quality: Math.round((m.thumb - 0.12 * words.indexOf(w)) * 1000) / 1000,
-        heroFrom: m.kind === "video" ? `event film at ${m.at} s` : o.pictures ? "archive photograph of the topic" : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
+        id, file, words: r.words, source: "hero", layout: "pop", look, ...(r.callout ? { callout: r.callout, ...(drawn ? { drawnPart: part?.part, drawnProof: part?.proof } : {}) } : {}), view, device: w.device, wordsProof: w.proof, picture: m.title || m.page, moment: m.id, momentScore: m.score, quality: Math.round((m.thumb - 0.12 * words.indexOf(w)) * 1000) / 1000,
+        heroFrom: m.kind === "video" ? `event film at ${m.at} s` : o.pictures ? "archive photograph of the topic" : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, salientPct: r.salientPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
         colour: r.colour, plan, style: { score: gate.score }, frameFrom: `${m.page || m.title}${m.at !== undefined ? `@${m.at}` : ""}`, credit: { title: m.title, page: m.page, license: m.license, creator: m.creator }, path: m.path,
       });
       log(`thumbnail ${id}: "${r.words}" (${w.device}) on ${m.id} ${m.title.slice(0, 60)}, the failure ${r.subjectPct}% of the frame, words over ${r.coversPct}% of it, letters ${r.capHeightPct}%, contrast ${r.contrast}:1`);
@@ -356,5 +361,6 @@ export async function popThumbnails(o) {
   }
   // Said aloud: the Old River film fell back to the older style and its log did not say why (23 Dec).
   if (!made.length) log(`pop thumbnails: none drawn; ${ranked.length} picture(s), ${ranked.filter((/** @type {any} */ m) => namesIt(m, o.topic, o.aliases)).length} of the thing itself; words: ${words.map((w) => w.words).join(" | ")}`);
+  else if (made.length < (o.count ?? 3)) log(`pop thumbnails: ${made.length} of ${o.count ?? 3} delivered; no further different idea from ${ranked.length} picture(s) and ${words.length} line(s) (a near-copy is not shipped)`);
   return made;
 }
