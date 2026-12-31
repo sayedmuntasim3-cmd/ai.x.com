@@ -68,3 +68,10 @@ test("safetyAdvice: a denied or legal use of the word is not an accusation (John
   const scenes = [{ sc: "S1", start: 0, narration: "Strict liability in America holds a person responsible even without a showing of negligence." }];
   assert.equal(safetyAdvice(scenes, { entities: [{ name: "America" }] }).findings.filter((f) => f.code === "defamation-no-finding").length, 0);
 });
+
+test("safetyAdvice: the legal standard 'required proof of negligence' accuses no one; a named negligent party still is advice (Johnstown film, 30 Dec 2026)", () => {
+  const def = (/** @type {string} */ t) => safetyAdvice(at(t)).findings.filter((f) => f.code === "defamation-no-finding").length;
+  assert.equal(def("At the time, American courts, usually required proof of negligence before anyone, could be held liable for damage."), 0);
+  assert.equal(def("The South Fork Club was negligent and Benjamin Ruff lied about the dam."), 1);
+  assert.equal(def("There was proof of negligence by the South Fork Club."), 1);
+});
