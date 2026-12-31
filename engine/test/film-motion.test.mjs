@@ -84,3 +84,15 @@ test("an animated drawing of the visual plan may run to 10 s; a held picture or 
   const card = filmMotion([{ id: "K", type: "card", shotType: "kinetic-type", kinetic: true, start: 0, end: 7.8 }]);
   assert.ok(card.misses.some((m) => /longest shot: 7.8 s/.test(m)), "a word card is not an animated drawing");
 });
+
+test("a kit drawing that moves to its end (held to its sentence's end, Challenger SC0191-2 geomap 7.17 s) runs as a drawing; a plain chart card does not", () => {
+  const kit = (template, end) => ({ id: "K", type: "card", shotType: "diagram", graphic: { template }, start: 0, end });
+  for (const template of ["geomap", "mechanism", "document"]) {
+    const m = filmMotion([kit(template, 7.17)]);
+    assert.equal(m.longestShotSeconds, null, template);
+    assert.equal(m.longestDrawnSeconds, 7.17, template);
+    assert.ok(!m.misses.some((x) => /longest (shot|drawing)/.test(x)), template);
+  }
+  assert.ok(filmMotion([kit("geomap", 10.4)]).misses.some((x) => /longest drawing: 10.4 s/.test(x)), "past 10 s it is still held");
+  assert.ok(filmMotion([kit("bars", 7.17)]).misses.some((x) => /longest shot: 7.17 s/.test(x)), "a chart outside the visual plan settles in 2-3 s: the 6 s law");
+});

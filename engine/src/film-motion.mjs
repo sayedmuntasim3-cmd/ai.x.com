@@ -30,9 +30,19 @@ export const MOTION_TARGETS = Object.freeze({
   maxDrawnSeconds: 10,
 });
 
-/** A drawing the film animates through (the visual plan's chart or diagram), not a held picture or a word card. @param {any} v */
+/**
+ * The kit drawings that keep changing until they leave the screen (a mechanism paces its steps over its length, the others push
+ * or trace to the end; measured frame by frame). render/visual-plan.mjs stayToSentenceEnd holds them to the end of their sentence
+ * (at most 8 s), so they run as drawings, not as held pictures: the 6 s law gave Challenger 52811123447 "longest shot: 7.17 s" for a
+ * geomap (SC0191-2) and Key Bridge 52627899324 "8 s" for a mechanism and a document drawing held to their sentence's end.
+ */
+export const DRAWN_TO_THE_END = Object.freeze(["mechanism", "callout", "timeline", "quote", "document", "geomap"]);
+
+/** A drawing the film animates through (the visual plan's chart or diagram, or a kit drawing that moves to its end), not a held picture or a word card. @param {any} v */
 export function animatedDrawing(v) {
-  return Boolean(v && v.type === "card" && v.visualPlan && (v.graphic || /^(chart|diagram)$/.test(String(v.shotType ?? ""))));
+  if (!v || v.type !== "card") return false;
+  if (v.visualPlan && (v.graphic || /^(chart|diagram)$/.test(String(v.shotType ?? "")))) return true;
+  return DRAWN_TO_THE_END.includes(String(v.graphic?.template ?? ""));
 }
 
 const MOVING = /^(push|pull|pan|tilt|drift|zoom|orbit)$/;

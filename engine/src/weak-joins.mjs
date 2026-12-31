@@ -13,8 +13,10 @@
  * repair reads (`render/segment-reuse.mjs` pinPlan) and the old one would stay, silently. A cut piece follows its shot.
  */
 import { SPLIT_OVER, isVideoUrl, quotedComment } from "./split-shots.mjs";
+import { MOTION_TARGETS } from "./film-motion.mjs";
 
-export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: 7, runSeconds: 9 });
+/** `clipSeconds`: a joined film clip keeps the motion law's longest shot too (it ran to 7 s; the gate's limit is 6: Challenger 52811123447 held SC0157-2 6.7 s). */
+export const WEAK_JOIN = Object.freeze({ floor: 0.25, after: 30, clipSeconds: MOTION_TARGETS.maxShotSeconds, runSeconds: 9 });
 
 /** Footage holds longer than a still: the proof counts any still over SPLIT_OVER (engine/src/proof-numbers.mjs longestStillSeconds).
  * A photograph is known by its file too: one without the `still` mark ran to 6.23 s (Deepwater 51698831831, SC0095-1). */

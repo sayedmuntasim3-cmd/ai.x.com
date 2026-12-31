@@ -3,6 +3,10 @@
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 31 Dec 2026 · thumbnail/title/hook session · claude/adoring-hopper-fn9f79 · St. Francis film 754 (run 51897393460, main a3c78e5d): 8.4 average, refused by the gate; thumbnail 8.5, title 10, hook 9, script 10, but pictures 4.1, animation 3.5, motion 6. It made its three thumbnails by itself, checked by eye. It still opened on "A piece the size of an orange, they wrote" (the start of the fix, `own-opening.mjs`, came after it). Same day: thumbnails keep #821's larger failure, without its hard grain on old scans and cut edges; "FAILED FIRST TIME" no longer stands on a dam that stood two years. Fixed too: a sharp picture was refused as too small, because its size was read from the last placement tried and not the chosen one. Seen on nine thumbnails of films 750, 752 and 724; no full film with it yet.
+31 Dec 2026 · safety-numbers · One spoken number written as two ("2,200 and nine") is joined to 2,209 in the transcript, inDigits, the research crew and the bare-number check (Johnstown thumbnail said "2,200 DEAD"); "twenty twenty-five" is 2025, not 45. Freshness: spoken years date a claim, a conditional rule and a chapter preview are not claims; peer review: "proved catastrophic" cites no one; defamation: "required proof of negligence" is the legal standard. Engine tests 1916 + new pass; no film run.
+
+31 Dec 2026 · thumbnail/title/hook session · claude/adoring-hopper-fn9f79 · St. Francis film 754 (run 51897393460, main a3c78e5d): 8.4 average, refused by the gate; thumbnail 8.5, title 10, hook 9, script 10, but pictures 4.1, animation 3.5, motion 6. It made its three thumbnails by itself, checked by eye. It still opened on "A piece the size of an orange, they wrote" (the start of the fix, `own-opening.mjs`, came after it). Same day: thumbnails keep #821's larger failure, without its hard grain on old scans and cut edges; "FAILED FIRST TIME" no longer stands on a dam that stood two years. Fixed too: a sharp picture was refused as too small, because its size was read from the last placement tried and not the chosen one. Seen on nine thumbnails of films 750, 752 and 724; no full film with it yet.
+
 31 Dec 2026 · title-topic-slug · A file-name topic is the event's name, once, at the source: `engine/src/topic-name.mjs` (`topicName`, `cleanTopic`, `fileLikeTopic`) strips extensions, copy marks "(2)", file tags (zupona, f1, v5, full, final, test, voice, take...), a track number, keeps the year apart ("St. Francis Dam, 1928") and takes a bank's spelling. upload-kit's `cleanTopic` (Worker upload, voice-film, kit), story titles' `eventName`, the opening plate's `plateSubject`, the picture subject and the thumbnails' `plainTopic` all use it; tags split a topic on its commas. Proof: the St. Francis slug's kit on main offered "What Caused the Zupona-F1-St-Francis-Dam--Full (2) of 1928?" (finish runs 52900391215, 52928834042); now its titles, tags, pinned comment and thumbnail words equal the typed "St. Francis Dam" kit (engine/test/topic-name.test.mjs). engine 1916/1916.
 
 31 Dec 2026 · hook-title-opening · Title card by 40 s with a sound hit, and over-limit clips fetched in part. Johnstown 52797326835 and Challenger 52811123447 lost the shot plan's title card to later card passes (the hook picture floor took Johnstown's) and showed the first title at 175 s / 497 s; now the floor never takes the title, and engine/src/opening-title.mjs puts one after the cold open when none stands by 40 s, on a plain words card first, else on a bank picture (never the owner's own, a drawing or a number), with a sound hit (subject from the plan's own title brief, then the topic). Key Bridge 52627899324: a 683 MB clip opened the film as a text card (four cold-open shots, in-points 86-183 s); render-film.mjs partialClip now keeps the clip's first part (ffmpeg, stream copy, under the 400 MB cap, offsets kept), and a shot past that part fetches only its own seconds (clipWindow: ffmpeg -ss over HTTP Range, frame-true); only when that fails does the next picture take it. Unit-tested only; not yet measured on a real film.
@@ -65,6 +69,18 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 31 Dec 2026: the open green work joined and tested together (claude/join-31dec)
+
+- **In, by the owner's word ("merge what is not merged, with judgement"):** #815, #816, #819 (through #824), #823, #825, #826, #827, #828, #829, #830, #831.
+- **Decided where two touched one place:** thumbnail claims keep both rules (the wider word list of #826, the St. Francis "for the first time" guard of #828); in the plan, #827's shot caps run first, then #831's title card; one of two functions called `yearsIn` is now `claimYearsIn`.
+- **Not proven:** no film rendered with all of it together. The next film shows it.
+
+## 31 Dec 2026, picture team: the last unmerged branches of Picture Boss 3 joined (claude/pic-last-join)
+
+- **In:** the seating of pictures the owner orders himself (`engine/src/ordered-pictures.mjs`, `render/ordered-pictures.mjs`, `local/commissioned-index.mjs`), the scene lists and prompts for five films, six v6 scripts, the notes and tools of Boss 3, the notes of Down 11.
+- **Changes nothing today:** without the ordered files a plan stays as it was (`render/ordered-off.test.mjs`). It works when his clips or pictures arrive.
+- **Not proven:** no film has been rendered with ordered pictures; the v6 scripts have no fact tables yet, so check them before a film.
+
 ## 26 Dec 2026: Deepwater film 761 (run 51879659143, code of #733): 8.68 / 8.13 (film 728: 8.64 / 8.07), not Ready
 
 - Both faults #733 is for are gone: longest still 6.77 s -> under 6 s, frozen stretches 1 -> 0. Motion 6 -> 7.7 (88% of the film moves, 90% wanted), hook 8.8, pictures 4.5 -> 5.6 (203 distinct of 270), grade 7.
@@ -178,13 +194,6 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **Renders** of other shots or places, and storing clips, no longer cancel each other.
 - **Still open:** 23:32 and 25:17 (hearings, money, laws) have no place to film; they need moving pictures of another kind.
 
-## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
-
-- 1928 newsreel: 19 moments of about 5 s became 28, most of them longer. Two rows showed the wrong thing under their words ("car" showed houses, "store" showed the car): fixed. The film's first four minutes are a staged version of the collapse and are not used.
-- 6 moments of the Bureau of Reclamation's Hoover Dam film (public domain), marked as another dam: only for a line that names it. Start, middle and end of all 34 looked at.
-- Not proven: no bank build and no film with them yet; rebuild the St. Francis bank after the merge.
-
-
 ## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
 
 - **Owner, after watching the Teton film (run 51775456023):** the hook and the retention are bad, and "Internet Archive" stands on the pictures. He is right: the first minute was 6 s of blurred tape, 18.6 s of cards and a tourist film titled "Utah!"; over the whole film only 8 to 27% of each 3 minutes was moving footage. **Our retention score gave that 9.4: do not trust it** (hook team, #697).
@@ -233,6 +242,20 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **What:** bank builds compare photographs by what they show and keep the larger scan (`scripts/same-picture.mjs`); small stereo cards are read from the Library of Congress master and cut to one view; prints on a mount are cut to the print.
 - **Proof:** on local copies of four live banks, 40 second copies left out (Johnstown 30 looked at, all true); 20 Johnstown mounts cut. Engine 1796/1796; render 1301/1312 (the 11 known browser tests); typecheck 0 errors; check passes.
 - **Not proven:** no full bank build or film with it yet.
+
+## 25 Dec 2026, picture team: second scene list replayed, and a plan that ended early on a full disk
+
+- Stand-ins: Johnstown 66 of 120 scenes, repeat shots 71 -> 23; Deepwater 62 of 111, 69 -> 31; no tied real picture leaves either film (`commission/SEATING.md`).
+- An untied real picture that loses its shot is first offered a repeat shot: full replan places all 128 scenes (J 66, D 62); 8 moved, 37 left; by eye 1 right, 6 weak, 1 wrong.
+- Rehoming switched off (1 right of 8). Without ordered files the Johnstown plan is byte for byte main's. Waits for the owner's first test files.
+- `streamToFile` hung on any write error and the plan exited 13; fixed with a test. No real ordered file and no render yet.
+
+## 25 Dec 2026, picture team: ordered pictures can be seated (`claude/pic-commission-seat`, not merged)
+
+- Index step (`local/commissioned-index.mjs`) and seating (`engine/src/ordered-pictures.mjs`); how to use: `missions/pictures10/commission/SEATING.md`.
+- **Replay** of Johnstown run 51658502740's plan with stand-in files (403 shots): no list file = same plan as main (0 shots differ). With files: 21 of the 70 scenes on 22 shots (one clip on two); kept out 22 by a drawing, 21 by a real picture tied to the words, 5 by a name, 1 by a taken shot. 22 of 22 labelled; none under a name or a death.
+- **Later the same day:** held scenes take a free shot beside them and second showings give way: Johnstown 28 of 70, Deepwater 29, Teton 18 of the 19 its script says. Repeat shots still open for new scenes: 58, 42, 73 (`commission/needed.json`). St. Francis and Old River have no replayable run.
+- **Not proven:** no real ordered file matched, checked or drawn; floor and margin are guesses.
 
 ## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
 

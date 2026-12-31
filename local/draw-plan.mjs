@@ -93,7 +93,7 @@ export function checkBoxes(d, S) {
 export const drawingLine = (c) => (c.head ? `${c.head.t}: ` : "") + c.boxes.map((/** @type {any} */ b) => b.t + (c.k === "barriers" ? (b.held ? " ✓" : " ✗") : "")).join(c.k === "steps" ? " → " : " ; ");
 
 /** As render/visual-plan.mjs reads it. @param {any} c @param {string[]} S */
-function moment(c, S) {
+export function moment(c, S) {
   const told = S.slice(c.lo, c.hi + 1).join(" "), t = c.boxes.map((/** @type {any} */ b) => b.t);
   const graphic = c.k === "barriers" ? { template: "barriers", data: { title: "", items: c.boxes.map((/** @type {any} */ b) => ({ label: b.t, held: b.held })) } }
     : c.k === "steps" ? { template: "links", data: { title: "", from: t[0], to: t.slice(1), row: true } } : { template: "links", data: { title: "", from: c.head.t, to: t } };
