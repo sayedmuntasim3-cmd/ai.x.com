@@ -33,6 +33,8 @@ export function researchFreshness(lines, o = {}) {
     if (!m) continue;
     // "was still standing", "had still not": a past-tense sentence says what was true then, which never goes stale.
     if (/^still\b/i.test(m[0]) && /\b(?:was|were|had|did|would)\b[^.]{0,40}\bstill\b/i.test(s)) continue;
+    // "At the moment the bow struck", "at the moment of collapse": a past instant, not "now" (31 Dec 2026, Key Bridge film).
+    if (/^at the moment$/i.test(m[0]) && /^\s+(?:of|the|when|that|it|he|she|they|we|its|his|her|their|a|an)\b/i.test(s.slice((m.index ?? 0) + m[0].length))) continue;
     const years = [...s.matchAll(new RegExp(YEAR, "g"))].map((x) => Number(x[1]));
     // "As of 2024", or any recent year in the same sentence, dates the claim.
     if (years.some((y) => y >= now - 1)) continue;
@@ -223,6 +225,9 @@ export function qualityHallucination(lines) {
       if (ATTRIBUTED.test(s.slice(0, idx))) continue;
       // "At about 10.30", "between 930 and 10": a clock time written without its hour sign, after a time word.
       if (/^(?:[01]?\d|2[0-3])(?:[.:]?[0-5]\d)?$/.test(m[0]) && (/\b(?:at|by|before|after|until|around|about|between|from)\s+(?:about\s+|around\s+)?$/i.test(s.slice(Math.max(0, idx - 16), idx)) || (/\band\s+$/i.test(s.slice(Math.max(0, idx - 6), idx)) && /\bbetween\s+(?:about\s+)?[\d.:]+\s+$/i.test(s.slice(0, idx).replace(/\band\s+$/i, ""))))) continue;
+      // "STS-41-D", "STS‑2", "MD 173", "I-35W": a number inside a code or after an abbreviation is a name (31 Dec 2026:
+      // the Challenger and Key Bridge films lost safety points on three mission and road names).
+      if (/[A-Za-z][-\u2010\u2011]$/.test(s.slice(Math.max(0, idx - 2), idx)) || /^\d+[-\u2010\u2011][A-Za-z]/.test(tail) || /\b[A-Z]{2,4}\s$/.test(s.slice(Math.max(0, idx - 6), idx))) continue;
       // "Interstate 10", "Highway 15": a road's number is its name.
       if (/\b(?:interstate|highway|route|state road)\s+$/i.test(s.slice(0, idx))) continue;
       // "7 of the dam's 11 gates": how many, of a total that names what is counted.

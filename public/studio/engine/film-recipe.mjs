@@ -79,8 +79,48 @@ export function hookShotCeiling(recipe = filmRecipe()) {
   return c.source === "house floor" ? null : Math.min(3.6, Math.max(2, r1(30 / Math.max(1, c.median))));
 }
 
-/** A map, diagram, chart, counter, timeline or animated explainer (what the winners' "graphics share" counts). @param {any} v */
-const isGraphic = (v) => Boolean(v.map || v.chart || v.counter || v.graphic || v.kinetic) || /^(map|chart|diagram|timeline|kinetic-type|counter|animation|graph)/.test(String(v.shotType ?? ""));
+// One clock for a timeline, independent of the number of editorial cuts.
+// A moment can also be mirrored in .graphic. Its local visibility wins.
+// This is timeline coverage, not a claim that the pixels passed inspection.
+const textTemplate = /^(?:kinetic(?:-type)?|lowerThird|title|chapter|quote|document|datestamp|onPicture|stat)$/i;
+const drawnType = /^(?:diagram|mechanism|timeline|map|chart|counter|animation|graph|3d)$/i;
+
+/** @param {any} v @returns {[number,number]|null} */
+export function drawingInterval(v) {
+  if (!v || v.type === "black") return null;
+  const start = Number(v.start), end = Number(v.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+  const whole = v.map || v.chart || v.counter;
+  if (whole) return [start, end];
+  const m = v.moment;
+  if (m && (!v.graphic || v.graphic.template === m.template)) {
+    if (m.failed || !m.template || textTemplate.test(m.template)) return null;
+    const at = Number(m.at ?? start), until = at + Number(m.seconds);
+    return Number.isFinite(at) && Number.isFinite(until) && Math.min(end, until) > Math.max(start, at)
+      ? [Math.max(start, at), Math.min(end, until)] : null;
+  }
+  if (v.graphic?.failed || textTemplate.test(v.graphic?.template)) return null;
+  return v.graphic?.template || drawnType.test(v.shotType) || drawnType.test(v.type) ? [start, end] : null;
+}
+
+/** @param {any[]} items @param {number} duration */
+export function drawingTime(items, duration) {
+  const ranges = items.flatMap(v => {
+    const interval = drawingInterval(v);
+    return interval ? [interval] : [];
+  }).sort((a,b) => a[0] - b[0]);
+  let cursor = 0, seconds = 0;
+  /** @type {number|null} */
+  let first = null;
+  for (const [a,b] of ranges) {
+    const from = Math.max(a,cursor), to = Math.min(duration,b);
+    if (!(to > from)) continue;
+    first ??= from;
+    seconds += to - from;
+    cursor = to;
+  }
+  return { seconds, share: duration > 0 ? seconds / duration : 0, first };
+}
 
 /**
  * A planned film (or a finished timeline) measured the way the recipe is stated. Anything the plan cannot show stays out
@@ -96,10 +136,9 @@ export function recipeMeasures(plan) {
   /** @type {Record<string, number>} */ const out = {};
   if (items.length && duration > 0) {
     out.shotSeconds = r1(duration / items.length);
-    const gfx = items.filter(isGraphic).length;
-    out.graphicsShare = r2(gfx / items.length);
-    const firstG = items.find(isGraphic);
-    if (firstG) out.firstMapAt = r1(Number(firstG.start));
+    const gfx = drawingTime(items, duration);
+    out.graphicsShare = r2(gfx.share);
+    if (gfx.first != null) out.firstMapAt = r1(gfx.first);
     out.cutsFirst30 = starts.filter((t) => t > 0 && t < 30).length;
   }
   const num = /\b(\d[\d,.]*|hundred|thousand|million|billion|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-\w+)?)\b/i;

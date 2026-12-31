@@ -789,3 +789,62 @@ test("onset phrases keep the fluid and a hairline crack never draws a split memb
     "Water cut a path through the dam.","The tunnel never filled with water.","The beam appeared to crack."])
     assert.equal(voiceAction(say(s)),undefined,s);
 });
+
+import { templateVariety } from "./film-laws.mjs";
+import { shotFates } from "./shot-fates.mjs";
+import { SUPPORT_PATH } from "./graphics/support-path.mjs";
+
+function supportFixture({count="Two",support="columns",deck="deck",head=count,action="shifted",edit=()=>{},plan={}}={}) {
+  const story = [
+    count+" joints between "+support+" and the "+deck+" failed.",
+    "Over the next three weeks, cracks grew.",
+    "The loads that those "+head.toLowerCase()+" joints had carried did not disappear.",
+    "They "+action+" onto the neighboring joints."
+  ];
+  const words=story.join(" ").split(" ").map((text,i)=>({text,start:60+i*.5}));
+  const video=[{start:0,end:60},...Array.from({length:6},(_,i)=>({id:"s"+i,type:"clip",url:"stock",still:true,
+    held:true,start:60+3*i,end:63+3*i})),{start:78,end:180}];
+  edit(video);
+  const requests=[];
+  fitPartViews(video,[{words}],requests,plan);
+  return {parts:requests.filter(r=>r.template==="supportPath"),video,words};
+}
+
+test("paired interface failures retain the same state across independent cuts and domains",()=>{
+  for (const [count,support,deck,n] of [["Two","columns","slab",2],["Three","piers","span",3],["Four","columns","platform",4]]) {
+    const {parts,video,words}=supportFixture({count,support,deck});
+    assert.equal(parts.length,6);
+    assert.equal(templateVariety(video).crowded.length,0);
+    for (const {data,at} of parts) {
+      assert.equal(data.count,n);
+      assert.equal(at-data.offset+data.failed,words.find(w=>w.text==="failed.").start);
+      assert.equal(at-data.offset+data.shifted,words.find(w=>w.text==="shifted").start);
+      assert.equal(data.inset.value,3);
+      assert.match(SUPPORT_PATH.html(data,{width:1280,height:720}),/NOT TO SCALE/);
+    }
+    assert.deepEqual(fitPartViews(video,[{words}],[]),[]);
+    for (const v of video.slice(1,-1)) v.moment.data.offset=0;
+    assert.ok(templateVariety(video).crowded.length);
+  }
+});
+
+test("no linked view from mismatched counts, non-events or protected actions",()=>{
+  for (const args of [{head:"Three"},{action:"never shifted"},{action:"might have shifted"},
+      {plan:{never:["transfer"]}},{plan:{most:{supportPath:0}}},{support:"girders"}])
+    assert.equal(supportFixture(args).parts.length,0);
+  for (const guard of [{locked:true},{owner:true},{visualPlan:true},{chart:true},{licence:"Owner"},{transition:"slide"}])
+    assert.equal(supportFixture({edit:v=>Object.assign(v[2],guard)}).parts.length,0);
+});
+
+test("request time credits a shared receipt only once and exposes the biggest losses",()=>{
+  const {summary}=shotFates([],[],{drawingFates:[
+    {id:"a",seconds:5,actual:4,fate:"trimmed"},
+    {id:"a",seconds:4,actual:4,fate:"drawn"},
+    {seconds:8,fate:"refused",why:"hook"},
+    {seconds:2,fate:"refused",why:"hook"},
+    {fate:"unverified"}
+  ]});
+  assert.deepEqual(summary.drawingSeconds,{requested:19,credited:4,untimed:1,topLosses:[
+    {reason:"hook",seconds:10},{reason:"shared receipt",seconds:4},{reason:"trimmed",seconds:1}
+  ]});
+});
