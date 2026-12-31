@@ -57,30 +57,43 @@ export function stripLogPrefix(line) {
 }
 
 /**
- * Read the 13-dimension scorecard from a finish job log: the last "### Scorecard" block with a Dimension table.
+ * Read the 13-dimension scorecard from a finish job log. The log carries the lines the step prints
+ * ("Not Ready: 7.9/10", "Without house-rule scores: 7.4/10 ...", "- thumbnail: 7.5/10 (...)"); the step summary carries
+ * the markdown table. Both forms are read. Returns the last "### Scorecard" block with at least one dimension.
  * @param {string} text @returns {{ verdict: string | null, withoutHouseRules: number | null, scores: Record<string, number | null> } | null}
  */
 export function parseScorecardLog(text) {
   const raw = String(text ?? "");
   let at = raw.lastIndexOf("### Scorecard");
   while (at >= 0) {
-    const lines = raw.slice(at).split("\n").map(stripLogPrefix).slice(0, 80);
+    const lines = raw.slice(at).split("\n").map(stripLogPrefix).slice(0, 120);
     /** @type {Record<string, number | null>} */
     const scores = {};
-    let verdict = null, withoutHouseRules = null, inTable = false;
+    let verdict = null, withoutHouseRules = null, inTable = false, started = false;
     for (const line of lines) {
       const t = line.trim();
-      if (/^#\s+\S/.test(t)) { verdict ??= t.replace(/^#\s+/, ""); continue; }
+      if (!t || t === "### Scorecard") continue;
       const w = /Without house-rule scores:\s*([\d.]+)\/10/.exec(t);
-      if (w) { withoutHouseRules = Number(w[1]); continue; }
-      if (/^\|\s*Dimension\s*\|\s*Score\s*\|/i.test(t)) { inTable = true; continue; }
-      if (!inTable) continue;
-      if (!t.startsWith("|")) { if (Object.keys(scores).length) break; continue; }
-      const row = /^\|\s*([a-z]+)\s*\|\s*([^|]+?)\s*\|/.exec(t);
-      if (!row || !BARS.some((b) => b.id === row[1])) continue;
-      const cell = row[2].trim();
-      const m = /^([\d.]+)\/10/.exec(cell);
-      scores[row[1]] = m ? Number(m[1]) : cell === "not measured" ? null : null;
+      if (w) { withoutHouseRules = Number(w[1]); started = true; continue; }
+      if (/^\|\s*Dimension\s*\|\s*Score\s*\|/i.test(t)) { inTable = true; started = true; continue; }
+      if (inTable) {
+        if (!t.startsWith("|")) { if (Object.keys(scores).length) break; continue; }
+        const row = /^\|\s*([a-z]+)\s*\|\s*([^|]+?)\s*\|/.exec(t);
+        if (row && BARS.some((b) => b.id === row[1])) {
+          const m = /^([\d.]+)\/10/.exec(row[2].trim());
+          scores[row[1]] = m ? Number(m[1]) : null;
+        }
+        continue;
+      }
+      const row = /^-\s*([a-z]+)\s*:\s*(.+)$/.exec(t);
+      if (row && BARS.some((b) => b.id === row[1])) {
+        const m = /^([\d.]+)\/10/.exec(row[2].trim());
+        scores[row[1]] = m ? Number(m[1]) : null;
+        started = true;
+        continue;
+      }
+      if (/^#\s+\S/.test(t)) { verdict ??= t.replace(/^#\s+/, ""); started = true; continue; }
+      if (!started && verdict === null && !t.startsWith("|") && !t.startsWith("- ")) verdict = t;
     }
     if (Object.keys(scores).length) return { verdict, withoutHouseRules, scores };
     at = at > 0 ? raw.lastIndexOf("### Scorecard", at - 1) : -1;

@@ -24,6 +24,23 @@ test("the scorecard is read from the finish log, unmeasured stays null", () => {
   assert.equal(Object.keys(sc.scores).length, 13);
 });
 
+test("the printed list form in the finish log is read too", () => {
+  const listLog = [
+    "finish\tThe 13-dimension scorecard\t2026-12-29T14:20:01.000Z ### Scorecard",
+    "finish\tThe 13-dimension scorecard\t2026-12-29T14:20:01.000Z Not Ready: 7.9/10",
+    "finish\tThe 13-dimension scorecard\t2026-12-29T14:20:01.000Z Without house-rule scores: 7.4/10 over 11 dimensions (the honest average).",
+    ...BARS.map((b, i) => `finish\tThe 13-dimension scorecard\t2026-12-29T14:20:01.000Z - ${b.id}: ${i === 0 ? "not measured" : i === 6 ? "3.4/10 (16 % drawings)" : "8/10 (weakest)"}`),
+    "finish\tThe 13-dimension scorecard\t2026-12-29T14:20:01.000Z - a second-reading note",
+  ].join("\n");
+  const sc = parseScorecardLog(listLog);
+  assert.equal(sc.verdict, "Not Ready: 7.9/10");
+  assert.equal(sc.withoutHouseRules, 7.4);
+  assert.equal(sc.scores.thumbnail, null);
+  assert.equal(sc.scores.animation, 3.4);
+  assert.equal(sc.scores.sound, 8);
+  assert.equal(Object.keys(sc.scores).length, 13);
+});
+
 test("a log without a scorecard table gives null", () => {
   assert.equal(parseScorecardLog("nothing here"), null);
   assert.equal(parseScorecardLog("### Scorecard\n### Quality loop"), null);
