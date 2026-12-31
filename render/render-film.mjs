@@ -59,6 +59,7 @@ import { measureAgents } from "./film-agents.mjs";
 import { contentBox, holdOverCards, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
+import { captureShotPlan,shotFates } from "./shot-fates.mjs";
 import { inspectAnimationMaster } from "./animation-evidence.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../engine/src/voice-moments.mjs";
@@ -1272,6 +1273,8 @@ export async function renderFilm(o) {
   // No empty black card as filler: a plain text card holds the nearest picture instead, moving (the words stay in the captions).
   // A card the browser will draw as a designed graphic (kinetic type, a diagram, a quote) is kept: it IS the picture.
   const drawingRecord = /** @type {any} */ (t);
+  const shotPlan = (o.canonical || o.joinParts) && Array.isArray(drawingRecord.shotPlan) ? drawingRecord.shotPlan : captureShotPlan(t.video);
+  if(o.planFile)drawingRecord.shotPlan=shotPlan;
   const requests = o.canonical || o.joinParts ? drawingRecord.drawingRequests ?? [] : [];
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
@@ -2888,11 +2891,17 @@ export async function renderFilm(o) {
   });
   // Counted again from the shots as they were drawn: a spare drawn in may be an AI picture the count before drawing never saw (T19).
   { const n = aiPictures(t.video); if (n > (Number(/** @type {any} */ (t).aiIllustrations) || 0)) /** @type {any} */ (t).aiIllustrations = n; }
+  try {
+    const fate=shotFates(shotPlan,t.video,stats,requests);
+    writeFileSync(base+".fate.json",JSON.stringify(fate,null,1));
+    /** @type {any} */ (stats).fate=fate.summary;
+    log("Shot and drawing fates "+JSON.stringify(fate.summary));
+  }catch{warnings.push("Shot ledger unavailable. Check the timeline and drawing receipts.");}
   // Run only on the joined master. Do not modify media or overwrite the critic.
   try {
-    const evidence = await inspectAnimationMaster(o.outFile, t, stats, ffmpeg);
+    const evidence = await inspectAnimationMaster(o.outFile, t, stats, ffmpeg, mixed?.freezes);
     const flagged = evidence.pixels?.windows.filter(w=>w.flags.length).length ?? 0;
-    const needsReview = evidence.issues.length + flagged + evidence.rows.filter(r=>r.status!=="matched").length;
+    const needsReview = evidence.confirmedHolds.filter(h=>h.shots.some(s=>s.overlay)).length + evidence.issues.length + flagged + evidence.rows.filter(r=>r.status!=="matched").length;
     if(needsReview || !["sampled","no windows"].includes(evidence.measurement))
       warnings.push("Animation evidence: "+evidence.measurement+", "+needsReview+" findings. See animation-evidence.json.");
     writeFileSync(base + ".animation-evidence.json", JSON.stringify(evidence,null,1));
