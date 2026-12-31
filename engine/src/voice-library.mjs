@@ -94,7 +94,7 @@ const kept = (list, id) => /** @type {LibraryVoice} */ (list.find((v) => v.id ==
  * what is not comes off). Maya and Emon came off with the weakest marks. Every voice not here keeps its recipe, preview and id for old
  * jobs and films, but is not offered and not accepted for a new voice. Zoey was added on 27 Dec 2026, the owner's own pick by ear.
  * 31 Dec 2026, the owner: New Documentary stays the main voice; Rim comes off (not to his taste); a good voice that had come off by mistake
- * goes back. That is Emon: the owner's own pick of 24 Dec, taken off by a machine mark that also ranks a voice he calls robotic above him.
+ * goes back. Emon is back ON TRIAL, last in the list: the owner had taken him off himself because he sounded robotic, and wants to hear him again.
  */
 export const TEXT_VOICE_LIBRARY = Object.freeze({
   female: Object.freeze([clara, ZOEY_VOICE]),
