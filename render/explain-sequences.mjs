@@ -114,7 +114,7 @@ function groups(S, { name, scene, told }, topic, taken) {
     for (let j = i + 1; j < S.length; j += 1) {
       if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) break;
       // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
-      if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].some((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
+      if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].every((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
       if (told[j].length) { last = j; continue; }
       if (j - last > SEQUENCE.quietSentences || S[j].end - S[last].end > SEQUENCE.quietSeconds) break;
     }
