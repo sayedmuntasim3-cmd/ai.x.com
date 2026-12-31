@@ -115,6 +115,7 @@ const isDip = (before) => Number(before?.fadeOut) > 0.15;
  */
 export function planExposure(shots) {
   const G = GRADE_MATCH;
+  /** @type {number[]} */
   const grid = [];
   for (let g = G.gammaMin; g <= G.gammaMax + 1e-9; g += 0.01) grid.push(r2(g));
   const options = shots.map((s) => {
