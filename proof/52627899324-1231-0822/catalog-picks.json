@@ -1,0 +1,171 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=12kDMQaygmOwc_pghTkPX76JM4rC5CT21&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Ship at night",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/12kDMQaygmOwc_pghTkPX76JM4rC5CT21/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.335,
+  "for": {
+   "id": "SC0138-1",
+   "start": 1207.48,
+   "end": 1209.935
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1ftYEkF-IjpUXFGXkymbZdqW_IRppuCyS&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Ship in canal",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1ftYEkF-IjpUXFGXkymbZdqW_IRppuCyS/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.272,
+  "for": {
+   "id": "SC0141-1",
+   "start": 1235.4,
+   "end": 1237.605
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=16R6oai0fXWcH-5IgLjAu7zpH6bfKdwYi&sz=w1920",
+  "still": true,
+  "title": "Bridge over sea",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/16R6oai0fXWcH-5IgLjAu7zpH6bfKdwYi/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.277,
+  "for": {
+   "id": "SC0244-1",
+   "start": 2231.24,
+   "end": 2234.795
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1B6EdNsQGvlpvuDCKYdAJj00mJgUYsxB9&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Container ship canal",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1B6EdNsQGvlpvuDCKYdAJj00mJgUYsxB9/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.315,
+  "for": {
+   "id": "SC0255-3",
+   "start": 2355.09,
+   "end": 2359.2
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1rMiAwJtf7vUCwN3anQNFb67tJQK8J4_0&sz=w1920",
+  "still": true,
+  "title": "Container ship bridge",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1rMiAwJtf7vUCwN3anQNFb67tJQK8J4_0/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.304,
+  "for": {
+   "id": "SC0294-1",
+   "start": 2677.63,
+   "end": 2681.112
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=13cVl7Q5lctCcJVwdlBqC8SOAkHwr9THQ&sz=w1920",
+  "still": true,
+  "title": "A group of workers in yellow hard hats are at a nighttime demolition site, examining the wreckage of a large, collapsed metal structure.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/13cVl7Q5lctCcJVwdlBqC8SOAkHwr9THQ/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.304,
+  "grade": 7.5,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/francis-scott-key-bridge/files/4aa7ba099f7c51f9.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Key_Bridge_debris_removal_continues_(240409-A-PA223-1006).jpg",
+  "replacesTitle": "Key Bridge debris removal continues (240409-A-PA223-1006)",
+  "for": {
+   "id": "SC0049-3",
+   "start": 461.067,
+   "end": 464.92
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1wu5t_FhkLUejnL8c3TSkRrb-89OE7H2P&sz=w1920",
+  "still": true,
+  "title": "A massive ship's bow breaks through turbulent, crashing waves under a stormy, overcast sky.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1wu5t_FhkLUejnL8c3TSkRrb-89OE7H2P/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.305,
+  "grade": 8.2,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/francis-scott-key-bridge/files/69259567c7755b69.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Unified_Command_opens_second_temporary_alternate_channel_around_Key_Bridge_wreckage_for_commercially_essential_vessels_(240402-G-KH296-2222).jpg",
+  "replacesTitle": "Unified Command opens second temporary alternate channel around Key Bridge wreckage for commercially essential vessels (240402-G-KH296-2222)",
+  "for": {
+   "id": "SC0101-2",
+   "start": 914.75,
+   "end": 918.305
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1L5PBhZCEaOaOXAmlMkA63i8mZdcvMadK&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "A stormy, rainy night scene featuring a large suspension bridge, likely the Golden Gate Bridge, with dark clouds and crashing waves, creating a dramatic and intense atmosphere.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1L5PBhZCEaOaOXAmlMkA63i8mZdcvMadK/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.298,
+  "grade": 7.5,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/francis-scott-key-bridge/files/d64e06a18ae04e63.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:FSK-Collapse-102.jpg",
+  "replacesTitle": "FSK-Collapse-102",
+  "for": {
+   "id": "SC0102-1",
+   "start": 921.86,
+   "end": 926.045
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1-gqWprTnCxXChx3gcm7nhVI6DgX8fe-M&sz=w1920",
+  "still": true,
+  "title": "A damaged concrete bridge with broken pillars and debris on the ground, indicating a recent collapse.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1-gqWprTnCxXChx3gcm7nhVI6DgX8fe-M/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.335,
+  "grade": 7.6,
+  "replaces": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Precision_Cutting_at_the_Key_Bridge_-_53720936271.jpg/1920px-Precision_Cutting_at_the_Key_Bridge_-_53720936271.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:Precision_Cutting_at_the_Key_Bridge_-_53720936271.jpg",
+  "replacesTitle": "Precision Cutting at the Key Bridge - 53720936271",
+  "for": {
+   "id": "SC0299-1",
+   "start": 2734.47,
+   "end": 2737.825
+  }
+ }
+]
