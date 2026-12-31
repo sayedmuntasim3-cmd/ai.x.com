@@ -14,7 +14,7 @@ on:
     workflows: ["Voiceover film"]
     types: [completed]
   # A change to the state script or this workflow runs it once on the pushed branch to prove it (a branch run
-  # writes docs/STATE.md back to its own branch; main is never pushed by this workflow).
+  # started by hand writes docs/STATE.md back to its own branch; main is never pushed by this workflow).
   push:
     paths:
       - scripts/platform-state.mjs
@@ -47,7 +47,9 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: node scripts/platform-state.mjs
       - name: Keep docs/STATE.md on the branch that ran it (not main)
-        if: github.ref != 'refs/heads/main'
+        # Only when asked for by hand: the push runs wrote it into every branch that merged main, and each such PR then
+        # conflicted with the next on this one generated file (#815, #816). A push run still proves the script and uploads it.
+        if: github.ref != 'refs/heads/main' && github.event_name == 'workflow_dispatch'
         run: |
           if [ ! -f docs/STATE.md ]; then echo "No state file to keep."; exit 0; fi
           git config user.name "github-actions[bot]"
