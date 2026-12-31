@@ -1,0 +1,125 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1vlpgFqiVkIFfNR_guOyCunifxwtqWv2w&sz=w1920",
+  "still": true,
+  "title": "Construction site",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1vlpgFqiVkIFfNR_guOyCunifxwtqWv2w/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.336,
+  "for": {
+   "id": "SC0029-1",
+   "start": 194.45,
+   "end": 197.705
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1LgLiI0apOgI4eeG2vwT5ynpIpCxMbOqU&sz=w1920",
+  "still": true,
+  "title": "Concrete column repair",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1LgLiI0apOgI4eeG2vwT5ynpIpCxMbOqU/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.276,
+  "for": {
+   "id": "SC0046-2",
+   "start": 319.095,
+   "end": 322.31
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1FLde3nnq99e6CVoAKPQhrFGKC19zaPnq&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Waterfall in concrete",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1FLde3nnq99e6CVoAKPQhrFGKC19zaPnq/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.351,
+  "for": {
+   "id": "SC0048-2",
+   "start": 332.545,
+   "end": 335.89
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1NBxCCgPcNu9mrJLMXmvEkpbLIRHnQ8Ey&sz=w1920",
+  "still": true,
+  "title": "Concrete foundation drill",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1NBxCCgPcNu9mrJLMXmvEkpbLIRHnQ8Ey/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.3,
+  "for": {
+   "id": "SC0107-1",
+   "start": 759.37,
+   "end": 762.99
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1thczfYXH8tefpmvxrG0u3B0ECFTP1dlt&sz=w1920",
+  "still": true,
+  "title": "Drilling machine",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1thczfYXH8tefpmvxrG0u3B0ECFTP1dlt/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.32,
+  "for": {
+   "id": "SC0107-2",
+   "start": 762.99,
+   "end": 766.61
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1fQ5u77hsuivnIR3Fxnn2dL4CVkQOmFd9&sz=w1920",
+  "still": true,
+  "title": "Underground construction",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1fQ5u77hsuivnIR3Fxnn2dL4CVkQOmFd9/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.271,
+  "for": {
+   "id": "SC0148-1",
+   "start": 1058.51,
+   "end": 1062.235
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1dAicgnVZ4VzGSA5NOXNbwCcnOccZBrqa&sz=w1920",
+  "still": true,
+  "title": "A construction worker in an orange helmet and high-visibility vest is crouched down, using a tablet to record data on a site where a historic building is being excavated, with its foundation and rebar structure exposed.",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1dAicgnVZ4VzGSA5NOXNbwCcnOccZBrqa/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.3,
+  "grade": 8.2,
+  "replaces": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/97be2b47ac62d557.jpg",
+  "replacesPage": "https://commons.wikimedia.org/wiki/File:DHS_Secretary_Alejandro_Mayorkas_Visit_Miami-Dade_Fire_Rescue_Department_(51391565120).jpg",
+  "replacesTitle": "DHS Secretary Alejandro Mayorkas Visit Miami-Dade Fire Rescue Department (51391565120)",
+  "for": {
+   "id": "SC0164-2",
+   "start": 1189.145,
+   "end": 1191.83
+  }
+ }
+]
