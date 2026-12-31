@@ -3,8 +3,12 @@
 /**
  * The last look: our own eyes on every picture of the finished plan, after every pass that fills or changes shots.
  * The pictures step looks only at its own first choice, so on Deepwater run 51534959760 214 of 390 pictures on screen had never
- * been looked at for their line. A refused picture is marked and the critic warns (critic.wrongPicture). Changing it and
- * stopping the release are behind one switch, off (critic.mjs lastLookActs, ZUPONA_LAST_LOOK_ACTS=on). Nothing becomes a card here.
+ * been looked at for their line. A refused picture is marked and the critic warns (critic.wrongPicture).
+ *
+ * The two judges' refusals change the picture (31 Dec 2026: Surfside run 52930021242 kept a 1960 TV still, a medal and a census
+ * page on screen with every one refused): another still both judges accept takes its place, else the line is handed to the
+ * drawing from its own words (explain-shots.mjs); with neither it stays, marked. The 2B eyes alone only mark, as before.
+ * ZUPONA_LAST_LOOK_ACTS=on acts on them too, =off changes nothing. Stopping the release and re-picking stay behind =on.
  *
  * The opening and the refused pictures are also shown to a stronger free model, and that one may change a picture (third-judge.mjs).
  *
@@ -28,6 +32,8 @@ import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 import { responseEarly } from "../engine/src/own-structure.mjs";
 import { spokenOver } from "../engine/src/blank-shots.mjs";
 import { THIRD, askThird, thirdLine, thirdLook } from "./third-judge.mjs";
+import { explainWeakShots } from "./explain-shots.mjs";
+import { damMaterial } from "./design-fill.mjs";
 import { screenCredits } from "../engine/src/credit-chips.mjs";
 
 /**
@@ -35,6 +41,11 @@ import { screenCredits } from "../engine/src/credit-chips.mjs";
  * 51360071052 swapping those made the picture better 3 times in 9.
  */
 const TRIES = 12;
+/**
+ * The record judge's share of "yes" a replacement needs. Far over the refusal bar (frame-judge-two.mjs JUDGE_UNDER, 5 %), which
+ * only says "not surely wrong": a picture put on in a refused one's place has to be a clear yes.
+ */
+export const REPLACE_SURE = 0.5;
 const NEAR = 4;
 const VIDEO = /\.(mp4|webm|ogv|mov)(\?|$)/i;
 
@@ -114,7 +125,7 @@ export function swap(v, c) {
  * @param {any} timeline changed in place
  * @param {{ look: (question: string, url: string) => Promise<string>, frame: (v: any) => Promise<string>, sentences?: Map<string, string>,
  *   ranked?: Map<string, any[]>, bank?: any[], known?: { shot: string, url: string, fits: boolean, sees?: string, why?: string }[], world?: any,
- *   over?: () => boolean, act?: boolean,
+ *   over?: () => boolean, act?: boolean, draw?: (ids: string[]) => string[],
  *   judge?: (shot: { line: string, title: string }, image: string) => Promise<{ fits: boolean | null, sees: string, why: string }> }} o
  */
 export async function lastLook(timeline, o) {
@@ -124,7 +135,9 @@ export async function lastLook(timeline, o) {
   /** @type {Map<string, { fits: boolean | null, sees: string, why: string }>} */
   const memo = new Map();
   for (const k of o.known ?? []) memo.set(`${k.shot}\n${k.url}`, { fits: k.fits, sees: k.sees ?? "", why: k.why ?? "" });
-  const stats = { pictures: 0, looked: 0, reused: 0, refused: 0, swapped: 0, doubtful: 0, left: 0, unread: 0, notReached: 0 };
+  const stats = { pictures: 0, looked: 0, reused: 0, refused: 0, swapped: 0, doubtful: 0, left: 0, drawn: 0, unread: 0, notReached: 0 };
+  const acts = o.act ?? (process.env.ZUPONA_LAST_LOOK_ACTS ? lastLookActs() : Boolean(o.judge));
+  /** @type {string[]} shots surely wrong with no other picture */ const open = [];
   /** @type {any[]} */ const looks = [];
   /** @type {any[]} */ const swaps = [];
   const used = new Set(video.map((/** @type {any} */ v) => v.url).filter(Boolean));
@@ -152,7 +165,7 @@ export async function lastLook(timeline, o) {
     if (said.fits) { record(said); continue; }
     stats.refused += 1;
     const sure = yesSure(said.why);
-    if (!(o.act ?? lastLookActs()) || sure === null || sure >= OWN_DOUBT) { record(said); stats.left += 1; continue; }
+    if (!acts || sure === null || sure >= OWN_DOUBT) { record(said); stats.left += 1; continue; }
     // The pictures ranked for the lines around this one are on the same part of the story; the topic's checked bank after them
     // (the candidates are mostly on screen already).
     const near = shots.slice(Math.max(0, i - NEAR), i + NEAR + 1).filter((x) => baseId(x.id) !== baseId(v.id)).flatMap((x) => o.ranked?.get(baseId(x.id)) ?? []);
@@ -160,11 +173,11 @@ export async function lastLook(timeline, o) {
     let chosen = null, verdict = null;
     for (const c of list) {
       const next = await ask(v, c.url, line, String(c.sourceTitle ?? ""));
-      if (next?.fits === true) { chosen = c; verdict = next; break; }
+      if (next?.fits === true && (!o.judge || (yesSure(next.why) ?? 0) >= REPLACE_SURE)) { chosen = c; verdict = next; break; }
       // A doubtful picture is still better than one the eyes say no to; it stays marked.
       if (next?.fits === false && (yesSure(next.why) ?? 0) >= OWN_DOUBT && (yesSure(next.why) ?? 0) > (yesSure(verdict?.why ?? "") ?? 0)) { chosen = c; verdict = next; }
     }
-    if (!chosen) { record(said); stats.left += 1; continue; }
+    if (!chosen) { record(said); stats.left += 1; open.push(String(v.id)); continue; }
     const from = v.url;
     swap(v, chosen);
     used.add(chosen.url);
@@ -172,7 +185,14 @@ export async function lastLook(timeline, o) {
     swaps.push({ shot: String(v.id), from, to: chosen });
     if (verdict.fits) stats.swapped += 1; else { stats.doubtful += 1; }
   }
-  return { stats, looks, swaps };
+  // No other picture: the line goes on without one, to the drawing made from its own words (none when the words hold nothing to draw).
+  /** @type {any[]} */ const drawn = [];
+  if (open.length && o.draw) {
+    const from = new Map(video.filter((/** @type {any} */ v) => open.includes(String(v.id))).map((/** @type {any} */ v) => [String(v.id), v.url]));
+    for (const id of o.draw(open)) drawn.push({ shot: id, from: from.get(id), to: { ...timeline.video.find((/** @type {any} */ v) => String(v.id) === id) } });
+    stats.drawn = drawn.length; stats.left -= drawn.length;
+  }
+  return { stats, looks, swaps, drawn };
 }
 
 /** How many of the bank's pictures the eyes are shown for one shot with a stranger on it. */
@@ -254,6 +274,8 @@ export function applyLooks(timeline, saved) {
   let swapped = 0, marked = 0;
   for (const v of timeline.video ?? []) {
     if (!v.url) continue;
+    const card = (saved.drawn ?? []).find((x) => x.shot === String(v.id) && x.from === v.url);
+    if (card) { for (const k of Object.keys(v)) delete v[k]; Object.assign(v, card.to); swapped += 1; continue; }
     const s = (saved.swaps ?? []).find((x) => x.shot === String(v.id) && x.from === v.url);
     if (s) { swap(v, s.to); swapped += 1; }
     const l = (saved.looks ?? []).find((x) => x.shot === String(v.id) && x.url === v.url);
@@ -262,7 +284,7 @@ export function applyLooks(timeline, saved) {
   return { swapped, marked };
 }
 
-export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
+export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
 
 /** Every refused picture with what it was judged against, one line each, to be checked by eye. @param {any[]} looks */
 export function refusedLines(looks) {
@@ -338,9 +360,23 @@ async function main() {
       .filter((c, i, all) => !c.ai && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
   });
   const opening = key ? third(shown.filter((/** @type {any} */ v) => Number(v.start) < THIRD.opening), THIRD.looks, true) : null;
+  const said2 = (timeline.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? ""));
+  const film = { structure: String(timeline.visualPlan?.structure ?? "") || damMaterial(said2.join(" ")), never: timeline.visualPlan?.never ?? [] };
+  /** The animation's own drawing for a line left without a picture. @param {string[]} ids */
+  const draw = (ids) => {
+    const ex = explainWeakShots(timeline.video, { captions: timeline.captions, points: timeline.mapPoints, film, only: ids });
+    // In place: the third judge holds these same shot objects.
+    for (const d of ex.drawn) {
+      const v = timeline.video.find((/** @type {any} */ x) => String(x.id) === d.id), card = ex.video.find((/** @type {any} */ x) => String(x.id) === d.id);
+      if (!v || !card) continue;
+      for (const k of Object.keys(v)) delete v[k];
+      Object.assign(v, card); delete v.eyes;
+    }
+    return ex.drawn.map((d) => d.id);
+  };
   const r = lineEyes
-    ? await lastLook(timeline, { look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
-    : { stats: null, looks: [], swaps: [] };
+    ? await lastLook(timeline, { draw, look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
+    : { stats: null, looks: [], swaps: [], drawn: [] };
   if (opening) {
     const first = await opening;
     console.log(thirdLine(first.stats, "the opening"));
