@@ -242,10 +242,10 @@ export async function mergeCatalog(o) {
  * The question for the bigger eyes (31 Dec 2026). The 2B eyes' one short sentence left out what a picture is of, and films picked wrong
  * files by it. Absent things are not to be named: categories and picture rules read the words ("no fire" would read as fire).
  */
-export const DETAIL_QUESTION = "Describe this picture for a documentary film editor in at most three short sentences. First name the main structure or thing and its state "
-  + "(standing, being built, broken or collapsed, burning, flooded). Then say what else matters: people and what they do, vehicles or ships, "
-  + "whether it looks like an old photograph or the present day, and any writing you can read. Mention only what you can see; never say what is absent. "
-  + "Only if something looks physically impossible or wrongly made, add a last line starting with Odd:";
+export const DETAIL_QUESTION = "Describe this picture for a documentary film editor in two or three short sentences, naming things exactly (dam, spillway, caisson, pile, pump, levee). "
+  + "First the main structure or thing and its state (standing, being built, broken or collapsed, burning, flooded). If it is a cut-away view that shows layers under the ground or inside a structure, begin with the words A cross-section. "
+  + "Then what else matters: people and what they are doing, vehicles or ships, water, fire, smoke or debris, and any writing you can read. Say old photograph only if it looks like one. "
+  + "Mention only what you can see; never say what is absent. Only for a clear fault of a computer-made picture (extra limbs, melted objects, garbled lettering), add a last line starting with Odd:";
 
 /** The answer as caption and, apart, what looks wrong (never matched against a line). A cut-off last sentence is dropped. @param {string} text */
 export function detailAnswer(text) {
