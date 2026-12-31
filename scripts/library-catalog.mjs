@@ -243,9 +243,9 @@ export async function mergeCatalog(o) {
  * files by it. Absent things are not to be named: categories and picture rules read the words ("no fire" would read as fire).
  */
 export const DETAIL_QUESTION = "Describe this picture for a documentary film editor. "
-  + "Line 1: STATE: and one of standing, building, collapsed, fire, flood, rescue, inspection (what is happening to the main thing; standing when it is whole and calm). "
+  + "Begin your answer with STATE: followed by exactly one of these words: standing, building, collapsed, fire, flood, rescue, inspection. It says what is happening to the main thing (standing when it is whole and calm). Then a full stop. "
   + "Then two or three short sentences. First name the main structure or thing exactly. Do not guess what it is part of: call a building site a building site unless a dam or bridge is plainly seen. "
-  + "If the ground or a structure is visibly sliced open to show the layers inside, begin with the words A cross-section. "
+  + "Only if the picture is a textbook-style cut-away, the earth sliced like a diagram to show what is under it, begin with the words A cross-section; a photograph of an open pit is not one. "
   + "Then what else matters: people and what they are doing, vehicles or ships, water, fire, smoke or debris, and any writing you can read. Say old photograph only if it looks like one. "
   + "Mention only what you can see and never say what is not there. Last, only for a clear fault (extra limbs, melted objects, garbled lettering), a line starting with Odd:";
 
@@ -257,8 +257,10 @@ const ABSENT = /(^|(?<=[.!?]\s))(no|neither|there (is|are) no)\b[^.!?]*[.!?]|(,?
 /** The answer as caption, state and, apart, what looks wrong (never matched against a line). A cut-off last sentence is dropped. @param {string} text */
 export function detailAnswer(text) {
   const [body, ...rest] = String(text ?? "").replace(/\*\*/g, "").split(/\bOdd:/);
-  const said = /\bSTATE:\s*([a-z]+)[.,;]?/i.exec(body);
-  const state = SEEN_STATE[/** @type {keyof typeof SEEN_STATE} */ (said?.[1]?.toLowerCase() ?? "")] ?? null;
+  // "STATE: collapsed." The model has also written "STATE: and collapsed," and "STATE: building site"; a copied list names no state.
+  const said = /\bSTATE:\s*(?:(?:and|one)\s+)?((?:(?:standing|building(?: site)?|collapsed|fire|flood|rescue|inspection)\b[\s,]*)+)[.;:—-]?/i.exec(body);
+  const named = (said?.[1] ?? "").toLowerCase().match(/standing|building|collapsed|fire|flood|rescue|inspection/g) ?? [];
+  const state = named.length === 1 ? SEEN_STATE[/** @type {keyof typeof SEEN_STATE} */ (named[0])] : null;
   const flat = (said ? body.replace(said[0], " ") : body).replace(/\s+/g, " ").trim().replace(ABSENT, "").replace(/\s+/g, " ").trim();
   const caption = /[.!?"”]$/.test(flat) ? flat : flat.slice(0, Math.max(flat.lastIndexOf("."), flat.lastIndexOf("!"), flat.lastIndexOf("?")) + 1) || flat;
   const odd = rest.join(" ").replace(/\s+/g, " ").trim();

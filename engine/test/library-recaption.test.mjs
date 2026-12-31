@@ -9,6 +9,9 @@ test("the bigger eyes' answer: what looks wrong is kept apart, a cut-off sentenc
   assert.equal(detailAnswer("A bridge stands.\nOdd: none").odd, null);
   const b = detailAnswer("STATE: standing\nA wet street with houses, with no people. No dams or levees are visible. Debris lies by a car.");
   assert.deepEqual([b.caption, b.state], ["A wet street with houses. Debris lies by a car.", "standing"]);
+  assert.deepEqual(detailAnswer("STATE: and collapsed, water rushes."), { caption: "water rushes.", state: "collapse", odd: null });
+  assert.deepEqual(detailAnswer("STATE: building site. Men work."), { caption: "Men work.", state: "construction", odd: null });
+  assert.equal(detailAnswer("STATE: standing building, collapsed, fire. A ship.").state, null);
   // The state the eyes named wins over a word in the longer description.
   assert.equal(categorize({ caption: b.caption, seenState: b.state }).state, "standing");
 });
