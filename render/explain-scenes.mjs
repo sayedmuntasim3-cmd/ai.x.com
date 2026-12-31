@@ -45,7 +45,7 @@ export const SCENES = {
     title: "How the dam holds",
     about: /\bdams?\b/i,
     actions: {
-      fill: { re: /\b(?:reservoir|dam|lake)\b[^.]{0,30}\b(?:is|was|being|began to|begins to) (?:completely )?(?:full|fill(?:ed|s)?)\b|\bfull reservoir\b/i, say: "Reservoir full", focus: [470, 430, 1.12] },
+      fill: { re: /\b(?:reservoir|dam|lake)\b[^.]{0,30}\b(?:is|was|being|began to|begins to) (?:completely )?(?:full(?! of (?!water))|fill(?:ed|s)?)\b|\bfull reservoir\b/i, say: "Reservoir full", focus: [470, 430, 1.12] },
       push: { re: /\bwater\b[^.]{0,30}\bpush(?:es|ed|ing)?\b[^.]{0,22}\b(?:on one side|sideways|against|harder|on (?:the|a) (?:dam|wall))\b|\bwater presses (?:on|against)\b/i, say: "Water pushes sideways", focus: [560, 470, 1.35] },
       weight: { re: /\b(?:weight of the (?:concrete|dam)|by being heavy|because of its weight|depends? (?:entirely |mostly )?on its (?:own )?weight|its own weight)\b/i, say: "Weight holds it", focus: [810, 450, 1.35] },
       taller: { re: /\b(?:height of the dam (?:was|is) raised|dam (?:was |is )?(?:made|built|raised) (?:taller|higher)|a taller dam)\b/i, say: "The dam grows taller", focus: [790, 300, 1.3] },

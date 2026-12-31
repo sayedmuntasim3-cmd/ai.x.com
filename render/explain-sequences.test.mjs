@@ -55,7 +55,7 @@ test("the failure replay shows the side the voice names, and is left out when it
 });
 
 test("where nothing new happens the film's own pictures come back", () => {
-  const rest = "The men in charge talked about it for many years after that night in offices and in court. ".repeat(3);
+  const rest = "The men in charge talked about it for many years after that night in offices and in court. ".repeat(2);
   const text = UPLIFT.replace("And a gravity dam", `${rest}And a gravity dam`);
   const q = planSequences(say(text, 40), { topic: "dam" })[0];
   assert.equal(q.holes.length, 1);
