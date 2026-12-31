@@ -2405,6 +2405,22 @@ export async function renderFilm(o) {
     clearTimeout(timer);
   }
   }
+  // 1a. The colourist's last pass (render/grade-match.mjs): every drawn picture matched to the film's grade with its look on, measured
+  // the critic's way: no cut past the critic's brightness jump, no cast far from the others, no banded picture. Before the transitions,
+  // so a whip or a slide starts from the matched frame. A part matches its own shots; the shots it draws before them stay as they are.
+  if (!o.joinParts && process.env.ZUPONA_GRADE_MATCH !== "off") {
+    try {
+      const { matchGrades } = await import("./grade-match.mjs");
+      const counts = /** @type {any} */ (stats);
+      const { report: graded, shifts } = await matchGrades({ video: t.video, segments, from: first, to: range.end, own: range.start, fps: t.fps, enc, ffmpeg, noteDir: dirs.exposure, readings: counts.exposure ?? [], concurrency: limit, ownColour, log });
+      // The finish card counts each picture's light as measured plus what was done to it: the match is part of what was done.
+      for (const e of counts.exposure ?? []) if (shifts.has(e.at)) { e.brightness = Math.round(((Number(e.brightness) || 0) + Number(shifts.get(e.at)) / 255) * 1000) / 1000; e.matched = shifts.get(e.at); }
+      counts.gradeMatch = graded;
+    } catch (error) {
+      if (machineFault(error)) throw error;
+      warnings.push(`grade match skipped (${error instanceof Error ? error.message.slice(0, 200) : error}); the shots keep their own grade.`);
+    }
+  }
   // 1b. Transitions that need the shot before: a whip, a slide or a zoom from its last frame into this shot.
   // The shot keeps its length (the move happens over its first frames), so the film's clock never shifts.
   for (let i = Math.max(1, first); i < (o.joinParts ? 0 : range.end); i += 1) {
