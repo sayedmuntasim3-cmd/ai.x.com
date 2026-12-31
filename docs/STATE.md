@@ -1,10 +1,10 @@
 # Platform state
 
-Built 2026-12-31T08:43:24.614Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
+Built 2026-12-31T08:50:36.589Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
 
 ## Main
 
-- f2be98b Platform state: strip Actions log timestamps in either log form so the printed scorecard lines parse (2026-12-31T08:43:01Z)
+- af82227 Platform state: read the latest film's unverified claims from its claim-ledger artifact (2026-12-31T08:50:11Z)
 
 ## Open PRs: 27
 
@@ -138,7 +138,7 @@ Built 2026-12-31T08:43:24.614Z by `scripts/platform-state.mjs` (no model; number
 
 ## Claim ledger
 
-- no claim-ledger.json here (it lives in the film run's out/ artifact; not read by this job)
+- not read (no local claim-ledger.json, and the latest film's artifact had none or could not be downloaded)
 
 
 ## Unticked work per lane (docs/ULTIMATE-MASTER.md)
