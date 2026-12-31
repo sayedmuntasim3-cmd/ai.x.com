@@ -1577,13 +1577,14 @@ async function main() {
           console.log(`- Drawings planned from the voice: ${plan.moments.length} (${plan.refused.length} refused)`);
         } catch (e) { console.log(`- No drawings planned from the voice by a brain: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
       }
-      if (!plan?.moments.length) {
-        try {
-          plan = ruleDrawings(said);
-          for (const k of plan.kept) console.log(`- Drawing planned by rule: ${ruleLine(k)}`);
-          console.log(`- Drawings planned from the voice by rule (no brain plan): ${plan.moments.length} (${plan.refused.length} refused)`);
-        } catch (e) { console.log(`- No drawings planned by rule: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
-      }
+      // The code-made drawings join where the brain drew nothing (a timeline, a list): one stretch of the voice is explained once.
+      try {
+        const rules = ruleDrawings(said), taken = plan?.kept ?? [];
+        const extra = rules.kept.map((c, i) => [c, rules.moments[i]]).filter(([c]) => !taken.some((/** @type {any} */ o) => c.lo <= o.hi + 3 && o.lo <= c.hi + 3));
+        for (const [k] of extra) console.log(`- Drawing planned by rule: ${ruleLine(k)}`);
+        console.log(`- Drawings planned from the voice by rule: ${extra.length} more (${rules.kept.length - extra.length} where the brain already drew)`);
+        plan = { moments: [...(plan?.moments ?? []), ...extra.map(([, m]) => m)], kept: [...taken, ...extra.map(([c]) => c)], refused: plan?.refused ?? [] };
+      } catch (e) { console.log(`- No drawings planned by rule: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
       if (plan?.moments.length) await writeFile(join(out, "visual-plan.json"), JSON.stringify({ moments: plan.moments }, null, 1));
     }
     for (const p of [...step4.problems, ...step4.gaps]) console.log("! " + p);

@@ -10,6 +10,7 @@
  * finish in code as they do today.
  */
 import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { MECHANISM_WORDS } from "../engine/src/sentence-tags.mjs";
 
 export const OWN_BRAIN = "Qwen3-VL-4B-Instruct-Q4_K_M";
 /** The most one film may spend on it, all stages together. */
@@ -36,6 +37,53 @@ const EDIT = [
   "The transition is one of: cut, whip (energy, a jump forward), slide (a calm move), zoom (into a detail or place), flash (a reveal or a jump in time). Never choose two scenes in a row. Only those lines.",
 ].join(" ");
 const TRANSITIONS = new Set(["cut", "whip", "slide", "zoom", "flash"]);
+// The drawing plan (local/draw-plan.mjs, stage VP), one sentence a question: the long plan brief is too much for a model this size
+// (of 22 passages it answered one, wrongly), so it only names what a sentence shows, in that sentence's own words, and code builds
+// the drawings and checks every box against the voice (draw-plan.mjs checkBoxes), as it does for a large brain.
+const DRAW = [
+  "You make simple box diagrams for an engineering documentary. Read the one sentence and answer with ONE line in one of these forms,",
+  "using only words copied from the sentence, 2 to 4 words a box:",
+  "STEPS: first thing > what it caused > what that caused",
+  "PARTS: what they are of: one ; two ; three",
+  "FAILED: the safeguard that failed, was ignored, cancelled or missing",
+  "WORKED: the safeguard that worked",
+  "NONE",
+  "STEPS only when each thing physically causes the next. PARTS only for two or more reasons, jobs or parts of one thing that the sentence names.",
+  "A safeguard is a test, an alarm, a warning, an inspection, a rule or a repair. A feeling, a scene or a question is NONE. When unsure, NONE.",
+].join("\n");
+const JUDGE_ONE = {
+  steps: "You check a box diagram against a documentary's narration. Answer yes only if, as the narration says, each box directly causes the next one. Otherwise no. One word.",
+  parts: "You check a box diagram against a documentary's narration. Answer yes only if every box is one of the things the head names, as the narration says. Otherwise no. One word.",
+  barriers: "You check a box diagram against a documentary's narration. Answer yes only if every box marked failed is a safeguard the narration says failed or was ignored, and every box marked worked is one it says worked. Otherwise no. One word.",
+};
+/** Sentences worth a question: a cause, a list or a safeguard may be in them. A question to the viewer never is. */
+const CUE = new RegExp(`\\b(?:${[...MECHANISM_WORDS, "because", "caused", "causing", "led to", "so", "which", "until", "forced", "allowed", "made", "pushed", "pulled", "carried", "rose", "rising", "pressure", "weight", "water", "warn\\w*", "alarm\\w*", "tests?", "inspect\\w*", "repairs?", "rules?", "reasons?", "jobs?", "parts?", "two", "three", "four"].join("|")})\\b`, "i");
+/** The most sentences one film asks about: about 3 s each. */
+export const DRAW_QUESTIONS = 140;
+
+/** One answer as a drawing in draw-plan's own form, or null. @param {string} answer @param {number} s the sentence's number */
+export function drawingAnswer(answer, s) {
+  const line = String(answer ?? "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+  const words = (/** @type {string} */ t) => t.replace(/^["'“”\s]+|["'“”.\s]+$/g, "").trim();
+  let m = /^STEPS?\s*:\s*(.+)$/i.exec(line);
+  if (m) { const boxes = m[1].split(/\s*(?:>|→|->)\s*/).map(words).filter(Boolean); return boxes.length >= 3 ? { k: "steps", boxes: boxes.slice(0, 4).map((t) => ({ t, s })) } : null; }
+  m = /^PARTS?\s*:\s*([^:]+?)\s*:\s*(.+)$/i.exec(line);
+  if (m) { const boxes = m[2].split(/\s*;\s*/).map(words).filter(Boolean); return boxes.length >= 2 ? { k: "parts", head: { t: words(m[1]), s }, boxes: boxes.slice(0, 4).map((t) => ({ t, s })) } : null; }
+  m = /^(FAILED|WORKED)\s*:\s*(.+)$/i.exec(line);
+  if (m) return { k: "safeguard", t: words(m[2]), s, held: /^WORKED$/i.test(m[1]) };
+  return null;
+}
+
+/** Safeguards near one another as barriers drawings: 2 to 4 within 7 sentences, at least one failed. @param {{ t: string, s: number, held: boolean }[]} list */
+export function barriersOf(list) {
+  /** @type {any[]} */ const out = [];
+  for (let i = 0; i < list.length;) {
+    const run = list.filter((x) => x.s >= list[i].s && x.s - list[i].s <= 6).filter((x, j, all) => all.findIndex((y) => y.t.toLowerCase() === x.t.toLowerCase()) === j).slice(0, 4);
+    if (run.length >= 2 && run.some((x) => !x.held)) { out.push({ k: "barriers", boxes: run.map((x) => ({ t: x.t, s: x.s, held: x.held })) }); i = list.indexOf(run[run.length - 1]) + 1; } else i += 1;
+  }
+  return out;
+}
+
 
 /** The voice spells its numbers out, so a digit in the answer was made up by the model or restates one; a search is safer without. @param {string} text @param {string} line */
 export function plainPicture(text, line) {
@@ -125,6 +173,30 @@ export function ownBrain(o) {
       }
       return out.join("\n");
     },
+    // The drawing plan's first stage: numbered sentences in, {"d": [...]} out (local/draw-plan.mjs PLAN).
+    async drawings(user, stop) {
+      const rows = [...user.matchAll(/^(\d+)\. (.+)$/gm)].map((m) => ({ s: Number(m[1]), line: m[2] })).filter((r) => r.line.split(/\s+/).length >= 5 && !/\?["”']?$/.test(r.line) && CUE.test(r.line));
+      /** @type {any[]} */ const d = []; /** @type {any[]} */ const guards = [];
+      for (const r of rows.slice(0, DRAW_QUESTIONS)) {
+        if (stop?.()) break;
+        const a = drawingAnswer(await ask(DRAW, r.line, 48), r.s);
+        if (a?.k === "safeguard") guards.push(a); else if (a) d.push(a);
+      }
+      d.push(...barriersOf(guards));
+      return JSON.stringify({ d });
+    },
+    // The judge: one yes or no a drawing, in words a small model can answer; a yes is on air (draw-plan.mjs ON_AIR), a no is not.
+    async judge(user) {
+      const v = [];
+      for (const m of user.matchAll(/^(\d+)\. VOICE: (.*)\n\s*DRAWING \((steps|parts|barriers)\): (.*)$/gm)) {
+        const drawing = m[3] === "barriers" ? m[4].replace(/ ✗/g, " (failed)").replace(/ ✓/g, " (worked)") : m[4];
+        const yes = /^\W*yes\b/i.test(await ask(JUDGE_ONE[/** @type {"steps" | "parts" | "barriers"} */ (m[3])], `NARRATION: ${m[2]}\nDIAGRAM: ${drawing}`, 4));
+        v.push({ i: Number(m[1]), mark: yes ? 9 : 3, why: yes ? "own brain: true to the voice" : "own brain: not true to the voice" });
+      }
+      return JSON.stringify({ v });
+    },
+    // Mending a refused drawing needs the long brief: nothing is mended, the drawing stays out.
+    async mend() { return JSON.stringify({ d: [] }); },
     // Transitions and punch-ins, a dozen scenes at a time; the moment of a punch-in is the word's place in the scene.
     async edit(user) {
       const rows = [...user.matchAll(/^(SC\d{4,5}) ([\d:.]+)-([\d:.]+) \([\d.]+ s\) \| NARR: ([^|]*)/gm)].map((m) => ({ sc: m[1], start: seconds(m[2]), end: seconds(m[3]), line: m[4].trim() })).filter((r) => !/^\(wordless\)/.test(r.line));
@@ -168,11 +240,15 @@ export function ownBrain(o) {
       const system = flat(req?.system), user = flat(req?.messages?.at(-1)?.content);
       const kind = req?.stage === "V3" ? "director" : req?.stage === "V5" ? "edit"
         : req?.stage === "V4" && /Replace only the TODO fields/.test(system) ? "scenes"
-          : req?.stage === "V4" && /search one ; search two/.test(system) ? "searches" : "";
+          : req?.stage === "V4" && /search one ; search two/.test(system) ? "searches"
+            : req?.stage === "VP" && /graphics editor/.test(system) ? "drawings"
+              : req?.stage === "VP" && /chief editor/.test(system) ? "judge"
+                : req?.stage === "VP" && /mend drawings/.test(system) ? "mend" : "";
       if (!kind) throw Object.assign(new Error(`our own brain does not do this stage (${req?.stage ?? "?"})`), { status: 501, notMine: true });
       const t = now(), before = stats.asked;
       const text = await stages[kind](user, req?.stop);
       if (!text) throw Object.assign(new Error("our own brain found nothing to answer"), { status: 501 });
+      // An empty plan is an answer: the code-made drawings (draw-rules.mjs) then plan the film.
       stats.stages[kind] = (stats.stages[kind] ?? 0) + 1;
       o.log?.(`Own brain: ${kind}, ${stats.asked - before} questions in ${Math.round((now() - t) / 1000)} s.`);
       if (o.timingFile) await appendFile(o.timingFile, JSON.stringify({ kind, asked: stats.asked - before, seconds: (now() - t) / 1000 }) + "\n").catch(() => {});
