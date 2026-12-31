@@ -5,12 +5,14 @@
  * Why a last pass: every guard before it runs early and many passes after it lengthen shots. The motion gate (engine/src/film-motion.mjs)
  * held Johnstown 52797326835 ("longest shot: 7.97 s") and Challenger 52811123447 ("longest shot: 7.17 s; longest still: 6.53 s"), and
  * the critic's hold check (render/film-agents.mjs) held Key Bridge 52627899324 and Challenger for one picture across shots (9.37 s and
- * 10.97 s). The causes, read from those runs: a weak picture joined into the footage before it ran to 7 s (engine/src/weak-joins.mjs), a
+ * 10.97 s); St Francis 52900391215 ("longest still: 6.17 s", "longest shot: 8 s", one picture 13.13 s over 2 shots) and its rerun
+ * 52928834042 ("longest shot: 8.27 s", 12 s over 3 shots, and the proof's longestShotSeconds 8.27 against <= 8). The causes, read from those runs: a weak picture joined into the footage before it ran to 7 s (engine/src/weak-joins.mjs), a
  * shot split only as far as the bank had pictures (splitLongShots' budget), footage that beatSplit never splits, the last look turning a
  * 6.5 s film clip into a still, and two shots of one clip (the same seconds, or a held beat that plays on) side by side.
  *
  * What it does, in this order (the voice's words and timings never move; the shots keep tiling the same seconds):
- *  1. a card longer than its limit (a designed drawing that moves to its end: MOTION_TARGETS.maxDrawnSeconds; any other card: maxShotSeconds)
+ *  1. a card longer than its limit (a designed drawing that moves to its end: MOTION_TARGETS.maxDrawnSeconds, and never past the proof's
+ *     PROOF_LONGEST_SHOT; any other card: maxShotSeconds)
  *     keeps its start and as much as the limit allows; the rest holds the picture beside it (a film plays on, a photograph moves anew);
  *  2. a picture shot past maxShotSeconds is cut into beats of about 4.5 s on word starts: a photograph gets a new camera move on every
  *     beat, a film clip plays on with a punch-in framing on every other beat (a cut, never a replayed second);
@@ -20,6 +22,7 @@
  * Pure: the input is not changed.
  */
 import { MOTION_TARGETS, animatedDrawing, filmMotion } from "../engine/src/film-motion.mjs";
+import { PROOF_LONGEST_SHOT } from "../engine/src/proof-numbers.mjs";
 import { heldFootage, isVideoUrl, quotedComment } from "../engine/src/split-shots.mjs";
 import { wordsOf } from "../engine/src/card-text.mjs";
 import { topicWords } from "../engine/src/blank-shots.mjs";
@@ -30,7 +33,9 @@ import { LIMIT as HOLD_LIMIT, put, recordOf } from "./hold-limit.mjs";
 export const SHOT_CAPS = Object.freeze({
   shot: MOTION_TARGETS.maxShotSeconds,
   still: MOTION_TARGETS.maxStillSeconds,
-  drawn: MOTION_TARGETS.maxDrawnSeconds,
+  /** A drawing that moves to its end: the motion law's own limit, and never past the proof's longest shot (it counts every shot,
+   * drawings too: St Francis 52928834042 "longestShotSeconds (8.27 against <= 8)" kept retention at 6/10). */
+  drawn: Math.min(MOTION_TARGETS.maxDrawnSeconds, PROOF_LONGEST_SHOT),
   /** One picture over consecutive shots (the critic's critic.hold, render/film-agents.mjs AGENT_LIMITS.holdSeconds). */
   run: HOLD_LIMIT,
   /** A cut piece is about this long, never shorter than `least`, and moves to a spoken word's start within `snap`. */

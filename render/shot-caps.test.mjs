@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SHOT_CAPS, capShots, longestRun, samePicture } from "./shot-caps.mjs";
-import { filmMotion, MOTION_TARGETS } from "../engine/src/film-motion.mjs";
+import { filmMotion, MOTION_TARGETS, DRAWN_TO_THE_END } from "../engine/src/film-motion.mjs";
+import { PROOF_LONGEST_SHOT } from "../engine/src/proof-numbers.mjs";
+import { readFileSync } from "node:fs";
 import { agentsOfFrames } from "./film-agents.mjs";
 import { capPlan } from "./last-look.mjs";
 
@@ -165,15 +167,73 @@ test("a word card past 6 s keeps its start and its words; the rest holds the pic
   assert.equal(rest.text, undefined);
 });
 
-test("a drawing of the visual plan runs to 10 s; past it, the rest holds the picture beside it; a drawing at 9 s is never cut", () => {
+test("a drawing of the visual plan runs to the proof's 8 s (St Francis 52928834042: 8.27 s against <= 8); past it, the rest holds the picture beside it", () => {
   const drawn = (/** @type {string} */ id, /** @type {number} */ s, /** @type {number} */ e) => shot(id, s, e, { type: "card", url: null, shotType: "chart", visualPlan: true, graphic: { template: "bars" } });
-  const video = [photo("A-1", 0, 4), drawn("V-1", 4, 13), drawn("V-2", 13, 24.5), photo("B-1", 24.5, 28)];
+  const video = [photo("A-1", 0, 4), drawn("V-1", 4, 11.9), drawn("V-2", 11.9, 20.17), photo("B-1", 20.17, 24)];
+  assert.equal(SHOT_CAPS.drawn, Math.min(MOTION_TARGETS.maxDrawnSeconds, PROOF_LONGEST_SHOT));
   const r = capShots(video, { fps: FPS });
   assertCaps(r.video);
   assertTiles(video, r.video);
-  assert.equal(r.video.find((v) => v.id === "V-1").end, 13, "a drawing in its limit stays whole");
-  assert.ok(r.video.find((v) => v.id === "V-2").end - 13 <= MOTION_TARGETS.maxDrawnSeconds);
+  assert.equal(r.video.find((v) => v.id === "V-1").end, 11.9, "a drawing in its limit stays whole");
+  const cutDrawing = r.video.find((v) => v.id === "V-2");
+  assert.ok(cutDrawing.end - cutDrawing.start <= PROOF_LONGEST_SHOT && cutDrawing.end - cutDrawing.start >= 8.27 - SHOT_CAPS.least - 0.01, "it keeps all but the shortest rest a cut may leave");
   assert.deepEqual(r.cut.map((c) => c.id), ["V-2"]);
+  const rest = r.video[r.video.indexOf(cutDrawing) + 1];
+  assert.equal(rest.url, video[3].url, "the rest holds the photograph after it");
+  assert.ok(rest.move?.kind, "moving");
+  const proofLongest = Math.max(...r.video.map((v) => v.end - v.start));
+  assert.ok(proofLongest <= PROOF_LONGEST_SHOT, `the proof's longest shot ${proofLongest}`);
+});
+
+test("St Francis 52900391215: a 6.17 s still, an 8 s clip and one clip held 13.13 s over 2 shots, all after the last pass", () => {
+  const url = "https://cdn.pixabay.com/video/2020/06/11/41758-430090588_large.mp4";
+  const video = [
+    photo("SC0060-1", 470, 473.8, { sourceTitle: "St. Francis Dam before the failure" }),
+    photo("SC0060-2", 473.8, 479.967, { sourceTitle: "the standing block of the dam" }),
+    clip("SC0061-1", 479.967, 487.967, undefined, { sourceIn: 4 }),
+    photo("SC0062-1", 487.967, 491, { sourceTitle: "the valley after the flood" }),
+    photo("SC0126-1", 990, 994, { sourceTitle: "The stained face of the standing block, from below" }),
+    clip("SC0127-1", 994, 1001.6, url, { sourceIn: 2 }),
+    clip("SC0127-2", 1001.6, 1007.13, url, { sourceIn: 2 }),
+    photo("SC0128-1", 1007.13, 1011, { sourceTitle: "the flood path to the ocean" }),
+  ];
+  const m = filmMotion(video);
+  assert.equal(m.longestStillSeconds, 6.17);
+  assert.equal(m.longestShotSeconds, 8);
+  assert.equal(longestRun(video), 13.13);
+  const r = capShots(video, { fps: FPS, captions: [...captions(470, 491), ...captions(990, 1011)] });
+  assertCaps(r.video);
+  assertTiles(video, r.video);
+  assert.ok(Math.max(...r.video.map((v) => v.end - v.start)) <= MOTION_TARGETS.maxShotSeconds);
+  assert.ok(r.swapped.length >= 1, "a beat of the replayed clip shows another photograph");
+  assert.equal(filmMotion(r.video).stillsWithMotion, filmMotion(r.video).stills, "every still beat moves");
+});
+
+test("St Francis 52928834042: an 8.27 s shot and one picture through 3 shots for 12 s", () => {
+  const url = "https://cdn.pixabay.com/video/2019/03/02/21665-320699914_large.mp4";
+  const video = [
+    photo("SC0050-1", 380, 384, { sourceTitle: "Mulholland at the dam" }),
+    clip("SC0051-1", 384, 392.27, undefined, { sourceIn: 1, shotType: "archival-video" }),
+    clip("SC0052-1", 392.27, 396.27, url, { sourceIn: 0 }),
+    clip("SC0052-2", 396.27, 400.27, url, { sourceIn: 4, held: true }),
+    clip("SC0053-1", 400.27, 404.27, url, { sourceIn: 8 }),
+    photo("SC0053-2", 404.27, 408, { sourceTitle: "the dam keeper's cottage" }),
+    photo("SC0090-1", 700, 704, { sourceTitle: "the broken dam from the canyon" }),
+  ];
+  assert.equal(filmMotion(video).longestShotSeconds, 8.27);
+  assert.equal(longestRun(video), 12);
+  const r = capShots(video, { fps: FPS, captions: captions(380, 408) });
+  assertCaps(r.video);
+  assertTiles(video, r.video);
+  assert.ok(Math.max(...r.video.map((v) => v.end - v.start)) <= PROOF_LONGEST_SHOT, "the proof's longest shot");
+  assert.deepEqual(r.swapped.map((x) => x.id), ["SC0053-1"]);
+});
+
+test("one list of drawings that move to their end: the motion law's and the visual plan's (render/visual-plan.mjs MOVES_TO_THE_END)", () => {
+  const src = readFileSync(new URL("./visual-plan.mjs", import.meta.url), "utf8");
+  const list = /const MOVES_TO_THE_END = new Set\(\[([^\]]*)\]\)/.exec(src);
+  assert.ok(list, "the visual plan still names its list");
+  assert.deepEqual([...list[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]).sort(), [...DRAWN_TO_THE_END].sort());
 });
 
 test("a long still is cut into beats and a run of one photograph past 9 s takes another; the cold open and a planned picture stay", () => {
