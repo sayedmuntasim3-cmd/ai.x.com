@@ -10,6 +10,7 @@
 import { factSentences, measuresIn, olderEventsLine } from "./fact-measures.mjs";
 import { conceptOf } from "./fact-pack.mjs";
 import { clockOf, peakMoment, readLines } from "./script-doctor.mjs";
+import { cleanTopic } from "./topic-name.mjs";
 
 /** The chapter rhythm of the niche: median 2.5 minutes over the 265 core videos with chapters (docs/research/data/engineering-reference-videos.json). */
 export const STORY_PACK = Object.freeze({ chapterSeconds: 150, chapterMin: 75, chapterMax: 14, headingChars: 46, titleChars: 60 });
@@ -26,7 +27,9 @@ const say = (/** @type {number} */ n) => (n <= 12 && Number.isInteger(n) ? SMALL
  * it was once "What Really Happened at the Why 2?" (film 726, 25 Dec). @param {unknown} topic
  */
 const named = (topic) => {
-  const t = String(topic ?? "").trim();
+  // A file name given as the topic is read as its words first (topic-name.mjs): "zupona-f1-st-francis-dam-1928-full (2)" titled the
+  // St. Francis film "What Caused the Zupona-F1-St-Francis-Dam--Full (2) of 1928?" (31 Dec 2026).
+  const t = cleanTopic(topic).trim();
   if (!/^(?:why|how|what|when|who|inside)\b/i.test(t)) return t;
   return t.match(/\b[Tt]he ((?:[A-Z][\w.'’-]*|of|and)(?: (?:[A-Z0-9][\w.'’-]*|of))*)\W*(?:(?:in|of) \d{4}\W*)?$/)?.[1] ?? t;
 };
@@ -69,7 +72,7 @@ export function eventTruth(topic, narration, dated = null) {
     // The film opens on its event: a full date in the first lines is the day it happened.
     years.set(y, (years.get(y) ?? 0) + (failed ? 3 : 0) + (day && i < 6 ? 4 : 0) + (i < 12 ? 1 : 0) + 0.2);
   });
-  const typed = /\b(1[89]\d\d|20\d\d)\b/.exec(String(topic))?.[1];
+  const typed = /\b(1[89]\d\d|20\d\d)\b/.exec(cleanTopic(topic))?.[1];
   const top = [...years].sort((a, b) => b[1] - a[1]);
   const year = typed ? Number(typed) : dated?.year ?? (top[0] && top[0][1] >= 3 && top[0][1] > (top[1]?.[1] ?? 0) ? top[0][0] : null);
   /** @type {{ verb: string, line: string } | null} */

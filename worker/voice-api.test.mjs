@@ -263,6 +263,10 @@ test("a slug or file-name topic becomes the event's name (the Champlain film hea
   assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "07-champlain-towers-surfside.mp3", bytes: 5e6 })).value.topic, "Champlain Towers Surfside");
   assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "a.mp3", bytes: 5e6, topic: "07-champlain-towers-surfside" })).value.topic, "Champlain Towers Surfside");
   assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "a.mp3", bytes: 5e6, topic: "Hyatt Regency walkway collapse, Kansas City, 1981" })).value.topic, "Hyatt Regency walkway collapse, Kansas City, 1981");
+
+  // The St. Francis film (31 Dec 2026): a copy of a voice file, with the studio's own tags in its name.
+  assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "zupona-f1-st-francis-dam-1928-full (2).mp3", bytes: 5e6 })).value.topic, "St. Francis Dam, 1928");
+  assert.equal(/** @type {any} */ (checkVoiceRequest({ fileName: "zupona_f1_st_francis_dam_1928_full (2).mp3", bytes: 5e6 })).value.topic, "St. Francis Dam, 1928");
 });
 
 test("no topic typed: the file name is the topic, unless it is a generic name", () => {
