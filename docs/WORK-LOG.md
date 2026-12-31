@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+31 Dec 2026 · hook-title-opening · Title card by 40 s with a sound hit, and over-limit clips fetched in part. Johnstown 52797326835 and Challenger 52811123447 lost the shot plan's title card to later card passes (the hook picture floor took Johnstown's) and showed the first title at 175 s / 497 s; now the floor never takes the title, and engine/src/opening-title.mjs puts one on the first free picture shot after the cold open when none stands by 40 s (subject from the plan's own title brief, then the topic). Key Bridge 52627899324: a 683 MB clip opened the film as a text card; render-film.mjs partialClip now keeps the clip's first part (ffmpeg, stream copy, under the 400 MB cap, offsets kept) and a shot past that part goes to the next picture. Unit-tested only; not yet measured on a real film.
+
 31 Dec 2026 · Narrated 3D recovery · 42 focused tests passed. Seven shipped clips scanned, four explicit failure cues recovered in wide and vertical renders. Fresh and cached checks passed. Full-film review pending.
 
 30 Dec 2026 · BOSS 10 · codex/equipment-evidence · Fifteen reversible equipment sections and reported support status, multi-action sequences and verb timing, 120 synthetic stories plus 120 negatives, reviewed corrections, delivery ledger and joined frame survey. Surfside 799 plan projection unchanged at 11%. Existing report has no proof for 16 of 28 graphic windows. No new master or audience score.
