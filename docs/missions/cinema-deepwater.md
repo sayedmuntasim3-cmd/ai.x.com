@@ -31,3 +31,9 @@ Locally: `python render/cinema/sea.py <spec> <folder with the two .hdr skies> <s
 - The rig is built from the public class figures; its deck layout, cranes, boats and colours are generic.
 - The preventer's outside is simplified. Strata under the sea floor are illustrative, no layer is named.
 - A thin line of light marks the riser and the well where the true pipe is thinner than a pixel.
+
+## The pressure test (branch `claude/cinema-deepwater-test`)
+- `render/cinema/ptest.py`: `test-reading` (two cut pipes, two gauges), `test-gauges` (the same scene close up, for the test chapter), `test-meaning` (down the drill pipe to gas and oil coming through the cement).
+- No pressure figure is drawn: none is in the script's facts file. Widths and depth are illustrative.
+- Seated on the v5 script (2.4 words a second): 16 s, 783 s, 1860 s.
+- Not done: clips; stills 12 and 13 are to be looked at first.
