@@ -65,12 +65,12 @@ function afterTheEvent(s, at, previous = "", bodies = true) {
 }
 
 /**
- * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size" | "missed" | "thin" | "wrong" | "hidden" | "sudden", proof: string }} Claim
+ * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size" | "missed" | "thin" | "wrong" | "hidden" | "sudden" | "power", proof: string }} Claim
  */
 
 /** The devices in the order the niche's strongest thumbnails use them (from the by-eye look at 96 thumbnails, THUMBNAIL-STYLE.md
  * section 10: a fact only this event has beats a line any disaster could wear; not a measured ranking). */
-export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "ahead", "force", "missed", "wrong", "thin", "hidden", "sudden", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll", "size"]);
+export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "fill", "odd", "amount", "ahead", "force", "missed", "wrong", "power", "thin", "hidden", "sudden", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "cause", "nobody", "never", "share", "toll", "size"]);
 
 /**
  * The claims a narration really makes, strongest device first, one per device. Pure.
@@ -142,6 +142,12 @@ export function thumbClaims(narration) {
     const hid = /\bhidden (crack|flaw|mistake|fault|defect|weakness)s?\b/i.exec(s) ?? /\b(crack|flaw|mistake|fault|defect) (?:was |had been |stayed |lay )?hidden\b/i.exec(s);
     if (hid && !DENY.test(s) && !/\b(if|imagine|suppose)\b/i.test(s)) add("hidden", `HIDDEN ${hid[1]}`, s);
     if (/\b(?:(?:had|there was|got|came with|with) (?:almost )?no warning(?: at all)?|(?:fell|collapsed|broke|failed|gave way|exploded) without (?:any )?warning)\b/i.test(s) && !/\b(?:if|almost no|imagine|nearly)\b/i.test(s)) add("sudden", "NO WARNING", s);
+    // 31 Dec 2026: the Key Bridge film (run 52627899324) said twice that the ship lost power and got no line at all, so its thumbnails
+    // fell back to "IT FELL". The power going out (a ship adrift, a plant without cooling) is a fact of this event, not of any disaster.
+    const outages = new RegExp(`\\b(?:suffered|had|experienced|lost power) (${NUM}) (?:separate |electrical |total )?(?:power (?:outages|failures|losses)|blackouts|times)\\b`, "i").exec(s);
+    const powerless = /\b(?:(?:ship|vessel|freighter|tanker|plant|reactor|rig|platform|it|she|they|crew|station)\b[^.!?]{0,40}?\blost (?:all |its |her |their )?(?:electrical |main )?power\b|\b(?:ship|vessel|freighter|tanker|plant|reactor|rig|platform|station) (?:blacked out|went dark)\b|\b(?:ship|vessel|freighter|tanker|plant|reactor)\b[^.!?]{0,40}?\b(?:suffered|had) (?:a |another |two |2 )?(?:total |complete )?(?:power (?:outage|failure|loss)|blackout)s?\b)/i.exec(s);
+    if (outages && sure && !DENY.test(s) && ["2", "3", "4"].includes(figure(outages[1]))) add("power", figure(outages[1]) === "2" ? "LOST POWER TWICE" : `LOST POWER ${figure(outages[1])} TIMES`, s);
+    else if (powerless && sure && !DENY.test(s.slice(0, powerless.index + powerless[0].length))) add("power", "LOST POWER", s);
     let m = /\b(they|engineers?|officials|managers?|inspectors?|executives|the company|the owners?|the builders?|the designers?|geologists)\s+(?:already |had |all )?(?:knew|had known)\b/i.exec(s);
     if (m && (!/^they$/i.test(m[1]) || WHO.test(sentences[i - 1] ?? "")) && !DENY.test(s.slice(0, m.index + m[0].length)) && !/\b(that|who|which|ideas?|methods?|what)\s+(?:the\s+)?$/i.test(s.slice(0, m.index)) && (TROUBLE.test(s) || (/\b(it|this)\b/i.test(s.slice(m.index)) && TROUBLE.test(sentences[i - 1] ?? ""))) && !afterTheEvent(s, m.index, "", false)) add("knew", "THEY KNEW", s);
     m = /\b(?:warnings? (?:was|were) ignored|ignored (?:the |every |all |those |these )?warnings?)\b/i.exec(s);

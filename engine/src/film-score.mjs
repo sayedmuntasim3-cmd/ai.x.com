@@ -140,12 +140,17 @@ export function thumbReading(t, base) {
   if (t?.onTopicChecked === false) { s -= 5; misses.push("the picture is not checked to be the subject"); }
   if (t?.source !== "hero" && t?.source !== "archive-picture") { s -= 1; misses.push("not a true picture of the subject"); }
   const m = t?.measured;
-  if (base && m) {
+  const sal = Number(t?.salientPct ?? m?.subjectPct);
+  if (base && (m || Number.isFinite(sal))) {
     const tol = { subjectPct: 10, contrast: 8, saturation: 8, ...(base.tolerance ?? {}) };
-    if (Number(m.subjectPct) < Number(base.subjectPct) - tol.subjectPct) { s -= 1; misses.push(`subject ${m.subjectPct}% (top ${base.subjectPct}%)`); }
-    if (Number(m.contrast) < Number(base.contrast) - tol.contrast) { s -= 1; misses.push(`contrast ${m.contrast} (top ${base.contrast})`); }
-    if (Number(m.saturation) < 9) { s -= 2; misses.push("black and white (1-3% of 680 niche thumbnails)"); }
-    else if (Math.abs(Number(m.saturation) - Number(base.saturation)) > tol.saturation) { s -= 0.5; misses.push(`saturation ${m.saturation} (top ${base.saturation})`); }
+    // A1 (31 Dec 2026): read the saliency subject box (salientPct), the same measure as the niche baseline.
+    if (!(sal >= Number(base.subjectPct) - tol.subjectPct)) { s -= 1; misses.push(`salientPct ${Number.isFinite(sal) ? sal : "not measured"}% (top ${base.subjectPct}%)`); }
+    if (!m) { s -= 0.5; misses.push("colour and contrast not measured"); }
+    else {
+      if (Number(m.contrast) < Number(base.contrast) - tol.contrast) { s -= 1; misses.push(`contrast ${m.contrast} (top ${base.contrast})`); }
+      if (Number(m.saturation) < 9) { s -= 2; misses.push("black and white (1-3% of 680 niche thumbnails)"); }
+      else if (Math.abs(Number(m.saturation) - Number(base.saturation)) > tol.saturation) { s -= 0.5; misses.push(`saturation ${m.saturation} (top ${base.saturation})`); }
+    }
   } else { s -= 0.5; misses.push("colour and contrast not measured"); }
   return { score: Math.max(0, s), of: misses.length ? `${t?.id ?? "chosen"} "${words.join(" ")}": ${misses.join("; ")}` : `${t?.id ?? "chosen"} "${words.join(" ")}" meets every rule and the top thumbnails' measures` };
 }
@@ -213,7 +218,15 @@ export function scorecard(files) {
     else cap("thumbnail", "thumbnails.json", 10 - 0.5 * fallback, `${fallback} of ${list.length} test variants are fallbacks; the chosen one is a hero thumbnail`);
   }
   const chosenThumb = list.find((/** @type {any} */ t) => t.chosen);
-  if (chosenThumb) { const m = thumbReading(chosenThumb, thumbs?.baseline); read("thumbnail", "chosen thumbnail against the niche's top thumbnails", m.score, m.of); }
+  if (chosenThumb) {
+    const m = thumbReading(chosenThumb, thumbs?.baseline);
+    // A2/A4 (31 Dec 2026): the thumbnail line says the salientPct and the distinctness result.
+    const key = (/** @type {any} */ t) => `${String(t.picture ?? "").trim().replace(/^https?:\/\/commons\.wikimedia\.org\/wiki\/File:/i, "commons:").replace(/_/g, " ").toLowerCase()}|${String(t.words ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim()}|${t.view ?? "photo"}`;
+    const dup = list.find((/** @type {any} */ t, /** @type {number} */ i) => list.findIndex((/** @type {any} */ x) => key(x) === key(t)) < i);
+    const distinct = dup ? `distinctness FAIL: repeated idea in ${dup.id} "${dup.words}"` : `distinctness PASS: ${list.length} of ${list.length} different ideas`;
+    const sal = chosenThumb.salientPct ?? chosenThumb.measured?.subjectPct;
+    read("thumbnail", "chosen thumbnail against the niche's top thumbnails", m.score, `${m.of}; ${Number.isFinite(Number(sal)) ? `salientPct ${sal}%` : "salientPct not measured"}; ${distinct}`);
+  }
 
   const kit = f("upload-kit.json");
   if (kit) {
