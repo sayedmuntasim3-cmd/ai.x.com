@@ -398,7 +398,11 @@ function bytes(bin, args) {
  */
 export async function measureAgents(file, timeline, o = {}) {
   const fps = o.fps ?? 2, w = 96, h = 54;
-  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps},scale=${w}:${h}:flags=area,format=rgb24`, "-f", "rawvideo", "-"]);
+  // round=up: frame i of the read is the picture AT i / fps. ffmpeg's default (near) gives the frame 0.23 s later, so a shot's
+  // last sample was the next shot's first frame: the white first frame of a flash cut read as "burnt out: 100% of the frame is
+  // pure white" on the 0.93 s shot before it (Challenger run 52811123447, SC0161-1.r), and every white "empty" half-second of
+  // that film and of Key Bridge sat exactly 0.23 s before a cut.
+  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps}:round=up,scale=${w}:${h}:flags=area,format=rgb24`, "-f", "rawvideo", "-"]);
   const size = w * h * 3;
   const count = Math.floor(buf.length / size);
   const frame = (/** @type {number} */ i) => ({ rgb: new Uint8Array(buf.buffer, buf.byteOffset + i * size, size), w, h });

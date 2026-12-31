@@ -625,7 +625,7 @@ export function insideBars(timeline) {
  */
 export async function measureTaste(file, timeline, o = {}) {
   const fps = o.fps ?? 4, w = 128, h = 72;
-  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps},${insideBars(timeline)}scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
+  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps}:round=up,${insideBars(timeline)}scale=${w}:${h}:flags=area,format=gray`, "-f", "rawvideo", "-"]);
   const size = w * h;
   const count = Math.floor(buf.length / size);
   const frame = (/** @type {number} */ i) => ({ gray: new Uint8Array(buf.buffer, buf.byteOffset + i * size, size), w, h });
@@ -636,7 +636,7 @@ export async function measureTaste(file, timeline, o = {}) {
   for (const u of read.unfilled) {
     const v = (timeline?.video ?? []).find((/** @type {any} */ x) => String(x.id) === u.id);
     const from = Number(v.start) + 0.15, span = Math.max(0.25, Number(v.end) - 0.15 - from);
-    const full = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-ss", String(from), "-t", String(span), "-i", file, "-an", "-vf", `fps=${fps},${insideBars(timeline)}scale=${w}:${h}:flags=area:in_range=tv:out_range=pc,format=gray`, "-f", "rawvideo", "-"]);
+    const full = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-ss", String(from), "-t", String(span), "-i", file, "-an", "-vf", `fps=${fps}:round=up,${insideBars(timeline)}scale=${w}:${h}:flags=area:in_range=tv:out_range=pc,format=gray`, "-f", "rawvideo", "-"]);
     const n = Math.floor(full.length / size);
     let drawn = 0;
     for (let i = 0; i < n; i += 1) { const g = new Uint8Array(full.buffer, full.byteOffset + i * size, size); if (drawnBorder(g, voidMask(g, w, h), w, h)) drawn += 1; }
