@@ -8,7 +8,8 @@
 //   - threeDSpecFor() gives a preset its 3D spec, or null (the film keeps the 2D drawing);
 //   - threeDClipFor() gives the film a rendered clip only when it exists AND passed the animation check;
 //   - framesFor() / fitsBudget() / chunk() plan a parallel render like render-chunked.yml does.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { clipHash } from "./qc.mjs";
+import { existsSync, readFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MECH_PRESETS, cap4 } from "../graphics/motion-kit.mjs";
@@ -238,7 +239,7 @@ export const MANIFEST = "manifest.json";
  * A rendered clip for a preset, but only when it exists AND passed the animation check (a clip that froze
  * or lost its red failure is not used; the film keeps the 2D drawing). Null otherwise.
  * @param {string} preset @param {{ dir?: string }} [o]
- * @returns {{ file: string, seconds: number, qc: any } | null}
+ * @returns {{ file: string, seconds: number, hash: string, qc: any } | null}
  */
 export function threeDClipFor(preset, o = {}) {
   // W9: with no directory named, the clips checked in at engine/data/clips-3d are used (rendered once by render-3d.yml;
@@ -251,9 +252,18 @@ export function threeDClipFor(preset, o = {}) {
   try { manifest = JSON.parse(readFileSync(file, "utf8")); } catch { return null; }
   const clip = manifest?.clips?.[String(preset)];
   if (!clip || clip.ok !== true || clip.qc?.passed !== true) return null;
-  const mp4 = join(dir, String(clip.file ?? `${preset}.mp4`));
-  if (!existsSync(mp4) || statSync(mp4).size < 2048) return null;
-  return { file: mp4, seconds: Number(clip.seconds) || 0, qc: clip.qc };
+  if (!Number.isFinite(clip.seconds) || clip.seconds <= 0 || !/^[a-z0-9-]+$/.test(preset) ||
+      clip.file !== preset + ".mp4" || clip.qc.findings?.length || clip.qc.black > 0) return null;
+  const mp4 = join(dir, clip.file);
+  try {
+    const stat = lstatSync(mp4);
+    if (!stat.isFile() || stat.size < 2048 || stat.size !== clip.bytes ||
+        !Number.isSafeInteger(clip.frames) || clip.frames <= 0 || clip.frames !== clip.expectedFrames ||
+        clip.frames !== clip.qc.frames || clip.frames !== clip.qc.expectedFrames ||
+        (manifest.look?.fps && framesFor(clip.seconds, manifest.look.fps) !== clip.frames) ||
+        clipHash(mp4) !== clip.hash) return null;
+    return { file: mp4, seconds: clip.seconds, qc: clip.qc, hash: clip.hash };
+  } catch { return null; }
 }
 
 /**

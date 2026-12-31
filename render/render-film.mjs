@@ -106,7 +106,7 @@ import { labelAiShots, moveAiLabel } from "../engine/src/owner-library.mjs";
 import { afterPicturesToTheirLines, seaBackdrops, SEA_GRADE } from "./after-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
 import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames } from "../engine/src/named-people.mjs";
-import { damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
+import { recoveryCard, damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
@@ -1505,7 +1505,30 @@ export async function renderFilm(o) {
   const checked = new Set();
   const rejected = new Set();
   const retry = new Set();
-  /** @param {any} v @param {number} i @param {any} stats this shot's own counters @param {string[]} warnings this shot's own warnings */
+  const recoveredMedia = new Set();
+  const reservedPresets = new Set(t.video.map((/** @type {any} */ shot) => shot.graphic?.preset).filter(Boolean));
+  const recoveryRules = { structure: /** @type {any} */ (t).visualPlan?.structure, never: /** @type {any} */ (t).visualPlan?.never ?? [] };
+  /** @param {any} shot @param {number} index @param {string[]} notes */
+  const recoverMedia = (shot, index, notes) => {
+    if (o.graphics === false) return null;
+    const card = recoveryCard(shot, t.captions, recoveryRules);
+    if (!card) return null;
+    const preset = card.graphic?.preset;
+    if (preset) {
+      if (reservedPresets.has(preset)) return null;
+      const clip = threeDClipForShot(card, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS });
+      if (!clip) return null;
+      const ratio = card.frames / (t.fps * clip.seconds);
+      if (!(ratio >= 0.5 && ratio <= 2)) return null;
+      reservedPresets.add(preset);
+      card.reconstruction = true;
+    } else if (!graphicsOn) return null;
+    recoveredMedia.add(index);
+    repairedGraphics.add(index);
+    notes.push(shot.id + ": media unavailable, drawing " + card.graphic.template + " from narration.");
+    return card;
+  };
+  /** @param {any} v @param {number} i @param {any} stats this shot's own counters @param {string[]} warnings this shot's own warnings @returns {Promise<void>} */
   const drawShot = async (v, i, stats, warnings) => {
     if (i < first || i >= range.end) return;
     if (only && !only.has(i)) return;
@@ -1514,16 +1537,17 @@ export async function renderFilm(o) {
     // The Edit Director's moves join the key only when a shot has them, so every other cached shot stays valid.
     const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), 2] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
     const requested = v.type === "card" ? graphicFor(v, { counterParts }) : null;
-    const graphic = graphicsOn ? requested : null;
-    if (requested?.template === "mechanism" && !graphicsOn && o.requireGraphics)
+    const clip3d = o.graphics !== false && !retry.has(i) && requested?.template === "mechanism"
+      ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
+    const graphic = graphicsOn || clip3d ? requested : null;
+    if (requested?.template === "mechanism" && !graphicsOn && !clip3d && o.requireGraphics)
       throw new Error(`${v.id}: required animation unavailable`);
     const designed = graphic && !graphic.alpha ? graphic : null;
     // The look of an M4 shot joins the key only for shots it draws, so every other cached shot stays valid.
     const kitShot = Boolean(designed && v.type === "card" && isKitShot(v, { counterParts }));
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
-    const clip3d = !retry.has(i) && designed?.template === "mechanism" ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
     const version = retry.has(i) ? "verified-redraw-1" : designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
-    const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
+    const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds, clip3d.hash, Boolean(v.reconstruction), t.height > t.width ? "vertical3" : "fit2"] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
     const key = hash({ v: 26, ...(retry.has(i) ? { redraw: 1 } : {}), bd: v.backdrop ?? null, ...(v.ambientBackdrop ? { ambient: SEA_GRADE } : {}), ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
@@ -1715,6 +1739,8 @@ export async function renderFilm(o) {
       } catch (error) {
         if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
+        const card = recoverMedia(v, i, warnings);
+        if (card) return drawShot(card, i, stats, warnings);
         if (holdNeighbour(error)) continue;
         warnings.push(`${v.id}: picture could not be downloaded (${error instanceof Error ? error.message : error}); a text card stands in.`);
         type = "card";
@@ -1797,6 +1823,8 @@ export async function renderFilm(o) {
       } catch (error) {
         if (nextSpare(error)) continue;
         stats.clipsFailed += 1;
+        const card = recoverMedia(v, i, warnings);
+        if (card) return drawShot(card, i, stats, warnings);
         if (holdNeighbour(error)) continue;
         warnings.push(/** @type {any} */ (error)?.black
           ? `${v.id}: the clip was refused, black picture inside its window (${error instanceof Error ? error.message : error}); a designed card stands in.`
@@ -1898,19 +1926,47 @@ export async function renderFilm(o) {
       const clip = clip3d;
       if (clip) {
         try {
-          const shot = join(dirs.cards, `${hash({ clip: clip.file, seconds: clip.seconds, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version })}-3d.mp4`);
+          const shot = join(dirs.cards, `${hash({ clip: clip.file, content: clip.hash, fit: 2, seconds: clip.seconds, n: v.frames, w: t.width, h: t.height, fps: t.fps, v: version })}-3d.mp4`);
           if (!existsSync(shot)) {
             // Show the complete reconstruction once. A loop would replay a
             // failure and a hard trim could lose the failure altogether.
             const ratio = v.frames / (t.fps * clip.seconds);
             if (!(ratio >= .5 && ratio <= 2)) throw new Error("3D timing outside the usable range");
-            const filters = `setpts=(PTS-STARTPTS)*${ratio},scale=${t.width}:${t.height},setsar=1,fps=${t.fps},tpad=stop_mode=clone:stop_duration=1`;
+            const filters = `setpts=(PTS-STARTPTS)*${ratio},scale=${t.width}:${t.height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${t.width}:${t.height}:(ow-iw)/2:(oh-ih)/2:color=0x091725,setsar=1,fps=${t.fps},tpad=stop_mode=clone:stop_duration=1`;
             await run(ffmpeg, ["-v", "error", "-y", "-i", clip.file, "-frames:v", String(v.frames), "-vf", filters, "-an", ...enc, shot + ".part.mp4"]);
             renameSync(shot + ".part.mp4", shot);
           }
           input = ["-i", shot];
           chain.push("setsar=1");
           mapped = true;
+          if (v.reconstruction && font) {
+            const portrait = H > W;
+            const u = portrait ? W / 580 : Math.min(W / 1280, H / 720);
+            const y = Math.round(Math.max(H * .085, (H - W * 9 / 16) / 2 - 130 * u));
+            const x = Math.round(W * .055);
+            const label = String(designed.data?.title || v.graphic.preset).replaceAll("-", " ");
+            chain.push(
+              `drawbox=x=${x}:y=${y}:w=${Math.round(505*u)}:h=${Math.round(96*u)}:color=0x071421@0.91:t=fill`,
+              `drawbox=x=${x}:y=${y}:w=${Math.ceil(5*u)}:h=${Math.round(96*u)}:color=0xFFB044:t=fill`,
+              text("3D RECONSTRUCTION   /   NOT TO SCALE", "reconstruction", `fontfile='${escPath(font)}':fontcolor=0xFFBF66:fontsize=${Math.round(17*u)}:x=${x+Math.round(23*u)}:y=${y+Math.round(15*u)}`),
+              text(label, "component", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(Math.min(32, 665/label.length)*u)}:x=${x+Math.round(23*u)}:y=${y+Math.round(46*u)}`)
+            );
+            if (portrait && H / W >= 1.5) {
+              const baseline = Math.round((H + W * 9 / 16) / 2 + 10*u);
+              chain.push(
+                `drawbox=x=0:y=${baseline}:w=iw:h=${Math.ceil(4*u)}:color=0xFFB044:t=fill`
+              );
+              // Keep the narrated action clear of the lower caption-safe area.
+              const words = String(v.text).trim().split(/\s+/);
+              const rows = [""];
+              for (const word of words) {
+                if (rows[rows.length-1].length + word.length > 24) rows.push("");
+                rows[rows.length-1] = (rows[rows.length-1] + " " + word).trim();
+              }
+              rows.slice(0, 3).forEach((row, line) => chain.push(text(row, "action",
+                `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(30*u)}:x=${x}:y=${baseline+Math.round((39+line*39)*u)}`)));
+            }
+          }
           stats.threeDShots = (stats.threeDShots ?? 0) + 1;
         } catch (error) {
           warnings.push(`${v.id}: the 3D clip for ${v.graphic?.preset} could not be used (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
@@ -2257,7 +2313,21 @@ export async function renderFilm(o) {
       const changed = v.url !== planned[i].url || v.type !== planned[i].type;
       try { writeFileSync(noteFile, JSON.stringify({ counts, warnings: said, ...(changed ? { picture: pictureOf(v) } : {}) })); } catch { /* a reused segment then says nothing, as before */ }
     } else if (existsSync(noteFile)) {
-      try { const note = JSON.parse(readFileSync(noteFile, "utf8")); addCounts(own, note.counts); said.push(...note.warnings); wearPicture(v, note.picture); } catch { /* an unreadable note */ }
+      try {
+        const note = JSON.parse(readFileSync(noteFile, "utf8"));
+        // A cached recovery card was reached via a fresh failed download.
+        // Only its drawing counts belong to this run, not yesterday's failures.
+        if (recoveredMedia.has(i)) {
+          own.threeDShots += Number(note.counts?.threeDShots) || 0;
+          own.designedShots += Number(note.counts?.designedShots) || 0;
+          own.designedPlanned += Number(note.counts?.designedPlanned) || 0;
+          own.animationFallbacks += Number(note.counts?.animationFallbacks) || 0;
+        } else {
+          addCounts(own, note.counts);
+          said.push(...note.warnings);
+          wearPicture(v, note.picture);
+        }
+      } catch { /* an unreadable note */ }
     }
     if (tracked.has(v.id)) {
       const receipt = drawingReceipt(v);

@@ -9,7 +9,7 @@ import {
   norm3d, threeDClipFor, threeDSpecFor, threeDSpecs,
 } from "./spec.mjs";
 import { blenderCommand, encodeArgs, manifestOf, parseReport } from "./render-3d.mjs";
-import { FREEZE_TOLERANCE, MIN_RED_SHARE, meanDiff, redShare, threeDVerdict } from "./qc.mjs";
+import { scanFrames, clipHash, FREEZE_TOLERANCE, MIN_RED_SHARE, meanDiff, redShare, threeDVerdict } from "./qc.mjs";
 
 test("every motion-kit preset has a 3D reconstruction, except the flat dam cutaways, and no other preset exists", () => {
   const specs = threeDSpecs();
@@ -85,9 +85,21 @@ test("the film uses a clip only when it rendered AND passed the check", () => {
     const manifest = (clips) => writeFileSync(join(dir, "manifest.json"), JSON.stringify({ clips }));
     manifest({ well: { ok: true, file: "well.mp4", seconds: 6, qc: { passed: false } } });
     assert.equal(threeDClipFor("well", { dir }), null, "a clip that failed the check is not used");
-    manifest({ well: { ok: true, file: "well.mp4", seconds: 6, qc: { passed: true } } });
+    const entry = { ok: true, file: "well.mp4", seconds: 6, bytes: 4096,
+      hash: clipHash(join(dir, "well.mp4")), frames: 180, expectedFrames: 180,
+      qc: { passed: true, frames: 180, expectedFrames: 180 } };
+    manifest({ well: entry });
     assert.equal(threeDClipFor("well", { dir })?.file, join(dir, "well.mp4"));
-    manifest({ well: { ok: true, file: "missing.mp4", seconds: 6, qc: { passed: true } } });
+    for (const mismatch of [{ seconds: 0 }, { frames: 90 }, { bytes: 4000 }, { hash: undefined },
+      { qc: { ...entry.qc, black: 1 } }, { qc: { ...entry.qc, findings: ["frozen"] } },
+      { qc: { ...entry.qc, passed: false } }, {file: "../well.mp4"}]) {
+      manifest({ well: { ...entry, ...mismatch } });
+      assert.equal(threeDClipFor("well", { dir }), null);
+    }
+    manifest({ well: entry });
+    writeFileSync(join(dir, "well.mp4"), Buffer.alloc(4096, 42));
+    assert.equal(threeDClipFor("well", { dir }), null, "a different clip of the same size fails");
+    rmSync(join(dir, "well.mp4"));
     assert.equal(threeDClipFor("well", { dir }), null, "a manifest entry without its file is not used");
     mkdirSync(join(dir, "sub"), { recursive: true });
     assert.equal(threeDClipFor("well", { dir: "" }), null, "no folder, no clip");
@@ -181,4 +193,17 @@ test("W9: every topic pack's 3D preset is its own mechanism, and the voice-scrip
   assert.ok(eb.parts.filter((p) => p.shape === "box" && /^bar/.test(p.id)).length === 4 && eb.parts.some((p) => p.id === "pin"));
   const crack = eb.parts.find((p) => p.id === "crack");
   assert.ok(crack.from[1] < -0.55 - 0.08, "the crack sits on the face toward the camera (it used to sit on the back face)");
+});
+
+test("inspect frames between sample points and reject incomplete decodes", () => {
+  const size = 64 * 36 * 3;
+  const stream = Array.from({length: 90}, (_, i) => Buffer.alloc(size, 60 + i));
+  assert.deepEqual(scanFrames(Buffer.concat(stream), 30).findings, []);
+  stream[5].fill(0);
+  assert.equal(scanFrames(Buffer.concat(stream), 30).black, 1);
+  for (let i=25; i<52; i++) stream[i].fill(70);
+  assert.ok(scanFrames(Buffer.concat(stream), 30).longest >= 25);
+  for (const n of [0, 30, size+1]) assert.throws(() => scanFrames(Buffer.alloc(n),30));
+  assert.equal(threeDVerdict({frames:0, expectedFrames:0, samples:3, diffs:[Infinity, Infinity],
+    redAfterFailure:NaN, failureExpected:true}).passed, false);
 });

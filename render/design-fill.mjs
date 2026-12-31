@@ -1,3 +1,4 @@
+import { narratedGraphic, matchesFailure, uncertainFailure } from "./narrated-graphic.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { walkwayFill } from "./graphics/walkway-cards.mjs";
 // D3: a shot no picture fits is DRAWN, not typed. A plain text card (the narration set as words with nothing else) becomes the
@@ -94,7 +95,14 @@ function sentenceOver(captions, start, end) {
 /** @param {string} said @param {string} [topic] @param {{ structure?: string, never?: string[] }} [film] @returns {{ template: string, data: any, preset?: string } | null} */
 export function designFor(said, topic, film = {}) {
   const t = String(said ?? "").replace(/\s+/g, " ").trim();
+  const exact = narratedGraphic(t);
+  if (exact) return exact;
+  // Do not turn one endpoint of a rejected comparison into a lone fact or a year.
+  if (/\b(?:from|between)\b.*\b(?:to|and)\b/i.test(t) && /\d.*\d/.test(inDigits(t)) &&
+      /(?:%|\b(?:percent|psi|bar|kPa|MPa|mph|km\/h|meters|feet|miles|seconds|minutes|hours|days|dollars|tons|tonnes|kg|MW|kW)\b)/i.test(t)) return null;
   if (t.length < 12) return null;
+  const pressure = /^(?:the )?pressure (?:was|reached|rose to|fell to|measured) (\d{1,3}(?:,\d{3})+|\d{1,7}) (psi|kPa|MPa|bar)\.?$/i.exec(inDigits(t));
+  if (pressure) return { template: "callout", data: { value: Number(pressure[1].replaceAll(",", "")), suffix: " " + pressure[2], text: "Pressure" } };
   const years = [...new Set([...t.matchAll(YEAR)].map((m) => m[1]))];
   if (years.length >= 2) {
     const items = years.slice(0, 4).map((y) => {
@@ -105,6 +113,11 @@ export function designFor(said, topic, film = {}) {
     if (items.length >= 2) return { template: "timeline", data: { items, active: items.length - 1 } };
   }
   const mech = fillGraphicFor(t, topic);
+  if (mech?.template === "mechanism") {
+    if (uncertainFailure(t)) return null;
+    if (/** @type {any} */ (mech).preset === "well" && !/\b(?:well(?:head|bore)?|oil rig|drilling|deepwater horizon|blowout|drill pipe)\b/i.test([topic, t].join(" "))) return null;
+    if (/** @type {any} */ (mech).preset === "gusset-plate" && /\b(?:buckl\w*|bend\w*|bent|warp\w*)\b/i.test(t)) return null;
+  }
   const section = mech?.data?.section;
   if ((section === "pier" || section === "shield") && !sectionAction(section, t)) return null;
   if (mech && !untrueDrawing(mech, film)) return /** @type {any} */ (mech);
@@ -141,6 +154,11 @@ export function designFill(video, o = {}) {
     const proposed = reference ?? designFor(said, typeof v.filmTopic === "string" ? v.filmTopic : undefined, o.film);
     const g = walkwayFill(v, proposed, said, o.film?.structure);
     if (!g) continue;
+    if (["links", "datachart", "share"].includes(g.template)) {
+      if (v.locked || v.owner || v.coldOpen || v.visualPlan || v.moment) continue;
+      if (v.end - v.start < (g.template === "links" ? 4 : 3)) continue;
+      if (o.captions?.length && !o.captions.some(c => c.start < v.end && c.end > v.start)) continue;
+    }
     // A caption line can start in one sentence and end in the next: the shot's own sentence names what the date is about.
     if (g.template === "datestamp") for (const own of [v.said, v.text]) { const label = dateLabel(String(own ?? ""), String(g.data.date)); if (label) { g.data = { ...g.data, label }; break; } }
     if (!reference && g.template === "document") { const whole = citedSentence(sentenceOver(o.captions ?? [], Number(v.start), Number(v.end))); if (whole) g.data = { ...g.data, text: whole, highlight: REPORT.exec(whole)?.[0] ?? g.data.highlight }; }
@@ -229,4 +247,29 @@ export function drawingSubject(lock, narration) {
   }
   if (count(/\b(collapsed?|collapsing|disaster)\b/gi) >= 3) said.push("collapse");
   return [own, ...said].filter(Boolean).join(" ");
+}
+
+/**
+ * Rebuild a failed media shot with a clean card, so its source credits,
+ * camera moves and bad URL cannot leak into a generated explanation.
+ * @param {any} shot @param {any[]} captions @param {{structure?: string, never?: string[]}} film
+ */
+export function recoveryCard(shot, captions, film = {}) {
+  if (!["still", "photo", "image", "clip"].includes(shot.type) || shot.coldOpen ||
+      shot.locked || shot.owner || shot.chapterTitle || shot.graphic || shot.visualPlan ||
+      shot.moment || shot.map || shot.chart || shot.split?.length || shot.end - shot.start < 3) return null;
+  const { id, start, end, frames, filmTopic } = shot;
+  const local = (captions ?? []).filter(c => Number(c.start) < end && Number(c.end) > start);
+  const text = spokenOver(local, start, end) || String(shot.said ?? "").trim();
+  if (!text) return null;
+  /** @type {any} */
+  const card = { id, start, end, frames, filmTopic, text, type: "card", motion: "none", style: "paper" };
+  const result = designFill([card], { captions: local, film });
+  const template = result.designed[0]?.template;
+  if (!template) return null;
+  if (template === "mechanism") {
+    if (!matchesFailure(card.graphic.preset, text) || local.length > 1) return null;
+    if (local.length && (local[0].start > start + 0.4 || local[0].end < end - 0.4)) return null;
+  }
+  return card;
 }
