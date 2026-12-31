@@ -7,9 +7,10 @@ import math
 import bpy
 import numpy as np
 from mathutils import Vector
-from scene import points, place
 import rig as R
 import deep as D
+from plume import Plume
+from gas import Gas, smoke_mat
 
 FLUID = (0.10, 0.24, 0.34)
 
@@ -48,21 +49,41 @@ def _words(body, at, size, mat):
     return o
 
 
-def _gauge(x, z, r, title):
-    """A round pressure gauge facing the lens. Returns a setter: 0 = no pressure, 1 = full scale."""
+class _Blobs:
+    """Bubbles as a lens with an open shutter sees them: lumpy, no two alike, drawn out along their rise."""
+    def __init__(self, name, n, mat, seed, stretch=1.9):
+        g = np.random.default_rng(seed)
+        f = (1 + 5 ** 0.5) / 2
+        v = np.array([(-1, f, 0), (1, f, 0), (-1, -f, 0), (1, -f, 0), (0, -1, f), (0, 1, f), (0, -1, -f), (0, 1, -f), (f, 0, -1), (f, 0, 1), (-f, 0, -1), (-f, 0, 1)], float)
+        v /= np.linalg.norm(v[0])
+        tri = np.array([(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+                        (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)])
+        self.shape = (v[None] * g.uniform(0.55, 1.35, (n, 12, 1)) * np.stack([g.uniform(0.7, 1.1, n), g.uniform(0.7, 1.1, n), g.uniform(1.0, stretch, n)], -1)[:, None, :]).astype(np.float32)
+        me = bpy.data.meshes.new(name); me.from_pydata(np.zeros((12 * n, 3)).tolist(), [], (tri[None] + 12 * np.arange(n)[:, None, None]).reshape(-1, 3).tolist())
+        me.materials.append(mat); me.polygons.foreach_set("use_smooth", np.ones(20 * n, bool))
+        self.me = me; bpy.context.scene.collection.objects.link(bpy.data.objects.new(name, me))
+
+    def put(self, pos, r):
+        q = pos[:, None, :] + self.shape * r[:, None, None]
+        q[r <= 0] = (0, 0, -1e3)
+        self.me.vertices.foreach_set("co", q.astype(np.float32).ravel()); self.me.update()
+
+
+def _gauge(x, z, r, title, face=-0.45):
+    """A round pressure gauge on the panel, facing the lens. Returns a setter: 0 = no pressure, 1 = full scale."""
     rim = R.paint("gauge-rim", (0.42, 0.30, 0.10), 0.28, 0.9, wear=0.25, scale=3.0)
     dial = _liquid("gauge-dial", (0.78, 0.76, 0.68), 0.22)
     ink = _liquid("gauge-ink", (0.012, 0.012, 0.012), 0.0)
     red = _liquid("gauge-red", (0.55, 0.02, 0.01), 0.6)
-    plate = _liquid("gauge-plate", (0.85, 0.87, 0.9), 0.9)
+    plate = _liquid("gauge-plate", (0.62, 0.60, 0.52), 0.12)
     b = R.Builder("gauge")
-    b.tube(rim, (x, 0.0, z), (x, 0.35, z), r * 1.14, 64, caps=True)
-    b.tube(dial, (x, -0.03, z), (x, 0.0, z), r, 64, caps=True)
+    b.tube(rim, (x, face, z), (x, face + 0.35, z), r * 1.14, 64, caps=True)
+    b.tube(dial, (x, face - 0.03, z), (x, face, z), r, 64, caps=True)
     b.make()
     th = np.linspace(0, 2 * math.pi, 96)
     ring = R.Builder("bezel")
     for a0, a1 in zip(th, th[1:]):
-        ring.tube(rim, (x + r * 1.08 * math.cos(a0), -0.04, z + r * 1.08 * math.sin(a0)), (x + r * 1.08 * math.cos(a1), -0.04, z + r * 1.08 * math.sin(a1)), r * 0.075, 10)
+        ring.tube(rim, (x + r * 1.08 * math.cos(a0), face - 0.04, z + r * 1.08 * math.sin(a0)), (x + r * 1.08 * math.cos(a1), face - 0.04, z + r * 1.08 * math.sin(a1)), r * 0.075, 10)
     ring.make()
 
     def at_angle(f):  # 0 at lower left, clockwise to lower right
@@ -74,19 +95,57 @@ def _gauge(x, z, r, title):
         _mesh(name, [(x + p[0], y, z + p[1]) for p in q], [(0, 1, 2, 3)], mat, False)
     for i in range(41):
         big = i % 5 == 0
-        stroke("tick", i / 40, r * (0.72 if big else 0.82), r * 0.92, r * (0.018 if big else 0.008), ink, -0.035)
+        stroke("tick", i / 40, r * (0.72 if big else 0.82), r * 0.92, r * (0.018 if big else 0.008), ink, face - 0.035)
     for i in range(60):
-        stroke("zone", 0.62 + 0.38 * i / 59, r * 0.93, r * 0.99, r * 0.020, red, -0.036)
-    _words("0", (x - r * 0.20, -0.04, z - r * 0.62), r * 0.24, ink)
-    _words(title, (x, -0.05, z - r * 1.45), r * 0.27, plate)
+        stroke("zone", 0.62 + 0.38 * i / 59, r * 0.93, r * 0.99, r * 0.020, red, face - 0.036)
+    _words("0", (x - r * 0.20, face - 0.04, z - r * 0.62), r * 0.24, ink)
+    b = R.Builder("name-plate")
+    b.box(plate, (x - r * 0.92, face - 0.06, z - r * 1.56), (x + r * 0.92, face, z - r * 1.2))
+    for sx in (-0.82, 0.82): b.tube(rim, (x + sx * r, face - 0.09, z - r * 1.38), (x + sx * r, face - 0.05, z - r * 1.38), r * 0.035, 12, caps=True)
+    b.make()
+    _words(title, (x, face - 0.075, z - r * 1.38), r * 0.21, ink)
+    glass = bpy.data.materials.new("gauge-glass"); glass.use_nodes = True
+    t_ = glass.node_tree; t_.nodes.remove(t_.nodes["Principled BSDF"])
+    mix, clear, gloss = t_.nodes.new("ShaderNodeMixShader"), t_.nodes.new("ShaderNodeBsdfTransparent"), t_.nodes.new("ShaderNodeBsdfGlossy")
+    gloss.inputs["Roughness"].default_value = 0.06; mix.inputs[0].default_value = 0.055
+    t_.links.new(clear.outputs[0], mix.inputs[1]); t_.links.new(gloss.outputs[0], mix.inputs[2]); t_.links.new(mix.outputs[0], t_.nodes["Material Output"].inputs[0])
+    th_ = np.linspace(0, 2 * math.pi, 64, endpoint=False)
+    dome = [(x, face - 0.2, z)] + [(x + r * math.cos(a), face - 0.13, z + r * math.sin(a)) for a in th_]
+    _mesh("glass", dome, [(0, 1 + i, 1 + (i + 1) % 64) for i in range(64)], glass)
     needle = _mesh("needle", [(-r * 0.16, 0, -r * 0.035), (r * 0.84, 0, -r * 0.006), (r * 0.84, 0, r * 0.006), (-r * 0.16, 0, r * 0.035)], [(0, 1, 2, 3)], _liquid("needle", (0.85, 0.06, 0.02), 0.8), False)
-    needle.location = (x, -0.09, z)
-    b = R.Builder("hub"); b.tube(rim, (x, -0.14, z), (x, -0.04, z), r * 0.08, 24, caps=True); b.make()
+    needle.location = (x, face - 0.09, z)
+    b = R.Builder("hub"); b.tube(rim, (x, face - 0.14, z), (x, face - 0.04, z), r * 0.08, 24, caps=True); b.make()
 
     def set_(f):
         needle.rotation_euler = (0, -at_angle(f), 0)
     set_(0.0)
     return set_
+
+
+def _panel():
+    """The drill floor at night behind the gauges: a worn steel panel under a work lamp, the derrick dim beyond."""
+    paint_ = R.paint("panel", (0.12, 0.15, 0.14), 0.45, 0.55, wear=0.6, scale=2.6, plates=2.2)
+    bolt = R.paint("panel-bolt", (0.30, 0.31, 0.32), 0.35, 0.85, wear=0.4, scale=6.0)
+    iron = R.paint("panel-iron", (0.20, 0.21, 0.22), 0.5, 0.5, wear=0.4, scale=0.8)
+    lamp = R.emit("work-lamp", (1.0, 0.55, 0.18), 9.0)
+    b = R.Builder("panel")
+    x0, x1, z0, z1 = -2.0, 5.3, 0.82, 4.75
+    b.box(paint_, (x0, -0.45, z0), (x1, -0.2, z1))
+    for zz in (z0 - 0.1, z1): b.box(iron, (x0 - 0.12, -0.52, zz), (x1 + 0.12, -0.2, zz + 0.1))
+    for xx in (x0 - 0.12, x1): b.box(iron, (xx, -0.52, z0), (xx + 0.12, -0.2, z1))
+    for xx in np.arange(x0 + 0.2, x1, 0.86):
+        for zz in (z0 + 0.18, z1 - 0.18): b.tube(bolt, (xx, -0.52, zz), (xx, -0.45, zz), 0.07, 6, caps=True)
+    b.make(bevel=())
+    far = R.Builder("derrick-far")
+    far.lattice(iron, (-7.5, 9.0, -8.0), (-6.5, 9.0, 14.0), 2.6, 1.8, 6, 0.22, 0.09)
+    far.lattice(iron, (10.0, 14.0, -8.0), (9.0, 14.0, 16.0), 3.0, 2.0, 6, 0.25, 0.1)
+    for y_, z_ in ((7.0, -1.4), (7.0, 4.6), (12.0, 1.4)): far.box(iron, (-14, y_, z_), (18, y_ + 0.2, z_ + 0.22))
+    for x_, y_, z_ in ((-5.2, 6.8, 5.0), (7.6, 11.8, 5.8), (-8.8, 8.0, 0.2), (11.6, 9.0, -0.6), (4.6, 12.0, 7.4)):
+        far.box(lamp, (x_ - 0.07, y_, z_), (x_ + 0.07, y_ + 0.1, z_ + 0.09))
+    far.make()
+    R.lamp("AREA", (1.6, -2.6, 6.2), 110, (1.0, 0.80, 0.55), 1.4, aim=(1.6, -0.4, 2.4))
+    R.lamp("POINT", (-6.0, 6.0, 3.0), 260, (1.0, 0.6, 0.25), 0.5)
+    R.lamp("POINT", (9.0, 9.0, 2.0), 420, (0.45, 0.65, 1.0), 0.5)
 
 
 def _backdrop(sc):
@@ -102,7 +161,7 @@ def test_reading(sc, lib, shot):
     body = R.paint("t-body", (0.55, 0.36, 0.03), 0.5, 0.2, wear=0.4, scale=1.6)
     rubber = R.paint("t-seal", (0.035, 0.035, 0.038), 0.7, 0.0, wear=0.15, scale=4.0)
     rock = D.rock("t-rock", (0.14, 0.11, 0.085), (0.22, 0.175, 0.125), 0.95, 0.7, 1.4)
-    drill_fluid = _liquid("t-mud", (0.16, 0.085, 0.030), 0.18)
+    drill_fluid = _liquid("t-mud", (0.085, 0.045, 0.018), 0.12)
     calm = _liquid("t-calm", FLUID, 0.20)
     well_fluid = _liquid("t-well", (0.075, 0.050, 0.030), 0.10)
     # the well bore below the closed preventer
@@ -124,14 +183,15 @@ def test_reading(sc, lib, shot):
     b.tube(steel, (3.3, 0.05, -3.3), (1.05, 0.05, -3.3), 0.17, 16, caps=True)
     b.tube(steel, (3.3, 0.05, -3.42), (3.3, 0.05, -3.18), 0.21, 16, caps=True)
     b.make()
+    _panel()
     drill = _gauge(0.0, 3.0, 1.25, "DRILL PIPE")
     kill = _gauge(3.3, 3.0, 1.25, "KILL LINE")
     # pulses of pressure climbing the drill pipe
     g = np.random.default_rng(4)
-    n = 260
-    start = np.stack([g.uniform(-0.2, 0.2, n), g.uniform(-0.05, 0.0, n), g.random(n)], -1)
-    size = (0.018 + 0.05 * g.random(n) ** 2).astype(np.float32)
-    rise = points("pulse", n, _liquid("t-pulse", (1.0, 0.34, 0.03), 3.0))
+    n = 70
+    start = np.stack([g.uniform(-0.17, 0.17, n), g.uniform(-0.05, 0.0, n), g.random(n)], -1)
+    size = (0.025 + 0.085 * g.random(n) ** 2.5).astype(np.float32)
+    rise = _Blobs("pulse", n, _liquid("t-pulse", (0.62, 0.20, 0.012), 0.75), 41, 2.6)
     R.lamp("AREA", (-6, -8, 5), 420, (0.85, 0.92, 1.0), 4.0, aim=(1, 0, 0))
     R.lamp("AREA", (8, -6, -1), 260, (1.0, 0.84, 0.62), 3.0, aim=(1, 0, -1))
     R.lamp("POINT", (1.6, 3.0, 4.0), 160, (0.35, 0.6, 1.0), 0.6)
@@ -142,7 +202,8 @@ def test_reading(sc, lib, shot):
         kill(0.0)
         q = (start[:, 2] + t * (0.12 + 0.2 * u)) % 1.0
         pos = np.stack([start[:, 0], start[:, 1], -6.5 + 8.0 * q], -1)
-        place(rise, pos, (size * np.clip(u * 1.6 - 0.1, 0, 1) * np.clip((1 - q) * 6, 0, 1)).astype(np.float32))
+        pos[:, 0] += 0.05 * np.sin(q * 31 + start[:, 2] * 17)
+        rise.put(pos, (size * np.clip(u * 1.6 - 0.1, 0, 1) * np.clip((1 - q) * 6, 0, 1)).astype(np.float32))
     return alive
 
 
@@ -157,6 +218,8 @@ def test_meaning(sc, lib, shot):
     for node in sand.node_tree.nodes:  # the same sandstone, seen from far closer than at the well's true size
         if node.type == "TEX_VORONOI": node.inputs["Scale"].default_value *= 3.2
         if node.type == "BUMP": node.inputs["Distance"].default_value = 0.5
+        if node.type == "MATH" and node.operation == "MULTIPLY" and abs(node.inputs[1].default_value - 0.75) < 1e-6:
+            node.inputs[1].default_value = 0.36  # the oil in the rock: half as bright as at the well's true size
     fluid = _liquid("m-mud", (0.085, 0.052, 0.028), 0.14)
     inner = _liquid("m-inner", (0.15, 0.080, 0.030), 0.20)
     _cut_pipe("casing", 0.0, 0.0, 34.0, 1.62, 1.45, steel, None, face)
@@ -180,35 +243,43 @@ def test_meaning(sc, lib, shot):
     for left, right in zip(edges[::2], edges[1::2]):
         v = [(float(a), -0.02, float(z)) for a, z in zip(left, zs)] + [(float(a), -0.02, float(z)) for a, z in zip(right, zs)]
         _mesh("plug", v, [(i, 30 + i, 30 + i + 1, i + 1) for i in range(29)], cement, False)
-    bubble = _liquid("m-gas", (0.78, 0.74, 0.62), 0.28); bubble.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.55
+    bubble = _liquid("m-gas", (0.55, 0.36, 0.10), 0.18); bubble.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.45
     bubble.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.04
-    gas = points("gas", 2600, bubble)
-    oil = points("oil", 2400, _liquid("m-oil", (0.62, 0.21, 0.005), 0.55))
-    parts = []
-    for o, n, seed, size in ((gas, 2600, 1, (0.02, 0.12)), (oil, 2400, 2, (0.025, 0.10))):
-        h = np.random.default_rng(seed)
-        parts.append((o, h.integers(0, 2, n), h.random(n), h.normal(0, 1, (n, 2)), (size[0] + (size[1] - size[0]) * h.random(n) ** 3).astype(np.float32)))
+    amber = _liquid("m-oil", (0.24, 0.085, 0.004), 0.45)
+    hh = np.linspace(-4.0, 3.9, 150); th = np.linspace(0, 2 * math.pi, 10, endpoint=False)
+    quads = [(i * 10 + j, i * 10 + (j + 1) % 10, (i + 1) * 10 + (j + 1) % 10, (i + 1) * 10 + j) for i in range(149) for j in range(10)]
+    streams = [_mesh("oil-stream", np.zeros((1500, 3)).tolist(), quads, amber) for _ in ways]
+    CELL, Z0 = 0.13, 3.45
+    exits = [float(np.interp(3.6, zs, cx)) for cx, _ in ways]
+    cloud = Plume((22, 10, 100), [[x / CELL + 11, 5, 3, 1.7] for x in exits], seed=17, buoy=0.035, weight=0.002, jet=(0.0, 0.0, 0.9), swirl=0.5, burn=0, cool=0.99, fade=0.996, soot=1.6, fuel=0.0, rough=1.0, reach=24)
+    haze = Gas("seep", cloud, {"d": smoke_mat("gas-seep", colour=(0.62, 0.27, 0.02), thick=11.0, anis=0.1, low=0.01, grain=0.6, size=0.3)}, at=(0, -0.55, Z0), cell=CELL)
+    n = 520
+    h_ = np.random.default_rng(1)
+    b_way, b_seed, b_jit = h_.integers(0, 2, n), h_.random(n), h_.normal(0, 1, (n, 2))
+    b_size = (0.015 + 0.05 * h_.random(n) ** 3).astype(np.float32)
+    seep = _Blobs("seep-bubbles", n, bubble, 5, 1.8)
     R.lamp("AREA", (-7, -9, 12), 900, (0.85, 0.92, 1.0), 4.0, aim=(0, 0, 10))
     R.lamp("AREA", (8, -8, 4), 700, (1.0, 0.84, 0.62), 4.0, aim=(0, 0, 2))
     R.lamp("AREA", (-5, -7, 26), 800, (0.8, 0.9, 1.0), 4.0, aim=(0, 0, 24))
-    q0 = np.random.default_rng(3).random((140, 3))
-    push = points("pulse", 140, _liquid("m-pulse", (1.0, 0.34, 0.03), 2.2))  # the same pressure the gauge showed, inside the drill pipe
+    q0 = np.random.default_rng(3).random((60, 3))
+    push = _Blobs("pulse", 60, _liquid("m-pulse", (0.62, 0.20, 0.012), 0.75), 43, 2.6)  # the same pressure the gauge showed
     glow = R.lamp("POINT", (0, -1.2, 1.0), 25, (1.0, 0.5, 0.1), 1.0)
 
     def alive(t, f):
-        front = 6.0 + 5.5 * max(0.0, t)  # how far up the first of it has come
-        for o, way, seed, jitter, size in parts:
-            h = (seed * 30.0 + t * 4.2) % 30.0 - 3.0
-            x = np.empty_like(h)
-            for i, (cx, w) in enumerate(ways):
-                sel = way == i
-                x[sel] = np.interp(np.clip(h[sel], 0, 3.6), zs, cx) + jitter[sel, 0] * np.where(h[sel] < 3.6, w * 0.4, 0.0)
-            out = np.clip((h - 3.6) / 2.5, 0, 1)  # once through, it spreads across the casing and wobbles up
-            x = x + out * (jitter[:, 0] * 0.45 + 0.18 * np.sin(h * 1.9 + seed * 40))
-            pos = np.stack([np.clip(x, -1.32, 1.32), -0.12 - np.abs(jitter[:, 1]) * 0.12, h], -1)
-            place(o, pos, (size * ((h < front) & ((h < 14.9) | (np.abs(pos[:, 0]) > 0.5)))).astype(np.float32) * (1 + 0.5 * out).astype(np.float32))
+        for k_, (o, (cx, w)) in enumerate(zip(streams, ways)):
+            x = np.interp(np.clip(hh, 0, 3.6), zs, cx) + 0.06 * np.sin(hh * 3.1 - t * 2.0 + k_) * (hh < 0) + 0.05 * np.minimum(hh, 0) * (1 if k_ else -1)
+            r = w * (0.42 + 0.17 * np.sin(hh * 6.5 - t * 9.0 + k_ * 2) + 0.10 * np.sin(hh * 17.0 - t * 17.0)) * np.clip((3.9 - hh) / 0.5, 0, 1) * np.clip((hh + 4.0) / 2.0, 0.25, 1)
+            v = np.stack([x[:, None] + r[:, None] * np.cos(th), -0.07 + r[:, None] * np.sin(th) * 0.8, np.repeat(hh[:, None], 10, 1)], -1)
+            o.data.vertices.foreach_set("co", v.astype(np.float32).ravel()); o.data.update()
+        cloud.to(30 + f); haze.show()
+        rise_ = (b_seed * 14.0 + t * 2.6) % 14.0
+        out = np.clip(rise_ / 4.0, 0, 1)
+        x = np.array(exits)[b_way] + out * (b_jit[:, 0] * 0.42 + 0.16 * np.sin(rise_ * 1.9 + b_seed * 40))
+        pos = np.stack([np.clip(x, -1.3, 1.3), -0.25 - np.abs(b_jit[:, 1]) * 0.22, 3.7 + rise_], -1)
+        front = 3.0 + 3.0 * max(0.0, t)
+        seep.put(pos.astype(np.float32), b_size * (rise_ < front) * (0.6 + 0.8 * out).astype(np.float32) * ((3.7 + rise_ < 14.9) | (np.abs(pos[:, 0]) > 0.5)))
         q = (q0[:, 2] + t * 0.22) % 1.0
-        place(push, np.stack([q0[:, 0] * 0.44 - 0.22, -0.06 * q0[:, 1], 15.0 + 19.0 * q], -1), (0.025 + 0.07 * q0[:, 1] ** 2).astype(np.float32))
+        push.put(np.stack([q0[:, 0] * 0.44 - 0.22, -0.06 * q0[:, 1], 15.0 + 19.0 * q], -1), (0.025 + 0.07 * q0[:, 1] ** 2).astype(np.float32))
         glow.data.energy = 25 * (1 + 0.3 * math.sin(t * 6))
     return alive
 
