@@ -217,3 +217,13 @@ test("era: a film set before 1950 refuses modern machines and keeps its dated or
   assert.equal((await run("Railway signal failures 1889")).list.length, 0);
   assert.equal((await run("Railway signal failures 2010")).list.length, 1);
 });
+
+test("category: a file that shows a collapse never goes under a calm line; another structure never under this one (owner-category)", async () => {
+  const look = async (/** @type {string} */ q) => (q === SEEN_QUESTION ? "A concrete dam and a river." : /^(Are there mountains|Does this picture show pollution)/.test(q) ? "No, a dam" : "Yes, a dam");
+  const broken = file("x", 1, { domain: "dam", state: "collapse", category: "dam/collapse" }), whole = file("y", 1, { domain: "dam", state: "standing", category: "dam/standing" });
+  const calm = await pickForLines([line("S1", 1, 0, "Water runs down the face of a dam.")], [broken, whole], { look, max: 5, topic: "Teton Dam failure" });
+  assert.deepEqual(calm.list.map((p) => /id=(\w)/.exec(p.url)?.[1]), ["y"], "the collapsed dam is not shown before the line speaks of harm");
+  const tower = file("z", 1, { domain: "building", state: "standing", category: "building/standing" });
+  const none = await pickForLines([line("S1", 1, 0, "Water runs down the face of a dam.")], [tower], { look, max: 5, topic: "Teton Dam failure" });
+  assert.equal(none.list.length, 0, "a building file never stands under a dam line");
+});

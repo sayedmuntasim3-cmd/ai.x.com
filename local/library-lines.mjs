@@ -12,9 +12,10 @@ import { homedir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { searchIndex, thumbUrl, videoUrl } from "../engine/src/owner-index.mjs";
-import { SEEN_QUESTION, THING_PROMPTS, filmThings, aboutTheReal, filmNames, isLossLine, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
+import { SEEN_QUESTION, THING_PROMPTS, filmThings, aboutTheReal, filmNames, isLossLine, modernInOldFilm, seenFits, settingQuestions, settingYear, ERA_MODERN, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
 import { OWNER_LICENCE } from "../engine/src/owner-library.mjs";
 import { catalogById, rankScore, withCatalog } from "../engine/src/owner-catalog.mjs";
+import { categoryBonus, categoryFits, lineCategory } from "../engine/src/owner-category.mjs";
 import { STRATEGY_RULE, claimsFact } from "../engine/src/photo-poor.mjs";
 import { matchQuestion } from "../render/asset-rank/own-eyes.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
@@ -71,18 +72,23 @@ export async function pickForLines(lines, rows, o) {
   /** @type {Set<string>} */
   const done = new Set();
   const sentences = o.sentences ?? lines.map((l) => l.line);
-  const film = filmThings(String(o.topic ?? ""), sentences), names = filmNames(sentences);
+  const film = filmThings(String(o.topic ?? ""), sentences), names = filmNames(sentences), oldFilm = settingYear(String(o.topic ?? ""), sentences) < ERA_MODERN;
   const stats = { lines: lines.length, looked: 0, refused: 0, none: 0, notReached: 0, clips: 0, loss: 0, noSubject: 0 };
   for (const l of lines) {
     // One picture a sentence: the second and third best of the replay were mostly wrong.
     if (!l.vector || done.has(l.line)) { stats.none += 1; continue; }
     if (isLossLine(l.line) || claimsFact(l.line, o.people ?? []) || aboutTheReal(l.line, names)) { stats.loss += 1; continue; }
     if (out.length >= o.max || o.over?.()) { stats.notReached += 1; continue; }
-    const fits = rows.filter((r) => film.has(r.thing) && thingFits(r.thing, l.line, o.topic));
+    // The line's category (engine/src/owner-category.mjs): a file that shows harm never goes under a calm line, a file of another
+    // structure never under a line about this one; same thing and same happening go first.
+    const want = lineCategory(l.line, o.topic);
+    const fits = rows.filter((r) => film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && (!r.domain || categoryFits(r, want, { oldFilm }))
+      && !(r.caption && modernInOldFilm(r.caption, String(o.topic ?? ""), sentences)));
     if (!fits.length) { stats.noSubject += 1; continue; }
+    const score = (/** @type {any} */ h) => rankScore(h, CLIP_BONUS) + (h.row.domain ? categoryBonus(h.row, want) : 0);
     const hits = searchIndex(fits, l.vector, { floor: LINE_FLOOR, top: 60 })
       .filter((h) => !used.some((u) => u.id === h.id || apart(u.phash, h.row.phash) <= 6))
-      .sort((a, b) => rankScore(b, CLIP_BONUS) - rankScore(a, CLIP_BONUS)).slice(0, LOOKS_A_LINE);
+      .sort((a, b) => score(b) - score(a)).slice(0, LOOKS_A_LINE);
     let got = null;
     for (const h of hits) {
       stats.looked += 1;
@@ -163,6 +169,7 @@ export async function compareTwo(base, line, a, b, fetcher = fetch) {
 export async function upgradeLines(lines, rows, o) {
   /** @type {any[]} */ const out = [];
   const film = filmThings(String(o.topic ?? ""), o.sentences ?? lines.map((l) => l.line)), used = o.used ?? new Set();
+  const oldFilm = settingYear(String(o.topic ?? ""), o.sentences ?? []) < ERA_MODERN;
   /** @type {Record<string, number>} */ const stats = { asked: 0, footage: 0, loss: 0, noMatch: 0, lost: 0, won: 0, unsure: 0 };
   for (const l of lines) {
     if (out.length >= o.max || o.over?.()) break;
@@ -180,7 +187,9 @@ export async function upgradeLines(lines, rows, o) {
     if (datedRecord(String(l.pick?.title ?? ""), o.topic)) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
     // A real drawing, map or report figure of the event explains what no illustration can: it stays.
     if (REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
+    const want = lineCategory(l.line, o.topic);
     const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
+      && (!r.domain || categoryFits(r, want, { oldFilm }))
       && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []));
     const h = searchIndex(fits, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
     if (!h) { stats.noMatch += 1; continue; }
