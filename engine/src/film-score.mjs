@@ -6,6 +6,7 @@
  * Pure: the caller passes the parsed files by name (the same shape as agents-report.mjs).
  */
 
+import { resolvedOnScreen } from "./source-lines.mjs";
 import { curiosityDevice } from "./thumbnail-style.mjs";
 import { msg } from "./messages.mjs";
 
@@ -254,8 +255,11 @@ export function scorecard(files) {
   if (Array.isArray(agents)) {
     const facts = agents.filter((/** @type {any} */ a) => FACT_ROLES.includes(a?.role));
     if (facts.length) {
-      const n = facts.reduce((s, /** @type {any} */ a) => s + (Array.isArray(a.findings) ? a.findings.length : 0), 0);
-      read("safety", "fact checks", 10 - n, `house rule: 10, minus 1 a finding (${n} from ${facts.map((/** @type {any} */ a) => a.role).join(", ")})`);
+      // A finding whose source line is on the rendered film (engine/src/source-lines.mjs) is answered, on screen only.
+      const open = facts.flatMap((/** @type {any} */ a) => (Array.isArray(a.findings) ? a.findings : []).filter((/** @type {any} */ x) => !resolvedOnScreen(x, a.role, f("timeline.json"))));
+      const n = open.length;
+      const shownCount = facts.reduce((s, /** @type {any} */ a) => s + (Array.isArray(a.findings) ? a.findings.length : 0), 0) - n;
+      read("safety", "fact checks", 10 - n, `house rule: 10, minus 1 a finding (${n} from ${facts.map((/** @type {any} */ a) => a.role).join(", ")}${shownCount ? `; ${shownCount} sourced on screen` : ""})`);
     }
     // The planner's guess, read only when the eyes' final picks were not measured: agents.json is written before
     // render/asset-rank/rerank.mjs looks at the pictures, so in test film 20 (18 Dec) it judged pictures the film never
