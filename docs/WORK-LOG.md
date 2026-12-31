@@ -61,6 +61,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 31 Dec 2026, picture team: the last unmerged branches of Picture Boss 3 joined (claude/pic-last-join)
+
+- **In:** the seating of pictures the owner orders himself (`engine/src/ordered-pictures.mjs`, `render/ordered-pictures.mjs`, `local/commissioned-index.mjs`), the scene lists and prompts for five films, six v6 scripts, the notes and tools of Boss 3, the notes of Down 11.
+- **Changes nothing today:** without the ordered files a plan stays as it was (`render/ordered-off.test.mjs`). It works when his clips or pictures arrive.
+- **Not proven:** no film has been rendered with ordered pictures; the v6 scripts have no fact tables yet, so check them before a film.
+
 ## 26 Dec 2026: Deepwater film 761 (run 51879659143, code of #733): 8.68 / 8.13 (film 728: 8.64 / 8.07), not Ready
 
 - Both faults #733 is for are gone: longest still 6.77 s -> under 6 s, frozen stretches 1 -> 0. Motion 6 -> 7.7 (88% of the film moves, 90% wanted), hook 8.8, pictures 4.5 -> 5.6 (203 distinct of 270), grade 7.
@@ -173,13 +179,6 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **St. Francis Dam, from its name alone: done** (run 51835901258): three clips, no jump between frames, looked at.
 - **Renders** of other shots or places, and storing clips, no longer cancel each other.
 - **Still open:** 23:32 and 25:17 (hearings, money, laws) have no place to film; they need moving pictures of another kind.
-
-## 25 Dec 2026, picture team: more true footage for St. Francis Dam (claude/pic-francis-clips)
-
-- 1928 newsreel: 19 moments of about 5 s became 28, most of them longer. Two rows showed the wrong thing under their words ("car" showed houses, "store" showed the car): fixed. The film's first four minutes are a staged version of the collapse and are not used.
-- 6 moments of the Bureau of Reclamation's Hoover Dam film (public domain), marked as another dam: only for a line that names it. Start, middle and end of all 34 looked at.
-- Not proven: no bank build and no film with them yet; rebuild the St. Francis bank after the merge.
-
 
 ## 25 Dec 2026, the film opens on the event itself; no company name on a picture (branch `claude/pensive-hawking-gogriu`)
 
