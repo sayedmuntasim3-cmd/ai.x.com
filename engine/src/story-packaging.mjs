@@ -38,6 +38,8 @@ export const eventName = (topic) => tc(dropYear(named(topic).split(/,(?!\d{3}\b)
  * word, and every title read "at the Teton Dam Collapse 1976 in 1976"; Old River, 23 Dec, had one title in all. @param {string} name
  */
 export const dropYear = (name) => String(name ?? "").replace(/\s*\(?\b(?:(?:of|in)\s+)?(?:1[89]\d\d|20\d\d)\b\)?/gi, "").replace(/\s+/g, " ").trim() || String(name ?? "").trim();
+/** A one-word name that is a structure or an event keeps its "the" ("the Dam"); a place name does not ("at Johnstown"). */
+const STRUCTURE_NOUN = /^(?:dam|bridge|levee|tower|rig|platform|plant|mine|ship|building|hotel|walkway|tunnel|pipeline|reactor|shuttle|tank|well|canal|spillway|station|factory|refinery|stadium|mall|roof|skyway|viaduct|structure|flood|disaster|collapse|explosion|fire|spill|crash|blowout)s?$/i;
 const EVENT = /\b(?:collapse|disaster|explosion|failure|fire|spill|meltdown|sinking|flood|crash|blowout)$/i;
 /** The thing that failed, when the topic names one ("Teton Dam", "Silver Bridge collapse" -> "Silver Bridge"). @param {string} name */
 const structureOf = (name) => name.replace(EVENT, "").trim();
@@ -120,7 +122,10 @@ export function storyTitles(o) {
   const sents = factSentences(o.narration), t = eventTruth(o.topic, o.narration, o.dated ?? null);
   /** @type {{ title: string, lift: number, rank: number, pays: string }[]} */
   const out = [];
-  const add = (/** @type {string} */ title, /** @type {number} */ lift, /** @type {string | undefined | null} */ pays) => { const x = title.replace(/\s+/g, " ").trim(); if (pays && x.length <= STORY_PACK.titleChars && !out.some((y) => y.title.toLowerCase() === x.toLowerCase())) out.push({ title: x, lift, rank: lift + (/^What Really Happened/.test(x) || /^Why the [^:]+ Really /.test(x) ? 0 : 0.25), pays }); };
+  // A bare place name takes no "the": the Johnstown film's kit read "What Really Happened at the Johnstown?" (31 Dec 2026).
+  const bare = [t.thing, t.name].map((x) => String(x ?? "").trim()).filter((x) => x && !/\s/.test(x) && !STRUCTURE_NOUN.test(x));
+  const unthe = (/** @type {string} */ x) => bare.reduce((a, b) => a.replace(new RegExp(` the ${b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b(?!\\s+[A-Z])`, "g"), ` ${b}`), x);
+  const add = (/** @type {string} */ title, /** @type {number} */ lift, /** @type {string | undefined | null} */ pays) => { const x = unthe(title.replace(/\s+/g, " ").trim()); if (pays && x.length <= STORY_PACK.titleChars && !out.some((y) => y.title.toLowerCase() === x.toLowerCase())) out.push({ title: x, lift, rank: lift + (/^What Really Happened/.test(x) || /^Why the [^:]+ Really /.test(x) ? 0 : 0.25), pays }); };
   const Kind = tc(t.noun), known = /^(?:dam|bridge|tower|towers|plant|tunnel|hotel|walkway|levee|building|ship|rig|tank|canal|stadium|spillway|structure)$/.test(t.noun);
   // "Structure" is the owner's word; the viewer's is the one the film says most ("dam").
   const Plain = t.noun !== "structure" ? Kind : tc([...String(o.narration).matchAll(/\b(dam|bridge|tower|tunnel|canal|levee|spillway|building)\b/gi)].map((m) => m[1].toLowerCase()).reduce((/** @type {{ n: Record<string, number>, top: string }} */ a, w) => { a.n[w] = (a.n[w] ?? 0) + 1; if (a.n[w] > (a.n[a.top] ?? 0)) a.top = w; return a; }, { n: {}, top: "structure" }).top);

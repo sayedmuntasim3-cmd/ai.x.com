@@ -855,8 +855,11 @@ export async function applyOpeningStamp(t, log) {
   if (process.env.NO_OPENING_STAMP) return;
   try {
     const { openingStamp, OPEN_STAMP } = await import("../engine/src/cold-open.mjs");
+    const { plateSubject } = await import("../engine/src/cold-open.mjs");
     const titled = (t.video ?? []).find((/** @type {any} */ v) => v.shotType === "title" && String(v.text ?? "").trim());
-    const title = String(titled?.text ?? (t.video ?? []).find((/** @type {any} */ v) => v.filmTopic)?.filmTopic ?? t.title ?? "");
+    // The film's own topic names the subject; a chapter card's sentence never does (31 Dec: three wrong plates).
+    const topic = [(t.video ?? []).find((/** @type {any} */ v) => v.filmTopic)?.filmTopic, process.env.TOPIC, t.title].find((x) => String(x ?? "").trim());
+    const title = plateSubject({ topic: String(topic ?? ""), titleText: String(titled?.text ?? "") });
     const narration = (t.captions ?? []).filter((/** @type {any} */ c) => Number(c.start) < OPEN_STAMP.saidWithin).map((/** @type {any} */ c) => c.text).join(" ");
     const plate = openingStamp(t.video, { title, narration });
     if (plate) log(`opening plate: "${plate}" on the first picture`);

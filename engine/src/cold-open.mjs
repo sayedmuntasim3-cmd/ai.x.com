@@ -176,6 +176,29 @@ export function spokenDate(text) {
   return /\b(1[6-9]\d\d|20[0-4]\d)\b/.exec(t)?.[1] ?? "";
 }
 
+/**
+ * The subject the opening plate names (31 Dec 2026). The plate took the text of the film's first title shot, and in three of
+ * four films after 29 Dec that was a chapter card, not the subject: "THE DAM WAS FINISHED IN 1853." (Johnstown),
+ * "POST-FLIGHT INSPECTION OF THE LEFT BOOSTER" (Challenger), "WE KNOW FROM THE WRECKAGE." (St. Francis). The film's own
+ * topic names the subject; a title shot is used only when no topic is known and it reads as a name (at most 5 words, no
+ * sentence). A topic given as a file or slug name ("zupona-f1-st-francis-dam-1928-full (2)") is read as its words; the
+ * year is left out (the plate adds the voice's own date). Pure. @param {{ topic?: string, titleText?: string }} o
+ */
+export function plateSubject(o = {}) {
+  const fromTopic = (/** @type {string} */ raw) => {
+    let t = String(raw ?? "").replace(/\.(mp3|wav|m4a|ogg|flac|txt|json)$/i, "").replace(/\s*\(\d+\)\s*$/, "").trim();
+    t = t.split(/\s*[:|]\s*|\s+[-\u2013\u2014]\s+/)[0] ?? "";
+    if (!/\s/.test(t) && /[-_]/.test(t)) t = t.replace(/[-_]+/g, " ").replace(/\b\p{Ll}/gu, (c) => c.toUpperCase());
+    const words = t.split(/\s+/).filter((w) => w && !/^(zupona|f\d+|v\d+|full|final|test|voice|film|draft|take\d*|\d{4}|\d+)$/i.test(w));
+    return words.map((w, i) => (/^st$/i.test(w) && words[i + 1] ? "St." : w)).join(" ").trim();
+  };
+  const topic = fromTopic(o.topic ?? "");
+  if (topic) return topic;
+  const title = String(o.titleText ?? "").replace(/\s+/g, " ").trim();
+  const nameLike = title && !/[.!?]$/.test(title) && title.split(" ").length <= 5;
+  return nameLike ? title : "";
+}
+
 /** The opening plate: how long into the film its shot may start, and the longest plate. */
 export const OPEN_STAMP = Object.freeze({ by: 3.5, saidWithin: 20, most: 44 });
 
