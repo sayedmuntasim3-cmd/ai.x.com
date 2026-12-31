@@ -1,3 +1,4 @@
+import { supportPaths } from "./graphics/support-path.mjs";
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
 // keeps what comes before and after. It meets the film's own limits (film-laws.mjs), and a film without the file is unchanged.
@@ -392,6 +393,20 @@ export function fitPartViews(video, captions, requests, plan = {}) {
   let room = video.reduce((n,v) => n + len(v) * .45 -
     (v.graphic || v.map || v.chart || v.counter || v.moment || v.type === "card" ? len(v) : 0), 0);
   const added = [];
+  const eligible = v => v.type==="clip" && v.id && v.url && v.start>=HOOK_SECONDS && !inOpening(v,video) &&
+    (v.still && (v.held || v.eyes?.fits===false) || /^https:\/\/cdn\.pixabay\.com\/video\//i.test(v.url)) &&
+    !v.owner && !v.locked && !v.visualPlan && !v.coldOpen && !reservedImage(v) && !v.moment && !v.graphic &&
+    !v.map && !v.chart && !v.counter && !v.kit && !v.highlight && !v.split?.length && !v.title && !v.chip &&
+    !v.dateStamp && !v.chapterTitle && !v.comment && !v.docMoment && !v.elsewhere && !/owner/i.test(v.licence??"");
+  const attachPart = part => {
+    const v=video[part.index];
+    v.graphic={template:part.template,data:part.data};
+    v.moment={...v.graphic,id:"ON-"+v.id,kind:"diagram",at:part.at,seconds:part.seconds};
+    requests.push({source:"part",...part});
+    room-=part.seconds;
+    added.push(v.id);
+  };
+  for (const part of supportPaths(video,words,plan,room,eligible)) attachPart(part);
   const well = /\b(?:drill pipe|oil well|blowout preventer|drilling mud)\b/i.test(words.map(w=>w.text).join(" "));
   // Seat and force explanations take precedence over a neighbouring part
   // name. Resolve the full set before checking adjacency in either direction.
@@ -485,18 +500,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
   }
   // The final picture repair may have broken a single explanation into
   // several short shots. Cover only mismatched or held stills and stock.
-  const eligible = v => v.type==="clip" && v.id && v.url && v.start>=HOOK_SECONDS && !inOpening(v,video) &&
-    (v.still && (v.held || v.eyes?.fits===false) || /^https:\/\/cdn\.pixabay\.com\/video\//i.test(v.url)) &&
-    !v.owner && !v.locked && !v.visualPlan && !v.coldOpen && !reservedImage(v) && !v.moment && !v.graphic &&
-    !v.map && !v.chart && !v.counter && !v.kit && !v.highlight && !v.split?.length && !v.title && !v.chip &&
-    !v.dateStamp && !v.chapterTitle && !v.comment && !v.docMoment && !v.elsewhere && !/owner/i.test(v.licence??"");
-  for (const part of spokenSections(video,words,plan,room,eligible)) {
-    const v=video[part.index];
-    v.graphic={template:part.template,data:part.data};
-    v.moment={...v.graphic,id:"ON-"+v.id,kind:"diagram",at:part.at,seconds:part.seconds};
-    requests.push({source:"part",...part});
-    added.push(v.id);
-  }
+  for (const part of spokenSections(video,words,plan,room,eligible)) attachPart(part);
   return added;
 }
 

@@ -121,3 +121,15 @@ test("29 Dec: the opening plate names the subject and the voice's date on the fi
   const dated = [shot("A", 0, 4)];
   assert.equal(openingStamp(dated, { title: "The St. Francis Dam failure, 1928", narration: "In 1928 the dam" }), "THE ST. FRANCIS DAM FAILURE, 1928");
 });
+
+test("the opening plate names the film's subject, never a chapter card's sentence (31 Dec films)", async () => {
+  const { plateSubject, openingStamp } = await import("../src/cold-open.mjs");
+  assert.equal(plateSubject({ topic: "Johnstown", titleText: "THE DAM WAS FINISHED IN 1853." }), "Johnstown");
+  assert.equal(plateSubject({ topic: "Space Shuttle Challenger: the launch decision", titleText: "POST-FLIGHT INSPECTION OF THE LEFT BOOSTER" }), "Space Shuttle Challenger");
+  assert.equal(plateSubject({ topic: "zupona-f1-st-francis-dam-1928-full (2)", titleText: "WE KNOW FROM THE WRECKAGE." }), "St. Francis Dam");
+  assert.equal(plateSubject({ topic: "teton-dam.wav" }), "Teton Dam");
+  assert.equal(plateSubject({ titleText: "WE KNOW FROM THE WRECKAGE." }), "", "a sentence is no name");
+  assert.equal(plateSubject({ titleText: "Teton Dam" }), "Teton Dam", "a short title shot still names it when no topic is known");
+  const video = [{ id: "A", start: 0, end: 4, type: "clip", url: "u" }];
+  assert.equal(openingStamp(video, { title: plateSubject({ topic: "Space Shuttle Challenger: the launch decision" }), narration: "On January 28, 1986, at 11:38 in the morning" }), "SPACE SHUTTLE CHALLENGER · JANUARY 28, 1986");
+});

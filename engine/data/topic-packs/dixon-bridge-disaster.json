@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "dixon-bridge-disaster",
+  "topic": "dixon-bridge-disaster",
+  "title": "dixon-bridge-disaster",
+  "builtAt": "2026-12-31T11:12:58.533Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "dixon-bridge-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -1,3 +1,4 @@
+import {physicalCue,compilePhysics,physicalCorrections} from "./physical-cues.mjs";
 import {machineCue,supportState} from "./plant-motion.mjs";
 import {subjectResolver,learnInflections,simplifyNarration,loadRelation,carriedLoad} from "./voice-context.mjs";
 import {actions} from "./voice-actions.mjs";
@@ -44,7 +45,7 @@ const filler=/^(?:slowly|suddenly|gradually|rapidly|steadily|quickly|finally|the
 
 // Learn a conservative phrase table. Unknown predicates never inherit
 // their nearest opposite. Conflicting annotations are a build error.
-export function trainActions(rows=actions){
+export function trainActions(rows=actions,physical=physicalCue){
   const table=new Map();
   for(const [kind,phrases] of Object.entries(rows)){
     if(kind!=="reject"&&kind!=="partial"&&!inOut.has(kind)&&!Object.hasOwn(allowed,kind))throw Error("Unknown action "+kind);
@@ -74,6 +75,8 @@ export function trainActions(rows=actions){
       .replace(/^(water|oil|gas) per second /,"$1 ")
       .replace(/ (?:all at once|every second|where people were trapped|in a [a-z]+ sheet)$/,"");
     const direct=simplifyNarration(raw,line.map(w=>w.text).join(" "));
+    const model=direct&&physical(direct,line,context);
+    if(model)return model;
     const ref=direct&&resolveSubject(direct,context);
     const clean=ref?.text??direct;
     if(!clean)return;
@@ -216,7 +219,7 @@ export function reviewVoice(t){
     const on=m&&!m.failed&&m.at<=at&&m.at+m.seconds>at;
     const graphic=on?m:!m?shot.graphic:null;
     if(event){
-      const exact=graphic?.data?.kind===event.kind&&graphic?.data?.object===event.object&&
+      const exact=graphic?.data?.drawing?.solid===event.drawing?.solid&&graphic?.data?.kind===event.kind&&graphic?.data?.object===event.object&&
         graphic?.data?.fluid===event.fluid&&graphic?.data?.receiver===event.receiver&&graphic?.data?.source===event.source&&(!event.beats||JSON.stringify(graphic?.data?.drawing?.steps)===JSON.stringify(event.drawing.steps));
       cues.push({id:shot.id,at,...(event.beats?{beats:event.beats}:{}),kind:event.kind,object:event.object,fluid:event.fluid,receiver:event.receiver,basis:event.basis,source:event.source,
         status:exact?"planned":graphic?"other graphic":"unplaced"});
@@ -232,13 +235,15 @@ export function reviewVoice(t){
 // This is a dry run. A proposal cannot mutate the live vocabulary.
 export function trialActions(words,extra){
   const proposed={...actions};
+  const classifier=extra.physics?compilePhysics([...physicalCorrections,...extra.physics]):physicalCue;
   for(const [kind,rows] of Object.entries(extra)){
+    if(kind==="physics")continue;
     if(!Object.hasOwn(actions,kind)||!Array.isArray(rows))throw Error("Invalid review label");
     proposed[kind]=[...actions[kind],...rows];
   }
   const snapshot=classify=>[...narratedActionClauses(words,classify)].filter(x=>x.event).map(({event:e})=>
     ({at:e.at,kind:e.kind,object:e.object,fluid:e.fluid,receiver:e.receiver,action:e.action}));
-  const before=snapshot(voiceAction),after=snapshot(trainActions(proposed));
+  const before=snapshot(voiceAction),after=snapshot(trainActions(proposed,classifier));
   const diff=(a,b)=>{const keys=new Set(b.map(r=>JSON.stringify(r)));return a.filter(r=>!keys.has(JSON.stringify(r)));};
   return {added:diff(after,before),lost:diff(before,after)};
 }
