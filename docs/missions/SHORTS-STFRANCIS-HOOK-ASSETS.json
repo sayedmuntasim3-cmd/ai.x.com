@@ -1,0 +1,104 @@
+{
+  "reviewed": true,
+  "openingTitle": "THIS DAM BROKE",
+  "stakesTitle": "HUNDREDS DIED",
+  "questionTitle": "WHY DID IT FAIL?",
+  "before": {
+    "reviewed": true,
+    "licence": "Public domain / USGS",
+    "credit": "H.T. Stearns / USGS",
+    "cropReview": "Actual original dam wall/remnant and surrounding canyon visible in both reviewed crops; no stretch or image fabrication",
+    "asset": "before.jpg",
+    "sha256": "601c6dc0147d7c02f482b19f7ec19853e7e55c353ca1e7b70d8b3f44ced23f94",
+    "sourceTitle": "The St. Francis Dam, February 1927",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:The_St._Francis_Dam.jpg",
+    "dateLabel": "1927 | INTACT",
+    "portraitCrop": {
+      "x": 2700,
+      "y": 0,
+      "w": 1836,
+      "h": 3264
+    },
+    "comparisonCrop": {
+      "x": 1823,
+      "y": 250,
+      "w": 2934,
+      "h": 2608
+    },
+    "assetPage": "https://upload.wikimedia.org/wikipedia/commons/8/82/The_St._Francis_Dam.jpg"
+  },
+  "after": {
+    "reviewed": true,
+    "licence": "Public domain / USGS",
+    "credit": "H.T. Stearns / USGS",
+    "cropReview": "Actual original dam wall/remnant and surrounding canyon visible in both reviewed crops; no stretch or image fabrication",
+    "asset": "after.jpg",
+    "sha256": "d7ad712cf4ed1356c82fdaaac40d38f634e0971c685bd0aacf3a6916b154dccc",
+    "sourceTitle": "St. Francis Dam after failure, March 17 1928",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:St._Francis_Dam_after_the_1928_failure.jpg",
+    "dateLabel": "1928 | AFTERMATH",
+    "portraitCrop": {
+      "x": 650,
+      "y": 2,
+      "w": 585,
+      "h": 1040
+    },
+    "comparisonCrop": {
+      "x": 230,
+      "y": 0,
+      "w": 1170,
+      "h": 1040
+    },
+    "assetPage": "https://upload.wikimedia.org/wikipedia/commons/3/3c/St._Francis_Dam_after_the_1928_failure.jpg"
+  },
+  "status": "review-only; exact local originals required; no audio",
+  "supplementalReviewCandidates": [
+    {
+      "asset": "investigator.jpg",
+      "sha256": "be3bb841579ef9f8ff6f0a4ffb5f197f1a110be355f85ecc39fff33740e8464e",
+      "dimensions": [
+        1920,
+        2496
+      ],
+      "sourceTitle": "Man pointing at crack in Saint Francis Dam after its collapse",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Man_pointing_at_crack_in_Saint_Francis_Dam_after_its_collapse.jpg",
+      "assetPage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Man_pointing_at_crack_in_Saint_Francis_Dam_after_its_collapse.jpg/1920px-Man_pointing_at_crack_in_Saint_Francis_Dam_after_its_collapse.jpg",
+      "credit": "Los Angeles Daily News / UCLA Library",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "label": "AFTER COLLAPSE / 1928",
+      "review": "Observed actual man pointing to crack in concrete after collapse. Use only for the question about the wall, not as evidence of pre-failure crack or rock test. Mark crop if used."
+    },
+    {
+      "asset": "tracks.jpg",
+      "sha256": "c113dd482b4d434a04dca02a8654724eb48e9aa97886a5908e80b17b1f58b1fe",
+      "dimensions": [
+        1400,
+        1017
+      ],
+      "sourceTitle": "Twisted Tracks, March 18 1928",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Twisted_Tracks.jpg",
+      "assetPage": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Twisted_Tracks.jpg",
+      "credit": "US Geological Survey",
+      "licence": "CC BY 2.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+      "label": "FLOOD AFTERMATH / 1928",
+      "review": "Observed twisted railway between Castaic Junction and Piru. Fits downstream damage; not a photo of the flood in motion or worker families. Mark crop if used."
+    },
+    {
+      "asset": "abutment.jpg",
+      "sha256": "a1a89111a601cf1c9151c09a315f5cbbaebfdfd3f711ba916e1fcd43e9e39862",
+      "dimensions": [
+        1400,
+        806
+      ],
+      "sourceTitle": "St. Francis abutment, March 17 1928",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:St._Francis_abutment.jpg",
+      "assetPage": "https://upload.wikimedia.org/wikipedia/commons/2/22/St._Francis_abutment.jpg",
+      "credit": "H.T. Stearns / USGS",
+      "licence": "Public domain / USGS",
+      "label": "WEST ABUTMENT BLOCK / AFTERMATH",
+      "review": "Observed huge displaced concrete block photographed after failure, not a photograph of east paleo-landslide or orange-size sample. Use for result, not invented cause."
+    }
+  ]
+}

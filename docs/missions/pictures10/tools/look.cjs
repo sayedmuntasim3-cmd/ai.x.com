@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
+await Promise.all(process.argv.slice(2).map(async(u,i)=>{const p=await b.newPage({viewport:{width:1280,height:800}});const e=[];p.on('console',m=>m.type()=='error'&&e.push(m.text()));p.on('pageerror',x=>e.push('PAGE '+x.message));
+try{const r=await p.goto(u,{waitUntil:'load',timeout:45000});await p.waitForTimeout(3000);console.log(u,r.status(),await p.title(),'| text',(await p.innerText('body')).replace(/\s+/g,' ').slice(0,160),'| errors',JSON.stringify(e));await p.screenshot({path:`/tmp/claude-0/s/645515480861/scratchpad/p${i}.png`})}catch(x){console.log(u,'FAIL',x.message.slice(0,200))}}));await b.close()})()

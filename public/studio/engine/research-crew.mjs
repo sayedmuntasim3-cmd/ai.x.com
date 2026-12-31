@@ -13,6 +13,7 @@
  * Pure: no I/O, runs in the browser and in Node.
  */
 import { roleCraft } from "./role-craft.mjs";
+import { andJoins } from "./number-join.mjs";
 import { searchAnchor } from "./search-anchor.mjs";
 
 /** @typedef {{ sc: string, start: number, end: number, narration: string, words?: { text: string, start: number, end: number }[] }} CrewScene */
@@ -50,7 +51,9 @@ function tokensOf(s) {
     const plain = word(raw);
     // Only "seventy-six" is one number said as two words; "nine-forty" (a time) is not.
     const hy = plain.split("-");
-    const parts = hy.length === 2 && TENS.has(hy[0]) && ONES.has(hy[1]) && (ONES.get(hy[1]) ?? 0) < 10 ? hy : [plain];
+    // "twenty-twenty-five" is a year said as two numbers (2025).
+    const yearSaid = hy[0] === "twenty" && TENS.has(hy[1] ?? "") && (hy.length === 2 || (hy.length === 3 && ONES.has(hy[2]) && (ONES.get(hy[2]) ?? 0) < 10));
+    const parts = yearSaid || (hy.length === 2 && TENS.has(hy[0]) && ONES.has(hy[1]) && (ONES.get(hy[1]) ?? 0) < 10) ? hy : [plain];
     parts.forEach((p, i) => out.push({ w: p, raw, at: t.start, brk: brk && i === parts.length - 1 }));
   }
   return out;
@@ -60,7 +63,8 @@ const isNumWord = (/** @type {string} */ w) => ONES.has(w) || TENS.has(w) || SCA
 
 /**
  * The value of a run of spoken number words: "one hundred fourteen" 114, "four point nine million" 4900000,
- * "nineteen seventy six" 1976 (a year), "two thousand ten" 2010, "twenty ten" 2010.
+ * "nineteen seventy six" 1976 (a year), "two thousand ten" 2010, "twenty ten" 2010, "twenty twenty-five" 2025 (a year:
+ * read as one sum it was 45, and the Key Bridge film's "November of twenty-twenty-five" did not date its "Today").
  * @param {string[]} ws
  * @returns {{ value: number, year: boolean } | null}
  */
@@ -68,7 +72,7 @@ export function spokenValue(ws) {
   if (!ws.length) return null;
   const a = ws[0], b = ws[1];
   const hasScale = ws.some((w) => w === "hundred" || w === "thousand" || w === "million" || w === "billion");
-  if (!hasScale && ws.length > 1 && (a === "eighteen" || a === "nineteen" || (a === "twenty" && b !== undefined && /^(ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)$/.test(b)))) {
+  if (!hasScale && ws.length > 1 && (a === "eighteen" || a === "nineteen" || (a === "twenty" && b !== undefined && /^(ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)$/.test(b)))) {
     const rest = ws.slice(1);
     let v = 0;
     if (rest.length === 1 && (ONES.has(rest[0]) || TENS.has(rest[0]))) v = ONES.get(rest[0]) ?? TENS.get(rest[0]) ?? 0;
@@ -112,6 +116,15 @@ export function spokenNumbers(s) {
       let value = Number(dig[1].replace(/,/g, ""));
       if (!Number.isFinite(value)) continue;
       let j = i + 1;
+      // "2,200 and nine" is one number heard in two pieces (number-join.mjs): 2,209.
+      const joined = !dig[2] && !t[i].brk && t[j]?.w === "and" ? andJoins(t.slice(Math.max(0, i - 1), i + 8).map((x) => x.w + (x.brk ? "," : ""))).find((x) => x.at === Math.min(i, 1)) : undefined;
+      if (joined) {
+        const unitAt = i + joined.span;
+        const unitTok = !t[unitAt - 1].brk && t[unitAt] && UNITS.test(t[unitAt].w) ? t[unitAt].w : "";
+        out.push({ kind: "number", name: joined.value.toLocaleString("en-US"), value: joined.value, unit: unitTok, at: t[i].at, from: i });
+        i = unitAt - 1;
+        continue;
+      }
       const scale = t[j] && SCALES.has(t[j].w) && !t[i].brk ? t[j].w : "";
       if (scale) { value *= SCALES.get(scale) ?? 1; j += 1; }
       const unitTok = !t[j - 1].brk && t[j] && UNITS.test(t[j].w) ? t[j].w : "";

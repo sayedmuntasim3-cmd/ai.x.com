@@ -67,6 +67,17 @@ const NOT_MERGED = new Set(["segmentsRendered", "segmentsCached"]);
  */
 const READINGS = Object.freeze(["exposure", "pictureChanges", "spareSwaps", "drawingReceipts"]);
 
+/** Numbers added key by key, nested objects too; lists joined. @param {any} to @param {any} from @returns {any} */
+function sumCounts(to, from) {
+  const out = { ...to };
+  for (const [k, v] of Object.entries(from ?? {})) {
+    if (typeof v === "number") out[k] = (Number(out[k]) || 0) + v;
+    else if (Array.isArray(v)) out[k] = [...(Array.isArray(out[k]) ? out[k] : []), ...v];
+    else if (v && typeof v === "object") out[k] = sumCounts(out[k] ?? {}, v);
+  }
+  return out;
+}
+
 /**
  * @param {Record<string, any>} stats the joined render's own counters (mutated)
  * @param {string[]} warnings the joined render's own warnings (mutated)
@@ -97,6 +108,8 @@ export function mergePartStats(stats, warnings, parts, read = readFileSync) {
       const list = report?.stats?.[key];
       if (Array.isArray(list) && list.length) stats[key] = [...(Array.isArray(stats[key]) ? stats[key] : []), ...list];
     }
+    // The colourist's pass (render/grade-match.mjs) ran on each part: its counts are summed, so the film's report says what it did.
+    if (report?.stats?.gradeMatch && typeof report.stats.gradeMatch === "object") stats.gradeMatch = sumCounts(stats.gradeMatch ?? {}, report.stats.gradeMatch);
     for (const line of Array.isArray(report?.warnings) ? report.warnings : []) {
       const text = String(line);
       if (!warnings.includes(text)) warnings.push(text);

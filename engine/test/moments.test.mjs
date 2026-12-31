@@ -99,3 +99,9 @@ test("a namesake in another state is not the subject", () => {
   assert.equal(elsewhere("Hoover Dam Ohio", "Hoover Dam", "It is a dam."), false);
   assert.equal(elsewhere("Hoover Dam columns", "Hoover Dam", said), false);
 });
+
+test("a wall that stood for two years did not fail the first time", () => {
+  const first = (/** @type {string} */ s) => thumbClaims(s).some((c) => c.device === "first");
+  assert.equal(first("The wall that had stood for 2 years broke at both ends because, for the first time, a full reservoir was pressing into rock."), false);
+  assert.equal(first("The ship sank on its first voyage."), true);
+});

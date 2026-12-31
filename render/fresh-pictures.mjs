@@ -38,8 +38,8 @@ export function showings(video) {
 /**
  * @param {any[]} video the shots in time order, changed in place
  * @param {{ bank?: any[], lines?: { start: number, end: number, options: { url: string, score: number }[] }[], bad?: Set<string>, refuse?: (url: string) => boolean,
- *   accept?: (e: any) => boolean, captions?: any[], keep?: string[] }} [o]
- * @returns {{ changed: { id: string, from: string, to: string, by: "line" | "words" }[], repeats: number, left: number }} repeats: showings of a picture already shown
+ *   accept?: (e: any) => boolean, captions?: any[], keep?: string[], fits?: (url: string, showing: any[]) => boolean }} [o] fits: one more bar a picture must pass for a showing
+ * @returns {{ changed: { id: string, from: string, to: string, by: "line" | "words" }[], repeats: number, left: number, kept: string[][] }} repeats: showings of a picture already shown; kept: the shots of those left
  */
 export function freshPictures(video, o = {}) {
   const all = showings(video);
@@ -75,7 +75,7 @@ export function freshPictures(video, o = {}) {
     if (s.some((v) => fixed(v) || keep.has(String(v.id)))) continue;
     const a = Number(s[0].start), b = Number(s[s.length - 1].end), line = lineOf(s);
     // Another structure's picture only under words that name it, and there it goes before the film's own shared words.
-    const fits = (/** @type {string} */ url) => free.has(url) && offeredTo(free.get(url), line) && !offItsLine(free.get(url), line);
+    const fits = (/** @type {string} */ url) => free.has(url) && offeredTo(free.get(url), line) && !offItsLine(free.get(url), line) && (o.fits?.(url, s) ?? true);
     for (const [url, e] of free) if (e.elsewhere && fits(url)) pairs.push({ s, url, score: 50, by: "words" });
     for (const l of o.lines ?? []) {
       if (Math.min(b, l.end) - Math.max(a, l.start) < Math.min(b - a, l.end - l.start) / 2) continue;
@@ -104,5 +104,5 @@ export function freshPictures(video, o = {}) {
     done.add(p.s);
     for (const k of namesOf(e)) taken.add(k);
   }
-  return { changed, repeats: repeats.length, left: repeats.length - done.size };
+  return { changed, repeats: repeats.length, left: repeats.length - done.size, kept: repeats.filter((s) => !done.has(s)).map((s) => s.map((v) => String(v.id))) };
 }

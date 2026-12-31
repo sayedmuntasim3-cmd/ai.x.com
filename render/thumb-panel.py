@@ -33,7 +33,15 @@ def toned(im):
     a = np.asarray(im.resize((160, 90), Image.LANCZOS)).astype(np.float32).reshape(-1, 3)
     y = a @ LUMA
     off = max(float(np.std(a[:, c] - np.polyval(np.polyfit(y, a[:, c], 3), y))) for c in (0, 2))
-    return im.convert("L").convert("RGB") if off < 7 else im
+    # The mount of a stereo card is not the picture (7.3 with it, 4.2 inside it: the woodpile of Johnstown stood there in gold), and
+    # paper only yellows: white smoke on a blue sky is one line too, and Challenger lost its sky (film b1ed, 30 Dec).
+    a2 = a.reshape(90, 160, 3)[14:76, 24:136].reshape(-1, 3)
+    y2 = a2 @ LUMA
+    line = np.stack([y2, y2 * y2, np.ones_like(y2)], 1)
+    c = np.stack([a2[:, 0] - a2[:, 1], (a2[:, 0] + a2[:, 1]) / 2 - a2[:, 2]], 1)
+    hues = float(np.hypot(*(c - line @ np.linalg.lstsq(line, c, rcond=None)[0]).std(0)))
+    paper = float(np.median(a2[:, 0] - a2[:, 2])) > -20      # a scan may lean a little blue; a sky leans far
+    return im.convert("L").convert("RGB") if paper and (off < 7 or hues < 6) else im
 
 
 def lines_of(words, path):
@@ -66,7 +74,7 @@ def lines_of(words, path):
     return best and (*best[1:], cap)
 
 
-def place(m, w, h, right, limit, vary=0, thing=None, bestN=1):
+def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4):
     """Where the photograph lies in the frame: its failure right of the words, large, the frame's right side full to the edges.
     (scale: frame pixels for one picture pixel, x and y of its top left corner, share of the failure that stays in the light)"""
     mh, mw = m.shape
@@ -128,9 +136,9 @@ def place(m, w, h, right, limit, vary=0, thing=None, bestN=1):
                 under = inside(0.0, 0.0, float(np.clip((right - x) / pw, 0.0, 1.0)), 1.0)
                 # The failure sits a little right of the panel's middle (owner look: words left, failure right), where its
                 # saliency box runs to the frame's right edge.
-                cost = (1 - seen) * 2.4 - size * 1.2 - share * 9.0 + abs(fx - 0.62) * 0.25 + abs(fy - 0.50) * 0.35 + hidden * 0.8 + max(0.0, under - 0.10) * 9.0 + 0.02 * (zoom - 1)
+                cost = (1 - seen) * keep - size * 1.2 - share * 9.0 + abs(fx - 0.62) * 0.25 + abs(fy - 0.50) * 0.35 + hidden * 0.8 + max(0.0, under - 0.10) * 9.0 + 0.02 * (zoom - 1)
                 if whole is not None:
-                    cost += 6 * (1 - inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, whole))
+                    cost += 10 * (1 - inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, whole))
                 item = (cost, s, x, y, seen)
                 if bestN == 1:
                     if best is None or cost < best[0]:
@@ -342,9 +350,12 @@ def main():
         return
     probe = [ImageFont.truetype(r["panelFont"], s).getlength(l) for l, s in zip(block[0], block[1])]
     right = LEFT + max(probe)
+    # An old black-and-white print lives by the shape of the whole wreck (the house with the tree through it, Johnstown), a colour one by its fire or water.
+    c = np.asarray(im.resize((64, 36))).astype(np.float32)
+    grey = float((c.max(2) - c.min(2)).mean()) < 6
     # Without the platform's own upscaler the picture is never enlarged past 1:1 (source-sharp: >= 1280 real px across
     # the frame), so the search may zoom as far as the real pixels allow and no further.
-    ats = place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=6)
+    ats = place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=6, keep=5 if grey else 2.4)
     if not ats or (not model and ats[0][0] > 1.0):
         print(json.dumps({"ok": False, "why": "this picture cannot stand beside the words" if not ats else "the picture is too small for the frame"}))
         return
@@ -408,12 +419,15 @@ def main():
         if 100 * max(0.0, min(1.0, lx * (block[2] / H))) > 30:
             continue
         sp = salient(out)
-        if best is None or sp > best[0]:
-            best = (sp, out, ring, box, behind, seen, s, x, y, up, crop)
+        # Large is not enough for an old print: the crop that keeps more of the wreck wins over a few points of saliency.
+        worth = sp - (90 * (1 - seen) if grey else 0)
+        if best is None or worth > best[0]:
+            best = (worth, out, ring, box, behind, seen, s, x, y, up, crop)
     if best is None:
         print(json.dumps({"ok": False, "why": "no room beside the failure for the drawn part" if r.get("detail") else "no room or too few pixels for a closer look"}))
         return
-    sal, out, ring, box, behind, seen, s, x, y, up, crop = best
+    _, out, ring, box, behind, seen, s, x, y, up, crop = best
+    x0 = max(0, x)               # of the chosen placement, not of the last one tried: a sharp picture was refused as too small (31 Dec)
     out.save(r["out"], quality=94, subsampling=0)
     ground = float(np.percentile(pop.luminance(behind), 90))
     inkl = float(pop.luminance(np.array(ORANGE)))
@@ -426,7 +440,7 @@ def main():
     least = min(block[1]) * block[4]
     print(json.dumps({
         "ok": True, "words": " ".join(block[0]), "lines": block[0], "size": round(least / pop.CAP), "side": "left", "wordsBox": [int(v) for v in box], "subjectBox": sub,
-        "subjectPct": round(100 * (sub[2] - sub[0]) / W, 1), "salientPct": sal, "coversPct": round(100 * covers, 1), "capHeightPct": round(100 * least / H, 1), "bigCapPct": round(100 * max(block[1]) * block[4] / H, 1),
+        "subjectPct": round(100 * (sub[2] - sub[0]) / W, 1), "salientPct": salient(out), "coversPct": round(100 * covers, 1), "capHeightPct": round(100 * least / H, 1), "bigCapPct": round(100 * max(block[1]) * block[4] / H, 1),
         "contrast": round((inkl + 0.05) / (ground + 0.05), 1), "phonePx": round(least * 94 / H, 1), "sourcePx": round((crop[2] - crop[0]) * W / (W - x0)), "upscaled": up, "outlined": thing is not None,
         "zoom": round(s, 2), "failureSeen": round(seen, 2), "callout": ring,
         "colour": round(float(np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())), 1), "luma": round(float(lum.mean()), 1), "spread": round(float(lum.std()), 1),
@@ -474,7 +488,11 @@ def storm(im, f, lay):
     wide = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(30))).astype(np.float32) / 255
     fine = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255
     mid = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(14))).astype(np.float32) / 255
-    t = np.clip(t + (t - wide) * (0.62 - 0.15 * old) + (t - mid) * (0.4 - 0.1 * old) + (t - fine) * (0.45 - 0.2 * old), 0, 1)
+    # An old scan gets far less of it: sharpened as hard as a colour picture (31 Dec), its paper grain came back as salt.
+    # A bare sky beside a bright thing is not driven to black: the smoke of Challenger stood in a black ring.
+    bare = 1 - np.clip(np.asarray(Image.fromarray((np.clip(np.abs(t - fine) * 8, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(6))).astype(np.float32) / 255 / 0.25, 0, 1)
+    down = lambda v: np.where(v < 0, v * (1 - 0.75 * bare), v)
+    t = np.clip(t + down(t - wide) * (0.6 - 0.18 * old) + down(t - mid) * (0.36 - 0.22 * old) + (t - fine) * (0.42 - 0.3 * old), 0, 1)
     a = np.clip(a, 0, None) * (t / np.maximum(y, 0.03))[..., None]
     k, t = k[..., None], t[..., None]
     c = a - t

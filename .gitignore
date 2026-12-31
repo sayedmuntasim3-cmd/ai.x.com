@@ -13,3 +13,4 @@ docs/missions/proof/motion/work/
 docs/missions/proof/banks/work/
 .thumb-drift/
 __pycache__/
+.commissioned/
