@@ -104,8 +104,9 @@ export function finishReport(timeline) {
   if (impacts.missing.length) flag("finish.impact-no-shake", "warn", `${impacts.missing.length} impact sound(s) land with no camera shake within ${FINISH_STANDARD.impactWindow} s: ${impacts.missing.slice(0, 3).map((m) => `${m.token} at ${r2(m.at)} s`).join(", ")}`, "put the shake on the hit, not near it.");
 
   // 5. Cards: designed and animated, never static text on black (BIG-11 Part 3).
-  const animated = cards.filter((v) => hasGraphic(v) || v.kit).length;
-  const staticCards = cards.filter((v) => !hasGraphic(v) && !v.kit).map((v) => String(v.id ?? ""));
+  // `designedDrawn`: the renderer drew a designed, animated template for a card whose fields name none (a title, a kinetic line).
+  const animated = cards.filter((v) => hasGraphic(v) || v.kit || v.designedDrawn).length;
+  const staticCards = cards.filter((v) => !hasGraphic(v) && !v.kit && !v.designedDrawn).map((v) => String(v.id ?? ""));
   const cardShare = cards.length ? animated / cards.length : 1;
   if (cards.length && cardShare < FINISH_STANDARD.cardsAnimated) flag("finish.card-static", "warn", `${staticCards.length} of ${cards.length} cards are plain text with no designed animation: ${staticCards.slice(0, 4).join(", ")}`, "a card is a designed graphic (kinetic type, a counter, a quote or a date stamp), never text on black.");
 
