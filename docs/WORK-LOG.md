@@ -68,6 +68,12 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 31 Dec 2026: the open green work joined and tested together (claude/join-31dec)
+
+- **In, by the owner's word ("merge what is not merged, with judgement"):** #815, #816, #819 (through #824), #823, #825, #826, #827, #828, #829, #830, #831.
+- **Decided where two touched one place:** thumbnail claims keep both rules (the wider word list of #826, the St. Francis "for the first time" guard of #828); in the plan, #827's shot caps run first, then #831's title card; one of two functions called `yearsIn` is now `claimYearsIn`.
+- **Not proven:** no film rendered with all of it together. The next film shows it.
+
 ## 31 Dec 2026, picture team: the last unmerged branches of Picture Boss 3 joined (claude/pic-last-join)
 
 - **In:** the seating of pictures the owner orders himself (`engine/src/ordered-pictures.mjs`, `render/ordered-pictures.mjs`, `local/commissioned-index.mjs`), the scene lists and prompts for five films, six v6 scripts, the notes and tools of Boss 3, the notes of Down 11.

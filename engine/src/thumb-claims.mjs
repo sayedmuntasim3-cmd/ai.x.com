@@ -75,14 +75,14 @@ export const CLAIM_ORDER = Object.freeze(["left", "safe", "test", "checked", "fi
 /** A year in digits, also the "2,007" that a spoken "two thousand seven" becomes after a month, "in", "of" or a season. */
 const YEAR = /\b(1[89]\d\d|20\d\d)\b|(?<=\b(?:in|of|by|since|until|summer|spring|fall|autumn|winter|january|february|march|april|may|june|july|august|september|october|november|december|first|second|third|\d{1,2}(?:st|nd|rd|th)?),? )([12]),(\d{3})\b/gi;
 /** The years a sentence names. Pure. @param {string} s */
-export function yearsIn(s) {
+export function claimYearsIn(s) {
   return [...String(s ?? "").matchAll(YEAR)].map((m) => Number(m[1] ?? `${m[2]}${m[3]}`)).filter((y) => y >= 1800 && y <= 2099);
 }
 /** The event's year when the caller does not know it: the year the narration names most. Pure. @param {string} text */
 function mostYear(text) {
   /** @type {Map<number, number>} */
   const seen = new Map();
-  for (const y of yearsIn(text)) seen.set(y, (seen.get(y) ?? 0) + 1);
+  for (const y of claimYearsIn(text)) seen.set(y, (seen.get(y) ?? 0) + 1);
   // On a tie the year said first: a film opens on its event ("In February of 2017"), and the inquiry's year comes later.
   return [...seen].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
@@ -143,7 +143,7 @@ export function thumbClaims(narration, o = {}) {
     if (said && !DENY.test(s.slice(0, said.index)) && !/\b(?:if|imagine|suppose)\b/i.test(s) && !afterTheEvent(s, said.index, sentences[i - 1] ?? "")) add("predicted", "PREDICTED TO FAIL", s);
     // A warning or an official rating dated years before the event, by the year it names.
     const flag = FLAGGED.exec(s);
-    const flagYears = flag ? yearsIn(s) : [];
+    const flagYears = flag ? claimYearsIn(s) : [];
     if (flag && year && flagYears.length && sure && !DENY.test(s.slice(0, flag.index)) && !EVACUATION.test(s) && !afterTheEvent(s, flag.index, sentences[i - 1] ?? "")) {
       const gap = year - Math.max(...flagYears);
       if (gap >= 2 && gap <= 60) add("ahead", `${/deficient|flagged/i.test(flag[0]) ? "FLAGGED" : "WARNED"} ${gap} YEARS BEFORE`, s);
@@ -152,7 +152,7 @@ export function thumbClaims(narration, o = {}) {
     const named = /\b([A-Z][\w'é-]+(?: [A-Z][\w'é-]+)?) (?:Spillway|Dam|Bridge|Levee|Lock|Tunnel|Canal|Structure)\b/.exec(s);
     const elsewhere = Boolean(o.topic && named && !named[1].split(" ").some((w) => String(o.topic).toLowerCase().includes(w.toLowerCase())));
     // The first signs, years before: "In November 1981, the booster showed the first in-flight O-ring erosion."
-    const signYears = /\bthe first (?:[\w-]+ ){0,3}?(?:sign|signs|erosion|cracks?|leaks?|damage|soot)\b/i.test(s) ? yearsIn(s) : [];
+    const signYears = /\bthe first (?:[\w-]+ ){0,3}?(?:sign|signs|erosion|cracks?|leaks?|damage|soot)\b/i.test(s) ? claimYearsIn(s) : [];
     if (signYears.length && year && sure && !DENY.test(s) && !elsewhere && year - Math.min(...signYears) >= 2 && year - Math.min(...signYears) <= 60 && !afterTheEvent(s, 0, sentences[i - 1] ?? "")) add("signs", `WARNING SIGNS SINCE ${Math.min(...signYears)}`, s);
     // Launched or filled into a record cold that the film says did the damage.
     if (/\brecord[- ]low (?:temperatures?|cold)\b/i.test(s) && /\b(?:stiffen\w*|froze|frozen|brittle|crack\w*|fail\w*|seal\w*)\b/i.test(s) && !DENY.test(s) && !/\b(?:if|would|could)\b/i.test(s)) add("cold", "RECORD-LOW COLD", s);
