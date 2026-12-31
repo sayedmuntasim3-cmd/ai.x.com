@@ -46,17 +46,17 @@ test("a warning or knowledge that came after the event is no claim that they wer
     "After the collapse, the engineers knew why the weak rod had failed.",
     "Only later the engineers knew how dangerous the crack was.",
   ]) assert.deepEqual(words(no), [], no);
-  for (const [yes, claim] of [
+  for (const [yes, ...claim] of [
     // docs/voices/v5/24-johnstown-flood-v5.txt
-    ['More than 8 years before the Johnstown Flood, a steel company warned the owners of a dam, in writing, that it would be "a perpetual menace to the lives and property" of the people below.', "THEY WERE WARNED"],
+    ['More than 8 years before the Johnstown Flood, a steel company warned the owners of a dam, in writing, that it would be "a perpetual menace to the lives and property" of the people below.', "WARNED 8 YEARS BEFORE", "THEY WERE WARNED"],
     ["Geologists warned that the rock was fractured.", "THEY WERE WARNED"],
     ["Engineers warned the owners that the wall was weak, and two weeks later it collapsed.", "THEY WERE WARNED"],
     ["Years after the explosion, the board found that engineers had warned the company about the faults.", "THEY WERE WARNED"],
     ["Two years after it opened, inspectors warned the owners that the deck had cracks.", "THEY WERE WARNED"],
-    ["Four years before the collapse, a report warned that the joint was corroded.", "THEY WERE WARNED"],
+    ["Four years before the collapse, a report warned that the joint was corroded.", "WARNED 4 YEARS BEFORE", "THEY WERE WARNED"],
     ["Investigators later learned the company knew about the leaks.", "THEY KNEW"],
     ["The tank groaned each time it filled, and those warnings were ignored.", "THEY IGNORED IT"],
-  ]) assert.deepEqual(words(yes), [claim], yes);
+  ]) assert.deepEqual(words(yes), claim, yes);
 });
 
 test("work hours are not a death toll", () => {
@@ -117,4 +117,15 @@ test("a part named while explaining is no cause; a lost-power fact is a line (Or
   assert.deepEqual(words("The ship never lost power."), []);
   assert.deepEqual(words("If the plant lost power, the pumps would stop."), []);
   assert.deepEqual(words("The corridor will close if bridge power is lost."), []);
+});
+
+test("the lines three real films lacked: a wrong verdict, the leak before the break, no outside review, too weak (31 Dec 2026, lane T)", () => {
+  const words = (/** @type {string} */ s) => thumbClaims(s).map((c) => c.words);
+  assert.ok(words("At a meeting residents were told by the town's official that the building was in very good shape. Three years later it collapsed.").includes('"VERY GOOD SHAPE"'));
+  assert.deepEqual(words("Nobody said that the building was in very good shape."), []);
+  assert.ok(words("There were cracks in the concrete, and leaks where the dam met the canyon walls.").includes("CRACKED AND LEAKING"));
+  assert.ok(words("City engineers were exempt from outside review. The dam broke that night.").includes("NO OUTSIDE REVIEW"));
+  assert.ok(words("The connection was short of the code: it was too weak for what it was supposed to carry.").includes("TOO WEAK"));
+  assert.ok(words("The hotel was barely a year old.").includes("ONE YEAR OLD"));
+  assert.ok(words("The connection carried only about sixty percent of the ultimate capacity that the code required.").includes("ONLY 60% STRENGTH"));
 });
