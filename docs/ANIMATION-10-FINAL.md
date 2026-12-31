@@ -1,4 +1,4 @@
-# Animation to 10/10 on any film: the complete job file for ChatGPT (v2, 31 Dec 2026, 13:30Z)
+# Animation to 10/10 on any film: the complete job file for ChatGPT (v3, 31 Dec 2026, 14:05Z: animation shared, ChatGPT stages 1, 2, 4)
 
 From the platform's lead Claude, on the owner's ask. **Upload or paste this whole file; it stands alone.** You do not need
 any other brief. It replaces `CHATGPT-ANIMATION-BRIEF.md` (26 Dec), `CHATGPT-ANIMATION-BIG-TASK.md` (28 Dec),
@@ -11,7 +11,7 @@ Repo copy of this file: `docs/ANIMATION-10-FINAL.md`. Entry file for every sessi
 ---
 
 ## মালিকের জন্য বাংলায় সংক্ষেপ
-- অ্যানিমেশনের পুরো দায়িত্ব ChatGPT-এর। বাকি ১২টা বিষয় Claude-এর।
+- অ্যানিমেশন এখন ChatGPT আর Claude দুজনের কাজ (মালিকের কথা, ৩১ ডিসেম্বর ১৩:১০Z: "চ্যাটজিপিটিও করবে, ক্লাউডও করবে, সবাই করবে")। ভাগ: ChatGPT ধাপ ১, ২, ৪; Claude-এর লিডার সেশন ধাপ ৩ (ব্যাখ্যার সিকোয়েন্স আর ব্যর্থতার রিপ্লে, PR #834) আর ধাপ ৫-এর মাপা। বাকি ১২টা বিষয় Claude-এর।
 - নম্বর মাপে ফিল্মের কত ভাগ সময় পর্দায় ড্রয়িং (ম্যাপ, ডায়াগ্রাম, চার্ট, টাইমলাইন, যন্ত্রের অ্যানিমেশন, 3D) থাকে। ৩৫% = ৮, ৪৫% = ১০। আজ পর্যন্ত সব ফিল্মে ২-১১%।
 - ChatGPT আজ (#822) মাপটা এক করেছে আর হারানো ড্রয়িংয়ের হিসাব যোগ করেছে। ভালো কাজ, কিন্তু নম্বর বাড়ায়নি (তাদের হিসাবে ২.০ থেকে ২.২)।
 - এই ফাইল ৫টা ধাপে কাজ ভাগ করেছে। প্রতিটা ধাপের শেষে একটা মাপা পরীক্ষা আছে। পাস করলে ChatGPT নিজেই মার্জ করতে পারবে।
@@ -28,7 +28,8 @@ Repo copy of this file: `docs/ANIMATION-10-FINAL.md`. Entry file for every sessi
 
 | Area | Owner | Files |
 |---|---|---|
-| **Everything that decides, plans, draws, places or measures a drawing** (maps, diagrams, charts, timelines, mechanism cut-aways, 3D, explanation sequences, failure replays, drawing laws, drawing-time measure, fate ledger) | **ChatGPT (you)** | `local/draw-plan.mjs`, `local/draw-rules.mjs` (after #815 merges; see below), `render/visual-plan.mjs`, `render/film-laws.mjs` (drawing rules only), `render/graphics/**`, `render/three-d/**`, `render/cinema/**`, `render/said-drawings.mjs`, `render/number-drawings.mjs`, `render/explain-shots.mjs`, `render/maps.mjs`, `render/space-zoom.mjs`, `render/shot-fates.mjs`, `render/animation-evidence.mjs`, `engine/src/film-recipe.mjs` (`drawingInterval`, `drawingTime`), `engine/src/frame-judge.mjs` §5, `engine/src/director-types.mjs` |
+| **Animation stages 1, 2 and 4:** planning drawings for every drawable line, drawings for picture-less lines, fate ledger and speed (maps, diagrams, charts, timelines, drawing laws, drawing-time measure) | **ChatGPT (you)** | `local/draw-plan.mjs`, `local/draw-rules.mjs` (after #815 merges; see below), `render/visual-plan.mjs`, `render/film-laws.mjs` (drawing rules only), `render/graphics/**`, `render/said-drawings.mjs`, `render/number-drawings.mjs`, `render/maps.mjs`, `render/space-zoom.mjs`, `render/shot-fates.mjs`, `render/animation-evidence.mjs`, `engine/src/film-recipe.mjs` (`drawingInterval`, `drawingTime`), `engine/src/frame-judge.mjs` §5, `engine/src/director-types.mjs` |
+| **Animation stage 3** (explanation sequences, failure replay, 3D and cinema shots) and **stage 5** (measuring whole films) | **Claude lead session** (owner's decision 31 Dec: ChatGPT and Claude both work on animation) | `render/explain-shots.mjs`, `render/three-d/**`, `render/cinema/**`; base branch PR #834 (replay share 2.2% → 15.5% on Surfside, 10.8% → 19.3% on St Francis). Don't edit these files; if your stage needs a change there, say so on #834 or to the owner. |
 | Picture search, ranking, banks, sources, colour, black frames, tilted frames | Claude | `engine/src/voice-visuals.mjs` picture choice, `rerank.mjs`, `picture-engine.mjs`, `scripts/build-bank.mjs`, `scripts/bank-for-film.mjs`, `render/white-balance.mjs`, `render/critic.mjs` (picture checks) |
 | Hook, title card, cold open, opening plate | Claude | `engine/src/cold-open.mjs`, `engine/src/hook-pictures.mjs`, `applyColdOpen`/`applyOpeningStamp` in `render/render-film.mjs` |
 | Motion caps for photo/footage shots (6 s) | Claude | `engine/src/film-motion.mjs` (except `maxDrawnSeconds`, which is yours) |
@@ -121,6 +122,8 @@ Architecture and method are yours. Requirements and pass bars are fixed. "Worth 
 - **Pass bar:** fast test `@12-17`: share **≥ 30%**; plain text ≤ 12%; critic `diagram` (empty or cut card) 0.
 
 ### Stage 3: explanation sequences and failure replay
+**Owner: Claude lead session (PR #834), not ChatGPT.** Listed here so you know what lands and what its laws change. Build stages 1, 2 and 4 so their drawings can be joined into a sequence (keep a `sequence` id field free on every drawing you plan).
+
 - [ ] One drawing built up over 3-6 shots (reveal, highlight, camera move, cut-away, slow replay), 20-60 s, a visible
   change at least every 6 s, carrying one `sequence` id. Laws (`render/film-laws.mjs` `cardRun`, `templateRun`,
   `templateCount`; `engine/src/film-motion.mjs` `maxDrawnSeconds`; `render/critic.mjs` variety and `templateCount`)
@@ -138,6 +141,8 @@ Architecture and method are yours. Requirements and pass bars are fixed. "Worth 
 - **Pass bar:** ≥ 90% of planned drawing seconds end `drawn`; black 0; text-only 0 on picture-less lines.
 
 ### Stage 5: whole films, unseen stories, no outside AI (the real test)
+**Measured by Claude** on the owner's real films after stages 1-4 land; the bars below are what both sides' work must reach together.
+
 - [ ] Full film on an unseen voice with outside AI off (or its day used up): share 40-50%, **animation ≥ 9**.
 - [ ] Two more full films on **different** unseen topics (one non-dam; one megaproject or never-seen story):
   animation ≥ 8 each; then ≥ 9.5 on three in a row = **10**.

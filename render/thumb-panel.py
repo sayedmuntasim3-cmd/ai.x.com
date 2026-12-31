@@ -33,7 +33,15 @@ def toned(im):
     a = np.asarray(im.resize((160, 90), Image.LANCZOS)).astype(np.float32).reshape(-1, 3)
     y = a @ LUMA
     off = max(float(np.std(a[:, c] - np.polyval(np.polyfit(y, a[:, c], 3), y))) for c in (0, 2))
-    return im.convert("L").convert("RGB") if off < 7 else im
+    # The mount of a stereo card is not the picture (7.3 with it, 4.2 inside it: the woodpile of Johnstown stood there in gold), and
+    # paper only yellows: white smoke on a blue sky is one line too, and Challenger lost its sky (film b1ed, 30 Dec).
+    a2 = a.reshape(90, 160, 3)[14:76, 24:136].reshape(-1, 3)
+    y2 = a2 @ LUMA
+    line = np.stack([y2, y2 * y2, np.ones_like(y2)], 1)
+    c = np.stack([a2[:, 0] - a2[:, 1], (a2[:, 0] + a2[:, 1]) / 2 - a2[:, 2]], 1)
+    hues = float(np.hypot(*(c - line @ np.linalg.lstsq(line, c, rcond=None)[0]).std(0)))
+    paper = float(np.median(a2[:, 0] - a2[:, 2])) > -20      # a scan may lean a little blue; a sky leans far
+    return im.convert("L").convert("RGB") if paper and (off < 7 or hues < 6) else im
 
 
 def lines_of(words, path):
@@ -481,7 +489,10 @@ def storm(im, f, lay):
     fine = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255
     mid = np.asarray(Image.fromarray((t * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(14))).astype(np.float32) / 255
     # An old scan gets far less of it: sharpened as hard as a colour picture (31 Dec), its paper grain came back as salt.
-    t = np.clip(t + (t - wide) * (0.6 - 0.18 * old) + (t - mid) * (0.36 - 0.22 * old) + (t - fine) * (0.42 - 0.3 * old), 0, 1)
+    # A bare sky beside a bright thing is not driven to black: the smoke of Challenger stood in a black ring.
+    bare = 1 - np.clip(np.asarray(Image.fromarray((np.clip(np.abs(t - fine) * 8, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(6))).astype(np.float32) / 255 / 0.25, 0, 1)
+    down = lambda v: np.where(v < 0, v * (1 - 0.75 * bare), v)
+    t = np.clip(t + down(t - wide) * (0.6 - 0.18 * old) + down(t - mid) * (0.36 - 0.22 * old) + (t - fine) * (0.42 - 0.3 * old), 0, 1)
     a = np.clip(a, 0, None) * (t / np.maximum(y, 0.03))[..., None]
     k, t = k[..., None], t[..., None]
     c = a - t

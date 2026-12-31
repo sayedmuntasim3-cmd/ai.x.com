@@ -983,3 +983,11 @@ test("a self-test of voice-film.yml on main gets its own TEST record and a runne
   // No recording was uploaded: a retry is refused, so the film doctor's cron never loops on it.
   assert.equal((await call(env, "POST", `/api/voice/${ID}/retry`, { headers: OWNER, now: () => now })).status, 409);
 });
+
+test("Short delivery metadata validates stored files and never exposes raw paths or tickets", async()=>{
+  const {cleanDelivery}=await import("./voice-api.mjs");
+  const d=cleanDelivery({shortDetails:[{id:"short-2",state:"delivered",kit:{title:"/workspace/private",description:"?ticket=secret"}},{id:"short-1",state:"delivered"}]},{"short-2.mp4":100});
+  assert.deepEqual(d.shortDetails.map(s=>s.state),["file-missing","delivered","not-made"]);
+  assert.equal(d.shortDetails[1].quality.ready,false);
+  assert.doesNotMatch(JSON.stringify(d.shortDetails),/workspace|ticket/);
+});
