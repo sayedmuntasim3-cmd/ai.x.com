@@ -45,7 +45,7 @@ async function previousCatalog(file = join("engine", "data", "owner-library-cata
 /** What an earlier run saw of a file, in the shape a shard writes, so a run that looks only at new files keeps the rest. @param {any} f */
 export function earlierLook(f) {
   if (!f?.caption) return null;
-  return { caption: f.caption, ...(f.captionBy ? { captionBy: f.captionBy, captionOld: f.captionOld ?? null } : {}), ...(f.odd ? { odd: f.odd } : {}), text: f.text ?? null, sharp: f.sharp ?? null, bright: f.bright ?? null, contrast: f.contrast ?? null, colour: f.colour ?? null,
+  return { caption: f.caption, ...(f.captionBy ? { captionBy: f.captionBy, captionOld: f.captionOld ?? null } : {}), ...(f.odd ? { odd: f.odd } : {}), ...(f.seenState ? { seenState: f.seenState } : {}), text: f.text ?? null, sharp: f.sharp ?? null, bright: f.bright ?? null, contrast: f.contrast ?? null, colour: f.colour ?? null,
     ...(f.type === "clip" ? { seconds: f.seconds ?? null, fps: f.fps ?? null, motion: f.motion ?? null, width: f.clipWidth ?? null, height: f.clipHeight ?? null, bytes: f.bytes ?? null } : {}) };
 }
 
@@ -212,7 +212,7 @@ export async function mergeCatalog(o) {
   // A file no shard of this run looked at keeps what an earlier run saw.
   const prev = await previousCatalog(o.out);
   // A file the bigger eyes described (recaption below) keeps their words, whatever the small eyes say on a new full run.
-  for (const [id, f] of prev) if (!seen[id]?.caption || f.captionBy) { const e = earlierLook(f); if (e) seen[id] = { ...e, ...(seen[id] ?? {}), caption: e.caption, ...(f.captionBy ? { captionBy: f.captionBy, captionOld: f.captionOld ?? null, odd: f.odd } : {}) }; }
+  for (const [id, f] of prev) if (!seen[id]?.caption || f.captionBy) { const e = earlierLook(f); if (e) seen[id] = { ...e, ...(seen[id] ?? {}), caption: e.caption, ...(f.captionBy ? { captionBy: f.captionBy, captionOld: f.captionOld ?? null, odd: f.odd, seenState: f.seenState } : {}) }; }
   const topics = JSON.parse(await readFile(o.topics, "utf8").catch(() => "{}"));
   /** @type {Record<string, number>} */ const serialIn = {};
   /** @type {any[]} */ const files = [];
@@ -224,7 +224,7 @@ export async function mergeCatalog(o) {
       ...(r.video ? { seconds: l.seconds ?? null, fps: l.fps ?? null, motion: l.motion ?? null, clipWidth: l.width ?? null, clipHeight: l.height ?? null, bytes: l.bytes ?? null } : {}),
       caption: l.caption ?? null, text: l.text ?? null, sharp: l.sharp ?? null, bright: l.bright ?? null, contrast: l.contrast ?? null, colour: l.colour ?? null,
       aesthetic: t.aesthetic ?? null, subject: t.subject ?? null, films: t.films ?? [], phash: r.phash,
-      ...(l.captionBy ? { captionBy: l.captionBy, captionOld: l.captionOld ?? null } : {}), ...(l.odd ? { odd: l.odd } : {}),
+      ...(l.captionBy ? { captionBy: l.captionBy, captionOld: l.captionOld ?? null } : {}), ...(l.odd ? { odd: l.odd } : {}), ...(l.seenState ? { seenState: l.seenState } : {}),
       ...(l.error ? { error: l.error } : {}), ...(l.clipError ? { clipError: l.clipError } : {}), ...(l.thumbError ? { thumbError: l.thumbError } : {}),
     };
     // A near-same picture (hash within 4 bits) found earlier: this one is the duplicate.
@@ -242,18 +242,27 @@ export async function mergeCatalog(o) {
  * The question for the bigger eyes (31 Dec 2026). The 2B eyes' one short sentence left out what a picture is of, and films picked wrong
  * files by it. Absent things are not to be named: categories and picture rules read the words ("no fire" would read as fire).
  */
-export const DETAIL_QUESTION = "Describe this picture for a documentary film editor in two or three short sentences, naming things exactly (dam, spillway, caisson, pile, pump, levee). "
-  + "First the main structure or thing and its state (standing, being built, broken or collapsed, burning, flooded). If it is a cut-away view that shows layers under the ground or inside a structure, begin with the words A cross-section. "
+export const DETAIL_QUESTION = "Describe this picture for a documentary film editor. "
+  + "Line 1: STATE: and one of standing, building, collapsed, fire, flood, rescue, inspection (what is happening to the main thing; standing when it is whole and calm). "
+  + "Then two or three short sentences. First name the main structure or thing exactly. Do not guess what it is part of: call a building site a building site unless a dam or bridge is plainly seen. "
+  + "If the ground or a structure is visibly sliced open to show the layers inside, begin with the words A cross-section. "
   + "Then what else matters: people and what they are doing, vehicles or ships, water, fire, smoke or debris, and any writing you can read. Say old photograph only if it looks like one. "
-  + "Mention only what you can see; never say what is absent. Only for a clear fault of a computer-made picture (extra limbs, melted objects, garbled lettering), add a last line starting with Odd:";
+  + "Mention only what you can see and never say what is not there. Last, only for a clear fault (extra limbs, melted objects, garbled lettering), a line starting with Odd:";
 
-/** The answer as caption and, apart, what looks wrong (never matched against a line). A cut-off last sentence is dropped. @param {string} text */
+/** The model's state words as the category tree's states (engine/src/owner-category.mjs STATES, plus "standing"). */
+const SEEN_STATE = Object.freeze({ standing: "standing", building: "construction", collapsed: "collapse", fire: "fire", flood: "flood", rescue: "rescue", inspection: "investigation" });
+/** A sentence or tail that names what is not there ("No dams or levees are visible"): category and picture rules read words, so it must go. */
+const ABSENT = /(^|(?<=[.!?]\s))(no|neither|there (is|are) no)\b[^.!?]*[.!?]|(,| and| with)\s+no\s+[^.!?;]*(?=[.!?;])/gi;
+
+/** The answer as caption, state and, apart, what looks wrong (never matched against a line). A cut-off last sentence is dropped. @param {string} text */
 export function detailAnswer(text) {
   const [body, ...rest] = String(text ?? "").replace(/\*\*/g, "").split(/\bOdd:/);
-  const whole = body.replace(/\s+/g, " ").trim();
-  const caption = /[.!?"”]$/.test(whole) ? whole : whole.slice(0, Math.max(whole.lastIndexOf("."), whole.lastIndexOf("!"), whole.lastIndexOf("?")) + 1) || whole;
+  const said = /\bSTATE:\s*([a-z]+)[.,;]?/i.exec(body);
+  const state = SEEN_STATE[/** @type {keyof typeof SEEN_STATE} */ (said?.[1]?.toLowerCase() ?? "")] ?? null;
+  const flat = (said ? body.replace(said[0], " ") : body).replace(/\s+/g, " ").trim().replace(ABSENT, "").replace(/\s+/g, " ").trim();
+  const caption = /[.!?"”]$/.test(flat) ? flat : flat.slice(0, Math.max(flat.lastIndexOf("."), flat.lastIndexOf("!"), flat.lastIndexOf("?")) + 1) || flat;
   const odd = rest.join(" ").replace(/\s+/g, " ").trim();
-  return { caption: caption || null, odd: /^(none|no\b|nothing)/i.test(odd) || !odd ? null : odd };
+  return { caption: caption || null, state, odd: /^(none|no\b|nothing|n\/a)/i.test(odd) || !odd ? null : odd };
 }
 
 /**
@@ -283,7 +292,7 @@ export async function recaptionShard(o) {
       if (!got && !((await download(thumbUrl(id, 768), frame, 8e6)) > 0)) throw new Error("no picture");
       const image = await smallPicture(frame, { size: 768 });
       const res = await fetch(`${o.base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(600_000),
-        body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: image } }, { type: "text", text: DETAIL_QUESTION }] }], temperature: 0, max_tokens: 140, chat_template_kwargs: { enable_thinking: false } }) });
+        body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: image } }, { type: "text", text: DETAIL_QUESTION }] }], temperature: 0, max_tokens: 160, chat_template_kwargs: { enable_thinking: false } }) });
       if (!res.ok) throw new Error(`own eyes ${res.status}`);
       const a = detailAnswer((await res.json())?.choices?.[0]?.message?.content);
       if (!a.caption) throw new Error("empty answer");
@@ -300,7 +309,7 @@ export async function recaptionShard(o) {
   console.log(`library-catalog: ${n} described again, ${failed} failed in ${Math.round((Date.now() - t0) / 1000)}s.`);
 }
 
-/** The new words into the catalog. The old caption stays in captionOld; captionBy names the model. @param {any} catalog @param {{ id: string, caption: string, odd?: string | null, by: string }[]} items @returns {number} */
+/** The new words into the catalog. The old caption stays in captionOld; captionBy names the model. @param {any} catalog @param {{ id: string, caption: string, state?: string | null, odd?: string | null, by: string }[]} items @returns {number} */
 export function applyRecaption(catalog, items) {
   const by = new Map(items.filter((r) => r.caption).map((r) => [r.id, r]));
   let n = 0;
@@ -311,6 +320,7 @@ export function applyRecaption(catalog, items) {
     f.caption = r.caption;
     f.captionBy = r.by;
     if (r.odd) f.odd = r.odd; else delete f.odd;
+    if (r.state) f.seenState = r.state; else delete f.seenState;
     n += 1;
   }
   return n;
