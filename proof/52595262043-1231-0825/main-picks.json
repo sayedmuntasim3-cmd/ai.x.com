@@ -1,0 +1,70 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1ch-YBCHe-s05v-7E7IlqIMLvs-kctUTd&sz=w1920",
+  "still": true,
+  "title": "Concrete foundation",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1ch-YBCHe-s05v-7E7IlqIMLvs-kctUTd/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.34,
+  "for": {
+   "id": "SC0029-1",
+   "start": 194.45,
+   "end": 197.705
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1FLde3nnq99e6CVoAKPQhrFGKC19zaPnq&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Waterfall in concrete steps",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1FLde3nnq99e6CVoAKPQhrFGKC19zaPnq/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.351,
+  "for": {
+   "id": "SC0048-2",
+   "start": 332.545,
+   "end": 335.89
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1JRD6eqN7AEnziAS9mUs00nklKbKoAdzV&sz=w1920",
+  "still": true,
+  "title": "Construction site",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1JRD6eqN7AEnziAS9mUs00nklKbKoAdzV/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.298,
+  "for": {
+   "id": "SC0107-1",
+   "start": 759.37,
+   "end": 762.99
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1fQ5u77hsuivnIR3Fxnn2dL4CVkQOmFd9&sz=w1920",
+  "still": true,
+  "title": "Underground construction",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1fQ5u77hsuivnIR3Fxnn2dL4CVkQOmFd9/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.271,
+  "for": {
+   "id": "SC0148-1",
+   "start": 1058.51,
+   "end": 1062.235
+  }
+ }
+]
