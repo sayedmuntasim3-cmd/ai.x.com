@@ -50,7 +50,7 @@ Measured bar: animation **≥ 8 on three different unseen topics in a row, then 
 | Johnstown (52797326835) | 4e39c8c (#807-#810) | ~22 min | **1.9** | 9% | 4 drawings | "Planned drawings: 5 placed"; "Times and sizes drawn: 6 placed, 5 left"; "3D reconstructions: 0" |
 | Space Shuttle Challenger (52811123447) | 9a23d4f (#807-#810) | ~45 min | **0.8** | 4% | **none**: day used up | "Times and sizes drawn: 8 placed"; "3D reconstructions: 1"; 203 picture-less lines became quote/document cards |
 | St. Francis Dam (52900391215) | 9a23d4f | ~22 min | finishing | — | "Drawings planned from the voice: 2 (1 refused)" | — |
-| Fast test ...5e6000000811 (52925879787) | 17bda5f (#811) | segment | running | — | own models only | — |
+| Fast test ...5e6000000811 (52925879787), started 07:45Z on main | 17bda5f (#811) | segment | running | — | own models only | — |
 
 Earlier: Deepwater 797 3.4 (16%), Surfside unseen 799 1.5 (drawings ~7%). The quality loop in every film:
 "animation stayed weak, designedPerMinute 1.4 -> 1.61".
@@ -90,6 +90,14 @@ They cannot move the score: the films that ran on them stayed at 0.8-1.9.
 
 You are the stronger engineer: architecture, order and models are yours. These are the requirements and the
 acceptance bar. Where I name an approach it is "worth considering", nothing more.
+
+**Already open, build on it (don't duplicate) [fact]:** PR **#815** "Drawings planned by rule without a brain; a new
+story's bank built in full first" (a Claude session, 31 Dec 07:56Z, CI red at the time of writing): `local/draw-rules.mjs`
+plans, in code, box drawings the words state outright (reasons or purposes listed in one sentence, a physical thing's
+steps, a timeline recap of dated events), each checked with `checkBoxes`; it runs only when no brain planned. Barriers are
+left out on purpose (pattern reading got "found them to be satisfactory" and "the one test that warned of danger" the
+wrong way round). It is a start on R1 but box drawings only; R1 below is the full planner. Once #815 is merged, extend
+`draw-rules.mjs`; if it is not merged, coordinate with the lead Claude before writing a second rule planner.
 
 **R1. A code-only drawing planner that never needs an outside brain.** Input: what the film already understands
 (`understanding.json` scenes, `research-crew.json` seeables and `sentenceTags` from `engine/src/sentence-tags.mjs`
