@@ -243,3 +243,13 @@ test("a stock clip is the event only by the event's own name, and half the river
   assert.equal(on("The remains of the South Fork Dam", "https://commons.wikimedia.org/x"), true);
   assert.equal(on("Johnstown, Pennsylvania from the air", "https://pixabay.com/videos/id-1/"), true);
 });
+
+test("a shared name is not the event: Surfside, Apollo and Key Bridge namesakes stay out of the bank (run 52985660615)", () => {
+  const T = (/** @type {string} */ title, /** @type {string} */ id, caption = "") => assetOnTopic({ title, caption, kind: "image" }, id);
+  for (const t of ["Sunrise at Surfside, Nantucket", "The \"Surfside,\" Gloucester, Mass.", "Margarita Sierra 1961", "Surfside Beach (Aruba)", "Airman's Medal and ribbon in presentation case"]) assert.equal(T(t, "champlain-towers", "surfside 6"), false, t);
+  for (const t of ["Surfside condominium collapse photo from Miami-Dade Fire Rescue 2", "Champlain Towers South (87th Terrace view, Surfside, Miami, FL)"]) assert.equal(T(t, "champlain-towers"), true, t);
+  assert.equal(T("Apollo und Daphne II", "apollo-11"), false);
+  assert.equal(T("AS11-42-6243 - Apollo 11", "apollo-11"), true);
+  assert.equal(T("Aeroplane view of the Key Bridge and Georgetown College", "francis-scott-key-bridge"), false);
+  assert.equal(T("Challenger Glacier crevasses", "challenger"), false);
+});
