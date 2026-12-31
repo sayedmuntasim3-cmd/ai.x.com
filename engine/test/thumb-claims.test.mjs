@@ -12,6 +12,8 @@ test("stake lines: a distance left, a wrong verdict, a first filling, a counted 
   assert.ok(said("In the end, two thousand two hundred and nine people were counted dead.").includes("2,209 DEAD"));
   assert.ok(!said("In twenty-four hours, six inches of rain fell on the mountains.").some((w) => w.startsWith("GONE")));
   assert.equal(inDigits("in eighteen eighty-nine, one man"), "in 1889, one man");
+  assert.equal(inDigits("seventy\u2011three seconds"), "73 seconds");
+  assert.equal(inDigits("O\u2011rings and 3\u20114 feet"), "O-rings and 3\u20114 feet");
 });
 
 test("a wall of a stated size that fell is a claim about it", () => {
