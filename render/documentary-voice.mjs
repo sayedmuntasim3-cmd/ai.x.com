@@ -5,7 +5,7 @@
  * Every take is checked: its pace, its length and, heard back by a recogniser, its words. A take that fails is made again with another
  * seed (at most ROUNDS times) and the best one is kept; a take nobody could understand stops the voice instead of shipping.
  *
- * Every studio voice made this way is one reference recording of the same words (referenceFile): zupona-documentary is New Documentary.
+ * Every studio voice made this way is one reference recording of the same words (referenceFile): zupona-documentary is Victor (New Documentary until 31 Dec 2026).
  *
  *   node render/documentary-voice.mjs text.txt narration.mp3 [voice id]    (DOC_VOICE_MODEL: documentary-voice-setup.sh)
  */

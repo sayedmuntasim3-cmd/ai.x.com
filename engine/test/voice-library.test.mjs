@@ -51,7 +51,7 @@ test("every voice is a designed split blend (more than one style in each half), 
 });
 
 test("the Voice page offers exactly these six voices, in this order; the rest keep their ids for old jobs", () => {
-  assert.deepEqual(TEXT_VOICE_LIBRARY.male.map((v) => [v.rank, v.id, v.name]), [[1, DOCUMENTARY_VOICE_ID, "New Documentary"], [2, "zupona-miles", "Miles"], [3, "zupona-narrator-jisan", "Jisan (original)"], [4, EMON_VOICE_ID, "Emon"]]);
+  assert.deepEqual(TEXT_VOICE_LIBRARY.male.map((v) => [v.rank, v.id, v.name]), [[1, DOCUMENTARY_VOICE_ID, "Victor"], [2, "zupona-miles", "Miles"], [3, "zupona-narrator-jisan", "Jisan (original)"], [4, EMON_VOICE_ID, "Emon"]]);
   assert.deepEqual(TEXT_VOICE_LIBRARY.female.map((v) => [v.rank, v.id, v.name]), [[1, "zupona-clara", "Clara"], [2, "zupona-phonon-zoey", "Zoey"]]);
   for (const v of [...TEXT_VOICE_LIBRARY.male, ...TEXT_VOICE_LIBRARY.female]) assert.ok(v.niche?.en && v.niche.bn, `${v.name}: the kind of film it suits, under its name`);
   assert.equal(TEXT_VOICE_LIBRARY.male[0].niche?.en, "Engineering Disaster");

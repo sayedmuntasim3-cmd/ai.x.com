@@ -11,6 +11,7 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 31 Dec 2026: the owner renamed **New Documentary to Victor**, for his deep voice. Only the name on the page changed: same sound, same id `zupona-documentary`. Older notes that say New Documentary mean Victor.
 - 31 Dec 2026: the owner likes the voices. **New Documentary stays the main voice.** Each voice on the Voice page carries a small line under its name with the kind of film it suits (niche, or "All categories").
   On the page a voice takes two short lines: the name; then rank, one word of tone, and the niche small in the right corner. Nothing longer (he marked it on a screenshot).
   He gave the choice again: keep what is world class, take out what is not, put back a good voice that came off by mistake. Not every voice has to be strong or thick. The list is now **New Documentary, Miles, Jisan (original), Emon; Clara, Zoey**.

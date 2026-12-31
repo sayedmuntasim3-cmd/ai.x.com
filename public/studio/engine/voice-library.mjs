@@ -61,11 +61,11 @@ export const ZOEY_VOICE = Object.freeze({
 });
 /** Voices read by render/phonon-text.py (licensed Phonon voices): Text → Voice only. @type {readonly string[]} */
 export const PHONON_VOICE_IDS = Object.freeze([EMON_VOICE_ID, ZOEY_VOICE_ID]);
-/** The documentary voice: designed from a text description, no real person (docs/voices/documentary-2026-12-24). Text → Voice only. */
+/** Victor (called New Documentary until the owner named him on 31 Dec 2026; the id is unchanged): designed from a text description, no real person (docs/voices/documentary-2026-12-24). Text → Voice only. */
 export const DOCUMENTARY_VOICE_ID = "zupona-documentary";
 /** @type {LibraryVoice} */
 const documentary = Object.freeze({
-  id: DOCUMENTARY_VOICE_ID, name: "New Documentary", gender: "male", rank: 1, score: 4.01,
+  id: DOCUMENTARY_VOICE_ID, name: "Victor", gender: "male", rank: 1, score: 4.01,
   character: { en: "Documentary · calm and deep", bn: "ডকুমেন্টারি · শান্ত ও গভীর" }, measured: { wer: 0, pitchMovement: 10.5, medianHz: 88, wpm: 156 },
   // 28 Dec 2026 niche bake-off (local/research/voice-niche on branch claude/voice-niche-bakeoff): every male voice read one passage at the
   // measured niche pace (top channels 167-181 words a minute, pauses included). New Documentary read 180 natively and scored highest

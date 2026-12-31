@@ -79,6 +79,7 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - My films opened in 7.2 s every time (two slow lists asked one after the other, nothing remembered). Measured in a browser with the live answer times: first visit 4.7 s, every later one 0.13 s; one film
   opened from the list 0.1 s. The last list is kept on the device (only while a key is saved) and stays on the screen when the studio does not answer. The Worker also read only the first 100 film folders by
   id, so films past 100 were missing at random: it reads all and sends the newest 100.
+- The main voice is now called Victor on the page (the owner's name for New Documentary; same id and sound).
 - Rank measured again on 14 readings (`local/research/voice-hero/round13-page.jsonl`): the order stands.
 - List: `TEXT_VOICE_LIBRARY`. Only New Documentary's niche is measured (28 Dec bake-off); the other lines describe how the voice reads.
 
