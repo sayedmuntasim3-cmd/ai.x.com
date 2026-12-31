@@ -1,0 +1,87 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1Gg_Tnx4kqBui-5lMEDBZ7aGDIEapHuJa&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Bridge model",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Gg_Tnx4kqBui-5lMEDBZ7aGDIEapHuJa/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.297,
+  "for": {
+   "id": "SC0104-1",
+   "start": 935.115,
+   "end": 939.353
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=12kDMQaygmOwc_pghTkPX76JM4rC5CT21&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Ship at night",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/12kDMQaygmOwc_pghTkPX76JM4rC5CT21/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.335,
+  "for": {
+   "id": "SC0138-1",
+   "start": 1207.48,
+   "end": 1209.935
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=16R6oai0fXWcH-5IgLjAu7zpH6bfKdwYi&sz=w1920",
+  "still": true,
+  "title": "Bridge over sea",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/16R6oai0fXWcH-5IgLjAu7zpH6bfKdwYi/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.277,
+  "for": {
+   "id": "SC0244-1",
+   "start": 2231.24,
+   "end": 2234.795
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=12Z_WAyQSjte6oUY5RXr2pnMR4qFc_nwN&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Panama Canal",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/12Z_WAyQSjte6oUY5RXr2pnMR4qFc_nwN/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.324,
+  "for": {
+   "id": "SC0255-3",
+   "start": 2355.09,
+   "end": 2359.2
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1ftYEkF-IjpUXFGXkymbZdqW_IRppuCyS&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Ship in canal",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1ftYEkF-IjpUXFGXkymbZdqW_IRppuCyS/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.288,
+  "for": {
+   "id": "SC0294-1",
+   "start": 2677.63,
+   "end": 2681.112
+  }
+ }
+]
