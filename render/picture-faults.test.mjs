@@ -135,4 +135,8 @@ test("the guard and the draw ask the critic's rules (wiring)", () => {
   assert.match(src, /neighbourPicture\(t\.video, i, new Set\(\[String\(v\.url\), \.\.\.faultyUrls\]\)/, "a refused picture is never the donor");
   assert.match(src, /\.\.\.\(short \? \[\] : \["-stream_loop", "-1"\]\)/, "a clip shorter than its shot is never looped");
   assert.match(src, /dropFraming\(v\);\n      wearRecord\(v, s\);/, "a spare drops the old picture's framing");
+  assert.match(src, /for \(let pass = 0; pass < 3; pass \+= 1\)/, "a held picture that is refused too gets a third draw");
+  assert.match(src, /const donor = pass === 0 \? neighbourPicture/, "the third draw is a designed card of the words, never another held picture");
+  assert.match(src, /pass === 1 && !blank\.every\(\(i\) => heldAfterFault\.has\(i\)\)/, "only a refused held picture earns the third draw");
+  assert.doesNotMatch(src, /const paper = v\.style === "paper" \|\| Boolean\(v\.smallDocument\)/, "a small document is read by the critic like any photograph");
 });
