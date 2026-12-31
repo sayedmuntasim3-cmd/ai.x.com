@@ -66,6 +66,11 @@ export function realName(m) {
   return !file || title.toLowerCase().includes(file.toLowerCase()) ? title : `${title} ${file}`.trim();
 }
 
+/** What a field of rubble loses to one broken thing anybody knows at a glance (`clear`, render/moments/look.py). The Johnstown film
+ * (run 52797326835) wore "20 MILLION TONS" on a woodpile while the house with the tree through it stood last in its own moments. */
+const SHAPELESS = 1.4;
+/** Under this (`hues`) a picture is one ink on tinted paper, however yellow: the stereo cards of 1889 went first for their colour. */
+const ONE_INK = 6;
 /** From here on the eyes (render/moments/look.py) call a picture drawn or printed, not photographed; see docs/WORK-LOG.md, 25 Dec. */
 const DRAWN = 0.4;
 
@@ -86,9 +91,9 @@ export function thumbRank(m) {
   const oldFilm = m.kind === "video" && Number(m.width) < 1000;
   const one = !oldFilm && Number(m.cutout?.sure) >= 0.5 && m.cutout.share >= 0.015 && m.cutout.share <= 0.4;
   // A yellowed print is no colour photograph: St. Francis film 750 put the whole, unbroken dam first for the brown of its paper (11.2).
-  const grey = Number(m.colour) < 14;
+  const grey = Number(m.colour) < 14 || Number(m.hues) < ONE_INK;
   // The larger that one thing stands, the better it reads on a phone: the crisp block and its wreck lost to a grey hillside.
-  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + (grey ? 0 : 0.4 * up(m.colour, 45)) + 0.3 * up(m.contrast, 60) + (one ? 0.5 + 0.4 * up(m.cutout.share, 0.08) : 0) - (SPILL.test(name) && !IT_BURNS.test(inThePicture(m.title)) ? 1.2 : 0) + (SHOWS_IT.test(inThePicture(m.title)) ? 0.5 : 0) - 3 * Math.max(0, Number(m.people) || 0) - (grey ? 0.75 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.cutout && Number(m.cutout.sure) < 0.1 ? 0.2 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
+  return Math.round((Number(m.score) + 8 * Math.max(0, Number(m.match) - 0.28) + 0.8 * up(m.width, 1600) + (grey ? 0 : 0.4 * up(m.colour, 45)) + 0.3 * up(m.contrast, 60) + (one ? 0.5 + 0.4 * up(m.cutout.share, 0.08) : 0) - (SPILL.test(name) && !IT_BURNS.test(inThePicture(m.title)) ? 1.2 : 0) + (SHOWS_IT.test(inThePicture(m.title)) ? 0.5 : 0) - (Number.isFinite(m.clear) ? SHAPELESS * (1 - m.clear) : 0) - 3 * Math.max(0, Number(m.people) || 0) - (grey ? 0.75 : 0) - 14 * Math.max(0, Math.min(0.06, 0.28 - Number(m.match ?? 0.28))) - (oldFilm ? 0.6 : 0) - (m.cutout && Number(m.cutout.sure) < 0.1 ? 0.2 : 0) - (m.kind !== "video" && Number(m.width) < 640 ? 0.4 : 0)) * 1000) / 1000;
 }
 
 /** Another work of the same story: the aqueduct that the St. Francis Dam fed is not the dam. */
