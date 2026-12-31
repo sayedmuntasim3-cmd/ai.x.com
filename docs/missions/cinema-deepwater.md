@@ -36,4 +36,6 @@ Locally: `python render/cinema/sea.py <spec> <folder with the two .hdr skies> <s
 - `render/cinema/ptest.py`: `test-reading` (two cut pipes, two gauges), `test-gauges` (the same scene close up, for the test chapter), `test-meaning` (down the drill pipe to gas and oil coming through the cement).
 - No pressure figure is drawn: none is in the script's facts file. Widths and depth are illustrative.
 - Seated on the v5 script (2.4 words a second): 16 s, 783 s, 1860 s.
-- Not done: clips; stills 12 and 13 are to be looked at first.
+- Done: three 1080p clips, 6 s each, run 52971539124 (artifact `cinema-clips`); contact sheet `cinema-deepwater-stills/14-test-contact.jpg`.
+- Weak: `test-gauges` crops the drill pipe dial at its very end; the bubbles read as small drops; widths are illustrative.
+- Next: merge, then bank the clips from main with `clipsRun`.
