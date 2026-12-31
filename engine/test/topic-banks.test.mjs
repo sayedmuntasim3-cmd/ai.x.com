@@ -173,7 +173,9 @@ test("bankTrusted: the film's own bank picture named in its own record is truste
   const film = "Hyatt Regency walkway collapse, Kansas City, 1981";
   const fig = bankMediaResult({ id: "a", title: "Figure 5.30 a", caption: "This photographs shows a side view of one of the collapsed walkways.", licence: "PUBLIC-DOMAIN" }, { topic: "hyatt-regency-walkway" });
   assert.equal(bankTrusted(fig, film), true);
-  assert.equal(bankTrusted({ ...fig, caption: "Pool at the Hyatt Regency Lake Tahoe" }, film), false);
+  // The caption is also the title of a numbered file, so the namesake is built from its own record.
+  const pool = bankMediaResult({ id: "a", title: "Figure 5.30 a", caption: "Pool at the Hyatt Regency Lake Tahoe", licence: "PUBLIC-DOMAIN" }, { topic: "hyatt-regency-walkway" });
+  assert.equal(bankTrusted(pool, film), false);
   assert.equal(bankTrusted({ ...fig, source: "wikimedia" }, film), false);
   assert.equal(bankTrusted({ ...fig, bankTopic: "deepwater-horizon" }, film), false);
   const dw = bankMediaResult({ id: "b", title: "Deepwater Horizon fire, 21 April 2010" }, { topic: "deepwater-horizon" });
@@ -252,4 +254,14 @@ test("a shared name is not the event: Surfside, Apollo and Key Bridge namesakes 
   assert.equal(T("AS11-42-6243 - Apollo 11", "apollo-11"), true);
   assert.equal(T("Aeroplane view of the Key Bridge and Georgetown College", "francis-scott-key-bridge"), false);
   assert.equal(T("Challenger Glacier crevasses", "challenger"), false);
+});
+
+test("a file whose title is only a number says what its caption says, number kept", async () => {
+  const { saysTitle } = await import("../src/topic-banks.mjs");
+  assert.equal(saysTitle({ title: "Figure 5.6", caption: "Scope and content: This photographs shows the damaged second and fourth floor walkways, along with debris from the fall. General notes: x" }), "The damaged second and fourth floor walkways, along with debris from the fall (Figure 5.6)");
+  assert.equal(saysTitle({ title: "Figure 1", caption: "\u2014 Teton Dam location map." }), "Teton Dam location map (Figure 1)");
+  assert.match(String(saysTitle({ title: "KSC-2011-1236", caption: "CAPE CANAVERAL, Fla. -- A crowd lays roses and pays their respects." })), /^A crowd lays roses/);
+  assert.equal(saysTitle({ title: "E69728", caption: "The following information is on the negative sleeve" }), null);
+  assert.equal(saysTitle({ title: "Hyatt Regency collapse floor view", caption: "a b c d" }), null);
+  assert.equal(bankMediaResult({ id: "x", title: "Figure 3.8", caption: "Details of walkway stringers.", sourceUrl: "https://archive.org/x" }, { topic: "hyatt-regency-walkway" }).title, "Details of walkway stringers (Figure 3.8)");
 });

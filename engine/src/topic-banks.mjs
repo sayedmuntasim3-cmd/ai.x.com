@@ -1027,6 +1027,30 @@ export function bankLicence(asset) {
   return { license: "Public domain", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", attributionRequired: false };
 }
 
+/** A title that only numbers the file: "Figure 5.6", "KSC-2011-1236", "E69728". */
+const NUMBER_TITLE = /^(?:fig(?:ure|\.)?\s*\d[\w.]*(?:\s+[a-z])?|[A-Z]{1,5}[-_ ]?\d[\d_-]*[a-z]?)$/i;
+
+/**
+ * What the picture shows, for a file whose title is only a number: the caption's own words, with the number kept. The judges read
+ * the title, and "Figure 5.6" says nothing: 4 of 65 Hyatt pictures "named their line" and 21 true photographs of the fallen
+ * walkways were refused (run 52975478289). Null when the title already speaks or the caption does not.
+ * @param {any} asset @returns {string | null}
+ */
+export function saysTitle(asset) {
+  const title = String(asset?.title ?? "").trim();
+  if (!NUMBER_TITLE.test(title)) return null;
+  const said = String(asset?.caption ?? "").replace(/\s+/g, " ")
+    .replace(/^\s*scope and content:\s*/i, "")
+    .replace(/^[A-Z .]+,\s*[A-Z][a-z]+\.\s*[-\u2013\u2014]+\s*/, "") // "CAPE CANAVERAL, Fla. -- "
+    .replace(/^[\s\-\u2013\u2014.:]+/, "")
+    .replace(/^this (?:photographs?|pictures?|images?|figures?|drawings?) (?:shows?|depicts?|is (?:of )?)\s*/i, "")
+    .replace(/^is\s+/i, "").trim();
+  if (/^(?:the following information|please, have this description)\b/i.test(said) || said.split(" ").length < 3) return null;
+  const first = (/^.{12,}?[a-z)]{2}\.(?=\s|$)/.exec(said)?.[0] ?? said).replace(/\.$/, "");
+  const short = first.length <= 120 ? first : first.slice(0, 120).replace(/\s+\S*$/, "");
+  return `${short[0].toUpperCase()}${short.slice(1)} (${title})`;
+}
+
 /**
  * One bank asset as the engine's MediaResult, so the whole picture path (licence filter, page
  * verifier, ranking, pick) treats it like any other free archive's result.
@@ -1043,7 +1067,7 @@ export function bankMediaResult(asset, o) {
     id: `topic-bank:${topic}:${asset?.id ?? file ?? href}`,
     source: "topic-bank",
     mediaType: mediaKindOf(asset),
-    title: hand?.title ?? asset?.title ?? asset?.caption ?? topic,
+    title: hand?.title ?? saysTitle(asset) ?? asset?.title ?? asset?.caption ?? topic,
     // The archive's own words about the picture ("side view of one of the collapsed walkways"): a NARA figure's title
     // is only "Figure 5.30 a", so the caption is what proves it is the event (bankTrusted).
     caption: String(hand?.title ?? asset?.caption ?? "").slice(0, 400),
