@@ -60,7 +60,7 @@ export function strategyMeasure(video) {
 }
 
 /** Would placing `kind` at index i make a run of 3+ with its neighbours? @param {string[]} kinds @param {number} i @param {string} kind */
-function makesRun(kinds, i, kind) {
+export function makesRun(kinds, i, kind) {
   const at = (/** @type {number} */ j) => (j === i ? kind : kinds[j]);
   let l = 0, r = 0;
   while (i - l - 1 >= 0 && at(i - l - 1) === kind) l += 1;
