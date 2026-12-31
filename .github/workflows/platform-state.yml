@@ -1,0 +1,65 @@
+name: Platform state
+
+# ULTIMATE-MASTER.md §2.7 (task M1): the whole platform state in one command, under 400 lines: main commit, open PRs
+# and their CI, the last 5 films and their 13-dimension scorecards (read from each finish job log), every dimension
+# against its §3.3 bar (biggest gap first), the switches and key names (never a value), each topic bank's size and age,
+# the drawing-fate summary when A1 exists, the claim ledger's unverified claims, and unticked work per lane.
+# By hand, after a film's finish, or once a day.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_run:
+    workflows: ["Voiceover film"]
+    types: [completed]
+  # A change to the state script or this workflow runs it once on the pushed branch to prove it (a branch run
+  # writes docs/STATE.md back to its own branch; main is never pushed by this workflow).
+  push:
+    paths:
+      - scripts/platform-state.mjs
+      - .github/workflows/platform-state.yml
+
+permissions:
+  contents: write
+  actions: read
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: platform-state
+  cancel-in-progress: true
+
+jobs:
+  state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The state script's own tests (no network)
+        run: node --test scripts/platform-state.test.mjs
+      - name: Print the platform state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/platform-state.mjs
+      - name: Keep docs/STATE.md on the branch that ran it (not main)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          if [ ! -f docs/STATE.md ]; then echo "No state file to keep."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/STATE.md
+          if git diff --cached --quiet; then echo "docs/STATE.md unchanged."; exit 0; fi
+          git commit -m "docs/STATE.md from platform-state run ${{ github.run_id }} [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: platform-state
+          path: docs/STATE.md
+          retention-days: 30
+          if-no-files-found: warn
