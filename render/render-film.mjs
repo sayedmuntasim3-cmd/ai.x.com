@@ -67,7 +67,7 @@ import { attachMoments, momentSounds, planMoments, spaceMomentSounds } from "../
 import { spawn, execFile } from "node:child_process";
 import { finished } from "node:stream/promises";
 import { createHash } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { measureClarity } from "./sound-clarity.mjs";
@@ -466,6 +466,16 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
     if (known) throw known;
     let lastError;
     const deadline = Date.now() + limits.totalMs;
+    const maxBytes = limits.maxBytes ?? MAX_CLIP_BYTES;
+    /** The first part of an over-limit clip; null when it is on disk, else the reason it is not. @param {string} address @param {unknown} why @param {number} [totalBytes] */
+    const partialOrWhy = async (address, why, totalBytes = 0) => {
+      try {
+        await partialClip(address, file, { maxBytes, totalBytes, stallMs: limits.stallMs, deadline, ffmpeg: limits.ffmpeg });
+        return null;
+      } catch (error) {
+        return new Error(`${why instanceof Error ? why.message : why}; its first part could not be fetched either (${error instanceof Error ? error.message.slice(0, 200) : error})`);
+      }
+    };
     let from = url;
     for (let attempt = 0; attempt < DOWNLOAD_ATTEMPTS && Date.now() < deadline; attempt += 1) {
       // Cut on silence, not on length: a slow server that keeps sending is let finish, within one total for all tries.
@@ -484,18 +494,29 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
           else if (res.status === 404 || res.status === 410) { lastError = err; break; }
           throw err;
         }
-        // An archive master of several GB (seen: 3.6 GB) takes many minutes and cannot be held: a text card stands in at once.
+        // An archive master of several GB (seen: 3.6 GB) takes many minutes and cannot be held whole: only its first part is kept (partialClip).
         const bytes = Number(res.headers.get("content-length"));
-        if (bytes > MAX_CLIP_BYTES) { await res.body?.cancel(); lastError = new Error(`the file is ${Math.round(bytes / 1e6)} MB, over the ${MAX_CLIP_BYTES / 1e6} MB limit`); const less = smallerStockFile(from); if (less) { from = less; continue; } break; }
+        if (bytes > maxBytes) {
+          await res.body?.cancel();
+          lastError = new Error(`the file is ${Math.round(bytes / 1e6)} MB, over the ${maxBytes / 1e6} MB limit`);
+          const less = smallerStockFile(from); if (less) { from = less; continue; }
+          // Only the part a shot can use, within the same guards (Key Bridge run 52627899324: a 683 MB film of the event was dropped
+          // whole and a text card opened the film): ffmpeg reads the address and keeps the clip's first part, picture only, stream copied.
+          lastError = await partialOrWhy(from, lastError, bytes);
+          if (!lastError) return file;
+          break;
+        }
         // M4: an error page saved under a picture's name is not a picture; the file is streamed to disk with a size cap
         // (a server that sends no length is cut at the cap too), never held whole in memory.
         const type = notMediaType(res.headers.get("content-type"));
         if (type) { await res.body?.cancel(); lastError = new Error(`the server answered ${type}, not a picture or clip`); break; }
-        await streamToFile(res, file + ".part", MAX_CLIP_BYTES, alive);
+        await streamToFile(res, file + ".part", maxBytes, alive);
         renameSync(file + ".part", file);
         return file;
       } catch (error) {
         lastError = error;
+        // A server that sends no length and runs past the cap: the same first part, read again by ffmpeg.
+        if (/** @type {any} */ (error)?.overCap) { lastError = await partialOrWhy(from, error); if (!lastError) return file; break; }
         if (/** @type {any} */ (error)?.fatal) break;
         const wait = /** @type {any} */ (error)?.wait ?? 2 ** attempt;
         await new Promise((r) => setTimeout(r, Math.min(wait * 1000, Math.max(0, deadline - Date.now()))));
@@ -507,6 +528,132 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
     failedDownloads.set(file, lastError);
     throw lastError;
   });
+}
+
+/** The marker beside a cached clip of which only the first part was fetched: `{ seconds, bytes }`. @param {string} file */
+export const partialMarker = (file) => `${file}.partial`;
+
+/**
+ * How many seconds of a cached clip are on disk when only its first part was fetched (partialClip), else null.
+ * @param {string} file @returns {number | null}
+ */
+export function partialSeconds(file) {
+  try {
+    const m = JSON.parse(readFileSync(partialMarker(file), "utf8"));
+    return Number.isFinite(Number(m?.seconds)) ? Number(m.seconds) : null;
+  } catch { return null; }
+}
+
+/**
+ * Whether a shot that plays `need` seconds from `at` fits inside a clip of which only the first part is on disk: a whole file
+ * (no marker) always does. Pure on the marker. @param {string} file @param {number} at @param {number} need
+ */
+export function partialCovers(file, at, need) {
+  const seconds = partialSeconds(file);
+  return seconds === null || Number(at) + Number(need) <= seconds + 0.25;
+}
+
+/**
+ * A clip over the size limit, fetched only as far as the limit allows: ffmpeg reads the address itself (seeking by HTTP Range where
+ * the server allows it) and keeps the picture of the clip's first part, stream copied, never re-encoded, until the file reaches the
+ * limit (-fs). Matroska holds any codec the source has. Every in-point stays where it was (the file starts at the clip's own 0 s),
+ * so a shot inside the part plays exactly as planned; one past it fetches its own seconds (clipWindow), and only when those cannot
+ * be read does the next picture take it. The same silence guard and the same total time as a whole download. Writes `file` and its marker; throws on failure.
+ * @param {string} url @param {string} file @param {{ maxBytes?: number, totalBytes?: number, stallMs?: number, deadline?: number, ffmpeg?: string }} [o]
+ * @returns {Promise<{ seconds: number | null, bytes: number }>}
+ */
+export async function partialClip(url, file, o = {}) {
+  const ffmpeg = o.ffmpeg ?? process.env.FFMPEG ?? "ffmpeg";
+  // ffmpeg stops a little past -fs (its write buffer, then the container's index): the stop is set under the limit, and checked after.
+  const cap = Math.max(65536, Math.floor((o.maxBytes ?? MAX_CLIP_BYTES) * 0.95) - 65536);
+  const until = o.deadline ?? Date.now() + DOWNLOAD_LIMITS.totalMs;
+  const part = `${file}.part`;
+  mkdirSync(dirname(file), { recursive: true });
+  const net = /^https?:/i.test(url) ? ["-user_agent", DOWNLOAD_UA, "-rw_timeout", String(Math.round((o.stallMs ?? DOWNLOAD_LIMITS.stallMs) * 1000))] : [];
+  // -fs alone overshoots on a fast source (ffmpeg's muxer queue runs ahead of the bytes written: 800 KB kept for a 612 KB stop), so
+  // the stop is first set in seconds, from the clip's own length and size: the share of its seconds that fits under the limit.
+  /** ffmpeg under the download's own clock; resolves with its last words, rejects on a failure. @param {string[]} a @param {boolean} [any] */
+  const ff = (a, any = false) => new Promise((ok, fail) => {
+    const p = spawn(ffmpeg, a, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    const timer = setTimeout(() => { p.kill("SIGKILL"); fail(new Error("the first part took too long")); }, Math.max(1000, until - Date.now()));
+    p.stderr.on("data", (d) => { err = (err + d).slice(-6000); });
+    p.on("error", (e) => { clearTimeout(timer); fail(e); });
+    p.on("close", (code) => { clearTimeout(timer); code === 0 || any ? ok(err) : fail(new Error(`ffmpeg exited ${code}: ${err.trim().split("\n").slice(-2).join(" ")}`)); });
+  });
+  const head = Number(o.totalBytes) > 0 ? await ff(["-hide_banner", ...net, "-i", url, "-t", "0", "-f", "null", "-"], true).catch(() => "") : "";
+  const d = /Duration:\s*(\d+):(\d+):([\d.]+)/.exec(String(head));
+  const whole = d ? Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]) : null;
+  const upTo = whole && Number(o.totalBytes) > cap ? Math.max(1, Math.floor((whole * cap) / Number(o.totalBytes) * 0.9 * 100) / 100) : null;
+  const args = ["-v", "error", "-y", ...net, "-i", url, "-map", "0:v:0", "-an", "-sn", "-dn", "-c", "copy", ...(upTo ? ["-t", String(upTo)] : []), "-fs", String(cap), "-f", "matroska", part];
+  try {
+    await ff(args);
+    const bytes = existsSync(part) ? statSync(part).size : 0;
+    if (bytes < 1024) throw new Error("ffmpeg kept nothing of it");
+    if (bytes > (o.maxBytes ?? MAX_CLIP_BYTES)) throw new Error(`the first part is ${Math.round(bytes / 1e6)} MB, still over the limit`);
+    const seconds = await clipDuration({ file: part, ffmpeg });
+    if (!(Number(seconds) > 0)) throw new Error("the first part has no length that can be read");
+    renameSync(part, file);
+    writeFileSync(partialMarker(file), JSON.stringify({ url, seconds, bytes }));
+    return { seconds, bytes };
+  } catch (error) {
+    try { unlinkSync(part); } catch { /* nothing to remove */ }
+    throw error;
+  }
+}
+
+/** The address a partly fetched clip was read from (its marker), else null. @param {string} file @returns {string | null} */
+export function partialSource(file) {
+  try {
+    const m = JSON.parse(readFileSync(partialMarker(file), "utf8"));
+    return typeof m?.url === "string" && m.url ? m.url : null;
+  } catch { return null; }
+}
+
+/**
+ * The seconds one shot plays of a clip over the size limit, when they lie past the first part on disk (partialClip): ffmpeg seeks the
+ * address (HTTP Range) to just before the in-point and keeps only the shot's own seconds, with a little room on either side for the
+ * black-window search, picture only. They are encoded near-losslessly: a stream copy can only start on a keyframe, which would move
+ * the in-point by up to several seconds and put another moment on screen. Cached beside the part, one file per window. Returns the
+ * file and where the asked in-point sits inside it. Throws when the window cannot be read or the clip ends before the shot.
+ * @param {string} url @param {string} near the cached part (the window file goes beside it) @param {number} at the shot's in-point
+ * @param {number} need the seconds the shot plays @param {{ ffmpeg?: string, stallMs?: number, totalMs?: number, lead?: number, tail?: number }} [o]
+ * @returns {Promise<{ file: string, at: number }>}
+ */
+export async function clipWindow(url, near, at, need, o = {}) {
+  const ffmpeg = o.ffmpeg ?? process.env.FFMPEG ?? "ffmpeg";
+  const lead = Math.round(Math.min(Math.max(0, Number(at) || 0), o.lead ?? 2) * 100) / 100;
+  const start = Math.round((Math.max(0, Number(at) || 0) - lead) * 100) / 100;
+  const span = Math.round((lead + Math.max(0.2, Number(need) || 0) + (o.tail ?? 6)) * 100) / 100;
+  const file = `${near}.w${start.toFixed(2)}+${span.toFixed(2)}.mkv`;
+  if (existsSync(file)) return { file, at: lead };
+  const fetchWindow = async () => {
+    if (existsSync(file)) return { file, at: lead };
+    mkdirSync(dirname(file), { recursive: true });
+    const part = `${file}.part`;
+    const net = /^https?:/i.test(url) ? ["-user_agent", DOWNLOAD_UA, "-rw_timeout", String(Math.round((o.stallMs ?? DOWNLOAD_LIMITS.stallMs) * 1000))] : [];
+    const args = ["-v", "error", "-y", ...net, "-ss", String(start), "-i", url, "-t", String(span), "-map", "0:v:0", "-an", "-sn", "-dn",
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-f", "matroska", part];
+    try {
+      await new Promise((ok, fail) => {
+        const p = spawn(ffmpeg, args, { stdio: ["ignore", "ignore", "pipe"] });
+        let err = "";
+        const timer = setTimeout(() => { p.kill("SIGKILL"); fail(new Error("the shot's seconds took too long")); }, o.totalMs ?? 5 * 60_000);
+        p.stderr.on("data", (d) => { err = (err + d).slice(-6000); });
+        p.on("error", (e) => { clearTimeout(timer); fail(e); });
+        p.on("close", (code) => { clearTimeout(timer); code === 0 ? ok(undefined) : fail(new Error(`ffmpeg exited ${code}: ${err.trim().split("\n").slice(-2).join(" ")}`)); });
+      });
+      const seconds = existsSync(part) && statSync(part).size >= 1024 ? await clipDuration({ file: part, ffmpeg }) : null;
+      if (!(Number(seconds) > 0)) throw new Error("ffmpeg kept nothing of the shot's seconds");
+      if (Number(seconds) < lead + Number(need) - 0.25) throw new Error(`the clip ends ${(Number(seconds) - lead).toFixed(1)} s after the in-point and the shot plays ${Number(need).toFixed(1)} s`);
+      renameSync(part, file);
+      return { file, at: lead };
+    } catch (error) {
+      try { unlinkSync(part); } catch { /* nothing to remove */ }
+      throw error;
+    }
+  };
+  return /^https?:/i.test(url) ? politely(new URL(url).host, fetchWindow) : fetchWindow();
 }
 
 /** M4: a content type that can never be a picture or a clip (an error page, JSON, XML); empty when it may be one. @param {string | null} v */
@@ -534,7 +681,7 @@ export async function streamToFile(res, file, cap, onData) {
       if (done) break;
       onData?.();
       n += value.length;
-      if (n > cap) { await reader.cancel(); throw Object.assign(new Error(`the file is over the ${cap / 1e6} MB limit`), { fatal: true }); }
+      if (n > cap) { await reader.cancel(); throw Object.assign(new Error(`the file is over the ${cap / 1e6} MB limit`), { fatal: true, overCap: true }); }
       if (!out.write(value)) await Promise.race([new Promise((r) => out.once("drain", r)), written]);
       if (out.errored) await written;
     }
@@ -556,7 +703,7 @@ const DOWNLOAD_ATTEMPTS = 7;
 const DOWNLOAD_LIMITS = { stallMs: 60_000, totalMs: 15 * 60_000 };
 /** @type {Map<string, unknown>} files whose download failed for good in this process */
 const failedDownloads = new Map();
-/** Larger clips are skipped (a text card stands in): one shot never needs more. */
+/** Larger clips are fetched only as far as this (partialClip): one shot never needs more. */
 const MAX_CLIP_BYTES = 400e6;
 /** Hosts that throttle bulk downloads get one download at a time, with a short gap. */
 const POLITE_HOSTS = /(^|\.)(wikimedia\.org|wikipedia\.org|loc\.gov|si\.edu|artic\.edu|archive\.org)$/i;
@@ -871,6 +1018,25 @@ export async function applyOpeningStamp(t, log) {
     const plate = openingStamp(t.video, { title, narration });
     if (plate) log(`opening plate: "${plate}" on the first picture`);
   } catch (error) { log(`opening plate skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
+ * The title card right after the cold open, by 40 s, with a sound hit (engine/src/opening-title.mjs). Run after every pass that turns
+ * cards into pictures, so the card the shot plan placed, or the one put here, is what the film shows. Johnstown (run 52797326835) and
+ * Challenger (run 52811123447) lost theirs on the way and showed the first title at 175 s and 497 s. NO_OPENING_TITLE=1 turns it off.
+ * @param {any} t @param {(line: string) => void} log
+ */
+export async function applyOpeningTitle(t, log) {
+  if (process.env.NO_OPENING_TITLE) return null;
+  try {
+    const { openingTitle, titleSubject } = await import("../engine/src/opening-title.mjs");
+    const subject = titleSubject(t.video, { topic: [process.env.TOPIC, process.env.FILM_TOPIC, t.topic].find((x) => String(x ?? "").trim()) });
+    if (!Array.isArray(t.sfx)) t.sfx = [];
+    const r = openingTitle(t.video, { subject, captions: t.captions ?? [], sfx: t.sfx, fps: t.fps });
+    if (r.placed) log(`opening title: "${r.placed.subject}" at ${r.placed.at.toFixed(1)} s for ${r.placed.seconds.toFixed(1)} s on ${r.placed.from}${r.placed.split ? " (its first seconds; the picture plays on after it)" : ""}, with a sound hit`);
+    else if (r.already === null || r.already > 40) log(`opening title: none placed (${r.why})`);
+    return r;
+  } catch (error) { log(`opening title skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); return null; }
 }
 
 /**
@@ -1384,6 +1550,8 @@ export async function renderFilm(o) {
   // picture, stock-structure swaps) left 26 stills of 6 to 7.8 s in film 797 (28 Dec: SC0156-1-V25 7.8 s), and the motion score is the
   // longest still. Same idempotent split, once more, just before the plan is written.
   { const end = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (end.split.length) { t.video.splice(0, t.video.length, ...end.video); log(`Beats (before the plan is written): ${end.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${end.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
+  // The title card of the opening, after every pass that turns a card into a picture (a canonical plan already has it).
+  if (!o.canonical) await applyOpeningTitle(t, log);
   // The motion law's caps on what the gate reads (render/shot-caps.mjs): no picture or card over 6 s (a drawing that moves to its end 8 s: SHOT_CAPS.drawn),
   // a film clip cut into beats that play on, one picture never past 9 s over shots. Once, on the plan (a canonical part or join reads it as is).
   if (!o.canonical && !o.joinParts) { const cap = capShots(t.video, { fps: t.fps, captions: t.captions }); if (cap.changed || cap.stuck.length) log(capLine(cap)); if (cap.changed) t.video.splice(0, t.video.length, ...cap.video); }
@@ -1819,22 +1987,35 @@ export async function renderFilm(o) {
       }
     } else if (type === "clip" && v.url) {
       try {
-        const src = await fetchClip(v.url);
+        let src = await fetchClip(v.url);
         // B2: black inside the source clip is the film's worst picture defect, so the window is probed
         // first. A dirty window moves its in-point; a clip with no clean window is never drawn black —
         // the shot takes the designed stand-in card below and the report names the clip.
         const need = Math.max(0.2, (Number(v.end) - Number(v.start)) * (v.speed && v.speed < 1 ? v.speed : 1));
-        const asked = Math.max(0, Number(v.sourceIn) || 0);
+        let asked = Math.max(0, Number(v.sourceIn) || 0);
+        // A clip over the size limit is on disk only as far as its first part (partialClip). A shot past it fetches its own seconds
+        // (clipWindow); only when even those cannot be read does the next picture take the shot, never a stretched end.
+        let shift = 0, windowed = false;
+        if (!partialCovers(src, asked, need)) {
+          const kept = partialSeconds(src);
+          const w = await clipWindow(partialSource(src) ?? String(v.url), join(dirs.clips, basename(src)), asked, need, { ffmpeg }).catch((error) => {
+            throw new Error(`only the clip's first ${kept?.toFixed(1)} s are on disk (the file is over the size limit), the shot plays ${asked.toFixed(1)}-${(asked + need).toFixed(1)} s, and those seconds could not be fetched (${error instanceof Error ? error.message.slice(0, 160) : error})`);
+          });
+          shift = asked - w.at;
+          windowed = true;
+          src = w.file;
+          asked = w.at;
+        }
         const length = await clipDuration({ file: src, ffmpeg });
         // A bank's small footage of the event is never enlarged and never played twice inside one shot.
         const small = await smallEventClip({ url: v.url, file: src, ffmpeg });
         if (small) { v.motion = "none"; v.punchIns = undefined; v.shakes = undefined; }
         if (small && spares.length && length && need > length + 0.5) throw Object.assign(new Error(`the clip is ${length.toFixed(1)} s and the shot ${need.toFixed(1)} s`), { black: true });
-        const past = ARCHIVE_FILM.test(String(v.url)) && !v.coldOpen ? pastTitles(asked, length) : asked;
+        const past = ARCHIVE_FILM.test(String(v.url)) && !v.coldOpen && !windowed ? pastTitles(asked, length) : asked;
         // Footage held from beside a donor's window can run past the file's end: the window stays inside the file.
         const at = v.playsOn ? await insideClip({ file: src, at: asked, need, ffprobe }) : length && past + need > length ? Math.max(0, Math.round((length - need) * 100) / 100) : past;
         const win = await blackGuardedWindow({ src, at, need, ffmpeg, cacheDir: dirs.cards, sentence: String(v.brief ?? ""), noBest: Boolean(v.coldOpen) || Boolean(v.playsOn) || process.env.ZUPONA_BEST_WINDOW === "off" || Number(v.speed) > 0 && Number(v.speed) < 1 });
-        if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${win.start} s (black inside the original window).`);
+        if (win.moved && win.clean) warnings.push(`${v.id}: the clip's in-point moved from ${Number(v.sourceIn ?? 0).toFixed(1)} s to ${Math.round((Number(win.start) + shift) * 100) / 100} s (black inside the original window).`);
         // BIG-11 Part 1: the same measured mid-tone match as a still, and the era grade for old footage.
         const clipFix = exposureFixForLuma(win.luma);
         const clipLook = lookOf(v, clipFix);
@@ -3280,6 +3461,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, subject0), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(placePoints.length ? { mapPoints: placePoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
   // The places looked up for this film travel with its timeline, so a weak shot that names one can become its map (explain-shots.mjs).
   if (!canonical && placePoints.length) /** @type {any} */ (timeline).mapPoints = placePoints;
+  // The topic the film was started with, for the opening title card when the shot plan wrote none (engine/src/opening-title.mjs).
+  { const topic = String(filmInfo.topic ?? filmInfo.film?.topic ?? "").trim(); if (!canonical && topic) /** @type {any} */ (timeline).topic = topic; }
   // The script's planned drawings (voice-film.mjs puts the file in the run folder) travel with the timeline.
   if (!canonical && args.run && existsSync(join(args.run, "visual-plan.json"))) /** @type {any} */ (timeline).visualPlan = JSON.parse(readFileSync(join(args.run, "visual-plan.json"), "utf8"));
   // Cinema 3D: a film about a place that has filmed reconstructions shows each on the line that names it (render/cinema/cinema-shots.mjs).
