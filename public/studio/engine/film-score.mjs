@@ -222,7 +222,7 @@ export function scorecard(files) {
     const m = thumbReading(chosenThumb, thumbs?.baseline);
     // A2/A4 (31 Dec 2026): the thumbnail line says the salientPct and the distinctness result.
     const key = (/** @type {any} */ t) => `${String(t.picture ?? "").trim().replace(/^https?:\/\/commons\.wikimedia\.org\/wiki\/File:/i, "commons:").replace(/_/g, " ").toLowerCase()}|${String(t.words ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim()}|${t.view ?? "photo"}`;
-    const dup = list.find((/** @type {any} */ t, i) => list.findIndex((/** @type {any} */ x) => key(x) === key(t)) < i);
+    const dup = list.find((/** @type {any} */ t, /** @type {number} */ i) => list.findIndex((/** @type {any} */ x) => key(x) === key(t)) < i);
     const distinct = dup ? `distinctness FAIL: repeated idea in ${dup.id} "${dup.words}"` : `distinctness PASS: ${list.length} of ${list.length} different ideas`;
     const sal = chosenThumb.salientPct ?? chosenThumb.measured?.subjectPct;
     read("thumbnail", "chosen thumbnail against the niche's top thumbnails", m.score, `${m.of}; ${Number.isFinite(Number(sal)) ? `salientPct ${sal}%` : "salientPct not measured"}; ${distinct}`);
