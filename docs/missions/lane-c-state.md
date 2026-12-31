@@ -29,6 +29,7 @@ A made-up 22-minute film with one wrong figure scores 3 under the new rule; the 
 - Surfside SC0032 ("Engineers said") stays a finding: no page names anyone. St Francis "today" lines SC0148, SC0156, SC0173 stay: no page supports them. SC0156 is also split across two scenes at "St." by the understanding step.
 - St Francis's four "unsourced superlative" warnings are unchanged.
 - Attention, hold and recipe plan files do not include the screen lines; only the rendered timeline does.
+- The replay does not apply the join's shot caps (`render/shot-caps.mjs`), which now run just before the screen lines.
 - The full root `npm test` was not run to the end on this branch. Full engine tests passed before the merge (1933). 19 browser tests in render/ fail here the same way on origin/safety-numbers. Thumbnail test 822 failed once (teton TH-C) and was not checked against the base.
 
 ## Next step
