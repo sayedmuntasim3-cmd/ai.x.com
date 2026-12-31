@@ -440,3 +440,30 @@ test("A1/A2/A3/A4 on the three fixture films: saliency bars, distinct ideas, dra
   assert.ok(rows.find((r) => r.film === "deepwater").drawn.includes("pipe"), "Deepwater carries the drawn bent pipe");
   assert.ok(rows.find((r) => r.film === "teton").drawn.includes("leak"), "Teton carries the drawn hidden leak");
 });
+
+test("one broken thing known at a glance goes before a field of rubble, and yellow paper is no colour (31 Dec 2026)", () => {
+  const m = { kind: "image", title: "Johnstown flood wreck", score: 0.9, match: 0.32, width: 3000, colour: 20, contrast: 60, people: 0 };
+  assert.ok(thumbRank({ ...m, clear: 1 }) > thumbRank({ ...m, clear: 0.1 }) + 1, "the house with the tree through it beats the woodpile");
+  assert.equal(thumbRank({ ...m, clear: 1 }), thumbRank(m), "a picture nobody measured is not punished");
+  assert.ok(thumbRank({ ...m, hues: 4 }) < thumbRank({ ...m, hues: 9 }), "a stereo card is one ink on tinted paper");
+  const house = { ...m, url: "house", thumb: 3, clear: 0.95 }, valley = { ...m, url: "valley", thumb: 2.9, clear: 0.2 };
+  const turns = pictureTurns([house, valley]).map((x) => x.url);
+  assert.ok(turns.indexOf("valley") > 1, `an empty valley waits behind a second look: ${turns}`);
+});
+
+test("an old print is made grey, a blue sky with white smoke keeps its blue", (t) => {
+  const py = `
+import sys; sys.path.insert(0, "render")
+import importlib.util, numpy as np
+from PIL import Image
+s = importlib.util.spec_from_file_location("p", "render/thumb-panel.py"); p = importlib.util.module_from_spec(s); s.loader.exec_module(p)
+y = np.linspace(0.1, 1, 1280)[None, :, None] * np.ones((720, 1, 1)); rng = np.random.default_rng(1)
+def grey(tint):
+    a = np.asarray(p.toned(Image.fromarray(np.clip(tint * 255 + rng.normal(0, 2, (720, 1280, 3)), 0, 255).astype("uint8")))).astype(int)
+    return int(np.abs(a[..., 0] - a[..., 2]).mean() < 1)
+print(grey(y * np.array([1.0, 0.86, 0.62])), grey(np.array([0.2, 0.45, 0.85]) * (1 - y) + y))
+`;
+  const r = spawnSync("python3", ["-c", py], { encoding: "utf8" });
+  if (/ModuleNotFoundError/.test(r.stderr)) return t.skip("no Pillow here");
+  assert.equal(r.stdout.trim(), "1 0", r.stderr.slice(-400));
+});

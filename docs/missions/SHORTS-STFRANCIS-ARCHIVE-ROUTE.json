@@ -1,0 +1,215 @@
+{
+  "template": "archive-route",
+  "reviewed": true,
+  "sourcePage": "https://damfailures.org/sites/default/files/wp-pdf/IR_St.-Francis.pdf",
+  "sourceLabel": "1928 Commission report \u00b7 Plate 1",
+  "claimText": "more than fifty miles",
+  "sourceExcerpt": "The flood followed down San Francisquito Creek 9 miles from the dam and then down the Santa Clara River 43.5 miles to the ocean.",
+  "sourceDistanceParts": [
+    9,
+    43.5
+  ],
+  "route": {
+    "version": 1,
+    "reviewed": true,
+    "approximate": true,
+    "asset": "plate-1.png",
+    "sha256": "25d252f9284d4a76f2fe069446d3127a60ee5a35f5510c47ccce5b66f6d8597a",
+    "sourceTitle": "1928 Governor's Commission Report, Plate 1",
+    "sourcePage": "https://damfailures.org/sites/default/files/wp-pdf/IR_St.-Francis.pdf",
+    "licence": "1928 public-domain California report",
+    "sourceCredit": "1928 Commission report \u00b7 Plate 1",
+    "routeReview": "Manually traced from the observed archival map along San Francisquito Creek and Santa Clara River to Pacific coast; approximate geography, not precise flood boundary or travel time.",
+    "distanceLabel": "50+ MILES",
+    "heading": "ST. FRANCIS DAM \u00b7 1928",
+    "insetLabel": "From the dam to the Pacific",
+    "crop": {
+      "x": 144,
+      "y": 385,
+      "w": 783,
+      "h": 1392
+    },
+    "points": [
+      [
+        81,
+        425
+      ],
+      [
+        117,
+        449
+      ],
+      [
+        156,
+        469
+      ],
+      [
+        195,
+        484
+      ],
+      [
+        234,
+        511
+      ],
+      [
+        264,
+        529
+      ],
+      [
+        288,
+        554
+      ],
+      [
+        308,
+        578
+      ],
+      [
+        306,
+        613
+      ],
+      [
+        318,
+        645
+      ],
+      [
+        337,
+        686
+      ],
+      [
+        335,
+        725
+      ],
+      [
+        326,
+        758
+      ],
+      [
+        331,
+        796
+      ],
+      [
+        327,
+        825
+      ],
+      [
+        335,
+        858
+      ],
+      [
+        350,
+        890
+      ],
+      [
+        350,
+        926
+      ],
+      [
+        355,
+        964
+      ],
+      [
+        352,
+        1013
+      ],
+      [
+        360,
+        1047
+      ],
+      [
+        371,
+        1095
+      ],
+      [
+        380,
+        1137
+      ],
+      [
+        404,
+        1176
+      ],
+      [
+        420,
+        1217
+      ],
+      [
+        442,
+        1252
+      ],
+      [
+        479,
+        1283
+      ],
+      [
+        512,
+        1320
+      ],
+      [
+        546,
+        1354
+      ],
+      [
+        579,
+        1389
+      ],
+      [
+        608,
+        1418
+      ],
+      [
+        626,
+        1454
+      ],
+      [
+        643,
+        1493
+      ],
+      [
+        651,
+        1539
+      ]
+    ],
+    "labels": [
+      {
+        "text": "DAM",
+        "pin": [
+          81,
+          425
+        ],
+        "label": [
+          180,
+          440
+        ]
+      },
+      {
+        "text": "SANTA CLARA RIVER",
+        "pin": [
+          327,
+          825
+        ],
+        "label": [
+          440,
+          765
+        ]
+      },
+      {
+        "text": "PACIFIC OCEAN",
+        "pin": [
+          651,
+          1539
+        ],
+        "label": [
+          674,
+          1420
+        ]
+      }
+    ],
+    "north": "left"
+  },
+  "sourceFileEvidence": {
+    "pdfSha256": "f57a026b0ba7cd8cbf0fcae2feb86213c315951ec1a5506889ab65f4a5ae75e8",
+    "pdfPage": 24,
+    "printedPage": 23,
+    "plate": 1,
+    "renderDpi": 200,
+    "basis": "1928 public-domain commission report; exact rendered map PNG asset sha256 in route. North points left in portrait crop; approximate manually observed creek/river centerline, not flood extent."
+  }
+}

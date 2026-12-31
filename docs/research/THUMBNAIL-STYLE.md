@@ -490,5 +490,16 @@ point, one window. What was wrong with ours, and what holds now:
   dam the window has no pointing lines: it claims no place.
 - **The dead come last of all**, also behind a line that shares a word with the title. One photograph is not on all three when another good one is there.
 
+**31 Dec, both looks joined.** Old prints keep the whole wreck (`keep`), a few points of saliency are given up for it. #821 made the failure larger (saliency bar) and that stays. It had also sharpened old scans back into salt and cut the
+thing at the frame's edge; now an old scan is sharpened far less and wholeness weighs more in `place()`. "FAILED FIRST TIME" stood on St. Francis, a dam
+that had stood for two years: a sentence with "for the first time" or "stood for" no longer makes that line. A saliency number is not enough: look at the picture.
+
 **Checked by eye** on the real pictures of three finished films (Teton, Deepwater, Johnstown), nine thumbnails, also at 168x94.
 **Not proven:** a click. Only YouTube's own test on a published film can show it.
+
+### 13.x Known at a glance (31 Dec 2026)
+Real films of 29-31 Dec showed a woodpile and an empty valley for Johnstown, golden stereo cards, and Challenger's sky turned black. Three rules, in code:
+1. **One broken thing a stranger can name comes first** (`clear` in render/moments/look.py; `SHAPELESS`, `AT_A_GLANCE` in render/thumb-pop.mjs). When the best picture is
+   clear, a shapeless one waits: a second, closer look at the clear picture beats a first look at a field of rubble.
+2. **Yellow paper is no colour** (`hues`): a picture of one ink on tinted paper counts and is graded as grey. A blue sky is colour and stays blue.
+3. **A bare sky is never driven to black** around a bright failure.

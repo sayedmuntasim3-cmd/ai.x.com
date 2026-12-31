@@ -55,6 +55,15 @@ export function parseSamples(text) {
 }
 
 /**
+ * Whether one sample (normalised luma entropy, mean brightness on the video scale, 10th and 90th percentile) is empty picture:
+ * dark and plain, or flat at any brightness. The one expression every guard asks (render/picture-faults.mjs too). Pure.
+ * @param {{ entropy: number, brightness: number, low?: number, high?: number }} s
+ */
+export function emptySample(s) {
+  return (s.entropy < EMPTY.maxEntropy && s.brightness < EMPTY.maxBrightness && !((s.high ?? 0) - (s.low ?? 0) >= EMPTY.realSpread)) || s.entropy < EMPTY.flatEntropy;
+}
+
+/**
  * Stretches of empty picture, from the samples. The fade in from black and
  * the fade out at the end are expected and are not counted.
  * @param {{ t: number, entropy: number, brightness: number, low?: number, high?: number }[]} samples @param {{ step: number, total: number, fadeIn?: number, fadeOut?: number }} o
@@ -70,7 +79,7 @@ export function emptyStretches(samples, o) {
   };
   samples.forEach((s, k) => {
     const inFade = s.t < (o.fadeIn ?? 2) || s.t > o.total - (o.fadeOut ?? 3);
-    const empty = !inFade && ((s.entropy < EMPTY.maxEntropy && s.brightness < EMPTY.maxBrightness && !((s.high ?? 0) - (s.low ?? 0) >= EMPTY.realSpread)) || s.entropy < EMPTY.flatEntropy);
+    const empty = !inFade && emptySample(s);
     if (empty) { if (from < 0) from = k; sumB += s.brightness; sumE += s.entropy; n += 1; }
     else if (from >= 0) close(s.t);
   });
@@ -86,7 +95,7 @@ const round = (n, p = 2) => Math.round(n * 10 ** p) / 10 ** p;
  * @param {string} source @param {number} step @param {number} [seconds] @param {number} [from]
  */
 async function sampleSource(source, step, seconds, from = 0) {
-  const text = await capture("ffmpeg", ["-hide_banner", "-nostats", ...(from ? ["-ss", String(from)] : []), ...(seconds ? ["-t", String(seconds)] : []), "-i", source, "-vf", `fps=${1 / step},scale=320:-2,entropy,signalstats,metadata=print:file=-`, "-an", "-f", "null", "-"]);
+  const text = await capture("ffmpeg", ["-hide_banner", "-nostats", ...(from ? ["-ss", String(from)] : []), ...(seconds ? ["-t", String(seconds)] : []), "-i", source, "-vf", `fps=${1 / step}:round=up,scale=320:-2,entropy,signalstats,metadata=print:file=-`, "-an", "-f", "null", "-"]);
   return parseSamples(text);
 }
 

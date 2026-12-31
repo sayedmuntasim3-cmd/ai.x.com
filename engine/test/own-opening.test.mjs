@@ -36,3 +36,11 @@ test("a relative clause or a question is not by itself a stated opening event", 
   ]) assert.equal(opensOnItsEvent(words(text)),false,text);
   assert.equal(opensOnItsEvent(words("Before the inspection finished, the dam collapsed.")),true);
 });
+
+const spoken = (/** @type {[string, number, number][]} */ parts) => parts.flatMap(([text, from, to]) => { const w = text.split(" "), d = (to - from) / w.length; return w.map((x, i) => ({ text: x, start: from + i * d, end: from + (i + 0.95) * d })); });
+
+test("the real openings of 30 and 31 Dec are kept: 'the St. Francis Dam collapsed', and a shuttle that began to disintegrate", () => {
+  assert.equal(opensOnItsEvent(spoken([["He looked, he listened to his team, and he declared the dam safe.", 11, 16.1], ["Less than 12 hours later, two and a half minutes before midnight, the St.", 17.2, 21.9], ["Francis Dam collapsed.", 22.2, 23.5]]).map((w) => ({ ...w, start: w.start - 11 + 11 }))), true);
+  assert.equal(opensOnItsEvent(spoken([["On a crisp winter morning the countdown ticked down to zero.", 0, 8.4], ["The seven-person crew of Challenger felt the familiar surge of acceleration.", 9, 19.9], ["Seventy-three seconds after liftoff, the vehicle began to disintegrate.", 20.8, 28.4]])), true);
+  assert.equal(opensOnItsEvent(spoken([["In concrete, this failure is called punching shear.", 0, 2.8], ["Nobody worried about the pool deck.", 3, 6]])), false);
+});

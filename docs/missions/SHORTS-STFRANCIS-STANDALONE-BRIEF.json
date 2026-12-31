@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "basis": "reviewed-shorts-first-brief",
+  "topic": "St. Francis Dam, California, 1928",
+  "question": "How could a massive concrete wall fail when the ground looked solid?",
+  "reviewStatus": "source-grounded draft; voice and audience acceptance pending",
+  "beats": [
+    {
+      "kind": "hook",
+      "spoken": "This dam broke. Hundreds died.",
+      "visualGoal": "Actual archival before/after photographs, subject visible immediately; label aftermath, never simulate a real historical shot.",
+      "factIds": [
+        "collapse"
+      ]
+    },
+    {
+      "kind": "stakes",
+      "spoken": "In nineteen twenty-eight, California's St. Francis Dam unleashed a flood that traveled more than fifty miles.",
+      "visualGoal": "Native route graphic from canyon towards coast, on-screen distance claim. Do not imply exact flood boundary.",
+      "factIds": [
+        "distance"
+      ]
+    },
+    {
+      "kind": "stakes",
+      "spoken": "Workers and their families lived just downstream of the dam.",
+      "visualGoal": "Verified archival downstream community image or plainly identified anonymous illustration; no invented likeness or victim footage.",
+      "factIds": [
+        "families"
+      ]
+    },
+    {
+      "kind": "question",
+      "spoken": "How could a wall that looked so solid fail?",
+      "visualGoal": "Hold the real dam image briefly, move through the visible surface to a simple ground cutaway; no repetitive cube.",
+      "factIds": []
+    },
+    {
+      "kind": "evidence",
+      "spoken": "On one side of the canyon, investigators examined crushed foundation rock. A sample the size of an orange gave them a disturbing clue.",
+      "visualGoal": "Close view of the reviewed material, orange-size comparison kept accurate; show directly, not just labels.",
+      "factIds": [
+        "sample"
+      ]
+    },
+    {
+      "kind": "evidence",
+      "spoken": "Immersed in water, the sample disintegrated in fifteen minutes to an hour.",
+      "visualGoal": "Time-compressed original illustration showing rock disintegrating, then the record; small clear source label.",
+      "factIds": [
+        "duration"
+      ]
+    },
+    {
+      "kind": "evidence",
+      "spoken": "It did not just crack. The rock broke down into loose sand and fragments.",
+      "visualGoal": "Macro shot of the illustrated sample dissolving into loose grains; no repeated cube or technical lecture.",
+      "factIds": [
+        "fragments"
+      ]
+    },
+    {
+      "kind": "turn",
+      "spoken": "On the opposite side, geologist J. David Rogers later identified an ancient landslide.",
+      "visualGoal": "Use a labeled conceptual east-side cutaway over actual archival view. Separate interpretation from established fact; avoid simulated exact collapse.",
+      "factIds": [
+        "slide"
+      ]
+    },
+    {
+      "kind": "payoff",
+      "spoken": "The danger wasn't only the concrete wall. It was the ground holding it up.",
+      "visualGoal": "Return to actual aftermath, briefly highlight ground below both ends; answer the stated mystery rather than end mid-detail.",
+      "factIds": [
+        "foundation"
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "id": "collapse",
+      "anchor": "This dam broke. Hundreds died.",
+      "reviewed": true,
+      "relation": "USGS confirms failure and at least 431 deaths; exact number disputed, so say hundreds, not a disputed exact count.",
+      "sourcePage": "https://www.usgs.gov/media/images/st-francis-dam-disaster"
+    },
+    {
+      "id": "distance",
+      "anchor": "flood that traveled more than fifty miles",
+      "reviewed": true,
+      "relation": "US Bureau of Reclamation consequence case history describes 54 miles to the Pacific.",
+      "sourcePage": "https://www.usbr.gov/damsafety/risk/BestPractices/Chapters/C1-ConsequencesOfDamOrLeveeFailure.pdf"
+    },
+    {
+      "id": "families",
+      "anchor": "Workers and their families lived just downstream of the dam",
+      "reviewed": true,
+      "relation": "Congressional testimony describes worker homes and families at powerhouse downstream; no fictional individual claimed.",
+      "sourcePage": "https://democrats-naturalresources.house.gov/imo/media/doc/testimony_pollack.pdf"
+    },
+    {
+      "id": "sample",
+      "anchor": "A sample the size of an orange",
+      "reviewed": true,
+      "relation": "1928 Commission describes crushed conglomerate sample of orange size; a later lab observation on that material, not actual collapse footage.",
+      "sourcePage": "https://damfailures.org/sites/default/files/wp-pdf/IR_St.-Francis.pdf"
+    },
+    {
+      "id": "duration",
+      "anchor": "the sample disintegrated in fifteen minutes to an hour",
+      "reviewed": true,
+      "relation": "Commission reports disintegration after immersion in this duration; do not conflate with other rock type or actual collapse timing.",
+      "sourcePage": "https://damfailures.org/sites/default/files/wp-pdf/IR_St.-Francis.pdf"
+    },
+    {
+      "id": "fragments",
+      "anchor": "broke down into loose sand and fragments",
+      "reviewed": true,
+      "relation": "1928 Commission directly describes disintegration into loose sand and small fragments; this concerns the tested sample only.",
+      "sourcePage": "https://damfailures.org/sites/default/files/wp-pdf/IR_St.-Francis.pdf"
+    },
+    {
+      "id": "slide",
+      "anchor": "J. David Rogers later identified an ancient landslide",
+      "reviewed": true,
+      "relation": "1992 reassessment identifies east abutment at a pre-existing landslide and discusses opposite rock type; causal sequence explicitly later interpretation.",
+      "sourcePage": "https://web.mst.edu/rogersda/temp/St%20Francis%20Dam%20failure/Reassessment%20St%20Francis%20Dam%20Failure-Rogers-1992.pdf"
+    },
+    {
+      "id": "foundation",
+      "anchor": "the ground holding it up",
+      "reviewed": true,
+      "relation": "USGS retrospective identifies geologic and design flaws; foundation significance is the takeaway, not sole-cause attribution.",
+      "sourcePage": "https://www.usgs.gov/centers/california-water-science-center/californias-history-large-storms-floods"
+    }
+  ],
+  "hook": {
+    "subjectAnchor": "dam",
+    "stakesAnchor": "Hundreds died",
+    "visualProof": "Verified USGS intact dam and 1928 aftermath photographs, full-screen subject crop with year labels; never imply recorded collapse footage."
+  }
+}

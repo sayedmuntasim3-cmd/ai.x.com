@@ -22,6 +22,10 @@ Repo copy of this file: `docs/ANIMATION-10-FINAL.md`. Entry file for every sessi
 
 ## 1. Who owns what (so nobody collides)
 
+> **Owner's change, 31 Dec 2026, 13:00Z (newer than the table below):** ChatGPT does stages **1, 2 and 4**. The platform lead
+> (Claude) does stages **3 and 5** and owns `render/explain-shots.mjs`, `render/three-d/**` and `render/cinema/**`: please do
+> not edit those.
+
 | Area | Owner | Files |
 |---|---|---|
 | **Animation stages 1, 2 and 4:** planning drawings for every drawable line, drawings for picture-less lines, fate ledger and speed (maps, diagrams, charts, timelines, drawing laws, drawing-time measure) | **ChatGPT (you)** | `local/draw-plan.mjs`, `local/draw-rules.mjs` (after #815 merges; see below), `render/visual-plan.mjs`, `render/film-laws.mjs` (drawing rules only), `render/graphics/**`, `render/said-drawings.mjs`, `render/number-drawings.mjs`, `render/maps.mjs`, `render/space-zoom.mjs`, `render/shot-fates.mjs`, `render/animation-evidence.mjs`, `engine/src/film-recipe.mjs` (`drawingInterval`, `drawingTime`), `engine/src/frame-judge.mjs` §5, `engine/src/director-types.mjs` |

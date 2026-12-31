@@ -363,3 +363,26 @@ export function olderEventsLine(text, at) {
   const near = at < 1500 ? [] : years(text.slice(Math.max(0, at - 400), at));
   return opening.length > 0 && near.length > 0 && /** @type {number} */ (near.at(-1)) < Math.min(...opening);
 }
+
+const YEAR_ONES = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const YEAR_TEENS = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const YEAR_TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const SPOKEN_YEAR = new RegExp(`\\b(?:(eighteen|nineteen|twenty)[\\s-]+(?:(${YEAR_TEENS.join("|")})|(${YEAR_TENS.join("|")})(?:[\\s-]+(${YEAR_ONES.join("|")}))?|oh[\\s-]+(${YEAR_ONES.join("|")}))|two thousand(?:\\s+and)?(?:[\\s-]+(?:(${YEAR_TEENS.join("|")})|(${YEAR_TENS.join("|")})(?:[\\s-]+(${YEAR_ONES.join("|")}))?|(${YEAR_ONES.join("|")})))?)\\b`, "gi");
+
+/**
+ * A voice film's script is written to be read aloud, so its years are words ("nineteen seventy-six"):
+ * the same text with each spoken year as digits, so a title can carry the year the film says. Pure.
+ * @param {string} text
+ */
+export function digitYears(text) {
+  const n = (/** @type {string[]} */ list, /** @type {string | undefined} */ w) => (w ? list.indexOf(w.toLowerCase()) : -1);
+  return String(text ?? "").replace(SPOKEN_YEAR, (m, cent, teen, tens, one, oh, kTeen, kTens, kOne, kSolo) => {
+    if (cent) {
+      const c = { eighteen: 18, nineteen: 19, twenty: 20 }[/** @type {"eighteen"} */ (cent.toLowerCase())];
+      const y = teen ? 10 + n(YEAR_TEENS, teen) : tens ? 20 + 10 * n(YEAR_TENS, tens) + (one ? 1 + n(YEAR_ONES, one) : 0) : 1 + n(YEAR_ONES, oh);
+      return String(c * 100 + y);
+    }
+    const y = kTeen ? 10 + n(YEAR_TEENS, kTeen) : kTens ? 20 + 10 * n(YEAR_TENS, kTens) + (kOne ? 1 + n(YEAR_ONES, kOne) : 0) : kSolo ? 1 + n(YEAR_ONES, kSolo) : 0;
+    return String(2000 + y);
+  });
+}
