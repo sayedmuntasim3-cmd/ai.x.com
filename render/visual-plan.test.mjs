@@ -848,3 +848,45 @@ test("request time credits a shared receipt only once and exposes the biggest lo
     {reason:"hook",seconds:10},{reason:"shared receipt",seconds:4},{reason:"trimmed",seconds:1}
   ]});
 });
+
+import { trackDrawings } from "./shot-fates.mjs";
+test("track maps and repairs once, and never pay for missing receipts or text",()=>{
+  const video=[{type:"card",id:"map",start:50,end:55,map:{lat:26,lon:12}},
+    {type:"card",id:"people",start:55,end:60,graphic:{template:"people",data:{value:8}}},
+    {type:"card",id:"words",start:60,end:64,graphic:{template:"quote",data:{}}}];
+  const requests=[];
+  trackDrawings(video,requests,"initial");
+  trackDrawings(video,requests,"repair");
+  assert.deepEqual(requests.map(r=>r.source),["map","number"]);
+  const receipt=drawingReceipt(video[0]);
+  const after=[video[0],{...video[1],graphic:null}];
+  const rows=drawingFates(requests,after,[receipt]);
+  assert.deepEqual(rows.map(r=>r.fate),["drawn","text-only"]);
+  const ledger=shotFates([],after,{drawingFates:rows},requests);
+  assert.equal(ledger.drawings[0].source,"map");
+  assert.equal(ledger.summary.drawingSeconds.credited,5);
+  assert.equal(drawingFates(requests,video,[])[0].fate,"unverified");
+  assert.equal(drawingFates(requests,[{...video[0],type:"black"}],[])[0].fate,"black");
+  assert.equal(drawingFates(requests,[{id:"joined",start:45,end:60}],[])[0].fate,"merged");
+});
+
+test("a timed section can wait for a title, never for its first action",()=>{
+  const video=[{start:0,end:90,type:"clip"},{start:90,end:93,type:"card",shotType:"title"},{start:93,end:120,type:"clip"}];
+  const fit=times=>applyVisualPlan(video,{moments:[{source:"picture-gap",at:92,seconds:5,graphic:{template:"sectionStudy",data:{times}}}]},{source:"written"});
+  assert.equal(fit([.7]).placed.length,0);
+  assert.deepEqual(fit([1.5]).video[2].graphic.data.times,[.5]);
+});
+
+test("gap accounting clips a receipt at scene cuts, with no credit for missing or black time",()=>{
+  const video=[
+    {id:"v",type:"clip",start:0,end:7,moment:{at:2,seconds:4,template:"span"}},
+    {id:"b",type:"black",start:7,end:8},
+    {id:"c",type:"card",start:8,end:9,graphic:{template:"document"}}
+  ];
+  const gaps=[{sc:"a",start:0,end:4},{sc:"b",start:4,end:10}];
+  const stats={drawingReceipts:[drawingReceipt(video[0])]};
+  const audit=shotFates([],video,stats,[],gaps);
+  assert.deepEqual(audit.pictureGaps.map(g=>g.drawn),[2,2]);
+  assert.deepEqual(audit.summary.gapSeconds,{scenes:2,drawn:4,unverified:1,other:3,textOnly:1,black:1});
+  assert.equal(shotFates([],video,{},[],gaps).summary.gapSeconds.unverified,5);
+});

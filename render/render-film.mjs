@@ -59,7 +59,7 @@ import { measureAgents } from "./film-agents.mjs";
 import { MIN_FILLED, contentBox, holdOverCards, insideBars, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
-import { captureShotPlan,shotFates } from "./shot-fates.mjs";
+import { captureShotPlan,shotFates,trackDrawings,drawingSummary } from "./shot-fates.mjs";
 import { inspectAnimationMaster } from "./animation-evidence.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { segmentFaults, stillFaults, clipJumps } from "./picture-faults.mjs";
@@ -1497,6 +1497,7 @@ export async function renderFilm(o) {
   if(o.planFile)drawingRecord.shotPlan=shotPlan;
   const requests = o.canonical || o.joinParts ? drawingRecord.drawingRequests ?? [] : [];
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
+  if (willDraw && !o.canonical && !o.joinParts) trackDrawings(t.video,requests,"initial",counterParts);
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
   // The script's planned drawings come first: the planner, the joins and the explain pass work around them.
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).cinema) {
@@ -1579,6 +1580,7 @@ export async function renderFilm(o) {
     drawingRecord.drawingRequests = requests;
     const overlays = fitSpokenDrawings(t.video, requests, drawingRecord.visualPlan?.never, t.captions);
     overlays.push(...fitPartViews(t.video, t.captions, requests, drawingRecord.visualPlan));
+    trackDrawings(t.video,requests,"repair",counterParts);
     if (overlays.length) log("Drawings over footage: " + overlays.join(", "));
   }
   // A browserless planner only places text. The canonical parts render it
@@ -2206,6 +2208,7 @@ export async function renderFilm(o) {
         warnings.push(`${v.id}: the map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
     }
+    if (mapped && v.map) stats.mapsDrawn = (stats.mapsDrawn ?? 0) + 1;
     // BIG-5 Part 2: every card the plan designs is counted, drawn or not, so the report shows planned vs drawn.
     if (type === "card" && !mapped) { const g = graphicFor(v, { counterParts }); if (g && !g.alpha) stats.designedPlanned += 1; }
     // Cinema 3D: the filmed reconstruction of the event (render/cinema/), its own colours, said to be one in the corner.
@@ -2633,8 +2636,8 @@ export async function renderFilm(o) {
       } catch { /* an unreadable note */ }
     }
     if (tracked.has(v.id)) {
-      const receipt = drawingReceipt(v);
-      const drawn = v.type === "clip" ? /** @type {any} */ (own).momentsDrawn : own.designedShots || own.threeDShots || /** @type {any} */ (own).cinemaShots;
+      const receipt = drawingReceipt(v,counterParts);
+      const drawn = v.type === "clip" ? /** @type {any} */ (own).momentsDrawn : own.designedShots || /** @type {any} */ (own).mapsDrawn || own.threeDShots || /** @type {any} */ (own).cinemaShots;
       if (drawn) receipts.set(i, receipt);
       else if (own.segmentsCached) receipts.delete(i);
       else receipts.set(i, { id: v.id, why: "no designed render" });
@@ -3296,9 +3299,10 @@ export async function renderFilm(o) {
   // Counted again from the shots as they were drawn: a spare drawn in may be an AI picture the count before drawing never saw (T19).
   { const n = aiPictures(t.video); if (n > (Number(/** @type {any} */ (t).aiIllustrations) || 0)) /** @type {any} */ (t).aiIllustrations = n; }
   try {
-    const fate=shotFates(shotPlan,t.video,stats,requests);
+    const fate=shotFates(shotPlan,t.video,stats,requests,drawingRecord.visualPlan?.gaps);
     writeFileSync(base+".fate.json",JSON.stringify(fate,null,1));
     /** @type {any} */ (stats).fate=fate.summary;
+    log(drawingSummary(fate.summary));
     log("Shot and drawing fates "+JSON.stringify(fate.summary));
   }catch{warnings.push("Shot ledger unavailable. Check the timeline and drawing receipts.");}
   // Run only on the joined master. Do not modify media or overwrite the critic.

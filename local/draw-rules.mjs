@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The drawing plan when no brain plans it (A2 in docs/ULTIMATE-MASTER.md): our own small brain never does the "VP" stage of
+ * The rule-based part of the drawing plan (A2 in docs/ULTIMATE-MASTER.md): our own small brain never does the "VP" stage of
  * local/draw-plan.mjs, so a self-test on our own models and any film whose free brains are out had no box drawings at all
  * (Surfside run 52595262043: "No drawings planned from the voice", 7 % of the film drawn against 35-55 %).
  *
@@ -13,6 +13,9 @@
  * Every box goes through draw-plan's own checkBoxes (the voice's own words, its "not" kept, in order, within 7 sentences), so a rule
  * can never put words on screen the voice does not say. render/visual-plan.mjs and the film's laws still choose where each may stand.
  */
+import { MOMENT_OPEN } from "../engine/src/cold-open.mjs";
+import { isoSlab } from "../render/graphics/motion-kit.mjs";
+import { spokenStudies } from "../render/graphics/spoken-sections.mjs";
 import { checkBoxes, drawingLine, moment, sentences } from "./draw-plan.mjs";
 import { OBJECT_WORDS, MECHANISM_WORDS } from "../engine/src/sentence-tags.mjs";
 
@@ -231,3 +234,136 @@ export function ruleDrawings(text) {
 
 /** @param {any} c */
 export const ruleLine = (c) => (c.k === "timeline" ? c.items.map((/** @type {any} */ i) => `${i.year} ${i.label}`).join(" · ") : drawingLine(c));
+
+// Match a complete physical relation, not a keyword. The drawing shows only
+// a section, never an inferred cause of failure or a made-up dimension.
+
+
+/** @param {string} line */
+export function materialSection(line) {
+  if (/\b(?:if|never|without|no|might|may|would|could|should|imagine|alleged|denied|possible|perhaps|supposed|rumou?r|claimed|theory|disputed)\b|n['’]t\b|[?"“”]/i.test(line)) return null;
+  const slab = isoSlab({x:30,y:41,w:90,h:19,d:10,fill:.32});
+  const layer = isoSlab({x:30,y:39,w:90,h:2,d:10,step:1,tone:"orange",fill:.8});
+  const wet = {kind:"path",step:2,tone:"cyan",fill:.62,d:"M33 38 Q43 32 55 34 T80 33 T105 35 L117 38 Z"};
+  const cam = {orbit:2,push:.04};
+  let m;
+  if ((m=/^(?:the |a )?(deck|roof|wall|slab) (?:had|has) (?:a |an )?(waterproofing (?:layer|membrane)) (?:under|beneath) (?:its|the) (surface)\b(?: to keep water out| to keep the water out of the slab)?[.!]$/i.exec(line))) {
+    return {cam,steps:[m[1],m[2],m[3]],parts:[...slab,...layer,...isoSlab({x:30,y:36,w:90,h:3,d:10,step:2,tone:"paper",fill:.45})]};
+  }
+  if ((m=/^(?:the )?(waterproofing|membrane|roof|deck) (?:had not been|was not|is not) sloped,? so (rainwater|water) (?:sat|sits|pooled|pools) on it(?: instead of draining away)?[.!]$/i.exec(line))) {
+    return {cam,steps:[m[1],"not sloped",m[2]],parts:[...slab,...layer,wet]};
+  }
+  if ((m=/^the (damage|corrosion|cracking) was under the (surface) of the (deck|slab|roof), on the (ceiling) of the (parking garage|garage|basement|room)(?:, where people parked their cars)?[.!]$/i.exec(line))) {
+    // Show the two faces of the same slab, not two unrelated locations.
+    return {cam,steps:[m[3],m[4],m[1]],parts:[...slab,
+      {kind:"line",x1:30,y1:60,x2:120,y2:60,tone:"cyan",step:1,w:1.2},
+      {kind:"line",x1:64,y1:60,x2:87,y2:60,tone:"orange",step:2,w:2.5}]};
+  }
+  if (/\bnot\b/i.test(line)) return null;
+  if ((m=/^(?:over the years, )?(?:that |the )?(standing water|rainwater|water) (?:had |has )?(?:badly )?damaged the (concrete slab|deck|roof) (?:underneath|below)[.!]$/i.exec(line))) {
+    return {cam,steps:[m[2],m[1],"damaged"],parts:[...slab,{...wet,step:1,d:"M33 40 Q50 33 68 36 T100 36 L117 40 Z"},
+      ...[49,73,99].map(x=>({kind:"line",tone:"orange",step:2,w:2,x1:x,y1:42,x2:x+7,y2:42}))]};
+  }
+  if ((m=/^(?:and )?(rust) (?:takes up|occupies) (more room|more space) than (steel)[.!]$/i.exec(line))) {
+    // Qualitative expansion only. No axis, factor, or implied measured scale.
+    return {steps:[m[3],m[1],m[2]],parts:[
+      {kind:"circle",cx:80,cy:45,r:12,tone:"steel",fill:.75},
+      ...[15,19].map((r,i)=>({kind:"circle",cx:80,cy:45,r,step:i+1,tone:"orange",w:2,fill:.14}))]};
+  }
+  if ((m=/^(?:the )?(cracks|fractures) (?:let in|admit|allowed in) (?:more )?(water|rainwater|moisture)[.!]$/i.exec(line))) {
+    const d="M77 29 L77 41 L83 47 L78 53 L80 58";
+    return {steps:[m[1],m[2]],parts:[...slab,{kind:"path",d,tone:"paper",w:1.4}],flows:[{d,step:1,tone:"cyan",w:1.2}]};
+  }
+  return null;
+}
+
+/** Keep exact word times even when the teaser repeats the sentence.
+ * @param {any[]} words @param {any[]} scenes @param {any[]} brain */
+export function timedDrawings(words, scenes=[], brain=[]) {
+  const tokens=words.map(w=>String(w.text??w.word??"").trim());
+  const base=ruleDrawings(tokens.join(" "));
+  const gaps=scenes.filter(s=>s.graphic && Number.isFinite(s.start) && Number.isFinite(s.end) && s.end>s.start)
+    .map(({sc,start,end})=>({sc,start,end}));
+  const moments=[...brain];
+  const key=(/** @type {string} */ s)=>s.toLowerCase().replace(/\s+/g," ").trim().split(" ").slice(0,14).join(" ");
+  const used=new Set(brain.map(m=>key(String(m.quote??""))));
+  const last=new Map();
+  /** @type {any[]} */
+  const sections=[];
+  // The same word-level section cues used by the overlay pass. Give these
+  // their own readable shot before the fallback overlay pass.
+  for(const study of spokenStudies(words.map((w,i)=>({...w,text:tokens[i]})))){
+    if(study.event || study.change) continue;
+    const {line,text,kind,times}=study;
+    const at=line[0].start;
+    if(!Number.isFinite(at) || at<MOMENT_OPEN.untilSeconds) continue;
+    const span=Math.max(4,Math.ceil(line.at(-1).start-at+.9));
+    if(!(span<=7) || times.some((t,i)=>!Number.isFinite(t)||t<at||t>at+span-.5||i&&t<=times[i-1])) continue;
+    sections.push({at,quote:text,seconds:span,graphic:{template:"sectionStudy",data:{
+      kind,offset:0,cue:0,span,times:times.map(t=>t-at)
+    }}});
+  }
+  let start=0, previous="";
+  for(let i=0;i<tokens.length;i++){
+    if(!/[.!?]["”']?$/.test(tokens[i]) || /^(?:mr|mrs|dr|st|u\.s|a\.m|p\.m)\.$/i.test(tokens[i])) continue;
+    const quote=tokens.slice(start,i+1).join(" "), at=words[start].start;
+    start=i+1;
+    const guarded=/\b(?:if|imagine|suppose|hypothetical|myth|false|rumou?r|unconfirmed|disputed|theory)\b/i.test(previous);
+    const prior=previous;
+    previous=quote;
+    if(!Number.isFinite(at)) continue;
+    last.set(key(quote),at);
+    // A relative interval is itself evidence, even when neither calendar
+    // date is known. No back-calculated year or implied cause.
+    const interval=/^(?:that was|it was|there was) (?:a |an )?((?:written |formal |public )?(?:warning|inspection|report|test|review|repair|shutdown|alarm))(?: from (?:a |an )?[a-z ]+)?[,]? ((?:two|three|four|five|six|seven|eight|nine|ten|[1-9]\d?) (?:days|weeks|months|years)) before the (collapse|failure|flood|accident|earthquake|fire|explosion|launch|opening)[.!]$/i.exec(quote);
+    if(interval && !/\b(?:hypothetical|suppose|imagine|false|myth|theory|unconfirmed|disputed)\b/i.test(prior) && !/\b(?:not|never|no|if|would|could|might)\b/i.test(quote)){
+      const [,first,between,end]=interval;
+      sections.push({quote,at,seconds:5,graphic:{template:"timeline",data:{active:1,items:[
+        {year:cap(first),label:between+" before"},{year:cap(end),label:""}
+      ]}}});
+    }
+    // Explicit instrument lists form a fan, not a causal chain.
+    const tools=/\b(look closely|inspect|examine|test|measure|check),? (?:with|using) (.+?)(?:, (?:at|in|on|before|after) .*)?[.!]$/i.exec(quote);
+    if(tools && !guarded && !/\b(?:denied|alleged|refused|failed|wrong|impossible|prevented)\b/i.test(quote) && !/\b(?:not|never|no|if|would|might|without|instead|could|or)\b|n['’]t/i.test(quote)){
+      const items=tools[2].split(/,? and |, /i).map(x=>x.replace(/^(?:a|an|the) /i,""));
+      if(items.every(x=>/^(?:hammer|drill|trained eye|camera|sensor|probe|microscope|laser|scanner|ruler|level|gauge|calipers|ultrasound|radar)s?$/i.test(x))){
+        const c=checkBoxes({k:"parts",head:{t:tools[1],s:0},boxes:items.map(t=>({t,s:0}))},[quote]);
+        if(typeof c!=="string") sections.push({...moment(c,[quote]),quote,at});
+      }
+    }
+    // Simultaneous statements share a parent. No verdict or causal arrow
+    // from one observation to the other.
+    const pair=/^both (?:things were true|reports came|signals arrived) (at once): (?:a |an )?([a-z ]+),? and (?:a |an )?([a-z ]+?)(?: in the room)?[.!]$/i.exec(quote);
+    if(pair && !guarded && !/\b(?:no|not|never|if|or|without|would|could|might)\b/i.test(quote)){
+      const c=checkBoxes({k:"parts",head:{t:cap(pair[1]),s:0},boxes:pair.slice(2).map(t=>({t:cap(t),s:0}))},[quote]);
+      if(typeof c!=="string") sections.push({...moment(c,[quote]),quote,at,seconds:5});
+    }
+    // Contrast a visible surface defect with a hidden one. A denial
+    // of visibility does not imply a denial of corrosion.
+    if(/^a crack in (?:a|the) (?:wall|slab|deck) is easy to see[.!]$/i.test(prior) &&
+       /^rust inside (?:a|the) concrete slab is not[.!]$/i.test(quote)){
+      sections.push({quote,at,seconds:4,graphic:{template:"sectionStudy",data:{
+        kind:"cover",offset:0,span:4,cue:0,times:[1.2]
+      }}});
+    }
+    const cost=/^(?:the )?(?:repair |construction |project )?costs (rose|fell|went up|went down|increased|decreased)[.!]$/i.exec(quote);
+    if(!guarded && cost && gaps.some(s=>at>=s.start && at<s.end)){
+      const direction=/^(rose|went up|increased)$/i.test(cost[1])?"up":"down";
+      sections.push({quote,at,seconds:4,graphic:{template:"trend",data:{kind:"cost",direction,cue:0,actionAt:.6}}});
+    }
+    const data=!guarded && materialSection(quote);
+    if(data) sections.push({quote,at,seconds:Math.min(6,Math.max(4,Math.ceil((words[i].end??at)-at))),graphic:{template:"mechanism",data:{...data,actionAt:1}}});
+  }
+  // Prioritize a specific location or process over an analogy.
+  const comparison=(/** @type {any} */ m)=>Number(m.graphic.data.parts?.[0]?.kind==="circle");
+  sections.sort((a,b)=>comparison(a)-comparison(b));
+  for(const m of [...base.moments,...sections]){
+    const k=key(m.quote);
+    if(used.has(k)) continue;
+    const at=m.at??last.get(k);
+    const gap=gaps.find(s=>at>=s.start && at<s.end);
+    moments.push({...m,at,source:gap?"picture-gap":"narration rule",...(gap?{sc:gap.sc}:{})});
+    used.add(k);
+  }
+  return {moments,gaps,kept:base.kept,refused:base.refused};
+}

@@ -1,3 +1,4 @@
+import { renderedDesign } from "./shot-fates.mjs";
 import { supportPaths } from "./graphics/support-path.mjs";
 // Explanations planned with the script, not guessed from it: <script>.visuals.json names a quoted line, the drawing and
 // its data (docs/voices/v5/). The drawing starts on the line's first spoken word and holds long enough to read; the picture
@@ -90,7 +91,8 @@ export function applyVisualPlan(video, plan, o = {}) {
   // The file's order is the author's priority: when the law has room for three of a kind, the first listed get it.
   const moments = (plan?.moments ?? []).map((/** @type {any} */ m, index) => ({ ...m, index, written: !Number.isFinite(m.at) || Boolean(cinemaIn(m)), at: Number.isFinite(m.at) ? m.at : spokenAt(words, m.quote) }));
   for (const m of moments) {
-    const request = { source: o.source, index: m.index, template: m.graphic?.template, seconds: Number(m.seconds) || PLAN.seconds, at: m.at };
+    const rule = o.source === "written" && ["narration rule","picture-gap"].includes(m.source);
+    const request = { source: rule ? m.source : o.source, ...(rule && m.sc ? {sc:m.sc} : {}), index: m.index, template: m.graphic?.template, seconds: Number(m.seconds) || PLAN.seconds, at: m.at };
     const skip = (/** @type {string} */ why) => {
       left.push({ quote: m.quote, why });
       o.requests?.push({ ...request, why, data: m.graphic?.data });
@@ -107,11 +109,21 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (Number.isFinite(phaseStart)) m.at = Math.max(m.at, earliest);
     let first = out.findIndex((v) => m.at >= v.start - 0.001 && m.at < v.end);
     if (first < 0) { skip("no shot there"); continue; }
+    // Do not cover a chapter title. A section may enter at the cut
+    // only if its first physical action has not happened yet.
+    if(rule && template==="sectionStudy" && out[first].shotType==="title" && out[first+1]){
+      const delay=out[first].end-m.at;
+      if(delay>0 && delay<=m.graphic.data.times[0]){
+        m.at=out[first].end;
+        m.graphic={...m.graphic,data:{...m.graphic.data,times:m.graphic.data.times.map(t=>t-delay)}};
+        first++;
+      }
+    }
     // Two reconstructions told in one breath: the second starts when the first leaves, never dropped for a second they share.
     if (cinemaIn(m) && cinemaIn(out[first]) && m.at > out[first].start + 1 && out[first].end - m.at < 2.5 && out[first + 1]) { m.at = out[first].end; first += 1; }
     // A sliver before the word goes to the card, not to a flash of picture.
     const from = Math.max(earliest, m.at - out[first].start < PLAN.keep ? out[first].start : m.at);
-    const seconds = planSeconds(m, from, words);
+    const seconds = rule ? Number(m.seconds) || PLAN.seconds : planSeconds(m, from, words);
     let to = Math.min(from + seconds, m.limit ?? Infinity);
     let last = first;
     while (last < out.length - 1 && out[last].end < to) last += 1;
@@ -121,6 +133,11 @@ export function applyVisualPlan(video, plan, o = {}) {
     const gives = m.written && [last, last + 1].find((i) => ownCard(out[i]) && out[i].end > to - 0.05 && out[i].end - from <= PLAN.most);
     if (gives) { last = gives; to = out[last].end; }
     to = Math.min(to, out[last].end, gives ? from + PLAN.most : from + Math.max(7, seconds));
+    // A duration cap can undo the snap above, leaving a flash of footage.
+    // Shorten inside the last clip if the complete clip would exceed the cap.
+    if(rule && out[last].end>to && out[last].end-to<PLAN.keep){
+      to=out[last].end-from<=PLAN.most ? out[last].end : out[last].end-PLAN.keep;
+    }
     // A reconstruction never outstays its own length; what is left of the picture under it gets time to be seen, not a flash.
     if (cinemaIn(m)) {
       to = Math.min(to, from + seconds);
@@ -131,6 +148,7 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (Number.isFinite(phaseStart) && Math.round(from * fps) / fps < phaseStart - 1e-7) { skip("before the spoken event cue"); continue; }
     if (Number.isFinite(phaseEnd) && Math.round(to * fps) / fps > phaseEnd) { skip("past the spoken phase reset"); continue; }
     const taken = out.slice(first, last + 1);
+    if (rule && taken.some(v=>v.moment || v.chart || v.counter || v.split?.length || v.illustration || v.shotType==="quote" && /["“”]/.test(v.text??""))) { skip("protected picture or quotation"); continue; }
     if (to - from < PLAN.least) { skip("too short"); continue; }
     // The film's title card is never covered: run 51599706635 drew "eleven people" over it, and the title came at 191 s.
     if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && isDesigned(v))) {
@@ -152,6 +170,15 @@ export function applyVisualPlan(video, plan, o = {}) {
     const piece = (/** @type {any} */ v, /** @type {number} */ a, /** @type {number} */ b) => ({ ...v, start: a, end: b, frames: frame(b) - frame(a), ...(v.type === "clip" && !v.still ? { sourceIn: (Number(v.sourceIn) || 0) + (a - v.start) * (Number(v.speed) || 1) } : {}), punchIns: [], shakes: [] });
     const id = `${out[first].id}-V${placed.length}`;
     const text = String(m.graphic.data?.title ?? m.graphic.data?.label ?? "");
+    if (rule && template==="trend") {
+      const lead=m.at-from;
+      m.graphic={...m.graphic,data:{...m.graphic.data,cue:lead,actionAt:m.graphic.data.actionAt+lead}};
+    }
+    if (rule && template==="sectionStudy") {
+      const data=m.graphic.data, lead=m.at-from;
+      if (data.times.at(-1)+lead>to-from-.4) { skip("section ends before action"); continue; }
+      m.graphic={...m.graphic,data:{...data,span:to-from,cue:lead,times:data.times.map(t=>t+lead)}};
+    }
     const card = { id, scene: out[first].scene, type: "card", shotType: template === "mechanism" ? "diagram" : template === "geomap" ? "map" : "chart",
       start: from, end: to, frames: frame(to) - frame(from), url: null, sourcePageUrl: null, licence: null, motion: "none", title: "", chip: "", text,
       said: m.quote, style: "plain", visualPlan: true, graphic: { ...planGraphic(m), signature: `plan:${id}` }, filmTopic: out[first].filmTopic };
@@ -253,8 +280,8 @@ export function stayToSentenceEnd(video, o = {}) {
 
 // Carry the request through canonical planning, part renders and join. A plan alone
 // never proves delivery. The index distinguishes two requests for the same words.
-export function drawingReceipt(v) {
-  const g = v.type === "card" ? v.graphic : v.type === "clip" && !v.moment?.failed ? v.moment : null;
+export function drawingReceipt(v,counterParts=undefined) {
+  const g = renderedDesign(v,typeof counterParts==="function"?counterParts:undefined);
   return { id: v.id, template: g?.template ?? null, data: g?.data,
     seconds: g ? Math.min(v.end - v.start, g.seconds ?? Infinity) : 0 };
 }
@@ -263,10 +290,15 @@ export function drawingFates(requests, video, receipts) {
   const shots = new Map(video.map(v => [v.id, v]));
   const rendered = new Map(receipts.map(r => [r.id, r]));
   return requests.map(({ data, ...row }) => {
-    if (!row.id) return { ...row, fate: "refused" };
+    if (row.id==null) return { ...row, fate: "refused" };
     const v = shots.get(row.id), r = rendered.get(row.id);
     const changed = why => ({ ...row, fate: "replaced", why });
-    if (!v) return changed("shot removed or joined during edit");
+    if (!v) {
+      const into=video.find(x=>x.start<=row.at+.001 && x.end>=row.at+row.seconds-.001);
+      return into ? {...row,fate:"merged",into:into.id,why:"joined into another shot"} : changed("shot removed during edit");
+    }
+    if(v.type==="black") return {...row,fate:"black",why:"black segment"};
+    if(v.type==="card" && !v.graphic && !v.map && !v.chart && !v.counter) return {...row,fate:"text-only",why:"plain card"};
     if (!r) return { ...row, fate: "unverified", why: "no render receipt" };
     if (r.template !== row.template) return changed(r.why ?? r.template ?? "plain picture or fallback");
     if (JSON.stringify(data) !== JSON.stringify(r.data)) return changed("drawing data changed");
@@ -287,7 +319,7 @@ export function fitSpokenDrawings(video, requests, never = [], captions = []) {
     n + (v.graphic || v.map || v.chart || v.counter || v.moment || v.type === "card" ? duration(v) : 0), 0);
   const fitted = [];
   for (const row of requests) {
-    if (row.source === "automatic" || !OVERLAY.has(row.template) || never.includes(row.template) || !row.data) continue;
+    if (["automatic","initial","map","number","chart","sequence","overlay","repair"].includes(row.source) || !OVERLAY.has(row.template) || never.includes(row.template) || !row.data) continue;
     const restore = Boolean(row.id);
     // A rejected spoken quantity can still have an aligned number layer.
     // Replace that layer only if its number and unit match the spoken value.
