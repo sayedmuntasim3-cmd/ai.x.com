@@ -2,6 +2,7 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+31 Dec 2026 · thumbnail/title/hook session · claude/adoring-hopper-fn9f79 · St. Francis film 754 (run 51897393460, main a3c78e5d): 8.4 average, refused by the gate; thumbnail 8.5, title 10, hook 9, script 10, but pictures 4.1, animation 3.5, motion 6. It made its three thumbnails by itself, checked by eye. It still opened on "A piece the size of an orange, they wrote" (the start of the fix, `own-opening.mjs`, came after it). Same day: thumbnails keep #821's larger failure, without its hard grain on old scans and cut edges; "FAILED FIRST TIME" no longer stands on a dam that stood two years. Fixed too: a sharp picture was refused as too small, because its size was read from the last placement tried and not the chosen one. Seen on nine thumbnails of films 750, 752 and 724; no full film with it yet.
 31 Dec 2026 · safety-numbers · One spoken number written as two ("2,200 and nine") is joined to 2,209 in the transcript, inDigits, the research crew and the bare-number check (Johnstown thumbnail said "2,200 DEAD"); "twenty twenty-five" is 2025, not 45. Freshness: spoken years date a claim, a conditional rule and a chapter preview are not claims; peer review: "proved catastrophic" cites no one; defamation: "required proof of negligence" is the legal standard. Engine tests 1916 + new pass; no film run.
 
 31 Dec 2026 · thumbnail/title/hook session · claude/adoring-hopper-fn9f79 · St. Francis film 754 (run 51897393460, main a3c78e5d): 8.4 average, refused by the gate; thumbnail 8.5, title 10, hook 9, script 10, but pictures 4.1, animation 3.5, motion 6. It made its three thumbnails by itself, checked by eye. It still opened on "A piece the size of an orange, they wrote" (the start of the fix, `own-opening.mjs`, came after it). Same day: thumbnails keep #821's larger failure, without its hard grain on old scans and cut edges; "FAILED FIRST TIME" no longer stands on a dam that stood two years. Fixed too: a sharp picture was refused as too small, because its size was read from the last placement tried and not the chosen one. Seen on nine thumbnails of films 750, 752 and 724; no full film with it yet.
@@ -72,6 +73,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
 - **In, by the owner's word ("merge what is not merged, with judgement"):** #815, #816, #819 (through #824), #823, #825, #826, #827, #828, #829, #830, #831.
 - **Decided where two touched one place:** thumbnail claims keep both rules (the wider word list of #826, the St. Francis "for the first time" guard of #828); in the plan, #827's shot caps run first, then #831's title card; one of two functions called `yearsIn` is now `claimYearsIn`.
+- **Shorts (#677, #678, #680, #681, #683, with the notes of #675, #676, #679):** the words of the first second are one whole spoken sentence, on screen from the first frame; every Short has its own upload kit; the measured judge says "no score" instead of inventing one. New here: a plain picture stands as a large square (1080 px high) instead of a thin strip (607 px), cards and words keep the whole frame. Seen on St. Francis and Deepwater, 6 Shorts before and after. Open: the judge has no calibration, and an opening can still be a card.
+- **Closed, branches kept (owner, 31 Dec: keep the list short):** #4, #6, #95, #587, #610, #611, #612, #646, #665, #697, #723, #768, #782: their work is on main in a newer form, or redoing it costs more than it brings.
 - **Not proven:** no film rendered with all of it together. The next film shows it.
 
 ## 31 Dec 2026, picture team: the last unmerged branches of Picture Boss 3 joined (claude/pic-last-join)
@@ -1078,3 +1081,17 @@ The film topics (GROW_TOPICS: Deepwater, Teton, Johnstown, St. Francis, Old Rive
 Deepwater's 317 MB for 365); the rest keep the limit (400). `--fresh` rebuilds from nothing, `--most` sets the cap.
 A Commons video whose own record names the event is kept from 480 lines (`eventVideo`), as hand-picked moments already were; the film's qualityOk agrees.
 Left: measure on the next combined test film (distinct pictures, returns, moving share, Pixabay share).
+
+## 31 Dec 2026: titles that are true on any typed name, the film's own opening kept, one clear broken thing on the thumbnail
+Titles were checked on 16 topic/script pairs (four real films of 29-31 Dec, twelve scripts), typed as the owner types them ("hyatt", "challenger").
+Before: "Why 80 People Died at Johnstown" (the fire's dead; the toll is 2,200), "The Dam Collapse That Killed 1,950 People" (the 1950s; the toll is 431),
+"Boston Molasses in 2016" (a study's year), "What Really Happened at Hyatt?". Now:
+- `fullTopic` (engine/src/topic-name.mjs) completes a short topic from the topic bank or the narration, only when the film names the event.
+- A title counts the dead only with the number of the thumbnail's own `toll` claim; the year is the event's, also when spoken in words.
+- The story's strongest proved fact leads (small change, missed flaw, ignored warnings, gone in N seconds); a count of the dead comes last. 14 of 16 no longer lead with "What Really Happened".
+- `smallCause` no longer takes a cause the film denies ("not caused by a single mistake").
+Opening: "the St. Francis Dam collapsed" was cut at "St.", and "the vehicle began to disintegrate" was no event, so a line from the middle was put in front
+of both films. Both keep their own opening now (teaser-voice.mjs, own-opening.mjs).
+Thumbnails: `clear` (is the broken thing known at a glance) and `hues` (one ink on tinted paper) measured per picture (render/moments/look.py); a field of rubble
+waits behind the clear picture; stereo cards are grey, not gold; Challenger's sky stays blue.
+Not proven: no new full film rendered with this; retention (re-hooks, open questions) is with the platform-lead session.

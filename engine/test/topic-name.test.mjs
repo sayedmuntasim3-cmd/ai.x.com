@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanTopic, fileLikeTopic, topicName } from "../src/topic-name.mjs";
+import { cleanTopic, fileLikeTopic, fullTopic, topicName } from "../src/topic-name.mjs";
 import { cleanTopic as kitCleanTopic, kitMarkdown, uploadKit } from "../src/upload-kit.mjs";
 import { eventName, eventTruth, storyTitles } from "../src/story-packaging.mjs";
 import { plateSubject } from "../src/cold-open.mjs";
 import { subjectOf } from "../src/picture-ladder.mjs";
+import { thumbClaims } from "../src/thumb-claims.mjs";
 
 // Finish runs 52900391215 and 52928834042 (31 Dec 2026): the St. Francis film's topic was its voice file's name, and the kit
 // offered "What Caused the Zupona-F1-St-Francis-Dam--Full (2) of 1928?".
@@ -74,4 +75,40 @@ test("a typed topic's kit is unchanged by the helper", () => {
   const kit = uploadKit({ topic: "Hyatt Regency walkway collapse, Kansas City, 1981", scenes, durationSeconds: 60 });
   assert.ok(kit.tags.includes("hyatt regency walkway collapse") && kit.tags.includes("kansas city"), kit.tags.join(", "));
   assert.ok(kit.titles.every((t) => !/Kansas City, 1981/.test(t) || /^Kansas City, 1981:/.test(t)), kit.titles.join(" | "));
+});
+
+test("a topic typed in a hurry becomes the event's full name, only when the film names that event (31 Dec 2026)", () => {
+  const hyatt = "On July 17, 1981, at the Hyatt Regency hotel in Kansas City, two walkways fell. The Hyatt Regency was new.";
+  assert.equal(fullTopic("hyatt", hyatt), "Hyatt Regency Collapse, 1981");
+  assert.equal(fullTopic("boston molasses", "The Boston Molasses Flood began at noon. In 2016 Harvard studied it."), "Boston Molasses Flood, 1919");
+  assert.equal(fullTopic("i35w bridge collapse", "The bridge fell in Minneapolis."), "I-35W Bridge Collapse");
+  assert.match(fullTopic("halifax", "The Halifax Explosion was the largest of its age. Before the Halifax explosion two ships met."), /^Halifax Explosion/);
+  assert.equal(fullTopic("hyatt", "This film is about a bridge in Ohio."), "Hyatt", "a film that never names the event is not given its name");
+  const full = "Hyatt Regency walkway collapse, Kansas City, 1981";
+  assert.equal(fullTopic(full, hyatt), full, "a full name is never changed");
+});
+
+const scenesOf = (/** @type {string} */ text) => { let t = 0; return text.split(/(?<=[.!?])\s+/).map((narration, i) => { const start = t; t += narration.split(" ").length / 2.4; return { sc: `S${i}`, start, end: t, narration }; }); };
+
+test("no title counts the wrong dead: not the fire's 80, not a decade (Johnstown and St. Francis, 31 Dec 2026)", () => {
+  const flood = scenesOf("In May 1889 the South Fork Dam gave way above Johnstown. More than 2,200 people died in the Johnstown Flood. At the stone bridge the wreckage caught fire. Around 80 people are believed to have died in it. The Johnstown Flood is still remembered.");
+  const a = uploadKit({ topic: "Johnstown", scenes: flood, durationSeconds: 60 });
+  assert.ok(a.titles.length && a.titles.every((t) => !/\b80\b/.test(t)), a.titles.join(" | "));
+  const dam = scenesOf("The St. Francis Dam collapsed in March 1928. At least 431 people died. The remains lay in the canyon until the 1950s, and people died there climbing them. The St. Francis Dam was never rebuilt.");
+  const b = uploadKit({ topic: "St. Francis Dam", scenes: dam, durationSeconds: 60 });
+  assert.ok(b.titles.length && b.titles.every((t) => !/1,?950/.test(t)), b.titles.join(" | "));
+  assert.ok(b.titles.some((t) => /\b431\b/.test(t)), b.titles.join(" | "));
+});
+
+test("the event's year is the event's, not a study's, also when it is spoken in words", () => {
+  const kit = uploadKit({ topic: "boston molasses", scenes: scenesOf("In January of nineteen nineteen a steel tank burst in Boston. The Boston Molasses Flood killed 21 people. The tank groaned each time it filled, and those warnings were ignored. In 2016 researchers at Harvard studied the flood."), durationSeconds: 60 });
+  assert.ok(kit.titles.every((t) => !/2016/.test(t)), kit.titles.join(" | "));
+  assert.ok(kit.titles.includes("The Ignored Warnings Before the Boston Molasses Flood"), kit.titles.join(" | "));
+});
+
+test("the story's own strongest fact leads, and a cause the film denies is none", () => {
+  const kit = uploadKit({ topic: "hyatt", scenes: scenesOf("On July 17, 1981, two walkways fell at the Hyatt Regency in Kansas City. 114 people died. It was a small change in how a few steel rods were arranged. The Hyatt Regency reopened later."), durationSeconds: 60 });
+  assert.ok(kit.titles.includes("The Small Change Behind the Hyatt Regency Collapse"), kit.titles.join(" | "));
+  const rig = storyTitles({ topic: "Deepwater Horizon, 2010", narration: "The Deepwater Horizon exploded in April 2010. 11 people died. The report said the disaster was not caused by a single mistake.", claims: thumbClaims("The Deepwater Horizon exploded in April 2010. 11 people died. The report said the disaster was not caused by a single mistake.") });
+  assert.ok(rig.every((t) => !/Single Mistake/.test(t.title)), rig.map((t) => t.title).join(" | "));
 });

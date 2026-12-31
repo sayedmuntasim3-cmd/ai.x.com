@@ -76,6 +76,9 @@ const CONNECTOR = /^(but|and|so|then|or|because|which|that|this|these|those|he|s
 // inside the excerpt (or after a grounded opening), never as its first line.
 const RELATIVE_CLOCK = /^(?:\s*(?:at its peak|by then|at (?:about )?the same time|at that moment)\b|\s*(?:(?:about|roughly|nearly|just|only)\s+)?(?:\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|sixty|a|an|a few|a couple of|several|half an?)\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|moments?)\s+later\b)/i;
 const END = /[.!?]["'”’)]*$/;
+/** "the St. Francis Dam collapsed" is one sentence: cut at "St.", the film's own opening read as ending on "Francis Dam collapsed" two
+ * tenths too late, and a line from the middle was put in front of it (run 52928834042, 31 Dec 2026). */
+const ABBREVIATION = /^["'“‘(]*(?:St|Mt|Ft|Mr|Mrs|Ms|Dr|Prof|Gen|Col|Capt|Lt|Sgt|Gov|Sen|Rep|Jr|Sr|No|vs|[A-Z]|(?:[A-Z]\.)+[A-Z])\.$/;
 
 /** @param {any} w */
 const num = (w) => Number(w);
@@ -91,7 +94,7 @@ export function teaserSentences(words) {
   for (let k = 0; k < words.length; k += 1) {
     const w = words[k];
     const next = words[k + 1];
-    const stop = END.test(String(w.text ?? "").trim()) || !next || num(next.start) - num(w.end) >= 0.55;
+    const stop = (END.test(String(w.text ?? "").trim()) && !(next && ABBREVIATION.test(String(w.text ?? "").trim()) && /^[A-Z]/.test(String(next.text ?? "").trim()))) || !next || num(next.start) - num(w.end) >= 0.55;
     if (!stop) continue;
     const slice = words.slice(i, k + 1);
     out.push({ i, j: k, from: num(words[i].start), to: num(w.end), text: slice.map((x) => String(x.text ?? "").trim()).join(" ") });
