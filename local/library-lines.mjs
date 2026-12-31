@@ -133,6 +133,19 @@ export const subjectNames = (topic) => [...new Set((String(topic ?? "").match(/\
 export const topicWords = (topic) => [...new Set((String(topic ?? "").match(/\b[A-Z][a-z]{3,}\b/g) ?? []).filter((w) => !GENERIC_NAME.has(w)))];
 /** A real photo that dates itself or names the topic's place or people is the record: no illustration replaces it. @param {string} title @param {string} [topic] */
 export const datedRecord = (title, topic) => /\b(1[7-9]\d\d|20[0-2]\d)s?\b/.test(title) || topicWords(topic).some((w) => new RegExp(`\\b${w}\\b`).test(title));
+/**
+ * Does a real picture's title name the film's own structure? Besides the topic's words: the last two words of its first name ("Francis
+ * Scott Key Bridge" -> "Key Bridge") and the initials of the name's own words ("FSK"): Key Bridge held-out pairs, 31 Dec, where
+ * "FSK-Collapse-102" and "Precision Cutting at the Key Bridge" were replaced by an illustration under lines about the bridge itself.
+ * @param {string} title @param {string} [topic]
+ */
+export function titleNamesTopic(title, topic) {
+  const run = (String(topic ?? "").match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+/) ?? [""])[0].split(/\s+/).filter(Boolean);
+  const words = topicWords(topic).some((w) => new RegExp(`\\b${w}\\b`, "i").test(title));
+  if (run.length < 2) return words;
+  const tail = run.slice(-2).join("[\\s_-]+"), own = run.filter((w) => !GENERIC_NAME.has(w)), initials = own.length >= 2 ? own.map((w) => w[0]).join("") : "";
+  return new RegExp(`\\b${tail}\\b`, "i").test(title) || (initials.length >= 2 && new RegExp(`\\b${initials}\\b`).test(title)) || words;
+}
 const REAL_FIGURE = /\b(diagram|schematic|figure|fig\.|map|chart|report|drawing|cross[- ]section|timeline)\b/i;
 export const UPGRADE_FLOOR = LINE_FLOOR + 0.02;
 /** At most this share of the film's shots changes from an outside picture to ours. */
@@ -185,9 +198,11 @@ export async function upgradeLines(lines, rows, o) {
     // So is a dated photo, or one whose title names any place or name of the topic: both Johnstown pairs (27 Dec) took an AI train
     // over "The broken South Fork Dam ..., 1889" and "Bedford Street after the flood, Johnstown".
     if (datedRecord(String(l.pick?.title ?? ""), o.topic)) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
+    // A line about the film's own structure ("the bridge's structural design ...") keeps a real picture titled with that structure.
+    const want = lineCategory(l.line, o.topic);
+    if (want.named && want.domain === lineCategory("", o.topic).domain && titleNamesTopic(String(l.pick?.title ?? ""), o.topic)) { stats.ownStructure = (stats.ownStructure ?? 0) + 1; continue; }
     // A real drawing, map or report figure of the event explains what no illustration can: it stays.
     if (REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
-    const want = lineCategory(l.line, o.topic);
     const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
       && (!r.domain || categoryFits(r, want, { oldFilm }))
       && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []));

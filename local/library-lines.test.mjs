@@ -9,7 +9,7 @@ import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
 import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
 import { SEEN_QUESTION, THINGS, filmThings, isLossLine, settingYear, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
-import { datedRecord, libraryNearFilm, pickForLines, withoutRecords } from "./library-lines.mjs";
+import { datedRecord, libraryNearFilm, pickForLines, titleNamesTopic, withoutRecords } from "./library-lines.mjs";
 
 const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
 const dam = THINGS.findIndex((t) => t.name === "a dam");
@@ -226,4 +226,13 @@ test("category: a file that shows a collapse never goes under a calm line; anoth
   const tower = file("z", 1, { domain: "building", state: "standing", category: "building/standing" });
   const none = await pickForLines([line("S1", 1, 0, "Water runs down the face of a dam.")], [tower], { look, max: 5, topic: "Teton Dam failure" });
   assert.equal(none.list.length, 0, "a building file never stands under a dam line");
+});
+
+test("upgrade: a line about the film's own structure keeps a real picture titled with it, also by its short name or initials", () => {
+  const t = "Francis Scott Key Bridge collapse in Baltimore 2024";
+  assert.equal(titleNamesTopic("FSK-Collapse-102", t), true);
+  assert.equal(titleNamesTopic("Precision Cutting at the Key Bridge - 53720936271", t), true);
+  assert.equal(titleNamesTopic("Global Combat Support System-Marine Corps DVIDS74425", t), false);
+  assert.equal(titleNamesTopic("Teton Dam embankment leak", "Teton Dam failure in Idaho"), true);
+  assert.equal(titleNamesTopic("A dam in Utah", "Teton Dam failure in Idaho"), false);
 });
