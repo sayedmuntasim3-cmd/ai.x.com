@@ -9,6 +9,7 @@ on:
     inputs:
       shards: { description: "how many shards", default: "24" }
       limit: { description: "files a shard (0 = all)", default: "0" }
+      new: { description: "1 = look only at files the catalog does not describe yet (new Drive folders)", default: "1" }
   push:
     branches: ["claude/library-catalog-run*"]
 
@@ -22,6 +23,7 @@ concurrency:
 env:
   SHARDS: ${{ inputs.shards || vars.LIBRARY_SHARDS || '24' }}
   LIMIT: ${{ inputs.limit || '0' }}
+  NEW: ${{ inputs.new || '1' }}
 
 jobs:
   plan:
@@ -35,12 +37,35 @@ jobs:
         run: |
           S="$SHARDS"; L="$LIMIT"
           # A run branch can carry its own settings in .library-catalog-run (e.g. "shards=2 limit=20").
-          [ -f .library-catalog-run ] && eval "$(grep -E '^(shards|limit)=[0-9]+$' .library-catalog-run | sed 's/^shards/S/;s/^limit/L/')"
+          N="$NEW"
+          [ -f .library-catalog-run ] && eval "$(grep -E '^(shards|limit|new)=[0-9]+$' .library-catalog-run | sed 's/^shards/S/;s/^limit/L/;s/^new/N/')"
           echo "shards=$(python3 -c "import json;print(json.dumps(list(range($S))))")" >> "$GITHUB_OUTPUT"
           echo "limit=$L" >> "$GITHUB_OUTPUT"
           echo "of=$S" > of.txt
+          [ "$N" = "1" ] && echo "only=--only-new" >> of.txt || echo "only=" >> of.txt
+      # Files the owner added to Drive since the index was built (new folders in engine/data/owner-library.json) are embedded first,
+      # so the shards and the merge see them. Only new files: the rest of the index is kept as it is.
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: library-look-v1
+          restore-keys: asset-rank-v3
+      - name: Refresh the library index with new Drive files
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf"
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy
+          node scripts/owner-library-index.mjs --work .owner-index
       - uses: actions/upload-artifact@v4
-        with: { name: plan, path: of.txt }
+        with:
+          name: plan
+          path: |
+            of.txt
+            engine/data/owner-library-index.json
+            engine/data/owner-library-index.bin
 
   look:
     needs: plan
@@ -59,6 +84,7 @@ jobs:
         with: { python-version: "3.11" }
       - uses: actions/download-artifact@v4
         with: { name: plan }
+      # The plan's artifact holds of.txt and the refreshed engine/data/owner-library-index.*: downloaded in place.
       - name: Install OCR and ffmpeg; start our own eyes
         run: |
           bash .github/scripts/install.sh ffmpeg
@@ -67,7 +93,7 @@ jobs:
       - name: Fetch this shard's frames from Drive (read only)
         run: |
           . ./of.txt
-          node scripts/library-catalog.mjs fetch --shard ${{ matrix.shard }} --of "$of" --work work --limit ${{ needs.plan.outputs.limit }}
+          node scripts/library-catalog.mjs fetch --shard ${{ matrix.shard }} --of "$of" --work work --limit ${{ needs.plan.outputs.limit }} $only
       - name: Measure, OCR
         run: python render/asset-rank/library-look.py --req work/req.json --out work/out.json || echo "::warning::measuring stopped; what was seen is kept"
       - name: Our own eyes describe every file
@@ -97,6 +123,10 @@ jobs:
         with: { python-version: "3.11" }
       - uses: actions/download-artifact@v4
         with: { pattern: "look-*", path: looks }
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: plan }
+      - name: Use the refreshed index
+        run: cp plan/engine/data/owner-library-index.* engine/data/ 2>/dev/null || echo "index as committed"
       - uses: actions/cache@v4
         with:
           path: ~/.cache/zupona
@@ -109,11 +139,18 @@ jobs:
           python render/asset-rank/library-topics.py --out topics.json
       - name: Merge into the catalog
         run: node scripts/library-catalog.mjs merge --looks looks --topics topics.json --out engine/data/owner-library-catalog.json
+      - name: Category tree (bridge / collapse, dam / standing ...)
+        run: mkdir -p sheet && node scripts/library-categories.mjs --sheet sheet
       - uses: actions/upload-artifact@v4
-        with: { name: catalog, path: engine/data/owner-library-catalog.json }
+        with:
+          name: catalog
+          path: |
+            engine/data/owner-library-catalog.json
+            engine/data/owner-library-categories.json
+            sheet/
       - name: Keep the catalog on this branch
         if: github.ref_type == 'branch' && startsWith(github.ref_name, 'claude/')
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add engine/data/owner-library-catalog.json
+          git add engine/data/owner-library-catalog.json engine/data/owner-library-categories.json engine/data/owner-library-index.json engine/data/owner-library-index.bin
           git commit -m "Library catalog: every Drive file looked at (run ${{ github.run_id }})" && git push origin HEAD:${{ github.ref_name }} || echo "nothing to keep"

@@ -29,7 +29,23 @@ export const FOLDER_NAMES = {
   "1GIWNMN7oQrdpcMZFJS6t1L9R_nbwew6X": "Engineering", "110f1aEsHAnlPeteIMQKAmp2sgCuwC19_": "Engineering 2", "1HBmgtYROmvQMFj3QHakYtDxvffgPsuQ5": "Engineering 3",
   "1OJlWzZY7LGAJ9ikzlMb3qrxuvE321Izi": "Engineering 4", "1E7rhS50uHBb6xVIU8hJg91LcOhvuARju": "Engineering fight",
   "1BUd1cEkTiJZqjQr4C_YY-I8HcemsPNZb": "Engineering 5", "1XszNQBDNHDaHesjCEusMAD4w16GAvm9H": "Engineering 6", "1dfBReWLJT5ugPX2wdSRHuHnO8tRgssD9": "Engineering 7",
+  // Added by the owner 28-31 Dec 2026 (both accounts), and the older "Success story" folder (another niche).
+  "1FZMqvT3ugjYwsxVASRXn-fvts2eq7t_a": "Clips 6", "1l33N6Alc1pIvBBZauBxXrhDvYUJYJIQj": "Ein.... photo", "1RLl6HsFIpcJaf3qh1S8Beai-KgohHP7x": "Clips",
+  "1YgAIL4G_5X6NBMvQZemCSwLnqhGjHgEO": "E....8", "16DHDXoWWt-1S64LLnBxpZ9xu0kb6WPi2": "E ...9", "1jZllYM88IvkNYwwUmADMJeH3LbryG9sK": "Success story",
 };
+
+/** The catalog as it stands, by file id (empty when there is none yet). */
+async function previousCatalog(file = join("engine", "data", "owner-library-catalog.json")) {
+  const c = await readFile(file, "utf8").then(JSON.parse, () => null);
+  return new Map((c?.items ?? []).map((/** @type {any} */ f) => [f.id, f]));
+}
+
+/** What an earlier run saw of a file, in the shape a shard writes, so a run that looks only at new files keeps the rest. @param {any} f */
+export function earlierLook(f) {
+  if (!f?.caption) return null;
+  return { caption: f.caption, text: f.text ?? null, sharp: f.sharp ?? null, bright: f.bright ?? null, contrast: f.contrast ?? null, colour: f.colour ?? null,
+    ...(f.type === "clip" ? { seconds: f.seconds ?? null, fps: f.fps ?? null, motion: f.motion ?? null, width: f.clipWidth ?? null, height: f.clipHeight ?? null, bytes: f.bytes ?? null } : {}) };
+}
 
 /** @param {string} url @param {string} file @param {number} max */
 async function download(url, file, max) {
@@ -57,9 +73,11 @@ async function probeClip(file) {
   } catch { return null; }
 }
 
-/** @param {{ shard: number, of: number, work: string, limit?: number }} o */
+/** @param {{ shard: number, of: number, work: string, limit?: number, onlyNew?: boolean }} o */
 export async function fetchShard(o) {
-  const { rows } = await loadOwnerIndex(), all = rows.filter((_, i) => i % o.of === o.shard);
+  // onlyNew: files the catalog already describes are not looked at again (the owner adds folders; a full run takes hours).
+  const prev = o.onlyNew ? await previousCatalog() : new Map();
+  const { rows } = await loadOwnerIndex(), all = rows.filter((r) => !earlierLook(prev.get(r.id))).filter((_, i) => i % o.of === o.shard);
   // A trial takes a few stills and a few clips.
   const mine = o.limit ? [...all.filter((r) => !r.video).slice(0, o.limit), ...all.filter((r) => r.video).slice(0, Math.ceil(o.limit / 4))] : all;
   const dir = join(o.work, "frames");
@@ -189,6 +207,9 @@ export async function mergeCatalog(o) {
     for (const id of Object.keys(meta)) seen[id] = { ...meta[id] };
     for (const l of look.items) seen[l.id] = { ...(seen[l.id] ?? {}), ...l };
   }
+  // A file no shard of this run looked at keeps what an earlier run saw.
+  const prev = await previousCatalog(o.out);
+  for (const [id, f] of prev) if (!seen[id]?.caption) { const e = earlierLook(f); if (e) seen[id] = { ...e, ...(seen[id] ?? {}), caption: e.caption }; }
   const topics = JSON.parse(await readFile(o.topics, "utf8").catch(() => "{}"));
   /** @type {Record<string, number>} */ const serialIn = {};
   /** @type {any[]} */ const files = [];
@@ -215,8 +236,8 @@ export async function mergeCatalog(o) {
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
-  const { values: a } = parseArgs({ args: rest, options: { limit: { type: "string" }, shard: { type: "string" }, of: { type: "string" }, work: { type: "string" }, looks: { type: "string" }, topics: { type: "string" }, out: { type: "string" } } });
-  if (cmd === "fetch") await fetchShard({ shard: Number(a.shard), of: Number(a.of), work: String(a.work), limit: Number(a.limit ?? 0) });
+  const { values: a } = parseArgs({ args: rest, options: { "only-new": { type: "boolean" }, limit: { type: "string" }, shard: { type: "string" }, of: { type: "string" }, work: { type: "string" }, looks: { type: "string" }, topics: { type: "string" }, out: { type: "string" } } });
+  if (cmd === "fetch") await fetchShard({ shard: Number(a.shard), of: Number(a.of), work: String(a.work), limit: Number(a.limit ?? 0), onlyNew: Boolean(a["only-new"]) });
   else if (cmd === "look") await lookShard({ work: String(a.work), base: String(process.env.ZUPONA_OWN_VISION_URL ?? "http://127.0.0.1:8091/v1") });
   else if (cmd === "merge") await mergeCatalog({ looks: String(a.looks), topics: String(a.topics), out: String(a.out) });
   else throw new Error("library-catalog: fetch | look | merge");
