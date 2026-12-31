@@ -1,0 +1,68 @@
+{
+ "note": "Real public-domain bank pictures, kept for the thumbnail layout tests (licences and source pages kept per moment).",
+ "moments": [
+  {
+   "id": "m0",
+   "kind": "image",
+   "file": "moments/m00.jpg",
+   "title": "Wreckage from Key Bridge Collapse (240326-A-SE916-9511)",
+   "page": "https://commons.wikimedia.org/wiki/File:Wreckage_from_Key_Bridge_Collapse_(240326-A-SE916-9511).jpg",
+   "license": "PUBLIC-DOMAIN",
+   "creator": "David Adams / U.S. Army Corps of Engineers, Baltimore District",
+   "width": 1920,
+   "height": 1280,
+   "score": 0.95,
+   "match": 0.32,
+   "colour": 14.6,
+   "contrast": 53.6,
+   "focus": {
+    "x": 0.5,
+    "y": 0.5,
+    "rx": 0.35,
+    "ry": 0.4
+   }
+  },
+  {
+   "id": "m1",
+   "kind": "image",
+   "file": "moments/m01.jpg",
+   "title": "Stranded Dali Container Ship and Collapsed Baltimore Francis Scott Key Bridge 03",
+   "page": "https://commons.wikimedia.org/wiki/File:Stranded_Dali_Container_Ship_and_Collapsed_Baltimore_Francis_Scott_Key_Bridge_03.jpg",
+   "license": "CC-BY",
+   "creator": "Amaury Laporte",
+   "width": 1920,
+   "height": 1280,
+   "score": 0.95,
+   "match": 0.32,
+   "colour": 25,
+   "contrast": 42,
+   "focus": {
+    "x": 0.5,
+    "y": 0.5,
+    "rx": 0.35,
+    "ry": 0.4
+   }
+  },
+  {
+   "id": "m2",
+   "kind": "image",
+   "file": "moments/m02.jpg",
+   "title": "Stranded Dali Container Ship and Collapsed Baltimore Francis Scott Key Bridge 02",
+   "page": "https://commons.wikimedia.org/wiki/File:Stranded_Dali_Container_Ship_and_Collapsed_Baltimore_Francis_Scott_Key_Bridge_02.jpg",
+   "license": "CC-BY",
+   "creator": "Amaury Laporte",
+   "width": 1920,
+   "height": 1280,
+   "score": 0.95,
+   "match": 0.32,
+   "colour": 25,
+   "contrast": 42,
+   "focus": {
+    "x": 0.5,
+    "y": 0.5,
+    "rx": 0.35,
+    "ry": 0.4
+   }
+  }
+ ]
+}

@@ -104,3 +104,17 @@ test("the fault itself is a line (25 Dec): said as a fact, of this thing, never 
   // The builders were warned, one town was not: the two lines side by side would call each other a lie.
   assert.ok(!said("The engineer had warned the owners that the dam was unsafe. Woodvale had no warning at all.").includes("NO WARNING"));
 });
+
+test("a part named while explaining is no cause; a lost-power fact is a line (Oroville and Key Bridge films, 31 Dec)", async () => {
+  const { smallCause } = await import("../src/packaging.mjs");
+  assert.equal(smallCause("The second way out is a small valve called the river outlet. It handles 5,000 cubic feet a second."), "");
+  assert.equal(smallCause("The dam had a single valve that let water out."), "");
+  assert.equal(smallCause("It was a small change in how a few steel rods were arranged."), "A SMALL CHANGE");
+  assert.equal(smallCause("A single crack in the weld caused the collapse."), "A SINGLE CRACK");
+  const words = (/** @type {string} */ s) => thumbClaims(s).map((c) => c.words);
+  assert.deepEqual(words("The board found that the ship suffered 2 power outages, the second after it left port."), ["LOST POWER TWICE"]);
+  assert.deepEqual(words("The tsunami flooded the generators and the plant lost all power."), ["LOST POWER"]);
+  assert.deepEqual(words("The ship never lost power."), []);
+  assert.deepEqual(words("If the plant lost power, the pumps would stop."), []);
+  assert.deepEqual(words("The corridor will close if bridge power is lost."), []);
+});

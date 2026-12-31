@@ -758,6 +758,8 @@ jobs:
           path: |
             run/*.json
             run/*.md
+            out/claim-ledger.json
+            out/claim-ledger.md
             run/coverage.md
             run/agents-report.md
             voice-film.log

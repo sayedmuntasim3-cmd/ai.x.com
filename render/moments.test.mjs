@@ -373,3 +373,70 @@ test("typographic hyphens and quotes do not hide a line from the thumbnails (Cha
   assert.deepEqual(words(said), words(plain));
   assert.ok(words(said).includes("73 SECONDS"), words(said).join(" | "));
 });
+
+test("A2: same picture, same words and same view is one idea twice; a drawn part is a different view", async () => {
+  const { checkThumbnailSet } = await import("../engine/src/thumbnail-style.mjs");
+  const { THUMBNAIL_STYLE } = await import("./thumbnails.mjs");
+  const base = { picture: "https://commons.wikimedia.org/wiki/File:Teton_Dam.jpg", words: "THEY KNEW", view: "photo" };
+  const dup = checkThumbnailSet([base, { ...base }, { picture: "y", words: "114 DEAD" }], THUMBNAIL_STYLE);
+  assert.ok(!dup.ok && dup.broken.some((b) => b.id === "distinct-ideas"), "same picture, same words and same view twice fails");
+  const drawn = checkThumbnailSet([base, { ...base, view: "drawn-part" }, { picture: "https://commons.wikimedia.org/wiki/File:Teton_Dam_2.jpg", words: "114 DEAD" }], THUMBNAIL_STYLE);
+  assert.ok(drawn.ok, JSON.stringify(drawn.broken));
+  const otherWords = checkThumbnailSet([base, { ...base, words: "6 HOURS" }, { picture: "https://commons.wikimedia.org/wiki/File:Teton_Dam.jpg", words: "114 DEAD" }], THUMBNAIL_STYLE);
+  assert.ok(otherWords.broken.every((b) => b.id === "three-pictures"), "same picture with new words is allowed when the pictures run out");
+});
+
+test("Challenger case (one picture, one line): two good variants ship, the near-copy third is not made and the log says why", { skip: !(FFMPEG && PIL) }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "thch-"));
+  mkdirSync(join(dir, "out"), { recursive: true });
+  mkdirSync(join(dir, "moments"), { recursive: true });
+  execFileSync("cp", ["render/fixtures/thumbs/deepwater/moments/m00.jpg", join(dir, "moments", "m00.jpg")]);
+  const log = [];
+  const pic = { id: "m0", kind: "image", file: "moments/m00.jpg", title: "Fire boats battle the burning Deepwater Horizon", page: "https://commons.wikimedia.org/wiki/File:Deepwater_Horizon_offshore_drilling_unit_on_fire.jpg", license: "PUBLIC-DOMAIN", creator: "US Coast Guard", width: 1920, height: 1440, score: 0.95, match: 0.32, colour: 32, contrast: 48, focus: { x: 0.5, y: 0.5, rx: 0.35, ry: 0.4 } };
+  writeFileSync(join(dir, "moments.json"), JSON.stringify({ moments: [pic] }));
+  const made = await popThumbnails({ run: dir, out: join(dir, "out"), topic: "Deepwater Horizon", narration: "The blowout preventer's shear rams closed on the drill pipe, but the drill pipe had buckled and moved off center.", title: "How It Failed", model: null, log: (l) => log.push(l) });
+  assert.equal(made.length, 2, "one picture and one line still give two different views, never a near-copy third");
+  assert.notEqual(made[0].view, made[1].view);
+  assert.ok(log.some((l) => /no further different idea|near-copy is not shipped/.test(l)), log.join("\n"));
+});
+
+test("A1/A2/A3/A4 on the three fixture films: saliency bars, distinct ideas, drawn part, proof sheet", { skip: !(FFMPEG && PIL) }, async () => {
+  const { measureThumb } = await import("../tools/research/thumb-drift.mjs");
+  const { checkThumbnailSet } = await import("../engine/src/thumbnail-style.mjs");
+  const { THUMBNAIL_STYLE } = await import("./thumbnails.mjs");
+  const { proofSheet } = await import("./thumb-proof-sheet.mjs");
+  const films = [
+    ["teton", "Teton Dam", "docs/voices/v5/23-teton-dam-v5.txt"],
+    ["deepwater", "Deepwater Horizon", "docs/voices/v5/26-deepwater-horizon-v5.txt"],
+    ["keybridge", "Francis Scott Key Bridge", "render/fixtures/thumbs/keybridge/narration.txt"],
+  ];
+  const base = mkdtempSync(join(tmpdir(), "thfix-"));
+  const rows = [];
+  for (const [film, topic, narration] of films) {
+    const out = join(base, film);
+    mkdirSync(out, { recursive: true });
+    const made = await popThumbnails({ run: `render/fixtures/thumbs/${film}`, out, topic, narration: readFileSync(narration, "utf8"), title: "How It Failed", model: null });
+    assert.ok(made.length >= 2, `${film}: ${made.length} variants`);
+    const set = checkThumbnailSet(made.map((t) => t.plan), THUMBNAIL_STYLE);
+    assert.ok(set.ok, `${film}: ${set.broken.map((b) => b.why).join("; ")}`);
+    const measured = [];
+    for (const t of made) {
+      const m = await measureThumb(t.file);
+      assert.ok(m.subjectPct >= 35, `${film} ${t.id} salientPct ${m.subjectPct} (below 35)`);
+      assert.ok(t.capHeightPct >= 15, `${film} ${t.id} cap ${t.capHeightPct}`);
+      assert.ok(t.contrast >= 4.5, `${film} ${t.id} contrast ${t.contrast}`);
+      measured.push({ ...t, salientPct: m.subjectPct });
+    }
+    const best = measured.slice().sort((a, b) => b.salientPct - a.salientPct)[0];
+    const pics = new Set(made.map((t) => t.picture));
+    const drawn = made.some((t) => t.drawnPart);
+    assert.ok(pics.size >= 3 || (pics.size >= 2 && drawn), `${film}: ${pics.size} pictures, drawn ${drawn}`);
+    const sheet = await proofSheet({ ours: out, out: join(out, "proof-sheet.png") });
+    assert.ok(sheet.file && existsSync(sheet.file) && readFileSync(sheet.file).length > 20000, `${film}: proof sheet`);
+    rows.push({ film, best: best.salientPct, drawn: made.filter((t) => t.drawnPart).map((t) => t.drawnPart) });
+  }
+  assert.ok(rows.filter((r) => r.best >= 44).length >= 2, `chosen salientPct >= 44 on 2 of 3: ${rows.map((r) => `${r.film} ${r.best}`).join(", ")}`);
+  assert.ok(rows.every((r) => r.best >= 35), "no film's chosen thumbnail below 35");
+  assert.ok(rows.find((r) => r.film === "deepwater").drawn.includes("pipe"), "Deepwater carries the drawn bent pipe");
+  assert.ok(rows.find((r) => r.film === "teton").drawn.includes("leak"), "Teton carries the drawn hidden leak");
+});

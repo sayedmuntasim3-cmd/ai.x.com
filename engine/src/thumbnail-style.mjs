@@ -19,6 +19,7 @@
  *   layout?: "hero" | "seam" | "pop", coversPct?: number, wordsProof?: string, frame?: { w: number, h: number }, subjectBox?: Box, wordsBox?: Box, capHeightPct?: number,
  *   ring?: { x: number, y: number } | null, failureBox?: Box | null, edgeDrawing?: boolean, mapFrame?: boolean, mapIsStory?: boolean,
  *   sourcePx?: number, upscaled?: boolean, picture?: string, topic?: string,
+ *   view?: "photo" | "drawn-part" | "closer-look", pictureSignature?: number[],
  *   pictureKind?: "photo" | "film-frame" | "render" | "ai" | "illustration" }} ThumbnailPlan
  * @typedef {{ x0: number, y0: number, x1: number, y1: number }} Box
  * @typedef {{ rules: { id: string, limit?: number, limitPct?: number, limitPctOfHeight?: number, reason: string }[], banned: { id: string, reason: string }[], prefer?: { id: string, reason: string }[] }} ThumbnailStyle
@@ -92,8 +93,30 @@ export function checkThumbnailSet(plans, style) {
   if (r) {
     const need = r.limit ?? 3;
     const pics = new Set(plans.map((p) => String(p.picture ?? "")).filter(Boolean));
+    // A drawn-part window is a different kind of view on a cause film (A2, 31 Dec 2026): two pictures plus that view are 3.
+    const drawn = plans.some((p) => p.view === "drawn-part");
     if (plans.length < need) broken.push({ id: r.id, why: `${plans.length} thumbnails, need ${need}`, reason: r.reason });
-    else if (pics.size < need) broken.push({ id: r.id, why: `${pics.size} different pictures across ${plans.length} thumbnails, need ${need}`, reason: r.reason });
+    else if (pics.size + (drawn ? 1 : 0) < need) broken.push({ id: r.id, why: `${pics.size} different pictures${drawn ? " and 1 drawn view" : ""} across ${plans.length} thumbnails, need ${need}`, reason: r.reason });
+  }
+  const idea = style.rules.find((x) => x.id === "distinct-ideas");
+  if (idea) {
+    /** @param {ThumbnailPlan} p */
+    const pic = (p) => String(p.picture ?? "").trim().replace(/^https?:\/\/commons\.wikimedia\.org\/wiki\/File:/i, "commons:").replace(/_/g, " ").toLowerCase();
+    /** @param {ThumbnailPlan} p @param {ThumbnailPlan} q */
+    const samePic = (p, q) => {
+      if (pic(p) && pic(p) === pic(q)) return true;
+      if (!p.pictureSignature || !q.pictureSignature || p.pictureSignature.length !== q.pictureSignature.length) return false;
+      let d = 0; for (let i = 0; i < p.pictureSignature.length; i += 1) d += Math.abs(p.pictureSignature[i] - q.pictureSignature[i]);
+      return d / p.pictureSignature.length < 9;
+    };
+    /** @param {ThumbnailPlan} p */
+    const words = (p) => String(p.words ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    /** @param {ThumbnailPlan} p */
+    const view = (p) => p.view ?? "photo";
+    for (let i = 0; i < plans.length; i += 1) for (let j = i + 1; j < plans.length; j += 1) {
+      const a = plans[i], b = plans[j];
+      if (samePic(a, b) && words(a) === words(b) && view(a) === view(b)) broken.push({ id: idea.id, why: `variants ${i + 1} and ${j + 1} are the same idea: same picture and same words "${words(a)}"`, reason: idea.reason });
+    }
   }
   return { ok: broken.length === 0, broken };
 }
