@@ -42,7 +42,7 @@ function trim(w) {
 }
 
 /** The best 2-4 word stretch of a phrase for a box: the words that name things and acts. @param {string[]} w */
-export function bestWindow(w) {
+export function boxWindow(w) {
   let best = null, score = 0;
   for (let i = 0; i < w.length; i += 1) for (let n = 2; n <= 4 && i + n <= w.length; n += 1) {
     const s = w.slice(i, i + n), b = s.map(bare), text = s.join(" ");
@@ -59,7 +59,7 @@ export function label(item) {
   if (!w.length) return null;
   const text = w.join(" ").replace(/[,;:]$/, "");
   if (w.length <= 4 && text.length <= 28) return cap(text);
-  const b = bestWindow(w);
+  const b = boxWindow(w);
   return b ? cap(b.join(" ").replace(/[,;:]$/, "")) : null;
 }
 
