@@ -124,7 +124,7 @@ test("the lines three real films lacked: a wrong verdict, the leak before the br
   assert.ok(words("At a meeting residents were told by the town's official that the building was in very good shape. Three years later it collapsed.").includes('"VERY GOOD SHAPE"'));
   assert.deepEqual(words("Nobody said that the building was in very good shape."), []);
   assert.ok(words("There were cracks in the concrete, and leaks where the dam met the canyon walls.").includes("CRACKED AND LEAKING"));
-  assert.ok(words("City engineers were exempt from outside review. The dam broke that night.").includes("NO OUTSIDE REVIEW"));
+  assert.ok(words("City engineers were exempt from outside review. The dam collapsed that night.").includes("NO OUTSIDE REVIEW"));
   assert.ok(words("The connection was short of the code: it was too weak for what it was supposed to carry.").includes("TOO WEAK"));
   assert.ok(words("The hotel was barely a year old.").includes("ONE YEAR OLD"));
   assert.ok(words("The connection carried only about sixty percent of the ultimate capacity that the code required.").includes("ONLY 60% STRENGTH"));
