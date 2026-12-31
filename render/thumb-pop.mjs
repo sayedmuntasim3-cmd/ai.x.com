@@ -213,9 +213,33 @@ export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >
  * worse than their channel's other films (0.82 of the usual views, 95 % range 0.57-0.96; YOUTUBE-RULES.md) and YouTube's adviser says the same.
  * How much is at stake in a claim's words (23 Dec 2026): a distance or a verdict beats a count, a count beats a cause, and a fact
  * only this event has ("BULLDOZERS SWALLOWED") beats a line any disaster could wear ("THEY KNEW"; THUMBNAIL-STYLE.md section 10). */
-const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, burned: 5.4, size: 4.8, gone: 8, anyway: 8, missed: 9.1, wrong: 9, power: 8.7, thin: 8.3, hidden: 8.8, sudden: 7.6, knew: 7.5, warned: 7.5, toll: 4.9, nobody: 6, never: 6, share: 5 });
+const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, burned: 5.4, size: 4.8, gone: 8, anyway: 8, missed: 9.1, wrong: 9, power: 8.7, checked: 9.2, times: 8.9, signs: 8.2, cold: 8, parts: 8.1, since: 8.4, predicted: 8.3, rushed: 7.9, swept: 7.4, fled: 7.2, thin: 8.3, hidden: 8.8, sudden: 7.6, knew: 7.5, warned: 7.5, toll: 4.9, nobody: 6, never: 6, share: 5 });
+/**
+ * What kind of promise a line makes (31 Dec 2026). YouTube's Test & Compare runs the three thumbnails against each other, so
+ * the three should test three promises: what was wrong with it, who could have known, and what was at stake.
+ */
+const IDEA = Object.freeze({
+  fault: ["cause", "wrong", "thin", "hidden", "missed", "power", "times", "rushed", "parts", "cold", "odd", "share", "fill", "first", "test"],
+  warning: ["knew", "warned", "ahead", "predicted", "signs", "anyway", "nobody", "never", "checked", "safe"],
+});
+/** @param {string} device @returns {"fault" | "warning" | "stake"} */
+export const ideaOf = (device) => (IDEA.fault.includes(device) ? "fault" : IDEA.warning.includes(device) ? "warning" : "stake");
+/**
+ * The strongest line first, then the strongest line of another idea, then of the third; the rest after them in their order.
+ * Strength is kept inside each idea. Pure. @template {{ idea: string }} T @param {T[]} lines @returns {T[]}
+ */
+export function threeIdeas(lines) {
+  /** @type {T[]} */
+  const first = lines.slice(0, 1);
+  // Only a strong line moves up for its idea (a weak "BURNED 2 DAYS" never jumps "WIRED WRONG"), and never a death count:
+  // the dead come last of all (25 Dec 2026).
+  for (const l of lines.slice(1)) if (first.length < 3 && !first.some((f) => f.idea === l.idea) && Number(/** @type {any} */ (l).strength ?? 0) >= STRONG && /** @type {any} */ (l).device !== "toll") first.push(l);
+  return [...first, ...lines.filter((l) => !first.includes(l))];
+}
+/** A line this strong may move up to give the three thumbnails three different promises. */
+const STRONG = 7.5;
 /** "THEY WERE WARNED" needs a sentence that says who was told: a party, or somebody who had been warned. */
-const TOLD = /\b(?:(?:been|was|were) warned (?:that|of|about)|warned (?:them|the (?:company|owners?|managers?|city|agency|bureau|builders?|engineers?|officials|club|government|men|crew)))\b/i;
+const TOLD = /\b(?:(?:been|was|were) warned (?:that|of|about)|warned (?:them|(?:the|their|its) (?:company|owners?|managers?|bosses|city|agency|bureau|builders?|engineers?|officials|club|government|men|crew|superiors|clients?)))\b/i;
 /** Warned by hindsight ("writing 6 years after the explosion") is no warning. */
 const HINDSIGHT = /\b(?:years|months) after\b|\bafter the (?:explosion|collapse|failure|disaster|flood|fire)\b/i;
 /** A cause is worn only when its smallness is the contradiction ("A SMALL MISTAKE"); a bare "A LEAK" is not. */
@@ -229,18 +253,21 @@ const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
 /** Typographic hyphens and quotes as plain ones, so the claim and number readers see the words. Pure. @param {string | undefined} t */
 export const plainMarks = (t) => (t === undefined ? t : String(t).replace(/[\u2010\u2011\u2012]/g, "-").replace(/[\u2018\u2019\u201B]/g, "'").replace(/[\u201C\u201D]/g, '"'));
 
+/** The event's year when the topic names it ("Oroville Dam spillway failure 2017"); else the claims read it from the narration. @param {string} topic */
+const eventYearOf = (topic) => { const y = /\b(1[89]\d\d|20\d\d)\b/.exec(String(topic ?? ""))?.[1]; return y ? Number(y) : null; };
+
 /**
  * The words the three thumbnails may wear, strongest first (short words before long ones: they are drawn larger): the film's claims with a stake or a contradiction, then
  * its own lines that carry a number of the danger. "A LEAK" or "A DECISION" alone say nothing and are never worn. Pure.
  * @param {{ narration: string, topic: string, title?: string }} o
- * @returns {{ words: string, device: string, proof: string }[]}
+ * @returns {{ words: string, device: string, proof: string, idea: string }[]}
  */
 export function popWords(o) {
   // A script written in a word processor joins "seventy‑three" with a non-breaking hyphen (U+2011) and writes "didn’t" with a
   // curly mark. The Challenger film (run 52811123447, 30 Dec; 37 such hyphens) lost "73 SECONDS" that way and wore "THEY KNEW" on all three.
   o = { ...o, narration: plainMarks(o.narration), title: plainMarks(o.title) };
   const strength = (/** @type {{ device: string, words: string }} */ c) => (/** @type {Record<string, number>} */ (STRENGTH)[c.device] ?? (SMALL.test(c.words) ? 6.5 : 0)) - (/[A-Z]{9,}/.test(c.words) ? 1 : 0);
-  const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0 && (c.words !== "THEY WERE WARNED" || (TOLD.test(c.proof) && !HINDSIGHT.test(c.proof)))).sort((a, b) => strength(b) - strength(a));
+  const claims = thumbClaims(o.narration, { year: eventYearOf(o.topic), topic: o.topic }).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0 && (c.words !== "THEY WERE WARNED" || (TOLD.test(c.proof) && !HINDSIGHT.test(c.proof)))).sort((a, b) => strength(b) - strength(a));
   const lines = o.narration ? filmThumbWords(inDigits(o.narration), o.topic).filter((w) => STAKE_LINE.test(w) && !BARE_SIZE.test(w) && !DENIAL.test(w) && !(/\b(?:DEAD|DIED|KILLED)\b/.test(w) && claims.some((c) => c.device === "toll"))).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];
   const seen = new Set();
   // Title and picture say two different things (25 Dec 2026): a line that shares a word with the title comes after those that do not.
@@ -249,7 +276,8 @@ export function popWords(o) {
   const twice = (/** @type {{ words: string }} */ c) => (stem(c.words).some((w) => inTitle.has(w)) ? 1 : 0);
   // The dead are last of all, also behind a line that shares a word with the title ("400 DEAD" went before "DECLARED SAFE", film 750).
   const last = (/** @type {{ device: string, words: string }} */ c) => (c.device === "toll" ? 2 : twice(c));
-  return [...claims, ...lines].sort((a, b) => last(a) - last(b)).filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok);
+  const kept = [...claims, ...lines].sort((a, b) => last(a) - last(b)).filter((c) => !seen.has(c.words) && seen.add(c.words) && checkThumbnailWords(c.words, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok).map((c) => ({ ...c, idea: ideaOf(c.device), strength: c.device === "line" ? 6 : strength(c) }));
+  return threeIdeas(kept).map(({ strength: _s, ...c }) => c);
 }
 
 /**
