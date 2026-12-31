@@ -28,6 +28,7 @@ import { basename, dirname, join } from "node:path";
 import { AGENT_LIMITS, castOf, isDesigned, lumaStats } from "./film-agents.mjs";
 import { EXPOSURE } from "./look.mjs";
 import { matchFilter } from "./white-balance.mjs";
+import { isCommentCard } from "./comment-cards.mjs";
 import { gradeAsArchive } from "../engine/src/picture-craft.mjs";
 
 export const GRADE_MATCH = Object.freeze({
@@ -40,7 +41,7 @@ export const GRADE_MATCH = Object.freeze({
    * out is the one moved, not every neighbour pulled toward it), and of moving a shot's light (per squared level, so moves stay small).
    */
   hardWeight: 50,
-  softWeight: 4,
+  softWeight: 12,
   moveCost: 0.2,
   /** The most a shot's mean moves (levels); a night or a paper-white picture moves less (look.mjs MATCH keeps them too). */
   most: 31,
@@ -136,6 +137,30 @@ export function planExposure(shots) {
   };
   const price = (/** @type {number} */ k, /** @type {number} */ g) => G.moveCost * shift(k, g) ** 2
     + (judged(k) ? cut(k, gamma[k - 1], g) : 0) + (k + 1 < shots.length && judged(k + 1) ? cut(k + 1, g, gamma[k + 1]) : 0);
+  /** The price of the shots a..b and of every cut that touches them. */
+  const span = (/** @type {number} */ a, /** @type {number} */ b) => {
+    let sum = 0;
+    for (let k = a; k <= b; k += 1) sum += G.moveCost * shift(k, gamma[k]) ** 2;
+    for (let k = a; k <= b + 1 && k < shots.length; k += 1) if (judged(k)) sum += cut(k, gamma[k - 1], gamma[k]);
+    return sum;
+  };
+  const blocks = () => {
+    let moved = false;
+    for (let size = 2; size <= 4; size += 1) for (let a = 0; a + size <= shots.length; a += 1) {
+      const was = gamma.slice(a, a + size);
+      let best = was, cost = span(a, a + size - 1);
+      for (let step = -40; step <= 40; step += 1) {
+        const next = was.map((g, i) => r2(g + step / 100));
+        if (!step || next.some((g, i) => !options[a + i].includes(g))) continue;
+        gamma.splice(a, size, ...next);
+        const c = span(a, a + size - 1);
+        if (c < cost - 1e-9) { cost = c; best = next; }
+      }
+      gamma.splice(a, size, ...best);
+      if (best !== was) moved = true;
+    }
+    return moved;
+  };
   for (let sweep = 0; sweep < 40; sweep += 1) {
     let moved = false;
     const order = sweep % 2 ? shots.map((_, k) => shots.length - 1 - k) : shots.map((_, k) => k);
@@ -145,6 +170,9 @@ export function planExposure(shots) {
       for (const g of options[k]) { const c = price(k, g); if (c < cost - 1e-9) { cost = c; best = g; } }
       if (best !== gamma[k]) { gamma[k] = best; moved = true; }
     }
+    // One shot at a time stops short where a run has to move together (a night shot between two day ones: its neighbour cannot
+    // move without opening its own other cut). So a settled run of two to four shots is then tried with the same step on each.
+    if (!moved) moved = blocks();
     if (!moved) break;
   }
   // A move under minShift is not worth a second encode, unless it is what keeps a cut under the critic's limit.
@@ -232,6 +260,13 @@ async function pool(items, limit, fn) {
 }
 
 /**
+ * A shot that is a picture: a clip with kinetic words or a counter laid over it is still one (the finish card counts its light,
+ * finish-report.mjs, so the match moves it too; the curve leaves the white words white). A photograph laid on a paper page is a
+ * picture too. A drawing, a map, a designed graphic or a viewer's comment card is drawn, and keeps the light it was designed with. @param {any} v
+ */
+export const isPicture = (v) => !isCommentCard(v) && !isDesigned({ ...v, kinetic: false, counter: false, ...(v.style === "paper" ? { style: "" } : {}) });
+
+/**
  * The pass itself, on this render's drawn segments. `segments[i]` is replaced by the matched file where a shot was changed.
  * Measurements are kept beside the exposure notes (`noteDir`), keyed by the segment's own content-hashed name, so a re-render (a fix
  * round, a part drawn again) reads them instead of decoding every shot again.
@@ -248,7 +283,7 @@ export async function matchGrades(o) {
   const picked = [];
   for (let i = Math.max(0, o.from); i < Math.min(o.to, o.video.length); i += 1) {
     const v = o.video[i];
-    if (v && v.type === "clip" && v.url && !isDesigned(v) && Number(v.frames) > 0 && o.segments[i] && existsSync(o.segments[i])) picked.push(i);
+    if (v && v.type === "clip" && v.url && isPicture(v) && Number(v.frames) > 0 && o.segments[i] && existsSync(o.segments[i])) picked.push(i);
   }
   /** @type {Map<number, Awaited<ReturnType<typeof measureShot>>>} */
   const before = new Map();
