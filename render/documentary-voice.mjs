@@ -23,8 +23,12 @@ export const REFERENCE_TEXT = "At four in the morning, the water reached the top
 const MAX_WORDS = 40, ROUNDS = 3, SEED = 42, MAX_TEXT_WORDS = 6000;
 /** Silence after a take, seconds: a new paragraph, and a cut inside one long paragraph. */
 const PARAGRAPH_GAP = 0.7, INNER_GAP = 0.5;
-/** A take above RETRY is made again; the best take above BLOCK, with more than one wrong word, stops the voice. */
-const RETRY = 0.08, BLOCK = 0.3;
+/**
+ * A take above RETRY is made again; the best take above BLOCK, with more than one wrong word, stops the voice, unless it SOUNDS the same:
+ * 31 Dec 2026, the owner's "Assalamu alaikum" was read well, heard as "As-salamu alaykum" and thrown away twice for its spelling.
+ * LAST_TRIES: a take that would still stop the voice gets this many more seeds, so one line does not throw away hours of good work.
+ */
+const RETRY = 0.08, BLOCK = 0.3, SOUNDS_SAME = 0.8, LAST_TRIES = 2;
 
 /** @param {string} s */
 const words = (s) => s.trim().split(/\s+/).filter(Boolean);
@@ -54,9 +58,9 @@ export function takeFault(text, seconds, wer) {
 }
 /**
  * Must this take stop the voice? One wrong word never does: the recogniser cannot spell every name, and in "The Atchafalaya." that one name is half the take (25 Dec 2026).
- * @param {string} text @param {number} seconds @param {{ wer: number, wrong: number }} heard
+ * @param {string} text @param {number} seconds @param {{ wer: number, wrong: number, close?: number }} heard  close: how alike the letters are, 0-1
  */
-export const unreadable = (text, seconds, heard) => takeFault(text, seconds, 0) === 1 || (heard.wer > BLOCK && heard.wrong > 1);
+export const unreadable = (text, seconds, heard) => takeFault(text, seconds, 0) === 1 || (heard.wer > BLOCK && heard.wrong > 1 && (heard.close ?? 0) < SOUNDS_SAME);
 /** The longest a take may run, seconds (about 75 words a minute): a take that never ends is stopped there. @param {string} text */
 export const takeCap = (text) => Math.ceil(5 + words(text).length * 0.8);
 
@@ -86,7 +90,7 @@ export function renderDocumentary(o) {
     /** @type {{ fault: number, file: string, stop: boolean, heard: string }[]} */
     const best = takes.map(() => ({ fault: 2, file: "", stop: true, heard: "" }));
     let todo = takes.map((_, i) => i);
-    for (let round = 0; round < ROUNDS && todo.length; round += 1) {
+    for (let round = 0; round < ROUNDS + LAST_TRIES && todo.length; round += 1) {
       const jobs = join(work, "make.json");
       writeFileSync(jobs, JSON.stringify({ model: resolve(o.model), ref, refText: REFERENCE_TEXT, seed: SEED + round * 101, takes: todo.map((i) => ({ text: takes[i].text, seconds: takeCap(takes[i].text), wav: join(work, `${i}-${round}.wav`) })) }));
       execFileSync(python, [here("./documentary-voice-make.py"), jobs], { timeout: 330 * 60_000, stdio: ["ignore", "inherit", "inherit"] });
@@ -103,7 +107,7 @@ export function renderDocumentary(o) {
         const fault = takeFault(takes[m.i].text, m.seconds, heard[k].wer), stop = unreadable(takes[m.i].text, m.seconds, heard[k]);
         if (fault < best[m.i].fault || (best[m.i].stop && !stop)) best[m.i] = { fault, file: m.file, stop, heard: heard[k].heard };
       });
-      todo = todo.filter((i) => best[i].fault > RETRY);
+      todo = todo.filter((i) => round + 1 < ROUNDS ? best[i].fault > RETRY : best[i].stop);
       if (todo.length) console.log(`round ${round + 1}: ${todo.length} of ${takes.length} takes heard with mistakes (${todo.map((i) => `${i + 1}: ${best[i].fault} "${best[i].heard.slice(0, 60)}"`).join(", ")})`);
     }
     const bad = best.findIndex((b) => b.stop);
