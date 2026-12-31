@@ -114,3 +114,41 @@ test("another crop of a photograph already on screen is not a new picture", () =
   assert.equal(sameTitle("Oil slick 2 (4930657644)", shown), false);
   assert.equal(sameTitle("Smoke over the burning Deepwater Horizon", shown), false);
 });
+
+// The two judges' shape: a refusal is both under 5 %, a title-only yes can be as thin as 5 %.
+const two = (yes) => async (s) => {
+  const pct = yes[s.title] ?? 1;
+  return { fits: pct >= 5, sees: "", why: `record judge, ${pct}% sure of yes` };
+};
+const judged = async (video, yes, o = {}) => {
+  delete process.env.ZUPONA_LAST_LOOK_ACTS;
+  try { return { ...(await run(video, { judge: two(yes), ...o })), video }; } finally { process.env.ZUPONA_LAST_LOOK_ACTS = "on"; }
+};
+
+test("the two judges' refusal changes the picture by default, but only for a clear yes", async () => {
+  const video = () => [shot("SC0001-1", "medal.jpg", { sourceTitle: "medal", spares: [spare("thin.jpg"), spare("good.jpg")] })];
+  const r = await judged(video(), { "title of thin.jpg": 6, "title of good.jpg": 93 });
+  assert.equal(r.video[0].url, "good.jpg", "a 6 % yes is over the refusal bar and still not put on in the refused picture's place");
+  const none = await judged(video(), { "title of thin.jpg": 6, "title of good.jpg": 20 });
+  assert.equal(none.video[0].url, "medal.jpg");
+  assert.equal(none.video[0].eyes.fits, false);
+  process.env.ZUPONA_LAST_LOOK_ACTS = "off";
+  try {
+    const off = video();
+    await run(off, { judge: two({ "title of good.jpg": 93 }) });
+    assert.equal(off[0].url, "medal.jpg", "off changes nothing");
+  } finally { process.env.ZUPONA_LAST_LOOK_ACTS = "on"; }
+});
+
+test("with no other picture the line goes to the drawing, and a plan made again gets the same card", async () => {
+  const video = [shot("SC0001-1", "medal.jpg", { sourceTitle: "medal" })];
+  const asked = [];
+  const draw = (ids) => { asked.push(...ids); const v = video[0]; delete v.url; Object.assign(v, { type: "card", graphic: { template: "datestamp" } }); return ids; };
+  const r = await judged(video, {}, { draw });
+  assert.deepEqual(asked, ["SC0001-1"]);
+  assert.deepEqual([r.stats.refused, r.stats.drawn, r.stats.left], [1, 1, 0]);
+  const again = { video: [shot("SC0001-1", "medal.jpg")] };
+  assert.equal(applyLooks(again, r).swapped, 1);
+  assert.equal(again.video[0].type, "card");
+  assert.equal(again.video[0].url, undefined);
+});
