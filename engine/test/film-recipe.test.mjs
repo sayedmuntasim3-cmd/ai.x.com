@@ -107,3 +107,23 @@ test("the studio table has an en and a bn label for every row, and the data modu
   assert.match(text, /"hook": \{/);
   assert.match(measuredModuleText({ n: 1, updated: null, summary: summarizeWatches([]), hook: null }), /"hook": null/);
 });
+
+import { drawingTime } from "../src/film-recipe.mjs";
+import { judgeFrames } from "../src/frame-judge.mjs";
+import { finishReport } from "../src/finish-report.mjs";
+
+test("finish, recipe and judge count visible seconds once, excluding failed and text moments", () => {
+  const video = [
+    {start:0,end:6,type:"card",graphic:{template:"document"},shotType:"kinetic-type",kinetic:true},
+    {start:6,end:15,type:"clip",graphic:{template:"span"},moment:{template:"span",at:13,seconds:5}},
+    {start:15,end:17,type:"clip",graphic:{template:"span"},moment:{template:"span",at:15,seconds:2,failed:true}},
+    {start:17,end:20,type:"card",shotType:"map"}
+  ].map((v,i)=>({...v,id:String(i)}));
+  const timeline = {video,durationSeconds:20};
+  assert.deepEqual(finishReport(timeline).drawings,{seconds:5,share:.25,first:13});
+  assert.equal(recipeMeasures(timeline).graphicsShare,.25);
+  assert.equal(recipeMeasures(timeline).firstMapAt,13);
+  assert.match(judgeFrames({timeline}).dimensions.find(d=>d.id==="mechanism").measure,/^25%/);
+  assert.equal(drawingTime([...video,...video,{start:19,end:30,map:true}],20).seconds,5);
+  assert.equal(drawingTime([{type:"black",map:true,start:0,end:5}],5).seconds,0);
+});

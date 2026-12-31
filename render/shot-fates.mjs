@@ -28,9 +28,29 @@ export function shotFates(plan,video,stats,requests=[]){
   });
   const drawings=(stats.drawingFates??[]).map(({index,id,template,fate,why,seconds,actual},i)=>({index,id,template,fate,why,seconds,actual,request:i}));
   for(let i=drawings.length;i<requests.length;i++){
-    const {id,template}=requests[i];
-    drawings.push({id,template,request:i,fate:"unverified",why:"no fate recorded"});
+    const {id,template,seconds}=requests[i];
+    drawings.push({id,template,seconds,request:i,fate:"unverified",why:"no fate recorded"});
   }
+  // This denominator is requested time. Two requests can compete for
+  // one second on screen, so never report this as timeline coverage.
+  const losses=new Map();
+  let planned=0, delivered=0, untimed=0;
+  const credited=new Map();
+  for (const r of drawings) {
+    if (!Number.isFinite(r.seconds) || r.seconds<=0) { untimed++; continue; }
+    planned+=r.seconds;
+    const actual=["drawn","trimmed"].includes(r.fate) && Number.isFinite(r.actual)
+      ? Math.max(0,Math.min(r.actual,r.seconds)):0;
+    const prior=credited.get(r.id)??0;
+    const paid=Math.max(0,actual-prior);
+    if (paid) credited.set(r.id,actual);
+    delivered+=paid;
+    const reason=actual>paid?"shared receipt":r.why??r.fate;
+    if (paid<r.seconds) losses.set(reason,(losses.get(reason)??0)+r.seconds-paid);
+  }
+  const round=n=>Math.round(n*1000)/1000;
+  const drawingSeconds={requested:round(planned),credited:round(delivered),untimed,
+    topLosses:[...losses].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([reason,n])=>({reason,seconds:round(n)}))};
   const counts=rows=>rows.reduce((a,x)=>{a[x.fate]=(a[x.fate]??0)+1;return a;},{});
-  return {basis:"timeline and receipts",summary:{shots:counts(shots),drawings:counts(drawings),planned:requests.length,accounted:drawings.length},shots,drawings};
+  return {basis:"timeline and receipts",summary:{drawingSeconds,shots:counts(shots),drawings:counts(drawings),planned:requests.length,accounted:drawings.length},shots,drawings};
 }

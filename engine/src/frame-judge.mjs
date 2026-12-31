@@ -11,7 +11,7 @@
  * A dimension whose input is missing is "unmeasured", left out, never counted as pass or zero; fewer than 7 measured
  * dimensions means no score at all. Pure: no network, no disk.
  */
-import { filmRecipe } from "./film-recipe.mjs";
+import { filmRecipe, drawingInterval, drawingTime } from "./film-recipe.mjs";
 import { sameLookRuns } from "./footage-variety.mjs";
 import { msg } from "./messages.mjs";
 import { scoreTitle } from "./packaging.mjs";
@@ -32,7 +32,7 @@ export const HOUSE = Object.freeze({ archiveShare: 0.35, movingShare: 0.9, textS
  * mia, wellcome, digitalcommonwealth, digitalnz), but until 18 Dec the judge and the ranker counted their pictures as stock. */
 export const ARCHIVE_HOSTS = /(commons\.wikimedia|wikimedia\.org|loc\.gov|archives\.gov|nara\.gov|dvidshub|nasa\.gov|europeana|archive\.org|usgs\.gov|nypl\.org|si\.edu|fema\.gov|noaa\.gov|metmuseum\.org|artic\.edu|clevelandart\.org|rijksmuseum\.nl|smk\.dk|artsmia\.org|wellcomecollection\.org|digitalcommonwealth\.org|digitalnz\.org|hathitrust\.org|\bbl\.uk|trove\.nla\.gov\.au)/i;
 const TEXT_TYPES = new Set(["title", "quote", "document", "kinetic-type"]);
-const MECHANISM_TYPES = new Set(["diagram", "timeline", "map"]);
+
 const MECHANISM_WORDS = /\b(load|force|stress|beam|rod|bolt|connection|bridge|weight|pressure|crack|fail(?:ed|ure)?|collapse[sd]?|support|steel|hanger|box beam|fatigue|resonance|flow|valve|engine)\b/i;
 const NUMBER_WORDS = /\b(\d[\d,.]*|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|hundred|thousand|million|billion)\b/i;
 
@@ -70,7 +70,7 @@ function isArchive(s) {
   return s.shotType === "archival-video" || ARCHIVE_HOSTS.test(String(s.sourcePageUrl ?? "")) || ARCHIVE_HOSTS.test(String(s.url ?? ""));
 }
 /** A designed explanation: a diagram, timeline or map, or any shot carrying a drawn graphic (design-fill, mechanism, chart, counter). */
-const isMech = (/** @type {any} */ s) => MECHANISM_TYPES.has(s.shotType) || s.type === "map" || s.type === "diagram" || Boolean(s.graphic || s.map || s.chart || s.counter);
+const isMech = (/** @type {any} */ s) => drawingInterval(s) !== null;
 const isPicture = (/** @type {any} */ s) => !TEXT_TYPES.has(s.shotType) && !isMech(s);
 // A part of a long archive film (its in-point 20 s or more in, engine/src/film-media.mjs filmParts) is other footage of the same page.
 const srcKey = (/** @type {any} */ s) => footageKey({ ...s, url: String(s.sourcePageUrl || s.url || "").replace(/[?#].*$/, "") });
@@ -189,7 +189,7 @@ export function judgeFrames(o) {
   // 5. Mechanism graphics: maps, diagrams, timelines, against the recipe's graphics share.
   {
     const mech = shots.filter(isMech);
-    const share = mech.reduce((a, s) => a + secs(s), 0) / total;
+    const { share } = drawingTime(shots, duration || total);
     const g = recipe.graphics;
     const lines = narr.filter((n) => MECHANISM_WORDS.test(String(n.text)));
     const holes = lines.map((n) => shotAt(Number(n.start))).filter((s) => s && isPicture(s) && !mech.includes(s));
