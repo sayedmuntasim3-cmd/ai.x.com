@@ -484,8 +484,13 @@ export function sameLookRuns(video, o = {}) {
   /** @type {string[]} */
   const over = [];
   let longest = 0, look = "", run = 0, previous = /** @type {string | null} */ (null), known = 0;
+  let sequence = "";
   for (const v of video ?? []) {
     if (v?.contiguous) continue;
+    // The camera angles of one explanation (render/explain-sequences.mjs) are one running drawing.
+    const same = Boolean(v?.sequence) && v.sequence === sequence;
+    sequence = v?.sequence ?? "";
+    if (same) continue;
     const k = shotLook(v, o);
     if (k) known += 1;
     run = k && k === previous ? run + 1 : k ? 1 : 0;

@@ -95,7 +95,7 @@ const kept = (list, id) => /** @type {LibraryVoice} */ (list.find((v) => v.id ==
  * what is not comes off). Maya and Emon came off with the weakest marks. Every voice not here keeps its recipe, preview and id for old
  * jobs and films, but is not offered and not accepted for a new voice. Zoey was added on 27 Dec 2026, the owner's own pick by ear.
  * 31 Dec 2026, the owner: New Documentary stays the main voice; Rim comes off (not to his taste); a good voice that had come off by mistake
- * goes back. Emon is back ON TRIAL, last in the list: the owner had taken him off himself because he sounded robotic, and wants to hear him again.
+ * goes back. Emon is back, last in the list: the owner had once taken him off as robotic, heard him again and likes him.
  * Order (31 Dec 2026, local/research/voice-hero/round13-page.jsonl with rounds 5 and 8; naturalness, then enjoyment / production quality):
  * Miles 3.98, 6.59/8.24 and New Documentary 3.93, 6.63/8.26 (a tie; the owner's main voice stays first), Jisan 3.8, 6.5/8.2, Emon 3.5, 6.4/8.0;
  * Clara 3.70, 6.58/8.09 and Zoey 3.71, 6.45/7.93 (a tie in naturalness, Clara ahead in the other two). A machine's marks, not a listener's.

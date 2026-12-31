@@ -186,6 +186,20 @@ export function identifyLoops(scenes) {
         /\b(?:was|were|is|are|had|has|have|did|does|could|can|would|failed|broke|stopped|blocked|remained|needed|required|prevented)\b/i.test(body)&&
         !/^(?:it|this|that|they|he|she)\b.{0,10}\b(?:did|was|happened|worked)\b[^.!?]{0,12}[.!]?$/i.test(body);
     };
+    // The other complete answers a narrator gives in the very next breath (31 Dec 2026, both films of that day showed
+    // these as never answered): "Who checked this? Nobody outside the department.", "Was that unusual in 1926? Not at
+    // all.", "So have we solved the problem? Not entirely.", "What was it doing for forty years? It was water." Only the
+    // sentence straight after a timed question, only the form that fits the question, and never a shrug.
+    const directReply=(/** @type {typeof next[number]} */ x)=>{
+      if(!s.timed||!x.timed||x.index!==i+1||x.start<s.end-.05||x.start-s.end>2||!/\?["'\u201d\u2019)]*$/.test(s.text)||/\?/.test(x.text))return false;
+      if(/\b(?:knows?|knew|sure|yet|certain|clear|obvious|wonder(?:ed)?|ask(?:ed)?)\b/i.test(x.text))return false;
+      const q=s.text.trim().replace(/^.*,\s*so\s+/i,"").replace(/^(?:and|but|so)\s+/i,"").replace(/^the question (?:is|was)[,:]?\s*/i,"");
+      const reply=x.text.trim();
+      if(/^who\b/i.test(q))return /^(?:nobody|no one)\s+[a-z]/i.test(reply);
+      if(/^(?:is|was|are|were|did|does|do|has|have|had|could|can|would|will)\b/i.test(q))return /^(?:yes|no|not (?:at all|entirely|quite|really))(?:[.,!]|$)/i.test(reply);
+      if(/^what (?:was|is) (?:it|that|this)\b/i.test(q))return /^it (?:was|is) (?!a? ?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)(?!not\b)(?:the |a |an )?[a-z]+(?: [a-z]+)?[.!]$/i.test(reply);
+      return false;
+    };
     const adjacentEvidence=(/** @type {typeof next[number]} */ x)=>{
       if(x.index>i+3||x.start-s.start>20||sentences.slice(i+1,x.index).some(p=>/\?/.test(p.text)))return false;
       // Same subject and compatible units in consecutive speech: the actual
@@ -201,7 +215,7 @@ export function identifyLoops(scenes) {
         /\b(?:oversaw|overs(ees|ight)|regulat(?:ed|es)|was responsible for (?:monitoring|enforcing))\b/i.test(x.text))return true;
       return false;
     };
-    const pay = next.find((x) => realAnswer(x) && !/\?[\s"')]*$/.test(x.text) && (direct(x) || immediateCause(x) || adjacentEvidence(x) || (
+    const pay = next.find((x) => realAnswer(x) && !/\?[\s"')]*$/.test(x.text) && (direct(x) || immediateCause(x) || directReply(x) || adjacentEvidence(x) || (
       overlap(x.text) >= 1 && (PAY_PATTERNS.some((p) => p.test(x.text)) || RESULT.test(x.text)
         || (/\bhow (?:many|much|long|wide|deep|high|far)\b/i.test(s.text) && ANSWER_NUMBER.test(x.text)))
     ))) ?? (DENIAL.test(s.text) ? next.find((x) => realAnswer(x) && x.index <= i + 3 && x.start - s.start <= 30 && AFFIRM.test(x.text)
