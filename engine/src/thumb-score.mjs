@@ -47,7 +47,7 @@ export function asks(words, device) {
 
 /**
  * @param {Finished} t a finished thumbnail; `look` holds render/thumb-measure.py's numbers
- * @param {{ range?: Record<string, { p10: number, p50: number, p90: number }>, others?: Finished[] }} [o] the hits' ranges, and the film's other thumbnails
+ * @param {{ range?: Record<string, { p10: number, p50: number, p75?: number, p90: number }>, others?: Finished[] }} [o] the hits' ranges, and the film's other thumbnails
  * @returns {{ score: number, parts: { phone: number, subject: number, gap: number, picture: number, truth: number }, misses: string[], measured: boolean }}
  */
 export function scoreThumbnail(t, o = {}) {

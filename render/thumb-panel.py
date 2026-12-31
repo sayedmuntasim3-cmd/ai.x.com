@@ -25,6 +25,7 @@ COLUMN = (0.32, 0.36, 0.40, 0.44, 0.48)  # how wide the words may be, narrowest 
 BIG_COLUMN = (0.34, 0.38, 0.42, 0.45)    # the look of 31 Dec: the widest that helps, the words fill the side from top to bottom
 BIG_TALL = 0.80
 BIG_CAP = 0.40
+BAR = 35
 LARGE = 44                   # A1: the saliency box of the failure on the delivered picture, % of the frame
 MIN_CAP = 0.152              # of the frame, the smallest line
 MAX_CAP = 0.30
@@ -158,7 +159,7 @@ def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=Fals
                     del cands[bestN:]
     if bestN > 1:
         # In the look of 31 Dec a larger piece may win over the best placement only when it is nearly as good (Oroville lost its hole at the frame's edge).
-        return [(c[1], c[2], c[3], c[4]) for c in cands if not big or c[0] <= cands[0][0] + 0.3]
+        return [(c[1], c[2], c[3], c[4], c[0] <= cands[0][0] + 0.3) if big else (c[1], c[2], c[3], c[4], True) for c in cands if not big or c[0] <= cands[0][0] + 1.1]
     return best and best[1:]
 
 
@@ -435,15 +436,21 @@ def main():
     grey = float((c.max(2) - c.min(2)).mean()) < 6
     # Without the platform's own upscaler the picture is never enlarged past 1:1 (source-sharp: >= 1280 real px across
     # the frame), so the search may zoom as far as the real pixels allow and no further.
-    ats = place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=6, keep=5 if grey else 2.4, big=big)
+    ats = place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=10 if big else 6, keep=5 if grey else 2.4, big=big)
     if not ats or (not model and ats[0][0] > 1.0):
         print(json.dumps({"ok": False, "why": "this picture cannot stand beside the words" if not ats else "the picture is too small for the frame"}))
         return
+    if big and r.get("whole"):    # the eyes see the broken thing whole here: it stays whole, for a few points of saliency (section 13, 31 Dec)
+        ats = [t for t in ats if t[4]][:5]
+    elif big and ats:            # last of all the larger pieces that the look before this one took, tried only while the bar is not kept
+        ats = [t for t in ats if t[4]][:4] + [t for t in ats if not t[4]][:2] + [(*t[:4], False) for t in place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=3, keep=5 if grey else 2.4)]
     best = None
     larger = None
     clear = right + 24
     mh, mw = m.shape
-    for s, x, y, seen in ats:
+    for s, x, y, seen, near in ats:
+        if big and best is not None and not near and best[0] >= BAR:
+            break
         if not model and s > 1.0:
             continue
         crop = (max(0, -x / s), max(0, -y / s), min(w, (W - x) / s), min(h, (H - y) / s))
@@ -527,10 +534,11 @@ def main():
             continue
         if big:
             # The placements come best first; the first whose failure also stands as large as the bar of 31 Dec asks (A1, salientPct) is taken, else the largest.
+            # Further from the best only when nothing near it keeps the bar of #821 (35 % for every thumbnail).
             sp = salient(out)
             if best is None or sp > best[0]:
                 best = (sp, out, closer or marked, box, behind, seen, s, x, y, up, crop)
-            if sp >= LARGE:
+            if sp >= (LARGE if near else BAR):
                 break
             continue
         sp = salient(out)
@@ -745,7 +753,7 @@ def carried_on(field, x0):
 def quiet_side(a, right, ends):
     """The side of the words is dark enough for white and orange, and still the same photograph: only as dark as the words need."""
     xx = np.arange(W, dtype=np.float32)
-    k = np.clip((ends - xx) / max(1.0, ends - (right - 150)), 0, 1)
+    k = np.clip((ends - xx) / max(1.0, ends - (right - 80)), 0, 1)
     k = (k * k * (3 - 2 * k))[None, :, None]
     calm = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(4))).astype(np.float32)
     a = a + (calm - a) * k * 0.7

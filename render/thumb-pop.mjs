@@ -339,7 +339,7 @@ export function thumbJobs(shown, words, mayWear, part, o = {}) {
   }
   for (const [i, m] of shown.entries()) for (const w of ((s) => (i < 3 ? s : [s[i % 2], s[2] ?? s[1]].filter(Boolean)))(strong(m))) add({ m, w });
   // One picture, or one line: a second, closer look at the best.
-  if (shown.length < 3 || words.length < 3) for (const m of o.again ?? []) for (const w of strong(m).slice(0, 2)) add({ m, w });
+  if (shown.length < 3 || words.length < 3) for (const m of (o.again ?? []).slice(0, 2)) for (const w of strong(m).slice(0, 2)) add({ m, w });
   return jobs.slice(0, 28);
 }
 
@@ -349,10 +349,10 @@ async function drawThumb(o, j) {
   const drawn = j.drawn ? o.part?.file : null;
   const colour = m.colourised && o.run && existsSync(join(o.run, m.colourised)) ? join(o.run, m.colourised) : null;
   writeFileSync(req, JSON.stringify({
-    image: m.path, colourFrom: colour, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model: o.model, vary: m.vary ?? 0,
+    image: m.path, colourFrom: colour, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share >= 0.02 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model: o.model, vary: m.vary ?? 0,
     callout: false, detail: drawn, place: drawn && mayMark(m) ? m.point : null,
     // The two lines claim a place, so only where the eyes are sure of it (31 Dec: they ran to a fire boat beside the Deepwater Horizon). Pictures nobody looked at so keep the older rule.
-    pointer: (!o.part || o.part.points(`${m.title ?? ""} ${m.description ?? ""} ${o.ofIt(m) ? o.topic : ""}`)) && (m.point === undefined || mayMark(m)), mark: j.mark ?? null, point: m.point ?? null,
+    pointer: (!o.part || o.part.points(`${m.title ?? ""} ${m.description ?? ""} ${o.ofIt(m) ? o.topic : ""}`)) && (m.point === undefined || mayMark(m)), whole: Number(m.whole) >= 0.5, mark: j.mark ?? null, point: m.point ?? null,
   }));
   /** @type {any} */
   let r;
@@ -402,7 +402,7 @@ export function alike(a, b) {
   const words = a.t.words === b.t.words, ka = keyWords(a.t.words), sharedWord = keyWords(b.t.words).some((v) => ka.includes(v));
   const page = (/** @type {any} */ c) => c.t.credit?.page || c.t.moment, pic = a.t.moment === b.t.moment || page(a) === page(b);
   if (words && pic && a.t.view === b.t.view) return Infinity;
-  return (words ? 5 : sharedWord ? 1.6 : a.w.proof && a.w.proof === b.w.proof && a.w.proof.length > 40 ? 1.2 : 0) + (pic ? 1.3 : 0) + (a.t.category === b.t.category ? 0.6 : 0) + (a.w.idea && a.w.idea === b.w.idea ? 0.4 : 0) + (a.t.drawnPart && b.t.drawnPart ? 9 : 0) + (a.t.marker && b.t.marker ? 0.8 : 0);
+  return (words ? 5 : sharedWord ? 1.6 : a.w.proof && a.w.proof === b.w.proof && a.w.proof.length > 40 ? 1.2 : 0) + (pic ? 2.2 : 0) + (a.t.category === b.t.category ? 0.6 : 0) + (a.w.idea && a.w.idea === b.w.idea ? 0.4 : 0) + (a.t.drawnPart && b.t.drawnPart ? 9 : 0) + (a.t.marker && b.t.marker ? 0.8 : 0);
 }
 
 /** A third weaker than this, or one that says the first's line again, is not shipped. */
@@ -413,7 +413,7 @@ const THIRD = 5;
  */
 export function pickSet(cands, o = {}) {
   const count = o.count ?? 3;
-  const worth = (/** @type {any} */ c) => Number(c.t.score10 ?? 6) + (c.fit ?? 0) + (WEIGHTS[c.t.category] ?? 0) + (c.t.drawnPart ? 0.9 : c.t.marker ? 0.4 : 0) - (c.w.device === "toll" ? 0.7 : 0);
+  const worth = (/** @type {any} */ c) => Number(c.t.score10 ?? 6) + (c.fit ?? 0) + (WEIGHTS[c.t.category] ?? 0) + (c.t.drawnPart ? 0.9 : c.t.marker ? 0.4 : 0) - (c.w.device === "toll" ? 0.7 : 0) - (Number(c.t.salientPct) < 35 && !(Number(c.m.whole) >= 0.5) ? 0.8 : 0);
   const pool = [...cands].sort((a, b) => worth(b) - worth(a)).slice(0, 20);
   if (!pool.length) return { set: [], why: "none" };
   if (count <= 1) return { set: pool.slice(0, 1), why: "the best one kept" };
@@ -515,7 +515,7 @@ export async function popThumbnails(o) {
   });
   for (const c of cands) rmSync(c.t.file, { force: true });
   for (const f of readdirSync(o.out)) if (/^\.(?:pop-cand\d+|thumb-look)\.json$/.test(f)) rmSync(join(o.out, f), { force: true });
-  log(`pop thumbnails: ${cands.length} of ${jobs.length} drawn candidates read (${cands.map((c) => `${c.m.id}${c.t.marker ? ` ${c.t.marker.kind}` : c.t.drawnPart ? " part" : ""} ${c.t.words}: ${c.t.score10}${c.fit ? ` ${c.fit.toFixed(1)}` : ""}`).join("; ")}); ${picked.why}`);
+  log(`pop thumbnails: ${cands.length} of ${jobs.length} drawn candidates read (${cands.map((c) => `${c.m.id}${c.t.marker ? ` ${c.t.marker.kind}` : c.t.drawnPart ? " part" : ""} ${c.t.words}: ${c.t.score10}${c.fit ? ` ${c.fit.toFixed(1)}` : ""} box ${c.t.salientPct}`).join("; ")}); ${picked.why}`);
   // Said aloud: the Old River film fell back to the older style and its log did not say why (23 Dec).
   if (!made.length) log(`pop thumbnails: none drawn; ${ranked.length} picture(s), ${ranked.filter((/** @type {any} */ m) => namesIt(m, o.topic, o.aliases)).length} of the thing itself; words: ${words.map((w) => w.words).join(" | ")}`);
   else if (made.length < (o.count ?? 3)) log(`pop thumbnails: ${made.length} of ${o.count ?? 3} delivered; no further different idea from ${ranked.length} picture(s) and ${words.length} line(s) (a near-copy is not shipped)`);

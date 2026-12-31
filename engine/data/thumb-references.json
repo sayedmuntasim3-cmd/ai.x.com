@@ -1233,5 +1233,31 @@
    "nwords": 0.51,
    "cap": 0.51
   }
+ },
+ "scorer": {
+  "about": "The ten-point scorer (engine/src/thumb-score.mjs) on the same thumbnails, only the parts a machine can read from a foreign thumbnail. Share of pairs with the hit above the weak film; 0.5 is a coin. The bars were set on the 24 hits, so the first row flatters itself; the second is the honest one (202 thumbnails, 20 channels, 699 pairs within a channel).",
+  "hitsVsWeak": {
+   "picture": 0.64,
+   "phone": 0.51
+  },
+  "withinChannel": {
+   "picture": 0.536,
+   "phone": 0.481,
+   "both": 0.539
+  },
+  "salientPct": {
+   "hits p10 p50 p90": [
+    15,
+    40,
+    59
+   ],
+   "weak p10 p50 p90": [
+    38,
+    56,
+    68
+   ],
+   "hitsVsWeak": 0.29,
+   "withinChannel": 0.43
+  }
  }
 }
