@@ -25,7 +25,7 @@ export const DOMAINS = Object.freeze([
   { id: "construction", label: "Construction and mega-project", bn: "নির্মাণ ও মেগা প্রজেক্ট", words: /\b(construction|cranes?|scaffold\w*|excavators?|bulldozers?|concrete|steel beams?|rebar|foundations?|building site|work site|site)\b/i },
   { id: "drawing", label: "Drawing, map and diagram", bn: "নকশা, মানচিত্র ও ডায়াগ্রাম", words: /\b(diagrams?|blueprints?|schematics?|technical drawings?|cross-?sections?|maps?|charts?|illustration of|infographic)\b/i },
   { id: "people", label: "People: engineers, rescue, inquiry", bn: "মানুষ: প্রকৌশলী, উদ্ধার, তদন্ত", words: /\b(engineers?|workers?|divers?|crews?|firefighters?|rescuers?|responders?|investigators?|inspectors?|officials?|crowds?|people|men|women|team|courtroom|meeting)\b/i },
-  { id: "nature", label: "River, sea and natural hazard", bn: "নদী, সমুদ্র ও প্রাকৃতিক দুর্যোগ", words: /\b(rivers?|sea|ocean|waves?|coast\w*|lakes?|valley|mountains?|landscape|earthquakes?|storms?|hurricanes?|tornado\w*|volcan\w*|landslides?|forest)\b/i },
+  { id: "nature", label: "River, sea and natural hazard", bn: "নদী, সমুদ্র ও প্রাকৃতিক দুর্যোগ", words: /\b(rivers?|riverbanks?|streams?|creeks?|waterfalls?|channels?|sea|ocean|waves?|coast\w*|lakes?|valley|mountains?|landscape|earthquakes?|storms?|hurricanes?|tornado\w*|volcan\w*|landslides?|forest)\b/i },
 ]);
 /** Domains that are a structure: a file of one of these never stands under a line about another. */
 export const STRUCTURE_DOMAINS = new Set(["offshore", "bridge", "dam", "tunnel", "power", "industrial", "building", "rail", "ship", "air-space", "mine"]);
@@ -71,7 +71,9 @@ const stateOf = (/** @type {string} */ text) => STATES.find((s) => s.words.test(
  */
 export function categorize(f) {
   const caption = String(f.caption ?? ""), subject = String(f.subject ?? "");
-  const d = domainOf(caption) ?? domainOf(subject) ?? OTHER;
+  // Like the state, the thing comes from the eyes' sentence when there is one: a riverbank the sentence names stays a riverbank even if
+  // the zero-shot subject said "dam" (Oroville held-out pair, 31 Dec).
+  const d = (caption ? domainOf(caption) : domainOf(subject)) ?? OTHER;
   // The state comes from the eyes' sentence only: the zero-shot subject ("dam failure") is too often wrong about what is happening.
   const s = caption ? stateOf(caption) : stateOf(subject);
   const era = OLD_LOOK.test(caption) ? "old" : NEW_LOOK.test(caption) ? "modern" : "unknown";
@@ -152,5 +154,5 @@ export function buildCategoryIndex(catalog, o = {}) {
  */
 export function bestInCategory(tree, category, o = {}) {
   const used = o.used ?? new Set();
-  return (tree[category]?.best ?? []).filter((id) => !used.has(id)).slice(0, o.max ?? 20);
+  return (tree[category]?.best ?? []).filter((/** @type {string} */ id) => !used.has(id)).slice(0, o.max ?? 20);
 }
