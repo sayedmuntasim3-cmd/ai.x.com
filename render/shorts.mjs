@@ -23,12 +23,20 @@
  * lands off target.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {createHash,randomUUID} from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { toAss } from "./cuts.mjs";
+import { measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
+import { shortStreamCoverage } from "../engine/src/shorts-score.mjs";
+import { planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
+import { inspectSourceOpening } from "./shorts-opening-audit.mjs";
+import { auditReusableShortSources, validateShortsFirstNarration, validateShortsFirstVisualSpan, validateStandaloneVoiceReceipt, validateEditorialEntry, renderEditorialPicture, compileReviewedEditorial, compileStandaloneVisualCatalog, selectStandaloneVisualCandidates } from "./shorts-editorial.mjs";
+import { standaloneDeliveryState, writeStandaloneDelivery } from "./shorts-standalone-delivery.mjs";
+import { materializeNativeBeat } from "./shorts-native-graphics.mjs";
 import { loudnessFix, measureMaster, mediaDuration, run } from "./render-film.mjs";
 import { msg } from "../engine/src/messages.mjs";
 import { ayahOffset, parseTanzilText } from "../engine/src/quran-meaning.mjs";
-import { captionChunks, pickQuranShorts, pickVoiceShorts, reframeMode, wordsOf, SHORT_LIMITS, VOICE_SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
+import { captionChunks, pickQuranShorts, pickVoiceShorts, shortlistVoiceOpenings, reframeMode, wordsOf, SHORT_LIMITS, VOICE_SHORT_LIMITS } from "../engine/src/shorts-pick.mjs";
 
 /** The shape of a Short, and the two lines every one of them carries. */
 export const SHORTS = Object.freeze({
@@ -147,17 +155,17 @@ export function loopReport(pick, shots) {
  * The filter for one Short: the stretch of the film (already trimmed by -ss/-t),
  * turned upright, its captions burned in, the hook on for the first second and
  * the closing line on for the last two.
- * @param {{ mode: "blurred" | "crop" | "subject", hook?: string, hookFile?: string, fontFile?: string | null, ass?: string | null, fontDir?: string, seconds: number, width?: number, height?: number, track?: { at: number, cx: number }[] | null }} o
+ * @param {{ mode: "blurred" | "crop" | "subject", hook?: string, hookFile?: string, hookAss?: string | null, fontFile?: string | null, ass?: string | null, fontDir?: string, seconds: number, width?: number, height?: number, track?: { at: number, cx: number }[] | null, framePlan?: ReturnType<typeof planNarrationFraming> | null }} o
  */
 export function shortFilter(o) {
   const W = o.width ?? SHORTS.width;
   const H = o.height ?? SHORTS.height;
   // The crop follows the subject when a track exists (BIG-11 Part 4); the centre is the fallback.
   const x = o.track?.length ? cropExpression(o.track, o) : "(iw-ow)/2";
-  const bg = o.mode === "crop" || o.mode === "subject"
+  const bg = o.framePlan ? narrationFramingGraph(o.framePlan) : o.mode === "crop" || o.mode === "subject"
     ? `[0:v]crop='trunc(min(ih*9/16,iw)/2)*2:ih:${x}:0',scale=${W}:${H}:flags=lanczos[fg]`
     : `[0:v]split[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=28,eq=brightness=-0.2:saturation=0.85[bg];[b]scale=${W}:-2:flags=lanczos[fg]`;
-  const joinUp = o.mode === "crop" || o.mode === "subject"
+  const joinUp = o.framePlan ? "[framed]setsar=1" : o.mode === "crop" || o.mode === "subject"
     ? "[fg]setsar=1"
     : "[bg][fg]overlay=(W-w)/2:(H-h)/2:shortest=1,setsar=1";
   /** @type {string[]} */
@@ -165,15 +173,18 @@ export function shortFilter(o) {
   if (o.fontFile) {
     const font = `fontfile='${esc(o.fontFile)}'`;
     const stroke = Math.max(3, Math.round(W * 0.006));
-    if (o.hookFile) {
+    if (o.hookFile && !o.hookAss) {
       // The hook holds a little past its first second (the line is read, not flashed), then leaves the frame.
       drawn.push(`drawtext=${font}:textfile='${esc(o.hookFile)}':expansion=none:text_align=C:fontcolor=white:fontsize=${Math.round(W * 0.088)}:line_spacing=${Math.round(W * 0.022)}:borderw=${stroke}:bordercolor=black:box=1:boxcolor=black@0.35:boxborderw=${Math.round(W * 0.025)}:x=(w-text_w)/2:y=h*0.1:alpha='min(1,t/0.25)*min(1,max(0,(${SHORTS.hookHoldSeconds}-t)/0.35))':enable='lt(t,${SHORTS.hookHoldSeconds})'`);
     }
     // The closing line sits in the middle of the frame, clear of the caption band and of the platform's own buttons.
     drawn.push(`drawtext=${font}:text='${SHORTS.outro.replace(/'/g, "\\'")}':expansion=none:fontcolor=white:fontsize=${Math.round(W * 0.058)}:borderw=${Math.max(2, stroke - 1)}:bordercolor=black:box=1:boxcolor=black@0.55:boxborderw=${Math.round(W * 0.02)}:x=(w-text_w)/2:y=h*0.42:enable='gte(t,${r3(Math.max(0, o.seconds - SHORTS.outroSeconds))})'`);
   }
+  // Narration hooks use the same libass text rasterizer as captions. Passing
+  // a physical newline through drawtext showed NO GLYPH markers on real cuts.
+  const openingSub = o.hookAss ? `,subtitles='${esc(o.hookAss)}'${o.fontDir ? `:fontsdir='${esc(o.fontDir)}'` : ""}` : "";
   const subs = o.ass ? `,subtitles='${esc(o.ass)}'${o.fontDir ? `:fontsdir='${esc(o.fontDir)}'` : ""}` : "";
-  const tail = `${drawn.length ? "," + drawn.join(",") : ""}${subs},format=yuv420p[v]`;
+  const tail = `${drawn.length ? "," + drawn.join(",") : ""}${openingSub}${subs},format=yuv420p[v]`;
   return `${bg};${joinUp}${tail}`;
 }
 
@@ -211,7 +222,14 @@ export function captionsAss(words, o) {
   const H = o.height ?? SHORTS.height;
   const shifted = words.map((w) => ({ text: w.text, start: r3(Math.max(0, w.start - o.start)), end: r3(Math.max(0, w.end - o.start)) }));
   const chunks = captionChunks(shifted);
-  return toAss(chunks, { width: W, height: H, font: o.font ?? "Inter", size: Math.round(W * 0.072), marginV: Math.round(H * 0.26) });
+  const ass = toAss(chunks, { width: W, height: H, font: o.font ?? "Inter", size: Math.round(W * 0.072), marginV: Math.round(H * 0.26) });
+  // Only narration Short Cap style: leave room for the app's right rail and outline.
+  return ass.replace(/^Style: Cap,.*$/m, (line) => {
+    const fields = line.split(",");
+    fields[19] = String(Math.round(W * .08));
+    fields[20] = String(Math.ceil(W * .12) + Math.max(2, Math.round(W * .072 / 14)) + 4);
+    return fields.join(",");
+  });
 }
 
 /** @param {number} n */
@@ -225,6 +243,32 @@ const assTime = (t) => {
 
 /** @param {string} s */
 const assText = (s) => String(s).replace(/[{}]/g, "").replace(/\r?\n/g, "\\N");
+
+/**
+ * Narration hook as one ASS event. Let libass wrap text to the safe margins;
+ * never put a literal line break into drawtext. This is separate from Cap
+ * word events so caption audit remains unchanged.
+ * @param {string} hook
+ * @param {{width?:number,height?:number,font?:string,seconds?:number,topic?:string}} [o]
+ */
+export function narrationHookAss(hook,o={}) {
+  const W=o.width??SHORTS.width,H=o.height??SHORTS.height;
+  const size=Math.round(W*.078),outline=Math.max(2,Math.round(W*.006));
+  const margin=Math.ceil(W*.12)+outline+4;
+  const text=String(hook).replace(/[{}]/g,"").replace(/\\/g,"/").replace(/[\r\n\t]+/g," ").trim();
+  const duration=Math.min(SHORTS.hookHoldSeconds,o.seconds??SHORTS.hookHoldSeconds);
+  const topic=typeof o.topic==="string"&&o.topic.trim().length<=40?o.topic.replace(/[{}]/g,"").replace(/\\/g,"/").replace(/[\r\n\t]+/g," ").trim():"";
+  return [
+    "[Script Info]","ScriptType: v4.00+",`PlayResX: ${W}`,`PlayResY: ${H}`,"WrapStyle: 0","ScaledBorderAndShadow: yes","",
+    "[V4+ Styles]",
+    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+    `Style: Hook,${o.font??"Inter"},${size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${outline},2,8,${margin},${margin},${Math.round(H*.1)},1`,
+    ...(topic?[`Style: Topic,${o.font??"Inter"},${Math.round(W*.035)},&H00E0D3A1,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,${Math.max(2,Math.round(outline*.6))},1,8,${margin},${margin},${Math.round(H*.048)},1`]:[]),
+    "","[Events]","Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ...(text&&duration>0?[`Dialogue: 0,0:00:00.00,${assTime(duration)},Hook,,0,0,0,,{\\fad(0,250)}${text}`]:[]),
+    ...(topic&&duration>0?[`Dialogue: 0,0:00:00.00,${assTime(duration)},Topic,,0,0,0,,{\\fad(0,250)}${topic}`]:[]),""
+  ].join("\n");
+}
 
 /**
  * The text of a recitation Short: the Arabic ayah (Tanzil Uthmani, verbatim,
@@ -256,13 +300,44 @@ export function quranAss(scenes, o = {}) {
 }
 
 /**
+ * A successful FFmpeg invocation is not proof the video spans the requested
+ * cut (an actual replay produced 92 picture frames with 57s of audio).
+ * @param {string} file
+ * @param {number} seconds
+ * @param {boolean} [requireAudio]
+ */
+export async function assertNarrationShortStreams(file,seconds,requireAudio=false) {
+  const coverage=shortStreamCoverage(await probeShort(file),seconds);
+  if(coverage.containerOk!==true||coverage.videoOk!==true||(requireAudio||coverage.hasAudio===true)&&coverage.audioOk!==true) {
+    throw new Error(`Short stream coverage incomplete: requested ${seconds}s, video ${coverage.videoSeconds??"unknown"}s / frame-derived ${coverage.videoFrameSeconds??"unknown"}s, audio ${coverage.audioSeconds??"unknown"}s`);
+  }
+  return coverage;
+}
+
+/** Extract one exact decoded portrait frame. A zero-frame ffmpeg success
+ * cannot accidentally certify a previous run's cover. Replace only after
+ * the new JPEG is measured and hashed.
+ * @param {{video:string,coverFile:string,frame:number,ffmpeg?:string}} o
+ */
+export async function extractShortCover(o){
+  if(!Number.isInteger(o.frame)||o.frame<0||o.frame>=30)throw Error("reviewed cover frame outside first second");
+  const temp=join(dirname(o.coverFile),`.short-cover-${randomUUID()}.jpg`);
+  await run(o.ffmpeg??"ffmpeg",["-v","error","-n","-i",o.video,"-an","-vf",`select=eq(n\\,${o.frame})`,"-frames:v","1","-q:v","3",temp]);
+  const v=JSON.parse(await run("ffprobe",["-v","error","-select_streams","v:0","-show_entries","stream=width,height","-of","json",temp])).streams?.[0];
+  if(v?.width!==SHORTS.width||v?.height!==SHORTS.height)throw Error("cover geometry mismatch");
+  const sha256=createHash("sha256").update(readFileSync(temp)).digest("hex");
+  renameSync(temp,o.coverFile);
+  return {frame:o.frame,seconds:o.frame/30,width:v.width,height:v.height,sha256,basis:"exact rendered Short frame; audience and UI review still required"};
+}
+
+/**
  * Render one Short from an explicit stretch of the film (the picker hands the
  * times in; a test can hand any stretch, so a 10 s one is renderable).
  * @param {{
  *   film: string, start: number, end: number, out: string, id?: string,
  *   hook?: string, mode?: "blurred" | "crop" | "subject", ass?: string | null, workDir?: string,
  *   fontFile?: string | null, fontDir?: string, ffmpeg?: string, log?: (l: string) => void,
- *   track?: { at: number, cx: number }[] | null, shots?: any[]
+ *   track?: { at: number, cx: number }[] | null, shots?: any[], includeMasterEvidence?: boolean, requireAudio?:boolean, framePlan?: ReturnType<typeof planNarrationFraming> | null, editorialPlan?:any
  * }} o
  */
 export async function renderShort(o) {
@@ -273,37 +348,50 @@ export async function renderShort(o) {
   mkdirSync(workDir, { recursive: true });
   mkdirSync(dirname(o.out), { recursive: true });
   const hookFile = join(workDir, `${id}.hook.txt`);
-  if (o.hook && o.fontFile) writeFileSync(hookFile, wrap(o.hook, 18).join("\n"));
+  if (o.hook && (o.fontFile || o.framePlan)) writeFileSync(hookFile, wrap(o.hook, 18).join("\n"));
+  const reviewedPackaging=o.editorialPlan?.packaging?.status==="source-bound-review"?o.editorialPlan.packaging:null;
+  const hookAss = o.hook && (!o.editorialPlan?.embeddedHook||reviewedPackaging) && (o.framePlan || o.editorialPlan) ? join(workDir, `${id}.hook.ass`) : null;
+  if (hookAss) writeFileSync(hookAss, narrationHookAss(reviewedPackaging?reviewedPackaging.phrase:o.editorialPlan?.embeddedHook?"":o.hook??"", { font: o.fontFile && /Inter/i.test(o.fontFile) ? "Inter" : "DejaVu Sans", seconds,topic:reviewedPackaging?.topic }));
   // The upright crop follows the subject of each shot inside the Short (BIG-11 Part 4).
-  const track = o.track ?? (o.shots?.length ? subjectTrack(o.shots, { start: o.start, end: o.end }) : null);
+  const track = o.framePlan ? null : o.track ?? (o.shots?.length ? subjectTrack(o.shots, { start: o.start, end: o.end }) : null);
   const filter = shortFilter({
     mode: o.mode ?? "crop",
     hook: o.hook,
-    hookFile: o.hook && o.fontFile ? hookFile : undefined,
+    hookFile: o.hook && o.fontFile ? hookFile : undefined, hookAss,
     fontFile: o.fontFile ?? null,
     ass: o.ass ?? null,
     fontDir: o.fontDir,
     seconds,
-    track,
+    track, framePlan: o.framePlan,
   });
   /** @type {string[]} */
   const warnings = [];
-  try {
+  if(o.editorialPlan){
+    // The clean portrait montage is already framed. Take ONLY the existing
+    // source film's audio at the exact same span; never play candidate clips' audio.
+    const picture=await renderEditorialPicture(o.editorialPlan,{workDir:join(workDir,id+"-editorial"),fontFile:o.fontFile,ffmpeg});
+    const subs=(hookAss? ",subtitles='"+esc(hookAss)+"'":"")+(o.ass? ",subtitles='"+esc(o.ass)+"'":"");
+    await run(ffmpeg,["-v","error","-y","-i",picture,"-ss",o.start.toFixed(3),"-i",o.film,
+      "-map","0:v:0","-map",o.requireAudio?"1:a:0":"1:a?","-t",seconds.toFixed(3),"-vf","setsar=1"+subs+",format=yuv420p",
+      "-c:v","libx264","-preset","veryfast","-crf","20","-r","30","-c:a","aac","-b:a","192k","-movflags","+faststart",o.out+".part.mp4"]);
+  } else try {
     await run(ffmpeg, shortArgs({ film: o.film, start: o.start, end: o.end, out: o.out + ".part.mp4", filter, ffmpeg }));
   } catch (error) {
     // An ffmpeg built without libfreetype cannot draw text: the Short still goes out with its burned-in captions and
     // says so, rather than being lost. (A build without libass loses the captions too, and the Short is reported failed.)
     if (!/drawtext/i.test(String(error))) throw error;
-    warnings.push("this ffmpeg cannot draw text: the hook line and the closing line are missing");
+    warnings.push(hookAss ? "this ffmpeg cannot draw text: closing line is missing; the ASS hook remains" : "this ffmpeg cannot draw text: the hook line and the closing line are missing");
     o.log?.(msg("shorts.noFont").en);
-    const plain = shortFilter({ mode: o.mode ?? "crop", ass: o.ass ?? null, fontDir: o.fontDir, seconds, track });
+    const plain = shortFilter({ mode: o.mode ?? "crop", ass: o.ass ?? null, fontDir: o.fontDir, seconds, track, framePlan: o.framePlan, hookAss });
     await run(ffmpeg, shortArgs({ film: o.film, start: o.start, end: o.end, out: o.out + ".part.mp4", filter: plain, ffmpeg }));
   }
+  if(o.framePlan||o.editorialPlan) await assertNarrationShortStreams(o.out + ".part.mp4",seconds,o.requireAudio);
   renameSync(o.out + ".part.mp4", o.out);
   // Measured, not assumed: one loudnorm pass can land off target, so the same exact gain step the film renderer
   // uses is applied (picture copied), and the Short is measured again.
   /** @type {Awaited<ReturnType<typeof measureMaster>> | null} */
   let master = null;
+  let meterFailed = false;
   try {
     master = await measureMaster(o.out, ffmpeg);
     for (let pass = 1; pass <= 3; pass += 1) {
@@ -315,9 +403,17 @@ export async function renderShort(o) {
       o.log?.(`${id}: loudness pass ${pass} moved ${fix.gain > 0 ? "+" : ""}${fix.gain} dB to ${master.integratedLufs} LUFS (target -14)`);
     }
   } catch (error) {
+    meterFailed = true;
     o.log?.(msg("shorts.unmeasured", { id, why: error instanceof Error ? error.message.split("\n")[0] : String(error) }).en);
   }
+  if(o.framePlan||o.editorialPlan) await assertNarrationShortStreams(o.out,seconds,o.requireAudio);
   const measured = r3(await mediaDuration(o.out).catch(() => seconds));
+  let coverProof=null;
+  if(reviewedPackaging){
+    try{
+      coverProof=await extractShortCover({video:o.out,coverFile:join(workDir,`${id}.cover.jpg`),frame:reviewedPackaging.coverFrame,ffmpeg});
+    }catch{warnings.push("Reviewed cover extraction unavailable");}
+  }
   return {
     id,
     file: o.out,
@@ -329,9 +425,11 @@ export async function renderShort(o) {
     lufs: master?.integratedLufs ?? null,
     peak: master?.truePeakDbtp ?? null,
     hook: o.hook ?? "",
-    mode: o.mode ?? "crop",
+    mode: o.editorialPlan?"editorial-reviewed":o.mode ?? "crop",
     ...(track ? { track } : {}),
+    ...(o.editorialPlan ? { editorial:{basis:o.editorialPlan.basis,topic:o.editorialPlan.topic,packaging:o.editorialPlan.packaging??null,rights:o.editorialPlan.rights??null,coverProof,presentation:o.editorialPlan.presentation,sourceMotionShare:o.editorialPlan.sourceMotionShare,embeddedHook:o.editorialPlan.embeddedHook,ready:false,beats:o.editorialPlan.beats.map(({file,...b})=>b)} } : o.framePlan ? { framingPlan: o.framePlan } : {}),
     warnings,
+    ...(o.includeMasterEvidence ? { masterEvidence: meterFailed ? null : master } : {}),
   };
 }
 
@@ -347,6 +445,19 @@ function wrap(text, n) {
   return lines.slice(0, 3);
 }
 
+/** @param {string} film */
+export async function probeNarrationSource(film) {
+  try {
+    const info = JSON.parse(await run("ffprobe", ["-v","error","-show_entries","stream=codec_type,width,height,sample_aspect_ratio,duration,nb_frames,avg_frame_rate:stream_side_data=rotation:stream_tags=rotate","-of","json",film]));
+    const v = info.streams?.find((/** @type {any} */ x)=>x.codec_type==="video");
+    const a = info.streams?.find((/** @type {any} */ x)=>x.codec_type==="audio");
+    if (!v) return undefined;
+    const rotation = Number(v.side_data_list?.find((/** @type {any} */ x) => x.rotation !== undefined)?.rotation ?? v.tags?.rotate ?? 0);
+    const videoSeconds=Number(v.duration);
+    return {width: v.width, height: v.height, sar: v.sample_aspect_ratio, rotation, hasAudio:Boolean(a), videoSeconds:Number.isFinite(videoSeconds)&&videoSeconds>0?videoSeconds:undefined};
+  } catch { return undefined; }
+}
+
 /** @param {string} file */
 async function readJson(file) {
   try { return JSON.parse(readFileSync(file, "utf8")); } catch { return null; }
@@ -360,6 +471,23 @@ async function readJson(file) {
  *          ffmpeg?: string, log?: (l: string) => void, shorts?: { start: number, end: number, id: string, hook?: string, mode?: "blurred" | "crop" | "subject" }[] }} o
  */
 export async function shortsFromRun(o) {
+  const runDir=resolve(o.run),outDir=resolve(o.out??"shorts");
+  const understanding=await readJson(join(runDir,"understanding.json"));
+  const kind=o.kind??(understanding?.quranPlan?"quran":"narration");
+  const standaloneIntent=kind==="narration"&&(existsSync(join(runDir,"shorts-first-brief.json"))||existsSync(join(runDir,"shorts-first-visual-catalog.json"))||existsSync(join(runDir,"shorts-first-visual-candidates.json")));
+  if(!standaloneIntent)return renderShortsFromRun(o);
+  standaloneDeliveryState(outDir,"rendering");
+  try{
+    const report=await renderShortsFromRun(o);
+    await writeStandaloneDelivery(outDir,report,await readJson(join(runDir,"words.json")));
+    return report;
+  }catch(error){
+    standaloneDeliveryState(outDir,"render-failed");throw error;
+  }
+}
+
+/** @param {Parameters<typeof shortsFromRun>[0]} o */
+async function renderShortsFromRun(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const log = o.log ?? (() => {});
   const runDir = resolve(o.run);
@@ -371,8 +499,14 @@ export async function shortsFromRun(o) {
   const fontName = fontFile && /Inter/i.test(fontFile) ? "Inter" : "DejaVu Sans";
   const understanding = await readJson(join(runDir, "understanding.json"));
   const kind = o.kind ?? (understanding?.quranPlan ? "quran" : "narration");
-  const total = r3(await mediaDuration(film).catch(() => 0));
+  const containerDuration = r3(await mediaDuration(film).catch(() => 0));
   const shots = (await readJson(join(runDir, "shots.json")))?.shots ?? [];
+  const matchRows = kind === "narration" ? (await readJson(join(runDir, "match-score.json")))?.rows ?? [] : [];
+  const mediaEvidence = kind === "narration" ? (await readJson(join(runDir, "media-evidence.json")))?.shots ?? [] : [];
+  // Inspect this actual final video, never use dimensions of the uncut asset.
+  const source = kind === "narration" ? await probeNarrationSource(film) : undefined;
+  let total = kind === "narration" && source?.videoSeconds ? r3(Math.min(containerDuration || source.videoSeconds,source.videoSeconds)) : containerDuration;
+  if(kind==="narration"&&source?.videoSeconds&&containerDuration-source.videoSeconds>.15) log(`source picture ends at ${source.videoSeconds.toFixed(3)}s, container ${containerDuration.toFixed(3)}s; selection capped to existing picture`);
 
   /** @type {{ id: string, start: number, end: number, hook?: string, surah?: number, fromAyah?: number, toAyah?: number }[]} */
   let picks = [];
@@ -380,7 +514,52 @@ export async function shortsFromRun(o) {
   let quranScenes = [];
   /** @type {any[]} */
   let filmWords = [];
-  if (o.shorts?.length) picks = o.shorts.map((s) => ({ ...s }));
+  const rawWords = kind === "narration" ? await readJson(join(runDir, "words.json")) : null;
+  if (kind === "narration") filmWords = wordsOf(rawWords ?? []);
+  const editorialFile=join(runDir,"shorts-editorial.json");
+  const reviewedTimelineFile=join(runDir,"shorts-reviewed-visuals.json");
+  const explicitEditorial=kind==="narration"&&existsSync(editorialFile);
+  const hasReviewedTimeline=kind==="narration"&&existsSync(reviewedTimelineFile);
+  const catalogFile=join(runDir,"shorts-first-visual-catalog.json");
+  const candidateFile=join(runDir,"shorts-first-visual-candidates.json");
+  const hasCandidateCatalog=kind==="narration"&&existsSync(candidateFile);
+  const hasStandaloneCatalog=kind==="narration"&&(existsSync(catalogFile)||hasCandidateCatalog);
+  const standaloneFile=join(runDir,"shorts-first-brief.json");
+  const standalone=kind==="narration"&&existsSync(standaloneFile);
+  let standaloneProof=null,compiledStandaloneCatalog=null;
+  if(standalone){
+    try{
+      standaloneProof=validateShortsFirstNarration(await readJson(standaloneFile),rawWords);
+      if(!hasReviewedTimeline&&!explicitEditorial&&!hasStandaloneCatalog)throw Error("standalone Shorts-first requires exact reviewed portrait visual coverage");
+      if(hasStandaloneCatalog&&(hasReviewedTimeline||explicitEditorial||hasCandidateCatalog&&existsSync(catalogFile)))throw Error("standalone visual catalog conflicts with another visual manifest");
+      const voice=await validateStandaloneVoiceReceipt(await readJson(join(runDir,"shorts-first-voice-receipt.json")),{audioFile:film,wordsFile:join(runDir,"words.json")});
+      if(voice.audioSeconds<standaloneProof.end-.04)throw Error("standalone existing voice ends before the measured narration");
+      standaloneProof={...standaloneProof,voice};total=voice.audioSeconds;
+      if(hasCandidateCatalog){
+        const choices=await selectStandaloneVisualCandidates(await readJson(candidateFile),standaloneProof,rawWords,{assetRoot:join(runDir,"shorts-assets")});
+        compiledStandaloneCatalog=compileStandaloneVisualCatalog(choices.catalog,standaloneProof,rawWords);
+        mkdirSync(outDir,{recursive:true});
+        writeFileSync(join(outDir,"shorts-candidate-selection.json"),JSON.stringify({selection:choices.selection,basis:choices.basis,ready:false},null,2));
+      }else if(hasStandaloneCatalog)compiledStandaloneCatalog=compileStandaloneVisualCatalog(await readJson(catalogFile),standaloneProof,rawWords);
+    }catch(error){
+      mkdirSync(outDir,{recursive:true});const r={film,kind,count:0,shorts:[],ready:false,standalone:true,reason:error instanceof Error?error.message:"standalone narration review needed"};writeFileSync(join(outDir,"shorts.json"),JSON.stringify(r,null,2));return r;
+    }
+  }
+  if(hasStandaloneCatalog&&!standalone){mkdirSync(outDir,{recursive:true});const report={film,kind,count:0,shorts:[],ready:false,reason:"standalone visual catalog requires a measured standalone brief"};writeFileSync(join(outDir,"shorts.json"),JSON.stringify(report,null,2));return report;}
+  const editorialManifest=compiledStandaloneCatalog??(explicitEditorial?await readJson(editorialFile):hasReviewedTimeline?compileReviewedEditorial(await readJson(reviewedTimelineFile),rawWords,{count:o.count,duration:total||Infinity}):undefined);
+  const hasEditorial=editorialManifest!==undefined;
+  if(hasReviewedTimeline&&!explicitEditorial&&editorialManifest?.entries?.length===0){
+    mkdirSync(outDir,{recursive:true});const report={film,kind,count:0,shorts:[],out:outDir,reason:"No complete premium candidate in reviewed full-screen source timeline"};
+    writeFileSync(join(outDir,"shorts.json"),JSON.stringify(report,null,1));return report;
+  }
+  if(hasEditorial){
+    if(!editorialManifest||editorialManifest.version!==1||!Array.isArray(editorialManifest.entries)||editorialManifest.entries.length<1||editorialManifest.entries.length>3)throw Error("invalid reviewed Shorts editorial manifest");
+    const entries=editorialManifest.entries;
+    if(entries.some(p=>!p||!/^short-[123]$/.test(p.id)||!Number.isFinite(p.start)||!Number.isFinite(p.end)||p.start<0||p.end<=p.start||!Array.isArray(p.beats)))throw Error("invalid reviewed Shorts editorial entry");
+    if(new Set(entries.map(p=>p.id)).size!==entries.length||entries.some((p,i)=>entries.slice(0,i).some(q=>p.start<q.end&&q.start<p.end)))throw Error("reviewed Shorts editorial spans overlap or repeat");
+    if(standaloneProof)validateShortsFirstVisualSpan(standaloneProof,entries);
+    picks=entries.map(p=>({id:p.id,start:p.start,end:p.end,hook:p.hook,editorial:p}));
+  } else if (o.shorts?.length) picks = o.shorts.map((s) => ({ ...s }));
   else if (kind === "quran") {
     const scenes = (understanding?.quranPlan?.scenes ?? []).filter((/** @type {any} */ s) => s.kind === "ayah");
     const location = {
@@ -393,14 +572,30 @@ export async function shortsFromRun(o) {
     picks = pickQuranShorts(location, total || (location.ayat.at(-1)?.end ?? 0), { count: o.count });
     quranScenes = scenes;
   } else {
-    filmWords = wordsOf((await readJson(join(runDir, "words.json"))) ?? []);
-    picks = pickVoiceShorts(filmWords, { count: o.count, duration: total });
+    const opts={count:o.count,duration:total,shots,matchRows};
+    const shortlist=shortlistVoiceOpenings(filmWords,opts);
+    const finalTimeline=await readJson(film.replace(/\.mp4$/i,".timeline.json")) ?? await readJson(join(runDir,"final-timeline.json"));
+    const openingChecks=shortlist.map(c=>inspectSourceOpening({film,start:c.start,ffmpeg,timeline:finalTimeline}));
+    mkdirSync(outDir,{recursive:true});
+    writeFileSync(join(outDir,"opening-audit.json"),JSON.stringify({basis:"actual first-second source motion, joined timeline and OCR-density proxies, not semantic proof",timelineAvailable:Boolean(finalTimeline?.video?.length),checks:openingChecks},null,2));
+    log(`source opening shortlist: ${openingChecks.filter(c=>c.status==="candidate").length} candidates, ${openingChecks.filter(c=>c.status==="reject").length} rejected, ${openingChecks.filter(c=>c.status==="unknown").length} unknown`);
+    picks = pickVoiceShorts(filmWords,{...opts,openingChecks});
   }
   if (!picks.length) {
     log(msg("shorts.none", kind === "quran" ? { min: SHORTS.min, max: SHORTS.max } : { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max }).en);
+    if(kind==="narration"){
+      const report={film,kind,at:new Date().toISOString(),width:SHORTS.width,height:SHORTS.height,limits:{min:VOICE_SHORT_LIMITS.min,max:VOICE_SHORT_LIMITS.max},count:0,shorts:[],out:outDir};
+      mkdirSync(outDir,{recursive:true});writeFileSync(join(outDir,"shorts.json"),JSON.stringify(report,null,1));
+      return report;
+    }
     return { film, kind, shorts: [], out: outDir };
   }
   log(msg("shorts.picked", { count: picks.length, list: picks.map((p) => `${p.id} ${p.start.toFixed(1)}–${p.end.toFixed(1)} s`).join(", ") }).en);
+  if(kind==="narration"){
+    mkdirSync(outDir,{recursive:true});
+    try {writeFileSync(join(outDir,"source-reuse-audit.json"),JSON.stringify({ready:false,shorts:picks.map(p=>({id:p.id,...auditReusableShortSources({start:p.start,end:p.end,shots,matchRows,mediaEvidence})}))},null,2));}
+    catch{log("source reuse audit unavailable; no release proof");}
+  }
 
   // The Quran's own text, verbatim, straight from the shipped files.
   /** @type {string[] | null} */ let arabic = null;
@@ -420,13 +615,24 @@ export async function shortsFromRun(o) {
     const start = r3(p.start);
     const end = r3(p.end);
     const seconds = r3(end - start);
+    if (kind === "narration" && (!Number.isFinite(start) || !Number.isFinite(end) || seconds <= 0)) {
+      made.push({id, start, end, seconds, failed: "invalid Short span"});
+      continue;
+    }
+    if(kind==="narration" && !standalone && source?.videoSeconds && end>source.videoSeconds+.15) {
+      made.push({id,start,end,seconds,failed:"requested span extends beyond source video"});
+      continue;
+    }
     const covered = shots.filter((/** @type {any} */ s) => s.end > start && s.start < end);
     // A filmed subject: the upright crop follows it (BIG-11 Part 4), never a blind centre crop. A card (words, a
     // map) still keeps its whole frame over the blurred fill, because its information is spread across the frame.
+    const framePlan = kind === "narration" && !p.editorial ? planNarrationFraming({
+      span: { start, end }, shots: covered, matchRows, source, forceFull: p.mode === "blurred",
+    }) : null;
     const asked = p.mode ?? reframeMode(covered);
     const follows = asked === "crop" && covered.some((/** @type {any} */ s) => s.focus || s.box);
-    const mode = asked === "crop" && follows ? "subject" : asked;
-    const track = mode === "subject" ? subjectTrack(covered, { start, end }) : null;
+    const mode = framePlan ? (framePlan.layout === "full" ? "blurred" : "subject") : asked === "crop" && follows ? "subject" : asked;
+    const track = !framePlan && mode === "subject" ? subjectTrack(covered, { start, end }) : null;
     const hook = p.hook ?? "";
     /** @type {ReturnType<typeof captionCoverage> | null} */
     let captions = null;
@@ -458,18 +664,39 @@ export async function shortsFromRun(o) {
         const shifted = inside.map((w) => ({ ...w, start: r3(Math.max(0, w.start - start)), end: r3(Math.max(0, w.end - start)) }));
         captions = captionCoverage(captionChunks(shifted), seconds);
       }
-      const r = await renderShort({
+      let editorialPlan=null;
+      if(p.editorial){
+        if(rawWords?.estimated!==false)throw Error("measured source words required for editorial montage");
+        const assetRoot=join(runDir,"shorts-assets");
+        const beats=[];
+        for(const [index,b] of p.editorial.beats.entries()){
+          const spokenText=filmWords.filter(w=>w.start>=start+b.start-.06&&w.start<start+b.end+.06).map(w=>w.text).join(" ");
+          beats.push(await materializeNativeBeat(b,{spokenText,assetRoot,workDir:join(outDir,id+"-native"),ffmpeg,id,index}));
+        }
+        editorialPlan=await validateEditorialEntry({...p.editorial,beats},{words:rawWords,assetRoot,ffmpeg});
+      }
+      const { masterEvidence, ...r } = await renderShort({
         film, start, end, out: join(outDir, `${id}.mp4`), id, hook, mode, ass,
-        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots,
+        workDir: outDir, fontFile, fontDir, ffmpeg, log, track, shots, framePlan, editorialPlan, requireAudio:standalone||source?.hasAudio===true, includeMasterEvidence: kind === "narration",
       });
+      const loop = loopReport(p, shots);
+      // Evidence must never turn an otherwise delivered Short (or film) into a failure.
+      const quality = kind === "narration" ? await Promise.resolve().then(() => measureShortEvidence({
+        file: r.file, span: { start, end }, rawWords, ass: ass ? readFileSync(ass, "utf8") : null,
+        hook, reframe: editorialPlan?"editorial-reviewed":mode, editorial:editorialPlan?{presentation:editorialPlan.presentation,sourceMotionShare:editorialPlan.sourceMotionShare,rights:editorialPlan.rights}:null, audience:p.editorial?.audience??null,standalone:standaloneProof,loopProxy: loop.ok, master: masterEvidence ?? null, ffmpeg,
+      })).catch(() => ({ score: null, ready: false, basis: "evidence unavailable" })) : null;
       made.push({
         ...r,
         hook,
-        reframe: mode,
+        reframe: editorialPlan?"editorial-reviewed":mode,
+        ...(p.openingPixels ? {openingPixels:p.openingPixels}:{}),
         ...(captions ? { captions } : {}),
-        loop: loopReport(p, shots),
+        loop,
+        ...(quality ? { quality } : {}),
+        ...(kind==="narration"?{audience:p.editorial?.audience??{status:"unreviewed",ready:false,reason:"No independent general-audience review"}}:{}),
         ...(kind === "quran" ? { surah: p.surah, fromAyah: p.fromAyah, toAyah: p.toAyah } : {}),
       });
+      if (quality) log(`${id}: measured evidence only; score unavailable until calibration; not ready.`);
       log(msg("shorts.rendered", { id, seconds: r.seconds, width: r.width, height: r.height, lufs: r.lufs ?? "?", peak: r.peak ?? "?" }).en);
       if (r.lufs !== null && Math.abs(r.lufs + 14) > 1) log(`${id}: ${r.lufs} LUFS, the target is -14 LUFS within 1 LU.`);
       if (r.peak !== null && r.peak > -1) log(`${id}: true peak ${r.peak} dBTP, the limit is -1 dBTP.`);
@@ -485,8 +712,9 @@ export async function shortsFromRun(o) {
     at: new Date().toISOString(),
     width: SHORTS.width,
     height: SHORTS.height,
-    limits: { min: SHORTS.min, max: SHORTS.max },
+    limits: kind === "narration" ? { min: VOICE_SHORT_LIMITS.min, max: VOICE_SHORT_LIMITS.max } : { min: SHORTS.min, max: SHORTS.max },
     count: made.filter((s) => !s.failed).length,
+    ...(standaloneProof?{standalone:{ready:false,hookEnd:standaloneProof.hookEnd,measuredWords:standaloneProof.measuredWords,voice:standaloneProof.voice,basis:standaloneProof.basis}}:{}),
     shorts: made,
   };
   mkdirSync(outDir, { recursive: true });
