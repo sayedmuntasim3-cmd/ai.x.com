@@ -90,3 +90,13 @@ test("T19: an AI picture drawn in a part keeps its flags in the joined plan, and
   assert.equal(applyPictureChanges(joined, pictureChanges(drawn, planned, { start: 0, end: 2 })), 2);
   assert.deepEqual([joined[0].ai, joined[0].aiGenerated, joined[1].ai], [true, true, undefined]);
 });
+
+test("the colourist's pass of every part reaches the film's report, summed", () => {
+  const dir = mkdtempSync(join(tmpdir(), "part-stats-"));
+  const gm = (/** @type {number} */ n) => ({ measured: 10 * n, changed: n, before: { hard: n, soft: 2 * n, cast: n, banding: 0 }, after: { hard: 0, soft: n, cast: 0, banding: 0 } });
+  writeFileSync(join(dir, "part-1.part.json"), JSON.stringify({ stats: { ...stats(), gradeMatch: gm(1) }, warnings: [] }));
+  writeFileSync(join(dir, "part-2.part.json"), JSON.stringify({ stats: { ...stats(), gradeMatch: gm(2) }, warnings: [] }));
+  const joined = /** @type {any} */ (stats());
+  mergePartStats(joined, [], [join(dir, "part-1.mp4"), join(dir, "part-2.mp4")]);
+  assert.deepEqual(joined.gradeMatch, { measured: 30, changed: 3, before: { hard: 3, soft: 6, cast: 3, banding: 0 }, after: { hard: 0, soft: 3, cast: 0, banding: 0 } });
+});

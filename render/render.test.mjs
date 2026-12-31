@@ -354,7 +354,8 @@ test("motion graphics: a bar chart grows from the shot's own numbers, a highligh
 test("archive photos as the Edit Director asks: a print is asked for but never drawn as a polaroid, a focus zoom, a light leak", { skip: !hasFfmpeg && "ffmpeg is not installed" }, async () => {
   const dir = mkdtempSync(join(tmpdir(), "zupona-photo-"));
   try {
-    await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x2050c0:s=600x400", "-frames:v", "1", join(dir, "p.png")]);
+    // A blue photograph with texture: a flat colour is no picture (the critic calls it empty, render/picture-faults.mjs refuses it).
+    await run("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "nullsrc=s=600x400,format=rgb24,geq=r='20+30*random(1)+20*sin(X/11)':g='60+30*random(1)+20*cos(Y/9)':b='170+30*random(1)'", "-frames:v", "1", join(dir, "p.png")]);
     const md = [1, 2, 3].map((n) => `**SC000${n}** | 0:00:0${(n - 1) * 2}-0:00:0${n * 2} | C1 | b | E | C01 | NARR: (wordless) | W 0/0 | ANCHOR: x | SHOTS: (1) R2 photo | ${n === 3 ? "TRANS: light leak | " : ""}LOOK: L`).join("\n");
     const media = /** @type {any} */ ({ shots: [1, 2, 3].map((n) => ({ scene: `SC000${n}`, shot: 1, pick: { mediaUrl: join(dir, "p.png"), kind: "image", sourcePageUrl: null, licence: { name: "PD" } } })) });
     const edit = { chapter: "C1", by: /** @type {const} */ ("edit-director"), problems: [], scenes: [{ scene: "SC0001", punchIns: [], shakes: [], hits: [], photo: { frame: /** @type {const} */ ("print") } }, { scene: "SC0002", punchIns: [], shakes: [], hits: [], photo: { focus: /** @type {const} */ ("left") } }] };

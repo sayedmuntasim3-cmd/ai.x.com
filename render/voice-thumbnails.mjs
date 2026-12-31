@@ -29,6 +29,7 @@ import { alsoNames, eventYear, rankThumbPictures, seamReadout, thumbConcepts } f
 import { run } from "./render-film.mjs";
 import { findFont } from "./shorts.mjs";
 import { checkThumbnailSet } from "../engine/src/thumbnail-style.mjs";
+import { cleanTopic } from "../engine/src/topic-name.mjs";
 import { onRecord } from "../engine/src/moments.mjs";
 import { heroesFor } from "../engine/src/thumb-hero.mjs";
 import { subjectFromTranscript } from "../engine/src/picture-ladder.mjs";
@@ -173,8 +174,11 @@ export async function voiceThumbnails(o) {
   return heroThumbnails(o);
 }
 
-/** A topic given as a bank slug ("07-champlain-towers-surfside") is searched and worded as plain words. @param {string} x */
-export const plainTopic = (x) => { const t = String(x ?? "").trim(); return /^[a-z0-9]+(-[a-z0-9]+)+$/i.test(t) ? t.replace(/^\d+-/, "").replace(/-/g, " ") : t; };
+/**
+ * A topic given as a bank slug or a file name ("07-champlain-towers-surfside", "zupona-f1-st-francis-dam-1928-full (2)") is searched and
+ * worded as plain words, by the one shared helper (engine/src/topic-name.mjs). @param {string} x
+ */
+export const plainTopic = (x) => cleanTopic(x);
 /** The bank topic a name belongs to (its must-say list says what is on topic), or undefined. @param {string} topic */
 export const topicSeed = (topic) => BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => String(topic).toLowerCase().includes(String(a).toLowerCase())));
 /** Is this shot of the topic's own world (its source page or chip names it)? Without a bank topic every shot passes. @param {any} seed */

@@ -42,6 +42,26 @@ export function whiteFilter(cast) {
 }
 
 /**
+ * The ffmpeg filter that brings a finished shot's cast to within `goal` of a reference cast (the film's own grade, as the critic
+ * measures it on the master: render/film-agents.mjs castOf against the median of the other shots), by channel gains alone, each
+ * at most `gain` (ln) and keeping the picture's light. "" when the shot is already that close or was not measured. Pure.
+ * Unlike whiteFilter this aims at a reference, not at the house white, so no saturation is taken: less colour moves a cast
+ * toward grey, which is not where a warm or a steel film's grade sits.
+ * @param {{ rg: number, bg: number } | null | undefined} cast @param {{ rg: number, bg: number } | null | undefined} base
+ * @param {number} goal @param {number} [gain]
+ */
+export function matchFilter(cast, base, goal, gain = 0.45) {
+  if (!cast || !base || ![cast.rg, cast.bg, base.rg, base.bg, goal].every(Number.isFinite)) return "";
+  const dr = cast.rg - base.rg, db = cast.bg - base.bg, away = Math.hypot(dr, db);
+  if (away <= goal) return "";
+  const back = 1 - goal / away;
+  const kr = clamp(-dr * back, -gain, gain), kb = clamp(-db * back, -gain, gain);
+  if (Math.abs(kr) < 0.005 && Math.abs(kb) < 0.005) return "";
+  const R = Math.exp(kr), B = Math.exp(kb), light = 0.299 * R + 0.587 + 0.114 * B;
+  return `colorchannelmixer=rr=${r3(R / light)}:gg=${r3(1 / light)}:bb=${r3(B / light)}`;
+}
+
+/**
  * The cast of a picture or of a clip's window, from up to three small frames, after `before` (filters that already change its colour).
  * Null when it cannot be read: an unmeasured picture is never corrected on a guess.
  * @param {{ file: string, at?: number, need?: number, still?: boolean, before?: string, ffmpeg?: string }} o

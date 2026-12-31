@@ -35,6 +35,8 @@ import { THIRD, askThird, thirdLine, thirdLook } from "./third-judge.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
 import { damMaterial } from "./design-fill.mjs";
 import { screenCredits } from "../engine/src/credit-chips.mjs";
+import { ensureStillMoves } from "../engine/src/still-moves.mjs";
+import { capLine, capShots } from "./shot-caps.mjs";
 
 /**
  * Only the eyes' own "no" (under OWN_DOUBT) changes a picture. A doubtful refusal is marked and left: on Old River run
@@ -269,6 +271,18 @@ export async function peopleCheck(timeline, o) {
   return { stats, swaps };
 }
 
+/**
+ * After a swap the plan is written again, so the motion law's caps hold on it once more (render/shot-caps.mjs): a swap puts a photograph on a
+ * film clip's shot, and Challenger 52811123447 came out of this step with a 6.53 s still (SC0322-1) and a still with no move. Changes `timeline` in place.
+ * @param {any} timeline @returns {string | null} the log line, when anything was cut, swapped or left
+ */
+export function capPlan(timeline) {
+  const cap = capShots(timeline.video ?? [], { fps: timeline.fps, captions: timeline.captions });
+  if (cap.changed) timeline.video = cap.video;
+  timeline.video = ensureStillMoves(timeline.video ?? [], { fps: timeline.fps }).video;
+  return cap.changed || cap.stuck.length ? capLine(cap) : null;
+}
+
 /** The saved verdicts and swaps on a plan made again (a repair round runs where there are no eyes). @param {any} timeline @param {{ looks?: any[], swaps?: any[] }} saved */
 export function applyLooks(timeline, saved) {
   let swapped = 0, marked = 0;
@@ -325,6 +339,8 @@ async function main() {
     const saved = read(values.apply);
     if (!saved) { console.log("Last look: no saved verdicts to apply."); return; }
     const r = applyLooks(timeline, saved);
+    const capped = capPlan(timeline);
+    if (capped) console.log(capped);
     writeFileSync(values.timeline, JSON.stringify(timeline));
     console.log(`Last look (saved verdicts): ${r.swapped} picture(s) changed again, ${r.marked} shot(s) marked.`);
     return;
@@ -394,6 +410,8 @@ async function main() {
   } else console.log("Third judge: no free key in this job (a self-test, or none set); the opening was not looked at by it.");
   // After the line verdicts: nobody stands under another's name.
   r.swaps.push(...await namedCheck(timeline, { eyes, frame: frameOf, bank, over: () => Date.now() > until }));
+  const capped = capPlan(timeline);
+  if (capped) console.log(capped);
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
   if (r.stats) console.log(statsLine(r.stats));
