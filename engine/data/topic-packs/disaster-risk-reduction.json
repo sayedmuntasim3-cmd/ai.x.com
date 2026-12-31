@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "disaster-risk-reduction",
+  "topic": "disaster-risk-reduction",
+  "title": "disaster-risk-reduction",
+  "builtAt": "2026-12-31T11:12:58.346Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "disaster-risk-reduction",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "eden-train-wreck",
+  "topic": "eden-train-wreck",
+  "title": "eden-train-wreck",
+  "builtAt": "2026-12-31T11:12:58.902Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "eden-train-wreck",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

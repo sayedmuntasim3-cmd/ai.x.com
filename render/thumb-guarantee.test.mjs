@@ -121,3 +121,12 @@ test("a slug topic is plain words; the plain-frame cut is full-range JPEG", asyn
   assert.equal(plainTopic("Hyatt Regency walkway collapse"), "Hyatt Regency walkway collapse");
   assert.match(readFileSync(new URL("./thumb-guarantee.mjs", import.meta.url), "utf8"), /format=yuvj420p/);
 });
+
+test("A1: among pop variants, the higher salientPct wins when quality is close", () => {
+  const r = chooseBest([
+    { id: "TH-A", source: "archive-picture", layout: "pop", quality: 1.2, salientPct: 40, words: "6 HOURS", heroFrom: "6 hours" },
+    { id: "TH-B", source: "archive-picture", layout: "pop", quality: 1.18, salientPct: 47, words: "114 DEAD", heroFrom: "the breach" },
+  ]);
+  assert.equal(r?.id, "TH-B");
+  assert.match(r?.reason ?? "", /salient subject 47%/);
+});
