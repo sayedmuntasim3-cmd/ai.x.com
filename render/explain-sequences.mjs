@@ -19,7 +19,9 @@ export const SEQUENCE = Object.freeze({
 const CAN = /\b(?:can|could|may|might|would|if|whether|risk of|threatens? to|likely)\b/i;
 const DENY = /\b(?:not|never|no|nobody|nothing|without|neither|nor|cannot)\b|n['’]t\b/i;
 /** "Picture a heavy book standing on a table": until the voice names the real thing again, what is said is said of the book. */
-const ANALOGY = /^(?:now,? )?(?:picture|imagine|think of|consider)\b|\b(?:it is|it's|it was|is|was|just) like (?:a|an|the)\b/i;
+const ANALOGY = /^(?:now,? )?(?:picture|imagine|think of|consider)\b(?! (?:the|this|that) )|\b(?:it is|it's|it was|is|was|just) like (?:a|an|the)\b/i;
+/** The actions that finish a scene. */
+const END = /^(?:falls|breach|burst|wave|fails|blow)$/;
 const LOOK_AHEAD = /\b(?:by the end of this film|you will (?:see|learn|understand)|in this film|coming up)\b/i;
 
 /** What a sentence says of one scene: each action with the second of the word that says it. @param {any} s @param {any} scene */
@@ -111,6 +113,8 @@ function groups(S, { name, scene, told }, topic, taken) {
     let last = i;
     for (let j = i + 1; j < S.length; j += 1) {
       if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) break;
+      // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
+      if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].some((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
       if (told[j].length) { last = j; continue; }
       if (j - last > SEQUENCE.quietSentences || S[j].end - S[last].end > SEQUENCE.quietSeconds) break;
     }

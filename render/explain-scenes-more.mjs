@@ -13,33 +13,40 @@ export const moreScenes = ({ W, H, C, label }) => {
   return {
     // A dam of soil with a clay core: the water that finds a path, the tunnel it digs, or the crest it runs over.
     earthDam: {
-      title: "Inside a soil dam", about: /\b(?:dams?|levees?|embankment)\b/i, film: /\b(?:earthen|earth[- ]?fill|embankment|levees?|piping|dams? (?:made |built )?of (?:earth|soil|dirt))\b/i,
+      title: "Inside a soil dam", about: /\b(?:dams?|levees?|embankment)\b/i, film: /\b(?:earthen|earth[- ]?fill|embankment|levees?|piping|puddled|(?:an?|big|old) earth dam|hill of earth|dams? (?:made |built )?of (?:earth|soil|dirt))\b/i,
       actions: {
-        core: { re: /\bcalled the core\b|\b(?:clay|silt) core\b|\bcore (?:is|was) made of\b/i, say: "The core stops the water", focus: [800, 480, 1.25] },
-        crackIn: { re: /\btiny crack\b|\bcracked and permeable\b|\b(?:highly|badly|heavily) (?:fissured|cracked|fractured)\b|\bfinds? (?:a|its|one) (?:way|path) through\b/i, say: "Water finds a crack", focus: [640, 580, 1.6] },
-        pipe: { re: /\bcarr(?:y|ies|ied|ying) (?:the )?(?:soil|earth|dirt)(?: grains?)? away\b|\bcalled piping\b|\berod(?:ed|es|ing) (?:it |the dam )?from the inside\b|\bthrough (?:and around )?the dam, and eroded\b/i, say: "It carries soil away", focus: [820, 590, 1.6] },
-        grow: { re: /\b(?:tunnel|hole|pipe|leak) (?:grows|grew|widens|widened|gets? bigger|got bigger)\b|\berosion speeds up\b/i, say: "The tunnel grows", focus: [860, 590, 1.5] },
+        core: { re: /\bcalled the core\b|\b(?:clay|silt) core\b|\bcore (?:is|was) made of\b|\b(?:waterproof|clay|puddled) core\b|\bcore in the middle\b|\bpuddled\b/i, say: "The core stops the water", focus: [800, 480, 1.25] },
+        outlet: { re: /\b(?:iron|discharge|outlet|cast iron) pipes?\b[^.]{0,80}\b(?:lower|drain|empty|let)\b|\blet the operators lower the lake\b/i, say: "Pipes can lower the lake", focus: [800, 610, 1.3] },
+        noOutlet: { re: /\b(?:pulled|took|tore|stripped) out the (?:\w+ ){0,3}pipes\b|\bpipes were (?:never replaced|removed|sold|gone)\b|\bremoved (?:the )?pipes\b/i, neg: true, say: "The pipes are taken out", focus: [800, 610, 1.35] },
+        lowSpot: { re: /\bsag in the (?:cent(?:er|re)|middle)\b|\bsagging middle\b|\blowered the dam\b|\bdam was cut down\b|\bcrest was (?:lowered|cut down)\b/i, say: "The top is lower now", focus: [800, 340, 1.5] },
+        crackIn: { re: /\btiny crack\b|\bcracked and permeable\b|\b(?:highly|badly|heavily) (?:fissured|cracked|fractured)\b|\bfinds? (?:a|its|one) (?:way|path) through\b|\bleak (?:had |has )?(?:appeared|opened|started|began)\b|\b(?:new|second|first|small) leak\b/i, say: "Water finds a crack", focus: [640, 580, 1.6] },
+        pipe: { re: /\bcarr(?:y|ies|ied|ying) (?:the )?(?:soil|earth|dirt)(?: grains?)? away\b|\bcalled piping\b|\berod(?:ed|es|ing) (?:it |the dam )?from the inside\b|\bthrough (?:and around )?the dam, and eroded\b|\b(?:carr(?:y|ies|ied)|wash(?:es|ed)|took|takes) (?:away )?(?:the )?(?:material|dam|embankment|soil|grains?)(?: away)?\b|\b(?:was|is|were) eroding\b|\binternal erosion\b|\btunnel (?:about |some )?\w+ feet\b/i, say: "It carries soil away", focus: [820, 590, 1.6] },
+        grow: { re: /\b(?:tunnel|hole|pipe|leak) (?:grows|grew|widens|widened|gets? bigger|got bigger)\b|\berosion speeds up\b|\bhole (?:started |began |kept |was )?(?:growing|grew|grows)\b|\btrickle becomes\b/i, say: "The tunnel grows", focus: [860, 590, 1.5] },
         muddy: { re: /\bmuddy (?:leak|water|stream|spring)\b|\bsoil is leaving the dam\b/i, say: "Muddy water comes out", focus: [1200, 610, 1.6] },
-        rise: { re: /\b(?:lake|water|reservoir)(?: level)? (?:rises|rose|was rising|kept rising|climbed|climbs)\b/i, say: "The water rises", focus: [600, 330, 1.3] },
-        over: { re: /\b(?:flows?|flowed|ran|runs|pours?|poured|spill(?:s|ed)?|went) over (?:it|the (?:top|crest|dam))\b|\bovertopp(?:ed|ing)\b/i, say: "Water runs over the top", focus: [900, 380, 1.35] },
-        cut: { re: /\bcuts? (?:the |into the )?(?:soil|earth|face)(?: away)?\b|\b(?:washed|washes|wore|ate) away the (?:soil|earth|face|back)\b/i, say: "It cuts the soil away", focus: [980, 440, 1.4] },
+        whirl: { re: /\bwhirlpool\b|\bdraining straight into the dam\b/i, say: "The lake drains into the hole", focus: [560, 420, 1.45] },
+        rise: { re: /\b(?:lake|water|reservoir)(?: level)? (?:rises|rose|was rising|kept rising|climbed|climbs)\b|\b(?:lake|water|reservoir) (?:was |is |had |kept )?(?:still )?(?:rising|risen|filled faster)\b|\balmost at the top of the dam\b/i, say: "The water rises", focus: [600, 330, 1.3] },
+        over: { re: /\b(?:flows?|flowed|ran|runs|pours?|poured|spill(?:s|ed)?|went) over (?:it|the (?:top|crest|dam))\b|(?<!would have been )\bovertopp(?:ed|ing)\b|\b(?:water|lake) (?:was |had been |is )?(?:going|running|flowing|pouring) over the (?:top|middle|breast|crest|dam|sagging middle|center)\b|\bgoes over the lowest point\b/i, say: "Water runs over the top", focus: [900, 380, 1.35] },
+        cut: { re: /\bcuts? (?:the |into the )?(?:soil|earth|face)(?: away)?\b|\b(?:washed|washes|wore|ate) away the (?:soil|earth|face|back)\b|\bcutting into the (?:cent(?:er|re)|middle|dam|crest)\b|\bstripping away the\b|\beach foot it cut\b/i, say: "It cuts the soil away", focus: [980, 440, 1.4] },
         sag: { re: /\bcrest (?:of the dam )?(?:sagged|sank|dropped|collapsed|slumped)\b/i, fail: true, say: "The crest sinks", focus: [800, 380, 1.35] },
-        breach: { re: /\bthrough the (?:breach|gap|break)\b|\b(?:the|earth|whole) dam (?:gave way|failed|broke|burst|disintegrated|was gone)\b|\bdam wall disintegrated\b/i, fail: true, say: "The dam gives way", focus: [860, 480, 1.0] },
+        breach: { re: /\bthrough the (?:breach|gap|break)\b|\b(?:the|earth|whole) dam (?:gave way|failed|broke|burst|disintegrated|was gone)\b|\bdam wall disintegrated\b|\b(?:cent(?:er|re)|middle|rest) of the (?:\w+ ){0,3}dam gave way\b|\breservoir broke through\b|\bthrough the gap\b/i, fail: true, say: "The dam gives way", focus: [860, 480, 1.0] },
       },
       svg: () => `<defs>${grain("soil")}<linearGradient id="mud" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a9784a"/><stop offset="1" stop-color="#5e3d22"/></linearGradient></defs>${sky}${hills}<path id="lake" fill="url(#water)"/><rect y="680" width="${W}" height="220" fill="url(#strata)"/><path d="M0 680H1600" stroke="#b0916f" stroke-width="5"/>
 <path id="flood" fill="url(#mud)"/><path id="body" fill="url(#soil)"/><path id="bodyE" fill="none" stroke="#e7d3ae" stroke-width="5" stroke-linejoin="round"/><path id="core" fill="#4d3a2c" stroke="#d8bd92" stroke-width="3"/>
 <g fill="none" stroke-linecap="round"><path id="crk" pathLength="1" d="M474 582C560 566 620 604 700 590" stroke="#8fe6ff" stroke-width="7"/><path id="pipeE" pathLength="1" d="M474 582C600 556 700 612 820 598S1060 640 1236 626" stroke="#2c1c10"/><path id="pipeW" pathLength="1" d="M474 582C600 556 700 612 820 598S1060 640 1236 626" stroke="#4cc3e6"/><path id="pipeF" d="M474 582C600 556 700 612 820 598S1060 640 1236 626" stroke="#e7c79a" stroke-width="6" stroke-dasharray="5 34"/></g>
+<g id="outP"><path d="M560 652H1240" stroke="#1d2a33" stroke-width="30"/><path d="M560 652H1240" stroke="#8395a1" stroke-width="20"/></g><path id="outF" d="M540 652H1330" stroke="#8fe6ff" stroke-width="7" stroke-dasharray="26 20"/><path id="oldTop" d="M700 300H870" stroke="${C.amber}" stroke-width="6" stroke-dasharray="16 11"/><path id="whl" fill="none" stroke="#dff8ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 <path id="mudO" d="M1222 612Q1300 628 1352 680H1600V712H1240Z" fill="url(#mud)"/><path id="sheet" fill="none" stroke="#5cc8e8" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><g id="foam" stroke="#e6fbff" stroke-width="6" stroke-linecap="round"/>
-${label("lW", 200, 640, "Reservoir")}${label("lK", 800, 740, "Core", "middle")}${label("lM", 1290, 585, "Muddy water")}`,
+${label("lW", 290, 480, "Reservoir")}${label("lK", 800, 740, "Core", "middle")}${label("lM", 1290, 585, "Muddy water")}${label("lT", 890, 300, "Old height")}`,
       draw: `
-const br=P('breach',4),sg=Math.max(P('sag',2.2),br),ov=P('over',2),ct=Math.max(P('cut',5),ov*.18),ri=Math.max(P('rise',4),ov),gr=P('grow',5),pp=Math.max(P('pipe',4),gr);
-const cy=300+70*sg*(1-br)+330*br,nx=mix(860,770,ct),my=mix(490,560,ct),mx=mix(1080,960,ct),ex=1300;
+const br=P('breach',4),sg=Math.max(P('sag',2.2),br),ov=P('over',2),ct=Math.max(P('cut',5),ov*.18),ri=Math.max(P('rise',4),ov),gr=P('grow',5),pp=Math.max(P('pipe',4),gr,P('whirl',2));
+const lo=P('lowSpot',2.5)*(1-br),cy=300+34*lo+70*sg*(1-br)+330*br,nx=mix(860,770,ct),my=mix(490,560,ct),mx=mix(1080,960,ct),ex=1300;
 const body='M380 680L'+mix(730,560,br)+' '+cy+'L'+mix(nx,900,br)+' '+(cy+(ct*26)+20*br)+'L'+mix(mx,1090,br)+' '+mix(my,655,br)+'L'+ex+' 680Z';X('body',{d:body});X('bodyE',{d:body});
 const lvl=mix(mix(372,292,ri),600,br);X('lake',{d:surf(-20,mix(735,1000,br),lvl,684,t)});O('lW',1);
 O('core',Math.max(P('core',1.2),.35)*(1-br));X('core',{d:'M'+mix(748,770,ct)+' '+(cy+14)+'H'+mix(846,790,ct)+'L896 680H700Z'});O('lK',P('core',1)*(1-br));
 const ck=Math.max(P('crackIn',2.4),pp);X('crk',{'stroke-dasharray':ck+' 2'});O('crk',(1-pp)*(ck>0?1:0));
 const pw=(12+16*pp+44*gr+5*Math.sin(t*2)*gr)*(1-br);for(const [id,w] of [['pipeE',pw+14],['pipeW',pw]]){X(id,{'stroke-width':Math.max(1,w),'stroke-dasharray':pp+' 2'});O(id,pp>0?1-br:0);}
 X('pipeF',{'stroke-dashoffset':-t*120});O('pipeF',(pp>.95?1:0)*(1-br));
+const ot=P('outlet',1.6),no=P('noOutlet',2);X('outP',{transform:'translate('+(no*420)+' 0)'});O('outP',Math.max(ot,no>0?1:0)*(1-no)*(1-br));O('outF',ot*(no>0?0:1)*(1-br));X('outF',{'stroke-dashoffset':-t*150});O('oldTop',lo*(1-ov)*(1-br));O('lT',lo*(1-ov)*(1-br));
+const wh=P('whirl',2)*(1-br);O('whl',wh);let wd='';if(wh>0)for(let k=0;k<7;k++){const q=k/6,rx=86*Math.pow(1-q,1.6)+7,ry=rx*.2,x=560+6*Math.sin(t*2+k*.7),y=lvl+4+q*150;wd+='M'+(x-rx)+' '+y+'a'+rx+' '+ry+' 0 1 0 '+(2*rx)+' 0a'+rx+' '+ry+' 0 1 0 '+(-2*rx)+' 0';}X('whl',{'stroke-dasharray':'60 16','stroke-dashoffset':-t*170});X('whl',{d:wd||'M0 0'});
 const md=Math.max(P('muddy',2),pp>.95?Math.min(1,P('pipe',7)):0)*(1-br);O('mudO',md);O('lM',P('muddy',1)*(1-br));
 const sh=ov*(1-br);X('sheet',{d:'M690 '+(lvl+4)+'L'+nx+' '+(cy+ct*26-8)+'L'+mx+' '+(my-8)+'L'+ex+' 674H1620','stroke-width':14+8*Math.sin(t*5)*.3+10*ct});O('sheet',sh);
 X('flood',{d:'M'+mix(900,760,br)+' '+(cy-10)+'Q1100 '+mix(690,cy+10,br)+' 1300 '+mix(690,600,br)+'T1620 '+mix(690,610,br)+'V720H700Z'});O('flood',br);
@@ -49,17 +56,17 @@ let h='';if(sh>.1||br>.1)for(let i=0;i<22;i++){const q=(t*.55+i*.137)%1,x=mix(br
     chainBridge: {
       title: "How the chain held", about: /\b(?:chains?|eyebars?|bridge)\b/i, film: /\beyebars?\b/i,
       actions: {
-        chain: { re: /\bhung from chains\b|\bhangs? from (?:a |two )?chains?\b/i, say: "The road hangs from chains", focus: [800, 430, 1.0] },
-        eyebar: { re: /\bcalled an? eyebar\b|\blong steel bars?\b[^.]{0,40}\bhole\b/i, say: "Each link is an eyebar", focus: [640, 380, 1.7] },
-        pin: { re: /\bjoined (?:with|by) (?:big |large )?(?:steel )?pins?\b|\bheld (?:together )?by (?:a |one )?(?:steel )?pins?\b/i, say: "Pins join the bars", focus: [800, 392, 2.3] },
+        chain: { re: /\bhung from chains\b|\bhangs? from (?:a |two )?chains?\b|\bchains? (?:hung|ran|run) (?:in|from|up)\b|\bbuild a chain\b/i, say: "The road hangs from chains", focus: [800, 430, 1.0] },
+        eyebar: { re: /\bcalled an? eyebar\b|\blong steel bars?\b[^.]{0,40}\bhole\b|\ban eyebar is\b|\bmade of eyebars\b|\bsteel bar with a (?:round )?hole\b/i, say: "Each link is an eyebar", focus: [640, 380, 1.7] },
+        pin: { re: /\bjoined (?:with|by) (?:big |large )?(?:steel )?pins?\b|\bheld (?:together )?by (?:a |one )?(?:steel )?pins?\b|\bpush(?:ed)? a (?:\w+ )?(?:steel )?pin through\b|\bpins? that joined\b|\bsat on its pin\b/i, say: "Pins join the bars", focus: [800, 392, 2.3] },
         two: { re: /\b(?:only )?two (?:eye)?bars\b|\bfewer bars\b|\btwo eyebars\b/i, say: "Only two bars a link", focus: [800, 392, 1.9] },
-        crack: { re: /\b(?:small|tiny) crack\b|\bcrack\b[^.]{0,24}\b(?:formed|had formed|started|began)\b/i, say: "A small crack starts", focus: [800, 400, 2.6] },
+        crack: { re: /\b(?:small|tiny) crack\b|\bcrack\b[^.]{0,24}\b(?:formed|had formed|started|began)\b|\btiny (?:flaw|crack)s?\b|\bcrack smaller than\b/i, say: "A small crack starts", focus: [800, 400, 2.6] },
         growCrack: { re: /\b(?:grown|grew|growing)\b[^.]{0,20}\b(?:corrosion|crack)\b|\bstress corrosion\b|\bcrack (?:grew|grows)\b/i, say: "Corrosion makes it grow", focus: [800, 400, 2.6] },
-        snap: { re: /\b(?:eyebar|link|bar)\b[^.]{0,20}\b(?:broke|snapped|failed|fractured)\b(?!,? all)/i, fail: true, say: "The bar snaps", focus: [800, 400, 2.3] },
-        shift: { re: /\b(?:all )?(?:of )?the load (?:would )?shift(?:s|ed)?\b|\bload (?:moved|went) to the other\b/i, fail: true, say: "The other bar takes it all", focus: [820, 392, 1.9] },
-        slip: { re: /\bslipped off (?:its|the) pin\b/i, fail: true, say: "It slips off the pin", focus: [820, 400, 1.9] },
-        severed: { re: /\bchain (?:was severed|broke|parted|was gone|came apart)\b|\bone of the chains broke\b|\bchain had broken\b/i, fail: true, say: "The chain is cut", focus: [800, 430, 1.15] },
-        falls: { re: /\b(?:bridge|deck|road(?:way)?|span) (?:fell|collapsed|dropped|went down)\b|\bcollapse was inevitable\b/i, fail: true, say: "The bridge falls", focus: [800, 480, 1.0] },
+        snap: { re: /\b(?:eyebar|link|bar)\b[^.]{0,20}\b(?:broke|snapped|failed|fractured)\b(?!,? all)|\bbar (?:broke|breaks|snaps)\b|\bcrack ran (?:through|across)\b/i, fail: true, say: "The bar snaps", focus: [800, 400, 2.3] },
+        shift: { re: /\b(?:all )?(?:of )?the load (?:would )?shift(?:s|ed)?\b|\bload (?:moved|went) to the other\b|\bsuddenly carrying everything\b|\bother (?:bar )?could not carry the load\b|\bcarr(?:y|ied|ying) the (?:whole|full|entire) load\b/i, fail: true, say: "The other bar takes it all", focus: [820, 392, 1.9] },
+        slip: { re: /\bslipped off (?:its|the) pin\b|\bslipped off the end of\b|\bslid off (?:its|the) pin\b/i, fail: true, say: "It slips off the pin", focus: [820, 400, 1.9] },
+        severed: { re: /\bchain (?:was severed|broke|parted|was gone|came apart)\b|\bone of the chains broke\b|\bchain had broken\b|\bwhole chain would fail\b|\bchain failed\b/i, fail: true, say: "The chain is cut", focus: [800, 430, 1.15] },
+        falls: { re: /\b(?:bridge|deck|road(?:way)?|span) (?:fell|collapsed|dropped|went down)\b|\bcollapse was inevitable\b|\bfolded into the river\b|\bpulled the (?:roadway|deck|road) down\b|\bbridge (?:would|will) fall\b/i, fail: true, say: "The bridge falls", focus: [800, 480, 1.0] },
       },
       svg: () => {
         const X = [180, 490, 800, 1110, 1420], Y = [170, 325, 392, 325, 170];
@@ -75,7 +82,7 @@ let h='';if(sh>.1||br>.1)for(let i=0;i<22;i++){const q=(t*.55+i*.137)%1,x=mix(br
 ${label("lE", 640, 300, "Eyebar", "middle")}${label("lP", 800, 318, "Pin", "middle")}`;
       },
       draw: `
-const sv=Math.max(P('severed',2.6),P('falls',2)),fl=Math.max(P('falls',4),0),sn=P('snap',.5),sh=P('shift',1.2),sl=Math.max(P('slip',1.6),sv);
+const sv=Math.max(P('severed',2.6),P('falls',2)),fl=Math.max(P('falls',4),0),sn=cue('snap')?P('snap',.5):(cue('shift')&&!G('shift'))||(cue('slip')&&!G('slip'))?1:0,sh=P('shift',1.2),sl=Math.max(P('slip',1.6),sv);
 O('lE',P('eyebar',1)*(1-P('pin',1)));O('lP',P('pin',1)*(1-P('crack',1)));O('ring',Math.max(P('pin',.8)*(1-P('two',.8)),0)*(.7+.3*Math.sin(t*4)));
 const ck=Math.max(P('crack',2)*.5,P('growCrack',4),sn);X('ckA',{'stroke-dasharray':ck+' 2','stroke-width':4+3*ck});O('ck',(ck>0?1:0)*(1-sv));O('gap',sn*(1-sv));
 X('frB',{transform:'translate('+(sn*13)+' '+(sn*7+sv*30)+') rotate('+(sn*2+sv*8)+' 1110 338)'});
@@ -95,7 +102,7 @@ X('twL',{transform:'rotate('+(-fl*5)+' 180 900)'});X('twR',{transform:'rotate('+
         twoRods: { re: /\btwo (?:separate )?sets of rods\b|\bsecond set (?:would|of)\b|\btwo (?:shorter|separate) rods\b/i, say: "Now two rods, not one", focus: [600, 400, 1.7] },
         doubled: { re: /\bload\b[^.]{0,30}\bdoubled\b|\bdoubled (?:the )?load\b|\bhold both walkways\b/i, say: "One beam carries both", focus: [600, 390, 1.8] },
         weld: { re: /\bchannels? welded\b|\bbox beams?\b[^.]{0,40}\bwelded\b|\bweakest spot in the beam\b/i, say: "The rod sits on a weld", focus: [560, 380, 2.4] },
-        crowd: { re: /\bpeople (?:stood|were standing|gathered|crowded|danced) on\b/i, say: "The crowd adds weight", focus: [800, 430, 1.05] },
+        crowd: { re: /\bpeople (?:stood|were standing|gathered|crowded|danced) on\b|\bpeople (?:were )?(?:on|watching from) the (?:\w+ )?walkways?\b/i, say: "The crowd adds weight", focus: [800, 430, 1.05] },
         split: { re: /\bnut (?:pulling|pulled|slipped|tore) through\b|\bbox beam split\b|\bsplit along the seam\b/i, fail: true, say: "The nut pulls through", focus: [560, 390, 2.4] },
         drops: { re: /\bwalkway (?:dropped|sank)\b/i, fail: true, say: "The upper walkway drops", focus: [800, 430, 1.1] },
         falls: { re: /\bfell onto the\b[^.]{0,24}\bwalkway\b|\bwalkways (?:fell|collapsed|crashed)\b|\bcrashed to the (?:lobby )?floor\b/i, fail: true, say: "Both walkways fall", focus: [800, 500, 1.0] },
@@ -125,11 +132,11 @@ O('l4',1-Math.max(dr,fa));O('l2',1-Math.max(dr,fa));`,
       title: "Inside the tank", about: /\btanks?\b/i, film: /\b(?:steel|storage|giant|molasses|oil|water|fuel|the) tank\b/i,
       facts: (/** @type {string} */ whole) => ({ fluid: /\bmolasses\b/i.test(whole) ? ["#8a4a1c", "#3b1a08", "Molasses"] : /\b(?:oil|gasoline|petroleum|fuel) tank\b/i.test(whole) ? ["#5a4a2c", "#1d170d", "Fuel"] : ["#4cc3e6", "#0d3f60", "Water"] }),
       actions: {
-        fill: { re: /\btank (?:was|is|had been|being) (?:completely |nearly )?(?:full|filled)\b|\bfull tank\b|\beach time it filled\b|\bfresh load of\b/i, say: "The tank fills", focus: [800, 480, 1.0] },
-        press: { re: /\bpress(?:es|ed|ure)\b[^.]{0,24}\b(?:walls?|sides?|outward|bottom)\b|\b(?:denser|heavier) than water\b|\benormous amount of stored energy\b/i, say: "It pushes on the wall", focus: [700, 600, 1.3] },
+        fill: { re: /\btank (?:was|is|had been|being) (?:completely |nearly )?(?:full|filled)\b|\bfull tank\b|\beach time it filled\b|\bfresh load of\b|\btank full of\b|\btank filled\b|\bfill(?:ing)? (?:the|its|that) tanks?\b/i, say: "The tank fills", focus: [800, 480, 1.0] },
+        press: { re: /\bpress(?:es|ed|ure)\b[^.]{0,24}\b(?:walls?|sides?|outward|bottom)\b|\b(?:denser|heavier) than water\b|\benormous amount of stored energy\b|\bpush(?:es|ed|ing)? (?:on|against|out on) (?:its|the) (?:walls?|sides?)\b|\bpushes outward\b|\bmuch heavier than water\b/i, say: "It pushes on the wall", focus: [700, 600, 1.3] },
         thin: { re: /\b(?:walls?|steel|plates?)\b[^.]{0,20}\b(?:too thin|thinner than)\b/i, say: "The wall is too thin", focus: [500, 600, 1.8] },
-        leaks: { re: /\btank\b[^.]{0,50}\bleaked\b|\bit leaked\b|\bleaked (?:so )?badly\b|\bdripped out\b/i, say: "It leaks at the seams", focus: [1040, 540, 1.5] },
-        gas: { re: /\bcarbon dioxide\b|\bgas (?:built|collected|gathered)\b|\badded pressure\b/i, say: "Gas adds pressure", focus: [800, 260, 1.4] },
+        leaks: { re: /\btank\b[^.]{0,50}\bleaked\b|\bit leaked\b|\bleaked (?:so )?badly\b|\bdripped out\b|\boozed (?:from|out|through)\b|\bfrom the seams\b|\bdripping (?:syrup|molasses|oil)\b/i, say: "It leaks at the seams", focus: [1040, 540, 1.5] },
+        gas: { re: /\bcarbon dioxide\b|\bgas (?:built|collected|gathered)\b|\badded pressure\b|\bgiving off gas\b|\bferment(?:ed|ing|ation)?\b/i, say: "Gas adds pressure", focus: [800, 260, 1.4] },
         crack: { re: /\b(?:fatigue|tiny|small) cracks?\b|\bcrack may have grown\b|\bcrack (?:grew|started|began)\b/i, say: "A crack grows near the base", focus: [1080, 650, 2.0] },
         rivets: { re: /\brivets (?:shooting|shot|popped|popping|flew|burst)\b/i, fail: true, say: "The rivets shoot out", focus: [1080, 520, 1.5] },
         burst: { re: /\btank (?:burst|split open|ruptured|exploded|gave way|broke open|collapsed|failed)\b/i, fail: true, say: "The wall opens", focus: [960, 520, 1.1] },
@@ -160,7 +167,7 @@ const f=1120+wa*620;X('wav',{d:'M1110 768V'+mix(lv,640,.5)+'Q'+mix(1130,1300,wa)
         fast: { re: /\b(?:river|current|water) (?:was |is )?(?:runs?|ran|running|moved?|moving|rush(?:es|ed|ing)?) (?:fast(?:er)?|hard|past)\b|\btwisting and digging\b|\bfull force of the river\b/i, say: "The river runs hard", focus: [600, 480, 1.2] },
         dig: { re: /\bscour(?:ed|ing|s)?\b|\b(?:river|water|it) (?:was |is |had )?(?:digging|dug|digs|ate|eating)\b/i, say: "It digs a hole", focus: [560, 660, 1.45] },
         grow: { re: /\bhole (?:grew|grows|got (?:bigger|deeper)|was growing)\b/i, say: "The hole grows", focus: [640, 680, 1.35] },
-        under: { re: /\breached under\b|\bundermin(?:ed|es|ing)\b|\bhollow under\b|\bbare steel legs\b|\bstanding in open water\b/i, say: "Nothing is left under it", focus: [780, 660, 1.45] },
+        under: { re: /\breached under\b|\bundermin(?:ed|es|ing)\b|\bhollow under\b|\bbare steel legs\b|\bstanding in open water\b|\bbare(?:d)? (?:piles|foundation)\b/i, say: "Nothing is left under it", focus: [780, 660, 1.45] },
         second: { re: /\b(?:digging|dug) a second hole\b|\bsecond hole\b|\bon the (?:other|far) side\b[^.]{0,40}\bhole\b/i, say: "A second hole behind it", focus: [1080, 660, 1.35] },
         shakes: { re: /\bstructure (?:quivered|shook|trembled|vibrated)\b|\b(?:dam|bridge|pier) (?:shook|trembled|vibrated)\b/i, say: "The structure shakes", focus: [800, 470, 1.15] },
         fillIn: { re: /\b(?:dropped|dumped|poured|pumped)\b[^.]{0,50}\b(?:rock|stone|riprap|cement|grout|boulders)\b|\bpumped in a thick mixture\b/i, say: "Crews fill the hole", focus: [640, 660, 1.3] },
@@ -184,14 +191,14 @@ $$('.rk').forEach((e)=>{const i=+e.dataset.i,q=Math.max(0,Math.min(1,fi*1.8-i*.0
     trussJoint: {
       title: "How the truss holds", about: /\b(?:truss|bridge|gusset|plates?)\b/i, film: /\b(?:gusset|truss)\b/i,
       actions: {
-        truss: { re: /\bframework of triangles\b|\bsteel truss,|\bhow a truss works\b/i, say: "Triangles carry the road", focus: [800, 460, 1.0] },
-        pull: { re: /\bpulls? or pushes\b|\beither pulls\b|\bin tension\b[^.]{0,40}\bcompression\b/i, say: "Each bar pulls or pushes", focus: [800, 520, 1.35] },
-        gusset: { re: /\bcalled gusset plates?\b|\bheld (?:together )?by (?:gusset )?plates\b|\bgusset plate as\b/i, say: "Plates tie the bars", focus: [800, 620, 2.0] },
-        thin: { re: /\bplates?\b[^.]{0,40}\b(?:only half an inch|too thin|undersized|half as thick)\b|\bundersized (?:gusset )?plates?\b/i, say: "The plates are too thin", focus: [800, 620, 2.2] },
-        load: { re: /\bincreased the (?:permanent |dead )?load\b|\binches of concrete had been added\b|\b(?:sand|gravel|trucks|construction materials?)\b[^.]{0,60}\b(?:on the (?:bridge|deck)|tons)\b/i, say: "More weight on the deck", focus: [800, 330, 1.25] },
-        bow: { re: /\bplates?\b[^.]{0,20}\b(?:were|was|had) (?:bowed|bent|buckled|warped)\b/i, say: "The plates bend", focus: [800, 620, 2.2] },
-        tear: { re: /\bplates?\b[^.]{0,60}\b(?:had fractured|fractured|tore|torn|gave way|failed)\b/i, fail: true, say: "The plate tears", focus: [800, 620, 2.0] },
-        falls: { re: /\b(?:bridge|structure|span|deck) (?:fell|collapsed|dropped)\b/i, fail: true, say: "The span falls", focus: [800, 500, 1.0] },
+        truss: { re: /\bframework of triangles\b|\bsteel truss,|\bhow a truss works\b|\btriangles? holds?\b|\bjoined into a triangle\b|\bsecret of a truss\b|\bmade of triangles\b/i, say: "Triangles carry the road", focus: [800, 460, 1.0] },
+        pull: { re: /\bpulls? or pushes\b|\beither pulls\b|\bin tension\b[^.]{0,40}\bcompression\b|\bbeing (?:squeezed|pulled|stretched)\b|\bforces in (?:every|each) (?:beam|member|bar)\b|\bsome (?:are )?(?:pulled|squeezed)\b/i, say: "Each bar pulls or pushes", focus: [800, 520, 1.35] },
+        gusset: { re: /\bcalled gusset plates?\b|\bheld (?:together )?by (?:gusset )?plates\b|\bgusset plate as\b|\b(?:bolted|riveted) to (?:large |big |flat )?(?:steel )?plates\b|\bgusset plates? (?:at|on) (?:that|the|this|either)\b|\bgusset plate is the\b/i, say: "Plates tie the bars", focus: [800, 620, 2.0] },
+        thin: { re: /\bplates?\b[^.]{0,40}\b(?:only half an inch|too thin|undersized|half as thick)\b|\bundersized (?:gusset )?plates?\b|\b(?:little|least|no) margin\b/i, say: "The plates are too thin", focus: [800, 620, 2.2] },
+        load: { re: /\bincreased the (?:permanent |dead )?load\b|\binches of concrete had been added\b|\b(?:sand|gravel|trucks|construction materials?)\b[^.]{0,60}\b(?:on the (?:bridge|deck)|tons)\b|\b(?:added|extra|new) (?:concrete|weight|layers?)\b[^.]{0,30}\b(?:increased|raised|loads?)\b|\bas the load grows\b/i, say: "More weight on the deck", focus: [800, 330, 1.25] },
+        bow: { re: /\bplates?\b[^.]{0,20}\b(?:were|was|had) (?:bowed|bent|buckled|warped)\b|\b(?:starts?|started|began|begins) to (?:bend|bow|buckle)\b|\b(?:it|plates?) buckle[sd]?\b|\bbow in the (?:plates?|photographs?)\b|\bthe bend grows\b/i, say: "The plates bend", focus: [800, 620, 2.2] },
+        tear: { re: /\bplates?\b[^.]{0,60}\b(?:had fractured|fractured|tore|torn|gave way|failed)\b|\blost its support\b|\bgave out\b/i, fail: true, say: "The plate tears", focus: [800, 620, 2.0] },
+        falls: { re: /\b(?:bridge|structure|span|deck) (?:fell|collapsed|dropped)\b|\b(?:span|bridge|deck|structure) (?:came|went) down\b/i, fail: true, say: "The span falls", focus: [800, 500, 1.0] },
       },
       svg: () => { const top = [300, 500, 700, 900, 1100, 1300], bot = [200, 400, 600, 800, 1000, 1200, 1400];
         const bars = (/** @type {number[]} */ t, /** @type {number[]} */ b) => `${t.length > 1 ? steel(`M${t[0]} 350H${t.at(-1)}`, 22) : ""}${steel(`M${b[0]} 620H${b.at(-1)}`, 22)}${t.map((x) => `${steel(`M${x} 350L${x - 100} 620`, 17, "", x > 700 ? "dgR" : "dgL")}${steel(`M${x} 350L${x + 100} 620`, 17)}`).join("")}`;
@@ -213,13 +220,14 @@ O('add',ad*(1-fa));O('ps',P('pull',1)*(1-P('gusset',1)));O('lG',Math.max(P('guss
     windDeck: {
       title: "What the wind did", about: /\b(?:wind|deck|bridge)\b/i, film: /\b(?:flutter|(?:deck|bridge|span) (?:began to |started to )?twist(?:s|ed|ing)?|aeroelastic)\b/i,
       actions: {
-        shallow: { re: /\bso (?:light|narrow|shallow)\b|\bgirders only\b|\bonly (?:eight|8) feet deep\b|\btoo (?:light|flexible|narrow)\b/i, say: "A light, shallow deck", focus: [800, 470, 1.35] },
-        wind: { re: /\bwinds? (?:of|flow(?:s|ing|ed)|blow(?:s|ing)|push(?:es|ed|ing)|hit|struck)\b/i, say: "Wind hits its side", focus: [620, 470, 1.25] },
-        bounce: { re: /\bmoved up and down\b|\bup-and-down\b|\brose and fell\b|\bbounc(?:ed|ing)\b/i, say: "It moves up and down", focus: [800, 470, 1.15] },
-        twist: { re: /\bdeck (?:twists|twisted|began to twist|started to twist)\b|\bone side ris(?:ing|es)\b/i, say: "The deck twists", focus: [800, 470, 1.3] },
-        feeds: { re: /\btwist(?:s)? (?:the deck even more|changes how the wind)\b|\beach twist added energy\b|\btwisting grew\b/i, say: "Each twist feeds the next", focus: [800, 470, 1.15] },
-        snap: { re: /\b(?:cables?|hangers?|suspenders?)\b[^.]{0,30}\b(?:snapped|broke|parted|tore)\b/i, fail: true, say: "The hangers break", focus: [1010, 330, 1.35] },
-        falls: { re: /\b(?:deck|span|bridge|roadway|section)\b[^.]{0,40}\b(?:fell|collapsed|tore apart|broke apart|dropped)\b|\btwisted itself apart\b/i, fail: true, say: "The deck falls", focus: [800, 520, 1.0] },
+        shallow: { re: /\bso (?:light|narrow|shallow)\b|\bgirders only\b|\bonly (?:eight|8) feet deep\b|\btoo (?:light|flexible|narrow)\b|\bsolid (?:steel )?plate girders\b|\bribbon of (?:road|steel)\b|\blighter and (?:thinner|more slender)\b|\b(?:narrow|long), shallow\b/i, say: "A light, shallow deck", focus: [800, 470, 1.35] },
+        wind: { re: /\bwinds? (?:of|flow(?:s|ing|ed)|blow(?:s|ing)|push(?:es|ed|ing)|hit|struck)\b|\bwind (?:hits|catches|reaches|wind speed)\b|\bin the wind\b/i, say: "Wind hits its side", focus: [620, 470, 1.25] },
+        eddy: { re: /\b(?:swirling )?edd(?:y|ies)\b|\bvort(?:ex|ices)\b|\bwhirls? of air\b/i, say: "The air breaks into whirls", focus: [980, 470, 1.35] },
+        bounce: { re: /\bmoved up and down\b|\bup-and-down\b|\brose and fell\b|\bbounc(?:ed|ing)\b|\bin long, slow waves\b|\brolled in\b/i, say: "It moves up and down", focus: [800, 470, 1.15] },
+        twist: { re: /\bdeck (?:twists|twisted|began to twist|started to twist)\b|\bone side ris(?:ing|es)\b|\b(?:was|is|began|started) twisting\b|\btwists (?:slightly|a little)\b/i, say: "The deck twists", focus: [800, 470, 1.3] },
+        feeds: { re: /\btwist(?:s)? (?:the deck even more|changes how the wind)\b|\beach twist added energy\b|\btwisting grew\b|\btwists it (?:a little )?more\b|\bthe more it twists\b|\bfeedback loop\b|\bwind added energy\b|\bmotion grew\b|\bfeeds into the (?:motion|twist)\b/i, say: "Each twist feeds the next", focus: [800, 470, 1.15] },
+        snap: { re: /\b(?:suspender cables?|hangers?|suspenders?|(?:vertical|support|main) cables?)\b[^.]{0,30}\b(?:snapped|broke|parted|tore)\b/i, fail: true, say: "The hangers break", focus: [1010, 330, 1.35] },
+        falls: { re: /\b(?:deck|span|bridge|roadway|section)\b[^.]{0,40}\b(?:fell|collapsed|tore apart|broke apart|dropped)\b|\btwisted itself apart\b|\bsteel gave way\b/i, fail: true, say: "The deck falls", focus: [800, 520, 1.0] },
       },
       svg: () => `${sky}${hills}<rect y="780" width="${W}" height="120" fill="url(#water)"/><g id="air" stroke="#d6f6ff" stroke-width="6" stroke-linecap="round" fill="none"/>
 <path id="hgL" stroke="#b9c9d3" stroke-width="9"/><path id="hgR" stroke="#b9c9d3" stroke-width="9"/><circle cx="560" cy="60" r="22" fill="url(#steel)" stroke="#26343f" stroke-width="4"/><circle cx="1040" cy="60" r="22" fill="url(#steel)" stroke="#26343f" stroke-width="4"/>
@@ -231,7 +239,7 @@ const an=Math.sin(t*2.6)*(tw*13+fe*15)*(1-fa)+sn*13*(1-fa)+fa*64,dy=Math.sin(t*2
 X('dk',{transform:'translate('+(800+dx)+' '+(470+dy)+') rotate('+an+')'});const r=an*Math.PI/180,L=[800+dx-250*Math.cos(r),470+dy-250*Math.sin(r)],R=[800+dx+250*Math.cos(r),470+dy+250*Math.sin(r)];
 X('hgL',{d:'M560 70L'+(fa>.05?'548 '+(300-fa*30):L[0]+' '+L[1])});X('hgR',{d:'M1040 70L'+(sn>.02||fa>.05?(1050+18*Math.sin(t*5))+' 280':R[0]+' '+R[1])});
 let h='';if(wi>0)for(let i=0;i<20;i++){const q=(t*.42+i*.618)%1,y=250+(i*.7549%1)*440,x=q*1750-90,up=Math.exp(-Math.pow((x-760)/280,2))*(y<470?-70:70)*Math.exp(-Math.pow((y-470)/170,2));h+='<path d="M'+x+' '+(y+up)+'q40 '+(6*Math.sin(t*3+i))+' 84 0" opacity="'+(wi*.62).toFixed(2)+'"/>';}
-if(wi>.5)for(let i=0;i<4;i++){const q=(t*.5+i*.25)%1,x=1080+q*420,y=470+(i%2?52:-52),c=22+q*20;h+='<path d="M'+(x+c)+' '+y+'a'+c+' '+c+' 0 1 '+(i%2)+' -'+c+' -'+c+'" opacity="'+(.7*(1-q)).toFixed(2)+'"/>';}document.getElementById('air').innerHTML=h;
+const ed=Math.max(P('eddy',2),wi>.5&&!cue('eddy')?1:0);if(ed>0)for(let i=0;i<4;i++){const q=(t*.5+i*.25)%1,x=1080+q*420,y=470+(i%2?52:-52),c=22+q*20;h+='<path d="M'+(x+c)+' '+y+'a'+c+' '+c+' 0 1 '+(i%2)+' -'+c+' -'+c+'" opacity="'+(.7*ed*(1-q)).toFixed(2)+'"/>';}document.getElementById('air').innerHTML=h;
 O('dp',P('shallow',1)*(1-tw));O('lD',P('shallow',1)*(1-tw));const k=an>0?1:-1;X('fdA',{d:'M'+(L[0]-6)+' '+(L[1]+k*110)+'V'+(L[1]+k*34)});X('fdB',{d:'M'+(R[0]+6)+' '+(R[1]-k*110)+'V'+(R[1]-k*34)});O('fd',Math.max(fe,tw*.6)*Math.min(1,Math.abs(an)/9)*(1-Math.max(sn,fa)));`,
     },
   };

@@ -85,3 +85,17 @@ test("a scene's page holds one script that parses, whatever is said in it", () =
     for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(m[1]), scene);
   }
 });
+
+test("a spillway and its hillside are drawn from the words of a film never seen", () => {
+  const text = "The dam has a spillway, a long concrete chute. The operators sent the flood down the main chute. Fast water finds a crack in the floor of the chute. Some of it gets under the slab. There the pressure can build up. The pressure lifts the slab. Then the water tears it away and dug the crater. That night the lake kept rising. Water flowed over the emergency spillway. The erosion at the base of the weir was fast. If the headcut undermined the weir, the weir could collapse. The weir is a low wall, and the emergency spillway held.";
+  const q = planSequences(say(text), { topic: "A spillway" });
+  assert.deepEqual(q.map((x) => x.scene), ["spillChute", "weirHeadcut"]);
+  assert.ok(["flow", "joint", "under", "press", "lift", "torn", "crater"].every((a) => q[0].cues.some((/** @type {any} */ c) => c.a === a)));
+  assert.equal(q[1].cues.find((/** @type {any} */ c) => c.a === "fails")?.ghost, true); // it could collapse; it did not
+});
+
+test("the ropes that tied a deck down are not its hangers, and what comes after the fall is a new drawing", () => {
+  assert.deepEqual(actionsIn(wordSentences(say("They attached tie-down cables. Those cables snapped."))[1], SCENES.windDeck), []);
+  const q = planSequences(say("The truss bridge had gusset plates. The truss carried the road. At that joint the plates began to buckle under the weight. The gusset plates at that joint tore. Then the whole bridge fell. For years the added concrete increased the loads on the bridge. The undersized plates had little margin."), { topic: "truss" });
+  for (const x of q) { const end = x.cues.findIndex((/** @type {any} */ c) => c.a === "falls"); assert.ok(end < 0 || end === x.cues.length - 1, JSON.stringify(x.cues)); }
+});
