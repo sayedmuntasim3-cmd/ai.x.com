@@ -71,6 +71,8 @@ export function realName(m) {
 const SHAPELESS = 1.4;
 /** Under this (`hues`) a picture is one ink on tinted paper, however yellow: the stereo cards of 1889 went first for their colour. */
 const ONE_INK = 6;
+/** From here on (`clear`) one broken thing stands out. */
+const AT_A_GLANCE = 0.7;
 /** From here on the eyes (render/moments/look.py) call a picture drawn or printed, not photographed; see docs/WORK-LOG.md, 25 Dec. */
 const DRAWN = 0.4;
 
@@ -166,7 +168,9 @@ const GOOD_ENOUGH = 2.4;
 export function pictureTurns(shown) {
   const best = shown[0];
   if (!best) return [];
-  const near = shown.filter((m) => m.thumb >= best.thumb - MUCH_WEAKER);
+  // A second look at the house with the tree through it beats a first look at an empty valley (`clear`, Johnstown, 31 Dec).
+  const plain = (/** @type {any} */ m) => !(Number(m.clear) < AT_A_GLANCE);
+  const near = shown.filter((m) => m.thumb >= best.thumb - MUCH_WEAKER && (plain(m) || !plain(best)));
   const closer = near.filter((m) => m.kind !== "video" && Number(m.width) >= 1400).slice(0, 2);
   const rest = shown.filter((m) => !near.includes(m));
   // One photograph on all three is no test of pictures (Teton, 26 Dec): a good true one, though weaker, is seen before the third look.
