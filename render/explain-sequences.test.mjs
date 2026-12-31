@@ -1,0 +1,86 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { SCENES, EXPLAIN_SCENE } from "./explain-scenes.mjs";
+import { SEQUENCE, actionsIn, applySequences, planSequences, spokenSentences } from "./explain-sequences.mjs";
+import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
+import { templateVariety } from "./film-laws.mjs";
+import { sameLookRuns } from "../engine/src/footage-variety.mjs";
+
+/** Words at 2.5 a second from `at`. @param {string} text @param {number} [at] */
+const say = (text, at = 0) => text.split(/\s+/).map((w, i) => ({ text: w, start: at + i * 0.4, end: at + i * 0.4 + 0.36 }));
+const UPLIFT = "The dam was full of people who trusted the dam. When a reservoir is full, water does not just push sideways on a dam. It also seeps into the tiny cracks in the rock below it and presses up against the dam's base. And a gravity dam depends entirely on its weight. If the water under the dam pushes up, the dam is lighter, and it can slide or tip.";
+const REPLAY = "This is the story of a dam. The old dam stood in a canyon. When the reservoir was full, water pressed into the canyon walls. On the east side, the rock soaked up the water. The dam sat against that old landslide. Part of the old landslide began to move and pushed on the east end of the dam. Once that end gave way, the water rushed through and attacked the weak west side. The whole dam came apart in moments.";
+/** A film of 4 s pictures. @param {number} seconds */
+const film = (seconds) => Array.from({ length: Math.ceil(seconds / 4) }, (_, i) => ({ id: `S${i}`, scene: `SC${i}`, type: "clip", url: `u${i}`, start: i * 4, end: Math.min(seconds, i * 4 + 4) }));
+const whole = (/** @type {any[]} */ video, /** @type {number} */ end) => { let e = 0; for (const v of video) { assert.ok(Math.abs(v.start - e) < 0.002, `${v.id} starts at ${v.start}, not ${e}`); e = v.end; } assert.ok(Math.abs(e - end) < 0.002); };
+
+test("every scene is registered, and every action has a caption short enough to read", () => {
+  assert.equal(MOTION_TEMPLATES.explainScene, EXPLAIN_SCENE);
+  for (const s of Object.values(SCENES)) for (const a of Object.values(s.actions)) assert.ok(a.say.split(" ").length <= 7, a.say);
+});
+
+test("a thing is drawn on the word that says it, a possibility only as a possibility, a denial never", () => {
+  const dam = SCENES.gravityDam, read = (/** @type {string} */ t) => actionsIn(spokenSentences(say(t))[0], dam);
+  assert.deepEqual(read("The dam slid downhill.").map((x) => x.a), []); // "slid" is no action of this scene
+  assert.equal(read("It can slide or tip.").every((x) => /** @type {any} */ (x).ghost), true);
+  assert.deepEqual(read("The dam did not tip over."), []);
+  assert.deepEqual(read("Would the dam tip over?"), []);
+});
+
+test("what is said of a comparison is not said of the dam", () => {
+  const q = planSequences(say("A dam is heavy. The dam is a dam of a dam. Picture a heavy book on a table. Water pushes on one side. Because of its weight it stays. It can tip. It can slide. It can tip over again and again and again and again.", 40), { topic: "dam" });
+  assert.deepEqual(q, []);
+});
+
+test("an explanation takes the film's pictures without a gap, and is one card to every law", () => {
+  const words = say(UPLIFT, 40), q = planSequences(words, { topic: "St. Francis Dam" });
+  assert.equal(q.length, 1);
+  const base = film(120), r = applySequences(base, q, { fps: 30, duration: 120 });
+  assert.equal(r.placed.length, 1);
+  whole(r.video, 120);
+  assert.equal(base.length, 30, "the film's own list is not changed");
+  const cards = r.video.filter((v) => v.sequence);
+  assert.ok(cards.length > 2 && cards.every((v) => v.end - v.start <= 8));
+  // The law reads a card's template from `moment`: give it one, as the renderer does for a drawing over a picture.
+  assert.deepEqual(templateVariety(r.video.map((v) => (v.sequence ? { ...v, moment: v.graphic } : v))), { back: [], crowded: [], darkRun: [], designed: 1 });
+  assert.equal(sameLookRuns(cards).longest, 1);
+  assert.equal(new Set(cards.map((v) => v.graphic.data.offset)).size, cards.length, "each shot goes on where the last stopped");
+});
+
+test("the failure replay shows the side the voice names, and is left out when it names none", () => {
+  const q = planSequences(say(REPLAY, 40), { topic: "dam" }).find((x) => x.scene === "damAcrossValley");
+  assert.deepEqual([q.flip, q.sides, q.slide], [false, ["West side", "East side"], true]);
+  const west = planSequences(say(REPLAY.replaceAll("east", "EAST").replaceAll("west", "east").replaceAll("EAST", "west"), 40), { topic: "dam" }).find((x) => x.scene === "damAcrossValley");
+  assert.equal(west.flip, true);
+});
+
+test("where nothing new happens the film's own pictures come back", () => {
+  const rest = "The men in charge talked about it for many years after that night in offices and in court. ".repeat(3);
+  const text = UPLIFT.replace("And a gravity dam", `${rest}And a gravity dam`);
+  const q = planSequences(say(text, 40), { topic: "dam" })[0];
+  assert.equal(q.holes.length, 1);
+  const r = applySequences(film(160), [q], { fps: 30, duration: 160 });
+  whole(r.video, 160);
+  const [a, b] = q.holes[0];
+  assert.ok(r.video.some((v) => !v.sequence && v.start >= a - 0.1 && v.end <= b + 0.1));
+});
+
+test("the opening, a title and the owner's own picture are never covered", () => {
+  const words = say(UPLIFT, 2);
+  assert.equal(applySequences(film(80), planSequences(words, { topic: "dam" }), { duration: 80 }).placed.length, 0);
+  const q = planSequences(say(UPLIFT, 40), { topic: "dam" }), video = film(120).map((v) => (v.start === 60 ? { ...v, end: 64.01, owner: true } : v.start === 64 ? { ...v, start: 64.01 } : v));
+  const r = applySequences(video, q, { fps: 30, duration: 120 });
+  whole(r.video, 120);
+  assert.ok(r.video.some((v) => v.owner && v.start === 60 && v.end === 64.01));
+  // The words "owner's decision" in a share-alike licence do not make a Commons picture the owner's.
+  const licensed = film(120).map((v) => ({ ...v, licence: "Share-alike licence: shown whole (owner's 28 Dec decision)" }));
+  assert.equal(applySequences(licensed, q, { fps: 30, duration: 120 }).placed.length, 1);
+});
+
+test("a scene's page holds one script that parses, whatever is said in it", () => {
+  for (const [scene, s] of Object.entries(SCENES)) {
+    const cues = Object.keys(s.actions).map((a, i) => ({ a, at: i }));
+    const html = EXPLAIN_SCENE.html({ scene, sequence: "EX1", span: 30, offset: 0, cues, shots: [{ from: 0, to: 30, x: 800, y: 450, z: 1 }], sides: ["West side", "East side"], slide: true }, { width: 1280, height: 720, seconds: 5, fps: 30 });
+    for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(m[1]), scene);
+  }
+});

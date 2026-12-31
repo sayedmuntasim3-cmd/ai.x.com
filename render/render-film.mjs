@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { applySequences, planSequences } from "./explain-sequences.mjs";
 import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 /**
  * Render a film run to an MP4 with ffmpeg: picture from the timeline (stock
@@ -1346,6 +1347,14 @@ export async function renderFilm(o) {
   // down; nothing is drawn. The parts and the join then read this file as their canonical timeline, so the saved
   // out/*.timeline.json, the critic and the frames cannot describe different films (PR #335, Hyatt run 47777311874:
   // 116 cards in the saved timeline for pictures the parts had already fixed).
+  // Stage 3 (render/explain-sequences.mjs): the 20-60 s explanations and the failure replay the narration itself tells, one running drawing cut
+  // into camera angles. After every pass that moves, holds or swaps a picture, so nothing splits or replaces a part of one; no AI has a say in it.
+  if (willDraw && !o.canonical && !o.joinParts) {
+    const found = planSequences(t.captions.flatMap((/** @type {any} */ c) => c.words ?? []), { topic: t.video.find((/** @type {any} */ v) => v.filmTopic)?.filmTopic ?? "", never: /** @type {any} */ (t).visualPlan?.never });
+    const sq = applySequences(t.video, found, { fps: t.fps, duration: t.durationSeconds, requests });
+    if (sq.placed.length) t.video.splice(0, t.video.length, ...sq.video);
+    log(`Explanations: ${sq.placed.length} placed (${sq.placed.map((x) => `${x.scene} at ${x.at.toFixed(0)} s, ${x.seconds.toFixed(0)} s, ${x.shots} shots`).join("; ")}), ${sq.left.length} left (${sq.left.map((x) => `${x.scene} at ${x.at.toFixed(0)} s: ${x.why}`).join("; ")}).`);
+  }
   // The saved plan carries the same still moves and impact shakes the drawing step gives, so the judge and the critic read the film that is drawn (W8).
   // The very last word on still lengths: passes after the final beat split above (drawings that became pictures, number cards set on a
   // picture, stock-structure swaps) left 26 stills of 6 to 7.8 s in film 797 (28 Dec: SC0156-1-V25 7.8 s), and the motion score is the

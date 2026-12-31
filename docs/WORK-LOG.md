@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+31 Dec 2026 · Boss (lead) · claude/lane-a-stage3 · Stage 3: 12-60 s explanations and the failure replay, planned from the spoken words alone (render/explain-sequences.mjs, render/explain-scenes.mjs: gravityDam, damAcrossValley, concreteSlab). Plan replay, not a film: drawing time Surfside @4-8 2.2 % -> 15.5 %, St Francis 10.8 % -> 19.3 %. Where nothing new happens the film's own pictures come back. Next: one test film, then more scenes (bridge joint, tank, ship and pier).
+
 31 Dec 2026 · safety-numbers · One spoken number written as two ("2,200 and nine") is joined to 2,209 in the transcript, inDigits, the research crew and the bare-number check (Johnstown thumbnail said "2,200 DEAD"); "twenty twenty-five" is 2025, not 45. Freshness: spoken years date a claim, a conditional rule and a chapter preview are not claims; peer review: "proved catastrophic" cites no one; defamation: "required proof of negligence" is the legal standard. Engine tests 1916 + new pass; no film run.
 
 31 Dec 2026 · Freebuff · M1 · PR #820 · Platform state in one command (`scripts/platform-state.mjs`, `.github/workflows/platform-state.yml`, `docs/STATE.md`): main commit, open PRs with CI, last 5 films' 13-dimension scorecards from finish logs against their §3.3 bars, switches, key presence, 21 topic banks, fate (A1), claim ledger, open work per lane. Actions runs 52933493553 and 52934455168: 150 lines, 27 PRs, 5 scorecards, 10 tests pass. Film artifact now keeps `out/claim-ledger.json` so the next film's unverified claims are read.

@@ -201,3 +201,10 @@ A 40-minute film = 2400 s; 35% = 840 s (score 8), 45% = 1080 s (score 10).
 
 Rows overlap, so measure; don't add the table up and call it done. Every drawing must be a line the voice says that has
 no better picture: that is what keeps 45% honest instead of decorated.
+
+## Stage 3 interface (for stages 1, 2 and 4)
+- `render/explain-scenes.mjs` `SCENES`: one entry = one cut-away. `about` (whose film), `actions` (`re` what the voice says, `say` its caption, `fail` a failure: "can/could" draws it as a dashed possibility, `neg` when the words themselves say "not", `focus` where the camera goes), `svg` (the drawing), `draw` (what each action does; `P(action, seconds)` is 0 to 1 from the second it is said). A new kind of story = a new entry here, nothing else.
+- `render/explain-sequences.mjs` `planSequences(words)` finds them, `applySequences(video, found)` puts them in as cards with one `sequence` id. It runs last in `renderFilm` before the plan is written, on the canonical plan only. The laws count one `sequence` as one drawing.
+- No model decides anything here, so no missing outside AI can make a drawing vanish.
+- Left alone: the first 30 s, titles, chapters, locked shots, the owner's own pictures, filmed reconstructions; at most 30 % of a film.
+- Stage 1 and 2 may send better times: change `cue.at` between the two calls.
