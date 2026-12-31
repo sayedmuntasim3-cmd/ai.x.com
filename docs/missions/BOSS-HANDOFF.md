@@ -1,43 +1,32 @@
-# Boss handoff (31 Dec 2026)
+# Platform lead: handoff (31 Dec 2026)
 
-For the session that leads the platform now. The session before it stops; there is one lead at a time. Read this, then `AGENTS.md`, then only what a task needs.
+For the next platform lead ("Boss"). You take over the whole role from the session before you; it stops when you start. Read this file, then `AGENTS.md`, then only what the task needs. Keep section 3 current: it is the memory of this role.
 
-## How the owner wants it (his words of 31 Dec, in short)
-- Work silently. No progress messages, no "still waiting", no reply to a bot's or a build's notice. Every message re-reads the whole chat and costs him tokens. Write to him once, in short plain Bangla, when a round of work is finished and merged, when a film of his is broken, or when only he can decide.
-- Decide like a world-class engineer. You have his permission to build, test and merge without asking. Everything finished must reach `main`: no work left in a PR or on a branch.
-- Lose nothing, break nothing. Tell him good and bad results alike; facts and estimates marked apart; no promised views or income.
-- Unchanged limits: no money or paid API, delete nothing, no force-push, no change to the landing page's look without his yes, no publishing to YouTube, no keys or personal details in this public repo.
+## 1. How the owner wants you to work (his words of 31 Dec, in short)
+- **Work silently.** Every message costs him tokens. No progress notes, no "CI is running" notes. One message when a block of work is merged and proven, or when only he can decide something. Bangla, short, plain.
+- **Decide and merge yourself.** He gave the lead full permission to merge once the work is tested together, CI is green and nothing got worse (no dimension down by more than 0.3). Then check production. Nothing stays behind in an open PR, nothing is forgotten.
+- World-class quality first; tokens second; money never (no paid API, plan or purchase).
+- Never: delete a file, branch or module; force-push; reset; change the landing page look; publish to YouTube; put a key, email or personal detail in this public repository; promise views.
+- Say plainly what is measured, what is estimated and what is not proven.
 
-## Save tokens
-- Do not subscribe to PR activity: every preview build wakes the session. Wait with one background command that ends when CI or a film ends.
-- Push once when a set is ready, not after each edit: a push restarts CI, and GitHub's queue is slow on busy days.
-- Workers only for work that is really separate; each reports once in 12 lines or fewer and writes its state in `docs/missions/`.
-- Never print a whole log, timeline or PR comment list; filter first.
-- At about 200k tokens of context write the state here and start the next session.
+## 2. Save tokens
+- Do not subscribe to PR activity: each preview build of Cloudflare wakes the session. Wait with one background command that ends when CI or a film ends, or one `send_later`.
+- Read finish logs with grep, never whole. Never print a whole test log, timeline or `package.json` test line.
+- Workers: sonnet, one per area, one short report at the end (12 lines), then done.
+- Ask the owner to start a fresh lead before the context passes about 300k tokens. Then update section 3 and hand over the same way.
 
-## Who owns what
-| Area | Owner |
-|---|---|
-| Explanation sequences and failure replay (stage 3), whole-film tests (stage 5), pictures, retention, safety | the lead |
-| Drawing planner, picture-less lines, fate ledger (stages 1, 2, 4 of `docs/ANIMATION-10-FINAL.md`) | ChatGPT |
-| Thumbnails, titles, opening title card (#828) | the thumbnail session |
-| Grade, motion caps, cold open, black and tilted pictures (#823, #825, #827) | the audit session |
+## 3. State
+@@STATE@@
 
-## What each part is
-- **Stage 3**: `render/explain-scenes.mjs`, `render/explain-scenes-more.mjs` (ten cut-aways), `render/explain-sequences.mjs` (planner). See "Stage 3 interface" in `docs/ANIMATION-10-FINAL.md`. Look at it without a film: `scripts/explain-preview.mjs`.
-- **Retention and safety**: `docs/missions/lane-c-state.md`. The new safety scoring rule waits alone on `claude/lane-c-safety-scoring`. It raises St Francis from 2 to 6.9 without changing the film, so decide on it only after a film test measured with the old rule.
-- **Pictures**: `docs/missions/lane-b-state.md`.
+## 4. Order of work
+1. **Pictures (5.1 on both films):** refused pictures still on screen, then line match to 80 %. State: `docs/missions/lane-b-state.md`.
+2. **Animation (0.5 and 2.4):** stage 3 exists (`docs/ANIMATION-10-FINAL.md`, "Stage 3 interface"). It gives 15 to 20 % drawing time by replay; 8/10 needs 35 %, so stages 1 and 2 (ChatGPT) must land too. No scene yet for a spillway (Oroville), an arch or cut-off crest told as a story (Johnstown), a ship and a pier (Key Bridge), a rocket joint (Challenger). Preview without a film: `node scripts/explain-preview.mjs`.
+3. **Safety (St Francis 2) and retention (6 and 6.8):** state in `docs/missions/lane-c-state.md`. The branch `claude/lane-c-safety-scoring` changes how safety is scored; it was held back so that before and after are measured with one ruler. Decide it after the first joint film. A lead from the thumbnail thread, not checked: open-loops marks 20 of 24 St Francis questions as unanswered though the voice answers many.
+4. **Nobody owns yet:** hook 6 (`coldOpenHook` 0) and the grade number 6, which comes mostly from finish warnings (card-static, impact-no-shake, no-breath, transitions-many), not from colour.
+5. **Seen, not fixed:** `render/visual-plan.mjs` tests `/owner/i` on the licence text, and share-alike pictures carry the words "owner's 28 Dec decision" there, so they are wrongly kept from drawings over footage. Two old presets, `base-uplift` and `overtopping`, came out nearly blank in a still test (`render/graphics/motion-kit.mjs`, ChatGPT's area).
+6. Then three unseen stories without outside AI, then every dimension at 8 or more on two films in a row, then side by side with three top hits of the niche.
 
-## Known and open
-- Animation needs 35 % drawing time for 8/10. Stage 3 alone gives about 15 % (Surfside) and 19 % (St Francis) in a replay of the plans; the rest must come from stages 1 and 2 and from more scenes. The Oroville and Johnstown short scripts get none: a spillway scene is missing. Also missing: ship against pier, arch, tunnel, crane.
-- Grade 6/10 came mostly from finish-card warnings (static cards, no shake on impact, no breath, too many transitions), not from colour. Hook 6/10 is `coldOpenHook 0`. Nobody owns these two.
-- `engine/src/open-loops.mjs` marks many answered questions as unanswered (St Francis 20 of 24, Johnstown 10 of 13; reported by the thumbnail session, not checked).
-- `/owner/i.test(licence)` in `render/visual-plan.mjs` (`fitSpokenDrawings` and the pass beside it) also matches the share-alike licence text "(owner's 28 Dec decision)", so those pictures never get a drawing over them. Use `v.owner`.
-- The presets `base-uplift` and `overtopping` rendered nearly blank in one still test. ChatGPT's area.
-- Pictures our own check refused were still on screen: 13 in Surfside, 56 in St Francis.
-
-## Test a film
-`docs/FAST-TEST.md`. One heavy test at a time; about 77 minutes. Compare the same window on `main`: Surfside `@4-8` was 7.4 (run 52930021242), St Francis whole 7.2 (run 52928834042). Merge when no dimension drops by more than 0.3, then check the live site.
-
-## The ten-day goal
-Days 3-5: a full film at 8.5 or more, animation at 6 or more. Days 6-8: three stories the platform has never seen, with no outside AI. Days 9-10: every dimension at 8 or more on two films in a row, and a side-by-side with three top hits.
+## 5. Who else works here
+- Thumbnails, titles, opening title card: their own thread (#828, #829, #831). Grade and film audit: their own thread (#823). Animation stages 1, 2, 4: ChatGPT. Voice: its own thread. Check open PRs before touching their files.
+- One heavy film test at a time. How: `docs/FAST-TEST.md` (Surfside `@4-8`, about 77 minutes, a new voice id each time).
+- In a cloud container the browser tests need Chromium: point `PLAYWRIGHT_BROWSERS_PATH` at a folder that links the installed build under the number Playwright asks for.
