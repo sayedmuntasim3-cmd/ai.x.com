@@ -41,6 +41,9 @@ export function redShare(buf) {
  */
 export function threeDVerdict(m) {
   const findings = [];
+  if (!Number.isSafeInteger(m.frames) || m.frames <= 0 || m.samples < 3 ||
+      m.diffs.length !== m.samples - 1 || !m.diffs.every(d => Number.isFinite(d) && d >= 0) ||
+      !Number.isFinite(m.redAfterFailure)) findings.push("invalid frame measurements");
   const moving = m.diffs.filter((d) => d > FREEZE_TOLERANCE).length;
   if (m.frames !== m.expectedFrames) findings.push(`the clip has ${m.frames} frames, its slot needs ${m.expectedFrames}`);
   if (m.samples > 1 && moving < Math.max(2, Math.ceil(m.samples * 0.3))) findings.push(`the picture freezes: only ${moving} of ${m.samples - 1} sampled steps move`);
@@ -51,9 +54,25 @@ export function threeDVerdict(m) {
 /** @param {string} file @param {string[]} args */
 const ff = (file, args) => execFileSync(file, args, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 26 });
 
-/** A frame of the clip as raw RGB at 64 x 36 (enough to read a mean and a red share, cheap to decode). */
-function rawFrame(ffmpeg, file, at) {
-  return ff(ffmpeg, ["-v", "error", "-ss", String(at), "-i", file, "-frames:v", "1", "-vf", "scale=64:36", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
+/** Decode once. Empty reads cannot count as motion, and a black frame between
+ * two sample times must still fail. @param {Buffer} raw @param {number} fps */
+export function scanFrames(raw, fps) {
+  const stride = 64 * 36 * 3;
+  if (!raw.length || raw.length % stride || !(fps > 0 && Number.isFinite(fps))) throw new Error("incomplete 3D frame stream");
+  const frames = raw.length / stride;
+  const frame = (/** @type {number} */ i) => raw.subarray(i * stride, (i + 1) * stride);
+  let black = 0, held = 0, longest = 0;
+  for (let i = 0; i < frames; i++) {
+    const pixels = frame(i);
+    if (!pixels.some(x => x > 24)) black++;
+    held = i && meanDiff(frame(i - 1), pixels) < 0.08 ? held + 1 : 0;
+    longest = Math.max(longest, held);
+  }
+  const bufs = Array.from({ length: QC_SAMPLES }, (_, i) => frame(Math.round(i * (frames - 1) / (QC_SAMPLES - 1))));
+  const findings = [];
+  if (black) findings.push(black + " black frame(s)");
+  if (longest >= Math.ceil(fps * 0.75)) findings.push("frozen for " + longest + " frame intervals");
+  return { frames, bufs, findings, longest, black };
 }
 
 /**
@@ -64,21 +83,19 @@ export function qcClip(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const fps = o.fps ?? 30;
   const seconds = o.seconds ?? 8;
-  const frames = frameCount(o.file, ffmpeg);
+  const raw = ff(ffmpeg, ["-v", "error", "-xerror", "-i", o.file, "-map", "0:v:0", "-vf", "scale=64:36", "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]);
+  const { frames, bufs, findings, longest, black } = scanFrames(raw, fps);
   const expectedFrames = o.expectedFrames ?? Math.round(seconds * fps);
-  const samples = Math.max(2, QC_SAMPLES);
-  const bufs = [];
-  for (let i = 0; i < samples; i += 1) {
-    const at = Math.max(0, Math.min(seconds - 1 / fps, (i / (samples - 1)) * seconds));
-    bufs.push(rawFrame(ffmpeg, o.file, at));
-  }
+  const samples = bufs.length;
   const diffs = [];
   for (let i = 1; i < bufs.length; i += 1) diffs.push(meanDiff(bufs[i - 1], bufs[i]));
   const failureExpected = typeof o.failureAt === "number" && o.failureAt >= 0 && o.failureAt <= 1;
   const redAfterFailure = failureExpected
     ? Math.max(...bufs.filter((_, i) => i / (samples - 1) >= o.failureAt).map(redShare), redShare(bufs[bufs.length - 1]))
     : 0;
-  return { ...threeDVerdict({ frames, expectedFrames, diffs, redAfterFailure, failureExpected, samples }), frames, expectedFrames, diffs: diffs.map((d) => Number(d.toFixed(2))) };
+  const result = threeDVerdict({ frames, expectedFrames, diffs, redAfterFailure, failureExpected, samples });
+  result.findings.push(...findings);
+  return { ...result, passed: !result.findings.length, black, longest, frames, expectedFrames, diffs: diffs.map((d) => Number(d.toFixed(2))) };
 }
 
 /**

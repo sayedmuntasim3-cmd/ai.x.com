@@ -496,10 +496,14 @@ test("the 3D route fits a complete cycle into a longer shot and avoids extreme s
   const {renderFilm}=await import("../render-film.mjs");
   const dir=mkdtempSync(join(tmpdir(),"voice-3d-"));
   try {
-    const clip=join(dir,"girder.mp4");
+    const clip=join(dir,"gusset-plate.mp4");
     const made=spawnSync("ffmpeg",["-v","error","-f","lavfi","-i","color=red:s=320x180:r=12:d=1","-f","lavfi","-i","color=blue:s=320x180:r=12:d=1","-filter_complex","[0:v][1:v]concat=n=2:v=1:a=0","-c:v","libx264",clip]);
     assert.equal(made.status,0);
-    writeFileSync(join(dir,"manifest.json"),JSON.stringify({clips:{"gusset-plate":{ok:true,file:"girder.mp4",seconds:2,qc:{passed:true}}}}));
+    const {clipHash}=await import("../three-d/qc.mjs");
+    const {statSync}=await import("node:fs");
+    const entry={ok:true,file:"gusset-plate.mp4",seconds:2,frames:24,expectedFrames:24,
+      bytes:statSync(clip).size,hash:clipHash(clip),qc:{passed:true,frames:24,expectedFrames:24}};
+    writeFileSync(join(dir,"manifest.json"),JSON.stringify({look:{fps:12},clips:{"gusset-plate":entry}}));
     const v=voiceShot(0,"",{type:"card",url:null,still:false,shotType:"diagram",graphic:{template:"mechanism",preset:"gusset-plate"}});
     const timeline={width:320,height:180,fps:12,durationSeconds:4,frames:48,video:[v],narration:[],music:[],sfx:[],notes:[],captions:[],stats:{clips:0,cards:1}};
     const outFile=join(dir,"part.mp4");
