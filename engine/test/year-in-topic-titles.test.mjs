@@ -41,3 +41,13 @@ test("a structure that nearly failed is told by how close it came", () => {
   assert.ok(t.includes("Why the Old River Control Structure Almost Failed"));
   assert.ok(!t.some((x) => /Really (?:Failed|Collapsed|Exploded)|Structure (?:Failed|Exploded)/.test(x)));
 });
+
+test("a bare place name takes no \"the\" in a title; a structure or a longer name keeps it (Johnstown film, 31 Dec)", () => {
+  const narration = "In 1889 the South Fork Dam failed. The flood killed 2,209 people. The dam had been repaired badly.";
+  const bare = storyTitles({ topic: "Johnstown", narration }).map((x) => x.title);
+  assert.ok(bare.length > 0);
+  assert.ok(bare.every((x) => !/\bthe Johnstown\b/.test(x)), bare.join(" | "));
+  assert.ok(bare.includes("What Really Happened at Johnstown?"), bare.join(" | "));
+  assert.ok(storyTitles({ topic: "Johnstown Flood", narration }).some((x) => /in the Johnstown Flood/.test(x.title)));
+  assert.ok(storyTitles({ topic: "Teton Dam", narration }).some((x) => /at the Teton Dam/.test(x.title)));
+});

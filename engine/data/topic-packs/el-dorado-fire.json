@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "el-dorado-fire",
+  "topic": "el-dorado-fire",
+  "title": "el-dorado-fire",
+  "builtAt": "2026-12-31T11:12:58.994Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "el-dorado-fire",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -1,3 +1,5 @@
+import { SUPPORT_PATH } from "./support-path.mjs";
+import {solidPage} from "./solid-motion.mjs";
 import {hydraulicView} from "./hydraulic-view.mjs";
 import { light } from "./direction.mjs";
 // Zupona motion kit: the animated graphics the engineering-disaster films were missing, in the SAME renderer
@@ -1732,8 +1734,9 @@ const VOICE_MECHANISM={
     if(d.beatTimes && (!Array.isArray(d.beatTimes)||d.beatTimes.length!==d.drawing.steps.length-1||
       d.beatTimes[0]!==d.actionAt||d.beatTimes.some((v,i)=>!Number.isFinite(v)||v>=d.span||i>0&&v<=d.beatTimes[i-1])))
       throw Error("Invalid equipment beats");
+    if(/** @type {any} */ (d.drawing).solid)return solidPage(d,f,alpha);
     return MECHANISM.html({...d.drawing,beatTimes:d.beatTimes,actionAt:d.actionAt},{...f,seconds:d.span,clockOffset:d.offset},alpha);
   }
 };
-export const MOTION_TEMPLATES = { voiceMechanism:VOICE_MECHANISM, mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };
+export const MOTION_TEMPLATES = { supportPath:SUPPORT_PATH, voiceMechanism:VOICE_MECHANISM, mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };
 /** @typedef {keyof typeof MOTION_TEMPLATES} MotionTemplateName */

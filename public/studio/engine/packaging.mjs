@@ -376,6 +376,8 @@ export function keyNumbers(narration) {
 const SIGNPOST = /^(let'?s|so|now|here|there (is|was|were) (a|another)|what|why|how|it was not|it is not|it paused|first|next|finally|and|keep|remember|think|look|imagine|consider|notice|picture|this is|that is|that's|these are|those are)\b/i;
 /** A small cause with a big effect: the niche's strongest thumbnail idea, said in the film's own words. */
 const SMALL_CAUSE = /\b(a|one|single)\s+((?:small|tiny|single|simple|minor|last-minute)\s+)?(change|tweak|mistake|error|bolt|rod|weld|crack|decision|shortcut|gap|leak|valve|spark|o-ring|seal|nut|pin|switch|calculation|phone call)\b/gi;
+/** What a small cause did, said in its own sentence. */
+const CAUSED = /\b(?:caus\w*|led to|lead to|leads to|triggered|set off|started|brought (?:\w+ )?down|to blame|blamed|behind (?:it|the|all)|responsible|because|was enough|enough to|doubled|fail\w*|broke|cracked|gave way|snapped|leaked|jammed|stuck|doomed|destroyed|killed|sank|exploded|collapsed|ignit\w*|turned|changed everything|cost)\b/i;
 /** Words of failure and loss: a short line that has them is the story's turn ("IT DID NOT CLOSE"). */
 const TURN = /\b(not|never|nobody|no one|failed|fell|broke|collapsed|exploded|burst|sank|died|dead|gave way|came down|too late)\b/i;
 
@@ -387,6 +389,16 @@ export function smallCause(text) {
   for (const m of String(text ?? "").matchAll(SMALL_CAUSE)) {
     const before = text.slice(Math.max(0, (m.index ?? 0) - 24), m.index);
     if (/\b(not|never|no|isn't|wasn't|nor)\s+(\w+\s+)?$/i.test(before)) continue;
+    // A part named while the film explains how the thing works is no cause: "The second way out is a small valve called the
+    // river outlet" put "A SMALL VALVE" on the Oroville film's thumbnails (run 52414750963, 29 Dec). The sentence must say it did harm.
+    const at = m.index ?? 0;
+    const start = Math.max(text.lastIndexOf(".", at), text.lastIndexOf("!", at), text.lastIndexOf("?", at)) + 1;
+    const ends = [".", "!", "?"].map((c) => text.indexOf(c, at + m[0].length)).filter((i) => i >= 0);
+    const sentence = text.slice(start, ends.length ? Math.min(...ends) + 1 : text.length);
+    if (/^\s*,?\s*(?:called|known as|named|that (?:lets|handles|carries|controls|holds|lets)|which (?:lets|handles|carries|controls|holds))\b/i.test(text.slice(at + m[0].length))) continue;
+    // "It was a small change in how a few rods were arranged." names the cause as a verdict; the harm may come in the next sentence.
+    const verdict = /\b(?:it|this|that|the (?:cause|culprit|reason|problem|trigger))\s+(?:was|is|came down to)\s+$|\ball it took was\s+$/i.test(text.slice(start, at));
+    if (!verdict && !CAUSED.test(sentence)) continue;
     return `${m[1]} ${m[2] ?? ""}${m[3]}`.replace(/\s+/g, " ").toUpperCase();
   }
   return "";
