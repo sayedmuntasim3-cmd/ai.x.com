@@ -30,6 +30,9 @@ test("a joined film's report equals a fresh reading of the finished file", { ski
   const t = timeline();
   await renderFilm({ ...o, timeline: t, workDir: join(dir, "w"), outFile: out, joinParts: parts });
   const report = JSON.parse(readFileSync(join(dir, "film.report.json"), "utf8"));
+  const fate=JSON.parse(readFileSync(join(dir,"film.fate.json"),"utf8"));
+  assert.equal(fate.shots.length,video.length);
+  assert.equal(fate.summary.accounted,fate.summary.planned);
   const { channels, ...master } = report.master;
   assert.deepEqual(master, json(await measureMaster(out)));
   assert.ok(master.black.length, "the black stretch is seen");

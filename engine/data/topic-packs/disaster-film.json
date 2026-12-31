@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "disaster-film",
+  "topic": "disaster-film",
+  "title": "disaster-film",
+  "builtAt": "2026-12-31T11:12:58.252Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "disaster-film",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

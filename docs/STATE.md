@@ -1,18 +1,17 @@
 # Platform state
 
-Built 2026-12-31T08:55:34.359Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
+Built 2026-12-31T13:07:17.207Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
 
 ## Main
 
-- f557908 Claim ledger reaches the state script: keep out/claim-ledger.json in the film artifact; read voice-<id> artifacts (2026-12-31T08:55:07Z)
+- 71ac601 docs: ANIMATION-10-FINAL v2 (five stages, ownership, merge rule, how Claude checks); merge main (2026-12-31T13:06:55Z)
 
-## Open PRs: 27
+## Open PRs: 26
 
 - #819 [pass] Spoken numbers join ("2,200 and nine" → 2,209); safety checker errors on spoken years, rules, previews
-- #817 [pass] docs: ANIMATION-10-FINAL, the one animation brief; ULTIMATE-MASTER after the 29-31 Dec films
+- #817 [pending] docs: ANIMATION-10-FINAL, the one animation brief; ULTIMATE-MASTER after the 29-31 Dec films
 - #816 [pass] Owner library: category tree, 6 new Drive folders, catalog of new files only
-- #815 [pending] Drawings planned by rule without a brain; a new story's bank built in full first
-- #812 [pass] Animation: 3D physical sections, reviewed cue learning and master verification
+- #815 [pass] Drawings planned by rule without a brain; a new story's bank built in full first
 - #782 [pass] Animation: continue overlay motion across still cuts and prepare blind review clips
 - #768 [fail] Film proof for #665: Deepwater pictures under a topic lock
 - #723 [pass] Animation: keep Teton reconstruction within the spoken event phase
@@ -38,48 +37,48 @@ Built 2026-12-31T08:55:34.359Z by `scripts/platform-state.mjs` (no model; number
 
 ## Last 5 films (scorecard from the finish job log)
 
+### Run 52930021242: Voiceover film 00000000-0000-4000-8000-5e6000000816 (failure, 2026-12-31)
+
+- verdict: Scorecard: 7.4/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.1/10
+- thumbnail 8.7, title 10, hook 6, retention 6.8, script 10, pictures 5.1, animation 0.5, motion 8.7, grade 6, sound 9.5, sync 9, safety 8, packaging 8
+
+### Run 52929978895: Voiceover film 00000000-0000-4000-8000-5e6000000815 (failure, 2026-12-31)
+
+- verdict: Scorecard: 7.4/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.1/10
+- thumbnail 8.7, title 10, hook 6, retention 6.6, script 10, pictures 5.5, animation 0.5, motion 8.7, grade 6, sound 9.5, sync 8.5, safety 8, packaging 8
+
+### Run 52928834042: Voiceover film 2cd999a3-b756-4cb0-a7a5-411131e75329 (failure, 2026-12-31)
+
+- verdict: Scorecard: 7.2/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.3/10
+- thumbnail 8.7, title 10, hook 6, retention 6, script 10, pictures 5.1, animation 2.4, motion 8.8, grade 6, sound 9.5, sync 9, safety 2, packaging 10
+
+### Run 52925879787: Voiceover film 00000000-0000-4000-8000-5e6000000811 (failure, 2026-12-31)
+
+- verdict: Scorecard: 7.5/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.1/10
+- thumbnail 8.7, title 10, hook 6, retention 6.8, script 10, pictures 5.3, animation 0.5, motion 8.7, grade 7, sound 9.5, sync 8.5, safety 8, packaging 8
+
 ### Run 52900391215: Voiceover film 2cd999a3-b756-4cb0-a7a5-411131e75329 (failure, 2026-12-31)
 
 - verdict: Scorecard: 7.1/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.1/10
 - thumbnail 8.7, title 10, hook 6, retention 7.5, script 10, pictures 4.2, animation 2.2, motion 6, grade 6, sound 9.5, sync 9.8, safety 2, packaging 10
 
-### Run 52811123447: Voiceover film b1ed2d7c-0154-41b2-9ed6-4ceefe3f6175 (failure, 2026-12-30)
-
-- verdict: Scorecard: 6.6/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 6.6/10
-- thumbnail 7.8, title 8.2, hook 6, retention 7.2, script 10, pictures 4.8, animation 0.8, motion 6, grade 7, sound 9.6, sync 8.7, safety 0, packaging 10
-
-### Run 52797326835: Voiceover film f0dd82bf-dce2-4c60-baee-46b3fbaceca5 (failure, 2026-12-30)
-
-- verdict: Scorecard: 7.3/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.4/10
-- thumbnail 8.7, title 10, hook 6, retention 7.7, script 10, pictures 5.9, animation 1.9, motion 8.8, grade 8, sound 9.6, sync 7.7, safety 0, packaging 10
-
-### Run 52627899324: Voiceover film 41449be1-783c-49c8-9acf-99bf919a7af7 (failure, 2026-12-29)
-
-- verdict: Scorecard: 7.4/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.2/10
-- thumbnail 8, title 10, hook 7, retention 6, script 10, pictures 4.5, animation 0.9, motion 8.8, grade 8, sound 9.6, sync 10, safety 3, packaging 10
-
-### Run 52595262043: Voiceover film 00000000-0000-4000-8000-000000000799 (failure, 2026-12-29)
-
-- verdict: Scorecard: 7.3/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.5/10
-- thumbnail 8.7, title 10, hook 8.6, retention 6.2, script 10, pictures 3.9, animation 1.5, motion 8.6, grade 4, sound 9.6, sync 10, safety 4, packaging 10
-
-## Latest scorecard against the §3.3 bar (pass = 8, run 52900391215)
+## Latest scorecard against the §3.3 bar (pass = 8, run 52930021242)
 
 | dimension | score | gap to 8 | bar (§3.3) |
 |---|---|---|---|
-| safety | 2 | -6 | 0 fact errors, every claim in the ledger |
-| animation | 2.2 | -5.8 | drawings 35-55% of time, plan ≥90% on screen |
-| pictures | 4.2 | -3.8 | distinct ≥90%, line match ≥0.30, said thing ≥80% at 0.5s |
+| animation | 0.5 | -7.5 | drawings 35-55% of time, plan ≥90% on screen |
+| pictures | 5.1 | -2.9 | distinct ≥90%, line match ≥0.30, said thing ≥80% at 0.5s |
 | hook | 6 | -2 | real event ≤5s, first number ≤11s, title+stake ≤15s, critic ≥8 |
-| motion | 6 | -2 | still ≤6s, ≥90% shots move |
 | grade | 6 | -2 | colour cast 0, no brightness jumps |
-| retention | 7.5 | -0.5 | open question ≥70% of time, no 600s without a reveal |
+| retention | 6.8 | -1.2 | open question ≥70% of time, no 600s without a reveal |
+| safety | 8 | +0 | 0 fact errors, every claim in the ledger |
+| packaging | 8 | +0 | complete kit, AI disclosure, full credits |
 | thumbnail | 8.7 | +0.7 | subject ≥40%, 1-4 words, 3 different ideas |
+| motion | 8.7 | +0.7 | still ≤6s, ≥90% shots move |
+| sync | 9 | +1 | said thing ≥80% at 0.5s, cuts/cards ≥95% at 0.3s |
 | sound | 9.5 | +1.5 | clear voice, no clipping, about -14 LUFS |
-| sync | 9.8 | +1.8 | said thing ≥80% at 0.5s, cuts/cards ≥95% at 0.3s |
 | title | 10 | +2 | 3 different formulas, ≤70 chars, not false |
 | script | 10 | +2 | 0 unanswered questions, right story turns |
-| packaging | 10 | +2 | complete kit, AI disclosure, full credits |
 
 ## Switches (names and defaults; no values)
 
@@ -118,18 +117,18 @@ Built 2026-12-31T08:55:34.359Z by `scripts/platform-state.mjs` (no model; number
 - i-35w-bridge: 284 assets, built 2026-12-04 (27 days ago)
 - quebec-bridge: 400 assets, built 2026-12-14 (17 days ago)
 - hyatt-regency-walkway: 400 assets, built 2026-12-14 (17 days ago)
-- apollo-11: 108 assets, built 2026-12-27 (3 days ago)
-- sl-1: 400 assets, built 2026-12-28 (2 days ago)
+- apollo-11: 108 assets, built 2026-12-27 (4 days ago)
+- sl-1: 400 assets, built 2026-12-28 (3 days ago)
 - big-dig: 400 assets, built 2026-12-17 (13 days ago)
 - champlain-towers: 390 assets, built 2026-12-31 (0 days ago)
 - st-francis-dam: 992 assets, built 2026-12-31 (0 days ago)
 - teton-dam: 993 assets, built 2026-12-29 (1 day ago)
-- silver-bridge: 318 assets, built 2026-12-04 (26 days ago)
-- boston-molasses-flood: 400 assets, built 2026-12-25 (5 days ago)
+- silver-bridge: 318 assets, built 2026-12-04 (27 days ago)
+- boston-molasses-flood: 400 assets, built 2026-12-25 (6 days ago)
 - oroville-dam: 1000 assets, built 2026-12-29 (1 day ago)
-- hoover-dam: 0 assets, built 2026-12-28 (2 days ago)
-- golden-gate-bridge: 233 assets, built 2026-12-29 (1 day ago)
-- panama-canal: 349 assets, built 2026-12-30 (0 days ago)
+- hoover-dam: 0 assets, built 2026-12-28 (3 days ago)
+- golden-gate-bridge: 233 assets, built 2026-12-29 (2 days ago)
+- panama-canal: 349 assets, built 2026-12-30 (1 day ago)
 - johnstown-flood: 988 assets, built 2026-12-30 (0 days ago)
 
 ## Drawing fate (A1)
@@ -138,17 +137,14 @@ Built 2026-12-31T08:55:34.359Z by `scripts/platform-state.mjs` (no model; number
 
 ## Claim ledger
 
-- 77 claims, 33 need review
-  - 24.44s number: 12 hours
-  - 135.66s place: belfast
-  - 173.01s place: nevada
-  - 182.37s person: crowd
-  - 234s place: San Francisco Canyon
+- 8 claims, 2 need review
+  - 43.44s number: 40 years
+  - 183.85s number: 3 years
 
 ## Unticked work per lane (docs/ULTIMATE-MASTER.md)
 
-- লেন ১ (1 measures and lead): 12 open, 0 done; next: M1
-- লেন ২ (2 story brain and pictures): 10 open, 0 done; next: S1
+- লেন ১ (1 measures and lead): 11 open, 1 done; next: M4
+- লেন ২ (2 story brain and pictures): 13 open, 0 done; next: S1
 - লেন ৩ (3 animation and motion): 8 open, 0 done; next: A1
-- লেন ৪ (4 hook, script, thumbnail, sound, truth, packaging): 11 open, 0 done; next: H6a
-- from the quality loop: 0 open
+- লেন ৪ (4 hook, script, thumbnail, sound, truth, packaging): 14 open, 0 done; next: H6a
+- from the quality loop: 6 open
