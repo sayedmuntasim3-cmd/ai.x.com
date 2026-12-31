@@ -10,6 +10,8 @@ on:
       shards: { description: "how many shards", default: "24" }
       limit: { description: "files a shard (0 = all)", default: "0" }
       new: { description: "1 = look only at files the catalog does not describe yet (new Drive folders)", default: "1" }
+      ids: { description: "recaption: which list", default: "engine/data/library-recaption-ids.json" }
+      recaption: { description: "1 = better words, with the bigger eyes, for the files films pick (engine/data/library-recaption-ids.json)", default: "0" }
   push:
     branches: ["claude/library-catalog-run*"]
 
@@ -27,6 +29,7 @@ env:
 
 jobs:
   plan:
+    if: inputs.recaption != '1'
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.p.outputs.shards }}
@@ -112,7 +115,7 @@ jobs:
 
   merge:
     needs: look
-    if: always()
+    if: ${{ always() && inputs.recaption != '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -154,3 +157,67 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add engine/data/owner-library-catalog.json engine/data/owner-library-categories.json engine/data/owner-library-index.json engine/data/owner-library-index.bin
           git commit -m "Library catalog: every Drive file looked at (run ${{ github.run_id }})" && git push origin HEAD:${{ github.ref_name }} || echo "nothing to keep"
+
+  # The bigger eyes on the files films pick or nearly pick (31 Dec 2026). Resumable: the merge keeps what the shards finished, and a
+  # second run skips every file the catalog already has in this model's words. Read only on Drive, no key, no cost.
+  recaption:
+    if: inputs.recaption == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Start the bigger eyes
+        run: |
+          bash .github/scripts/install.sh ffmpeg
+          bash scripts/own-models.sh start detail
+      - name: Describe again
+        env:
+          IDS: ${{ inputs.ids }}
+        run: |
+          [ -n "${ZUPONA_RECAPTION_URL:-}" ] || { echo "::error::the bigger eyes did not start"; exit 1; }
+          timeout 19800 node scripts/library-catalog.mjs recaption --work work --ids "$IDS" \
+            --model "$ZUPONA_RECAPTION_MODEL" --shard ${{ matrix.shard }} --of 12 --limit ${{ inputs.limit || '0' }} || echo "::warning::stopped; what was described is kept"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recaption-${{ matrix.shard }}
+          path: work/out.json
+          if-no-files-found: warn
+
+  recaption-merge:
+    needs: recaption
+    if: ${{ always() && inputs.recaption == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "recaption-*", path: looks }
+      - name: New words into the catalog, the old ones kept beside them; the category tree again
+        if: inputs.ids != 'engine/data/library-recaption-compare.json'
+        run: |
+          node scripts/library-catalog.mjs merge-recaption --looks looks --out engine/data/owner-library-catalog.json
+          node scripts/library-categories.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-recaptioned
+          path: |
+            engine/data/owner-library-catalog.json
+            engine/data/owner-library-categories.json
+      - name: Keep it on this branch
+        if: github.ref_type == 'branch' && startsWith(github.ref_name, 'claude/') && inputs.ids != 'engine/data/library-recaption-compare.json'
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine/data/owner-library-catalog.json engine/data/owner-library-categories.json
+          git commit -m "Library catalog: better words for the files films pick (run ${{ github.run_id }})" || { echo "nothing new"; exit 0; }
+          for try in 1 2 3; do git pull --no-rebase --no-edit origin "${{ github.ref_name }}" && git push origin HEAD:${{ github.ref_name }} && exit 0; sleep 20; done
+          echo "::warning::not pushed; the catalog is in this run's artifact"

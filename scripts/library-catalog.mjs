@@ -5,6 +5,8 @@
  * file that truly shows what it says, and only when it is better than the outside picture.
  *
  *   node scripts/library-catalog.mjs fetch --shard 3 --of 24 --work w     frames of that shard's files + w/req.json for library-look.py
+ *   node scripts/library-catalog.mjs recaption --ids ids.json --model m --shard 0 --of 12 --work w     better words for the files films pick
+ *   node scripts/library-catalog.mjs merge-recaption --looks dir --out engine/data/owner-library-catalog.json
  *   node scripts/library-catalog.mjs merge --looks dir --topics t.json --out engine/data/owner-library-catalog.json
  *
  * Read only: Drive is only read through its public thumbnail and download addresses, never changed. No key, no cost.
@@ -43,7 +45,7 @@ async function previousCatalog(file = join("engine", "data", "owner-library-cata
 /** What an earlier run saw of a file, in the shape a shard writes, so a run that looks only at new files keeps the rest. @param {any} f */
 export function earlierLook(f) {
   if (!f?.caption) return null;
-  return { caption: f.caption, text: f.text ?? null, sharp: f.sharp ?? null, bright: f.bright ?? null, contrast: f.contrast ?? null, colour: f.colour ?? null,
+  return { caption: f.caption, ...(f.captionBy ? { captionBy: f.captionBy, captionOld: f.captionOld ?? null } : {}), ...(f.odd ? { odd: f.odd } : {}), text: f.text ?? null, sharp: f.sharp ?? null, bright: f.bright ?? null, contrast: f.contrast ?? null, colour: f.colour ?? null,
     ...(f.type === "clip" ? { seconds: f.seconds ?? null, fps: f.fps ?? null, motion: f.motion ?? null, width: f.clipWidth ?? null, height: f.clipHeight ?? null, bytes: f.bytes ?? null } : {}) };
 }
 
@@ -209,7 +211,8 @@ export async function mergeCatalog(o) {
   }
   // A file no shard of this run looked at keeps what an earlier run saw.
   const prev = await previousCatalog(o.out);
-  for (const [id, f] of prev) if (!seen[id]?.caption) { const e = earlierLook(f); if (e) seen[id] = { ...e, ...(seen[id] ?? {}), caption: e.caption }; }
+  // A file the bigger eyes described (recaption below) keeps their words, whatever the small eyes say on a new full run.
+  for (const [id, f] of prev) if (!seen[id]?.caption || f.captionBy) { const e = earlierLook(f); if (e) seen[id] = { ...e, ...(seen[id] ?? {}), caption: e.caption, ...(f.captionBy ? { captionBy: f.captionBy, captionOld: f.captionOld ?? null, odd: f.odd } : {}) }; }
   const topics = JSON.parse(await readFile(o.topics, "utf8").catch(() => "{}"));
   /** @type {Record<string, number>} */ const serialIn = {};
   /** @type {any[]} */ const files = [];
@@ -221,6 +224,7 @@ export async function mergeCatalog(o) {
       ...(r.video ? { seconds: l.seconds ?? null, fps: l.fps ?? null, motion: l.motion ?? null, clipWidth: l.width ?? null, clipHeight: l.height ?? null, bytes: l.bytes ?? null } : {}),
       caption: l.caption ?? null, text: l.text ?? null, sharp: l.sharp ?? null, bright: l.bright ?? null, contrast: l.contrast ?? null, colour: l.colour ?? null,
       aesthetic: t.aesthetic ?? null, subject: t.subject ?? null, films: t.films ?? [], phash: r.phash,
+      ...(l.captionBy ? { captionBy: l.captionBy, captionOld: l.captionOld ?? null } : {}), ...(l.odd ? { odd: l.odd } : {}),
       ...(l.error ? { error: l.error } : {}), ...(l.clipError ? { clipError: l.clipError } : {}), ...(l.thumbError ? { thumbError: l.thumbError } : {}),
     };
     // A near-same picture (hash within 4 bits) found earlier: this one is the duplicate.
@@ -234,13 +238,103 @@ export async function mergeCatalog(o) {
   console.log(`library-catalog: ${files.length} files, ${looked} looked at, ${files.filter((f) => f.usable).length} usable, ${files.filter((f) => f.duplicateOf).length} duplicates.`);
 }
 
+/**
+ * The question for the bigger eyes (31 Dec 2026). The 2B eyes' one short sentence left out what a picture is of, and films picked wrong
+ * files by it. Absent things are not to be named: categories and picture rules read the words ("no fire" would read as fire).
+ */
+export const DETAIL_QUESTION = "Describe this picture for a documentary film editor in two or three short sentences, naming things exactly (dam, spillway, caisson, pile, pump, levee). "
+  + "First the main structure or thing and its state (standing, being built, broken or collapsed, burning, flooded). If it is a cut-away view that shows layers under the ground or inside a structure, begin with the words A cross-section. "
+  + "Then what else matters: people and what they are doing, vehicles or ships, water, fire, smoke or debris, and any writing you can read. Say old photograph only if it looks like one. "
+  + "Mention only what you can see; never say what is absent. Only for a clear fault of a computer-made picture (extra limbs, melted objects, garbled lettering), add a last line starting with Odd:";
+
+/** The answer as caption and, apart, what looks wrong (never matched against a line). A cut-off last sentence is dropped. @param {string} text */
+export function detailAnswer(text) {
+  const [body, ...rest] = String(text ?? "").replace(/\*\*/g, "").split(/\bOdd:/);
+  const whole = body.replace(/\s+/g, " ").trim();
+  const caption = /[.!?"”]$/.test(whole) ? whole : whole.slice(0, Math.max(whole.lastIndexOf("."), whole.lastIndexOf("!"), whole.lastIndexOf("?")) + 1) || whole;
+  const odd = rest.join(" ").replace(/\s+/g, " ").trim();
+  return { caption: caption || null, odd: /^(none|no\b|nothing)/i.test(odd) || !odd ? null : odd };
+}
+
+/**
+ * The bigger eyes on the files films pick or nearly pick (engine/data/library-recaption-ids.json, scripts/library-recaption-list.mjs).
+ * Resumable: a file this model already described (in the catalog, or in this shard's out.json) is not looked at again.
+ * @param {{ work: string, base: string, ids: string, model: string, shard: number, of: number, hours?: number, limit?: number }} o
+ */
+export async function recaptionShard(o) {
+  const list = JSON.parse(await readFile(o.ids, "utf8")).ids, prev = await previousCatalog();
+  const mine = list.filter((/** @type {string} */ id) => prev.has(id) && prev.get(id).captionBy !== o.model).filter((/** @type {string} */ _, /** @type {number} */ i) => i % o.of === o.shard);
+  const file = join(o.work, "out.json"), dir = join(o.work, "frames");
+  await mkdir(dir, { recursive: true });
+  const out = JSON.parse(await readFile(file, "utf8").catch(() => "{\"items\":[]}"));
+  const done = new Set(out.items.filter((/** @type {any} */ r) => r.caption).map((/** @type {any} */ r) => r.id));
+  const ends = Date.now() + (o.hours ?? 5) * 3600_000, t0 = Date.now();
+  let n = 0, failed = 0;
+  for (const id of o.limit ? mine.slice(0, o.limit) : mine) {
+    if (Date.now() > ends) { console.log(`library-catalog: time is up after ${n}; the rest keep their old words.`); break; }
+    if (done.has(id)) continue;
+    const frame = join(dir, `${id}.jpg`);
+    try {
+      let got = false;
+      if (prev.get(id).type === "clip") {
+        const seconds = Number(prev.get(id).seconds) || 2;
+        got = await run("ffmpeg", ["-v", "error", "-y", "-ss", String(seconds / 2), "-i", videoUrl(id), "-frames:v", "1", "-vf", "scale=768:-2", frame], { timeout: 120_000 }).then(() => true, () => false);
+      }
+      if (!got && !((await download(thumbUrl(id, 768), frame, 8e6)) > 0)) throw new Error("no picture");
+      const image = await smallPicture(frame, { size: 768 });
+      const res = await fetch(`${o.base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(600_000),
+        body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: image } }, { type: "text", text: DETAIL_QUESTION }] }], temperature: 0, max_tokens: 140, chat_template_kwargs: { enable_thinking: false } }) });
+      if (!res.ok) throw new Error(`own eyes ${res.status}`);
+      const a = detailAnswer((await res.json())?.choices?.[0]?.message?.content);
+      if (!a.caption) throw new Error("empty answer");
+      out.items.push({ id, ...a, by: o.model });
+      n += 1;
+    } catch (e) { failed += 1; console.log(`library-catalog: ${id}: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
+    await run("rm", ["-f", frame]);
+    if ((n + failed) % 5 === 0) {
+      await writeFile(file, JSON.stringify(out));
+      console.log(`library-catalog: ${n} of ${mine.length} described again, ${failed} failed (${Math.round((Date.now() - t0) / 1000)}s)`);
+    }
+  }
+  await writeFile(file, JSON.stringify(out));
+  console.log(`library-catalog: ${n} described again, ${failed} failed in ${Math.round((Date.now() - t0) / 1000)}s.`);
+}
+
+/** The new words into the catalog. The old caption stays in captionOld; captionBy names the model. @param {any} catalog @param {{ id: string, caption: string, odd?: string | null, by: string }[]} items @returns {number} */
+export function applyRecaption(catalog, items) {
+  const by = new Map(items.filter((r) => r.caption).map((r) => [r.id, r]));
+  let n = 0;
+  for (const f of catalog.items) {
+    const r = by.get(f.id);
+    if (!r || !f.caption) continue;
+    f.captionOld ??= f.caption;
+    f.caption = r.caption;
+    f.captionBy = r.by;
+    if (r.odd) f.odd = r.odd; else delete f.odd;
+    n += 1;
+  }
+  return n;
+}
+
+/** @param {{ looks: string, out: string }} o */
+export async function mergeRecaption(o) {
+  const catalog = JSON.parse(await readFile(o.out, "utf8"));
+  /** @type {any[]} */ const items = [];
+  for (const d of await readdir(o.looks)) items.push(...JSON.parse(await readFile(join(o.looks, d, "out.json"), "utf8").catch(() => "{\"items\":[]}")).items);
+  const n = applyRecaption(catalog, items);
+  await writeFile(o.out, JSON.stringify(catalog).replace(/\},\{/g, "},\n{"));
+  console.log(`library-catalog: ${n} files have new words (${catalog.items.filter((/** @type {any} */ f) => f.captionBy).length} in all).`);
+}
+
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
-  const { values: a } = parseArgs({ args: rest, options: { "only-new": { type: "boolean" }, limit: { type: "string" }, shard: { type: "string" }, of: { type: "string" }, work: { type: "string" }, looks: { type: "string" }, topics: { type: "string" }, out: { type: "string" } } });
+  const { values: a } = parseArgs({ args: rest, options: { "only-new": { type: "boolean" }, limit: { type: "string" }, shard: { type: "string" }, of: { type: "string" }, work: { type: "string" }, looks: { type: "string" }, ids: { type: "string" }, model: { type: "string" }, topics: { type: "string" }, out: { type: "string" } } });
   if (cmd === "fetch") await fetchShard({ shard: Number(a.shard), of: Number(a.of), work: String(a.work), limit: Number(a.limit ?? 0), onlyNew: Boolean(a["only-new"]) });
   else if (cmd === "look") await lookShard({ work: String(a.work), base: String(process.env.ZUPONA_OWN_VISION_URL ?? "http://127.0.0.1:8091/v1") });
   else if (cmd === "merge") await mergeCatalog({ looks: String(a.looks), topics: String(a.topics), out: String(a.out) });
-  else throw new Error("library-catalog: fetch | look | merge");
+  else if (cmd === "recaption") await recaptionShard({ work: String(a.work), base: String(process.env.ZUPONA_RECAPTION_URL ?? "http://127.0.0.1:8097/v1"), ids: String(a.ids), model: String(a.model), shard: Number(a.shard), of: Number(a.of), limit: Number(a.limit ?? 0) });
+  else if (cmd === "merge-recaption") await mergeRecaption({ looks: String(a.looks), out: String(a.out) });
+  else throw new Error("library-catalog: fetch | look | merge | recaption | merge-recaption");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

@@ -43,7 +43,7 @@ export const STATES = Object.freeze([
 export const STANDING = Object.freeze({ id: "standing", label: "standing, as built", bn: "দাঁড়িয়ে / স্বাভাবিক", harm: false });
 
 const OLD_LOOK = /\b(black[- ]and[- ]white|monochrome|sepia|vintage|old photograph|historic(al)? photo\w*|archival|grainy old|19th[- ]century|early 20th|1[89]\d\ds?|steam (engine|locomotive|ship)s?|horse[- ]drawn)\b/i;
-const NEW_LOOK = /\b(modern|contemporary|drones?|led|digital|computer|screens?|smartphones?|high-?vis\w*|reflective vests?|hard ?hats?|suv|2[01]\d\d)\b/i;
+const NEW_LOOK = /\b(modern|contemporary|present[- ]day|drones?|led|digital|computer|screens?|smartphones?|high-?vis\w*|reflective vests?|hard ?hats?|suv|2[01]\d\d)\b/i;
 
 /** Where in the words a domain is first named (Infinity when it is not). @param {any} d @param {string} text */
 const firstAt = (d, text) => { const m = d.words.exec(text); return m ? m.index : Infinity; };
