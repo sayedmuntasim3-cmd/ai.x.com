@@ -12,6 +12,8 @@ test("stake lines: a distance left, a wrong verdict, a first filling, a counted 
   assert.ok(said("In the end, two thousand two hundred and nine people were counted dead.").includes("2,209 DEAD"));
   assert.ok(!said("In twenty-four hours, six inches of rain fell on the mountains.").some((w) => w.startsWith("GONE")));
   assert.equal(inDigits("in eighteen eighty-nine, one man"), "in 1889, one man");
+  assert.equal(inDigits("seventy\u2011three seconds"), "73 seconds");
+  assert.equal(inDigits("O\u2011rings and 3\u20114 feet"), "O-rings and 3\u20114 feet");
 });
 
 test("a wall of a stated size that fell is a claim about it", () => {
@@ -101,4 +103,18 @@ test("the fault itself is a line (25 Dec): said as a fact, of this thing, never 
     assert.deepEqual(said(no).filter((w) => /THIN|WRONG|WARNING|HIDDEN/.test(w)), [], no);
   // The builders were warned, one town was not: the two lines side by side would call each other a lie.
   assert.ok(!said("The engineer had warned the owners that the dam was unsafe. Woodvale had no warning at all.").includes("NO WARNING"));
+});
+
+test("a part named while explaining is no cause; a lost-power fact is a line (Oroville and Key Bridge films, 31 Dec)", async () => {
+  const { smallCause } = await import("../src/packaging.mjs");
+  assert.equal(smallCause("The second way out is a small valve called the river outlet. It handles 5,000 cubic feet a second."), "");
+  assert.equal(smallCause("The dam had a single valve that let water out."), "");
+  assert.equal(smallCause("It was a small change in how a few steel rods were arranged."), "A SMALL CHANGE");
+  assert.equal(smallCause("A single crack in the weld caused the collapse."), "A SINGLE CRACK");
+  const words = (/** @type {string} */ s) => thumbClaims(s).map((c) => c.words);
+  assert.deepEqual(words("The board found that the ship suffered 2 power outages, the second after it left port."), ["LOST POWER TWICE"]);
+  assert.deepEqual(words("The tsunami flooded the generators and the plant lost all power."), ["LOST POWER"]);
+  assert.deepEqual(words("The ship never lost power."), []);
+  assert.deepEqual(words("If the plant lost power, the pumps would stop."), []);
+  assert.deepEqual(words("The corridor will close if bridge power is lost."), []);
 });

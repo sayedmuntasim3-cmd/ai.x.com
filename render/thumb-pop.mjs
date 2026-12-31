@@ -111,7 +111,10 @@ export function offTheHour(m, o) {
   // The date of an old grey print is often the day it was scanned; a colour picture's date is its own.
   const years = (`${Number(m.colour) >= 9 ? m.date ?? "" : ""} ${title}`.match(/\b(?:1[89]\d\d|20\d\d)\b/g) ?? []).map(Number);
   const other = OTHER_WORK.exec(title)?.[0];
-  return (YEARS_ON.test(title) || (o.year && years.length && Math.min(...years) >= o.year + 10) ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0) + (NOT_YET.test(title) ? 1.2 : 0);
+  // A picture dated only before the event's year shows the work standing, not the failure: the Oroville film (run 52414750963, 29 Dec)
+  // chose "Oroville Dam main spillway 30 March 2011" for its first thumbnail, six years before the spillway broke.
+  const before = Boolean(o.year && years.length && Math.max(...years) < o.year);
+  return (YEARS_ON.test(title) || (o.year && years.length && Math.min(...years) >= o.year + 10) ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0) + (NOT_YET.test(title) || before ? 1.2 : 0);
 }
 
 /**
@@ -210,7 +213,7 @@ export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >
  * worse than their channel's other films (0.82 of the usual views, 95 % range 0.57-0.96; YOUTUBE-RULES.md) and YouTube's adviser says the same.
  * How much is at stake in a claim's words (23 Dec 2026): a distance or a verdict beats a count, a count beats a cause, and a fact
  * only this event has ("BULLDOZERS SWALLOWED") beats a line any disaster could wear ("THEY KNEW"; THUMBNAIL-STYLE.md section 10). */
-const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, burned: 5.4, size: 4.8, gone: 8, anyway: 8, missed: 9.1, wrong: 9, thin: 8.3, hidden: 8.8, sudden: 7.6, knew: 7.5, warned: 7.5, toll: 4.9, nobody: 6, never: 6, share: 5 });
+const STRENGTH = Object.freeze({ left: 10, safe: 10, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, burned: 5.4, size: 4.8, gone: 8, anyway: 8, missed: 9.1, wrong: 9, power: 8.7, thin: 8.3, hidden: 8.8, sudden: 7.6, knew: 7.5, warned: 7.5, toll: 4.9, nobody: 6, never: 6, share: 5 });
 /** "THEY WERE WARNED" needs a sentence that says who was told: a party, or somebody who had been warned. */
 const TOLD = /\b(?:(?:been|was|were) warned (?:that|of|about)|warned (?:them|the (?:company|owners?|managers?|city|agency|bureau|builders?|engineers?|officials|club|government|men|crew)))\b/i;
 /** Warned by hindsight ("writing 6 years after the explosion") is no warning. */
@@ -223,6 +226,9 @@ const BARE_SIZE = /^[\d,.]+ (?:FEET|INCHES)$/;
 const STAKE_LINE = /\d.*\b(?:DEAD|DIED|KILLED|DROWNED|FEET|INCHES|SECONDS|MINUTES|HOURS)\b/;
 const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
 
+/** Typographic hyphens and quotes as plain ones, so the claim and number readers see the words. Pure. @param {string | undefined} t */
+export const plainMarks = (t) => (t === undefined ? t : String(t).replace(/[\u2010\u2011\u2012]/g, "-").replace(/[\u2018\u2019\u201B]/g, "'").replace(/[\u201C\u201D]/g, '"'));
+
 /**
  * The words the three thumbnails may wear, strongest first (short words before long ones: they are drawn larger): the film's claims with a stake or a contradiction, then
  * its own lines that carry a number of the danger. "A LEAK" or "A DECISION" alone say nothing and are never worn. Pure.
@@ -230,6 +236,9 @@ const DENIAL = /\b(?:NOT|NO|NEVER|NOBODY|WITHOUT)\b|N'T\b/;
  * @returns {{ words: string, device: string, proof: string }[]}
  */
 export function popWords(o) {
+  // A script written in a word processor joins "seventy‑three" with a non-breaking hyphen (U+2011) and writes "didn’t" with a
+  // curly mark. The Challenger film (run 52811123447, 30 Dec; 37 such hyphens) lost "73 SECONDS" that way and wore "THEY KNEW" on all three.
+  o = { ...o, narration: plainMarks(o.narration), title: plainMarks(o.title) };
   const strength = (/** @type {{ device: string, words: string }} */ c) => (/** @type {Record<string, number>} */ (STRENGTH)[c.device] ?? (SMALL.test(c.words) ? 6.5 : 0)) - (/[A-Z]{9,}/.test(c.words) ? 1 : 0);
   const claims = thumbClaims(o.narration).map((c) => ({ words: c.words, device: String(c.device), proof: c.proof })).filter((c) => strength(c) > 0 && (c.words !== "THEY WERE WARNED" || (TOLD.test(c.proof) && !HINDSIGHT.test(c.proof)))).sort((a, b) => strength(b) - strength(a));
   const lines = o.narration ? filmThumbWords(inDigits(o.narration), o.topic).filter((w) => STAKE_LINE.test(w) && !BARE_SIZE.test(w) && !DENIAL.test(w) && !(/\b(?:DEAD|DIED|KILLED)\b/.test(w) && claims.some((c) => c.device === "toll"))).map((w) => ({ words: w, device: "line", proof: "the film's own line" })) : [];

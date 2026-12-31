@@ -210,6 +210,12 @@ test("a film about a failure wears pictures of its own time, and of the thing it
   assert.equal(offTheHour({ title: "Standing section", date: "2009-04-23", colour: 1 }, o), 0);
   assert.ok(offTheHour({ title: "First water into the aqueduct" }, o) > 1);
   assert.equal(offTheHour({ title: "Remains of the St. Francis Dam" }, o), 0);
+  // Dated only before the event: the work standing, not the failure (Oroville run 52414750963 led with a 2011 spillway photograph).
+  const oroville = { topic: "Oroville Dam spillway failure 2017", year: 2017, disaster: true };
+  assert.ok(offTheHour({ title: "Oroville Dam main spillway 30 March 2011" }, oroville) >= 1.2);
+  assert.equal(offTheHour({ title: "Lake Oroville Spillways February 12, 2017" }, oroville), 0);
+  assert.equal(offTheHour({ title: "Oroville main spillway, built 1968, broken in 2017" }, oroville), 0);
+  assert.equal(offTheHour({ title: "Oroville Dam main spillway 30 March 2011" }, { ...oroville, disaster: false }), 0);
   // A megaproject's own fresh colour pictures are its best ones.
   assert.equal(offTheHour({ title: "Hoover Dam 2015" }, { topic: "Hoover Dam", year: 1935, disaster: false }), 0);
   assert.equal(namesIt({ title: "Saint Francis Dam ruins" }, "St. Francis Dam failure 1928"), true);
@@ -358,4 +364,12 @@ test("a duplicate source cannot use up the shortlist, separate film times and un
   const copies = Array.from({ length: 9 }, (_, id) => ({ id, page: "same" }));
   const rest = [{ page: "clip", at: 0 }, { page: "clip", at: 7 }, {}, {}, { page: "other" }];
   assert.deepEqual(distinctSourcesFirst([...copies, ...rest]), [copies[0], ...rest, ...copies.slice(1)]);
+});
+
+test("typographic hyphens and quotes do not hide a line from the thumbnails (Challenger film, 30 Dec)", () => {
+  const said = "The shuttle broke apart seventy\u2011three seconds after liftoff. Engineers had been warned that the O\u2011rings would fail in the cold, and the managers launched anyway.";
+  const plain = said.replace(/\u2011/g, "-");
+  const words = (/** @type {string} */ narration) => popWords({ narration, topic: "Space Shuttle Challenger disaster", title: "Why NASA Launched" }).map((w) => w.words);
+  assert.deepEqual(words(said), words(plain));
+  assert.ok(words(said).includes("73 SECONDS"), words(said).join(" | "));
 });
