@@ -99,3 +99,10 @@ test("the ropes that tied a deck down are not its hangers, and what comes after 
   const q = planSequences(say("The truss bridge had gusset plates. The truss carried the road. At that joint the plates began to buckle under the weight. The gusset plates at that joint tore. Then the whole bridge fell. For years the added concrete increased the loads on the bridge. The undersized plates had little margin."), { topic: "truss" });
   for (const x of q) { const end = x.cues.findIndex((/** @type {any} */ c) => c.a === "falls"); assert.ok(end < 0 || end === x.cues.length - 1, JSON.stringify(x.cues)); }
 });
+
+test("a ship that has struck does not leave port again, and gas burns only when it is said", () => {
+  const q = planSequences(say("The ship struck a pier of the bridge. Minutes earlier, the ship lost power. The ship suffered two outages as it left port. The main span of the bridge collapsed into the river in seconds. The bridge had stood for years and the ship had passed the bridge before."), { topic: "bridge" });
+  assert.deepEqual(q.map((x) => [x.scene, x.cues.map((/** @type {any} */ c) => c.a)]), [["shipPier", ["dark", "comes", "falls"]]]);
+  const r = planSequences(say("Rubber O-rings close each joint of the booster. In freezing temperatures the O-rings stiffened. Hot gas burned past the joint and the O-ring failed. A flame came out of the booster joint."), { topic: "booster" });
+  assert.equal(r[0]?.scene, "ringJoint");
+});

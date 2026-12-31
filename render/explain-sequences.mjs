@@ -20,8 +20,8 @@ const CAN = /\b(?:can|could|may|might|would|if|whether|risk of|threatens? to|lik
 const DENY = /\b(?:not|never|no|nobody|nothing|without|neither|nor|cannot)\b|n['’]t\b/i;
 /** "Picture a heavy book standing on a table": until the voice names the real thing again, what is said is said of the book. */
 const ANALOGY = /^(?:now,? )?(?:picture|imagine|think of|consider)\b(?! (?:the|this|that) )|\b(?:it is|it's|it was|is|was|just) like (?:a|an|the)\b/i;
-/** The actions that finish a scene. */
-const END = /^(?:falls|breach|burst|wave|fails|blow)$/;
+/** The actions that finish a scene; a ship that has struck does not leave port again. */
+const END = /^(?:falls|breach|burst|wave|fails|blow|hits)$/;
 const LOOK_AHEAD = /\b(?:by the end of this film|you will (?:see|learn|understand)|in this film|coming up)\b/i;
 
 /** What a sentence says of one scene: each action with the second of the word that says it. @param {any} s @param {any} scene */
