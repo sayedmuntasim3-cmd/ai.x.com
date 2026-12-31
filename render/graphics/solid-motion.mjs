@@ -37,7 +37,60 @@ export function solidGeometry(kind,t,at,duration){
     })),c,false);
   }
   const base=()=>box(0,-1.62,0,7.9,.24,2.7,stone);
-  if(kind==="pendulum"){
+  if(kind==="deckTwist"){
+    // A single torsion mode about the longitudinal axis. No failure,
+    // wind speed or claim of uncontrolled growth follows from a twist.
+    const angle=x=>Math.cos(Math.PI*x/6.8)*.63*Math.sin(dt*4.2);
+    loft(list(48,i=>{
+      const x=6.8*i/47-3.4;
+      return square(x,0,0,.36,2.42,angle(x));
+    }),steel);
+    for(const z of [-1.15,0,1.15]){
+      loft(list(48,i=>{
+        const x=6.8*i/47-3.4,r=angle(x);
+        return square(x,.204*Math.cos(r)-z*Math.sin(r),.204*Math.sin(r)+z*Math.cos(r),.05,.09,r);
+      }),z===0?light:gold);
+    }
+  }else if(kind==="crest"){
+    base();
+    loft(list(41,i=>{
+      const x=i*.18-3.6,y=1.15-p*1.05*Math.cos(Math.PI*x/7.2);
+      return [[x,-1.5,-1.55],[x,y,-.36],[x,y,.36],[x,-1.5,1.55]];
+    }),i=>i===1?gold:stone);
+    for(let k=0;k<14;k++)box(-3.36+k*.51,1.2,0,.28,.035,.04,light);
+  }else if(kind==="channel"){
+    const section=x=>{
+      const y=.84-1.92*p*Math.exp(-x*x/1.22);
+      return [[x,-1.45,-1.8],[x,y,-1.8],[x,y,1.8],[x,-1.45,1.8]];
+    };
+    loft(list(45,i=>section(-3.52+i*.16)),i=>i===1?stone:steel);
+    for(let i=0;i<15;i++){
+      const x=.84*((i*7)%15/14-.5),z=((i/15+dt*.6)%1-.5)*3.1;
+      box(x,section(x)[1][1]+.06,z,.09,.045,.4,blue);
+    }
+  }else if(kind==="seep"||kind==="uplift"){
+    box(0,-1.55,0,7.65,.23,2.58,stone);
+    box(-2.51,-.24,0,2.18,2.36,2.36,blue);
+    loft([-1.18,1.18].map(z=>[[-1.42,-1.42,z],[-1.42,1.38,z],[-.68,1.38,z],[1.97,-1.42,z]]),light);
+    if(kind==="uplift"){
+      for(let i=0;i<6;i++){
+        const x=-1.18+i*.55,y=-1.39+p*(.99-.1*i);
+        if(p>.03){
+          rod([x,-1.42,1.30],[x,y,1.30],.095,ink);
+          rod([x,-1.42,1.40],[x,y,1.40],.032,gold);
+          for(const d of [-1,1])rod([x,y,1.33],[x+d*.14,y-.18*p,1.33],.061,ink);
+        }
+      }
+    }else if(dt>0){
+      // Show the observed exit, without inventing a crack or an internal path.
+      for(let i=0;i<10;i++){
+        const f=Math.min(1,dt*1.3),u=(dt*.8+i*.1)%1;
+        if(u>f)continue;
+        sphere(.8+1.28*u,-.09-1.23*u,.16*Math.cos(i*2.1),.094,blue);
+      }
+      box(2.22,-1.39,0,.96*p+.01,.055,1.55*p+.01,blue);
+    }
+  }else if(kind==="pendulum"){
     const angle=.68*Math.exp(-.17*dt)*Math.sin(4.5*dt),x=2.32*Math.sin(angle),y=1.45-2.32*Math.cos(angle);
     box(0,1.65,0,6.6,.26,.55);box(0,1.5,0,.54,.35,.72,gold);
     for(const z of [-.27,.27])rod([0,1.45,z],[x,y,z],.032,light);

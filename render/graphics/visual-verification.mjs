@@ -19,10 +19,18 @@ export function geometryReviewer(t,stats,width,height){
     const {row,d,origin}=c,clock=time-origin;
     if(clock<0||clock>=d.span)return;
     const mask=modelSilhouette(row.shape,clock,d.actionAt,d.span,width,height);
+    // Compare the animated region with the same camera viewing the
+    // undeformed model. This separates camera motion from object motion.
+    const rest=clock>d.actionAt+.35?modelSilhouette(row.shape,clock,d.span,d.span,width,height):null;
     let seen=0,target=0,hit=0,residual=0,depth=0;
     for(let y=Math.floor(height*.22);y<height*.78;y++)for(let x=Math.ceil(width*.08);x<width*.92;x++){
       const i=y*width+x;
       const lit=frame[i]>79;
+      if(rest&&Math.abs(mask[i]-rest[i])>24){
+        const change=mask[i]-rest[i];
+        c.energy=(c.energy??0)+change*change;
+        c.signal=(c.signal??0)+change*(frame[i]-42-rest[i]);
+      }
       if(lit)seen++;
       const expected=mask[i]>37;
       if(expected)target++;
@@ -49,11 +57,12 @@ export function geometryReviewer(t,stats,width,height){
     }
   }
   function result(){
-    return [...checks.values()].map(({row})=>{
+    return [...checks.values()].map(({row,energy,signal})=>{
       const overlap=row.count?+(row.overlap/row.count).toFixed(3):null;
       const lightError=row.count?+(row.lightError/row.count).toFixed(3):null;
       const motion=row.motionFrames>=3?+(row.motion/row.motionFrames).toFixed(3):null;
-      return {...row,overlap,lightError,motion,verdict:row.count<4?"insufficient":overlap<.62||lightError>.32||(motion!==null&&motion<.35)?"check geometry":"consistent silhouette"};
+      const response=energy>16000?+(signal/energy).toFixed(3):null;
+      return {...row,overlap,lightError,motion,response,verdict:row.count<4?"insufficient":overlap<.62||lightError>.32||(response!==null&&response<.4)||(motion!==null&&motion<.35)?"check geometry":"consistent silhouette"};
     });
   }
   return {observe,result};

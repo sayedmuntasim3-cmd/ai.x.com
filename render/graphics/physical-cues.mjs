@@ -1,6 +1,11 @@
 // Supervised slot grammar. Each group supplies interchangeable subjects,
 // approved predicates and one action word per predicate. Store no user audio.
 export const physicalFamilies=[
+  ["deckTwist","deck|bridge deck|bridge span|main span","[twists]|[twisted]|began to [twist]|keeps [twisting]|[twisted] about its axis|[twisted] from side to side","Edges move oppositely"],
+  ["crest","dam crest|crest of the dam|top of the dam|embankment crest","[settled] lower in the middle than at the ends|[sagged] in the middle|began to [sag]|[sank] at the center|[sank] at the centre","Center settles"],
+  ["seep","water|reservoir water","[seeped] through the face of the dam|[seeped] through the dam face|was [seeping] through the face of the dam|[trickled] through the dam face|[seeped] through the embankment","Seepage appears"],
+  ["channel","erosion|flowing water|moving water","[cuts] a channel|[cut] a channel|[carved] a channel|[deepened] the channel|[cut] into the riverbed","Channel deepens"],
+  ["uplift","water seeping under a dam|water beneath the dam|water under the dam|water beneath a dam","[pushes] upward|[pushed] upward|[exerts] upward pressure|[exerted] upward pressure|[pushes] upward and makes the dam effectively lighter","Upward pressure"],
   ["pendulum","crane load|suspended load|suspended cargo|hanging load","[swung] back and forth|began to [swing]|[swung] from side to side|started [swinging]|[swayed]","Load swings"],
   ["cantilever","cantilever|cantilever beam|cantilevered beam|cantilevered deck","[bent] downward|[sagged]|[deflected] downward|[bent] down|began to [sag]","Free end bends"],
   ["deflection","simply supported beam|bridge span|central span|beam","[sagged] in the middle|[deflected] at midspan|[bent] at midspan|[sagged] at midspan|[bowed] down in the middle","Midspan deflects"],
@@ -50,7 +55,12 @@ export function compilePhysics(corrections=[]){
   }
   function match(raw,line,previous=""){
     const article=s=>s.replace(/^(?:the|a|an) /,"");
-    const simplified=raw.replace(/^(?:seconds later|minutes later|a moment later|moments later), /,"")
+    const simplified=raw
+      .replace(/^(?:visitors|engineers|workers|witnesses|inspectors) (?:noticed|saw|observed) (water|reservoir water) seeping through (the face of the dam|the dam face)$/,"$1 was seeping through the face of the dam")
+      .replace(/^(?:the )?(bridge deck|deck|bridge span) (began to twist|twisted), (?:with )?one side rising while the other fell$/,"$1 $2")
+      .replace(/^(?:the )?(bridge deck|deck) is being twisted by the (?:very )?wind(?: it is twisting in)?$/,"$1 twisted")
+      .replace(/^(?:for the next while|at first|later on|over the years), /,"")
+      .replace(/^(?:seconds later|minutes later|a moment later|moments later), /,"")
       .replace(/^(?:footage showed that |video showed that |the recording showed that |witnesses saw that )/,"")
       .replace(/\b(?:slowly|gradually|rapidly|suddenly|steadily) /g,"");
     let key=article(simplified),inherited=false;

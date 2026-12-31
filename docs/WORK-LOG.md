@@ -2,7 +2,7 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
-31 Dec 2026 · BOSS 10 · codex/physical-sections · Voice-timed solid sections, contrast learning, shot fates and decoded geometry checks. 224 subject and predicate cases. On a synthetic 52s reel, 13 matched and 156 permuted labels flagged. Surfside 799 replay accounts for all 20 drawing requests with 3 unverified. Projection still 11%. Full master review remains outstanding.
+31 Dec 2026 · BOSS 10 · codex/physical-sections · Voice-timed solid sections, contrast learning, shot fates and decoded geometry checks. 313 subject and predicate cases across 18 model families. Tested synthetic sections and mismatched labels including seepage versus uplift. Surfside 799 replay accounts for all 20 drawing requests with 3 unverified. Projection still 11%. Full master review remains outstanding.
 
 30 Dec 2026 · BOSS 10 · codex/equipment-evidence · Fifteen reversible equipment sections and reported support status, multi-action sequences and verb timing, 120 synthetic stories plus 120 negatives, reviewed corrections, delivery ledger and joined frame survey. Surfside 799 plan projection unchanged at 11%. Existing report has no proof for 16 of 28 graphic windows. No new master or audience score.
 

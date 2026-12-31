@@ -12,7 +12,7 @@ const words=(s,from=60.1)=>s.split(" ").map((text,i)=>({text,start:from+.31*i}))
 const variants=physicalFamilies.flatMap(([kind,nouns,verbs])=>nouns.split("|").flatMap(subject=>
   verbs.split("|").map(marked=>({kind,subject,predicate:marked.replace(/[\[\]]/g,""),verb:marked.match(/\[([a-z]+)\]/)[1]}))));
 test("all reviewed physical combinations match the subject, direction and audible verb, no risk or denial",()=>{
-  assert.ok(variants.length>=120);
+  assert.ok(variants.length>=313);
   for(const {kind,subject,predicate,verb} of variants){
     const s=subject+" "+predicate+".",line=words("In 2019, "+s);
     const e=voiceAction(line);
@@ -141,4 +141,31 @@ test("confirmed freezes are attributed across cuts independently of low activity
   const v=[{id:"left",start:0,end:2,moment:{at:1,seconds:1}},{id:"right",start:2,end:5}];
   const result=freezeAttribution(v,[{start:1.25,end:4},{start:5,end:5}]);
   assert.deepEqual(result,[{start:1.25,end:4,shots:[{id:"left",seconds:.75,overlay:true},{id:"right",seconds:2,overlay:false}]}]);
+});
+
+test("similar dam sections are compared with an unchanged camera reference",()=>{
+  for(const [expected,actual] of [["seep","uplift"],["uplift","seep"],["seep","seep"],["uplift","uplift"]]){
+    const d={drawing:{solid:expected},span:4,actionAt:1,offset:0};
+    const check=geometryReviewer({video:[{id:5,moment:{at:0,data:d}}]},{drawingReceipts:[{id:5,template:"voiceMechanism"}]},64,36);
+    for(let i=0;i<32;i++){
+      const mask=modelSilhouette(actual,i/8,1,4,64,36);
+      check.observe(5,i/8,Buffer.from(mask.map(v=>Math.min(255,42+v))));
+    }
+    assert.equal(check.result()[0].verdict,expected===actual?"consistent silhouette":"check geometry");
+  }
+});
+test("descriptive project language preserves the exact verb without changing the failure stage",()=>{
+  for(const [text,kind,verb] of [
+    ["Visitors noticed water seeping through the face of the dam.","seep","seeping"],
+    ["The deck is being twisted by the very wind it is twisting in.","deckTwist","twisted"],
+    ["Water seeping under a dam pushes upward and makes the dam effectively lighter.","uplift","pushes"],
+    ["The erosion cuts a channel.","channel","cuts"],
+    ["Over the years, the dam crest settled lower in the middle than at the ends.","crest","settled"]
+  ]){
+    const e=voiceAction(words(text));
+    assert.deepEqual([e?.drawing?.solid,e?.action],[kind,verb],text);
+  }
+  for(const text of ["The deck twisted apart and fell into the river.","If the crest settled lower in the middle than at the ends.",
+    "Visitors thought they saw water seeping through the face of the dam.","The crest of the dam sagged and collapsed."])
+    assert.equal(voiceAction(words(text))?.drawing?.solid,undefined,text);
 });
