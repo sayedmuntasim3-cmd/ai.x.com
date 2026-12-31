@@ -13,6 +13,7 @@ import { searchAnchor, anchored } from "./search-anchor.mjs";
  *   4. the era with the category ("1940s suspension bridge")
  */
 import { queryOk } from "./query-guard.mjs";
+import { cleanTopic } from "./topic-name.mjs";
 
 /** @type {[RegExp, string[]][]} */
 const CATEGORIES = [
@@ -37,7 +38,8 @@ const FILLER = /^(the|a|an|how|why|what|when|story|of|and|in|on|at|to|from|with|
  * @param {string} topic @param {string} [transcript]
  */
 export function subjectOf(topic, transcript = "") {
-  const t = String(topic ?? "").trim();
+  // A file name as the topic is read as its words first (topic-name.mjs), so a card never says "zupona-f1-st-francis-dam-1928-full".
+  const t = cleanTopic(topic).trim();
   if (!t) return focusSubject(transcript);
   const words = t.split(/\s+/);
   for (let i = 0; i < words.length; i += 1) {

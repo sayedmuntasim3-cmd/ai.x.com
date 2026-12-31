@@ -9,6 +9,7 @@ import { wearRecord } from "./credit-chips.mjs";
 import { ARCHIVE_HOSTS } from "./frame-judge.mjs";
 import { MOMENT } from "./moments.mjs";
 import { inDigits } from "./spoken-digits.mjs";
+import { topicName } from "./topic-name.mjs";
 
 export const COLD_OPEN = Object.freeze({ withinSeconds: 8, minClimaxAt: 60, leadSeconds: 3, minLeadIn: 20 });
 
@@ -186,10 +187,12 @@ export function spokenDate(text) {
  */
 export function plateSubject(o = {}) {
   const fromTopic = (/** @type {string} */ raw) => {
-    let t = String(raw ?? "").replace(/\.(mp3|wav|m4a|ogg|flac|txt|json)$/i, "").replace(/\s*\(\d+\)\s*$/, "").trim();
-    t = t.split(/\s*[:|]\s*|\s+[-\u2013\u2014]\s+/)[0] ?? "";
-    if (!/\s/.test(t) && /[-_]/.test(t)) t = t.replace(/[-_]+/g, " ").replace(/\b\p{Ll}/gu, (c) => c.toUpperCase());
-    const words = t.split(/\s+/).filter((w) => w && !/^(zupona|f\d+|v\d+|full|final|test|voice|film|draft|take\d*|\d{4}|\d+)$/i.test(w));
+    // A file or slug name is read as its words by the one shared helper (topic-name.mjs); the year stays out (the plate adds the voice's date).
+    const file = topicName(raw);
+    if (file.fileLike) return file.name;
+    // A typed topic: the name before its first ":", "|", " - " or "," ("Hyatt Regency walkway collapse, Kansas City, 1981").
+    const t = String(raw ?? "").trim().split(/\s*[:|,]\s*|\s+[-\u2013\u2014]\s+/)[0] ?? "";
+    const words = t.split(/\s+/).filter((w) => w && !/^(\d{4}|\d+)$/.test(w));
     return words.map((w, i) => (/^st$/i.test(w) && words[i + 1] ? "St." : w)).join(" ").trim();
   };
   const topic = fromTopic(o.topic ?? "");
