@@ -163,24 +163,33 @@ export function claimSummary(c) {
   return { checked: Number(c?.checked ?? claims.length), needsReview: Number(c?.needsReview ?? claims.filter((/** @type {any} */ x) => x?.state === "needs-review").length), unverified: claims.filter((/** @type {any} */ x) => x?.state === "needs-review") };
 }
 
-/** Download a run's `voice-*-film` artifact and read out/claim-ledger.json from it (only in Actions, where a token and unzip exist). */
+/** Download a run's claim-ledger.json from its `voice-<id>` artifact when present (only in Actions, where a token and unzip exist). */
 async function artifactClaims(io, runId) {
   if (!io.token) return null;
   try {
     const list = await github(io)(`/actions/runs/${runId}/artifacts?per_page=100`);
-    const art = (list?.artifacts ?? []).find((/** @type {any} */ a) => /^voice-.*-film$/.test(String(a?.name ?? "")));
-    if (!art) return null;
-    const res = await io.fetch(`https://api.github.com/repos/${io.repo}/actions/artifacts/${art.id}/zip`, { headers: { accept: "application/vnd.github+json", authorization: `Bearer ${io.token}` }, redirect: "follow" });
-    if (!res.ok) return null;
-    const file = join(tmpdir(), `state-artifact-${runId}.zip`);
-    writeFileSync(file, Buffer.from(await res.arrayBuffer()));
-    try {
-      const entry = execFileSync("unzip", ["-Z1", file], { encoding: "utf8", maxBuffer: 4 << 20 }).split("\n").find((n) => n.endsWith("claim-ledger.json"));
-      if (!entry) return null;
-      const text = execFileSync("unzip", ["-p", file, entry], { encoding: "utf8", maxBuffer: 64 << 20 });
-      return claimSummary(JSON.parse(text));
-    } finally { try { unlinkSync(file); } catch { /* already gone */ } }
+    const arts = (list?.artifacts ?? []).filter((/** @type {any} */ a) => /^voice-[0-9a-f-]{8,40}$/i.test(String(a?.name ?? "")));
+    for (const art of arts) {
+      const claims = await claimsFromArtifact(io, art, runId);
+      if (claims) return claims;
+    }
+    return null;
   } catch { return null; }
+}
+
+/** Read claim-ledger.json from one artifact zip, or null. */
+async function claimsFromArtifact(io, art, runId) {
+  if (!art) return null;
+  const res = await io.fetch(`https://api.github.com/repos/${io.repo}/actions/artifacts/${art.id}/zip`, { headers: { accept: "application/vnd.github+json", authorization: `Bearer ${io.token}` }, redirect: "follow" });
+  if (!res.ok) return null;
+  const file = join(tmpdir(), `state-artifact-${runId}-${art.id}.zip`);
+  writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+  try {
+    const entry = execFileSync("unzip", ["-Z1", file], { encoding: "utf8", maxBuffer: 4 << 20 }).split("\n").find((n) => n.endsWith("claim-ledger.json"));
+    if (!entry) return null;
+    const text = execFileSync("unzip", ["-p", file, entry], { encoding: "utf8", maxBuffer: 64 << 20 });
+    return claimSummary(JSON.parse(text));
+  } finally { try { unlinkSync(file); } catch { /* already gone */ } }
 }
 
 const daysAgo = (/** @type {string | null | undefined} */ iso, /** @type {Date} */ now) => {
