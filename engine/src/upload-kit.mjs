@@ -24,7 +24,7 @@ import { headingFallback, validHeading } from "./chapter-headings.mjs";
 import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
 import { PLAN, planChapterSections } from "./chapter-plan.mjs";
 import { nothingFailed } from "./moments.mjs";
-import { cleanTopic } from "./topic-name.mjs";
+import { cleanTopic, fullTopic } from "./topic-name.mjs";
 
 /** Squad 10's numbers, once. */
 export const KIT = Object.freeze({
@@ -447,18 +447,22 @@ export function pairTitles(titles, thumbnails) {
 export function uploadKit(o) {
   const scenes = o.scenes ?? [];
   const total = Number(o.durationSeconds) || (scenes.length ? Number(scenes[scenes.length - 1].end) : 0);
-  const topic = cleanTopic(String(o.topic ?? "").trim());
-  const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   const said = scenes.map((s) => s.narration).join(" ");
+  const topic = fullTopic(String(o.topic ?? "").trim(), said);
+  const opening = o.opening ?? scenes.filter((s) => s.start < KIT.contractSeconds).map((s) => s.narration).join(" ");
   // A title is a promise: one with a year or a verb the narration does not prove never reaches the owner (engine/src/story-packaging.mjs).
   const truth = eventTruth(topic, said, o.eventDate ?? null);
-  const told = storyTitles({ topic, narration: said, dated: o.eventDate ?? null, claims: thumbClaims(said) });
+  const claims = thumbClaims(said, { year: truth.year, topic });
+  const told = storyTitles({ topic, narration: said, dated: o.eventDate ?? null, claims });
+  // Every title that counts the dead counts the same dead as the thumbnail; with no such claim no title counts them.
+  const dead = (/^([\d,]+) DEAD$/.exec(claims.find((c) => c.device === "toll")?.words ?? "")?.[1] ?? "").replace(/,/g, "");
+  const countsRight = (/** @type {string} */ t) => { const n = /\b(?:killed|kills|why|how) (?:more than |at least |over |about )?(\d[\d,]*)\b(?=.*(?:died|die|dead|killed|people|$))|\b(\d[\d,]*) (?:people |men |lives )?(?:died|dead|killed|lost)\b/i.exec(t); return !n || !/\b(?:died|dead|killed|kill|lives)\b/i.test(t) || (n[1] ?? n[2]).replace(/,/g, "") === dead; };
   // A megaproject where nothing failed is titled by how it was built, never by what went wrong.
   const built = nothingFailed(topic, said);
   const builtTitles = built && truth.name ? [`How the ${truth.name} Was Built`, `The ${truth.name}: How It Was Built`, `How Engineers Built the ${truth.name}`].filter((t) => t.length <= KIT.titleMaxChars) : [];
   const lifts = new Map([...(built ? [] : told.map((t) => /** @type {[string, number]} */ ([t.title.toLowerCase(), t.rank]))), ...builtTitles.map((t, i) => /** @type {[string, number]} */ ([t.toLowerCase(), 1 - i / 10]))]);
   const harmTitle = /\b(?:really happened|what caused|died|dead|killed|kill|fail\w*|collaps\w*|disaster)\b/i;
-  const allTitles = [...builtTitles, ...told.map((t) => t.title), ...(o.candidates ?? []), ...factTitles({ topic, narration: said })].filter((t) => titleIsTrue(String(t), truth) && !(built && harmTitle.test(String(t))));
+  const allTitles = [...builtTitles, ...told.map((t) => t.title), ...(o.candidates ?? []), ...factTitles({ topic, narration: said })].filter((t) => titleIsTrue(String(t), truth) && countsRight(String(t)) && !(built && harmTitle.test(String(t))));
   const ranked = rankedTitles({ candidates: allTitles, paid: lifts, topic, opening, stake: o.stake, narration: scenes.map((s) => s.narration).join(" "), invented: o.invented, named: o.named, formulas: o.formulas });
   const dense = o.denseChapters !== false && total >= PLAN.longSeconds ? storyChapters(scenes, total, { headings: o.headings, valid: validHeading }) : [];
   const { chapters: planned, usable: plannedUsable } = chaptersFor(o.structure, scenes, total, { minutesPerChapter: o.minutesPerChapter, headings: o.headings, topic, entities: (o.structure?.entities ?? []).map((/** @type {any} */ e) => String(e?.name ?? e)) });
@@ -480,8 +484,12 @@ export function uploadKit(o) {
   // The niche market ledger (engine/data/niche-market.json): five titles of at most 60 characters, ordered by the winners' patterns.
   const shortlist = o.market ? titleShortlist([...ranked.titles, ...allTitles], o.market, { lifts, stake: o.stake, opening, check: (t, c) => (lifts.has(t.toLowerCase()) ? { problems: [] } : titleCheck(t, c)) }) : null;
   const thumbnails = o.thumbnailBriefs ?? thumbnailBriefs({ words: o.thumbWords ?? [], title: shortlist?.titles[0]?.title ?? ranked.titles[0] ?? topic, topic, narration: scenes.map((s) => s.narration).join(" ") });
+  // The event's own name is no repeat, and one of three thumbnails may share a word (its pair is chosen in `pairTitles`; it cost "The Small Change Behind the Hyatt Regency Collapse" its place), and a count of the dead
+  // comes last: it did 0.82 of its channel's usual views, a mistake 1.24 (docs/research/YOUTUBE-RULES.md section 2).
+  /** @type {string[]} */
+  const nameWords = String(truth.name ?? "").toLowerCase().match(/[a-z0-9]+/g) ?? [];
   // The title that repeats the fewest thumbnail words wins among the passing five (the ledger's order breaks ties).
-  const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: pairCheck(t.title, thumbnails).rows.filter((r) => !r.ok).length })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
+  const cleanest = shortlist?.titles.map((t, i) => ({ t, i, bad: Math.max(0, pairCheck(t.title, thumbnails).rows.filter((r) => r.shared.some((/** @type {string} */ w) => !nameWords.includes(w.toLowerCase()))).length - 1) + (/\b(?:died|dead|killed)\b/i.test(t.title) ? 3 : 0) })).sort((a, b) => a.bad - b.bad || a.i - b.i)[0];
   const title = cleanest?.t.title ?? ranked.titles[0] ?? clip(topic, KIT.titleMaxChars);
   const ending = o.market ? endScreen({ durationSeconds: total, topic, market: o.market, narration: said }) : null;
   const description0 = descriptionFor({ hook, chapters, sources: o.sources, music: o.music, aiDisclosure: o.aiDisclosure !== false, aiIllustrations: o.aiIllustrations, aiIllustrationsUpTo: o.aiIllustrationsUpTo, cta: o.cta, advice });

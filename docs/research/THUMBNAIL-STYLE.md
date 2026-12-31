@@ -496,3 +496,10 @@ that had stood for two years: a sentence with "for the first time" or "stood for
 
 **Checked by eye** on the real pictures of three finished films (Teton, Deepwater, Johnstown), nine thumbnails, also at 168x94.
 **Not proven:** a click. Only YouTube's own test on a published film can show it.
+
+### 13.x Known at a glance (31 Dec 2026)
+Real films of 29-31 Dec showed a woodpile and an empty valley for Johnstown, golden stereo cards, and Challenger's sky turned black. Three rules, in code:
+1. **One broken thing a stranger can name comes first** (`clear` in render/moments/look.py; `SHAPELESS`, `AT_A_GLANCE` in render/thumb-pop.mjs). When the best picture is
+   clear, a shapeless one waits: a second, closer look at the clear picture beats a first look at a field of rubble.
+2. **Yellow paper is no colour** (`hues`): a picture of one ink on tinted paper counts and is graded as grey. A blue sky is colour and stays blue.
+3. **A bare sky is never driven to black** around a bright failure.

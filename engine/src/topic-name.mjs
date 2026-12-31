@@ -97,3 +97,51 @@ export function cleanTopic(topic) {
   if (!r.fileLike) return r.name;
   return r.name && r.year ? `${r.name}, ${r.year}` : r.name;
 }
+
+/** The bank's own title is a record's name; a viewer reads the shorter one. */
+const VIEWER_NAME = /** @type {Record<string, string>} */ ({
+  "Hyatt Regency walkway collapse": "Hyatt Regency Collapse", "I-35W Mississippi River bridge": "I-35W Bridge", "Great Boston Molasses Flood": "Boston Molasses Flood",
+  "Oroville Dam spillways": "Oroville Dam", "Silver Bridge, Point Pleasant": "Silver Bridge", "Quebec Bridge collapse": "Quebec Bridge Collapse", "Big Dig ceiling collapse": "Big Dig Ceiling Collapse",
+});
+const EVENT_WORD = "(?:collapse|disaster|explosion|flood|fire|spill|crash|sinking|blowout|meltdown|failure|derailment|bridge|dam|tunnel|tower|towers|plant|mine|canal|stadium|hotel)";
+
+/**
+ * A topic typed in a hurry, read as the event's full name with the film's own words: "hyatt" -> "Hyatt Regency Collapse, 1981",
+ * "challenger" -> "Space Shuttle Challenger, 1986". The kits of 31 Dec 2026 read "What Really Happened at Hyatt?" and "on the Boston
+ * Molasses in 2016" (the year of a study). A bank topic counts only when the narration names it too; a topic nobody banked takes the
+ * longer name that the narration itself says at least twice ("Halifax" -> "Halifax Explosion"). A full name is never changed. Pure.
+ * @param {unknown} topic @param {string} narration @returns {string}
+ */
+export function fullTopic(topic, narration) {
+  const clean = cleanTopic(topic), said = String(narration ?? "");
+  const head = clean.split(/\s*[:|,]\s*/)[0].replace(/^the\s+/i, "").trim(), rest = clean.slice(clean.toLowerCase().indexOf(head.toLowerCase()) + head.length);
+  const words = norm(head).split(" ").filter(Boolean);
+  if (!words.length || words.length > 5 || !said) return clean;
+  const text = ` ${norm(said)} `, typedYear = /\b(1[6-9]\d\d|20\d\d)\b/.exec(clean)?.[1];
+  const has = (/** @type {string} */ name) => { const w = norm(name).split(" "); return words.every((x) => w.includes(x)); };
+  const bank = BANK_TOPICS.find((b) => [b.title, ...(b.aliases ?? [])].some((a) => has(String(a)) || norm(String(a)) === words.join(" ")) && [b.title, ...(b.aliases ?? [])].some((a) => text.includes(` ${norm(String(a))} `)));
+  if (bank) {
+    const name = VIEWER_NAME[String(bank.title)] ?? String(bank.title);
+    // A name as full as the bank's stays as it was typed; only a piece of it is completed.
+    const fuller = norm(name).split(" ").length > words.length || (words.length === norm(name).split(" ").length && head === head.toLowerCase());
+    if (!fuller) return typedYear || !bank.year ? clean : `${head}, ${bank.year}${rest}`;
+    const year = typedYear ?? bank.year;
+    return year ? `${name}, ${year}` : name;
+  }
+  // "i35w bridge collapse": a road's number is written the road's way.
+  if (words.length > 2) return head === head.toLowerCase() ? `${head.split(" ").map((w, i) => (/^[a-z]-?\d+[a-z]?$/.test(w) ? `${w[0]}-${w.slice(1).replace("-", "")}`.toUpperCase() : i && SMALL.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}${rest}` : clean;
+  const esc = head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  /** @type {Map<string, number>} */
+  const longer = new Map();
+  for (const m of said.matchAll(new RegExp(`((?:\\b[A-Z][\\w'’-]+\\s+){0,2})\\b(${esc})\\b((?:\\s+[A-Z][\\w'’-]+){0,2})(\\s+${EVENT_WORD}\\b)?`, "gi"))) {
+    const caps = (/** @type {string} */ x) => (x ?? "").split(/\s+/).filter((w) => /^[A-Z]/.test(w) && !/^(?:The|This|That|In|On|At|By|A|An|And|But|When|After|Before|For|Of|So|It|Its|Then|If|As|To|From|With|Inside|Every|No|Not|Most|Even|While)$/.test(w));
+    const tail = m[4]?.trim() ?? "";
+    // "Halifax Explosion", "the Halifax explosion": one name.
+    const parts = [...caps(m[1]), ...m[2].split(/\s+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)), ...caps(m[3]), ...(tail && !(m[3] ?? "").toLowerCase().includes(tail.toLowerCase()) ? [tail.charAt(0).toUpperCase() + tail.slice(1)] : [])];
+    if (parts.length > words.length && parts.length <= 4) longer.set(parts.join(" "), (longer.get(parts.join(" ")) ?? 0) + 1);
+  }
+  const best = [...longer].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0];
+  // Nothing longer is said twice: the typed words, with a name's capitals.
+  if (!best || best[1] < 2) return head === head.toLowerCase() ? `${head.replace(/(^|[\s-])(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase())}${rest}` : clean;
+  return `${best[0]}${rest}`;
+}

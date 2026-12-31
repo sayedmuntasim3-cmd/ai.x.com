@@ -7,7 +7,7 @@
  * and a verb is used only when the narration says the subject did it. Chapters start where the story turns and are named by
  * the script's own questions and short lines. Pure; topic is data.
  */
-import { factSentences, measuresIn, olderEventsLine } from "./fact-measures.mjs";
+import { digitYears, factSentences, measuresIn, olderEventsLine } from "./fact-measures.mjs";
 import { conceptOf } from "./fact-pack.mjs";
 import { clockOf, peakMoment, readLines } from "./script-doctor.mjs";
 import { cleanTopic } from "./topic-name.mjs";
@@ -58,7 +58,8 @@ const otherYear = (s, year) => { const said = measuresIn(s).flatMap((m) => (m.ye
  * @param {string} topic @param {string} narration @param {{ year: number } | null} [dated] the event's date from the checked facts
  */
 export function eventTruth(topic, narration, dated = null) {
-  const name = eventName(topic), thing = structureOf(name), noun = thing.split(" ").at(-1)?.toLowerCase() ?? "", sents = factSentences(narration);
+  // "In nineteen nineteen" is a year too: the molasses film was dated 2016, the year Harvard studied it (31 Dec 2026).
+  const name = eventName(topic), thing = structureOf(name), noun = thing.split(" ").at(-1)?.toLowerCase() ?? "", sents = factSentences(digitYears(narration));
   /** @type {Map<number, number>} */
   const years = new Map();
   let last = 0;
@@ -67,7 +68,7 @@ export function eventTruth(topic, narration, dated = null) {
     const day = ms.find((m) => m.dim === "date" && m.month);
     const y = (ms.find((m) => m.year) ?? null)?.year ?? 0;
     if (y) last = y;
-    if (!y) return;
+    if (!y || (i > 3 && /\b(?:studied|study|researchers?|professors?|simulat\w+|re-?created|memorial|anniversary|museum)\b/i.test(s))) return;
     const failed = ms.some((m) => m.year && conceptOf(s, m) === "failed");
     // The film opens on its event: a full date in the first lines is the day it happened.
     years.set(y, (years.get(y) ?? 0) + (failed ? 3 : 0) + (day && i < 6 ? 4 : 0) + (i < 12 ? 1 : 0) + 0.2);
@@ -183,15 +184,52 @@ export function storyTitles(o) {
   if (missed && /\b(?:mistake|error)\b/i.test(o.narration)) add(`The Mistake Nobody Caught for ${missed[1]} Years`, TITLE_LIFT.nobody + 0.08, fault.get("missed")?.proof);
   const told = fault.get("ahead") ?? fault.get("warned");
   if (told && fell && told.words !== "THEY IGNORED IT") add(`The Warning Before the ${fell}`, TITLE_LIFT.why + 0.05, told.proof);
+  // Whatever the story, its own strongest fact makes the title (31 Dec 2026): on 14 topics typed in a hurry six kits led with "What Really
+  // Happened at ...", though the same narrations say a small change, a flaw every inspection missed, a fall in twelve seconds.
+  const lost = fell || (t.near || !t.thing || t.isEvent ? "" : known && /\bcollaps(?:e|ed)\b/i.test(o.narration) ? `${t.thing} Collapse` : fault.has("toll") || /\bdisaster\b/i.test(o.narration) ? `${t.thing.replace(/^Space Shuttle /, "")} Disaster` : "");
+  const paid = (/** @type {string} */ device, /** @type {RegExp} */ rx) => { const c = fault.get(device), m = c && rx.exec(c.words); return m ? { m, proof: String(c?.proof) } : null; };
+  if (lost) {
+    const small = paid("cause", /^A (SMALL|SINGLE|SIMPLE|MINOR|LAST-MINUTE) (CHANGE|MISTAKE|CRACK|ERROR|SHORTCUT)$/);
+    if (small) {
+      const it = `The ${tc(small.m[1].toLowerCase())} ${tc(small.m[2].toLowerCase())}`, n = /^([\d,]+) DEAD$/.exec(fault.get("toll")?.words ?? "")?.[1];
+      // The fault with the structure's name first: a mistake did 1.24 of its channel's usual views, a name 1.10, a death count 0.82.
+      add(`${it} Behind the ${lost}`, TITLE_LIFT.nobody + 0.1, small.proof);
+      if (n) add(`${it} That Killed ${n} People`, TITLE_LIFT.nobody - 0.1, small.proof);
+    }
+    const unseen = paid("missed", /^INSPECTIONS MISSED IT$/);
+    if (unseen) { add("The Flaw Every Inspection Missed", TITLE_LIFT.nobody + 0.05, unseen.proof); add(`The Flaw Nobody Caught Before the ${lost}`, TITLE_LIFT.nobody + 0.02, unseen.proof); }
+    const early = paid("ahead", /^(WARNED|FLAGGED) (\d+) (YEARS|MONTHS|WEEKS|DAYS|HOURS) BEFORE$/);
+    if (early) add(`${tc(early.m[1].toLowerCase())} ${early.m[2]} ${tc(early.m[3].toLowerCase())} Before the ${lost}`, TITLE_LIFT.really + 0.02, early.proof);
+    const deaf = paid("warned", /^THEY IGNORED IT$/);
+    if (deaf && /\bwarnings?\b/i.test(deaf.proof)) add(`The Ignored Warnings Before the ${lost}`, TITLE_LIFT.really + 0.02, deaf.proof);
+    const seen = paid("signs", /^WARNING SIGNS/);
+    if (seen) add(`The Warning Signs Before the ${lost}`, TITLE_LIFT.really, seen.proof);
+    const knew = paid("knew", /^THEY KNEW$/);
+    if (knew) add(`What They Knew Before the ${lost}`, TITLE_LIFT.really + 0.01, knew.proof);
+    const said = paid("predicted", /^PREDICTED TO FAIL$/);
+    if (said) add(`Predicted to Fail: The ${t.thing}`, TITLE_LIFT.really + 0.03, said.proof);
+    const fast = paid("gone", /^GONE IN (\d+) (SECONDS|MINUTES|HOURS)$/);
+    if (fast) add(`Gone in ${fast.m[1]} ${tc(fast.m[2].toLowerCase())}: The ${lost}`, TITLE_LIFT.really + 0.01, fast.proof);
+    const dark = paid("power", /^LOST POWER$/);
+    if (dark) add(`The Power Loss Before the ${lost}`, TITLE_LIFT.why + 0.05, dark.proof);
+    const brief = paid("age", /^LASTED (\d+) (DAYS|WEEKS|MONTHS)$/);
+    if (brief && known) add(`The ${Kind} That Lasted Only ${brief.m[1]} ${tc(brief.m[2].toLowerCase())}`, TITLE_LIFT.nobody + 0.06, brief.proof);
+    const fill = paid("fill", /^FAILED FIRST FILLING$/);
+    if (fill && t.noun === "dam") add("The Dam That Failed the First Time It Was Filled", TITLE_LIFT.theThat + 0.12, fill.proof);
+  }
   // A test that said no, then the loss: "The Failed Test Before the Deepwater Horizon Explosion" (the rig's own film had no title about its fault).
   const blast = /\bexplo(?:sion|ded)\b/i.test(o.narration) && !known && !t.isEvent;
   if (fault.get("test")?.words === "THE TEST SAID NO" && (fell || blast)) add(`The Failed Test Before the ${fell || `${t.thing} Explosion`}`, TITLE_LIFT.really + 0.04, fault.get("test")?.proof);
   // The toll, when the narration states it as the event's own. Ranked under the fault and the question since 25 Dec 2026, never dropped.
   const own = (/** @type {string} */ s) => { const at = String(o.narration).indexOf(s); return at < 0 || !olderEventsLine(String(o.narration), at); };
-  const tolls = sents.filter((s) => own(s) && !otherYear(s, t.year)).flatMap((s) => measuresIn(s).filter((m) => m.dim === "count" && m.value > 1 && conceptOf(s, m) === "dead" && !/\b(?:of them|among|children|crew|family|test|earlier|another)\b/i.test(s)).map((m) => ({ n: m.value, s, over: /\b(?:more than|over|at least)\s*$/i.test(s.slice(0, m.index)) })));
-  const toll = tolls.sort((a, b) => b.n - a.n)[0];
-  const many = toll?.over ? "More Than " : "";
-  if (toll) { add(`Why ${many}${say(toll.n)[0].toUpperCase()}${say(toll.n).slice(1)} People Died ${t.isEvent && !known ? "in" : "at"} the ${t.isEvent && !known ? t.name : t.thing}`, TITLE_LIFT.why - 0.2, toll.s); if (known && t.did) add(`The ${Kind} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"} That Killed ${many}${toll.n.toLocaleString("en-US")} People`, TITLE_LIFT.theThat - 0.2, toll.s); }
+  const tolls = sents.filter((s) => own(s) && !otherYear(s, t.year)).flatMap((s) => measuresIn(s).filter((m) => m.dim === "count" && m.value > 1 && conceptOf(s, m) === "dead" && !/\b(?:of them|among|children|crew|family|test|earlier|another)\b/i.test(s)).map((m) => ({ n: m.value, s, over: /\b(more than|over|at least)\s*$/i.exec(s.slice(0, m.index))?.[1].toLowerCase() ?? "" })));
+  // One truth for the dead: the number the thumbnail's own claim stands on. The biggest number near a word of death was "80" of 2,200
+  // (Johnstown) and "1,950", a decade (St. Francis), on 31 Dec 2026. Without that claim only a plain "N people died" counts.
+  const dead = Number((/^([\d,]+) DEAD$/.exec((o.claims ?? []).find((c) => c.device === "toll")?.words ?? "")?.[1] ?? "").replace(/,/g, ""));
+  const toll = tolls.filter((x) => (o.claims ? (dead ? x.n === dead : false) : /\b(?:died|dead|killed)\b/i.test(x.s) && !(x.n % 10 === 0 && new RegExp(`\\b${x.n}s\\b`).test(x.s.replace(/,/g, ""))))).sort((a, b) => b.n - a.n)[0];
+  const many = toll?.over ? (toll.over === "at least" ? "At Least " : "More Than ") : "";
+  const on = !known && !t.isEvent && /\b(?:rig|ship|vessel|platform|ferry|shuttle)\b/i.test(o.narration) ? "on" : "at";
+  if (toll) { add(`Why ${many}${say(toll.n)[0].toUpperCase()}${say(toll.n).slice(1)} People Died ${t.isEvent && !known ? "in" : on} the ${t.isEvent && !known ? t.name : t.thing}`, TITLE_LIFT.why - 0.2, toll.s); if (known && t.did) add(`The ${Kind} ${/^(?:Failed|Burst)$/.test(t.did.verb) && t.noun === "dam" ? "Failure" : "Collapse"} That Killed ${many}${toll.n.toLocaleString("en-US")} People`, TITLE_LIFT.theThat - 0.2, toll.s); }
   // The question the film itself sets out to answer.
   const asked = readLines(o.narration).find((l) => l.question && l.at < 100 && l.words >= 5 && !/\b(?:it|its|this|that|these|they|them|their|he|she|his|her|we|you|there|here)\b/i.test(l.text));
   if (asked) { const q = tc(readable(asked.text).replace(/^(?:so|and|but),?\s+/i, "")); add(q.toLowerCase().includes(t.thing.toLowerCase()) ? q : `${t.name}: ${q}`, TITLE_LIFT.question + 0.02, asked.text); }
@@ -210,7 +248,6 @@ export function storyTitles(o) {
   // A hole as big as a thing everyone knows, under the structure: said within two lines of each other.
   const hole = known ? sents.findIndex((s, i) => /\bhole\b[^.]{0,40}\bsize of a (?:football field|house|city block)\b/i.test(s) && new RegExp(`\\b(?:under|beneath)\\b[^.]{0,30}\\b(?:${t.noun}|${Plain})\\b`, "i").test(sents.slice(Math.max(0, i - 3), i + 3).join(" ")) && !otherYear(s, t.year)) : -1;
   if (hole >= 0) add(`A Hole the Size of a ${tc(/size of a (football field|house|city block)/i.exec(sents[hole])?.[1] ?? "")} Under the ${Plain}`, TITLE_LIFT.nobody, sents[hole]);
-  const on = !known && !t.isEvent && /\b(?:rig|ship|vessel|platform|ferry)\b/i.test(o.narration) ? "on" : "at";
   add(`What Really Happened ${t.isEvent && !known ? "in" : on} the ${t.isEvent ? t.thing && known ? t.thing : t.name : t.thing}?`, TITLE_LIFT.really, head);
   if (t.year) add(`What Really Happened ${t.isEvent ? `in the ${t.name}` : `${on} the ${t.thing}`} in ${t.year}`, TITLE_LIFT.really - 0.05, head);
   return out.filter((x) => titleIsTrue(x.title, t)).sort((a, b) => b.rank - a.rank);

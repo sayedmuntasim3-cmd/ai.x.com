@@ -1056,3 +1056,17 @@ The film topics (GROW_TOPICS: Deepwater, Teton, Johnstown, St. Francis, Old Rive
 Deepwater's 317 MB for 365); the rest keep the limit (400). `--fresh` rebuilds from nothing, `--most` sets the cap.
 A Commons video whose own record names the event is kept from 480 lines (`eventVideo`), as hand-picked moments already were; the film's qualityOk agrees.
 Left: measure on the next combined test film (distinct pictures, returns, moving share, Pixabay share).
+
+## 31 Dec 2026: titles that are true on any typed name, the film's own opening kept, one clear broken thing on the thumbnail
+Titles were checked on 16 topic/script pairs (four real films of 29-31 Dec, twelve scripts), typed as the owner types them ("hyatt", "challenger").
+Before: "Why 80 People Died at Johnstown" (the fire's dead; the toll is 2,200), "The Dam Collapse That Killed 1,950 People" (the 1950s; the toll is 431),
+"Boston Molasses in 2016" (a study's year), "What Really Happened at Hyatt?". Now:
+- `fullTopic` (engine/src/topic-name.mjs) completes a short topic from the topic bank or the narration, only when the film names the event.
+- A title counts the dead only with the number of the thumbnail's own `toll` claim; the year is the event's, also when spoken in words.
+- The story's strongest proved fact leads (small change, missed flaw, ignored warnings, gone in N seconds); a count of the dead comes last. 14 of 16 no longer lead with "What Really Happened".
+- `smallCause` no longer takes a cause the film denies ("not caused by a single mistake").
+Opening: "the St. Francis Dam collapsed" was cut at "St.", and "the vehicle began to disintegrate" was no event, so a line from the middle was put in front
+of both films. Both keep their own opening now (teaser-voice.mjs, own-opening.mjs).
+Thumbnails: `clear` (is the broken thing known at a glance) and `hues` (one ink on tinted paper) measured per picture (render/moments/look.py); a field of rubble
+waits behind the clear picture; stereo cards are grey, not gold; Challenger's sky stays blue.
+Not proven: no new full film rendered with this; retention (re-hooks, open questions) is with the platform-lead session.
