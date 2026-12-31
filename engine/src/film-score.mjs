@@ -238,10 +238,6 @@ export function scorecard(files) {
     const kthumbs = Array.isArray(kit.thumbnails) ? kit.thumbnails.length : 0;
     const have = [desc >= 200, chapters >= 3, tags >= 5, titles >= 2, kthumbs >= 3];
     read("packaging", "upload kit", (10 * have.filter(Boolean).length) / have.length, `house rule: description 200+ characters, 3+ chapters, 5+ tags, 2+ titles, 3+ thumbnails; has ${desc} characters, ${chapters} chapters, ${tags} tags, ${titles} titles, ${kthumbs} thumbnails`);
-    if (Array.isArray(kit.safety)) {
-      const warn = kit.safety.filter((/** @type {any} */ x) => x?.severity === "warn").length;
-      read("safety", "film safety", 10 - 2 * warn, `house rule: 10, minus 2 a warning (${warn})`);
-    }
   }
   const q = f("quality.json");
   if (q?.licence?.measured && q.licence.total > 0) read("safety", "picture licences", (10 * q.licence.safe) / q.licence.total, `${q.licence.safe} of ${q.licence.total} pictures under a safe licence`);
@@ -252,15 +248,9 @@ export function scorecard(files) {
   const vs = Array.isArray(agents) ? agents.find((/** @type {any} */ a) => a?.role === "visual-sync") : null;
   const vsShare = /visual sync (\d+)%/.exec(String(vs?.note ?? ""));
   if (vsShare) read("sync", "pictures on the spoken words", (10 * Number(vsShare[1])) / 60, `${vsShare[1]} % of spoken things on screen within 0.5 s against the 60 % floor`);
+  const claims = safetyClaims(files);
+  if (claims) read("safety", "claims", claims.score, claims.of);
   if (Array.isArray(agents)) {
-    const facts = agents.filter((/** @type {any} */ a) => FACT_ROLES.includes(a?.role));
-    if (facts.length) {
-      // A finding whose source line is on the rendered film (engine/src/source-lines.mjs) is answered, on screen only.
-      const open = facts.flatMap((/** @type {any} */ a) => (Array.isArray(a.findings) ? a.findings : []).filter((/** @type {any} */ x) => !resolvedOnScreen(x, a.role, f("timeline.json"))));
-      const n = open.length;
-      const shownCount = facts.reduce((s, /** @type {any} */ a) => s + (Array.isArray(a.findings) ? a.findings.length : 0), 0) - n;
-      read("safety", "fact checks", 10 - n, `house rule: 10, minus 1 a finding (${n} from ${facts.map((/** @type {any} */ a) => a.role).join(", ")}${shownCount ? `; ${shownCount} sourced on screen` : ""})`);
-    }
     // The planner's guess, read only when the eyes' final picks were not measured: agents.json is written before
     // render/asset-rank/rerank.mjs looks at the pictures, so in test film 20 (18 Dec) it judged pictures the film never
     // showed (4 of 9 lines, 44 %) while the shown picks named their line in 6 of 19 shots (31.6 %, match-score.json).
@@ -296,6 +286,41 @@ export function scorecard(files) {
   const measuredOnly = scored.filter((d) => !/house rule/.test(String(d.weakest ?? "")));
   const withoutHouseRules = measuredOnly.length ? r1(measuredOnly.reduce((t, d) => t + Number(d.score), 0) / measuredOnly.length) : null;
   return { score, withoutHouseRules, withoutHouseRulesOf: measuredOnly.length, outOf: 10, ready, measured: scored.length, of: dimensions.length, lowest, floor: { mean: SCORECARD.mean, min: SCORECARD.min }, dimensions, verdict, notes };
+}
+
+/** The safety rule: a real false statement or accusation holds the score at this or lower; open wording warnings cost by their rate. */
+export const CLAIM_RULE = Object.freeze({ seriousMax: 3, perMinutes: 10 });
+
+/**
+ * Safety from the film's claims, by severity and by rate (31 Dec 2026: "10 minus 2 a warning" gave a 22-minute film 2/10 for
+ * four superlatives, the same as a 4-minute film carrying twelve times their rate).
+ * Serious: an accusation with no finding, a graphic death, a figure the run's sources show to be wrong (fact-check.json).
+ * One holds the score at 3, each more takes another point. Otherwise each open warning (unsourced superlative, unnamed
+ * source, undated "today", bare number) costs one point per ten minutes of film, a film counting as ten minutes at least.
+ * A finding answered by a source line on the rendered film (source-lines.mjs) is not open.
+ * @param {Record<string, any>} files @returns {{ score: number, serious: number, open: number, minutes: number, of: string } | null}
+ */
+export function safetyClaims(files) {
+  const f = (/** @type {string} */ n) => files[n] ?? files["film." + n] ?? null;
+  const warnings = f("upload-kit.json")?.safety;
+  const agents = f("agents.json")?.agents;
+  const facts = Array.isArray(agents) ? agents.filter((/** @type {any} */ a) => FACT_ROLES.includes(a?.role)) : [];
+  if (!Array.isArray(warnings) && !facts.length) return null;
+  const timeline = f("timeline.json");
+  const findings = (/** @type {boolean} */ accusation) => facts.filter((/** @type {any} */ a) => (a.role === "quality-defamation") === accusation)
+    .flatMap((/** @type {any} */ a) => (Array.isArray(a.findings) ? a.findings : []).filter((/** @type {any} */ x) => !resolvedOnScreen(x, a.role, timeline)));
+  const warned = (Array.isArray(warnings) ? warnings : []).filter((/** @type {any} */ x) => x?.severity === "warn");
+  const grave = (/** @type {any} */ x) => x.role === "quality-defamation" || x.code === "graphic-death";
+  // The kit and the agents may both carry the same accusation: the larger count, not the sum.
+  const accused = Math.max(warned.filter((/** @type {any} */ x) => x.role === "quality-defamation").length, findings(true).length);
+  const wrong = (f("fact-check.json")?.findings ?? []).filter((/** @type {any} */ x) => x?.verdict === "wrong").length;
+  const serious = accused + wrong + warned.filter((/** @type {any} */ x) => x.code === "graphic-death").length;
+  const open = warned.filter((/** @type {any} */ x) => !grave(x)).length + findings(false).length;
+  const seconds = Number(timeline?.durationSeconds) || Number(f("understanding.json")?.scenes?.at(-1)?.end) || 0;
+  const minutes = Math.max(CLAIM_RULE.perMinutes, seconds / 60);
+  const byRate = Math.max(0, 10 - (open * CLAIM_RULE.perMinutes) / minutes);
+  const score = serious ? Math.max(0, Math.min(byRate, CLAIM_RULE.seriousMax - (serious - 1))) : byRate;
+  return { score: r1(score), serious, open, minutes: r1(minutes), of: `house rule: ${serious} serious (${wrong} wrong figure(s), ${serious - wrong} accusation or graphic line), ${open} open warning(s) over ${r1(seconds / 60)} min` };
 }
 
 /** @param {ReturnType<typeof scorecard>} r */
