@@ -99,7 +99,7 @@ export function takeawayLine(sentences, duration) {
 }
 
 /** A shot that already puts words or a designed thing on screen. @param {any} v */
-const speaks = (v) => Boolean(v.type === "card" || v.title || v.third || v.moment || v.counter || v.chart || v.map || v.chapterTitle || v.dateStamp || (v.graphic && v.graphic.template));
+const speaks = (v) => Boolean(v.type === "card" || v.openingTitle || v.title || v.third || v.moment || v.counter || v.chart || v.map || v.chapterTitle || v.dateStamp || (v.graphic && v.graphic.template));
 /** A picture a lower-third can sit on. @param {any} v */
 const free = (v) => v.type === "clip" && v.url && !speaks(v) && !v.smallDocument && !v.highlight && !v.kit && !v.openingStamp && !v.coldOpen && !v.split?.length
   && Number(v.end) - Number(v.start) >= BEATS.minShot;

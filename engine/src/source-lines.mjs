@@ -127,7 +127,7 @@ export function placeSourceLines(video, lines) {
   const out = (video ?? []).map((v) => ({ ...v }));
   const placed = [];
   for (const l of lines ?? []) {
-    const v = out.find((x) => x.type !== "black" && !x.dateStamp && !x.chapterTitle && Number(x.end) > l.at + 0.5 && Number(x.start) < l.at + 6 && Number(x.end) - Number(x.start) >= 2);
+    const v = out.find((x) => x.type !== "black" && !x.dateStamp && !x.chapterTitle && !x.openingTitle && Number(x.end) > l.at + 0.5 && Number(x.start) < l.at + 6 && Number(x.end) - Number(x.start) >= 2);
     if (!v) continue;
     v.dateStamp = l.text;
     placed.push({ ...l, shot: String(v.id ?? "") });

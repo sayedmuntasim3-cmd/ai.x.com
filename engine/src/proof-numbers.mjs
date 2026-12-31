@@ -9,6 +9,9 @@ import { filmMotion } from "./film-motion.mjs";
 import { repeatsWithin } from "./footage-variety.mjs";
 import { footageKey } from "./footage-key.mjs";
 
+/** T6: no shot of any kind (a drawing too) over this many seconds; render/shot-caps.mjs cuts the plan to it (St Francis 52928834042: 8.27 s). */
+export const PROOF_LONGEST_SHOT = 8;
+
 /** Which file owns which miss (docs/missions/round3/WORK-BOARD.md). */
 export const OWNERS = Object.freeze({
   distinctPictures: "render/asset-rank/rerank.mjs",
@@ -26,7 +29,7 @@ export const OWNERS = Object.freeze({
   longestStillSeconds: "engine/src/pacing.mjs",
   stillsWithMotionShare: "engine/src/pacing.mjs",
   patternBreaksPerMinute: "engine/src/shot-plan.mjs",
-  coldOpenHook: "engine/src/shot-plan.mjs",
+  coldOpenHook: "engine/src/opening-title.mjs",
   repeatsWithin60: "engine/src/footage-variety.mjs",
   soundScore: "engine/src/sound-score.mjs",
   masterLoudness: "render/mix.mjs",
@@ -109,7 +112,7 @@ export function proofNumbers(f) {
   if (lens.length) {
     const avg = r2(lens.reduce((a, b) => a + b, 0) / lens.length), longest = r2(Math.max(...lens));
     add("avgShotSeconds", avg, "<= 5", avg <= 5, `${lens.length} shots average ${avg} s`);
-    add("longestShotSeconds", longest, "<= 8", longest <= 8, `the longest shot is ${longest} s`);
+    add("longestShotSeconds", longest, `<= ${PROOF_LONGEST_SHOT}`, longest <= PROOF_LONGEST_SHOT, `the longest shot is ${longest} s`);
     // B1: the motion grammar. A still is a shot too, every still moves its own way, the picture changes register at
     // least every 30 s, and the film opens on its strongest moment before the title.
     const motion = filmMotion(video, { captions: f.captions, sfx: f.sfx });

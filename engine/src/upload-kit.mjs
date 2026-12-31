@@ -24,6 +24,7 @@ import { headingFallback, validHeading } from "./chapter-headings.mjs";
 import { endScreen, pairCheck, titleShortlist, PACK } from "./packaging-plus.mjs";
 import { PLAN, planChapterSections } from "./chapter-plan.mjs";
 import { nothingFailed } from "./moments.mjs";
+import { cleanTopic } from "./topic-name.mjs";
 
 /** Squad 10's numbers, once. */
 export const KIT = Object.freeze({
@@ -55,17 +56,11 @@ export const RAGE_BAIT = /\b(idiots?|stupid|morons?|clowns?|disgusting|pathetic|
 export const LOOSE_TAG = /^(the|and|but|before|after|began|until|then|still|just|very|with|from|that|this|when|what|how)$/i;
 
 /**
- * The event's name from a topic that may be a file name ("10-johnstown-flood" -> "Johnstown Flood"): a leading number and
- * the separators go, an all-lower-case name is capitalised. A real topic ("Hyatt Regency walkway collapse, Kansas City, 1981") is untouched.
- * @param {string} topic
+ * The event's name from a topic that may be a file name ("10-johnstown-flood" -> "Johnstown Flood", "zupona-f1-st-francis-dam-1928-full (2)"
+ * -> "St. Francis Dam, 1928"). A real topic ("Hyatt Regency walkway collapse, Kansas City, 1981") is untouched. The one helper lives in
+ * topic-name.mjs (31 Dec 2026), shared with the opening plate, the titles and the thumbnails; it is exported here as before.
  */
-export function cleanTopic(topic) {
-  const t = String(topic ?? "").trim();
-  // one token with separators is a file name or a slug; anything with spaces or commas is a real topic
-  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(t) || !/[-_]/.test(t)) return t;
-  const name = t.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/^\d+[-_]+/, "").split(/[-_]+/).filter(Boolean).join(" ");
-  return name === name.toLowerCase() ? name.replace(/\b[a-z]/g, (c) => c.toUpperCase()) : name;
-}
+export { cleanTopic };
 
 /** @param {string} text */
 export const titleWords = (text) => String(text ?? "").replace(/[“”"]/g, "").split(/\s+/).filter(Boolean);
@@ -261,7 +256,9 @@ export function tagsFor(topic, entities, narration, o = {}) {
   const clean = (/** @type {string} */ t) => String(t ?? "").toLowerCase().trim().replace(/^(?:(?:the|then|even|and|but|so|at|in|on|when|while|after|before|by|from|for|yet|both)\s+)+/, "");
   // A single word is a tag only when it is in the topic itself: "american", "jack" and "standards" are not searches anyone makes.
   const keep = (/** @type {string} */ t) => t.length >= 3 && !LOOSE_TAG.test(t) && (/\s/.test(t) || topicText.includes(t));
-  const all = [topic, ...names, ...fromText, ...(o.extra ?? [])].map(clean).filter(keep);
+  // A topic's parts are tags of their own: a tag holds no comma (YouTube splits on it), and a year alone is no search ("St. Francis Dam, 1928").
+  const parts = String(topic ?? "").split(",").map((x) => x.trim()).filter((x) => x && !/^\d+$/.test(x));
+  const all = [...parts, ...names, ...fromText, ...(o.extra ?? [])].map(clean).filter(keep);
   // A name cut in two by "of" ("national bureau" + "standards") is dropped when the whole name is also there.
   const whole = new Set(all);
   const tags = [...new Set(all)].filter((t) => ![...whole].some((w) => w !== t && w.length > t.length && w.startsWith(t + " ") && /\s(of|for|and)\s/.test(w.slice(t.length)))).slice(0, KIT.tagsMax);
@@ -424,7 +421,9 @@ export function pairTitles(titles, thumbnails) {
   return thumbnails.map((t) => {
     const key = String(t.words ?? "").toLowerCase().split(/\s+/).filter((w) => w.length > 2 || /\d/.test(w));
     const fits = titles.filter((title) => !key.some((w) => title.toLowerCase().includes(w)));
-    const title = fits.find((x) => !used.has(x)) ?? titles.find((x) => !used.has(x)) ?? titles[0] ?? "";
+    // A title that repeats the thumbnail's own words breaks the pair (title-differs); a title used twice only makes that test
+    // one of thumbnails. So a fitting title, even used, comes before an unused one that repeats the words (31 Dec 2026).
+    const title = fits.find((x) => !used.has(x)) ?? fits[0] ?? titles.find((x) => !used.has(x)) ?? titles[0] ?? "";
     used.add(title);
     return { thumbnail: t.id, words: t.words, title };
   });

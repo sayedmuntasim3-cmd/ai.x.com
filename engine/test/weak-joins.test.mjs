@@ -40,13 +40,15 @@ test("a photograph without the still mark is a still: its file says so", () => {
   const joined = (url, end) => ids(joinWeakShots([shot("a", 40, 44, { url }), shot("b", 44, end, { relevance: 0.1 })]));
   assert.deepEqual(joined("https://p/fire.jpg?utm_source=x", 46.2), ["a", "b"]);
   assert.deepEqual(joined("https://p/fire.jpg?utm_source=x", 45.9), ["a"]);
-  assert.deepEqual(joined("https://p/fire.mp4", 46.2), ["a"], "footage keeps its 7 s");
+  assert.deepEqual(joined("https://p/fire.mp4", 45.9), ["a"], "footage keeps the motion law's 6 s");
+  assert.deepEqual(joined("https://p/fire.mp4", 46.2), ["a", "b"], "a joined clip of 6.2 s would pass the gate's 6 s (it ran to 7 s)");
 });
 
 test("a clip is never stretched past its own file", () => {
   const joined = (/** @type {number} */ end, /** @type {[string, number | null][]} */ known) => ids(joinWeakShots([shot("a", 40, 44), shot("b", 44, end, { relevance: 0.1 })], { lengths: new Map(known) }));
   assert.deepEqual(joined(46.8, [["a.mp4", 5]]), ["a", "b"], "5 s of film cannot fill 6.8 s");
   assert.deepEqual(joined(45, [["a.mp4", 5]]), ["a"]);
-  assert.deepEqual(joined(46.8, [["a.mp4", 12]]), ["a"], "a long file still stops at 7 s");
-  assert.deepEqual(joined(46.8, [["a.mp4", null]]), ["a"], "an unread length changes nothing");
+  assert.deepEqual(joined(45.9, [["a.mp4", 12]]), ["a"]);
+  assert.deepEqual(joined(46.8, [["a.mp4", 12]]), ["a", "b"], "a long file still stops at 6 s");
+  assert.deepEqual(joined(45.9, [["a.mp4", null]]), ["a"], "an unread length changes nothing");
 });

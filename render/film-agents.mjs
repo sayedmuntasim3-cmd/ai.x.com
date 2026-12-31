@@ -23,6 +23,7 @@ import { drawnBorder, voidMask } from "./picture-taste.mjs";
 import { matchGate, pictureAudit } from "../engine/src/picture-engine.mjs";
 import { finishReport } from "../engine/src/finish-report.mjs";
 import { designedEventNear } from "./designed-events.mjs";
+import { samePicture } from "./shot-caps.mjs";
 import { gradeAsArchive } from "../engine/src/picture-craft.mjs";
 
 export const AGENT_LIMITS = Object.freeze({
@@ -333,11 +334,12 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
     if (v.still && Number(v.end) - Number(v.start) > AGENT_LIMITS.holdSeconds) add("editing-continuity-match", { shot: s.id, code: "critic.hold", severity: "block", reason: `one still picture is held for ${r2(Number(v.end) - Number(v.start))} s (limit ${AGENT_LIMITS.holdSeconds} s)`, value: Number(v.end) - Number(v.start) });
   }
 
-  // editing-continuity-match: the same url over consecutive shots, and the grade jump at each cut between two pictures.
+  // editing-continuity-match: one picture over consecutive shots (the same url; for a film clip, the same or a touching window: two moments
+  // of one film far apart are two pictures, render/shot-caps.mjs samePicture), and the grade jump at each cut between two pictures.
   for (let i = 0; i < shots.length; i += 1) {
     if (shots[i].v.url && !shots[i].v.still) {
       let j = i, total = 0;
-      while (j < shots.length && shots[j].v.url === shots[i].v.url) { total += Number(shots[j].v.end) - Number(shots[j].v.start); j += 1; }
+      while (j < shots.length && (j === i || samePicture(shots[j - 1].v, shots[j].v))) { total += Number(shots[j].v.end) - Number(shots[j].v.start); j += 1; }
       if (j - i >= 2 && total > AGENT_LIMITS.holdSeconds) add("editing-continuity-match", { shot: shots[j - 1].id, code: "critic.hold", severity: "block", reason: `the same picture runs through ${j - i} shots for ${r2(total)} s (limit ${AGENT_LIMITS.holdSeconds} s)`, value: total });
       i = Math.max(i, j - 1);
     }
@@ -398,7 +400,11 @@ function bytes(bin, args) {
  */
 export async function measureAgents(file, timeline, o = {}) {
   const fps = o.fps ?? 2, w = 96, h = 54;
-  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps},scale=${w}:${h}:flags=area,format=rgb24`, "-f", "rawvideo", "-"]);
+  // round=up: frame i of the read is the picture AT i / fps. ffmpeg's default (near) gives the frame 0.23 s later, so a shot's
+  // last sample was the next shot's first frame: the white first frame of a flash cut read as "burnt out: 100% of the frame is
+  // pure white" on the 0.93 s shot before it (Challenger run 52811123447, SC0161-1.r), and every white "empty" half-second of
+  // that film and of Key Bridge sat exactly 0.23 s before a cut.
+  const buf = await bytes(o.ffmpeg ?? "ffmpeg", ["-v", "error", "-i", file, "-an", "-vf", `fps=${fps}:round=up,scale=${w}:${h}:flags=area,format=rgb24`, "-f", "rawvideo", "-"]);
   const size = w * h * 3;
   const count = Math.floor(buf.length / size);
   const frame = (/** @type {number} */ i) => ({ rgb: new Uint8Array(buf.buffer, buf.byteOffset + i * size, size), w, h });
