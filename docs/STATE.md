@@ -1,18 +1,17 @@
 # Platform state
 
-Built 2026-12-31T10:50:26.925Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
+Built 2026-12-31T13:04:57.464Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
 
 ## Main
 
-- 0dee0cb Preserve latest platform state checks alongside physical animation tests (2026-12-31T16:50:00+06:00)
+- 8d321e3 Merge remote-tracking branch 'origin/main' into claude/library-categories (2026-12-31T13:03:54Z)
 
-## Open PRs: 27
+## Open PRs: 26
 
 - #819 [pass] Spoken numbers join ("2,200 and nine" → 2,209); safety checker errors on spoken years, rules, previews
 - #817 [pass] docs: ANIMATION-10-FINAL, the one animation brief; ULTIMATE-MASTER after the 29-31 Dec films
-- #816 [pass] Owner library: category tree, 6 new Drive folders, catalog of new files only
+- #816 [pending] Owner library: category tree, 6 new Drive folders, catalog of new files only
 - #815 [fail] Drawings planned by rule without a brain; a new story's bank built in full first
-- #812 [pending] Animation: 3D physical sections, reviewed cue learning and master verification
 - #782 [pass] Animation: continue overlay motion across still cuts and prepare blind review clips
 - #768 [fail] Film proof for #665: Deepwater pictures under a topic lock
 - #723 [pass] Animation: keep Teton reconstruction within the spoken event phase
@@ -48,6 +47,11 @@ Built 2026-12-31T10:50:26.925Z by `scripts/platform-state.mjs` (no model; number
 - verdict: Scorecard: 7.4/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.1/10
 - thumbnail 8.7, title 10, hook 6, retention 6.6, script 10, pictures 5.5, animation 0.5, motion 8.7, grade 6, sound 9.5, sync 8.5, safety 8, packaging 8
 
+### Run 52928834042: Voiceover film 2cd999a3-b756-4cb0-a7a5-411131e75329 (failure, 2026-12-31)
+
+- verdict: Scorecard: 7.2/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.3/10
+- thumbnail 8.7, title 10, hook 6, retention 6, script 10, pictures 5.1, animation 2.4, motion 8.8, grade 6, sound 9.5, sync 9, safety 2, packaging 10
+
 ### Run 52925879787: Voiceover film 00000000-0000-4000-8000-5e6000000811 (failure, 2026-12-31)
 
 - verdict: Scorecard: 7.5/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.1/10
@@ -57,11 +61,6 @@ Built 2026-12-31T10:50:26.925Z by `scripts/platform-state.mjs` (no model; number
 
 - verdict: Scorecard: 7.1/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 7.1/10
 - thumbnail 8.7, title 10, hook 6, retention 7.5, script 10, pictures 4.2, animation 2.2, motion 6, grade 6, sound 9.5, sync 9.8, safety 2, packaging 10
-
-### Run 52811123447: Voiceover film b1ed2d7c-0154-41b2-9ed6-4ceefe3f6175 (failure, 2026-12-30)
-
-- verdict: Scorecard: 6.6/10 over 13 of 13 dimensions; not Ready (needs all 13 measured, an average of 8 and none below 7).; without house-rule scores 6.6/10
-- thumbnail 7.8, title 8.2, hook 6, retention 7.2, script 10, pictures 4.8, animation 0.8, motion 6, grade 7, sound 9.6, sync 8.7, safety 0, packaging 10
 
 ## Latest scorecard against the §3.3 bar (pass = 8, run 52930021242)
 
@@ -118,18 +117,18 @@ Built 2026-12-31T10:50:26.925Z by `scripts/platform-state.mjs` (no model; number
 - i-35w-bridge: 284 assets, built 2026-12-04 (27 days ago)
 - quebec-bridge: 400 assets, built 2026-12-14 (17 days ago)
 - hyatt-regency-walkway: 400 assets, built 2026-12-14 (17 days ago)
-- apollo-11: 108 assets, built 2026-12-27 (3 days ago)
-- sl-1: 400 assets, built 2026-12-28 (2 days ago)
+- apollo-11: 108 assets, built 2026-12-27 (4 days ago)
+- sl-1: 400 assets, built 2026-12-28 (3 days ago)
 - big-dig: 400 assets, built 2026-12-17 (13 days ago)
 - champlain-towers: 390 assets, built 2026-12-31 (0 days ago)
 - st-francis-dam: 992 assets, built 2026-12-31 (0 days ago)
 - teton-dam: 993 assets, built 2026-12-29 (1 day ago)
 - silver-bridge: 318 assets, built 2026-12-04 (27 days ago)
-- boston-molasses-flood: 400 assets, built 2026-12-25 (5 days ago)
+- boston-molasses-flood: 400 assets, built 2026-12-25 (6 days ago)
 - oroville-dam: 1000 assets, built 2026-12-29 (1 day ago)
-- hoover-dam: 0 assets, built 2026-12-28 (2 days ago)
-- golden-gate-bridge: 233 assets, built 2026-12-29 (1 day ago)
-- panama-canal: 349 assets, built 2026-12-30 (0 days ago)
+- hoover-dam: 0 assets, built 2026-12-28 (3 days ago)
+- golden-gate-bridge: 233 assets, built 2026-12-29 (2 days ago)
+- panama-canal: 349 assets, built 2026-12-30 (1 day ago)
 - johnstown-flood: 988 assets, built 2026-12-30 (0 days ago)
 
 ## Drawing fate (A1)
