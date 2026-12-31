@@ -24,7 +24,8 @@
    "wordsPct": 14.6,
    "wordsContrast": 20.5,
    "nwords": 3,
-   "cap": 19.7
+   "cap": 19.7,
+   "empty": 0.477
   },
   {
    "id": "zRM2AnwNY20",
@@ -48,7 +49,8 @@
    "wordsPct": 0,
    "wordsContrast": 0,
    "nwords": 0,
-   "cap": 0
+   "cap": 0,
+   "empty": 0.012
   },
   {
    "id": "cFQGJKsN-Pg",
@@ -72,7 +74,8 @@
    "wordsPct": 4.5,
    "wordsContrast": 4.0,
    "nwords": 1,
-   "cap": 51.3
+   "cap": 51.3,
+   "empty": 0.207
   },
   {
    "id": "cL9PsCLJpAA",
@@ -97,7 +100,8 @@
    "wordsPct": 24.4,
    "wordsContrast": 10.2,
    "nwords": 5,
-   "cap": 17.5
+   "cap": 17.5,
+   "empty": 0.014
   },
   {
    "id": "-lyyIvxy2Z4",
@@ -121,7 +125,8 @@
    "wordsPct": 0,
    "wordsContrast": 0,
    "nwords": 0,
-   "cap": 0
+   "cap": 0,
+   "empty": 0.0
   },
   {
    "id": "KciAzYfXNwU",
@@ -145,7 +150,8 @@
    "wordsPct": 10.8,
    "wordsContrast": 13.3,
    "nwords": 2,
-   "cap": 14.0
+   "cap": 14.0,
+   "empty": 0.252
   },
   {
    "id": "jxNM4DGBRMU",
@@ -169,7 +175,8 @@
    "wordsPct": 9.9,
    "wordsContrast": 16.6,
    "nwords": 3,
-   "cap": 13.2
+   "cap": 13.2,
+   "empty": 0.005
   },
   {
    "id": "EPaBRegvkuQ",
@@ -193,7 +200,8 @@
    "wordsPct": 19.4,
    "wordsContrast": 10.8,
    "nwords": 7,
-   "cap": 10.8
+   "cap": 10.8,
+   "empty": 0.042
   },
   {
    "id": "cyNFhthQ97Q",
@@ -217,7 +225,8 @@
    "wordsPct": 23.9,
    "wordsContrast": 21.0,
    "nwords": 4,
-   "cap": 18.3
+   "cap": 18.3,
+   "empty": 0.003
   },
   {
    "id": "ph9O9yJoeZY",
@@ -242,7 +251,8 @@
    "wordsPct": 15.8,
    "wordsContrast": 11.0,
    "nwords": 3,
-   "cap": 10.7
+   "cap": 10.7,
+   "empty": 0.0
   },
   {
    "id": "08mwXICY4JM",
@@ -266,7 +276,8 @@
    "wordsPct": 17.4,
    "wordsContrast": 17.1,
    "nwords": 4,
-   "cap": 13.1
+   "cap": 13.1,
+   "empty": 0.0
   },
   {
    "id": "e8PodEM4Y8g",
@@ -291,7 +302,8 @@
    "wordsPct": 11.1,
    "wordsContrast": 16.9,
    "nwords": 2,
-   "cap": 9.6
+   "cap": 9.6,
+   "empty": 0.0
   },
   {
    "id": "sKeQe7oc2gk",
@@ -315,7 +327,8 @@
    "wordsPct": 11.3,
    "wordsContrast": 12.5,
    "nwords": 3,
-   "cap": 14.2
+   "cap": 14.2,
+   "empty": 0.021
   },
   {
    "id": "4mn0mC0cbi8",
@@ -339,7 +352,8 @@
    "wordsPct": 0,
    "wordsContrast": 0,
    "nwords": 0,
-   "cap": 0
+   "cap": 0,
+   "empty": 0.002
   },
   {
    "id": "gmfTRFt-WYw",
@@ -363,7 +377,8 @@
    "wordsPct": 12.2,
    "wordsContrast": 19.1,
    "nwords": 3,
-   "cap": 15.0
+   "cap": 15.0,
+   "empty": 0.139
   },
   {
    "id": "I1ixCSAc3bc",
@@ -387,7 +402,8 @@
    "wordsPct": 8.7,
    "wordsContrast": 19.9,
    "nwords": 4,
-   "cap": 10.3
+   "cap": 10.3,
+   "empty": 0.234
   },
   {
    "id": "uod9IJ4-47s",
@@ -412,7 +428,8 @@
    "wordsPct": 15.5,
    "wordsContrast": 19.3,
    "nwords": 3,
-   "cap": 12.4
+   "cap": 12.4,
+   "empty": 0.036
   },
   {
    "id": "jqKndUXSRdI",
@@ -436,7 +453,8 @@
    "wordsPct": 23.7,
    "wordsContrast": 13.6,
    "nwords": 8,
-   "cap": 19.2
+   "cap": 19.2,
+   "empty": 0.222
   },
   {
    "id": "mXTSnZgrfxM",
@@ -460,7 +478,8 @@
    "wordsPct": 6.3,
    "wordsContrast": 6.7,
    "nwords": 3,
-   "cap": 7.1
+   "cap": 7.1,
+   "empty": 0.038
   },
   {
    "id": "pgz5Xq4GUio",
@@ -484,7 +503,8 @@
    "wordsPct": 12.1,
    "wordsContrast": 18.3,
    "nwords": 3,
-   "cap": 11.0
+   "cap": 11.0,
+   "empty": 0.005
   },
   {
    "id": "PboDOiZccPA",
@@ -509,7 +529,8 @@
    "wordsPct": 12.0,
    "wordsContrast": 18.8,
    "nwords": 2,
-   "cap": 13.9
+   "cap": 13.9,
+   "empty": 0.031
   },
   {
    "id": "Hxg3EgXrCdI",
@@ -533,7 +554,8 @@
    "wordsPct": 23.9,
    "wordsContrast": 17.8,
    "nwords": 8,
-   "cap": 14.3
+   "cap": 14.3,
+   "empty": 0.026
   },
   {
    "id": "tYC6J8Vh0Is",
@@ -557,7 +579,8 @@
    "wordsPct": 31.9,
    "wordsContrast": 14.9,
    "nwords": 11,
-   "cap": 12.8
+   "cap": 12.8,
+   "empty": 0.043
   },
   {
    "id": "J7ieKmP96Hc",
@@ -581,7 +604,8 @@
    "wordsPct": 6.4,
    "wordsContrast": 8.0,
    "nwords": 3,
-   "cap": 9.2
+   "cap": 9.2,
+   "empty": 0.0
   },
   {
    "id": "VN81jvRD_rU",
@@ -605,7 +629,8 @@
    "wordsPct": 9.8,
    "wordsContrast": 7.2,
    "nwords": 1,
-   "cap": 14.0
+   "cap": 14.0,
+   "empty": 0.014
   },
   {
    "id": "6bgNm9l_3qU",
@@ -628,7 +653,8 @@
    "wordsPct": 0,
    "wordsContrast": 0,
    "nwords": 0,
-   "cap": 0
+   "cap": 0,
+   "empty": 0.005
   },
   {
    "id": "DdbmTl0rhGw",
@@ -652,7 +678,8 @@
    "wordsPct": 6.5,
    "wordsContrast": 12.0,
    "nwords": 2,
-   "cap": 11.1
+   "cap": 11.1,
+   "empty": 0.007
   },
   {
    "id": "3FfMzWa6LKg",
@@ -675,7 +702,8 @@
    "wordsPct": 0,
    "wordsContrast": 0,
    "nwords": 0,
-   "cap": 0
+   "cap": 0,
+   "empty": 0.003
   },
   {
    "id": "3nhDkpQokHI",
@@ -698,7 +726,8 @@
    "wordsPct": 14.9,
    "wordsContrast": 2.0,
    "nwords": 1,
-   "cap": 13.5
+   "cap": 13.5,
+   "empty": 0.0
   },
   {
    "id": "uc1rssHgC5Q",
@@ -721,7 +750,8 @@
    "wordsPct": 32.9,
    "wordsContrast": 18.8,
    "nwords": 9,
-   "cap": 15.0
+   "cap": 15.0,
+   "empty": 0.226
   },
   {
    "id": "goWgGO5jf6M",
@@ -744,7 +774,8 @@
    "wordsPct": 23.4,
    "wordsContrast": 16.4,
    "nwords": 6,
-   "cap": 16.2
+   "cap": 16.2,
+   "empty": 0.134
   },
   {
    "id": "7NkQKNPmwy4",
@@ -767,7 +798,8 @@
    "wordsPct": 24.2,
    "wordsContrast": 17.1,
    "nwords": 6,
-   "cap": 15.6
+   "cap": 15.6,
+   "empty": 0.132
   },
   {
    "id": "w84fO9ifzXw",
@@ -790,7 +822,8 @@
    "wordsPct": 11.5,
    "wordsContrast": 14.8,
    "nwords": 3,
-   "cap": 15.3
+   "cap": 15.3,
+   "empty": 0.161
   },
   {
    "id": "tCDY1k1JGqw",
@@ -813,7 +846,8 @@
    "wordsPct": 23.3,
    "wordsContrast": 18.2,
    "nwords": 4,
-   "cap": 13.8
+   "cap": 13.8,
+   "empty": 0.365
   },
   {
    "id": "Q_B3MaLgXUo",
@@ -836,7 +870,8 @@
    "wordsPct": 18.6,
    "wordsContrast": 11.3,
    "nwords": 6,
-   "cap": 28.5
+   "cap": 28.5,
+   "empty": 0.005
   },
   {
    "id": "-aNlcmYuU1M",
@@ -859,7 +894,8 @@
    "wordsPct": 0,
    "wordsContrast": 0,
    "nwords": 0,
-   "cap": 0
+   "cap": 0,
+   "empty": 0.0
   },
   {
    "id": "lfkjm2YRG-Q",
@@ -882,7 +918,8 @@
    "wordsPct": 0,
    "wordsContrast": 0,
    "nwords": 0,
-   "cap": 0
+   "cap": 0,
+   "empty": 0.069
   },
   {
    "id": "C0GRY028bXk",
@@ -906,7 +943,8 @@
    "wordsPct": 10.1,
    "wordsContrast": 21.0,
    "nwords": 4,
-   "cap": 12.7
+   "cap": 12.7,
+   "empty": 0.307
   },
   {
    "id": "p1cXIQrL6Mg",
@@ -930,7 +968,8 @@
    "wordsPct": 2.4,
    "wordsContrast": 5.9,
    "nwords": 2,
-   "cap": 5.3
+   "cap": 5.3,
+   "empty": 0.33
   },
   {
    "id": "n7Q1vubN4w8",
@@ -953,7 +992,8 @@
    "wordsPct": 7.3,
    "wordsContrast": 5.4,
    "nwords": 2,
-   "cap": 11.4
+   "cap": 11.4,
+   "empty": 0.005
   },
   {
    "id": "EXOqzV9Z1L8",
@@ -976,7 +1016,8 @@
    "wordsPct": 0,
    "wordsContrast": 0,
    "nwords": 0,
-   "cap": 0
+   "cap": 0,
+   "empty": 0.155
   },
   {
    "id": "75vUEI_2MJM",
@@ -999,7 +1040,8 @@
    "wordsPct": 18.7,
    "wordsContrast": 14.8,
    "nwords": 8,
-   "cap": 14.7
+   "cap": 14.7,
+   "empty": 0.014
   },
   {
    "id": "EGas-5BUbnk",
@@ -1022,7 +1064,8 @@
    "wordsPct": 14.6,
    "wordsContrast": 4.5,
    "nwords": 2,
-   "cap": 14.6
+   "cap": 14.6,
+   "empty": 0.002
   },
   {
    "id": "AFXLZ7FEJc4",
@@ -1045,89 +1088,129 @@
    "wordsPct": 11.5,
    "wordsContrast": 19.0,
    "nwords": 4,
-   "cap": 15.3
+   "cap": 15.3,
+   "empty": 0.307
   }
  ],
  "range": {
   "luma": {
    "p10": 61.6,
+   "p25": 88.0,
    "p50": 111.45,
+   "p75": 138.6,
    "p90": 158.64
   },
   "spread": {
    "p10": 47.68,
+   "p25": 53.0,
    "p50": 63.15,
+   "p75": 70.05,
    "p90": 75.74
   },
   "colour": {
    "p10": 15.12,
+   "p25": 23.15,
    "p50": 38.45,
+   "p75": 56.075,
    "p90": 65.42
   },
   "sat": {
    "p10": 0.097,
+   "p25": 0.129,
    "p50": 0.201,
+   "p75": 0.369,
    "p90": 0.465
   },
   "dead": {
    "p10": 0.0,
+   "p25": 0.0,
    "p50": 0.002,
+   "p75": 0.068,
    "p90": 0.132
   },
   "clip": {
    "p10": 0.001,
+   "p25": 0.003,
    "p50": 0.026,
+   "p75": 0.09,
    "p90": 0.106
   },
   "punch": {
    "p10": 0.188,
+   "p25": 0.296,
    "p50": 0.382,
+   "p75": 0.43,
    "p90": 0.51
   },
   "crunch": {
    "p10": 0.444,
+   "p25": 0.579,
    "p50": 0.677,
+   "p75": 0.763,
    "p90": 0.863
   },
   "cast": {
    "p10": 8.41,
+   "p25": 12.75,
    "p50": 23.2,
+   "p75": 37.3,
    "p90": 67.83
   },
   "hues": {
    "p10": 15.59,
+   "p25": 20.475,
    "p50": 36.35,
+   "p75": 54.375,
    "p90": 63.26
   },
   "focus": {
    "p10": 0.154,
+   "p25": 0.17,
    "p50": 0.197,
+   "p75": 0.229,
    "p90": 0.258
   },
   "points": {
    "p10": 2.0,
+   "p25": 2.75,
    "p50": 3.0,
+   "p75": 4.0,
    "p90": 4.7
   },
   "wordsPct": {
    "p10": 1.35,
+   "p25": 8.125,
    "p50": 12.05,
+   "p75": 17.9,
    "p90": 23.9
   },
   "wordsContrast": {
    "p10": 1.2,
+   "p25": 9.65,
    "p50": 14.25,
+   "p75": 18.425,
    "p90": 19.72
   },
   "nwords": {
    "p10": 0.3,
+   "p25": 2.0,
    "p50": 3.0,
+   "p75": 4.0,
    "p90": 7.7
   },
   "cap": {
    "p10": 2.13,
+   "p25": 10.125,
    "p50": 12.95,
+   "p75": 14.475,
    "p90": 18.93
+  },
+  "empty": {
+   "p10": 0.0,
+   "p25": 0.003,
+   "p50": 0.024,
+   "p75": 0.067,
+   "p90": 0.23
   }
  },
  "separates": {

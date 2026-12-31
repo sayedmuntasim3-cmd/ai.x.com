@@ -25,6 +25,7 @@ COLUMN = (0.32, 0.36, 0.40, 0.44, 0.48)  # how wide the words may be, narrowest 
 BIG_COLUMN = (0.34, 0.38, 0.42, 0.45)    # the look of 31 Dec: the widest that helps, the words fill the side from top to bottom
 BIG_TALL = 0.80
 BIG_CAP = 0.40
+LARGE = 44                   # A1: the saliency box of the failure on the delivered picture, % of the frame
 MIN_CAP = 0.152              # of the frame, the smallest line
 MAX_CAP = 0.30
 TALL = 0.66                  # the whole block of words, at most
@@ -144,7 +145,7 @@ def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=Fals
                 # saliency box runs to the frame's right edge.
                 cost = (1 - seen) * keep - size * 1.2 - share * 9.0 + abs(fx - 0.62) * 0.25 + abs(fy - 0.50) * 0.35 + hidden * 0.8 + max(0.0, under - 0.10) * 9.0 + 0.02 * (zoom - 1)
                 if big:      # the whole broken thing at a glance, as the niche's hits show it, before a larger piece of its rubble
-                    cost = (1 - seen) * (keep + 1.6) - size * 1.2 - share * 2.4 + abs(fx - 0.60) * 0.5 + abs(fy - 0.50) * 0.4 + max(0.0, x / W) * 0.5 + max(0.0, under - 0.08) * 7.0 + 0.10 * (zoom - 1)
+                    cost = (1 - seen) * (keep + 1.6) - size * 1.2 - share * 2.4 + abs(fx - 0.60) * 0.5 + abs(fy - 0.50) * 0.4 + max(0.0, x / W) * 1.6 + max(0.0, under - 0.08) * 7.0 + 0.10 * (zoom - 1)
                 if whole is not None:
                     cost += 10 * (1 - inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, whole))
                 item = (cost, s, x, y, seen)
@@ -156,7 +157,8 @@ def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=Fals
                     cands.sort(key=lambda t: t[0])
                     del cands[bestN:]
     if bestN > 1:
-        return [(c[1], c[2], c[3], c[4]) for c in cands]
+        # In the look of 31 Dec a larger piece may win over the best placement only when it is nearly as good (Oroville lost its hole at the frame's edge).
+        return [(c[1], c[2], c[3], c[4]) for c in cands if not big or c[0] <= cands[0][0] + 0.3]
     return best and best[1:]
 
 
@@ -269,8 +271,10 @@ def detail(im, path, f, right, subject=None, pointer=True):
         if np.isfinite(far).any():
             v, u = np.unravel_index(int(far.argmin()), far.shape)
             # A little inside its edge, so that the tip does not float.
-            near = np.clip(subject, 0, 1) * (np.hypot(xx - u, yy - v) < 60)
-            px, py = float((near * xx).sum() / near.sum()), float((near * yy).sum() / near.sum())
+            # But never to another thing: on the Deepwater Horizon the lines ran to a fire boat (31 Dec).
+            if far[v, u] < 90:
+                near = np.clip(subject, 0, 1) * (np.hypot(xx - u, yy - v) < 60)
+                px, py = float((near * xx).sum() / near.sum()), float((near * yy).sum() / near.sum())
     ang = np.arctan2(py - cy, px - cx)
     big = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
     d = ImageDraw.Draw(big)
@@ -300,6 +304,8 @@ def ring(im, px, py, r, right):
     yy, xx = np.mgrid[0:H, 0:W]
     d = np.hypot(xx - px, yy - py)
     a = np.asarray(im).astype(np.float32)
+    if float((a[d < r * 0.9] @ LUMA > 232).mean()) > 0.3:         # a ring round burnt-out white shows nothing (Teton's slide 0012)
+        return im, None
     inside, about = np.clip((r - d) / 10, 0, 1)[..., None], np.exp(-(((d - r) / 60).clip(0)) ** 2)[..., None]
     a = np.clip(a * (1 + 0.16 * inside) * (1 - 0.38 * about * (1 - inside)), 0, 255)
     big = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
@@ -400,7 +406,13 @@ def main():
     im0 = Image.open(r["image"]).convert("RGB")
     full = im0.size
     im, (bx0, by0, bx1, by1) = pop.clean(im0)
+    if r.get("look") != "storm":
+        for _ in range(2):
+            im, (x0, y0, x1, y1) = rims(im)
+            bx0, by0, bx1, by1 = bx0 + x0, by0 + y0, bx0 + x1, by0 + y1
     im = toned(im)
+    if r.get("colourFrom") and os.path.exists(r["colourFrom"]):
+        im = coloured(im, Image.open(r["colourFrom"]).convert("RGB").resize(full, Image.BILINEAR).crop((bx0, by0, bx1, by1)))
     w, h = im.size
     f = dict(r.get("focus") or {"x": 0.5, "y": 0.5, "rx": 0.4, "ry": 0.4})
     f = {"x": float(np.clip((f["x"] * full[0] - bx0) / w, 0.1, 0.9)), "y": float(np.clip((f["y"] * full[1] - by0) / h, 0.1, 0.9)), "rx": min(0.5, f["rx"] * full[0] / w), "ry": min(0.5, f["ry"] * full[1] / h)}
@@ -483,7 +495,12 @@ def main():
                 # A faint part of the outline is still the thing (the tower beside its fallen block).
                 seen_thing = np.sqrt(np.asarray(lay).astype(np.float32) / 255)
                 seen_thing[:, :round(clear)] = 0
-            out, closer = detail(out, r["detail"], g, right, seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False)
+            at = g
+            if r.get("place"):           # the eyes are sure of the place: the lines run there and the window leaves it open
+                at = {**g, "x": ((r["place"]["x"] * full[0] - bx0) * s + x) / W, "y": ((r["place"]["y"] * full[1] - by0) * s + y) / H}
+                if not (right + 20 < at["x"] * W < W - 20 and 20 < at["y"] * H < H - 20):
+                    continue
+            out, closer = detail(out, r["detail"], at, right, None if r.get("place") else seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False)
             if closer is None:
                 continue
         elif big and r.get("mark") and r.get("point"):
@@ -508,9 +525,14 @@ def main():
         lx = float(m[:, : max(1, int((box[2] - x) / (w * s) * mw))].sum()) if box[2] > x else 0.0
         if 100 * max(0.0, min(1.0, lx * (block[2] / H))) > 30:
             continue
-        if big:              # the placements come best first; the first that keeps the rules is taken
-            best = (0, out, closer or marked, box, behind, seen, s, x, y, up, crop)
-            break
+        if big:
+            # The placements come best first; the first whose failure also stands as large as the bar of 31 Dec asks (A1, salientPct) is taken, else the largest.
+            sp = salient(out)
+            if best is None or sp > best[0]:
+                best = (sp, out, closer or marked, box, behind, seen, s, x, y, up, crop)
+            if sp >= LARGE:
+                break
+            continue
         sp = salient(out)
         # Large is not enough for an old print: the crop that keeps more of the wreck wins over a few points of saliency.
         worth = sp - (90 * (1 - seen) if grey else 0)
@@ -612,13 +634,52 @@ def storm(im, f, lay):
     return np.clip(o * 255, 0, 255)
 
 
+def rims(im):
+    """What `pop.clean` leaves of a photographed print: a white mat inside the scanner's black, with writing on it (the streets of Rexburg, 31 Dec).
+    A side is cut only where nearly a whole line is paper or black and that ends at once, as one straight line does. (image, box)"""
+    q = 700 / max(im.size)
+    a = np.asarray(im.resize((max(1, round(im.width * q)), max(1, round(im.height * q))), Image.BILINEAR)).astype(np.float32)
+    y, chroma = a @ LUMA, a.max(2) - a.min(2)
+    flat = ((y > 188) & (chroma < 44)) | ((y < 58) & (chroma < 26))
+    def side(lines, deep=0.15):
+        part = lines.mean(1)
+        n = len(part)
+        most = int(n * deep)
+        for k in range(most, 1, -1):
+            if part[k - 2:k].min() > 0.8 and part[k + 2:k + 2 + max(3, n // 60)].mean() < 0.5:
+                return k + max(2, n // 120)
+        return 0
+    # A typed caption under the print goes deeper, but pale water under a bridge is no paper: only where the print's side has its mat too.
+    t, b = side(flat), side(flat[::-1], 0.24)
+    held = flat[t:len(flat) - b]
+    l, r_ = side(held.T), side(held.T[::-1])
+    if b > len(flat) * 0.15 and not (l or r_):
+        b = side(flat[::-1])
+    box = (round(l / q), round(t / q), im.width - round(r_ / q), im.height - round(b / q))
+    return im.crop(box), box
+
+
+def coloured(im, tint):
+    """An old print in quiet colour: its own light, the hues of the free colouriser (render/colorize) smoothed and held back. At full strength the
+    floods of Johnstown went purple and the print's white edge a rainbow (31 Dec). The upload kit says "colourised"."""
+    a = np.asarray(im).astype(np.float32)
+    y = (a @ LUMA)[..., None]
+    c = np.asarray(tint.resize(im.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(max(3, im.width / 260)))).astype(np.float32)
+    c = c - (c @ LUMA)[..., None]
+    c = c - np.median(c.reshape(-1, 3), 0) * 0.45                    # half of the tint that lies over everything
+    size = np.abs(c).max(2, keepdims=True)
+    c = c * 0.62 * np.minimum(1, 46 / np.maximum(size, 1))
+    c = c * np.clip(y / 60, 0, 1) * np.clip((262 - y) / 50, 0, 1)     # none in the deepest shadow or on bare paper
+    return Image.fromarray(np.clip(y + c, 0, 255).astype("uint8"))
+
+
 def enlarged(im, model, src, folder):
     """`pop.enlarge` for a whole picture, kept in the output folder for the next thumbnail of the same picture. (image, was it enlarged)"""
     if im.width >= 1400:
         return im, False
     import hashlib
     st = os.stat(src)
-    kept = os.path.join(folder, ".thumb-larger-" + hashlib.sha1(f"{os.path.abspath(src)}{st.st_size}{im.size}{im.getpixel((im.width // 2, im.height // 2))}".encode()).hexdigest()[:16] + ".jpg")
+    kept = os.path.join(folder, ".thumb-larger-" + hashlib.sha1(f"{os.path.abspath(src)}{st.st_size}{im.size}{list(im.resize((6, 4)).getdata())}".encode()).hexdigest()[:16] + ".jpg")
     if os.path.exists(kept):
         return Image.open(kept).convert("RGB"), True
     out, up = pop.enlarge(im, model)
@@ -686,13 +747,18 @@ def quiet_side(a, right, ends):
     xx = np.arange(W, dtype=np.float32)
     k = np.clip((ends - xx) / max(1.0, ends - (right - 150)), 0, 1)
     k = (k * k * (3 - 2 * k))[None, :, None]
-    calm = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(7))).astype(np.float32)
-    a = a + (calm - a) * k * 0.85
-    side = pop.luminance(a[int(H * 0.08):int(H * 0.92), LEFT:int(right)])
-    top = float(np.percentile(side, 92))
-    keep = float(np.clip((0.015 / max(top, 1e-4)) ** (1 / 2.2), 0.11, 0.58))
-    tint = np.array([0.82, 0.96, 1.12], np.float32)
-    return a * (1 - k) + a * k * keep * tint + GROUND * k * 0.4
+    calm = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(4))).astype(np.float32)
+    a = a + (calm - a) * k * 0.7
+    # Each place only as much as it needs: a pale sky comes far down, a dark sea keeps what it has. One factor for the whole side turned
+    # the smoke of the Deepwater Horizon and the hills of Oroville into dead black (31 Dec).
+    wide = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(26))).astype(np.float32)
+    keep = np.clip((0.0185 / np.maximum(pop.luminance(wide), 1e-4)) ** (1 / 2.2), 0.12, 0.86)[..., None]
+    tint = np.array([0.84, 0.97, 1.10], np.float32)
+    low = a * keep * tint
+    low = low + np.array([13, 25, 34], np.float32) * np.clip(1 - (low @ LUMA)[..., None] / 40, 0, 1)
+    side = pop.luminance(low[int(H * 0.08):int(H * 0.92), LEFT:int(right)])
+    low = low * float(np.clip((0.027 / max(float(np.percentile(side, 92)), 1e-4)) ** (1 / 2.2), 0.3, 1))
+    return a * (1 - k) + low * k
 
 
 def spreadout(field, x0):

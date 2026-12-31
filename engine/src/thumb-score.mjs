@@ -8,13 +8,13 @@
  * Pure (browser + Node).
  */
 
-/** The three reasons to click a disaster thumbnail that recur in the niche's hits; the three of a film take three different ones. */
+/** The five reasons to click that recur in the niche's 24 hits (sorted by eye, 31 Dec 2026); a film's three thumbnails take different ones where its pictures allow. */
 export const CATEGORIES = Object.freeze({
-  whole: { name: "the whole broken thing", about: "one structure seen whole with its break open (10 of 24 hits: Taum Sauk, Oroville, Surfside, Fern Hollow, Teton, Edenville)" },
-  spot: { name: "the spot that failed", about: "a ring, an arrow or a window on the exact place (6 of 24: Memphis I-40, Citicorp, Millennium Tower, Surfside outline)" },
+  whole: { name: "the whole broken thing", about: "one structure seen whole with its break open (9 of 24 hits: Taum Sauk, Oroville, Surfside, Fern Hollow, Teton, Edenville)" },
+  spot: { name: "the spot that failed", about: "a ring, an arrow or a window on the exact place (3 of 24 are built on it, 6 of 24 carry a mark; so do 4 of 20 weak films)" },
   moment: { name: "the moment itself", about: "fire, water or the fall while it happens (4 of 24: Deepwater twice, Tacoma, Hyatt's last minutes)" },
   verdict: { name: "the wrong verdict", about: "a line that the picture contradicts (4 of 24: \"This feels illegal\", \"Held by glue?\", \"Unsinkable\")" },
-  aftermath: { name: "what it left behind", about: "a car, a house, a street: harm at human size" },
+  aftermath: { name: "what it left behind", about: "a car, a house, a street: harm at human size (4 of 24)" },
 });
 
 /** How much a line asks a stranger who has not read the title, 0-1, by the claim's device (engine/src/thumb-claims.mjs). */
@@ -41,7 +41,7 @@ export function asks(words, device) {
 }
 
 /**
- * @typedef {{ words?: string, device?: string, proof?: string, wordsProof?: string, capHeightPct?: number, phonePx?: number, coversPct?: number, onTopicChecked?: boolean, source?: string, clear?: number, pictureClear?: number,
+ * @typedef {{ words?: string, device?: string, proof?: string, wordsProof?: string, capHeightPct?: number, phonePx?: number, coversPct?: number, onTopicChecked?: boolean, source?: string, clear?: number, pictureClear?: number, failureSeen?: number,
  *   marker?: { kind: string, sure?: number } | null, measured?: any, look?: any, picture?: string, category?: string, id?: string, colourised?: boolean, pictureKind?: string }} Finished
  */
 
@@ -65,20 +65,20 @@ export function scoreThumbnail(t, o = {}) {
   // 2. One subject: a thing a stranger can name, not hidden by the words, and the eye not pulled to many places.
   const clear = Number(t.pictureClear ?? t.clear ?? 0.6);
   const many = Number(m.points ?? 3);
-  let subject = 2 * Math.min(miss(between(clear, 0, 0.85), `no one thing a stranger can name (${clear.toFixed(2)})`), miss(1 - between(Number(t.coversPct ?? 0), 14, 45), `the words cover ${t.coversPct}% of the failure`), miss(1 - 0.5 * between(many, (r.points?.p90 ?? 4.7), 9), `${many} places pull the eye`));
+  let subject = 2 * Math.min(miss(between(clear, 0, 0.85), `no one thing a stranger can name (${clear.toFixed(2)})`), miss(1 - between(Number(t.coversPct ?? 0), 14, 45), `the words cover ${t.coversPct}% of the failure`), miss(t.failureSeen === undefined ? 1 : between(Number(t.failureSeen), 0.4, 0.8), `only ${Math.round(100 * Number(t.failureSeen))}% of the failure in the frame`), miss(1 - 0.5 * between(many, (r.points?.p90 ?? 4.7), 9), `${many} places pull the eye`));
   if (t.marker && t.marker.sure !== undefined && t.marker.sure < 0.5) { subject *= 0.5; misses.push("a marker on a place that is not sure"); }
 
   // 3. One question, that the other two thumbnails do not ask as well.
   let gap = 2 * miss(asks(t.words ?? "", t.device), `"${words.join(" ")}" says little to a stranger`);
-  const same = (o.others ?? []).filter((x) => x !== t && String(x.words ?? "").toUpperCase() === String(t.words ?? "").toUpperCase()).length;
+  const same = (o.others ?? []).filter((x) => x !== t && !(x.id && x.id === t.id) && String(x.words ?? "").toUpperCase() === String(t.words ?? "").toUpperCase()).length;
   if (same) { gap *= 0.5; misses.push(`the same line on ${same + 1} of the thumbnails`); }
 
   // 4. A clean photograph: inside what the niche's hits measure. Each fault costs by how far it lies outside.
-  const over = (/** @type {string} */ k, /** @type {number} */ top, /** @type {number} */ bad, /** @type {string} */ why) => { const v = Number(m[k]); return Number.isFinite(v) ? miss(1 - between(v, top, bad), `${why} (${v}, hits up to ${top})`) : 1; };
-  const under = (/** @type {string} */ k, /** @type {number} */ low, /** @type {number} */ bad, /** @type {string} */ why) => { const v = Number(m[k]); return Number.isFinite(v) ? miss(between(v, bad, low), `${why} (${v}, hits from ${low})`) : 1; };
+  const over = (/** @type {string} */ k, /** @type {number} */ top, /** @type {number} */ bad, /** @type {string} */ why) => { const v = Number(m[k]); return Number.isFinite(v) ? miss(1 - between(v, top, bad), `${why} (${v}, most hits up to ${top})`) : 1; };
+  const under = (/** @type {string} */ k, /** @type {number} */ low, /** @type {number} */ bad, /** @type {string} */ why) => { const v = Number(m[k]); return Number.isFinite(v) ? miss(between(v, bad, low), `${why} (${v}, most hits from ${low})`) : 1; };
   const burning = Number(m.cast) > 0 && Number(m.hues) > (r.hues?.p50 ?? 36);
   const faults = [
-    over("dead", 0.05, 0.22, "dead black"), over("clip", r.clip?.p90 ?? 0.106, 0.24, "burnt or drowned light"), over("crunch", r.crunch?.p90 ?? 0.86, 1.25, "over-processed: hard local contrast"), over("punch", r.punch?.p90 ?? 0.51, 0.95, "over-processed: salt and halos"),
+    over("dead", r.dead?.p75 ?? 0.07, 0.2, "dead black"), over("empty", r.empty?.p75 ?? 0.07, 0.36, "empty dark ground"), over("clip", r.clip?.p90 ?? 0.106, 0.24, "burnt or drowned light"), over("crunch", r.crunch?.p90 ?? 0.86, 1.25, "over-processed: hard local contrast"), over("punch", r.punch?.p90 ?? 0.51, 0.95, "over-processed: salt and halos"),
     burning ? 1 : over("cast", r.cast?.p90 ?? 68, 110, "one tint over everything"), under("spread", 34, 18, "flat, no contrast"), under("luma", 50, 25, "too dark"), under("colour", 9, 2, "black and white"),
   ];
   const picture = measured ? 2 * faults.reduce((a, f) => a * (0.35 + 0.65 * f), 1) : 1;
@@ -96,7 +96,7 @@ export function scoreThumbnail(t, o = {}) {
   const sum = phone + subject + gap + picture + truth;
   // The weakest answer holds the whole back: a perfect line on a ruined picture is not an 8.
   const least = Math.min(phone, subject, gap, picture, truth);
-  const score = Math.max(0, Math.min(sum, 4.6 + 2.9 * least));
+  const score = Math.max(0, Math.min(sum, 3.4 + 3.3 * least));
   const r1 = (/** @type {number} */ v) => Math.round(v * 10) / 10;
   return { score: r1(score), parts: { phone: r1(phone), subject: r1(subject), gap: r1(gap), picture: r1(picture), truth: r1(truth) }, misses, measured };
 }

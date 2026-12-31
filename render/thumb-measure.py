@@ -90,8 +90,11 @@ def measure(im, words=None):
     m = np.sort(s, axis=None)[::-1]
     at = points(s)
     phone = np.asarray(im.resize((168, 94), Image.LANCZOS)).astype(np.float32)
+    # Empty: dark tiles with nothing in them (the owner: "no empty space"), the words' own place not counted.
+    t = np.asarray(im.resize((640, 360), Image.LANCZOS).convert("L")).astype(np.float32).reshape(18, 20, 32, 20).transpose(0, 2, 1, 3).reshape(18, 32, -1)
+    empty = (t.std(2) < 5) & (t.mean(2) < 60)
     out = {
-        "luma": round(float(y[pic].mean()), 1), "spread": round(float(y[pic].std()), 1), "colour": round(float(np.hypot(rg[pic].std(), yb[pic].std()) + 0.3 * np.hypot(rg[pic].mean(), yb[pic].mean())), 1),
+        "empty": round(float(empty.mean()), 3), "luma": round(float(y[pic].mean()), 1), "spread": round(float(y[pic].std()), 1), "colour": round(float(np.hypot(rg[pic].std(), yb[pic].std()) + 0.3 * np.hypot(rg[pic].mean(), yb[pic].mean())), 1),
         "sat": round(float(sat[pic & (y > 20)].mean()) if (pic & (y > 20)).any() else 0.0, 3), "dead": round(float(dead[pic].mean()), 3), "clip": round(clip, 3), "punch": round(punch, 3), "crunch": round(crunch, 3),
         "cast": round(cast, 1), "hues": round(hues, 1), "focus": round(float(m[:len(m) // 10].sum() / max(1e-6, m.sum())), 3), "points": len(at), "at": [[round((x + 0.5) / 48, 2), round((v + 0.5) / 27, 2)] for x, v in at],
         "phoneSpread": round(float((phone @ LUMA).std()), 1),

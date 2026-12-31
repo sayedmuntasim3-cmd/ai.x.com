@@ -317,6 +317,10 @@ export function categoryOf(w, m, o = {}) {
 
 /** How sure the eyes must be of the place before a ring or a window claims it. */
 export const SURE = 0.5;
+/** The picture's own record says something broke in it: the eyes put a sure ring on the canal of "First water into the aqueduct" (St. Francis, 31 Dec). */
+const BROKEN_RECORD = /\b(?:fail\w*|collaps\w*|broke\w*|breach\w*|damag\w*|wreck\w*|ruin\w*|crack\w*|ruptur\w*|eros\w*|erod\w*|gash|crater|debris|destroy\w*|fractur\w*|sheared|flood\w*|on fire|burning|explosion|sinking)\b/i;
+/** May a ring or a window claim the place on this picture? Both looks of the eyes agree on it (`point` and `focus`), and the record names a failure. Pure. @param {any} m */
+export const mayMark = (m) => Number(m.point?.sure) >= SURE && Number(m.whole ?? 0) >= 0.8 && Math.hypot(m.point.x - (m.focus?.x ?? 9), m.point.y - (m.focus?.y ?? 9)) <= 0.15 && BROKEN_RECORD.test(`${m.title ?? ""} ${m.description ?? ""}`) && !/\b(?:before the (?:failure|collapse|disaster|breach)|under construction)\b/i.test(String(m.title ?? ""));
 /**
  * What is drawn to choose from: every good picture with the strongest line of each idea, the sure places of the break marked, the broken part drawn. Pure.
  * @param {any[]} shown best first @param {any[]} words strongest first @param {(w: any, m: any) => boolean} mayWear @param {any} part @param {{ count?: number, again?: any[] }} [o]
@@ -329,14 +333,14 @@ export function thumbJobs(shown, words, mayWear, part, o = {}) {
   const strong = (/** @type {any} */ m) => { const ok = words.filter((w) => mayWear(w, m)); const out = threeIdeas(ok).slice(0, 3); return out; };
   // The drawn part on the two best pictures, the marks on the three best with a sure place.
   if (part) for (const m of shown.slice(0, 3)) { const w = words.find((x) => part.fits(x.words) && mayWear(x, m)); if (w) add({ m, w, drawn: true }); }
-  for (const m of shown.slice(0, 5).filter((x) => Number(x.point?.sure) >= SURE).slice(0, 3)) {
+  for (const m of shown.slice(0, 5).filter(mayMark).slice(0, 3)) {
     const ok = words.filter((w) => mayWear(w, m) && w.device !== "toll"), w = ok.find((x) => x.idea === "fault") ?? ok[0];
     if (w) for (const mark of ["ring", "zoom"]) add({ m, w, mark });
   }
-  for (const [i, m] of shown.entries()) for (const w of strong(m).slice(0, i < 3 ? 3 : 2)) add({ m, w });
+  for (const [i, m] of shown.entries()) for (const w of ((s) => (i < 3 ? s : [s[i % 2], s[2] ?? s[1]].filter(Boolean)))(strong(m))) add({ m, w });
   // One picture, or one line: a second, closer look at the best.
   if (shown.length < 3 || words.length < 3) for (const m of o.again ?? []) for (const w of strong(m).slice(0, 2)) add({ m, w });
-  return jobs.slice(0, 20);
+  return jobs.slice(0, 28);
 }
 
 /** Draw one candidate and hold it against the house rules. @param {any} o @param {any} j @returns {Promise<any | null>} */
@@ -345,8 +349,10 @@ async function drawThumb(o, j) {
   const drawn = j.drawn ? o.part?.file : null;
   const colour = m.colourised && o.run && existsSync(join(o.run, m.colourised)) ? join(o.run, m.colourised) : null;
   writeFileSync(req, JSON.stringify({
-    image: colour ?? m.path, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model: o.model, vary: m.vary ?? 0,
-    callout: false, detail: drawn, pointer: !o.part || o.part.points(`${m.title ?? ""} ${m.description ?? ""} ${o.ofIt(m) ? o.topic : ""}`), mark: j.mark ?? null, point: m.point ?? null,
+    image: m.path, colourFrom: colour, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model: o.model, vary: m.vary ?? 0,
+    callout: false, detail: drawn, place: drawn && mayMark(m) ? m.point : null,
+    // The two lines claim a place, so only where the eyes are sure of it (31 Dec: they ran to a fire boat beside the Deepwater Horizon). Pictures nobody looked at so keep the older rule.
+    pointer: (!o.part || o.part.points(`${m.title ?? ""} ${m.description ?? ""} ${o.ofIt(m) ? o.topic : ""}`)) && (m.point === undefined || mayMark(m)), mark: j.mark ?? null, point: m.point ?? null,
   }));
   /** @type {any} */
   let r;
@@ -366,7 +372,7 @@ async function drawThumb(o, j) {
   const t = {
     file, words: r.words, source: "hero", layout: "pop", look: o.photo ? "photo" : "panel", ...(r.callout ? { callout: r.callout, ...(drawn ? { drawnPart: o.part?.part, drawnProof: o.part?.proof } : { marker: { kind: j.mark, sure: m.point?.sure } }) } : {}), view, category: categoryOf(w, m, { mark: j.mark, drawn }), device: w.device, wordsProof: w.proof,
     picture: m.title || m.page, moment: m.id, momentScore: m.score, pictureClear: m.clear, ...(colour ? { colourised: true } : {}),
-    heroFrom: m.kind === "video" ? `event film at ${m.at} s` : o.pictures ? "archive photograph of the topic" : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, salientPct: r.salientPct, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
+    heroFrom: m.kind === "video" ? `event film at ${m.at} s` : o.pictures ? "archive photograph of the topic" : "event photograph", onTopicChecked: true, subjectPct: r.subjectPct, salientPct: r.salientPct, failureSeen: r.failureSeen, coversPct: r.coversPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, upscaled: r.upscaled, side: r.side,
     colour: r.colour, plan, style: { score: gate.score }, frameFrom: `${m.page || m.title}${m.at !== undefined ? `@${m.at}` : ""}`, credit: { title: m.title, page: m.page, license: m.license, creator: m.creator }, path: m.path,
   };
   return { m, w, t };
@@ -400,17 +406,19 @@ export function alike(a, b) {
 }
 
 /** A third weaker than this, or one that says the first's line again, is not shipped. */
-const THIRD = 6;
+const THIRD = 5;
 /**
  * The best set of three different thumbnails; two when the third would only repeat. Best first. Pure.
  * @param {any[]} cands { t: { words, moment, category, score10 }, w, m, fit } @param {{ count?: number }} [o] @returns {{ set: any[], why: string }}
  */
 export function pickSet(cands, o = {}) {
   const count = o.count ?? 3;
-  const worth = (/** @type {any} */ c) => Number(c.t.score10 ?? 6) + (c.fit ?? 0) + (WEIGHTS[c.t.category] ?? 0) + (c.t.drawnPart ? 0.9 : 0) - (c.w.device === "toll" ? 0.7 : 0);
+  const worth = (/** @type {any} */ c) => Number(c.t.score10 ?? 6) + (c.fit ?? 0) + (WEIGHTS[c.t.category] ?? 0) + (c.t.drawnPart ? 0.9 : c.t.marker ? 0.4 : 0) - (c.w.device === "toll" ? 0.7 : 0);
   const pool = [...cands].sort((a, b) => worth(b) - worth(a)).slice(0, 20);
   if (!pool.length) return { set: [], why: "none" };
   if (count <= 1) return { set: pool.slice(0, 1), why: "the best one kept" };
+  // A film with fewer than three lines may wear one again, but only on another picture: that still tests something.
+  const oneLine = new Set(pool.map((c) => c.t.words)).size < 3;
   const cost = (/** @type {any[]} */ s) => s.reduce((v, c, i) => v + worth(c) - s.slice(0, i).reduce((x, d) => x + alike(c, d), 0), 0);
   /** @type {{ v: number, s: any[] }} */
   let two = { v: -Infinity, s: pool.slice(0, 1) }, three = { v: -Infinity, s: /** @type {any[]} */ ([]) };
@@ -420,7 +428,7 @@ export function pickSet(cands, o = {}) {
     if (count < 3) continue;
     for (let k = j + 1; k < pool.length; k += 1) {
       const t = [...p, pool[k]], lines = new Set(t.map((c) => c.t.words)).size;
-      if (lines < 3 || t.some((c) => Number(c.t.score10 ?? 6) < THIRD)) continue;
+      if ((lines < 3 && !(oneLine && new Set(t.map((c) => c.t.moment)).size === 3)) || t.some((c) => Number(c.t.score10 ?? 6) < THIRD)) continue;
       const w = cost(t);
       if (w > three.v) three = { v: w, s: t };
     }
@@ -474,17 +482,18 @@ export async function popThumbnails(o) {
   // The strongest line on a picture of the event's own time beats a new line on a rock photographed eighty years later.
   const late = (/** @type {any} */ m) => offTheHour(m, hour) > 0;
   const distinct = distinctSourcesFirst(eligible);
-  const shown = distinct.filter((m) => !late(m)).concat(distinct.filter(late)).slice(0, o.pictures ? 8 : 6);
+  const shown = distinct.filter((m) => !late(m)).concat(distinct.filter(late)).slice(0, o.pictures ? 8 : 10);
   if (!shown.length) { log(`pop thumbnails: none drawn; no line of the film may stand on any of ${ranked.length} picture(s)`); return []; }
   // 31 Dec 2026 (lane T): not the first three that can be drawn, but a dozen drawn, each read by the ten-point scorer on the finished
   // picture (engine/src/thumb-score.mjs), and the best three DIFFERENT ones kept: three lines, three reasons to click, three pictures where there are three.
   const jobs = thumbJobs(shown, words, mayWear, part, { count: o.count ?? 3, again: pictureTurns(shown).filter((/** @type {any} */ m) => m.vary) });
   /** @type {any[]} */
   const cands = [];
-  for (const [n, j] of jobs.entries()) {
-    const r = await drawThumb({ ...o, model, part, ofIt, log, n }, j);
-    if (r) cands.push(r);
-  }
+  // Three at a time; the first drawing of a picture alone, so that its enlarged copy is made once (`.thumb-larger-*`, thumb-panel.py).
+  const drawAll = async (/** @type {any[]} */ list) => { const out = Array(list.length).fill(null); let k = 0; await Promise.all([0, 1, 2].map(async () => { while (k < list.length) { const i = k++; out[i] = await drawThumb({ ...o, model, part, ofIt, log, n: jobs.indexOf(list[i]) }, list[i]); } })); return out; };
+  const firsts = jobs.filter((j, i) => jobs.findIndex((x) => x.m.path === j.m.path) === i), rest = jobs.filter((j) => !firsts.includes(j));
+  const drawnJobs = new Map([...firsts.map((j, i) => [j, i]), ...rest.map((j, i) => [j, firsts.length + i])]), got = [...await drawAll(firsts), ...await drawAll(rest)];
+  for (const j of jobs) { const r = got[drawnJobs.get(j)]; if (r) cands.push(r); }
   // The panel look failed on nearly everything: the full-frame look of 22 Dec, as before.
   if (cands.length < (o.count ?? 3)) for (const [n, j] of jobs.filter((j) => !j.mark && !j.drawn).slice(0, 4).entries()) {
     const r = await drawThumb({ ...o, model, part, ofIt, log, n: 50 + n, photo: true }, j);
@@ -494,7 +503,7 @@ export async function popThumbnails(o) {
   const best = cands.length ? Math.max(...cands.map((c) => c.m.thumb)) : 0;
   for (const c of cands) {
     c.t.quality = Math.round((c.m.thumb - 0.12 * Math.max(0, words.indexOf(c.w))) * 1000) / 1000;
-    c.fit = 0.45 * Math.max(-3, c.m.thumb - best) - 0.12 * Math.max(0, words.indexOf(c.w)) - (late(c.m) ? 1 : 0);
+    c.fit = 0.45 * Math.max(-3, c.m.thumb - best) - 0.12 * Math.max(0, words.indexOf(c.w)) - (late(c.m) ? 1 : 0) + (Number.isFinite(c.m.whole) ? 1.2 * (c.m.whole - 0.5) : 0) - 2.5 * Math.min(0.4, Number(c.m.people) || 0);
   }
   const picked = pickSet(cands, { count: o.count ?? 3 });
   /** @type {any[]} */
@@ -506,7 +515,7 @@ export async function popThumbnails(o) {
   });
   for (const c of cands) rmSync(c.t.file, { force: true });
   for (const f of readdirSync(o.out)) if (/^\.(?:pop-cand\d+|thumb-look)\.json$/.test(f)) rmSync(join(o.out, f), { force: true });
-  log(`pop thumbnails: ${cands.length} of ${jobs.length} drawn candidates read; ${picked.why}`);
+  log(`pop thumbnails: ${cands.length} of ${jobs.length} drawn candidates read (${cands.map((c) => `${c.m.id}${c.t.marker ? ` ${c.t.marker.kind}` : c.t.drawnPart ? " part" : ""} ${c.t.words}: ${c.t.score10}${c.fit ? ` ${c.fit.toFixed(1)}` : ""}`).join("; ")}); ${picked.why}`);
   // Said aloud: the Old River film fell back to the older style and its log did not say why (23 Dec).
   if (!made.length) log(`pop thumbnails: none drawn; ${ranked.length} picture(s), ${ranked.filter((/** @type {any} */ m) => namesIt(m, o.topic, o.aliases)).length} of the thing itself; words: ${words.map((w) => w.words).join(" | ")}`);
   else if (made.length < (o.count ?? 3)) log(`pop thumbnails: ${made.length} of ${o.count ?? 3} delivered; no further different idea from ${ranked.length} picture(s) and ${words.length} line(s) (a near-copy is not shipped)`);
