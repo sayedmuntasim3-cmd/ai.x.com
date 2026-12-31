@@ -61,9 +61,17 @@ test("ruleDrawings: moments the visual plan can place, each on words the voice s
   assert.ok(STORY.indexOf(r.moments[0].quote) > STORY.indexOf("In October twenty twenty"));
 });
 
+test("a line said twice (the teaser) is drawn once, at its later telling", () => {
+  const line = "Water turns to ice, takes up more room, and the pipe bursts.";
+  const fill = Array.from({ length: 12 }, (_, i) => `The winter went on for week ${["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][i]}.`).join(" ");
+  const r = ruleDrawings(`${line} ${fill} ${line}`);
+  assert.deepEqual(r.kept.map((c) => [c.k, c.lo]), [["steps", 13]]);
+});
+
 test("a new story's bank is built in full first, only where the site takes it", () => {
   const main = { GITHUB_REF: "refs/heads/main" };
   assert.equal(deepHarvest({ token: true, before: 163, fresh: false, env: main }), true);
+  assert.equal(deepHarvest({ token: true, before: 354, fresh: false, env: main }), false);
   assert.equal(deepHarvest({ token: true, before: DEEP.below, fresh: false, env: main }), false);
   assert.equal(deepHarvest({ token: true, before: 163, fresh: true, env: main }), false);
   assert.equal(deepHarvest({ token: false, before: 163, fresh: false, env: main }), false);

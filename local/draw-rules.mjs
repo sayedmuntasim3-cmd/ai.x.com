@@ -217,6 +217,9 @@ export function ruleDrawings(text) {
   // One stretch of the voice explained once, a few sentences apart, at most one drawing in RULES.perSentences sentences.
   /** @type {any[]} */ const out = [];
   const most = Math.max(1, Math.ceil(S.length / RULES.perSentences));
+  // The opening teaser says a line twice (local/voice-film.mjs teaserRecording): one drawing for it, at its later telling.
+  const seen = new Set();
+  for (const c of [...cands].sort((x, y) => y.lo - x.lo)) { const k = ruleLine(c); if (seen.has(k)) cands.splice(cands.indexOf(c), 1); else seen.add(k); }
   for (const c of cands.sort((x, y) => (y.boxes?.length ?? y.items.length) - (x.boxes?.length ?? x.items.length) || x.lo - y.lo)) {
     if (out.length >= most) break;
     if (!out.some((o) => c.lo <= o.hi + RULES.gap && o.lo <= c.hi + RULES.gap)) out.push(c);
