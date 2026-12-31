@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+31 Dec 2026 · Freebuff · M1 · PR #820 · Platform state in one command (`scripts/platform-state.mjs`, `.github/workflows/platform-state.yml`, `docs/STATE.md`): main commit, open PRs with CI, last 5 films' 13-dimension scorecards from finish logs against their §3.3 bars, switches, key presence, 21 topic banks, fate (A1), claim ledger, open work per lane. Actions runs 52933493553 and 52934455168: 150 lines, 27 PRs, 5 scorecards, 10 tests pass. Film artifact now keeps `out/claim-ledger.json` so the next film's unverified claims are read.
+
 31 Dec 2026 · Narrated 3D recovery · 42 focused tests passed. Seven shipped clips scanned, four explicit failure cues recovered in wide and vertical renders. Fresh and cached checks passed. Full-film review pending.
 
 30 Dec 2026 · BOSS 10 · codex/equipment-evidence · Fifteen reversible equipment sections and reported support status, multi-action sequences and verb timing, 120 synthetic stories plus 120 negatives, reviewed corrections, delivery ledger and joined frame survey. Surfside 799 plan projection unchanged at 11%. Existing report has no proof for 16 of 28 graphic windows. No new master or audience score.
