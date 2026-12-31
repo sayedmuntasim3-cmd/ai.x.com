@@ -12,6 +12,7 @@ production. Never force-push, reset or delete branches; on a real conflict with 
 
 ## Owner's decisions (newest first; never undo without him)
 - 31 Dec 2026: the owner likes the voices. **New Documentary stays the main voice.** Each voice on the Voice page carries a small line under its name with the kind of film it suits (niche, or "All categories").
+  On the page a voice takes two short lines: the name; then rank, one word of tone, and the niche small in the right corner. Nothing longer (he marked it on a screenshot).
   He gave the choice again: keep what is world class, take out what is not, put back a good voice that came off by mistake. Not every voice has to be strong or thick. The list is now **New Documentary, Miles, Jisan (original), Emon; Clara, Zoey**.
   Rim came off (not to his taste), Emon is back on trial, last in the list: the owner had taken him off himself (robotic to his ear) and wants to hear him again;
   if he still sounds robotic to him, take him off. Nothing is deleted.
