@@ -22,6 +22,9 @@ W, H, LUMA, ORANGE, WHITE = pop.W, pop.H, pop.LUMA, pop.ORANGE, (250, 250, 248)
 GROUND = np.array([5, 15, 21], np.float32)
 LEFT = 62                    # the words' left edge
 COLUMN = (0.32, 0.36, 0.40, 0.44, 0.48)  # how wide the words may be, narrowest first (short lines leave the failure more room)
+BIG_COLUMN = (0.34, 0.38, 0.42, 0.45)    # the look of 31 Dec: the widest that helps, the words fill the side from top to bottom
+BIG_TALL = 0.80
+BIG_CAP = 0.40
 MIN_CAP = 0.152              # of the frame, the smallest line
 MAX_CAP = 0.30
 TALL = 0.66                  # the whole block of words, at most
@@ -41,40 +44,43 @@ def toned(im):
     c = np.stack([a2[:, 0] - a2[:, 1], (a2[:, 0] + a2[:, 1]) / 2 - a2[:, 2]], 1)
     hues = float(np.hypot(*(c - line @ np.linalg.lstsq(line, c, rcond=None)[0]).std(0)))
     paper = float(np.median(a2[:, 0] - a2[:, 2])) > -20      # a scan may lean a little blue; a sky leans far
-    return im.convert("L").convert("RGB") if paper and (off < 7 or hues < 6) else im
+    return im.convert("L").convert("RGB") if paper and (hues < 6 or (off < 7 and hues < 6.8)) else im   # muted slides of 1976 are colour (hues 7 to 11): the breach of Teton went grey
 
 
-def lines_of(words, path):
+def lines_of(words, path, big=False):
     """The words on two or three lines, every line as wide as the column (the short word is the big one)."""
     w = words.split()
+    top_cap, most = (BIG_CAP, BIG_TALL) if big else (MAX_CAP, TALL)
     probe = ImageFont.truetype(path, 200)
     cap = -probe.getbbox("H", anchor="ls")[1] / 200
     ways = [[" ".join(w[:i]), " ".join(w[i:])] for i in range(1, len(w))] + [[" ".join(w[:i]), " ".join(w[i:j]), " ".join(w[j:])] for i in range(1, len(w)) for j in range(i + 1, len(w))] or [[words]]
     best = None
-    for share in COLUMN:
+    for share in BIG_COLUMN if big else COLUMN:
         wide = share * W
         for lines in ways:
-            sizes = [min(wide / (probe.getlength(l) / 200), MAX_CAP * H / cap) for l in lines]
+            sizes = [min(wide / (probe.getlength(l) / 200), top_cap * H / cap) for l in lines]
             gap = 0.036 * H
             tall = sum(s * cap for s in sizes) + gap * (len(lines) - 1)
-            if tall > TALL * H:
-                k = (TALL * H - gap * (len(lines) - 1)) / (tall - gap * (len(lines) - 1))
+            if tall > most * H:
+                k = (most * H - gap * (len(lines) - 1)) / (tall - gap * (len(lines) - 1))
                 sizes = [s * k for s in sizes]
-                tall = TALL * H
+                tall = most * H
             least = min(sizes) * cap / H
             if least < MIN_CAP:
                 continue
             # A line of one small word ("A", "THE") is a waste of the biggest letters.
             weak = sum(1 for l in lines if l in ("A", "THE", "OF", "IT", "IN", "ON", "TO", "WAS", "WERE", "FOR"))
             score = least * 2 + sum(sizes) * cap / H - 0.12 * (len(lines) - 2) - 0.3 * weak - share * 0.6
+            if big:      # the side filled with letters; every line readable first, then the whole block
+                score = least * 2.4 + 1.0 * tall / H - 0.04 * (len(lines) - 2) - 0.3 * weak - share * 0.9
             if best is None or score > best[0]:
                 best = (score, lines, [int(s) for s in sizes], int(tall), int(gap))
-        if best:
+        if best and not big:
             break
     return best and (*best[1:], cap)
 
 
-def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4):
+def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=False):
     """Where the photograph lies in the frame: its failure right of the words, large, the frame's right side full to the edges.
     (scale: frame pixels for one picture pixel, x and y of its top left corner, share of the failure that stays in the light)"""
     mh, mw = m.shape
@@ -137,6 +143,8 @@ def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4):
                 # The failure sits a little right of the panel's middle (owner look: words left, failure right), where its
                 # saliency box runs to the frame's right edge.
                 cost = (1 - seen) * keep - size * 1.2 - share * 9.0 + abs(fx - 0.62) * 0.25 + abs(fy - 0.50) * 0.35 + hidden * 0.8 + max(0.0, under - 0.10) * 9.0 + 0.02 * (zoom - 1)
+                if big:      # the whole broken thing at a glance, as the niche's hits show it, before a larger piece of its rubble
+                    cost = (1 - seen) * (keep + 1.6) - size * 1.2 - share * 2.4 + abs(fx - 0.60) * 0.5 + abs(fy - 0.50) * 0.4 + max(0.0, x / W) * 0.5 + max(0.0, under - 0.08) * 7.0 + 0.10 * (zoom - 1)
                 if whole is not None:
                     cost += 10 * (1 - inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, whole))
                 item = (cost, s, x, y, seen)
@@ -205,9 +213,9 @@ def wear(size, seed):
     return 1 - np.clip((fine - (0.90 - 0.19 * np.clip((coarse - 0.45) * 2.2, 0, 1))) * 18, 0, 1) * 0.9
 
 
-def letters(im, block, path):
+def letters(im, block, path, big=False):
     lines, sizes, tall, gap, cap = block
-    y = round((H - tall) / 2) - 8
+    y = round((H - tall) / 2) - (0 if big else 8)
     top, shade, ink = y, Image.new("L", (W, H), 0), []
     for i, (l, s) in enumerate(zip(lines, sizes)):
         font = ImageFont.truetype(path, s)
@@ -215,16 +223,16 @@ def letters(im, block, path):
         off = font.getbbox(l, anchor="ls")[0]
         layer = Image.new("L", (W, H), 0)
         ImageDraw.Draw(layer).text((LEFT - off, y), l, font=font, fill=255, anchor="ls")
-        ImageDraw.Draw(shade).text((LEFT - off + 5, y + 8), l, font=font, fill=255, anchor="ls", stroke_width=5)
+        ImageDraw.Draw(shade).text((LEFT - off + 5, y + 8), l, font=font, fill=255, anchor="ls", stroke_width=9 if big else 5)
         ink.append((layer, ORANGE if i == len(lines) - 1 and len(lines) > 1 else WHITE))
         y += gap
     a = np.asarray(im).astype(np.float32)
-    dark = np.asarray(shade.filter(ImageFilter.GaussianBlur(11))).astype(np.float32)[..., None] / 255
-    a = a * (1 - 0.85 * dark)
+    dark = np.asarray(shade.filter(ImageFilter.GaussianBlur(16 if big else 11))).astype(np.float32)[..., None] / 255
+    a = a * (1 - (0.8 if big else 0.85) * dark)
     right = max(np.nonzero(np.asarray(l).max(0))[0].max() for l, _ in ink)
     box = (LEFT, top, int(right), y - gap)
     behind = a[box[1]:box[3], box[0]:box[2]].copy()
-    chips = wear((W, H), 11)
+    chips = np.ones((H, W), np.float32) if big else wear((W, H), 11)   # clean edges: the chips read as dirt at 168x94
     for l, colour in ink:
         k = (np.asarray(l).astype(np.float32) / 255 * chips)[..., None]
         a = a * (1 - k) + np.array(colour, np.float32) * k
@@ -281,6 +289,65 @@ def detail(im, path, f, right, subject=None, pointer=True):
     rim = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
     ImageDraw.Draw(rim).ellipse([2 * (cx - r), 2 * (cy - r), 2 * (cx + r), 2 * (cy + r)], outline=(*ORANGE, 255), width=16)
     return Image.alpha_composite(out, rim.resize((W, H), Image.LANCZOS)).convert("RGB"), [round(cx - r), round(cy - r), round(cx + r), round(cy + r)]
+
+
+def ring(im, px, py, r, right):
+    """One glowing ring on the place that broke (owner, 31 Dec: "a glowing ring ON THE FAILURE POINT"). The caller is sure of the place
+    (render/moments/point.py); a ring that would touch the words or leave the frame is not drawn. The picture inside is a touch brighter."""
+    r = float(np.clip(r, 74, 128))
+    if px - r < right + 18 or px + r > W - 14 or py - r < 14 or py + r > H - 14 or (px + r > W - 210 and py + r > H - 74):
+        return im, None
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.hypot(xx - px, yy - py)
+    a = np.asarray(im).astype(np.float32)
+    inside, about = np.clip((r - d) / 10, 0, 1)[..., None], np.exp(-(((d - r) / 60).clip(0)) ** 2)[..., None]
+    a = np.clip(a * (1 + 0.16 * inside) * (1 - 0.38 * about * (1 - inside)), 0, 255)
+    big = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
+    ImageDraw.Draw(big).ellipse([2 * (px - r), 2 * (py - r), 2 * (px + r), 2 * (py + r)], outline=(255, 120, 32, 255), width=22)
+    line = big.resize((W, H), Image.LANCZOS)
+    out = Image.fromarray(a.astype("uint8")).convert("RGBA")
+    for soft in (26, 10):
+        out = Image.alpha_composite(out, line.filter(ImageFilter.GaussianBlur(soft)))
+    return Image.alpha_composite(out, line).convert("RGB"), {"kind": "ring", "x": round(px), "y": round(py), "r": round(r), "pct": round(100 * np.pi * r * r / (W * H), 1)}
+
+
+def zoomed(im, src, px, py, u, v, half, right, sharp):
+    """The spot itself, closer, in one large round window beside the words, tied to its place by two lines (Memphis I-40, 3.0 million views,
+    shows its crack so). `half`: half the width of what the window shows, in `src` pixels; `sharp`: `src` pixels for one frame pixel."""
+    r = 196
+    q = half / sharp                                    # what the window shows, as it lies in the frame
+    spots = [(cx, cy) for cy in (H - r - 22, r + 22, H / 2) for cx in (W - r - 22, right + r + 26, (right + W) / 2)
+             if np.hypot(px - cx, py - cy) > r + q + 26 and cx - r > right + 14 and cx + r < W - 12]
+    if not spots or px - q < right + 10 or px + q > W - 8 or half < 60:
+        return im, None
+    # The window covers what matters least; low on the right lies the player's time stamp.
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
+    busy = np.abs(a @ LUMA - np.asarray(im.filter(ImageFilter.GaussianBlur(24))).astype(np.float32) @ LUMA)
+    cost = lambda c: float(busy[int(max(0, c[1] - r)):int(c[1] + r), int(c[0] - r):int(c[0] + r)].mean()) + (6 if c[0] > W - r - 60 and c[1] > H - r - 60 else 0) + 0.01 * np.hypot(px - c[0], py - c[1])
+    cx, cy = min(spots, key=cost)
+    look = src.crop((round(u - half), round(v - half), round(u + half), round(v + half))).resize((2 * r, 2 * r), Image.LANCZOS)
+    b = np.asarray(look).astype(np.float32)
+    lo, hi = np.percentile(b, 1), np.percentile(b, 99)
+    look = Image.fromarray(np.clip((b - lo) / max(60, hi - lo) * 238 + 6, 0, 255).astype("uint8")).filter(ImageFilter.UnsharpMask(2, 45, 2))
+    big = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    ang = np.arctan2(py - cy, px - cx)
+    for side in (1, -1):
+        d.line([(2 * (cx + r * np.cos(ang + side * 1.35)), 2 * (cy + r * np.sin(ang + side * 1.35))), (2 * (px + q * np.cos(ang + side * 1.5)), 2 * (py + q * np.sin(ang + side * 1.5)))], fill=(255, 120, 32, 255), width=11)
+    d.ellipse([2 * (px - q), 2 * (py - q), 2 * (px + q), 2 * (py + q)], outline=(255, 120, 32, 255), width=14)
+    lines = big.resize((W, H), Image.LANCZOS)
+    shade = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(shade).ellipse([cx - r - 10, cy - r - 10, cx + r + 10, cy + r + 10], fill=170)
+    out = Image.composite(Image.new("RGB", (W, H), (2, 5, 9)), im, shade.filter(ImageFilter.GaussianBlur(18))).convert("RGBA")
+    out = Image.alpha_composite(Image.alpha_composite(out, lines.filter(ImageFilter.GaussianBlur(9))), lines)
+    mask = Image.new("L", (4 * r, 4 * r), 0)
+    ImageDraw.Draw(mask).ellipse([4, 4, 4 * r - 5, 4 * r - 5], fill=255)
+    out.paste(look, (round(cx - r), round(cy - r)), mask.resize((2 * r, 2 * r), Image.LANCZOS))
+    rim = Image.new("RGBA", (2 * W, 2 * H), (0, 0, 0, 0))
+    ImageDraw.Draw(rim).ellipse([2 * (cx - r), 2 * (cy - r), 2 * (cx + r), 2 * (cy + r)], outline=(255, 120, 32, 255), width=20)
+    rim = rim.resize((W, H), Image.LANCZOS)
+    out = Image.alpha_composite(Image.alpha_composite(out, rim.filter(ImageFilter.GaussianBlur(12))), rim)
+    return out.convert("RGB"), {"kind": "zoom", "x": round(cx), "y": round(cy), "r": r, "pct": round(100 * np.pi * r * r / (W * H), 1)}
 
 
 def circle(im, src, s, x, y, f, right):
@@ -344,7 +411,8 @@ def main():
         cut = whole.crop((round(bx0 * q), round(by0 * q), round(bx1 * q), round(by1 * q)))
     m, thing = pop.failure(im, f, r.get("heat"), cut, (bx0, by0, bx1, by1), full)
     model = r.get("model") if r.get("model") and os.path.exists(r["model"]) else None
-    block = lines_of(str(r["words"]).upper(), r["panelFont"])
+    big = r.get("look") != "storm"
+    block = lines_of(str(r["words"]).upper(), r["panelFont"], big)
     if not block:
         print(json.dumps({"ok": False, "why": "the words are too long for the dark side"}))
         return
@@ -355,21 +423,30 @@ def main():
     grey = float((c.max(2) - c.min(2)).mean()) < 6
     # Without the platform's own upscaler the picture is never enlarged past 1:1 (source-sharp: >= 1280 real px across
     # the frame), so the search may zoom as far as the real pixels allow and no further.
-    ats = place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=6, keep=5 if grey else 2.4)
+    ats = place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=6, keep=5 if grey else 2.4, big=big)
     if not ats or (not model and ats[0][0] > 1.0):
         print(json.dumps({"ok": False, "why": "this picture cannot stand beside the words" if not ats else "the picture is too small for the frame"}))
         return
     best = None
+    larger = None
     clear = right + 24
     mh, mw = m.shape
     for s, x, y, seen in ats:
         if not model and s > 1.0:
             continue
         crop = (max(0, -x / s), max(0, -y / s), min(w, (W - x) / s), min(h, (H - y) / s))
-        piece = im.crop(tuple(round(v) for v in crop))
-        big, up = pop.enlarge(piece, model) if s > 1.0 else (piece, False)
+        up = False
+        if s > 1.0 and model:
+            # The whole picture is redrawn larger once and kept beside the request: every placement tried ran the upscaler again (minutes, 31 Dec).
+            if larger is None:
+                larger = enlarged(im, model, r["image"], os.path.dirname(r["out"]))
+            up, q = larger[1], larger[0].width / w
+            piece = larger[0].crop(tuple(round(v * q) for v in crop))
+        else:
+            piece = im.crop(tuple(round(v) for v in crop))
+        large = piece
         x0 = max(0, x)
-        pic = big.resize((round(W - x0), H), Image.LANCZOS)
+        pic = large.resize((round(W - x0), H), Image.LANCZOS)
         field = Image.new("RGB", (W, H), tuple(int(v) for v in GROUND))
         field.paste(pic, (W - pic.width, 0))
         lay = None
@@ -383,7 +460,7 @@ def main():
         cw, chh = cells.shape[1] / mw * w * s, cells.shape[0] / mh * h * s
         g = {"x": (max(clear, x) + fx * cw) / W, "y": fy * chh / H, "rx": float(np.clip(1.9 * sx * cw / W, 0.24, 0.42)), "ry": float(np.clip(1.9 * sy * chh / H, 0.34, 0.56))}
         # Graded without the plain ground, which would be read as the picture's own shadow.
-        a = storm(field if x0 == 0 else spreadout(field, W - pic.width), g, lay)
+        a = (natural if big else storm)(field if x0 == 0 else carried_on(field, W - pic.width) if big else spreadout(field, W - pic.width), g, lay)
         # The dark side: solid under the words, gone before the failure begins.
         xx = np.arange(W, dtype=np.float32)
         # A1 (31 Dec): the dark side ends sooner and the top and bottom corners keep more of the picture, so the failure
@@ -398,35 +475,51 @@ def main():
         yy = np.abs(np.arange(H, dtype=np.float32) / H - 0.5)[:, None]
         k = np.clip(k[None, :] + np.clip(yy - 0.46, 0, 1) * 0.12, 0, 1)[..., None]
         tint = GROUND * (1 + 0.5 * (1 - yy[..., None] * 2))
-        out = Image.fromarray(np.clip(a * (1 - k) + tint * k, 0, 255).astype("uint8"))
-        ring = None
+        out = Image.fromarray(np.clip(quiet_side(a, right, min(W * 0.66, max(right + 130, x0 + 60))) if big else a * (1 - k) + tint * k, 0, 255).astype("uint8"))
+        closer = marked = None
         if r.get("detail") and os.path.exists(r["detail"]):
             seen_thing = None
             if lay is not None:
                 # A faint part of the outline is still the thing (the tower beside its fallen block).
                 seen_thing = np.sqrt(np.asarray(lay).astype(np.float32) / 255)
                 seen_thing[:, :round(clear)] = 0
-            out, ring = detail(out, r["detail"], g, right, seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False)
-            if ring is None:
+            out, closer = detail(out, r["detail"], g, right, seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False)
+            if closer is None:
+                continue
+        elif big and r.get("mark") and r.get("point"):
+            pt = r["point"]
+            u, v = pt["x"] * full[0] - bx0, pt["y"] * full[1] - by0
+            px, py = u * s + x, v * s + y
+            source, q = (larger[0], larger[0].width / w) if larger else (im, 1.0)
+            if r["mark"] == "zoom":
+                half = float(np.clip(pt["r"] * full[0] * 0.8, 46 / s, 84 / s))
+                out, ring_ = zoomed(out, source, px, py, u * q, v * q, half * q, right, q / s)
+            else:
+                out, ring_ = ring(out, px, py, pt["r"] * full[0] * s, right)
+            marked = ring_
+            if marked is None:
                 continue
         elif r.get("callout"):
-            out, ring = circle(out, im, s, x, y, g, right)
-            if ring is None:
+            out, closer = circle(out, im, s, x, y, g, right)
+            if closer is None:
                 continue
-        out, box, behind = letters(out, block, r["panelFont"])
+        out, box, behind = letters(out, block, r["panelFont"], big)
         # Never choose a placement whose words hide too much of the failure (owner rule: WORDS_OFF 30 %).
         lx = float(m[:, : max(1, int((box[2] - x) / (w * s) * mw))].sum()) if box[2] > x else 0.0
         if 100 * max(0.0, min(1.0, lx * (block[2] / H))) > 30:
             continue
+        if big:              # the placements come best first; the first that keeps the rules is taken
+            best = (0, out, closer or marked, box, behind, seen, s, x, y, up, crop)
+            break
         sp = salient(out)
         # Large is not enough for an old print: the crop that keeps more of the wreck wins over a few points of saliency.
         worth = sp - (90 * (1 - seen) if grey else 0)
         if best is None or worth > best[0]:
-            best = (worth, out, ring, box, behind, seen, s, x, y, up, crop)
+            best = (worth, out, closer or marked, box, behind, seen, s, x, y, up, crop)
     if best is None:
-        print(json.dumps({"ok": False, "why": "no room beside the failure for the drawn part" if r.get("detail") else "no room or too few pixels for a closer look"}))
+        print(json.dumps({"ok": False, "why": "no room beside the failure for the drawn part" if r.get("detail") else "no room for the mark on this place" if r.get("mark") else "no room or too few pixels for a closer look"}))
         return
-    _, out, ring, box, behind, seen, s, x, y, up, crop = best
+    _, out, closer, box, behind, seen, s, x, y, up, crop = best
     x0 = max(0, x)               # of the chosen placement, not of the last one tried: a sharp picture was refused as too small (31 Dec)
     out.save(r["out"], quality=94, subsampling=0)
     ground = float(np.percentile(pop.luminance(behind), 90))
@@ -442,7 +535,7 @@ def main():
         "ok": True, "words": " ".join(block[0]), "lines": block[0], "size": round(least / pop.CAP), "side": "left", "wordsBox": [int(v) for v in box], "subjectBox": sub,
         "subjectPct": round(100 * (sub[2] - sub[0]) / W, 1), "salientPct": salient(out), "coversPct": round(100 * covers, 1), "capHeightPct": round(100 * least / H, 1), "bigCapPct": round(100 * max(block[1]) * block[4] / H, 1),
         "contrast": round((inkl + 0.05) / (ground + 0.05), 1), "phonePx": round(least * 94 / H, 1), "sourcePx": round((crop[2] - crop[0]) * W / (W - x0)), "upscaled": up, "outlined": thing is not None,
-        "zoom": round(s, 2), "failureSeen": round(seen, 2), "callout": ring,
+        "zoom": round(s, 2), "failureSeen": round(seen, 2), "callout": closer,
         "colour": round(float(np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())), 1), "luma": round(float(lum.mean()), 1), "spread": round(float(lum.std()), 1),
     }))
 
@@ -517,6 +610,89 @@ def storm(im, f, lay):
     o = np.maximum(o, 0)
     o = o / np.maximum(o.max(2, keepdims=True), 1)
     return np.clip(o * 255, 0, 255)
+
+
+def enlarged(im, model, src, folder):
+    """`pop.enlarge` for a whole picture, kept in the output folder for the next thumbnail of the same picture. (image, was it enlarged)"""
+    if im.width >= 1400:
+        return im, False
+    import hashlib
+    st = os.stat(src)
+    kept = os.path.join(folder, ".thumb-larger-" + hashlib.sha1(f"{os.path.abspath(src)}{st.st_size}{im.size}{im.getpixel((im.width // 2, im.height // 2))}".encode()).hexdigest()[:16] + ".jpg")
+    if os.path.exists(kept):
+        return Image.open(kept).convert("RGB"), True
+    out, up = pop.enlarge(im, model)
+    if up:
+        out.save(kept, quality=95, subsampling=0)
+    return out, up
+
+
+def natural(im, f, lay, look=None):
+    """The look of 31 Dec 2026 (lane T): the photograph as a news photographer would hand it in. `storm` above pushed the local contrast so far that
+    ours had halos, salt and burnt gold (15 thumbnails of films of 30-31 Dec; the niche's 24 hits are plain, clean photographs: clipped 2.6 % of
+    the frame, ours 9.3 %; dead black 0.2 %, ours 17 %). Here: levels, half of a cast, a touch of colour and of clearness, and the light a little
+    lower away from the failure. Nothing more."""
+    a = np.asarray(im).astype(np.float32) / 255
+    seen = a.max(2) > 0.04
+    y = np.clip(a @ LUMA, 0, 1)
+    if not seen.any():
+        return a * 255
+    lo, hi = np.percentile(y[seen], 0.6), np.percentile(y[seen], 99.4)
+    lo = min(lo, 0.16)
+    a = np.clip((a - lo * 0.9) / max(hi - lo * 0.9, 0.45), 0, 1.15)
+    grey = float((a.max(2) - a.min(2)).mean()) < 0.035
+    m = np.median(a[seen], 0)
+    share = float((m.max() - m.min()) / max(float(m.max()), 0.02))
+    if not grey and share < 0.55:       # a scene lit by fire or lamps keeps its light
+        a = a * np.clip(1 + (m.mean() / np.maximum(m, 0.08) - 1) * 0.4, 0.86, 1.16)
+    y = np.clip(a @ LUMA, 1e-4, 1)
+    yy, xx = np.mgrid[0:H, 0:W]
+    d = np.sqrt(((xx - f["x"] * W) / (f["rx"] * 1.5 * W)) ** 2 + ((yy - f["y"] * H) / (f["ry"] * 1.5 * H)) ** 2)
+    k = np.clip(1.6 - d, 0, 1)
+    k = k * k * (3 - 2 * k)
+    if lay is not None:
+        k = np.maximum(k, np.asarray(lay.filter(ImageFilter.GaussianBlur(40))).astype(np.float32) / 255)
+    middle = float((y * k).sum() / max(1e-6, float(k.sum())))
+    t = y ** float(np.clip(np.log(0.46) / np.log(np.clip(middle, 0.08, 0.88)), 0.72, 1.35))
+    soft = lambda v, r: np.asarray(Image.fromarray((np.clip(v, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
+    if grey:                            # paper grain is calmed where nothing stands
+        calm = np.asarray(Image.fromarray((np.clip(t, 0, 1) * 255).astype("uint8")).filter(ImageFilter.MedianFilter(3))).astype(np.float32) / 255
+        edge = np.clip(np.abs(calm - soft(t, 5)) / 0.08, 0, 1)
+        t = t + (calm - t) * (1 - 0.6 * edge)
+    # Clearness, never a halo: the push is small and capped.
+    t = np.clip(t + np.clip((t - soft(t, 36)) * 0.22, -0.07, 0.07) + np.clip((t - soft(t, 4)) * (0.14 if grey else 0.24), -0.05, 0.05), 0, 1)
+    a = np.clip(a * (t / np.maximum(y, 0.03))[..., None], 0, None)
+    c = a - t[..., None]
+    strong = float(((a.max(2) - a.min(2)) / np.maximum(a.max(2), 0.05))[seen].mean())
+    a = t[..., None] + c * (1.0 if grey else float(np.clip(1.32 - 0.6 * strong, 0.9, 1.22)))
+    a = np.maximum(a * (1 - 0.24 * (1 - k))[..., None], 0)
+    over = np.maximum(a.max(2, keepdims=True), 1)
+    return np.clip(a / over * 255, 0, 255)
+
+
+def carried_on(field, x0):
+    """Where the photograph ends beside the words, its own blurred reflection goes on, instead of dead black: no new content, only its light."""
+    a = np.asarray(field).copy()
+    n = min(x0, W - x0)
+    a[:, x0 - n:x0] = a[:, x0:x0 + n][:, ::-1]
+    a[:, :x0 - n] = a[:, x0 - n:x0 - n + 1]
+    far = np.asarray(Image.fromarray(a).filter(ImageFilter.GaussianBlur(30))).astype(np.float32)
+    xx = np.clip((np.arange(W, dtype=np.float32) - (x0 - 10)) / 70, 0, 1)[None, :, None]
+    return Image.fromarray(np.clip(a * xx + far * (1 - xx), 0, 255).astype("uint8"))
+
+
+def quiet_side(a, right, ends):
+    """The side of the words is dark enough for white and orange, and still the same photograph: only as dark as the words need."""
+    xx = np.arange(W, dtype=np.float32)
+    k = np.clip((ends - xx) / max(1.0, ends - (right - 150)), 0, 1)
+    k = (k * k * (3 - 2 * k))[None, :, None]
+    calm = np.asarray(Image.fromarray(np.clip(a, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(7))).astype(np.float32)
+    a = a + (calm - a) * k * 0.85
+    side = pop.luminance(a[int(H * 0.08):int(H * 0.92), LEFT:int(right)])
+    top = float(np.percentile(side, 92))
+    keep = float(np.clip((0.015 / max(top, 1e-4)) ** (1 / 2.2), 0.11, 0.58))
+    tint = np.array([0.82, 0.96, 1.12], np.float32)
+    return a * (1 - k) + a * k * keep * tint + GROUND * k * 0.4
 
 
 def spreadout(field, x0):

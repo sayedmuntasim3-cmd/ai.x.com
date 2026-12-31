@@ -20,12 +20,14 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
-import { elsewhere, isDisaster, MOMENT, momentPrompts, momentSources, subjectNoun } from "../engine/src/moments.mjs";
+import { breakPrompts, elsewhere, isDisaster, MOMENT, momentPrompts, momentSources, subjectNoun } from "../engine/src/moments.mjs";
+import { KEEP_GREY, runColourise } from "./colorize/colourise.mjs";
 import { findThumbPictures } from "./thumb-pictures.mjs";
 import { filmTopic, topicSeed } from "./voice-thumbnails.mjs";
 
 const exec = promisify(execFile);
 const LOOK = fileURLToPath(new URL("./moments/look.py", import.meta.url));
+const POINT = fileURLToPath(new URL("./moments/point.py", import.meta.url));
 const CUTOUT = fileURLToPath(new URL("./moments/cutout.py", import.meta.url));
 /** IS-Net (Apache-2.0), kept with the other free models in ~/.cache/zupona between runs. */
 const CUTOUT_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx";
@@ -81,6 +83,30 @@ export async function cutOut(run, moments, o = {}) {
     const { stdout } = await exec(o.python ?? "python3", [CUTOUT, model, ...pairs], { timeout: 300e3 });
     for (const [i, r] of JSON.parse(stdout.trim().split("\n").pop() ?? "[]").entries()) moments[i].cutout = { file: moments[i].file.replace(/\.jpg$/, ".png"), share: r.share, sure: r.sure };
   } catch (e) { o.log?.(`moments: no outlines (${String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160)})`); }
+}
+
+/**
+ * For the thumbnails (31 Dec 2026, lane T), on the pictures they may take: WHERE the thing broke (`point`, with how sure the eyes are;
+ * render/moments/point.py), and a black-and-white one in colour (`colour`, the film's own colouriser). Each is only added when it worked; never throws.
+ * @param {string} run @param {any[]} moments @param {string} noun @param {{ python?: string, log?: (l: string) => void, count?: number }} o
+ */
+export async function forThumbnails(run, moments, noun, o = {}) {
+  const best = moments.filter((m) => Number(m.clear ?? 1) >= 0.5 && !(Number(m.people) >= 0.2)).slice(0, o.count ?? 8);
+  if (!best.length) return;
+  try {
+    const file = join(run, "moments", "point.json");
+    writeFileSync(file, JSON.stringify({ items: best.map((m) => ({ file: join(run, m.file), ...breakPrompts(noun) })) }));
+    const { stdout } = await exec(o.python ?? "python3", [POINT, file], { timeout: 300e3 });
+    for (const [i, p] of JSON.parse(stdout.trim().split("\n").pop() ?? "[]").entries()) if (Number.isFinite(p.x)) best[i].point = { x: p.x, y: p.y, r: p.r, sure: p.sure };
+  } catch (e) { o.log?.(`moments: no place of the break (${String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160)})`); }
+  if (process.env.ZUPONA_COLOURISE === "off") return;
+  const grey = best.filter((m) => (Number(m.hues) < 6 || Number(m.colour) < 9) && m.kind !== "video" && !KEEP_GREY.test(String(m.title ?? ""))).slice(0, 6);
+  if (!grey.length) return;
+  try {
+    const jobs = grey.map((m) => ({ src: join(run, m.file), dst: join(run, m.file.replace(/\.jpg$/, ".colour.jpg")) }));
+    const r = await runColourise(jobs, { work: join(run, "moments"), python: o.python, budget: 180, log: o.log ?? (() => {}) });
+    for (const [i, x] of (r.results ?? []).entries()) if (x.coloured) grey[i].colourised = grey[i].file.replace(/\.jpg$/, ".colour.jpg");
+  } catch (e) { o.log?.(`moments: the old prints stay black and white (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)})`); }
 }
 
 /**
@@ -151,9 +177,9 @@ export async function findMoments(o) {
       } catch { copyFileSync(t.file, file); }
       if (!existsSync(file)) continue;
       const { movie: _movie, file: _file, ...source } = s;
-      moments.push({ id: `m${k}`, ...source, file: `moments/m${String(k).padStart(2, "0")}.jpg`, ...Object.fromEntries(["score", "match", "rank", "focus", "heat", "people", "drawn", "clear", "luma", "contrast", "colour", "hues", "sharp"].map((x) => [x, t[x]])) });
+      moments.push({ id: `m${k}`, ...source, file: `moments/m${String(k).padStart(2, "0")}.jpg`, ...Object.fromEntries(["score", "match", "rank", "focus", "heat", "people", "drawn", "clear", "whole", "luma", "contrast", "colour", "hues", "sharp"].map((x) => [x, t[x]])) });
     }
-    if (!o.look) await cutOut(o.run, moments, { python: o.python, log });
+    if (!o.look) { await cutOut(o.run, moments, { python: o.python, log }); await forThumbnails(o.run, moments, noun, { python: o.python, log }); }
     return done(`${moments.length} moment(s) kept of ${answer.seen ?? from.size} pictures looked at; ${moments.filter((m) => m.kind === "video").length} in moving footage`, { seen: answer.seen ?? from.size, moments });
   } catch (error) {
     return done(`not found (${String(/** @type {any} */ (error)?.stderr ?? /** @type {any} */ (error)?.message ?? error).trim().split("\n").pop()?.slice(0, 200)})`);
