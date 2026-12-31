@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseScorecardLog, gapRows, taskCounts, switchDefaults, fateCounts, renderState, BARS } from "./platform-state.mjs";
+import { parseScorecardLog, gapRows, taskCounts, switchDefaults, fateCounts, renderState, stripLogPrefix, BARS } from "./platform-state.mjs";
 
 const LOG = [
   "finish\tThe 13-dimension scorecard\t2026-12-29T14:20:01.000Z ### Scorecard",
@@ -39,6 +39,16 @@ test("the printed list form in the finish log is read too", () => {
   assert.equal(sc.scores.animation, 3.4);
   assert.equal(sc.scores.sound, 8);
   assert.equal(Object.keys(sc.scores).length, 13);
+});
+
+test("the log prefix is stripped in both Actions log forms, with or without job and step tabs", () => {
+  assert.equal(stripLogPrefix("finish\tstep\t2026-12-29T14:20:01.1234567Z ### Scorecard"), "### Scorecard");
+  assert.equal(stripLogPrefix("2026-12-29T14:20:01.1234567Z - hook: 6/10 (weakest)"), "- hook: 6/10 (weakest)");
+  assert.equal(stripLogPrefix("\uFEFF2026-12-29T14:20:01Z plain"), "plain");
+  assert.equal(stripLogPrefix("plain line"), "plain line");
+  const sc = parseScorecardLog(["2026-12-29T14:20:01Z ### Scorecard", "2026-12-29T14:20:01Z Not Ready: 7.9/10", "2026-12-29T14:20:01Z - animation: 3.4/10 (16 %)"].join("\n"));
+  assert.equal(sc?.verdict, "Not Ready: 7.9/10");
+  assert.equal(sc?.scores.animation, 3.4);
 });
 
 test("a log without a scorecard table gives null", () => {

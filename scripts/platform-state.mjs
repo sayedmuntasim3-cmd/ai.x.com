@@ -51,9 +51,13 @@ export const KEY_NAMES = Object.freeze(["claude", "gemini", "pexels", "pixabay",
 const LANES = { "লেন ১": "1 measures and lead", "লেন ২": "2 story brain and pictures", "লেন ৩": "3 animation and motion", "লেন ৪": "4 hook, script, thumbnail, sound, truth, packaging" };
 const round1 = (/** @type {number} */ n) => Math.round(n * 10) / 10;
 
-/** Strip the Actions log prefix ("job<TAB>step<TAB>2026-...Z ") from a line. @param {string} line */
+/** Strip the Actions log prefix from a line: "job<TAB>step<TAB>2026-...Z " or just "2026-...Z ". @param {string} line */
 export function stripLogPrefix(line) {
-  return line.replace(/^[^\t]*\t[^\t]*\t\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?/, "");
+  return String(line)
+    .replace(/^\uFEFF/, "")
+    .replace(/\x1B\[[0-9;]*[A-Za-z]/g, "")
+    .replace(/^.*?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z ?/, "")
+    .replace(/\r$/, "");
 }
 
 /**
