@@ -1,15 +1,14 @@
 # Platform state
 
-Built 2026-12-31T13:07:17.207Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
+Built 2026-12-31T13:10:10.252Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
 
 ## Main
 
-- 71ac601 docs: ANIMATION-10-FINAL v2 (five stages, ownership, merge rule, how Claude checks); merge main (2026-12-31T13:06:55Z)
+- 7d3a0f9 Merge origin/main into safety-numbers (work log: keep both entries) (2026-12-31T13:09:54Z)
 
-## Open PRs: 26
+## Open PRs: 25
 
-- #819 [pass] Spoken numbers join ("2,200 and nine" → 2,209); safety checker errors on spoken years, rules, previews
-- #817 [pending] docs: ANIMATION-10-FINAL, the one animation brief; ULTIMATE-MASTER after the 29-31 Dec films
+- #819 [pending] Spoken numbers join ("2,200 and nine" → 2,209); safety checker errors on spoken years, rules, previews
 - #816 [pass] Owner library: category tree, 6 new Drive folders, catalog of new files only
 - #815 [pass] Drawings planned by rule without a brain; a new story's bank built in full first
 - #782 [pass] Animation: continue overlay motion across still cuts and prepare blind review clips
