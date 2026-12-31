@@ -1,5 +1,6 @@
 // Receipts prove the renderer's choice. Pixels measure activity in that
 // interval, never the identity of the subject or the truth of a reconstruction.
+import {geometryReviewer,continuityIssues,freezeAttribution} from "./graphics/visual-verification.mjs";
 import {spawn} from "node:child_process";
 import {reviewVoice} from "./graphics/voice-router.mjs";
 const rate=8,width=64,height=36,size=width*height;
@@ -20,7 +21,7 @@ export function animationLedger(t,stats={}){
     if(r?.data?.kind)row.kind=r.data.kind;
     rows.push(row);
   }
-  const issues=[];
+  const issues=continuityIssues(t,stats);
   const lookup=new Map(rows.map(r=>[r.id,r]));
   for(const c of voice.cues){
     const receipt=byId.get(c.id),row=lookup.get(c.id);
@@ -43,7 +44,7 @@ export function animationLedger(t,stats={}){
   return {rows,fates,issues,review:[...issues,...voice.review],cues:voice.cues.length};
 }
 
-export function frameSurvey(rows){
+export function frameSurvey(rows,observe){
   const windows=rows.filter(r=>Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.end>r.start)
     .map(({id,start,end})=>({id,start,end,samples:0,changes:0,dark:0,longestHold:0,flags:[]}))
     .sort((a,b)=>a.start-b.start);
@@ -63,6 +64,7 @@ export function frameSurvey(rows){
     const moved=changed>=5||delta/size>.7;
     held=moved?0:held+1;
     for(const w of active){
+      if(observe)observe(w.id,t,frame);
       if(w.samples&&moved)w.changes++;
       if(bright<size*.01)w.dark++;
       w.samples++;
@@ -82,11 +84,12 @@ export function frameSurvey(rows){
   return {ingest,finish};
 }
 
-export async function inspectAnimationMaster(file,t,stats,ffmpeg="ffmpeg"){
+export async function inspectAnimationMaster(file,t,stats,ffmpeg="ffmpeg",freezes=[]){
   const ledger=animationLedger(t,stats);
-  const out={...ledger,measurement:"no windows",pixels:null};
+  const out={...ledger,confirmedHolds:freezeAttribution(t.video??[],freezes),measurement:"no windows",pixels:null};
   if(!ledger.rows.length)return out;
-  const survey=frameSurvey(ledger.rows);
+  const reviewer=geometryReviewer(t,stats,width,height);
+  const survey=frameSurvey(ledger.rows,reviewer.observe);
   const end=Math.max(...ledger.rows.map(r=>r.end).filter(Number.isFinite));
   if(!(end>0))return {...out,measurement:"invalid intervals"};
   try{
@@ -105,6 +108,11 @@ export async function inspectAnimationMaster(file,t,stats,ffmpeg="ffmpeg"){
       child.on("close",code=>code===0&&!rest.length?resolve():reject(Error("Incomplete decode")));
     });
     const pixels=survey.finish();
-    return {...out,measurement:pixels.frames?"sampled":"no frames",pixels};
+    const geometry=reviewer.result();
+    for(const g of geometry)if(g.verdict!=="consistent silhouette"){
+      const w=pixels.windows.find(v=>v.id===g.id);
+      if(w){w.flags.push(g.verdict);out.review.push({id:g.id,at:w.start,reason:g.verdict});}
+    }
+    return {...out,geometry,measurement:pixels.frames?"sampled":"no frames",pixels};
   }catch{return {...out,measurement:"decode failed"};}
 }
