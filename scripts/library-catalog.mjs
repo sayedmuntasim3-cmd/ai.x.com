@@ -252,7 +252,7 @@ export const DETAIL_QUESTION = "Describe this picture for a documentary film edi
 /** The model's state words as the category tree's states (engine/src/owner-category.mjs STATES, plus "standing"). */
 const SEEN_STATE = Object.freeze({ standing: "standing", building: "construction", collapsed: "collapse", fire: "fire", flood: "flood", rescue: "rescue", inspection: "investigation" });
 /** A sentence or tail that names what is not there ("No dams or levees are visible"): category and picture rules read words, so it must go. */
-const ABSENT = /(^|(?<=[.!?]\s))(no|neither|there (is|are) no)\b[^.!?]*[.!?]|(,| and| with)\s+no\s+[^.!?;]*(?=[.!?;])/gi;
+const ABSENT = /(^|(?<=[.!?]\s))(no|neither|there (is|are) no)\b[^.!?]*[.!?]|(,?\s*\b(and|with)|,)\s+no\s+[^.!?;]*(?=[.!?;])/gi;
 
 /** The answer as caption, state and, apart, what looks wrong (never matched against a line). A cut-off last sentence is dropped. @param {string} text */
 export function detailAnswer(text) {
