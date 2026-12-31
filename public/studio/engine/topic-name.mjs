@@ -130,10 +130,10 @@ export function fullTopic(topic, narration) {
   }
   // "i35w bridge collapse": a road's number is written the road's way.
   if (words.length > 2) return head === head.toLowerCase() ? `${head.split(" ").map((w, i) => (/^[a-z]-?\d+[a-z]?$/.test(w) ? `${w[0]}-${w.slice(1).replace("-", "")}`.toUpperCase() : i && SMALL.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ")}${rest}` : clean;
-  const esc = head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  const esc = head.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+").replace(/(?<!\\)\p{L}/gu, (c) => `[${c.toUpperCase()}${c.toLowerCase()}]`);
   /** @type {Map<string, number>} */
   const longer = new Map();
-  for (const m of said.matchAll(new RegExp(`((?:\\b[A-Z][\\w'’-]+\\s+){0,2})\\b(${esc})\\b((?:\\s+[A-Z][\\w'’-]+){0,2})(\\s+${EVENT_WORD}\\b)?`, "gi"))) {
+  for (const m of said.matchAll(new RegExp(`((?:\\b[A-Z][\\w'’-]+\\s+){0,2})\\b(${esc})\\b((?:\\s+[A-Z][\\w'’-]+){0,2})(\\s+${EVENT_WORD}\\b)?`, "g"))) {
     const caps = (/** @type {string} */ x) => (x ?? "").split(/\s+/).filter((w) => /^[A-Z]/.test(w) && !/^(?:The|This|That|In|On|At|By|A|An|And|But|When|After|Before|For|Of|So|It|Its|Then|If|As|To|From|With|Inside|Every|No|Not|Most|Even|While)$/.test(w));
     const tail = m[4]?.trim() ?? "";
     // "Halifax Explosion", "the Halifax explosion": one name.
