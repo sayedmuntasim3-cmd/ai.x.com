@@ -2,6 +2,7 @@
 // broke. Pure code, no model and no outside AI: the film's own words, with their times, decide which cut-away (render/explain-scenes.mjs)
 // is drawn, what happens in it and when. Several shots share one drawing and one clock, so each cut is a new camera on the same scene.
 import { SCENES } from "./explain-scenes.mjs";
+import { wordSentences } from "../engine/src/screen-beats.mjs";
 import { LAW, templateOf, isStill, overPicture } from "./film-laws.mjs";
 import { keepSceneCuts } from "./visual-plan.mjs";
 
@@ -20,22 +21,6 @@ const DENY = /\b(?:not|never|no|nobody|nothing|without|neither|nor|cannot)\b|n['
 /** "Picture a heavy book standing on a table": until the voice names the real thing again, what is said is said of the book. */
 const ANALOGY = /^(?:now,? )?(?:picture|imagine|think of|consider)\b|\b(?:it is|it's|it was|is|was|just) like (?:a|an|the)\b/i;
 const LOOK_AHEAD = /\b(?:by the end of this film|you will (?:see|learn|understand)|in this film|coming up)\b/i;
-
-/** The words as sentences with their times. A name's "St." or "Dr." ends none. @param {any[]} words */
-export function spokenSentences(words) {
-  /** @type {{ text: string, start: number, end: number, words: { text: string, start: number, end: number, from: number }[] }[]} */
-  const out = [];
-  let line = /** @type {any[]} */ ([]);
-  const close = () => { if (line.length) out.push({ text: line.map((w) => w.text).join(" "), start: line[0].start, end: line[line.length - 1].end, words: line }); line = []; };
-  for (const w of words) {
-    const text = String(w.text ?? "").trim();
-    if (!text) continue;
-    line.push({ text, start: Number(w.start), end: Number(w.end ?? w.start), from: line.reduce((n, x) => n + x.text.length + 1, 0) });
-    if (/[.!?]["”’']?$/.test(text) && !/^(?:[A-Z]|St|Dr|Mr|Mrs|Ms|Gov|Gen|No|Mt|Ft)\.$/.test(text)) close();
-  }
-  close();
-  return out;
-}
 
 /** What a sentence says of one scene: each action with the second of the word that says it. @param {any} s @param {any} scene */
 export function actionsIn(s, scene) {
@@ -86,7 +71,7 @@ export function shotCuts(start, end, marks) {
  * @param {any[]} words @param {{ topic?: string, never?: string[] }} [o]
  */
 export function planSequences(words, o = {}) {
-  const S = spokenSentences(words);
+  const S = wordSentences(words);
   const whole = `${o.topic ?? ""} ${S.map((s) => s.text).join(" ")}`;
   /** @type {{ name: string, scene: any, told: any[][] }[]} */
   const read = [];

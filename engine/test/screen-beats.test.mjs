@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { screenBeats, spokenSentences, statedStake, saidFigure, takeawayLine } from "../src/screen-beats.mjs";
+import { screenBeats, captionSentences, statedStake, saidFigure, takeawayLine } from "../src/screen-beats.mjs";
 import { identifyLoops } from "../src/open-loops.mjs";
 import { attentionCurve } from "../src/retention-proxy.mjs";
 
@@ -21,7 +21,7 @@ const LINES = captions([
 ]);
 
 test("sentences keep St. Francis together and keep their own word times", () => {
-  const s = spokenSentences(LINES);
+  const s = captionSentences(LINES);
   assert.equal(s[1].text, "William Mulholland drove up to St. Francis that morning.");
   assert.equal(s[3].start, 46);
 });
@@ -34,7 +34,7 @@ test("the stated toll is on screen by 33 s; a film that states no loss gets no s
   const none = screenBeats({ video: film(120), captions: captions([[0, "The slab failed and the repair cost went up."]]), duration: 120 });
   assert.equal(none.placed.filter((p) => p.kind === "stake").length, 0);
   assert.match(none.skipped.find((x) => x.kind === "stake").reason, /no death toll or money/);
-  assert.equal(statedStake(spokenSentences(captions([[0, "Ten people might have died."]]))), null);
+  assert.equal(statedStake(captionSentences(captions([[0, "Ten people might have died."]]))), null);
 });
 
 test("every beat is the voice's own line over a picture: no card is added, busy pictures are left alone", () => {
@@ -68,8 +68,8 @@ test("a planted toll question is closed when the stake line answers it", () => {
 test("figures are only the voice's own, with their unit; the takeaway is a line that stands alone", () => {
   assert.equal(saidFigure("It stood one hundred and eighty five feet high."), "185 feet high");
   assert.equal(saidFigure("He had one idea."), null);
-  assert.equal(takeawayLine(spokenSentences(LINES), 220)?.text.startsWith("The safest"), true);
-  assert.equal(takeawayLine(spokenSentences(captions([[200, "And that a great engineer can still be wrong."]])), 220), null);
+  assert.equal(takeawayLine(captionSentences(LINES), 220)?.text.startsWith("The safest"), true);
+  assert.equal(takeawayLine(captionSentences(captions([[200, "And that a great engineer can still be wrong."]])), 220), null);
 });
 
 test("an answer in the next breath pays its question; a shrug or an unrelated line does not", () => {

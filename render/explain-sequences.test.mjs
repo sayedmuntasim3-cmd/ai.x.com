@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SCENES, EXPLAIN_SCENE } from "./explain-scenes.mjs";
-import { SEQUENCE, actionsIn, applySequences, planSequences, spokenSentences } from "./explain-sequences.mjs";
+import { SEQUENCE, actionsIn, applySequences, planSequences } from "./explain-sequences.mjs";
+import { wordSentences } from "../engine/src/screen-beats.mjs";
 import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
 import { templateVariety } from "./film-laws.mjs";
 import { sameLookRuns } from "../engine/src/footage-variety.mjs";
@@ -20,7 +21,7 @@ test("every scene is registered, and every action has a caption short enough to 
 });
 
 test("a thing is drawn on the word that says it, a possibility only as a possibility, a denial never", () => {
-  const dam = SCENES.gravityDam, read = (/** @type {string} */ t) => actionsIn(spokenSentences(say(t))[0], dam);
+  const dam = SCENES.gravityDam, read = (/** @type {string} */ t) => actionsIn(wordSentences(say(t))[0], dam);
   assert.deepEqual(read("The dam slid downhill.").map((x) => x.a), []); // "slid" is no action of this scene
   assert.equal(read("It can slide or tip.").every((x) => /** @type {any} */ (x).ghost), true);
   assert.deepEqual(read("The dam did not tip over."), []);

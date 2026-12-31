@@ -32,22 +32,29 @@ export const BEATS = Object.freeze({
 
 /** @typedef {{ text: string, start: number, end: number }} Sentence */
 
-/** The voice's sentences with their own word times, from the captions' words. @param {any[]} captions @returns {Sentence[]} */
-export function spokenSentences(captions) {
-  const words = (captions ?? []).flatMap((c) => c.words ?? []).filter((w) => Number.isFinite(Number(w?.start)));
-  /** @type {Sentence[]} */
+/**
+ * Timed words as sentences, each with its own words (`from` is a word's place in the text). A name's "St.", "Dr." or initial ends none.
+ * The one reader of timed words: the screen lines and the explanations (render/explain-sequences.mjs) both use it.
+ * @param {any[]} words
+ */
+export function wordSentences(words) {
+  /** @type {(Sentence & { words: { text: string, start: number, end: number, from: number }[] })[]} */
   const out = [];
-  let from = 0;
-  words.forEach((w, i) => {
-    const t = String(w.text ?? "").trim();
-    // "St. Francis" and "Dr. Smith" do not end a sentence.
-    if (i < words.length - 1 && !(/[.!?]["'\u201d\u2019)]*$/.test(t) && !/^(?:St|Mr|Mrs|Dr|Mt|Jr|Sr|Ft|No|U\.S)\.$/.test(t))) return;
-    const slice = words.slice(from, i + 1);
-    from = i + 1;
-    out.push({ text: slice.map((x) => String(x.text ?? "").trim()).join(" "), start: Number(slice[0].start), end: Number(slice[slice.length - 1].end ?? slice[slice.length - 1].start) });
-  });
+  let line = /** @type {any[]} */ ([]), at = 0;
+  const close = () => { if (line.length) out.push({ text: line.map((w) => w.text).join(" "), start: line[0].start, end: line[line.length - 1].end, words: line }); line = []; at = 0; };
+  for (const w of words ?? []) {
+    const text = String(w?.text ?? "").trim();
+    if (!text || !Number.isFinite(Number(w.start))) continue;
+    line.push({ text, start: Number(w.start), end: Number(w.end ?? w.start), from: at });
+    at += text.length + 1;
+    if (/[.!?]["'\u201d\u2019)]*$/.test(text) && !/^(?:[A-Z]|St|Dr|Mr|Mrs|Ms|Gov|Gen|No|Mt|Ft|Jr|Sr|U\.S)\.$/.test(text)) close();
+  }
+  close();
   return out;
 }
+
+/** The sentences of the captions' words. @param {any[]} captions */
+export const captionSentences = (captions) => wordSentences((captions ?? []).flatMap((c) => c.words ?? []));
 
 const tidy = (/** @type {string} */ s) => inDigits(s.replace(/\s+/g, " ").trim()).replace(/^(?:and|but|so)\s+/i, "").replace(/^./, (c) => c.toUpperCase());
 const whole = (/** @type {string} */ text, /** @type {number} */ max) => (text.length <= max && text.split(" ").length >= 3 ? text : null);
@@ -112,7 +119,7 @@ const free = (v) => v.type === "clip" && v.url && !speaks(v) && !v.smallDocument
 export function screenBeats(o) {
   const video = (o.video ?? []).map((v) => ({ ...v }));
   const duration = Number(o.duration) || 0;
-  const sentences = spokenSentences(o.captions);
+  const sentences = captionSentences(o.captions);
   const loops = o.loops ?? [];
   /** @type {{ at: number, shot: string, kind: string, text: string }[]} */ const placed = [];
   /** @type {{ at: number, kind: string, reason: string }[]} */ const skipped = [];

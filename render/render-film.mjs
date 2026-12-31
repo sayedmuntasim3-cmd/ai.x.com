@@ -969,8 +969,8 @@ export async function applySourceLines(t, o, log) {
   if (!o.sourcePack || !o.sourceAgents?.length || !t.captions?.length) return;
   try {
     const { sourceLines, placeSourceLines } = await import("../engine/src/source-lines.mjs");
-    const { spokenSentences } = await import("../engine/src/screen-beats.mjs");
-    const r = placeSourceLines(t.video, sourceLines({ agents: o.sourceAgents, sentences: spokenSentences(t.captions), pack: o.sourcePack }));
+    const { captionSentences } = await import("../engine/src/screen-beats.mjs");
+    const r = placeSourceLines(t.video, sourceLines({ agents: o.sourceAgents, sentences: captionSentences(t.captions), pack: o.sourcePack }));
     t.video.splice(0, t.video.length, ...r.video);
     /** @type {any} */ (t).sourceLines = r.placed;
     if (r.placed.length) log(`Source lines: ${r.placed.map((x) => `${x.at.toFixed(0)} s "${x.text}" (${x.evidence})`).join("; ")}.`);
