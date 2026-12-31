@@ -91,3 +91,35 @@ export function narrationFramingGraph(plan) {
   const when=windows.filter(w=>w.mode==="full").map(w=>`gte(t,${w.start.toFixed(6)})*lt(t,${w.end.toFixed(6)})`).join("+");
   return `[0:v]split[cropinput][fullinput];${crop("cropinput")};${full("fullinput")};[cropped][full]overlay=0:0:shortest=1:enable='${when}',setsar=1[framed]`;
 }
+
+/** What a plain picture must not carry to be shown large: words or drawings that reach across the frame. */
+const ACROSS=["kinetic","counter","text","moment","highlight","docMoment","smallDocument","graphic","map","kit","figure","cinema"];
+/**
+ * The spans of a Short that may show the middle square of the film's picture (1080 px high) instead of the small whole frame
+ * (607 px): plain footage and photographs by the FINISHED film's own plan (out/film.timeline.json, not shots.json: the final cut
+ * has other shots). A card, a drawing, a document or words on the picture keep the whole frame. Neighbours join. Pure.
+ * @param {any[]} video the film's final shots @param {{start:number,end:number}} span @returns {[number,number][]}
+ */
+export function largePictureSpans(video,span){
+  /** @type {[number,number][]} */ const out=[];
+  for(const s of Array.isArray(video)?video:[]){
+    if(!num(s?.start)||!num(s?.end)||s.end<=span.start||s.start>=span.end)continue;
+    if(s.type!=="clip"||ACROSS.some(k=>Boolean(s[k])))continue;
+    const a=rounded(clamp(s.start,span.start,span.end)-span.start),b=rounded(clamp(s.end,span.start,span.end)-span.start);
+    const last=out.at(-1);
+    if(last&&a-last[1]<0.02)last[1]=b;else if(b>a)out.push([a,b]);
+  }
+  return out;
+}
+
+/**
+ * The full frame over its blurred fill, with the middle square laid over it during `spans`. Graph produces [framed].
+ * @param {[number,number][]} spans @param {{width?:number,height?:number}} [o]
+ */
+export function largePictureGraph(spans,o={}){
+  const W=o.width??1080,H=o.height??1920;
+  const when=spans.map(([a,b])=>`gte(t,${a.toFixed(6)})*lt(t,${b.toFixed(6)})`).join("+");
+  return `[0:v]split=3[lbg0][lfg0][lsq0];[lbg0]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=28,eq=brightness=-0.2:saturation=0.85[lbg];`
+    +`[lfg0]scale=${W}:-2:flags=lanczos,setsar=1[lfg];[lsq0]crop='trunc(min(iw,ih)/2)*2:trunc(min(iw,ih)/2)*2',scale=${W}:${W}:flags=lanczos,setsar=1[lsq];`
+    +`[lbg][lfg]overlay=(W-w)/2:(H-h)/2:shortest=1[lfull];[lfull][lsq]overlay=0:(H-h)/2:shortest=1:enable='${when}',setsar=1[framed]`;
+}

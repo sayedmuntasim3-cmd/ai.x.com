@@ -28,7 +28,7 @@ import { dirname, join, resolve } from "node:path";
 import { toAss } from "./cuts.mjs";
 import { measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 import { shortStreamCoverage } from "../engine/src/shorts-score.mjs";
-import { planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
+import { largePictureGraph, largePictureSpans, planNarrationFraming, narrationFramingGraph } from "./shorts-framing-plan.mjs";
 import { inspectSourceOpening } from "./shorts-opening-audit.mjs";
 import { auditReusableShortSources, validateShortsFirstNarration, validateShortsFirstVisualSpan, validateStandaloneVoiceReceipt, validateEditorialEntry, renderEditorialPicture, compileReviewedEditorial, compileStandaloneVisualCatalog, selectStandaloneVisualCandidates } from "./shorts-editorial.mjs";
 import { standaloneDeliveryState, writeStandaloneDelivery } from "./shorts-standalone-delivery.mjs";
@@ -162,7 +162,8 @@ export function shortFilter(o) {
   const H = o.height ?? SHORTS.height;
   // The crop follows the subject when a track exists (BIG-11 Part 4); the centre is the fallback.
   const x = o.track?.length ? cropExpression(o.track, o) : "(iw-ow)/2";
-  const bg = o.framePlan ? narrationFramingGraph(o.framePlan) : o.mode === "crop" || o.mode === "subject"
+  const large = o.framePlan?.layout === "full" ? /** @type {any} */ (o.framePlan).large : null;
+  const bg = large?.length ? largePictureGraph(large, { width: W, height: H }) : o.framePlan ? narrationFramingGraph(o.framePlan) : o.mode === "crop" || o.mode === "subject"
     ? `[0:v]crop='trunc(min(ih*9/16,iw)/2)*2:ih:${x}:0',scale=${W}:${H}:flags=lanczos[fg]`
     : `[0:v]split[a][b];[a]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},gblur=sigma=28,eq=brightness=-0.2:saturation=0.85[bg];[b]scale=${W}:-2:flags=lanczos[fg]`;
   const joinUp = o.framePlan ? "[framed]setsar=1" : o.mode === "crop" || o.mode === "subject"
@@ -503,6 +504,8 @@ async function renderShortsFromRun(o) {
   const shots = (await readJson(join(runDir, "shots.json")))?.shots ?? [];
   const matchRows = kind === "narration" ? (await readJson(join(runDir, "match-score.json")))?.rows ?? [] : [];
   const mediaEvidence = kind === "narration" ? (await readJson(join(runDir, "media-evidence.json")))?.shots ?? [] : [];
+  // The finished film's own shots, beside the film: which seconds are a plain picture and may be shown large.
+  const finalShots = kind === "narration" ? (await readJson(film.replace(/\.mp4$/i, "") + ".timeline.json"))?.video ?? [] : [];
   // Inspect this actual final video, never use dimensions of the uncut asset.
   const source = kind === "narration" ? await probeNarrationSource(film) : undefined;
   let total = kind === "narration" && source?.videoSeconds ? r3(Math.min(containerDuration || source.videoSeconds,source.videoSeconds)) : containerDuration;
@@ -629,6 +632,7 @@ async function renderShortsFromRun(o) {
     const framePlan = kind === "narration" && !p.editorial ? planNarrationFraming({
       span: { start, end }, shots: covered, matchRows, source, forceFull: p.mode === "blurred",
     }) : null;
+    if (framePlan?.layout === "full" && framePlan.source && p.mode !== "blurred") Object.assign(framePlan, { large: largePictureSpans(finalShots, { start, end }) });
     const asked = p.mode ?? reframeMode(covered);
     const follows = asked === "crop" && covered.some((/** @type {any} */ s) => s.focus || s.box);
     const mode = framePlan ? (framePlan.layout === "full" ? "blurred" : "subject") : asked === "crop" && follows ? "subject" : asked;

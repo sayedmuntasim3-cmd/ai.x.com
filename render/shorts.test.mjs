@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { captionsAss, findFont, quranAss, narrationHookAss, assertNarrationShortStreams, renderShort, shortsFromRun, SHORTS, shortFilter } from "./shorts.mjs";
 import { run } from "./render-film.mjs";
 import { classifyOpeningFrames,inspectSourceOpening,timelineOpening,earlyRhythm,openingFingerprint } from "./shorts-opening-audit.mjs";
-import { planNarrationFraming,narrationFramingGraph } from "./shorts-framing-plan.mjs";
+import { planNarrationFraming,narrationFramingGraph, largePictureGraph, largePictureSpans } from "./shorts-framing-plan.mjs";
 import { auditShorts, measureShortEvidence, probeShort } from "./shorts-evidence.mjs";
 
 /** ffmpeg and ffprobe on this machine? */
@@ -392,4 +392,13 @@ test("early rhythm and coarse hashes report planned held picture repetition, not
 test("reviewed opening topic is a separate bounded ASS event, legacy hook remains unchanged",()=>{
  const legacy=narrationHookAss("The dam gave way",{seconds:3});assert.doesNotMatch(legacy,/Style: Topic/);
  const reviewed=narrationHookAss("The dam gave way",{seconds:3,topic:"Teton Dam 1976"});assert.match(reviewed,/Style: Topic/);assert.match(reviewed,/Topic,,0,0,0,,.*Teton Dam 1976/);assert.match(reviewed,/Hook,,0,0,0,,.*The dam gave way/);
+});
+
+test("a plain picture is shown large; a card, a drawing and words on a picture keep the whole frame",()=>{
+  const v=[{type:"clip",start:8,end:12},{type:"clip",start:12,end:14},{type:"clip",start:14,end:15,moment:{id:"ON"}},{type:"card",start:15,end:17},{type:"clip",start:17,end:18,text:"67 workers"},{type:"clip",start:18,end:30}];
+  assert.deepEqual(largePictureSpans(v,{start:10,end:20}),[[0,4],[8,10]]);
+  assert.deepEqual(largePictureSpans([],{start:0,end:5}),[]);
+  const g=largePictureGraph([[0,4],[8,10]]);
+  assert.match(g,/enable='gte\(t,0\.000000\)\*lt\(t,4\.000000\)\+gte\(t,8/);
+  assert.match(g,/\[framed\]$/);
 });
