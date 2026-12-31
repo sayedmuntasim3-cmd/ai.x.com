@@ -238,7 +238,8 @@ export function thumbClaims(narration, o = {}) {
     if (m && !DENY.test(s.slice(0, m.index)) && !EVACUATION.test(s) && TROUBLE.test(s.slice(m.index + 6)) && !afterTheEvent(s, m.index, sentences[i - 1] ?? "")) add("warned", "THEY WERE WARNED", s);
     m = /\b(opened|launched|built|filled|sailed|carried on|kept going|went ahead|signed|approved)\b[^.!?]{0,24}\banyway\b/i.exec(s);
     if (m && !DENY.test(s) && /\b(opened|launched|built|approved|signed)\b/i.test(m[1])) add("anyway", `THEY ${m[1]} IT ANYWAY`, s);
-    if (/\bfail(?:ed|s)\b|\bcollapsed\b|\bbroke\b|\bsank\b/i.test(s) && /\b(?:the )?(?:very )?first (?:time|fill|voyage|day|launch)\b/i.test(s) && !DENY.test(s)) add("first", /\bfirst voyage\b/i.test(s) ? "ITS FIRST VOYAGE" : /\bfirst day\b/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
+    // "The wall that had stood for two years broke because, for the first time, a full reservoir ..." (St. Francis) is no first-time failure.
+    if (/\bfail(?:ed|s)\b|\bcollapsed\b|\bbroke\b|\bsank\b/i.test(s) && /\b(?:the )?(?:very )?first (?:time|fill|voyage|day|launch)\b/i.test(s.replace(/\bfor the (?:very )?first time\b/gi, "")) && !/\bstood for\b/i.test(s) && !DENY.test(s)) add("first", /\bfirst voyage\b/i.test(s) ? "ITS FIRST VOYAGE" : /\bfirst day\b/i.test(s) ? "ON DAY ONE" : "FAILED FIRST TIME", s);
     m = /\b(?:nobody|no one|no inspector|no engineer)\s+(?:ever |had )?(checked|noticed|asked|stopped (?:it|them)|listened|tested it|told them|looked)\b/i.exec(s);
     if (m) add("nobody", `NOBODY ${m[1]}`, s);
     m = /\b(?:was|were|had) never (?:been )?(checked|tested|inspected|finished|approved|calculated|repaired|fixed)\b/i.exec(s);
