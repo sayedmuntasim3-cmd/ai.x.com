@@ -9,8 +9,8 @@ import { teaserSentences } from "./teaser-voice.mjs";
 /** How far into the recording the event must have been told. */
 export const OWN_OPENING_SECONDS = 22;
 
-const THING = /\b(dam|reservoir|bridge|span|walkways?|towers?|building|roof|tank|rig|platform|ship|vessel|tunnel|crane|levee|spillway|plant|reactor|train|plane|aircraft|well|mine|pipeline|river|lake|wall of water|water|flood|molasses|structure)\b/i;
-const HAPPENED = /\b(collapsed|exploded|burst|broke|breached|failed|gave way|fell|sank|crashed|derailed|ruptured|melted down|caught fire|burned|swept|tore|washed away|flooded|drowned|crumbled|snapped|killed)\b/i;
+const THING = /\b(dam|reservoir|bridge|span|walkways?|towers?|building|roof|tank|rig|platform|ship|vessel|tunnel|crane|levee|spillway|plant|reactor|train|plane|aircraft|shuttle|orbiter|rocket|vehicle|well|mine|pipeline|river|lake|wall of water|water|flood|molasses|structure)\b/i;
+const HAPPENED = /\b(collapsed|exploded|burst|broke|breached|failed|gave way|fell|sank|crashed|derailed|ruptured|melted down|caught fire|burned|swept|tore|washed away|flooded|drowned|crumbled|snapped|killed|disintegrated|(?:began|started) to (?:disintegrate|collapse|fall|sink|burn|break up)|(?:was|were) torn apart|broke apart)\b/i;
 const NOT_SAID = /\b(never|not|if|could|would|might|may|should|almost|nearly|possible|possibly|perhaps|imagine|suppose)\b|n['’]t\b/i;
 
 /**
@@ -34,7 +34,7 @@ export function opensOnItsEvent(words, within = OWN_OPENING_SECONDS) {
     return text;
   };
   return said.some((s,i) => {
-    if(s.from-zero>=within||s.to-zero>within+6)return false;
+    if(s.from-zero>=within||s.to-zero>within+8)return false;
     const statement=asserted(s.text);
     const named=THING.test(statement)||(i>0&&/^it\b/i.test(statement)&&THING.test(said[i-1].text));
     return named&&HAPPENED.test(statement)&&!NOT_SAID.test(statement);

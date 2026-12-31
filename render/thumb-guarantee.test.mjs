@@ -117,7 +117,8 @@ test("no marked heroes: an archive picture that does not name the event is never
 
 test("a slug topic is plain words; the plain-frame cut is full-range JPEG", async () => {
   const { plainTopic } = await import("./voice-thumbnails.mjs");
-  assert.equal(plainTopic("07-champlain-towers-surfside"), "champlain towers surfside");
+  assert.equal(plainTopic("07-champlain-towers-surfside"), "Champlain Towers Surfside");
+  assert.equal(plainTopic("zupona-f1-st-francis-dam-1928-full (2)"), "St. Francis Dam, 1928");
   assert.equal(plainTopic("Hyatt Regency walkway collapse"), "Hyatt Regency walkway collapse");
   assert.match(readFileSync(new URL("./thumb-guarantee.mjs", import.meta.url), "utf8"), /format=yuvj420p/);
 });

@@ -103,3 +103,33 @@ test("W5 round 2: a question or a 'will not' hypothetical with a superlative is 
   assert.equal(f("The best core in the world will not save it."), 0);
   assert.equal(f("It was the biggest dam in the world."), 1);
 });
+
+test("31 Dec 2026 checker errors: a spoken year dates a claim, a rule and a chapter preview are not freshness claims, 'proved' + a quality cites no one, a split toll is one counted number; real ones still caught", async () => {
+  const { qualityHallucination, researchFreshness, researchPeerReview, yearsIn } = await import("../src/script-agents.mjs");
+  const now = new Date("2026-12-31T00:00:00Z");
+  const fresh = (/** @type {string} */ t) => researchFreshness([L("SC1", t)], { now }).length;
+  // Checker errors (Key Bridge, Challenger films):
+  assert.equal(fresh("Today, we look back at that night with the clarity of a report released in November of twenty-twenty-five."), 0);
+  assert.equal(fresh("Today the report from two thousand twenty-five still guides inspectors."), 0);
+  assert.equal(fresh("If the first door fails, the second door still stands."), 0);
+  assert.equal(fresh("The next chapter will examine how those reforms were put into practice, and what they mean today."), 0);
+  assert.deepEqual(yearsIn("released in November of twenty-twenty-five").filter((y) => y === 2025), [2025]);
+  // Real ones stay findings:
+  assert.equal(fresh("Today, we look back at that night with the clarity of a report released in nineteen eighty-six."), 1);
+  assert.equal(fresh("If you go there today, the wall still stands."), 1);
+  assert.equal(fresh("Today, NASA still uses the same seals."), 1);
+  assert.equal(fresh("The site of the dam is now part of the Johnstown Flood National Memorial, established in 1964."), 1);
+  assert.equal(fresh("Today, you can still stand in the gap where the center gave way."), 1);
+  assert.equal(fresh("Today the bridge carries 30,000 cars a day."), 1);
+
+  const peer = (/** @type {string} */ t) => researchPeerReview([L("SC1", t)]).length;
+  assert.equal(peer("The decision to proceed with launch, despite the temperature and the engineers’ warnings, proved catastrophic."), 0);
+  assert.equal(peer("Engineers said the beam proved weak."), 1);
+  assert.equal(peer("Engineers proved that the beam was weak."), 1);
+  assert.equal(peer("Engineers later estimated that the entire lake emptied in about 40 minutes."), 1);
+
+  const bare = (/** @type {string} */ t) => qualityHallucination([L("SC1", t)]).length;
+  assert.equal(bare("When the water went down, 2,200 and nine people were counted dead."), 0);
+  assert.equal(bare("The final count was 2,200 and nine."), 1);
+  assert.equal(bare("The final count was 114."), 1);
+});

@@ -18,6 +18,7 @@ import rig as R
 import water as W
 import deep as D
 import more
+import ptest
 from parts import Drops, Streaks, Liquid, Puddle, wet_mat, lit_mat, flicker, haze_all, fog_all, moon
 
 
@@ -190,7 +191,7 @@ def preventer(sc, lib, shot):
     return alive
 
 
-SCENES = {"burning": burning, "blowout": blowout, "mile": mile, "well": well, "preventer": preventer, **more.SCENES}
+SCENES = {"burning": burning, "blowout": blowout, "mile": mile, "well": well, "preventer": preventer, **more.SCENES, **ptest.SCENES}
 
 
 def setup(a, shot):

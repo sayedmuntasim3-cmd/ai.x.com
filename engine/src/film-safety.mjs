@@ -20,8 +20,12 @@ export const GRAPHIC_DEATH = /\b(blood[- ]?soaked|bleeding out|bled to death|bur
 export const ABSOLUTE = /\b(the worst|the best|the biggest|the deadliest|the most deadly|the only|never before|no one has ever|nobody has ever|first ever|always|impossible to)\b/i;
 /** A named official body that itself made the finding ("The Missouri Licensing Board found the engineers guilty"): the sentence names its record. */
 export const FINDING_BODY = /\b(board|committee|council|commission|agency|department|bureau|authority|tribunal|court|panel|inspectors?|investigators?)\b[^.!?]{0,60}\b(found|ruled|concluded|determined|revoked|convicted|fined|ordered)\b/i;
-/** The accusation word is denied or named as a legal idea ("without a showing of negligence", "strict liability"): no accusation. */
-export const NEGATED_OR_LEGAL = /\b(without|no|not|never|nor|absence of|lack of|free of|rather than)\b[^.!?]{0,40}\b(negligen\w*|fraud\w*|corrupt\w*|criminal\w*|cheat\w*|lied|liar|stole|steal|scam\w*)\b|\b(strict liability|legal concept|the law of negligence|tort)\b/i;
+/**
+ * The accusation word is denied or named as a legal idea ("without a showing of negligence", "strict liability"), or is
+ * the legal standard itself ("courts usually required proof of negligence before anyone could be held liable", the
+ * Johnstown film, 30 Dec 2026): no accusation.
+ */
+export const NEGATED_OR_LEGAL = /\b(without|no|not|never|nor|absence of|lack of|free of|rather than)\b[^.!?]{0,40}\b(negligen\w*|fraud\w*|corrupt\w*|criminal\w*|cheat\w*|lied|liar|stole|steal|scam\w*)\b|\b(strict liability|legal concept|the law of negligence|tort)\b|\b(requir\w*|need\w*|demand\w*|had to show|had to prove)\s+(?:a\s+|the\s+)?(proof|showing|evidence|finding)\s+of\s+(negligen\w*|fraud\w*)/i;
 /** A picture of a victim is never drawn; this is the film's picture refusal for it. */
 /**
  * A sentence that holds a superlative but asserts no ranking: a question (the Teton film asked "...the best dam engineers

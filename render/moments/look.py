@@ -8,6 +8,7 @@ usage: python3 look.py REQUEST.json   (prints one JSON line last)
   request: {"yes": [str], "no": [str], "where": [str], "ground": [str], "files": [str], "keep": 14, "threads": 4}
   answer:  {"seen": n, "top": [{"file", "score": 0-1, "match", "rank", "focus": {x, y, rx, ry}, "heat": 4x7 grid 0-1, "people": share of the picture that is people,
             "drawn": 0-1, a drawing or a printed page rather than a photograph,
+            "clear": 0-1, one broken thing anybody knows at a glance rather than a field of rubble or water,
             "luma", "contrast", "colour", "sharp", "w", "h"}]}
 """
 import json
@@ -22,9 +23,34 @@ MODEL = "hf-hub:laion/CLIP-ViT-B-32-laion2B-s34B-b79K"
 # Is it a photograph, or something drawn or printed? (a labelled diagram of the clean-up wore "BURNED 2 DAYS", run 51779704511)
 DRAWN = ["a labelled diagram", "an infographic with text labels", "a technical drawing", "a map", "a chart", "a page of text", "a newspaper page", "a cartoon", "a computer rendering"]
 PHOTO = ["a photograph", "an aerial photograph", "an old black and white photograph", "a frame of a news film", "a photograph of a disaster", "a photograph of a structure"]
+# Is there ONE thing the eye knows at once? (31 Dec 2026: the Johnstown film wore three fields of timber, "20 MILLION TONS" on a woodpile,
+# while the house with the tree through it lay in the same fourteen pictures. Read on 84 real moments of six films: houses, bridges, dams,
+# towers and the smoke of Challenger 0.9 to 1.0; the timber fields and the bare hillside 0.0 to 0.3.)
+KNOWN = ["a photograph of one large broken structure standing out clearly", "a collapsed bridge", "a broken dam", "a partly collapsed building", "a wrecked house", "a ship on fire", "an explosion in the sky", "a train wreck", "a collapsed tower"]
+SHAPELESS = ["a field of rubble and debris", "a pile of wood and debris", "muddy water", "a landscape of dirt and rocks", "an aerial view of a town", "a wide landscape with nothing in it", "a close-up of a texture", "twisted scrap metal that cannot be recognised"]
 SAME = 0.93          # two pictures this alike are one moment
 GRID = (4, 7)        # rows, columns of the heat map
 WINDOWS = (0.5, 0.34)
+
+
+def hues(a):
+    """Colour that is more than one ink on tinted paper: a yellowed print of 1889 reads as `colour` 63, but every tone of it lies on one
+    line from its ink to its paper. What is left beside that line, inside the mount. Six films: prints 0 to 4.8, colour pictures 6.9 to 42."""
+    h, w = a.shape[:2]
+    a = a[round(h * 0.15):round(h * 0.85), round(w * 0.15):round(w * 0.85)].reshape(-1, 3)
+    y = a @ np.array([0.299, 0.587, 0.114], np.float32)
+    line = np.stack([y, y * y, np.ones_like(y)], 1)
+    c = np.stack([a[:, 0] - a[:, 1], (a[:, 0] + a[:, 1]) / 2 - a[:, 2]], 1)
+    return float(np.hypot(*(c - line @ np.linalg.lstsq(line, c, rcond=None)[0]).std(0)))
+
+
+def seen_part(im, f):
+    """About the part of a picture that a thumbnail shows: a near-square around the failure."""
+    w, h = im.size
+    ch = min(1.0, max(0.45, 2.2 * f["ry"]))
+    cw = min(1.0, ch * h * 1.15 / w)
+    x0, y0 = min(max(0.0, f["x"] - cw / 2), 1 - cw), min(max(0.0, f["y"] - ch / 2), 1 - ch)
+    return im.crop((int(x0 * w), int(y0 * h), int((x0 + cw) * w), int((y0 + ch) * h)))
 
 
 def measure(im):
@@ -35,7 +61,7 @@ def measure(im):
     colour = float(np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean()))
     g = np.asarray(im.convert("L").resize((640, 360))).astype(np.float32)
     lap = g[1:-1, 1:-1] * 4 - g[:-2, 1:-1] - g[2:, 1:-1] - g[1:-1, :-2] - g[1:-1, 2:]
-    return {"luma": round(float(y.mean()), 1), "contrast": round(float(y.std()), 1), "colour": round(colour, 1), "sharp": round(float(lap.std()), 1)}
+    return {"luma": round(float(y.mean()), 1), "contrast": round(float(y.std()), 1), "colour": round(colour, 1), "hues": round(hues(a), 1), "sharp": round(float(lap.std()), 1)}
 
 
 def windows(w, h):
@@ -105,6 +131,8 @@ def main():
         folk = folk / folk.norm(dim=-1, keepdim=True)
         made = model.encode_text(tok(DRAWN + PHOTO))
         made = made / made.norm(dim=-1, keepdim=True)
+        plain = model.encode_text(tok(KNOWN + SHAPELESS))
+        plain = plain / plain.norm(dim=-1, keepdim=True)
         things = len(req.get("where") or yes)
         files, vecs = [], []
         with ThreadPoolExecutor(4) as ex:
@@ -140,7 +168,9 @@ def main():
             # Real people as the subject: a claim beside a rescuer's face would accuse them (thumb-pop.mjs passes such a picture over).
             people = round(float(((wv @ folk.T).max(-1).values > near.max(-1).values).float().mean()), 3)
             drawn = round(float((100 * v[i] @ made.T).softmax(-1)[:len(DRAWN)].sum()), 3)
-            top.append({"drawn": drawn, "people": people, "file": files[i], "score": round(float(score[i]), 3), "match": round(float(match[i]), 4), "rank": round(float(rank[i]), 4), "focus": focus, "heat": heat, "w": size[0], "h": size[1], **measure(shot)})
+            # The whole and the part that will be seen: the card of two small pictures read as a broken dam, its half as a woodpile.
+            clear = round(float((100 * torch.cat([v[i:i + 1], embed([pre(seen_part(im, focus))])]) @ plain.T).softmax(-1)[:, :len(KNOWN)].sum(-1).min()), 3)
+            top.append({"drawn": drawn, "clear": clear, "people": people, "file": files[i], "score": round(float(score[i]), 3), "match": round(float(match[i]), 4), "rank": round(float(rank[i]), 4), "focus": focus, "heat": heat, "w": size[0], "h": size[1], **measure(shot)})
     print(json.dumps({"seen": len(files), "top": top}))
 
 

@@ -12,7 +12,8 @@
 import { NUMBER_WORDS } from "./shorts-pick.mjs";
 import { checkThumbnailPlan } from "./thumbnail-style.mjs";
 import { nothingFailed } from "./moments.mjs";
-import { olderEventsLine } from "./fact-measures.mjs";
+import { digitYears, olderEventsLine } from "./fact-measures.mjs";
+export { digitYears };
 
 /** Clickbait phrases a documentary title must not contain. */
 const BANNED_TITLE = /\b(shocking|you won'?t believe|insane|unbelievable|gone wrong|destroyed|exposed|secret they|100% true|must watch)\b/i;
@@ -292,29 +293,6 @@ export function thumbnailWords(text, title = "") {
 }
 
 /** The spoken numbers a narration reads aloud for a year: "nineteen seventy-six", "two thousand ten". */
-const ONES = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-const TEENS = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
-const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-const SPOKEN_YEAR = new RegExp(`\\b(?:(eighteen|nineteen|twenty)[\\s-]+(?:(${TEENS.join("|")})|(${TENS.join("|")})(?:[\\s-]+(${ONES.join("|")}))?|oh[\\s-]+(${ONES.join("|")}))|two thousand(?:\\s+and)?(?:[\\s-]+(?:(${TEENS.join("|")})|(${TENS.join("|")})(?:[\\s-]+(${ONES.join("|")}))?|(${ONES.join("|")})))?)\\b`, "gi");
-
-/**
- * A voice film's script is written to be read aloud, so its years are words ("nineteen seventy-six"):
- * the same text with each spoken year as digits, so a title can carry the year the film says. Pure.
- * @param {string} text
- */
-export function digitYears(text) {
-  const n = (/** @type {string[]} */ list, /** @type {string | undefined} */ w) => (w ? list.indexOf(w.toLowerCase()) : -1);
-  return String(text ?? "").replace(SPOKEN_YEAR, (m, cent, teen, tens, one, oh, kTeen, kTens, kOne, kSolo) => {
-    if (cent) {
-      const c = { eighteen: 18, nineteen: 19, twenty: 20 }[/** @type {"eighteen"} */ (cent.toLowerCase())];
-      const y = teen ? 10 + n(TEENS, teen) : tens ? 20 + 10 * n(TENS, tens) + (one ? 1 + n(ONES, one) : 0) : 1 + n(ONES, oh);
-      return String(c * 100 + y);
-    }
-    const y = kTeen ? 10 + n(TEENS, kTeen) : kTens ? 20 + 10 * n(TENS, kTens) + (kOne ? 1 + n(ONES, kOne) : 0) : kSolo ? 1 + n(ONES, kSolo) : 0;
-    return String(2000 + y);
-  });
-}
-
 /**
  * Join what a transcriber split out of one word, in plain text: "1 ,600" -> "1,600", "60 %" -> "60%",
  * "40 -story" -> "40-story". Old runs' narration still carries the split (the words are joined at the source
@@ -388,8 +366,9 @@ const TURN = /\b(not|never|nobody|no one|failed|fell|broke|collapsed|exploded|bu
  */
 export function smallCause(text) {
   for (const m of String(text ?? "").matchAll(SMALL_CAUSE)) {
-    const before = text.slice(Math.max(0, (m.index ?? 0) - 24), m.index);
-    if (/\b(not|never|no|isn't|wasn't|nor)\s+(\w+\s+)?$/i.test(before)) continue;
+    const before = text.slice(Math.max(0, (m.index ?? 0) - 48), m.index);
+    // "The disaster was not caused by a single mistake" (Deepwater, 31 Dec) offered "A SINGLE MISTAKE" as its cause.
+    if (/\b(?:not|never|no|nor|isn['’]t|wasn['’]t|weren['’]t)\s+(?:[\w-]+\s+){0,4}$/i.test(before)) continue;
     // A part named while the film explains how the thing works is no cause: "The second way out is a small valve called the
     // river outlet" put "A SMALL VALVE" on the Oroville film's thumbnails (run 52414750963, 29 Dec). The sentence must say it did harm.
     const at = m.index ?? 0;
