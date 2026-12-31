@@ -9,8 +9,9 @@
  *
  * This is the last word on the opening, after every pass that changes a card: when no title card stands in the first 40 s,
  * one picture shot after the cold open becomes the title card (the subject's name on the chapter template), with a sound
- * hit on it. Nothing is moved in time: the voice is a track of its own and is never cut, the cold open's first seconds keep
- * their pictures, and a shot that is the owner's own picture, a drawing or a number is never taken. A shot longer than a
+ * hit on it. A plain words card there is taken first (no picture is lost). Nothing is moved in time: the voice is a track of its
+ * own and is never cut, the cold open's first seconds keep their pictures, and a shot that is the owner's own picture, a drawing
+ * or a number is never taken. A shot longer than a
  * title needs gives the title its first seconds and keeps playing after it. Pure: changes `video` (and `sfx`) in place.
  */
 import { plateSubject } from "./cold-open.mjs";
@@ -50,10 +51,13 @@ export function titleSubject(video, o = {}) {
   return plateSubject({ topic: String(planned || o.topic || "") });
 }
 
-/** A shot that may become the title card. @param {any} v */
+/** A plain words card (the voice's own line set as type, no drawing and no number): it becomes the title and no picture is lost. @param {any} v */
+const wordsCard = (v) => v?.type === "card" && (!v.shotType || v.shotType === "kinetic-type") && !/\d/.test(String(v.text ?? ""));
+
+/** A shot that may become the title card: a picture of the bank's, or a plain words card. @param {any} v */
 function hostable(v) {
-  if (!v || v.type !== "clip" || v.coldOpen || v.locked || v.owner || v.ownMedia || v.fileHash || v.openingStamp || v.dateStamp) return false;
-  if (v.counter || v.map || v.chart || v.graphic || v.kinetic || v.split?.length || v.highlight || v.quote || v.comment) return false;
+  if (!v || !(v.type === "clip" || wordsCard(v)) || v.coldOpen || v.locked || v.owner || v.ownMedia || v.fileHash || v.openingStamp || v.dateStamp) return false;
+  if (v.counter || v.map || v.chart || v.graphic || (v.kinetic && v.type === "clip") || v.split?.length || v.highlight || v.quote || v.comment) return false;
   return !(v.moment && v.moment.kind !== "title");
 }
 
@@ -84,7 +88,7 @@ export function openingTitle(video, o = {}) {
     .map(({ v, i }) => {
       const at = Number(v.start);
       const split = lengthOf(v) > OPENING_TITLE.most;
-      const score = (v.moment?.kind === "title" ? -100 : 0) + (split ? 4 : 0) + Math.abs(at - OPENING_TITLE.prefer) * 0.15 + (captions.length ? toLine(at) : 0);
+      const score = (v.moment?.kind === "title" ? -100 : 0) + (v.type === "card" ? -4 : 0) + (split ? 4 : 0) + Math.abs(at - OPENING_TITLE.prefer) * 0.15 + (captions.length ? toLine(at) : 0);
       return { v, i, split, score };
     })
     .sort((a, b) => a.score - b.score || Number(a.v.start) - Number(b.v.start));

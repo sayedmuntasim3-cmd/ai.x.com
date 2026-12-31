@@ -101,3 +101,17 @@ test("the title names the subject the shot plan wrote, then the film's topic; ne
   assert.equal(titleSubject([{ id: "A", filmTopic: "dam collapse" }], { topic: "zupona-f1-st-francis-dam-1928-full (2)" }), "St. Francis Dam");
   assert.equal(titleSubject([{ id: "A", filmTopic: "dam collapse" }]), "");
 });
+
+test("a plain words card after the open takes the title first (no picture lost); a number card or a drawing never does", () => {
+  const video = film();
+  Object.assign(video[6], { type: "card", url: null, shotType: "kinetic-type", kinetic: true, text: "Nobody listened." });
+  Object.assign(video[4], { type: "card", url: null, shotType: "kinetic-type", kinetic: true, text: "2,209 people died." });
+  const pictures = video.filter((v) => v.type === "clip").length;
+  const r = openingTitle(video, { subject: "Johnstown Flood", captions, sfx: [] });
+  assert.equal(r.placed?.from, video[6].id);
+  assert.equal(video[6].shotType, "title");
+  assert.equal(video[6].text, "Johnstown Flood");
+  assert.equal(video[6].kinetic, undefined);
+  assert.equal(video[4].text, "2,209 people died.");
+  assert.equal(video.filter((v) => v.type === "clip").length, pictures, "every picture stays");
+});

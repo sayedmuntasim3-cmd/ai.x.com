@@ -59,6 +59,20 @@ test("a clip over the size limit is fetched only as far as the limit, and every 
     assert.equal(partialCovers(file, 2, 1), true);
     assert.equal(partialCovers(file, 18, 1), false);
     assert.equal(partialCovers(join(dir, "whole.mp4"), 500, 5), true, "a whole download has no marker and is never refused");
+    // A shot past the part fetches its own seconds from the address, frame-true: the window's frame at its in-point is the clip's own
+    // frame at 15.4 s (a stream copy would start on the keyframe before it and show another moment).
+    const { clipWindow, partialSource } = await import("./render-film.mjs");
+    assert.equal(partialSource(file), `${base}/key-bridge.mp4`);
+    const w = await clipWindow(partialSource(file), join(dir, "win", "key-bridge"), 15.4, 2);
+    assert.equal(w.at, 2);
+    assert.ok(Number(await clipDuration({ file: w.file })) >= 4, "the shot's seconds and the room before them");
+    const gray = (/** @type {string} */ f, /** @type {number} */ at) => spawnSync("ffmpeg", ["-v", "error", "-ss", String(at), "-i", f, "-frames:v", "1", "-vf", "scale=64:36,format=gray", "-f", "rawvideo", "-"]).stdout;
+    const diff = (/** @type {Buffer} */ a, /** @type {Buffer} */ b) => a.reduce((n, x, k) => n + Math.abs(x - b[k]), 0) / a.length;
+    const same = diff(gray(src, 15.4), gray(w.file, w.at));
+    const other = diff(gray(src, 14.4), gray(w.file, w.at));
+    assert.ok(same < 6 && same < other / 2, `the window shows the asked moment (difference ${same.toFixed(1)} against ${other.toFixed(1)} a second off)`);
+    assert.deepEqual(await clipWindow(partialSource(file), join(dir, "win", "key-bridge"), 15.4, 2), w, "cached");
+    await assert.rejects(clipWindow(partialSource(file), join(dir, "win", "key-bridge"), 19, 5), /the clip ends/);
     // Cached: asked again, nothing is fetched again.
     assert.equal(await downloadClip(`${base}/key-bridge.mp4`, join(dir, "cache"), { stallMs: 5000, totalMs: 30000, maxBytes }), file);
   } finally {
