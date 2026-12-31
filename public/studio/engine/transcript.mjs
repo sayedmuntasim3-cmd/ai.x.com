@@ -9,8 +9,11 @@
  * Nothing here changes a word: text is trimmed, never corrected. The one repair is joining the pieces a
  * transcriber split out of ONE word ("1" ",600" -> "1,600", "40" "-story" -> "40-story", "60" "%" -> "60%"):
  * read apart, "about 1 ,600 people" became "600 PEOPLE" on a thumbnail (Hyatt film 477c6f27, 4 Dec 2026).
+ * The second is ONE spoken number written as two ("two thousand two hundred and nine" heard as "2,200" "and" "nine" ->
+ * "2,209", engine/src/number-join.mjs): read apart, the Johnstown film put "2,200 DEAD" on a thumbnail (30 Dec 2026).
  */
 import { msg } from "./messages.mjs";
+import { andJoins } from "./number-join.mjs";
 
 /** @typedef {{ text: string, start: number, end: number, confidence: number | null }} Word */
 /** @typedef {{ language: string | null, engine: string, model: string | null, modelVersion: string | null, source: string, estimated: boolean, words: Word[] }} Transcript */
@@ -26,6 +29,12 @@ const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : Number.NaN
  * @returns {Transcript}
  */
 export function normalizeTranscript(raw, o = {}) {
+  const t = readTranscript(raw, o);
+  return { ...t, words: joinNumberWords(t.words) };
+}
+
+/** @param {string | object} raw @param {{ format?: "auto" | "zupona" | "whisper" | "elevenlabs" | "srt" | "vtt", name?: string }} o @returns {Transcript} */
+function readTranscript(raw, o) {
   let format = o.format ?? "auto";
   /** @type {any} */
   let data = raw;
@@ -90,6 +99,29 @@ export function joinWordTails(words) {
       out[out.length - 1] = { ...prev, text: prev.text + w.text, end: Math.max(prev.end, w.end), confidence: conf };
     } else out.push(w);
   }
+  return out;
+}
+
+/**
+ * Join the words of one spoken number that a transcriber wrote as a round head, "and" and a tail ("2,200" "and" "nine"
+ * -> "2,209"; "between 200 and 300" stays three words). The joined word keeps the first word's start, the last word's
+ * end and the lowest confidence. Pure.
+ * @param {Word[]} words @returns {Word[]}
+ */
+export function joinNumberWords(words) {
+  const joins = andJoins(words.map((w) => w.text));
+  if (!joins.length) return words;
+  /** @type {Word[]} */
+  const out = [];
+  let k = 0;
+  for (const j of joins) {
+    out.push(...words.slice(k, j.at));
+    const part = words.slice(j.at, j.at + j.span);
+    const confs = part.map((w) => w.confidence).filter((c) => c != null);
+    out.push({ ...part[0], text: j.text, end: Math.max(...part.map((w) => w.end)), confidence: confs.length ? Math.min(.../** @type {number[]} */ (confs)) : null });
+    k = j.at + j.span;
+  }
+  out.push(...words.slice(k));
   return out;
 }
 

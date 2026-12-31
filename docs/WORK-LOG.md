@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+31 Dec 2026 · safety-numbers · One spoken number written as two ("2,200 and nine") is joined to 2,209 in the transcript, inDigits, the research crew and the bare-number check (Johnstown thumbnail said "2,200 DEAD"); "twenty twenty-five" is 2025, not 45. Freshness: spoken years date a claim, a conditional rule and a chapter preview are not claims; peer review: "proved catastrophic" cites no one; defamation: "required proof of negligence" is the legal standard. Engine tests 1916 + new pass; no film run.
+
 31 Dec 2026 · Narrated 3D recovery · 42 focused tests passed. Seven shipped clips scanned, four explicit failure cues recovered in wide and vertical renders. Fresh and cached checks passed. Full-film review pending.
 
 30 Dec 2026 · BOSS 10 · codex/equipment-evidence · Fifteen reversible equipment sections and reported support status, multi-action sequences and verb timing, 120 synthetic stories plus 120 negatives, reviewed corrections, delivery ledger and joined frame survey. Surfside 799 plan projection unchanged at 11%. Existing report has no proof for 16 of 28 graphic windows. No new master or audience score.

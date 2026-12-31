@@ -10,7 +10,7 @@ Measured 2026-12-04 (script coach v2). 73 sentences, 874 words, about 6:04 at 2.
 | Open loops | 3 / 10 | The longest gap without an open loop is 305 s (the standard is 90 s); the re-hook is at 2:27. A question is held open in 0 % of the film (the winners: 93 %). |
 | Pace | 10 / 10 | 0 sentence(s) over 38 words; the average sentence is 12 words. |
 | Clarity | 8 / 10 | 1 acronym(s) never written out. |
-| Facts | 10 / 10 | 45 of 45 number(s) carry a source in the draft or its shot script; 4 date(s) checked against the shot script. |
+| Facts | 10 / 10 | 39 of 39 number(s) carry a source in the draft or its shot script; 10 date(s) checked against the shot script. |
 | Safety | 9 / 10 | 1 absolute claim(s); 0 unsourced blame(s). |
 
 ## Unmeasured (named, never passed)
