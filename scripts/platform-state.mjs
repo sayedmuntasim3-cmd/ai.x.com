@@ -12,7 +12,9 @@
  * (key names present or not, never a value) and the public bank manifests. Pure parsers are exported and tested.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { BANK_TOPICS, bankManifestUrl } from "../engine/src/topic-banks.mjs";
 
 export const SITE = "https://ai-x-com.sayedmuntasim3.workers.dev";
@@ -155,6 +157,32 @@ export function fateCounts(fate) {
   return { total: items.length, counts };
 }
 
+/** Claim ledger summary: checked, needs review, and the unverified claims. @param {any} c */
+export function claimSummary(c) {
+  const claims = Array.isArray(c?.claims) ? c.claims : [];
+  return { checked: Number(c?.checked ?? claims.length), needsReview: Number(c?.needsReview ?? claims.filter((/** @type {any} */ x) => x?.state === "needs-review").length), unverified: claims.filter((/** @type {any} */ x) => x?.state === "needs-review") };
+}
+
+/** Download a run's `voice-*-film` artifact and read out/claim-ledger.json from it (only in Actions, where a token and unzip exist). */
+async function artifactClaims(io, runId) {
+  if (!io.token) return null;
+  try {
+    const list = await github(io)(`/actions/runs/${runId}/artifacts?per_page=100`);
+    const art = (list?.artifacts ?? []).find((/** @type {any} */ a) => /^voice-.*-film$/.test(String(a?.name ?? "")));
+    if (!art) return null;
+    const res = await io.fetch(`https://api.github.com/repos/${io.repo}/actions/artifacts/${art.id}/zip`, { headers: { accept: "application/vnd.github+json", authorization: `Bearer ${io.token}` }, redirect: "follow" });
+    if (!res.ok) return null;
+    const file = join(tmpdir(), `state-artifact-${runId}.zip`);
+    writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+    try {
+      const entry = execFileSync("unzip", ["-Z1", file], { encoding: "utf8", maxBuffer: 4 << 20 }).split("\n").find((n) => n.endsWith("claim-ledger.json"));
+      if (!entry) return null;
+      const text = execFileSync("unzip", ["-p", file, entry], { encoding: "utf8", maxBuffer: 64 << 20 });
+      return claimSummary(JSON.parse(text));
+    } finally { try { unlinkSync(file); } catch { /* already gone */ } }
+  } catch { return null; }
+}
+
 const daysAgo = (/** @type {string | null | undefined} */ iso, /** @type {Date} */ now) => {
   const t = Date.parse(String(iso ?? ""));
   return Number.isFinite(t) ? Math.max(0, Math.floor((now.getTime() - t) / 86400000)) : null;
@@ -236,7 +264,7 @@ export function renderState(data) {
   if (data.claims) {
     L.push(`- ${data.claims.checked} claims, ${data.claims.needsReview} need review`);
     for (const c of (data.claims.unverified ?? []).slice(0, 5)) L.push(`  - ${c.at ?? "?"}s ${c.kind}: ${String(c.claim ?? "").slice(0, 100)}`);
-  } else L.push("- no claim-ledger.json here (it lives in the film run's out/ artifact; not read by this job)", "");
+  } else L.push("- not read (no local claim-ledger.json, and the latest film's artifact had none or could not be downloaded)", "");
   L.push("");
 
   L.push("## Unticked work per lane (docs/ULTIMATE-MASTER.md)", "");
@@ -303,12 +331,9 @@ async function main() {
 
   let claims = null;
   for (const p of ["out/claim-ledger.json", "run/claim-ledger.json"]) if (existsSync(p)) {
-    try {
-      const c = JSON.parse(readFileSync(p, "utf8"));
-      claims = { checked: c.checked ?? (c.claims?.length ?? 0), needsReview: c.needsReview ?? 0, unverified: (c.claims ?? []).filter((/** @type {any} */ x) => x.state === "needs-review") };
-      break;
-    } catch { /* keep looking */ }
+    try { claims = claimSummary(JSON.parse(readFileSync(p, "utf8"))); break; } catch { /* keep looking */ }
   }
+  if (!claims && films.length) claims = await artifactClaims(io, films[0].id);
 
   const masterText = existsSync(MASTER) ? readFileSync(MASTER, "utf8") : "";
   const tasks = taskCounts(masterText);

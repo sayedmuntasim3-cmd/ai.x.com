@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseScorecardLog, gapRows, taskCounts, switchDefaults, fateCounts, renderState, stripLogPrefix, BARS } from "./platform-state.mjs";
+import { parseScorecardLog, gapRows, taskCounts, switchDefaults, fateCounts, renderState, stripLogPrefix, claimSummary, BARS } from "./platform-state.mjs";
 
 const LOG = [
   "finish\tThe 13-dimension scorecard\t2026-12-29T14:20:01.000Z ### Scorecard",
@@ -89,6 +89,14 @@ test("switch defaults come from the workflow text", () => {
   const wf = 'export ZUPONA_ILLUSTRATE="${ZUPONA_ILLUSTRATE:-on}"\nZUPONA_PICTURE_USES=2\nFULL_PER_DAY: ${{ vars.SELFTEST_FULL_PER_DAY || \'3\' }}\nZUPONA_OUTSIDE=off';
   const s = switchDefaults(wf);
   assert.deepEqual(s.map((x) => [x.name, x.def]), [["ZUPONA_OUTSIDE", "on"], ["ZUPONA_ILLUSTRATE", "on"], ["SELFTEST_FULL_PER_DAY", "3"], ["ZUPONA_PICTURE_USES", "not set (off unless set)"]]);
+});
+
+test("claim ledger summary lists the needs-review claims", () => {
+  const c = claimSummary({ claims: [{ claim: "1,600 died", state: "supported" }, { claim: "12 men", state: "needs-review", at: 44 }], checked: 2, needsReview: 1 });
+  assert.equal(c.checked, 2);
+  assert.equal(c.needsReview, 1);
+  assert.equal(c.unverified.length, 1);
+  assert.equal(c.unverified[0].claim, "12 men");
 });
 
 test("fate counts by state", () => {
