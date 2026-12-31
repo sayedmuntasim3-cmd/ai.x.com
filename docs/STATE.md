@@ -1,14 +1,14 @@
 # Platform state
 
-Built 2026-12-31T08:50:36.589Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
+Built 2026-12-31T08:55:34.359Z by `scripts/platform-state.mjs` (no model; numbers read, not guessed).
 
 ## Main
 
-- af82227 Platform state: read the latest film's unverified claims from its claim-ledger artifact (2026-12-31T08:50:11Z)
+- f557908 Claim ledger reaches the state script: keep out/claim-ledger.json in the film artifact; read voice-<id> artifacts (2026-12-31T08:55:07Z)
 
 ## Open PRs: 27
 
-- #819 [pending] Spoken numbers join ("2,200 and nine" → 2,209); safety checker errors on spoken years, rules, previews
+- #819 [pass] Spoken numbers join ("2,200 and nine" → 2,209); safety checker errors on spoken years, rules, previews
 - #817 [pass] docs: ANIMATION-10-FINAL, the one animation brief; ULTIMATE-MASTER after the 29-31 Dec films
 - #816 [pass] Owner library: category tree, 6 new Drive folders, catalog of new files only
 - #815 [pending] Drawings planned by rule without a brain; a new story's bank built in full first
@@ -138,8 +138,12 @@ Built 2026-12-31T08:50:36.589Z by `scripts/platform-state.mjs` (no model; number
 
 ## Claim ledger
 
-- not read (no local claim-ledger.json, and the latest film's artifact had none or could not be downloaded)
-
+- 77 claims, 33 need review
+  - 24.44s number: 12 hours
+  - 135.66s place: belfast
+  - 173.01s place: nevada
+  - 182.37s person: crowd
+  - 234s place: San Francisco Canyon
 
 ## Unticked work per lane (docs/ULTIMATE-MASTER.md)
 
