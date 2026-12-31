@@ -152,5 +152,5 @@ export function buildCategoryIndex(catalog, o = {}) {
  */
 export function bestInCategory(tree, category, o = {}) {
   const used = o.used ?? new Set();
-  return (tree[category]?.best ?? []).filter((id) => !used.has(id)).slice(0, o.max ?? 20);
+  return (tree[category]?.best ?? []).filter((/** @type {string} */ id) => !used.has(id)).slice(0, o.max ?? 20);
 }
