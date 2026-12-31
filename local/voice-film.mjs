@@ -1359,6 +1359,8 @@ async function main() {
   if (typeof args.topic === "string" && machineFileName(args.topic)) { console.log(`- The topic "${args.topic.slice(0, 80)}" is the recording's file name, not a title; the subject is found in the words instead.`); delete args.topic; }
   // The same rule as the studio upload (worker/voice-api.mjs): a slug typed as the topic is the event's name, not "07-champlain-towers-surfside".
   if (typeof args.topic === "string") args.topic = cleanTopic(args.topic);
+  // A file name with no words of its own ("zupona-full (2).mp3") names nothing: the subject comes from the words, as above.
+  if (args.topic === "") delete args.topic;
   const audio = typeof args.audio === "string" ? args.audio : null;
   // A transcript alone (--transcript, no --audio): the test bench. The words and
   // their own times are the whole evidence, so no voice check runs and no film is
