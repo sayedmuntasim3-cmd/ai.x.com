@@ -21,7 +21,7 @@ export const RULES = Object.freeze({ gap: 3, perSentences: 10, maxItems: 5, time
 const LITTLE = new Set("a an the of to in on at by for and or as is was were are be been had has have it its from with into that this than then so but if not no".split(" "));
 const PRONOUN = /^(?:it|they|he|she|we|you|i|this|that|these|those|there|which|who)$/i;
 const AUX = /^(?:was|were|is|are|had|has|have|been|be|being|would|could|did|does|do)$/i;
-const THING = new Set([...OBJECT_WORDS, "water", "ice", "rust", "salt", "concrete", "steel", "slab", "rebar", "soil", "rock", "sand", "mud", "oil", "gas", "fire", "heat", "pressure", "load", "weight", "crack", "cracks", "pipe", "pool", "deck", "foundation", "column", "columns", "cable", "cables", "reservoir", "river", "flood", "wave", "wind", "metal", "iron", "air"]);
+export const THING = new Set([...OBJECT_WORDS, "water", "ice", "rust", "salt", "concrete", "steel", "slab", "rebar", "soil", "rock", "sand", "mud", "oil", "gas", "fire", "heat", "pressure", "load", "weight", "crack", "cracks", "pipe", "pool", "deck", "foundation", "column", "columns", "cable", "cables", "reservoir", "river", "flood", "wave", "wind", "metal", "iron", "air"]);
 const KEY = new Set([...OBJECT_WORDS, ...MECHANISM_WORDS].flatMap((w) => w.split(" ")));
 const EN = "taken|given|broken|written|driven|fallen|frozen|chosen|risen|shaken|stolen|spoken|proven|sworn|torn|worn|shown|grown|known|drawn|blown|thrown|flown|seen|hidden|eaten|beaten|forgotten|gotten|swollen|woven";
 const NOT_ED = /^(?:hundred|kindred|sacred|naked|wicked|rugged|ragged|beloved|need|seed|feed|speed|bleed|breed|weed|deed|shed|bed|red|wed|fed|led|bred|sled|indeed|exceed|proceed|succeed)$/i;

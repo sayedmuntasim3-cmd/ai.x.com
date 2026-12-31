@@ -11,6 +11,7 @@
  */
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { MECHANISM_WORDS } from "../engine/src/sentence-tags.mjs";
+import { THING } from "./draw-rules.mjs";
 
 export const OWN_BRAIN = "Qwen3-VL-4B-Instruct-Q4_K_M";
 /** The most one film may spend on it, all stages together. */
@@ -72,6 +73,22 @@ export function drawingAnswer(answer, s) {
   m = /^(FAILED|WORKED)\s*:\s*(.+)$/i.exec(line);
   if (m) return { k: "safeguard", t: words(m[2]), s, held: /^WORKED$/i.test(m[1]) };
   return null;
+}
+
+/**
+ * What a small model gets wrong, refused by code before its judge (Surfside fast tests 52975093076 and 52975119284, 31 Dec: it said
+ * yes to "Building was built → First residents moved in → For years nothing happened", "Collected → Tested → Reviewed → Built" and
+ * "Deterioration → Repairs → Destabilize"): steps are physical things acting on one another, so at least two boxes name a thing, no box
+ * is a bare act or starts with "it" or "what", and nothing that only might happen is drawn as a cause.
+ * @param {any} d a drawing in draw-plan's form @param {string} said the sentence
+ */
+export function physicalEnough(d, said) {
+  const word = (/** @type {string} */ t) => t.toLowerCase().replace(/[^a-z\s-]/g, " ").split(/\s+/).filter(Boolean);
+  const names = (/** @type {string} */ t) => word(t).some((w) => THING.has(w) || THING.has(w.replace(/s$/, "")));
+  const bad = (/** @type {string} */ t) => /^(?:it|its|they|them|this|that|these|those|what|which|who|there|he|she)\b/i.test(t.trim()) || (word(t).length === 1 && !names(t));
+  if (d.k === "steps") return !/\b(?:might|may|could|would|if)\b/i.test(said) && d.boxes.filter((/** @type {any} */ b) => names(b.t)).length >= 2 && !d.boxes.some((/** @type {any} */ b) => bad(b.t));
+  if (d.k === "parts") return !bad(d.head.t) && !d.boxes.some((/** @type {any} */ b) => /^(?:it|they|what|which)\b/i.test(b.t.trim()));
+  return true;
 }
 
 /** Safeguards near one another as barriers drawings: 2 to 4 within 7 sentences, at least one failed. @param {{ t: string, s: number, held: boolean }[]} list */
@@ -180,7 +197,12 @@ export function ownBrain(o) {
       for (const r of rows.slice(0, DRAW_QUESTIONS)) {
         if (stop?.()) break;
         const a = drawingAnswer(await ask(DRAW, r.line, 48), r.s);
-        if (a?.k === "safeguard") guards.push(a); else if (a) d.push(a);
+        // The opening teaser says a line twice: it is drawn once, at its later telling.
+        if (a?.k === "safeguard") guards.push(a); else if (a && physicalEnough(a, r.line)) d.push(a);
+      }
+      for (let i = d.length - 1; i >= 0; i -= 1) {
+        const key = JSON.stringify((d[i].boxes ?? []).map((/** @type {any} */ b) => b.t.toLowerCase()));
+        if (d.slice(i + 1).some((x) => JSON.stringify((x.boxes ?? []).map((/** @type {any} */ b) => b.t.toLowerCase())) === key)) d.splice(i, 1);
       }
       d.push(...barriersOf(guards));
       return JSON.stringify({ d });
