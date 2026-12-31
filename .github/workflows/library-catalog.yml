@@ -177,11 +177,11 @@ jobs:
         run: |
           bash .github/scripts/install.sh ffmpeg
           bash scripts/own-models.sh start detail
-          [ -n "${ZUPONA_RECAPTION_URL:-}" ] || { echo "::error::the bigger eyes did not start"; exit 1; }
       - name: Describe again
         env:
           IDS: ${{ inputs.ids }}
         run: |
+          [ -n "${ZUPONA_RECAPTION_URL:-}" ] || { echo "::error::the bigger eyes did not start"; exit 1; }
           timeout 19800 node scripts/library-catalog.mjs recaption --work work --ids "$IDS" \
             --model "$ZUPONA_RECAPTION_MODEL" --shard ${{ matrix.shard }} --of 12 --limit ${{ inputs.limit || '0' }} || echo "::warning::stopped; what was described is kept"
       - uses: actions/upload-artifact@v4
