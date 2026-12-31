@@ -230,6 +230,20 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **Proof:** on local copies of four live banks, 40 second copies left out (Johnstown 30 looked at, all true); 20 Johnstown mounts cut. Engine 1796/1796; render 1301/1312 (the 11 known browser tests); typecheck 0 errors; check passes.
 - **Not proven:** no full bank build or film with it yet.
 
+## 25 Dec 2026, picture team: second scene list replayed, and a plan that ended early on a full disk
+
+- Stand-ins: Johnstown 66 of 120 scenes, repeat shots 71 -> 23; Deepwater 62 of 111, 69 -> 31; no tied real picture leaves either film (`commission/SEATING.md`).
+- An untied real picture that loses its shot is first offered a repeat shot: full replan places all 128 scenes (J 66, D 62); 8 moved, 37 left; by eye 1 right, 6 weak, 1 wrong.
+- Rehoming switched off (1 right of 8). Without ordered files the Johnstown plan is byte for byte main's. Waits for the owner's first test files.
+- `streamToFile` hung on any write error and the plan exited 13; fixed with a test. No real ordered file and no render yet.
+
+## 25 Dec 2026, picture team: ordered pictures can be seated (`claude/pic-commission-seat`, not merged)
+
+- Index step (`local/commissioned-index.mjs`) and seating (`engine/src/ordered-pictures.mjs`); how to use: `missions/pictures10/commission/SEATING.md`.
+- **Replay** of Johnstown run 51658502740's plan with stand-in files (403 shots): no list file = same plan as main (0 shots differ). With files: 21 of the 70 scenes on 22 shots (one clip on two); kept out 22 by a drawing, 21 by a real picture tied to the words, 5 by a name, 1 by a taken shot. 22 of 22 labelled; none under a name or a death.
+- **Later the same day:** held scenes take a free shot beside them and second showings give way: Johnstown 28 of 70, Deepwater 29, Teton 18 of the 19 its script says. Repeat shots still open for new scenes: 58, 42, 73 (`commission/needed.json`). St. Francis and Old River have no replayable run.
+- **Not proven:** no real ordered file matched, checked or drawn; floor and margin are guesses.
+
 ## 25 Dec 2026, Cinema 3D: the real place, rebuilt and filmed (branch `claude/pensive-hawking-gogriu`)
 
 - **What:** `render/cinema/` builds the real ground of an event (USGS heights and aerial photographs, public domain), puts the structure on it, computes the flood (shallow-water equations) and films it in Blender on free runners: `cinema-3d.yml`, one spec for each place in `engine/data/cinema/`. No model call, no key, no money. First place: Teton Dam, 7 shots, 47 s.
