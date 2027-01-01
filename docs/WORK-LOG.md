@@ -1235,6 +1235,9 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
   line question and the two rates only if #846 has nothing like them). No PR before that. Finding for the lead: choosing cannot lift "shows its line"
   much; it needs pictures in the bank or drawings.
 
+## 1 Jan 2027: topic naming
+
+- A film with no title is named by its event: no sentence-first verbs, companies, states or name lists (`focusSubject`, `engine/src/picture-ladder.mjs`). Checked on the 62 saved scripts in docs/voices; not yet run on a film.
 ## 1 Jan 2027: Job 2, true report pictures (Claude; state in docs/missions/chatgpt/STATE-2.md)
 - Deepwater: 13 more report figures (USCG ROI Vol I via BSEE, Chief Counsel's Report, CSB Vol 3, USCG ISPR): 18 in all; fit file for v5b covers all 18.
 - Job 2, Buffalo Creek: 17 figures from USGS Circular 667 and Hydrologic Atlas 547 (new topic id buffalo-creek-flood, the bank's auto-seed id); fit file for v3.
