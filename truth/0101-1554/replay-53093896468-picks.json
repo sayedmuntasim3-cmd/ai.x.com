@@ -1,0 +1,44 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1QIawCPnbtI33L74PtSiZY5_qzOySKY74&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Control room",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1QIawCPnbtI33L74PtSiZY5_qzOySKY74/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.268,
+  "judged": {
+   "shows": 0.009576115036146044,
+   "wrong": 0.1021004670927599
+  },
+  "for": {
+   "id": "SC0194-1",
+   "start": 1623.19,
+   "end": 1626.605
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1PCgPe1-QW2XInO6g1Kq3qM343lXeSKUL&sz=w1920",
+  "still": true,
+  "title": "Control room operator",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1PCgPe1-QW2XInO6g1Kq3qM343lXeSKUL/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.287,
+  "judged": {
+   "shows": 0.011156799391978424,
+   "wrong": 0.1529677574618713
+  },
+  "for": {
+   "id": "SC0194-1",
+   "start": 1623.19,
+   "end": 1626.605
+  }
+ }
+]
