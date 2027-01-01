@@ -21,6 +21,7 @@ import { isDisaster } from "../engine/src/moments.mjs";
 import { eventYear, pictureKind, topicKeys } from "../engine/src/thumb-variants.mjs";
 import { sharpenModel } from "./sharpen/sharpen.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
+import { drawOwner } from "./thumb-owner.mjs";
 
 const exec = promisify(execFile);
 const DRAW = fileURLToPath(new URL("./thumb-pop.py", import.meta.url));
@@ -679,6 +680,26 @@ export async function popThumbnails(o) {
     : bare && two.set.length === 2 && new Set([...two.set, bare].map((c) => c.t.moment)).size === 3 ? { set: [...two.set, bare], why: `${two.why}, and the photograph alone (${bare.m.id})` } : pickSet(worded.filter((c) => !small(c)), { count, kinds: true });
   // The three kinds never share a photograph. Only a film with too few true photographs for them wears one twice (the sets above prefer not to).
   const picked = chosen;
+  // The owner's own look is the first of every film (1 Jan 2027, docs/research/thumbnails/owner-look); the sets above follow it.
+  const owner = o.start || o.pictures || o.full === false ? null
+    : await drawOwner({ out: o.out, run: o.run, narration: o.narration, shown: ranked.filter((m) => !late(m)).length ? ranked.filter((m) => !late(m)) : ranked, lines: all, part, model, python: o.python, log, mayMark });
+  if (owner) {
+    const { m, r } = owner, k = (/** @type {number[]} */ b) => ({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
+    const t = {
+      file: owner.file, words: r.words, source: "hero", layout: "pop", look: "owner", kind: "owner", view: "photo", category: "spot", device: "verdict",
+      event: showsEvent(m, hour), picture: m.title || m.page, moment: m.id, subjectPct: r.subjectPct, salientPct: r.salientPct, labelsPct: 0,
+      capHeightPct: r.capHeightPct, contrast: 8, phonePx: Math.round((r.capHeightPct * 94) / 10) / 10, sourcePx: r.sourcePx, coversPct: 0, upscaled: r.upscaled,
+      ...(owner.helper ? { helper: owner.helper.mode, ...(owner.helper.real ? { helperFrom: owner.helper.real.title } : { helperDrawn: true }) } : {}),
+      onTopicChecked: true, frameFrom: `${m.page || m.title}`, credit: { title: m.title, page: m.page, license: m.license, creator: m.creator }, path: m.path,
+      plan: { layout: "pop", words: r.words, wordHeightPct: r.capHeightPct, subjectPct: r.subjectPct, focalPoints: 1, ringCount: owner.helper?.mode === "lens" ? 1 : 0,
+        textPairs: [{ fg: "#FFFFFF", bg: "#080C14" }], title: o.title ?? "", topic: o.topic, phone: { words: true, seam: false, ring: false }, frame: { w: 1280, h: 720 },
+        subjectBox: k(r.subjectBox), wordsBox: k(r.wordsBox), coversPct: 0, capHeightPct: r.capHeightPct, edgeDrawing: false, sourcePx: r.sourcePx, upscaled: r.upscaled,
+        picture: m.page || m.title, pictureKind: "photo", view: "photo", wordsProof: r.words },
+    };
+    // The others keep off its line, and off its photograph where they can.
+    const others = picked.set.filter((/** @type {any} */ c) => c.t.words !== r.words);
+    picked.set = [{ m, w: { words: r.words, device: "verdict", proof: "" }, t }, ...[...others].sort((a, b) => Number(a.t.moment === m.id) - Number(b.t.moment === m.id))].slice(0, count);
+  }
   /** @type {any[]} */
   const made = picked.set.map((/** @type {any} */ c, /** @type {number} */ k) => {
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + k)}`, file = join(o.out, `film.${id}.jpg`);
@@ -689,6 +710,7 @@ export async function popThumbnails(o) {
   for (const c of cands) rmSync(c.t.file, { force: true });
   rmSync(join(o.out, ".pop-canddiagram.jpg"), { force: true });
   rmSync(join(o.out, ".pop-cand90.jpg"), { force: true });
+  for (const f of [".pop-owner.jpg", ".pop-owner.json"]) rmSync(join(o.out, f), { force: true });
   for (const f of readdirSync(o.out)) if (/^\.(?:pop-cand(?:\d+|diagram)|thumb-look)\.json$|^\.pop-bank\d\.jpg$/.test(f)) rmSync(join(o.out, f), { force: true });
   log(`pop thumbnails: ${cands.length} of ${jobs.length} drawn candidates read (${cands.map((c) => `${c.m.id}${c.t.marker ? ` ${c.t.marker.kind}` : c.t.drawnPart ? " part" : ""} ${c.t.words}: ${c.t.score10}${c.fit ? ` ${c.fit.toFixed(1)}` : ""} box ${c.t.salientPct}`).join("; ")}); ${picked.why}`);
   // Said aloud: the Old River film fell back to the older style and its log did not say why (23 Dec).

@@ -1,5 +1,11 @@
 # Lane T: thumbnails, state (1 Jan 2027)
 
+## Boss 4 (1 Jan; branch `claude/thumb-boss4`): STOPPED by the owner. Thumbnails now come from YouTube Studio; no more work here.
+Pushed as it was, no PR, not merged: `render/thumb-owner.{py,mjs}` (the owner's look as the first thumbnail, wired in `render/thumb-pop.mjs`), our Blender props (`render/three-d/props.py`, `render/assets/props/`).
+Drawn once by the code for six saved films (Surfside, Skyway, Hyatt, Buffalo Creek, Willow Island; Old River not drawn with the last code).
+Not done: tests and typecheck not run, no phone-size check, no blind pairs, production unchanged.
+Known faults: Willow Island shows report labels; Buffalo Creek is a grey halftone scan; Surfside takes the darker of two tower photographs.
+
 ## Boss 3 (2 Jan; branch `claude/lane-t-boss3`, PR #898)
 Sheet: `docs/missions/lane-t-sheet-2jan.jpg`. Deepwater's three are in `docs/research/thumbnails/launch-1jan/`.
 **Done:** one drawn gauge, nothing cut in the window; "SHUTOFF FAILED" on the real preventer (U.S. Coast Guard, public domain,
