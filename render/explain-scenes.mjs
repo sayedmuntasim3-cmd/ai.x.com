@@ -1,3 +1,4 @@
+import { pressureScene } from "./explain-scenes-pressure.mjs";
 import { FRAME_LABELS } from "./graphics/frame-labels.mjs";
 // The drawn scenes of the 20-60 second explanations and failure replays (docs/ANIMATION-10-FINAL.md, stage 3; the planner is
 // render/explain-sequences.mjs). One scene is one cut-away of a kind of structure. It holds named ACTIONS ("water seeps under", "the
@@ -43,6 +44,7 @@ const surf=(x0,x1,y,floor,t)=>{let d='M'+x0+' '+floor+'L'+x0+' '+y;for(let x=x0;
 /** @typedef {{ re: RegExp, say: string, neg?: boolean, fail?: boolean, focus: [number, number, number] }} Action */
 /** @typedef {{ title: string, about: RegExp, need?: RegExp, film?: RegExp, facts?: (whole: string) => any, replay?: boolean, actions: Record<string, Action>, svg: (d: any) => string, draw: string }} Scene */
 
+const flows = flowScenes({ W, H, C, label });
 /** @type {Record<string, Scene>} */
 export const SCENES = {
   // A concrete dam cut from side to side: what pushes it, what holds it, what gets under it.
@@ -225,7 +227,8 @@ X('deck',{transform:'translate(0 '+(fall+10*pu)+')'});O('fallcone',pu>0?1:0);
 O('th',P('thick',1));O('st',P('steelThere',1.2));O('lS',1-dn);O('lC',Math.max(P('punch',1),P('thick',1),P('steelThere',1),P('load',1)));O('lR',Math.max(ru,wi)*(1-sp));`,
   },
   ...moreScenes({ W, H, C, label }),
-  ...flowScenes({ W, H, C, label }),
+  ...flows,
+  pressureSection: pressureScene(flows.deepWell),
   ...builtScenes({ W, H, C, label }),
   ...groundScenes({ W, H, C, label }),
 };
@@ -242,17 +245,23 @@ export const EXPLAIN_SCENE = {
     const rail = H - top - 112;
     return page({ frame: { ...f, seconds: d.span, clockOffset: d.offset }, data, ground: "night",
       css: `svg.ex{position:absolute;inset:0;width:100%;height:100%;display:block}.lb{font:700 43px var(--text);fill:${C.ink};paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round;opacity:0}
-.cap{font:800 60px var(--display);fill:#fff;paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round}.kk{font:800 42px var(--text);letter-spacing:3px;fill:${C.amber};paint-order:stroke;stroke:#071522;stroke-width:8px}.nt{font:600 41px var(--text);fill:#c5d3dc}`,
+.cap{font:800 60px var(--display);fill:#fff;paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round}.kk{font:800 42px var(--text);letter-spacing:3px;fill:${C.amber};paint-order:stroke;stroke:#071522;stroke-width:8px}.nt{font:600 ${d.scene==="pressureSection"?44:41}px var(--text);fill:#c5d3dc}`,
       body: `<svg class="ex" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${DEFS}<g id="cam"><g id="scene">${scene.svg(d)}</g></g>
 <rect y="600" width="${W}" height="300" fill="url(#shade)"/><text class="kk" x="88" y="${top + 53}">${esc(String(d.title ?? scene.title).toUpperCase())}</text>
 <rect y="${rail}" width="1600" height="200" fill="#071522"/><path d="M88 ${rail}h1424" stroke="${C.amber}" stroke-width="3"/>
 <text class="cap" id="cap" x="88" y="${rail+73}"></text><text class="nt" x="1512" y="${rail+72}" text-anchor="end">Schematic</text></svg>`,
       seek: `${HELP}
 const P=(a,s)=>{const c=cue(a);return c&&t>=c.at?ease('out',seg(t,c.at,c.at+s)):0;},G=(a)=>Boolean(cue(a)&&cue(a).ghost);
-{${scene.draw}}
+${d.scene==="pressureSection"?scene.draw:"{"+scene.draw+"}"}
 let sh=D.shots[0];for(const s of D.shots)if(t>=s.from-1e-6)sh=s;
 const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${(rail-top)/2}/z,cx=Math.max(hw,Math.min(${W}-hw,sh.x+16*Math.sin(t*.5))),cy=Math.max(hh,Math.min(${H}-hh,sh.y+(D.scene==="deepWell" && sh.z===1 ? 100 : 0)));
 $('#cam').setAttribute('transform','translate(${W / 2} ${(rail+top)/2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
+if(D.scene==='pressureSection'){
+ $('.nt').textContent=bottle?'Analogy':'Schematic';
+ const z1=deck?(current==='gap'?1.68:2.04):1+.055*seg(t,0,D.span);
+ const y1=deck?(current==='gap'?366:181):450;
+ $('#cam').setAttribute('transform','translate(800 '+(${(rail+top)/2}+8*Math.sin(t*.4))+') scale('+z1+') translate(-800 '+(-y1)+')');
+}
  ${FRAME_LABELS}
 fitLabels('.lb',${(top+90)/H},${(rail-20)/H});
 let now=null;for(const c of D.cues)if(t>=c.at)now=c;const cap=$('#cap');cap.textContent=now?((now.conditional||now.ghost?'Possible: ':'')+now.say):'';cap.style.fontSize='60px';

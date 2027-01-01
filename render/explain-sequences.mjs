@@ -1,3 +1,4 @@
+import { pressureWords } from "./explain-scenes-pressure.mjs";
 // Stage 3 of docs/ANIMATION-10-FINAL.md: one drawing built up over 12-60 seconds while the voice explains how a thing works or how it
 // broke. Pure code, no model and no outside AI: the film's own words, with their times, decide which cut-away (render/explain-scenes.mjs)
 // is drawn, what happens in it and when. Several shots share one drawing and one clock, so each cut is a new camera on the same scene.
@@ -89,6 +90,14 @@ export function planSequences(words, o = {}) {
     if ((whole.match(new RegExp(scene.about.source, "gi")) ?? []).length < 4) continue;
     // Which kind of dam, bridge or tank: said at least twice in the film, else the scene is not this film's.
     if (scene.film && (whole.match(new RegExp(scene.film.source, "gi")) ?? []).length < 2) continue;
+    if (name === "pressureSection") {
+      // Questions and analogy are explicitly illustrated only for reviewed wording.
+      const lines = S.map(pressureWords);
+      if (lines.flat().some(c => ["section","panel","climb","lining"].includes(c.a))) {
+        read.push({ name, scene, told: lines });
+      }
+      continue;
+    }
     let aside = false;
     const told = S.map((s) => {
       if (ANALOGY.test(s.text)) { aside = true; return []; }
@@ -104,7 +113,7 @@ export function planSequences(words, o = {}) {
   const worth = (/** @type {any} */ q) => q.cues.length * 4 + (q.end - q.start) - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + b - a, 0) + (SCENES[q.scene].replay ? 40 : 0);
   // The best explanation first; the rest is read again without its sentences, so a neighbour starts a sentence later instead of being lost.
   for (;;) {
-    const best = read.flatMap((r) => groups(S, r, o.topic ?? "", taken)).sort((a, b) => worth(b) - worth(a) || a.start - b.start)[0];
+    const best = read.flatMap((r) => groups(S, r, o.topic ?? "", taken)).sort((a, b) => Number(b.scene === "pressureSection") - Number(a.scene === "pressureSection") || worth(b) - worth(a) || a.start - b.start)[0];
     if (!best) return out.sort((a, b) => a.start - b.start);
     out.push(best);
   }
@@ -119,6 +128,8 @@ function groups(S, { name, scene, told }, topic, taken) {
     let last = i, full = 0;
     for (let j = i + 1; j < S.length; j += 1) {
       if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) { if (!taken(S[j])) full = j; break; }
+      // Leave unrelated photographed passages to the film.
+      if (name === "pressureSection" && !told[j].length && !told[j+1]?.length) break;
       // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
       if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].every((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
       // An inspection changes viewpoint from the damage forming to how it can be found.

@@ -1,0 +1,108 @@
+import { passages } from "./explain-scenes-pressure-data.mjs";
+
+/** @param {string} s */
+const key = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** @type {Map<string, string[][]>} */
+const script = new Map();
+/** @type {Record<string, any>} */
+const actions = {};
+for (const passage of passages) {
+  for (const row of passage) {
+    const cues = /** @type {string[][]} */ (row.slice(1));
+    script.set(key(String(row[0])), cues);
+    for (const [a,,say] of cues) actions[a] = { re: /$a/, say, focus: [800,450,1] };
+  }
+}
+
+// Only reviewed, complete sentences can supply case-specific numbers or people.
+// Never borrow a word time from an adjacent sentence.
+/** @param {any} s */
+export function pressureWords(s) {
+  return (script.get(key(s.text)) ?? []).flatMap(([a,word]) => {
+    const w = s.words.find((/** @type {any} */ v) => key(v.text) === key(word));
+    return w ? [{ a, at:w.start }] : [];
+  });
+}
+
+/** @param {number} n @param {(i:number)=>string} fn */
+const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join("");
+const metal = 'fill="url(#sleeve)" stroke="#101e29" stroke-width="4"';
+const materials = `<defs>
+<linearGradient id="sleeve"><stop stop-color="#273849"/><stop offset=".18" stop-color="#9aafbc"/><stop offset=".3" stop-color="#f2f7ed"/><stop offset=".64" stop-color="#607e91"/><stop offset="1" stop-color="#192430"/></linearGradient>
+<linearGradient id="slurry"><stop stop-color="#592914"/><stop offset=".35" stop-color="#dc9958"/><stop offset="1" stop-color="#703815"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#86dfff" stop-opacity=".34"/><stop offset="1" stop-color="#021527" stop-opacity=".8"/></radialGradient>
+<radialGradient id="air" cx=".35" cy=".24"><stop stop-color="white"/><stop offset=".4" stop-color="#9fece8" stop-opacity=".4"/><stop offset="1" stop-color="#80e1ed" stop-opacity=".84"/></radialGradient>
+</defs>`;
+const backdrop = `<rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#light)"/>`;
+const people = `<path fill="#06121e" d="M-98 100Q-98 15 0 15T98 100Z"/><circle cy="-24" r="44" fill="#102535"/><path d="M-48-29Q-43-91 0-82T48-29Z M-56-29H56" stroke="#e6ac55" fill="#e6ac55" stroke-width="9"/>`;
+const panel = `<g id="desk">${backdrop}
+<rect x="200" y="207" width="1200" height="450" rx="38" fill="url(#steel)" stroke="#0b1926" stroke-width="14"/>
+<rect x="224" y="230" width="1152" height="404" rx="18" fill="#142837"/>
+${repeat(2,i=>`<g transform="translate(${i?1080:520} 423)">
+<circle r="182" ${metal}/><circle r="161" fill="#081825"/>
+${repeat(41,j=>`<path transform="rotate(${j*6-120})" d="M0-150v${j%5?10:23}" stroke="#96b2bf" stroke-width="4"/>`)}
+<text y="-35" fill="#e8f0ee" font-size="45">${i?'Kill line':'Drill pipe'}</text>
+<text class="reading" y="49" fill="${i?'#a3e5ef':'#ffad61'}" font-size="66">${i?'ZERO':'HIGH'}</text></g>`)}
+<circle id="ring" cx="520" cy="423" r="194" pathLength="1" stroke-dasharray="1 1" fill="none" stroke="#ff7444" stroke-width="10"/>
+<g id="decision"><path d="M740 404l45 48 81-102" stroke="#87dab3" stroke-width="17" fill="none"/><text x="800" y="515" font-size="48" fill="#87dab3">SAFE</text></g>
+<g id="observers">${repeat(2,i=>`<g transform="translate(${i?1340:260} 576) scale(1.44)">${people}</g>`)}</g>
+<path id="chair" d="M675 720V504Q675 465 713 465H887Q925 465 925 504V720M620 710V585H666M980 710V585H934" fill="#142633" stroke="#93acb5" stroke-width="13"/></g>`;
+const well = `<g id="column">
+<rect width="1600" height="900" fill="url(#strata)"/><rect width="1600" height="330" fill="url(#water)"/>
+<rect width="1600" height="900" fill="url(#light)"/>
+<path d="M0 730Q460 689 800 690T1600 730V900H0Z" fill="#171c22"/>
+${repeat(95,i=>`<circle cx="${(i*131)%1600}" cy="${728+i*31%100}" r="${4+i%9}" fill="${i%2?'#e2a356':'#97cabb'}"/>`)}
+<rect x="684" y="80" width="232" height="614" ${metal}/><rect x="720" y="80" width="160" height="614" fill="#091b27"/>
+<rect id="mud" x="720" width="160" fill="url(#slurry)"/>
+<g id="scale" stroke="white" stroke-width="5"><path d="M520 192H560M540 192V690M520 330H560M520 690H560"/>
+<g stroke="none" fill="white" font-size="49"><text x="346" y="282">5,000 ft</text><text x="346" y="510">13,000 ft</text></g></g>
+<g id="forces">${repeat(3,i=>`<path d="M${657+143*i} 742v-91m-29 30 29-30 29 30" stroke="#ff764a" stroke-width="14" fill="none"/>`)}</g>
+<path id="down" d="M800 374V571m-45-45 45 45 45-45" stroke="#faebbc" stroke-width="21" fill="none"/>
+</g>`;
+const soda = `<g id="soda">${backdrop}
+<path d="M732 225V315C732 368 632 355 632 450V645Q632 700 682 700H918Q968 700 968 645V450C968 355 868 368 868 315V225Z" fill="#79dcd5" fill-opacity=".19" stroke="#acf1ec" stroke-width="9"/>
+<path d="M644 440Q720 430 800 440T956 440V641Q956 688 910 688H690Q644 688 644 641Z" fill="url(#slurry)"/>
+<g id="foam">${repeat(42,i=>`<circle cx="${668+i*71%265}" r="${4+i%10}" fill="url(#air)"/>`)}</g>
+<path d="M668 617V463Q668 410 730 387" stroke="white" opacity=".42" stroke-width="19" stroke-linecap="round" fill="none"/>
+<rect id="lid" x="712" y="195" width="176" height="54" rx="9" ${metal}/>
+<g id="spritz">${repeat(52,()=>'<circle r="8" fill="#ffbc64"/>')}</g></g>`;
+
+// Reuse the rig, valve stack, plume and drilling-fluid particles from deepWell.
+/** @param {any} source */
+export function pressureScene(source) {
+  return {
+    title:"Well control", about:/\b(?:well|rig|mud|cement|gas)\b/i, film:/\b(?:drill pipe|blowout preventer|drilling mud)\b/i,
+    actions,
+    svg:(/** @type {any} */ d)=>materials+`<g id="platform">${source.svg(d)}</g>
+<g text-anchor="middle" font-weight="700">${well}${soda}${panel}</g>`,
+    draw: `{
+      const alias={jet:'fountain',spread:'mist',blow:'spark',shutFail:'gap',bop:'gap'};
+      const cue=a=>D.cues.find(c=>c.a===(alias[a]||a));
+      const P=(a,s)=>cue(a)?ease('out',seg(t,cue(a).at,cue(a).at+s)):0;
+      ${source.draw}
+    }
+    const current=D.cues.filter(c=>c.at<=t).at(-1)?.a||D.cues[0].a;
+    const inSet=list=>list.split(' ').includes(current);
+    const desk=inSet('panel warning accepted question name');
+    const deck=inSet('fountain mist spark gap');
+    const bottle=inSet('bottle capOn turn fizz openCap spray');
+    O('desk',+desk);O('platform',+deck);O('soda',+bottle);O('column',+(!desk&&!deck&&!bottle));
+    const show=(a,s=.55)=>P(a,s);
+    for(const e of $$('.reading'))e.style.opacity=String(show('warning'));
+    O('ring',show('question'));X('ring',{'stroke-dashoffset':1-show('question',1)});
+    O('decision',show('accepted')*(1-show('question')));
+    O('observers',show('question')*(1-show('name')));O('chair',show('name'));
+    X('chair',{transform:'translate(0 '+(140*(1-show('name')))+')'});
+    const fill=Math.max(show('weight',1.5),show('lid',1));
+    X('mud',{y:150,height:544*fill});O('scale',+inSet('section bed pool depth'));
+    O('forces',Math.max(show('push'),show('pool'),show('returnWell')));
+    X('forces',{transform:'translate(0 '+(-12*Math.sin(t*3))+')'});
+    O('down',fill);X('down',{transform:'translate(0 '+(12*Math.sin(t*3))+')'});
+    X('lid',{transform:'translate('+180*show('openCap')+' '+(-22*show('turn')-70*show('openCap'))+') rotate('+28*show('openCap')+' 800 220)'});
+    O('foam',show('fizz'));$$('#foam circle').forEach((e,i)=>e.setAttribute('cy',665-212*((t*.47+i*.618)%1)));
+    O('spritz',show('spray'));$$('#spritz circle').forEach((e,i)=>{
+      const u=(t*1.35+i*.618)%1;e.setAttribute('cx',800+u*(i%2?1:-1)*(90+i*7));e.setAttribute('cy',230-(250+i%9*18)*u+475*u*u);
+    });
+    `
+  };
+}

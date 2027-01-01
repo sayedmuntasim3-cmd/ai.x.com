@@ -1,0 +1,5 @@
+# Job 1 · 1 January 2027
+Base #857. Part 1 draft adds pressure panel, warning, eruption, scale, mud and soda.
+Next: kick, expansion, sealing, barriers, crew and night replay.
+Only synthetic word clocks locally. Film placement, CI, preview and segment scores pending.
+Opening and protected footage rules unchanged. The film lead must verify actual coverage.
