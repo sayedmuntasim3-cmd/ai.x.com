@@ -613,14 +613,11 @@ export function signalShares(curve) {
  */
 export function renderedAttention(t) {
   const full = attentionCurve({ video: t.video ?? [], sfx: t.sfx ?? [], loops: t.loops ?? [], durationSeconds: t.durationSeconds, visualReviews:t.visualReviews });
-  // Questions nobody could read (no free brain answered) are not a zero: that part leaves both films, and the card says so.
+  // Questions nobody could read (no free brain answered): the reading stays as it was, never the higher rest, and it is marked
+  // "not measured" so the card cannot call the film Ready and no one is told the film lacks questions.
   const unread = t.questionsUnread === true;
-  const without = (/** @type {any} */ c) => {
-    const windows = c.windows.map((/** @type {any} */ w) => { const reasons = w.reasons.filter((/** @type {string} */ r) => r !== "an open question"); return { ...w, reasons, points: reasons.length }; });
-    return { ...c, windows, curve: windows.map((/** @type {any} */ w) => ({ at: w.start, points: w.points })), score: windows.length ? Math.round((windows.reduce((/** @type {number} */ n, /** @type {any} */ w) => n + w.points, 0) / (windows.length * 4)) * 100) : 0 };
-  };
-  const curve = unread ? without(full) : full;
-  const win = unread ? without(winnerAttention()) : winnerAttention();
+  const curve = full;
+  const win = winnerAttention();
   const ours = signalShares(curve);
   const theirs = signalShares(win);
   const outOf10 = win.score > 0 ? Math.min(10, Math.round((100 * curve.score) / win.score) / 10) : 0;
