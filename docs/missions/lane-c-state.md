@@ -1,5 +1,14 @@
 # Lane C (retention and safety): state, 31 Dec 2026
 
+## 1 Jan 2027: #845 merged (main 0326a533), production opened
+- Films on its code (91bfdda8): Hyatt @0-4 run 53086324803, overall 8.5; Surfside @4-8 run 53086326775, overall 8.0 (main before: 7.6, run 53024931803).
+  Surfside: hook 7.7, retention 6.8, pictures 5.4, animation 3.5, colour 9, sync 8.2, safety 8. Hyatt: hook 9, retention 9.4, pictures 4.3, animation 5.8, colour 8, sync 8.5, safety 10.
+  The cut target and the retention ruler changed with it, so hook and retention before and after are not one ruler.
+- Seen in the frames: no box glyph in two-line titles; no borrowed clip; no Drive library picture on screen in either film.
+- Sync moves by itself between runs of one film (Surfside 9, 8.2, 9, 8.2): do not read a change under 1 as a result.
+- Next: stock clips under lines they do not show (most of Surfside's misses, line match 68.1 %); the repeated weld picture (Hyatt) and beach picture (Surfside); Hyatt's 21 brightness jumps; Surfside's two unsourced lines;
+  one full film with outside brains on, to see a voice question closed by its answer.
+
 ## Branches
 - `claude/lane-c-retention-safety`: the work, with `claude/join-31dec` (PR #833) merged in. No PR opened.
 - `claude/lane-c-safety-scoring`: on top of it, only the new safety scoring rule (can be refused alone).
