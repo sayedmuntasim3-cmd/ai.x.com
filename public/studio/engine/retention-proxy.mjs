@@ -428,7 +428,7 @@ export const LOOP_HOLD_SECONDS = 120;
 /** When a loop opened: the ledger's openedAt, or an older caller's openAt/start/time. @param {any} l */
 const loopOpenAt = (l) => Number(l?.openedAt ?? l?.openAt ?? l?.start ?? l?.time ?? NaN);
 /** Drawn kit graphics animate on their own. */
-const ANIMATED = new Set(["mechanism", "geomap", "datachart", "callout", "counter", "chapter", "kinetic"]);
+const ANIMATED = new Set(["mechanism", "geomap", "datachart", "callout", "counter", "chapter", "kinetic", "explainScene"]);
 /**
  * True when the shot moves on screen: footage, a camera move other than a hold, or a drawn animation. The plan
  * marks footage as type "clip"; the rendered timeline marks every shot "clip" and names footage in shotType.
