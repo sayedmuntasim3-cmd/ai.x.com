@@ -1,6 +1,6 @@
-# Platform lead: handoff (1 Jan 2027)
+# Platform lead: handoff (1 Jan 2027, midday)
 
-For the next platform lead ("Boss"). You take over the whole role from the session before you; it stops when you start. Read this file, then `AGENTS.md`, then only what the task needs. Keep section 3 current: it is the memory of this role.
+For the next platform lead ("Boss"). You take over the whole role from the session before you; it stops when you start. Read this file, then `AGENTS.md`, then `docs/missions/OPEN-WORK.md`, then only what the task needs. Keep section 3 current: it is the memory of this role.
 
 ## 1. How the owner wants you to work (his words of 31 Dec, in short)
 - **Work silently.** Every message costs him tokens. No progress notes, no "CI is running" notes. One message when a block of work is merged and proven, or when only he can decide something. Bangla, short, plain.
@@ -16,27 +16,40 @@ For the next platform lead ("Boss"). You take over the whole role from the sessi
 - At about 290k tokens of context (`get_session` shows `used_tokens`) start the next lead yourself, the same way: merge, update section 3, create the session, stop. The lead of 31 Dec let it reach 360k and the owner had to remind it.
 
 ## 3. State
-As of 1 Jan 2027, 04:15 UTC.
-- **Merged:** #834 and #842 (main `e341ede7`, production opened, no errors). Films after #842's code: Hyatt 8.5 (was 8.2), Surfside 7.6 (was 7.3); part of the rise is two changed scoring rules, not the film.
-- **#843, `claude/search-save-hang`** (another session's; the owner's own 47-minute Apollo film was lost to this fault): green but for `platform`, still running. Merge it first.
-- **#844, `claude/lane-t-join`: thumbnails.** After #843 it conflicts in two places: `voice-film.yml` (keep both: `timeout 180` on the search cache lines, and opencv plus `timeout 1200` on the moments line) and the work log (keep both). Its step limit in #843 gives the moments 900 s in its sum; this branch needs 1200, so add 5 minutes to `pictures_step_minutes`.
-  Real film: Hyatt, run 53084813437. Look at its 3 thumbnails by eye, read "drawn candidates read" in the log, then merge and show the owner the 3 thumbnails with their scores (his request). 21 test thumbnails: median 8.5, 9 of them at 9 or more; the score says nothing is wrong, not that it will be clicked.
-- **Skyway**, a story with no bank and no seed: run 53086509661 on `claude/unseen-stories` (three new scripts, each fact from its report, in `docs/voices/v3`; the branch also holds #844's commits). No PR yet: merge the scripts with lane U.
-- **Lanes running since 04:11, each reports once to the lead:**
-  - lane A, session_018ZdrYVg1bRBtYDzEqBJi2f, `claude/lane-a-scenes`: new cut-away scenes (ship and pier, green concrete, waste dam, spillway, arch, cold seal).
-  - lane U, session_018ZdrYWT13NhFpu5uS1Vg7W, `claude/lane-u-unseen`: Willow Island and Buffalo Creek films, and what an unknown topic breaks.
-  - lane B, `claude/lane-b-thin-stories`: thin stories without wrong stock or repeats (the lead's own lane between merges).
-  - `claude/focused-franklin-7pe7tu`, an older session of the owner's: library clips, grade, hook, retention. No PR yet; it changes `render/render-film.mjs` and `engine/src/hook-pace.mjs`, so join it with main early.
-- Oroville cannot be filmed with `script-` yet: names are looked up in `docs/voices/v5`, then `v3`, and Oroville is in neither.
-- Two tests fail only in the cloud container, on `main` too, and pass in CI: "more legal sources" (`engine/test/film-media.test.mjs`) and "A1/A2/A3/A4" (`render/moments.test.mjs`).
+As of 1 Jan 2027, 15:30 UTC. Read only this section, then act.
+
+**Merged (done).** #846 with the whole joined group is on main (`dea976b8`, merged by the Master Boss): #864, #866, #858, #861, #865, #854, #869 (with its "unread questions" fix), #870, #871, #872, #873, `picture-boss7-line-judge`, lane U, `claude/cost-rule`. CI on the branch head was green; engine tests 2060 pass. Production: our account's Cloudflare build succeeded and the site opens at the studio-key page (not entered). The red "Workers Builds" on main is the second account (254c...), red on every merge: not the platform. The full `platform` check on `dea976b8` was still running when last read: look at it.
+
+**Film runs (read the job `finish` log for the Scorecard; first check the job `film` log has "Candidates:" and no "could not rank" / "NOT RANKED").**
+
+| run | story, ref | what for | compare with |
+|---|---|---|---|
+| 53158469078 | Old River @4-8 (script-21, v3, no hand plan), main `dea976b8` | the new unseen baseline the Master Boss asked for | nothing like-for-like: it IS the baseline; name its weakest dimensions and hand them to their owners |
+| 53154318181 | Buffalo Creek @0-4 (script-33), `e7652742` (the group minus #869/#871-#873) | unseen thin story; the #858 check | by eye: pictures of other coal towns must never stand as Buffalo Creek |
+| 53158779352 | Deepwater @4-8 (script-26 v5), `claude/deepwater-drawings` | replay of ChatGPT's #857 + #874-#877 on main | 53134580227 (8.1: pictures 6, animation 7.8, retention 7.6, hook 6.5, sync 4.8, thumbnail 6); overlaps and cut labels on the sheet |
+| 53093896468 | the owner's Apollo 11 film, old main | rendered, ended "failure" (a draft by the gate) | not yet read |
+
+53153888574 failed only because Buffalo Creek's script has no @4-8 part.
+
+**#846 films, as read (the base for "did anything fall").** Skyway 53134460150: 8.4, pictures 2.9 (36 % distinct), animation 7, retention 6.9, hook 8.8. Surfside 53134476634: 8.5, pictures 6, animation 6.8, retention 7.6, title 8.2, thumbnail 8. Deepwater 53134580227: as above. The old Skyway and Deepwater baselines were FULL films, so only Surfside was like-for-like. By eye, Skyway repeats one AI storm-ship picture from the owner's library about ten times and shows a suspension bridge under the cantilever line: that is the main cause of its low variety.
+
+**ChatGPT's work is ChatGPT's alone** (owner, via the Master Boss): #857, #874-#877 and later ones, and `docs/missions/chatgpt/`. Do not edit, join or merge them, and give no session that work. `claude/deepwater-drawings` is only main + those five, pushed for the replay film; **never merge it**. If the replay shows a fault, write ONE comment on the PR. After ChatGPT merges: check production and that no dimension fell in the next film.
+
+**library-truth (answer owed in the one report).** `claude/library-truth` (no PR, another chat's; do not change it) makes the picture judge check every pick from the owner's library. Proof is `truth/0101-1509` and `truth/0101-1512` on `claude/library-proof-out`. My reading: safe, and it should go in: it offers almost nothing now (3 picks over 8 replays, two good, one weak), and the films on main show the unchecked library repeating one picture and putting wrong ones on lines (the Skyway sheet `truth/0101-1509/film-53134460150-1.jpg`). Cost: the library nearly stops supplying; tune the threshold with `ZUPONA_LIBRARY_VERIFY=measure`.
 
 ## 4. Order of work
-1. Merge #843, then #844; check production after each.
-2. Review and merge lanes A, U, B and the older session's branch, one at a time, each tested joined with the newest main. One film of the joined whole before the next round.
-3. Weakest dimensions: pictures (Hyatt 4.2, Surfside 5.3), animation (Surfside 3.5, Hyatt 5.8; 15 to 26 % of the film, the bar is 35 %), Surfside retention 6.8, grade 6 to 8 (exposure-jump, no-breath, card-static, transitions-many, impact-no-shake).
-4. ChatGPT's #840 and the own-brain drawings #836 must land without clashing with lane A.
-5. `scripts/bank-for-film.mjs` counts raw pictures, not the ones on topic. Counting only those would start a 30-minute harvest every day for a story like Surfside, so record the last harvest first.
-6. Then every dimension at 8 or more on two films in a row, then side by side with three top hits of the niche.
+1. Read `platform` on `dea976b8`, then the three films above. One report to the Master Boss (scores, weakest dimensions, the library answer).
+2. Faults go to their owners: the pictures session, the hook and retention session, animation: one comment on ChatGPT's PR.
+3. A PR that is green and reviewed (not ChatGPT's) is merged in the same turn. Open now: #866 (joined once; check whether it has newer commits), #878 (draft), #879.
+4. Run `bank-build` for champlain-towers from main (not done).
+
+Traps of this session: `npm ci` here brings a Playwright whose browser is not installed, so browser tests fail locally (21) and pass in CI; `render/own-pictures.test.mjs` "2 !== 1" fails locally with or without the change. `package.json` and `docs/WORK-LOG.md` conflict at every join: keep both sides. A self-test window past a script's length stops the film job at once. `render/__pycache__` is rewritten by tests: restore it, never commit it. `gh api` only.
+
+**`docs/missions/OPEN-WORK.md` is the lead's** (Master Boss, 1 Jan). At the end of each round: compare it with the open PRs (`gh api pulls?state=open`) and the branches newer than the last round, add what is missing, and tick a line only when it is merged **and** measured, not when a chat says done. Lines are never removed.
+
+Standing work after these (from before):
+- Weakest dimensions after that: pictures, retention, animation. Every dimension at 8 or more on two films in a row (the owner: an average means nothing, name the weakest), then side by side with three top hits of the niche.
+- `scripts/bank-for-film.mjs` counts raw pictures, not the ones on topic; counting only those would start a 30-minute harvest every day, so record the last harvest first. Skyway's harvest keeps 35 pictures and then reports 0: find out why.
 
 ## 5. Who else works here
 - Titles and the opening title card: their own thread (#828, #829, #831). Thumbnails are now the lead's. Grade and film audit: their own thread (#823). Animation stages 1, 2, 4: ChatGPT. Voice: its own thread. Check open PRs before touching their files.

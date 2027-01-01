@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { runBankFile } from "../scripts/run-bank.mjs";
 import { applySequences, planSequences } from "./explain-sequences.mjs";
 import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 /**
@@ -25,7 +26,7 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
 import { cinemaAll, cinemaFilter, cinemaLabel, cinemaOf, cinemaSounds, filmMoments } from "./cinema/cinema-shots.mjs";
-import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
+import { renderGraphicFile, loadPlaywright, checksMotion } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
 import { encodeShot } from "./safe-encode.mjs";
@@ -33,6 +34,7 @@ import { OWNER_LICENCE, OWN_MEDIA_LICENCE } from "./own-pictures.mjs";
 import { exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS, STILL_CRISP } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { capTransitions, TRANSITION_CRAFT } from "../engine/src/transitions.mjs";
+import { oneRange } from "./range-guard.mjs";
 import { isCommentCard } from "./comment-cards.mjs";
 import { shakeOnImpacts, softenGraphicHits } from "../engine/src/impact-shake.mjs";
 import { nameWornPictures } from "../engine/src/shot-look-name.mjs";
@@ -40,6 +42,7 @@ import { ensureStillMoves, movedStill } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
+import { lineKinds } from "../engine/src/drawn-lines.mjs";
 import { attachSpokenAccents, saidMoments } from "./said-drawings.mjs";
 import { putOnPictures, subjectOf } from "./on-picture-plan.mjs";
 import { drawNumbers, varyNumberPairs } from "./number-drawings.mjs";
@@ -101,7 +104,7 @@ import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
-import { drawingFates, drawingReceipt, fitPartViews, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
+import { continueBeatMoments, drawingFates, drawingReceipt, fitPartViews, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { ownSeconds } from "../engine/src/own-seconds.mjs";
@@ -463,6 +466,9 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
     if (inRun) return inRun;
     throw new Error(`Local clip not found: ${local}`);
   }
+  // A picture this run harvested itself is in its own folder (scripts/run-bank.mjs).
+  const harvested = runBankFile(url);
+  if (harvested) return harvested;
   const file = join(dir, clipFileName(url));
   if (existsSync(file)) return file;
   return politely(new URL(url).host, async () => {
@@ -1632,7 +1638,7 @@ export async function renderFilm(o) {
   // The very last word on still lengths: passes after the final beat split above (drawings that became pictures, number cards set on a
   // picture, stock-structure swaps) left 26 stills of 6 to 7.8 s in film 797 (28 Dec: SC0156-1-V25 7.8 s), and the motion score is the
   // longest still. Same idempotent split, once more, just before the plan is written.
-  { const end = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (end.split.length) { t.video.splice(0, t.video.length, ...end.video); log(`Beats (before the plan is written): ${end.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${end.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
+  { const end = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (end.split.length) { t.video.splice(0, t.video.length, ...continueBeatMoments(end.video,t.fps)); log(`Beats (before the plan is written): ${end.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${end.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
   // The motion law's caps on what the gate reads (render/shot-caps.mjs): no picture or card over 6 s (a drawing that moves to its end 8 s: SHOT_CAPS.drawn),
   // a film clip cut into beats that play on, one picture never past 9 s over shots. Once, on the plan (a canonical part or join reads it as is).
   if (!o.canonical && !o.joinParts) { const cap = capShots(t.video, { fps: t.fps, captions: t.captions }); if (cap.changed || cap.stuck.length) log(capLine(cap)); if (cap.changed) t.video.splice(0, t.video.length, ...cap.video); }
@@ -1768,6 +1774,8 @@ export async function renderFilm(o) {
   // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
   // Retention: no stretch over 20 s without a pattern break (engine/src/film-motion.mjs breakLongPatterns).
   { const broken = breakLongPatterns(t.video, { sfx: t.sfx ?? [], duration: t.durationSeconds }); t.video.splice(0, t.video.length, ...broken.video); if (broken.added.length) warnings.push(`pattern breaks: ${broken.added.length} long stretch(es) given a ${broken.added.map((b) => b.transition).join("/")} at ${broken.added.map((b) => b.at + " s").join(", ")}.`); }
+  // The breaks above add moves of their own: the limit is held again (Willow Island 53097949687: 11 in 218 s, the limit 10).
+  if (!o.canonical && !o.joinParts) capTransitions(t.video, t.durationSeconds);
   { softenGraphicHits(t.sfx ?? [], t.video); const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
@@ -1842,7 +1850,7 @@ export async function renderFilm(o) {
     if (!(Number(v.frames) > 0)) return; // a shot of no frames is never drawn or joined (render/picture-clock.mjs)
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
     // The Edit Director's moves join the key only when a shot has them, so every other cached shot stays valid.
-    const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), 2] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
+    const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), checksMotion(v.moment.template) ? 3 : 2, ...(v.moment.sourceFrame ? [v.moment.sourceFrame] : [])] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
     const requested = v.type === "card" ? graphicFor(v, { counterParts }) : null;
     const clip3d = o.graphics !== false && !retry.has(i) && requested?.template === "mechanism"
       ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
@@ -2607,13 +2615,14 @@ export async function renderFilm(o) {
         const m = v.moment;
         const frames = Math.max(1, Math.round(m.seconds * t.fps));
         const mov = join(dirs.cards, `${hash({ g: [m.template, m.data], n: frames, w: t.width, h: t.height, fps: t.fps, a: 1, v: 1 })}-moment.mov`);
-        if (!existsSync(mov)) {
+        if (!existsSync(mov) || checksMotion(m.template)) {
           if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
           await renderGraphicFile({ template: m.template, data: m.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames, alpha: true, file: mov, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         const delay = Math.max(0, m.at - v.start).toFixed(3);
+        const trim = Number.isSafeInteger(m.sourceFrame) && m.sourceFrame > 0 ? `trim=start_frame=${m.sourceFrame},` : "";
         const over = file + ".moment.mp4";
-        await run(ffmpeg, ["-v", "error", "-y", "-i", file + ".part.mp4", "-i", mov, "-filter_complex", `[1:v]format=yuva444p10le,setpts=PTS-STARTPTS+${delay}/TB[m];[0:v]format=yuv420p[b];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p[o]`, "-map", "[o]", "-frames:v", String(v.frames), "-threads", "2", ...enc, over]);
+        await run(ffmpeg, ["-v", "error", "-y", "-i", file + ".part.mp4", "-i", mov, "-filter_complex", `[1:v]${trim}format=yuva444p10le,setpts=PTS-STARTPTS+${delay}/TB[m];[0:v]format=yuv420p[b];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p[o]`, "-map", "[o]", "-frames:v", String(v.frames), "-threads", "2", ...enc, over]);
         renameSync(over, file + ".part.mp4");
         stats.momentsDrawn = (stats.momentsDrawn ?? 0) + 1;
       } catch (error) {
@@ -2714,7 +2723,7 @@ export async function renderFilm(o) {
       } catch { /* an unreadable note */ }
     }
     if (tracked.has(v.id)) {
-      const receipt = drawingReceipt(v,counterParts);
+      const receipt = drawingReceipt(v,counterParts,t.fps);
       const drawn = v.type === "clip" ? /** @type {any} */ (own).momentsDrawn : own.designedShots || /** @type {any} */ (own).mapsDrawn || own.threeDShots || /** @type {any} */ (own).cinemaShots;
       if (drawn) receipts.set(i, receipt);
       else if (own.segmentsCached) receipts.delete(i);
@@ -2810,9 +2819,10 @@ export async function renderFilm(o) {
     try {
       const { matchGrades } = await import("./grade-match.mjs");
       const counts = /** @type {any} */ (stats);
-      const { report: graded, shifts } = await matchGrades({ video: t.video, segments, from: first, to: range.end, own: range.start, fps: t.fps, enc, ffmpeg, noteDir: dirs.exposure, readings: counts.exposure ?? [], concurrency: limit, ownColour, log });
+      const { report: graded, shifts, levels } = await matchGrades({ video: t.video, segments, from: first, to: range.end, own: range.start, fps: t.fps, enc, ffmpeg, noteDir: dirs.exposure, concurrency: limit, ownColour, log });
       // The finish card counts each picture's light as measured plus what was done to it: the match is part of what was done.
-      for (const e of counts.exposure ?? []) if (shifts.has(e.at)) { e.brightness = Math.round(((Number(e.brightness) || 0) + Number(shifts.get(e.at)) / 255) * 1000) / 1000; e.matched = shifts.get(e.at); }
+      // Where the pass measured the drawn shot, that is its light (not the source's plus what was planned for it).
+      for (const e of counts.exposure ?? []) if (levels.has(e.at)) { e.luma = levels.get(e.at); e.brightness = 0; if (shifts.has(e.at)) e.matched = shifts.get(e.at); }
       counts.gradeMatch = graded;
     } catch (error) {
       if (machineFault(error)) throw error;
@@ -2858,7 +2868,10 @@ export async function renderFilm(o) {
   // Every shot is counted, every joined picture measured: the picture never leaves the voice's clock (render/picture-clock.mjs).
   const exact = o.joinParts ? null : await exactShots({ files: segments.slice(range.start, range.end), frames: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => Number(v.frames)), ids: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => String(v.id)), enc, ffmpeg, ffprobe });
   if (exact) warnings.push(...exact.notes);
-  const pictures = exact?.files ?? /** @type {string[]} */ (o.joinParts);
+  // One range for the whole picture before the copy join (render/range-guard.mjs): a full-range shot shifts the contrast from there on.
+  const ranged = await oneRange(exact?.files ?? /** @type {string[]} */ (o.joinParts), { enc, ffmpeg, ffprobe });
+  if (ranged.converted.length) log(`Range: ${ranged.converted.length} full-range file(s) converted before the join (${ranged.converted.slice(0, 8).map((k) => o.joinParts ? `part ${k + 1}` : String(t.video[range.start + k]?.id)).join(", ")}).`);
+  const pictures = ranged.files;
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
@@ -3352,7 +3365,7 @@ export async function renderFilm(o) {
   try {
     // A question the stake line answers early counts as open only until then (screen-beats.mjs, saved on the plan).
     const closed = /** @type {any} */ (t).screenBeats?.closed ?? {};
-    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: (Array.isArray(o.loops) ? o.loops : []).map((/** @type {any} */ l) => (closed[l.id] !== undefined ? { ...l, paidAt: closed[l.id] } : l)), durationSeconds: t.durationSeconds });
+    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: (Array.isArray(o.loops) ? o.loops : []).map((/** @type {any} */ l) => (closed[l.id] !== undefined ? { ...l, paidAt: closed[l.id] } : l)), questionsUnread: o.questionsUnread === true, durationSeconds: t.durationSeconds });
     writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".attention-seen.json", JSON.stringify({ at: new Date().toISOString(), ...seenAtt, audienceRetention: null }, null, 1));
     log(`Technical attention proxy: ${seenAtt.score} of 100 vs synthetic reference ${seenAtt.winner} (${seenAtt.outOf10}/10, not audience quality); evidenced question ${Math.round(seenAtt.signals.question * 100)} % (reference ${Math.round(seenAtt.winnerSignals.question * 100)} %), sound ${Math.round(seenAtt.signals.sound * 100)} % (${Math.round(seenAtt.winnerSignals.sound * 100)} %), moving ${Math.round(seenAtt.signals.movement * 100)} %; ${seenAtt.boringSeconds} s in weak stretches${seenAtt.boring.length ? `, longest ${seenAtt.boring[0].seconds} s at ${Math.round(seenAtt.boring[0].from)} s` : ""}.`);
   } catch (error) { warnings.push(`The rendered attention could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
@@ -3557,12 +3570,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       // The film's own subject ("Teton Dam") anchors the story's region, so its small towns and the structure itself get maps.
       // A voice film's typed topic is in run.json (about.topic); a topic with no pack has no topic-lock.json, so the lock alone is not enough (run 51111684763).
       const topicPlaces = topicPlacesFor([filmInfo.topic, filmInfo.film?.topic, filmInfo.about?.topic, process.env.TOPIC], lock0);
-      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, log: (l) => console.log(l) });
+      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, anchor: lock0?.mapPoint ?? null, region: lock0?.region, log: (l) => console.log(l) });
       if (placePoints.length) console.log(`maps: ${placePoints.length} named place(s) on the map (${placePoints.map((p) => p.label).join(", ")})`);
     } catch (e) { console.log(`maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); }
   }
   const subject0 = drawingSubject(lock0, chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" "));
   let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, subject0), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(placePoints.length ? { mapPoints: placePoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  // Which spoken lines no camera could show, before any picture is chosen (drawn-lines.mjs; the animation planner reads it).
+  /** @type {any} */ (timeline).lineKinds = lineKinds(timeline.captions ?? []);
   // The places looked up for this film travel with its timeline, so a weak shot that names one can become its map (explain-shots.mjs).
   if (!canonical && placePoints.length) /** @type {any} */ (timeline).mapPoints = placePoints;
   // The topic the film was started with, for the opening title card when the shot plan wrote none (engine/src/opening-title.mjs).
@@ -3677,7 +3692,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const bank = bankFile && existsSync(bankFile) ? JSON.parse(readFileSync(bankFile, "utf8")) : [];
   // W6: the run's open-loops ledger (the questions the narration asks), for the long-film loop reminders.
   const loopsFile = args.run ? join(args.run, "open-loops.json") : null;
-  const loops = loopsFile && existsSync(loopsFile) ? (JSON.parse(readFileSync(loopsFile, "utf8")).loops ?? []) : [];
+  const ledger = loopsFile && existsSync(loopsFile) ? JSON.parse(readFileSync(loopsFile, "utf8")) : null;
+  const loops = ledger?.loops ?? [];
+  const questionsUnread = ledger?.questionsUnread === true;
   // The pages the run opened and the crew's findings, for the source lines on screen.
   const readRun = (/** @type {string} */ n) => { try { return args.run ? JSON.parse(readFileSync(join(args.run, n), "utf8")) : null; } catch { return null; } };
   const sourcePack = readRun("fact-pack.json"), sourceAgents = readRun("agents.json")?.agents ?? [];
@@ -3703,7 +3720,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const momentsFile = args.run ? join(args.run, "moments.json") : "";
   let moments = null;
   try { if (momentsFile && existsSync(momentsFile)) moments = JSON.parse(readFileSync(momentsFile, "utf8")); } catch { moments = null; }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(sourcePack ? { sourcePack, sourceAgents } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(questionsUnread ? { questionsUnread } : {}), ...(sourcePack ? { sourcePack, sourceAgents } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) {

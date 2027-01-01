@@ -93,7 +93,7 @@ import { eyesPool } from "../render/eyes-pool.mjs";
 import { ownBrainFromEnv, withOwnBrain } from "./own-brain.mjs";
 import { earlyLines } from "./early-lines.mjs";
 import { ownVisionUrl } from "../render/asset-rank/own-eyes.mjs";
-import { drawFromEnv, rerankRun } from "../render/asset-rank/rerank.mjs";
+import { drawFromEnv, rankFailed, rerankRun } from "../render/asset-rank/rerank.mjs";
 // drawFromEnv lives with the picture ranker, so the workflow's own rerank step draws too; re-exported for its tests.
 export { drawFromEnv };
 import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
@@ -871,7 +871,7 @@ export async function pictures(o) {
         if (file) topicPack = JSON.parse(await readFile(new URL(`${file}.json`, dir), "utf8"));
       } catch { topicPack = null; }
       // No pack file at all: the topic's own name and aliases still lock the picture search (engine/src/topic-lock.mjs).
-      if (!topicPack) topicLockSource = { title: tp.name, shotScript: { aliases: tp.aliases ?? [] } };
+      if (!topicPack) topicLockSource = { title: tp.name, shotScript: { aliases: tp.aliases ?? [] }, ...(tp.place || tp.date ? {} : { bare: true }) };
     }
   }
   if (!o.topic && !topicLockSource) {
@@ -888,6 +888,16 @@ export async function pictures(o) {
         console.log(`- topic lock: no topic typed; the narration is about the known topic "${topicLockSource?.title ?? slug}", so its pictures are locked to it.`);
       }
     } catch (e) { console.log(`- topic lock: none (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}).`); }
+  }
+
+  // A story with no pack at all is locked to the names its own script gives it: without a lock its namesakes walked in.
+  // A line of the topic index that knows neither place nor year is no better: "Willow Island" stood on the map in Nebraska.
+  if (!topicPack && (!topicLockSource || topicLockSource.bare)) {
+    const own = await readFile(join(o.out, "topic-seed.json"), "utf8").then(JSON.parse, () => null);
+    if (own?.title) {
+      topicLockSource = { title: own.title, placeText: own.place ?? "", region: String(own.place ?? "").split(",").pop()?.trim() ?? "", sharedName: own.sharedName ?? null, shotScript: { aliases: own.aliases ?? [] }, timeline: [{ text: String(own.year ?? "") }] };
+      console.log(`- topic lock: a story with no pack; locked to its own names (${topicLockSource.shotScript.aliases.join(", ")}).`);
+    }
   }
 
   // The fact desk (local/fact-pack.mjs): real pages about this topic are opened, and every date, toll, size and cause the
@@ -962,12 +972,13 @@ export async function pictures(o) {
     const mapPoint = mp && Number.isFinite(Number(mp.lat)) && Number.isFinite(Number(mp.lon)) && (Number(mp.lat) !== 0 || Number(mp.lon) !== 0) ? { label: String(mp.label ?? ""), lat: Number(mp.lat), lon: Number(mp.lon) } : null;
     // Every place the narration names gets its own map point (engine/src/gazetteer.mjs, free, no key); a lookup never stops the film.
     /** @type {any[]} */
-    let mapPoints = [];
+    let mapPoints = [], placesAsked = false;
     if (lock && o.media) {
       try {
         const said = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
         // The same anchors as the renderer's lookup: without the topic's own spot a far namesake wins (Salem, Tamil Nadu).
-        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 24), { max: 10, topic: topicPlacesFor([o.topic], lock), log: (l) => console.log("- " + l) });
+        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 24), { max: 10, topic: topicPlacesFor([o.topic], lock), anchor: mapPoint, region: lock.region, log: (l) => console.log("- " + l) });
+        placesAsked = true;
         if (mapPoints.length) console.log(`- maps: ${mapPoints.length} named place(s) on the map (${mapPoints.map((p) => p.label).join(", ")}).`);
       } catch (e) { console.log(`- maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); no named-place maps.`); }
     }
@@ -976,7 +987,7 @@ export async function pictures(o) {
       const short = String(p.name).split(",")[0];
       if (lock && mapPoints.length < 10 && p.role !== "site" && !mapPoints.some((x) => String(x.label).startsWith(short)) && u.scenes.some((/** @type {any} */ s) => String(s.narration ?? "").includes(short))) mapPoints.push({ label: short, lat: p.lat, lon: p.lon });
     }
-    if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length ? { mapPoints } : {}) }, null, 1));
+    if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length || placesAsked ? { mapPoints } : {}) }, null, 1));
   }
   // The topic's own bank (the report's figures, real photographs), whole: the renderer fills a shot that has no picture from it before any card is drawn.
   if (o.media && (o.topic || bankSubject)) {
@@ -1122,14 +1133,19 @@ export async function pictures(o) {
   // resumed film. Our own small brain is not asked: it named wrong lines (31 Dec 2026). Without an answer the ledger stands as it is.
   /** @type {any[]} */
   let voiceLoops = identifyLoops(u.scenes);
+  /** Set when the voice asks something the ledger cannot settle and no reader answered: the card then says "not measured". */
+  let questionsRead = false;
   if (u.kind !== "quran") {
     const file = join(o.out, "loop-answers.json");
     const kept = await readJson(file);
-    if (kept?.loops?.length === voiceLoops.length && kept.loops.every((/** @type {any} */ l, /** @type {number} */ i) => l.question === voiceLoops[i].question && l.openedAt === voiceLoops[i].openedAt)) voiceLoops = kept.loops;
-    else if (brain && !brain.ownOnly?.()) {
-      try {
-        const r = await answerLoops(voiceLoops, u.scenes, async (system, user) => String((await brain.call({ stage: LOOP_STAGE, system: [{ text: system }], messages: [{ role: "user", content: [{ text: user }] }], maxTokens: 2000, effort: "low" })).text ?? ""));
+    if (kept?.loops?.length === voiceLoops.length && kept.loops.every((/** @type {any} */ l, /** @type {number} */ i) => l.question === voiceLoops[i].question && l.openedAt === voiceLoops[i].openedAt)) { voiceLoops = kept.loops; questionsRead = true; }
+    else {
+      // With no outside brain (a self-test), the one request may still go to the free reader; our own small brain is never asked.
+      const reader = brain && !brain.ownOnly?.() ? brain : process.env.ZUPONA_READER_KEY ? groqModel({ apiKey: process.env.ZUPONA_READER_KEY }) : null;
+      if (reader) try {
+        const r = await answerLoops(voiceLoops, u.scenes, async (system, user) => String((await reader.call({ stage: LOOP_STAGE, system: [{ text: system }], messages: [{ role: "user", content: [{ text: user }] }], maxTokens: 2000, effort: "low" })).text ?? ""));
         voiceLoops = r.loops;
+        questionsRead = true;
         if (r.asked) { await writeFile(file, JSON.stringify(r, null, 1)); console.log(`- Questions the voice asks: ${r.found} of ${r.asked} more have their answering line`); }
       } catch (e) { console.log(`- The voice's questions keep the ledger's own answers: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
     }
@@ -1193,7 +1209,7 @@ export async function pictures(o) {
   // plan already put the open ones on screen as question cards. open-loops.md is the human record of it.
   {
     const loops = filmLoops(u.scenes, { duration: totalSeconds, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS, voice: voiceLoops });
-    await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), loops }, null, 1));
+    await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), questionsUnread: !questionsRead && voiceLoops.some((/** @type {any} */ l) => !l.paid && /\?["'\u201d\u2019)]*\s*$/.test(String(l.question))), loops }, null, 1));
     await writeFile(join(o.out, "open-loops.md"), formatLedger(loops) + "\n");
     // The sync auditor (BIG-5 part 3, engine/src/sync-audit.mjs): every cut, number card and sound cue measured
     // against the word it belongs to, with the owner's recording as the clock. Its findings reach the Boss round
@@ -1664,7 +1680,7 @@ async function main() {
         await bankLinesRun({ run: out, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The bank could not be matched to the lines (${String(e?.message ?? e).slice(-300)}); the repair fills them.`));
         await libraryForLines({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The owner's library could not be searched (${String(e?.message ?? e).slice(0, 200)}).`));
       } catch (e) {
-        console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
+        await rankFailed(out, e);
       }
       if (eyes && !eyes.status().serving) console.log(`! The eyes never answered: ${eyes.describe().slice(0, 700)}`);
     }

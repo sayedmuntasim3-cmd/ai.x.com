@@ -172,6 +172,9 @@ export function onRecord(record, topic, seed) {
   return noun.some((w) => re(w).test(text)) || (text.match(DISASTER) ?? []).length > 0;
 }
 
+/** A record about what surrounds the event, not the event happening. */
+const AROUND_THE_EVENT = /\b(?:press briefing|press conference|take your questions|satellite|MODIS|skimm(?:er|ing)|clean[- ]?up|spill response|memorial|anniversary)\b/i;
+
 /**
  * Every picture and film of the event the run already found (its search answers and the topic's bank): each file once,
  * only what its own record names, never something made. Pure.
@@ -196,9 +199,12 @@ export function momentSources(found, o) {
   }
   const all = [...byUrl.values()];
   const role = (/** @type {any} */ p) => ({ event: 0, detail: 1, place: 2 })[pictureRole({ title: p.title }, o.topic).role];
+  // 24 Dec 2026 (PR #697), Deepwater: a press briefing and a satellite view took two of the three films the eyes look
+  // through, and the rig's own burning footage was never sampled. Talk, orbit views and clean-up go last.
+  const around = (/** @type {any} */ p) => (isDisaster(o.topic) && AROUND_THE_EVENT.test(String(p.title ?? "")) ? 1 : 0);
   return {
     stills: all.filter((p) => p.kind === "image").sort((a, b) => role(a) - role(b) || b.width - a.width).slice(0, o.stills ?? 80),
-    films: all.filter((p) => p.kind === "video").sort((a, b) => role(a) - role(b) || b.width - a.width).slice(0, o.films ?? 3),
+    films: all.filter((p) => p.kind === "video").sort((a, b) => around(a) - around(b) || role(a) - role(b) || b.width - a.width).slice(0, o.films ?? 3),
   };
 }
 

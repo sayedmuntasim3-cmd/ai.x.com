@@ -19,6 +19,7 @@
  * studio's R2 through the Worker's bank routes with STUDIO_TOKEN, index last so a reader never sees a
  * half bank. Nothing here touches a film: this is a build step.
  */
+import { harvestOwnReports } from "./bank-reports.mjs";
 import { bankCaption } from "../engine/src/bank-captions.mjs";
 import { wrongPlace } from "../engine/src/place-guard.mjs";
 import { createHash } from "node:crypto";
@@ -786,15 +787,16 @@ export function pickAssets(topic) {
     const usgs = sourceUrl.startsWith("https://www.sciencebase.gov/");
     const commons = sourceUrl.startsWith("https://commons.wikimedia.org/");
     const dvids = sourceUrl.startsWith("https://www.dvidshub.net/");
+    const nist = sourceUrl.startsWith("https://www.nist.gov/image/");
     // A Commons original refuses a crowd: the 1920 px copy is asked first, as the harvest does, the original last.
     const files = commons ? [commonsThumbUrl(fileUrl), commonsThumbUrl(fileUrl, 1280), fileUrl].filter(Boolean) : [fileUrl];
     const agency = who ?? (loc ? "Library of Congress" : "US Army Corps of Engineers");
     const report = PDF_PAGE.test(fileUrl);
     return {
       id, topic: topic.id, kind: "photo", title, caption, categories: [topic.title, agency],
-      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? `Library of Congress, ${/sanborn/.test(sourceUrl) ? "Geography and Map Division" : "Prints and Photographs Division"}` : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : `${agency} — Internet Archive`,
+      credit: report ? `${agency} — ${/^(US|USGS|U\.S\.|National)\b/.test(agency) ? "US government report" : "public-domain publication"}` : loc ? `Library of Congress, ${/sanborn/.test(sourceUrl) ? "Geography and Map Division" : "Prints and Photographs Division"}` : usgs ? `${agency} — USGS Photographic Library` : commons ? `${agency} — Wikimedia Commons` : dvids ? `${agency}, via DVIDS` : nist ? "National Institute of Standards and Technology (NIST)" : `${agency} — Internet Archive`,
       creator: agency, licence: "PUBLIC-DOMAIN", licenceUrl: "https://creativecommons.org/publicdomain/mark/1.0/",
-      source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
+      source: report ? "report" : loc ? "loc" : usgs ? "usgs" : commons ? "wikimedia" : dvids ? "dvids" : nist ? "nist" : "report-archive", sourceUrl, fileUrl: files[0], ...(files.length > 1 ? { fileCandidates: files.slice(1), smallDocument: true } : {}), crop, year, place: topic.place ?? "",
       keywords: [...new Set(caption.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3))].slice(0, 30),
       names: [], bankTrusted: true, archiveSmall: archiveSmallFor(year),
     };
@@ -1596,6 +1598,29 @@ export async function putFile(url, token, body, opts = {}) {
   throw last instanceof Error ? last : new Error(`upload ${url}: failed`);
 }
 
+/**
+ * Every source of one harvest. A short harvest (a film's own) asks them all at once: one after another, its search time was used
+ * by the first few and the rest were never asked (Skyway, run 53096661503, and Buffalo Creek, 53099089402: Commons and the Library
+ * of Congress only, about 20 sources "not asked"). loc.gov's two searches stay one after the other, as one host. What came back is
+ * taken in the sources' own order, so the same answers always make the same bank.
+ * @param {[string, () => Promise<any[]>][]} sources @param {(name: string, p: () => Promise<any[]>, most: number, into: any[]) => Promise<void>} step
+ * @param {any[]} harvested @param {boolean} together
+ */
+export async function askSources(sources, step, harvested, together) {
+  if (!together) { for (const [name, fn] of sources) await step(name, fn, Infinity, harvested); return; }
+  /** @type {any[][]} */
+  const found = sources.map(() => []);
+  const oneHost = (/** @type {string} */ name) => (name === "chronicling-america" ? "loc" : name);
+  /** @type {Map<string, number[]>} */
+  const chains = new Map();
+  sources.forEach(([name], i) => chains.set(oneHost(name), [...(chains.get(oneHost(name)) ?? []), i]));
+  // One source that fails costs its own pictures only.
+  await Promise.all([...chains.values()].map(async (chain) => {
+    for (const i of chain) await step(sources[i][0], sources[i][1], Infinity, found[i]).catch((e) => console.log(`  ${sources[i][0]}: failed (${e?.message ?? e})`));
+  }));
+  for (const list of found) harvested.push(...list);
+}
+
 const minutesSince = (/** @type {number} */ t) => ((Date.now() - t) / 60_000).toFixed(1);
 
 /** @param {any} o @param {any} topic @param {number} indexNo */
@@ -1628,8 +1653,8 @@ async function buildOne(o, seed) {
   // A source not asked, or left behind, at the search deadline makes this a cut build too: Deepwater run 52038492097
   // (27 Dec) asked one source in its 4 minutes, kept 0, and its empty manifest replaced the stored bank of 354.
   let searchCut = false;
-  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] */
-  const step = async (name, p, most = Infinity) => {
+  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] @param {any[]} [into] */
+  const step = async (name, p, most = Infinity, into = harvested) => {
     // --only <step>: ask one source alone (a check of the owner's new reels: --only owner-library --no-upload).
     if (o.only && name !== o.only) { if (typeof p !== "function") p.catch(() => {}); return; }
     const left = Math.min(searchEnds - Date.now(), most);
@@ -1643,24 +1668,31 @@ async function buildOne(o, seed) {
     clearTimeout(timer);
     if (got === null) { searchCut = true; ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
     const list = got;
-    harvested.push(...list);
-    console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far, ${minutesSince(began)} min)`);
+    into.push(...list);
+    console.log(`  ${name}: ${list.length} candidates (${into === harvested ? `${harvested.length} so far, ` : ""}${minutesSince(began)} min)`);
   };
-  await step("commons", () => harvestCommons(topic, o, stats, facts?.images ?? []));
-  await step("nasa", () => harvestNasa(topic, o, stats));
-  await step("usgs", () => harvestUsgs(topic, o, stats));
-  await step("loc", () => harvestLoc(topic, o, stats));
-  await step("chronicling-america", () => harvestNewspapers(topic, o, stats));
-  await step("nara", () => harvestNara(topic, o, stats));
-  await step("dvids", () => harvestDvids(topic, o, stats));
-  await step("smithsonian", () => harvestSmithsonian(topic, o, stats));
-  await step("europeana", () => harvestEuropeana(topic, o, stats));
-  await step("internet-archive", () => harvestInternetArchive(topic, o, stats));
+  // A story nobody prepared (a seed made from the script, or a bare name): its own federal report first, the truest pictures there are.
+  const unprepared = topic.auto === true || topic.subject === true;
+  /** @type {[string, () => Promise<any[]>][]} */
+  const sources = [];
+  const add = (/** @type {string} */ name, /** @type {() => Promise<any[]>} */ fn) => { sources.push([name, fn]); };
+  if (unprepared && o.reports !== false) add("own-reports", () => harvestOwnReports(topic, o, stats, work));
+  add("commons", () => harvestCommons(topic, o, stats, facts?.images ?? []));
+  add("nasa", () => harvestNasa(topic, o, stats));
+  add("usgs", () => harvestUsgs(topic, o, stats));
+  add("loc", () => harvestLoc(topic, o, stats));
+  add("chronicling-america", () => harvestNewspapers(topic, o, stats));
+  add("nara", () => harvestNara(topic, o, stats));
+  add("dvids", () => harvestDvids(topic, o, stats));
+  add("smithsonian", () => harvestSmithsonian(topic, o, stats));
+  add("europeana", () => harvestEuropeana(topic, o, stats));
+  add("internet-archive", () => harvestInternetArchive(topic, o, stats));
   // The more-archives set (ZUPONA_MORE_ARCHIVES=off turns it off, as for the live search).
   if (String(process.env.ZUPONA_MORE_ARCHIVES ?? "on").toLowerCase() !== "off") {
-    for (const [name, fn] of MORE_ARCHIVES) await step(name, () => fn(topic, o, stats));
+    for (const [name, fn] of MORE_ARCHIVES) add(name, () => fn(topic, o, stats));
   }
-  await step("stock", () => harvestStock(topic, o, stats));
+  add("stock", () => harvestStock(topic, o, stats));
+  await askSources(sources, step, harvested, searchEnds !== Infinity);
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
   // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
   // (run 50341661189), so no picture was ever downloaded or uploaded. The nightly build keeps it.
@@ -1674,7 +1706,7 @@ async function buildOne(o, seed) {
     await step("report", harvestReport(topic, pdfUrl, o, stats, work, entry.title));
   }
   // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
-  if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
+  if (o.reports !== false && !unprepared) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
   await step("picks", async () => [...pickAssets(topic), ...clipAssets(topic), ...(await figureAssets(topic, work, stats))]);
   // Moving footage without hands: a topic with no hand clip gets moments our own eyes accepted from the videos found above.
@@ -1737,7 +1769,7 @@ async function buildOne(o, seed) {
   // inside each source the clips come first, so a limit never quietly leaves a topic with no footage.
   // Then the hand-picked ones, then those that name the event and show it happening: 400 Deepwater files were kept on 23 Dec without
   // one of the rig on fire, since the beach clean-up came first in the category.
-  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) || a.fromArticle ? 1 : showsEvent(a, topic) ? 2 : 3);
+  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) || a.fromArticle || a.reportTitle ? 1 : showsEvent(a, topic) ? 2 : 3);
   for (const list of bySource.values()) list.sort((a, b) => rankOf(a) - rankOf(b));
   const ordered = [];
   for (let round = 0; ordered.length < unique.length; round += 1) {

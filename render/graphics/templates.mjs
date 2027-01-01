@@ -302,7 +302,7 @@ const h=ease('out',seg(t,T*.55,T*.55+1));$('mark').style.backgroundSize=(100*h)+
     html(d, f) {
       return page({ frame: f, data: d, body: `<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%"><rect x="46" y="30" width="8" height="60" fill="#9aa"/><polygon id="ship" points="10,55 30,50 30,60" fill="#c94a3a"/><line id="force" x1="30" y1="55" x2="46" y2="55" stroke="#f2a93b" stroke-width="1" opacity="0"/></svg><div class="cap">${esc(d.caption ?? "collision")}</div>`,
         css: `.cap{position:absolute;left:8%;bottom:6%;font-size:4.5em;color:var(--muted)}`,
-        seek: `const p=ease('inOut',seg(t,.2,.9)); const ship=$('#ship'); ship.setAttribute('transform',\`translate(${30*p},0)\`); const force=$('#force'); force.setAttribute('opacity',String(seg(t,.5,T))); force.setAttribute('x2',String(46+10*seg(t,.5,T)));`,
+        seek: `const p=ease('inOut',seg(t,.2,.9)); const ship=$('#ship'); ship.setAttribute('transform',\`translate(\${30*p},0)\`); const force=$('#force'); force.setAttribute('opacity',String(seg(t,.5,T))); force.setAttribute('x2',String(46+10*seg(t,.5,T)));`,
       });
     },
   },

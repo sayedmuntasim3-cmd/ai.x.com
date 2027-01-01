@@ -1,6 +1,157 @@
 {
  "_": "Photographs and figures cut out of public-domain government reports, per topic id. Each was looked at before it was listed. figures: [PDF page, crop x0 y0 x1 y1 as parts of the page, caption].",
  "topics": {
+    "francis-scott-key-bridge": [
+      {
+        "doc": "https://www.ntsb.gov/investigations/Documents/DCA24MM031_PreliminaryReport%203.pdf",
+        "item": "https://www.ntsb.gov/investigations/Pages/DCA24MM031.aspx",
+        "agency": "National Transportation Safety Board",
+        "report": "Contact of Containership Dali with Francis Scott Key Bridge and Subsequent Bridge Collapse, Preliminary report (2024)",
+        "year": "2024",
+        "rights": "NTSB staff photographs and illustrations, no external credits in selected captions. NTSB graphic reuse policy https://www.ntsb.gov/about/policies/pages/policies.aspx places staff work in the public domain.",
+        "figures": [
+          [2, [0.1221, 0.0983, 0.8785, 0.4482], "Dali under the fallen Francis Scott Key Bridge truss in the Patapsco River on March 28, 2024."],
+          [4, [0.1221, 0.3071, 0.8828, 0.5876], "Dali main engine and investigators inspecting the lower engine room after the 2024 Key Bridge collapse."],
+          [5, [0.1527, 0.2324, 0.8469, 0.6072], "High and low voltage switchboards in the engine control room aboard Dali during the 2024 Key Bridge inquiry."]
+        ]
+      },
+      {
+        "doc": "https://www.ntsb.gov/investigations/AccidentReports/Reports/MIR2540.pdf",
+        "item": "https://www.ntsb.gov/investigations/Pages/DCA24MM031.aspx",
+        "agency": "National Transportation Safety Board",
+        "report": "Contact of Containership Dali with Francis Scott Key Bridge and Subsequent Bridge Collapse, MIR-25-40 (2025)",
+        "year": "2024",
+        "rights": "NTSB staff photographs and illustrations, no external credits in selected captions. NTSB graphic reuse policy https://www.ntsb.gov/about/policies/pages/policies.aspx places staff work in the public domain. Page 35 uses federal NOAA Chart 12281. Pages 123–129 show NTSB laboratory work. MDTA, Google and other outside imagery excluded.",
+        "figures": [
+          [31, [0.1196, 0.104, 0.8804, 0.5431], "Dali helm and engine controls facing forward on the navigation bridge, documented in the 2024 Baltimore collision inquiry."],
+          [35, [0.1196, 0.104, 0.8878, 0.574], "Baltimore Harbor chart showing the Seagirt terminal, shipping channels and Key Bridge on the route of Dali in March 2024."],
+          [59, [0.1196, 0.104, 0.8803, 0.4642], "NTSB reconstruction of the Dali bow striking Key Bridge Pier 17 in March 2024 with a photograph of the damage."],
+          [60, [0.1196, 0.2381, 0.8803, 0.6287], "Fractured truss spans and standing piers after the 2024 Key Bridge collapse in Baltimore, spans 18 and 19."],
+          [61, [0.1196, 0.104, 0.8801, 0.4938], "Collapsed spans 16 to 18 and damaged Pier 17 alongside the port side of Dali after the 2024 Key Bridge collision."],
+          [62, [0.1196, 0.104, 0.8804, 0.3278], "Damaged protective fenders at Key Bridge piers 17 and 18 after the March 2024 collapse."],
+          [115, [0.1196, 0.2183, 0.8802, 0.6055], "Dali low and high voltage circuit breakers opened for inspection during the 2024 Baltimore collision inquiry."],
+          [117, [0.1196, 0.2778, 0.8802, 0.638], "Terminal block 381 in the Dali switchboard and a technician holding loose Wire 1 during the Key Bridge investigation."],
+          [119, [0.1196, 0.2334, 0.8803, 0.623], "Terminal block 381 removed from Dali during the Key Bridge inquiry, shown without its wires beside a ruler."],
+          [120, [0.1196, 0.1984, 0.8799, 0.4815], "Signal wires 1 and 3 marked on terminal block 381 aboard Dali during the Key Bridge investigation."],
+          [121, [0.1245, 0.2381, 0.8748, 0.5254], "Disconnected signal wires 1 and 3 held at the Dali switchboard during the Key Bridge investigation."],
+          [123, [0.1196, 0.206, 0.8804, 0.6622], "Example terminal block beside an X-ray of the actual Dali block 381 during the NTSB Key Bridge inquiry."],
+          [125, [0.1196, 0.3127, 0.8803, 0.7795], "Microscope view of linear gouges in the metal sleeve of Dali Wire 1 during the NTSB Key Bridge investigation."],
+          [126, [0.1196, 0.1984, 0.8804, 0.6376], "Close view of two Dali wire ends showing the label band on Wire 1 during the NTSB Key Bridge investigation."],
+          [128, [0.1196, 0.2183, 0.8802, 0.4825], "Microscope comparison of the compressed end of Dali Wire 1 and the end of Wire 3 during the Key Bridge inquiry."],
+          [129, [0.1196, 0.1786, 0.8803, 0.6287], "Electrical arc damage inside Dali terminal block 381 and on the wire end, examined after the 2024 Key Bridge collision."]
+        ]
+      }
+    ],
+    "deepwater-horizon": [
+      {
+        "doc": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "item": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "agency": "U.S. Coast Guard",
+        "report": "Report of Investigation into the Circumstances Surrounding the Explosion, Fire, Sinking and Loss of Eleven Crew Members Aboard the Mobile Offshore Drilling Unit Deepwater Horizon, Volume I • U.S. Coast Guard (2011)",
+        "rights": "U.S. Coast Guard Report of Investigation, Volume I (federal report, copy hosted by BSEE). These photographs carry no outside credit in the report and no footnote naming another source. Federal work, public domain in the US.",
+        "year": "2010",
+        "figures": [
+          [100, [0.15, 0.18, 0.85, 0.527], "Fireboats and supply vessels spray water on the burning Deepwater Horizon drilling rig in the Gulf of Mexico, April 2010."],
+          [102, [0.15, 0.095, 0.855, 0.453], "Water from the responding vessels pours onto the deck of the burning Deepwater Horizon rig as fireboats fight the fire, April 2010."],
+          [267, [0.153, 0.112, 0.853, 0.438], "The burning Deepwater Horizon rig listing in the water, seen from the port bow at 6:12 a.m. on 22 April 2010."],
+          [267, [0.153, 0.478, 0.853, 0.805], "Fire and black smoke over the listing Deepwater Horizon rig, seen from the port side at 6:12 a.m. on 22 April 2010."],
+          [269, [0.15, 0.11, 0.85, 0.435], "The burned-out Deepwater Horizon rig low in the water, seen from the stern at 10:34 a.m. on 22 April 2010, the day it sank."],
+          [269, [0.15, 0.474, 0.85, 0.8], "The Deepwater Horizon rig burning and sinking, seen from the starboard quarter at 10:23 a.m. on 22 April 2010."]
+        ]
+      },
+      {
+        "doc": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "item": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "agency": "U.S. Coast Guard Marine Safety Center",
+        "report": "Report of Investigation into the Circumstances Surrounding the Explosion, Fire, Sinking and Loss of Eleven Crew Members Aboard the Mobile Offshore Drilling Unit Deepwater Horizon, Volume I • U.S. Coast Guard (2011)",
+        "rights": "Computer stability models made by the U.S. Coast Guard Marine Safety Center for its post-sinking analysis (Appendix L memorandum, 1 March 2011). Federal work, public domain in the US.",
+        "year": "2011",
+        "figures": [
+          [268, [0.136, 0.112, 0.86, 0.449], "Coast Guard computer model of the Deepwater Horizon hull showing its estimated waterline and tilt at 6:12 a.m. on 22 April 2010, port bow view."],
+          [270, [0.148, 0.108, 0.848, 0.437], "Coast Guard computer model of the Deepwater Horizon showing the rig tilted deep in the water at 10:34 a.m. on 22 April 2010, stern view."]
+        ]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf",
+        "item": "https://www.govinfo.gov/app/details/GOVPUB-PR-PURL-gpo4390",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Stephen Lehmann",
+        "report": "Macondo: The Gulf Oil Disaster, Chief Counsel's Report • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "Credited on PDF p. 217: U.S. Coast Guard photo, Petty Officer 3rd Class Stephen Lehmann. Federal agency image, public domain in the US. Applies only to this photograph (the report's TrialGraphix illustrations are not taken).",
+        "year": "2010",
+        "figures": [
+          [217, [0.067, 0.499, 0.757, 0.846], "The Deepwater Horizon blowout preventer on a barge pushed along the Mississippi River to Michoud, Louisiana, for forensic testing, September 11, 2010."]
+        ]
+      },
+      {
+        "doc": "https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf",
+        "item": "https://www.csb.gov/macondo-blowout-and-explosion/",
+        "agency": "U.S. Chemical Safety and Hazard Investigation Board",
+        "report": "Macondo Investigation Report Volume 3: Human, Organizational, and Safety System Factors of the Macondo Blowout • U.S. Chemical Safety and Hazard Investigation Board (2016)",
+        "rights": "Drawings in a CSB investigation report with no outside credit. CSB is a federal agency; federal work, public domain in the US.",
+        "year": "2016",
+        "figures": [
+          [29, [0.2, 0.095, 0.81, 0.66], "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."],
+          [31, [0.2, 0.098, 0.8, 0.662], "Drawing of the Macondo negative pressure test: the planned set-up with only the kill line filled with seawater, and the final set-up with kill line and drill pipe both displaced."],
+          [37, [0.205, 0.148, 0.792, 0.69], "Drawing of the Deepwater Horizon rig showing the derrick, drill floor, drill shack, mud gas separator pipe and the overboard diverter lines."]
+        ]
+      },
+      {
+        "doc": "https://www.nrt.org/sites/2/files/BP%20ISPR%202011.pdf",
+        "item": "https://www.nrt.org/sites/2/files/BP%20ISPR%202011.pdf",
+        "agency": "U.S. Coast Guard",
+        "report": "BP Deepwater Horizon Oil Spill Incident Specific Preparedness Review (ISPR), Final Report • U.S. Coast Guard (2011)",
+        "rights": "Cover photograph of a U.S. Coast Guard review report, no outside credit; it shows Coast Guard response equipment. Federal work, public domain in the US.",
+        "year": "2010",
+        "figures": [
+          [4, [0.005, 0.47, 0.627, 0.806], "A responder in a hard hat works beside an orange U.S. Coast Guard Fast Sweep oil containment boom on a vessel deck during the 2010 Deepwater Horizon spill response."]
+        ]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "U.S. Coast Guard",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "U.S. Coast Guard, facing-page credit on PDF p. 105. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[104, [0.005, 0.005, 0.995, 0.995], "Fireboats spray the burning Deepwater Horizon rig in the Gulf of Mexico after the April 2010 blowout."]]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Cory J. Mendenhall",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "U.S. Coast Guard, Petty Officer 3rd Class Cory J. Mendenhall, PDF p. 150. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[150, [0.145, 0.139, 0.889, 0.665], "BP's Doug Suttles at the microphone with Coast Guard Rear Admiral Mary Landry at a joint Deepwater Horizon response briefing in 2010."]]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Robert Brazzell",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "U.S. Coast Guard, Petty Officer 3rd Class Robert Brazzell, PDF p. 158. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[158, [0.143, 0.127, 0.892, 0.476], "Two rehabilitated pelicans released at Aransas National Wildlife Refuge after the 2010 Deepwater Horizon oil spill."]]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Ann Marie Gorden",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "U.S. Coast Guard, Petty Officer 3rd Class Ann Marie Gorden, PDF p. 169. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[169, [0.109, 0.126, 0.855, 0.45], "A vessel lays orange containment boom across Barataria Bay in Louisiana during the 2010 Deepwater Horizon spill response."]]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "NASA Goddard Space Flight Center, MODIS Rapid Response",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "NASA Goddard Space Flight Center, MODIS Rapid Response, facing-page credit on PDF p. 213. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[212, [0.005, 0.005, 0.995, 0.995], "Satellite view of oil spreading on the Gulf of Mexico a month after the Deepwater Horizon blowout in 2010."]]
+      }
+    ],
     "st-francis-dam": [
       {
         "doc": "https://authors.library.caltech.edu/records/pf78d-gpy92/files/TR000563.pdf",

@@ -47,8 +47,9 @@ export function actionsIn(s, scene) {
 function valleyFacts(text) {
   const said = [...text.matchAll(/\b(east|west|north|south|left|right)(?:ern)? (?:side|end|bank|abutment)\b/gi)].map((m) => m[1].toLowerCase());
   const push = /\b(east|west|north|south|left|right)(?:ern)? (?:end|side)\b[^.]{0,40}\. (?:once )?that (?:end|side) (?:gave|broke|failed)/i.exec(text);
+  const block = /\bblock broke (?:from|off) the (east|west|north|south|left|right)(?:ern)? (?:end|side)\b/i.exec(text);
   const pairs = /** @type {Record<string, [string, string]>} */ ({ east: ["west", "east"], west: ["west", "east"], north: ["south", "north"], south: ["south", "north"], left: ["left", "right"], right: ["left", "right"] });
-  const first = (push?.[1] ?? "").toLowerCase();
+  const first = (push?.[1] ?? block?.[1] ?? "").toLowerCase();
   const pair = pairs[first || said[0]];
   // The scene breaks its right end first; the other way round the whole picture is mirrored, with its labels.
   const flip = Boolean(pair && first && pair[0] === first);
@@ -110,13 +111,20 @@ function groups(S, { name, scene, told }, topic, taken) {
   const all = [];
   for (let i = 0; i < S.length; i += 1) {
     if (!told[i].length || taken(S[i])) continue;
-    let last = i;
+    let last = i, full = 0;
     for (let j = i + 1; j < S.length; j += 1) {
-      if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) break;
+      if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) { if (!taken(S[j])) full = j; break; }
       // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
       if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].every((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
       if (told[j].length) { last = j; continue; }
       if (j - last > SEQUENCE.quietSentences || S[j].end - S[last].end > SEQUENCE.quietSeconds) break;
+    }
+    // The time is up just before the story ends, and the end alone is too short to be a drawing of its own: begin one thing later, so that
+    // the dam still opens ("The front began to slump. The top sank, ... and the dam opened": Buffalo Creek lost its last sentence).
+    if (full) {
+      const rest = [];
+      for (let j = full, quiet = 0; j < S.length && quiet < 3; j += 1) { if (told[j].length) { rest.push(...told[j]); quiet = 0; } else quiet += 1; }
+      if (rest.some((c) => END.test(c.a) && !c.ghost) && new Set(rest.map((c) => c.a)).size < SEQUENCE.actions && !told.slice(i, last + 1).flat().some((c) => END.test(c.a))) continue;
     }
     const text = S.slice(i, last + 1).map((s) => s.text).join(" ");
     /** @type {any[]} */

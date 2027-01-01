@@ -349,6 +349,9 @@ jobs:
           # The free eyes that vet the owner's realistic AI pictures (local/voice-film.mjs, engine/src/ai-pool.mjs): without the key
           # here, the Teton Dam film (run 50419699617) skipped all 347 of them ("no eyes (no Groq key)").
           GROQ_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GROQ_API_KEY || '' }}
+          # 1 Jan 2027: a self-test on our own models still asks the free reader its one question-answering request
+          # (engine/src/loop-answers.mjs), or retention's question part is never measured. Nothing else uses this key.
+          ZUPONA_READER_KEY: ${{ env.ZUPONA_OUTSIDE == 'off' && secrets.GROQ_API_KEY || '' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}
@@ -469,6 +472,8 @@ jobs:
         # A re-make keeps every picture the person did not swap: the eyes never re-pick them.
         if: inputs.kind == 'narration' && inputs.swaps == ''
         env:
+          # This run's own picture bank is read from its folder (scripts/run-bank.mjs): the site takes one only from main.
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           # Free Groq: writes each shot's searches from its sentence.
@@ -538,7 +543,8 @@ jobs:
             timeout 1200 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
             [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { timeout 180 node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
           else
-            echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
+            echo "::error::THE PICTURES WERE NOT RANKED: OpenCLIP could not be installed; this film cannot be Ready."
+            echo '{"why":"OpenCLIP could not be installed"}' > run/rank-failed.json
           fi
           cp voice-film.log run/pictures.log || true # read by the finish job: did every stage get its model?
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
@@ -877,6 +883,8 @@ jobs:
         # Drawing took 19 s there. A voiceover film has no S7 pack; render/voice-thumbnails.mjs draws TH-A/B/C through the
         # channel's style gate, and what it cannot make is said in out/thumbnails.json.
         continue-on-error: true
+        env:
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
         run: |
           # render/thumb-pop.py draws them (Pillow, numpy); onnx and onnxruntime run the platform's own upscaler on small pictures.
           pip install -q pillow numpy onnx onnxruntime || echo "::warning::The drawing packages could not be installed; the older thumbnails are made."
@@ -930,7 +938,8 @@ jobs:
       - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
         timeout-minutes: 15
         continue-on-error: true
-        run: bash scripts/own-models.sh start
+        # With the two judges that chose the pictures: the score of the finished film asks them (render/frame-eyes.mjs judgedFrames).
+        run: bash scripts/own-models.sh start eyes brain see
       - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
         timeout-minutes: 25
         # Task D1: our film is uploaded to Gemini's free Files API and asked the winners' own question
@@ -994,6 +1003,8 @@ jobs:
         timeout-minutes: 30
         # --keep: the three sent before the film stay as they are; they are drawn here only when that step left fewer than three.
         continue-on-error: true
+        env:
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
         run: node render/thumb-guarantee.mjs --keep --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a thumbs.log
       - name: Send everything the film comes with to the owner's film page, and list what is missing
         timeout-minutes: 30
