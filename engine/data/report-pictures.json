@@ -1,6 +1,53 @@
 {
  "_": "Photographs and figures cut out of public-domain government reports, per topic id. Each was looked at before it was listed. figures: [PDF page, crop x0 y0 x1 y1 as parts of the page, caption].",
  "topics": {
+    "deepwater-horizon": [
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "U.S. Coast Guard",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "U.S. Coast Guard, facing-page credit on PDF p. 105. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[104, [0.005, 0.005, 0.995, 0.995], "Fireboats spray the burning Deepwater Horizon rig in the Gulf of Mexico after the April 2010 blowout."]]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Cory J. Mendenhall",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "U.S. Coast Guard, Petty Officer 3rd Class Cory J. Mendenhall, PDF p. 150. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[150, [0.145, 0.139, 0.889, 0.665], "BP's Doug Suttles at the microphone with Coast Guard Rear Admiral Mary Landry at a joint Deepwater Horizon response briefing in 2010."]]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Robert Brazzell",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "U.S. Coast Guard, Petty Officer 3rd Class Robert Brazzell, PDF p. 158. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[158, [0.143, 0.127, 0.892, 0.476], "Two rehabilitated pelicans released at Aransas National Wildlife Refuge after the 2010 Deepwater Horizon oil spill."]]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Ann Marie Gorden",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "U.S. Coast Guard, Petty Officer 3rd Class Ann Marie Gorden, PDF p. 169. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[169, [0.109, 0.126, 0.855, 0.45], "A vessel lays orange containment boom across Barataria Bay in Louisiana during the 2010 Deepwater Horizon spill response."]]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
+        "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
+        "agency": "NASA Goddard Space Flight Center, MODIS Rapid Response",
+        "report": "Deep Water • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "NASA Goddard Space Flight Center, MODIS Rapid Response, facing-page credit on PDF p. 213. Federal agency image, public domain in the US. Applies only to this photograph.",
+        "year": "2010",
+        "figures": [[212, [0.005, 0.005, 0.995, 0.995], "Satellite view of oil spreading on the Gulf of Mexico a month after the Deepwater Horizon blowout in 2010."]]
+      }
+    ],
     "st-francis-dam": [
       {
         "doc": "https://authors.library.caltech.edu/records/pf78d-gpy92/files/TR000563.pdf",
