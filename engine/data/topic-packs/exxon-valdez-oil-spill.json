@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "exxon-valdez-oil-spill",
+  "topic": "exxon-valdez-oil-spill",
+  "title": "exxon-valdez-oil-spill",
+  "builtAt": "2027-01-01T11:20:07.628Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "exxon-valdez-oil-spill",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

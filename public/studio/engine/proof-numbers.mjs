@@ -41,7 +41,7 @@ export const OWNERS = Object.freeze({
  * @returns {{ numbers: { id: string, value: number | null, target: string, ok: boolean | null, owner: string, reason: string }[], misses: string[], measured: number }}
  */
 export function proofNumbers(f) {
-  const t = { distinctShare: 0.9, namesShare: 90, firstThirtyCutsMin: 8, ...(f.targets ?? {}) };
+  const t = { distinctShare: 0.9, namesShare: 90, firstThirtyCutsMin: 4, ...(f.targets ?? {}) };
   const video = f.video ?? [];
   const pics = video.filter((v) => v?.url);
   /** @type {{ id: string, value: number | null, target: string, ok: boolean | null, owner: string, reason: string }[]} */

@@ -216,7 +216,7 @@ export function animationAudit(t, decisions, resolve) {
     // A spoken section can start part way through the shot. Count just the
     // scheduled interval, never an absent or failed overlay.
     if(v.type==="clip" && m?.id==="ON-"+v.id && !m.failed && m.template===v.graphic?.template &&
-       ["sectionStudy","trend","flowPath","voiceMechanism"].includes(m.template) && m.seconds>0 && m.at>=v.start && m.at<v.end){
+       (["supportPath","sectionStudy","trend","flowPath","voiceMechanism"].includes(m.template) || m.data?.study && m.template===m.data.family+"Study") && m.seconds>0 && m.at>=v.start && m.at<v.end){
       shots.push({id:v.id,start:m.at,seconds:Math.min(m.seconds,v.end-m.at),title:m.data?.kind,template:m.template});
       continue;
     }

@@ -848,3 +848,304 @@ test("request time credits a shared receipt only once and exposes the biggest lo
     {reason:"hook",seconds:10},{reason:"shared receipt",seconds:4},{reason:"trimmed",seconds:1}
   ]});
 });
+
+import { timedStudies } from "../local/draw-rules.mjs";
+import { fitStudies } from "./graphics/study-fit.mjs";
+import { continuityIssues } from "./graphics/visual-verification.mjs";
+import { loadPlaywright } from "./graphics/render-graphic.mjs";
+
+const studyExamples=[
+"The original design called for one long rod on each hanger.",
+"Under each beam, a nut and a washer hold the beam up on the threaded rod.",
+"The rods pass through steel crossbeams that carry the floor.",
+"Each link in the chain was a long steel bar, called an eyebar, with a round hole at each end.",
+"The deck began to twist, with one side rising while the other fell.",
+"Where the water slows down, the soil drops.",
+"It holds water because the center, called the core, is made of material that water cannot easily pass through.",
+"A gravity dam holds back water mostly by being heavy.",
+"The sheer mass of concrete resists the push of the water.",
+"A full tank holds an enormous amount of stored energy.",
+"Investigators had to work out what the bridge was supposed to be, what it actually was.",
+"The team ruled out some popular explanations.",
+"It is a list of margins that were too thin, of weights that crept up, and of steel that rusted.",
+"It carries its load every second of every day, and it fails when the load becomes greater than what is left.",
+"They collected samples of the aircraft.",
+"They compared the original drawings with the real structure.",
+"They tested the concrete and measured the steel.",
+"Investigators used computer models to test the design.",
+"The board released its technical findings.",
+"The original design did not meet the building codes.",
+"The building as built did not follow its own blueprints.",
+"The bridge had inadequate margins of safety.",
+"It had very little extra strength in reserve.",
+"Later changes and additions to the pool deck added weight.",
+"One failure causes another, and another, until much more falls than the first piece.",
+"It found that vibration from nearby construction was not the cause.",
+"The floors in this building were flat concrete slabs, resting directly on columns, with no beams between them.",
+"The deck had a waterproofing layer under its surface to keep the water out of the slab.",
+"The waterproofing had not been sloped, so rainwater sat on it instead of draining away.",
+"And rust takes up more room than steel.",
+"Corrosion of the rebar in the concrete weakened it.",
+"At those joints, they are connected by large flat steel sheets called gusset plates.",
+"Inspection photographs from June two thousand three later showed that some gusset plates were bowed.",
+"The main section was a steel truss, a framework of triangles built to carry weight.",
+"They tried to unclog the spillway, where the grate and the fish trap were blocked with debris.",
+"They put a fish screen across the spillway.",
+"For the first time since nineteen sixty-eight, water flowed over the emergency spillway.",
+"A spillway at one end carried flood water around the dam.",
+"When he got back, the water was still rising at a startling rate.",
+"Gas expands enormously as it rises, because the pressure around it falls.",
+"The weight of that column of mud pushes back against the pressure in the rock.",
+"Then the heavy mud is replaced with lighter seawater.",
+"The crew holds them down with heavy drilling mud filling the well.",
+"Water poured into the service tunnel through a crack.",
+"The pumps removed water from the basement."
+]
+const studyWords=s=>s.split(" ").map((text,i)=>({text,start:60+i*.42,end:60+i*.42+.35}));
+const studyRows=studyExamples.map(s=>timedStudies(studyWords(s))[0]);
+
+test("45 spoken studies preserve labels in the same sentence, with no hypothetical action",()=>{
+  assert.equal(new Set(studyRows.map(r=>r.kind)).size,45);
+  for(const [i,r] of studyRows.entries()){
+    const text=studyExamples[i];
+    assert.equal(text,r.text);
+    assert.ok(text.toLowerCase().includes(r.label) && text.toLowerCase().includes(r.detail));
+    assert.ok(r.at<=r.cue && r.cue<=r.reveal && r.reveal<r.end);
+    for(const prefix of ["Imagine that ","This claim was disputed. ","What if ","It might be false. "])
+      assert.deepEqual(timedStudies(studyWords(prefix+text)),[]);
+    assert.deepEqual(timedStudies(studyWords(text.replace(".","?"))),[]);
+  }
+  const seal=studyRows.find(r=>r.kind==="seal");
+  assert.equal(studyWords(seal.text).find(w=>w.text==="water").start,seal.reveal);
+  for (const s of ["No water flowed over the spillway.","The pumps never removed water from the basement.",
+      "They found that wind was the cause.","The design met the building codes.","The bridge almost failed.",
+      "Water might have entered the service tunnel.","Pressure to finish the project was rising."])
+    assert.deepEqual(timedStudies(studyWords(s)),[]);
+});
+
+test("studies keep independent cut clocks, guards and join receipts",()=>{
+  const words=studyWords("The original design did not meet the building codes.");
+  const clips=[{start:0,end:60},...[0,1].map(i=>({id:"v"+i,type:"clip",still:true,url:"stock",held:true,
+      start:60+2*i,end:62+2*i})),{start:64,end:150}];
+  for(const flag of ["owner","locked","evidence","manual","sequence","visualPlan","chapterTitle","graphic","moment","chip","coldOpen"]){
+    const v=structuredClone(clips),req=[];v[2][flag]=true;
+    fitPartViews(v,[{words}],req);
+    assert.equal(req.filter(x=>x.source==="study").length,0,flag);
+  }
+  for(const plan of [{never:["studies"]},{never:["code"]},{most:{comparisonStudy:0}}])
+    assert.deepEqual(fitStudies(clips,words,plan,99,v=>!!v.id),[]);
+  const req=[];
+  fitPartViews(clips,[{words}],req);
+  assert.equal(req.length,2);
+  assert.equal(req[0].data.label,"did not meet");
+  assert.equal(req[0].at,req[1].at-req[1].data.offset);
+  assert.deepEqual(fitPartViews(clips,[{words}],req),[]);
+  const stats={drawingReceipts:clips.map(drawingReceipt)};
+  assert.deepEqual(continuityIssues({video:clips},stats),[]);
+  stats.drawingReceipts.splice(2,1);
+  assert.ok(continuityIssues({video:clips},stats).length);
+});
+
+test("all field views draw within the frame, seek backwards and keep negation until spoken",{skip:!loadPlaywright()},async()=>{
+  const browser=await loadPlaywright().chromium.launch();
+  try{
+    const p=await browser.newPage({viewport:{width:640,height:360}});
+    const errors=[];p.on("pageerror",e=>errors.push(e.message));
+    for (const r of studyRows){
+      const d={...r,offset:0,span:r.end-r.at,cue:r.cue-r.at,reveal:r.reveal-r.at};
+      const html=MOTION_TEMPLATES[r.family+"Study"].html(d,{width:640,height:360,fps:30,seconds:d.span},true);
+      await p.goto("about:blank");
+      await p.setContent(html);
+      const check=await p.evaluate(()=>{
+        const seek=t=>{window.__seek(t);return document.querySelector("#scene")?.innerHTML ?? document.querySelector("canvas").toDataURL()};
+        const last=seek(D.span-.01);
+        const safe=[...document.querySelectorAll("text")].filter(x=>x.textContent).every(x=>{
+          const b=x.getBoundingClientRect();return b.left>20 && b.right<620 && b.top>10 && b.bottom<350;
+        });
+        const first=seek(0);
+        seek(Math.max(0,D.reveal-.05));
+        const hidden=D.kind!=="exclude" || ["label","detail"].every(id=>document.getElementById(id).style.opacity==="0");
+        return {safe,hidden,reproducible:last===seek(D.span-.01),drawn:first.length>80};
+      });
+      assert.deepEqual(check,{safe:true,hidden:true,reproducible:true,drawn:true},r.kind);
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close()}
+});
+import { trackDrawings } from "./shot-fates.mjs";
+test("track maps and repairs once, and never pay for missing receipts or text",()=>{
+  const video=[{type:"card",id:"map",start:50,end:55,map:{lat:26,lon:12}},
+    {type:"card",id:"people",start:55,end:60,graphic:{template:"people",data:{value:8}}},
+    {type:"card",id:"words",start:60,end:64,graphic:{template:"quote",data:{}}}];
+  const requests=[];
+  trackDrawings(video,requests,"initial");
+  trackDrawings(video,requests,"repair");
+  assert.deepEqual(requests.map(r=>r.source),["map","number"]);
+  const receipt=drawingReceipt(video[0]);
+  const after=[video[0],{...video[1],graphic:null}];
+  const rows=drawingFates(requests,after,[receipt]);
+  assert.deepEqual(rows.map(r=>r.fate),["drawn","text-only"]);
+  const ledger=shotFates([],after,{drawingFates:rows},requests);
+  assert.equal(ledger.drawings[0].source,"map");
+  assert.equal(ledger.summary.drawingSeconds.credited,5);
+  assert.equal(drawingFates(requests,video,[])[0].fate,"unverified");
+  assert.equal(drawingFates(requests,[{...video[0],type:"black"}],[])[0].fate,"black");
+  assert.equal(drawingFates(requests,[{id:"joined",start:45,end:60}],[])[0].fate,"merged");
+});
+
+test("a timed section can wait for a title, never for its first action",()=>{
+  const video=[{start:0,end:90,type:"clip"},{start:90,end:93,type:"card",shotType:"title"},{start:93,end:120,type:"clip"}];
+  const fit=times=>applyVisualPlan(video,{moments:[{source:"picture-gap",at:92,seconds:5,graphic:{template:"sectionStudy",data:{times}}}]},{source:"written"});
+  assert.equal(fit([.7]).placed.length,0);
+  assert.deepEqual(fit([1.5]).video[2].graphic.data.times,[.5]);
+});
+
+test("gap accounting clips a receipt at scene cuts, with no credit for missing or black time",()=>{
+  const video=[
+    {id:"v",type:"clip",start:0,end:7,moment:{at:2,seconds:4,template:"span"}},
+    {id:"b",type:"black",start:7,end:8},
+    {id:"c",type:"card",start:8,end:9,graphic:{template:"document"}}
+  ];
+  const gaps=[{sc:"a",start:0,end:4},{sc:"b",start:4,end:10}];
+  const stats={drawingReceipts:[drawingReceipt(video[0])]};
+  const audit=shotFates([],video,stats,[],gaps);
+  assert.deepEqual(audit.pictureGaps.map(g=>g.drawn),[2,2]);
+  assert.deepEqual(audit.summary.gapSeconds,{scenes:2,drawn:4,unverified:1,other:3,textOnly:1,black:1});
+  assert.equal(shotFates([],video,{},[],gaps).summary.gapSeconds.unverified,5);
+});
+
+test("a stated inquiry can follow debate, but speculation and a missing agency cannot name one",()=>{
+  const line="NIST opened a full technical investigation.";
+  const run=prefix=>timedStudies(studyWords(prefix+line));
+  assert.equal(run("Both theories had critics. ")[0]?.label,"NIST");
+  assert.deepEqual(run("Perhaps both theories had critics. "),[]);
+  assert.deepEqual(run("Imagine this. "),[]);
+  assert.deepEqual(timedStudies(studyWords("They opened a full technical investigation.")),[]);
+});
+
+test("keep the source document, drawing only the later model clause and accounting for lost time",()=>{
+  const video=[{start:0,end:60,type:"clip"},{start:60,end:64,type:"clip",docMoment:true},
+    {start:64,end:68,type:"clip"},{start:68,end:125,type:"clip"}];
+  const plan={moments:[{at:60,seconds:7.8,source:"picture-gap",continuation:{review:64,model:66,end:68},
+    graphic:{template:"evidenceStudy",data:{study:true,kind:"sample",cue:.5,reveal:2}}}]};
+  const requests=[];
+  const cut=applyVisualPlan(video,plan,{source:"written",requests});
+  assert.equal(cut.video[1].docMoment,true);
+  assert.equal(cut.video[2].graphic.data.kind,"reviewModel");
+  assert.equal(cut.video[2].graphic.data.reveal,2);
+  assert.equal(requests[0].seconds,7.8);
+  for(const protectedShot of [{manual:true},{shotType:"quote",text:'"original"'}]){
+    const next=video.map((v,i)=>i===2?{...v,...protectedShot}:v);
+    assert.equal(applyVisualPlan(next,plan,{source:"written"}).placed.length,0);
+  }
+});
+
+test("a share-alike photograph is not the owner's own file, his library still is", async () => {
+  const { ownersFile } = await import("./visual-plan.mjs");
+  assert.equal(ownersFile({ licence: "Share-alike licence: credit the author and name the licence (owner's 28 Dec decision)." }), false);
+  assert.equal(ownersFile({ licence: "Owner's library" }), true);
+  assert.equal(ownersFile({}), false);
+});
+
+import { beatSplit } from "../engine/src/split-shots.mjs";
+import { continueBeatMoments } from "./visual-plan.mjs";
+
+test("a long still keeps one overlay clock through cuts, JSON and independent chunks",()=>{
+  const moment={id:"ON-x",at:60.5,seconds:12,template:"onPicture",kind:"labels"};
+  const v={id:"x",type:"clip",still:true,url:"image",start:60,end:75,frames:450,moment};
+  const cuts=beatSplit([v],{fps:30}).video;
+  assert.ok(cuts.length>=3);
+  const parts=JSON.parse(JSON.stringify(continueBeatMoments(cuts,30)));
+  let frames=0;
+  for (const part of parts){
+    if(frames>=375) assert.equal(part.moment,undefined);
+    else assert.equal(part.moment.sourceFrame??0,Math.max(0,frames-15));
+    frames+=part.frames;
+  }
+  assert.equal(frames,450);
+  assert.equal(moment.sourceFrame,undefined);
+  assert.deepEqual(continueBeatMoments(structuredClone(parts),30),parts);
+});
+
+test("completed overlays stay off and distinct moments sharing a name do not inherit offsets",()=>{
+  const moment={at:10,seconds:2,template:"onPicture"};
+  const a={start:10,end:14,frames:120,moment};
+  const b={start:14,end:18,frames:120,moment,contiguous:true};
+  const c={start:18,end:22,frames:120,moment:{...moment,at:18},contiguous:true};
+  continueBeatMoments([a,b,c],30);
+  assert.equal(b.moment,undefined);
+  assert.equal(c.moment.sourceFrame,undefined);
+});
+
+test("late machine views require the entire spoken operation, a measured cue and available time",()=>{
+  const run=(line,extra={},plan={})=>{
+    const v={id:"m",start:60,end:66,url:"photo",type:"clip",still:true,...extra};
+    const requests=[];
+    fitPartViews([{start:0,end:60},v,{start:66,end:140}], [{words:say(line,60)}], requests,plan);
+    return v.graphic;
+  };
+  const line="The drill pipe had buckled and moved off center.";
+  const g=run(line);
+  assert.equal(g.data.simulation,"pipe-offset");
+  assert.ok(Math.abs(g.data.eventAt-2.4)<.001);
+  assert.equal(run(line,{still:false}),undefined);
+  assert.equal(run(line,{locked:true}),undefined);
+  assert.equal(run(line,{}, {never:["pipe-offset","drillPipe"]}),undefined);
+  assert.equal(run("The drill pipe never moved off center."),undefined);
+  assert.equal(run("A battery").template,"battery");
+  assert.equal(run("Its two control pods had both been wired wrongly."),undefined);
+});
+
+test("a device name split across beats belongs only to the continuous picture",()=>{
+  const run=(url,word)=>{
+    const before={id:"m",scene:"s",start:60,end:64,type:"clip",still:true,url:"rig"};
+    const v={id:"m.2",scene:"s",start:64,end:68,type:"clip",contiguous:true,still:true,url};
+    fitPartViews([{start:0,end:60},before,v,{start:68,end:140}], [{words:[{text:word,start:63.8},...say("gas separator.",64)]}], []);
+    return v.graphic?.template;
+  };
+  assert.equal(run("rig","mud"),"separator");
+  assert.equal(run("boat","mud"),undefined);
+  assert.equal(run("rig","mud."),undefined);
+});
+
+import { operationCues } from "./graphics/voice-scenes.mjs";
+
+test("well operations anchor the spoken action and require affirmative, timed evidence",()=>{
+  const read=text=>operationCues([{words:say(text,60)}]);
+  const [depth]=read("It was drilling a well called About, in about five thousand feet of water, about fifty miles off the coast of Louisiana.");
+  assert.equal(depth.at,63.2);
+  assert.equal(depth.label,"≈5,000 ft");
+  const fault="Its two control pods had both been wired wrongly.";
+  const battery="In one, the miswiring had drained a battery.";
+  assert.equal(read(fault+" "+battery)[0].template,"podDischarge");
+  for(const text of [battery,"It is false that "+fault+" "+battery,fault+" A. B. C. "+battery,
+    "If the kill line read zero.","The kill line did not read zero.","The gas was rising.",
+    "The shear ram could not fully close on the pipe in that position."])
+    assert.deepEqual(read(text),[],text);
+  assert.deepEqual(operationCues([{words:say("The kill line read zero.").map(w=>({...w,estimated:true}))}]),[]);
+});
+
+test("well drawings preserve locks, plans and elapsed action time",()=>{
+  const run=(patch={},plan={})=>{
+    const shot={id:"operation",type:"clip",url:"bank",start:60,end:66,frames:180,still:true,held:true,...patch};
+    fitPartViews([{start:0,end:60},shot,{start:66,end:130}],[{words:say("The kill line read zero.",60)}],[],plan);
+    return shot.moment;
+  };
+  assert.equal(run().template,"lineReading");
+  assert.ok(Math.abs(run().data.actionAt-1.6)<.001);
+  for(const patch of [{still:false},{locked:true},{owner:true},{end:62}])assert.equal(run(patch),undefined);
+  for(const plan of [{never:["lineReading"]},{most:{lineReading:0}}])assert.equal(run({},plan),undefined);
+});
+
+test("review and delivery exclude late starts, spent source frames and invalid durations",()=>{
+  const shot={id:"a",type:"clip",start:10,end:15,moment:{template:"span",at:12,seconds:5}};
+  const req=[{id:"a",template:"span",seconds:5}];
+  const receipt=drawingReceipt(shot,undefined,24);
+  const fates=r=>drawingFates(req,[shot],[r]);
+  assert.equal(receipt.seconds,3);
+  assert.equal(fates(receipt)[0].fate,"trimmed");
+  assert.deepEqual(drawingReview([shot],{drawingFates:fates(receipt),drawingReceipts:[receipt]},()=>0).sample,[{start:12,end:15}]);
+  const tail=drawingReceipt({...shot,moment:{...shot.moment,at:7,sourceFrame:96}},undefined,24);
+  assert.equal(tail.seconds,1);
+  for(const seconds of [undefined,NaN,0,Infinity,10]) assert.equal(fates({...receipt,seconds})[0].fate,"unverified");
+});

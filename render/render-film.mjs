@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { runBankFile } from "../scripts/run-bank.mjs";
+import { applySequences, planSequences } from "./explain-sequences.mjs";
 import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 /**
  * Render a film run to an MP4 with ffmpeg: picture from the timeline (stock
@@ -24,19 +26,23 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
 import { cinemaAll, cinemaFilter, cinemaLabel, cinemaOf, cinemaSounds, filmMoments } from "./cinema/cinema-shots.mjs";
-import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
+import { renderGraphicFile, loadPlaywright, checksMotion } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
 import { encodeShot } from "./safe-encode.mjs";
 import { OWNER_LICENCE, OWN_MEDIA_LICENCE } from "./own-pictures.mjs";
 import { exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS, STILL_CRISP } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
+import { capTransitions, TRANSITION_CRAFT } from "../engine/src/transitions.mjs";
+import { oneRange } from "./range-guard.mjs";
+import { isCommentCard } from "./comment-cards.mjs";
 import { shakeOnImpacts, softenGraphicHits } from "../engine/src/impact-shake.mjs";
 import { nameWornPictures } from "../engine/src/shot-look-name.mjs";
 import { ensureStillMoves, movedStill } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
+import { lineKinds } from "../engine/src/drawn-lines.mjs";
 import { attachSpokenAccents, saidMoments } from "./said-drawings.mjs";
 import { putOnPictures, subjectOf } from "./on-picture-plan.mjs";
 import { drawNumbers, varyNumberPairs } from "./number-drawings.mjs";
@@ -56,10 +62,11 @@ import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindo
 import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
+import { isReportPage, onPhoto, pagePhoto } from "./page-photo.mjs";
 import { MIN_FILLED, contentBox, holdOverCards, insideBars, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
-import { captureShotPlan,shotFates } from "./shot-fates.mjs";
+import { captureShotPlan,shotFates,trackDrawings,drawingSummary } from "./shot-fates.mjs";
 import { inspectAnimationMaster } from "./animation-evidence.mjs";
 import { emptyStretches, parseSamples } from "./visual-audit.mjs";
 import { segmentFaults, stillFaults, clipJumps } from "./picture-faults.mjs";
@@ -92,12 +99,12 @@ import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
 import { keepToNamedLines, picturePlainCards, seatBankOnLines, seatNamedDrawings } from "../engine/src/bank-lines.mjs";
-import { keepStockOffOwn } from "../engine/src/own-structure.mjs";
+import { isBorrowedShot, keepStockOffOwn, licensedFirst, responseEarly } from "../engine/src/own-structure.mjs";
 import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
-import { drawingFates, drawingReceipt, fitPartViews, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
+import { continueBeatMoments, drawingFates, drawingReceipt, fitPartViews, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { ownSeconds } from "../engine/src/own-seconds.mjs";
@@ -118,6 +125,7 @@ import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures, readingTime } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { limitHolds } from "./hold-limit.mjs";
+import { eventInstead, swap } from "./last-look.mjs";
 import { capLine, capShots } from "./shot-caps.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow, smallEventClip } from "./clip-probe.mjs";
@@ -458,6 +466,9 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
     if (inRun) return inRun;
     throw new Error(`Local clip not found: ${local}`);
   }
+  // A picture this run harvested itself is in its own folder (scripts/run-bank.mjs).
+  const harvested = runBankFile(url);
+  if (harvested) return harvested;
   const file = join(dir, clipFileName(url));
   if (existsSync(file)) return file;
   return politely(new URL(url).host, async () => {
@@ -960,6 +971,41 @@ export async function applyLoopReminders(t, o, log) {
 }
 
 /**
+ * Source lines (engine/src/source-lines.mjs): "SOURCE: J. DAVID ROGERS" or "AS OF 2026" where the voice cites nobody or says
+ * "today" and a page this run opened names the finder or says the same now. Saved on the plan for the scorecard.
+ * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
+ */
+export async function applySourceLines(t, o, log) {
+  if (!o.sourcePack || !o.sourceAgents?.length || !t.captions?.length) return;
+  try {
+    const { sourceLines, placeSourceLines } = await import("../engine/src/source-lines.mjs");
+    const { captionSentences } = await import("../engine/src/screen-beats.mjs");
+    const r = placeSourceLines(t.video, sourceLines({ agents: o.sourceAgents, sentences: captionSentences(t.captions), pack: o.sourcePack }));
+    t.video.splice(0, t.video.length, ...r.video);
+    /** @type {any} */ (t).sourceLines = r.placed;
+    if (r.placed.length) log(`Source lines: ${r.placed.map((x) => `${x.at.toFixed(0)} s "${x.text}" (${x.evidence})`).join("; ")}.`);
+  } catch (error) { log(`source lines skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
+ * Screen beats (engine/src/screen-beats.mjs): the stake by 33 s, a re-hook every 32 s through the first three minutes, each question
+ * asked and closed on screen, and one takeaway line at the end, all as lower-thirds in the voice's own words over pictures already
+ * there. Runs after the picture passes that turn planned cards back into pictures. NO_SCREEN_BEATS=1 turns it off.
+ * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
+ */
+export async function applyScreenBeats(t, o, log) {
+  if (o.screenBeats === false || process.env.NO_SCREEN_BEATS || !t.captions?.length) return;
+  try {
+    const { screenBeats } = await import("../engine/src/screen-beats.mjs");
+    const duration = Number(t.durationSeconds) || t.video.reduce((m, /** @type {any} */ v) => Math.max(m, Number(v.end) || 0), 0);
+    const r = screenBeats({ video: t.video, captions: t.captions, loops: Array.isArray(o.loops) ? o.loops : [], duration });
+    t.video.splice(0, t.video.length, ...r.video);
+    /** @type {any} */ (t).screenBeats = { placed: r.placed, skipped: r.skipped, closed: r.closed };
+    log(`Screen beats: ${r.placed.length} line(s) of the voice over pictures (${r.placed.slice(0, 4).map((x) => `${x.at.toFixed(0)} s ${x.kind} "${x.text.slice(0, 40)}"`).join("; ")}); ${r.skipped.length} not placed.`);
+  } catch (error) { log(`screen beats skipped: ${error instanceof Error ? error.message.slice(0, 160) : error}`); }
+}
+
+/**
  * W6 hook picture floor (engine/src/hook-pictures.mjs): the first 30 s are never a wall of cards. Cards become the strongest picture the
  * bank has (photo > figure > mechanism > fact-free tagged illustration). Runs after the visual editor and W13's strategy; NO_HOOK_FLOOR=1 turns it off.
  * @param {any} t the timeline @param {any} o the render options @param {(line: string) => void} log
@@ -1318,10 +1364,10 @@ export async function guardTimeline(t, o) {
     const sh = spreadHolds(t.video, { pool, bad, captions: t.captions });
     if (sh.spread.length || sh.stuck.length) log(`Held runs: ${sh.spread.length} beat(s) past 9 s of one picture took another (${sh.spread.slice(0, 4).map((x) => x.id).join(", ")}); ${sh.stuck.length} found none free.`);
     /** @type {any} */ (sum).holdsSpread = sh.spread.length; /** @type {any} */ (sum).holdsStuck = sh.stuck.length; }
-  // The opening keeps the winners' pace: at most 8 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
+  // The opening keeps the winners' pace: about 6 cuts in the first 30 s, after every pass that may have added one (engine/src/hook-pace.mjs).
   // A held film clip plays on; it is never frozen on the file's first frame (engine/src/held-footage.mjs). Before the opening merges shots.
   { const on = playHeldFootage(t.video); if (on.length) log(`Held footage: ${on.length} clip(s) play on instead of freezing (${on.slice(0, 4).map((x) => `${x.id} from ${x.sourceIn} s`).join(", ")}).`); }
-  { const hook = calmHook(t.video, { fps: t.fps });
+  { const hook = calmHook(t.video, { fps: t.fps, words: (t.captions ?? []).flatMap((/** @type {any} */ c) => c.words ?? []) });
     if (hook.given.length) {
       t.video.splice(0, t.video.length, ...hook.video);
       t.sfx = (t.sfx ?? []).filter((/** @type {any} */ e) => !(String(e.token).startsWith("AUTO-") && e.kind !== "bed" && hook.given.some((g) => Math.abs(Number(e.start) - g.at) <= 0.1)));
@@ -1417,6 +1463,22 @@ export async function guardTimeline(t, o) {
     /** @type {any} */ (t).ordered = { ...r, repeats, ...(rehomed ? { rehomed } : {}) };
     if (r.seated.length) /** @type {any} */ (t).aiIllustrations = Math.max(Number(/** @type {any} */ (t).aiIllustrations) || 0, t.video.filter((/** @type {any} */ v) => v.ai).length);
   }
+  // A borrowed clip only where nothing licensed fits (engine/src/own-structure.mjs licensedFirst), after every pass that picks.
+  if (process.env.ZUPONA_BORROWED !== "on") {
+    const lf = licensedFirst(t.video, { bank: wholeBank, clips: o.bankClips ?? [], lines: o.bankLines ?? [], captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept,
+      draw: (ids) => { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film, only: ids }); if (ex.drawn.length) t.video.splice(0, t.video.length, ...ex.video); return ex.drawn.map((d) => d.id); } });
+    // Nothing fits the line: the event's own photograph shown longest away, as the last look does for a refused stranger.
+    for (const id of [...lf.left]) {
+      const v = t.video.find((x) => String(x.id) === String(id));
+      const c = v && eventInstead(v, wholeBank.filter((/** @type {any} */ b) => !isBorrowedShot(b) && !bad?.has(b.url) && !repairOpts.refuse?.(b.url) && (!repairOpts.accept || repairOpts.accept(b))).map((/** @type {any} */ b) => ({ ...b, url: b.url ?? b.mediaUrl, still: b.still !== false })), t.video,
+        (x, e) => !responseEarly([{ ...x, url: e.url, sourceTitle: e.sourceTitle, sourcePageUrl: e.sourcePageUrl }], t.captions ?? []).length);
+      if (!c) continue;
+      lf.changed.push({ id: String(id), from: v.url, to: c.url, by: "event" }); lf.left.splice(lf.left.indexOf(id), 1);
+      swap(v, c);
+    }
+    if (lf.found || lf.spares) log(`Borrowed footage: ${lf.found} shot(s), ${lf.changed.length} given a licensed picture, ${lf.left.length} kept (nothing licensed fits: ${lf.left.join(", ") || "none"}); ${lf.spares} borrowed spare(s) dropped.`);
+    /** @type {any} */ (sum).borrowed = { found: lf.found, changed: lf.changed.length, left: lf.left.length };
+  }
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
@@ -1497,6 +1559,7 @@ export async function renderFilm(o) {
   if(o.planFile)drawingRecord.shotPlan=shotPlan;
   const requests = o.canonical || o.joinParts ? drawingRecord.drawingRequests ?? [] : [];
   const willDraw = o.graphics !== false && (Boolean(loadPlaywright()) || Boolean(o.planFile)); // the plan job has no browser; the parts that draw do
+  if (willDraw && !o.canonical && !o.joinParts) trackDrawings(t.video,requests,"initial",counterParts);
   // Direct a new timeline exactly once. Never re-plan inside render chunks.
   // The script's planned drawings come first: the planner, the joins and the explain pass work around them.
   if (willDraw && !o.canonical && !o.joinParts && /** @type {any} */ (t).cinema) {
@@ -1563,22 +1626,35 @@ export async function renderFilm(o) {
   // down; nothing is drawn. The parts and the join then read this file as their canonical timeline, so the saved
   // out/*.timeline.json, the critic and the frames cannot describe different films (PR #335, Hyatt run 47777311874:
   // 116 cards in the saved timeline for pictures the parts had already fixed).
+  // Stage 3 (render/explain-sequences.mjs): the 20-60 s explanations and the failure replay the narration itself tells, one running drawing cut
+  // into camera angles. After every pass that moves, holds or swaps a picture, so nothing splits or replaces a part of one; no AI has a say in it.
+  if (willDraw && !o.canonical && !o.joinParts) {
+    const found = planSequences(t.captions.flatMap((/** @type {any} */ c) => c.words ?? []), { topic: t.video.find((/** @type {any} */ v) => v.filmTopic)?.filmTopic ?? "", never: /** @type {any} */ (t).visualPlan?.never });
+    const sq = applySequences(t.video, found, { fps: t.fps, duration: t.durationSeconds, requests });
+    if (sq.placed.length) t.video.splice(0, t.video.length, ...sq.video);
+    log(`Explanations: ${sq.placed.length} placed (${sq.placed.map((x) => `${x.scene} at ${x.at.toFixed(0)} s, ${x.seconds.toFixed(0)} s, ${x.shots} shots`).join("; ")}), ${sq.left.length} left (${sq.left.map((x) => `${x.scene} at ${x.at.toFixed(0)} s: ${x.why}`).join("; ")}).`);
+  }
   // The saved plan carries the same still moves and impact shakes the drawing step gives, so the judge and the critic read the film that is drawn (W8).
   // The very last word on still lengths: passes after the final beat split above (drawings that became pictures, number cards set on a
   // picture, stock-structure swaps) left 26 stills of 6 to 7.8 s in film 797 (28 Dec: SC0156-1-V25 7.8 s), and the motion score is the
   // longest still. Same idempotent split, once more, just before the plan is written.
-  { const end = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (end.split.length) { t.video.splice(0, t.video.length, ...end.video); log(`Beats (before the plan is written): ${end.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${end.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
+  { const end = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (end.split.length) { t.video.splice(0, t.video.length, ...continueBeatMoments(end.video,t.fps)); log(`Beats (before the plan is written): ${end.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${end.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
   // The motion law's caps on what the gate reads (render/shot-caps.mjs): no picture or card over 6 s (a drawing that moves to its end 8 s: SHOT_CAPS.drawn),
   // a film clip cut into beats that play on, one picture never past 9 s over shots. Once, on the plan (a canonical part or join reads it as is).
   if (!o.canonical && !o.joinParts) { const cap = capShots(t.video, { fps: t.fps, captions: t.captions }); if (cap.changed || cap.stuck.length) log(capLine(cap)); if (cap.changed) t.video.splice(0, t.video.length, ...cap.video); }
   // The title card of the opening, after every pass that turns a card into a picture (a canonical plan already has it).
   if (!o.canonical) await applyOpeningTitle(t, log);
+  // Last, on the final cuts: the source lines and the voice's own lines over pictures (after the opening title, so neither lands on it).
+  if (!o.canonical && !o.joinParts && o.guard) { await applySourceLines(t, o, log); await applyScreenBeats(t, o, log); }
   nameWornPictures(t.video);
+  // The transition limit, in the pass that runs last: the script, the Edit Director and the accents each add their own.
+  if (!o.canonical && !o.joinParts) { const off = capTransitions(t.video, t.durationSeconds); if (off.length) log(`Transitions over ${TRANSITION_CRAFT.maxPerMinute} a minute cut hard: ${off.map((x) => `${x.shot} ${x.kind}`).join(", ")}.`); }
   if (o.planFile) { const m = ensureStillMoves(t.video, { fps: t.fps }); t.video.splice(0, t.video.length, ...m.video); softenGraphicHits(t.sfx ?? [], t.video); const k = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...k.video); }
   if (decisions) {
     drawingRecord.drawingRequests = requests;
     const overlays = fitSpokenDrawings(t.video, requests, drawingRecord.visualPlan?.never, t.captions);
     overlays.push(...fitPartViews(t.video, t.captions, requests, drawingRecord.visualPlan));
+    trackDrawings(t.video,requests,"repair",counterParts);
     if (overlays.length) log("Drawings over footage: " + overlays.join(", "));
   }
   // A browserless planner only places text. The canonical parts render it
@@ -1621,7 +1697,7 @@ export async function renderFilm(o) {
   // A still coloured on the plan is drawn from its coloured file (render/colorize/colourise.mjs).
   const fetchClip = colourFetch(t, o.fetchClip ?? ((url) => downloadClip(url, dirs.clips)));
   // W13 visual editor (now run once on the plan, applyVisualEdit; a render without a plan or a guard still runs it here).
-  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyColdOpen(t, o, log); await applyLoopReminders(t, o, log); applyLandNumbers(t, log); }
+  if (!o.canonical && !(o.guard && !o.joinParts)) { await applyVisualEdit(t, o, { fetchClip, ffmpeg, ffprobe, log, warnings, stats }); await applyHookFloor(t, o, log); await applyColdOpen(t, o, log); await applyLoopReminders(t, o, log); await applySourceLines(t, o, log); await applyScreenBeats(t, o, log); applyLandNumbers(t, log); }
   auditPlan();
   const limit = o.concurrency ?? Math.max(1, cpus().length - 1);
   // Quality-led encoding with a ceiling: about 6 Mbit/s at 1080p30 (scaled by frame size and rate),
@@ -1698,6 +1774,8 @@ export async function renderFilm(o) {
   // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
   // Retention: no stretch over 20 s without a pattern break (engine/src/film-motion.mjs breakLongPatterns).
   { const broken = breakLongPatterns(t.video, { sfx: t.sfx ?? [], duration: t.durationSeconds }); t.video.splice(0, t.video.length, ...broken.video); if (broken.added.length) warnings.push(`pattern breaks: ${broken.added.length} long stretch(es) given a ${broken.added.map((b) => b.transition).join("/")} at ${broken.added.map((b) => b.at + " s").join(", ")}.`); }
+  // The breaks above add moves of their own: the limit is held again (Willow Island 53097949687: 11 in 218 s, the limit 10).
+  if (!o.canonical && !o.joinParts) capTransitions(t.video, t.durationSeconds);
   { softenGraphicHits(t.sfx ?? [], t.video); const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
@@ -1772,7 +1850,7 @@ export async function renderFilm(o) {
     if (!(Number(v.frames) > 0)) return; // a shot of no frames is never drawn or joined (render/picture-clock.mjs)
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
     // The Edit Director's moves join the key only when a shot has them, so every other cached shot stays valid.
-    const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), 2] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
+    const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), checksMotion(v.moment.template) ? 3 : 2, ...(v.moment.sourceFrame ? [v.moment.sourceFrame] : [])] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
     const requested = v.type === "card" ? graphicFor(v, { counterParts }) : null;
     const clip3d = o.graphics !== false && !retry.has(i) && requested?.template === "mechanism"
       ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
@@ -1785,7 +1863,7 @@ export async function renderFilm(o) {
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
     const version = retry.has(i) ? "verified-redraw-1" : designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds, clip3d.hash, Boolean(v.reconstruction), t.height > t.width ? "vertical3" : "fit2"] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 26, ...(retry.has(i) ? { redraw: 1 } : {}), bd: v.backdrop ?? null, ...(v.ambientBackdrop ? { ambient: SEA_GRADE } : {}), ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 27, ...(retry.has(i) ? { redraw: 1 } : {}), bd: v.backdrop ?? null, ...(v.ambientBackdrop ? { ambient: SEA_GRADE } : {}), ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -1802,7 +1880,7 @@ export async function renderFilm(o) {
     /** @type {{ id: string, luma: number, brightness: number, cast: any } | null} the picture's reading, kept once its segment is drawn */
     let reading = null;
     /** @param {unknown} luma @param {{ brightness: number, cast: any } | null} fix */
-    const measured = (luma, fix) => { reading = luma === null || luma === undefined || !Number.isFinite(Number(luma)) ? null : { id: String(v.id ?? ""), luma: Number(luma), brightness: fix?.brightness ?? 0, cast: fix?.cast ?? null }; };
+    const measured = (luma, fix) => { reading = isCommentCard(v) || luma === null || luma === undefined || !Number.isFinite(Number(luma)) ? null : { id: String(v.id ?? ""), luma: Number(luma), brightness: fix?.brightness ?? 0, cast: fix?.cast ?? null }; };
     /** @type {string[]} */
     let input = [];
     /** @type {string[]} */
@@ -1867,6 +1945,14 @@ export async function renderFilm(o) {
           dropFraming(v);
         }
         const whole = await fetchClip(v.url);
+        // A scanned report page is shown for its photograph, never for its paper and captions (render/page-photo.mjs).
+        if (isReportPage(v)) {
+          const scan = await grayOf(whole, { ffmpeg }).catch(() => null), photo = scan ? pagePhoto(scan.gray, scan.w, scan.h) : null;
+          if (photo && !(v.crop && onPhoto(v.crop, photo))) {
+            dropFraming(v);
+            v.crop = photo; v.cropOf = String(v.url);
+          }
+        }
         if (v.crop) {
           const page = await grayOf(whole, { ffmpeg }).catch(() => null);
           if (page && cropOffPicture(contentBox(page.gray, page.w, page.h), v.crop)) {
@@ -1951,7 +2037,7 @@ export async function renderFilm(o) {
         // a dim picture read bright and be darkened (Teton SC0072). Pulled toward the film's mid-grey before the era grade.
         const framed = await probeClipWindow({ file: shot.plate, at: 0, span: 1, ffmpeg }).catch(() => null);
         const luma = framed?.frames?.[0]?.luma ?? look?.frames?.[0]?.luma;
-        const stillFix = exposureFixForLuma(luma);
+        const stillFix = isCommentCard(v) ? null : exposureFixForLuma(luma);
         const stillLook = lookOf(v, stillFix);
         // Every measured picture is read, not only the ones that needed a fix: a cut is between two neighbours (W8).
         measured(luma, stillFix);
@@ -2117,7 +2203,8 @@ export async function renderFilm(o) {
         chain.push(frame);
         if (v.motion === "push") chain.push(`zoompan=z='1+0.06*on/${v.frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${t.width}x${t.height}:fps=${t.fps}`);
         // A calm modern shot keeps the breath of a handheld camera (BIG-11 Part 2); a written move keeps its own.
-        const drift = v.motion === "push" || small ? null : handheldMove({ seconds: v.frames / t.fps, level: /** @type {any} */ (t.motion?.level ?? "balanced"), live: true });
+        // Small bank footage too: the breath is a 0.5 % crop, not the enlarging push it is spared.
+        const drift = v.motion === "push" ? null : handheldMove({ seconds: v.frames / t.fps, level: /** @type {any} */ (t.motion?.level ?? "balanced"), live: true });
         if (drift) chain.push(...handheldFilter(drift, { width: t.width, height: t.height, fps: t.fps }).split(","));
         // What was really done travels with the shot's reading (a part render's too), so the finish card counts
         // only the clips that were left on a locked-off frame.
@@ -2206,6 +2293,7 @@ export async function renderFilm(o) {
         warnings.push(`${v.id}: the map could not be drawn (${error instanceof Error ? error.message : error}); a text card stands in.`);
       }
     }
+    if (mapped && v.map) stats.mapsDrawn = (stats.mapsDrawn ?? 0) + 1;
     // BIG-5 Part 2: every card the plan designs is counted, drawn or not, so the report shows planned vs drawn.
     if (type === "card" && !mapped) { const g = graphicFor(v, { counterParts }); if (g && !g.alpha) stats.designedPlanned += 1; }
     // Cinema 3D: the filmed reconstruction of the event (render/cinema/), its own colours, said to be one in the corner.
@@ -2478,7 +2566,8 @@ export async function renderFilm(o) {
     const motion = type === "black" || kitShot ? "" : editMotion(v, t.width, t.height, t.fps, stillCard ? CARD_DRIFT : type === "clip" && heldClip && v.motion !== "push" ? HELD_PUSH : 0);
     if (motion) chain.push(motion);
     // A title over the scene's first clip, as a lower third; the source chip with the scene's first shot.
-    if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));
+    // Every line is drawn on its own: a newline inside one drawtext shows as a box ("out of[]", Surfside run 53025767884; shorts.mjs found it first).
+    if (type === "clip" && v.title && font) wrap(v.title, 34).split("\n").forEach((line, k, all) => chain.push(text(line, `title-${k}`, `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, `h*0.85-${all.length === 1 ? "text_h" : Math.round(H * (0.058 + 0.094 * (all.length - 1 - k)))}`)}`)));
     if (BARS) chain.push(BARS);
     if (screenChip(v) && type !== "black" && mono && !kitShot) chain.push(text(screenChip(v), "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
     // A borrowed picture whose every showing carries a lower-third title names its source top left instead
@@ -2497,7 +2586,7 @@ export async function renderFilm(o) {
       const [label, ...rest] = v.chapterTitle.split(" · ");
       const top = Math.max(bar, 0) + Math.round(H * 0.07);
       chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(label.toUpperCase(), "chapter-label"))}':fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.032))}:x=w*0.06:y=${top}:${fadeAlpha}`);
-      chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(wrap(rest.join(" · "), 30), "chapter-title"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.06)}:x=w*0.06:y=${top + Math.round(H * 0.05)}:shadowcolor=black@0.6:shadowx=2:shadowy=2:${fadeAlpha}`);
+      wrap(rest.join(" · "), 30).split("\n").forEach((line, k) => chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(line, `chapter-title-${k}`))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.06)}:x=w*0.06:y=${top + Math.round(H * (0.05 + 0.072 * k))}:shadowcolor=black@0.6:shadowx=2:shadowy=2:${fadeAlpha}`));
     }
     // Dips through black at chapter breaks and written dissolves: the shot fades out, the next fades in.
     const seconds = v.frames / t.fps;
@@ -2526,13 +2615,14 @@ export async function renderFilm(o) {
         const m = v.moment;
         const frames = Math.max(1, Math.round(m.seconds * t.fps));
         const mov = join(dirs.cards, `${hash({ g: [m.template, m.data], n: frames, w: t.width, h: t.height, fps: t.fps, a: 1, v: 1 })}-moment.mov`);
-        if (!existsSync(mov)) {
+        if (!existsSync(mov) || checksMotion(m.template)) {
           if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
           await renderGraphicFile({ template: m.template, data: m.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames, alpha: true, file: mov, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         const delay = Math.max(0, m.at - v.start).toFixed(3);
+        const trim = Number.isSafeInteger(m.sourceFrame) && m.sourceFrame > 0 ? `trim=start_frame=${m.sourceFrame},` : "";
         const over = file + ".moment.mp4";
-        await run(ffmpeg, ["-v", "error", "-y", "-i", file + ".part.mp4", "-i", mov, "-filter_complex", `[1:v]format=yuva444p10le,setpts=PTS-STARTPTS+${delay}/TB[m];[0:v]format=yuv420p[b];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p[o]`, "-map", "[o]", "-frames:v", String(v.frames), "-threads", "2", ...enc, over]);
+        await run(ffmpeg, ["-v", "error", "-y", "-i", file + ".part.mp4", "-i", mov, "-filter_complex", `[1:v]${trim}format=yuva444p10le,setpts=PTS-STARTPTS+${delay}/TB[m];[0:v]format=yuv420p[b];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p[o]`, "-map", "[o]", "-frames:v", String(v.frames), "-threads", "2", ...enc, over]);
         renameSync(over, file + ".part.mp4");
         stats.momentsDrawn = (stats.momentsDrawn ?? 0) + 1;
       } catch (error) {
@@ -2633,14 +2723,16 @@ export async function renderFilm(o) {
       } catch { /* an unreadable note */ }
     }
     if (tracked.has(v.id)) {
-      const receipt = drawingReceipt(v);
-      const drawn = v.type === "clip" ? /** @type {any} */ (own).momentsDrawn : own.designedShots || own.threeDShots || /** @type {any} */ (own).cinemaShots;
+      const receipt = drawingReceipt(v,counterParts,t.fps);
+      const drawn = v.type === "clip" ? /** @type {any} */ (own).momentsDrawn : own.designedShots || /** @type {any} */ (own).mapsDrawn || own.threeDShots || /** @type {any} */ (own).cinemaShots;
       if (drawn) receipts.set(i, receipt);
       else if (own.segmentsCached) receipts.delete(i);
       else receipts.set(i, { id: v.id, why: "no designed render" });
     }
     // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
     const film = /** @type {any} */ (stats);
+    // A card the browser really drew: the finish card counts it as animated, in this render and in the join of the parts.
+    film.designedCards = [...(film.designedCards ?? []).filter((/** @type {any} */ e) => e.at !== i), ...(v.type === "card" && (own.designedShots || own.threeDShots) ? [{ id: String(v.id ?? ""), at: i }] : [])];
     if (film.exposure) film.exposure = film.exposure.filter((/** @type {any} */ e) => e.at !== i);
     addCounts(stats, own);
     warnings.push(...said);
@@ -2727,9 +2819,10 @@ export async function renderFilm(o) {
     try {
       const { matchGrades } = await import("./grade-match.mjs");
       const counts = /** @type {any} */ (stats);
-      const { report: graded, shifts } = await matchGrades({ video: t.video, segments, from: first, to: range.end, own: range.start, fps: t.fps, enc, ffmpeg, noteDir: dirs.exposure, readings: counts.exposure ?? [], concurrency: limit, ownColour, log });
+      const { report: graded, shifts, levels } = await matchGrades({ video: t.video, segments, from: first, to: range.end, own: range.start, fps: t.fps, enc, ffmpeg, noteDir: dirs.exposure, concurrency: limit, ownColour, log });
       // The finish card counts each picture's light as measured plus what was done to it: the match is part of what was done.
-      for (const e of counts.exposure ?? []) if (shifts.has(e.at)) { e.brightness = Math.round(((Number(e.brightness) || 0) + Number(shifts.get(e.at)) / 255) * 1000) / 1000; e.matched = shifts.get(e.at); }
+      // Where the pass measured the drawn shot, that is its light (not the source's plus what was planned for it).
+      for (const e of counts.exposure ?? []) if (levels.has(e.at)) { e.luma = levels.get(e.at); e.brightness = 0; if (shifts.has(e.at)) e.matched = shifts.get(e.at); }
       counts.gradeMatch = graded;
     } catch (error) {
       if (machineFault(error)) throw error;
@@ -2775,7 +2868,10 @@ export async function renderFilm(o) {
   // Every shot is counted, every joined picture measured: the picture never leaves the voice's clock (render/picture-clock.mjs).
   const exact = o.joinParts ? null : await exactShots({ files: segments.slice(range.start, range.end), frames: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => Number(v.frames)), ids: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => String(v.id)), enc, ffmpeg, ffprobe });
   if (exact) warnings.push(...exact.notes);
-  const pictures = exact?.files ?? /** @type {string[]} */ (o.joinParts);
+  // One range for the whole picture before the copy join (render/range-guard.mjs): a full-range shot shifts the contrast from there on.
+  const ranged = await oneRange(exact?.files ?? /** @type {string[]} */ (o.joinParts), { enc, ffmpeg, ffprobe });
+  if (ranged.converted.length) log(`Range: ${ranged.converted.length} full-range file(s) converted before the join (${ranged.converted.slice(0, 8).map((k) => o.joinParts ? `part ${k + 1}` : String(t.video[range.start + k]?.id)).join(", ")}).`);
+  const pictures = ranged.files;
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
@@ -3267,7 +3363,9 @@ export async function renderFilm(o) {
   } catch (error) { warnings.push(`The rendered hold could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
   // Attention signals in the rendered timeline, compared with the synthetic house reference; no viewer data.
   try {
-    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: Array.isArray(o.loops) ? o.loops : [], durationSeconds: t.durationSeconds });
+    // A question the stake line answers early counts as open only until then (screen-beats.mjs, saved on the plan).
+    const closed = /** @type {any} */ (t).screenBeats?.closed ?? {};
+    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: (Array.isArray(o.loops) ? o.loops : []).map((/** @type {any} */ l) => (closed[l.id] !== undefined ? { ...l, paidAt: closed[l.id] } : l)), questionsUnread: o.questionsUnread === true, durationSeconds: t.durationSeconds });
     writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".attention-seen.json", JSON.stringify({ at: new Date().toISOString(), ...seenAtt, audienceRetention: null }, null, 1));
     log(`Technical attention proxy: ${seenAtt.score} of 100 vs synthetic reference ${seenAtt.winner} (${seenAtt.outOf10}/10, not audience quality); evidenced question ${Math.round(seenAtt.signals.question * 100)} % (reference ${Math.round(seenAtt.winnerSignals.question * 100)} %), sound ${Math.round(seenAtt.signals.sound * 100)} % (${Math.round(seenAtt.winnerSignals.sound * 100)} %), moving ${Math.round(seenAtt.signals.movement * 100)} %; ${seenAtt.boringSeconds} s in weak stretches${seenAtt.boring.length ? `, longest ${seenAtt.boring[0].seconds} s at ${Math.round(seenAtt.boring[0].from)} s` : ""}.`);
   } catch (error) { warnings.push(`The rendered attention could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
@@ -3296,9 +3394,10 @@ export async function renderFilm(o) {
   // Counted again from the shots as they were drawn: a spare drawn in may be an AI picture the count before drawing never saw (T19).
   { const n = aiPictures(t.video); if (n > (Number(/** @type {any} */ (t).aiIllustrations) || 0)) /** @type {any} */ (t).aiIllustrations = n; }
   try {
-    const fate=shotFates(shotPlan,t.video,stats,requests);
+    const fate=shotFates(shotPlan,t.video,stats,requests,drawingRecord.visualPlan?.gaps);
     writeFileSync(base+".fate.json",JSON.stringify(fate,null,1));
     /** @type {any} */ (stats).fate=fate.summary;
+    log(drawingSummary(fate.summary));
     log("Shot and drawing fates "+JSON.stringify(fate.summary));
   }catch{warnings.push("Shot ledger unavailable. Check the timeline and drawing receipts.");}
   // Run only on the joined master. Do not modify media or overwrite the critic.
@@ -3471,12 +3570,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       // The film's own subject ("Teton Dam") anchors the story's region, so its small towns and the structure itself get maps.
       // A voice film's typed topic is in run.json (about.topic); a topic with no pack has no topic-lock.json, so the lock alone is not enough (run 51111684763).
       const topicPlaces = topicPlacesFor([filmInfo.topic, filmInfo.film?.topic, filmInfo.about?.topic, process.env.TOPIC], lock0);
-      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, log: (l) => console.log(l) });
+      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, anchor: lock0?.mapPoint ?? null, region: lock0?.region, log: (l) => console.log(l) });
       if (placePoints.length) console.log(`maps: ${placePoints.length} named place(s) on the map (${placePoints.map((p) => p.label).join(", ")})`);
     } catch (e) { console.log(`maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); }
   }
   const subject0 = drawingSubject(lock0, chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" "));
   let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, subject0), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(placePoints.length ? { mapPoints: placePoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  // Which spoken lines no camera could show, before any picture is chosen (drawn-lines.mjs; the animation planner reads it).
+  /** @type {any} */ (timeline).lineKinds = lineKinds(timeline.captions ?? []);
   // The places looked up for this film travel with its timeline, so a weak shot that names one can become its map (explain-shots.mjs).
   if (!canonical && placePoints.length) /** @type {any} */ (timeline).mapPoints = placePoints;
   // The topic the film was started with, for the opening title card when the shot plan wrote none (engine/src/opening-title.mjs).
@@ -3591,7 +3692,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const bank = bankFile && existsSync(bankFile) ? JSON.parse(readFileSync(bankFile, "utf8")) : [];
   // W6: the run's open-loops ledger (the questions the narration asks), for the long-film loop reminders.
   const loopsFile = args.run ? join(args.run, "open-loops.json") : null;
-  const loops = loopsFile && existsSync(loopsFile) ? (JSON.parse(readFileSync(loopsFile, "utf8")).loops ?? []) : [];
+  const ledger = loopsFile && existsSync(loopsFile) ? JSON.parse(readFileSync(loopsFile, "utf8")) : null;
+  const loops = ledger?.loops ?? [];
+  const questionsUnread = ledger?.questionsUnread === true;
+  // The pages the run opened and the crew's findings, for the source lines on screen.
+  const readRun = (/** @type {string} */ n) => { try { return args.run ? JSON.parse(readFileSync(join(args.run, n), "utf8")) : null; } catch { return null; } };
+  const sourcePack = readRun("fact-pack.json"), sourceAgents = readRun("agents.json")?.agents ?? [];
   const bankClipsFile = args.run ? join(args.run, "topic-clips.json") : null;
   const bankClips = bankClipsFile && existsSync(bankClipsFile) ? JSON.parse(readFileSync(bankClipsFile, "utf8")) : [];
   const bankLinesFile = args.run ? join(args.run, "topic-bank-lines.json") : null;
@@ -3614,7 +3720,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const momentsFile = args.run ? join(args.run, "moments.json") : "";
   let moments = null;
   try { if (momentsFile && existsSync(momentsFile)) moments = JSON.parse(readFileSync(momentsFile, "utf8")); } catch { moments = null; }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(questionsUnread ? { questionsUnread } : {}), ...(sourcePack ? { sourcePack, sourceAgents } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) {
@@ -3667,6 +3773,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     timeline.finish = { ...(timeline.finish ?? {}), exposure: { fixes, jumps, measured: fixes.length } };
     const shortsFile = join(dirname(args.out), "shorts", "shorts.json");
     if (existsSync(shortsFile)) timeline.shorts = JSON.parse(readFileSync(shortsFile, "utf8"));
+    for (const e of /** @type {any} */ (report)?.stats?.designedCards ?? []) if (timeline.video[e.at]?.type === "card") /** @type {any} */ (timeline.video[e.at]).designedDrawn = true;
     const card = finishReport({ ...timeline, look });
     const base = args.out.replace(/\.mp4$/i, "");
     writeFileSync(base + ".finish.json", JSON.stringify(card, null, 1));

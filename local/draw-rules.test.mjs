@@ -75,6 +75,40 @@ test("a new story's bank is built in full first, only where the site takes it", 
   assert.equal(deepHarvest({ token: true, before: DEEP.below, fresh: false, env: main }), false);
   assert.equal(deepHarvest({ token: true, before: 163, fresh: true, env: main }), false);
   assert.equal(deepHarvest({ token: false, before: 163, fresh: false, env: main }), false);
-  assert.equal(deepHarvest({ token: true, before: 163, fresh: false, env: { GITHUB_REF: "refs/heads/test" } }), false);
+  assert.equal(deepHarvest({ token: true, before: 163, fresh: false, env: { GITHUB_REF: "refs/heads/test" } }), true, "a branch's film reads the bank from its run folder, so it builds it too");
   assert.equal(deepHarvest({ token: true, before: 163, fresh: false, env: { ...main, ZUPONA_BANK_DEEP: "off" } }), false);
+});
+
+import { materialSection, timedDrawings } from "./draw-rules.mjs";
+import { MOTION_TEMPLATES } from "../render/graphics/motion-kit.mjs";
+const timed = (/** @type {string} */ text, from=45) => text.split(" ").map((text,i)=>({text,start:from+i*.35,end:from+i*.35+.3}));
+
+test("a teaser does not consume the later explanation and a model choice does not turn off rules",()=>{
+  const line="Water turns to ice, takes up more room, and the pipe bursts.";
+  const brain={quote:"A different scene.",source:"narration",seconds:5};
+  const plan=timedDrawings([...timed(line,0),...timed(line,75)],[{sc:"s",start:74,end:84,graphic:{kind:"quote"}}],[brain]);
+  assert.equal(plan.moments[0],brain);
+  assert.deepEqual(plan.moments.slice(1).map(m=>[m.at,m.source,m.sc]),[[75,"picture-gap","s"]]);
+  assert.equal(timedDrawings(timed(line),[],[{...brain,quote:line}]).moments.length,1);
+});
+
+test("physical sections preserve denial and refuse speculation or a changed subject",()=>{
+  assert.deepEqual(materialSection("The roof was not sloped, so water pooled on it.")?.steps,["roof","not sloped","water"]);
+  for(const text of ["If the roof was not sloped, so water pooled on it.","The roof was not sloped, so water did not pool on it.","The cracks might let in more water.","The cracks let in more water?","The inspector denied the cracks let in more water."]){
+    assert.equal(materialSection(text),null);
+  }
+  assert.equal(timedDrawings(timed("Rust inside a concrete slab is not.")).moments.length,0);
+});
+
+test("new diagrams compile in the existing renderer and cost direction is never inferred from a subject",()=>{
+  const gaps=[{start:40,end:120,graphic:{kind:"document"}}];
+  const plan=timedDrawings(timed("A crack in a wall is easy to see. Rust inside a concrete slab is not. Costs fell. The cracks let in more water."),gaps);
+  assert.deepEqual(plan.moments.map(m=>m.graphic.template),["sectionStudy","trend","mechanism"]);
+  assert.equal(plan.moments[1].graphic.data.direction,"down");
+  for(const m of plan.moments){
+    const tpl=/** @type {any} */ (MOTION_TEMPLATES)[m.graphic.template];
+    assert.match(tpl.html(m.graphic.data,{width:1280,height:720,fps:30,seconds:m.seconds}),/__seek/);
+  }
+  assert.equal(timedDrawings(timed("Costs did not rise. Costs could fall."),gaps).moments.length,0);
+  assert.equal(timedDrawings(timed("Costs went up.")).moments.length,0);
 });

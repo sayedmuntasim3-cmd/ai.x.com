@@ -318,14 +318,15 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
           ))}
         </div>
       </div>
-      <div id="tts-voices" role="radiogroup" aria-labelledby="tts-voice-label" className="mt-4 grid gap-3">
+      <div id="tts-voices" role="radiogroup" aria-labelledby="tts-voice-label" className="mt-4 grid grid-cols-1 gap-2.5">
+        {/* Two short lines a voice (the owner's order, 31 Dec 2026): the name; then rank and tone, and the kind of film it suits small in the right corner. */}
         {VOICE_LIBRARY[gender].map((v) => {
           const on = narrator === v.id;
           const playing = previewing === v.id;
           return (
             <div
               key={v.id}
-              className={`flex items-center gap-3 rounded-2xl border p-3 transition sm:gap-4 sm:p-4 ${on ? "border-brand bg-brand/5 ring-4 ring-brand/15" : "border-line-strong bg-canvas/50 hover:border-ink/40"}`}
+              className={`relative rounded-2xl border transition ${on ? "border-brand bg-brand/5 ring-4 ring-brand/15" : "border-line-strong bg-canvas/50 hover:border-ink/40"}`}
             >
               <button
                 type="button"
@@ -333,23 +334,24 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
                 aria-checked={on}
                 disabled={!!active}
                 onClick={() => setNarrator(v.id)}
-                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left outline-none focus-visible:ring-4 focus-visible:ring-brand/25 disabled:cursor-default sm:gap-4"
+                title={v.character[lang]}
+                className="flex w-full items-center gap-2.5 rounded-2xl p-3 text-left outline-none focus-visible:ring-4 focus-visible:ring-brand/25 disabled:cursor-default sm:gap-4 sm:px-4"
               >
-                <span className={`grid size-11 shrink-0 place-items-center rounded-full text-[15px] font-semibold ${on ? "bg-brand-gradient text-white shadow-cta" : "bg-sunken text-ink-2"}`}>
-                  {on ? <CheckIcon size={19} /> : v.name[0]}
+                <span className={`grid size-9 shrink-0 place-items-center rounded-full text-[14px] font-semibold sm:size-11 ${on ? "bg-brand-gradient text-white shadow-cta" : "bg-sunken text-ink-2"}`}>
+                  {on ? <CheckIcon size={17} /> : v.name[0]}
                 </span>
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <span className="text-[16px] font-semibold text-ink">{v.name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-h-8 items-center pr-11 text-[16px] font-semibold leading-tight text-ink sm:pr-32">{v.name}</span>
+                  <span className="mt-1 flex items-center gap-2 text-[12px] leading-none">
                     <span
                       title={fill(t(v.rank === 1 ? "tts.recommendedTip" : "tts.rankTip", lang), { n: v.rank })}
-                      className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold tracking-wide ${v.rank === 1 ? "bg-brand/10 text-brand-ink" : "bg-sunken text-muted"}`}
+                      className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${v.rank === 1 ? "bg-brand/10 text-brand-ink" : "bg-sunken text-muted"}`}
                     >
                       {fill(t("tts.top", lang), { n: v.rank })}
                     </span>
+                    {v.tone && <span className="shrink-0 text-muted">{v.tone[lang]}</span>}
+                    {v.niche && <span className="ml-auto truncate py-0.5 font-medium text-brand-ink">{v.niche[lang]}</span>}
                   </span>
-                  {v.niche && <span className="mt-0.5 block text-[12px] font-medium leading-snug text-brand-ink">{v.niche[lang]}</span>}
-                  <span className="mt-1 block text-[14px] leading-snug text-muted">{v.character[lang]}</span>
                 </span>
               </button>
               <button
@@ -357,10 +359,10 @@ export function TextVoicePanel({ onUseVoice }: { onUseVoice: (v: TtsVoice) => vo
                 onClick={() => togglePreview(v.id, `/voices/${v.id}.mp3`)}
                 aria-label={`${playing ? t("tts.previewStop", lang) : t("tts.preview", lang)}: ${v.name}`}
                 aria-pressed={playing}
-                className="grid size-11 shrink-0 place-items-center rounded-full border border-line-strong text-ink-2 transition hover:border-ink/40 hover:text-ink sm:size-auto sm:h-11 sm:w-auto sm:gap-2 sm:px-4"
+                className="group absolute right-1.5 top-1.5 grid size-11 place-items-center text-ink-2 outline-none hover:text-ink sm:right-4 sm:w-auto"
               >
-                <span className="inline-flex items-center gap-2 text-[14px] font-medium">
-                  {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+                <span className="inline-flex size-9 items-center justify-center gap-2 rounded-full border border-line-strong text-[13px] font-medium transition group-hover:border-ink/40 group-focus-visible:ring-4 group-focus-visible:ring-brand/25 sm:w-auto sm:px-3.5">
+                  {playing ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
                   <span className="hidden sm:inline">{playing ? t("tts.previewStop", lang) : t("tts.preview", lang)}</span>
                 </span>
               </button>

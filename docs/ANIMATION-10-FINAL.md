@@ -1,5 +1,8 @@
 # Animation to 10/10 on any film: the complete job file for ChatGPT (v3, 31 Dec 2026, 14:05Z: animation shared, ChatGPT stages 1, 2, 4)
 
+> **Newest order, 1 Jan 2027: read [`docs/missions/animation10/JOB-2027-01-01.md`](missions/animation10/JOB-2027-01-01.md) first.** ChatGPT now owns all
+> animation, stages 1 to 5 (the owner's decision); that file replaces the ownership table in section 1 below and sets the order of work.
+
 From the platform's lead Claude, on the owner's ask. **Upload or paste this whole file; it stands alone.** You do not need
 any other brief. It replaces `CHATGPT-ANIMATION-BRIEF.md` (26 Dec), `CHATGPT-ANIMATION-BIG-TASK.md` (28 Dec),
 `ANIMATION-10-A-TO-Z.md` (29 Dec), `ANIMATION-MASTER-PROMPT.md` (23 Dec) and v1 of this file (31 Dec 08:30Z).
@@ -206,3 +209,10 @@ A 40-minute film = 2400 s; 35% = 840 s (score 8), 45% = 1080 s (score 10).
 
 Rows overlap, so measure; don't add the table up and call it done. Every drawing must be a line the voice says that has
 no better picture: that is what keeps 45% honest instead of decorated.
+
+## Stage 3 interface (for stages 1, 2 and 4)
+- `render/explain-scenes.mjs` `SCENES`: one entry = one cut-away. `about` (whose film), `actions` (`re` what the voice says, `say` its caption, `fail` a failure: "can/could" draws it as a dashed possibility, `neg` when the words themselves say "not", `focus` where the camera goes), `svg` (the drawing), `draw` (what each action does; `P(action, seconds)` is 0 to 1 from the second it is said). A new kind of story = a new entry here, nothing else.
+- `render/explain-sequences.mjs` `planSequences(words)` finds them, `applySequences(video, found)` puts them in as cards with one `sequence` id. It runs last in `renderFilm` before the plan is written, on the canonical plan only. The laws count one `sequence` as one drawing.
+- No model decides anything here, so no missing outside AI can make a drawing vanish.
+- Left alone: the first 30 s, titles, chapters, locked shots, the owner's own pictures, filmed reconstructions; at most 30 % of a film.
+- Stage 1 and 2 may send better times: change `cue.at` between the two calls.

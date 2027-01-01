@@ -503,3 +503,25 @@ Real films of 29-31 Dec showed a woodpile and an empty valley for Johnstown, gol
    clear, a shapeless one waits: a second, closer look at the clear picture beats a first look at a field of rubble.
 2. **Yellow paper is no colour** (`hues`): a picture of one ink on tinted paper counts and is graded as grey. A blue sky is colour and stays blue.
 3. **A bare sky is never driven to black** around a bright failure.
+
+### 13.y A dozen drawn, three different ones kept (31 Dec 2026, lane T)
+**What the niche's hits show.** 24 US engineering-disaster hits (1.24 to 26.5 million views) beside 20 weak films of the same channels (`engine/data/thumb-references.json`: ids
+and numbers, no pictures). By eye, five reasons to click: the whole broken thing (9), the wrong verdict (4), the moment itself (4), what it left behind (4), the spot that failed (3).
+They are natural, full photographs. A mark stands on 6 of 24 hits and on 4 of 20 weak films: it is no proof of anything.
+**What no measure can tell.** On 202 disaster thumbnails of 20 channels, a hit measures above a weak film of its own channel in 54 % of pairs (699 pairs) by our scorer's picture and phone
+parts: nearly a coin. One Surfside photograph is a hit at 1.8 million and a weak film at 0.32 million. The score says "nothing is wrong with it", never "it will be clicked".
+1. **The photograph stays a photograph** (`natural()` in `render/thumb-panel.py`): no halos, no burnt gold. `storm()` stays in the code (`look: "storm"`).
+2. **The words fill the side**, clean edges; behind them the picture goes on, darkened only as much as each place needs.
+3. **The scorer** (`engine/src/thumb-score.mjs`): phone, one subject, one question, clean picture, truth, two points each, measured on the delivered picture (`render/thumb-measure.py`); the weakest
+   answer holds the whole back. Our fifteen thumbnails of 29-31 Dec, which had 7.8 to 8.7, get 3.7 to 8.3, median 3.9. The older reading stays in the scorecard's detail.
+4. **The choice** (`thumbJobs`, `pickSet` in `render/thumb-pop.mjs`): up to 28 are drawn; three different lines, pictures and reasons to click win over three better readings of one. A third under 5 of 10 is not
+   shipped and the log says why.
+5. **A ring or a zoom window** (`render/moments/point.py`) only where three window sizes agree, the older look of the eyes (`focus`) agrees too, and the picture's own record says something broke. The drawn part's
+   two lines follow the same rule: they had run to a fire boat beside the Deepwater Horizon.
+6. **Old prints in quiet colour**: the hues of `render/colorize/` held back to about 60 %, over the print's own light. The upload list says "colourised"; say so in the description.
+7. **The winner teaches**: `node tools/thumb-winner.mjs VIDEO_ID whole,spot,verdict B` after YouTube's Test & Compare. One test moves a category by less than 0.3 of a point, never more than 0.8 in all.
+
+**The saliency bar of #821 (35 %) still holds**, except on a picture where the eyes see the broken thing whole (`whole` of 0.5 or more): there it stays whole. For the lead to decide: that bar runs the wrong way in the niche.
+Hits measure 15 / 40 / 59 % (p10, median, p90), weak films 38 / 56 / 68 %; within a channel the hit has the larger box in 43 % of pairs.
+**Still weak:** Johnstown's third, Hyatt's laboratory photographs, Deepwater's third (another rig's ships). No ring was among the 21 chosen: the drawn part won that place.
+

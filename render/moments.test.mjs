@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { findMoments, mediaRecords } from "./moments.mjs";
 import { failureAsks } from "./thumb-pictures.mjs";
-import { distinctSourcesFirst, realName, deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
+import { distinctSourcesFirst, realName, showsEvent, deadBelong, fairWords, namesIt, offTheHour, pictureTurns, popThumbnails, popWords, thumbRank } from "./thumb-pop.mjs";
 import { chooseBest } from "./thumb-guarantee.mjs";
 import { shotOnTopic, topicSeed } from "./voice-thumbnails.mjs";
 import { jpegSize } from "./asset-rank/size-probe.mjs";
@@ -261,7 +261,8 @@ test("the dark side: words left, the failure right, corner clear; a stereo card 
   // A stock clip that only shares a loose word with the event never becomes its thumbnail.
   const stock = { ...moment, id: "s", score: 2, title: "dam, drought, dry lakebed, drone", page: "https://pixabay.com/videos/id-89833/" };
   writeFileSync(join(run, "moments.json"), JSON.stringify({ moments: [stock, moment] }));
-  const [t] = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error.", title: "How It Failed", model: null, count: 1 });
+  // Since 1 Jan 2027 the whole photograph with one line across it may lead the set; the dark-side panel keeps its own rules (`full: false`).
+  const t = (await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error.", title: "How It Failed", model: null, count: 1, full: false }))[0];
   assert.equal(t.look, "panel");
   assert.equal(t.moment, "a");
   assert.equal(t.words, "A DESIGN MISTAKE");
@@ -466,4 +467,23 @@ print(grey(y * np.array([1.0, 0.86, 0.62])), grey(np.array([0.2, 0.45, 0.85]) * 
   const r = spawnSync("python3", ["-c", py], { encoding: "utf8" });
   if (/ModuleNotFoundError/.test(r.stderr)) return t.skip("no Pillow here");
   assert.equal(r.stdout.trim(), "1 0", r.stderr.slice(-400));
+});
+
+test("a bridge that was built again: the event itself goes before a postcard and before the new bridge (Skyway, 1 Jan 2027)", () => {
+  const o = { topic: "Sunshine Skyway Bridge", year: 1980, disaster: true, replaced: { year: 1980, nowFrom: 99 } };
+  assert.ok(showsEvent({ title: "Sunshine Skyway Bridge Disaster Aerial View" }, o));
+  assert.ok(showsEvent({ title: "A Buick on the edge", date: "Taken on May 9, 1980" }, o));
+  assert.ok(!showsEvent({ title: "Sunshine Skyway Bridge, Florida" }, o));
+  assert.ok(offTheHour({ title: "Sunshine Skyway in the rain", license: "Share-alike licence: credit the author" }, o) >= 2);
+  assert.equal(offTheHour({ title: "Sunshine Skyway Bridge, Florida", license: "Open archive: No known restrictions" }, o), 0);
+  const t = (id, score10, event) => ({ id, score10, event, layout: "pop", source: "hero", quality: 3, words: "35 DEAD" });
+  assert.equal(chooseBest([t("TH-A", 7.4, false), t("TH-B", 6.9, true)])?.id, "TH-B");
+  assert.equal(chooseBest([t("TH-A", 8.4, false), t("TH-B", 6.9, true)])?.id, "TH-A", "a much better one still wins");
+});
+
+test("a namesake is never a fallback thumbnail either", async () => {
+  const { notNamesake } = await import("./voice-thumbnails.mjs");
+  assert.equal(notNamesake({ chip: "North Fork of Crazy Woman Creek Bridge, Spanning North Fork of Crazy Woman Creek at Middle Fork Road, Buffalo, Wyoming" }, "Buffalo Creek flood"), false);
+  assert.equal(notNamesake({ chip: "Buffalo Creek flood, Logan County" }, "Buffalo Creek flood"), true);
+  assert.equal(notNamesake({}, "Buffalo Creek flood"), true);
 });

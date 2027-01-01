@@ -39,7 +39,7 @@ test("fallback ladder order", () => {
 });
 // ---- B1 part 2: the banks themselves -------------------------------------------------------------
 
-import { BANK_TOPICS, assetOnTopic, bankLicence, bankMediaResult, bankRelevance, bankStatus, bankProvider, mediaKindOf, rankBankAssets, topicForQuery, bankIndexUrl, bankManifestUrl } from "../src/topic-banks.mjs";
+import { BANK_ALL, BANK_TOPICS, assetOnTopic, bankLicence, bankMediaResult, bankRelevance, bankStatus, bankProvider, mediaKindOf, rankBankAssets, topicForQuery, bankIndexUrl, bankManifestUrl } from "../src/topic-banks.mjs";
 
 const FIRE = { id: "a".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "Deepwater Horizon on fire", caption: "The rig burns in the Gulf of Mexico", credit: "US Coast Guard", licence: "PUBLIC-DOMAIN", file: "aaa.jpg", width: 1920, height: 1440, year: "2010", place: "Gulf of Mexico", keywords: ["deepwater horizon", "fire"] };
 const BOOM = { id: "b".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "Containment boom", caption: "Boom across the Gulf", licence: "CC0-1.0", file: "bbb.jpg", width: 1600, height: 900, year: "2010", keywords: ["boom"] };
@@ -173,7 +173,9 @@ test("bankTrusted: the film's own bank picture named in its own record is truste
   const film = "Hyatt Regency walkway collapse, Kansas City, 1981";
   const fig = bankMediaResult({ id: "a", title: "Figure 5.30 a", caption: "This photographs shows a side view of one of the collapsed walkways.", licence: "PUBLIC-DOMAIN" }, { topic: "hyatt-regency-walkway" });
   assert.equal(bankTrusted(fig, film), true);
-  assert.equal(bankTrusted({ ...fig, caption: "Pool at the Hyatt Regency Lake Tahoe" }, film), false);
+  // The caption is also the title of a numbered file, so the namesake is built from its own record.
+  const pool = bankMediaResult({ id: "a", title: "Figure 5.30 a", caption: "Pool at the Hyatt Regency Lake Tahoe", licence: "PUBLIC-DOMAIN" }, { topic: "hyatt-regency-walkway" });
+  assert.equal(bankTrusted(pool, film), false);
   assert.equal(bankTrusted({ ...fig, source: "wikimedia" }, film), false);
   assert.equal(bankTrusted({ ...fig, bankTopic: "deepwater-horizon" }, film), false);
   const dw = bankMediaResult({ id: "b", title: "Deepwater Horizon fire, 21 April 2010" }, { topic: "deepwater-horizon" });
@@ -242,4 +244,35 @@ test("a stock clip is the event only by the event's own name, and half the river
   assert.equal(on("Looking across the lakebed", "https://commons.wikimedia.org/wiki/File:Looking_across_the_lakebed.JPG"), true, "the park's own photographs stay");
   assert.equal(on("The remains of the South Fork Dam", "https://commons.wikimedia.org/x"), true);
   assert.equal(on("Johnstown, Pennsylvania from the air", "https://pixabay.com/videos/id-1/"), true);
+});
+
+test("a shared name is not the event: Surfside, Apollo and Key Bridge namesakes stay out of the bank (run 52985660615)", () => {
+  const T = (/** @type {string} */ title, /** @type {string} */ id, caption = "") => assetOnTopic({ title, caption, kind: "image" }, id);
+  for (const t of ["Sunrise at Surfside, Nantucket", "The \"Surfside,\" Gloucester, Mass.", "Margarita Sierra 1961", "Surfside Beach (Aruba)", "Airman's Medal and ribbon in presentation case", "Publix surfside fl", "Miami Beach - Ronald Manor Apartment Hotel, Surfside, Florida"]) assert.equal(T(t, "champlain-towers", "surfside 6"), false, t);
+  for (const t of ["Surfside condominium collapse photo from Miami-Dade Fire Rescue 2", "Champlain Towers South (87th Terrace view, Surfside, Miami, FL)"]) assert.equal(T(t, "champlain-towers"), true, t);
+  assert.equal(T("Apollo und Daphne II", "apollo-11"), false);
+  assert.equal(T("DHS Secretary Alejandro Mayorkas Visits Surfside Condo Collapse Site (51390531)", "champlain-towers"), false, "an official's visit is not the event");
+  assert.equal(T("President Biden Visit (53635680568)", "francis-scott-key-bridge", "Francis Scott Key Bridge"), false);
+  assert.equal(T("AS11-42-6243 - Apollo 11", "apollo-11"), true);
+  assert.equal(T("Aeroplane view of the Key Bridge and Georgetown College", "francis-scott-key-bridge"), false);
+  assert.equal(T("Challenger Glacier crevasses", "challenger"), false);
+});
+
+test("a file whose title is only a number says what its caption says, number kept", async () => {
+  const { saysTitle } = await import("../src/topic-banks.mjs");
+  assert.equal(saysTitle({ title: "Figure 5.6", caption: "Scope and content: This photographs shows the damaged second and fourth floor walkways, along with debris from the fall. General notes: x" }), "The damaged second and fourth floor walkways, along with debris from the fall (Figure 5.6)");
+  assert.equal(saysTitle({ title: "Figure 1", caption: "\u2014 Teton Dam location map." }), "Teton Dam location map (Figure 1)");
+  assert.match(String(saysTitle({ title: "KSC-2011-1236", caption: "CAPE CANAVERAL, Fla. -- A crowd lays roses and pays their respects." })), /^A crowd lays roses/);
+  assert.equal(saysTitle({ title: "E69728", caption: "The following information is on the negative sleeve" }), null);
+  assert.equal(saysTitle({ title: "Hyatt Regency collapse floor view", caption: "a b c d" }), null);
+  assert.equal(bankMediaResult({ id: "x", title: "Figure 3.8", caption: "Details of walkway stringers.", sourceUrl: "https://archive.org/x" }, { topic: "hyatt-regency-walkway" }).title, "Details of walkway stringers (Figure 3.8)");
+});
+
+test("BANK_ALL gives every usable still of the bank, not the best few for some words", async () => {
+  const one = (i) => ({ id: `p${i}`, kind: "photo", source: "wikimedia", file: `p${i}.jpg`, title: i ? `Open water oil burn ${i}` : "Deepwater Horizon rig", caption: "Deepwater Horizon", width: 1920, height: 1280, licence: "PDM-1.0", sourceUrl: `https://commons.wikimedia.org/wiki/File:p${i}.jpg`, topic: "deepwater-horizon", bankTrusted: true });
+  const assets = Array.from({ length: 40 }, (_, i) => one(i));
+  const bank = bankProvider({ topic: "deepwater-horizon", manifest: { topic: "deepwater-horizon", assets }, index: { topics: [] } });
+  assert.equal((await bank.search("oil burn", "image")).length, 24);
+  assert.equal((await bank.search(BANK_ALL, "image")).length, 40);
+  assert.equal((await bank.search(BANK_ALL, "video")).length, 0);
 });

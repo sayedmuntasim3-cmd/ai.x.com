@@ -7,6 +7,7 @@
 // bank first (film-media.mjs `mediaProviders` puts this provider at the front), matching each
 // sentence by the names, years and places it says, then by the clip score the rerank pass adds.
 
+import { OFFICIAL_VISIT } from "./place-guard.mjs";
 import { bankCaption } from "./bank-captions.mjs";
 import { isQuranText, wantsIllustration } from "./owner-library.mjs";
 import { TOPIC_CLIPS } from "./topic-clips.mjs";
@@ -328,6 +329,8 @@ export const BANK_TOPICS = Object.freeze([
     year: "2024",
     place: "Baltimore",
     mustSay: ["key bridge", "francis scott key", "container ship dali", "baltimore bridge"],
+    // The other Key Bridge crosses the Potomac in Washington, and one is in the Florida Keys.
+    refuse: ["georgetown", "rosslyn", "arlington", "potomac", "plantation key", "m street"],
     things: ["bridge collapse", "container ship", "truss bridge", "harbor", "salvage"],
     commonsCategories: ["Category:Francis Scott Key Bridge collapse", "Category:Francis Scott Key Bridge (Baltimore)"],
     commonsQueries: ["Francis Scott Key Bridge collapse", "Key Bridge Baltimore", "Dali container ship Baltimore", "Francis Scott Key Bridge", "Baltimore harbor bridge wreckage", "Fort McHenry Baltimore"],
@@ -343,7 +346,7 @@ export const BANK_TOPICS = Object.freeze([
     year: "1986",
     place: "Cape Canaveral",
     mustSay: ["challenger", "sts-51-l", "sts-51l", "51-l", "rogers commission"],
-    refuse: ["challenger tank", "bombardier"],
+    refuse: ["challenger tank", "bombardier", "day of remembrance", "day of rememberance", "memorial", "wreath", "plaque", "glacier", "brakeman"],
     things: ["space shuttle", "solid rocket booster", "launch", "orbiter", "crew"],
     commonsCategories: ["Category:Space Shuttle Challenger disaster", "Category:STS-51-L"],
     commonsQueries: ["Space Shuttle Challenger disaster", "STS-51-L", "Challenger launch", "Challenger crew", "Rogers Commission", "solid rocket booster field joint"],
@@ -425,7 +428,7 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["apollo 11", "apollo", "armstrong", "aldrin", "saturn v"],
     year: "1969",
     place: "Moon",
-    mustSay: ["apollo", "aldrin", "saturn v", "neil armstrong"],
+    mustSay: ["apollo 11", "apollo xi", "apollo-11", "as11-", "ap11", "aldrin", "saturn v", "neil armstrong"],
     things: ["lunar module", "command module", "saturn v", "launch", "moonwalk"],
     commonsCategories: ["Category:Apollo 11", "Category:Apollo 11 (mission)"],
     commonsQueries: ["Apollo 11", "Apollo 11 lunar module", "Buzz Aldrin moon", "Saturn V launch Apollo 11"],
@@ -470,13 +473,44 @@ export const BANK_TOPICS = Object.freeze([
     aliases: ["champlain towers", "surfside", "surfside collapse"],
     year: "2021",
     place: "Surfside, Florida",
-    mustSay: ["champlain towers", "surfside"],
+    // "Surfside" alone is a beach, a hotel and a bus line all over the world: 165 of the bank's 202 pictures were Nantucket, Gloucester,
+    // Aruba, a 1961 TV series and Marines, and they stood in the film (run 52985660615). The town's name counts only with its state or the building.
+    mustSay: ["champlain towers", "surfside condo", "surfside building", "surfside collapse", "florida surfside", "surfside, florida", "surfside, fl", "surfside, miami", "surfside florida", "surfside-florida"],
+    refuse: ["mayor reception", "visit miami-dade fire rescue department", "ronald manor", "coronado hotel", "publix"],
     things: ["condominium", "collapse", "concrete", "rescue"],
-    commonsCategories: ["Category:Champlain Towers South collapse"],
+    commonsCategories: ["Category:Surfside condominium building collapse"],
     commonsQueries: ["Champlain Towers South collapse", "Surfside building collapse"],
     nasaQueries: [],
     locQueries: ["Champlain Towers Surfside"],
     footageQueries: ["beachfront condominium", "rescue workers rubble"],
+    // The federal investigation's own photographs (NIST, public domain), each looked at on 1 Jan 2027. The town's free archive is about 15
+    // pictures of rubble; these show what the story explains: slab, column, rebar, rust, cores. A replica is called a replica.
+    picks: [
+      ["cts-nist-punching-shear", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2839%20of%204%29.jpg", "https://www.nist.gov/image/champlain-towers-south-shear-failure-washington", "2025", [0, 0, 1, 0.9], "Punching shear: the slab torn away around the column", "A replica of a Champlain Towers South concrete slab where it met its column, tested until the slab was pushed down over the column: a hole where the column stood, torn concrete and bare steel bars.", "NIST"],
+      ["cts-nist-slab-column", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%289%20of%2038%29.jpg", "https://www.nist.gov/image/champlain-towers-south-failed-test-minnesota", "2025", [0, 0, 1, 0.9], "A concrete slab on its column, broken in a test", "A replica of a Champlain Towers South slab, beam and column after it was tested to failure: the slab, the column and the cracks where they meet.", "NIST"],
+      ["cts-nist-joint-crack", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2831%20of%2038%29.jpg", "https://www.nist.gov/image/champlain-towers-south-failed-joint-minnesota", "2025", [0, 0, 1, 0.9], "Concrete cracked open at the slab, beam and column joint", "A replica of a Champlain Towers South slab, beam and column joint after testing: the concrete has cracked and broken away from the steel inside.", "NIST"],
+      ["cts-nist-deck-connection", "https://www.nist.gov/sites/default/files/images/2025/06/20/NCST%20Investigation%20Update%20June%202025%20%282%20of%207%29.jpg", "https://www.nist.gov/image/replicas-champlain-towers-south-building-components", "2025", [0, 0, 1, 0.9], "Broken connection under the pool deck slab", "The underside of a replica of the Champlain Towers South pool deck: the connection between the slab and its beam has failed and the concrete is broken.", "NIST"],
+      ["cts-nist-broken-beam", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2818%20of%2038%29.jpg", "https://www.nist.gov/image/champlain-towers-south-broken-beam-minnesota", "2025", [0, 0, 1, 0.9], "Slab and beam broken away from their column", "A test of a Champlain Towers South replica, made to copy the collapse of the pool deck: the concrete slab and beam have broken away from the column.", "NIST"],
+      ["cts-nist-failed-column", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2840%20of%204%29.jpg", "https://www.nist.gov/image/champlain-towers-south-failed-column-washington", "2025", [0, 0, 1, 0.9], "A concrete column broken open, its steel bars bent", "A replica of a Champlain Towers South reinforced concrete column after it was tested to failure: crushed concrete and bent steel bars.", "NIST"],
+      ["cts-nist-lap-splices", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2842%20of%204%29.jpg", "https://www.nist.gov/image/champlain-towers-south-lap-splices", "2025", [0, 0, 1, 0.9], "A concrete column split open, showing the steel inside", "A replica of a Champlain Towers South column that did not meet the original design, after a test to failure: the concrete has split from the steel bars.", "NIST"],
+      ["cts-nist-bar-close", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2841%20of%204%29.jpg", "https://www.nist.gov/image/champlain-towers-south-lap-splices-close", "2025", [0, 0, 1, 0.9], "Steel bar inside broken concrete, close up", "Close view of the failed part of a replica of a Champlain Towers South column: a steel reinforcing bar, and the concrete that has broken off it.", "NIST"],
+      ["cts-nist-deck-slab", "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests%20%20%28Sep2023%29.jpg", "https://www.nist.gov/image/champlain-towers-pool-deck-slab-specimen", "2023", null, "The pool deck slab from the building, being drilled for cores", "Cores of concrete and steel are drilled out of a piece of the pool deck slab of Champlain Towers South, with its rebar sticking out.", "NIST"],
+      ["cts-nist-cores", "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests%20%20%28July2023%29.jpg", "https://www.nist.gov/image/champlain-towers-cores-testing", "2023", null, "Concrete cores from the building, bagged and labelled", "Cores of concrete and steel reinforcement taken from Champlain Towers South wait for testing.", "NIST"],
+      ["cts-nist-core-press", "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests4%20%20%28July2023%29.jpg", "https://www.nist.gov/image/champlain-towers-core-sample-compression-test-failure", "2023", null, "A concrete core crushed in a press", "A concrete core from Champlain Towers South is pressed until it breaks, to measure how strong the concrete was.", "NIST"],
+      ["cts-nist-core-check", "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests3%20%20%28July2023%29.jpg", "https://www.nist.gov/image/champlain-towers-core-sample-compression-test-prep", "2023", null, "An investigator checks a concrete core in the press", "An investigator looks closely at a concrete core from Champlain Towers South before a strength test.", "NIST"],
+      ["cts-nist-core-table", "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests1%20%20%20%28July2023%29.jpg", "https://www.nist.gov/image/champlain-towers-researcher-core-sample", "2023", null, "An investigator examines a concrete core", "An investigator examines a drilled concrete core from Champlain Towers South at a table of tools before testing.", "NIST"],
+      ["cts-nist-current", "https://www.nist.gov/sites/default/files/images/2024/09/12/NCSTInvestigation_BrollReel07_v01.00_00_34_13.Still006%20%281%29.jpg", "https://www.nist.gov/image/champlain-towers-electrical-conductivity-testing", "2024", null, "Concrete tested for the current that makes steel rust", "A sample of Champlain Towers South concrete is tested for how well it carries current when wet: the better it does, the faster rust forms on the steel inside.", "NIST"],
+      ["cts-nist-soak", "https://www.nist.gov/sites/default/files/images/2024/09/12/NCSTInvestigation_BrollReel07_v01.00_00_14_16.Still005.jpg", "https://www.nist.gov/image/champlain-towers-transport-testing", "2024", null, "Concrete samples soaked in water", "Samples of Champlain Towers South concrete are soaked, to measure how quickly water and the salts it carries get into the concrete.", "NIST"],
+      ["cts-nist-rebar-test", "https://www.nist.gov/sites/default/files/images/2024/09/12/NCSTInvestigation_BrollReel08_v04.00_05_01_02.Still009.jpg", "https://www.nist.gov/image/champlain-towers-researchers-prepare-rebar-tension-testing", "2024", null, "Engineers prepare steel rebar for a test", "Engineers examine steel reinforcing bar samples in the Champlain Towers South investigation before they are pulled until they break.", "NIST"],
+      ["cts-nist-trailer", "https://www.nist.gov/sites/default/files/images/2023/05/31/image6_0.jpg", "https://www.nist.gov/image/champlain-specimens-trailer-2023", "2023", null, "Broken slabs and columns of the building on a truck", "Pieces of Champlain Towers South, concrete with its rebar sticking out, are moved on a trailer to the warehouse of the investigators.", "NIST"],
+      ["cts-nist-warehouse", "https://www.nist.gov/sites/default/files/images/2023/05/31/image4.jpg", "https://www.nist.gov/image/workers-check-champlain-specimen-2023", "2023", null, "Investigators walk among pieces of the building", "Workers check a piece of Champlain Towers South in the warehouse where the evidence of the collapse is kept.", "NIST"],
+      ["cts-nist-lab-look", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%288%20of%2038%29.jpg", "https://www.nist.gov/image/champlain-towers-south-failed-specimen-minnesota", "2025", [0, 0, 1, 0.9], "An investigator looks up at a cracked beam and slab", "A researcher in a hard hat examines replicas of Champlain Towers South beams and slabs after a test that strained them to failure.", "NIST"],
+      ["cts-nist-test-frame", "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2828%20of%2038%29.jpg", "https://www.nist.gov/image/champlain-towers-south-specimen-test-minnesota-1-2", "2025", [0, 0, 1, 0.9], "Slab, beam and columns in the test frame", "A replica of part of Champlain Towers South, slab, beam and columns, stands in a test frame before it is loaded.", "NIST"],
+      ["cts-nist-mast", "https://www.nist.gov/sites/default/files/images/2025/02/04/MAST%20select.png", "https://www.nist.gov/image/university-minnesota-mast-lab", "2025", null, "A test hall pushes down on a replica of the slab and columns", "Forces are put on a replica of concrete slabs, columns and a beam of Champlain Towers South in the University of Minnesota laboratory.", "NIST"],
+      ["cts-nist-column-press", "https://www.nist.gov/sites/default/files/images/2025/02/04/UW%20select%20.JPG", "https://www.nist.gov/image/university-washington-setl-lab", "2025", null, "A tall press pushes down on a concrete column", "A replica of a Champlain Towers South concrete column is pressed to failure in the University of Washington laboratory.", "NIST"],
+      ["cts-nist-model", "https://www.nist.gov/sites/default/files/images/2024/11/21/CNST%20CTS%20Update%20Dec.jpg", "https://www.nist.gov/image/examining-computer-model-champlain-towers", "2024", null, "Investigators at a computer model of the building", "Investigators look over a computer model of Champlain Towers South as it stood before the collapse.", "NIST"],
+      ["cts-nist-aerial", "https://www.nist.gov/sites/default/files/images/2024/11/21/CNST%20CTS%20Update%20Dec-2.jpg", "https://www.nist.gov/image/reviewing-aeriel-photo-champlain-towers-collapse-site", "2024", null, "Investigators study an aerial photo of the site", "Investigators study an aerial photograph of the Champlain Towers South collapse site on a screen.", "NIST"],
+    ],
   },
   {
     id: "st-francis-dam",
@@ -722,6 +756,13 @@ export function bankSeedFromPack(pack) {
 }
 
 /** @param {string} id */
+/** Seeds of this run's own film, made from its script (bank-seed-auto.mjs ownSeed): a story nobody prepared has names too. @type {any[]} */
+const RUN_SEEDS = [];
+/** @param {any} seed */
+export function registerSeed(seed) { if (seed?.id && seed?.title && !BANK_TOPICS.some((t) => t.id === seed.id) && !RUN_SEEDS.some((t) => t.id === seed.id)) RUN_SEEDS.push(seed); }
+/** Does a record (lower case) carry a name other places share, beside another word of this story? @param {string} own @param {any} seed */
+const saysShared = (own, seed) => Boolean(seed?.sharedName && own.includes(seed.sharedName.name) && (seed.sharedName.with ?? []).some((/** @type {string} */ w) => own.includes(w)));
+
 export function topicSeed(id) {
   const key = String(id ?? "").toLowerCase().trim();
   return BANK_TOPICS.find((t) => t.id === key || t.title.toLowerCase() === key) ?? null;
@@ -735,6 +776,11 @@ const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype
  * pictures were soldiers and bands at the 60th anniversary, one a 16-picture montage of the year 1963.) The title only.
  */
 const NOT_THE_EVENT = /\b(?:anniversary|commemoration|observance|remembers|montage|collage)\b/i;
+/**
+ * A drawing of somebody's opinion. The archive says so in the file's categories, not in its title: "Rush Limbaugh on BP's
+ * Gulf of Mexico Oil Spill" (category "2010s political cartoons") stood under "is the seal really holding?" (1 Jan 2027).
+ */
+const CARTOON = /\b(?:political|editorial) cartoons?\b|\bcaricatures? of\b/i;
 
 /** Libraries of made-to-sell pictures and clips. The one list: own-structure.mjs reads it from here. */
 export const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
@@ -751,7 +797,10 @@ export function assetOnTopic(asset, topic) {
   if (asset?.library === "owner") return true;
   // A specimen sheet or a breeder's ledger that carries the place's name is never the event.
   if (NOT_A_SCENE.test(`${asset?.title ?? ""} ${asset?.caption ?? ""} ${(asset?.categories ?? []).join(" ")}`)) return false;
-  if (NOT_THE_EVENT.test(String(asset?.title ?? ""))) return false;
+  // A report page whose "caption" is the middle of a sentence ("clearly shows a tear in ...") is a page of text that mentions the figure.
+  if (/archive\.org\/details\/[^/]+\/page\/n\d/.test(String(asset?.sourceUrl ?? "")) && /^\s*[a-z]/.test(String(asset?.caption ?? ""))) return false;
+  if (NOT_THE_EVENT.test(String(asset?.title ?? "")) || OFFICIAL_VISIT.test(String(asset?.title ?? ""))) return false;
+  if (CARTOON.test(`${asset?.title ?? ""} ${(asset?.categories ?? []).join(" | ")}`)) return false;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   // A dated picture from before the story's own structure existed is another story of the same place (`since`: a year).
   const dated = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
@@ -769,6 +818,8 @@ export function assetOnTopic(asset, topic) {
   if (must.length && STOCK_LIBRARY.test(page)) return [seed?.title, ...(seed?.aliases ?? [])].some((n) => n && own.includes(String(n).toLowerCase()));
   // A picture the event's own encyclopedia article shows (scripts/bank-wiki.mjs) need not repeat the name in its file record.
   if (!must.length || asset?.fromArticle === true || must.some((m) => own.includes(String(m).toLowerCase()))) return true;
+  // A name other places carry too ("Buffalo Creek" is in ten states): it counts only beside another word of this story (bank-seed-auto.mjs).
+  if (saysShared(own, seed)) return true;
   // A place the story shares with everyone who lives there (`placeSays`, whole words): only a dated picture of the period counts.
   const year = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
   return year > 0 && year <= Number(seed?.placeUntil ?? 0) && /** @type {string[]} */ (seed?.placeSays ?? []).some((p) => new RegExp(`\\b${p.toLowerCase()}\\b`).test(own));
@@ -817,6 +868,9 @@ export function mediaKindOf(asset) {
   if (kind === "footage" || kind === "video" || kind === "ai-clip") return "video";
   return "image";
 }
+
+/** The search that asks a bank for every usable picture it holds, not the best few for some words. */
+export const BANK_ALL = "wholebankall";
 
 /**
  * The bank's best assets for one query, best first, each with its relevance.
@@ -950,19 +1004,33 @@ export function bankClipList(assets, topicId) {
 }
 
 /**
+ * The seed's own hand-picked pictures the built bank does not hold yet, served from the archive's own address, so that a pick is in the
+ * next film and not in the one after the nightly build. Only archives that answer a film directly; the others wait for the build.
+ * @param {string} topicId @param {any[]} [assets] the bank's manifest assets @returns {any[]}
+ */
+export function livePicks(topicId, assets = []) {
+  const seed = /** @type {any} */ (BANK_TOPICS.find((t) => t.id === topicId));
+  const have = new Set((assets ?? []).flatMap((a) => [a?.id, a?.sourceUrl]).filter(Boolean));
+  return (seed?.picks ?? []).filter((/** @type {any[]} */ p) => LIVE_ARCHIVES.test(String(p[1])) && !have.has(p[0]) && !have.has(p[2]))
+    .map((/** @type {any[]} */ [id, fileUrl, sourceUrl, year, , title, caption, who]) => ({ id, topic: topicId, kind: "photo", title, caption, categories: [seed.title, who], creator: who, credit: who, licence: "PUBLIC-DOMAIN", source: "nist", sourceUrl, fileUrl, year, bankTrusted: true }));
+}
+const LIVE_ARCHIVES = /^https:\/\/www\.nist\.gov\/sites\/default\/files\/images\//;
+
+/**
  * The topic's pictures as the renderer's fill list (run/topic-bank.json). `photo` marks a real photograph of the event (not a page or
  * figure scanned from an investigation report, source "report-archive"): the fill prefers photographs and opens the film on one.
  * @param {any[]} assets manifest assets, already filtered @param {string} topicId
  */
 export function bankFillList(assets, topicId, filmText = "") {
   const film = plain(filmText);
-  return (assets ?? []).filter((a) => bankLicenceSafe(a) && !bankCaption(a)?.leaveOut).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
+  return [...(assets ?? []), ...livePicks(topicId, assets)].filter((a) => bankLicenceSafe(a) && !bankCaption(a)?.leaveOut).map((a) => ({ a, r: bankMediaResult(a, { topic: topicId }) }))
     .filter(({ r }) => r.mediaUrl && r.mediaType === "image")
     .map(({ a, r }) => ({ elsewhere: placeElsewhere(a, topicId), a, r }))
     // A picture of another structure of the story is left out of a film that never names it, and stands last in one that does.
     .filter(({ elsewhere }) => !elsewhere || !film || film.includes(shortPlace(elsewhere)))
-    .sort((x, y) => Number(Boolean(x.elsewhere)) - Number(Boolean(y.elsewhere)))
-    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), ...(drawingSays(topicId, r.sourcePageUrl) ? { says: drawingSays(topicId, r.sourcePageUrl) } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
+    // So is one of the same kind of thing and not of this story.
+    .sort((x, y) => Number(Boolean(x.elsewhere)) - Number(Boolean(y.elsewhere)) || Number(x.a?.kindOnly === true) - Number(y.a?.kindOnly === true))
+    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), ...(/** @type {any} */ (r).borrowed ? { borrowed: /** @type {any} */ (r).borrowed } : {}), ...(drawingSays(topicId, r.sourcePageUrl) ? { says: drawingSays(topicId, r.sourcePageUrl) } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
 
 /**
@@ -1022,12 +1090,44 @@ export function bankLicence(asset) {
   return { license: "Public domain", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", attributionRequired: false };
 }
 
+/** A title that only numbers the file: "Figure 5.6", "KSC-2011-1236", "E69728". */
+const NUMBER_TITLE = /^(?:fig(?:ure|\.)?\s*\d[\w.]*(?:\s+[a-z])?|[A-Z]{1,5}[-_ ]?\d[\d_-]*[a-z]?)$/i;
+
+/**
+ * What the picture shows, for a file whose title is only a number: the caption's own words, with the number kept. The judges read
+ * the title, and "Figure 5.6" says nothing: 4 of 65 Hyatt pictures "named their line" and 21 true photographs of the fallen
+ * walkways were refused (run 52975478289). Null when the title already speaks or the caption does not.
+ * @param {any} asset @returns {string | null}
+ */
+export function saysTitle(asset) {
+  const title = String(asset?.title ?? "").trim();
+  if (!NUMBER_TITLE.test(title)) return null;
+  const said = String(asset?.caption ?? "").replace(/\s+/g, " ")
+    .replace(/^\s*scope and content:\s*/i, "")
+    .replace(/^[A-Z .]+,\s*[A-Z][a-z]+\.\s*[-\u2013\u2014]+\s*/, "") // "CAPE CANAVERAL, Fla. -- "
+    .replace(/^[\s\-\u2013\u2014.:]+/, "")
+    .replace(/^this (?:photographs?|pictures?|images?|figures?|drawings?) (?:shows?|depicts?|is (?:of )?)\s*/i, "")
+    .replace(/^is\s+/i, "").trim();
+  if (/^(?:the following information|please, have this description)\b/i.test(said) || said.split(" ").length < 3) return null;
+  const first = (/^.{12,}?[a-z)]{2}\.(?=\s|$)/.exec(said)?.[0] ?? said).replace(/\.$/, "");
+  const short = first.length <= 120 ? first : first.slice(0, 120).replace(/\s+\S*$/, "");
+  return `${short[0].toUpperCase()}${short.slice(1)} (${title})`;
+}
+
+/** The names a story goes by: its title, other names, the name it shares and its town. @param {string} topicId */
+function ownNamesOf(topicId) {
+  const seed = /** @type {any} */ ([...BANK_TOPICS, ...RUN_SEEDS].find((t) => t.id === topicId));
+  const town = String(seed?.place ?? "").split(",")[0];
+  return [...new Set([seed?.title, ...(seed?.aliases ?? []), seed?.sharedName?.name, town, topicId.replace(/-/g, " ")].map((n) => plain(n).trim()).filter(Boolean))];
+}
+
 /**
  * One bank asset as the engine's MediaResult, so the whole picture path (licence filter, page
  * verifier, ranking, pick) treats it like any other free archive's result.
  * @param {any} asset @param {{ topic: string, baseUrl?: string }} o
  */
 export function bankMediaResult(asset, o) {
+  const borrowed = asset?.kindOnly === true ? ownNamesOf(String(o.topic ?? asset?.topic ?? "")) : null;
   const hand = bankCaption(asset);
   const topic = String(o.topic ?? asset?.topic ?? "");
   const baseUrl = o.baseUrl ?? DEFAULT_BANK_BASE_URL;
@@ -1038,7 +1138,7 @@ export function bankMediaResult(asset, o) {
     id: `topic-bank:${topic}:${asset?.id ?? file ?? href}`,
     source: "topic-bank",
     mediaType: mediaKindOf(asset),
-    title: hand?.title ?? asset?.title ?? asset?.caption ?? topic,
+    title: hand?.title ?? saysTitle(asset) ?? asset?.title ?? asset?.caption ?? topic,
     // The archive's own words about the picture ("side view of one of the collapsed walkways"): a NARA figure's title
     // is only "Figure 5.30 a", so the caption is what proves it is the event (bankTrusted).
     caption: String(hand?.title ?? asset?.caption ?? "").slice(0, 400),
@@ -1058,6 +1158,9 @@ export function bankMediaResult(asset, o) {
     // The builder's own verdict on provenance (#233): a report figure or a newspaper page whose own record names
     // the event. Carried through so the eyes are not asked to re-earn it (bankTrusted below).
     bankTrusted: asset?.bankTrusted === true,
+    // A picture of the same kind of thing from another place (scripts/build-bank.mjs separateKind): it carries the story's own
+    // names, which the line under it must not say (engine/src/bank-lines.mjs offeredTo).
+    ...(borrowed ? { borrowed } : {}),
     assetKind: String(asset?.kind ?? ""),
     // An AI illustration of the owner's library: never shown as real archive (owner-library.mjs AI_KIND).
     aiGenerated: asset?.aiGenerated === true || asset?.kind === "ai-illustration" || asset?.kind === "ai-clip",
@@ -1072,7 +1175,7 @@ export function bankMediaResult(asset, o) {
  */
 export function bankTrusted(c, filmText) {
   if (c?.source !== "topic-bank") return false;
-  const topic = topicForQuery(BANK_TOPICS, filmText);
+  const topic = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmText) ?? topicForQuery(RUN_SEEDS, filmText));
   if (!topic || (c.bankTopic && c.bankTopic !== topic.id)) return false;
   const own = `${c.title ?? ""} ${c.caption ?? ""} ${(c.categories ?? []).join(" ")}`.toLowerCase();
   const names = [topic.title, ...(topic.aliases ?? []).filter((a) => String(a).length >= 8)].map((n) => String(n).toLowerCase());
@@ -1081,7 +1184,7 @@ export function bankTrusted(c, filmText) {
   if (c.bankTrusted === true) return true;
   const must = /** @type {string[]} */ (topic.mustSay ?? []);
   // A namesake-prone topic needs its mustSay word; any other needs its own name in the record.
-  return must.length ? must.some((m) => own.includes(m)) : names.some((n) => own.includes(n));
+  return must.length ? must.some((m) => own.includes(m)) || saysShared(own, topic) : names.some((n) => own.includes(n));
 }
 
 /**
@@ -1158,9 +1261,11 @@ export function bankProvider(o = {}) {
       if (!assets.length) return [];
       // A hand caption (bank-captions.mjs) is what the picture is ranked by, and one marked left out is not offered.
       const offered = assets.filter((a) => bankLicenceSafe(a) && !bankCaption(a)?.leaveOut).map((a) => { const t = bankCaption(a)?.title; return t ? { ...a, title: t, caption: t } : a; });
-      return rankBankAssets(offered, query, { kind, limit: o.limit ?? 24 })
-        .filter((x) => x.relevance > 0)
-        .map((x) => bankMediaResult(x.asset, { topic, baseUrl }));
+      // The whole bank at once (BANK_ALL): the picture step lays every picture of the film's bank beside the searched ones.
+      const found = query === BANK_ALL
+        ? offered.filter((a) => mediaKindOf(a) === kind && qualityOk(a))
+        : rankBankAssets(offered, query, { kind, limit: o.limit ?? 24 }).filter((x) => x.relevance > 0).map((x) => x.asset);
+      return found.map((a) => bankMediaResult(a, { topic, baseUrl }));
     },
   };
 }
@@ -1185,11 +1290,11 @@ export function bankStatus(index, text) {
  */
 export function recordTrusted(c, filmText) {
   if (!c || /^(pixabay|pexels|unsplash|mixkit|coverr|videvo)$/i.test(String(c.source ?? ""))) return false;
-  const topic = topicForQuery(BANK_TOPICS, filmText);
+  const topic = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmText) ?? topicForQuery(RUN_SEEDS, filmText));
   if (!topic) return false;
   const own = [c.title, c.caption, c.description, ...(Array.isArray(c.categories) ? c.categories : [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
   if (!own) return false;
   const must = /** @type {string[]} */ (topic.mustSay ?? []);
   const names = [topic.title, ...(topic.aliases ?? []).filter((a) => String(a).length >= 8)].map((n) => String(n).toLowerCase());
-  return must.length ? must.some((m) => own.includes(String(m).toLowerCase())) : names.some((n) => own.includes(n));
+  return must.length ? must.some((m) => own.includes(String(m).toLowerCase())) || saysShared(own, topic) : names.some((n) => own.includes(n));
 }

@@ -124,7 +124,7 @@ async function open(hash = "", lang = "en", fetchImpl = null, store = {}) {
     check(page.window.document.querySelectorAll("img").length >= 2, "film page shows the real chosen pictures");
     const bar = page.window.document.querySelector('[role="progressbar"]');
     check(bar && bar.getAttribute("aria-valuenow") === "46", "timeline bar is a real progressbar at 46");
-    check(page.text().includes("Found 8 pictures"), "film page repeats the run's own last message");
+    check(!page.text().includes("Found 8 pictures"), "the real pictures stand in the frame instead of the run's messages");
     page.restore();
   }
 
@@ -176,20 +176,20 @@ async function open(hash = "", lang = "en", fetchImpl = null, store = {}) {
   }
 }
 
-// The real Voice panel: Maya is the same Ember recipe, now the owner's top female choice.
+// The real Voice panel: the list of 31 Dec 2026, each card with its rank and niche.
 {
   const page = await open("#/library");
   const { document } = page.window;
   const voices = () => [...document.querySelectorAll('#tts-voices [role="radio"]')];
-  check(voices().length === 3 && voices()[0].textContent.includes("New Documentary") && voices()[1].textContent.includes("Jisan (original)") && voices()[2].textContent.includes("Emon"), "Voice panel keeps the three men in their original order");
+  check(voices().length === 4 && ["Victor", "Miles", "Jisan (original)", "Emon"].every((n, i) => voices()[i].textContent.includes(n)) && voices()[0].textContent.includes("Engineering Disaster"), "Voice panel shows the four men in order, Victor first, with his niche");
   document.querySelector('#tts-tab-female')?.click();
   await tick(100);
-  check(voices().length === 2 && voices()[0].textContent.includes("Maya") && voices()[0].textContent.includes("Top 1") && voices()[1].textContent.includes("Rim") && voices()[1].textContent.includes("Top 2"), "Voice panel displays Maya Top 1, Rim Top 2");
-  check(voices()[0]?.getAttribute("aria-checked") === "true" && page.window.localStorage.getItem("zupona:tts-narrator") === "zupona-narrator-f2", "female default is the exact original Ember id");
+  check(voices().length === 2 && voices()[0].textContent.includes("Clara") && voices()[0].textContent.includes("Top 1") && voices()[1].textContent.includes("Zoey") && voices()[1].textContent.includes("Top 2"), "Voice panel displays Clara Top 1, Zoey Top 2");
+  check(voices()[0]?.getAttribute("aria-checked") === "true" && page.window.localStorage.getItem("zupona:tts-narrator") === "zupona-clara", "female default is Clara");
   voices()[1]?.click();
   await tick(100);
-  check(voices()[1]?.getAttribute("aria-checked") === "true" && page.window.localStorage.getItem("zupona:tts-narrator") === "zupona-narrator-rim", "Rim remains independently selectable");
-  check(!!document.querySelector('[aria-label="Listen: Maya"]') || [...document.querySelectorAll('#tts-voices button[aria-label]')].some(b=>b.getAttribute('aria-label')?.includes('Maya')), "Maya has its own preview control");
+  check(voices()[1]?.getAttribute("aria-checked") === "true" && page.window.localStorage.getItem("zupona:tts-narrator") === "zupona-phonon-zoey", "Zoey is independently selectable");
+  check(!!document.querySelector('[aria-label="Listen: Clara"]') || [...document.querySelectorAll('#tts-voices button[aria-label]')].some(b=>b.getAttribute('aria-label')?.includes('Clara')), "Clara has its own preview control");
   page.restore();
 }
 

@@ -40,7 +40,7 @@ test("a film whose run is in flight keeps its retry count; a finished film forge
 function bucket(list) {
   /** @type {Map<string, string>} */
   const f = new Map();
-  return { f, async get(/** @type {string} */ k) { const v = f.get(k); return v === undefined ? null : { size: v.length, text: async () => v }; }, async put(/** @type {string} */ k, /** @type {any} */ v) { f.set(k, typeof v === "string" ? v : ""); }, async delete() {}, async list() { return { objects: [], delimitedPrefixes: [...f.keys()].filter((k) => k.endsWith("/voice.json")).map((k) => k.replace("voice.json", "")) }; } };
+  return { f, async get(/** @type {string} */ k) { const v = f.get(k); return v === undefined ? null : { size: v.length, text: async () => v }; }, async put(/** @type {string} */ k, /** @type {any} */ v) { f.set(k, typeof v === "string" ? v : ""); }, async delete() {}, async list(/** @type {any} */ o) { if (!o?.delimiter) return { objects: [...f.keys()].filter((k) => k.startsWith(o?.prefix ?? "")).map((key) => ({ key, uploaded: new Date(8.64e15) })), delimitedPrefixes: [] }; return { objects: [], delimitedPrefixes: [...f.keys()].filter((k) => k.endsWith("/voice.json")).map((k) => k.replace("voice.json", "")) }; } };
 }
 const rec = (/** @type {string} */ id, /** @type {any[]} */ progress) => JSON.stringify({ id, kind: "narration", ext: "mp3", fileName: "s.mp3", bytes: 5000, topic: "", surah: null, ayat: "", reciter: "", audioKey: `voice/${id}/audio.mp3`, uploaded: true, createdAt: "2026-12-11T00:00:00Z", progress });
 const E = (/** @type {string} */ stage, /** @type {boolean} */ ok, /** @type {number} */ ago) => ({ at: new Date(T0 - ago * 60_000).toISOString(), stage, ok, message: { en: ok ? stage : "Stage failed: Gemini quota 429", bn: "ব্যর্থ" } });

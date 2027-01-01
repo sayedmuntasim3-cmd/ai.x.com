@@ -72,13 +72,17 @@ export function withWiki(topic, facts) {
   const bare = facts.article.replace(/\s*\([^)]*\)/g, "").toLowerCase();
   // "Vajont Dam disaster" is filed as "Vajont Dam": the structure's name without the word for what happened.
   const names = [bare, ...(facts.names ?? [])].flatMap((n) => [n, n.replace(/\s+(?:disaster|collapse|failure|accident|tragedy|crisis)$/, "")]).filter((n) => n.length >= 8);
+  // A seed made from a script (`auto`) takes the article's other names too, never the bare name that other places share ("buffalo creek").
+  const own = topic.subject ? names : topic.auto ? names.filter((n) => n !== topic.sharedName?.name) : [bare];
+  // The year a script's numbers gave is checked against the article: "1966" was the inspection, 1972 the flood.
+  const year = topic.auto && topic.year && facts.year && !String(facts.extract ?? "").includes(topic.year) ? facts.year : topic.year || facts.year;
   const categories = [...new Set([...(topic.commonsCategories ?? []), ...facts.categories])];
   return {
     ...topic,
-    year: topic.year || facts.year,
-    aliases: [...new Set([...(topic.aliases ?? []), ...(topic.subject ? names : [bare])])],
+    year,
+    aliases: [...new Set([...(topic.aliases ?? []), ...own])],
     commonsCategories: categories,
     commonsQueries: [...new Set([...(topic.commonsQueries ?? []), facts.article])],
-    ...(topic.mustSay?.length ? { mustSay: [...new Set([...topic.mustSay, ...(topic.subject ? names : [bare]), ...facts.categories.map((c) => c.slice(9).toLowerCase())])] } : {}),
+    ...(topic.mustSay?.length ? { mustSay: [...new Set([...topic.mustSay, ...own, ...facts.categories.map((c) => c.slice(9).toLowerCase())])] } : {}),
   };
 }

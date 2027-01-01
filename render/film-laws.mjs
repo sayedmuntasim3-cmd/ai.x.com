@@ -199,13 +199,15 @@ export function overPicture(/** @type {any} */ v) {
  * @param {any[]} video
  */
 export function templateVariety(/** @type {any[]} */ video) {
-  const shots = [...video].filter((v) => v && v.type !== "black").sort((a, b) => Number(a.start ?? 0) - Number(b.start ?? 0));
+  // The shots of one explanation (render/explain-sequences.mjs) are camera angles on one running drawing: one card while it runs on.
+  const shots = [...video].filter((v) => v && v.type !== "black").sort((a, b) => Number(a.start ?? 0) - Number(b.start ?? 0))
+    .filter((v, i, all) => !(v.sequence && all[i - 1]?.sequence === v.sequence));
   // Distributed renders split the same explanation into clips. Count an
   // uninterrupted clock once, but a replay or a return after footage again.
   const designed = shots.filter((v,i) => {
     if (!templateOf(v)) return false;
     const prev=shots[i-1]?.moment, m=v.moment;
-    if (m?.template!=="supportPath" || prev?.template!==m.template || m.failed || prev.failed) return true;
+    if (!m || !(m.template==="supportPath" || m.data?.study && m.template===m.data.family+"Study") || prev?.template!==m.template || m.failed || prev.failed) return true;
     const {offset:a,...left}=prev.data??{}, {offset:b,...right}=m.data??{};
     return !(b>a && Math.abs(prev.at+prev.seconds-m.at)<.002 &&
       Math.abs(prev.at-a-(m.at-b))<.002 && JSON.stringify(left)===JSON.stringify(right));

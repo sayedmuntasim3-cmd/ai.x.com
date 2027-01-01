@@ -69,6 +69,7 @@ import { EXTRA_FILES, isExtraName } from "../engine/src/delivery.mjs";
 import { cleanShortDetails } from "../engine/src/shorts-delivery.mjs";
 import { WATCH_PREFIX } from "./youtube-watch-api.mjs";
 import { prepareBank } from "./github.mjs";
+import { allRecords, markChanged } from "./voice-index.mjs";
 import { VISION_RELAY_CAP, askWorkersVision, pictureBytes } from "./vision-relay.mjs";
 
 /** The Craft Ledger's one home: next to channel/lessons.json, one ledger for every film of the channel. */
@@ -348,6 +349,7 @@ async function load(bucket, id) {
 /** @param {any} bucket @param {any} rec */
 async function save(bucket, rec) {
   await bucket.put(recordKey(rec.id), JSON.stringify(rec, null, 1), { httpMetadata: { contentType: "application/json" } });
+  await markChanged(bucket, rec.id); // after the record, so My films never keeps the older one
 }
 
 /**
@@ -502,9 +504,14 @@ export async function handleVoice(request, env, url, deps = {}) {
   if (parts.length === 0) {
     if (!owner) return json({ error: "Wrong studio token." }, 401);
     if (method === "GET") {
-      const listed = await bucket.list({ prefix: "voice/", delimiter: "/" });
-      const ids = (listed.delimitedPrefixes ?? []).map((/** @type {string} */ p) => p.split("/")[1]).filter((/** @type {string} */ id) => ID.test(id));
-      const recs = (await Promise.all(ids.slice(0, 100).map((/** @type {string} */ id) => load(bucket, id)))).filter(Boolean);
+      // Every film, whatever its id (a cut at 100 by id hid films at random); the newest 100 are sent. Films at rest come from one kept file.
+      const recs = await allRecords(bucket, {
+        load: (id) => load(bucket, id),
+        isId: (id) => ID.test(id),
+        atRest: (r) => ["failed", "draft", "done", "awaiting-review"].includes(statusOf(r)),
+        changedAt: (r) => lastSign(r),
+        now: now(),
+      });
       // Status truth: a film marked running whose run is gone is shown (and saved) as stopped, with the retry button path.
       // No automatic restart here: a retry of a days-old film is the creator's choice (POST /:id/retry).
       for (const r of recs) {
@@ -518,7 +525,7 @@ export async function handleVoice(request, env, url, deps = {}) {
       }
       recs.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       // Each film wears its chosen thumbnail in the list.
-      return json({ films: await Promise.all(recs.map(async (/** @type {any} */ rec) => ({ ...publicView(rec), ...(coverName(rec) ? { cover: coverLink(rec, await extrasTicket(env.STUDIO_TOKEN, rec.id, now())) } : {}) }))) });
+      return json({ films: await Promise.all(recs.slice(0, 100).map(async (/** @type {any} */ rec) => ({ ...publicView(rec), ...(coverName(rec) ? { cover: coverLink(rec, await extrasTicket(env.STUDIO_TOKEN, rec.id, now())) } : {}) }))) });
     }
     if (method === "POST") {
       const body = /** @type {any} */ (await request.json().catch(() => null));
@@ -1001,6 +1008,7 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (rec.filmUpload) await bucket.resumeMultipartUpload(rec.filmUpload.key, rec.filmUpload.uploadId).abort().catch(() => {});
     const ownKeys = Array.isArray(rec.ownFiles) ? rec.ownFiles.map((f) => f.key) : [];
     await bucket.delete([rec.audioKey, `voice/${id}/film.mp4`, `voice/${id}/film.srt`, `voice/${id}/film.vtt`, `voice/${id}/judge.json`, `voice/${id}/judge.jpg`, recordKey(id), scriptKey(id), ...ownKeys, ...Object.keys(rec.extras ?? {}).filter(isExtraName).map((n) => `voice/${id}/extra/${n}`)]);
+    await markChanged(bucket, id);
     return json({ ok: true, deleted: id });
   }
 

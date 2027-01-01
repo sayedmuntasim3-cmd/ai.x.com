@@ -9,6 +9,7 @@ usage: python3 thumb-pop.py REQUEST.json   (prints one JSON line last)
   answer:  {"ok", "words", "lines", "wordsBox", "subjectBox", "subjectPct", "coversPct", "capHeightPct", "contrast",
             "phonePx", "sourcePx", "upscaled", "colour", "luma"} (boxes in 1280x720 pixels)
 """
+import importlib.util
 import json
 import os
 import sys
@@ -164,11 +165,12 @@ def split(words):
     return min(([" ".join(w[:i]), " ".join(w[i:])] for i in range(1, len(w))), key=lambda p: max(map(len, p)))
 
 
-def compose(im, m, words, path, own, model, vary=0):
+def compose(im, m, words, path, own, model, vary=0, headline=False):
     """Choose the crop and the words' place TOGETHER: the failure large on one side, the words big on the other.
     (crop as shares of the picture, ellipse of the failure in the frame, spot for the words)"""
-    lines = split(words)
     probe = ImageFont.truetype(path, 100)
+    # The headline look (1 Jan 2027): most new channels' million-view films set one short white line across the natural picture.
+    lines = [words] if headline and probe.getlength(words) / 100 * MIN_CAP * H / CAP <= 0.9 * W else split(words)
     wide = max(probe.getlength(l) for l in lines) / 100
     least = int(np.ceil(MIN_CAP * H / CAP))
     mh, mw = m.shape
@@ -198,15 +200,15 @@ def compose(im, m, words, path, own, model, vary=0):
                 fx, fy, sx, sy = spread(m[int(y):int(y + ch), int(x):int(x + cw)] / max(1e-6, keep))
                 size_of = min(1.0, 3.5 * sx) * min(1.0, 3.5 * sy)
                 small_by = max(0.0, 0.42 - 4 * float(np.clip(1.75 * sx, 0.24, 0.5)) * float(np.clip(1.75 * sy, 0.32, 0.5)))  # the style wants 40 % of the frame
-                for share in (0.5, 0.6, 0.72, 0.84, 0.94):
-                    size = int(min(share * W / wide, 235))
+                for share in ((0.72, 0.84, 0.92) if headline else (0.5, 0.6, 0.72, 0.84, 0.94)):
+                    size = int(min(share * W / wide, 190 if headline else 235))
                     if size < least:
                         continue
                     step = int(size * 0.90)
                     tall, ww = int(step * (len(lines) - 1) + size * CAP), int(wide * size)
                     for v in (("bottom", "top") if vary == 0 else ("top",) if vary == 2 else ("bottom",)):
-                        for s in ("left", "right"):
-                            x0 = MARGIN if s == "left" else W - MARGIN - ww
+                        for s in (("center",) if headline else ("left", "right")):
+                            x0 = (W - ww) // 2 if s == "center" else MARGIN if s == "left" else W - MARGIN - ww
                             y0 = MARGIN if v == "top" else H - MARGIN - tall - (64 if s == "right" else 0)  # the time stamp's corner
                             if y0 < 20:
                                 continue
@@ -275,12 +277,47 @@ def grade(im, f, cut):
     return Image.fromarray((np.clip(o, 0, 1) * 255).astype("uint8")).filter(ImageFilter.UnsharpMask(2, 45, 3))
 
 
-def draw(im, spot, path):
-    """The words over a veil just dark enough that they read against the brightest ground behind them (2.6:1 or more, on top of the letters' own dark edge)."""
+def plain(im):
+    """The photograph as it is, for the full-frame candidate of 1 Jan 2027: levels, a little light, a little colour, a little sharpness."""
+    a = np.asarray(im).astype(np.float32) / 255
+    y = a @ LUMA
+    lo, hi = min(float(np.percentile(y, 0.6)), 0.16), float(np.percentile(y, 99.4))
+    a = np.clip((a - lo * 0.9) / max(hi - lo * 0.9, 0.45), 0, 1)
+    y = np.clip(a @ LUMA, 1e-4, 1)
+    t = y ** float(np.clip(np.log(0.48) / np.log(np.clip(float(y.mean()), 0.08, 0.88)), 0.75, 1.2))
+    strong = float(((a.max(2) - a.min(2)) / np.maximum(a.max(2), 0.05)).mean())
+    a = a * (t / y)[..., None]
+    a = t[..., None] + (a - t[..., None]) * float(np.clip(1.25 - 0.6 * strong, 0.88, 1.12))
+    a = a / np.maximum(a.max(2, keepdims=True), 1)
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")).filter(ImageFilter.UnsharpMask(2, 55, 2))
+
+
+def panel_module():
+    """render/thumb-panel.py, whose name holds a hyphen."""
+    spec = importlib.util.spec_from_file_location("thumb_panel", os.path.join(os.path.dirname(os.path.abspath(__file__)), "thumb-panel.py"))
+    panel = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(panel)
+    return panel
+
+
+def scanned(im):
+    """What the panel look takes off a scan before it draws (render/thumb-panel.py): print mats, a round glass, paper's yellow; and where
+    a report has written on the photograph. (image, box inside `im`, mask of the writing or None)"""
+    panel = panel_module()
+    bx0 = by0 = 0
+    bx1, by1 = im.size
+    for step in (panel.rims, panel.rims, panel.porthole):
+        im, (x0, y0, x1, y1) = step(im)
+        bx0, by0, bx1, by1 = bx0 + x0, by0 + y0, bx0 + x1, by0 + y1
+    return panel.toned(im), (bx0, by0, bx1, by1), panel.labels(im)
+
+
+def draw(im, spot, path, need=2.6):
+    """The words over a veil just dark enough that they read against the brightest ground behind them (`need`:1 or more, on top of the letters' own dark edge)."""
     for dark in (0.36, 0.48, 0.6, 0.72, 0.82):
         out, behind = letter(im, spot, path, dark)
         ground = float(np.percentile(luminance(behind), 90))
-        if (float(luminance(np.array(ORANGE))) + 0.05) / (ground + 0.05) >= 2.6:
+        if (float(luminance(np.array(ORANGE))) + 0.05) / (ground + 0.05) >= need:
             break
     return out, behind
 
@@ -290,7 +327,7 @@ def letter(im, spot, path, dark):
     _, lines, size, step, side, (x0, y0, x1, y1), _ = spot
     font = ImageFont.truetype(path, size)
     base = y0 + int(size * CAP)
-    at = [(x0 if side == "left" else x1 - font.getlength(l), base + i * step, l) for i, l in enumerate(lines)]
+    at = [(x0 if side == "left" else x1 - font.getlength(l) if side == "right" else (x0 + x1 - font.getlength(l)) / 2, base + i * step, l) for i, l in enumerate(lines)]
     yy, xx = np.mgrid[0:H, 0:W]
     # Round and smooth at both ends: a straight falloff showed as a grey box on white water (Teton film, 22 Dec).
     away = np.hypot(np.maximum(np.maximum(x0 - xx, xx - x1), 0), np.maximum(np.maximum(y0 - yy, yy - y1), 0))
@@ -306,7 +343,7 @@ def letter(im, spot, path, dark):
     behind = np.asarray(im.convert("RGB")).astype(np.float32)[y0:y1, x0:x1]
     d = ImageDraw.Draw(im)
     for i, (x, y, l) in enumerate(at):
-        d.text((x, y), l, font=font, fill=ORANGE if i == len(at) - 1 and len(at) > 1 else WHITE, stroke_width=max(4, size // 34), stroke_fill=INK, anchor="ls")
+        d.text((x, y), l, font=font, fill=ORANGE if i == len(at) - 1 and len(at) > 1 and side != "center" else WHITE, stroke_width=max(4, size // 34), stroke_fill=INK, anchor="ls")
     return im.convert("RGB"), behind
 
 
@@ -320,6 +357,10 @@ def main():
     r = json.load(open(sys.argv[1]))
     im, (bx0, by0, bx1, by1) = clean(Image.open(r["image"]).convert("RGB"))
     full = Image.open(r["image"]).size
+    marks = None
+    if r.get("natural"):
+        im, (x0, y0, x1, y1), marks = scanned(im)
+        bx0, by0, bx1, by1 = bx0 + x0, by0 + y0, bx0 + x1, by0 + y1
     f = dict(r.get("focus") or {"x": 0.5, "y": 0.5, "rx": 0.4, "ry": 0.4})
     w, h = im.size
     f = {"x": float(np.clip((f["x"] * full[0] - bx0) / w, 0.1, 0.9)), "y": float(np.clip((f["y"] * full[1] - by0) / h, 0.1, 0.9)), "rx": min(0.5, f["rx"] * full[0] / w), "ry": min(0.5, f["ry"] * full[1] / h)}
@@ -331,7 +372,7 @@ def main():
         cut = whole.crop((round(bx0 * q), round(by0 * q), round(bx1 * q), round(by1 * q)))
     m, thing = failure(im, f, r.get("heat"), cut, (bx0, by0, bx1, by1), full)
     model = r.get("model") if r.get("model") and os.path.exists(r["model"]) else None
-    got = compose(im, m, str(r["words"]).upper(), r["font"], own, model, int(r.get("vary") or 0))
+    got = compose(im, m, str(r["words"]).upper(), r["font"], own, model, int(r.get("vary") or 0), bool(r.get("headline")))
     if not got:
         print(json.dumps({"ok": False, "why": "no crop of this picture holds the failure and the words"}))
         return
@@ -340,18 +381,18 @@ def main():
     pic = pic.resize((W, H), Image.LANCZOS)
     if thing is not None:
         thing = thing.crop((round(cx0 * thing.width), round(cy0 * thing.height), round(cx1 * thing.width), round(cy1 * thing.height))).resize((W, H), Image.BILINEAR)
-    pic = grade(pic, g, thing)
-    out, behind = draw(pic, spot, r["font"])
+    pic = plain(pic) if r.get("natural") else grade(pic, g, thing)
+    out, behind = draw(pic, spot, r["font"], 4.6 if r.get("natural") else 2.6)
     out.save(r["out"], quality=93, subsampling=0)
     size, box = spot[2], spot[5]
     ground = float(np.percentile(luminance(behind), 90))
-    ink = float(luminance(np.array(ORANGE if len(spot[1]) > 1 else WHITE)))
+    ink = float(luminance(np.array(ORANGE if len(spot[1]) > 1 and spot[4] != "center" else WHITE)))
     sub = [round(max(0, (g["x"] - g["rx"]) * W)), round(max(0, (g["y"] - g["ry"]) * H)), round(min(W, (g["x"] + g["rx"]) * W)), round(min(H, (g["y"] + g["ry"]) * H))]
     a = np.asarray(out.resize((320, 180))).astype(np.float32)
     rg, yb = a[..., 0] - a[..., 1], (a[..., 0] + a[..., 1]) / 2 - a[..., 2]
     y = a @ LUMA
     print(json.dumps({
-        "ok": True, "words": " ".join(spot[1]), "lines": spot[1], "size": size, "side": spot[4], "wordsBox": list(box), "subjectBox": sub,
+        "ok": True, **({"salientPct": panel_module().salient(out)} if r.get("natural") else {}), "labelsPct": 0 if marks is None else round(100 * float((np.asarray(marks.crop((int(cx0 * w), int(cy0 * h), int(cx1 * w), int(cy1 * h)))) > 0).mean()), 2), "words": " ".join(spot[1]), "lines": spot[1], "size": size, "side": spot[4], "wordsBox": list(box), "subjectBox": sub,
         "subjectPct": round(100 * (sub[2] - sub[0]) * (sub[3] - sub[1]) / (W * H), 1), "coversPct": round(100 * spot[6], 1),
         "capHeightPct": round(100 * size * CAP / H, 1), "contrast": round((ink + 0.05) / (ground + 0.05), 1),
         "phonePx": round(size * CAP * 94 / H, 1), "sourcePx": round(own * (cx1 - cx0)), "upscaled": up, "outlined": thing is not None, "zoom": round(1 / max(cx1 - cx0, cy1 - cy0), 2),

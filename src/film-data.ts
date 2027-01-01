@@ -28,7 +28,10 @@ export function readKey(): string {
 export function saveKey(key: string) {
   try {
     if (key) window.localStorage.setItem(KEY_STORE, key);
-    else window.localStorage.removeItem(KEY_STORE);
+    else {
+      window.localStorage.removeItem(KEY_STORE);
+      window.localStorage.removeItem("zupona:films-list"); // LIST_STORE: the films are not shown without the key
+    }
   } catch {
     /* private mode */
   }
@@ -383,16 +386,44 @@ export async function loadFilm(id: string): Promise<Film | null> {
   return null;
 }
 
-/** Every film this device knows: newest first. */
-export async function loadFilms(): Promise<Film[]> {
+/**
+ * The last list this device showed, so My films opens at once while the studio is asked again (reading a hundred films takes it
+ * 5 to 7 seconds). Shown only while a studio key is saved. Thumbnail links live two hours, so older ones are left out.
+ */
+const LIST_STORE = "zupona:films-list";
+const LINK_MS = 2 * 3600_000;
+export function savedFilms(): Film[] | null {
+  try {
+    if (!readKey()) return null;
+    const saved = JSON.parse(window.localStorage.getItem(LIST_STORE) ?? "null");
+    if (!Array.isArray(saved?.films) || !saved.films.length) return null;
+    const fresh = Date.now() - Number(saved.at) < LINK_MS;
+    return (saved.films as Film[]).map((f) => (fresh ? f : { ...f, cover: undefined, shots: [] }));
+  } catch {
+    return null;
+  }
+}
+function keepFilms(films: Film[]) {
+  try {
+    // Download links are short-lived and the machine's log lines are long: neither is kept.
+    if (readKey()) window.localStorage.setItem(LIST_STORE, JSON.stringify({ at: Date.now(), films: films.map((f) => ({ ...f, download: undefined, extras: undefined, delivery: undefined, lines: f.lines.slice(-3) })) }));
+  } catch {
+    /* no room or private mode: the list is only slower next time */
+  }
+}
+
+/** Every film this device knows: newest first. `early` gets the list as soon as it is there, before the pictures of unfinished films. */
+export async function loadFilms(early?: (films: Film[]) => void): Promise<Film[]> {
   const key = readKey();
+  // Both lists are asked at the same time; one after the other, the page waited for the sum of the two.
+  const asked = key ? [getJson("/api/films", key), getJson("/api/voice", key)] : [];
   const localIdea = readLocal(IDEA_STORE);
   const localVoice = readVoiceIds();
   const byId = new Map<string, Film>();
 
   const ideaIds = new Set(localIdea.map((f) => f.id));
   if (key) {
-    const list = await getJson("/api/films", key);
+    const list = await asked[0];
     if (list?.res.ok && Array.isArray(list.data?.films)) {
       for (const f of list.data.films as any[]) {
         const id = String(f.id ?? "");
@@ -410,7 +441,9 @@ export async function loadFilms(): Promise<Film[]> {
   }
 
   if (key) {
-    const list = await getJson("/api/voice", key);
+    const list = await asked[1];
+    // The studio did not answer: keep what is on the screen instead of showing an empty list.
+    if ((!list || list.res.status >= 500) && savedFilms()) throw new Error("the studio did not answer");
     if (list?.res.ok && Array.isArray(list.data?.films)) {
       for (const view of list.data.films as any[]) byId.set(String(view.id), voiceFilm(view));
     }
@@ -432,6 +465,9 @@ export async function loadFilms(): Promise<Film[]> {
     }),
   );
 
+  const sorted = () => [...byId.values()].sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
+  early?.(sorted());
+
   // A film without a thumbnail yet shows its own first chosen shot.
   if (key) {
     const withPictures = [...byId.values()].filter((f) => f.product === "voice" && f.step >= 2 && !f.cover).slice(0, 8);
@@ -442,7 +478,9 @@ export async function loadFilms(): Promise<Film[]> {
     );
   }
 
-  return [...byId.values()].sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")));
+  const films = sorted();
+  keepFilms(films);
+  return films;
 }
 
 function emptyFilm(id: string): Film {

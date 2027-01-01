@@ -78,7 +78,7 @@ export function ceilingsFor(targets, recipe = filmRecipe()) {
 }
 
 /** W4: the longest one framing of a still, seconds. */
-export const STILL_BEAT_SECONDS = 4;
+export const STILL_BEAT_SECONDS = 5.5;
 
 /**
  * How many beats a still is cut into: one when it is short, locked static by the script, or read rather than looked at
@@ -184,7 +184,7 @@ export function paceVideo(video, o = {}) {
       // move is still allowed to set the direction; only a repeat of the still before it is turned around.
       const move = nextStillMove(v.move, prevStill, seconds);
       prevStill = { kind: move.kind, dir: move.dir };
-      // W4: a still never sits more than STILL_BEAT_SECONDS on one framing: a longer one is re-framed in beats (the same
+      // W4: a still never sits more than STILL_BEAT_SECONDS on one framing (1 Jan 2027: 4 -> 5.5, the upper quartile of 53 winners): a longer one is re-framed in beats (the same
       // picture, a new camera move each, the second beat punched in), so the eye gets a new angle without a new file.
       const nb = stillBeats(v, seconds);
       if (nb > 1) {

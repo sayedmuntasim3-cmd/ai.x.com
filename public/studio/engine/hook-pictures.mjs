@@ -61,7 +61,7 @@ export function hookPictureFloor(video, o = {}) {
   const usedHere = new Set(out.filter((v) => v.url && Number(v.start) < hook).map((v) => String(v.url)));
   const fresh = (/** @type {any} */ p, /** @type {number} */ at) => p?.url && !usedHere.has(String(p.url)) && !out.some((x) => x.url === p.url && Math.abs(Number(x.start) - at) < HOOK_FLOOR.repeatSeconds);
   // The film's own later pictures, real photo before report figure, never an illustration and never one already in the hook.
-  const isFig = (/** @type {any} */ x) => /^figure\b|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(x?.sourceTitle ?? x?.title ?? "")) || x?.shotType === "document";
+  const isFig = (/** @type {any} */ x) => /^figure\b|\(figure \d|\bfig\.? ?\d|\b(nist|nbs)\b|report/i.test(String(x?.sourceTitle ?? x?.title ?? "")) || x?.shotType === "document";
   const own = out.filter((x) => x.type === "clip" && x.url && !x.ai && Number(x.start) >= hook + HOOK_FLOOR.repeatSeconds)
     .map((x) => ({ url: x.url, sourcePageUrl: x.sourcePageUrl, licence: x.licence, title: x.sourceTitle ?? x.title ?? "", _fig: isFig(x) }));
   const ownPhotos = own.filter((x) => !x._fig), ownFigures = own.filter((x) => x._fig);
