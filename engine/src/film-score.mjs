@@ -184,7 +184,7 @@ export function scorecard(files) {
   // The film as rendered against the winners first (retention-proxy.mjs renderedAttention); the plan's curve only when it is missing.
   const attSeen = f("attention-seen.json");
   const att = f("attention.json");
-  if (typeof attSeen?.outOf10 === "number") read("retention", "attention every 5 s, as rendered, against the winners", attSeen.outOf10, `${attSeen.score} of 100 against the winners' ${attSeen.winner}${attSeen.lacking?.length ? `; short on ${attSeen.lacking.join(", ")}` : ""}`);
+  if (typeof attSeen?.outOf10 === "number") read("retention", "attention every 5 s, as rendered, against the winners", attSeen.outOf10, `${attSeen.score} of 100 against the winners' ${attSeen.winner}${attSeen.lacking?.length ? `; short on ${attSeen.lacking.join(", ")}` : ""}${attSeen.unmeasured?.length ? `; ${attSeen.unmeasured.join(", ")}: not measured` : ""}`);
   else if (typeof att?.score === "number") read("retention", "attention every 5 s", att.score / 10, `${att.score} of 100`);
   const sync = f("sync-audit.json");
   if (typeof sync?.share === "number") read("sync", "sync audit", (10 * sync.share) / 0.95, `${Math.round(sync.share * 100)} % within 0.3 s against 95 %`);
@@ -282,11 +282,14 @@ export function scorecard(files) {
   const scored = dimensions.filter((d) => d.score !== null);
   const score = scored.length ? r1(scored.reduce((s, d) => s + Number(d.score), 0) / scored.length) : null;
   const lowest = scored.length ? Math.min(...scored.map((d) => Number(d.score))) : null;
-  const ready = scored.length === dimensions.length && score !== null && score >= SCORECARD.mean && lowest !== null && lowest >= SCORECARD.min;
+  // A part nobody could read is no pass: the film is not Ready on it.
+  const unread = /** @type {string[]} */ (attSeen?.unmeasured ?? []);
+  const ready = !unread.length && scored.length === dimensions.length && score !== null && score >= SCORECARD.mean && lowest !== null && lowest >= SCORECARD.min;
   const below = scored.filter((d) => Number(d.score) < SCORECARD.mean).sort((a, b) => Number(a.score) - Number(b.score));
   const notes = [
     ...below.map((d) => msg("scorecard.weak", { dimension: d.id, score: Number(d.score), from: String(d.weakest), owner: d.owner })),
     ...dimensions.filter((d) => !d.measured).map((d) => msg("scorecard.unmeasured", { dimension: d.id, owner: d.owner })),
+    ...unread.map((part) => msg("scorecard.partUnmeasured", { part, dimension: "retention" })),
   ];
   const verdict = msg("scorecard.verdict", { ready: ready ? 1 : 0, score: score ?? "", measured: scored.length, mean: SCORECARD.mean, min: SCORECARD.min });
   // The same average without the dimensions whose weakest reading is a house rule (a count turned into a score, e.g. title,

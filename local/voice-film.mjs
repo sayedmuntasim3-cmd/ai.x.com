@@ -1122,14 +1122,17 @@ export async function pictures(o) {
   // resumed film. Our own small brain is not asked: it named wrong lines (31 Dec 2026). Without an answer the ledger stands as it is.
   /** @type {any[]} */
   let voiceLoops = identifyLoops(u.scenes);
+  /** Set when the voice asks something the ledger cannot settle and no reader answered: the card then says "not measured". */
+  let questionsRead = false;
   if (u.kind !== "quran") {
     const file = join(o.out, "loop-answers.json");
     const kept = await readJson(file);
-    if (kept?.loops?.length === voiceLoops.length && kept.loops.every((/** @type {any} */ l, /** @type {number} */ i) => l.question === voiceLoops[i].question && l.openedAt === voiceLoops[i].openedAt)) voiceLoops = kept.loops;
+    if (kept?.loops?.length === voiceLoops.length && kept.loops.every((/** @type {any} */ l, /** @type {number} */ i) => l.question === voiceLoops[i].question && l.openedAt === voiceLoops[i].openedAt)) { voiceLoops = kept.loops; questionsRead = true; }
     else if (brain && !brain.ownOnly?.()) {
       try {
         const r = await answerLoops(voiceLoops, u.scenes, async (system, user) => String((await brain.call({ stage: LOOP_STAGE, system: [{ text: system }], messages: [{ role: "user", content: [{ text: user }] }], maxTokens: 2000, effort: "low" })).text ?? ""));
         voiceLoops = r.loops;
+        questionsRead = true;
         if (r.asked) { await writeFile(file, JSON.stringify(r, null, 1)); console.log(`- Questions the voice asks: ${r.found} of ${r.asked} more have their answering line`); }
       } catch (e) { console.log(`- The voice's questions keep the ledger's own answers: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}`); }
     }
@@ -1193,7 +1196,7 @@ export async function pictures(o) {
   // plan already put the open ones on screen as question cards. open-loops.md is the human record of it.
   {
     const loops = filmLoops(u.scenes, { duration: totalSeconds, planted: !process.env.ZUPONA_NO_PLANTED_QUESTIONS, voice: voiceLoops });
-    await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), loops }, null, 1));
+    await writeFile(join(o.out, "open-loops.json"), JSON.stringify({ ...checkLoops(loops), questionsUnread: !questionsRead && voiceLoops.some((/** @type {any} */ l) => !l.paid && /\?["'\u201d\u2019)]*\s*$/.test(String(l.question))), loops }, null, 1));
     await writeFile(join(o.out, "open-loops.md"), formatLedger(loops) + "\n");
     // The sync auditor (BIG-5 part 3, engine/src/sync-audit.mjs): every cut, number card and sound cue measured
     // against the word it belongs to, with the owner's recording as the clock. Its findings reach the Boss round

@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027, retention (branch `claude/loop-reader-own`). Questions no brain could read now read "not measured" instead of 0, and the film is not Ready on them. Our own small brain as reader agreed with the outside one on about 60 % of 82 cases (bar 90 %): not wired in. Tests only, no film. Handover: docs/missions/retention/HANDOVER.md.
+
 1 Jan 2027 · Master Boss · claude/chatgpt-jobs · `docs/missions/chatgpt/JOB-1` to `JOB-7`: seven large jobs for ChatGPT, pictures and animation, in order. Notes only.
 
 1 Jan 2027, retention and hook (branch `claude/retention-hook`). Measured on saved runs, no new film. (1) Film 087 (run 53097949687) opened on the burning rig, then the last look took it off a line about a soda bottle, so no event stood in the opening (hook 6). An opening moment is now `planned`, which the last look leaves. Replay: cold-open check fails to passes. (2) Retention's open-question signal was 0 on films made with our own brain only: the answer reader runs only with the outside free brain. Replayed with it: Skyway 5.4 to 7.6, Buffalo Creek 8 to 10, Surfside 7 to 7.3. Nothing changed for (2).
