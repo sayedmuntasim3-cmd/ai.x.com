@@ -1,0 +1,29 @@
+# Open work: one list, so nothing is forgotten (owner's order, 1 January 2027)
+
+Rule: every piece of work that is not in `main` has a line here. The lead checks this list against GitHub at the end of every round
+(`gh api pulls?state=open` and branches newer than the last round), adds what is missing and ticks a line only when it is
+**merged and measured**, not when a chat says "done". A new lead or Master Boss reads this file first. Lines are ticked, never removed.
+
+## ChatGPT's seven jobs (ChatGPT does and merges them itself; Claude only measures and checks production)
+| Job | What | State on 1 Jan, 16:00 UTC | Ticked when |
+|---|---|---|---|
+| [ ] 1 | Deepwater drawings | Code written: #857, #874, #875, #876, #877, all unmerged drafts. 40 of 46 lines in its own dry test. #877 red (its test is missing in `package.json`). First film with it: run 53158779352 (@4-8). @0-4 not run. | merged, animation 8+ in both runs, "READY FOR THE DEEPWATER FILM" on the PR |
+| [ ] 2 | True pictures | not begun | its "Finished when" list |
+| [ ] 3 | Drawings for any story | not begun (#836 and the 36 lines in `pictures10/supply-replay-jan1.md` belong to it) | same |
+| [ ] 4 | Picture exam | not begun | same |
+| [ ] 5 | Real footage | not begun | same |
+| [ ] 6 | Failure films | not begun | same |
+| [ ] 7 | Full film exam | not begun | same |
+
+## Claude's work not yet in main
+| Work | Where | Waits for |
+|---|---|---|
+| [ ] Choosing pictures by looking | #878 `claude/pictures-eye-choose` | test on the 58 lines: in only with 12+ of 22 found and at most 2 wrong; else the result is written down and the code stays out of the film |
+| [ ] Retention: free reader for the questions | retention branch | its test film |
+| [ ] Thumbnails, three kinds | `claude/lane-t-kinds` | sheet and PR |
+| [ ] Openings of hits and flops | `claude/research-openings-newchannels` | push and PR |
+| [ ] Library truth | `claude/library-truth` | the lead's answer and merge |
+| [ ] Deepwater script v5b and facts | `claude/deepwater-film` | must reach `main` so that films can use it |
+| [ ] Deepwater full film | run 53135727203 | score, faults, two script changes, a number in the first two sentences |
+
+#866 is already in `main` (joined with #846); its PR page only still shows open. `claude/deepwater-drawings` is a test join, never merge it.
