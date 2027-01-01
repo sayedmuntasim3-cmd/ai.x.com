@@ -52,6 +52,8 @@ test("moments: the film opens on the breach in its first second, even over a car
   assert.deepEqual(r.change?.moments?.map((m) => [m.id, m.moment]), [["T", "m0"], ["P", "m2"], ["S", "m3"]]);
   assert.equal(r.video[0].type, "clip");
   assert.equal(r.video[0].sourceIn, 210);
+  // The last look (render/last-look.mjs) leaves a planned picture: on film 087 it took the burning rig off "a bottle of soda" and the opening showed no event at all.
+  assert.equal(r.video[0].planned, true);
   assert.equal(r.video[0].kinetic, undefined);
   assert.equal(r.video[1].sourceTitle, "One Saturday Morning", "the picture's own record comes with it");
   assert.notEqual(r.video[1].chip, "Pixabay");
