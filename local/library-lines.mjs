@@ -32,6 +32,8 @@ export const CLIP_BONUS = 0.02;
 /** The share of the library, nearest to the film as a whole, that is searched. */
 export const WORLD_SHARE = 0.4;
 const LOOKS_A_LINE = 5;
+/** A shot's record is one sentence: a long description (the bigger eyes write several) would share a word with any line. @param {string} [caption] */
+export const shortTitle = (caption) => (String(caption ?? "").match(/^.*?[.!?](?=\s|$)/)?.[0] ?? String(caption ?? "")).slice(0, 200).trim();
 
 /** Bits that differ between two picture hashes (hex); near-identical takes of one prompt are one picture. @param {string} a @param {string} b */
 function apart(a, b) {
@@ -110,7 +112,7 @@ export async function pickForLines(lines, rows, o) {
     done.add(l.line);
     const clip = got.h.video;
     if (clip) stats.clips += 1;
-    out.push({ url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
+    out.push({ url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || shortTitle(got.h.row.caption) || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
       licence: OWNER_LICENCE, kind: got.h.kind, aiGenerated: true, sim: Math.round(got.h.sim * 1000) / 1000, for: { id: l.id, start: l.start, end: l.end } });
   }
   return { list: out, stats };
@@ -225,7 +227,7 @@ export async function upgradeLines(lines, rows, o) {
     if (one !== "first" || two !== "second") { if (one === "second") stats.lost += 1; else stats.unsure += 1; continue; }
     stats.won += 1;
     used.add(h.id);
-    out.push({ url: h.video ? videoUrl(h.id) : thumbUrl(h.id, 1920), still: !h.video, title: h.row.caption || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${h.id}/view`,
+    out.push({ url: h.video ? videoUrl(h.id) : thumbUrl(h.id, 1920), still: !h.video, title: shortTitle(h.row.caption) || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${h.id}/view`,
       licence: OWNER_LICENCE, kind: h.kind, aiGenerated: true, sim: Math.round(h.sim * 1000) / 1000, grade: h.row.grade, replaces: theirs, replacesPage: l.pick?.sourcePageUrl ?? null, replacesTitle: l.pick?.title ?? "", for: { id: l.id, start: l.start, end: l.end } });
     await o.onWin?.(out);
   }

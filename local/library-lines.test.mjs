@@ -9,7 +9,7 @@ import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
 import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
 import { SEEN_QUESTION, THINGS, filmThings, isLossLine, settingYear, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
-import { datedRecord, libraryNearFilm, pickForLines, titleNamesTopic, withoutRecords } from "./library-lines.mjs";
+import { datedRecord, libraryNearFilm, pickForLines, titleNamesTopic, withoutRecords, shortTitle } from "./library-lines.mjs";
 
 const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
 const dam = THINGS.findIndex((t) => t.name === "a dam");
@@ -235,4 +235,9 @@ test("upgrade: a line about the film's own structure keeps a real picture titled
   assert.equal(titleNamesTopic("Global Combat Support System-Marine Corps DVIDS74425", t), false);
   assert.equal(titleNamesTopic("Teton Dam embankment leak", "Teton Dam failure in Idaho"), true);
   assert.equal(titleNamesTopic("A dam in Utah", "Teton Dam failure in Idaho"), false);
+});
+
+test("a library shot's record is the first sentence of its description, not the whole of it", () => {
+  assert.equal(shortTitle("A dam has broken. Men watch. A road runs by."), "A dam has broken.");
+  assert.equal(shortTitle("a pump"), "a pump");
 });
