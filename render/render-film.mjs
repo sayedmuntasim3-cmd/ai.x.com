@@ -25,7 +25,7 @@ import { synthSounds } from "./sfx-synth.mjs";
 import { fillGraphicFor, graphicFor, graphicWords, isKitShot } from "./graphics/from-shot.mjs";
 import { threeDClipForShot } from "./three-d/spec.mjs";
 import { cinemaAll, cinemaFilter, cinemaLabel, cinemaOf, cinemaSounds, filmMoments } from "./cinema/cinema-shots.mjs";
-import { renderGraphicFile, loadPlaywright } from "./graphics/render-graphic.mjs";
+import { renderGraphicFile, loadPlaywright, checksMotion } from "./graphics/render-graphic.mjs";
 import { playHeldFootage } from "../engine/src/held-footage.mjs";
 import { measureCast, whiteFilter } from "./white-balance.mjs";
 import { encodeShot } from "./safe-encode.mjs";
@@ -101,7 +101,7 @@ import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
 import { planAnimations, animationAudit } from "./graphics/animation-plan.mjs";
-import { drawingFates, drawingReceipt, fitPartViews, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
+import { continueBeatMoments, drawingFates, drawingReceipt, fitPartViews, fitSpokenDrawings, applyVisualPlan, keepSceneCuts, stayToSentenceEnd } from "./visual-plan.mjs";
 import { PACK_MECH } from "./graphics/pack-mechanism.mjs";
 import { freshPictures } from "./fresh-pictures.mjs";
 import { ownSeconds } from "../engine/src/own-seconds.mjs";
@@ -1632,7 +1632,7 @@ export async function renderFilm(o) {
   // The very last word on still lengths: passes after the final beat split above (drawings that became pictures, number cards set on a
   // picture, stock-structure swaps) left 26 stills of 6 to 7.8 s in film 797 (28 Dec: SC0156-1-V25 7.8 s), and the motion score is the
   // longest still. Same idempotent split, once more, just before the plan is written.
-  { const end = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (end.split.length) { t.video.splice(0, t.video.length, ...end.video); log(`Beats (before the plan is written): ${end.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${end.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
+  { const end = beatSplit(t.video, { fps: t.fps, captions: t.captions }); if (end.split.length) { t.video.splice(0, t.video.length, ...continueBeatMoments(end.video,t.fps)); log(`Beats (before the plan is written): ${end.split.length} still(s) over ${SPLIT_OVER} s cut into parts (${end.split.slice(0, 3).map((x) => `${x.id}x${x.parts}`).join(", ")}).`); } }
   // The motion law's caps on what the gate reads (render/shot-caps.mjs): no picture or card over 6 s (a drawing that moves to its end 8 s: SHOT_CAPS.drawn),
   // a film clip cut into beats that play on, one picture never past 9 s over shots. Once, on the plan (a canonical part or join reads it as is).
   if (!o.canonical && !o.joinParts) { const cap = capShots(t.video, { fps: t.fps, captions: t.captions }); if (cap.changed || cap.stuck.length) log(capLine(cap)); if (cap.changed) t.video.splice(0, t.video.length, ...cap.video); }
@@ -1842,7 +1842,7 @@ export async function renderFilm(o) {
     if (!(Number(v.frames) > 0)) return; // a shot of no frames is never drawn or joined (render/picture-clock.mjs)
     // v: bump whenever the way a shot is drawn changes, so cached shots from an older look are redone.
     // The Edit Director's moves join the key only when a shot has them, so every other cached shot stays valid.
-    const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), 2] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
+    const moves = { ...(v.punchIns?.length || v.shakes?.length ? { punchIns: v.punchIns ?? [], shakes: v.shakes ?? [] } : {}), ...(v.fileHash ? { file: v.fileHash } : {}), ...(v.chart ? { chart: v.chart } : {}), ...(v.highlight ? { highlight: v.highlight } : {}), ...(v.still && v.frame ? { frame: v.frame } : {}), ...(v.still && v.focus ? { focus: v.focus } : {}), ...(v.moment ? { moment: [v.moment.template, v.moment.data, Math.round((v.moment.at - v.start) * 100), Math.round(v.moment.seconds * 100), checksMotion(v.moment.template) ? 3 : 2, ...(v.moment.sourceFrame ? [v.moment.sourceFrame] : [])] } : {}), ...(v.still && v.move ? { move: [v.move.kind, v.move.amount, v.move.dir, v.move.ease, v.move.why.startsWith("reduced")] } : {}) };
     const requested = v.type === "card" ? graphicFor(v, { counterParts }) : null;
     const clip3d = o.graphics !== false && !retry.has(i) && requested?.template === "mechanism"
       ? threeDClipForShot(v, { dir: o.threeDClips ?? process.env.ZUPONA_3D_CLIPS }) : null;
@@ -2607,13 +2607,14 @@ export async function renderFilm(o) {
         const m = v.moment;
         const frames = Math.max(1, Math.round(m.seconds * t.fps));
         const mov = join(dirs.cards, `${hash({ g: [m.template, m.data], n: frames, w: t.width, h: t.height, fps: t.fps, a: 1, v: 1 })}-moment.mov`);
-        if (!existsSync(mov)) {
+        if (!existsSync(mov) || checksMotion(m.template)) {
           if (!browser) { browser = pw.chromium.launch(); browser.catch(() => {}); }
           await renderGraphicFile({ template: m.template, data: m.data, width: t.width, height: t.height, bar: bar / t.height, fps: t.fps, frames, alpha: true, file: mov, out: "", ffmpeg, ffprobe, browser: await browser });
         }
         const delay = Math.max(0, m.at - v.start).toFixed(3);
+        const trim = Number.isSafeInteger(m.sourceFrame) && m.sourceFrame > 0 ? `trim=start_frame=${m.sourceFrame},` : "";
         const over = file + ".moment.mp4";
-        await run(ffmpeg, ["-v", "error", "-y", "-i", file + ".part.mp4", "-i", mov, "-filter_complex", `[1:v]format=yuva444p10le,setpts=PTS-STARTPTS+${delay}/TB[m];[0:v]format=yuv420p[b];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p[o]`, "-map", "[o]", "-frames:v", String(v.frames), "-threads", "2", ...enc, over]);
+        await run(ffmpeg, ["-v", "error", "-y", "-i", file + ".part.mp4", "-i", mov, "-filter_complex", `[1:v]${trim}format=yuva444p10le,setpts=PTS-STARTPTS+${delay}/TB[m];[0:v]format=yuv420p[b];[b][m]overlay=eof_action=pass:format=auto,format=yuv420p[o]`, "-map", "[o]", "-frames:v", String(v.frames), "-threads", "2", ...enc, over]);
         renameSync(over, file + ".part.mp4");
         stats.momentsDrawn = (stats.momentsDrawn ?? 0) + 1;
       } catch (error) {
@@ -2714,7 +2715,7 @@ export async function renderFilm(o) {
       } catch { /* an unreadable note */ }
     }
     if (tracked.has(v.id)) {
-      const receipt = drawingReceipt(v,counterParts);
+      const receipt = drawingReceipt(v,counterParts,t.fps);
       const drawn = v.type === "clip" ? /** @type {any} */ (own).momentsDrawn : own.designedShots || /** @type {any} */ (own).mapsDrawn || own.threeDShots || /** @type {any} */ (own).cinemaShots;
       if (drawn) receipts.set(i, receipt);
       else if (own.segmentsCached) receipts.delete(i);
