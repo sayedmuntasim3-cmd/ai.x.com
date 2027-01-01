@@ -119,7 +119,8 @@ function openOnMoments(video, moments, narrationAt) {
     const sourceIn = moving ? Math.max(0, Math.min(end - need - 0.5, Math.round((Number(m.at) - Math.min(1, need / 3)) * 100) / 100)) : 0;
     const from = v.url ?? null;
     for (const k of CARD_KEYS) delete v[k];
-    Object.assign(v, { type: "clip", url: m.url, text: "", title: "", sourceIn, motion: moving ? "none" : "push", coldOpen: true, ...(moving ? {} : { still: true }) });
+    // `planned`: the opening shows the event, not the words over it, so the last look's word match leaves it (render/last-look.mjs).
+    Object.assign(v, { type: "clip", url: m.url, text: "", title: "", sourceIn, motion: moving ? "none" : "push", coldOpen: true, planned: true, ...(moving ? {} : { still: true }) });
     wearRecord(v, { url: m.url, sourcePageUrl: m.page, licence: m.license, title: m.title, creator: m.creator });
     done.push({ id: String(v.id), start: Number(v.start), from, moment: String(m.id), ...(moving ? { at: Number(m.at) } : {}), sourceIn });
   };
