@@ -39,7 +39,7 @@ As of 1 Jan 2027, 15:30 UTC. Read only this section, then act.
 
 ## 4. Order of work
 1. Read `platform` on `dea976b8`, then the three films above. One report to the Master Boss (scores, weakest dimensions, the library answer).
-2. Faults go to their owners: pictures `session_018ZdrYYwBFTUSSWmb6cBXTk`, hook/retention `session_018ZdrYVat2MuwSfPgGf1FjS`, animation: one comment on ChatGPT's PR.
+2. Faults go to their owners: the pictures session, the hook and retention session, animation: one comment on ChatGPT's PR.
 3. A PR that is green and reviewed (not ChatGPT's) is merged in the same turn. Open now: #866 (joined once; check whether it has newer commits), #878 (draft), #879.
 4. Run `bank-build` for champlain-towers from main (not done).
 
