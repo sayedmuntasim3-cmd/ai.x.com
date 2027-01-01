@@ -7,19 +7,23 @@ import { existsSync, readFileSync } from "node:fs";
 import { spokenOver, topicWords, NO_REPEAT_SECONDS } from "../engine/src/blank-shots.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
 import { LIMIT, lendable, put, recordOf } from "./hold-limit.mjs";
-import { offItsTime, storyTimes } from "../engine/src/story-time.mjs";
+import { offItsTime, pictureStage, storyTimes } from "../engine/src/story-time.mjs";
 
-/** The full script of a fast test of a few minutes ("script-<name>@<from>-<to>"), else "". */
-export function scriptOfRun(env = process.env) {
+/**
+ * The full script of a fast test of a few minutes ("script-<name>@<from>-<to>"), else "". The plan and render jobs do not
+ * know which test they serve, so the first job leaves the script in the run folder (run/whole-script.txt): without it the rule
+ * saw 4 minutes with no blast in them and did nothing (run 53194788324).
+ */
+export function scriptOfRun(env = process.env, kept = "run/whole-script.txt") {
   const m = /^script-([0-9a-z-]+)@/.exec(String(env.SELFTEST_SCRIPT ?? ""));
-  const path = m && [`docs/voices/v5/${m[1]}.txt`, `docs/voices/v3/${m[1]}.txt`].find((p) => existsSync(p));
+  const path = (m && [`docs/voices/v5/${m[1]}.txt`, `docs/voices/v3/${m[1]}.txt`].find((p) => existsSync(p))) || (existsSync(kept) ? kept : "");
   return path ? readFileSync(path, "utf8") : "";
 }
 
 /** A view that may stand under any line of its time. */
 const WIDE = /\b(?:aerial|sea|ocean|waves|gulf|bay|river|valley|lake|rigs?|drill ?ships?|platform|dam|reservoir|bridge|skyline|harbou?r|coast)\b/i;
 /** A chart or a timeline is no view of anything; oil on the water is not the sea before the spill. */
-const NOT_A_VIEW = /\b(?:timeline|chart|graph|infographic|map|diagram|oil|slick|sheen)\b/i;
+const NOT_A_VIEW = /\b(?:timeline|chart|graph|infographic|map|diagram|oil|slick|sheen|guard|conference|briefing|microphone|speaks|meeting|research|program|milestone|press|officials?|secretary|admiral|president)\b/i;
 const view = (/** @type {any} */ e) => { const t = String(e?.title ?? e?.sourceTitle ?? ""); return WIDE.test(t) && !NOT_A_VIEW.test(t); };
 const MADE_UP = (/** @type {any} */ e) => e?.aiGenerated || e?.origin === "owner-library" || e?.document === true || e?.elsewhere;
 const shows = (/** @type {any} */ v) => Boolean(v && v.type === "clip" && v.url);
@@ -94,8 +98,11 @@ export function picturesToTheirTime(video, o = {}) {
   // 4: a true wide view of that time, at most three times in the film. 5: the good picture before it stays. 6: the words.
   for (const x of left) {
     const v = video.find((s) => String(s.id) === String(x.v.id)) ?? x.v;
-    const p = best({ ...x, v }, (c) => (view(c.e) ? 2 : 0), 3, [...pool, ...own])
-      ?? best({ ...x, v }, (c) => (view(c.e) ? 20 : 0), 6, [...pool, ...own]);
+    // A view stands under any line, so it must itself be of the line's time: no exception for a line on the inquiry.
+    const place = times.eventAt === null || Number(v.start) >= Number(times.afterAt) ? 2 : Number(v.start) < times.eventAt ? 0 : 1;
+    const ofItsTime = (/** @type {any} */ c) => view(c.e) && pictureStage(c.e, times.year) <= place;
+    const p = best({ ...x, v }, (c) => (ofItsTime(c) ? 2 : 0), 3, [...pool, ...own])
+      ?? best({ ...x, v }, (c) => (ofItsTime(c) ? 20 : 0), 6, [...pool, ...own]);
     if (p) { take({ ...x, v }, p, "wide"); continue; }
     const i = video.indexOf(v), prev = video[i - 1];
     if (shows(prev) && !off.has(prev) && byUrl.has(String(prev.url)) && lendable(String(prev.url)) && !prev.smallDocument && Number(v.end) - Number(prev.start) <= LIMIT && !why(v, { ...byUrl.get(String(prev.url)), sourceTitle: prev.sourceTitle }, x.line)) {

@@ -260,6 +260,8 @@ jobs:
           if [ -n "$window" ]; then
             node scripts/segment-text.mjs "$src.txt" .narrate/segment.txt "${window%-*}" "${window#*-}"
             text=.narrate/segment.txt
+            # The later jobs place this piece in its story by the whole script (render/story-time.mjs).
+            mkdir -p run && cp "$src.txt" run/whole-script.txt
           fi
           node render/text-voice.mjs --in "$text" --out .narrate/script.json
           cp "$text" script.txt

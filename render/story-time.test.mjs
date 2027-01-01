@@ -41,3 +41,13 @@ test("the shot takes a true picture of its time, then a drawing, then words; nev
   assert.ok(video.every((v) => v.url !== url("slick")));
   assert.equal(video[0].url, url("rig"));
 });
+
+test("a later job finds the whole script in the run folder", async () => {
+  const { scriptOfRun } = await import("./story-time.mjs");
+  const { mkdtempSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const kept = `${mkdtempSync(`${tmpdir()}/st-`)}/whole-script.txt`;
+  writeFileSync(kept, "the whole story");
+  assert.equal(scriptOfRun({}, kept), "the whole story");
+  assert.equal(scriptOfRun({}, `${kept}.missing`), "");
+});
