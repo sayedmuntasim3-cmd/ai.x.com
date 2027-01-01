@@ -1255,7 +1255,7 @@ var nara = async (ctx) => {
 // its full-resolution frame capture (a still), not the clip.
 var DVIDS_NOT_FREE = /©|\bcopyright(ed)?\b|all rights reserved|used with permission|reprinted|\bcourtesy\b|licensed|shutterstock|getty/i;
 var dvids = async (ctx) => {
-  const key = ctx.env.DVIDS_API_KEY ?? "";
+  const key = String(ctx.env.DVIDS_API_KEY ?? "").trim();
   const search = await ctx.http.json(
     `https://api.dvidshub.net/search?${qs({ q: ctx.query, "type[]": ["image", "video"], max_results: Math.min(50, ctx.perSource * 2 + 4), sort: "score", sortdir: "desc", api_key: key })}`
   );

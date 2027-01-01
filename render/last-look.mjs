@@ -31,6 +31,8 @@ import { belongs, judgeUrls, recordShare, seeAnyone, showsLine, storyName, twoJu
 import { lineKind } from "../engine/src/drawn-lines.mjs";
 import { REDRAW_SHARE } from "../engine/src/match-score.mjs";
 import { offItsLine } from "../engine/src/after-event.mjs";
+import { offItsTime, storyTimes } from "../engine/src/story-time.mjs";
+import { scriptOfRun } from "./story-time.mjs";
 import { samePictureRecord } from "../engine/src/picture-identity.mjs";
 import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
@@ -162,7 +164,9 @@ export const rightFor = (c, line) => !offItsLine({ sourceTitle: c.sourceTitle },
 /** Neither ruins nor clean-up on a shot from before the failure. @param {any} v @param {any} c @param {any[]} captions */
 export function inItsHour(v, c, captions) {
   const shot = [{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }];
-  return !tooEarly(shot, captions ?? []).length && !responseEarly(shot, captions ?? []).length;
+  if (tooEarly(shot, captions ?? []).length || responseEarly(shot, captions ?? []).length) return false;
+  const heard = (captions ?? []).filter((x) => x.start < v.end && x.end > v.start).map((x) => x.text).join(" ");
+  return !offItsTime({ sourceTitle: c.sourceTitle, caption: c.caption, year: c.year, categories: c.categories }, heard, Number(v.start), storyTimes(captions ?? [], scriptOfRun()));
 }
 
 /**
