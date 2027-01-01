@@ -45,6 +45,10 @@ As of 1 Jan 2027, 15:30 UTC. Read only this section, then act.
 
 Traps of this session: `npm ci` here brings a Playwright whose browser is not installed, so browser tests fail locally (21) and pass in CI; `render/own-pictures.test.mjs` "2 !== 1" fails locally with or without the change. `package.json` and `docs/WORK-LOG.md` conflict at every join: keep both sides. A self-test window past a script's length stops the film job at once. `render/__pycache__` is rewritten by tests: restore it, never commit it. `gh api` only.
 
+Standing work after these (from before):
+- Weakest dimensions after that: pictures, retention, animation. Every dimension at 8 or more on two films in a row (the owner: an average means nothing, name the weakest), then side by side with three top hits of the niche.
+- `scripts/bank-for-film.mjs` counts raw pictures, not the ones on topic; counting only those would start a 30-minute harvest every day, so record the last harvest first. Skyway's harvest keeps 35 pictures and then reports 0: find out why.
+
 ## 5. Who else works here
 - Titles and the opening title card: their own thread (#828, #829, #831). Thumbnails are now the lead's. Grade and film audit: their own thread (#823). Animation stages 1, 2, 4: ChatGPT. Voice: its own thread. Check open PRs before touching their files.
 - One heavy film test at a time. How: `docs/FAST-TEST.md` (Surfside `@4-8`, about 77 minutes, a new voice id each time).
