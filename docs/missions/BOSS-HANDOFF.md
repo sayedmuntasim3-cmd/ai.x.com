@@ -1,6 +1,6 @@
 # Platform lead: handoff (1 Jan 2027, midday)
 
-For the next platform lead ("Boss"). You take over the whole role from the session before you; it stops when you start. Read this file, then `AGENTS.md`, then only what the task needs. Keep section 3 current: it is the memory of this role.
+For the next platform lead ("Boss"). You take over the whole role from the session before you; it stops when you start. Read this file, then `AGENTS.md`, then `docs/missions/OPEN-WORK.md`, then only what the task needs. Keep section 3 current: it is the memory of this role.
 
 ## 1. How the owner wants you to work (his words of 31 Dec, in short)
 - **Work silently.** Every message costs him tokens. No progress notes, no "CI is running" notes. One message when a block of work is merged and proven, or when only he can decide something. Bangla, short, plain.
@@ -44,6 +44,8 @@ As of 1 Jan 2027, 15:30 UTC. Read only this section, then act.
 4. Run `bank-build` for champlain-towers from main (not done).
 
 Traps of this session: `npm ci` here brings a Playwright whose browser is not installed, so browser tests fail locally (21) and pass in CI; `render/own-pictures.test.mjs` "2 !== 1" fails locally with or without the change. `package.json` and `docs/WORK-LOG.md` conflict at every join: keep both sides. A self-test window past a script's length stops the film job at once. `render/__pycache__` is rewritten by tests: restore it, never commit it. `gh api` only.
+
+**`docs/missions/OPEN-WORK.md` is the lead's** (Master Boss, 1 Jan). At the end of each round: compare it with the open PRs (`gh api pulls?state=open`) and the branches newer than the last round, add what is missing, and tick a line only when it is merged **and** measured, not when a chat says done. Lines are never removed.
 
 Standing work after these (from before):
 - Weakest dimensions after that: pictures, retention, animation. Every dimension at 8 or more on two films in a row (the owner: an average means nothing, name the weakest), then side by side with three top hits of the niche.
