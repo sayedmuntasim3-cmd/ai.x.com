@@ -21,7 +21,7 @@ import { scoreThumbnail } from "../engine/src/thumb-score.mjs";
 import { THUMB_REFERENCES } from "./thumb-pop.mjs";
 import { proofSheet } from "./thumb-proof-sheet.mjs";
 import { THUMBNAIL_STYLE } from "./thumbnails.mjs";
-import { filmTopic, frameThumbnails, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
+import { filmTopic, frameThumbnails, notNamesake, rankShots, shotOnTopic, topicSeed, voiceThumbnails } from "./voice-thumbnails.mjs";
 
 const exec = promisify(execFile);
 export { jpegSize };
@@ -124,7 +124,10 @@ export async function guaranteeThumbnails(o) {
   }
   const fills = [];
   const seed = topicSeed(filmTopic({ topic: o.topic, run: o.run }));
-  const onTopic = shotOnTopic(seed);
+  const topicName = filmTopic({ topic: o.topic, run: o.run });
+  const ours = (/** @type {any} */ shot) => notNamesake(shot, seed?.title ?? topicName);
+  const named = shotOnTopic(seed);
+  const onTopic = (/** @type {any} */ shot) => ours(shot) && named(shot);
   if (missing.length) {
     log(`thumbnails: ${missing.length} of 3 missing (${missing.join(",")}); filling from the film's own frames`);
     const tmp = join(o.out, ".thumbs-fallback");
@@ -137,7 +140,7 @@ export async function guaranteeThumbnails(o) {
     let unchecked = false;
     if (!r.thumbnails.length && seed) {
       unchecked = true;
-      Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, pictures }).catch(() => ({ thumbnails: [] })));
+      Object.assign(r, await frameThumbnails({ film: o.film, timeline: o.timeline, run: o.run, out: tmp, font: o.font, ffmpeg, log, onTopic: ours, pictures }).catch(() => ({ thumbnails: [] })));
     }
     const usedFrames = new Set(kept.map((t) => String(t.frameFrom ?? "")).filter(Boolean));
     /** @type {{ k: string, t: any }[]} */

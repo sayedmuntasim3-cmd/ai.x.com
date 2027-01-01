@@ -479,3 +479,10 @@ test("a bridge that was built again: the event itself goes before a postcard and
   assert.equal(chooseBest([t("TH-A", 7.4, false), t("TH-B", 6.9, true)])?.id, "TH-B");
   assert.equal(chooseBest([t("TH-A", 8.4, false), t("TH-B", 6.9, true)])?.id, "TH-A", "a much better one still wins");
 });
+
+test("a namesake is never a fallback thumbnail either", async () => {
+  const { notNamesake } = await import("./voice-thumbnails.mjs");
+  assert.equal(notNamesake({ chip: "North Fork of Crazy Woman Creek Bridge, Spanning North Fork of Crazy Woman Creek at Middle Fork Road, Buffalo, Wyoming" }, "Buffalo Creek flood"), false);
+  assert.equal(notNamesake({ chip: "Buffalo Creek flood, Logan County" }, "Buffalo Creek flood"), true);
+  assert.equal(notNamesake({}, "Buffalo Creek flood"), true);
+});
