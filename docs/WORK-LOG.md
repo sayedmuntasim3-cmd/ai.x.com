@@ -78,6 +78,20 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 1 Jan 2027, pictures: choosing measured on Deepwater run 53017194281 (branch `claude/picture-boss7-words`)
+- `wordsUnderPictures` counted the plan's `brief` as the picture's own record: 127 of 202 "matches" came from the brief alone. It now counts only
+  for a picture with no title of its own. Same film: 46.8 % shown before, 20 % (85 of 424) by the pictures' own titles. Nothing on screen changed.
+- 80 % is out of reach by choosing: with each of the 961-picture bank's files used once, titles can match at most 71 % of shots (64.6 % by concrete words).
+- Relevance, replayed with rank.py on the bank's 668 real pictures (83 s, prompts approximated, search results not included): best picture per line,
+  reuse free, mean 0.286 and 87.4 % at or over 0.25. So mean 0.3 and 90 % need more fitting pictures. Each picture once: 43 % by story order.
+- Tried and NOT merged, each judged blind on changed shots (better / worse / same): whole-film assignment 6 / 12 / 14 (43 % to 75 % over the floor,
+  but lines lost their own best picture); moving pictures only to fill a line under the floor 3 / 7 / 14; SigLIP B-16 in place of the line score
+  4 / 9 / 19; SigLIP added to it 6 / 5 / 13. None clearly better: the chooser is unchanged.
+- Seen on screen, for the wrong-pictures lane: a Rush Limbaugh cartoon (5:36), USGS surge "weather scenario" charts (10:58, 20:53, 22:03; 14 in the
+  bank) and BP protest signs under other lines (13 chart, cartoon and protest shots of 424).
+- St. Francis line match on two saved 4-minute parts (runs 52978029925, 52978027037): 38 of 48 and 36 of 49 judged shots fit (79 %, 73 %). Refused ones
+  include ruins on lines before the break. Not fixed here.
+
 ## 1 Jan 2027, hook, colour, retention and safety measured on two films (branch `claude/focused-franklin-7pe7tu`, holds #842)
 - Surfside @4-8 (run 53025767884, against #842's 53014901014): overall 7.5 -> 7.9, hook 6 -> 7.7, colour 6 -> 9, safety 6 -> 7, pictures 4.6 -> 5.1; retention (6.8) and animation (3.4) did not move.
 - Hyatt @0-4 (run 53025764994, against 53015388370): overall 8.3 -> 8.5, hook 9, retention 9.2 -> 9.4, colour 8, safety 10. Its pictures 0.9 -> 4.2 comes from another weakest reading, not from proven better pictures.

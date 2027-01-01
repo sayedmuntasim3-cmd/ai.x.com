@@ -167,3 +167,10 @@ test("the dot of \"St.\" or an initial does not end a name", async () => {
   assert.deepEqual(named(say("the geologist J. David Rogers said so")).map((m) => m.text), ["J. David Rogers"]);
   assert.deepEqual(named(say("he asked J. about it")).map((m) => m.text), []);
 });
+
+test("wordPictureMatch: the plan's brief is no record of a picture that has its own title", () => {
+  const video = [{ id: "a", type: "clip", url: "u", start: 0, end: 2, sourceTitle: "Boats on the sea", brief: "the shipyard in Korea" }];
+  const words = [{ start: 0, end: 1, text: "shipyard" }];
+  assert.equal(wordPictureMatch(video, words).matched, 0);
+  assert.equal(wordPictureMatch([{ ...video[0], sourceTitle: "Korean shipyard" }], words).matched, 1);
+});
