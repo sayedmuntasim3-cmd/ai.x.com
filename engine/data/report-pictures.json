@@ -552,6 +552,22 @@
         ]
       }
     ],
+    "hurricane-katrina-levee-failures": [
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/CRPT-109srpt322/pdf/CRPT-109srpt322.pdf",
+        "item": "https://www.govinfo.gov/app/details/CRPT-109srpt322",
+        "agency": "US Senate, Committee on Homeland Security and Governmental Affairs (photos: US Coast Guard, US Army)",
+        "report": "Hurricane Katrina: A Nation Still Unprepared, Special Report of the Committee on Homeland Security and Governmental Affairs, United States Senate, S. Rept. 109-322 (2006)",
+        "rights": "US Senate report printed by GPO; only photos credited 'U.S. Coast Guard photo' or 'U.S. Army photo' (federal employees' work, public domain) taken. Left out: all Times-Picayune, Paul Hellmers/National Geographic, University of Wisconsin, Library of Congress map, Louisiana National Guard (state) and personally credited (Marty Bahamonde) pictures, FEMA/Coast Guard response and people photos not showing levees or flooding, and the House report 'A Failure of Initiative' (CRPT-109hrpt377), whose pictures are AP/press or too narrow",
+        "year": "2006",
+        "figures": [
+          [46, [0.004, 0.004, 0.996, 0.915], "New Orleans flooded after Hurricane Katrina: water covers streets, neighborhoods and a highway, aerial view, 2005"],
+          [96, [0.09, 0.08, 0.94, 0.489], "Aerial view of flooded New Orleans neighborhoods after Hurricane Katrina, with deep water around the houses, 2005"],
+          [280, [0.004, 0.004, 0.775, 0.996], "US Army helicopter hauling giant sandbags in New Orleans after Hurricane Katrina, with workers hooking the loads, 2005"],
+          [343, [0.09, 0.08, 0.98, 0.655], "Rescue boats moving through flooded New Orleans streets between submerged houses after Hurricane Katrina, aerial view, 2005"]
+        ]
+      }
+    ],
   "teton-dam": [
    {
     "doc": "https://archive.org/download/failureoftetonda00teto/failureoftetonda00teto.pdf",
