@@ -260,12 +260,13 @@ export function judgeFrames(o) {
   }
 
   // 10. Title: the packaging rules (a stake, a curiosity gap, no clickbait, a number the film really says).
+  // Form only: on 1 Jan 2027 this score ordered 295 hits against 277 misses no better than a coin (0.48, WHY-PEOPLE-WATCH.md).
   {
     const title = o.packaging?.title;
     if (!title) add("title", null, "no title recorded", "", "unmeasured");
     else {
       const r = scoreTitle(title, { narration });
-      add("title", clamp(r.score / 10), r.problems.length ? r.problems.join("; ") : "no problem found", "a stake, a curiosity gap, 60 characters at most, no clickbait", "packaging rules",
+      add("title", clamp(r.score / 10), r.problems.length ? r.problems.join("; ") : "no problem found", "a stake, a curiosity gap, 60 characters at most, no clickbait (a house rule: form, not a forecast of clicks)", "packaging rules",
         r.problems.length ? [{ dimension: "title", action: "retitle", shots: [], from: 0, to: 0, auto: false, change: { en: `Rewrite the title: ${r.problems.join("; ")}.`, bn: `শিরোনাম নতুন করে লিখুন: ${r.problems.join("; ")}।` } }] : []);
     }
   }

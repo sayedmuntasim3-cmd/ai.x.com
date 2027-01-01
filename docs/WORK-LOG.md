@@ -1187,3 +1187,15 @@ By eye, 37 pictures on screen: 12 show their line, 14 only the topic, 11 wrong. 
 relevance 0.19, not of the bank) and one photograph showed four times under two addresses. The return pass now counts one record as one
 picture; the last sweep replaces an unjudged under-floor picture that is not of the checked bank. Tests only. On branch, waits for #846.
 The "17 % name their line" reading is the pre-pick plan's word match, used because eyes judged 26 of 37 (under 80 %): not the screen.
+## 1 Jan 2027: Research (why people watch; hits against misses)
+- Done: `docs/research/DEEPWATER-LAUNCH.md` (GO after 4 fixes), `WHY-PEOPLE-WATCH.md`, rulebook rows corrected, data and `tools/research/hits-misses.mjs`.
+- Measured (12 channels, 1,672 videos): best rules order a hit over a miss 61 % on unseen channels; longer film 63 %; day and hour nothing; house `scoreTitle` 48 %.
+- Built: superlative in the title tie-break, "under 20 minutes" note in `local/script-check.mjs`, "After upload" in the upload kit.
+- Watcher: the daily run lost new films when its GitHub token expired; fixed in the same PR.
+- Open: script fixes for Deepwater (script owner); openings of hits against misses and viewer comments not studied; thumbnail looks belong to the thumbnail owner.
+
+## 1 Jan 2027: Research, which scorecard numbers are form only (for the lead)
+- **Title: form only, tested.** The house title score ordered 295 hits against 277 misses no better than a coin (pair accuracy 0.48, 95% 0.43-0.52; `docs/research/WHY-PEOPLE-WATCH.md`). Keep its honest checks (true, exact name, length); a 10/10 title says nothing about clicks. It is now labelled so on the scorecard and in the upload kit, and no longer counts in the "without house rules" average.
+- **Form or prediction, not tested against viewer behaviour:** thumbnail, packaging (counts of description, chapters, tags), script (house rules), predicted hold for hook and retention.
+- **Checks of the file itself, not of popularity:** pictures, animation, motion, grade, sound, sync, safety.
+- The daily watch now takes hook medians only from watched (winning) films, so openings of flops can be measured without moving the targets.
