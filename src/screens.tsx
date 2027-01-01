@@ -24,6 +24,7 @@ import {
   isStopped,
   loadFilm,
   loadFilms,
+  savedFilms,
   localFilmIds,
   readKey,
   retryFilm,
@@ -345,7 +346,7 @@ function FilmCard({ film }: { film: Film }) {
 
 export function MyFilmsScreen() {
   const t = useT();
-  const [films, setFilms] = useState<Film[] | null>(null);
+  const [films, setFilms] = useState<Film[] | null>(savedFilms);
   const [error, setError] = useState("");
   const [key, setKey] = useState("");
 
@@ -355,7 +356,7 @@ export function MyFilmsScreen() {
 
   const load = useCallback(async () => {
     try {
-      const list = await loadFilms();
+      const list = await loadFilms((first) => setFilms((now) => now ?? first));
       setFilms(list);
       setError("");
     } catch {
@@ -570,7 +571,8 @@ function Frame({ film }: { film: Film }) {
 export function FilmScreen({ id }: { id: string }) {
   const t = useT();
   const lang = useLang();
-  const [film, setFilm] = useState<Film | null>(null);
+  // Opened from My films: what the list knew is on the screen at once, the studio's own answer follows.
+  const [film, setFilm] = useState<Film | null>(() => savedFilms()?.find((f) => f.id === id) ?? null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
