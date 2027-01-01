@@ -52,8 +52,11 @@ If the channel has "Test & compare": titles 1, 2, 3 with three thumbnails [S: ht
 
 ## Thumbnail: what it must show [look: THUMBNAIL-STYLE.md section 13]
 
-- Right side, large: the true Coast Guard photograph of the burning rig. Left, dark: **THEY SAID SAFE** (the script: the test was declared a success).
-- Second: the same photograph with **IT SAID NO** [not with title 4]. Third: two drawn gauges, high against zero, labelled a drawing.
+The three files are in `thumbnails/launch-1jan/` (2 Jan 2027, 1280x720):
+- **A, with title 1:** the Coast Guard photograph of the burning rig, **THEY SAID SAFE**, one drawn gauge pegged in the red (marked DRAWING).
+- **B, with title 2:** the real blowout preventer raised from the sea on 4 September 2010, **SHUTOFF FAILED** (the film says the drill pipe buckled and the shear rams did not seal the well).
+- **C, with title 3:** the burning rig and the fire boats, no words.
+- Put "Photo: U.S. Coast Guard" in the description.
 - No word repeated from the title, no death count, no invented fire, no film-actor frame, nothing in the bottom right corner.
 - Because nearly every rival shows fire, the words and one gauge are what set ours apart [O].
 
