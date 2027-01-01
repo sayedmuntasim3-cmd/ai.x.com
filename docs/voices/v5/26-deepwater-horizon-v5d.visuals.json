@@ -1,6 +1,6 @@
 {
  "structure": "offshore-well",
- "script": "26-deepwater-horizon-v5c.txt",
+ "script": "26-deepwater-horizon-v5d.txt",
  "moments": [
   {
    "quote": "The big new discoveries were far offshore",
@@ -1422,138 +1422,6 @@
    }
   },
   {
-   "quote": "Think of trying to cut a straw with scissors",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Like a straw",
-     "steps": [
-      "Straw is centered",
-      "Pushed to one side",
-      "Blades cannot close"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M20,24 L76,42 L20,36 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 1,
-       "fill": 0.7,
-       "label": {
-        "text": "Blade",
-        "x": 30,
-        "y": 18,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M140,66 L84,48 L140,54 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "path",
-       "d": "M76,14 L76,38",
-       "tone": "cyan",
-       "step": 0,
-       "w": 3,
-       "label": {
-        "text": "Straw",
-        "x": 92,
-        "y": 18,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M80,52 L80,76",
-       "tone": "cyan",
-       "step": 0,
-       "w": 3
-      },
-      {
-       "kind": "path",
-       "d": "M76,38 Q92,44 80,52",
-       "tone": "orange",
-       "step": 1,
-       "w": 3
-      },
-      {
-       "kind": "arrow",
-       "x1": 118,
-       "y1": 44,
-       "x2": 98,
-       "y2": 44,
-       "tone": "orange",
-       "step": 1,
-       "w": 1,
-       "label": {
-        "text": "Pushed sideways",
-        "x": 128,
-        "y": 38,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "circle",
-       "cx": 82,
-       "cy": 45,
-       "r": 3.4,
-       "tone": "red",
-       "step": 2,
-       "fill": 0.7
-      }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "engineers tried one method after another",
-   "source": "S1",
-   "seconds": 7.5,
-   "graphic": {
-    "template": "timeline",
-    "data": {
-     "title": "Three months",
-     "items": [
-      {
-       "year": "1",
-       "label": "Giant dome"
-      },
-      {
-       "year": "2",
-       "label": "Heavy mud"
-      },
-      {
-       "year": "3",
-       "label": "Capping stack"
-      }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "Crews sprayed about one point eight million gallons",
-   "source": "S4",
-   "seconds": 6,
-   "graphic": {
-    "template": "callout",
-    "data": {
-     "value": "1.8",
-     "suffix": " million",
-     "text": "gallons of dispersant",
-     "sub": ""
-    }
-   }
-  },
-  {
    "quote": "On July fifteenth, a new capping stack finally sealed",
    "source": "S1",
    "seconds": 7,
@@ -1621,86 +1489,6 @@
    }
   },
   {
-   "quote": "Scientists are still studying the long term damage",
-   "source": "S1",
-   "seconds": 7,
-   "graphic": {
-    "template": "depth",
-    "data": {
-     "layers": [
-      {
-       "kind": "water",
-       "text": "Some oil rose",
-       "part": 3
-      },
-      {
-       "kind": "water",
-       "text": "Much oil stayed deep",
-       "part": 3
-      },
-      {
-       "kind": "rock",
-       "text": "Sea floor",
-       "part": 1.6
-      }
-     ],
-     "hole": 0,
-     "top": "none"
-    }
-   }
-  },
-  {
-   "quote": "Several investigations ran at the same time",
-   "source": "S1",
-   "seconds": 7.8,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "What happened?",
-     "to": [
-      "Coast Guard",
-      "Safety Board",
-      "BP's own team",
-      "National commission"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "It listed the failures one by one",
-   "source": "S1",
-   "seconds": 7.8,
-   "graphic": {
-    "template": "barriers",
-    "data": {
-     "title": "",
-     "items": [
-      {
-       "label": "Cement mixture",
-       "held": false
-      },
-      {
-       "label": "Casing design",
-       "held": false
-      },
-      {
-       "label": "Centralizers",
-       "held": false
-      },
-      {
-       "label": "Cement test",
-       "held": false
-      },
-      {
-       "label": "Pressure test",
-       "held": false
-      }
-     ]
-    }
-   }
-  },
-  {
    "quote": "The agency that oversaw offshore drilling was the same",
    "source": "S1",
    "seconds": 7.5,
@@ -1712,37 +1500,6 @@
      "to": [
       "Police the drilling",
       "Collect the money"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "It had too few engineers, too little training",
-   "source": "S1",
-   "seconds": 7,
-   "graphic": {
-    "template": "gauges",
-    "data": {
-     "title": "The regulator",
-     "items": [
-      {
-       "label": "Engineers",
-       "value": 0.14,
-       "text": "Too few",
-       "tone": "red"
-      },
-      {
-       "label": "Training",
-       "value": 0.16,
-       "text": "Too little",
-       "tone": "red"
-      },
-      {
-       "label": "Rules",
-       "value": 0.22,
-       "text": "Behind",
-       "tone": "red"
-      }
      ]
     }
    }
@@ -2038,37 +1795,6 @@
    }
   },
   {
-   "quote": "The officers showed them a simulator for the thrusters",
-   "source": "S1",
-   "seconds": 7.5,
-   "graphic": {
-    "template": "gauges",
-    "data": {
-     "title": "The bridge simulator",
-     "items": [
-      {
-       "label": "Wind",
-       "value": 0.8,
-       "text": "Strong",
-       "tone": "orange"
-      },
-      {
-       "label": "Sea",
-       "value": 0.76,
-       "text": "High",
-       "tone": "cyan"
-      },
-      {
-       "label": "Thrusters",
-       "value": 0.4,
-       "text": "Two out",
-       "tone": "red"
-      }
-     ]
-    }
-   }
-  },
-  {
    "quote": "Chemical Safety Board concluded that the backup system",
    "source": "S2",
    "seconds": 7.5,
@@ -2088,31 +1814,6 @@
       {
        "year": "3",
        "label": "Pipe not cut"
-      }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "The Board found that for much of the drilling",
-   "source": "S2",
-   "seconds": 7.8,
-   "graphic": {
-    "template": "gauges",
-    "data": {
-     "title": "The shear ram",
-     "items": [
-      {
-       "label": "Cutting this pipe",
-       "value": 0.1,
-       "text": "Not reliable",
-       "tone": "red"
-      },
-      {
-       "label": "Emergency test",
-       "value": 0,
-       "text": "Not required",
-       "tone": "red"
       }
      ]
     }
@@ -2555,21 +2256,6 @@
      "text": "of water"
     }
    }
-  },
-  {
-   "quote": "The presidential commission's report was published in January",
-   "source": "S1",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "document",
-    "data": {
-     "kind": "document",
-     "masthead": "Commission",
-     "headline": "Deepwater Horizon",
-     "text": "Report on the disaster, January 2011",
-     "highlight": "January 2011"
-    }
-   }
   }
  ],
  "pictures": [
@@ -2663,30 +2349,6 @@
    "quote": "On April twenty-second, the rig tilted, rolled over and sank",
    "show": [
     "Deepwater Horizon burning by day, seen from the air"
-   ]
-  },
-  {
-   "quote": "Ships towed floating barriers",
-   "show": [
-    "Boom paid out behind a work vessel"
-   ]
-  },
-  {
-   "quote": "Workers burned oil on the water",
-   "show": [
-    "Vessels beside a controlled oil burn"
-   ]
-  },
-  {
-   "quote": "Thousands of people cleaned beaches and marshes",
-   "show": [
-    "Cleanup workers shovel oil from the beach"
-   ]
-  },
-  {
-   "quote": "And a blowout preventer that could not cut the pipe",
-   "show": [
-    "The blowout preventer on deck under work lights"
    ]
   }
  ]
