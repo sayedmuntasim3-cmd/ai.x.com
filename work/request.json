@@ -1,7 +1,1 @@
-[{"mode":"scan","topic":"deepwater-horizon","docs":[
-{"key":"ns","url":"https://www.navsea.navy.mil/Portals/103/Documents/SUPSALV/SalvageReports/Deepwater%20Horizon.pdf","from":1,"to":300},
-{"key":"ip","url":"https://www.nrt.org/sites/2/files/BP%20ISPR%202011.pdf","from":1,"to":200}]},
-{"mode":"look","topic":"deepwater-horizon","pages":[
-{"key":"c3","url":"https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf","page":29,"turn":0},
-{"key":"c3","url":"https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf","page":31,"turn":0},
-{"key":"gp","url":"https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf","page":104,"turn":0}]}]
+{"mode":"fetch","urls":["https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo185/pdf/GOVPUB-PR-PURL-gpo185.pdf","https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo2428/pdf/GOVPUB-PR-PURL-gpo2428.pdf","https://www.govinfo.gov/app/details/GOVPUB-PR-PURL-gpo4390"]}
