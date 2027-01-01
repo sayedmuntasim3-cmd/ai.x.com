@@ -1,0 +1,410 @@
+{
+ "topic": "buffalo-creek-flood",
+ "script": "docs/voices/v3/33-buffalo-creek.txt",
+ "scope": "Buffalo Creek coal-waste dam failure, Middle Fork at Saunders, Logan County, West Virginia, 26 February 1972; figures from USGS Circular 667 and USGS Hydrologic Atlas 547",
+ "figures": {
+  "buffalo-creek-flood-p46cf7d2718": 8,
+  "buffalo-creek-flood-pde56e73b7f": 9,
+  "buffalo-creek-flood-p977be1d57c": 12,
+  "buffalo-creek-flood-pa482fc41df": 21,
+  "buffalo-creek-flood-p253070bed4": 22,
+  "buffalo-creek-flood-paeb0347351": 22,
+  "buffalo-creek-flood-p2423257274": 24,
+  "buffalo-creek-flood-p20ed531b3d": 25,
+  "buffalo-creek-flood-p26ef888871": 26,
+  "buffalo-creek-flood-p9b3095d68f": 27,
+  "buffalo-creek-flood-p8b3f8a5ade": 30,
+  "buffalo-creek-flood-p8526430fd4": 31,
+  "buffalo-creek-flood-p7c8a6d080a": 30,
+  "buffalo-creek-flood-pfbf5e2bcc5": 32,
+  "buffalo-creek-flood-p1fb11ded4a": 33,
+  "buffalo-creek-flood-p37a917decd": 33,
+  "buffalo-creek-flood-p556c36455e": 1
+ },
+ "sentences": [
+  {
+   "line": 1,
+   "text": "Just before eight o'clock on a Saturday morning, a dam gave way above a narrow valley in West Virginia.",
+   "best": "buffalo-creek-flood-p8b3f8a5ade",
+   "second": "buffalo-creek-flood-p8526430fd4"
+  },
+  {
+   "line": 2,
+   "text": "One hundred thirty-two million gallons of water came down on seventeen mining camps.",
+   "best": "buffalo-creek-flood-p46cf7d2718",
+   "second": "buffalo-creek-flood-p556c36455e"
+  },
+  {
+   "line": 3,
+   "text": "One hundred twenty-five people died.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 4,
+   "text": "Nobody had ever designed that dam.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 5,
+   "text": "So who built it, and what was it made of?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 6,
+   "text": "The valley was Buffalo Creek, in Logan County.",
+   "best": "buffalo-creek-flood-p46cf7d2718",
+   "second": "buffalo-creek-flood-p556c36455e"
+  },
+  {
+   "line": 7,
+   "text": "It runs about fifteen miles, from the small settlement of Saunders down to the town of Man.",
+   "best": "buffalo-creek-flood-p46cf7d2718",
+   "second": "buffalo-creek-flood-p556c36455e"
+  },
+  {
+   "line": 8,
+   "text": "The hills on both sides are steep, and there was barely room for the creek, the railroad, the road, and the houses.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 9,
+   "text": "If water ever came down that valley, there was nowhere to go.",
+   "best": "buffalo-creek-flood-p556c36455e",
+   "second": "buffalo-creek-flood-p46cf7d2718"
+  },
+  {
+   "line": 10,
+   "text": "Above Saunders, a coal company was washing coal.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 11,
+   "text": "Washing leaves waste behind.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 12,
+   "text": "Some of it is rock and shale.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 13,
+   "text": "Some of it is fine coal, mixed with water into a black sludge.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 14,
+   "text": "Every day, trucks dumped about one thousand tons of that waste across a side valley called Middle Fork.",
+   "best": "buffalo-creek-flood-pde56e73b7f",
+   "second": "buffalo-creek-flood-p977be1d57c"
+  },
+  {
+   "line": 15,
+   "text": "At first it was only a pile.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 16,
+   "text": "So how did a pile become a dam?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 17,
+   "text": "Then water collected behind the pile, and the company began to use it.",
+   "best": "buffalo-creek-flood-pde56e73b7f",
+   "second": "buffalo-creek-flood-p977be1d57c"
+  },
+  {
+   "line": 18,
+   "text": "The sludge settled in the pool, and the clear water went back to the plant.",
+   "best": "buffalo-creek-flood-pde56e73b7f",
+   "second": "draw"
+  },
+  {
+   "line": 19,
+   "text": "So the workers built a second bank farther up the valley, and then a third.",
+   "best": "buffalo-creek-flood-p977be1d57c",
+   "second": "buffalo-creek-flood-pde56e73b7f"
+  },
+  {
+   "line": 20,
+   "text": "They called the third one Dam Number Three.",
+   "best": "buffalo-creek-flood-pde56e73b7f",
+   "second": "buffalo-creek-flood-p977be1d57c"
+  },
+  {
+   "line": 21,
+   "text": "Keep your eye on what was under it.",
+   "best": "buffalo-creek-flood-p977be1d57c",
+   "second": "buffalo-creek-flood-pa482fc41df"
+  },
+  {
+   "line": 22,
+   "text": "Dam Number Three did not stand on rock.",
+   "best": "buffalo-creek-flood-pa482fc41df",
+   "second": "buffalo-creek-flood-p977be1d57c"
+  },
+  {
+   "line": 23,
+   "text": "Its two ends touched the hillsides, but its middle stood on old sludge.",
+   "best": "buffalo-creek-flood-pa482fc41df",
+   "second": "buffalo-creek-flood-p977be1d57c"
+  },
+  {
+   "line": 24,
+   "text": "The United States Geological Survey later estimated that the sludge beneath it was about fifty feet deep.",
+   "best": "buffalo-creek-flood-pa482fc41df",
+   "second": "buffalo-creek-flood-p977be1d57c"
+  },
+  {
+   "line": 25,
+   "text": "Someone had already seen the danger.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 26,
+   "text": "In nineteen sixty-six, a government geologist inspected the first waste bank at Saunders.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 27,
+   "text": "He found it was stable against a large slide.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 28,
+   "text": "But he warned that the lake behind it could overflow and wash part of it away.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 29,
+   "text": "After that, the banks kept growing.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 30,
+   "text": "A safe dam needs a way to let water out.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 31,
+   "text": "That is called a spillway.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 32,
+   "text": "Dam Number Three had no real spillway.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 33,
+   "text": "It had one pipe, twenty-four inches wide, set high in the dam.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 34,
+   "text": "Then it rained.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 35,
+   "text": "From February twenty-fourth to February twenty-sixth, nineteen seventy-two, about three point seven inches fell.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 36,
+   "text": "That was not a record storm.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 37,
+   "text": "In that part of West Virginia, rain like that comes about once every two years.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 38,
+   "text": "Behind the dam the water rose.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 39,
+   "text": "Early that Saturday it was within one foot of the top.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 40,
+   "text": "What was happening inside the dam?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 41,
+   "text": "Water was soaking into the coal waste.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 42,
+   "text": "The wet waste became heavier and weaker.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 43,
+   "text": "Underneath, water was also moving through the sludge, and it was carrying material away.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 44,
+   "text": "The front of the dam began to slump.",
+   "best": "buffalo-creek-flood-p253070bed4",
+   "second": "buffalo-creek-flood-pa482fc41df"
+  },
+  {
+   "line": 45,
+   "text": "The top sank, the water found the low place, and the dam opened.",
+   "best": "buffalo-creek-flood-p8b3f8a5ade",
+   "second": "buffalo-creek-flood-p8526430fd4"
+  },
+  {
+   "line": 46,
+   "text": "The whole lake left.",
+   "best": "buffalo-creek-flood-p20ed531b3d",
+   "second": "buffalo-creek-flood-p2423257274"
+  },
+  {
+   "line": 47,
+   "text": "It dropped about two hundred fifty feet on its way to the valley floor.",
+   "best": "buffalo-creek-flood-p1fb11ded4a",
+   "second": "buffalo-creek-flood-p37a917decd"
+  },
+  {
+   "line": 48,
+   "text": "Saunders was the first settlement in its path.",
+   "best": "buffalo-creek-flood-p46cf7d2718",
+   "second": "buffalo-creek-flood-pde56e73b7f"
+  },
+  {
+   "line": 49,
+   "text": "It was completely destroyed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 50,
+   "text": "The wave was ten to twenty feet high.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 51,
+   "text": "It moved down the valley at about five miles an hour, and it took three hours to reach the town of Man.",
+   "best": "buffalo-creek-flood-p556c36455e",
+   "second": "buffalo-creek-flood-p46cf7d2718"
+  },
+  {
+   "line": 52,
+   "text": "Five hundred homes were destroyed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 53,
+   "text": "Four thousand people had no home left.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 54,
+   "text": "The Geological Survey listed five causes.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 55,
+   "text": "The dam was not designed to hold that water.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 56,
+   "text": "It had no proper spillway.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 57,
+   "text": "It stood on sludge.",
+   "best": "buffalo-creek-flood-pa482fc41df",
+   "second": "buffalo-creek-flood-p977be1d57c"
+  },
+  {
+   "line": 58,
+   "text": "It was built in a way that kept water trapped inside it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 59,
+   "text": "And it was made of coal waste, a material that breaks down quickly.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 60,
+   "text": "Read that list again, and one thing is missing.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 61,
+   "text": "The rain is not on it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 62,
+   "text": "Later that year, Congress passed a law that ordered an inspection of dams across the country.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 63,
+   "text": "For Buffalo Creek it came too late.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 64,
+   "text": "A pile of waste had become a dam, one truck at a time, and the people below it paid for that.",
+   "best": "draw",
+   "second": "draw"
+  }
+ ]
+}

@@ -38,8 +38,8 @@ Rules to follow live in `YOUTUBE-RULES.md`; this file is the evidence and the re
 
 **Limits.** Channels were found because something on them did well (survivorship). Subscriber counts were not read. Views are today's.
 Topic, title and thumbnail move together with channel size and effort: everything here is a link, not a cause. Thumbnails were not coded
-(the thumbnail owner's market study covers looks; it was not yet published when this was written). **Openings of hits against misses
-were not watched**: no claim about the first seconds comes from this study.
+(the thumbnail owner's market study covers looks; it was not yet published when this was written). The title study did not watch openings;
+sections 9 and 10 add a small look at openings and new channels.
 
 ## 2. What differs, and what does not [M]
 
@@ -158,3 +158,44 @@ films after it are ordinary again. Give a format 10 films before judging it, and
 4. Keep the house rules for truth and the first minute; this study did not test openings.
 5. After five films, replace these borrowed numbers with our own click rate and retention [O].
 6. Run this again each quarter, and for a new niche by writing a new `data/*-niche.json` (channels, features, subjects).
+
+## 9. Openings: 6 hits against 6 misses, same channels [M: 12 films, first 75 s, 1 Jan 2027]
+
+Gemini listened to each opening once (`data/openings-hits-misses.json`; four channels; hit and miss as in section 1).
+Counts of "what is said" are our reading of the words.
+
+| In the first 60 seconds | Hits (6) | Misses (6) |
+|---|---|---|
+| the bad event told or announced | 5 | 5 |
+| a person in the first two sentences | 2 | 2 |
+| opens on a date | 5 | 3 |
+| a question put in words | 0 | 3 |
+| picture cuts in the first 30 s, median | 3 | 3 |
+| words spoken, median | 155 | 142 |
+| music heard by 5 s | 5 | 2 |
+| "cold open on the climax" (the model's flag) | 5 | 2 |
+
+**No difference that holds.** The two wide gaps (question 0 against 3, music 5 against 2) would come by chance about 1 time in 4 or 5
+with films this few, and the model's cold-open flag is unreliable (it marked an opening about track layout). So no opening rule is
+added or dropped. What hit openings share, misses of the same channel share too. Gemini's timings are estimates; 12 films is small.
+
+## 10. New channels that grew fast with few videos [M: public YouTube data, 1 Jan 2027]
+
+Ten searches (last 12 months) gave 140 channels; kept: first upload after June 2025, 40 long films or fewer, one of 100 k views or
+more, English, engineering disaster or close: **8** (Beyond Sky, Behind the Story, The Hydraulic Record, Mr. Creakwell, QuakeScope,
+Margin of Safety, Statikos, Mentour's Black Box; the last is a spin-off of a large channel, so its start is not a cold start).
+
+| The first film of 100 k or more | Count |
+|---|---|
+| it was the channel's 1st or 2nd long upload | 7 of 8 (the other: 8th) |
+| a named place, structure or machine many already know, or in that month's news [our judgement] | 8 of 8 |
+| length | 9, 11, 12, 13, 17, 23, 40, 45 min: no common length |
+| title built on "How" | 3 of 8: no common form |
+| opening (7 measured): starts on a dated moment or a strange fact, no greeting | 7 of 7 (established misses often do too: not a difference) |
+
+- **Thumbnails [M: 48, by eye]:** all 8 channels put large words on every thumbnail looked at, and **the strongest and the weakest films of a
+  channel wear the same template** (8 of 8). The look of the template did not separate them; the subject and the words on it changed.
+  Nothing here is a reason to change `THUMBNAIL-STYLE.md`.
+- **One big film often does not lift the channel:** the median film of Behind the Story and Mr. Creakwell is under 500 views, Margin of
+  Safety's about 15 k against a 186 k best.
+- Limits: channels were picked because something worked (survivorship); search shows what YouTube chooses; nothing says why a film was offered.

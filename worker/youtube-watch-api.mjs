@@ -85,6 +85,7 @@ export async function handleYoutubeWatch(request, env, url, deps) {
   const sent = JSON.stringify(hook ? buildHookRequest(videoId) : mix ? buildMixRequest(videoId) : buildWatchRequest(videoId));
   let lastError = "";
   let notFound = 0;
+  let busy = 0;
   /** @type {string[]} */ const attempts = [];
   const models = String(env.WATCH_MODELS ?? "").split(",").map((m) => m.trim()).filter(Boolean);
   const tryModels = models.length ? models : WATCH_MODELS;
@@ -92,11 +93,12 @@ export async function handleYoutubeWatch(request, env, url, deps) {
     let res;
     try {
       res = await get(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: sent });
-    } catch (e) { lastError = `${model}: network error`; continue; }
+    } catch (e) { lastError = `${model}: network error`; busy++; continue; }
     const text = await res.text();
     attempts.push(`${model}: ${res.status} ${text.replace(/\s+/g, " ").slice(0, 160)}`);
     if (isQuotaAnswer(res.status, text)) { lastError = `${model}: quota`; continue; } // next model has its own daily quota
     if (res.status === 404) { lastError = `${model}: not available`; notFound++; continue; } // retired model: try the next one
+    if (res.status >= 500) { lastError = `${model}: ${res.status}`; busy++; continue; } // overloaded or timed out: try the next one
     if (!res.ok) return json({ error: `Gemini ${model} answered ${res.status}: ${text.slice(0, 300)}` }, 502);
     let raw;
     try { raw = JSON.parse(JSON.parse(text).candidates?.[0]?.content?.parts?.map((/** @type {any} */ p) => p.text ?? "").join("") ?? ""); } catch { return json({ error: `${model} did not return the JSON.` }, 422); }
@@ -107,6 +109,7 @@ export async function handleYoutubeWatch(request, env, url, deps) {
     return json({ ok: true, record });
   }
   if (notFound === tryModels.length) return json({ error: `No watch model is available (${lastError}). Set WATCH_MODELS or fix WATCH_MODELS in engine/src/youtube-watch.mjs.`, attempts }, 502);
+  if (busy) return json({ error: `Gemini is busy (${lastError}). Try again later.`, attempts }, 502); // not a quota stop
   await env.FILMS.put(STOP_KEY, JSON.stringify({ day: today, at: new Date(now).toISOString(), why: lastError }));
   return json({ error: `Gemini quota is used up (${lastError}). Stopped for the day (Pacific).`, stoppedToday: true, attempts }, 429);
 }
