@@ -1260,3 +1260,4 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - `engine/src/label-proof.mjs`, run last in the renderer, for every film: a name, place, date or number stays only when the picture's own record proves it; the names of the dead are read over the event's own picture, else on plain ground.
 - Replayed on the saved plan of run 53135727203: 32 labels off (all the listed wrong ones), 11 kept, 3 roll-call shots repictured. Second story (Buffalo Creek, run 53172123115): 5 off, 7 kept.
 - Cost, said plainly: fewer numbers on screen (a figure over an unproven picture is now not shown). Not yet seen in a rendered film.
+- 2 Jan 2027 (Bangladesh), JOB 5 initial source audit: 14 stories searched, 18 proposed exact moving windows in #914/#916; no film proof or general-library acceptance yet. Source and refusal record: docs/research/FOOTAGE-JOB5-SOURCES.md.

@@ -240,7 +240,7 @@ function fixedThing(t) {
   const moving = (t.match(/\b(?:rig|well|ship|shuttle|rocket|aircraft|train)s?\b/gi) ?? []).length;
   return best && best[1] >= 2 && best[1] >= moving / 2 ? best[0] : "";
 }
-const NOT_ITS_NAME = /^(?:Gulf|Coast|River|Bay|Lake|Valley|County|State|City|Corps|Army|Bureau|Board|Agency|Company|Congress|Engineers?|BP|Transocean|Halliburton|American|America|United States|Coast Guard|Gulf of Mexico|National [\p{L} ]+|[\p{L} ]+ (?:Code|Act|Institute|Association|Society|Department|Commission)|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Florida|Georgia|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|Ohio|Oklahoma|Oregon|Pennsylvania|Tennessee|Texas|Utah|Vermont|Virginia|West Virginia|Washington|Wisconsin|Wyoming|New York)$/u;
+const NOT_ITS_NAME = /^(?:Gulf|Coast|River|Bay|Lake|Valley|County|State|City|Corps|Army|Bureau|Board|Agency|Company|Congress|Engineers?|BP|Transocean|Halliburton|American|America|United States|Coast Guard|Gulf of Mexico|National [\p{L} ]+|[\p{L} ]+ (?:Code|Act|Institute|Association|Society|Department|Commission|Company|Corporation)|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Florida|Georgia|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|Ohio|Oklahoma|Oregon|Pennsylvania|Tennessee|Texas|Utah|Vermont|Virginia|West Virginia|Washington|Wisconsin|Wyoming|New York)$/u;
 const FIXED = /^(?:lighthouse|bridge|dam|tunnel|canal|tower|skyscraper|reservoir|plant|reactor|building|mine|pipeline|levee|viaduct|aqueduct|stadium|cathedral|dome|walkway|roof|hotel|mall)$/;
 
 /**
