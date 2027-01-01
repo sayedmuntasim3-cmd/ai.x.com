@@ -48,6 +48,12 @@ export function planGraphic(m) {
   return g?.template === "mechanism" ? { ...g, data: { ...g.data, inset: true } } : g;
 }
 
+/**
+ * A file of the owner's own library, by its licence text. The share-alike credit line also says "owner's 28 Dec decision", so every
+ * share-alike photograph was taken for his own file and kept from any drawing.
+ * @param {any} v
+ */
+export const ownersFile = (v) => /owner/i.test(String(v?.licence?.name ?? v?.licence ?? "").replace(/\(owner's [^)]*decision\)/gi, ""));
 /** A card the film drew by itself from the words: a number on its picture, or the map of a place. @param {any} v */
 export const ownCard = (v) => Boolean(v?.type === "card" && !v.visualPlan && v.shotType !== "title" && !v.chapterTitle && !v.coldOpen && !v.locked && !v.owner && (v.counter ? !v.graphic : Number.isFinite(v.map?.lat) || (v.kit && v.graphic?.template === "geomap")));
 
@@ -294,7 +300,7 @@ export function fitSpokenDrawings(video, requests, never = [], captions = []) {
     if (!restore && (row.source !== "spoken" || !["next to a card","another designed shot there"].includes(row.why))) continue;
     const i = video.findIndex(v => restore ? v.id === row.id : row.at >= v.start && row.at < v.end);
     const v = video[i];
-    if (!v || v.type !== "clip" || !v.url || v.start < HOOK_SECONDS || /owner/i.test(String(v.licence ?? "")) || v.owner || v.locked || v.coldOpen || v.chapterTitle ||
+    if (!v || v.type !== "clip" || !v.url || v.start < HOOK_SECONDS || ownersFile(v) || v.owner || v.locked || v.coldOpen || v.chapterTitle ||
         v.split?.length || v.graphic || v.highlight || v.map || v.counter || v.chart || v.dateStamp ||
         reservedImage(v) || inOpening(v, video) ||
         duration(v) < PLAN.least || duration(v) > PLAN.most || duration(v) > room) continue;
@@ -397,7 +403,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
     (v.still && (v.held || v.eyes?.fits===false) || /^https:\/\/cdn\.pixabay\.com\/video\//i.test(v.url)) &&
     !v.owner && !v.locked && !v.visualPlan && !v.coldOpen && !reservedImage(v) && !v.moment && !v.graphic &&
     !v.map && !v.chart && !v.counter && !v.kit && !v.highlight && !v.split?.length && !v.title && !v.chip &&
-    !v.dateStamp && !v.chapterTitle && !v.comment && !v.docMoment && !v.elsewhere && !/owner/i.test(v.licence??"");
+    !v.dateStamp && !v.chapterTitle && !v.comment && !v.docMoment && !v.elsewhere && !ownersFile(v);
   const attachPart = part => {
     const v=video[part.index];
     v.graphic={template:part.template,data:part.data};
@@ -422,7 +428,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
         v.type !== "clip" || !v.url || !(v.still || authored && v.held) || v.moment || v.graphic || v.map || v.counter ||
         v.chart || v.kit || v.split?.length || v.highlight || v.locked || v.owner || v.coldOpen ||
         v.title || v.chip || v.dateStamp || v.chapterTitle || v.comment || v.docMoment || v.elsewhere ||
-        reservedImage(v) || inOpening(v, video) || /owner/i.test(String(v.licence ?? ""))) continue;
+        reservedImage(v) || inOpening(v, video) || ownersFile(v)) continue;
     const line = words.filter(w=>w.start>=v.start && w.start<v.end);
     const s = line.map(w=>String(w.text).trim()).join(" ");
     const lead = words.filter(w => w.start >= v.start - 2 && w.start < v.start).map(w => w.text).join(" ").split(/[.!?;]/).pop();

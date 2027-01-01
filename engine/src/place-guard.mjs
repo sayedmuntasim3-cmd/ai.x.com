@@ -72,3 +72,9 @@ export function wrongPlace(c, topicText, o = {}) {
   if (theirs.some((p) => mine.some((m) => same(p, m)))) return { wrong: false, other: [], why: "names the topic's place" };
   return { wrong: true, other: theirs, why: `names ${theirs.join(", ")}, not ${mine.join(", ")}` };
 }
+
+/**
+ * An official's visit to the place, by the title. True to the event and no use under a line about it: one Secretary's visit stood under
+ * about 20 of the 66 shots of the Surfside film, and the judges said yes to each because its record names the collapse (run 53014901014).
+ */
+export const OFFICIAL_VISIT = /\b(?:secretary|president|governor|gov\.|senator|sen\.|congress(?:man|woman)|mayor|ambassador|administrator|minister|first lady)\b.{0,80}\b(?:visits?|visiting|tours?|touring|meets?|greets?|speaks?|remarks|briefing|delivers|reception)\b/i;

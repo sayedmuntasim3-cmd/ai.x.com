@@ -163,3 +163,9 @@ test("a record that names the film's own structure is not a stranger, though it 
   assert.equal(strangerRecord({ title: "OLD CENTRAL CONTROL STATION, LOCK - Mississippi River" }, said, own), true);
   assert.equal(strangerRecord({ title: "OLD KEOKUK LOCK" }, said, own), true);
 });
+
+test("one word cannot be both the subject and the place: another Surfside is refused, the collapse is kept (run 52985660615)", () => {
+  const l = topicLockFor({ title: "Champlain Towers South", shotScript: { aliases: ["surfside"] } }, PACK_MECH, "Champlain Towers, Surfside, Florida, 2021");
+  for (const t of ["Surfside Cafe, Rotherslade", "Sunrise at Surfside, Nantucket", "View of Surfside Townsite at Sunrise"]) assert.equal(topicLocked({ title: t }, l).ok, false, t);
+  for (const t of ["Surfside condominium collapse photo from Miami-Dade Fire Rescue 6", "Champlain Towers South, Surfside"]) assert.equal(topicLocked({ title: t }, l).ok, true, t);
+});

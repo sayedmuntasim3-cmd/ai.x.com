@@ -216,7 +216,7 @@ export function applySequences(video, sequences, o = {}) {
         motion: "none", title: "", chip: "", text: "", said: q.text, style: "plain", visualPlan: true, sequence: id, filmTopic: host.filmTopic, graphic: { template: SEQUENCE.template, data, signature: `sequence:${id}:${i + 1}` } };
     });
     const tried = [...next, ...cards].filter((v) => v.frames === undefined || v.frames > 0).sort((a, b) => a.start - b.start);
-    mendSlivers(tried, cards, fps);
+    mendSlivers(tried, new Set(next.filter((v) => { const w = out.find((x) => v.start >= x.start - 1e-6 && v.end <= x.end + 1e-6); return w && v.end - v.start < w.end - w.start - 1e-3; })), fps);
     if (tooManyCards(tried, id)) return skip("next to other cards");
     out = tried;
     const seconds = cards.reduce((n, c) => n + c.end - c.start, 0);
@@ -228,13 +228,26 @@ export function applySequences(video, sequences, o = {}) {
   return { video: out, placed, left };
 }
 
-/** A picture left with under SEQUENCE.keep seconds beside an explanation gives them to the picture on its other side. @param {any[]} list @param {any[]} cards @param {number} fps */
-function mendSlivers(list, cards, fps) {
+/** Seconds a card of words needs to be read. */
+const WORDS_READ = 2.5;
+
+/** A picture left with under SEQUENCE.keep seconds beside an explanation gives them to the picture on its other side. @param {any[]} list @param {Set<any>} cut the shots this explanation cut shorter @param {number} fps */
+function mendSlivers(list, cut, fps) {
   for (let i = list.length - 1; i >= 0; i -= 1) {
     const v = list[i];
-    if (v.sequence || !plain(v) || v.end - v.start >= SEQUENCE.keep || !(list[i - 1]?.sequence || list[i + 1]?.sequence)) continue;
+    // The rest of a card of words is half a sentence nobody can read in time ("It expands. Think of a pipe that freezes", 1.3 s).
+    const wordsRest = v.type === "card" && !v.graphic && cut.has(v);
+    if (v.sequence || !plain(v) || v.end - v.start >= (wordsRest ? WORDS_READ : SEQUENCE.keep) || !(list[i - 1]?.sequence || list[i + 1]?.sequence)) continue;
     const beside = list[i - 1]?.sequence ? list[i + 1] : list[i - 1];
-    if (!beside || beside.sequence || !plain(beside) || beside.type !== "clip" || (beside.end - beside.start) + (v.end - v.start) > 6) continue;
+    if (!beside || beside.sequence || !plain(beside) || beside.type !== "clip" || (beside.end - beside.start) + (v.end - v.start) > 6) {
+      if (!wordsRest) continue;
+      // No picture to take it: the drawing holds that long.
+      const held = list[i - 1]?.sequence ? list[i - 1] : list[i + 1];
+      if (held === list[i - 1]) held.end = v.end; else { held.graphic.data.offset = Math.max(0, held.graphic.data.offset - (held.start - v.start)); held.start = v.start; }
+      held.frames = Math.round(held.end * fps) - Math.round(held.start * fps);
+      list.splice(i, 1);
+      continue;
+    }
     if (beside.start < v.start) beside.end = v.end; else { if (!beside.still) beside.sourceIn = Math.max(0, (Number(beside.sourceIn) || 0) - (beside.start - v.start) * (Number(beside.speed) || 1)); beside.start = v.start; }
     beside.frames = Math.round(beside.end * fps) - Math.round(beside.start * fps);
     list.splice(i, 1);

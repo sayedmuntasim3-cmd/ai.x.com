@@ -152,3 +152,14 @@ test("with no other picture the line goes to the drawing, and a plan made again 
   assert.equal(again.video[0].type, "card");
   assert.equal(again.video[0].url, undefined);
 });
+
+test("a refused stranger with nothing else gives way to the event's own photograph; the event's own picture stays", async () => {
+  const bank = [{ url: "e1.jpg", still: true, title: "Collapse 1" }, { url: "e2.jpg", still: true, title: "Collapse 2" }, { url: "ai.jpg", still: true, aiGenerated: true, title: "drawn" }];
+  const shot = (/** @type {string} */ id, /** @type {number} */ start, /** @type {string} */ url) => ({ id, type: "photo-designed", start, end: start + 4, url, sourceTitle: url });
+  const video = [shot("SC1-1", 0, "e1.jpg"), shot("SC2-1", 100, "marines.jpg"), shot("SC3-1", 110, "medal.jpg"), shot("SC4-1", 114, "actress.jpg")];
+  const timeline = { video, captions: [{ start: 0, end: 200, text: "rust inside the slab" }] };
+  const r = await lastLook(timeline, { look: async () => "", frame: async () => "x", bank, judge: async () => ({ fits: false, sees: "", why: "0% sure of yes" }) });
+  assert.deepEqual(video.map((v) => v.url), ["e1.jpg", "e2.jpg", "e1.jpg", "actress.jpg"], "unshown first, then one shown long ago, never twice within AGAIN seconds");
+  assert.equal(r.stats.event, 2);
+  assert.equal(r.stats.left, 2);
+});
