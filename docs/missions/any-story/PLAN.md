@@ -37,3 +37,9 @@ False drawings were read in random samples of 30 to 45 and their causes removed;
 - Old River 19 %: history and decision sentences (laws, who decided, what was feared) have no drawing.
 - i35w and molasses: fermentation and cold weather have no drawing.
 - Next: reports and warnings as a document timeline, a flow-share diagram from "X of Y".
+
+## Second round (1 Jan 2027)
+- Looked at every general scene on one sheet. Fixed: name plates under the heading or caption, a clock whose hands did not move on the hour, number drawings bunching (14 s apart, one kind 45 s apart).
+- New: "gReport", a report, letter, memo or study as the paper itself, with the date the voice gives. "Size to scale" redrawn with ground, ruler marks and a shape by what is named.
+- Replay share now, per story (%): hyatt 24, tacoma 20, st francis 21, teton 17, silver 18, i35w 13, surfside 29, molasses 14, oroville 23, johnstown 17, old river 19, deepwater 30, willow 38, buffalo 38, skyway 46. Developed 23.8, held-out 18.0. The spacing rule takes about one point off.
+- Not built: a flow split from "X of Y" (the saved stories have almost no such sentence beyond the river percent that "gSplit" draws).

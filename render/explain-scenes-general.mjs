@@ -12,7 +12,7 @@ export const generalScenes = ({ W, H, C }) => {
     const t = String(text), w = t.length * 25 + 40;
     x = anchor === "end" ? Math.max(210 + w, Math.min(1390, x)) : anchor === "middle" ? Math.max(210 + w / 2, Math.min(1390 - w / 2, x)) : Math.max(230, Math.min(1390 - w, x));
     const left = anchor === "end" ? x - w + 20 : anchor === "middle" ? x - w / 2 : x - 20;
-    return `<g id="${id}"><rect x="${left}" y="${y - 46}" width="${w}" height="64" rx="8" fill="#06131f" opacity=".82"/><text x="${x}" y="${y}" text-anchor="${anchor}" style="font:700 46px var(--text);fill:${color}">${e(t)}</text></g>`;
+    return `<g id="${id}"><g class="tg"><rect x="${left}" y="${y - 46}" width="${w}" height="64" rx="8" fill="#06131f" opacity=".82"/><text x="${x}" y="${y}" text-anchor="${anchor}" style="font:700 46px var(--text);fill:${color}">${e(t)}</text></g></g>`;
   };
   /** A solid seen a little from above and from the right: front, top, side. */
   const box = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ fill, d = 46, extra = "") =>
@@ -175,19 +175,31 @@ const a=(tw*22+m*4)*Math.sin(t*2.4),y=m*30*Math.sin(t*2.4+1)+f*f*300;X('deck',{t
       title: "To scale", about: /(?!)/,
       actions: { show: act("Beside a person", [800, 450, 1]) },
       svg: (d) => {
-        const g = d.g ?? {}, feet = Number(g.feet) || 1, tall = g.dir === "up", person = 5.75;
+        const g = d.g ?? {}, feet = Number(g.feet) || 1, person = 5.75, thing = String(g.thing ?? "");
+        const ring = (/** @type {number} */ x, /** @type {number} */ base, /** @type {number} */ h) => `<ellipse class="who" cx="${x}" cy="${base - h / 2}" rx="${Math.max(30, h * .34)}" ry="${Math.max(38, h * .64)}" fill="none" stroke="${C.amber}" stroke-width="5" stroke-dasharray="12 10"/>`;
+        const man = (/** @type {number} */ x, /** @type {number} */ base, /** @type {number} */ h) => `<ellipse cx="${x + h * .2}" cy="${base}" rx="${h * .3}" ry="${h * .05}" fill="#000" opacity=".4"/><g transform="translate(${x} ${base}) scale(${h / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>`;
         if (g.dir === "down") {
-          const u = 470 / Math.max(feet, person), depth = feet * u, h = person * u;
-          return `${dark}<rect x="0" y="300" width="${W}" height="600" fill="url(#strata)"/><rect x="0" y="300" width="${W}" height="600" fill="url(#shade)"/><g id="bar"><rect x="740" y="300" width="260" height="${depth}" fill="#071420" stroke="#f1eadb" stroke-width="5"/></g><path d="M0 300H740M1000 300H1600" stroke="#f1eadb" stroke-width="6"/><g transform="translate(560 300) scale(${h / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>
-<path id="dim" pathLength="1" d="M1050 300V${300 + depth}" stroke="${C.amber}" stroke-width="7" fill="none"/>${tag("lV", 1090, 300 + depth / 2, g.value, "start", C.amber)}${tag("lT", 800, 150, g.thing, "middle")}${tag("lM", 420, 370, "Person", "middle")}`;
+          const u = 420 / Math.max(feet, person), depth = feet * u, h = person * u;
+          return `${sky}<rect x="0" y="300" width="${W}" height="600" fill="url(#strata)"/><rect x="0" y="300" width="${W}" height="600" fill="url(#shade)"/><g id="bar"><rect x="720" y="300" width="300" height="${depth}" fill="#05101a" stroke="#c9a67f" stroke-width="6"/><path d="M720 300h50v${depth}h-50z" fill="#3c2a1c"/></g><path d="M0 300H720M1020 300H1600" stroke="#e0c39a" stroke-width="7"/>${man(560, 300, h)}${ring(560, 300, h)}
+<path id="dim" pathLength="1" d="M1060 300V${300 + depth}" stroke="${C.amber}" stroke-width="8" fill="none"/>${[0, .25, .5, .75, 1].map((q) => `<path class="tk" d="M1040 ${300 + depth * q}h40" stroke="${C.amber}" stroke-width="5"/>`).join("")}${tag("lV", 1110, 300 + depth / 2, g.value, "start", C.amber)}${tag("lT", 870, 250, thing, "middle")}${tag("lM", 520, 240, "Person", "end")}`;
         }
-        const k = tall ? 520 / Math.max(feet, person) : Math.min(1000 / feet, 380 / person), len = feet * k, ph = person * k;
-        const man = (/** @type {number} */ x) => `<g transform="translate(${x} 720) scale(${ph / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>`;
-        const bar = tall ? box(760, 720 - len, Math.max(60, Math.min(220, len * .28)), len, "url(#steel)", 40) : box(440, 720 - Math.max(46, ph * .5), len, Math.max(46, Math.min(90, ph * .5)), "url(#steel)", 40);
-        return `${dark}<g transform="translate(0 -110)"><path d="M60 720H1540" stroke="#f1eadb" stroke-width="5"/>${man(tall ? 500 : 260)}<g id="bar">${bar}</g>
-<path id="dim" pathLength="1" d="${tall ? `M720 720V${720 - len}` : `M440 780H${440 + len}`}" stroke="${C.amber}" stroke-width="7" fill="none"/>${tag("lV", tall ? 680 : 440 + len / 2, tall ? 720 - len / 2 : 520, g.value, tall ? "end" : "middle", C.amber)}</g>${tag("lT", 800, 190, g.thing, "middle")}`;
+        const tall = g.dir === "up", k = tall ? 480 / Math.max(feet, person) : Math.min(1120 / feet, 300 / person), len = feet * k, ph = person * k, base = 680;
+        let bar;
+        if (tall) {
+          const w = /dam|wall|weir|spillway/i.test(thing) ? Math.min(520, len * .8) : Math.max(110, Math.min(260, len * .3)), x = 900 - w / 2, y = base - len;
+          if (/dam|wall|weir|spillway/i.test(thing)) bar = `<path d="M${x} ${base}L${x + w * .36} ${y}H${x + w * .62}L${x + w} ${base}Z" fill="url(#conc)"/><path d="M${x + w * .62} ${y}l46 -28 ${w * .38} ${len} -46 28Z" fill="#53626c"/><path d="M${x} ${base}L${x + w * .36} ${y}H${x + w * .62}L${x + w} ${base}Z" fill="url(#aggr)"/>${[1, 2, 3, 4, 5].map((i) => `<path d="M${x + w * .36 * (1 - i / 6)} ${y + len * i / 6}H${x + w * .62 + w * .38 * i / 6}" stroke="#5d6b74" stroke-width="3" opacity=".7"/>`).join("")}`;
+          else bar = `${box(x, y, w, len, "url(#conc)", 60)}${/tower|building|block|hotel/i.test(thing) ? Array.from({ length: 8 }, (_, r) => [0, 1, 2].map((c) => `<rect x="${x + w * (.12 + .3 * c)}" y="${y + len * (.05 + .117 * r)}" width="${w * .16}" height="${len * .06}" fill="#16324a"/>`).join("")).join("") : Array.from({ length: 5 }, (_, i) => `<path d="M${x} ${y + len * (i + 1) / 6}h${w}" stroke="#5d6b74" stroke-width="4" opacity=".6"/>`).join("")}`;
+        } else {
+          const t = Math.max(70, Math.min(130, ph * .8)), x = 380, y = base - t;
+          if (/bridge|span|deck|walkway|viaduct/i.test(thing)) bar = `${[x + 30, x + len / 2 - 30, x + len - 90].map((px) => box(px, base - 190, 60, 190, "url(#conc)", 30)).join("")}${box(x, base - 250, len, 60, "url(#steel)", 50)}<path d="M${x} ${base - 250}${Array.from({ length: 12 }, (_, i) => `L${x + len * (i + .5) / 12} ${base - 320} ${x + len * (i + 1) / 12} ${base - 250}`).join("")}M${x + len / 24} ${base - 320}H${x + len * 23 / 24}" stroke="url(#steel)" stroke-width="10" fill="none"/>`;
+          else if (/dam|wall|weir|levee|spillway|channel|chute|tunnel/i.test(thing)) bar = `${box(x, y - 60, len, t + 60, "url(#conc)", 70)}<rect x="${x}" y="${y - 60}" width="${len}" height="${t + 60}" fill="url(#aggr)"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${x + len * (i + 1) / 10} ${y - 60}v${t + 60}" stroke="#5d6b74" stroke-width="4"/>`).join("")}`;
+          else bar = `${box(x, y, len, t, "url(#steel)", 60)}${Array.from({ length: Math.floor(len / 70) }, (_, i) => `<circle cx="${x + 45 + i * 70}" cy="${y + t / 2}" r="10" fill="#4b5a66" stroke="#dfe8ec" stroke-width="3"/>`).join("")}`;
+        }
+        const mx = tall ? 520 : 230, dim = tall ? `M640 ${base}V${base - len}` : `M380 ${base + 46}H${380 + len}`;
+        const ticks = [0, .25, .5, .75, 1].map((q) => tall ? `<path class="tk" d="M620 ${base - len * q}h40" stroke="${C.amber}" stroke-width="5"/>` : `<path class="tk" d="M${380 + len * q} ${base + 28}v36" stroke="${C.amber}" stroke-width="5"/>`).join("");
+        return `${sky}${ground(base)}<g id="bar">${bar}</g>${man(mx, base, ph)}${ring(mx, base, ph)}<path id="dim" pathLength="1" d="${dim}" stroke="${C.amber}" stroke-width="8" fill="none"/>${ticks}${tag("lV", tall ? 610 : 380 + len / 2, tall ? base - len / 2 : 250, g.value, tall ? "end" : "middle", C.amber)}${tag("lT", tall ? 900 : 380 + len / 2, tall ? 180 : 330, thing, "middle")}${tag("lM", mx, base - Math.max(ph, 30) - 46, "Person", "middle")}`;
       },
-      draw: `const s=P('show',1.6);X('dim',{'stroke-dasharray':'1','stroke-dashoffset':1-s});O('lV',ease('out',seg(s,.5,1)));const b=document.getElementById('bar');b.style.clipPath=D.g.dir==='down'?'inset(0 0 '+((1-s)*100)+'% 0)':D.g.dir==='up'?'inset('+((1-s)*100)+'% -20% 0 -20%)':'inset(-40% '+((1-s)*100)+'% -10% 0)';`,
+      draw: `const s=P('show',1.8);X('dim',{'stroke-dasharray':'1','stroke-dashoffset':1-s});O('lV',ease('out',seg(s,.5,1)));$$('.tk').forEach((n,i)=>{n.style.opacity=String(s>=i/4*.98?1:0);});$$('.who').forEach((n)=>{n.style.strokeDashoffset=String(-t*22);});const b=document.getElementById('bar');b.style.clipPath=D.g.dir==='down'?'inset(0 0 '+((1-s)*100)+'% 0)':D.g.dir==='up'?'inset('+((1-s)*100)+'% -30% -10% -30%)':'inset(-60% '+((1-s)*100)+'% -30% -5%)';`,
     },
     // Two or three amounts of one kind, as the voice gives them.
     gBars: {
@@ -403,6 +415,20 @@ if(document.getElementById('road')){const now=y-40*(1-a);X('road',{transform:'tr
 else if(document.getElementById('arc')){O('was',a>0?1:0);X('arc',{'stroke-dasharray':'1','stroke-dashoffset':1-ease('out',seg(a,.2,.8))});O('now',ease('out',seg(a,.6,.9)));O('lV',ease('out',seg(a,.7,1)));}
 else{const w=260+1080*.8*a+ (a>=1?Math.min(40,t*6):0);X('fill',{width:Math.max(0,w-200)});X('dot',{cx:w});X('card',{transform:'translate(800 405) scale('+(.7+.3*a+.012*t/Math.max(1,D.span)*4)+') translate(-800 -405)'});O('card',Math.min(1,a*3));num.textContent=String(Math.round(y-40*(1-a)));}
 O('lD',ease('out',seg(a,.5,1)));`,
+    },
+    // A report, a letter, a study: the paper slides onto a desk, a line of it is marked, and the papers named before lie behind it.
+    gReport: {
+      title: "On paper", about: /(?!)/,
+      actions: { say: act("", [800, 450, 1]) },
+      svg: (d) => {
+        const g = d.g ?? {}, date = [g.day, g.year || ""].filter(Boolean).join(", ");
+        const rows = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ n, /** @type {number} */ gap) => Array.from({ length: n }, (_, i) => `<rect x="${x}" y="${y + i * gap}" width="${w * [1, .93, .97, .62, 1, .9, .96, .5][i % 8]}" height="11" rx="5" fill="#8b8474" opacity=".55"/>`).join("");
+        const sheet = (/** @type {number} */ w, /** @type {number} */ h) => `<rect x="${-w / 2 + 14}" y="${-h / 2 + 18}" width="${w}" height="${h}" fill="#000" opacity=".4"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="#f4efe2"/>`;
+        const old = (g.before ?? []).map((/** @type {any} */ p, /** @type {number} */ i) => `<g transform="translate(${250 + i * 70} ${300 + i * 110}) rotate(${-9 + i * 5})">${sheet(300, 380)}<text y="-128" text-anchor="middle" style="font:800 40px var(--display);fill:#3c3428">${e(p.kind)}</text>${p.year ? `<text y="-76" text-anchor="middle" style="font:800 38px var(--text);fill:#b4432f">${e(p.year)}</text>` : ""}${rows(-120, -40, 240, 7, 30)}</g>`).join("");
+        return `<rect width="${W}" height="${H}" fill="#241a12"/>${Array.from({ length: 9 }, (_, i) => `<rect x="0" y="${i * 104}" width="${W}" height="52" fill="#000" opacity=".14"/><path d="M0 ${i * 104 + 74}C500 ${i * 104 + 56} 1000 ${i * 104 + 98} 1600 ${i * 104 + 70}" stroke="#5a3f28" stroke-width="5" fill="none"/>`).join("")}<ellipse cx="900" cy="330" rx="700" ry="470" fill="#ffd9a0" opacity=".14"/>${old}
+<g id="doc"><g transform="translate(910 430) rotate(-2.5) scale(.84)">${sheet(620, 600)}<g id="ink"><text y="-208" text-anchor="middle" style="font:800 92px var(--display);fill:#1d1810">${e(g.kind)}</text>${date ? `<text id="dt" y="-142" text-anchor="middle" style="font:800 52px var(--text);fill:#b4432f">${e(date)}</text>` : ""}${g.by ? `<text y="-88" text-anchor="middle" style="font:700 44px var(--text);fill:#3c3428">${e(g.by)}</text>` : ""}<path d="M-250 -62H250" stroke="#1d1810" stroke-width="4"/><rect id="mark" x="-256" y="34" width="512" height="38" fill="${C.amber}" opacity=".75"/>${rows(-250, -30, 500, 8, 38)}${g.warn ? `<g id="stamp"><g transform="translate(110 196) rotate(-13)"><rect x="-170" y="-58" width="340" height="104" rx="12" fill="#f4efe2" opacity=".86" stroke="#b4432f" stroke-width="10"/><text y="18" text-anchor="middle" style="font:900 62px var(--display);fill:#b4432f">Warning</text></g></g>` : ""}</g></g></g>`;
+      },
+      draw: `const a=P('say',1.1),b=P('say',2.6),q=ease('out',a);O('ink',q);X('doc',{transform:'translate('+((1-ease('out',seg(t,0,1)))*760)+' 0)'});X('mark',{width:512*ease('inOut',seg(b,.35,.9))});const c=seg(b,.75,1),st=document.getElementById('stamp');if(st){st.style.opacity=String(Math.min(1,c*3));st.setAttribute('transform','translate(0 '+((1-c)*-26)+')');}`,
     },
     // The time of day: a dial and, next time, a whole day as a band with the hour on it. Morning and night only when the voice says which.
     gClock: {
