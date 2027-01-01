@@ -13,6 +13,8 @@ CHANGED = taken with a better number. REJECTED = measured or proven wrong. TEST 
 
 Nothing here promises views. Truth comes first: a claim needs its sentence in the film, a picture is a true photograph or film frame.
 
+**1 Jan 2027:** hits were set against misses (`WHY-PEOPLE-WATCH.md`). Title wording barely told them apart; length did. A title or topic score orders choices, it never forecasts.
+
 ## 1. Topic
 
 | Rule | Verdict |
@@ -33,14 +35,14 @@ London School 1937, Port Chicago 1944, Salton Sea 1905, Schoharie Creek 1987, Su
 | Rule | Verdict |
 |---|---|
 | 60 characters or fewer | TAKEN. Over 60: 0.89 of the channel's usual views (2,570 films) |
-| No words in capitals, no colon, bar or dash | TAKEN. Capitals 0.82, cut in two 0.87 |
-| No death count | TAKEN 25 Dec. **0.82** on disaster films (95 % range 0.57-0.96). It stays as a last choice (`story-packaging.mjs`) |
-| Name the mistake, the flaw or the small part | TAKEN 25 Dec. mistake / error / flaw **1.24** (1.08-1.48), a small or single thing 1.20 |
+| No words in capitals, no colon, bar or dash | TAKEN. Capitals 0.82, cut in two 0.87 **1 Jan 2027:** not confirmed on 1,672 videos of 12 channels (capitals 1.46, cut in two 1.12, mixed by channel). Kept as house style only (`WHY-PEOPLE-WATCH.md`). |
+| No death count | TAKEN 25 Dec. **0.82** on disaster films (95 % range 0.57-0.96). It stays as a last choice (`story-packaging.mjs`) **1 Jan 2027:** not confirmed (1.10; 7 % of hits, 8 % of misses). Stays a last choice for adverts, not for views. |
+| Name the mistake, the flaw or the small part | TAKEN 25 Dec. mistake / error / flaw **1.24** (1.08-1.48), a small or single thing 1.20 **1 Jan 2027:** not confirmed (1.08; 3 % of hits, 2 % of misses). |
 | "Never put an unknown event's name in the title" | **REJECTED.** Titles with the structure's or place's name: **1.10** (1.01-1.20), and search needs the name. The adviser itself asks for the exact name in search |
 | One concrete thing or number in the title | TAKEN (`scoreTitle`) |
 | Drop "What really happened" | REJECTED for now: 1.3 on a small sample (18 and 33 films); kept |
 | "How ..." at the start | TEST: 0.86, range 0.71-1.02 |
-| A film of 20-40 minutes | TAKEN: 1.22 (1.01-1.40). Target 23 minutes, never padded |
+| A film of 20-40 minutes | TAKEN: 1.22 (1.01-1.40). Target 23 minutes, never padded **1 Jan 2027:** confirmed, the clearest signal found: 1.47; the longer film was the hit in 63 % of hit-and-miss pairs. |
 
 **Ten shapes** (use one only when the film proves it): The [small thing] that [big result]. The [N] warnings before [event]. The [time]
 nobody noticed [flaw]. The engineering mistake behind [event]. How one [flaw] destroyed [place]. Why [structure] was doomed from
@@ -180,16 +182,16 @@ transitions, tiny text, text cut at the edge, a flat voice, loud whooshes, blurr
 | A clean caption file with right names and numbers | RULE, matters on phones and television |
 | Pinned comment: one real question about the flaw | TAKEN |
 | End screen 15-20 s: "best for viewer" and one related film; playlists by theme | TAKEN / RULE |
-| One long film every 7-14 days, Friday or Saturday 10:00-12:00 New York time | TEST |
+| ~~One long film every 7-14 days, Friday or Saturday 10:00-12:00 New York time~~ | **Replaced 1 Jan 2027** (was TEST): day and hour made no difference (34 % of hits, 33 % of misses on Friday or Saturday), and YouTube says publish time and the gap between uploads do not decide long-term views. |
+| Publish when the film is ready and checked, at an hour someone can watch the upload | RULE (`WHY-PEOPLE-WATCH.md` sections 5, 7) |
 | Shorts: 30-45 s of the climax that ends on a "why", linked as the related video | TEST; long films come first |
 | Home wants a broad question, Suggested a different-looking thumbnail, Search the exact name with "documentary" or "explained" in the title or description, television large text and clear sound | RULE |
 
 **A/B test** (checked in YouTube Help, 25 Dec): up to three titles and thumbnails together, two weeks at most, on a computer, long public videos,
 advanced features on. YouTube chooses by **watch time share, not clicks**, so a thumbnail that lies loses. Do not touch the title or thumbnail during a test: it stops.
 
-**After upload** (its judgment): change the thumbnail under 2 % clicks after 1 hour, 3 % after a day, 2.5 % in Suggested after a week; change
-the title when Search is under 3 %; change nothing at 4.5 % and 65 % still watching at 0:30. **CHANGED: decide nothing under 500-1,000
-impressions and 100 views.** Under that it is noise.
+~~After upload (its judgment): change the thumbnail under 2 % clicks after 1 hour, 3 % after a day, 2.5 % in Suggested after a week; change the title when Search is under 3 %; change nothing at 4.5 % and 65 % still watching at 0:30. CHANGED: decide nothing under 500-1,000 impressions and 100 views. Under that it is noise.~~
+**Replaced 1 Jan 2027** (YouTube says not to read the click rate right after upload): decide nothing under 500-1,000 impressions and 100 views; read at 24 hours and 7 days; few impressions: change nothing; few clicks: one new thumbnail and title; early leaving: fix the next film (`WHY-PEOPLE-WATCH.md` section 7).
 
 **The channel's first upload** (3.5 minutes long, too few views to judge): two thirds watched on a phone, the average viewer left before one
 minute, almost nothing came from search. So: phone-size thumbnails, a tighter first 30 s, the event's exact name, and films of 20 minutes or more.

@@ -1166,3 +1166,10 @@ Not measured with the real bank or on a film yet.
 ## 1 Jan 2027: pictures, ruins before the break and storm-model charts
 Seen in film 53017194281 (surge "weather scenario" charts) and in St. Francis (ruins under lines from before the break). The last sweep and
 the return pass now also keep ruins and clean-up off shots from before the failure (tooEarly, responseEarly). Tests only; not on a film yet.
+
+## 1 Jan 2027: Research (why people watch; hits against misses)
+- Done: `docs/research/DEEPWATER-LAUNCH.md` (GO after 4 fixes), `WHY-PEOPLE-WATCH.md`, rulebook rows corrected, data and `tools/research/hits-misses.mjs`.
+- Measured (12 channels, 1,672 videos): best rules order a hit over a miss 61 % on unseen channels; longer film 63 %; day and hour nothing; house `scoreTitle` 48 %.
+- Built: superlative in the title tie-break, "under 20 minutes" note in `local/script-check.mjs`, "After upload" in the upload kit.
+- Watcher: the daily run lost new films when its GitHub token expired; fixed in the same PR.
+- Open: script fixes for Deepwater (script owner); openings of hits against misses and viewer comments not studied; thumbnail looks belong to the thumbnail owner.
