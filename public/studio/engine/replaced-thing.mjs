@@ -46,8 +46,9 @@ export function isReplacement(p, story, start, names = []) {
   const title = String(p.sourceTitle ?? p.title ?? ""), low = title.toLowerCase();
   const dated = yearOfText(title) ?? (Number(p.year) || yearOfText(String(p.date ?? "")));
   const named = !names.length || names.some((n) => n && low.includes(String(n).toLowerCase()));
-  // A dated picture from later years is of another time whatever it shows; an undated one only when it is of the thing itself.
-  if (!named && !dated) return false;
+  // Only a picture of the thing itself can be its replacement. Skyway (run 53096661503): every picture with a later date was refused, and the date of stock is
+  // the day it was sent in, so all of it went (ships, piers, storms): 9 pictures were left for 40 shots.
+  if (!named) return false;
   if (dated && dated > story.year) return !/\b(?:collaps\w*|disaster|wreck\w*|ruins?|remains|fallen|old|original|former|demolition|salvage|debris)\b/i.test(title);
   if (dated) return false;
   if (ITSELF.test(title)) return false;
