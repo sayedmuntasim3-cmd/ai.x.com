@@ -1,10 +1,10 @@
 # JOB 5 state — 2 Jan 2027 (Bangladesh)
 - Started after reviewing JOB 2's state; its picture work has gaps. Only verified motion is allowed here; no changes to planners, judges, voice, hooks or grade.
 - Oroville: 11 new windows, one 1080p source, all 11 cut locally at 720p; see docs/research/FOOTAGE-OROVILLE-JOB5.md. Branch, not merged. Bank/render/CI still required.
-- Key Bridge: DVIDS 925903 and 919217 verified at 1080p, seven response/steel-removal windows cut and inspected. 920133 rejected for portrait orientation and visible USCG marks. Next PR pending.
+- Key Bridge: DVIDS 925903 and 919217 verified at 1080p, seven response/steel-removal windows cut and inspected. 920133 rejected for portrait orientation and visible USCG marks. PR #916 opened with seven new bank rows.
 - Deepwater: already has hand picks. DVIDS 315684 downloaded 720x480 (title card, dark cockpit, hazy site), rejected as weaker and not original event. 315070 already in bank data; no duplicate.
-- Katrina: DVIDS 357945 1280x720 original; relief barge and shelter, not levee breach; 312918 downloaded (720x480) pending frame review and cuts.
-- I-35W: DVIDS 27199 agency aerial aftermath, page states PD but MP4 not listed; test HLS/direct file, otherwise refuse. NTSB animation on YouTube not taken.
+- Katrina: DVIDS 357945 1280x720 original; relief barge and shelter, not levee breach; 312918 original downloaded (720x480); inspected all 38 samples, first 30 s are flood overflight, later rescue is discoloured/close people. No bank rows yet.
+- I-35W: DVIDS 27199 agency aerial aftermath, page states PD but MP4 not listed; HLS largest 640x360, MP4 HTTP 404; refuse under 480-line event minimum. NTSB animation on YouTube not taken.
 - Challenger: NASA NTRS 19940029282 has no direct download; Commons file sourced from YouTube refused; IA NASA-labelled copies not accepted without original provenance.
 - Buffalo Creek: WVU reel archive 233861; independent 1975 film, rights not proven. IA title search returns documentary/other Buffalo Creek sites; out.
 - Surfside: CNN/TV and private security footage not taken; DVIDS search returned ERDC audio, not moving event footage. Continue seeking official NIST/FEMA source.
@@ -15,5 +15,7 @@
 - SL-1: IA gov.ntis.A13886VNB1 and Prelinger briefing film government-labelled, original film rights/credits and frames still need checking. YouTube copy out.
 - TMI: IA CSPAN/TV/YouTube copies refused; official NRC video on YouTube only, continue NARA/NRC original source search.
 - General: DVIDS 969001, 4K Cleveland pier repairs, frame-reviewed; useful 2025 construction imagery only, not yet cut or in generic bank. 0/150 general accepted/integrated.
-- 14/14 initial source searches, not 14 full case audits; 11 new bank rows in first branch, 7 verified Key Bridge candidate windows; not enough to pass 8 stories × 5 or 150 general pieces.
-- Next: finish Key Bridge PR, Katrina/I-35W frame checks, federal archive provenance, general library on existing bank path; 30-piece recheck and comparative film. Run one at a time. No merge until newest main, CI green, preview, real comparative film and no dimension >0.3 lower.
+- 14/14 initial source searches, not 14 full case audits; 18 new bank rows across #914 and #916; not enough to pass 8 stories × 5 or 150 general pieces.
+- Next: Katrina exact cut and dynamic-seed hand-clip issue, federal archive provenance, general library on existing bank path; 30-piece recheck and comparative film. Run one at a time. No merge until newest main, CI green, preview, real comparative film and no dimension >0.3 lower.
+
+- CI first #914 failed only studio engine copy mismatch (2065 passed / 1 failed platform test); synced engine copy, new CI pending. #916 also synced. Voice-film run 53177869534 active; do not start a concurrent film.
