@@ -319,6 +319,46 @@
         ]
       }
     ],
+    "willow-island-disaster": [
+      {
+        "doc": "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir78-1578.pdf",
+        "item": "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir78-1578.pdf",
+        "agency": "National Bureau of Standards (now NIST), for the Occupational Safety and Health Administration",
+        "report": "Investigation of Construction Failure of Reinforced Concrete Cooling Tower at Willow Island, West Virginia, NBSIR 78-1578, Lew, Fattal, Shaver, Reinhold and Hunt (1979)",
+        "rights": "Work of National Bureau of Standards employees for OSHA (federal government work, public domain); no figure carries an outside credit. Left out: the photographs the report says were taken on a similar tower at Berwick, Pennsylvania (figs. 2.4, 2.6, 2.9, 2.10) and the perspective drawing of the scaffolding (fig. 2.3), whose source is not stated, the typical cathead photo (fig. 3.12), not shown to be at Willow Island, and the patent drawings of appendix A",
+        "year": "1979",
+        "figures": [
+          [94, [0.05, 0.265, 0.965, 0.573], "Willow Island cooling towers after the collapse: the completed cooling tower unit No. 1 behind the unfinished unit No. 2, whose top fell on 27 April 1978"],
+          [95, [0.165, 0.42, 0.912, 0.825], "Plan of Willow Island cooling tower unit No. 2, with the ring of 40 pedestals and 80 supporting columns at the base and the throat and top radii"],
+          [98, [0.13, 0.012, 0.88, 0.765], "Cross section of the formwork and four-level scaffolding hung from the Willow Island cooling tower shell: cathead gantry, jumpform beams, jacking frames and anchor bolts in lifts 27 to 29"],
+          [104, [0.095, 0.04, 0.875, 0.805], "Drawing of the Willow Island cooling tower formwork and scaffolding before concrete was placed for lift 27"],
+          [105, [0.045, 0.05, 0.85, 0.8], "Drawing of the Willow Island cooling tower formwork being jacked up and a jumpform beam moved higher after lift 27 was cast"],
+          [108, [0.115, 0.05, 0.89, 0.826], "Drawing of the Willow Island cooling tower formwork and scaffolding set for lift 29, the pour under way at the collapse, resting on lift 28 cast the day before"],
+          [109, [0.045, 0.04, 0.705, 0.805], "Drawing of a cathead gantry on the Willow Island cooling tower: static line, hoist cable, chain hoist and a concrete bucket rising to the top scaffold"],
+          [110, [0.23, 0.1, 0.95, 0.848], "Schematic of the Willow Island cooling tower hoisting system: cathead crane at the top, static line to the ground, load line down to a two-drum hoist, and the concrete loading platform", 90],
+          [111, [0.045, 0.045, 0.955, 0.705], "Plan of the six cathead gantries around the top of the Willow Island cooling tower, the central loading station and the twin-drum hoists at the base"],
+          [112, [0.09, 0.062, 0.935, 0.418], "Willow Island cooling tower unit No. 2 after the 27 April 1978 collapse, lift 28 gone from the top and the outside stairs at left"],
+          [113, [0.072, 0.045, 0.917, 0.418], "Debris of scaffolding, formwork and cathead gantries piled inside the Willow Island cooling tower after the collapse"],
+          [113, [0.079, 0.497, 0.921, 0.865], "Debris spread around the base inside the Willow Island cooling tower after the collapse"],
+          [114, [0.094, 0.035, 0.935, 0.41], "Top of lift 27 at cathead gantry No. 1 on the Willow Island cooling tower, steel bars bent inward by the collapse, with the hoist cable"],
+          [114, [0.09, 0.482, 0.928, 0.862], "Outside of the Willow Island cooling tower shell between cathead gantries No. 1 and 2: anchor bolt marks in lifts 25 to 27 and concrete broken away at the top"],
+          [115, [0.076, 0.05, 0.921, 0.441], "Close-up of a rib at lift 27 of the Willow Island cooling tower: concrete broken away with the top anchor bolt, the bottom anchor bolt still in place"],
+          [115, [0.17, 0.61, 0.845, 0.86], "Anchor bolt assembly that held the formwork beams to the Willow Island cooling tower shell: threaded couplers, crimped rod, washer and hexhead bolt"],
+          [116, [0.086, 0.505, 0.928, 0.866], "Top of lift 27 at a rib of the Willow Island cooling tower, where the concrete broke away around the top anchor bolt"],
+          [117, [0.076, 0.013, 0.921, 0.372], "Clean anchor bolt hole in the concrete at the top of lift 27 of the Willow Island cooling tower, where the bolt snapped"],
+          [118, [0.086, 0.04, 0.928, 0.41], "Slide plate and sheave of cathead gantry No. 4, found away from the main wreckage after the Willow Island cooling tower collapse"],
+          [118, [0.09, 0.492, 0.928, 0.86], "Displaced slide plate and bent bolt of cathead gantry No. 6 in the Willow Island cooling tower wreckage"],
+          [119, [0.047, 0.025, 0.892, 0.399], "Inside legs of cathead gantry No. 4 lying in the wreckage of the Willow Island cooling tower collapse"],
+          [119, [0.047, 0.547, 0.892, 0.872], "Bent beam and outside legs of cathead gantry No. 4 in the Willow Island cooling tower wreckage"],
+          [120, [0.083, 0.04, 0.928, 0.399], "Groove cut into the Willow Island cooling tower shell by the hoist cable at cathead gantry No. 4"],
+          [120, [0.079, 0.482, 0.917, 0.877], "Concrete bucket of cathead gantry No. 4, recovered from the Willow Island cooling tower wreckage with concrete still inside"],
+          [121, [0.079, 0.028, 0.892, 0.396], "Drum hoist shed that served cathead gantries No. 3 and 4 at the Willow Island cooling tower, with the wooden cross beams in front"],
+          [133, [0.115, 0.048, 0.875, 0.79], "Drawing of the cathead gantry assembly on the Willow Island cooling tower scaffolding, from the cathead beam down to the steel skidboard on level 4"],
+          [134, [0.01, 0.022, 0.99, 0.8], "Section through the Willow Island cooling tower construction scheme at the collapse: static line, concrete bucket, cathead legs and jacking frames on lifts 26 to 28"],
+          [158, [0.104, 0.502, 0.942, 0.87], "Drawing of lift 28 on lift 27 at cathead gantry No. 4 of the Willow Island cooling tower, with the cold joint and the ribs where the largest forces were found"]
+        ]
+      }
+    ],
     "johnstown-flood": [
       {
         "doc": "https://archive.org/download/transactionsofamciven24amer/transactionsofamciven24amer.pdf",
