@@ -10,8 +10,9 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { DEFAULT_BANK_BASE_URL, bankIndexUrl, bankSeedFromPack, topicForQuery, topicSeed } from "../engine/src/topic-banks.mjs";
-import { autoBankSeed } from "../engine/src/bank-seed-auto.mjs";
+import { DEFAULT_BANK_BASE_URL, bankIndexUrl, bankSeedFromPack, registerSeed, topicForQuery, topicSeed } from "../engine/src/topic-banks.mjs";
+import { installRunBank } from "./run-bank.mjs";
+import { autoBankSeed, ownSeed } from "../engine/src/bank-seed-auto.mjs";
 import { packFileFor, topicPackForQuery } from "../engine/src/topic-packs.mjs";
 
 export const MIN_PICTURES = 40;
@@ -90,16 +91,23 @@ export async function ensureTopicBank(o) {
   if (!seed) { log("bank: no topic could be named from the script; nothing to harvest"); return { id: found?.id ?? "", before, after: before, gate: before >= min, harvested: false }; }
   const dir = join(o.out ?? "run", "bank-seed");
   await mkdir(dir, { recursive: true });
+  // The film's later steps know the story by this (scripts/run-bank.mjs): whose picture to trust, and the topic lock.
+  const auto = /** @type {any} */ (seed).auto === true;
+  if (auto) { await writeFile(join(o.out ?? "run", "topic-seed.json"), JSON.stringify(ownSeed(seed), null, 1)); registerSeed(ownSeed(seed)); }
   const seedFile = join(dir, `${seed.id}.json`);
   await writeFile(seedFile, JSON.stringify(seed, null, 1));
   const token = await oidcToken();
   const env = token ? { STUDIO_TOKEN: token } : {};
-  const up = [...(token ? [] : ["--no-upload"]), "--no-owner-library"];
+  // The site takes a bank only from main: a branch's film keeps its own in the run folder (scripts/run-bank.mjs) and loses no time asking.
+  const taken = Boolean(token) && (process.env.GITHUB_REF ?? "refs/heads/main") === "refs/heads/main";
+  const up = [...(taken ? [] : ["--no-upload"]), "--no-owner-library"];
   if (!token) log("bank: no identity token here; harvesting without upload (the film reads it from this run)");
   const fresh = Boolean(found) && Date.now() - Date.parse(found?.updatedAt ?? 0) < FRESH_MS;
   const deep = deepHarvest({ token: Boolean(token), before, fresh });
   log(deep ? `bank: ${seed.id} has ${before} pictures (a new story's bank, under ${DEEP.below}): the full pre-production harvest runs first, every source, up to ${DEEP.minutes} min of downloads, then the film` : `bank: ${seed.id} has ${before} pictures, harvesting (gate ${min})`);
   await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", deep ? String(DEEP.minutes) : before === 0 ? "9" : "4", "--base", base, "--out", join(dir, "banks"), ...up], env, deep ? DEEP.killMs : before === 0 ? MAX_FIRST_BANK_MS : MAX_REFRESH_MS);
+  // What this run harvested is read from its own folder where the site could not take it (a branch's film, or an upload cut short).
+  await installRunBank(o.out ?? "run", { log });
   let after = count(topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), named || seed.title));
   if (after < min) log(`bank: only ${after} pictures, under the gate ${min}: the nightly bank-build harvests wider (the film does not wait)`);
   log(`bank: ${seed.id} ${before} -> ${after} pictures; gate ${after >= min ? "passed" : "NOT passed"} (${min})`);

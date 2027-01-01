@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { runBankFile } from "../scripts/run-bank.mjs";
 import { applySequences, planSequences } from "./explain-sequences.mjs";
 import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 /**
@@ -460,6 +461,9 @@ export async function downloadClip(url, dir, limits = DOWNLOAD_LIMITS) {
     if (inRun) return inRun;
     throw new Error(`Local clip not found: ${local}`);
   }
+  // A picture this run harvested itself is in its own folder (scripts/run-bank.mjs).
+  const harvested = runBankFile(url);
+  if (harvested) return harvested;
   const file = join(dir, clipFileName(url));
   if (existsSync(file)) return file;
   return politely(new URL(url).host, async () => {
