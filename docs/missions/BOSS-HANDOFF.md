@@ -1,4 +1,4 @@
-# Platform lead: handoff (31 Dec 2026)
+# Platform lead: handoff (1 Jan 2027)
 
 For the next platform lead ("Boss"). You take over the whole role from the session before you; it stops when you start. Read this file, then `AGENTS.md`, then only what the task needs. Keep section 3 current: it is the memory of this role.
 
@@ -13,26 +13,26 @@ For the next platform lead ("Boss"). You take over the whole role from the sessi
 - Do not subscribe to PR activity: each preview build of Cloudflare wakes the session. Wait with one background command that ends when CI or a film ends, or one `send_later`.
 - Read finish logs with grep, never whole. Never print a whole test log, timeline or `package.json` test line.
 - Workers: sonnet, one per area, one short report at the end (12 lines), then done.
-- Ask the owner to start a fresh lead before the context passes about 300k tokens. Then update section 3 and hand over the same way.
+- At about 290k tokens of context (`get_session` shows `used_tokens`) start the next lead yourself, the same way: merge, update section 3, create the session, stop. The lead of 31 Dec let it reach 360k and the owner had to remind it.
 
 ## 3. State
-As of 31 Dec 2026, 18:25 UTC.
-- **#834 is merged** (main `e1fd4725`, production opened and fine): lane A stage 3, lane B and lane C. Its joint film (run 52985660615, Surfside, 5 minutes): 7.3 against 7.4 before. Animation 3.3 (was 0.5), pictures 4.9, hook 6, safety 4 (was 8: two borrowed clips without a clear licence, from code already in `main`).
-- **`claude/lane-b-namesakes`** (after #834): 165 of the 202 Surfside bank pictures were other places called Surfside; the bank, the topic lock and the last look now refuse them. A file titled only "Figure 5.6" now says what its caption says (46 of the 53 Hyatt pictures). The score reads the pictures the film plays, not the first picks. Test films: runs 53014901014 (Surfside), 53015388370 (Hyatt).
-- **`claude/lane-t-thumbnails`**: the owner's order of 31 Dec (thumbnails 10/10, three different kinds per film, a scorer measured against the niche's top 20). State: `docs/missions/lane-t-state.md` on that branch.
-- **Safety scoring** (was `claude/lane-c-safety-scoring`) is accepted and in the same branch: a wrong figure or an accusation holds the score at 3 or lower, other open warnings cost by their rate. Scores from before it are not comparable on safety.
-- Other films' scores: Teton 7.8, Johnstown 8.2, Hyatt 8.2 (pictures only 0.7), St Francis 7.7.
-- Known, not fixed: the hook is 6 because no dramatic moment is spoken in the first 20 seconds; the open-loop check calls 20 of 24 St Francis questions "not evidenced"; the drawings `base-uplift` and `overtopping` are nearly blank; `scripts/bank-for-film.mjs` counts a bank's raw pictures, not the ones on topic.
+As of 1 Jan 2027, 04:05 UTC.
+- **Merged:** #834 (main `e1fd4725`, production opened and fine): animation stage 3, pictures, retention and safety.
+- **#842, branch `claude/lane-b-namesakes`, head `57b9cf43`: merge it first.** Everything was green but the `platform` check, which was still running. Both test films were watched: Hyatt 8.5 (was 8.2, run 53026227855), Surfside 7.6 (was 7.3, run 53024931803). In it: namesake pictures refused (165 of 202 Surfside bank pictures were other things), a file titled only "Figure 5.6" says its caption, an official's visit is not the event, a scanned report page is cut to its photograph (`render/page-photo.mjs`), a refused stranger gives way to the event's own photograph, no half sentence after an explanation. Two scoring rules changed in it (pictures read as the film plays, safety by severity and rate), so part of the rise is the rule and not the film.
+- **`claude/lane-t-join`** = #842 + `claude/lane-t-thumbnails` (the owner's thumbnail order of 31 Dec). No PR yet. 21 thumbnails of 7 films: median 8.5, 9 of 21 at 9 or more; the old ones get a median of 3.9 on the same scorer. State: `docs/missions/lane-t-state.md`; rules: `docs/research/THUMBNAIL-STYLE.md` section 13.y. Not yet proven in the real film job: Hyatt film run 53084813437 is running on it. Read its thumbnails by eye and the log line "drawn candidates read", then open the PR, merge, and show the owner its 3 thumbnails with their scores (his request).
+- Oroville run 53084811717 on the same branch stopped early (see its failed step): `script-` names are looked up in `docs/voices/v5`, then `v3`, and Oroville is only in `docs/voices/` and `v2`. No code fault is known.
+- Weakest now: pictures (Hyatt 4.2, Surfside 5.3; reading "pictureWord"), animation (Surfside 3.5, Hyatt 5.8; maps and drawings 15 to 26 % of the film, 35 % is the bar), Surfside retention 6.8, grade 6 to 8 (finish warnings).
+- Two tests fail only in the cloud container, on `main` too, and pass in CI: "more legal sources" (`engine/test/film-media.test.mjs`) and "A1/A2/A3/A4" (`render/moments.test.mjs`).
 
 ## 4. Order of work
-1. **Pictures (5.1 on both films):** refused pictures still on screen, then line match to 80 %. State: `docs/missions/lane-b-state.md`.
-2. **Animation (0.5 and 2.4):** stage 3 exists (`docs/ANIMATION-10-FINAL.md`, "Stage 3 interface"). It gives 15 to 20 % drawing time by replay; 8/10 needs 35 %, so stages 1 and 2 (ChatGPT) must land too. No scene yet for a spillway (Oroville), an arch or cut-off crest told as a story (Johnstown), a ship and a pier (Key Bridge), a rocket joint (Challenger). Preview without a film: `node scripts/explain-preview.mjs`.
-3. **Safety (St Francis 2) and retention (6 and 6.8):** state in `docs/missions/lane-c-state.md`. The branch `claude/lane-c-safety-scoring` changes how safety is scored; it was held back so that before and after are measured with one ruler. Decide it after the first joint film. A lead from the thumbnail thread, not checked: open-loops marks 20 of 24 St Francis questions as unanswered though the voice answers many.
-4. **Nobody owns yet:** hook 6 (`coldOpenHook` 0) and the grade number 6, which comes mostly from finish warnings (card-static, impact-no-shake, no-breath, transitions-many), not from colour.
-5. **Seen, not fixed:** `render/visual-plan.mjs` tests `/owner/i` on the licence text, and share-alike pictures carry the words "owner's 28 Dec decision" there, so they are wrongly kept from drawings over footage. Two old presets, `base-uplift` and `overtopping`, came out nearly blank in a still test (`render/graphics/motion-kit.mjs`, ChatGPT's area).
+1. Merge #842, check production, then finish and merge the thumbnails (above).
+2. **Pictures:** Surfside has only about 20 true photographs, so stock fills the rest (a kitchen knife stood under a line about corrosion). Fewer stock fillers, more drawings or the owner's labelled illustrations. `scripts/bank-for-film.mjs` still counts raw pictures, not the ones on topic. Other banks with shared names: Johnstown ("conemaugh"), Silver Bridge ("point pleasant").
+3. **Animation to 35 %:** stage 3 (`docs/ANIMATION-10-FINAL.md`) cannot reach it alone; ChatGPT's #840 and the own-brain drawings #836 add to it and must land together without clashing. Preview without a film: `node scripts/explain-preview.mjs`. The old presets `base-uplift` and `overtopping` come out nearly blank.
+4. **Grade:** finish warnings exposure-jump, no-breath, card-static, transitions-many, impact-no-shake (`engine/src/finish-report.mjs`).
+5. **Retention:** the open-loop check calls 20 of 24 St Francis questions "not evidenced" though the voice answers many. State: `docs/missions/lane-c-state.md`.
 6. Then three unseen stories without outside AI, then every dimension at 8 or more on two films in a row, then side by side with three top hits of the niche.
 
 ## 5. Who else works here
-- Thumbnails, titles, opening title card: their own thread (#828, #829, #831). Grade and film audit: their own thread (#823). Animation stages 1, 2, 4: ChatGPT. Voice: its own thread. Check open PRs before touching their files.
+- Titles and the opening title card: their own thread (#828, #829, #831). Thumbnails are now the lead's. Grade and film audit: their own thread (#823). Animation stages 1, 2, 4: ChatGPT. Voice: its own thread. Check open PRs before touching their files.
 - One heavy film test at a time. How: `docs/FAST-TEST.md` (Surfside `@4-8`, about 77 minutes, a new voice id each time).
 - In a cloud container the browser tests need Chromium: point `PLAYWRIGHT_BROWSERS_PATH` at a folder that links the installed build under the number Playwright asks for.
