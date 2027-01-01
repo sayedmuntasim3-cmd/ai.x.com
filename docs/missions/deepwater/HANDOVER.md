@@ -29,3 +29,9 @@
   studio film (upload the narration; the studio renders `main`, so script and drawings must be merged first). The studio API answers
   through this environment's proxy (GET /api/voice returned 200).
 - Gate: all 13 dimensions 8+, all pictures judged, side-by-side not losing, watched start to end. Thumbnail C is weak. Publish nothing.
+
+## Update, 1 Jan about 21:10 UTC
+- Merged (PR 917): label proof (`engine/src/label-proof.mjs`), `SIDE-BY-SIDE.md`, script **v5d** (about 23 min; use it from now on).
+- #887 and Picture Boss 10 (#913) are in main. Next: after 00:00 UTC (outside eyes' share resets) one segment,
+  `selftest=script-26-deepwater-horizon-v5d@11.8-16.8+eyes`, new 5e6 voice id, ref main. Segment uses a test narrator;
+  the final film is a real studio film narrated by Victor.
