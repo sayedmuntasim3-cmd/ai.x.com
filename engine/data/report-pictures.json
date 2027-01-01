@@ -199,6 +199,28 @@
         ]
       }
     ],
+    "big-dig": [
+      {
+        "doc": "https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR0702.pdf",
+        "item": "https://www.ntsb.gov/investigations/Pages/HWY06MH024.aspx",
+        "agency": "National Transportation Safety Board",
+        "report": "Highway Accident Report NTSB/HAR-07/02, Ceiling Collapse in the Interstate 90 Connector Tunnel, Boston, Massachusetts, July 10, 2006, National Transportation Safety Board (2007)",
+        "rights": "NTSB report (US government work, public domain). Taken: only figures with no outside credit (NTSB drawings, maps and photographs) and a load plan calculated for the NTSB by the FHWA (federal). Left out: figures 1, 8 and 9 (photographs courtesy Massachusetts State Police), figure 12 (graphic courtesy MTA), figure 15 (test graph courtesy Turner-Fairbank, a graph), figure 11 (sideways displacement chart) and the cover artwork.",
+        "year": "2007",
+        "figures": [
+          [14, [0.15, 0.393, 0.85, 0.704], "Map of downtown and South Boston marking where the Big Dig I-90 connector tunnel ceiling collapsed, near the entrance to the Ted Williams Tunnel"],
+          [15, [0.15, 0.523, 0.85, 0.836], "Aerial view looking west over South Boston at the D Street portal of the Big Dig tunnel and the entrance to the Ted Williams Tunnel"],
+          [17, [0.15, 0.139, 0.85, 0.452], "Cross section of the eastbound Big Dig I-90 connector tunnel: concrete ceiling panels hung below the tunnel roof over the travel lanes"],
+          [18, [0.15, 0.202, 0.85, 0.764], "Cutaway drawing of the Boston tunnel ceiling module that fell: concrete panels on steel beams hung from roof hanger plates by rods"],
+          [20, [0.15, 0.139, 0.85, 0.52], "Drawing of one Big Dig tunnel ceiling hanger: adhesive anchor in the tunnel roof, hanger plate, rod and turnbuckle holding the 4-inch concrete panel"],
+          [20, [0.15, 0.525, 0.85, 0.86], "Drawing of how the Big Dig tunnel ceiling panels sat on the steel support beams, looking east"],
+          [21, [0.15, 0.139, 0.85, 0.702], "Drawing of a Big Dig ceiling anchor: a threaded rod held by epoxy in a hole drilled 5 inches into the concrete tunnel roof, bolted to a hanger plate"],
+          [24, [0.15, 0.139, 0.85, 0.452], "Roof hanger plates pulling away from the roof in the westbound Boston tunnel at the D Street portal after the Big Dig ceiling collapse"],
+          [63, [0.15, 0.337, 0.85, 0.649], "Three of the 20 failed anchors from the Big Dig ceiling collapse site, showing yellowed and fractured epoxy and void areas"],
+          [70, [0.15, 0.139, 0.85, 0.702], "Plan of the fallen Big Dig ceiling module's roof hanger plates with the worst-case anchor loads; the accident row M1 carried the most"]
+        ]
+      }
+    ],
     "francis-scott-key-bridge": [
       {
         "doc": "https://www.ntsb.gov/investigations/Documents/DCA24MM031_PreliminaryReport%203.pdf",
