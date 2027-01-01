@@ -665,14 +665,16 @@ export async function popThumbnails(o) {
   const large = (/** @type {any} */ c) => Number(c.t.salientPct) >= 35;
   const small = (/** @type {any} */ c) => !large(c) && !Number.isFinite(c.m.whole) && worded.some((d) => d.t.words === c.t.words && large(d));
   const from = [...pool.filter((c) => !small(c)), ...worded.filter((d) => !pool.includes(d) && large(d) && pool.some((c) => c.t.words === d.t.words && small(c)))];
+  // A death count, and a line any disaster could wear, are said only where the film has too few other lines and pictures (1 Jan 2027).
+  const telling = (/** @type {any[]} */ list, /** @type {number} */ n) => { const own = list.filter((c) => !lastOf(c.w)); return new Set(own.map((c) => c.t.words)).size >= n && new Set(own.map((c) => c.t.moment)).size >= n ? own : list; };
   // Three different kinds: where a part broke, the labelled drawing is one of them, and one photograph with its line stands beside it.
   // A real photograph of that part takes the drawing's place.
   const real = bare && drawing?.real ? await drawThumb({ ...o, model, part: null, ofIt: () => true, log, n: 90 }, { m: { id: "part-photo", kind: "image", thumb: shown[0].thumb, score: 1, ...drawing.real }, w: { words: drawing.label, device: "part", proof: drawing.proof } }) : null;
   const diagram = real ? { ...real, t: { ...real.t, category: "spot", event: true } } : bare && drawing ? await drawDiagram({ ...o, log }, drawing) : null;
   const beside = diagram ? from.filter((c) => c.t.drawnPart !== drawing?.part && c.t.moment !== bare?.t.moment && !alikeWords(c.t.words, diagram.t.words)) : [];
-  const one = diagram ? pickSet(beside, { count: 1 }).set : [];
-  const drawnOne = [...beside].sort((a, b) => Number(Boolean(b.t.drawnPart)) - Number(Boolean(a.t.drawnPart)) || Number(b.t.score10) - Number(a.t.score10))[0];
-  const two = pickSet(from, { count: bare ? 2 : count, kinds: true });
+  const one = diagram ? pickSet(telling(beside, 1), { count: 1 }).set : [];
+  const drawnOne = [...telling(beside, 1)].sort((a, b) => Number(Boolean(b.t.drawnPart)) - Number(Boolean(a.t.drawnPart)) || Number(b.t.score10) - Number(a.t.score10))[0];
+  const two = pickSet(telling(from, bare ? 2 : count), { count: bare ? 2 : count, kinds: true });
   const chosen = diagram && bare && one.length ? { set: [drawnOne?.t.drawnPart && Number(drawnOne.t.score10) >= THIRD ? drawnOne : one[0], diagram, bare], why: `the photograph with its line, the labelled drawing of the ${drawing?.part} and the photograph alone (${bare.m.id})` }
     : bare && two.set.length === 2 && new Set([...two.set, bare].map((c) => c.t.moment)).size === 3 ? { set: [...two.set, bare], why: `${two.why}, and the photograph alone (${bare.m.id})` } : pickSet(worded.filter((c) => !small(c)), { count, kinds: true });
   // The three kinds never share a photograph. Only a film with too few true photographs for them wears one twice (the sets above prefer not to).

@@ -209,7 +209,8 @@ def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=Fals
                 if whole is not None:
                     cost += 10 * (1 - inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, whole))
                 if written is not None:      # the report's labels stay out of the frame where the failure allows it
-                    cost += 7 * inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, written)
+                    inked = inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, written)
+                    cost += 7 * inked + 6 * (inked > 0.01)      # any label still read counts: a crop with none of them wins
                 item = (cost, s, x, y, seen)
                 if bestN == 1:
                     if best is None or cost < best[0]:

@@ -538,3 +538,10 @@ whole (`labelledDrawing`). The full frame's ground behind the words is short and
 - A no-word picture has no ten-point score: the five questions ask about words. It is chosen by its picture. No score rule changed.
 - Deepwater's three for the first upload: `thumbnails/launch-1jan/` (true U.S. Coast Guard photographs in A and C; the gauges and B are drawings).
   Titles: DEEPWATER-LAUNCH.md 1-3; titles 4 and 5 were not checked against them.
+
+### 13.aa A true photograph of the part before a drawing of it (2 Jan 2027, lane T)
+- Where a free real photograph of the failed part exists (`real` in `render/cause-details.mjs`, only for its own event), it takes the
+  labelled drawing's place.
+- Nothing in the round window is cut: a dial or letters stay inside the circle (tested for the gauge). One dial, not two.
+- A labelled drawing fills the frame. A fire that reads small on the frame with no words is brought closer (at most 1.5 times).
+- A death count, and a line any disaster could wear, are said only where the film has too few other lines and pictures.
