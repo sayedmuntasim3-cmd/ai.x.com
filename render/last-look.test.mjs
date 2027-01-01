@@ -274,3 +274,20 @@ test("a picture this run harvested is read from its folder, never from the site 
   assert.match(await frameOf({ url, start: 0, end: 4 }, run), /^data:image\/jpeg;base64,/);
   assert.equal(await frameOf({ url: "https://example.invalid/other.jpg" }, run), "https://example.invalid/other.jpg");
 });
+
+test("the last look's time grows with the film and keeps a fifth for changed pictures", async () => {
+  const { lookMinutes } = await import("./last-look.mjs");
+  assert.deepEqual(lookMinutes(44), { minutes: 45, work: 36 });
+  assert.deepEqual(lookMinutes(300), { minutes: 100, work: 80 });
+  assert.equal(lookMinutes(900).minutes, 135);
+});
+
+test("every picture is judged as it stands before any replacement is tried", async () => {
+  const { lastLook } = await import("./last-look.mjs");
+  const video = [0, 1, 2].map((i) => ({ id: `SC000${i}-1`, type: "clip", url: `https://x/${i}.jpg`, start: i * 5, end: i * 5 + 5, sourceTitle: `old ${i}` }));
+  const captions = video.map((v) => ({ start: v.start, end: v.end, text: "The bridge stood over the bay." }));
+  const asked = [];
+  await lastLook({ video, captions }, { act: true, sentences: new Map(video.map((v) => [v.id.slice(0, 6) + "-1", "The bridge stood over the bay."])), bank: [{ url: "https://x/b.jpg", sourceTitle: "bridge over the bay" }],
+    frame: async (v) => v.url, judge: async (_s, image) => { asked.push(image); return { fits: false, sees: "", why: "0% sure of yes" }; } });
+  assert.deepEqual(asked.slice(0, 3).sort(), video.map((v) => v.url).sort());
+});

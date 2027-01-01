@@ -323,7 +323,8 @@ export function counts(t) {
 /** A time of day, else a date. */
 function when(/** @type {string} */ t) {
   const c = clocked(t);
-  if (c) return { scene: "gClock", a: "at", at: c.at, g: { h: c.h, m: c.m, value: c.value } };
+  const said = c ? t.slice(c.at, c.at + 60) : "", part = /\bmorning\b|\ba\.m\.|\d ?am\b/i.test(said) ? "am" : /\b(?:afternoon|evening)\b|\bp\.m\.|\d ?pm\b|\bat night\b/i.test(said) && !(/\bat night\b/i.test(said) && c.h < 7) ? "pm" : "";
+  if (c) return { scene: "gClock", a: "at", at: c.at, g: { h: c.h, m: c.m, value: c.value, part } };
   const d = dateSaid(t);
   return d ? { scene: "gDate", a: "at", at: d.at, g: { year: d.year, day: d.day } } : null;
 }

@@ -6,9 +6,7 @@ import { SCENES } from "./explain-scenes.mjs";
 import { wordSentences } from "../engine/src/screen-beats.mjs";
 import { LAW, templateOf, isStill, overPicture } from "./film-laws.mjs";
 import { keepSceneCuts } from "./visual-plan.mjs";
-import { NUMBERS } from "./explain-general.mjs";
-import { stockFit } from "./thin-story.mjs";
-import { isStock } from "../engine/src/own-structure.mjs";
+import { fitsForReal } from "../engine/src/ordered-pictures.mjs";
 
 export const SEQUENCE = Object.freeze({
   template: "explainScene", least: 10, most: 60, actions: 3, replayActions: 2,
@@ -201,7 +199,8 @@ export function cameras(q, cuts, visit = 0) {
     // cue clock still controls every action, including hypothetical ones.
     if (visit && c) {
       const [x, y, zoom] = scene.actions[c.a].focus;
-      const detail = Math.min(2.65, zoom * (visit % 2 ? 1.22 : 1.09));
+      // A general drawing carries its names near the edges: its second look comes closer only a little.
+      const detail = Math.min(2.65, zoom * (q.general ? 1.07 : visit % 2 ? 1.22 : 1.09));
       return { from: from - q.start, to: to - q.start, x: q.flip ? 1600 - x : x, y, z: i % 2 ? Math.max(1, detail * .78) : detail };
     }
     const [fx, y, z] = c && i > 0 ? scene.actions[c.a].focus : [800, 450, 1];
@@ -214,6 +213,9 @@ export function cameras(q, cuts, visit = 0) {
 }
 
 // `owner` marks the owner's own file. The licence text does not: "Share-alike licence: ... (owner's 28 Dec decision)" is a Commons picture.
+/** A drawing of a bare number (a year, an hour, a crowd, a span) gives way to a real photograph that was matched to those words. */
+const NUMBER_CARD = /^g(?:Date|Clock|People|Time)$/;
+const matched = (/** @type {any} */ v) => v.still && fitsForReal(v) && Boolean(v.bankLine || v.eyes?.fits === true);
 const plain = (/** @type {any} */ v) => !(v.coldOpen || v.chapterTitle || v.locked || v.owner || v.shotType === "title" || v.comment || v.graphic?.data?.cinema || v.visualPlan && v.graphic?.template === "cinema");
 const designed = (/** @type {any} */ v) => Boolean(v) && v.type !== "black" && Boolean(templateOf(v) || v.type === "card") && !isStill(v) && !overPicture(v);
 
@@ -254,15 +256,12 @@ export function applySequences(video, sequences, o = {}) {
     // Preserve the original cue clock across the protected opening.
     if (q.start < SEQUENCE.after && (!isPressure(q.scene) || q.end <= SEQUENCE.after)) return skip("the film's opening");
 
-    // Where a true photograph of the line stands when the number is said, the photograph stays and no drawing of the number goes over it.
-    if (q.general && NUMBERS.test(q.scene) && out.some((v) => v.start <= first && v.end > first && v.type === "photo" && v.url && !v.ai && !v.aiGenerated && !isStock(v) && (v.eyes?.fits === true || stockFit(v, q.text ?? "") === "named"))) return skip("a true photograph of it stands there");
-
     // The stretches of it that nothing protected stands in.
     /** @type {[number, number][]} */
     let free = [[Math.max(q.start, SEQUENCE.after), q.end]];
     const shown = q.end - free[0][0] - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + Math.max(0,Math.min(b,q.end)-Math.max(a,free[0][0])), 0);
     if (shown - 10 > room) return skip("enough explained in this film");
-    const closed = [...q.holes.map((/** @type {number[]} */ [a, b]) => ({ start: snap(a), end: snap(b) })), ...out.filter((v) => !plain(v))];
+    const closed = [...q.holes.map((/** @type {number[]} */ [a, b]) => ({ start: snap(a), end: snap(b) })), ...out.filter((v) => !plain(v) || NUMBER_CARD.test(q.scene) && matched(v))];
     for (const v of closed) if (v.start < q.end && v.end > q.start) free = free.flatMap(([a, b]) => /** @type {[number, number][]} */ ([[a, Math.min(b, v.start)], [Math.max(a, v.end), b]]).filter(([x, y]) => y - x > 0 && (y <= v.start || x >= v.end || v.end <= a || v.start >= b)));
     free = free.filter(([a, b]) => b - a >= SEQUENCE.shotLeast);
     if (free.reduce((n, [a, b]) => n + b - a, 0) < Math.max(q.general ? SEQUENCE.shotLeast : SEQUENCE.least * 0.8, shown * 0.6)) return skip("a title or a filmed shot stands there");
