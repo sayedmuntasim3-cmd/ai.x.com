@@ -471,3 +471,8 @@ test("geomap: a place at sea ends with its coast in the frame and lit; a place o
   const land = last(G.html({ lat: 29.76, lon: -95.37, label: "Houston" }, F));
   assert.match(land, /stroke="#3a6a86"/, "on land only the home country is lit");
 });
+
+test("a bar's name is never cut inside a word", () => {
+  const html = MOTION_TEMPLATES.datachart.html({ title: "Original connection strength", items: [{ label: "Code requires", value: 100, text: "100%" }, { label: "Original plan would reach", value: 60, text: "60%" }] }, { width: 1280, height: 720, seconds: 6, fps: 30 });
+  assert.match(html, />Original plan would reach</);
+});

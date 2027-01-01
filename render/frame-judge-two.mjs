@@ -91,7 +91,8 @@ async function bothJudges(shot, image, o) {
   const small = await (o.picture ?? smallPicture)(image);
   const [read, see] = await Promise.all([share(o.read, [{ type: "text", text: q.read }], fetcher), share(o.see, [{ type: "image_url", image_url: { url: small } }, { type: "text", text: q.see }], fetcher)]);
   const sum = joined(read, see);
-  return { ok: sum >= JOINED_FROM, sum, read, see };
+  // On the scale the last look reads: the cut stands at JUDGE_UNDER (5 %), a clear yes (SURE_FROM) at 50 %.
+  return { ok: sum >= JOINED_FROM, sum, read, see, sure: 1 / (1 + Math.exp(-3 * (sum - SURE_FROM))) };
 }
 
 /**
@@ -107,8 +108,7 @@ export async function twoJudges(shot, image, o) {
   try {
     const b = await bothJudges(shot, image, o);
     const pct = (/** @type {number} */ p) => `${Math.round(p * 1000) / 10}%`;
-    // On the scale the last look reads: the cut stands at JUDGE_UNDER (5 %), a clear yes (SURE_FROM) at 50 %.
-    const sure = 1 / (1 + Math.exp(-3 * (b.sum - SURE_FROM)));
+    const { sure } = b;
     return { fits: b.ok, sees: "", why: `two judges, ${Math.round(sure * 100)}% sure of yes (title ${pct(b.read)}, picture ${pct(b.see)})` };
   } catch (e) {
     return { fits: null, sees: "", why: String(/** @type {any} */ (e)?.message ?? e).slice(0, 120) };

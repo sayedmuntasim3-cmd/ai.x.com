@@ -382,6 +382,27 @@ export function applyLooks(timeline, saved) {
   return { swapped, marked };
 }
 
+/**
+ * A picture put on after the line verdicts is judged too, in its final place. Hyatt (run 53094018907, 1 Jan 2027): 14 of 50 pictures had been changed by the
+ * passes after the look and carried no verdict, so under 80 % were judged and the score fell back to the planner's old guess (8 %, a 0.9).
+ * It only marks; nothing is changed any more.
+ * @param {any} timeline @param {{ sentences: any, judge: (line: string, v: any) => Promise<{ ok: boolean, sure: number } | null>, over?: () => boolean }} o
+ * @returns {Promise<any[]>} the new verdicts, for the saved looks
+ */
+export async function judgeTheRest(timeline, o) {
+  /** @type {any[]} */ const looks = [];
+  for (const v of timeline.video ?? []) {
+    if (!PICTURED.has(String(v.type)) || !v.url || v.eyes || o.over?.()) continue;
+    const line = lineOf(v, o.sentences, timeline.captions);
+    const b = line.sentence ? await o.judge(line.heard || line.sentence, v) : null;
+    if (!b) continue;
+    const why = `two judges, ${Math.round(b.sure * 100)}% sure of yes`;
+    v.eyes = { fits: b.ok, sure: yesSure(why), sees: "" };
+    looks.push({ shot: String(v.id), url: v.url, fits: b.ok, sees: "", why, line: line.heard, title: String(v.sourceTitle ?? "") });
+  }
+  return looks;
+}
+
 export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.event ?? 0} given the event's own photograph, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
 
 /** Every refused picture with what it was judged against, one line each, to be checked by eye. @param {any[]} looks */
@@ -513,6 +534,11 @@ async function main() {
   const last = offLineSweep(timeline, { bank, sentences, draw });
   r.swaps.push(...last.swaps); r.drawn.push(...last.drawn);
   if (last.swaps.length || last.drawn.length) console.log(`Days after, last sweep: ${last.swaps.length} picture(s) changed, ${last.drawn.length} drawn.`);
+  if (two) {
+    const more = await judgeTheRest(timeline, { sentences, over: () => Date.now() > until, judge: async (line, v) => belongs({ line, title: String(v.sourceTitle ?? ""), about: context.about }, await frameOf(v), two) });
+    (r.looks ??= []).push(...more);
+    if (more.length) console.log(`Judged in their final place: ${more.length} changed picture(s), ${more.filter((l) => !l.fits).length} do not show their line.`);
+  }
   const capped = capPlan(timeline);
   if (capped) console.log(capped);
   writeFileSync(values.timeline, JSON.stringify(timeline));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, judgeTheRest, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { critique } from "./critic.mjs";
 import { failingShots, SHOT_CODES } from "./autofix.mjs";
@@ -179,4 +179,17 @@ test("the eyes' minutes go to the opening, then to stock and unchecked pictures"
   const banked = new Set(["own.jpg"]);
   assert.ok(risk(shot("SC0001-1", "a.jpg"), banked) > risk(shot("SC0009-1", "x.jpg", { start: 100, sourcePageUrl: "https://pixabay.com/x" }), banked));
   assert.ok(risk(shot("SC0009-1", "x.jpg", { start: 100, sourcePageUrl: "https://pixabay.com/x" }), banked) > risk(shot("SC0009-2", "own.jpg", { start: 104 }), banked));
+});
+
+test("a picture put on after the verdicts is judged in its final place, and the saved looks carry it", async () => {
+  const captions = [{ start: 0, end: 4, text: "The rod passes through a hole in the beam." }];
+  const shot = (/** @type {string} */ id, /** @type {any} */ more) => ({ id, type: "clip", url: `${id}.jpg`, start: 0, end: 4, sourceTitle: id, ...more });
+  const t = { captions, video: [shot("a", { eyes: { fits: true, sure: 0.9 } }), shot("b", {}), shot("c", {})] };
+  const asked = [];
+  const looks = await judgeTheRest(t, { sentences: new Map(), judge: async (_l, v) => { asked.push(v.id); return v.id === "b" ? { ok: true, sure: 0.62 } : { ok: false, sure: 0.01 }; } });
+  assert.deepEqual(asked, ["b", "c"]);
+  assert.deepEqual(t.video.map((v) => [v.eyes.fits, v.eyes.sure]), [[true, 0.9], [true, 0.62], [false, 0.01]]);
+  const again = { video: [shot("b", {})] };
+  applyLooks(again, { looks });
+  assert.equal(again.video[0].eyes.sure, 0.62);
 });
