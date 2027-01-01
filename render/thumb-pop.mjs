@@ -430,6 +430,8 @@ async function drawThumb(o, j) {
   if (r.ok && !o.photo && Number(r.coversPct) > (j.full ? WORDS_OFF + 8 : WORDS_OFF)) r = { ok: false, why: `the words would hide ${r.coversPct}% of the failure` };
   // The bar of #821 holds for the whole photograph too: where the failure reads small in it, the panel look shows it larger.
   if (r.ok && j.full && Number(r.salientPct) < 35) r = { ok: false, why: `the failure reads small in the whole picture (${r.salientPct}%)` };
+  // A report's own writing shows whole on a full frame ("Inside leg", Willow Island, 1 Jan 2027); the panel look can leave it under the dark side.
+  if (r.ok && j.full && Number(r.labelsPct) > 1) r = { ok: false, why: `the picture carries its report's labels (${r.labelsPct}% of the frame)` };
   if (r.ok && j.full && Number(r.contrast) < 4.5) r = { ok: false, why: `the words read too faintly on the whole picture (${r.contrast}:1)` };
   if (!r.ok) { log(`pop candidate "${w.words}" on ${m.id}${j.mark ? ` with a ${j.mark}` : drawn ? " with the drawn part" : ""}: ${r.why}`); return null; }
   const box = (/** @type {number[]} */ b) => ({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
