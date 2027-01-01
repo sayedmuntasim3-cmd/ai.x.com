@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { noSoonReturns, offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, judgeTheRest, keepTrue, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { noSoonReturns, offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, judgeTheRest, keepTrue, fromBank, lastLook, lineFirst, lineOf, others, swap } from "./last-look.mjs";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { critique } from "./critic.mjs";
@@ -232,4 +232,20 @@ test("one photograph under two addresses counts as one picture, and a weak unsee
   const rocket = [shot("SC0017-1", "rocket.webm", { relevance: 0.19, sourceTitle: "Rocket lifted off", still: false })];
   offLineSweep({ video: rocket, captions: [{ start: 0, end: 4, text: "the cement worked" }] }, { bank: [{ still: true, url: "cement.jpg", title: "cement", sourcePageUrl: "page:c" }] });
   assert.equal(rocket[0].url, "cement.jpg");
+});
+
+test("a picture that shows its line takes the place of one that only shows the story; none such, the story picture stays", async () => {
+  const shot = (id, url) => ({ id, type: "clip", url, sourceTitle: url, start: 0, end: 5, eyes: { fits: true, sure: 0.9 } });
+  const t = { video: [shot("a", "rig.jpg"), shot("b", "valve.jpg"), shot("c", "coast.jpg"), shot("d", "film.mp4")], captions: [] };
+  const looks = [{ shot: "c", url: "coast.jpg", fits: true }];
+  const r = await lineFirst(t, {
+    sentences: new Map([["a", "The valve stuck."], ["b", "The valve stuck."], ["c", "A judge ruled."], ["d", "A judge ruled."]]), looks,
+    options: (v, used) => [{ url: "wrong.jpg", sourceTitle: "wrong" }, { url: "ram.jpg", sourceTitle: "ram" }].filter((c) => v.id === "a" && !used.has(c.url)),
+    shows: async (_l, c) => ({ shows: c.url !== "rig.jpg" && c.url !== "coast.jpg" && c.url !== "film.mp4" }),
+    judge: async (_l, c) => (c.url === "wrong.jpg" ? { ok: false, sure: 0.01 } : { ok: true, sure: 0.8 }),
+  });
+  assert.deepEqual(t.video.map((v) => [v.url, v.eyes.shows]), [["ram.jpg", true], ["valve.jpg", true], ["coast.jpg", false], ["film.mp4", false]]);
+  assert.equal(r.swaps.length, 1);
+  assert.equal(looks[0].shows, false);
+  assert.deepEqual([r.stats.shows, r.stats.topic, r.stats.changed], [2, 2, 1]);
 });

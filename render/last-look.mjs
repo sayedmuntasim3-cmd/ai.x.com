@@ -26,7 +26,7 @@ import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engine/src/named-people.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
-import { belongs, judgeUrls, recordShare, seeAnyone, storyName, twoJudges } from "./frame-judge-two.mjs";
+import { belongs, judgeUrls, recordShare, seeAnyone, showsLine, storyName, twoJudges } from "./frame-judge-two.mjs";
 import { offItsLine } from "../engine/src/after-event.mjs";
 import { samePictureRecord } from "../engine/src/picture-identity.mjs";
 import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
@@ -439,7 +439,7 @@ export function applyLooks(timeline, saved) {
     // In their order: a shot may have been changed twice (by its line, then by the thin story's pass).
     for (const s of saved.swaps ?? []) if (s.shot === String(v.id) && s.from === v.url) { swap(v, s.to); delete v.eyes; swapped += 1; }
     const l = (saved.looks ?? []).find((x) => x.shot === String(v.id) && x.url === v.url);
-    if (l) { v.eyes = { fits: l.fits, sure: yesSure(l.why), sees: l.sees }; marked += 1; }
+    if (l) { v.eyes = { fits: l.fits, sure: yesSure(l.why), sees: l.sees, ...(typeof l.shows === "boolean" ? { shows: l.shows } : {}) }; marked += 1; }
   }
   return { swapped, marked };
 }
@@ -480,6 +480,58 @@ export function keepTrue(timeline, swaps, stood, inTime = () => true) {
   }
   return undone;
 }
+
+/** How many pictures that show a line are tried for one shot that only shows the topic. */
+const LINE_TRIES = 6;
+
+/**
+ * A picture that shows what its line says beats one that only shows the story. Every shot the judges passed is asked the second question; a topic
+ * picture gives way to an unused one that shows the line and that the first judges also say yes to (so never to a wrong one). Where there is none it
+ * stays: it is of the story. Moving footage stays too. `v.eyes.shows` keeps the answer for the scorecard.
+ * @param {any} timeline changed in place
+ * @param {{ sentences: any, looks: any[], over?: () => boolean, options: (v: any, used: Set<string>) => any[],
+ *   shows: (line: string, c: any) => Promise<{ shows: boolean } | null>, judge: (line: string, c: any) => Promise<{ ok: boolean, sure: number } | null> }} o
+ */
+export async function lineFirst(timeline, o) {
+  const stats = { asked: 0, shows: 0, topic: 0, changed: 0, notReached: 0 };
+  /** @type {any[]} */ const swaps = [];
+  const used = new Set((timeline.video ?? []).map((/** @type {any} */ v) => v.url).filter(Boolean));
+  for (const v of timeline.video ?? []) {
+    if (!PICTURED.has(String(v.type)) || !v.url || !v.eyes?.fits || v.graphic || v.moment || chosenByHand(v)) continue;
+    const line = lineOf(v, o.sentences, timeline.captions), heard = line.heard || line.sentence;
+    if (!line.sentence) continue;
+    if (o.over?.()) { stats.notReached += 1; continue; }
+    const said = await o.shows(heard, v);
+    if (!said) continue;
+    stats.asked += 1;
+    let chosen = null, verdict = null;
+    if (!said.shows && !VIDEO.test(v.url)) {
+      for (const c of o.options(v, used).slice(0, LINE_TRIES)) {
+        if (o.over?.()) break;
+        if (!(await o.shows(heard, c))?.shows) continue;
+        const b = await o.judge(heard, c);
+        if (b?.ok && b.sure >= REPLACE_SURE) { chosen = c; verdict = b; break; }
+      }
+    }
+    const from = v.url;
+    if (chosen && verdict) {
+      swap(v, chosen);
+      used.add(chosen.url);
+      const why = `two judges, ${Math.round(verdict.sure * 100)}% sure of yes`;
+      v.eyes = { fits: true, sure: yesSure(why), sees: "", shows: true };
+      o.looks.push({ shot: String(v.id), url: v.url, fits: true, sees: "", why, shows: true, line: heard, title: String(v.sourceTitle ?? "") });
+      swaps.push({ shot: String(v.id), from, to: chosen });
+      stats.changed += 1; stats.shows += 1;
+      continue;
+    }
+    v.eyes.shows = said.shows;
+    for (const l of o.looks) if (l.shot === String(v.id) && l.url === v.url) l.shows = said.shows;
+    stats[said.shows ? "shows" : "topic"] += 1;
+  }
+  return { stats, swaps };
+}
+
+export const lineFirstLine = (/** @type {any} */ s) => `Line or only topic: ${s.asked} passed picture(s) asked, ${s.shows} show their line (${s.changed} of them changed to do so), ${s.topic} show only the story, ${s.notReached} not reached.`;
 
 export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.event ?? 0} given the event's own photograph, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
 
@@ -556,14 +608,15 @@ async function main() {
   const shown = (timeline.video ?? []).filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && v.url && !v.graphic && !v.owner && !v.locked && !v.planned);
   /** No clean-up under a line from before the failure, and never what was built in the fallen thing's place. @param {any} v @param {any} c */
   const inTime = (v, c) => !isReplacement(c, replaced, Number(v.start), names) && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length;
+  /** Real pictures only, never another crop of a photograph already on screen, and no clean-up under a line from before the failure. @param {any} v @param {Set<string>} used */
+  const spare = (v, used) => [...others(v, ranked.get(baseId(v.id)) ?? [], used), ...fromBank(bank, lineOf(v, sentences, timeline.captions).sentence, used)]
+    .filter((c, i, all) => !c.ai && inTime(v, c) && rightFor(c, lineOf(v, sentences, timeline.captions)) && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length);
   const third = (/** @type {any[]} */ list, /** @type {number} */ looks, weakToo = false) => thirdLook(list, {
     weakToo,
     ask: (q, image) => askThird(q, image, { key }), frame: frameOf, about: context.about, looks, over: () => Date.now() > until,
     used: new Set((timeline.video ?? []).map((/** @type {any} */ v) => v.url).filter(Boolean)),
     line: (v) => ({ line: said(Number(v.start), Number(v.end)), before: said(Math.max(0, Number(v.start) - 8), Number(v.start)) }),
-    // Real pictures only, never another crop of a photograph already on screen, and no clean-up under a line from before the failure.
-    options: (v, used) => [...others(v, ranked.get(baseId(v.id)) ?? [], used), ...fromBank(bank, lineOf(v, sentences, timeline.captions).sentence, used)]
-      .filter((c, i, all) => !c.ai && inTime(v, c) && rightFor(c, lineOf(v, sentences, timeline.captions)) && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
+    options: spare,
   });
   const opening = key ? third(shown.filter((/** @type {any} */ v) => Number(v.start) < THIRD.opening), THIRD.looks, true) : null;
   const said2 = (timeline.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? ""));
@@ -629,6 +682,16 @@ async function main() {
   back.left += undone.size;
   /** @type {any} */ (r).late = back.swaps = back.swaps.filter((s) => !undone.has(s.shot));
   console.log(`Returns within 60 s: ${back.swaps.length} given another picture, ${back.playsOn} clip(s) playing on, ${back.left} left.`);
+  // Last, with whatever time is left: a picture that shows its line in the place of one that only shows the story.
+  if (two && process.env.ZUPONA_LINE_FIRST !== "off") {
+    const { about } = context;
+    const first = await lineFirst(timeline, { sentences, looks: (r.looks ??= []), options: spare, over: () => Date.now() > until,
+      shows: async (line, c) => showsLine({ line, title: String(c.sourceTitle ?? ""), about }, await frameOf(c), two),
+      judge: async (line, c) => belongs({ line, title: String(c.sourceTitle ?? ""), about }, await frameOf(c), two) });
+    // With the late swaps: a repair round replays them after the others.
+    back.swaps.push(...first.swaps); /** @type {any} */ (r).lineFirst = first.stats;
+    console.log(lineFirstLine(first.stats));
+  }
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
   if (r.stats) console.log(statsLine(r.stats));
