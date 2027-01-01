@@ -1,0 +1,67 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1GWIxjze8_k3l757Ie-YzhtLw_MFCJs6e&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam wall crack",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1GWIxjze8_k3l757Ie-YzhtLw_MFCJs6e/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.341,
+  "judged": {
+   "shows": 0.9749709682793625,
+   "wrong": 0.08427324029427756
+  },
+  "for": {
+   "id": "SC0063-1",
+   "start": 501.45,
+   "end": 505.315
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1fJdMRcNd5J4bozX8HjoBDLLIYQkYeiUk&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam spillway",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1fJdMRcNd5J4bozX8HjoBDLLIYQkYeiUk/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.322,
+  "judged": {
+   "shows": 0.8279742548614045,
+   "wrong": 0.020740380030663506,
+   "kind": 0.8253237851722752
+  },
+  "for": {
+   "id": "SC0036-2",
+   "start": 283.43,
+   "end": 286.8
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1ULVrD62t2Kf8LRbpcwxFKbGQaxUvVy5j&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam with water flowing",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1ULVrD62t2Kf8LRbpcwxFKbGQaxUvVy5j/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.322,
+  "judged": {
+   "shows": 0.9731290046875413,
+   "wrong": 0.006467275492721598,
+   "kind": 0.9556001079306922
+  },
+  "for": {
+   "id": "SC0036-3",
+   "start": 286.8,
+   "end": 290.17
+  }
+ }
+]
