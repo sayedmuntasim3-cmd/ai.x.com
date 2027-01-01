@@ -1,0 +1,2 @@
+pdf https://pubs.usgs.gov/ha/547/plate-1.pdf: 200, 14.0 MB, final https://pubs.usgs.gov/ha/547/plate-1.pdf
+pdf https://pubs.usgs.gov/ha/547/plate-2.pdf: 200, 14.6 MB, final https://pubs.usgs.gov/ha/547/plate-2.pdf
