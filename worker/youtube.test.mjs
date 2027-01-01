@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isoSeconds, rankOutliers } from "../engine/src/topic-radar.mjs";
-import { findOutliers, parseChapters, radarSearch, videoDetails } from "./youtube.mjs";
+import { findOutliers, parseChapters, radarSearch, videoDetails, videoComments } from "./youtube.mjs";
 
 const NOW = Date.parse("2026-11-04T00:00:00Z");
 
@@ -115,4 +115,12 @@ test("video details: chapters are parsed from the description, ids are checked, 
   const bad = await videoDetails({ apiKey: "SECRET", ids: "aaaaaaaaaaa", fetch: async () => new Response("x", { status: 403 }) });
   assert.equal(bad.ok, false);
   assert.ok(!JSON.stringify(bad).includes("SECRET"));
+});
+
+test("videoComments returns text and counts only, and an empty list when comments are off", async () => {
+  const ok = /** @type {typeof fetch} */ (async () => Response.json({ items: [{ snippet: { totalReplyCount: 2, topLevelComment: { snippet: { authorDisplayName: "Someone", textDisplay: "Why?", likeCount: 7 } } } }] }));
+  assert.deepEqual(await videoComments({ apiKey: "k", id: "abcdefghijk", fetch: ok }), { ok: true, id: "abcdefghijk", comments: [{ text: "Why?", likes: 7, replies: 2 }] });
+  const off = /** @type {typeof fetch} */ (async () => new Response('{"error":{"errors":[{"reason":"commentsDisabled"}]}}', { status: 403 }));
+  assert.deepEqual(await videoComments({ apiKey: "k", id: "abcdefghijk", fetch: off }), { ok: true, id: "abcdefghijk", comments: [] });
+  assert.equal((await videoComments({ apiKey: "k", id: "bad", fetch: ok })).ok, false);
 });

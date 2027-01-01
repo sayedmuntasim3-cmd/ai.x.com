@@ -10,7 +10,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { DEFAULT_BANK_BASE_URL, bankIndexUrl, bankSeedFromPack, registerSeed, topicForQuery, topicSeed } from "../engine/src/topic-banks.mjs";
+import { DEFAULT_BANK_BASE_URL, bankIndexUrl, bankManifestUrl, bankSeedFromPack, registerSeed, topicForQuery, topicSeed } from "../engine/src/topic-banks.mjs";
 import { installRunBank } from "./run-bank.mjs";
 import { autoBankSeed, ownSeed } from "../engine/src/bank-seed-auto.mjs";
 import { packFileFor, topicPackForQuery } from "../engine/src/topic-packs.mjs";
@@ -27,14 +27,15 @@ export const MAX_FIRST_BANK_MS = 12 * 60 * 1000;
  * (run 52595262043, 29 Dec): a bank of 163, the 4-minute refresh asked 2 of 23 sources and was stopped before its 17 new pictures were
  * uploaded (163 -> 163), the nightly "all" build reaches one topic a night (Panama Canal, 30 Dec), and the film showed one picture in
  * 348 same-picture pairs. A bank under `below` that was not built in the last day gets a real harvest here: every source asked,
- * downloads for `minutes`, then the upload. Only where the site takes the upload (main's films): elsewhere the film could not read it.
+ * downloads for `minutes`, then the upload. A branch's film builds it too: it reads the bank from its own run folder (run-bank.mjs),
+ * and a test film with a 9-minute bank said nothing about what main's film would show (runs 53096661503 and 53099089402, 1 Jan).
  * `below` is 250, not 400 (31 Dec): a stocked topic (Deepwater 354, Teton, Johnstown) keeps the short refresh and waits for nobody;
  * the full harvest is for a thin, new story. Measured on Surfside (bank-build run 52926699406): 160 -> 390 in 13 minutes, of which
  * 188 are the owner's own AI pictures (kept apart, never archive): real photographs 159 -> 200 for the film.
  */
 export const DEEP = Object.freeze({ below: 250, minutes: 30, killMs: 42 * 60 * 1000 });
 /** Whether this film builds its bank in full first. @param {{ token: boolean, before: number, fresh: boolean, env?: Record<string, string | undefined> }} o */
-export const deepHarvest = (o) => { const env = o.env ?? process.env; return o.token && o.before < DEEP.below && !o.fresh && env.ZUPONA_BANK_DEEP !== "off" && (env.GITHUB_REF ?? "refs/heads/main") === "refs/heads/main"; };
+export const deepHarvest = (o) => { const env = o.env ?? process.env; return o.token && o.before < DEEP.below && !o.fresh && env.ZUPONA_BANK_DEEP !== "off"; };
 
 /** @param {string} base */
 async function readIndex(base) {
@@ -42,6 +43,21 @@ async function readIndex(base) {
 }
 /** @param {any} entry */
 const count = (entry) => Number(entry?.photos ?? 0) + Number(entry?.footage ?? 0) || Number(entry?.assets ?? 0);
+
+/**
+ * The bank's own pictures of the story: the owner's AI illustrations are not among them. Hyatt (run 53096633338): the index said
+ * 400 pictures, 347 were AI illustrations and 53 were of the event, so no harvest was asked for. Pure. @param {any} manifest
+ */
+export const realCount = (manifest) => (manifest?.assets ?? []).filter((/** @type {any} */ a) => !(a?.aiGenerated || a?.kind === "ai-illustration" || a?.library === "owner")).length;
+
+/** @param {string} base @param {any} entry */
+async function readReal(base, entry) {
+  try {
+    const r = await fetch(bankManifestUrl(entry.id, base));
+    const m = r.ok ? await r.json() : null;
+    return m?.assets?.length ? realCount(m) : null;
+  } catch { return null; }
+}
 
 /** GitHub's own identity token for the bank (no stored key); null outside Actions. */
 async function oidcToken() {
@@ -69,7 +85,7 @@ export async function ensureTopicBank(o) {
   const named = topic || String(o.subject ?? "").trim();
   const idx = await readIndex(base);
   const found = topicForQuery(idx, topic) ?? topicForQuery(idx, named) ?? topicForQuery(idx, text.slice(0, 600));
-  const before = count(found);
+  const before = (found ? await readReal(base, found) : null) ?? count(found);
   if (found && before >= min && Date.now() - Date.parse(found.updatedAt ?? 0) < FRESH_MS) {
     log(`bank: ${found.id} has ${before} pictures, fresh (gate ${min}): no harvest needed`);
     return { id: found.id, title: found.title ?? found.id, before, after: before, gate: true, harvested: false };
@@ -108,7 +124,8 @@ export async function ensureTopicBank(o) {
   await harvest(["--seed-file", seedFile, "--topic", seed.id, "--limit", "400", "--minutes", deep ? String(DEEP.minutes) : before === 0 ? "9" : "4", "--base", base, "--out", join(dir, "banks"), ...up], env, deep ? DEEP.killMs : before === 0 ? MAX_FIRST_BANK_MS : MAX_REFRESH_MS);
   // What this run harvested is read from its own folder where the site could not take it (a branch's film, or an upload cut short).
   await installRunBank(o.out ?? "run", { log });
-  let after = count(topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), named || seed.title));
+  const entry = topicForQuery(await readIndex(base), seed.id) ?? topicForQuery(await readIndex(base), named || seed.title);
+  const after = (entry ? await readReal(base, entry) : null) ?? count(entry);
   if (after < min) log(`bank: only ${after} pictures, under the gate ${min}: the nightly bank-build harvests wider (the film does not wait)`);
   log(`bank: ${seed.id} ${before} -> ${after} pictures; gate ${after >= min ? "passed" : "NOT passed"} (${min})`);
   return { id: seed.id, title: seed.title, before, after, gate: after >= min, harvested: true, deep };

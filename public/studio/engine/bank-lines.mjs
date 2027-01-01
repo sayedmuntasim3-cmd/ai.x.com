@@ -32,8 +32,21 @@ export const namesPlace = (place, line) => {
   return plain(line).includes(` ${name.length > 1 ? name.slice(0, -1).join(" ") : name[0]} `);
 };
 
+/** "Most coal camps", "every mine": words about such things in general, not about the story's own. */
+const IN_GENERAL = /\b(?:any|every|each|all|most|many|other|typical) (?:[a-z]+ ){0,2}(?:town|camp|mine|dam|bridge|tower|tunnel|house|company|companie)s?\b/;
+
+/**
+ * A picture borrowed from another place of the same kind (`borrowed`: the story's own names) never stands as the story's own place:
+ * only under words about such things in general that name none of the story's. Buffalo Creek's bank held a museum town at Beckley
+ * and company houses at Grant Town, offered to any line. @param {string[]} names @param {unknown} line
+ */
+export const borrowedFits = (names, line) => {
+  const said = plain(line);
+  return IN_GENERAL.test(said) && !names.some((n) => said.includes(` ${n} `));
+};
+
 /** May this bank picture be offered to this line: the film's own place always, another one only when the line names it. @param {any} entry @param {unknown} line */
-export const offeredTo = (entry, line) => !entry?.elsewhere || namesPlace(String(entry.elsewhere), line);
+export const offeredTo = (entry, line) => (!entry?.borrowed || borrowedFits(entry.borrowed, line)) && (!entry?.elsewhere || namesPlace(String(entry.elsewhere), line));
 
 /**
  * The last word on other places: a shot showing a bank picture of another structure, under words that do not name it (held over from
@@ -44,16 +57,17 @@ export const offeredTo = (entry, line) => !entry?.elsewhere || namesPlace(String
  * @returns {{ wrong: number, changed: { id: string, from: string, to: string, place: string }[] }}
  */
 export function keepToNamedLines(video, bank, o = {}) {
-  /** @type {Map<string, string>} */ const places = new Map();
-  for (const e of bank ?? []) if (e?.elsewhere) for (const k of [e.url ?? e.mediaUrl, e.sourcePageUrl]) if (k) places.set(String(k), String(e.elsewhere));
-  const placeOf = (/** @type {any} */ v) => places.get(String(v.url ?? "")) ?? places.get(String(v.sourcePageUrl ?? "")) ?? "";
+  /** @type {Map<string, any>} */ const places = new Map();
+  for (const e of bank ?? []) if (e?.elsewhere || e?.borrowed) for (const k of [e.url ?? e.mediaUrl, e.sourcePageUrl]) if (k) places.set(String(k), e);
+  const marked = (/** @type {any} */ v) => places.get(String(v.url ?? "")) ?? places.get(String(v.sourcePageUrl ?? "")) ?? null;
+  const placeOf = (/** @type {any} */ v) => String(marked(v)?.elsewhere ?? (marked(v) ? "another place" : ""));
   const own = (bank ?? []).filter((e) => {
     const url = String(e?.url ?? e?.mediaUrl ?? "");
-    return url && !e.elsewhere && e.still !== false && e.document !== true && e.aiGenerated !== true && e.origin !== "owner-library" && !places.has(url) && !o.bad?.has(url) && !o.refuse?.(url) && (!o.accept || o.accept(e));
+    return url && !e.elsewhere && !e.borrowed && e.still !== false && e.document !== true && e.aiGenerated !== true && e.origin !== "owner-library" && !places.has(url) && !o.bad?.has(url) && !o.refuse?.(url) && (!o.accept || o.accept(e));
   });
   const by = new Map(own.map((e) => [String(e.url ?? e.mediaUrl), e]));
   const lineOf = (/** @type {any} */ v) => `${v.said ?? ""} ${spokenOver(o.captions, Number(v.start), Number(v.end))}`;
-  const wrong = video.filter((v) => v.type === "clip" && v.url && placeOf(v) && !namesPlace(placeOf(v), lineOf(v)));
+  const wrong = video.filter((v) => v.type === "clip" && v.url && placeOf(v) && !offeredTo(marked(v), lineOf(v)));
   const moves = video.filter((v) => v?.move).map((v) => v.move);
   const near = (/** @type {any} */ v, /** @type {string} */ url) => video.some((x) => x !== v && x.url === url && Number(x.start) < Number(v.end) + NO_REPEAT_SECONDS && Number(x.end) > Number(v.start) - NO_REPEAT_SECONDS);
   const uses = (/** @type {string} */ url) => video.filter((x) => x.url === url).length;
@@ -89,7 +103,7 @@ export function keepToNamedLines(video, bank, o = {}) {
  * @returns {{ id: string, url: string }[]}
  */
 export function picturePlainCards(video, bank, o = {}) {
-  if (!(bank ?? []).some((e) => e?.elsewhere)) return [];
+  if (!(bank ?? []).some((e) => e?.elsewhere || e?.borrowed)) return [];
   const usable = bank.filter((e) => {
     const url = String(e?.url ?? e?.mediaUrl ?? "");
     return url && e.still !== false && e.document !== true && e.aiGenerated !== true && e.origin !== "owner-library" && !o.bad?.has(url) && !o.refuse?.(url) && (!o.accept || o.accept(e));

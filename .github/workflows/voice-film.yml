@@ -349,6 +349,9 @@ jobs:
           # The free eyes that vet the owner's realistic AI pictures (local/voice-film.mjs, engine/src/ai-pool.mjs): without the key
           # here, the Teton Dam film (run 50419699617) skipped all 347 of them ("no eyes (no Groq key)").
           GROQ_API_KEY: ${{ env.ZUPONA_OUTSIDE != 'off' && secrets.GROQ_API_KEY || '' }}
+          # 1 Jan 2027: a self-test on our own models still asks the free reader its one question-answering request
+          # (engine/src/loop-answers.mjs), or retention's question part is never measured. Nothing else uses this key.
+          ZUPONA_READER_KEY: ${{ env.ZUPONA_OUTSIDE == 'off' && secrets.GROQ_API_KEY || '' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           SMITHSONIAN_API_KEY: ${{ secrets.SMITHSONIAN_API_KEY }}

@@ -42,7 +42,7 @@ function ownName(title) {
 }
 
 /**
- * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string, things?: string[], shared?: { name: string, with: string[] } }} TopicLock
+ * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string, things?: string[], shared?: { name: string, with: string[] }, region?: string }} TopicLock
  */
 
 /**
@@ -74,7 +74,7 @@ export function topicLockFor(pack, mechs = {}, topicText = "", narration = "") {
   // A name many places carry ("Buffalo Creek"), and the words that make it this one (engine/src/bank-seed-auto.mjs sharedName).
   const shared = pack.sharedName?.name ? { name: String(pack.sharedName.name).toLowerCase(), with: (pack.sharedName.with ?? []).map((/** @type {any} */ w) => String(w).toLowerCase()) } : null;
   const things = stems(narration).filter((w) => THINGS.has(w));
-  return { entities, place, years, mechanism, phrases, ...(things.length ? { things } : {}), placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}), ...(shared ? { shared } : {}) };
+  return { entities, place, years, mechanism, phrases, ...(things.length ? { things } : {}), placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}), ...(shared ? { shared } : {}), ...(pack.region ? { region: String(pack.region) } : {}) };
 }
 
 /**
@@ -102,6 +102,9 @@ export function topicLocked(c, lock) {
   const text = [c.title, c.caption, c.description, Array.isArray(c.tags) ? c.tags.join(" ") : c.tags, path].filter(Boolean).join(" ");
   const low = text.toLowerCase();
   if (lock.shared && low.includes(lock.shared.name) && !lock.shared.with.some((w) => low.includes(w))) return { ok: false, why: `a "${lock.shared.name}", but nothing says it is this one` };
+  // Another thing that carries the name in the same state ("Buffalo Creek Bridge, U.S. Route 19, West Virginia") is not the story either.
+  const thing = lock.shared && new RegExp(`${lock.shared.name.replace(/[^a-z0-9 ]/g, ".")} (bridge|church|school|farm|park|cemetery|golf|hotel|mall|trail|lock|station|road|library|museum)\\b`).exec(low)?.[0];
+  if (thing && !lock.phrases.some((p) => p.includes(thing)) && !lock.years.some((y) => low.includes(y)) && !EVENT.test(text) && !/\b(destroy\w*|wash\w*|ruin\w*|damag\w*)\b/.test(low)) return { ok: false, why: `"${thing}" is another thing of that name` };
   const have = new Set(stems(text));
   // The words of a shared name count only together: "Willow Tree Farm, Sunk Island" is no Willow Island.
   const apart = new Set(lock.shared && !low.includes(lock.shared.name) ? stems(lock.shared.name) : []);

@@ -20,6 +20,7 @@ import { BRITISH, DOCTOR, personNames, readLines } from "../engine/src/script-do
 /** Longer than this with no new question, number or person, and the middle is slack. */
 export const SLACK_SECONDS = 100;
 export { OPENING };
+export const LONG_ENOUGH_MINUTES = 20;
 const JOIN = /^["“']?(But|And|So|Yet|Then|Now)\b/;
 
 const clock = (/** @type {number} */ s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -108,6 +109,8 @@ export function scriptCheckText(r) {
   const late = (/** @type {string} */ what, /** @type {number | null} */ at, /** @type {number} */ limit) => (at !== null && at <= limit ? `${what} at ${clock(at)}` : `NO ${what} by ${clock(limit)}${at === null ? "" : ` (first at ${clock(at)})`}`);
   return [
     `Length: ${r.minutes} minutes (${r.words} words at ${DOCTOR.wordsPerSecond} a second)`,
+    // The one clear difference between hits and misses of the same channel (docs/research/WHY-PEOPLE-WATCH.md).
+    ...(r.minutes < LONG_ENOUGH_MINUTES ? [`  under ${LONG_ENOUGH_MINUTES} minutes: longer films of a channel were its hits more often; add sourced story, never padding`] : []),
     `First ${by} seconds: ${hook("number", r.hook.numberAt)}, ${hook("danger", r.hook.dangerAt)}, ${hook("question", r.hook.questionAt)}`,
     ...(PRACTICE_TARGETS.hookBySeconds < by && (r.hook.numberAt ?? Infinity) > PRACTICE_TARGETS.hookBySeconds ? [`  the film's scorecard wants a number by ${clock(PRACTICE_TARGETS.hookBySeconds)}`] : []),
     `Opening rules: ${late("question", o.questionAt, OPENING.questionBy)}, ${late("named person", o.personAt, OPENING.personBy)}, longest lecture in the first ${OPENING.watch / 60} minutes ${o.lecture.seconds} s${o.lecture.seconds > OPENING.lectureMax ? ` from ${clock(o.lecture.from)} (TOO LONG: put a person, a danger or a clock in it)` : ""}`,
