@@ -16,6 +16,8 @@ export const AFTER = [
   { kind: "cartoon", shows: /\b(cartoons?|caricatures?|memes?)\b/i, line: /\bcartoon\w*\b/i },
   { kind: "later studies", shows: /\b(research initiative|program(?:me)? milestones|funding (?:milestones|timeline))\b/i,
     line: /\b(research\w*|scientists?|stud(?:y|ies)|funding|years (?:later|after))\b/i },
+  // A model's chart of what a storm could do is no picture of what happened (USGS surge charts, run 53017194281).
+  { kind: "forecast chart", shows: /\b(?:weather|storm|surge|hurricane) scenarios?\b/i, line: /\b(weather|storms?|surge|hurricanes?|forecasts?)\b/i },
   { kind: "wildlife", shows: /\b((?:marsh|shore|sea|water)?birds?|pelicans?|cormorants?|gannets?|egrets?|herons?|turtles?|dolphins?|wildlife|triage|kennels?|crabs?|crabbing|shrimp|day's catch|oiled habitat|starfish)\d?\b/i,
     line: /\b(birds?|seabirds?|seagulls?|egrets?|pelicans?|turtles?|dolphins?|wildlife|animals?|marsh\w*|fish\w*|shrimp\w*|oysters?|environment\w*|habitats?)\b/i },
   { kind: "officials", shows: /\b(meet(?:s|ing) with|(?:community|town|press) meeting|hearings?|oath|testif\w*|president|obama|senators?|secretary|governor|administrator|speaker|napolitano|air force one|coordinator|coordinating|liaison|planning (?:team|lead|section)|rostering|analysts?|briefing|paperwork|conversations? about|voice concerns?|concerned residents|working into the night|reviewing data|data team|a lot at stake|fear for|media day|first time ics)\b|\bP\d{6}PS-\d+/i,
