@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Picture Boss 6 · claude/borrowed-place · A picture of the same kind of thing from another place (a museum coal town in Buffalo Creek's bank) now stands only under words about such things in general, never as the story's own (`offeredTo`, with a test). Buffalo Creek line by line (run 53099089402, 64 sentences, by eye): fitting picture on screen 14, exists and not chosen 22, must be drawn 28 (docs/missions/pictures10/must-draw-buffalo.md). Soft-picture rule, old and proposed, in soft-measure.md; code unchanged. After #846.
+
 1 Jan 2027 · Boss (lead) · Old unmerged work read against main (changed code lines and exports, by text, so reworked lines read as absent; nothing deleted, nothing closed) · Code already in main: claude/cinema-deepwater, claude/hyatt-fix, claude/zoey-voice, codex/hyatt-783-verification, and #768. claude/voice-niche-bakeoff: research results and test workflows only; the voices were chosen from it. #723 and #782 still hold animation code main does not have, for ChatGPT to judge and not for anyone else to build: #723 `render/three-d/{anchor,rigid-lift,elastic-sway,three-wing}-audit.py` and `render/graphics/gauge-reading.mjs`; #782 `local/drawing-evidence.mjs` (blind review pairs), `continueBeatMoments` (overlay motion across still cuts), `operationCues` and `verifyDiagramMotion`. #836 is ChatGPT's to test.
 
 1 Jan 2027 · Boss (lead) · claude/round-jan1 · Joined #847 to #853. The pass against returns within 60 s (#851) took any free bank picture when none was for the line: what it puts on is now judged, and where it does not belong the picture that stood there comes back. Tests only; a film reads it next.
