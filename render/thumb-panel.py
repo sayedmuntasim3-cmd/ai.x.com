@@ -303,26 +303,26 @@ def letters(im, block, path, big=False):
     return Image.fromarray(np.clip(a, 0, 255).astype("uint8")), box, behind
 
 
-def detail(im, path, f, right, subject=None, pointer=True):
+def detail(im, path, f, right, subject=None, pointer=True, large=False):
     """The broken part, drawn close, in a round window by the words; two thin lines run to the place on the photograph (owner, 25 Dec).
     `subject` (0..1 over the frame) is the failed thing: the window never hides it. `pointer` False: the photograph shows the harm and
     not the place of the part (a town, not the dam), so no line claims a place."""
     px, py = f["x"] * W, f["y"] * H
     # Low or high beside the words, a little smaller when that keeps the failure's own middle open.
-    spots = [(right + r + 22, cy, r) for r in (200, 176, 150, 132) for cy in (H - r - 22, r + 22) if np.hypot(px - right - r - 22, py - cy) > r + 26]
+    spots = [(right + r + 22, cy, r) for r in ((250, 225, 200) if large else (200, 176, 150, 132)) for cy in (H - r - 22, r + 22) if np.hypot(px - right - r - 22, py - cy) > r + 26]
     # The standing block of the St. Francis Dam went behind its own window (26 Dec): at most a tenth of the thing may be hidden.
     def hidden(c):
         if subject is None:
             return 0.0
         yy, xx = np.mgrid[0:H, 0:W]
         return float(subject[(xx - c[0]) ** 2 + (yy - c[1]) ** 2 <= c[2] ** 2].sum() / max(1.0, float(subject.sum())))
-    spots = [c for c in spots if hidden(c) <= 0.1]
+    spots = [c for c in spots if hidden(c) <= (0.35 if large else 0.1)]
     if not spots:
         return im, None
     # The calm part of the photograph gives way (the sea, the night sky), never the fire or the wreck: light and strong colour count.
     a = np.asarray(im.filter(ImageFilter.GaussianBlur(2))).astype(np.float32)
     busy = a @ LUMA * 0.4 + (a.max(2) - a.min(2))
-    cx, cy, r = min(spots, key=lambda c: float((busy[max(0, c[1] - c[2]):c[1] + c[2], round(c[0] - c[2]):round(c[0] + c[2])]).mean()) * {200: 0.95, 176: 1, 150: 1.15}.get(c[2], 1.4))
+    cx, cy, r = min(spots, key=lambda c: float((busy[max(0, c[1] - c[2]):c[1] + c[2], round(c[0] - c[2]):round(c[0] + c[2])]).mean()) * {250: 0.9, 225: 1, 200: 0.95, 176: 1, 150: 1.15}.get(c[2], 1.4))
     look = Image.open(path).convert("RGB")
     edge = look.width * 0.05
     look = look.crop((edge, edge, look.width - edge, look.height - edge)).resize((2 * r, 2 * r), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
@@ -571,7 +571,7 @@ def main():
                 at = {**g, "x": ((r["place"]["x"] * full[0] - bx0) * s + x) / W, "y": ((r["place"]["y"] * full[1] - by0) * s + y) / H}
                 if not (right + 20 < at["x"] * W < W - 20 and 20 < at["y"] * H < H - 20):
                     continue
-            out, closer = detail(out, r["detail"], at, right, None if r.get("place") else seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False)
+            out, closer = detail(out, r["detail"], at, right, None if r.get("place") else seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False, bool(r.get("detailLarge")))
             if closer is None:
                 continue
         elif big and r.get("mark") and r.get("point"):

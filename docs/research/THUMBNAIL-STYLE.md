@@ -527,12 +527,14 @@ Hits measure 15 / 40 / 59 % (p10, median, p90), weak films 38 / 56 / 68 %; withi
 
 
 ### 13.z Three kinds, as the million-view films' own (1 Jan 2027, lane T)
-A film's three are now three kinds where its pictures allow: one full bright frame with its line, one dark-left, one full frame with **no word**
-(the whole thing or the moment of failure; `bareFits`). The full frame's ground behind the words is short and faint (the wide veil greyed the rig).
+A film's three are now three kinds where its pictures allow: one photograph with its line, one **labelled drawing** of the part that broke
+(`diagram` in thumb-pop.py; where no part is known, a second photograph with its line), one full frame with **no word** (the whole thing or the
+moment of failure, cut so that it fills about half the frame; `bareFits`). The labelled drawing says DRAWING and is the one made picture allowed
+whole (`labelledDrawing`). The full frame's ground behind the words is short and faint (the wide veil greyed the rig).
 - The owner's drawn part stays: where a film has one, one of the three carries it (`DRAWN_ONE`).
 - New window **two gauges** (`render/three-d/gauges.py`, marked DRAWING): the film says one reading was high and the other zero. It points at no place.
 - A test the film says was "declared a success" after it warned gives "THEY SAID SAFE" (`thumb-claims.mjs`). Lines any disaster could wear
   ("A MAJOR ERROR", "HIDDEN FAULT", "WIRED WRONG") are said last.
 - A no-word picture has no ten-point score: the five questions ask about words. It is chosen by its picture. No score rule changed.
-- Deepwater's three for the first upload: `thumbnails/launch-1jan/` (true U.S. Coast Guard photographs; the gauges are a drawing).
-  Titles: DEEPWATER-LAUNCH.md 1-3; not title 4 with "IT SAID NO".
+- Deepwater's three for the first upload: `thumbnails/launch-1jan/` (true U.S. Coast Guard photographs in A and C; the gauges and B are drawings).
+  Titles: DEEPWATER-LAUNCH.md 1-3; titles 4 and 5 were not checked against them.

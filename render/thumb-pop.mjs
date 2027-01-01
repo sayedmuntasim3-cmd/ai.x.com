@@ -5,7 +5,7 @@
  * made here is left to the older hero path (render/voice-thumbnails.mjs), which is unchanged.
  */
 import { execFile } from "node:child_process";
-import { causeDetail } from "./cause-details.mjs";
+import { causeDetails } from "./cause-details.mjs";
 import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -353,10 +353,10 @@ const BROKEN_RECORD = /\b(?:fail\w*|collaps\w*|broke\w*|breach\w*|damag\w*|wreck
 export const mayMark = (m) => Number(m.point?.sure) >= SURE && Number(m.whole ?? 0) >= 0.8 && Math.hypot(m.point.x - (m.focus?.x ?? 9), m.point.y - (m.focus?.y ?? 9)) <= 0.15 && BROKEN_RECORD.test(`${m.title ?? ""} ${m.description ?? ""}`) && !/\b(?:before the (?:failure|collapse|disaster|breach)|under construction)\b/i.test(String(m.title ?? ""));
 /** No line at all: the picture alone is the question. */
 export const NO_WORDS = Object.freeze({ words: "", device: "bare", proof: "", idea: "" });
-/** Alone, the failure may be smaller than under a panel, but not a speck (per cent of the frame that draws the eye). */
-const BARE_MIN = 14;
+/** Alone, the failure must fill this share of the frame; the bare cut brings it to about half (render/thumb-pop.py). */
+const BARE_MIN = 30;
 /** What a full frame with no words must show: the event's own picture, the failure large, no report writing, no faces in front. Pure. @param {any} c a candidate */
-export const bareFits = (c) => c.t.event && Number(c.t.salientPct) >= (c.t.category === "moment" || Number(c.m.whole) >= 0.5 ? BARE_MIN : 35) && !(Number(c.t.labelsPct) > 0.15) && !(Number(c.m.people) >= 0.06) && (c.t.category === "moment" || Number(c.m.whole ?? 0.6) >= 0.5);
+export const bareFits = (c) => c.t.event && Number(c.t.subjectPct) >= BARE_MIN && !(Number(c.t.labelsPct) > 0.15) && !(Number(c.m.people) >= 0.06) && (c.t.category === "moment" || Number(c.m.whole ?? 0.6) >= 0.5);
 /**
  * What is drawn to choose from: every good picture with the strongest line of each idea, the sure places of the break marked, the broken part drawn. Pure.
  * @param {any[]} shown best first @param {any[]} words strongest first @param {(w: any, m: any) => boolean} mayWear @param {any} part @param {{ count?: number, again?: any[], causes?: any[], full?: boolean }} [o] `full` false: only the dark-side panel look
@@ -426,6 +426,26 @@ async function fetchCause(o, list) {
   return got;
 }
 
+/** The labelled drawing of the failed part: no photograph in it, so no picture rules and no ten points. Never throws. @param {any} o @param {any} drawing */
+async function drawDiagram(o, drawing) {
+  const file = join(o.out, ".pop-canddiagram.jpg"), req = join(o.out, ".pop-canddiagram.json");
+  if (!checkThumbnailWords(drawing.label, THUMBNAIL_STYLE, { title: o.title, topic: o.topic }).ok) return null;
+  writeFileSync(req, JSON.stringify({ diagram: drawing.file, out: file, words: drawing.label, font: PANEL_FONT }));
+  /** @type {any} */
+  let r;
+  try { r = JSON.parse(String((await exec(o.python ?? "python3", [DRAW, req], { timeout: 150e3 })).stdout).trim().split("\n").pop() ?? "{}"); } catch (e) { o.log(`the labelled drawing was not drawn: ${String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160)}`); return null; }
+  if (!r.ok) return null;
+  const box = (/** @type {number[]} */ b) => ({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
+  const plan = {
+    layout: /** @type {const} */ ("pop"), words: r.words, wordHeightPct: Math.round((r.size / 720) * 1000) / 10, subjectPct: r.subjectPct, focalPoints: 1, ringCount: 0,
+    textPairs: [{ fg: "#FFFFFF", bg: "#080C14" }], title: o.title ?? "", topic: o.topic, phone: { words: r.phonePx >= 12, seam: false, ring: false },
+    frame: { w: 1280, h: 720 }, subjectBox: box(r.subjectBox), wordsBox: box(r.wordsBox), coversPct: 0, capHeightPct: r.capHeightPct, edgeDrawing: false, sourcePx: r.sourcePx, upscaled: false,
+    picture: `drawing of the ${drawing.part}`, pictureKind: /** @type {const} */ ("illustration"), labelledDrawing: true, wordsProof: drawing.proof,
+  };
+  const t = { file, words: r.words, source: "drawing", layout: "pop", kind: "drawing", look: "drawing", view: "drawn-part", category: "spot", device: "part", wordsProof: drawing.proof, drawnPart: drawing.part, drawnProof: drawing.proof,
+    picture: plan.picture, moment: `drawing-${drawing.part}`, salientPct: r.salientPct, subjectPct: r.subjectPct, capHeightPct: r.capHeightPct, contrast: r.contrast, phonePx: r.phonePx, sourcePx: r.sourcePx, coversPct: 0, plan, frameFrom: plan.picture, credit: { title: "Our own drawing", page: "", license: "", creator: "Zupona" } };
+  return { m: {}, w: { words: r.words, device: "part", proof: drawing.proof }, t };
+}
 /** The style rules that only a line of words can break. */
 const ABOUT_WORDS = new Set(["words-max", "words-min", "title-differs", "curiosity-gap", "words-large", "cap-height", "contrast-min", "phone-test", "claim-proof"]);
 /** Draw one candidate and hold it against the house rules. @param {any} o @param {any} j @returns {Promise<any | null>} */
@@ -435,7 +455,7 @@ async function drawThumb(o, j) {
   const colour = m.colourised && o.run && existsSync(join(o.run, m.colourised)) ? join(o.run, m.colourised) : null;
   writeFileSync(req, JSON.stringify({
     image: m.path, colourFrom: colour, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share >= 0.02 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model: o.model, vary: m.vary ?? 0,
-    callout: false, ...(j.full ? { natural: true } : {}), detail: drawn, place: drawn && mayMark(m) ? m.point : null,
+    callout: false, ...(j.full ? { natural: true } : {}), detail: drawn, detailLarge: Boolean(drawn && o.part?.own), place: drawn && mayMark(m) ? m.point : null,
     // The two lines claim a place, so only where the eyes are sure of it (31 Dec: they ran to a fire boat beside the Deepwater Horizon). Pictures nobody looked at so keep the older rule.
     pointer: (!o.part || o.part.points(`${m.title ?? ""} ${m.description ?? ""} ${o.ofIt(m) ? o.topic : ""}`)) && (m.point === undefined || mayMark(m)), whole: Number(m.whole) >= 0.5, mark: j.mark ?? null, point: m.point ?? null, headline: Boolean(j.full),
   }));
@@ -444,7 +464,7 @@ async function drawThumb(o, j) {
   try { r = JSON.parse(String((await exec(o.python ?? "python3", [o.photo || j.full ? DRAW : PANEL, req], { timeout: 150e3 })).stdout).trim().split("\n").pop() ?? "{}"); } catch (e) { r = { ok: false, why: String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160) }; }
   if (r.ok && !o.photo && Number(r.coversPct) > (j.full ? WORDS_OFF + 8 : WORDS_OFF)) r = { ok: false, why: `the words would hide ${r.coversPct}% of the failure` };
   // The whole photograph is allowed a smaller subject than the panel: the niche's hits fill 40 % of the frame, its weak films 56 % (lane T).
-  if (r.ok && j.full && Number(r.salientPct) < (w.words ? 18 : BARE_MIN)) r = { ok: false, why: `the failure reads small in the whole picture (${r.salientPct}%)` };
+  if (r.ok && j.full && w.words && Number(r.salientPct) < 18) r = { ok: false, why: `the failure reads small in the whole picture (${r.salientPct}%)` };
   // A report's own writing shows whole on a full frame ("Inside leg", Willow Island, 1 Jan 2027); the panel look can leave it under the dark side.
   if (r.ok && j.full && Number(r.labelsPct) > 0.15) r = { ok: false, why: `the picture carries its report's labels (${r.labelsPct}% of the frame)` };
   if (r.ok && j.full && w.words && Number(r.contrast) < 4.5) r = { ok: false, why: `the words read too faintly on the whole picture (${r.contrast}:1)` };
@@ -491,6 +511,8 @@ async function lookAt(cands, o) {
 }
 
 const keyWords = (/** @type {string} */ x) => (String(x).toLowerCase().match(/[a-z]{4,}|\d+/g) ?? []).filter((v) => !/^(?:that|this|they|were|with|years?|before|only|feet)$/.test(v)).map((v) => v.slice(0, 5));
+/** Do two lines say the same word? @param {string} a @param {string} b */
+const alikeWords = (a, b) => keyWords(b).some((v) => keyWords(a).includes(v));
 /** How alike two finished candidates are as a test: the same line, the same picture, the same reason to click. Pure. @param {any} a @param {any} b */
 export function alike(a, b) {
   const words = a.t.words === b.t.words, ka = keyWords(a.t.words), sharedWord = keyWords(b.t.words).some((v) => ka.includes(v));
@@ -571,7 +593,9 @@ export async function popThumbnails(o) {
   const words = hour.disaster && stakes.length >= 2 ? stakes : all;
   // One of the three shows why it broke: the true photograph with the broken part drawn close in a round window (the owner's pick of
   // 25 Dec 2026). YouTube's own test then tells which of the looks is clicked.
-  const part = causeDetail(o.narration);
+  const parts = causeDetails(o.narration), part = parts[0] ?? null;
+  // The labelled drawing takes another broken part than the round window, where the film tells two.
+  const drawing = parts[1] ?? part;
   if (part) {
     const at = words.findIndex((w) => part.fits(w.words));
     if (part.own && !words.some((w) => w.words === part.words)) words.splice(1, 0, { words: part.words, device: "part", proof: part.proof });
@@ -630,16 +654,25 @@ export async function popThumbnails(o) {
   const worded = cands.filter((c) => c.t.words);
   const others = (/** @type {any} */ b) => worded.filter((c) => c.t.moment !== b.t.moment);
   const enough = (/** @type {any[]} */ list) => new Set(list.map((c) => c.t.words)).size >= 2;
+  const reads = (/** @type {any} */ b) => Number(others(b).some((c) => Number(c.t.salientPct) >= 35 && !c.t.drawnPart));
   // The bare one takes the picture the lines can best spare: two lines left elsewhere, and the strongest readings left among them.
   const left = (/** @type {any} */ b) => Math.round(Math.max(0, ...others(b).map((c) => Number(c.t.score10) || 0)));
-  const bare = count >= 3 && !o.pictures ? cands.filter((c) => c.t.kind === "bare" && bareFits(c)).sort((a, b) => Number(enough(others(b))) - Number(enough(others(a))) || left(b) - left(a) || (b.t.category === "moment" ? 1 : 0) - (a.t.category === "moment" ? 1 : 0) || b.fit - a.fit)[0] : undefined;
+  const bare = count >= 3 && !o.pictures ? cands.filter((c) => c.t.kind === "bare" && bareFits(c)).sort((a, b) => reads(b) - reads(a) || Number(enough(others(b))) - Number(enough(others(a))) || left(b) - left(a) || (b.t.category === "moment" ? 1 : 0) - (a.t.category === "moment" ? 1 : 0) || b.fit - a.fit)[0] : undefined;
   const pool = bare && enough(others(bare)) ? others(bare) : worded;
   // Where the eyes never measured the thing whole, a line that reads large on one picture is not worn where it reads small (the bar of #821).
   const large = (/** @type {any} */ c) => Number(c.t.salientPct) >= 35;
   const small = (/** @type {any} */ c) => !large(c) && !Number.isFinite(c.m.whole) && worded.some((d) => d.t.words === c.t.words && large(d));
   const from = [...pool.filter((c) => !small(c)), ...worded.filter((d) => !pool.includes(d) && large(d) && pool.some((c) => c.t.words === d.t.words && small(c)))];
+  // Three different kinds: where a part broke, the labelled drawing is one of them, and one photograph with its line stands beside it.
+  const diagram = bare && drawing ? await drawDiagram({ ...o, log }, drawing) : null;
+  const beside = diagram ? from.filter((c) => c.t.drawnPart !== drawing?.part && c.t.moment !== bare?.t.moment && !alikeWords(c.t.words, diagram.t.words)) : [];
+  const one = diagram ? pickSet(beside, { count: 1 }).set : [];
+  const drawnOne = [...beside].sort((a, b) => Number(Boolean(b.t.drawnPart)) - Number(Boolean(a.t.drawnPart)) || Number(b.t.score10) - Number(a.t.score10))[0];
   const two = pickSet(from, { count: bare ? 2 : count, kinds: true });
-  const picked = bare && two.set.length === 2 ? { set: [...two.set, bare], why: `${two.why}, and the photograph alone (${bare.m.id})` } : pickSet(cands.filter((c) => c.t.words), { count, kinds: true });
+  const chosen = diagram && bare && one.length ? { set: [drawnOne?.t.drawnPart && Number(drawnOne.t.score10) >= THIRD ? drawnOne : one[0], diagram, bare], why: `the photograph with its line, the labelled drawing of the ${drawing?.part} and the photograph alone (${bare.m.id})` }
+    : bare && two.set.length === 2 && new Set([...two.set, bare].map((c) => c.t.moment)).size === 3 ? { set: [...two.set, bare], why: `${two.why}, and the photograph alone (${bare.m.id})` } : pickSet(worded.filter((c) => !small(c)), { count, kinds: true });
+  // The three kinds never share a photograph. Only a film with too few true photographs for them wears one twice (the sets above prefer not to).
+  const picked = chosen;
   /** @type {any[]} */
   const made = picked.set.map((/** @type {any} */ c, /** @type {number} */ k) => {
     const id = `TH-${String.fromCharCode(65 + (o.start ?? 0) + k)}`, file = join(o.out, `film.${id}.jpg`);
@@ -648,7 +681,8 @@ export async function popThumbnails(o) {
     return { ...c.t, id, file };
   });
   for (const c of cands) rmSync(c.t.file, { force: true });
-  for (const f of readdirSync(o.out)) if (/^\.(?:pop-cand\d+|thumb-look)\.json$|^\.pop-bank\d\.jpg$/.test(f)) rmSync(join(o.out, f), { force: true });
+  rmSync(join(o.out, ".pop-canddiagram.jpg"), { force: true });
+  for (const f of readdirSync(o.out)) if (/^\.(?:pop-cand(?:\d+|diagram)|thumb-look)\.json$|^\.pop-bank\d\.jpg$/.test(f)) rmSync(join(o.out, f), { force: true });
   log(`pop thumbnails: ${cands.length} of ${jobs.length} drawn candidates read (${cands.map((c) => `${c.m.id}${c.t.marker ? ` ${c.t.marker.kind}` : c.t.drawnPart ? " part" : ""} ${c.t.words}: ${c.t.score10}${c.fit ? ` ${c.fit.toFixed(1)}` : ""} box ${c.t.salientPct}`).join("; ")}); ${picked.why}`);
   // Said aloud: the Old River film fell back to the older style and its log did not say why (23 Dec).
   if (!made.length) log(`pop thumbnails: none drawn; ${ranked.length} picture(s), ${ranked.filter((/** @type {any} */ m) => namesIt(m, o.topic, o.aliases)).length} of the thing itself; words: ${words.map((w) => w.words).join(" | ")}`);

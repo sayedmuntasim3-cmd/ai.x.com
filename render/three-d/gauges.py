@@ -29,13 +29,13 @@ def dial(d, cx, cy, r, share, hot):
 def main():
     im = Image.new("RGB", (S, S), (16, 22, 34))
     d = ImageDraw.Draw(im)
-    dial(d, 470, 760, 340, 0.86, True)
-    dial(d, 1210, 760, 340, 0.0, False)
-    font = ImageFont.truetype(os.path.join(HERE, "..", "assets", "fonts", "Anton-Regular.ttf"), 120)
-    for x, word in ((470, "HIGH"), (1210, "ZERO")):
-        d.text((x, 1220), word, font=font, anchor="mm", fill=(255, 106, 26) if word == "HIGH" else (244, 243, 238))
+    dial(d, 430, 720, 370, 0.86, True)
+    dial(d, 1250, 720, 370, 0.0, False)
+    font = ImageFont.truetype(os.path.join(HERE, "..", "assets", "fonts", "Anton-Regular.ttf"), 230)
+    for x, word in ((430, "HIGH"), (1250, "ZERO")):
+        d.text((x, 1240), word, font=font, anchor="mm", fill=(255, 106, 26) if word == "HIGH" else (244, 243, 238))
     small = ImageFont.truetype(os.path.join(HERE, "..", "assets", "fonts", "Anton-Regular.ttf"), 76)
-    d.text((840, 1420), "DRAWING", font=small, anchor="mm", fill=(150, 156, 166))
+    d.text((840, 1480), "DRAWING", font=small, anchor="mm", fill=(150, 156, 166))
     im.resize((560, 560), Image.LANCZOS).save(os.path.join(HERE, "..", "assets", "causes", "gauges.jpg"), quality=92)
 
 

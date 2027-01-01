@@ -356,16 +356,17 @@ def luminance(rgb):
 def bare(r, im, m, f, own, marks):
     """No words at all, the third kind of the niche's hits (1 Jan 2027): the photograph fills the frame, cut to 16:9 round the failure."""
     w, h = im.size
-    ys, xs = np.nonzero(m > 0.35 * m.max()) if m.max() > 0 else (np.array([]), np.array([]))
+    ys, xs = np.nonzero(m > 0.55 * m.max()) if m.max() > 0 else (np.array([]), np.array([]))
     box = (xs.min() / m.shape[1], ys.min() / m.shape[0], (xs.max() + 1) / m.shape[1], (ys.max() + 1) / m.shape[0]) if len(xs) else (f["x"] - f["rx"], f["y"] - f["ry"], f["x"] + f["rx"], f["y"] + f["ry"])
     bx, by = (box[0] + box[2]) / 2 * w, (box[1] + box[3]) / 2 * h
-    # As close as still holds the whole failure with air round it, never closer than 70 % of the picture or under 900 px of it.
+    # The failure about half the frame (1 Jan 2027: the rig was a speck in the sea), never cut into, and never fewer real pixels than the upscaler can carry.
+    bw, bh = (box[2] - box[0]) * w, (box[3] - box[1]) * h
     most = min(w, h * W / H)
-    cw = float(np.clip(1.3 * max((box[2] - box[0]) * w, (box[3] - box[1]) * h * W / H), min(most, max(900, 0.7 * most)), most))
-    ch = cw * H / W
-    x0, y0 = float(np.clip(bx - cw / 2, 0, w - cw)), float(np.clip(by - ch / 2, 0, h - ch))
-    crop = (round(x0), round(y0), round(x0 + cw), round(y0 + ch))
     model = r.get("model") if r.get("model") and os.path.exists(r["model"]) else None
+    cw = float(np.clip(max(1.08 * bw, np.sqrt(bw * bh * W / H / 0.5)), min(most, 640 if model else 1290), most))
+    ch = cw * H / W
+    x0, y0 = float(np.clip(bx - cw / 2, 0, w - cw)), float(np.clip(max(by - ch / 2, box[3] * h + 0.08 * ch - ch), 0, h - ch))
+    crop = (round(x0), round(y0), round(x0 + cw), round(y0 + ch))
     pic, up = enlarge(im.crop(crop), model)
     out = plain(pic.resize((W, H), Image.LANCZOS))
     out.save(r["out"], quality=93, subsampling=0)
@@ -376,8 +377,36 @@ def bare(r, im, m, f, own, marks):
                       "sourcePx": round(own * cw / w), "upscaled": up}))
 
 
+def diagram(r):
+    """The labelled drawing of the part that failed (1 Jan 2027): the drawing large on the right, one label on the left, and it says that it is a drawing."""
+    art = Image.open(r["diagram"]).convert("RGB")
+    edge = art.width * 0.03
+    art = art.crop((edge, edge, art.width - edge, art.height - edge)).resize((H, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
+    ground = tuple(int(v) for v in np.asarray(art)[:, :6].reshape(-1, 3).mean(0))
+    out = Image.new("RGB", (W, H), ground)
+    fade = Image.fromarray(np.tile(np.clip(np.arange(H) / 90 * 255, 0, 255).astype("uint8"), (H, 1)))
+    out.paste(art, (W - H, 0), fade)
+    lines = split(str(r["words"]).upper())
+    probe = ImageFont.truetype(r["font"], 100)
+    size = int(min(230, 0.47 * W / (max(probe.getlength(l) for l in lines) / 100)))
+    font = ImageFont.truetype(r["font"], size)
+    step = int(size * 0.9)
+    tall, wide = int(step * (len(lines) - 1) + size * CAP), int(max(font.getlength(l) for l in lines))
+    x, y = MARGIN, (H - tall) // 2
+    d = ImageDraw.Draw(out)
+    for i, l in enumerate(lines):
+        d.text((x, y + int(size * CAP) + i * step), l, font=font, fill=ORANGE if i == len(lines) - 1 else WHITE, stroke_width=max(4, size // 34), stroke_fill=INK, anchor="ls")
+    d.text((x, H - MARGIN), "DRAWING", font=ImageFont.truetype(r["font"], 40), fill=(170, 178, 190), anchor="ls")
+    out.save(r["out"], quality=93, subsampling=0)
+    print(json.dumps({"ok": True, "salientPct": panel_module().salient(out), "labelsPct": 0, "words": " ".join(lines), "lines": lines, "size": size, "side": "left", "wordsBox": [x, y, x + wide, y + tall],
+                      "subjectBox": [W - H + 40, 20, W - 20, H - 20], "subjectPct": round(100 * (H - 60) * (H - 40) / (W * H), 1), "coversPct": 0, "capHeightPct": round(100 * size * CAP / H, 1),
+                      "contrast": round(1.05 / (float(luminance(np.array(ground, np.float32))) + 0.05), 1), "phonePx": round(size * CAP * 94 / H, 1), "sourcePx": W, "upscaled": False}))
+
+
 def main():
     r = json.load(open(sys.argv[1]))
+    if r.get("diagram"):
+        return diagram(r)
     im, (bx0, by0, bx1, by1) = clean(Image.open(r["image"]).convert("RGB"))
     full = Image.open(r["image"]).size
     marks = None

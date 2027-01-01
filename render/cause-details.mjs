@@ -21,7 +21,7 @@ const AT_DAM = /\b(?:dam|breach|spillway|control structure|embankment)\b/i;
  * `words` is the thumbnail's line about it; `fits` are the film's other lines the drawing also answers.
  * `place`: what a picture's own record must name before the window points at it.
  * `photo`: what the record of a real photograph of that very part names (the torn box beam of the Hyatt).
- * @type {{ part: string, is: RegExp, broke: RegExp, words: string, fits: RegExp, place?: RegExp, photo?: RegExp, own?: boolean }[]}
+ * @type {{ part: string, is: RegExp, broke: RegExp, words: string, fits: RegExp, place?: RegExp, photo?: RegExp, own?: boolean, label?: string }[]}
  */
 const PARTS = [
   // 1 Jan 2027 (Deepwater Horizon): two readings of one well, one high and one at zero, and the crew believed the zero.
@@ -29,7 +29,7 @@ const PARTS = [
   { part: "eyebar", is: /\beyebars?\b/i, broke: /\bcrack\b[^.?!]*\b(?:grow\w*|bring it down|broke|snapped|steel bar)\b/i, words: "1 TINY CRACK", fits: /CRACK/, photo: /\beyebar\b/i },
   { part: "gusset", is: /\bgusset plates?\b/i, broke: /\bplates?\b[^.?!]*\b(?:too thin|buckled|bent|bowed)\b/i, words: "TOO THIN", fits: /THIN|PLATE/, photo: /\bgusset\b/i },
   { part: "joint", is: /\bcolumns?\b/i, broke: /\bconnections?\b[^.?!]*\b(?:columns?|slabs?)\b[^.?!]*\b(?:failed|broke|gave way)\b|\bfailure of (?:\w+ ){0,2}connections? between\b[^.?!]*\bcolumns?\b|\bcolumns?\b[^.?!]*\bpunched through\b/i, words: "WEAK JOINTS", fits: /JOINT/, photo: /\b(?:column|slab)\b/i },
-  { part: "pipe", is: /\b(?:shear rams?|blowout preventer)\b/i, broke: /\bdrill pipe\b[^.?!]*\b(?:buckled|bent|off[ -]cent(?:er|re))\b/i, words: "1 BENT PIPE", fits: /PIPE/ },
+  { part: "pipe", is: /\b(?:shear rams?|blowout preventer)\b/i, broke: /\bdrill pipe\b[^.?!]*\b(?:buckled|bent|off[ -]cent(?:er|re))\b/i, words: "1 BENT PIPE", label: "SHUTOFF FAILED", fits: /PIPE|SHUTOFF/ },
   { part: "hanger", is: /\b(?:hanger )?rods?\b/i, broke: /\b(?:nuts?|rods?)\b[^.?!]*\bpulled (?:up |right )?through\b/i, words: "1 CHANGED ROD", fits: /\bROD\b/, photo: /\b(?:support beam|box beam|hanger rod|washer)\b/i },
   { part: "leak", is: /\bdam\b/i, place: AT_DAM, broke: /\bcause\b[^.?!]*\bpiping\b|\bwater\b[^.?!]*\b(?:washed|carried|ate)\b[^.?!]*\bfrom (?:the )?inside\b|\binside was eroding\b/i, words: "1 HIDDEN LEAK", fits: /HIDDEN FLAW|LEAK/ },
   // The same water, where the film says that it lifted the dam or dug the ground out from under it (St. Francis, Old River).
@@ -47,16 +47,23 @@ const NOT_SAID = /\?|\b(?:if|could|might|may|would|not|never|no|other|another|ea
 
 /**
  * @param {string} narration @param {{ dir?: string }} [o]
- * @returns {{ part: string, own?: boolean, file: string, words: string, proof: string, photo: RegExp | null, fits: (line: string) => boolean, points: (record: string) => boolean } | null}
+ * @returns {{ part: string, label: string, own?: boolean, file: string, words: string, proof: string, photo: RegExp | null, fits: (line: string) => boolean, points: (record: string) => boolean } | null}
  */
 export function causeDetail(narration, o = {}) {
+  return causeDetails(narration, o)[0] ?? null;
+}
+
+/** Every broken part this film says broke, the strongest first: one for the round window, another for the labelled drawing. Pure but for the files. @param {string} narration @param {{ dir?: string }} [o] */
+export function causeDetails(narration, o = {}) {
+  /** @type {{ part: string, label: string, own?: boolean, file: string, words: string, proof: string, photo: RegExp | null, fits: (line: string) => boolean, points: (record: string) => boolean }[]} */
+  const out = [];
   const text = String(narration ?? "");
   const sentences = text.replace(/\s+/g, " ").match(/[^.?!]+[.?!]+/g) ?? [];
   for (const p of PARTS) {
     if (!p.is.test(text)) continue;
     const proof = sentences.find((s) => p.broke.test(s) && !NOT_SAID.test(s.replace(/\b(?:without|no) protection\b/i, "unprotected")));
     const file = join(o.dir ?? HERE, `${p.part}.jpg`);
-    if (proof && existsSync(file)) return { part: p.part, own: Boolean(p.own), file, words: p.words, proof: proof.trim(), photo: p.photo ?? null, fits: (line) => p.fits.test(line), points: (record) => !p.place || p.place.test(record) };
+    if (proof && existsSync(file) && !out.some((x) => x.part === p.part)) out.push({ part: p.part, label: p.label ?? p.words, own: Boolean(p.own), file, words: p.words, proof: proof.trim(), photo: p.photo ?? null, fits: (line) => p.fits.test(line), points: (record) => !p.place || p.place.test(record)});
   }
-  return null;
+  return out;
 }
