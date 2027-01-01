@@ -82,6 +82,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - Opening: fewer, longer shots (4 to 8 cuts in 30 s, as the winners). Colour: drawn cards are matched too, at most 3 transitions a minute. A voice question is closed by the line that answers it (not yet seen in a film: outside brains are off in short tests).
 - Safety: viewer comments are off (`ZUPONA_VIEWER_COMMENTS=on` brings them back); a borrowed clip gives way to a licensed picture (`ZUPONA_BORROWED=on` brings it back).
 - Seen in the frames and fixed after those films: a box glyph at the end of two-line titles, and the last borrowed clip (SC0014-2), which now takes the event's own photograph.
+- Drive library: 1,714 files that films pick or nearly pick have better words (Qwen3-VL-8B, old words kept). The blind proof failed all the same: 15 pairs over six films, ours better 2, worse 8, both bad 5 (the bar is 1 bad in 20).
+  So ours no longer takes the place of a film's own picture (`ZUPONA_LIBRARY_UPGRADE=on` brings it back); it still fills a shot that has none. Line match is under 85 %: St Francis 75.6, Surfside 68.1, Hyatt 75 (4 shots only).
 - `render/moments.test.mjs` (Teton thumbnail 34.7 under 35) also fails on untouched main in this container.
 
 ## 31 Dec 2026, pictures: a shared name is not the event (lead)

@@ -308,7 +308,9 @@ export async function libraryForLines(o) {
   await save(list);
   // Lines that have an outside still: ours replaces it only where it wins side by side (upgradeLines). Needs our own eyes' address.
   let up = { list: /** @type {any[]} */ ([]), stats: /** @type {any} */ ({}) };
-  const judge = process.env.ZUPONA_LIBRARY_UPGRADE !== "off" && catalog ? await startJudge(log) : null;
+  // Off unless asked (1 Jan 2027): in the blind proof over six films ours lost to the film's own picture 8 to 2, 5 both bad; an invented
+  // explosion stood where a true photograph of the event was. ZUPONA_LIBRARY_UPGRADE=on brings it back.
+  const judge = process.env.ZUPONA_LIBRARY_UPGRADE === "on" && catalog ? await startJudge(log) : null;
   if (judge) {
     const eyesBase = judge.base;
     const withPick = shots.filter((/** @type {any} */ s) => s.pick && String(s.sentence || s.heard || "").trim()).map((/** @type {any} */ s) => {
