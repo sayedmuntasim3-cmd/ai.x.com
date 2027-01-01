@@ -170,10 +170,20 @@ def wait_for(e, attempt, most=20.0):
     return min(most, max(after, 1.5 * (attempt + 1) * (3 if getattr(e, "code", 0) == 429 else 1)))
 
 
+def run_bank_file(url, run="run"):
+    """A bank picture this run harvested itself (scripts/run-bank.mjs): its file in the run folder, or None."""
+    m = re.search(r"/api/banks/([a-z0-9-]+)/(?:files/)?([A-Za-z0-9._-]+)$", url)
+    path = os.path.join(run, "bank-seed", "banks", m.group(1), "files", m.group(2)) if m else None
+    return path if path and os.path.isfile(path) else None
+
+
 def fetch(url, folder, opener=None):
     path = os.path.join(folder, key(url) + ".img")
     if os.path.exists(path) and os.path.getsize(path) > 0:
         return path
+    own = run_bank_file(url)
+    if own:
+        return own
     if FETCH_DEADLINE[0] and time.time() > FETCH_DEADLINE[0]:
         return None  # the download budget is spent: this picture keeps the plan's pick, and is not embedded
     if DEADLINE[0] and time.time() > DEADLINE[0]:

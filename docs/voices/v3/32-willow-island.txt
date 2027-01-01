@@ -1,0 +1,27 @@
+On the morning of April twenty-seventh, nineteen seventy-eight, fifty-one men were working on a scaffold high above Willow Island, West Virginia. The scaffold was bolted to a concrete wall. The concrete at the top of that wall was one day old. What happens when a wall has to carry a load before it has finished becoming a wall?
+
+The wall belonged to a cooling tower at the Pleasants Power Station, on the Ohio River. Two towers were going up side by side. The first was already finished, four hundred thirty feet high. The second had reached one hundred sixty-six feet, and a fall from there would kill anyone on it.
+
+A cooling tower is a thin concrete shell, open at the top. Hot water from the power plant is cooled inside it by rising air. The shell curves inward as it climbs, then flares out again near the top. The builders did not hang their platform from a crane. They hung it on the tower itself.
+
+They built it in rings. Each ring was five feet high, and the crew called it a lift. Every working day followed the same order. In the morning the men loosened the forms from the ring they had poured the day before. They jacked the scaffold up the wall. They bolted it higher, and then they poured the next ring. One ring a day.
+
+Look at what that means. The scaffold had four levels, and it went all the way around the tower. It carried the men, the forms, the steel, and the fresh concrete. And all of that weight hung on the newest ring of the wall.
+
+Fresh concrete looks solid within hours. It is not strong yet. Cement and water have to react, and that reaction takes time. In cool weather it takes longer. So how strong was the ring at the top that morning?
+
+The crew had finished lift twenty-eight the day before. At about half past eight, they began to jack the scaffold upward. At about ten o'clock, the first bucket of concrete went up for lift twenty-nine. Then a second bucket. A third bucket was on its way.
+
+Then, a few minutes after ten, workers at the center of the tower heard a loud crack. A cable went slack. At the top of the wall, one of the lifting frames began to fall slowly toward the inside of the tower. The ring under it broke away from the wall. Then the break ran around the tower in two directions at once. Lift twenty-eight peeled off, and the scaffold went down with it.
+
+All fifty-one men on the scaffold were killed.
+
+Investigators from the National Bureau of Standards arrived two days later. First they asked whether a cable had snapped and pulled the frame down. They found that the cables broke after the collapse had already started. They asked whether the scaffold had failed. The main parts of the scaffold had not failed before the collapse.
+
+That left the concrete. The Bureau tested samples of the same concrete, kept at the same temperatures. It estimated the strength of the ring under that lifting frame at about two hundred twenty pounds per square inch. Engineers then calculated the load on the wall. At several points, the load was equal to the strength of the wall, or greater.
+
+So the answer was simple, and it was hard to hear. The most probable cause was not a broken part. The load came before the strength did.
+
+Here is the lesson that stayed. A schedule can say that one day is enough. Concrete does not read the schedule. Before anyone hangs weight on a new wall, somebody has to test it and know the number.
+
+The first tower at Willow Island still shows how the work was meant to end. The second shows what it costs to load a wall one day too soon.

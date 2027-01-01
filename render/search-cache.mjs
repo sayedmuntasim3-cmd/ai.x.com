@@ -40,7 +40,9 @@ export function timedCachedFetch(inner, o = {}) {
     let host = "?";
     try { host = new URL(url).host; } catch { /* not a URL: goes straight through */ }
     const start = clock();
-    const cacheable = method === "GET" && !init?.body && /^https?:/i.test(url);
+    // Our own picture banks are never kept: a week-old copy of the bank index hid every bank built since, so a film searched
+    // 103 times and was told its own 36 true pictures did not exist (run 53088882068, ants and snails in their place).
+    const cacheable = method === "GET" && !init?.body && /^https?:/i.test(url) && !/\/api\/banks\//.test(url);
     const file = cacheable ? join(dir, createHash("sha1").update(url).digest("hex") + ".json") : "";
     if (file) {
       try {

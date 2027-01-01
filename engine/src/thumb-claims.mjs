@@ -65,12 +65,12 @@ function afterTheEvent(s, at, previous = "", bodies = true) {
 }
 
 /**
- * @typedef {{ words: string, device: "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size" | "missed" | "thin" | "wrong" | "hidden" | "sudden" | "power" | "checked" | "times" | "since" | "predicted" | "rushed" | "swept" | "fled" | "signs" | "cold" | "parts" | "fine" | "leaking" | "menace" | "unseen" | "unreviewed", proof: string }} Claim
+ * @typedef {{ words: string, device: "without" | "ground" | "again" | "knew" | "warned" | "first" | "anyway" | "nobody" | "never" | "cause" | "gone" | "toll" | "share" | "left" | "safe" | "test" | "fill" | "odd" | "amount" | "ahead" | "force" | "age" | "only" | "burned" | "size" | "missed" | "thin" | "wrong" | "hidden" | "sudden" | "power" | "checked" | "times" | "since" | "predicted" | "rushed" | "swept" | "fled" | "signs" | "cold" | "parts" | "fine" | "leaking" | "menace" | "unseen" | "unreviewed", proof: string }} Claim
  */
 
 /** The devices in the order the niche's strongest thumbnails use them (from the by-eye look at 96 thumbnails, THUMBNAIL-STYLE.md
  * section 10: a fact only this event has beats a line any disaster could wear; not a measured ranking). */
-export const CLAIM_ORDER = Object.freeze(["left", "safe", "fine", "test", "menace", "leaking", "unreviewed", "unseen", "checked", "fill", "odd", "times", "amount", "ahead", "predicted", "signs", "since", "cold", "force", "missed", "wrong", "power", "parts", "rushed", "thin", "hidden", "sudden", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "swept", "fled", "cause", "nobody", "never", "share", "toll", "size"]);
+export const CLAIM_ORDER = Object.freeze(["without", "again", "ground", "left", "safe", "fine", "test", "menace", "leaking", "unreviewed", "unseen", "checked", "fill", "odd", "times", "amount", "ahead", "predicted", "signs", "since", "cold", "force", "missed", "wrong", "power", "parts", "rushed", "thin", "hidden", "sudden", "age", "only", "burned", "knew", "warned", "anyway", "first", "gone", "swept", "fled", "cause", "nobody", "never", "share", "toll", "size"]);
 
 /** A year in digits, also the "2,007" that a spoken "two thousand seven" becomes after a month, "in", "of" or a season. */
 const YEAR = /\b(1[89]\d\d|20\d\d)\b|(?<=\b(?:in|of|by|since|until|summer|spring|fall|autumn|winter|january|february|march|april|may|june|july|august|september|october|november|december|first|second|third|\d{1,2}(?:st|nd|rd|th)?),? )([12]),(\d{3})\b/gi;
@@ -103,6 +103,21 @@ export function thumbClaims(narration, o = {}) {
   const out = new Map();
   const add = (/** @type {Claim["device"]} */ device, /** @type {string} */ words, /** @type {string} */ proof) => { if (words && !out.has(device)) out.set(device, { device, words: words.toUpperCase().replace(/\s+/g, " ").trim(), proof: proof.slice(0, 240) }); };
   for (const [i, s] of sentences.entries()) {
+    // 1 Jan 2027: a story nobody wrote patterns for (Willow Island, Buffalo Creek, Skyway) gave one to four lines, the dead and a length among them.
+    // What any failure story says: what the thing did not have, what it stood on, that it had happened before, how new it was.
+    const real = !/\?$|\b(?:if|imagine|suppose|would|another|different|new one)\b/i.test(s);
+    const without = /\b(?:had|was|were|have) (?:no|never had an?) (?:real |proper |working |emergency |fire |automatic )?(spillway|sprinklers?|alarms?|fenders?|barriers?|protection|escape|exits?|shut-?off valve|backup|drains?|relief valve|lifeboats?|radar|brakes?|guard ?rails?)\b/i.exec(s);
+    if (without && real) add("without", `NO ${without[1]}`, s);
+    else if (real && /\b(?:pier|column|tower|bridge|dam|tank|pipe|building|one)s?,? (?:the one |the ones )?without (?:any )?protection\b/i.test(s)) add("without", "NO PROTECTION", s);
+    const ground = /\b(?:stood|sat|rested|(?:was|were) built|(?:was|were) standing) (?:on|over) (?:old |loose |soft |wet |weak |river )?(sludge|sand|clay|mud|silt|quicksand|waste|landfill|peat)\b/i.exec(s);
+    if (ground && real && !/\b(?:not|never)\b/i.test(s)) add("ground", `BUILT ON ${ground[1]}`, s);
+    const again = /\b(\d+|once|twice) times? in \d+ (?:years|months),? (?:an? |the )?(ship|barge|truck|train|boat|storm|flood|fire)s? had (?:already )?(hit|struck|damaged|broken|flooded|rammed)\b/i.exec(s);
+    if (again && real) add("again", `${again[3]} ${again[1]} TIMES BEFORE`, s);
+    const fresh = /\b(one|\d+) (hour|day|week)s? old\b/i.exec(s);
+    // "ONLY ONE DAY OLD" of what? Where the sentence says it is the concrete, the thumbnail says so (Willow Island, 1 Jan 2027).
+    if (fresh && real && !/\b(?:man|woman|boy|girl|child|baby|son|daughter|he|she|aged)\b/i.test(s)) add("age", /\bconcrete\b/i.test(s) ? `${figure(fresh[1])}-${fresh[2]}-OLD CONCRETE` : `ONLY ${fresh[1]} ${fresh[2]}${/^(?:one|1)$/i.test(fresh[1]) ? "" : "S"} OLD`, s);
+    if (real && /\bthe load came before the strength\b|\bwas loaded (?:far )?too (?:soon|early)\b/i.test(s)) add("thin", "LOADED TOO SOON", s);
+    if (real && /\b(?:nobody|no one|no engineer) (?:had )?(?:ever )?designed (?:it|that|the|this)\b/i.test(s)) add("nobody", "NOBODY DESIGNED IT", s);
     // 23 Dec 2026: the four lines with the most at stake. A distance to disaster, a verdict that was wrong, a first filling that failed.
     const near = /(\d[\d,]*)\s+(feet|inches|metres|meters|seconds|minutes|hours)\s+(?:left|to spare|from (?:failure|disaster|collapse))\b/i.exec(s);
     if (near && !/\?$|\b(if|imagine|suppose|would|could)\b/i.test(s)) add("left", `${near[1]} ${near[2]} LEFT`, s);

@@ -32,3 +32,16 @@ test("an unreadable frame carries no match and never throws", async () => {
   const b = await eyeFrames({ frames, timeline, key: "k", frame: async () => "x", look: async () => "not json" });
   assert.equal(b.unread, 10);
 });
+
+test("the two judges read each picture once, with its whole line and record; cards get no match", async () => {
+  const { judgedFrames } = await import("./frame-eyes.mjs");
+  const video = [{ id: "a", type: "clip", url: "a.jpg", start: 0, end: 4, sourceTitle: "Box beam" }, { id: "c", type: "card", start: 4, end: 8 }, { id: "b", type: "clip", url: "b.jpg", start: 8, end: 12, sourceTitle: "A car" }];
+  const captions = [{ start: 0, end: 4, text: "The beam split along its weld." }, { start: 4, end: 8, text: "Sixty percent of the load." }, { start: 8, end: 12, text: "They hired an engineering firm." }];
+  const frames = [0.5, 2, 3.5, 6, 9, 10].map((t) => ({ t }));
+  const asked = [];
+  const r = await judgedFrames({ frames, timeline: { video, captions }, frame: async () => "img", judge: async (s) => { asked.push(`${s.title}|${s.line}`); return { ok: s.title === "Box beam", sum: 0 }; } });
+  assert.deepEqual(asked, ["Box beam|The beam split along its weld.", "A car|They hired an engineering firm."]);
+  assert.deepEqual(r.frames.filter((f) => "match" in f).map((f) => [f.t, f.match]), [[2, 1], [10, 0]]);
+  const dead = await judgedFrames({ frames, timeline: { video, captions }, frame: async () => "img", judge: async () => null });
+  assert.deepEqual([dead.asked, dead.unread], [0, 2]);
+});

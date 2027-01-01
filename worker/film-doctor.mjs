@@ -31,7 +31,7 @@ export const STATE_KEY = "voice-doctor/state.json";
  * @param {any[]} films the list route's films
  * @param {Record<string, { attempts: number, lastAt?: string, gaveUp?: boolean }>} state
  * @param {number} nowMs
- * @returns {{ retry: { id: string, attempt: number }[], giveUp: { id: string, attempts: number, reason: string, stage?: string, same?: boolean }[], skipped: { id: string, why: string }[], state: typeof state }}
+ * @returns {{ retry: { id: string, attempt: number }[], giveUp: { id: string, attempts: number, reason: string, stage?: string, same?: boolean }[], skipped: { id: string, why: string }[], state: Record<string, { attempts: number, lastAt?: string, gaveUp?: boolean }> }}
  */
 export function planDoctor(films, state, nowMs) {
   /** @type {typeof state} */

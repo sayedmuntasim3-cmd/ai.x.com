@@ -1450,6 +1450,8 @@ const tg=ease('out',seg(t,P+.6,P+1.2));$('.tag').style.opacity=String(tg);$('.ta
 
 // ---------------------------------------------------------------------------------------------- datachart
 
+/** A bar's name on up to two lines, never cut inside a word ("Original plan woul", Hyatt run 53094018907). */
+const wholeWords = (/** @type {unknown} */ s, /** @type {number} */ n) => { const t = String(s ?? "").trim(); return t.length <= n ? t : t.slice(0, n + 1).replace(/\s+\S*$/, "").slice(0, n); };
 /** @param {{ label: string, value: number, text?: string }[]} items */
 const isYears = (items) => items.length >= 3 && items.every((i) => /^(1[5-9]|20)\d\d$/.test(String(i.label).trim()));
 
@@ -1457,7 +1459,7 @@ export const DATACHART = {
   seconds: 6,
   /** @param {{ kind?: "bars" | "line", title?: string, unit?: string, source?: string, items: { label: string, value: number, text?: string }[] }} d @param {Frame} f */
   html(d, f, alpha = false) {
-    const items = (d.items ?? []).filter((i) => Number.isFinite(Number(i.value)) && Number(i.value) >= 0).slice(0, 7).map((i) => ({ label: String(i.label ?? "").slice(0, 18), value: Number(i.value), text: i.text ?? String(i.value) }));
+    const items = (d.items ?? []).filter((i) => Number.isFinite(Number(i.value)) && Number(i.value) >= 0).slice(0, 7).map((i) => ({ label: wholeWords(i.label, 36), value: Number(i.value), text: i.text ?? String(i.value) }));
     if (items.length < 2 || !items.some((i) => i.value > 0)) throw new Error("datachart: needs at least two numeric items");
     const kind = d.kind ?? (isYears(items) ? "line" : "bars");
     const max = Math.max(...items.map((i) => i.value));
@@ -1486,7 +1488,7 @@ $$('.pt').forEach((g)=>{const k=ease('out',seg(t,.6+(T-1.7)*(+g.dataset.f)*0.92,
     return kitPage({ frame: f, alpha, data: { kind, n: items.length }, body, ground: "night",
       css: `${CHROME_CSS}
 .rows{position:absolute;left:6.8%;right:6.8%;top:19%;bottom:15%;display:flex;flex-direction:column;justify-content:space-around}
-.row{display:flex;align-items:center;gap:2.2em;opacity:0}.lb{flex:0 0 17%;font:700 3.6em var(--text);color:#EEF0EA;text-align:right;white-space:nowrap}
+.row{display:flex;align-items:center;gap:2.2em;opacity:0}.lb{flex:0 0 17%;font:700 3.6em var(--text);color:#EEF0EA;text-align:right;line-height:1.15;overflow-wrap:anywhere}
 .tr{flex:1;height:5.2em;background:rgba(238,240,234,.07);border-radius:.4em;overflow:hidden}.fl{height:100%;width:0;background:linear-gradient(90deg,#1b7f95,${TONE.cyan});border-radius:.4em}.fl.top{background:linear-gradient(90deg,#c9761a,${TONE.orange})}
 .nv{flex:0 0 19%;font:800 5em var(--display);color:${TONE.orange};font-variant-numeric:tabular-nums}`,
       seek: `${KICK_JS}

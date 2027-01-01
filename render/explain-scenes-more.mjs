@@ -19,10 +19,12 @@ export const moreScenes = ({ W, H, C, label }) => {
         outlet: { re: /\b(?:iron|discharge|outlet|cast iron) pipes?\b[^.]{0,80}\b(?:lower|drain|empty|let)\b|\blet the operators lower the lake\b/i, say: "Pipes can lower the lake", focus: [800, 610, 1.3] },
         noOutlet: { re: /\b(?:pulled|took|tore|stripped) out the (?:\w+ ){0,3}pipes\b|\bpipes were (?:never replaced|removed|sold|gone)\b|\bremoved (?:the )?pipes\b|\bremoved the (?:\w+ ){0,3}pipes\b|\b(?:did not|never) replace(?:d)? the (?:\w+ )?pipes\b|\bwith no pipes\b/i, neg: true, say: "The pipes are taken out", focus: [800, 610, 1.35] },
         lowSpot: { re: /\bsag in the (?:cent(?:er|re)|middle)\b|\bsagging middle\b|\blowered the dam\b|\bdam was cut down\b|\bcrest was (?:lowered|cut down)\b|\blowered the (?:top|crest) of the dam\b|\bfoot taken off the crest\b|\bdam (?:itself )?began to sag\b/i, say: "The top is lower now", focus: [800, 340, 1.5] },
+        wetFace: { re: /\bwet spot (?:appeared|formed|showed)\b/i, say: "A wet spot on the face", focus: [1120, 560, 1.6] },
         crackIn: { re: /\btiny crack\b|\bcracked and permeable\b|\b(?:highly|badly|heavily) (?:fissured|cracked|fractured)\b|\bfinds? (?:a|its|one) (?:way|path) through\b|\bleak (?:had |has )?(?:appeared|opened|started|began)\b|\b(?:new|second|first|small) leak\b|\bwater seeping through the (?:face|dam|body)\b/i, say: "Water finds a crack", focus: [640, 580, 1.6] },
         pipe: { re: /\bcarr(?:y|ies|ied|ying) (?:the )?(?:soil|earth|dirt)(?: grains?)? away\b|\bcalled piping\b|\berod(?:ed|es|ing) (?:it |the dam )?from the inside\b|\bthrough (?:and around )?the dam, and eroded\b|\b(?:carr(?:y|ies|ied)|wash(?:es|ed)|took|takes) (?:away )?(?:the )?(?:material|dam|embankment|soil|grains?)(?: away)?\b|\b(?:was|is|were) eroding\b|\binternal erosion\b|\btunnel (?:about |some )?\w+ feet\b/i, say: "It carries soil away", focus: [820, 590, 1.6] },
         grow: { re: /\b(?:tunnel|hole|pipe|leak) (?:grows|grew|widens|widened|gets? bigger|got bigger)\b|\berosion speeds up\b|\bhole (?:started |began |kept |was )?(?:growing|grew|grows)\b|\btrickle becomes\b/i, say: "The tunnel grows", focus: [860, 590, 1.5] },
         muddy: { re: /\bmuddy (?:leak|water|stream|spring)\b|\bsoil is leaving the dam\b/i, say: "Muddy water comes out", focus: [1200, 610, 1.6] },
+        plug: { re: /\bpush(?:ed|ing)? rock into (?!the whirlpool)|\bbulldozers were sent\b/i, say: "Bulldozers push rock in", focus: [1200, 590, 1.5] },
         whirl: { re: /\bwhirlpool\b|\bdraining straight into the dam\b/i, say: "The lake drains into the hole", focus: [560, 420, 1.45] },
         rise: { re: /\b(?:lake|water|reservoir)(?: level)? (?:rises|rose|was rising|kept rising|climbed|climbs)\b|\b(?:lake|water|reservoir) (?:was |is |had |kept )?(?:still )?(?:rising|risen|filled faster)\b|\balmost at the top of the dam\b|\blake behind the dam was rising\b/i, say: "The water rises", focus: [600, 330, 1.3] },
         over: { re: /\b(?:flows?|flowed|ran|runs|pours?|poured|spill(?:s|ed)?|went) over (?:it|the (?:top|crest|dam))\b|(?<!would have been )\bovertopp(?:ed|ing)\b|\b(?:water|lake) (?:was |had been |is )?(?:going|running|flowing|pouring) over the (?:top|middle|breast|crest|dam|sagging middle|center)\b|\bgoes over the lowest point\b|\bpours over the lowest point\b/i, say: "Water runs over the top", focus: [900, 380, 1.35] },
@@ -34,13 +36,13 @@ export const moreScenes = ({ W, H, C, label }) => {
 <path id="flood" fill="url(#mud)"/><path id="body" fill="url(#soil)"/><path id="bodyE" fill="none" stroke="#e7d3ae" stroke-width="5" stroke-linejoin="round"/><path id="core" fill="#4d3a2c" stroke="#d8bd92" stroke-width="3"/>
 <g fill="none" stroke-linecap="round"><path id="crk" pathLength="1" d="M474 582C560 566 620 604 700 590" stroke="#8fe6ff" stroke-width="7"/><path id="pipeE" pathLength="1" d="M474 582C600 556 700 612 820 598S1060 640 1236 626" stroke="#2c1c10"/><path id="pipeW" pathLength="1" d="M474 582C600 556 700 612 820 598S1060 640 1236 626" stroke="#4cc3e6"/><path id="pipeF" d="M474 582C600 556 700 612 820 598S1060 640 1236 626" stroke="#e7c79a" stroke-width="6" stroke-dasharray="5 34"/></g>
 <g id="outP"><path d="M560 652H1240" stroke="#1d2a33" stroke-width="30"/><path d="M560 652H1240" stroke="#8395a1" stroke-width="20"/></g><path id="outF" d="M540 652H1330" stroke="#8fe6ff" stroke-width="7" stroke-dasharray="26 20"/><path id="oldTop" d="M700 300H870" stroke="${C.amber}" stroke-width="6" stroke-dasharray="16 11"/><path id="whl" fill="none" stroke="#dff8ff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-<path id="mudO" d="M1222 612Q1300 628 1352 680H1600V712H1240Z" fill="url(#mud)"/><path id="sheet" fill="none" stroke="#5cc8e8" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><g id="foam" stroke="#e6fbff" stroke-width="6" stroke-linecap="round"/>
+<path id="wetF" d="M1085 500Q1130 492 1160 556T1236 640Q1180 664 1130 610T1085 500Z" fill="#2b4f5e" stroke="#8fe6ff" stroke-width="4"/><path id="mudO" d="M1222 612Q1300 628 1352 680H1600V712H1240Z" fill="url(#mud)"/><path id="sheet" fill="none" stroke="#5cc8e8" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><g id="foam" stroke="#e6fbff" stroke-width="6" stroke-linecap="round"/><g id="plg"/>
 ${label("lW", 290, 480, "Reservoir")}${label("lK", 800, 740, "Core", "middle")}${label("lM", 1290, 585, "Muddy water")}${label("lT", 890, 300, "Old height")}`,
       draw: `
 const br=P('breach',4),sg=Math.max(P('sag',2.2),br),ov=P('over',2),ct=Math.max(P('cut',5),ov*.18),ri=Math.max(P('rise',4),ov),gr=P('grow',5),pp=Math.max(P('pipe',4),gr,P('whirl',2));
 const lo=P('lowSpot',2.5)*(1-br),cy=300+34*lo+70*sg*(1-br)+330*br,nx=mix(860,770,ct),my=mix(490,560,ct),mx=mix(1080,960,ct),ex=1300;
 const body='M380 680L'+mix(730,560,br)+' '+cy+'L'+mix(nx,900,br)+' '+(cy+(ct*26)+20*br)+'L'+mix(mx,1090,br)+' '+mix(my,655,br)+'L'+ex+' 680Z';X('body',{d:body});X('bodyE',{d:body});
-const lvl=mix(mix(372,292,ri),600,br);X('lake',{d:surf(-20,mix(735,1000,br),lvl,684,t)});O('lW',1);
+const lv0=mix(372,292,ri),lvl=mix(Math.max(lv0,cy+6-16*ov),600,br);X('lake',{d:surf(-20,mix(735,1000,br),lvl,684,t)});O('lW',1);
 O('core',Math.max(P('core',1.2),.35)*(1-br));X('core',{d:'M'+mix(748,770,ct)+' '+(cy+14)+'H'+mix(846,790,ct)+'L896 680H700Z'});O('lK',P('core',1)*(1-br));
 const ck=Math.max(P('crackIn',2.4),pp);X('crk',{'stroke-dasharray':ck+' 2'});O('crk',(1-pp)*(ck>0?1:0));
 const pw=(12+16*pp+44*gr+5*Math.sin(t*2)*gr)*(1-br);for(const [id,w] of [['pipeE',pw+14],['pipeW',pw]]){X(id,{'stroke-width':Math.max(1,w),'stroke-dasharray':pp+' 2'});O(id,pp>0?1-br:0);}
@@ -48,7 +50,7 @@ X('pipeF',{'stroke-dashoffset':-t*120});O('pipeF',(pp>.95?1:0)*(1-br));
 const ot=P('outlet',1.6),no=P('noOutlet',2);X('outP',{transform:'translate('+(no*420)+' 0)'});O('outP',Math.max(ot,no>0?1:0)*(1-no)*(1-br));O('outF',ot*(no>0?0:1)*(1-br));X('outF',{'stroke-dashoffset':-t*150});O('oldTop',lo*(1-ov)*(1-br));O('lT',lo*(1-ov)*(1-br));
 const wh=P('whirl',2)*(1-br);O('whl',wh);let wd='';if(wh>0)for(let k=0;k<7;k++){const q=k/6,rx=86*Math.pow(1-q,1.6)+7,ry=rx*.2,x=560+6*Math.sin(t*2+k*.7),y=lvl+4+q*150;wd+='M'+(x-rx)+' '+y+'a'+rx+' '+ry+' 0 1 0 '+(2*rx)+' 0a'+rx+' '+ry+' 0 1 0 '+(-2*rx)+' 0';}X('whl',{'stroke-dasharray':'60 16','stroke-dashoffset':-t*170});X('whl',{d:wd||'M0 0'});
 const md=Math.max(P('muddy',2),pp>.95?Math.min(1,P('pipe',7)):0)*(1-br);O('mudO',md);O('lM',P('muddy',1)*(1-br));
-const sh=ov*(1-br);X('sheet',{d:'M690 '+(lvl+4)+'L'+nx+' '+(cy+ct*26-8)+'L'+mx+' '+(my-8)+'L'+ex+' 674H1620','stroke-width':14+8*Math.sin(t*5)*.3+10*ct});O('sheet',sh);
+const sh=ov*(1-br);X('sheet',{d:'M690 '+(lvl+4)+'L'+nx+' '+(cy+ct*26-8)+'L'+mx+' '+(my-8)+'L'+ex+' 674H1620','stroke-width':14+8*Math.sin(t*5)*.3+10*ct});O('sheet',sh);O('wetF',P('wetFace',1.6)*(1-br)*(1-P('cut',1)));const pg=P('plug',1)*(1-br);let pk='';if(pg>0)for(let i=0;i<18;i++){const q=(t*.5+i*.618)%1,x=1130+q*150+(i%3)*12,y=mix(520,700,q*q)+(i%4)*5;pk+='<path d="M'+x+' '+y+'l14 -15 20 5 6 19 -17 12 -20 -5z" fill="'+(i%3?'#9aa6ab':'#6f7a80')+'" stroke="#26343f" stroke-width="3" opacity="'+(pg*Math.min(1,(1-q)*3)).toFixed(2)+'"/>';}document.getElementById('plg').innerHTML=pk;
 X('flood',{d:'M'+mix(900,760,br)+' '+(cy-10)+'Q1100 '+mix(690,cy+10,br)+' 1300 '+mix(690,600,br)+'T1620 '+mix(690,610,br)+'V720H700Z'});O('flood',br);
 let h='';if(sh>.1||br>.1)for(let i=0;i<22;i++){const q=(t*.55+i*.137)%1,x=mix(br>.1?760:nx,1560,q),y=br>.1?mix(cy,640,Math.min(1,q*1.6)):x<mx?mix(cy+ct*26,my,(x-nx)/(mx-nx)):Math.min(672,mix(my,672,(x-mx)/(ex-mx)));h+='<path d="M'+x+' '+(y-(i%3)*9)+'l24 9" opacity="'+(.8*Math.sin(q*3.14)).toFixed(2)+'"/>';}document.getElementById('foam').innerHTML=h;`,
     },
@@ -96,14 +98,20 @@ X('twL',{transform:'rotate('+(-fl*5)+' 180 900)'});X('twR',{transform:'rotate('+
     hungWalkway: {
       title: "What held the walkways", about: /\b(?:walkways?|rods?)\b/i, film: /\bwalkways?\b/i,
       actions: {
-        holds: { re: /\brod holds the load\b|\bhang(?:s|ing)? a load\b|\bwalkways? (?:hung|hanging) from\b/i, say: "Rods hold the walkways", focus: [800, 430, 1.0] },
-        nut: { re: /\bnut (?:under|below|beneath)\b|\bwith its own nut\b/i, say: "A nut holds each one", focus: [540, 400, 2.0] },
-        oneRod: { re: /\bone long rod\b|\bsingle (?:continuous |long )?rod\b|\bsame rod\b/i, say: "One rod carries both", focus: [620, 430, 1.25] },
-        twoRods: { re: /\btwo (?:separate )?sets of rods\b|\bsecond set (?:would|of)\b|\btwo (?:shorter|separate) rods\b/i, say: "Now two rods, not one", focus: [600, 400, 1.7] },
-        doubled: { re: /\bload\b[^.]{0,30}\bdoubled\b|\bdoubled (?:the )?load\b|\bhold both walkways\b/i, say: "One beam carries both", focus: [600, 390, 1.8] },
-        weld: { re: /\bchannels? welded\b|\bbox beams?\b[^.]{0,40}\bwelded\b|\bweakest spot in the beam\b/i, say: "The rod sits on a weld", focus: [560, 380, 2.4] },
+        holds: { re: /\brod holds the load\b|\brods drop from the (?:roof|ceiling)\b|\brods held them up\b|\bhang(?:s|ing)? a load\b|\bwalkways? (?:hung|hanging) from\b(?! the (?:fourth|upper))/i, say: "Rods hold the walkways", focus: [800, 430, 1.0] },
+        through: { re: /\brods? (?:pass|run|go)(?:es)? through\b[^.]{0,20}\b(?:beams?|crossbeams?|holes?)\b/i, say: "Rods pass through the beams", focus: [560, 390, 2.0] },
+        nut: { re: /\bnut and (?:a )?washer (?:hold|held|holds)\b|\bnut (?:under|below|beneath)\b|\bwith its own nut\b/i, say: "A nut holds each one", focus: [540, 400, 2.0] },
+        oneRod: { re: /\brods carried the\b[^.]{0,40}\bdirectly from the roof\b|\bone long rod\b|\bone continuous piece\b|\bone hanger rod at each\b|\brod began at the roof\b|\bsingle (?:continuous |long )?rod\b|\bsame rod\b/i, say: "One rod carries both", focus: [620, 430, 1.25] },
+        twoRods: { re: /\bsix rods became twelve\b|\btwo (?:separate )?sets of rods\b|\bsecond set of rods\b|\btwo (?:shorter|separate) rods\b/i, say: "Now two rods, not one", focus: [600, 400, 1.7] },
+        upSet: { re: /\b(?:one|first) set (?:would )?r[ua]ns? from the (?:roof|ceiling)\b/i, say: "One set holds the upper walkway", focus: [620, 300, 1.35] },
+        lowSet: { re: /\bsecond set (?:would )?r[ua]ns? from\b/i, say: "The other starts at the upper beam", focus: [660, 500, 1.35] },
+        hangsOn: { re: /\bwalkway hung from the (?:fourth|upper)\b/i, say: "The lower hangs on the upper", focus: [700, 470, 1.2] },
+        doubled: { re: /\bload\b[^.]{0,30}\bdoubled\b|\bdoubled (?:the )?load\b|\b(?:hold|carry) both walkways\b|\bload on the\b[^.]{0,60}\bdoubled\b/i, say: "One beam carries both", focus: [600, 390, 1.8] },
+        loads: { re: /\bas the load grew\b|\bloaded (?:them |it )?until\b/i, say: "The load grows", focus: [640, 440, 1.6] },
+        bends: { re: /\bbeam (?:bent|bends|bowed)\b|\bnut and washer\b[^.]{0,20}\bpushed up under\b/i, say: "The nut pushes into the beam", focus: [560, 390, 2.4] },
+        weld: { re: /\bchannels? welded\b|\bchannels\b[^.]{0,60}\bwelded\b|\bat the welded seam\b|\bcut through the weld\b|\bbox beams?\b[^.]{0,40}\bwelded\b|\bweakest spot in the beam\b/i, say: "The rod sits on a weld", focus: [560, 380, 2.4] },
         crowd: { re: /\bpeople (?:stood|were standing|gathered|crowded|danced) on\b|\bpeople (?:were )?(?:on|watching from) the (?:\w+ )?walkways?\b/i, say: "The crowd adds weight", focus: [800, 430, 1.05] },
-        split: { re: /\bnut (?:pulling|pulled|slipped|tore) through\b|\bbox beam split\b|\bsplit along the seam\b/i, fail: true, say: "The nut pulls through", focus: [560, 390, 2.4] },
+        split: { re: /\bnut (?:pulling|pulled|slipped|tore) through\b|\brod pulled through\b|\bseam split open\b|\bbox beam split\b|\bsplit along the seam\b/i, fail: true, say: "The nut pulls through", focus: [560, 390, 2.4] },
         drops: { re: /\bwalkway (?:dropped|sank)\b/i, fail: true, say: "The upper walkway drops", focus: [800, 430, 1.1] },
         falls: { re: /\bfell onto the\b[^.]{0,24}\bwalkway\b|\bwalkways (?:fell|collapsed|crashed)\b|\bcrashed to the (?:lobby )?floor\b/i, fail: true, say: "Both walkways fall", focus: [800, 500, 1.0] },
       },
@@ -114,17 +122,17 @@ X('twL',{transform:'rotate('+(-fl*5)+' 180 900)'});X('twR',{transform:'rotate('+
         return `<rect width="${W}" height="${H}" fill="#0e2233"/><path d="M0 0H1600V80H0Z" fill="url(#conc)"/><path d="M0 80H1600" stroke="#eef3f1" stroke-width="4"/><g opacity=".22" stroke="#6fa0b8" stroke-width="3">${[200, 400, 1200, 1400].map((x) => `<path d="M${x} 80V860"/>`).join("")}</g><path d="M0 860H1600V900H0Z" fill="#3c4c58"/>
 <g id="old">${steel("M540 80V690", 12)}${steel("M1060 80V690", 12)}</g><g id="newU">${steel("M540 80V424", 12)}${steel("M1060 80V424", 12)}</g><g id="newL">${steel("M620 340V690", 12)}${steel("M980 340V690", 12)}</g>
 <g id="g2">${deck("d2", 610)}${crowd("c2", 610)}${nut("n2a", 540, 660)}${nut("n2b", 1060, 660)}${nut("n2c", 620, 660)}${nut("n2d", 980, 660)}</g><g id="g4">${deck("d4", 360)}${crowd("c4", 360)}</g><g id="nU">${nut("n4a", 540, 410)}${nut("n4b", 1060, 410)}</g><g id="nT">${nut("n4c", 620, 318)}${nut("n4d", 980, 318)}</g>
-<g id="weld" fill="none" stroke="${C.red}" stroke-width="7"><path d="M480 385H610"/><circle cx="540" cy="385" r="40"/></g><path id="tear" d="M512 412L522 384 508 366 540 356 570 368 558 386 568 412Z" fill="#0b1722" stroke="${C.red}" stroke-width="5"/>
+<g id="weld" fill="none" stroke="${C.red}" stroke-width="7"><path d="M480 385H610"/><circle cx="540" cy="385" r="40"/></g><path id="bend" d="M478 412Q540 366 602 412Z" fill="#0b1722" stroke="${C.red}" stroke-width="5"/><g id="setU" fill="none" stroke="${C.amber}" stroke-width="7"><path d="M518 86V420H562V86M1038 86V420H1082V86" stroke-dasharray="18 10"/></g><g id="setL" fill="none" stroke="${C.red}" stroke-width="7"><path d="M598 306V690H642V306ZM958 306V690H1002V306Z" stroke-dasharray="18 10"/></g><g id="thr" fill="none" stroke="${C.amber}" stroke-width="7"><ellipse cx="540" cy="385" rx="34" ry="42"/><ellipse cx="1060" cy="385" rx="34" ry="42"/></g><path id="tear" d="M512 412L522 384 508 366 540 356 570 368 558 386 568 412Z" fill="#0b1722" stroke="${C.red}" stroke-width="5"/>
 <g id="a1" stroke="${C.amber}" stroke-width="18"><path d="M700 470V540" marker-end="url(#tipA)"/></g><g id="a2" stroke="${C.red}" stroke-width="18"><path d="M760 470V540" marker-end="url(#tipR)"/></g>
 ${label("l4", 1200, 370, "Upper walkway")}${label("l2", 1200, 620, "Lower walkway")}`;
       },
       draw: `
-const nw=Math.max(P('twoRods',1.6),P('doubled',.6),P('split',.1),P('weld',.1)),fa=P('falls',1.7),dr=Math.max(P('drops',1),P('split',1.4)*.4)*(1-fa),q=fa*fa;
+const nw=Math.max(P('twoRods',1.6),P('doubled',.6),P('split',.1),P('bends',.1),P('loads',.1),P('upSet',.6),P('lowSet',.6),P('hangsOn',.8)),fa=P('falls',1.7),dr=Math.max(P('drops',1),P('split',1.4)*.4)*(1-fa),q=fa*fa;
 O('old',1-nw);O('newU',nw);O('newL',nw*(1-fa));for(const id of ['n2a','n2b'])O(id,1-nw);for(const id of ['n2c','n2d'])O(id,nw);O('nT',nw);
 const y4=dr*46+q*232+8*P('crowd',2)*Math.sin(t*2)*.2,y2=dr*46+q*190;X('g4',{transform:'translate(0 '+y4+') rotate('+(fa*(1-fa)*7)+' 1060 360)'});X('g2',{transform:'translate(0 '+y2+') rotate('+(fa*(1-fa)*-5)+' 540 610)'});X('nT',{transform:'translate(0 '+y4+')'});X('newL',{transform:'translate(0 '+y4+')'});
 O('nU',Math.max(P('nut',.6),nw,P('oneRod',.6),.6));
-O('c4',P('crowd',1.6)*(1-fa));O('c2',P('crowd',1.6)*(1-fa));O('weld',P('weld',1)*(.65+.35*Math.sin(t*4))*(1-P('split',.6)));O('tear',P('split',.7)*(1-fa));X('tear',{transform:'translate(0 '+y4+')'});
-const p1=Math.max(P('holds',1),P('oneRod',1),P('doubled',.8))*(1-dr)*(1-fa);O('a1',p1);O('a2',P('doubled',1.4)*(1-fa));const b='translate(0 '+(7*Math.sin(t*3.2))+')';X('a1',{transform:b});X('a2',{transform:b});
+O('c4',P('crowd',1.6)*(1-fa));O('c2',P('crowd',1.6)*(1-fa));O('weld',P('weld',1)*(.65+.35*Math.sin(t*4))*(1-P('split',.6)));O('tear',P('split',.7)*(1-fa));O('bend',P('bends',1.6)*(1-P('split',.5))*(1-fa));O('setU',P('upSet',1)*(1-P('lowSet',.6)));O('setL',Math.max(P('lowSet',1),P('hangsOn',1))*(1-Math.max(P('doubled',.6),fa,dr)));O('thr',P('through',1)*(1-Math.max(P('nut',.6),nw,P('weld',.6)))*(.75+.25*Math.sin(t*4)));X('tear',{transform:'translate(0 '+y4+')'});
+const p1=Math.max(P('holds',1),P('oneRod',1),P('doubled',.8),P('loads',1))*(1-dr)*(1-fa);O('a1',p1);O('a2',P('doubled',1.4)*(1-fa));const b='translate(0 '+(7*Math.sin(t*3.2))+')';X('a1',{transform:b});X('a2',{transform:b});
 O('l4',1-Math.max(dr,fa));O('l2',1-Math.max(dr,fa));`,
     },
     // A tall steel tank cut open: the load on its wall, the crack near its foot, the wall that opens.
@@ -165,10 +173,10 @@ const f=1120+wa*620;X('wav',{d:'M1110 768V'+mix(lv,640,.5)+'Q'+mix(1130,1300,wa)
       actions: {
         piles: { re: /\bpiles (?:deep )?into the (?:mud|sand|riverbed|ground)\b|\bhundreds of thin legs\b|\bstands? on (?:steel |wooden |timber )?piles\b/i, say: "It stands on piles", focus: [800, 620, 1.3] },
         fast: { re: /\b(?:river|current|water) (?:was |is )?(?:runs?|ran|running|moved?|moving|rush(?:es|ed|ing)?) (?:fast(?:er)?|hard|past)\b|\btwisting and digging\b|\bfull force of the river\b/i, say: "The river runs hard", focus: [600, 480, 1.2] },
-        dig: { re: /\bscour(?:ed|ing|s)?\b|\b(?:river|water|it) (?:was |is |had )?(?:digging|dug|digs|ate|eating)\b/i, say: "It digs a hole", focus: [560, 660, 1.45] },
+        dig: { re: /\bscour(?:ed|ing|s)?\b|\b(?:river|water) had eaten\b|\bwater was already digging\b|\b(?:river|water|it) (?:was |is |had )?(?:digging|dug|digs|ate|eating)\b/i, say: "It digs a hole", focus: [560, 660, 1.45] },
         grow: { re: /\bhole (?:grew|grows|got (?:bigger|deeper)|was growing)\b/i, say: "The hole grows", focus: [640, 680, 1.35] },
         under: { re: /\breached under\b|\bundermin(?:ed|es|ing)\b|\bhollow under\b|\bbare steel legs\b|\bstanding in open water\b|\bbare(?:d)? (?:piles|foundation)\b/i, say: "Nothing is left under it", focus: [780, 660, 1.45] },
-        second: { re: /\b(?:digging|dug) a second hole\b|\bsecond hole\b|\bon the (?:other|far) side\b[^.]{0,40}\bhole\b/i, say: "A second hole behind it", focus: [1080, 660, 1.35] },
+        second: { re: /\blarger one on the far side\b|\b(?:digging|dug) a second hole\b|\bsecond hole\b|\bon the (?:other|far) side\b[^.]{0,40}\bhole\b/i, say: "A second hole behind it", focus: [1080, 660, 1.35] },
         shakes: { re: /\bstructure (?:quivered|shook|trembled|vibrated)\b|\b(?:dam|bridge|pier) (?:shook|trembled|vibrated)\b/i, say: "The structure shakes", focus: [800, 470, 1.15] },
         fillIn: { re: /\b(?:dropped|dumped|poured|pumped)\b[^.]{0,50}\b(?:rock|stone|riprap|cement|grout|boulders)\b|\bpumped in a thick mixture\b/i, say: "Crews fill the hole", focus: [640, 660, 1.3] },
         falls: { re: /\b(?:pier|bridge|dam|structure) (?:could |would |can )?(?:fall|fell|tipped|collapsed|dropped into)\b/i, fail: true, say: "The structure falls", focus: [820, 500, 1.05] },
