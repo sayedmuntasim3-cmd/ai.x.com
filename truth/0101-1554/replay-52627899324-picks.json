@@ -1,0 +1,212 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1WfjwobasODwLlONFdbOAONpjwZQswSXb&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Suspension bridge",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1WfjwobasODwLlONFdbOAONpjwZQswSXb/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.282,
+  "judged": {
+   "shows": 0.004088573462313018,
+   "wrong": 0.027175370730589107
+  },
+  "for": {
+   "id": "SC0092-1",
+   "start": 838.6,
+   "end": 842.9
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1Sy2vA0qa1rQhSVVTLoPdcDxfwemYeGaR&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Ship at sea",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Sy2vA0qa1rQhSVVTLoPdcDxfwemYeGaR/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.322,
+  "judged": {
+   "shows": 0.004376592599367915,
+   "wrong": 0.28806735745091056
+  },
+  "for": {
+   "id": "SC0138-1",
+   "start": 1207.48,
+   "end": 1209.935
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1G7bOBVefH1oDs7fcBRfXmG93PDBakZwN&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Ship at sea",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1G7bOBVefH1oDs7fcBRfXmG93PDBakZwN/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.306,
+  "judged": {
+   "shows": 0.003028005162899634,
+   "wrong": 0.2700566621489619
+  },
+  "for": {
+   "id": "SC0138-1",
+   "start": 1207.48,
+   "end": 1209.935
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1pSmmRpTZg-4PS1leHHVFTn5ptranjtVY&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Cargo ship at sea",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1pSmmRpTZg-4PS1leHHVFTn5ptranjtVY/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.298,
+  "judged": {
+   "shows": 0.005061718953243181,
+   "wrong": 0.1538424272947365
+  },
+  "for": {
+   "id": "SC0138-1",
+   "start": 1207.48,
+   "end": 1209.935
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1Zl9ejXw-sEWtkhPOAKICP7IyL18oSX1w&sz=w1920",
+  "still": true,
+  "title": "Storm at sea",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Zl9ejXw-sEWtkhPOAKICP7IyL18oSX1w/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.299,
+  "judged": {
+   "shows": 0.0023530339725179004,
+   "wrong": 0.19523662355285346
+  },
+  "for": {
+   "id": "SC0138-1",
+   "start": 1207.48,
+   "end": 1209.935
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=16R6oai0fXWcH-5IgLjAu7zpH6bfKdwYi&sz=w1920",
+  "still": true,
+  "title": "Bridge over sea",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/16R6oai0fXWcH-5IgLjAu7zpH6bfKdwYi/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.277,
+  "judged": {
+   "shows": 0.014630577132941362,
+   "wrong": 0.031316984508558104
+  },
+  "for": {
+   "id": "SC0244-1",
+   "start": 2231.24,
+   "end": 2234.795
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1EfdfAlTrP7zVKY7bbmttRr8nXfH_axJj&sz=w1920",
+  "still": true,
+  "title": "Container ship bridge",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1EfdfAlTrP7zVKY7bbmttRr8nXfH_axJj/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.332,
+  "judged": {
+   "shows": 0.10376482584304202,
+   "wrong": 0.041990530691429384
+  },
+  "for": {
+   "id": "SC0255-3",
+   "start": 2355.09,
+   "end": 2359.2
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1rMiAwJtf7vUCwN3anQNFb67tJQK8J4_0&sz=w1920",
+  "still": true,
+  "title": "Container ship bridge",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1rMiAwJtf7vUCwN3anQNFb67tJQK8J4_0/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.328,
+  "judged": {
+   "shows": 0.031446862144035026,
+   "wrong": 0.06628169037436504
+  },
+  "for": {
+   "id": "SC0255-3",
+   "start": 2355.09,
+   "end": 2359.2
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=115cxOT_DV5YMHG7xZSL5zLUG08WHsZXr&sz=w1920",
+  "still": true,
+  "title": "Drone over bridge",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/115cxOT_DV5YMHG7xZSL5zLUG08WHsZXr/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.283,
+  "judged": {
+   "shows": 0.01604228457012111,
+   "wrong": 0.04811584360847674
+  },
+  "for": {
+   "id": "SC0255-3",
+   "start": 2355.09,
+   "end": 2359.2
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1wkvnDizrKU3bj4Jrb8mk3UBHSmzOg_ai&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Oil tanker at sunset",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1wkvnDizrKU3bj4Jrb8mk3UBHSmzOg_ai/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.272,
+  "judged": {
+   "shows": 0.0014056766453004734,
+   "wrong": 0.045937472768644905
+  },
+  "for": {
+   "id": "SC0294-1",
+   "start": 2677.63,
+   "end": 2681.112
+  }
+ }
+]
