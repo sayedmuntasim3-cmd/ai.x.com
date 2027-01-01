@@ -90,14 +90,14 @@ test("a drawn thumbnail is 1280x720, its words big and off the failure", { skip:
   const r = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: SAID, title: "How It Failed", model: null, log: (l) => log.push(l) });
   assert.equal(r.length, 3, log.join("\n"));
   assert.equal(new Set(r.map((t) => t.words)).size, 3);
-  for (const t of r) {
+  for (const t of r.filter((x) => x.words)) { // the kind with no words has none to measure (1 Jan 2027)
     const s = jpegSize(readFileSync(t.file));
     assert.deepEqual([s?.width, s?.height], [1280, 720]);
     assert.ok(t.capHeightPct >= 15 && t.coversPct <= 30 && t.wordsProof);
   }
-  // A film with one line to wear still gets three thumbnails, each on another picture.
+  // A film with one line to wear still gets three thumbnails, each on another picture (the line twice and the picture alone).
   const one = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "11 people died that day.", title: "How It Failed", model: null, log: (l) => log.push(l) });
-  assert.deepEqual(one.map((t) => t.words), ["11 DEAD", "11 DEAD", "11 DEAD"], log.join("\n"));
+  assert.deepEqual(one.map((t) => t.words), ["11 DEAD", "11 DEAD", ""], log.join("\n")); // the third is the photograph alone
   assert.equal(new Set(one.map((t) => t.moment)).size, 3);
   assert.match(fileURLToPath(new URL("./thumb-pop.py", import.meta.url)), /thumb-pop/);
 });
@@ -424,6 +424,7 @@ test("A1/A2/A3/A4 on the three fixture films: saliency bars, distinct ideas, dra
     for (const t of made) {
       const m = await measureThumb(t.file);
       assert.ok(m.subjectPct >= 35, `${film} ${t.id} salientPct ${m.subjectPct} (below 35)`);
+      if (!t.words) { measured.push({ ...t, salientPct: m.subjectPct }); continue; } // the kind with no words (1 Jan 2027)
       assert.ok(t.capHeightPct >= 15, `${film} ${t.id} cap ${t.capHeightPct}`);
       assert.ok(t.contrast >= 4.5, `${film} ${t.id} contrast ${t.contrast}`);
       measured.push({ ...t, salientPct: m.subjectPct });
@@ -438,7 +439,7 @@ test("A1/A2/A3/A4 on the three fixture films: saliency bars, distinct ideas, dra
   }
   assert.ok(rows.filter((r) => r.best >= 44).length >= 2, `chosen salientPct >= 44 on 2 of 3: ${rows.map((r) => `${r.film} ${r.best}`).join(", ")}`);
   assert.ok(rows.every((r) => r.best >= 35), "no film's chosen thumbnail below 35");
-  assert.ok(rows.find((r) => r.film === "deepwater").drawn.includes("pipe"), "Deepwater carries the drawn bent pipe");
+  assert.ok(rows.find((r) => r.film === "deepwater").drawn.includes("gauges"), "Deepwater carries the two drawn gauges (the launch sheet, 1 Jan 2027)");
   assert.ok(rows.find((r) => r.film === "teton").drawn.includes("leak"), "Teton carries the drawn hidden leak");
 });
 
