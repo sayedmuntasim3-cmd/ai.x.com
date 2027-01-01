@@ -259,10 +259,27 @@ $('#cam').setAttribute('transform','translate(${W / 2} ${(rail+top)/2}) scale('+
 if(${isPressure(d.scene)}){
  $('.kk').textContent=context?(current==='count'?'IN MEMORY':current==='aboard'?'ON BOARD':inSet('visit record')?'THE VISIT':'OFFSHORE'):bottle?'PRESSURE':stack?'BLOWOUT PREVENTER':desk?'THE TEST':'WELL CONTROL';
  $('.nt').textContent=bottle?'Analogy':'Schematic';
- const follow=replay&&inSet('climb response')&&!wideRig;
- const z1=wideRig?1.22:follow?1.36:stack?1.92:deck?2.04:1+.055*seg(t,0,D.span);
- const y1=wideRig?269:follow?539-285*P('climb',3.5):stack?366:deck?181:450;
- $('#cam').setAttribute('transform','translate(800 '+(${(rail+top)/2}+8*Math.sin(t*.4))+') scale('+z1+') translate(-800 '+(-y1)+')');
+ const view=(a)=>{
+  if(['fountain','mist','spark','breakout','vapour','motors','lamps','floor','eruption','crown','routeMud','unit'].includes(a))return [800,a==='floor'?200:181,a==='floor'?2.35:a==='motors'||a==='lamps'?2.3:2.04];
+  if(['gap','rubber','rams','uncertain','attempt'].includes(a))return [800,a==='rams'?340:366,a==='rams'?2.25:1.92];
+  if(a==='help')return [800,300,1.18];
+  if(a==='climb')return [800,340,1.24];if(a==='response')return [800,300,1.36];
+  const column={section:[800,430,1],bed:[770,450,1.03],pool:[780,480,1.08],depth:[740,440,1.04],push:[800,590,1.42],weight:[800,420,1.12],counter:[800,560,1.36],
+   returnWell:[800,560,1.3],lid:[800,340,1.18],hold:[800,450,1.04],loss:[800,380,1.18],entry:[800,600,1.55],kick:[800,600,1.72],early:[800,450,1.15],valves:[800,330,1.6],
+   dense:[800,450,1.2],reverse:[800,600,1.45],miss:[800,520,1.35],expand:[800,380,1.4],fall:[800,300,1.5],small:[800,620,1.9],large:[800,300,1.6],
+   seal:[800,440,1.05],lining:[800,520,1.3],grout:[800,640,1.9],annulus:[800,540,1.45],replace:[800,420,1.1],risk:[800,330,1.4],only:[800,480,1.2],below:[800,640,1.55],
+   hidden:[800,630,1.75],check:[900,430,1.18],layers:[800,450,1],between:[800,430,1.18],base:[800,630,1.75],mechanical:[800,370,1.75],heavy:[800,480,1.25],watch:[960,370,1.45],last:[800,290,1.6]};
+  return column[a]||[800,450,1];
+ };
+ let n=0;D.cues.forEach((c,i)=>{if(t>=c.at)n=i;});
+ const here=D.cues[n],to=view(here.a),from=n?view(D.cues[n-1].a):[to[0],to[1],to[2]*.94];
+ const k=ease('inOut',seg(t,n?here.at:0,(n?here.at:0)+1.3)),push=1+.012*Math.min(6,Math.max(0,t-(n?here.at:0)));
+ const still=context||desk||bottle;
+ const wide=wideRig?[800,269,1.22]:null;
+ const x1=still?800:wide?wide[0]:from[0]+(to[0]-from[0])*k;
+ const y1=still?450:wide?wide[1]:from[1]+(to[1]-from[1])*k;
+ const z1=still?1+.012*(t-(n?here.at:0)>6?6:Math.max(0,t-(n?here.at:0))):(wide?wide[2]:from[2]+(to[2]-from[2])*k)*push;
+ $('#cam').setAttribute('transform','translate(800 '+(${(rail+top)/2}+5*Math.sin(t*.4))+') scale('+z1+') translate('+(-x1)+' '+(-y1)+')');
 }
  ${FRAME_LABELS}
 fitLabels('.lb',${(top+90)/H},${(rail-20)/H});
