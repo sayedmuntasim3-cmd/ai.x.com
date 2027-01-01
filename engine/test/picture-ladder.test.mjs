@@ -119,3 +119,9 @@ test("a built thing named in the narration's own spelling is a proper name, and 
   assert.ok(!n.queries.includes("drill holes in rock dam"), "no search gets the noun glued on");
   assert.equal(namedQueries({ sentence: "Keepers wound it.", subject: "Fresnel lens lighthouse", queries: ["night sea"] }).ownLine, false, "a phrase is still a phrase");
 });
+
+test("the event's own name: never a verb, a company or a state (run 53156064184 named Deepwater Horizon \"Loosen well\")", () => {
+  assert.equal(focusSubject("Think of a bottle. Loosen the cap a little, and gas rises. Loosen it fast, and it sprays. The rig, Deepwater Horizon, drilled a well. BP and Halliburton hired crews. BP paid, and the well blew out."), "Deepwater Horizon");
+  assert.equal(focusSubject("A dam gave way in West Virginia. The valley was Buffalo Creek. Nobody designed that dam above Buffalo Creek, West Virginia."), "Buffalo Creek dam");
+  assert.equal(focusSubject("The space shuttle Challenger broke apart. The cold stiffened a seal on Challenger."), "Challenger shuttle");
+});

@@ -2,6 +2,7 @@
 // harvests) is made from the script's own named entities: the structure, the place, the year, the people and the
 // company. Pure: text in, seed out. Never invents a fact, only names that the narration itself says.
 
+import { focusSubject } from "./picture-ladder.mjs";
 import { inDigits } from "./spoken-digits.mjs";
 
 const STRUCTURE = "Bridge|Dam|Tower|Towers|Hotel|Walkway|Tunnel|Plant|Station|Refinery|Rig|Platform|Canal|Building|Mine|Reservoir|Stadium|Airport|Skyscraper|Shuttle|Reactor|Pipeline|Levee|Viaduct|Ship|Tanker|Train|Aqueduct|Highway|Mall|Arena|Roof|Spillway";
@@ -110,7 +111,7 @@ export function autoBankSeed(text, topic = "") {
   const places = top([...t.matchAll(/\b(?:in|near|at|outside|across|above|of)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?(?:,\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)?)/g)].map((m) => m[1]).filter((p) => !COMMON.has(p.split(" ")[0]) && !month.test(p) && !NO_SEARCH.test(p) && !/^(?:Public|National|United)\b/.test(p)), 3);
   const people = top((t.match(/\b(?:Dr|Mr|Mrs|Engineer|Professor|Inspector|Captain|Governor|Mayor)\.?\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g) ?? []), 3);
   const named = top(phrases.filter((p) => !structures.includes(p)), 6);
-  const title = String(topic || structures[0] || named[0] || "").replace(/\s+/g, " ").trim();
+  const title = String(topic || focusSubject(text) || structures[0] || named[0] || "").replace(/\s+/g, " ").trim();
   if (!title) return null;
   const id = slug(title);
   if (id.length < 3) return null;

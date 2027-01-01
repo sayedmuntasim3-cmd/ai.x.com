@@ -185,13 +185,23 @@ export function isSlateFrame(f) {
 }
 
 /** The slate rule's numbers (8-bit luma): ground spread, lettering contrast. */
-export const SLATE = Object.freeze({ flat: 10, letters: 100 });
+export const SLATE = Object.freeze({ flat: 10, letters: 100, paper: 200 });
 
 /** The share of probed frames that are text slates. @param {any[]} frames */
 export function slateShare(frames) {
   const usable = (frames ?? []).filter((f) => Number.isFinite(f?.luma));
   if (!usable.length) return null;
   return usable.filter(isSlateFrame).length / usable.length;
+}
+
+/**
+ * The same question of a still. On a light ground, thin dark lines are a drawing, a map or a plate of a report, not a video's
+ * title card: Old River run 53158469078 threw out five engineering drawings as "text slates", held one picture twice and
+ * blocked the film. A still is a slate only when its ground is dark or mid.
+ * @param {any[]} frames
+ */
+export function stillSlateShare(frames) {
+  return slateShare((frames ?? []).map((f) => (Number(f?.low) >= SLATE.paper ? { ...f, max: f.low, min: f.low } : f)));
 }
 
 /** The share of probed frames that are black picture. @param {{ luma: number }[]} frames @param {number} [darkLuma] */

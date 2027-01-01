@@ -13,10 +13,10 @@ const made = (/** @type {string} */ n) => `engine/test/fixtures/topics/${n}.txt`
 /** script, the subject its words name */
 const SCRIPTS = [
   [owner("11-johnstown-flood"), "Johnstown Flood"], [owner("12-teton-dam"), "Teton Dam"], [owner("13-oroville-dam"), "Oroville Dam"],
-  [owner("14-deepwater-horizon"), "Deepwater Horizon well"], [owner("15-silver-bridge"), "Silver Bridge"], [owner("16-i35w-bridge"), "I-35W bridge"],
+  [owner("14-deepwater-horizon"), "Deepwater Horizon"], [owner("15-silver-bridge"), "Silver Bridge"], [owner("16-i35w-bridge"), "I-35W bridge"],
   [owner("17-st-francis-dam"), "St. Francis Dam"], [owner("18-champlain-towers-surfside"), "Champlain Towers"],
-  [owner("19-boston-molasses-flood"), "North End tank"], [owner("20-tacoma-narrows"), "Tacoma Narrows Bridge"],
-  [made("millau-viaduct"), "Millau Viaduct"], [made("gotthard-base-tunnel"), "Gotthard Base Tunnel"], [made("ocean-ranger"), "Ocean Ranger rig"],
+  [owner("19-boston-molasses-flood"), "Boston molasses flood"], [owner("20-tacoma-narrows"), "Tacoma Narrows Bridge"],
+  [made("millau-viaduct"), "Millau Viaduct"], [made("gotthard-base-tunnel"), "Gotthard Base Tunnel"], [made("ocean-ranger"), "Ocean Ranger"],
 ];
 const BUILT = new Set(["Millau Viaduct", "Gotthard Base Tunnel"]);
 /** Names of one film's subject that must not reach another unless its own words say them. */

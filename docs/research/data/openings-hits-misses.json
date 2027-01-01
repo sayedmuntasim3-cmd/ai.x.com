@@ -1,0 +1,14 @@
+[
+{"videoId": "cJD2aJPjLzM", "g": "hit", "ch": "DisastersUncovered", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": true, "cutsFirst30": 1, "musicStartsAtSec": 35, "firstMapAtSec": null, "words60": 173},
+{"videoId": "Hxg3EgXrCdI", "g": "hit", "ch": "FascinatingHorror", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": false, "cutsFirst30": 3, "musicStartsAtSec": 0, "firstMapAtSec": null, "words60": 102},
+{"videoId": "y-KwjtMMxAg", "g": "hit", "ch": "FascinatingHorror", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": true, "cutsFirst30": 6, "musicStartsAtSec": 0, "firstMapAtSec": null, "words60": 176},
+{"videoId": "3c8XZc6wjWs", "g": "hit", "ch": "HardHatIndustries", "model": "gemini-3.8-flash", "coldOpenIsClimax": true, "cutsFirst30": 8, "musicStartsAtSec": 0, "firstMapAtSec": 71, "words60": 137},
+{"videoId": "XFiTt5gfoRc", "g": "hit", "ch": "PlainlyDifficult", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": true, "cutsFirst30": 3, "musicStartsAtSec": 0, "firstMapAtSec": 11, "words60": 177},
+{"videoId": "Z3SxRQe9dDs", "g": "hit", "ch": "PlainlyDifficult", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": true, "cutsFirst30": 3, "musicStartsAtSec": 4, "firstMapAtSec": null, "words60": 129},
+{"videoId": "F3Z_WuqTtvE", "g": "miss", "ch": "DisastersUncovered", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": false, "cutsFirst30": 3, "musicStartsAtSec": 53, "firstMapAtSec": null, "words60": 144},
+{"videoId": "j0KJuGmb-c0", "g": "miss", "ch": "DisastersUncovered", "model": "gemini-3.8-flash", "coldOpenIsClimax": false, "cutsFirst30": 2, "musicStartsAtSec": 49, "firstMapAtSec": 12, "words60": 143},
+{"videoId": "8Unfq8K08Hk", "g": "miss", "ch": "FascinatingHorror", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": false, "cutsFirst30": 4, "musicStartsAtSec": 0, "firstMapAtSec": null, "words60": 175},
+{"videoId": "MmgnK4ftcc0", "g": "miss", "ch": "FascinatingHorror", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": false, "cutsFirst30": 3, "musicStartsAtSec": 1, "firstMapAtSec": null, "words60": 142},
+{"videoId": "KI3aUo_nNtQ", "g": "miss", "ch": "HardHatIndustries", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": true, "cutsFirst30": 10, "musicStartsAtSec": 12, "firstMapAtSec": null, "words60": 115},
+{"videoId": "DrFwhHDcLH0", "g": "miss", "ch": "PlainlyDifficult", "model": "gemini-3.5-flash-lite", "coldOpenIsClimax": true, "cutsFirst30": 3, "musicStartsAtSec": 15, "firstMapAtSec": null, "words60": 112}
+]

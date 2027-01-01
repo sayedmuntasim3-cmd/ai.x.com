@@ -20,7 +20,7 @@
  *   ring?: { x: number, y: number } | null, failureBox?: Box | null, edgeDrawing?: boolean, mapFrame?: boolean, mapIsStory?: boolean,
  *   sourcePx?: number, upscaled?: boolean, picture?: string, topic?: string,
  *   view?: "photo" | "drawn-part" | "closer-look", pictureSignature?: number[],
- *   pictureKind?: "photo" | "film-frame" | "render" | "ai" | "illustration" }} ThumbnailPlan
+ *   pictureKind?: "photo" | "film-frame" | "render" | "ai" | "illustration", labelledDrawing?: boolean }} ThumbnailPlan
  * @typedef {{ x0: number, y0: number, x1: number, y1: number }} Box
  * @typedef {{ rules: { id: string, limit?: number, limitPct?: number, limitPctOfHeight?: number, reason: string }[], banned: { id: string, reason: string }[], prefer?: { id: string, reason: string }[] }} ThumbnailStyle
  */
@@ -218,7 +218,8 @@ export function checkThumbnailPlan(plan, style) {
   for (const [id, on] of flags) if (on) fail(id, "banned look present");
   if (ban("edge-drawing") && plan.edgeDrawing !== false) fail("edge-drawing", plan.edgeDrawing ? "an edge-detect drawing is in the frame" : "not measured: the plan does not say whether an edge-detect drawing is used");
   if (ban("map-frame") && plan.mapFrame && !plan.mapIsStory) fail("map-frame", "the picture is a map or satellite frame and the map is not the story");
-  if (ban("ai-or-render-picture")) {
+  // A drawing that says "DRAWING" on its face shows how a part failed and passes for no photograph (the launch sheet, 1 Jan 2027).
+  if (ban("ai-or-render-picture") && !plan.labelledDrawing) {
     if (plan.pictureKind && MADE_KINDS.has(plan.pictureKind)) fail("ai-or-render-picture", `the picture is ${plan.pictureKind === "ai" ? "an AI scene" : `a ${plan.pictureKind}`}, not a true photograph or film frame`);
     else if (!plan.pictureKind && plan.layout !== "seam" && plan.layout) fail("ai-or-render-picture", "not measured: the plan does not say what kind of picture this is");
   }
