@@ -306,13 +306,13 @@ test("a description that names a real place of another story stays out of the fi
   assert.deepEqual(r.list.map((p) => /id=(\w)/.exec(p.url)?.[1]), ["b"], "the Hoover Dam is not the Teton Dam");
 });
 
-test("the judge hears the sentence before and the kind of structure the words name (a gravity dam is not a spillway)", async () => {
+test("the judge learns from the sentence before the kind of structure the words name (a gravity dam is not a spillway)", async () => {
   assert.equal(namedKind("Because its base is wide, a gravity dam works the same way."), "a gravity dam");
   assert.equal(namedKind("It is a cantilever, and it works by"), "");
   assert.equal(namedKind("The old span was a cantilever bridge."), "a cantilever bridge");
   assert.equal(namedKind("Earth dams fail from inside."), "an earth dam");
   const q = verifyQuestions("Push on it from the side, and it takes a lot of force to tip it over.", "St. Francis Dam", "A gravity dam holds water by its weight.");
-  assert.match(q.shows, /Just before, the narrator said: "A gravity dam holds water by its weight\."/);
+  assert.doesNotMatch(q.shows, /Just before/, "the sentence before names the kind only; in the question it made the judge say yes too easily");
   assert.match(String(q.kind), /clearly show a gravity dam\?/);
   const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
   /** @param {number[]} ys */
@@ -320,4 +320,14 @@ test("the judge hears the sentence before and the kind of structure the words na
   const spill = await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.86, 0.02, 0.3]), "A gravity dam holds water by its weight.");
   assert.deepEqual([spill.ok, Math.round(Number(spill.kind) * 10)], [false, 3], "a dam, but not the kind said: refused");
   assert.equal((await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.9, 0.05, 0.92]), "A gravity dam holds water by its weight.")).ok, true);
+});
+
+test("a description about one part of a structure answers only a line about that part", async () => {
+  const { partNotSaid } = await import("./library-lines.mjs");
+  assert.equal(partNotSaid("The concrete spillway is intact and functional, releasing water down its chute.", "Because of its weight, a gravity dam works the same way."), true);
+  assert.equal(partNotSaid("The concrete stepped weir is intact and flowing steadily.", "Push on it from the side."), true);
+  assert.equal(partNotSaid("The concrete spillway is cracked.", "The spillway floor cracked open."), false);
+  assert.equal(partNotSaid("The dam is standing tall, water cascades down several spillway gates.", "A gravity dam works the same way."), false, "the dam is the subject");
+  assert.equal(partNotSaid("The concrete spillway is intact and functional.", "A safe dam needs a way to let water out."), false, "letting water out is what a spillway does");
+  assert.equal(partNotSaid("The Lions Gate Bridge stands tall over the water.", "Bridges must be checked."), false, "a name is not a part");
 });
