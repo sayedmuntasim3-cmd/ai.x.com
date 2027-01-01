@@ -1,0 +1,3 @@
+lines 58 with 22 good in top20 14
+1 {'completion_tokens': 2, 'prompt_tokens': 1499, 'total_tokens': 1501, 'prompt_tokens_details': {'cached_tokens': 0}} {}
+done 58 | of 22 with a picture: found 5 other pick 13 | of 36 none lines: named one 16

@@ -1,4 +1,7 @@
-"""Draw render/assets/causes/gauges.jpg: two dials on one system, one high and one at zero (a drawing, and it says so). No number is claimed.
+"""Draw render/assets/causes/gauges.jpg: one big dial with its needle in the red (a drawing, and it says so). No number is claimed.
+
+Everything stays inside the circle of the round window (radius 0.45 of the middle 90 %), so nothing is ever cut (1 Jan 2027). Two dials were
+noise at phone size.
 
     python3 render/three-d/gauges.py
 """
@@ -29,13 +32,9 @@ def dial(d, cx, cy, r, share, hot):
 def main():
     im = Image.new("RGB", (S, S), (16, 22, 34))
     d = ImageDraw.Draw(im)
-    dial(d, 430, 720, 370, 0.86, True)
-    dial(d, 1250, 720, 370, 0.0, False)
-    font = ImageFont.truetype(os.path.join(HERE, "..", "assets", "fonts", "Anton-Regular.ttf"), 230)
-    for x, word in ((430, "HIGH"), (1250, "ZERO")):
-        d.text((x, 1240), word, font=font, anchor="mm", fill=(255, 106, 26) if word == "HIGH" else (244, 243, 238))
-    small = ImageFont.truetype(os.path.join(HERE, "..", "assets", "fonts", "Anton-Regular.ttf"), 76)
-    d.text((840, 1480), "DRAWING", font=small, anchor="mm", fill=(150, 156, 166))
+    dial(d, 840, 790, 540, 0.86, True)
+    small = ImageFont.truetype(os.path.join(HERE, "..", "assets", "fonts", "Anton-Regular.ttf"), 84)
+    d.text((840, 1478), "DRAWING", font=small, anchor="mm", fill=(190, 196, 204))
     im.resize((560, 560), Image.LANCZOS).save(os.path.join(HERE, "..", "assets", "causes", "gauges.jpg"), quality=92)
 
 
