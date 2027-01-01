@@ -518,6 +518,15 @@ export function uploadKit(o) {
   return { audienceTips: (o.audience?.packaging ?? []).map((/** @type {any} */ p) => String(p.line)), titleStyles: styles, shortlist: shortlist?.titles ?? [], endScreen: ending, pairChecks, title, titles: ranked.titles, ranked: ranked.titles, refusedTitles: ranked.refused, contract, description, chapters, midFilmRehook: rehook, tags, hashtags, pinnedComment: pinned.text, thumbnails, pairs, advice, aiIllustrations: Number(o.aiIllustrations) || 0, aiNote: Number(o.aiIllustrations) > 0 ? `${o.aiIllustrations} AI illustration shot(s): set "Altered or synthetic content" to Yes in YouTube Studio` : "", checks, ok: checks.every((c) => c.ok) };
 }
 
+/** When to publish and what to do with the numbers. Measured on 1,672 videos (day and hour) and YouTube's own Help pages. */
+export const AFTER_UPLOAD = Object.freeze([
+  "Publish when the film is ready and checked. Day and hour made no difference to which films became hits.",
+  "Decide nothing under 500-1,000 impressions and 100 views. Look after 24 hours and again at 7 days, not in the first hours.",
+  "Few impressions: change nothing; check that the event's exact name is in the title and description.",
+  "Impressions but few clicks: one new thumbnail and title, once (or YouTube's Test & compare).",
+  "Clicks but early leaving: keep the upload and fix the next film's first minute.",
+]);
+
 /**
  * The kit as the owner reads it (upload-kit.md): what to paste where, and what squad 10 refused.
  * @param {ReturnType<typeof uploadKit>} kit
@@ -555,6 +564,9 @@ export function kitMarkdown(kit) {
     "",
     "## Pinned comment",
     kit.pinnedComment,
+    "",
+    "## After upload (docs/research/WHY-PEOPLE-WATCH.md section 7)",
+    ...AFTER_UPLOAD.map((l) => `- ${l}`),
     "",
     "## Mid-film re-hook",
     kit.midFilmRehook ? `${kit.midFilmRehook.stamp} — ${kit.midFilmRehook.line}` : "—",
