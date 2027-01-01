@@ -14,8 +14,8 @@
 - Willow Island: private YouTube documentary refused; no IA exact-title movie results.
 - SL-1: IA gov.ntis.A13886VNB1 and Prelinger briefing film government-labelled, original film rights/credits and frames still need checking. YouTube copy out.
 - TMI: IA CSPAN/TV/YouTube copies refused; official NRC video on YouTube only, continue NARA/NRC original source search.
-- General: DVIDS 969001, 4K Cleveland pier repairs, frame-reviewed; useful 2025 construction imagery only, not yet cut or in generic bank. 0/150 general accepted/integrated.
+- General: DVIDS 969001, 4K Cleveland pier repairs, frame-reviewed; useful 2025 construction imagery only, not yet cut or in generic bank. 16/150 general research cuts verified (NOAA marine and USCG/NOAA air-sea batches); 0 integrated. See docs/research/FOOTAGE-GENERAL-JOB5.md.
 - 14/14 initial source searches, not 14 full case audits; 18 new bank rows across #914 and #916; not enough to pass 8 stories × 5 or 150 general pieces.
-- Next: Katrina exact cut and dynamic-seed hand-clip issue, federal archive provenance, general library on existing bank path; 30-piece recheck and comparative film. Run one at a time. No merge until newest main, CI green, preview, real comparative film and no dimension >0.3 lower.
+- Next (owner order): finish 150 general cuts first, then authenticated pre-explosion Deepwater and same-type rigs, then other stories. #914/#916 owner-managed. Existing bank path and comparative film required; recheck 30 random cuts.
 
 - CI first #914 failed only studio engine copy mismatch (2065 passed / 1 failed platform test); synced engine copy, new CI pending. #916 also synced. Voice-film run 53177869534 active; do not start a concurrent film.
