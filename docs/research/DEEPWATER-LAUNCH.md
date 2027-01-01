@@ -52,8 +52,11 @@ If the channel has "Test & compare": titles 1, 2, 3 with three thumbnails [S: ht
 
 ## Thumbnail: what it must show [look: THUMBNAIL-STYLE.md section 13]
 
-- Right side, large: the true Coast Guard photograph of the burning rig. Left, dark: **THEY SAID SAFE** (the script: the test was declared a success).
-- Second: the same photograph with **IT SAID NO** [not with title 4]. Third: two drawn gauges, high against zero, labelled a drawing.
+The three files are in `thumbnails/launch-1jan/` (2 Jan 2027, 1280x720):
+- **A, with title 1:** the Coast Guard photograph of the burning rig, **THEY SAID SAFE**, one drawn gauge pegged in the red (marked DRAWING).
+- **B, with title 2:** the real blowout preventer raised from the sea on 4 September 2010, **SHUTOFF FAILED** (the film says the drill pipe buckled and the shear rams did not seal the well).
+- **C, with title 3:** the burning rig and the fire boats, no words.
+- Put "Photo: U.S. Coast Guard" in the description.
 - No word repeated from the title, no death count, no invented fire, no film-actor frame, nothing in the bottom right corner.
 - Because nearly every rival shows fire, the words and one gauge are what set ours apart [O].
 
@@ -73,6 +76,9 @@ If the channel has "Test & compare": titles 1, 2, 3 with three thumbnails [S: ht
 | 0:52 | "It would flow for eighty-seven days... largest marine oil spill..." | Keep the scale in ONE sentence; the spill is not the story [M above]. |
 | 0:58 | "You will also see the strange coincidence of that day: ..." | **FIX:** announces the film. Say the fact: "That same evening, managers from both companies were on the rig, praising its safety record." |
 | 1:08 | "Why was anyone drilling..." then history of offshore oil, rig facts, company record | **FIX [O]:** cut to two sentences and go to the well and the test. About two minutes of background sit where viewers leave. |
+
+A later look at openings (WHY-PEOPLE-WATCH.md section 9) found nothing that told hits from misses: these fixes are for clarity and for
+the promise of the title, not a forecast. The thumbnail stays as above (section 10 there found no reason to change it).
 
 ### One thing viewers will ask that the script does not answer
 After "BP's exploration company agreed to plead guilty...", add [S: https://www.upi.com/Energy-News/2015/12/03/Manslaughter-charges-dropped-in-BP-Deepwater-Horizon-oil-spill/6911449148506/]:

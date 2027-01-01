@@ -70,6 +70,16 @@ test("a retired model (404) falls through to the next; all retired is a clear 50
   assert.equal(env2.FILMS.m.has(STOP_KEY), false);
 });
 
+test("an overloaded model (503) falls through to the next; all busy is a 502, not a quota stop", async () => {
+  const env = mkEnv(); let n = 0;
+  const ok = await call(env, "POST", { videoId: "rj-G_gmFWtE" }, async () => (n++ === 0 ? new Response("{}", { status: 503 }) : gem(answer)));
+  assert.equal(ok.status, 200);
+  const env2 = mkEnv(); let m = 0;
+  const bad = await call(env2, "POST", { videoId: "rj-G_gmFWtE" }, async () => (m++ === 0 ? new Response("{}", { status: 429 }) : new Response("{}", { status: 524 })));
+  assert.equal(bad.status, 502);
+  assert.equal(env2.FILMS.m.has(STOP_KEY), false);
+});
+
 const hookAnswer = { w0: { visual: "climax-cold-open", what: "The walkway falls onto the lobby" }, w1: { visual: "real-footage", what: "Archive news footage of the rescue" }, w2: { visual: "map", what: "A map of Kansas City" }, w3: { visual: "diagram-animation", what: "The rods and the box beams" }, coldOpenIsClimax: true, cutsFirst30: 11, musicStartsAtSec: 3, firstSfxAtSec: -1, firstMapAtSec: 18, firstRealFootageAtSec: 4, titlePromisePaidAtSec: 25, firstRehookAtSec: 40 };
 
 test("W16: a hook answer is stored once under research/youtube-hook/, never asked twice, listed apart from the films", async () => {

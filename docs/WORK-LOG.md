@@ -2,6 +2,9 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Drive library thread (P3v8) · claude/library-truth · Wrong library pictures. Facts: #845's bigger eyes (1,714 files re-described) did not fix it; 15 films of 1 Jan showed 13 library shots, among them the Golden Gate Bridge under a Sunshine Skyway "cantilever" line (twice) and a football stadium under an Apollo 11 guidance-computer line; one storm clip was held over 9 shots / 45 s (run 53134460150, a render hold, not this code). Blind judge (a subagent that did not build it), 54 different picture+line pairs from 24 replayed films: 17 wrong, 12 weak, 25 right; of the 14 pairs films really showed, 6 wrong. Built: every library pick must also pass the picture judge (Gemma 4 E4B, the last look's): "shows what is said" >= 0.8, "misleads" <= 0.2, and the kind of structure named (gravity dam, cantilever bridge, from the line or the sentence before) >= 0.9; no judge, no library picture. Descriptions naming another story's real place (224 files) and a spillway or weir under a line that is not about letting water out are refused. Same 54 pairs after the check: 7 kept, 6 right, 1 wrong, then KIND_SURE 0.9 drops that one (in-sample). Films' own path on 8 films: judge up in ~30 s, 6 pictures kept. NOT proven: the bar (<=1 wrong in 20 over >=20 held-out pairs); after the check the library gives about 1 picture per 2 films, so 20 held-out pairs need ~40 new stories. Tools: docs/missions/pictures10/tools/library-truth.mjs, .github/workflows/library-truth.yml (results on claude/library-proof-out truth/).
+
+1 Jan 2027 · lane T · claude/lane-t-kinds · Thumbnails in three kinds (a photograph with a line, a labelled drawing, a photograph with no word) for any story; drawn two-gauge window; Deepwater's three for 4 Jan in docs/research/thumbnails/launch-1jan/. Six saved films redrawn (docs/missions/lane-t-sheet-kinds.jpg). My own pairs at 168x94 against niche hits: 8 of 18 (before 6-7 of 17): about the same, not equal to the hits. No film job run yet.
 1 Jan 2027 · Picture worker · claude/pictures-supply-count · By replay of films 53097949687, 53096633338, 53096631216 and by eye: 95 sentences, 37 right on screen, 58 not; 22 of the 58 already have a right picture in the film's bank, the wider sources (#858, #861, #864) add none, 36 must be drawn (docs/missions/pictures10/supply-replay-jan1.md). The loss is in the choosing; two tries (other weights, our own brain picking by captions) did not help and neither is in the code.
 
 1 Jan 2027 · Picture Boss 6 · claude/no-cartoons (on #864) · Deepwater v5b lines 1-60 read by eye against the saved bank: 5 have a fitting picture on screen, 9 have one that is not on screen, 46 need a drawing or card. With #864 in, no single gate loses the 9: they pass and lose in the choosing, except line 43 (under the relevance floor). One general cause fixed: a political cartoon (said so only in its categories) is no longer offered; it was on screen in the owner's film. Per-line list sent to Picture Boss 5. Tests: 3364 pass, the 3 that fail also fail on the base.
@@ -1233,3 +1236,12 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - Waiting for #846 (draft, held for its test films). Then: put this branch on main and keep only what #846 lacks (timeline.lineKinds certainly; the
   line question and the two rates only if #846 has nothing like them). No PR before that. Finding for the lead: choosing cannot lift "shows its line"
   much; it needs pictures in the bank or drawings.
+
+## 1 Jan 2027: topic naming
+
+- A film with no title is named by its event: no sentence-first verbs, companies, states or name lists (`focusSubject`, `engine/src/picture-ladder.mjs`). Checked on the 62 saved scripts in docs/voices; not yet run on a film.
+## 1 Jan 2027: Job 2, true report pictures (Claude; state in docs/missions/chatgpt/STATE-2.md)
+- Deepwater: 13 more report figures (USCG ROI Vol I via BSEE, Chief Counsel's Report, CSB Vol 3, USCG ISPR): 18 in all; fit file for v5b covers all 18.
+- Job 2, Buffalo Creek: 17 figures from USGS Circular 667 and Hydrologic Atlas 547 (new topic id buffalo-creek-flood, the bank's auto-seed id); fit file for v3.
+- Job 2, Surfside: 18 NIST figures from its public investigation decks (no final report yet); fit file for v6.
+- Job 2: 10 stories left (Challenger, Hyatt, I-35W, Big Dig, SL-1, Sunshine Skyway, Willow Island, Oroville, TMI, Katrina); the report sites are not reachable from Claude's environment, list in STATE-2.md.

@@ -122,6 +122,8 @@ export function thumbClaims(narration, o = {}) {
     const near = /(\d[\d,]*)\s+(feet|inches|metres|meters|seconds|minutes|hours)\s+(?:left|to spare|from (?:failure|disaster|collapse))\b/i.exec(s);
     if (near && !/\?$|\b(if|imagine|suppose|would|could)\b/i.test(s)) add("left", `${near[1]} ${near[2]} LEFT`, s);
     if (/\bdeclared\b[^.!?]{0,24}\bsafe\b/i.test(s) && !/\?$|\b(not|never|no one|nobody)\b/i.test(s) && !/\bafter (?:the |its )?(?:repairs?|rebuild\w*|retrofit\w*|fix\w*)\b|\b(?:once|after) (?:it was |they were )?(?:repaired|rebuilt|fixed)\b/i.test(s)) add("safe", "DECLARED SAFE", s);
+    // The film says both that the test warned and that it was passed: the verdict is then the line a stranger stops at (Deepwater Horizon, 1 Jan 2027).
+    if (/\btest (?:was )?(?:declared|judged|called) (?:a )?success\b/i.test(s) && !/\?$/.test(s) && /\b(?:was not sealed|warned of danger|test (?:said|showed) (?:no\b|(?:that )?it was not))/i.test(text)) add("safe", "THEY SAID SAFE", s);
     if (/\btest (?:said|showed) (?:no\b|(?:that )?it was not\b)/i.test(s)) add("test", "THE TEST SAID NO", s);
     else if (/\btest (?:was )?(?:declared|judged|called) (?:a )?success/i.test(s)) add("test", "THEY SAID IT PASSED", s);
     if (/\bfail(?:ed|s)\b[^.!?]{0,30}\bfirst (?:time it (?:held water|was filled)|filling)\b/i.test(s) && !/\?$|\b(if|never)\b/i.test(s)) add("fill", "FAILED FIRST FILLING", s);

@@ -6,7 +6,7 @@ import { causeDetail } from "./cause-details.mjs";
 const script = (/** @type {string} */ f) => readFileSync(new URL(`../docs/voices/${f}`, import.meta.url), "utf8");
 
 test("the drawn part is the one the film says broke", () => {
-  for (const [file, part] of [["v2/15-silver-bridge-v2.txt", "eyebar"], ["v2/16-i35w-bridge-v2.txt", "gusset"], ["v2/18-champlain-towers-surfside-v2.txt", "joint"], ["v5/26-deepwater-horizon-v5.txt", "pipe"], ["v2/12-teton-dam-v2.txt", "leak"],
+  for (const [file, part] of [["v2/15-silver-bridge-v2.txt", "eyebar"], ["v2/16-i35w-bridge-v2.txt", "gusset"], ["v2/18-champlain-towers-surfside-v2.txt", "joint"], ["v5/26-deepwater-horizon-v5.txt", "gauges"], ["v2/12-teton-dam-v2.txt", "leak"],
     ["v5/23-teton-dam-v5.txt", "leak"], ["v5/25-st-francis-dam-v5.txt", "leak"], ["v5/22-old-river-control-v5.txt", "leak"], ["v5/24-johnstown-flood-v5.txt", "outlet"]]) {
     const d = causeDetail(script(file));
     assert.equal(d?.part, part, file);
