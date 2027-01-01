@@ -13,6 +13,11 @@ Done since the first report:
 - 30 random drawings read against their lines after the join with #887: 30 true (two weak: a bridge "bounced" shown with wind;
   "of 1,100 residents, 314 died" shows the 1,100).
 
+## Handed over
+A fresh session has this work now, with the lead's order: one joined sheet of every general scene (begin, middle, end), redo the
+weakest. Head ee317308 joins main; engine and preview checks were green on it, the platform check had not finished. The preview
+was not opened in a browser on this head.
+
 ## Numbers
 Per story, before → after, in PLAN.md. On main with #887: developed 11.1 → 24.8 %, held-out 7.8 → 18.5 %.
 The joint and tank drawings were written from i35w and molasses lines, so those two stories are no longer blind for them.
