@@ -67,7 +67,7 @@ import { samePictureRecord } from "../../engine/src/picture-identity.mjs";
 
 const run = promisify(execFile);
 
-/** @typedef {{ country?: string, city?: string, demonym?: string, currency?: string, era?: string }} World */
+/** @typedef {{ country?: string, city?: string, demonym?: string, currency?: string, era?: string, ownRecord?: (c: any) => boolean }} World */
 /** @typedef {{ start: number, end: number, words?: string, place?: string, era?: string, people?: string, visual?: string }} Beat */
 
 /** Where a country sits, so "a photo taken somewhere else" can be named. */
@@ -953,7 +953,7 @@ export function refusal(c, score, world = {}) {
   // A broadcaster's footage carries the station's logo in a corner (the first two shots of film e0b87efb): never shown.
   if (logoSource(/** @type {any} */ (c))) return "broadcast logo";
   if (!c.width || !c.height) return "size unknown";
-  if (c.width < (c.mediaType === "video" ? minWidthFor(c, "video") : MIN_STILL_WIDTH)) return "too small";
+  if (c.width < minWidthFor(c, c.mediaType === "video" ? "video" : "image")) return "too small";
   // A tall still (a lighthouse, a tower, a dam face: most archive photos of tall things) is shown by a slow pan down its
   // full width (render/picture-taste.mjs framePlan "pan-down"), so only a clip must be landscape (test film 5, 17 Dec:
   // 356 candidates refused as "not landscape", the film then had 0% real archive).
@@ -963,7 +963,9 @@ export function refusal(c, score, world = {}) {
   if (score.watermark > WATERMARK_LIMIT) return "watermark";
   // OpenCLIP sees another world's money, place or people (or a cartoon, a green screen) more than the line:
   // refused outright, so no critic's yes on the tags can bring it back (film 993f09ea: dollars for rupees).
-  if (/** @type {any} */ (score).offBy > OFF_WORLD_LIMIT) return "off-world";
+  // Except the event's own record against a guess about the place or the background: the official report's photographs of the
+  // broken coal dam were refused as "the Arabian desert", "China or Japan" and "an abstract background" (1 Jan 2027).
+  if (/** @type {any} */ (score).offBy > OFF_WORLD_LIMIT && !(world.ownRecord?.(c) && /^(place:|generic \(an abstract)/.test(/** @type {any} */ (score).offWhy ?? ""))) return "off-world";
   return "";
 }
 
@@ -1397,7 +1399,8 @@ export async function rerankRun(o) {
   /** The film's own event: a candidate titled with another event (Key Bridge 2024 in a Hyatt 1981 film) is refused. */
   let filmTopic = String(o.topic ?? beatsFile.topic ?? "");
   /** @type {World} */
-  const world = beatsFile.world ?? {};
+  // ownRecord: the event's own picture by its record (see refusal). filmTopic is set below, before any picture is judged.
+  const world = { ...(beatsFile.world ?? {}), ownRecord: (/** @type {any} */ c) => !c.borrowed && (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic)) };
   /** @type {Beat[]} */
   const beats = beatsFile.beats ?? [];
   const understanding = await readJsonOr(join(o.run, "understanding.json"), {});
