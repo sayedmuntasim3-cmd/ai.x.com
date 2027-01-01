@@ -1701,7 +1701,7 @@ export async function rerankRun(o) {
   const namesake = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmTopic));
   const namesakeTopic = Boolean(namesake?.mustSay?.length);
   /** The film's own structure by the names its bank gives it: a record that says one is never a stranger. @type {string[]} */
-  const ownNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
+  const homeNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
   // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
   const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
   /**
@@ -1712,7 +1712,7 @@ export async function rerankRun(o) {
     const line = `${s.heard ?? ""} ${s.sentence ?? ""}`;
     const stock = STOCK_SOURCES.includes(String(c.source));
     const trusted = bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic);
-    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, ownNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
+    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, homeNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
   };
   const cap = Number(env.ZUPONA_CANDIDATE_CAP ?? CANDIDATE_CAP);
   let offered = 0, cappedAway = 0;
