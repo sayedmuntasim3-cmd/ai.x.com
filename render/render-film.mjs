@@ -34,6 +34,7 @@ import { OWNER_LICENCE, OWN_MEDIA_LICENCE } from "./own-pictures.mjs";
 import { exposureFixForLuma, exposureJumps, gradeForShot, houseLook, LETTERBOX_LOOKS, LOOKS, STILL_CRISP } from "./look.mjs";
 import { handheldFilter, handheldMove } from "../engine/src/motion.mjs";
 import { capTransitions, TRANSITION_CRAFT } from "../engine/src/transitions.mjs";
+import { oneRange } from "./range-guard.mjs";
 import { isCommentCard } from "./comment-cards.mjs";
 import { shakeOnImpacts, softenGraphicHits } from "../engine/src/impact-shake.mjs";
 import { nameWornPictures } from "../engine/src/shot-look-name.mjs";
@@ -1772,6 +1773,8 @@ export async function renderFilm(o) {
   // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
   // Retention: no stretch over 20 s without a pattern break (engine/src/film-motion.mjs breakLongPatterns).
   { const broken = breakLongPatterns(t.video, { sfx: t.sfx ?? [], duration: t.durationSeconds }); t.video.splice(0, t.video.length, ...broken.video); if (broken.added.length) warnings.push(`pattern breaks: ${broken.added.length} long stretch(es) given a ${broken.added.map((b) => b.transition).join("/")} at ${broken.added.map((b) => b.at + " s").join(", ")}.`); }
+  // The breaks above add moves of their own: the limit is held again (Willow Island 53097949687: 11 in 218 s, the limit 10).
+  if (!o.canonical && !o.joinParts) capTransitions(t.video, t.durationSeconds);
   { softenGraphicHits(t.sfx ?? [], t.video); const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
@@ -2814,9 +2817,10 @@ export async function renderFilm(o) {
     try {
       const { matchGrades } = await import("./grade-match.mjs");
       const counts = /** @type {any} */ (stats);
-      const { report: graded, shifts } = await matchGrades({ video: t.video, segments, from: first, to: range.end, own: range.start, fps: t.fps, enc, ffmpeg, noteDir: dirs.exposure, readings: counts.exposure ?? [], concurrency: limit, ownColour, log });
+      const { report: graded, shifts, levels } = await matchGrades({ video: t.video, segments, from: first, to: range.end, own: range.start, fps: t.fps, enc, ffmpeg, noteDir: dirs.exposure, concurrency: limit, ownColour, log });
       // The finish card counts each picture's light as measured plus what was done to it: the match is part of what was done.
-      for (const e of counts.exposure ?? []) if (shifts.has(e.at)) { e.brightness = Math.round(((Number(e.brightness) || 0) + Number(shifts.get(e.at)) / 255) * 1000) / 1000; e.matched = shifts.get(e.at); }
+      // Where the pass measured the drawn shot, that is its light (not the source's plus what was planned for it).
+      for (const e of counts.exposure ?? []) if (levels.has(e.at)) { e.luma = levels.get(e.at); e.brightness = 0; if (shifts.has(e.at)) e.matched = shifts.get(e.at); }
       counts.gradeMatch = graded;
     } catch (error) {
       if (machineFault(error)) throw error;
@@ -2862,7 +2866,10 @@ export async function renderFilm(o) {
   // Every shot is counted, every joined picture measured: the picture never leaves the voice's clock (render/picture-clock.mjs).
   const exact = o.joinParts ? null : await exactShots({ files: segments.slice(range.start, range.end), frames: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => Number(v.frames)), ids: t.video.slice(range.start, range.end).map((/** @type {any} */ v) => String(v.id)), enc, ffmpeg, ffprobe });
   if (exact) warnings.push(...exact.notes);
-  const pictures = exact?.files ?? /** @type {string[]} */ (o.joinParts);
+  // One range for the whole picture before the copy join (render/range-guard.mjs): a full-range shot shifts the contrast from there on.
+  const ranged = await oneRange(exact?.files ?? /** @type {string[]} */ (o.joinParts), { enc, ffmpeg, ffprobe });
+  if (ranged.converted.length) log(`Range: ${ranged.converted.length} full-range file(s) converted before the join (${ranged.converted.slice(0, 8).map((k) => o.joinParts ? `part ${k + 1}` : String(t.video[range.start + k]?.id)).join(", ")}).`);
+  const pictures = ranged.files;
   writeFileSync(videoList, pictures.map((s) => `file '${resolve(s).replace(/'/g, "'\\''")}'`).join("\n") + "\n");
   const videoFile = o.part ? o.outFile : join(o.workDir, "video.mp4");
   await run(ffmpeg, ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", videoList, "-c", "copy", videoFile]);
