@@ -17,6 +17,8 @@
  * Without Python or the model the old picks stay and the reason is printed: the film never stops here.
  */
 import { offItsLine } from "../../engine/src/after-event.mjs";
+import { offItsTime, storyTimes } from "../../engine/src/story-time.mjs";
+import { scriptOfRun } from "../story-time.mjs";
 import { execFile, spawn } from "node:child_process";
 import { appendFile, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -1722,6 +1724,8 @@ export async function rerankRun(o) {
   const homeNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
   // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
   const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
+  // Where the story turns: no picture from after it stands before it (engine/src/story-time.mjs).
+  const times = storyTimes(shots.map((/** @type {any} */ x) => ({ start: Number(x.start), end: Number(x.end), text: String(x.sentence || x.heard || "") })).filter((/** @type {any} */ c, /** @type {number} */ i, /** @type {any[]} */ a) => c.text && c.text !== a[i - 1]?.text), scriptOfRun(env));
   /**
    * What a record's own words refuse under this shot's line, before or after the download: the same answer both times.
    * @param {any} c @param {any} s the shot @returns {string}
@@ -1730,7 +1734,7 @@ export async function rerankRun(o) {
     const line = `${s.heard ?? ""} ${s.sentence ?? ""}`;
     const stock = STOCK_SOURCES.includes(String(c.source));
     const trusted = bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic);
-    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, homeNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
+    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || offItsTime(c, line, Number(s.start), times) || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, homeNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
   };
   const cap = Number(env.ZUPONA_CANDIDATE_CAP ?? CANDIDATE_CAP);
   let offered = 0, cappedAway = 0;
