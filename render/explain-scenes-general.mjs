@@ -1,0 +1,341 @@
+// General cut-aways for any story (render/explain-general.mjs chooses them from the meaning of a sentence). Same contract as
+// render/explain-scenes.mjs: `actions`, `svg`, `draw`; a thing shows only from the second the voice says it. Every word on the screen is a
+// word of that sentence (`d.g`), or a plain name of what is drawn. Nothing here belongs to one story.
+
+/** @param {{ W: number, H: number, C: any }} kit */
+export const generalScenes = ({ W, H, C }) => {
+  const e = (/** @type {any} */ v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  /** A name on the drawing, on its own dark plate: 46 px of 900 (5 %). */
+  const tag = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ y, /** @type {any} */ text, anchor = "start", color = C.ink) => {
+    if (!text) return "";
+    y = Math.max(230, Math.min(690, y));
+    const t = String(text), w = t.length * 25 + 40;
+    x = anchor === "end" ? Math.max(210 + w, Math.min(1390, x)) : anchor === "middle" ? Math.max(210 + w / 2, Math.min(1390 - w / 2, x)) : Math.max(230, Math.min(1390 - w, x));
+    const left = anchor === "end" ? x - w + 20 : anchor === "middle" ? x - w / 2 : x - 20;
+    return `<g id="${id}"><rect x="${left}" y="${y - 46}" width="${w}" height="64" rx="8" fill="#06131f" opacity=".82"/><text x="${x}" y="${y}" text-anchor="${anchor}" style="font:700 46px var(--text);fill:${color}">${e(t)}</text></g>`;
+  };
+  /** A solid seen a little from above and from the right: front, top, side. */
+  const box = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ fill, d = 46, extra = "") =>
+    `<g ${extra}><path d="M${x} ${y}L${x + d} ${y - d * .6}H${x + w + d}L${x + w} ${y}Z" fill="${fill}"/><path d="M${x} ${y}L${x + d} ${y - d * .6}H${x + w + d}L${x + w} ${y}Z" fill="#fff" opacity=".28"/><path d="M${x + w} ${y}L${x + w + d} ${y - d * .6}V${y + h - d * .6}L${x + w} ${y + h}Z" fill="${fill}"/><path d="M${x + w} ${y}L${x + w + d} ${y - d * .6}V${y + h - d * .6}L${x + w} ${y + h}Z" fill="#000" opacity=".42"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/><path d="M${x} ${y}H${x + w}" stroke="#fff" stroke-width="3" opacity=".5"/></g>`;
+  const sky = `<rect width="${W}" height="${H}" fill="url(#sky)"/><ellipse cx="1180" cy="170" rx="520" ry="260" fill="#8fd0e6" opacity=".13"/><path d="M0 610L220 440 420 540 640 400 900 560 1150 430 1380 530 1600 420V700H0Z" fill="#11304a" opacity=".7"/>`;
+  const dark = `<rect width="${W}" height="${H}" fill="#0b1b2a"/><ellipse cx="800" cy="360" rx="900" ry="520" fill="#2c5874" opacity=".42"/><g stroke="#7fb4cf" stroke-width="1.5" opacity=".13">${Array.from({ length: 15 }, (_, i) => `<path d="M${800 + (i - 7) * 40} 640L${800 + (i - 7) * 220} 900"/>`).join("")}<path d="M0 700H1600M0 780H1600"/></g>`;
+  const ground = (/** @type {number} */ y) => `<rect x="0" y="${y}" width="${W}" height="${H - y}" fill="url(#strata)"/><rect x="0" y="${y}" width="${W}" height="${H - y}" fill="url(#shade)"/><path d="M0 ${y}H${W}" stroke="#c9a67f" stroke-width="5"/>`;
+  const flow = (/** @type {string} */ cls, /** @type {string} */ d, width = 9, color = "#9fe9ff") => `<path class="${cls}" d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-dasharray="26 22"/>`;
+  /** Every element of a class streams along its own line. */
+  const STREAM = `const S=(c,p,v=90)=>$$('.'+c).forEach((n)=>{n.style.opacity=String(p);n.style.strokeDashoffset=String(-t*v);});`;
+  const crackPath = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ len) => `M${x} ${y}l14 ${len * .16} -18 ${len * .17} 22 ${len * .18} -12 ${len * .17} 16 ${len * .16} -8 ${len * .16}`;
+  const act = (/** @type {string} */ say, /** @type {[number,number,number]} */ focus = [800, 450, 1], fail = false) => ({ re: /(?!)/, say, focus, ...(fail ? { fail } : {}) });
+
+  /** @type {Record<string, any>} */
+  return {
+    // Water finds a way in under something, presses up, lifts it.
+    gUnder: {
+      title: "Water gets underneath", about: /(?!)/,
+      actions: { in: act("Water finds a way in", [760, 520, 1.12]), press: act("It pushes up from below", [860, 540, 1.18]), lift: act("It lifts", [880, 470, 1.08], true), drain: act("Drains let it out", [900, 620, 1.15]) },
+      svg: (d) => `${sky}<path d="M-20 300Q260 318 470 452L470 640H-20Z" fill="url(#water)"/>${ground(636)}<path id="film" d="M462 636H1250V668H462Z" fill="url(#water)"/><g id="slab">${box(474, 552, 760, 84, "url(#conc)", 60)}<rect x="474" y="552" width="760" height="84" fill="url(#aggr)"/></g><path id="joint" d="M728 552l-14 30 18 22 -12 32" fill="none" stroke="#08121b" stroke-width="11"/>
+${flow("w1", "M300 470C470 520 600 500 718 546S724 640 760 652H1200")}${flow("w2", "M60 520Q360 500 700 530", 7)}<g id="up">${[840, 930, 1020, 1110].map((x) => `<path class="ua" data-x="${x}" stroke="#8fe6ff" stroke-width="17" marker-end="url(#tipW)"/>`).join("")}</g>
+<g id="dr">${[640, 900, 1160].map((x) => `<rect x="${x}" y="668" width="26" height="150" rx="9" fill="#0b1b26" stroke="#cfe8f2" stroke-width="4"/>${flow("dw", `M${x + 13} 672V830`, 8)}`).join("")}</g>
+${tag("lO", 880, 470, d.g?.thing, "middle")}${tag("lW", 130, 380, d.g?.water)}${tag("lP", 1300, 760, "Pressure", "end", "#9fe9ff")}`,
+      draw: `${STREAM}const a=P('in',1.6),p=P('press',1.8),l=P('lift',1.6),dr=P('drain',1.5);S('w1',Math.max(a,p*.9,l),150);S('w2',1,60);S('dw',dr,120);O('dr',dr);O('film',Math.max(a,p,l));
+$$('.ua').forEach((n,i)=>{const L=(70+14*Math.sin(t*4+i))*p*(1-.65*dr)+l*30;n.setAttribute('d','M'+n.dataset.x+' '+(742)+'V'+(742-L));n.style.opacity=String(p);});O('lP',p*(1-dr));
+X('slab',{transform:'translate('+(l*26)+' '+(-l*82-l*4*Math.sin(t*7))+') rotate('+(-7*l)+' 1234 636)'});O('joint',1-l);`,
+    },
+    // Water goes over the top of a wall or a bank, and eats the far face.
+    gOver: {
+      title: "Over the top", about: /(?!)/,
+      actions: { rise: act("The water rises", [640, 420, 1.06]), over: act("It goes over the top", [900, 400, 1.15]), wear: act("It eats the far side", [1020, 520, 1.2], true) },
+      svg: (d) => `${sky}<path id="lake" fill="url(#water)"/>${ground(700)}<path d="M640 700L820 330H930L1180 700Z" fill="url(#scree)"/><path d="M930 330L980 300 1230 672 1180 700Z" fill="#3c2a1c"/><path d="M820 330L870 300H980L930 330Z" fill="#a98a66"/><path d="M640 700L820 330H930L1180 700" fill="none" stroke="#e1c9a4" stroke-width="5"/>
+<path id="bite" fill="#0d3f60" stroke="#8fe6ff" stroke-width="4"/><path id="sheet" fill="none" stroke="url(#water)" stroke-width="30" stroke-linecap="round"/>${flow("ov", "M640 322Q900 306 932 332L1184 700Q1260 730 1600 736", 10)}
+${tag("lW", 150, 620, d.g?.water)}${tag("lT", 875, 250, d.g?.thing, "middle")}`,
+      draw: `${STREAM}const r=P('rise',2.6),o=P('over',1.6),w=P('wear',3);const y=mix(560,cue('over')?306:360,Math.max(r,o));const edge=640+(700-Math.max(y,330))*.486;
+X('lake',{d:surf(-20,Math.min(edge,830),y,702,t)});S('ov',Math.max(o,w),190);X('sheet',{d:'M'+edge+' '+Math.min(y,322)+'Q900 308 932 334L'+(932+252*o)+' '+(334+366*o)});O('sheet',Math.max(o,w)*.8);
+X('bite',{d:'M'+(1180)+' 700L'+(1180-120*w)+' '+(700-178*w)+'Q'+(1090-150*w)+' '+(700-40*w)+' '+(1180-190*w)+' 700Z'});O('bite',w);`,
+    },
+    // Fast water cuts into the ground, and the step walks back towards what stands above it.
+    gCut: {
+      title: "Water cuts the ground", about: /(?!)/,
+      actions: { run: act("Water runs over the ground", [800, 520, 1.05]), cut: act("It cuts in", [1040, 600, 1.18], true), back: act("The cut works its way back", [820, 560, 1.12], true) },
+      svg: (d) => `${sky}<path id="land" fill="url(#strata)" stroke="#c9a67f" stroke-width="6" stroke-linejoin="round"/><path id="pool" fill="url(#water)"/>${d.g?.wall ? box(170, 300, 130, 150, "url(#conc)", 50) : ""}
+<path id="stream" fill="none" stroke="url(#water)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path id="spark" class="rn" fill="none" stroke="#e4fbff" stroke-width="6" stroke-dasharray="18 40"/><g id="bits">${Array.from({ length: 14 }, () => `<circle class="bt" r="9" fill="#a47b55"/>`).join("")}</g>
+${tag("lG", 300, 770, d.g?.thing)}${tag("lW", 760, 300, d.g?.water)}${tag("lS", 235, 225, d.g?.wall, "middle")}`,
+      draw: `${STREAM}const r=P('run',1.4),c=P('cut',3),b=P('back',3.4),on=Math.max(r,c,b);const x0=mix(1060,470,b),dep=150*c+60*b,top=(x)=>430+(x-200)*.17;
+const y0=top(x0),x1=1180;const gpath='L'+x0+' '+y0+'Q'+(x0+20)+' '+(y0+dep)+' '+(x0+150)+' '+(top(x0+150)+dep)+'Q'+mix(x0+200,1060,.5)+' '+(top(1100)+dep+40)+' '+x1+' '+top(x1);
+X('land',{d:'M-20 430L200 430'+(dep>4?gpath:'')+'L1620 '+top(1620)+'V920H-20Z'});const line='M'+(d0())+' '+(420)+'L'+x0+' '+(y0-12)+(dep>4?'Q'+(x0+30)+' '+(y0+dep)+' '+(x0+150)+' '+(top(x0+150)+dep-18)+'Q'+(x0+300)+' '+(top(1100)+dep+20)+' '+x1+' '+(top(x1)-14):'')+'L1620 '+(top(1620)-14);
+function d0(){return D.g&&D.g.wall?300:120;}X('stream',{d:line});O('stream',on);X('spark',{d:line});S('rn',on,260);X('pool',{d:surf(1180,1620,top(1180)+150*c,top(1180)+150*c+1,t)});
+$$('.bt').forEach((n,i)=>{const q=(t*.5+i/14)%1;n.setAttribute('cx',x0+40+q*(700)+12*Math.sin(i*9));n.setAttribute('cy',top(x0+40+q*700)+dep*(1-q)-20-40*Math.sin(q*3.14));n.style.opacity=String(c*(1-q*.6));});O('lS',1);`,
+    },
+    // A level that rises or falls against a wall, with the voice's own number.
+    gLevel: {
+      title: "The water level", about: /(?!)/,
+      actions: { up: act("The water rises", [760, 430, 1.08]), down: act("The water falls", [760, 500, 1.08]), at: act("This high", [800, 400, 1.12]) },
+      svg: (d) => `${sky}<path id="lake" fill="url(#water)"/>${ground(730)}${box(1050, 210, 170, 520, "url(#conc)", 70)}<rect x="1050" y="210" width="170" height="520" fill="url(#aggr)"/><g stroke="#f1eadb" stroke-width="5">${Array.from({ length: 13 }, (_, i) => `<path d="M1000 ${240 + i * 38}h${i % 3 ? 26 : 50}"/>`).join("")}<path d="M1050 220V730"/></g>
+<path id="mark" d="M300 0H1040" stroke="${C.amber}" stroke-width="6" stroke-dasharray="20 14"/>${tag("lN", 320, 0, d.g?.value, "start", C.amber)}${tag("lW", 300, 300, d.g?.water)}`,
+      draw: `const u=P('up',3.4),dn=P('down',3.4),a=P('at',2.6);const y=cue('down')?mix(330,560,dn):cue('up')?mix(580,320,u):mix(520,330,a);X('lake',{d:surf(-20,1052,y,732,t)});
+const show=Math.max(cue('down')?dn:cue('up')?u:a);X('mark',{transform:'translate(0 '+y+')'});O('mark',show);const n=document.getElementById('lN');if(n){n.setAttribute('transform','translate(0 '+(y-28)+')');n.style.opacity=String(ease('out',seg(show,.5,1)));}`,
+    },
+    // Rust on a bar inside concrete: it swells, the concrete cracks, water gets further in.
+    gRust: {
+      title: "Rust inside", about: /(?!)/,
+      actions: { wet: act("Water and salt get in", [800, 380, 1.08]), rust: act("The steel rusts", [800, 520, 1.3]), swell: act("Rust takes up more room", [800, 500, 1.35]), crack: act("The concrete cracks", [800, 420, 1.18], true) },
+      svg: (d) => `${dark}${box(260, 280, 1000, 400, "url(#conc)", 90)}<rect x="260" y="280" width="1000" height="400" fill="url(#aggr)"/>${[470, 760, 1050].map((x) => `<g><circle class="halo" cx="${x}" cy="520" r="52" fill="#b4531f"/><circle cx="${x}" cy="520" r="52" fill="url(#steel)"/><circle class="rs" cx="${x}" cy="520" r="52" fill="#a8481c"/><path d="M${x - 32} 490q30 -24 60 2" stroke="#fff" stroke-width="7" fill="none" opacity=".5"/></g>`).join("")}
+${[470, 760, 1050].map((x, i) => `<path class="ck" pathLength="1" d="M${x} 466l-14 -46 20 -40 -16 -48 12 -54M${x + 46} 496l56 -22 38 -46" fill="none" stroke="#1a1210" stroke-width="${9 - i}" stroke-linecap="round"/>`).join("")}${flow("dp", "M470 140V470", 10)}${flow("dp", "M760 110V470", 10)}${flow("dp", "M1050 150V470", 10)}
+${tag("lB", 760, 760, d.g?.thing || "Steel bar", "middle")}${tag("lC", 330, 350, d.g?.host || "Concrete")}${tag("lR", 1210, 760, "Rust", "end", "#ff9c63")}`,
+      draw: `${STREAM}const w=P('wet',1.8),r=P('rust',3),s=P('swell',2.6),k=P('crack',2.6);const grow=Math.max(s,k*.6);S('dp',Math.max(w,k),120);
+$$('.rs').forEach((n)=>{n.style.opacity=String(.85*Math.max(r,s,k*.7));});$$('.halo').forEach((n)=>{n.setAttribute('r',52+26*grow);n.style.opacity=String(.9*Math.max(r,s,k*.5));});O('lR',Math.max(r,s));
+$$('.ck').forEach((n)=>{n.style.strokeDasharray='1';n.style.strokeDashoffset=String(1-k);n.style.opacity=String(k>0?1:0);});`,
+    },
+    // A crack in a part under pull or load: it starts small, grows, and the part parts.
+    gCrack: {
+      title: "The crack", about: /(?!)/,
+      actions: { crack: act("A crack forms", [800, 450, 1.25]), grow: act("It grows", [800, 460, 1.4]), snap: act("It breaks", [800, 450, 1.05], true) },
+      svg: (d) => {
+        const fill = d.g?.material === "concrete" ? "url(#conc)" : "url(#steel)", tex = d.g?.material === "concrete" ? "url(#aggr)" : "none";
+        return `${dark}<g id="L">${box(130, 360, 672, 200, fill, 60)}<rect x="130" y="360" width="672" height="200" fill="${tex}"/></g><g id="R">${box(800, 360, 670, 200, fill, 60)}<rect x="800" y="360" width="670" height="200" fill="${tex}"/></g>
+<path id="ck" pathLength="1" d="${crackPath(800, 560, -200)}" fill="none" stroke="#120b08" stroke-width="12" stroke-linejoin="round"/><circle id="glow" cx="800" cy="520" r="60" fill="none" stroke="${C.red}" stroke-width="7"/>
+<g stroke="${C.amber}" stroke-width="20" fill="none"><path class="pl" d="M250 462H110" marker-end="url(#tipA)"/><path class="pl" d="M1360 462H1500" marker-end="url(#tipA)"/></g>
+${tag("lT", 800, 690, d.g?.thing, "middle")}${tag("lK", 800, 270, d.g?.flaw, "middle", "#ff8a72")}`;
+      },
+      draw: `const c=P('crack',1.6),gr=P('grow',3.4),sn=P('snap',1.1);const k=Math.max(.24*c,.24*Math.min(1,gr*3)+.62*gr,sn);X('ck',{'stroke-dasharray':'1','stroke-dashoffset':1-k});O('ck',k>0?1-sn:0);
+O('glow',Math.max(c,gr)*(1-sn)*(.6+.4*Math.sin(t*5)));X('glow',{cy:560-k*90});X('L',{transform:'translate('+(-70*sn)+' '+(60*sn*sn)+') rotate('+(-6*sn)+' 130 460)'});X('R',{transform:'translate('+(70*sn)+' '+(110*sn*sn)+') rotate('+(9*sn)+' 1470 460)'});
+$$('.pl').forEach((n)=>{n.style.opacity=String(.55+.45*Math.sin(t*3));});O('lK',Math.max(c,gr));`,
+    },
+    // A floor on columns: what it carries, what is added, where it punches through, what follows.
+    gColumns: {
+      title: "What the columns carry", about: /(?!)/,
+      actions: { hold: act("The columns hold it up", [800, 500, 1.05]), load: act("Weight bears down", [800, 380, 1.08]), add: act("More weight is added", [800, 360, 1.12]), punch: act("A column punches through", [800, 420, 1.3], true), fail: act("It gives way", [800, 520, 1.05], true), spread: act("The next one takes more", [900, 520, 1.1]) },
+      svg: (d) => `${dark}${ground(760)}${[330, 760, 1190].map((x, i) => `<g id="c${i}">${box(x, 420, 84, 340, "url(#conc)", 38)}</g>`).join("")}
+<g id="s0">${box(240, 380, 545, 52, "url(#conc)", 60)}</g><g id="s1">${box(785, 380, 545, 52, "url(#conc)", 60)}</g><g id="wt">${[300, 480, 660, 870, 1050].map((x) => box(x, 292, 110, 72, "url(#scree)", 34)).join("")}</g><g id="more">${[390, 570, 960].map((x) => box(x, 212, 110, 70, "url(#scree)", 34)).join("")}</g>
+<path id="cone" d="M720 380L802 430 886 380" fill="none" stroke="${C.red}" stroke-width="11"/><g stroke="${C.amber}" stroke-width="18">${[372, 802, 1232].map((x) => `<path class="dn" d="M${x} 470V640" marker-end="url(#tipA)"/>`).join("")}</g>
+${tag("lS", 1360, 300, d.g?.thing, "end")}${tag("lC", 1300, 700, d.g?.support || "Columns", "end")}${tag("lL", 240, 160, d.g?.load)}`,
+      draw: `const h=P('hold',1.5),l=P('load',1.8),a=P('add',2),pu=P('punch',1.8),f=P('fail',1.8),sp=P('spread',2);O('wt',Math.max(l,a));X('wt',{transform:'translate(0 '+(-(1-l)*80*(a?0:1))+')'});O('more',a);X('more',{transform:'translate(0 '+(-(1-a)*140)+')'});O('lL',Math.max(l,a));
+const drop=Math.max(pu*.45,f);O('cone',pu*(1-f));X('s0',{transform:'translate(0 '+(drop*190)+') rotate('+(drop*10)+' 372 420)'});X('s1',{transform:'translate(0 '+(drop*60+f*190)+') rotate('+(-drop*3-f*6)+' 1232 420)'});X('c1',{transform:'rotate('+(f*13)+' 802 760)'});
+$$('.dn').forEach((n,i)=>{const q=Math.max(h,l*.6,i!==1?sp:0);n.style.opacity=String(q*(1-f*(i===1?1:0))*(.65+.35*Math.sin(t*4-i)));n.style.strokeWidth=String(16+(i!==1?sp*14:0));});`,
+    },
+    // A deck that hangs from rods, cables or chains: the load goes up; one part lets go; the others take it; the deck falls.
+    gHang: {
+      title: "How it hangs", about: /(?!)/,
+      actions: { hang: act("The deck hangs from above", [800, 450, 1]), load: act("The load goes up through them", [800, 420, 1.12]), snap: act("One lets go", [690, 420, 1.35], true), share: act("The others take more", [900, 420, 1.15]), fall: act("The deck falls", [800, 520, 1], true) },
+      svg: (d) => `${d.g?.roof ? `${dark}${ground(770)}${box(150, 120, 1260, 46, "url(#conc)", 50)}` : `${sky}<path d="M-20 770H1620V920H-20Z" fill="url(#water)" opacity="${d.g?.river ? 1 : 0}"/>${d.g?.river ? "" : ground(770)}${[150, 1390].map((x) => box(x, 150, 60, 630, "url(#steel)", 30)).join("")}`}
+<path opacity="${d.g?.roof ? 0 : 1}" d="M180 160Q800 520 1420 160" fill="none" stroke="url(#steel)" stroke-width="${d.g?.chain ? 30 : 18}" stroke-dasharray="${d.g?.chain ? "52 8" : "none"}" opacity=".96"/>
+${[420, 565, 690, 800, 915, 1040, 1180].map((x) => { const u = (x - 180) / 1240, y = d.g?.roof ? 166 : 160 + 720 * u * (1 - u); return `<path class="hg${x === 690 ? " weak" : ""}" d="M${x} ${y}V600" data-y="${y}" stroke="#dfe8ee" stroke-width="10"/>`; }).join("")}
+<g id="d0">${box(150, 600, 540, 44, "url(#steel)", 50)}</g><g id="d1">${box(690, 600, 720, 44, "url(#steel)", 50)}</g><g id="up" stroke="${C.amber}" stroke-width="14">${[420, 565, 800, 915, 1040, 1180].map((x) => `<path class="ua" d="M${x} 580V450" marker-end="url(#tipA)"/>`).join("")}</g>
+<circle id="hit" cx="690" cy="430" r="44" fill="none" stroke="${C.red}" stroke-width="8"/>${tag("lD", 1380, 720, d.g?.thing, "end")}${tag("lH", 800, 180, d.g?.support, "middle")}`,
+      draw: `const h=P('hang',1.5),l=P('load',1.8),sn=P('snap',1),sh=P('share',1.8),f=P('fall',2.4);
+$$('.weak').forEach((n)=>{n.setAttribute('d','M690 '+n.dataset.y+'V'+mix(600,Number(n.dataset.y)+60,sn));n.setAttribute('stroke',sn>0?'${C.red}':'#dfe8ee');});O('hit',sn*(1-f)*(.6+.4*Math.sin(t*6)));
+$$('.ua').forEach((n,i)=>{n.style.opacity=String(Math.max(l,sh,h*.35)*(1-f)*(.6+.4*Math.sin(t*4-i*.7)));n.style.strokeWidth=String(13+((i===1||i===2)?sh*16:0));n.setAttribute('stroke',(i===1||i===2)&&sh>0?'${C.red}':'${C.amber}');});
+const dip=sn*18;X('d0',{transform:'translate(0 '+(f*f*190)+') rotate('+(f*13+dip*.08)+' 150 620)'});X('d1',{transform:'translate(0 '+(f*f*170+dip*.6)+') rotate('+(-f*10)+' 1410 620)'});
+$$('.hg').forEach((n,i)=>{if(!n.classList.contains('weak'))n.style.opacity=String(1-f*.75);});`,
+    },
+    // Added weight or a load that a part was, or was not, made for.
+    gLoad: {
+      title: "The load", about: /(?!)/,
+      actions: { bear: act("Weight bears down", [800, 430, 1.08]), bend: act("It bends", [800, 520, 1.15]), break: act("It gives way", [800, 540, 1.05], true) },
+      svg: (d) => `${dark}${ground(770)}${box(250, 590, 110, 180, "url(#conc)", 44)}${box(1220, 590, 110, 180, "url(#conc)", 44)}<path id="beam" fill="url(#steel)" stroke="#e9f1f6" stroke-width="4"/><path id="side" fill="#33424e"/>
+<g id="w">${[430, 640, 850, 1060].map((x, i) => box(x, 450 - (i % 2) * 26, 130, 100 + (i % 2) * 26, "url(#scree)", 40)).join("")}</g><g stroke="${C.amber}" stroke-width="20">${[495, 705, 915, 1125].map((x) => `<path class="dn" d="M${x} 250V370" marker-end="url(#tipA)"/>`).join("")}</g>
+${tag("lL", 800, 190, d.g?.load, "middle", C.amber)}${tag("lT", 800, 740, d.g?.thing, "middle")}`,
+      draw: `const b=P('bear',1.6),be=P('bend',2.4),k=P('break',1.6);const sag=14*b+70*be+40*k,gap=70*k;
+X('beam',{d:'M250 552Q520 '+(552+sag*1.4)+' '+(800-gap)+' '+(552+sag+k*90)+'L'+(800-gap)+' '+(602+sag+k*90)+'Q520 '+(602+sag*1.4)+' 250 602Z M1330 552Q1080 '+(552+sag*1.4)+' '+(800+gap)+' '+(552+sag+k*90)+'L'+(800+gap)+' '+(602+sag+k*90)+'Q1080 '+(602+sag*1.4)+' 1330 602Z'});
+X('side',{d:'M1330 552L1374 526V576L1330 602Z'});X('w',{transform:'translate(0 '+((1-b)*-90+sag*.75+k*70)+')'});O('w',b);$$('.dn').forEach((n,i)=>{n.style.opacity=String(Math.max(b,be)*(1-k)*(.6+.4*Math.sin(t*4-i)));});O('lL',b);`,
+    },
+    // A slope or a pile that moves.
+    gSlide: {
+      title: "The ground moves", about: /(?!)/,
+      actions: { soak: act("Water soaks in", [760, 520, 1.15]), crack: act("A crack opens", [640, 330, 1.25]), move: act("It slides", [900, 520, 1.05], true) },
+      svg: (d) => `${sky}<path d="M-20 260L420 270Q720 500 1060 720L1620 740V920H-20Z" fill="url(#strata)" stroke="#c9a67f" stroke-width="5"/><path id="face" d="M420 270Q720 500 1060 720" stroke="#ffd9a8" stroke-width="5" fill="none" stroke-dasharray="16 12"/><g id="mass"><path d="M150 262L420 270Q720 500 1060 720L800 705Q420 640 150 262Z" fill="url(#scree)" stroke="#f0d3a8" stroke-width="6" stroke-linejoin="round"/></g>
+<path id="slip" pathLength="1" d="M150 262Q420 640 800 705L1060 720" fill="none" stroke="${C.red}" stroke-width="9"/>${flow("sk", "M330 120V330", 9)}${flow("sk", "M520 130V430", 9)}${flow("sk", "M700 160V540", 9)}
+${d.g?.below ? `${box(1240, 660, 120, 90, "url(#conc)", 34)}<path d="M1232 660L1300 606 1368 660Z" fill="#b5523a"/>` : ""}${tag("lT", 190, 760, d.g?.thing)}${tag("lB", 1300, 560, d.g?.below, "middle")}`,
+      draw: `${STREAM}const s=P('soak',2.4),c=P('crack',1.6),m=P('move',3.4);S('sk',s*(1-m),110);X('slip',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.max(c*.35,m)});O('slip',Math.max(c,m));
+const e=m*m*(3-2*m);X('mass',{transform:'translate('+(e*230)+' '+(e*150)+') rotate('+(e*5)+' 700 560)'});O('face',m);`,
+    },
+    // Pressure inside a pipe, a well or a tank.
+    gPressure: {
+      title: "Pressure inside", about: /(?!)/,
+      actions: { fill: act("It is held inside", [800, 450, 1]), push: act("The pressure builds", [800, 450, 1.12]), rise: act("It forces its way up", [800, 380, 1.1], true), burst: act("It bursts", [940, 450, 1.15], true), hold: act("A seal holds it back", [800, 250, 1.3]) },
+      svg: (d) => `${dark}<rect x="618" y="150" width="364" height="640" rx="36" fill="url(#steel)"/><rect x="662" y="186" width="276" height="568" rx="16" fill="#081620"/><rect id="fluid" x="662" y="500" width="276" height="254" fill="${d.g?.gas ? "#c9a15a" : "url(#water)"}"/><rect x="630" y="160" width="22" height="620" fill="#fff" opacity=".35"/>
+<g id="bub">${Array.from({ length: 22 }, () => `<circle class="bu" r="12" fill="#f3fbff" opacity=".8"/>`).join("")}</g><g stroke="${C.amber}" stroke-width="18">${[0, 1, 2, 3, 4, 5].map((i) => `<path class="pr" data-i="${i}" marker-end="url(#tipA)"/>`).join("")}</g>
+<g id="plug">${box(662, 200, 276, 74, "url(#conc)", 0)}</g><g id="hole"><path d="M938 420l60 30 -34 22 40 34 -66 8Z" fill="#081620" stroke="${C.red}" stroke-width="7"/>${flow("jt", "M950 455C1120 430 1260 470 1420 560", 16)}${flow("jt", "M950 470C1080 500 1180 600 1270 740", 11)}</g>
+${tag("lT", 1060, 240, d.g?.thing)}${tag("lF", 560, 720, d.g?.stuff, "end")}${tag("lP", 560, 420, "Pressure", "end", C.amber)}`,
+      draw: `${STREAM}const f=P('fill',1.5),p=P('push',2.4),r=P('rise',3),b=P('burst',1.4),h=P('hold',1.4);const top=mix(500,230,r);X('fluid',{y:top,height:754-top});
+$$('.bu').forEach((n,i)=>{const q=(t*(.1+.32*Math.max(p,r))+i*.137)%1;n.setAttribute('cx',680+((i*73)%240));n.setAttribute('cy',mix(740,top+14,q));n.setAttribute('r',5+14*q*Math.max(p,r));n.style.opacity=String(Math.max(p,r)*.85);});
+$$('.pr').forEach((n,i)=>{const side=i%2?1:-1,y=380+Math.floor(i/2)*120,L=(40+60*p+8*Math.sin(t*5+i))*Math.max(p,f*.4);n.setAttribute('d','M'+(800+side*(138-L))+' '+y+'H'+(800+side*138));n.style.opacity=String(Math.max(p,f*.5));});
+O('lP',p);O('plug',h);X('plug',{transform:'translate(0 '+((1-h)*-70)+')'});O('hole',b);S('jt',b,240);`,
+    },
+    // Wind on a deck: it pushes, lifts, twists.
+    gWind: {
+      title: "Wind on the deck", about: /(?!)/,
+      actions: { blow: act("Wind blows across it", [800, 450, 1]), move: act("The deck moves", [800, 470, 1.1]), twist: act("It twists", [800, 470, 1.18], true), fall: act("It tears apart", [800, 520, 1.05], true) },
+      svg: (d) => `${sky}<path d="M-20 760H1620V920H-20Z" fill="url(#water)"/><path d="M590 80V440M1010 80V440" stroke="#dfe8ee" stroke-width="11" id="cab"/><g id="deck">${box(540, 440, 520, 46, "url(#steel)", 56)}${box(540, 392, 30, 48, "url(#steel)", 40)}${box(1030, 392, 30, 48, "url(#steel)", 40)}</g>
+${[250, 350, 450, 550, 650].map((y, i) => flow("wd", `M-20 ${y}C200 ${y - 20} 360 ${y + 24} ${470 - i % 2 * 60} ${y + (y < 450 ? -10 : 10)}`, 8, "#e8f6ff")).join("")}${[300, 600].map((y) => flow("wd", `M1100 ${y}q220 -40 520 ${y < 450 ? -10 : 40}`, 7, "#bfe4f5")).join("")}
+${tag("lW", 120, 180, "Wind")}${tag("lD", 800, 720, d.g?.thing, "middle")}`,
+      draw: `${STREAM}const b=P('blow',1.6),m=P('move',2),tw=P('twist',2),f=P('fall',2);S('wd',Math.max(b,m*.8,tw*.8),320);O('lW',Math.max(b,m,tw));
+const a=(tw*22+m*4)*Math.sin(t*2.4),y=m*30*Math.sin(t*2.4+1)+f*f*300;X('deck',{transform:'translate(0 '+y+') rotate('+(a+f*34)+' 800 462)'});O('cab',1-f);`,
+    },
+    // A true-to-scale length beside a person, from the voice's own number.
+    gSize: {
+      title: "To scale", about: /(?!)/,
+      actions: { show: act("Beside a person", [800, 450, 1]) },
+      svg: (d) => {
+        const g = d.g ?? {}, feet = Number(g.feet) || 1, tall = g.dir === "up", person = 5.75;
+        if (g.dir === "down") {
+          const u = 470 / Math.max(feet, person), depth = feet * u, h = person * u;
+          return `${dark}<rect x="0" y="300" width="${W}" height="600" fill="url(#strata)"/><rect x="0" y="300" width="${W}" height="600" fill="url(#shade)"/><g id="bar"><rect x="740" y="300" width="260" height="${depth}" fill="#071420" stroke="#f1eadb" stroke-width="5"/></g><path d="M0 300H740M1000 300H1600" stroke="#f1eadb" stroke-width="6"/><g transform="translate(560 300) scale(${h / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>
+<path id="dim" pathLength="1" d="M1050 300V${300 + depth}" stroke="${C.amber}" stroke-width="7" fill="none"/>${tag("lV", 1090, 300 + depth / 2, g.value, "start", C.amber)}${tag("lT", 800, 150, g.thing, "middle")}${tag("lM", 420, 370, "Person", "middle")}`;
+        }
+        const k = tall ? 520 / Math.max(feet, person) : Math.min(1000 / feet, 380 / person), len = feet * k, ph = person * k;
+        const man = (/** @type {number} */ x) => `<g transform="translate(${x} 720) scale(${ph / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>`;
+        const bar = tall ? box(760, 720 - len, Math.max(60, Math.min(220, len * .28)), len, "url(#steel)", 40) : box(440, 720 - Math.max(46, ph * .5), len, Math.max(46, Math.min(90, ph * .5)), "url(#steel)", 40);
+        return `${dark}<g transform="translate(0 -110)"><path d="M60 720H1540" stroke="#f1eadb" stroke-width="5"/>${man(tall ? 500 : 260)}<g id="bar">${bar}</g>
+<path id="dim" pathLength="1" d="${tall ? `M720 720V${720 - len}` : `M440 780H${440 + len}`}" stroke="${C.amber}" stroke-width="7" fill="none"/>${tag("lV", tall ? 680 : 440 + len / 2, tall ? 720 - len / 2 : 520, g.value, tall ? "end" : "middle", C.amber)}</g>${tag("lT", 800, 190, g.thing, "middle")}`;
+      },
+      draw: `const s=P('show',1.6);X('dim',{'stroke-dasharray':'1','stroke-dashoffset':1-s});O('lV',ease('out',seg(s,.5,1)));const b=document.getElementById('bar');b.style.clipPath=D.g.dir==='down'?'inset(0 0 '+((1-s)*100)+'% 0)':D.g.dir==='up'?'inset('+((1-s)*100)+'% -20% 0 -20%)':'inset(-40% '+((1-s)*100)+'% -10% 0)';`,
+    },
+    // Two or three amounts of one kind, as the voice gives them.
+    gBars: {
+      title: "The numbers", about: /(?!)/,
+      actions: { a: act("", [800, 450, 1]), b: act("", [800, 430, 1.06]), c: act("", [800, 420, 1.08]) },
+      svg: (d) => {
+        const it = d.g?.items ?? [], max = Math.max(1e-9, ...it.map((/** @type {any} */ i) => i.n)), step = 1200 / Math.max(2, it.length);
+        return `${dark}<path d="M140 620H1460" stroke="#f1eadb" stroke-width="5"/>${it.map((/** @type {any} */ i, /** @type {number} */ k) => { const h = Math.max(14, 330 * i.n / max), x = 200 + step * k + (step - 220) / 2; return `<g class="br" data-k="${k}">${box(x, 620 - h, 220, h, k === it.length - 1 ? "url(#scree)" : "url(#steel)", 50)}${tag("v" + k, x + 130, 590 - h - 30, i.value, "middle", C.amber)}</g>${tag("n" + k, x + 110, 692, i.name, "middle")}`; }).join("")}${tag("lT", 800, 110, d.g?.thing, "middle")}`;
+      },
+      draw: `$$('.br').forEach((n)=>{const k=Number(n.getAttribute('data-k')),q=P(['a','b','c'][k],1.4);n.style.opacity=String(q>0?1:0);n.setAttribute('transform','translate(0 620) scale(1 '+Math.max(.001,q)+') translate(0 -620)');O('n'+k,q);});`,
+    },
+    // How long: a clock, or a calendar of years, with the voice's own span.
+    gTime: {
+      title: "How long", about: /(?!)/,
+      actions: { run: act("Time passes", [800, 450, 1]) },
+      svg: (d) => {
+        const g = d.g ?? {}, n = Number(g.n) || 1;
+        const cells = g.unit === "year" || g.unit === "month" || g.unit === "week" || g.unit === "day";
+        if (cells && n <= 60) {
+          const cols = Math.min(10, Math.max(1, n > 12 ? 10 : n)), rows = Math.ceil(n / cols), s = Math.min(1100 / cols, 420 / rows, 190);
+          return `${dark}${Array.from({ length: n }, (_, i) => { const x = 800 - cols * s / 2 + (i % cols) * s, y = 400 - rows * s / 2 + Math.floor(i / cols) * s; return `<g class="cl" data-i="${i}">${box(x + 6, y + 10, s - 24, s - 30, "url(#conc)", 12)}<rect x="${x + 6}" y="${y + 10}" width="${s - 24}" height="${(s - 30) * .24}" fill="${C.red}"/></g>`; }).join("")}${tag("lV", 800, 695, g.value, "middle", C.amber)}${tag("lT", 800, 130, g.thing, "middle")}`;
+        }
+        return `${dark}<circle cx="800" cy="385" r="240" fill="url(#steel)"/><circle cx="800" cy="385" r="214" fill="#0a1926"/>${Array.from({ length: 60 }, (_, i) => `<path d="M800 ${i % 5 ? 192 : 184}V210" stroke="#f1eadb" stroke-width="${i % 5 ? 3 : 8}" transform="rotate(${i * 6} 800 385)"/>`).join("")}<path id="arc" fill="${C.amber}" opacity=".45"/><path id="hand" d="M800 385V206" stroke="${C.red}" stroke-width="12" stroke-linecap="round"/><circle cx="800" cy="385" r="18" fill="#f1eadb"/>${tag("lV", 800, 695, g.value, "middle", C.amber)}${tag("lT", 800, 100, g.thing, "middle")}`;
+      },
+      draw: `const r=P('run',Math.min(4,D.span*.7));const n=Number(D.g.n)||1;$$('.cl').forEach((c,i)=>{c.style.opacity=String(i<Math.ceil(r*n)?1:.12);});const u=D.g.unit;const a=r*6.283*(n<=1?1:u==='second'||u==='minute'?Math.min(1,n/60):u==='hour'?Math.min(1,n/12):1);
+const h=document.getElementById('hand');if(h){h.setAttribute('transform','rotate('+(a*57.2958)+' 800 385)');X('arc',{d:'M800 385V171A214 214 0 '+(a>3.1416?1:0)+' 1 '+(800+214*Math.sin(Math.min(a,6.28)))+' '+(385-214*Math.cos(Math.min(a,6.28)))+'Z'});}O('lV',ease('out',seg(r,.4,1)));`,
+    },
+    // One step leads to the next: the voice's own words, as a chain.
+    gChain: {
+      title: "One thing leads to another", about: /(?!)/,
+      actions: { a: act("", [800, 450, 1]), b: act("", [800, 450, 1]), c: act("", [800, 450, 1]), d: act("", [800, 450, 1]) },
+      svg: (d) => {
+        const it = (d.g?.steps ?? []).slice(0, 4), y0 = 430 - (it.length - 1) * 78;
+        return `${dark}${it.map((/** @type {string} */ s, /** @type {number} */ k) => `<g class="st" data-k="${k}">${box(380 + k * 40, y0 + k * 156, 760, 104, "url(#steel)", 34)}<text x="${760 + k * 40}" y="${y0 + k * 156 + 68}" text-anchor="middle" style="font:800 46px var(--text);fill:#0a1926">${e(s)}</text></g>${k ? `<path class="ar" data-k="${k}" d="M${330 + k * 40} ${y0 + k * 156 - 70}q-60 60 20 118" fill="none" stroke="${C.amber}" stroke-width="14" marker-end="url(#tipA)"/>` : ""}`).join("")}`;
+      },
+      draw: `$$('.st').forEach((n)=>{const k=Number(n.getAttribute('data-k')),q=P(['a','b','c','d'][k],.8);n.style.opacity=String(q);n.setAttribute('transform','translate('+((1-q)*-90)+' 0)');});$$('.ar').forEach((n)=>{n.style.opacity=String(P(['a','b','c','d'][Number(n.getAttribute('data-k'))],.6));});`,
+    },
+    // The barrier gives way and the water goes through the gap.
+    gBreach: {
+      title: "It gives way", about: /(?!)/,
+      actions: { hold: act("It holds the water back", [760, 450, 1.05]), break: act("It gives way", [860, 500, 1.15], true), rush: act("The water rushes out", [1050, 620, 1.08], true) },
+      svg: (d) => {
+        const earth = d.g?.kind === "earth", fill = earth ? "url(#scree)" : "url(#conc)";
+        const shape = earth ? "M560 730L800 270H900L1140 730Z" : "M760 730V270H860L960 730Z";
+        return `${sky}<path id="lake" fill="url(#water)"/>${ground(728)}<clipPath id="cl"><path d="${shape}"/></clipPath><g id="whole"><path d="${shape}" fill="${fill}" stroke="#f3ead8" stroke-width="5" stroke-linejoin="round"/></g>
+<path id="gap" fill="url(#water)" clip-path="url(#cl)"/><g id="blocks">${[0, 1, 2, 3, 4, 5].map((i) => `<g class="bk">${box(820 + (i % 3) * 46, 330 + Math.floor(i / 3) * 90, 62, 66, fill, 22)}</g>`).join("")}</g><path id="jet" fill="url(#water)"/>${flow("rs", "M780 520C980 560 1040 690 1600 700", 12, "#eafcff")}${flow("rs", "M780 610C940 650 1060 720 1600 726", 9, "#eafcff")}
+${tag("lT", 840, 190, d.g?.thing, "middle")}${tag("lW", 150, 660, d.g?.water)}`;
+      },
+      draw: `${STREAM}const b=P('break',1.6),r=P('rush',2.4),o=Math.max(b,r*.9);const y=mix(320,600,r);X('lake',{d:surf(-20,D.g&&D.g.kind==='earth'?mix(780,690,0):762,y,730,t)});
+X('gap',{d:'M'+(700)+' '+mix(730,430,o)+'Q860 '+mix(730,390,o)+' 1160 '+mix(730,600,o)+'V732H560Z'});O('gap',o);$$('.bk').forEach((n,i)=>{n.style.opacity=String(b>0?1:0);n.setAttribute('transform','translate('+(b*b*(140+i*70))+' '+(b*b*(260-Math.floor(i/3)*70))+') rotate('+(b*(i*17-30))+' '+(850+(i%3)*46)+' '+(360+Math.floor(i/3)*90)+')');});
+X('jet',{d:'M850 '+mix(730,470,o)+'C960 '+mix(730,500,o)+' 1000 690 '+(1000+620*Math.max(r,o*.6))+' 706V732H850Z'});O('jet',o*.92);S('rs',o,280);`,
+    },
+    // What stands in the way of the water or the flow.
+    gFlood: {
+      title: "Where it goes", about: /(?!)/,
+      actions: { come: act("It comes down the valley", [640, 560, 1.05]), hit: act("It reaches the buildings", [1080, 600, 1.15], true) },
+      svg: (d) => {
+        const dark2 = d.g?.stuff === "Molasses" ? "#5b3415" : d.g?.stuff === "Mud" ? "#6b543c" : "url(#water)";
+        return `${sky}<path d="M-20 320L420 520 900 640 1620 660V920H-20Z" fill="url(#strata)"/><path d="M-20 320L420 520 900 640 1620 660" stroke="#c9a67f" stroke-width="5" fill="none"/>
+<g id="town">${[0, 1, 2, 3].map((i) => `<g class="hs" data-i="${i}">${box(960 + i * 150, 590 - (i % 2) * 14, 96, 72 + (i % 2) * 14, "url(#conc)", 26)}<path d="M${950 + i * 150} ${590 - (i % 2) * 14}L${1008 + i * 150} ${540 - (i % 2) * 14} ${1066 + i * 150} ${590 - (i % 2) * 14}Z" fill="#b5523a"/><rect x="${990 + i * 150}" y="625" width="26" height="36" fill="#0d2233"/></g>`).join("")}</g>
+<path id="wave" fill="${dark2}" opacity=".94"/><path id="crest" fill="none" stroke="#e9fbff" stroke-width="9" stroke-linecap="round"/><g id="deb">${Array.from({ length: 12 }, () => `<rect class="db" width="34" height="13" fill="#8a6a45"/>`).join("")}</g>
+${tag("lS", 160, 250, d.g?.stuff)}${tag("lP", 1180, 760, d.g?.place, "middle")}`;
+      },
+      draw: `const c=P('come',3.4),h=P('hit',2);const front=mix(60,1060,Math.max(c,h*.9))+h*520;const gy=(x)=>x<420?320+(x+20)*.455:x<900?520+(x-420)*.25:640+(x-900)*.028,ht=(x)=>(70+90*h*.6)*(1+.14*Math.sin(x*.03-t*7));
+let top='',bot='';for(let x=-20;x<=front;x+=30){const k=Math.min(1,(front-x)/260),y=gy(x)-ht(x)*(1.5-.5*k);top+=(top?'L':'M')+x+' '+y.toFixed(0);bot='L'+x+' '+(gy(x)+6).toFixed(0)+bot;}
+const nose='L'+(front+40)+' '+(gy(front)-50)+'L'+(front+14)+' '+(gy(front)+4);X('wave',{d:top+nose+bot+'Z'});X('crest',{d:top+nose});O('wave',Math.max(c,h));O('crest',Math.max(c,h)*.8);
+$$('.hs').forEach((n,i)=>{const k=Math.max(0,Math.min(1,(front-(980+i*150))/200));n.setAttribute('transform','translate('+(k*70)+' '+(k*24)+') rotate('+(k*(18+i*7))+' '+(1008+i*150)+' 660)');});
+$$('.db').forEach((n,i)=>{const x=front-40-((i*97+t*60)%420);n.setAttribute('x',x);n.setAttribute('y',gy(x)-20-((i*37)%90));n.setAttribute('transform','rotate('+(t*90+i*30)+' '+(x+17)+' '+(gy(x)-20)+')');n.style.opacity=String(Math.max(c,h)*(x>0?1:0));});`,
+    },
+    // A building, floor after floor.
+    gFloors: {
+      title: "Floor by floor", about: /(?!)/,
+      actions: { stand: act("The floors stand on each other", [800, 450, 1]), fall: act("It comes down", [800, 520, 1.05], true) },
+      svg: (d) => `${sky}${ground(780)}${Array.from({ length: 7 }, (_, i) => `<g class="fl" data-i="${i}">${box(520, 690 - i * 82, 520, 20, "url(#conc)", 56)}${[540, 700, 860, 1000].map((x) => box(x, 710 - i * 82, 24, 62, "url(#conc)", 14)).join("")}</g>`).join("")}<g id="dust">${Array.from({ length: 16 }, (_, i) => `<circle class="du" cx="${440 + (i * 47) % 700}" cy="770" r="10" fill="#d8cbb4"/>`).join("")}</g>
+${tag("lT", 1180, 300, d.g?.thing)}`,
+      draw: `const s=P('stand',1.4),f=P('fall',3.4);$$('.fl').forEach((n)=>{const i=Number(n.getAttribute('data-i'));n.style.opacity=String(Math.max(Math.min(1,s*8-i),f>0?1:0));const q=Math.max(0,Math.min(1,f*2.2-(6-i)*.08-.05*i)),drop=q*q*i*74;n.setAttribute('transform','translate('+(q*(i%2?14:-18))+' '+drop+') rotate('+(q*(i%2?5:-6))+' 780 '+(700-i*82)+')');});
+$$('.du').forEach((n,i)=>{const q=Math.max(0,f-.3-i*.02);n.setAttribute('r',10+q*90);n.setAttribute('cy',770-q*(60+i*9));n.style.opacity=String(Math.min(.55,q*2)*(1-q*.4));});`,
+    },
+    // How far: two places and the distance the voice gives.
+    gRoute: {
+      title: "How far", about: /(?!)/,
+      actions: { go: act("The distance", [800, 450, 1]) },
+      svg: (d) => `${dark}<g stroke="#5f93ad" stroke-width="2" opacity=".28" fill="none">${[0, 1, 2, 3, 4].map((i) => `<path d="M-20 ${150 + i * 150}C300 ${80 + i * 150} 620 ${260 + i * 140} 960 ${170 + i * 150}S1450 ${120 + i * 150} 1620 ${200 + i * 150}"/>`).join("")}</g>
+<path d="M60 250C360 300 360 620 760 590S1180 300 1560 420" stroke="url(#water)" stroke-width="54" fill="none" stroke-linecap="round" opacity=".9"/><path id="way" pathLength="1" d="M270 318C420 420 520 600 760 590S1120 380 1320 392" stroke="${C.amber}" stroke-width="12" fill="none" stroke-linecap="round"/>
+${[[270, 318], [1320, 392]].map(([x, y], i) => `<g id="p${i}"><circle cx="${x}" cy="${y}" r="26" fill="${i ? C.red : "#f1eadb"}"/><circle cx="${x}" cy="${y}" r="46" fill="none" stroke="${i ? C.red : "#f1eadb"}" stroke-width="5"/></g>`).join("")}${tag("lV", 800, 760, d.g?.value, "middle", C.amber)}${tag("lA", 270, 230, d.g?.from, "middle")}${tag("lB", 1320, 310, d.g?.to, "middle")}`,
+      draw: `const g=P('go',3);X('way',{'stroke-dasharray':'1','stroke-dashoffset':1-g});O('way',g>0?1:0);O('p1',ease('out',seg(g,.85,1)));O('lB',ease('out',seg(g,.85,1)));O('lV',ease('out',seg(g,.4,.8)));`,
+    },
+    // A hill of earth and rock in layers, with its core: how such a dam is made.
+    gLayers: {
+      title: "What it is made of", about: /(?!)/,
+      actions: { pile: act("Built up layer by layer", [800, 480, 1.05]), core: act("A core to hold the water", [800, 480, 1.25]) },
+      svg: (d) => `${sky}<path d="M-20 360Q200 372 520 500L560 730H-20Z" fill="url(#water)"/>${ground(730)}${[0, 1, 2, 3, 4, 5].map((i) => { const y = 730 - i * 72, x0 = 330 + i * 70, x1 = 1330 - i * 70; return `<path class="ly" data-i="${i}" d="M${x0} ${y}L${x0 + 70} ${y - 70}H${x1 - 70}L${x1} ${y}Z" fill="url(#scree)" stroke="#e1c9a4" stroke-width="4"/>`; }).join("")}<path id="core" d="M720 730L790 298H870L940 730Z" fill="#7a4a34" stroke="${C.amber}" stroke-width="7"/>
+${tag("lT", 1180, 300, d.g?.thing)}${tag("lC", 830, 240, d.g?.core ? "Core" : "", "middle", C.amber)}`,
+      draw: `const p=P('pile',4),c=P('core',1.8);$$('.ly').forEach((n)=>{const i=Number(n.getAttribute('data-i')),q=Math.max(c>0&&!cue('pile')?1:0,Math.min(1,p*6-i));n.style.opacity=String(q);n.setAttribute('transform','translate(0 '+((1-q)*-60)+')');});O('core',c);O('lC',c);`,
+    },
+    // A well cut open: drilled down, lined, cemented.
+    gWell: {
+      title: "Down the well", about: /(?!)/,
+      actions: { drill: act("Drilling down", [800, 520, 1.1]), cement: act("Cement goes down", [800, 640, 1.2]), mud: act("Heavy mud holds it down", [800, 480, 1.1]) },
+      svg: (d) => `${sky}<path d="M-20 260H1620V400H-20Z" fill="url(#water)" opacity="${d.g?.sea ? 1 : 0}"/><rect x="0" y="${d.g?.sea ? 400 : 260}" width="1600" height="700" fill="url(#strata)"/><rect x="0" y="400" width="1600" height="500" fill="url(#shade)"/>
+<path d="M650 260L700 150H900L950 260Z" fill="url(#steel)"/><rect id="hole" x="760" y="250" width="80" height="0" fill="#071420"/><rect id="mud" x="766" y="250" width="68" height="0" fill="#9b7442"/><g id="case"><path d="M756 250V790M844 250V790" stroke="url(#steel)" stroke-width="14"/></g><rect id="cem" x="766" y="790" width="68" height="0" fill="url(#conc)"/><rect id="bit" x="768" y="260" width="64" height="44" rx="10" fill="url(#steel)"/>
+<g id="res" opacity=".9"><path d="M520 800Q800 760 1080 800L1080 880H520Z" fill="#2a1c12" stroke="${C.amber}" stroke-width="4"/></g>${tag("lT", 1120, 850, d.g?.stuff)}${tag("lC", 900, 690, d.g?.cement ? "Cement" : "")}${tag("lM", 700, 520, d.g?.mud ? "Mud" : "", "end")}`,
+      draw: `const dr=P('drill',3.4),c=P('cement',3),m=P('mud',2.4);const depth=cue('drill')?dr:1;const h=540*depth;X('hole',{height:h});X('bit',{y:250+h-34,transform:''});O('bit',cue('drill')&&!c&&!m?1:0);O('case',Math.max(c,m,ease('out',seg(dr,.9,1))));
+X('cem',{y:790-c*170,height:c*170});X('mud',{y:cue('cement')?250+(1-m)*370:790-m*540,height:cue('cement')?m*370:m*540});O('lC',c);O('lM',m);`,
+    },
+    // Gates across the water: lifted, closed, and what passes.
+    gGates: {
+      title: "The gates", about: /(?!)/,
+      actions: { stand: act("Gates across the water", [800, 450, 1]), open: act("A gate goes up", [800, 470, 1.18]), close: act("The gates close", [800, 470, 1.15]) },
+      svg: (d) => `${sky}<path d="M-20 420H1620V560H-20Z" fill="url(#water)"/>${ground(730)}<path d="M-20 560H1620V730H-20Z" fill="#0d3f60"/>${[0, 1, 2, 3, 4].map((i) => `<rect class="gt" data-i="${i}" x="${250 + i * 230}" y="390" width="160" height="340" fill="url(#steel)" stroke="#0b1b26" stroke-width="6"/>${flow("jt" + " j" + i, `M${330 + i * 230} 690C${340 + i * 230} 730 ${300 + i * 260} 780 ${270 + i * 290} 900`, 60, "#8fe6ff")}`).join("")}${[0, 1, 2, 3, 4, 5].map((i) => box(190 + i * 230, 300, 62, 430, "url(#conc)", 44)).join("")}${box(180, 250, 1250, 46, "url(#conc)", 52)}
+${tag("lT", 800, 170, d.g?.thing, "middle")}${tag("lW", 90, 520, d.g?.water)}`,
+      draw: `${STREAM}const o=P('open',2.4),c=P('close',2.4);const lift=cue('open')?o*(1-c):cue('close')?1-c:0;$$('.gt').forEach((n,i)=>{const k=(i===1||i===2||i===3)?lift:0;n.setAttribute('transform','translate(0 '+(-k*150)+')');});[0,1,2,3,4].forEach((i)=>{S('j'+i,(i===1||i===2||i===3)?Math.min(1,lift*1.5):0,260);});`,
+    },
+    // A structure that stands on piles driven into soft ground.
+    gPiles: {
+      title: "What it stands on", about: /(?!)/,
+      actions: { drive: act("Piles go down", [800, 600, 1.1]), stand: act("It stands on them", [800, 520, 1.05]) },
+      svg: (d) => `${sky}<path d="M-20 360H420V520H-20ZM1180 360H1620V520H1180Z" fill="url(#water)" opacity=".85"/><rect x="0" y="520" width="1600" height="380" fill="url(#strata)"/><rect x="0" y="520" width="1600" height="380" fill="url(#shade)"/>${Array.from({ length: 9 }, (_, i) => `<g class="pl" data-i="${i}">${box(450 + i * 84, 500, 30, 330, "url(#steel)", 14)}</g>`).join("")}<g id="top">${box(420, 260, 760, 240, "url(#conc)", 56)}<rect x="420" y="260" width="760" height="240" fill="url(#aggr)"/></g>
+${tag("lT", 800, 190, d.g?.thing, "middle")}${tag("lG", 110, 760, d.g?.ground)}`,
+      draw: `const dr=P('drive',3),st=P('stand',1.6);$$('.pl').forEach((n)=>{const i=Number(n.getAttribute('data-i')),q=cue('drive')?Math.max(0,Math.min(1,dr*2-i*.1)):1;n.setAttribute('transform','translate(0 '+((q-1)*150)+')');n.style.opacity=String(q>0?1:0);});const t2=cue('drive')?Math.max(st,ease('out',seg(dr,.7,1))):st;O('top',t2);X('top',{transform:'translate(0 '+((1-t2)*-110)+')'});`,
+    },
+    // Moving water carries mud and sand; where it slows they drop, and the ground grows.
+    gSilt: {
+      title: "What the water carries", about: /(?!)/,
+      actions: { carry: act("The water carries it", [640, 520, 1.08]), drop: act("It drops where the water slows", [1060, 600, 1.15]) },
+      svg: (d) => `${sky}<path d="M-20 380H1620V720H-20Z" fill="url(#water)"/><path d="M-20 720H760Q1000 716 1620 690V920H-20Z" fill="url(#strata)"/><path id="bar" fill="url(#scree)" stroke="#e1c9a4" stroke-width="5"/><g>${Array.from({ length: 60 }, () => `<circle class="sd" r="7" fill="#d9b482"/>`).join("")}</g>${[430, 520, 610].map((y) => flow("w1", `M-20 ${y}C300 ${y - 24} 520 ${y + 20} 900 ${y}`, 8)).join("")}
+${tag("lW", 130, 310, d.g?.water)}${tag("lS", 1230, 800, d.g?.stuff, "middle")}`,
+      draw: `${STREAM}const c=P('carry',1.8),dr=P('drop',3.6),on=Math.max(c,dr);S('w1',on,150);$$('.sd').forEach((n,i)=>{const q=(t*.17+i*.0167*7.3)%1,x=-20+q*1640,y0=440+((i*61)%230),fall=cue('drop')&&x>800?Math.pow((x-800)/640,2)*(730-y0):0;n.setAttribute('cx',x);n.setAttribute('cy',Math.min(712,y0+14*Math.sin(t*2+i)+fall));n.style.opacity=String(on*(fall>0&&y0+fall>712?0:.95));});
+const h=(cue('drop')?dr:0)*170;X('bar',{d:'M860 720Q1100 '+(716-h*.6)+' 1320 '+(700-h)+'Q1480 '+(690-h*1.1)+' 1620 '+(692-h*.8)+'V724Z'});O('bar',dr>0?1:0);O('lS',on);`,
+    },
+    // The water's own road and a shorter one: it begins to take the new one.
+    gChannel: {
+      title: "Where the river wants to go", about: /(?!)/,
+      actions: { flow: act("The river takes its road", [800, 450, 1]), short: act("There is a shorter way", [900, 450, 1.08]), take: act("More water takes it", [960, 500, 1.15], true) },
+      svg: (d) => `<rect width="${W}" height="${H}" fill="#1d3a2a"/><rect width="${W}" height="${H}" fill="url(#aggr)" opacity=".5"/><path d="M1380 -20C1500 200 1340 420 1480 640S1500 860 1560 920H1620V-20Z" fill="url(#water)"/>
+<path id="old" d="M100 -20C160 220 420 160 520 300S360 520 560 620 860 560 940 700 1160 860 1400 830" fill="none" stroke="url(#water)" stroke-width="66" stroke-linecap="round"/><path id="new" pathLength="1" d="M520 300C700 320 860 260 1000 300S1250 360 1420 350" fill="none" stroke="url(#water)" stroke-linecap="round"/>${flow("o1", "M100 -20C160 220 420 160 520 300S360 520 560 620 860 560 940 700 1160 860 1400 830", 12)}${flow("n1", "M100 -20C160 220 420 160 520 300C700 320 860 260 1000 300S1250 360 1420 350", 12, "#eafcff")}
+${tag("lW", 150, 250, d.g?.water)}${tag("lO", 420, 820, d.g?.old, "middle")}${tag("lN", 1000, 210, d.g?.new, "middle")}`,
+      draw: `${STREAM}const f=P('flow',1.6),sh=P('short',2.4),tk=P('take',3.4);S('o1',Math.max(f,.6)*(1-tk*.7),120*(1-tk*.6));S('n1',tk,200);X('new',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.max(sh,tk),'stroke-width':18+52*tk});O('new',Math.max(sh,tk)>0?1:0);X('old',{'stroke-width':66-tk*40});`,
+    },
+    // One flow split in two, in the voice's own shares.
+    gSplit: {
+      title: "How the water is shared", about: /(?!)/,
+      actions: { split: act("The water is shared out", [800, 450, 1]) },
+      svg: (d) => {
+        const p = Math.max(5, Math.min(95, Number(d.g?.percent) || 50)), a = 300 * p / 100, b = 300 - a;
+        return `${dark}<path d="M-20 300H560C860 300 900 ${330 - a / 2} 1620 ${330 - a / 2}V${330 + a / 2}C900 ${330 + a / 2} 860 ${300 + a} 560 ${300 + a}H-20Z" fill="url(#water)"/><path d="M-20 ${300 + a}H560C860 ${300 + a} 900 ${680 - b / 2} 1620 ${680 - b / 2}V${680 + b / 2}C900 ${680 + b / 2} 860 600 560 600H-20Z" fill="url(#water)" opacity=".78"/>${flow("f1", `M-20 ${300 + a / 2}H560C860 ${300 + a / 2} 900 330 1620 330`, 12, "#eafcff")}${flow("f2", `M-20 ${600 - b / 2}H560C860 ${600 - b / 2} 900 680 1620 680`, 12, "#eafcff")}${tag("lV", 1220, 355, d.g?.value, "middle", C.amber)}${tag("lR", 1220, 705, "The rest", "middle")}${tag("lT", 320, 230, d.g?.thing, "middle")}`;
+      },
+      draw: `${STREAM}const s=P('split',1.8);S('f1',s,190);S('f2',s,150);O('lV',ease('out',seg(s,.4,1)));O('lR',ease('out',seg(s,.4,1)));`,
+    },
+  };
+};

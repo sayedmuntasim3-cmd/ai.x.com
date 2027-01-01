@@ -9,7 +9,7 @@ Rule: every piece of work that is not in `main` has a line here. The lead checks
 |---|---|---|---|
 | [ ] 1 | Deepwater drawings | Code written: #857, #874, #875, #876, #877, all unmerged drafts. 40 of 46 lines in its own dry test. #877 red (its test is missing in `package.json`). First film with it: run 53158779352 (@4-8). @0-4 not run. | merged, animation 8+ in both runs, "READY FOR THE DEEPWATER FILM" on the PR |
 | [ ] 2 | True pictures | not begun | its "Finished when" list |
-| [ ] 3 | Drawings for any story | not begun (#836 and the 36 lines in `pictures10/supply-replay-jan1.md` belong to it) | same |
+| [ ] 3 | Drawings for any story | taken by the Claude drawings worker (1 Jan): part 1 `render/explain-general.mjs`, numbers in `any-story/PLAN.md` | same |
 | [ ] 4 | Picture exam | not begun | same |
 | [ ] 5 | Real footage | not begun | same |
 | [ ] 6 | Failure films | not begun | same |

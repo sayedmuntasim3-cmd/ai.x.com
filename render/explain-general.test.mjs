@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { amount, planGeneral, sentenceShows } from "./explain-general.mjs";
+import { applySequences, cameras } from "./explain-sequences.mjs";
+import { EXPLAIN_SCENE, SCENES } from "./explain-scenes.mjs";
+
+const story = "The dam held the lake. The steel bridge hung from cables. Concrete columns held the slab. Wind twisted the deck.";
+const spoken = (/** @type {string} */ text) => {
+  let t = 40;
+  return text.split(" ").map((w) => { const o = { text: w, start: t, end: t + 0.36 }; t += /[.!?]$/.test(w) ? 0.85 : 0.4; return o; });
+};
+
+test("numbers are read as the voice says them", () => {
+  assert.equal(amount("one hundred and thirty thousand"), 130000);
+  assert.equal(amount("eleven and a half"), 11.5);
+});
+
+test("a drawing is chosen by what the sentence says happens", () => {
+  assert.equal(sentenceShows("Water got under the concrete slab.", story)?.scene, "gUnder");
+  assert.equal(sentenceShows("The river cut into the soft soil.", story)?.scene, "gCut");
+  assert.equal(sentenceShows("A crack grew across the steel plate.", story)?.scene, "gCrack");
+  assert.equal(sentenceShows("The bridge was four hundred feet long.", story)?.scene, "gSize");
+});
+
+test("nothing is drawn for what is denied, supposed, asked or only compared", () => {
+  for (const s of [
+    "Water never got under the slab.", "If the water got under the slab, it would lift.", "Did a crack grow in the steel?",
+    "Think of a straw that bends.", "Water had stopped flowing over the spillway.", "Then the cement job had gone well.",
+    "The bureau allowed two feet a day.",
+  ]) assert.equal(sentenceShows(s, story), null, s);
+});
+
+test("a range is never added up", () => {
+  const r = sentenceShows("Each bar was between forty and fifty feet long.", story);
+  assert.equal(r?.g.value, "between forty and fifty feet long");
+  assert.equal(r?.g.feet, 50);
+});
+
+test("every planned drawing is placed on the film's clock and renders", () => {
+  const words = spoken("This is a story about a dam. Water got under the concrete slab and it kept flowing. A crack grew across the dam wall. The dam was two hundred feet high.");
+  const q = planGeneral(words, { topic: "dam" });
+  assert.ok(q.length >= 1);
+  for (const s of q) {
+    assert.ok(s.cues.every((c) => SCENES[s.scene].actions[c.a]), s.scene);
+    assert.ok(cameras(s, [s.start, s.end]).length === 1);
+  }
+  const video = [{ id: "p", type: "photo", start: 0, end: 120, url: "x" }];
+  const out = applySequences(video, q, { duration: 120, perFilm: 0.42 });
+  assert.ok(out.placed.length >= 1, JSON.stringify(out.left));
+  for (const card of out.video.filter((v) => v.graphic)) {
+    assert.match(EXPLAIN_SCENE.html(card.graphic.data, { width: 1920, height: 1080, seconds: card.graphic.data.span, fps: 30 }), /<svg/);
+  }
+});

@@ -164,7 +164,9 @@ export function cameras(q, cuts) {
   return Array.from({ length: n }, (_, i) => {
     const from = cuts[i], to = cuts[i + 1];
     const c = [...q.cues].reverse().find((x) => x.at < to - 0.8);
-    const [fx, y, z] = c && i > 0 ? scene.actions[c.a].focus : [800, 450, 1];
+    // A drawing seen before opens closer the second time.
+    const again = i === 0 && q.general && q.facts.visit % 2 === 1 && c;
+    const [fx, y, z] = c && (i > 0 || again) ? scene.actions[c.a].focus : [800, 450, 1];
     const x = q.flip ? 1600 - fx : fx;
     // Two shots on one action are two views of it, never the same framing twice.
     const before = i > 1 ? [...q.cues].reverse().find((k) => k.at < from - 0.8) : null;
@@ -180,13 +182,13 @@ const designed = (/** @type {any} */ v) => Boolean(v) && v.type !== "black" && B
 /**
  * Put the explanations into a film's picture list. What the film made by itself gives way; the opening, a title, a chapter, the owner's own
  * and a filmed reconstruction do not: the explanation goes on after them, on the same clock.
- * @param {any[]} video not changed @param {any[]} sequences @param {{ fps?: number, duration?: number, requests?: any[] }} [o]
+ * @param {any[]} video not changed @param {any[]} sequences @param {{ fps?: number, duration?: number, requests?: any[], perFilm?: number }} [o]
  */
 export function applySequences(video, sequences, o = {}) {
   const fps = o.fps ?? 30, frame = (/** @type {number} */ t) => Math.round(t * fps), snap = (/** @type {number} */ t) => frame(t) / fps;
   let out = video.map((v) => ({ ...v }));
   const duration = o.duration ?? Math.max(0, ...video.map((v) => Number(v.end) || 0));
-  let room = duration * SEQUENCE.perFilm;
+  let room = duration * (o.perFilm ?? SEQUENCE.perFilm);
   /** @type {any[]} */ const placed = [];
   /** @type {any[]} */ const left = [];
   sequences.forEach((q0, k) => {
@@ -201,7 +203,7 @@ export function applySequences(video, sequences, o = {}) {
     const closed = [...q.holes.map((/** @type {number[]} */ [a, b]) => ({ start: snap(a), end: snap(b) })), ...out.filter((v) => !plain(v))];
     for (const v of closed) if (v.start < q.end && v.end > q.start) free = free.flatMap(([a, b]) => /** @type {[number, number][]} */ ([[a, Math.min(b, v.start)], [Math.max(a, v.end), b]]).filter(([x, y]) => y - x > 0 && (y <= v.start || x >= v.end || v.end <= a || v.start >= b)));
     free = free.filter(([a, b]) => b - a >= SEQUENCE.shotLeast);
-    if (free.reduce((n, [a, b]) => n + b - a, 0) < Math.max(SEQUENCE.least * 0.8, shown * 0.6)) return skip("a title or a filmed shot stands there");
+    if (free.reduce((n, [a, b]) => n + b - a, 0) < Math.max(q.general ? SEQUENCE.shotLeast : SEQUENCE.least * 0.8, shown * 0.6)) return skip("a title or a filmed shot stands there");
     // A neighbour that starts between two frames keeps its own start: the cut goes to it, never to the frame beside it (a gap or an overlap).
     const edge = (/** @type {number} */ t) => free.flat().find((e) => Math.abs(e - t) < 1 / fps) ?? snap(t);
     const cuts = [...new Set([q.start, ...free.flatMap(([a, b]) => shotCuts(a, b, q.marks).map(edge)), q.end])].sort((a, b) => a - b);

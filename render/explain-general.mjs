@@ -1,0 +1,316 @@
+// Drawings for a story nobody has prepared (docs/missions/any-story/PLAN.md). The specific scenes (render/explain-sequences.mjs) know one
+// kind of structure each; these are chosen by what a sentence SAYS HAPPENS: water under or over something, ground cut or sliding, a crack,
+// rust, a load, a hanging deck, columns, pressure, wind, a level, a size, amounts, a span of time. Code only, from the voice's own words.
+// A wrong drawing is worse than none: a sentence that denies, supposes, asks or compares gets nothing.
+import { wordSentences } from "../engine/src/screen-beats.mjs";
+
+export const GENERAL = Object.freeze({
+  least: 3.6, most: 20, gap: 1, quiet: 5.5,
+  /** A drawing stays while the next sentences are still about it: so long at most. */
+  stay: 15,
+  /** Share of the film all explanations together may take. */
+  perFilm: 0.42,
+});
+
+const ASIDE = /^(?:(?:and|but|now|so),? )?(?:picture|imagine|think of|consider|suppose)\b|\b(?:it is|it's|it was|is|was|just) (?:a bit )?like (?:a|an|the)\b|\blike (?:a|an) \w+ (?:on|in|of)\b|^(?:now,? )?(?:twist|take|bend|hold|put|try|fill) (?:a|an|the|your)\b|\bin your (?:kitchen|bathroom|home|house)\b|\b(?:paperclip|spaghetti|straw|bottle of soda|sponge|deck of cards)\b/i;
+const UNSURE = /\?["”']?$|\b(?:if|imagine|suppose|whether|would|could|might|may|should|can|another|to happen|whenever|the story went|also wrong|attempt(?:ed|s)?|tried to|trying to plug|perhaps|theory|myth|rumou?r|legend|unless|worried|feared|fear|risk|threatened|someone|somebody|nobody|no one|not a|in this film|you will|let'?s)\b/i;
+const DENIED = /\b(?:not|never|no|without|neither|nor|cannot|stopped|ceased|prevented?|avoided)\b|n['’]t\b/i;
+
+const WATER = String.raw`(?:water|flood(?:water)?s?|river|lake|rain(?:water)?|reservoir|sea|tide|current|waves?)`;
+const GROUND = String.raw`(?:rock|soil|sand|earth|clay|hillside|hill|bank|ground|foundation|dirt|gravel|shale|slope|abutment|levee|riverbed|river bed|bed|channel|crater|hole|spillway)`;
+const PART = String.raw`(?:eyebars?|bars?|beams?|girders?|pins?|plates?|welds?|joints?|rods?|columns?|slabs?|concrete|steel|deck|wall|ring|bolts?|nuts?|trusses?|truss|tank|pipe|shaft|casing|hull|tile|lining|chute)`;
+const DECK = String.raw`(?:deck|walkways?|road(?:way)?|bridge|span|floor|platform)`;
+const LOADED = String.raw`(?:deck|slab|beams?|floor|roof|walkways?|bridge|trusses?|truss|girders?|columns?|structure|span|platform|ceiling)`;
+
+/** The first such word of the sentence, as a name on the drawing. */
+const named = (/** @type {string} */ text, /** @type {string} */ group) => {
+  const m = new RegExp(String.raw`\b${group}\b`, "i").exec(text);
+  return m ? m[0].charAt(0).toUpperCase() + m[0].slice(1).toLowerCase() : "";
+};
+
+const ONES = { zero: 0, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, half: .5 };
+const BIG = { hundred: 100, thousand: 1000, million: 1e6, billion: 1e9 };
+const NUMBER = String.raw`(?:(?:\d[\d,.]*|${Object.keys(ONES).join("|")}|${Object.keys(BIG).join("|")})(?:[ -](?:and[ -])?)?)+`;
+/** "one hundred and thirty thousand" → 130000. @param {string} s */
+export function amount(s) {
+  let total = 0, part = 0;
+  for (const w of s.toLowerCase().replace(/,(?=\d)/g, "").split(/[ -]+/)) {
+    if (/^\d/.test(w)) part += parseFloat(w);
+    else if (w === "and") continue;
+    else if (w === "a" || w === "an") part += part ? 0 : 1;
+    else if (w in ONES) part += /** @type {any} */ (ONES)[w];
+    else if (w === "hundred") part = (part || 1) * 100;
+    else if (w in BIG) { total += (part || 1) * /** @type {any} */ (BIG)[w]; part = 0; }
+  }
+  return total + part;
+}
+
+const re = (/** @type {string} */ s) => new RegExp(s, "i");
+
+/**
+ * What one sentence shows, if anything: the first rule that holds. `neg`: the words themselves say "no", and that is the event.
+ * @type {{ scene: string, a: string, re: RegExp, need?: RegExp, film?: RegExp, neg?: boolean, g?: (text: string, m: RegExpExecArray, whole: string) => any }[]}
+ */
+const RULES = [
+  // Rust.
+  { scene: "gRust", a: "swell", re: re(String.raw`\brust(?:ing)?\b[^.]{0,40}\b(?:more (?:room|space)|expands?|swells?|pushes)\b|\brust(?:ing)? [^.]{0,20}pushes? outward`), g: (t) => ({ thing: named(t, "(?:rebar|steel bars?|bolts?|steel)") }) },
+  { scene: "gRust", a: "rust", re: re(String.raw`\b(?:steel|rebar|iron|metal|bars?|reinforc\w+)\b[^.]{0,40}\b(?:rusts?\b|rusted|corrod(?:es|ed|ing))|\b(?:rust|corrosion)\b[^.]{0,30}\b(?:steel|rebar|iron|metal|bars?|concrete)\b|\bmore water means more rust\b`), g: (t) => ({ thing: named(t, "(?:rebar|steel bars?|bolts?|steel)") }) },
+  { scene: "gRust", a: "crack", re: re(String.raw`\bconcrete\b[^.]{0,20}\bcracks\b|\bcracks let in\b`), film: /\b(?:rust|corrosion)\w*\b/i },
+  { scene: "gRust", a: "wet", re: re(String.raw`\b(?:water|salt)\b[^.]{0,24}\b(?:reach(?:es|ed)?|into|gets? in|got in|soak\w*)\b[^.]{0,30}\b(?:steel|rebar|concrete)\b`), film: /\b(?:rust|corrosion)\w*\b/i },
+  // Water under, into, behind something.
+  { scene: "gUnder", a: "lift", re: re(String.raw`\b(?:lift(?:s|ed|ing)?)\b[^.]{0,20}\b(?:slab|concrete|tile|deck|dam|block|lining|it)\b|\b(?:slab|tile|dam|lining)\b[^.]{0,20}\blifts\b`), need: re(String.raw`\b(?:pressure|water)\b`), g: (t) => ({ thing: named(t, "(?:slab|tile|dam|lining)"), water: "Water" }) },
+  { scene: "gUnder", a: "press", re: re(String.raw`\bpressure\b[^.]{0,40}\b(?:under|beneath|below|underneath)\b|\b(?:under there|underneath|beneath it)\b[^.]{0,20}\bpressure\b|\bwater\b[^.]{0,40}\bpush(?:es|ed|ing)? up\b`), film: /\b(?:dam|slab|tile|spillway|lining|levee)\b/i, need: re(String.raw`\b(?:water|slab|tile|dam|lining|drain\w*|there|beneath it)\b`), g: (t) => ({ thing: named(t, "(?:slab|tile|dam|lining|chute)"), water: "Water" }) },
+  { scene: "gUnder", a: "drain", re: re(String.raw`\bdrains?\b[^.]{0,40}\b(?:pressure|under|beneath|relieve)\b`), neg: true, g: (t) => ({ thing: named(t, "(?:slab|tile|dam|lining|chute)"), water: "Water" }) },
+  { scene: "gUnder", a: "in", re: re(String.raw`\b(?:water|it)\b[^.]{0,30}\b(?:gets?|got|getting|seep(?:s|ed|ing)?|leak(?:s|ed|ing)?|found (?:its|a) way|works? (?:its|a) way|forced (?:its|a) way|crept|flow(?:s|ed|ing)?|run(?:s|ning)?)\b[^.]{0,16}\b(?:under|underneath|beneath|behind|into the (?:cracks?|joints?|gap|foundation|rock)|through (?:the )?(?:cracks?|joints?|rock|foundation|dam|bank|levee|embankment))\b|\bfinds? a (?:crack|joint|gap)\b`), need: re(String.raw`\b(?:water|leak|flood|river|lake)\w*\b`), g: (t) => ({ thing: named(t, "(?:slab|tile|dam|lining|levee|embankment|wall|chute)"), water: "Water" }) },
+  // Over the top.
+  { scene: "gOver", a: "over", re: re(String.raw`\b(?:water|river|lake|flood|it|molasses)\b[^.]{0,30}\b(?:flow(?:s|ed|ing)?|spill(?:s|ed|ing)?|pour(?:s|ed|ing)?|ran|runs?|went|goes|topp(?:ed|ing)|rose|rises)\b[^.]{0,10}\bover (?:the )?(?:top|lip|crest|dam|weir|levee|wall|embankment|structure|emergency spillway)\b|\bovertopp\w+\b|\bover the top of the (?:dam|weir|levee|wall|embankment|structure)\b`), need: re(String.raw`\b${WATER}\b|\bovertopp`), g: (t) => ({ thing: named(t, "(?:dam|weir|levee|wall|embankment|spillway)"), water: "Water" }) },
+  // Water cutting ground.
+  { scene: "gCut", a: "back", re: re(String.raw`\b(?:cut|eat|ate|eating|cutting|work\w*|ra[cn]\w*|mov\w+)\w*\b[^.]{0,20}\b(?:back uphill|uphill|upstream|its way back|back toward)\b|\bheadcut\b|\bundermin\w+\b`), film: re(String.raw`\b${WATER}\b`), g: (t) => ({ water: "Water", thing: named(t, GROUND), wall: named(t, "(?:weir|dam|pier|bridge|structure|levee)") }) },
+  { scene: "gCut", a: "cut", re: re(String.raw`\b(?:${WATER}|it|flow)\b[^.]{0,50}\b(?:cut(?:s|ting)?|erod\w+|scour\w*|wash(?:es|ed|ing)? (?:away|out)|carv\w+|dig(?:s|ging)?|dug|tore|tear(?:s|ing)?|scoop\w+|carr(?:y|ies|ied|ying) (?:away|off)|attack\w+|eat\w+ away)\b|\b(?:erosion|scour|crater)\b[^.]{0,30}\b(?:grew|deeper|longer|dug|cut)\b|\b(?:${WATER})\b[^.]{0,30}\b(?:dig|dug|deepen\w*) (?:a |the )?(?:deeper )?(?:hole|channel)\b|\bdeeper channel\b|\bdigging loop\b`), need: re(String.raw`\b(?:${GROUND}|sand|channel|crater|hole)\b`), g: (t) => ({ water: "Water", thing: named(t, GROUND), wall: named(t, "(?:weir|dam|pier|levee)") }) },
+  { scene: "gCut", a: "run", re: re(String.raw`\b(?:${WATER})\b[^.]{0,30}\b(?:runs?|ran|pour(?:s|ed)|rush(?:es|ed)) down\b[^.]{0,30}\b(?:hillside|slope|hill|chute|channel|spillway|face)\b`), g: (t) => ({ water: "Water", thing: named(t, "(?:hillside|slope|hill|chute|channel|spillway)") }) },
+  // Levels.
+  { scene: "gLevel", a: "up", re: re(String.raw`\b(?:lake|water|reservoir|river|flood|level)\b[^.]{0,30}\b(?:rose|rises|rising|climb(?:s|ed|ing)?|swell(?:ed|ing)|fill(?:ed|ing)? up|kept filling)\b`), g: (t) => ({ water: named(t, "(?:lake|reservoir|river|water)"), value: level(t) }) },
+  { scene: "gLevel", a: "down", re: re(String.raw`\b(?:lake|water level|reservoir|river|level)\b[^.]{0,30}\b(?:was falling|fell|dropp(?:ed|ing)|went down|drained|lowered)\b|\b(?:lower(?:ed)?|drain(?:ed)?) the (?:lake|reservoir)\b`), g: (t) => ({ water: named(t, "(?:lake|reservoir|river|water)"), value: level(t) }) },
+  { scene: "gLevel", a: "at", re: re(String.raw`(?<!\bwall of )\b(?:lake|water|reservoir|river|level)\b(?![^.]{0,20}\breached (?:him|her|them|the (?:town|city|village|sea|ocean|station|house)))[^.]{0,30}\b(?:reached|stood at|stands at|was within|was nearly at|was at)\b|\bfeet of water behind\b`), g: (t) => ({ water: named(t, "(?:lake|reservoir|river|water)"), value: level(t) }) },
+  // Cracks.
+  { scene: "gCrack", a: "snap", re: re(String.raw`\b(?:${PART})\b[^.]{0,30}\b(?:broke|snapp?ed|snaps|split|fractured|sheared|parted|burst open)\b|\b(?:broke|broken|snapped|fracture) (?:\w+ ){0,2}(?:${PART})\b|\bfracture of (?:that|the|a|one)\b`), need: re(String.raw`\b(?:crack|brittle|steel|fractur|flaw|eyebar|bolt|weld|pin)\w*\b`), film: /\bcrack\w*\b/i, g: (t, m, w) => part(t, w) },
+  { scene: "gCrack", a: "grow", re: re(String.raw`\b(?:crack|cracks|flaw)\b[^.]{0,40}\b(?:gr(?:ew|ow\w*|own)|spread\w*|lengthen\w*|deeper|widen\w*)\b`), g: (t, m, w) => part(t, w) },
+  { scene: "gCrack", a: "crack", re: re(String.raw`\b(?:a|the|one|tiny|small|hidden) (?:\w+ ){0,2}(?:crack|flaw|fracture)\b(?! like)[^.]{0,60}\b(?:${PART})\b|\b(?:${PART})\b[^.]{0,40}\b(?:crack(?:ed|s)|had (?:a )?cracks?)\b|\bcracks? (?:in|on|through) (?:the |a |one )?(?:\w+ )?(?:${PART})\b|\bcracks (?:grew|appeared|formed)\b`), need: /\b(?:crack|flaw|fracture)\w*\b(?! like a (?:rifle|gun))/i, g: (t, m, w) => part(t, w) },
+  // A hanging deck.
+  { scene: "gHang", a: "fall", re: re(String.raw`\b(?:${DECK})\b[^.]{0,30}\b(?:fell|collapsed|came down|dropped|folded|plunged)\b|\bpulled the (?:roadway|deck) down\b`), film: /\b(?:suspension|hanger|hung from|eyebar|rods?|cables?|chains?)\b/i, need: re(String.raw`\b(?:bridge|walkway|deck|roadway|span)\b`), g: (t, m, w) => hung(t, w) },
+  { scene: "gHang", a: "share", re: re(String.raw`\b(?:others?|other (?:\w+ )?(?:bar|rod|cable|chain|wire)s?|neighbou?rs?|partner)\b[^.]{0,30}\b(?:carry|carries|carrying|take|took|takes)\b|\bload (?:simply )?(?:spreads|shifted|moves)\b`), film: /\b(?:suspension|eyebar|cables?|chains?|hangers?)\b/i, g: (t, m, w) => hung(t, w) },
+  { scene: "gHang", a: "snap", re: re(String.raw`\b(?:chain|rod|cable|hanger|link|nut|connection)s?\b[^.]{0,25}\b(?:broke|fail\w*|snapped|pulled through|tore|gave way|fell away|slipped)\b|\bpulled through the\b|\bwithout the chain\b`), film: /\b(?:suspension|hanger|hung|eyebar|rods?|cables?|chains?)\b/i, g: (t, m, w) => hung(t, w) },
+  { scene: "gHang", a: "hang", re: re(String.raw`\b(?:${DECK}|it|they)\b[^.]{0,20}\b(?:hangs?|hung|is suspended|was suspended)\b[^.]{0,24}\b(?:from|on)\b|\bhung\b[^.]{0,40}\b(?:from (?:the )?(?:ceiling|cables?|chains?|rods?|towers?|roof))\b|\b(?:rods?|cables?|chains?|hangers)\b[^.]{0,40}\b(?:held up|holds? up|support\w*|carr\w+)\b[^.]{0,20}\b(?:${DECK})\b`), film: /\b(?:bridge|walkway|deck)\b/i, g: (t, m, w) => hung(t, w) },
+  { scene: "gHang", a: "load", re: re(String.raw`\b(?:pull|load|weight|tension)\b[^.]{0,30}\b(?:chain|rod|cable|hanger|link|eyebar)s?\b|\b(?:chain|rod|cable|hanger|link)s?\b[^.]{0,30}\b(?:pull|load|weight|tension|carr\w+)\b|\b(?:chains?|cables?) hold (?:it|the tower)\b`), film: /\b(?:suspension|hanger|hung|eyebar|cables?)\b/i, g: (t, m, w) => hung(t, w) },
+  // Columns and a flat floor.
+  { scene: "gColumns", a: "punch", re: re(String.raw`\bpunch\w*\b[^.]{0,30}\b(?:slab|deck|floor|through)\b|\bpunching shear\b|\bslab (?:drops|dropped|breaks free)\b|\bcone of concrete\b`), film: /\bcolumns?\b/i, g: (t) => cols(t) },
+  { scene: "gColumns", a: "fail", re: re(String.raw`\b(?:columns?|deck|slab|connections?)\b[^.]{0,40}\b(?:failed|fell|came down|collapsed|gave way|went)\b|\bcollapsed into the (?:\w+ )?garage\b|\bfallen into the garage\b`), film: /\b(?:columns?|slab)\b/i, need: re(String.raw`\b(?:column|slab|deck|garage)\w*\b`), g: (t) => cols(t) },
+  { scene: "gColumns", a: "spread", re: re(String.raw`\b(?:columns?|others?)\b[^.]{0,30}\b(?:take|took|takes|carrying|now carry\w*) (?:\w+ ){0,3}load\b|\bprogressive collapse\b|\bfalling deck pulls\b`), film: /\bcolumns?\b/i, g: (t) => cols(t) },
+  { scene: "gColumns", a: "add", re: re(String.raw`\b(?:add(?:ed|ing|s)?|extra|heavier|more)\b[^.]{0,24}\b(?:load|weight)\b|\b(?:load|weight)s? (?:that )?(?:crept up|was added)\b|\bplanters\b`), film: /\bcolumns?\b[^]*\bslabs?\b|\bslabs?\b[^]*\bcolumns?\b/i, need: re(String.raw`\b(?:slab|deck|column|floor|planter)\w*\b`), g: (t) => cols(t) },
+  { scene: "gColumns", a: "hold", re: re(String.raw`\b(?:held up|held|supported|resting|rests?) (?:up )?(?:by|on|directly on) (?:\w+ )?columns\b|\bcolumns? (?:and|held|holding|support\w*)\b[^.]{0,24}\b(?:slabs?|deck|floors?)\b|\bslab meets a column\b|\bforest of columns\b|\bconnections between columns\b`), g: (t) => cols(t) },
+  // Slides.
+  { scene: "gSlide", a: "move", re: re(String.raw`\b(?:hillside|slope|hill|bank|pile|landslide|mountain ?side|abutment|mass|face)\b[^.]{0,30}\b(?:slid|slides|sliding|slumped|slumps|gave way|began to move|moved|let go|broke loose|collapsed)\b|\b(?:a |the )?(?:landslide|mudslide)\b[^.]{0,20}\b(?:came|moved|fell|struck|buried)\b`), g: (t) => slid(t) },
+  { scene: "gSlide", a: "soak", re: re(String.raw`\b(?:water|rain)\b[^.]{0,30}\b(?:soak\w*|saturat\w*|seep\w*) (?:into |in to )?(?:the )?(?:hillside|slope|hill|pile|bank)\b`), g: (t) => slid(t) },
+  // Pressure.
+  { scene: "gPressure", a: "hold", re: re(String.raw`\b(?:cement|seal|cap|plug|valve|blowout preventer)\b[^.]{0,60}\b(?:hold\w*|held|keep\w*|kept|seal(?:s|ed)?|plug\w*) (?:back|down|in|off|out|the well)\b|\bheld in place\b`), film: /\b(?:gas|oil|pressure)\b/i, g: (t, m, w) => vessel(t, w) },
+  { scene: "gPressure", a: "burst", re: re(String.raw`\b(?:pipe|tank|vessel|boiler|casing|reactor)\b[^.]{0,30}\b(?:bursts?|exploded|ruptured|split open|blew)\b|\bblow ?out\b(?! preventer)`), neg: false, g: (t, m, w) => vessel(t, w) },
+  { scene: "gPressure", a: "rise", re: re(String.raw`\b(?:gas|oil|mud|fluid|steam)\b[^.]{0,40}\b(?:rush\w*|rose|ris(?:es|ing)|surg\w+|forced its way up|came up|shot up|erupt\w+|push\w* up|up the (?:well|pipe|riser))\b`), g: (t, m, w) => vessel(t, w) },
+  { scene: "gPressure", a: "push", re: re(String.raw`\b(?:pressure)\b[^.]{0,40}\b(?:buil\w+|rose|rising|grew|increas\w+|enormous|huge|high|climb\w+)\b|\b(?:huge|enormous|high|rising) pressure\b|\bgas (?:expands?|expanding)\b`), need: re(String.raw`\b(?:gas|oil|mud|well|tank|pipe|steam|fluid|reservoir|molasses)\b`), g: (t, m, w) => vessel(t, w) },
+  // Wind.
+  { scene: "gWind", a: "fall", re: re(String.raw`\b(?:deck|span|bridge|centre|center|girder)\b[^.]{0,30}\b(?:tore|broke|ripped|fell|collapsed|dropped|plunged)\b`), film: /\bwind\b[^]*\btwist\w*|\btwist\w*[^]*\bwind\b/i, g: (t) => ({ thing: named(t, "(?:deck|span|bridge)") }) },
+  { scene: "gWind", a: "twist", re: re(String.raw`\btwist\w*\b`), need: re(String.raw`\b(?:deck|span|bridge|roadway|wind)\b`), film: /\bwind\b[^]*\bdeck\b|\bdeck\b[^]*\bwind\b/i, g: (t) => ({ thing: named(t, "(?:deck|span|bridge|roadway)") }) },
+  { scene: "gWind", a: "move", re: re(String.raw`\b(?:deck|span|bridge|roadway)\b[^.]{0,30}\b(?:bounc\w+|sway\w*|oscillat\w+|gallop\w*|heav(?:ed|ing)|rose and fell|moved up and down|undulat\w+|rippl\w+)\b|\bwaves? (?:ran|moved) along the (?:deck|bridge)\b`), film: /\bwind\b/i, g: (t) => ({ thing: named(t, "(?:deck|span|bridge|roadway)") }) },
+  { scene: "gWind", a: "blow", re: re(String.raw`\bwinds?\b[^.]{0,40}\b(?:push\w*|blew|blow\w*|struck|hit|caught|flow\w* (?:over|around)|pressed)\b|\b(?:miles an hour|mile-an-hour)\b[^.]{0,16}\bwind\b|\bsteady wind\b`), film: /\b(?:bridge|deck)\b/i, g: (t) => ({ thing: named(t, "(?:deck|span|bridge|roadway)") }) },
+  // A load on a part.
+  { scene: "gLoad", a: "break", re: re(String.raw`\b(?:${LOADED})\b[^.]{0,30}\b(?:could no longer (?:hold|carry)|gave way under|buckled|crushed)\b|\bbuckl(?:ed|ing)\b`), neg: true, need: re(String.raw`\b(?:${LOADED}|load|weight|plates?)\b`), g: (t) => ({ thing: named(t, LOADED), load: "Load" }) },
+  { scene: "gLoad", a: "bend", re: re(String.raw`\b(?:${LOADED})\b[^.]{0,20}\b(?:bent|bends|bending|bowed|bowing|sagg\w+|sags)\b`), g: (t) => ({ thing: named(t, LOADED), load: "Load" }) },
+  { scene: "gLoad", a: "bear", re: re(String.raw`\b(?:${LOADED})\b[^.]{0,30}\b(?:carry|carries|carrying|carried|bears?|bore)\b[^.]{0,20}\b(?:load|weight|tons?|pounds?)\b|\b(?:add(?:ed|ing|s)?|extra|heavier|more) (?:\w+ ){0,2}(?:weight|load)\b[^.]{0,30}\b(?:${LOADED})\b|\b(?:weight|load) of [^.]{0,40}\bon (?:the|a|each) (?:${LOADED})\b|\b(?:pounds|tons) (?:on|for) every\b`), g: (t) => ({ thing: named(t, LOADED), load: weight(t) }) },
+  // Shares of a flow.
+  { scene: "gSplit", a: "split", re: re(String.raw`\b(${NUMBER}) percent of (?:the |all the )?(?:water|flow|river)\b`), g: (t, m) => ({ percent: amount(m[1]), value: `${m[1].trim()} percent`, thing: named(t, "(?:Mississippi|river|dam)") }) },
+  // Gates.
+  { scene: "gGates", a: "open", re: re(String.raw`\b(?:open\w*|lift\w*|rais\w+)\b[^.]{0,20}\bgates?\b|\bgates?\b[^.]{0,30}\b(?:open\w*|lifted|raised)\b|\blifted the gates\b`), need: re(String.raw`\bgates?\b`), film: /\b(?:dam|spillway|river)\b/i, g: (t) => ({ water: "Water", thing: "Gates" }) },
+  { scene: "gGates", a: "close", re: re(String.raw`\b(?:clos\w+|shut\w*|lower\w*|dropp?\w*)\b[^.]{0,20}\bgates?\b|\bgates?\b[^.]{0,30}\b(?:closed|shut|lowered|dropped)\b`), film: /\b(?:dam|spillway|river)\b/i, g: (t) => ({ water: "Water", thing: "Gates" }) },
+  { scene: "gGates", a: "stand", re: re(String.raw`\b(?:\d+|${NUMBER}) (?:\w+ )?gates\b|\bput the gates\b|\bgates (?:at|on|across|along) the\b`), film: /\b(?:dam|spillway|river)\b/i, g: (t) => ({ water: "Water", thing: "Gates" }) },
+  // Piles.
+  { scene: "gPiles", a: "drive", re: re(String.raw`\b(?:drove|driven|driving|sank|sunk)\b[^.]{0,24}\bpiles\b|\bpiles\b[^.]{0,30}\b(?:driven|into the)\b`), g: (t) => ({ ground: named(t, "(?:mud|sand|clay|rock|soil|silt)"), thing: named(t, "(?:dam|bridge|tower|building|pier)") }) },
+  { scene: "gPiles", a: "stand", re: re(String.raw`\b(?:stood|stands|sat|sits|rest(?:s|ed)?|built|founded)\b[^.]{0,30}\bon (?:\w+ ){0,3}piles\b|\bon (?:hundreds|thousands) of (?:thin |steel |wooden )?(?:piles|legs)\b`), g: (t) => ({ ground: named(t, "(?:mud|sand|clay|rock|soil|silt)"), thing: named(t, "(?:dam|bridge|tower|building|pier)") }) },
+  // Mud and sand carried and dropped.
+  { scene: "gSilt", a: "drop", re: re(String.raw`\b(?:water|river|current)\b[^.]{0,30}\bslows?\b[^.]{0,40}\b(?:drop\w*|settle\w*|sink\w*)\b|\b(?:soil|sand|mud|silt|sediment) (?:drops|dropped|settles|settled)\b|\bdropped by the river\b|\bnew land\b[^.]{0,20}\b(?:push\w*|grow\w*|build\w*)\b`), g: (t) => ({ water: named(t, "(?:river|water)"), stuff: named(t, "(?:soil|sand|mud|silt|sediment|new land)") }) },
+  { scene: "gSilt", a: "carry", re: re(String.raw`\b(?:river|water|current|it)\b[^.]{0,30}\b(?:picks? up|picked up|carr(?:y|ies|ied|ying))\b[^.]{0,30}\b(?:soil|sand|mud|silt|sediment)\b|\bhow does (?:moving )?water carry\b|\briver that carries mud\b`), g: (t) => ({ water: named(t, "(?:river|water)"), stuff: named(t, "(?:soil|sand|mud|silt|sediment)") }) },
+  // A river choosing another road.
+  { scene: "gChannel", a: "take", re: re(String.raw`\b(?:channel|river)\b[^.]{0,40}\b(?:taking (?:more|over)|took more|deepening and widening)\b|\bmore (?:of the (?:river|water)) (?:went|goes|flowed|flows|ran) (?:down|into|through)\b|\b(?:river|it) (?:jumped|changed (?:its )?course|left its (?:old )?(?:bed|channel|course))\b|\bleft its old channel\b`), film: /\briver\b/i, g: (t) => ({ water: named(t, "(?:river)"), old: "Old course", new: "New course" }) },
+  { scene: "gChannel", a: "short", re: re(String.raw`\b(?:shorter|steeper)\b[^.]{0,30}\b(?:road|way|route|path)\b|\b(?:wanted?|want(?:s|ing)?|trying) to (?:leave|jump|move|go (?:another|a different) way)\b|\bnew path\b`), film: /\briver\b/i, g: (t) => ({ water: named(t, "(?:river)"), old: "Old course", new: "Shorter way" }) },
+  { scene: "gChannel", a: "flow", re: re(String.raw`\briver (?:swung|runs?|ran|flows?|flowed|bends?|bent) (?:out )?(?:to the |toward|south|north|east|west|through|past|straight)\b`), g: (t) => ({ water: named(t, "(?:river)") }) },
+  // A barrier that gives way.
+  { scene: "gBreach", a: "break", re: re(String.raw`\b(?:dam|levee|embankment|dike|tank|wall)\b[^.]{0,24}\b(?:broke|burst|failed|gave way|collapsed|came apart|breached|was gone|split open)\b|\bbreach(?:ed)?\b`), g: (t, m, w) => barrier(t, w) },
+  { scene: "gBreach", a: "rush", re: re(String.raw`\b(?:water|lake|reservoir|flood)\b[^.]{0,30}\b(?:rush\w+|pour\w+|burst|tore|roar\w+|blast\w+|drain\w*|empt\w+)\b[^.]{0,20}\b(?:out|through|from|into|down)\b`), film: /\b(?:dam|levee|embankment)\b/i, g: (t, m, w) => barrier(t, w) },
+  { scene: "gBreach", a: "hold", re: re(String.raw`\b(?:dam|levee|wall)\b[^.]{0,30}\b(?:held back|holds? back|holding back|stored|stores)\b[^.]{0,30}\b(?:water|lake|river|reservoir)\b`), g: (t, m, w) => barrier(t, w) },
+  // The flow reaching where people are.
+  { scene: "gFlood", a: "hit", re: re(String.raw`\b(?:water|flood(?:water)?s?|wave|molasses|mud|slurry|torrent|wall of water|it)\b[^.]{0,40}\b(?:hit|struck|swept|smashed|slammed|crushed|buried|destroyed|tore (?:through|into)|carried (?:away|off)|roared (?:into|through))\b[^.]{0,30}\b(?:towns?|villages?|homes?|houses?|buildings?|streets?|city|camps?|farms?|station|everything)\b|\b(?:homes?|houses?|buildings?|town)\b[^.]{0,30}\b(?:were |was )?(?:swept away|washed away|destroyed|flattened)\b`), film: /\b(?:water|flood|molasses|slurry|mud)\w*\b/i, g: (t, m, w) => flood(t, w) },
+  { scene: "gFlood", a: "come", re: re(String.raw`\b(?:wave|flood(?:water)?s?|wall of water|torrent|molasses|water)\b[^.]{0,40}\b(?:moved|raced|rushed|rolled|roared|swept|travel\w+|poured|surged|came)\b[^.]{0,20}\b(?:down (?:the )?(?:valley|canyon|river|street)|through the (?:valley|canyon|streets?|town)|toward|downstream|downhill)\b`), g: (t, m, w) => flood(t, w) },
+  // A building going down.
+  { scene: "gFloors", a: "fall", re: re(String.raw`\b(?:the |a )?(?:building|tower|structure|floors?|upper floors)\b[^.]{0,30}\b(?:came down|fell|collapsed|pancaked|began to fall)\b`), need: re(String.raw`\b(?:building|tower|floors?)\b`), film: /\bfloors?\b/i, g: (t) => ({ thing: named(t, "(?:tower|building)") }) },
+  { scene: "gFloors", a: "stand", re: re(String.raw`\b(?:building|tower)\b[^.]{0,30}\b(?:stor(?:y|ies|eys?)|floors)\b|\b(?:twelve|ten|seven|twenty)[- ]stor(?:y|ey|ies)\b`), film: /\bcolumns?\b/i, g: (t) => ({ thing: named(t, "(?:tower|building)") }) },
+  // Distances.
+  { scene: "gRoute", a: "go", re: re(String.raw`\b(?:(?:about|nearly|almost|more than|some|a few|less than) )?(?:${NUMBER}|a few |several )(?: and a half)? ?(?:miles?|kilometers?) (?:downstream|upstream|away|below|above|from|north|south|east|west|down|out|off|offshore|inland)\b|\b(?:for|after|over) (?:more than |nearly |about )?(?:${NUMBER}) miles\b`), g: (t, m) => far(t, m) },
+  // How an earth dam is made.
+  { scene: "gLayers", a: "pile", re: re(String.raw`\b(?:hill|embankment|bank|mound|pile|dam) of (?:packed )?(?:earth|rock|soil|clay|waste|dirt)\b|\b(?:built|made|packed|raised|designed)\b[^.]{0,24}\bearth(?:en)?[- ]?(?:fill)? dam\b|\b(?:was|is) an? (?:\w+ ){0,2}earth(?:en)?[- ]?(?:fill)? dam\b|\blayer by layer\b`), g: (t) => ({ thing: named(t, "(?:dam|embankment|bank|pile)"), core: /\bcore\b/i.test(t) }) },
+  { scene: "gLayers", a: "core", re: re(String.raw`\b(?:clay|waterproof|impervious|central) core\b|\bcore of (?:clay|earth)\b`), g: () => ({ core: true }) },
+  // A well.
+  { scene: "gWell", a: "cement", re: re(String.raw`\bcement\b[^.]{0,50}\b(?:pumped|pump|down|bottom|casing|the well|seal\w*)\b|\b(?:pumped|pumping|poured) (?:\w+ )?cement\b`), film: /\bwell\b/i, g: (t, m, w) => ({ cement: true, sea: /\b(?:sea|gulf|ocean|offshore)\b/i.test(w) }) },
+  { scene: "gWell", a: "mud", re: re(String.raw`\b(?:drilling )?mud\b[^.]{0,50}\b(?:hold\w*|held|weight|heavy|pressure|down|column|keep\w*)\b|\bheavy (?:drilling )?mud\b`), film: /\bwell\b/i, g: (t, m, w) => ({ mud: true, sea: /\b(?:sea|gulf|ocean|offshore)\b/i.test(w) }) },
+  { scene: "gWell", a: "drill", re: re(String.raw`\b(?:drill(?:ed|ing|s)?)\b[^.]{0,40}\b(?:well|feet|miles|rock|seabed|sea floor|reservoir|oil)\b`), film: /\bwell\b/i, g: (t, m, w) => ({ sea: /\b(?:sea|gulf|ocean|offshore)\b/i.test(w), stuff: named(t, "(?:oil and gas|oil|gas)") }) },
+];
+
+/** The number a sentence gives for a level, in its own words. */
+function level(/** @type {string} */ t) {
+  const m = re(String.raw`\b(${NUMBER}) (feet|foot|inches)\b`).exec(t);
+  return m ? `${m[1].trim()} ${m[2]}` : "";
+}
+function weight(/** @type {string} */ t) {
+  const m = re(String.raw`\b(${NUMBER}) (pounds|tons)\b`).exec(t);
+  return m ? `${m[1].trim()} ${m[2]}` : "Weight";
+}
+const part = (/** @type {string} */ t, /** @type {string} */ whole) => ({
+  thing: named(t, "(?:eyebar|bar|beam|girder|pin|plate|weld|joint|rod|column|slab|concrete|steel|wall|ring|bolt|tank|pipe|hull)"),
+  flaw: /\bflaw\b/i.test(t) ? "Flaw" : "Crack",
+  material: /\b(?:concrete|slab)\b/i.test(t) || !/\b(?:steel|bar|eyebar|iron|bolt|pin)\b/i.test(t) && (whole.match(/\bconcrete\b/gi)?.length ?? 0) > (whole.match(/\bsteel\b/gi)?.length ?? 0) ? "concrete" : "steel",
+});
+const hung = (/** @type {string} */ t, /** @type {string} */ whole) => ({
+  thing: named(t, "(?:walkways?|roadway|road|deck|bridge)"), support: named(t, "(?:chains?|cables?|rods?|hangers?)"),
+  chain: /\b(?:eyebars?|chains?)\b/i.test(whole), river: /\briver\b/i.test(whole),
+  roof: !/\bsuspension\b|\b(?:cables|chains) (?:strung|between|of the bridge)\b|\bmain cables\b/i.test(whole),
+});
+const cols = (/** @type {string} */ t) => ({ thing: named(t, "(?:pool deck|slab|deck|floor|roof)"), support: "Columns", load: named(t, "(?:planters|pool|soil|water)") });
+const slid = (/** @type {string} */ t) => ({ thing: named(t, "(?:hillside|slope|hill|bank|pile|landslide|abutment)"), below: named(t, "(?:town|village|houses?|homes?|school|road)") });
+const vessel = (/** @type {string} */ t, /** @type {string} */ whole) => ({
+  thing: named(t, "(?:well|pipe|tank|riser|casing|reactor|reservoir|vessel|boiler)"), stuff: named(t, "(?:oil and gas|gas|oil|mud|steam|molasses|water)"),
+  gas: /\b(?:gas|steam)\b/i.test(t) || /\bgas\b/i.test(whole),
+});
+
+const barrier = (/** @type {string} */ t, /** @type {string} */ whole) => ({
+  thing: named(t, "(?:dam|levee|embankment|dike|tank|wall)"), water: "Water",
+  // What the story's dam is made of: whichever it names more often.
+  kind: (whole.match(/\bearth(?:en|fill)?\b|\bembankment\b|\blevee\b|\bclay\b|\b(?:coal|mine|mining) (?:waste|refuse)\b|\btailings\b|\bslurry\b|\brefuse\b|\bsludge\b/gi)?.length ?? 0) >= (whole.match(/\bconcrete\b/gi)?.length ?? 0) ? "earth" : "concrete",
+});
+const flood = (/** @type {string} */ t, /** @type {string} */ whole) => ({
+  stuff: named(t, "(?:molasses|mud|water)") || (/\bmolasses\b/i.test(whole) ? "Molasses" : "Water"), place: named(t, "(?:town|village|city|homes|houses|streets?|station|camp)"),
+});
+/** The distance in the voice's words, and the places it names beside it. */
+function far(/** @type {string} */ t, /** @type {RegExpExecArray} */ m) {
+  const from = /\bfrom (?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+)?)/.exec(t.slice(m.index))?.[1] ?? "";
+  const to = /\b(?:reached|to|at|town of|city of) (?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+)?)/.exec(t)?.[1] ?? "";
+  return { value: m[0].replace(/^(?:for|after|over) /i, "").replace(/ from$/i, ""), from, to: to === from ? "" : to };
+}
+const UNIT = String.raw`(seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
+const SPAN = re(String.raw`\b(?:(?:less|more) than |about |nearly |almost |over |just |only )?(${NUMBER}) ${UNIT}\b(?<!\ban hour)(?= (?:later|before|after|earlier|passed|of\b)|[.,;!])|\b(?:took|lasted|within|for|in) (?:just |only |less than |about |nearly |almost |over )?(${NUMBER}) ${UNIT}\b`);
+const SIZE = re(String.raw`\b(?:(?:about|nearly|almost|more than|less than|over|some) )?(${NUMBER}) (feet|foot|inches|inch|meters?|metres?) (long|tall|high|wide|across|deep|thick)\b`);
+const YEAR = re(String.raw`\b(?:in|by|since|until) ((?:eighteen|nineteen|twenty)[ -](?:hundred|[a-z]+(?:[ -](?:one|two|three|four|five|six|seven|eight|nine))?)|1[89]\d\d|20\d\d)\b`);
+const QUANT = re(String.raw`\b(${NUMBER}) (percent|feet|miles|tons|pounds|gallons|cubic feet per second|dollars|people)\b`);
+
+/** Sizes, spans and amounts: a drawing of the number itself. */
+function counted(/** @type {string} */ t, /** @type {string} */ whole) {
+  const size = SIZE.exec(t);
+  if (size) {
+    // "between forty-five and fifty-five feet" is a range, never their sum.
+    const range = /\bbetween $/i.test(t.slice(0, size.index)) ? size[1].trim().split(/ and /) : null;
+    const n = amount(range?.length === 2 ? range[1] : size[1]), feet = /inch/i.test(size[2]) ? n / 12 : /met/i.test(size[2]) ? n * 3.281 : n;
+    const head = t.slice(0, size.index), thing = named(head, "(?:eyebars?|bars?|pins?|dams?|towers?|bridges?|spans?|walls?|weirs?|spillways?|channels?|chutes?|tanks?|buildings?|walkways?|columns?|cables?|decks?|piers?|ships?|pipes?|tunnels?|slabs?|wells?|lake)");
+    if (feet >= .5 && feet <= 3000) return { scene: "gSize", a: "show", at: size.index, g: { value: `${range?.length === 2 ? "between " : ""}${size[1].trim()} ${size[2]} ${size[3]}`, feet, dir: /deep/i.test(size[3]) && /\b(?:hole|pit|borings?|water|trench|crater|shaft|well|mud|sand|ground|rock|foundation|excavat\w+)\b/i.test(t) ? "down" : /tall|high|deep/i.test(size[3]) ? "up" : "along", thing } };
+  }
+  const q = [...t.matchAll(new RegExp(QUANT.source, "gi"))];
+  if (q.length === 2 && q[0][2].toLowerCase() === q[1][2].toLowerCase()) {
+    const years = [...t.matchAll(new RegExp(YEAR.source, "gi"))];
+    return { scene: "gBars", a: "a", at: q[0].index, second: q[1].index, g: { thing: "", items: q.map((m, i) => ({ n: amount(m[1]), value: `${amount(m[1]).toLocaleString("en-US")} ${m[2]}`, name: years.length === 2 ? years[i][1] : "" })) } };
+  }
+  const s = SPAN.exec(t);
+  if (s) {
+    const num = s[1] ?? s[3], unit = (s[2] ?? s[4]).toLowerCase().replace(/s$/, ""), n = amount(num);
+    const rate = /^an?$/i.test(num.trim()) && !/\b(?:than|about|nearly|almost|over|just|only|for|in|within|lasted|took) (?:an? )?$/i.test(t.slice(0, s.index + s[0].indexOf(num)));
+    if (!rate && n >= 1 && n <= 200) return { scene: "gTime", a: "run", at: s.index, g: { n, unit, value: s[0].replace(/^(?:for|in|took|lasted|within) /i, "").replace(/[.,;!]$/, ""), thing: "" } };
+  }
+  return null;
+}
+
+/** "More water means more rust": the sentence's own two (or three) steps. */
+function chain(/** @type {string} */ t) {
+  const m = /^(?:and |so )?(more [a-z]+(?: [a-z]+)?) (?:means|brings|makes|meant) (more [a-z]+(?: [a-z]+)?)[.!]$/i.exec(t)
+    ?? /\b(?:a |the )?(deeper [a-z]+) (?:carries|carried|takes|holds) (more [a-z]+)(?:,? and (more [a-z]+) (digs? a (?:still )?deeper [a-z]+))?/i.exec(t);
+  if (!m) return null;
+  const steps = m.slice(1).filter(Boolean).map((s) => s.charAt(0).toUpperCase() + s.slice(1));
+  return { scene: "gChain", a: "a", at: m.index, second: m.index + t.slice(m.index).indexOf(m[2]), g: { steps } };
+}
+
+/** Words that keep a sentence on the same subject as the drawing before it. */
+const STILL = /** @type {Record<string, RegExp>} */ ({
+  gRust: /\b(?:rust|steel|rebar|concrete|salt|water|crack|corro)\w*/i, gUnder: /\b(?:water|slab|pressure|crack|drain|joint|under|rock|lift)\w*/i,
+  gOver: /\b(?:water|over|top|dam|weir|levee|wash|lake)\w*/i, gCut: /\b(?:water|rock|soil|erod|erosion|hole|crater|hill|channel|wash|cut)\w*/i,
+  gLevel: /\b(?:lake|water|reservoir|river|level|rose|rising|feet)\w*/i, gCrack: /\b(?:crack|steel|bar|flaw|break|broke|metal|brittle|pin|eye|plate)\w*/i,
+  gHang: /\b(?:rod|cable|chain|hanger|deck|bridge|walkway|bar|load|pin|tower|connection|nut|beam)\w*/i, gColumns: /\b(?:column|slab|deck|floor|load|weight|garage|concrete)\w*/i,
+  gSlide: /\b(?:slide|slope|hill|rock|ground|bank|pile|mass|clay|soil)\w*/i, gPressure: /\b(?:gas|oil|pressure|well|mud|pipe|cement|seal|rock)\w*/i,
+  gWind: /\b(?:wind|deck|bridge|twist|span|motion|move|girder)\w*/i, gLoad: /\b(?:load|weight|beam|deck|floor|carry|steel|support)\w*/i,
+  gBreach: /\b(?:dam|water|wall|lake|reservoir|broke|concrete|levee|flood)\w*/i, gFlood: /\b(?:water|flood|wave|town|homes?|houses?|valley|molasses|people|buildings?)\b/i,
+  gFloors: /\b(?:building|tower|floor|fell|collapse|column)\w*/i, gLayers: /\b(?:dam|earth|rock|clay|core|layer|built|feet|hill)\w*/i,
+  gGates: /\b(?:gate|water|river|dam|spillway|flow)\w*/i, gPiles: /\b(?:pile|mud|sand|clay|dam|stand|rock|ground)\w*/i,
+  gSilt: /\b(?:soil|sand|mud|silt|river|water|land)\w*/i, gChannel: /\b(?:river|channel|water|path|course|bed|way|sea)\w*/i,
+  gSplit: /\b(?:water|percent|river|share|flow)\w*/i, gWell: /\b(?:well|drill|mud|cement|casing|pipe|rock|oil|gas|bottom)\w*/i, gRoute: /\b(?:miles?|river|down|valley|water|town)\b/i,
+});
+
+/** What one sentence shows: null for none. @param {string} text @param {string} whole the story, for what the sentence leaves unsaid */
+export function sentenceShows(text, whole) {
+  if (UNSURE.test(text) || ASIDE.test(text)) return null;
+  for (const r of RULES) {
+    const m = r.re.exec(text);
+    if (!m || r.need && !r.need.test(text) || r.film && !r.film.test(whole)) continue;
+    const clause = text.slice(0, m.index).split(/[,;:]| but | and /).pop() ?? "";
+    if (!r.neg && (DENIED.test(clause) || DENIED.test(m[0]))) continue;
+    return { scene: r.scene, a: r.a, at: m.index, g: r.g?.(text, m, whole) ?? {} };
+  }
+  if (DENIED.test(text)) return null;
+  return chain(text) ?? counted(text, whole);
+}
+
+/**
+ * The general drawings of a film, as sequences for `applySequences`: sentences that show the same thing one after another share one
+ * drawing; nothing stands where another explanation already is.
+ * @param {any[]} words @param {{ taken?: { start: number, end: number }[], topic?: string }} [o]
+ */
+export function planGeneral(words, o = {}) {
+  const S = wordSentences(words);
+  const whole = `${o.topic ?? ""} ${S.map((s) => s.text).join(" ")}`;
+  const timeAt = (/** @type {any} */ s, /** @type {number} */ index) => (s.words.find((/** @type {any} */ k) => k.from + k.text.length > index) ?? s.words[0]).start;
+  let aside = 0;
+  const told = S.map((s) => {
+    // "Think of a pipe that freezes": what follows is still about the pipe.
+    if (ASIDE.test(s.text)) { aside = 2; return null; }
+    if (aside > 0) { aside -= 1; return null; }
+    if ((o.taken ?? []).some((x) => s.start < x.end + GENERAL.gap && x.start < s.end + GENERAL.gap)) return null;
+    return sentenceShows(s.text, whole);
+  });
+  /** @type {any[]} */ const out = [];
+  /** @type {Record<string, number>} */ const seen = {};
+  const free = (/** @type {number} */ a, /** @type {number} */ b) => !(o.taken ?? []).some((x) => a < x.end + GENERAL.gap && x.start < b + GENERAL.gap);
+  for (let i = 0; i < S.length; i += 1) {
+    const first = told[i];
+    if (!first) continue;
+    let last = i;
+    const alone = /^g(?:Size|Bars|Time|Chain)$/.test(first.scene);
+    for (let j = i + 1; !alone && j < S.length; j += 1) {
+      if (S[j].end - S[i].start > GENERAL.most || !free(S[j].start, S[j].end)) break;
+      const t = told[j];
+      if (t && t.scene === first.scene) { last = j; continue; }
+      if (t || S[j].end - S[last].end > GENERAL.quiet) break;
+    }
+    /** @type {any[]} */ const cues = [];
+    /** @type {any} */ const g = {};
+    for (let k = i; k <= last; k += 1) {
+      const t = told[k];
+      if (!t) continue;
+      for (const [key, v] of Object.entries(t.g)) if (v && !g[key]) g[key] = v;
+      if (!cues.some((c) => c.a === t.a)) cues.push({ a: t.a, at: timeAt(S[k], t.at) });
+      if (t.second !== undefined) {
+        cues.push({ a: "b", at: Math.max(timeAt(S[k], t.second), cues[0].at + .8) });
+        if (t.g.steps?.length > 2) cues.push({ a: "c", at: cues[cues.length - 1].at + 1.4 }, { a: "d", at: cues[cues.length - 1].at + 2.8 });
+      }
+    }
+    cues.sort((a, b) => a.at - b.at);
+    const start = S[i].start;
+    // The voice goes on about the same thing: the drawing goes on too, on a new camera.
+    for (let j = last + 1; !alone && j < S.length; j += 1) {
+      const s = S[j];
+      if (told[j] || S[j].end - start > GENERAL.stay || !free(s.start, s.end) || ASIDE.test(s.text) || /\?["”']?$/.test(s.text)) break;
+      if (!STILL[first.scene]?.test(s.text) && !/^(?:and |but |so )?(?:it|that|this|they|each|both|then)\b/i.test(s.text)) break;
+      last = j;
+    }
+    // A short sentence lends the drawing the next quiet seconds, so that it can be read.
+    let end = S[last].end;
+    const next = told.findIndex((t, k) => k > last && t), limit = Math.min(next < 0 ? Infinity : S[next].start - GENERAL.gap, ...(o.taken ?? []).filter((x) => x.start >= end).map((x) => x.start - GENERAL.gap));
+    if (end - start < GENERAL.least + 1) end = Math.max(end, Math.min(start + GENERAL.least + 1, limit, S[Math.min(last + 1, S.length - 1)].end));
+    if (end - start >= GENERAL.least) {
+      const visit = (seen[first.scene] = (seen[first.scene] ?? 0) + 1) - 1;
+      out.push({ scene: first.scene, start, end, holes: [], cues, marks: [...S.slice(i + 1, last + 1).map((s) => s.start), ...cues.map((c) => c.at - 0.15)], text: S.slice(i, last + 1).map((s) => s.text).join(" "), general: true, facts: { g, visit } });
+    }
+    i = last;
+  }
+  return out;
+}
