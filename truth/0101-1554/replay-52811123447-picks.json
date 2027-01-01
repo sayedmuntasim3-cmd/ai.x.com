@@ -1,0 +1,65 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1OIWoUXZg7Ld_zBQg2kP4yB5jrmyw8omA&sz=w1920",
+  "still": true,
+  "title": "Rocket launch",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1OIWoUXZg7Ld_zBQg2kP4yB5jrmyw8omA/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.297,
+  "judged": {
+   "shows": 0.01137753927558745,
+   "wrong": 0.42734070295104565
+  },
+  "for": {
+   "id": "SC0035-2",
+   "start": 331.5,
+   "end": 335.83
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1qH26fY3MrKmFk2u3aeo57j22MDDcc27L&sz=w1920",
+  "still": true,
+  "title": "Rocket booster",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1qH26fY3MrKmFk2u3aeo57j22MDDcc27L/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.304,
+  "judged": {
+   "shows": 0.040075883444345754,
+   "wrong": 0.0813010668687532
+  },
+  "for": {
+   "id": "SC0035-2",
+   "start": 331.5,
+   "end": 335.83
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1Jud-GZvR-fbhy6-Ci0HcpYhEAHXoKmBy&sz=w1920",
+  "still": true,
+  "title": "Fire containers",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Jud-GZvR-fbhy6-Ci0HcpYhEAHXoKmBy/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.263,
+  "judged": {
+   "shows": 0.01951505595784517,
+   "wrong": 0.3842697558558666
+  },
+  "for": {
+   "id": "SC0037-1",
+   "start": 341.82,
+   "end": 345.075
+  }
+ }
+]
