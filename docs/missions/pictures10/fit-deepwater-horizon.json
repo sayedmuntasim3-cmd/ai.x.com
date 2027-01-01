@@ -1,0 +1,2180 @@
+{
+  "topic": "deepwater-horizon",
+  "script": "docs/voices/v5/26-deepwater-horizon-v5b.txt",
+  "scope": "Only the five reviewed report pictures in this batch. draw means these pictures cannot show the sentence. Existing footage and drawings are not rated here.",
+  "figures": {
+    "deepwater-horizon-pd13bd9bcc5": 104,
+    "deepwater-horizon-pdd76157661": 150,
+    "deepwater-horizon-p36360e451f": 158,
+    "deepwater-horizon-pee7f1663a6": 169,
+    "deepwater-horizon-p6ddb197e23": 212
+  },
+  "sentences": [
+    {
+      "line": 1,
+      "text": "On the night of April twentieth, twenty ten, the Deepwater Horizon, an oil rig in the Gulf of Mexico, exploded.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 2,
+      "text": "Eleven men died.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 3,
+      "text": "Hours earlier, the crew ran a test to see if the well was safe.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 4,
+      "text": "The test said it was not.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 5,
+      "text": "They decided it was.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 6,
+      "text": "How did experienced people read a warning and talk themselves out of it?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 7,
+      "text": "One of the men at that test was Jason Anderson.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 8,
+      "text": "He did not live through the night.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 9,
+      "text": "At about nine forty-five, mud began shooting out of the drill floor.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 10,
+      "text": "Then came gas.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 11,
+      "text": "Then the gas found a spark.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 12,
+      "text": "The last line of defense, a five-story machine on the sea floor, failed to shut the well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 13,
+      "text": "The rig burned for two days and sank into water a mile deep.",
+      "best": "deepwater-horizon-pd13bd9bcc5",
+      "second": "draw"
+    },
+    {
+      "line": 14,
+      "text": "And on the sea floor below it, an oil well that nobody could close began pouring crude into the Gulf.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 15,
+      "text": "It would flow for eighty-seven days.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 16,
+      "text": "It became the largest marine oil spill in American history.",
+      "best": "deepwater-horizon-p6ddb197e23",
+      "second": "draw"
+    },
+    {
+      "line": 17,
+      "text": "That same evening, hours before the explosion, managers from both companies were on the rig, praising its safety record.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 18,
+      "text": "Why was anyone drilling in water a mile deep in the first place?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 19,
+      "text": "Because the easy oil was gone.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 20,
+      "text": "The big new discoveries were far offshore, under deep water and miles of rock, where one wrong reading could kill a crew.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 21,
+      "text": "On the night of April twentieth, there were about one hundred and twenty-six people on board.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 22,
+      "text": "Deepwater Horizon was drilling a well called Macondo, in about five thousand feet of water, about forty miles off the coast of Louisiana.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 23,
+      "text": "The well went down another thirteen thousand feet below the sea floor, into rock holding oil and gas under dangerous pressure.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 24,
+      "text": "So what exactly were they holding back, a mile of water and two and a half miles of rock below their feet?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 25,
+      "text": "Drilling a well like this is a constant battle with pressure.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 26,
+      "text": "The oil and gas want to rush up.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 27,
+      "text": "The crew holds them down with heavy drilling mud filling the well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 28,
+      "text": "The weight of that column of mud pushes back against the pressure in the rock.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 29,
+      "text": "Think of a bottle of soda.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 30,
+      "text": "While the cap is on, the gas stays dissolved and calm.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 31,
+      "text": "Loosen the cap even a little, and bubbles rise.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 32,
+      "text": "Loosen it fast, and the drink sprays out of the bottle.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 33,
+      "text": "A deep oil reservoir is like that bottle, but at a scale that is hard to imagine.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 34,
+      "text": "The heavy mud is the cap.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 35,
+      "text": "As long as the mud is heavy enough, the oil and gas stay put.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 36,
+      "text": "If the pressure in the well drops below the pressure in the rock, oil and gas start to slip in.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 37,
+      "text": "Drillers call that a kick.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 38,
+      "text": "A kick is not a disaster if it is caught early.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 39,
+      "text": "The crew can close valves, pump heavier mud, and push the gas back.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 40,
+      "text": "But a kick that goes unnoticed grows.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 41,
+      "text": "Gas expands enormously as it rises, because the pressure around it falls.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 42,
+      "text": "Gas that occupies a small space two miles down can fill a huge volume at the surface.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 43,
+      "text": "That is a blowout.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 44,
+      "text": "And once it reaches the rig, it is a cloud of flammable gas surrounded by engines, lights and electrical equipment.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 45,
+      "text": "When the drilling is finished, the well is sealed so it can be left safely and later turned into a production well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 46,
+      "text": "Steel pipe called casing lines the hole.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 47,
+      "text": "Cement is pumped down to seal the bottom and the gap around the casing.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 48,
+      "text": "Then the heavy mud is replaced with lighter seawater.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 49,
+      "text": "That last step is the dangerous one.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 50,
+      "text": "Once the heavy mud is gone, only the cement and mechanical seals are holding the oil and gas down.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 51,
+      "text": "That is what they were holding back: oil and gas under huge pressure, held in place because the rock below their feet was a sealed bottle, two and a half miles deep.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 52,
+      "text": "So how do you know that the seal you cannot see is really holding?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 53,
+      "text": "The crew must be sure the cement worked.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 54,
+      "text": "Engineers talk about barriers.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 55,
+      "text": "A barrier is anything that stands between the oil and gas in the rock and the people on the rig.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 56,
+      "text": "Cement at the bottom of the well is a barrier.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 57,
+      "text": "A mechanical seal at the top of the casing is a barrier.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 58,
+      "text": "The heavy mud is a barrier.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 59,
+      "text": "The crew watching the well is a barrier.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 60,
+      "text": "And the blowout preventer on the sea floor is the last barrier of all.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 61,
+      "text": "The idea is that no single barrier has to be perfect, because there are several in a row.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 62,
+      "text": "For a blowout to happen, all of them have to fail.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 63,
+      "text": "On the night of April twentieth, every one of them did.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 64,
+      "text": "Macondo had already shown it was a difficult well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 65,
+      "text": "Another rig had started it the fall before, until a hurricane battered that rig so badly that it had to be towed away.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 66,
+      "text": "Deepwater Horizon took over at the end of January.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 67,
+      "text": "In the weeks before the disaster, drilling mud had leaked away into the surrounding rock, and gas had pushed into the well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 68,
+      "text": "The crew had had to bring it under control.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 69,
+      "text": "Some of them had taken to calling it the well from hell.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 70,
+      "text": "One of the BP engineers who designed it wrote to colleagues on April fourteenth that it had been a nightmare well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 71,
+      "text": "The plan had allowed fifty-one days and about ninety-six million dollars.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 72,
+      "text": "By April twentieth, the well was almost six weeks behind, and more than fifty-eight million dollars over budget.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 73,
+      "text": "That pressure matters, because in the final days, a series of decisions were made that saved time or money, and each one added risk.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 74,
+      "text": "The cement job was designed by Halliburton.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 75,
+      "text": "It used a special nitrogen foam cement, a lighter mixture meant to avoid fracturing the fragile rock.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 76,
+      "text": "A presidential commission later found that this cement mixture was likely unstable.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 77,
+      "text": "BP chose a design for the final casing that left fewer barriers against gas flowing up the outside of the pipe.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 78,
+      "text": "Then came the centralizers, devices that keep the casing in the middle of the hole, so that cement fills evenly around it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 79,
+      "text": "The contractor's computer model said the well needed more than six of them.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 80,
+      "text": "When it was run again with twenty-one, the danger of gas channeling looked much smaller.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 81,
+      "text": "The casing went down with only six.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 82,
+      "text": "And a test called a cement bond log, which could have checked the quality of the cement, was not run.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 83,
+      "text": "A three man team from the service company Schlumberger had been flown out to run it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 84,
+      "text": "That morning, because the cement job seemed to have gone well, they were sent home on the eleven o'clock helicopter.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 85,
+      "text": "It saved time, and a fee of about a hundred and twenty-eight thousand dollars.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 86,
+      "text": "So the answer was one last test of whether the seal you cannot see was really holding, and it was still to come that evening: the negative pressure test.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 87,
+      "text": "At fourteen minutes past ten, BP's new drilling operations manager for the well sent an email to his team.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 88,
+      "text": "Great job guys, he wrote.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 89,
+      "text": "That same afternoon, a helicopter brought four senior managers from Houston, two from Transocean and two from BP, for what was called a management visibility tour.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 90,
+      "text": "The rig had gone seven years of drilling without a single injury that cost a worker time off the job.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 91,
+      "text": "On paper, this was one of the safest rigs afloat.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 92,
+      "text": "So how was it lost that very night?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 93,
+      "text": "It was a measure of a certain kind of safety: slips, falls, cuts, crushed fingers.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 94,
+      "text": "It said almost nothing about the kind of danger that was building up under the sea floor.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 95,
+      "text": "Think about the timing.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 96,
+      "text": "The visitors were being shown around by the most experienced men on the rig.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 97,
+      "text": "A few decks away, the crew was about to run the one test that would decide whether the well was safe to leave.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 98,
+      "text": "At about five o'clock, the test began.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 99,
+      "text": "The drill shack grew crowded, as the night shift arrived to take over, and the visitors passed through on their tour.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 100,
+      "text": "One of them, a Transocean manager, tapped the driller, Dewey Revette, on the shoulder and asked if everything was under control.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 101,
+      "text": "Yes, sir, Revette said.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 102,
+      "text": "Then came the most important test of the day.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 103,
+      "text": "The negative pressure test.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 104,
+      "text": "The idea is simple.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 105,
+      "text": "You reduce the pressure inside the well below the pressure of the rock outside.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 106,
+      "text": "If the cement and seals are good, nothing comes in.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 107,
+      "text": "The pressure stays steady.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 108,
+      "text": "If they are not, oil and gas leak in, and the pressure builds up.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 109,
+      "text": "The crew bled off the pressure on the drill pipe and closed it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 110,
+      "text": "The pressure built back up.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 111,
+      "text": "They bled it again.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 112,
+      "text": "It built back up again.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 113,
+      "text": "Those readings meant the well was not sealed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 114,
+      "text": "At about six o'clock, a tool pusher named Jason Anderson told the senior man on the drill floor, Randy Ezell, to go and eat.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 115,
+      "text": "Ezell was due to meet the visitors, and offered to come back.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 116,
+      "text": "Anderson told him not to worry.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 117,
+      "text": "I've got this, he said.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 118,
+      "text": "It was to be his last shift on Deepwater Horizon.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 119,
+      "text": "He had been promoted to teach well control, and he was due to fly out the next day.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 120,
+      "text": "One man leaving his shift, a toolpusher named Wyman Wheeler, was convinced that something was not right.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 121,
+      "text": "But his shift was over.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 122,
+      "text": "The evening company man for BP, Don Vidrine, ordered the test to be run again, this time on a different line called the kill line.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 123,
+      "text": "This time, the kill line read zero.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 124,
+      "text": "The drill pipe still showed high pressure.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 125,
+      "text": "According to BP witnesses, Anderson said he had seen this before and called it the bladder effect, a way of saying the drill pipe reading was not real.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 126,
+      "text": "Exactly what was said is disputed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 127,
+      "text": "The presidential commission later found no sound basis for that explanation.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 128,
+      "text": "One gauge said pressure.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 129,
+      "text": "The other said zero.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 130,
+      "text": "Which one would you believe?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 131,
+      "text": "The test was declared a success.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 132,
+      "text": "The crew began replacing the heavy mud with seawater.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 133,
+      "text": "That night, the rig was lost because the one test that warned of danger had just been called a success.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 134,
+      "text": "Why would experienced people accept a result that did not make sense?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 135,
+      "text": "The investigators pointed to several things at once.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 136,
+      "text": "The well was late.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 137,
+      "text": "The cement job was thought to be good.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 138,
+      "text": "And there was no standard procedure for running or reading this test, neither in the government's regulations nor in written industry rules.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 139,
+      "text": "The regulations did not even require it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 140,
+      "text": "So the explanation that let the work continue was accepted.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 141,
+      "text": "Nobody in the room meant to take a risk with their own lives.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 142,
+      "text": "They believed the well was sealed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 143,
+      "text": "From that moment, oil and gas were flowing into the well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 144,
+      "text": "At seven o'clock, the visitors and the rig's leaders met after dinner.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 145,
+      "text": "According to the commission's report, one of the BP managers called Deepwater Horizon the best performing rig that we had in our fleet and in the Gulf of Mexico.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 146,
+      "text": "At about nine, they went up to the bridge.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 147,
+      "text": "The officers showed them a simulator for the thrusters, with strong winds, high seas and two thrusters out of action, and let the visitors try their hands at holding the rig in place.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 148,
+      "text": "Outside, the night was warm, the water calm, and there were stars.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 149,
+      "text": "At twenty past nine, Ezell called Anderson on the drill floor.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 150,
+      "text": "How did your negative test go?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 151,
+      "text": "It went good, Anderson said.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 152,
+      "text": "We watched it for thirty minutes and we had no flow.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 153,
+      "text": "Do you need any help from me?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 154,
+      "text": "No, man, Anderson said.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 155,
+      "text": "I've got this.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 156,
+      "text": "Go to bed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 157,
+      "text": "Ezell had worked beside him since the rig came out of the shipyard.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 158,
+      "text": "He went to his cabin, called his wife, and switched off the lights to watch some television.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 159,
+      "text": "But the well was not quiet.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 160,
+      "text": "From about nine o'clock, the pressure on the drill pipe slowly rose, though the pumps were running at a steady rate.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 161,
+      "text": "It was a sign that fluid was coming into the well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 162,
+      "text": "It was not acted on.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 163,
+      "text": "At about half past nine, Revette noticed an odd difference between the pressures on the drill pipe and the kill line, and the pumps were stopped to look at it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 164,
+      "text": "When the crew finally realized what was happening, the gas was already rising fast.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 165,
+      "text": "They did act.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 166,
+      "text": "Mud was routed to a device on the rig called a mud gas separator, instead of being sent overboard into the sea.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 167,
+      "text": "At about nine forty-one, they closed one of the blowout preventer's rubber seals around the pipe, and a few minutes later another set of rams.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 168,
+      "text": "Ezell's phone rang.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 169,
+      "text": "It was an assistant driller, Steve Curtis, on the rig floor.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 170,
+      "text": "We have a situation.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 171,
+      "text": "The well is blown out.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 172,
+      "text": "We have mud going to the crown.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 173,
+      "text": "Ezell asked whether they had it shut in.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 174,
+      "text": "Jason is shutting it in now, Curtis said.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 175,
+      "text": "Randy, we need your help.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 176,
+      "text": "On the supply ship alongside, the Damon Bankston, the captain saw mud falling on his deck, like a black rain.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 177,
+      "text": "A mud covered seagull and an egret dropped out of the sky.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 178,
+      "text": "The separator was quickly overwhelmed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 179,
+      "text": "Gas spread across the rig.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 180,
+      "text": "Experienced people had accepted a result that made no sense because the well was late and no rule said how to read the test, and now that choice was making itself felt.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 181,
+      "text": "And the men on the drill floor were still at their posts.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 182,
+      "text": "What happened next?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 183,
+      "text": "Four young men had been fishing for tuna near the rig's pontoons.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 184,
+      "text": "One of them had worked on rigs before.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 185,
+      "text": "When he saw water, then gas, blowing from the rig's pipes, he began yelling, go, go, go.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 186,
+      "text": "Their boat was pulling away as the lights went out.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 187,
+      "text": "Then, at about nine forty-nine, it ignited.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 188,
+      "text": "Ezell was pulling on his boots when the first explosion threw him across the hall.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 189,
+      "text": "A second followed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 190,
+      "text": "The lights went out.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 191,
+      "text": "Eleven men working on or near the drill floor were killed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 192,
+      "text": "More than a hundred survivors escaped by lifeboat and raft, and some jumped from the burning rig into the sea.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 193,
+      "text": "On the bridge, a young officer, Andrea Fleytas, hit the general alarm.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 194,
+      "text": "That alarm had been set so that it would not sound on its own when the gas detectors tripped.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 195,
+      "text": "A government panel later found that the bridge waited about twelve minutes after the first gas alarms before sounding it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 196,
+      "text": "Then Fleytas realized that no mayday call had gone out, and she sent it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 197,
+      "text": "Three friends fishing for tuna heard it on their radio.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 198,
+      "text": "Mayday, mayday, mayday.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 199,
+      "text": "This is the Deepwater Horizon.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 200,
+      "text": "We are on fire.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 201,
+      "text": "The rig had no engines, no thrusters and no power.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 202,
+      "text": "Its chief engineer, Steve Bertone, would call it a dead ship.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 203,
+      "text": "At the lifeboats, there was shouting and confusion.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 204,
+      "text": "Some wounded were being put aboard while others screamed to drop the boat.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 205,
+      "text": "A man in a life vest hung on the rail, ready to jump.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 206,
+      "text": "There's a perfectly good boat here, the visiting manager Daun Winslow told him.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 207,
+      "text": "Do you trust me?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 208,
+      "text": "He and another crew member coaxed the man down and into the lifeboat.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 209,
+      "text": "Ezell was buried under fallen walls and ceilings.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 210,
+      "text": "On the third try, he dragged himself free.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 211,
+      "text": "He crawled through the dark, and found that what he had taken for air was methane.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 212,
+      "text": "Then, with another man's flashlight, he and others found Wyman Wheeler, badly hurt.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 213,
+      "text": "Set me down, Wheeler told them.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 214,
+      "text": "Y'all go on.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 215,
+      "text": "Save yourself.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 216,
+      "text": "No, Ezell said, we're not going to leave you.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 217,
+      "text": "Under the same rubble they found one of the visiting managers, badly injured.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 218,
+      "text": "They carried both men out on stretchers.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 219,
+      "text": "The chief electronics technician, Mike Williams, crawled out of the wreckage with blood pouring from a wound in his forehead.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 220,
+      "text": "A little later, he and the chief engineer tried to start the standby generator by hand.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 221,
+      "text": "It would not turn over.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 222,
+      "text": "By then the lifeboats were gone.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 223,
+      "text": "The last group climbed into a life raft, still tied by a rope to the burning rig.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 224,
+      "text": "Nobody had a knife.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 225,
+      "text": "Pocket knives were not allowed on board.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 226,
+      "text": "The water around them was on fire.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 227,
+      "text": "Above them, on the helicopter deck, someone was running at full speed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 228,
+      "text": "It was Mike Williams.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 229,
+      "text": "He leapt off the edge, surfaced, and swam for the Bankston.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 230,
+      "text": "The captain of Deepwater Horizon, unable to get into the raft, jumped more than a hundred feet into the Gulf.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 231,
+      "text": "He swam to a rescue boat, got a knife, swam back, and cut the raft free.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 232,
+      "text": "And the well beneath them was still open, with nothing left on the rig to close it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 233,
+      "text": "The Bankston took them aboard.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 234,
+      "text": "Some cried, others prayed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 235,
+      "text": "The first Coast Guard helicopter arrived at twenty-two minutes past eleven.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 236,
+      "text": "By half past eleven, the managers had taken a final count.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 237,
+      "text": "Eleven men were missing.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 238,
+      "text": "Jason Anderson, Dale Burkeen, Donald Clark, Stephen Curtis, Roy Kemp, Gordon Jones, Karl Dale Kleppinger, Blair Manuel, Dewey Revette, Shane Roshto and Adam Weise.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 239,
+      "text": "One hundred and fifteen people survived.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 240,
+      "text": "The Coast Guard searched for the missing for three days before calling off the search.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 241,
+      "text": "They were never found.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 242,
+      "text": "Why did the machine built for exactly this moment not stop it?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 243,
+      "text": "The crew's own closing of valves had come too late.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 244,
+      "text": "But there was still one more weapon.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 245,
+      "text": "On the sea floor sat the blowout preventer, a stack of valves and rams several stories high.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 246,
+      "text": "Its most powerful tool was the blind shear ram, a pair of blades designed to cut through the drill pipe and seal the well shut.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 247,
+      "text": "On the bridge, a subsea engineer, Christopher Pleasant, stood beside the emergency disconnect button.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 248,
+      "text": "It was meant to cut the pipe, seal the well, and release the rig.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 249,
+      "text": "Can we disconnect, the chief engineer shouted.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 250,
+      "text": "Yes, shouted the man in charge.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 251,
+      "text": "Pleasant pushed the button.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 252,
+      "text": "The lights on the panel came on.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 253,
+      "text": "The rig never let go.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 254,
+      "text": "It is possible that the first explosion had already damaged the cables to the sea floor.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 255,
+      "text": "The blowout preventer also had an automatic backup, meant to close the blades if the rig lost contact.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 256,
+      "text": "Its two control pods had both been wired wrongly.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 257,
+      "text": "In one, the miswiring had drained a battery, so that pod could not work.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 258,
+      "text": "In the other, a critical valve was also miswired.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 259,
+      "text": "The U.S. Chemical Safety Board concluded that the backup system most likely did fire, partly by luck, through that second, miswired pod.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 260,
+      "text": "So why did the well not close?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 261,
+      "text": "When the blowout preventer was raised from the sea floor and examined, the answer was inside.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 262,
+      "text": "The drill pipe had buckled and moved off center.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 263,
+      "text": "The Board found that large differences in pressure between the inside and outside of the pipe had bent it, and they could have done so even after the crew had first closed the well.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 264,
+      "text": "The blind shear ram could not fully close on pipe in that position, and so it could not seal.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 265,
+      "text": "The last line of defense had a weakness that matched the disaster perfectly.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 266,
+      "text": "Think of trying to cut a straw with scissors while someone is pushing it sideways against one blade.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 267,
+      "text": "The cut goes wrong.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 268,
+      "text": "A piece of straw is pinched in the gap, and the blades cannot close.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 269,
+      "text": "That is roughly what happened a mile under the sea, with steel pipe instead of a straw.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 270,
+      "text": "The machine built for exactly this moment did not stop it because its blades met a bent, off-center pipe they could not close on.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 271,
+      "text": "There was worse.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 272,
+      "text": "The Board found that for much of the drilling, the blind shear ram could not have reliably cut the drill pipe that was in use, and that nothing required its emergency system to be tested.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 273,
+      "text": "For two days, fireboats poured water on the burning rig.",
+      "best": "deepwater-horizon-pd13bd9bcc5",
+      "second": "draw"
+    },
+    {
+      "line": 274,
+      "text": "Columns of black smoke rose hundreds of feet into the sky, and the fire was fed from below by the well itself.",
+      "best": "deepwater-horizon-pd13bd9bcc5",
+      "second": "draw"
+    },
+    {
+      "line": 275,
+      "text": "On April twenty-second, the rig tilted, rolled over and sank.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 276,
+      "text": "As it went down, the long pipe that connected it to the well, called the riser, bent and broke on the sea floor.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 277,
+      "text": "Oil began gushing from the broken pipe.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 278,
+      "text": "For nearly three months, engineers tried one method after another.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 279,
+      "text": "Robots tried to activate the blowout preventer.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 280,
+      "text": "A giant containment dome clogged with ice-like crystals.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 281,
+      "text": "An attempt to plug the well with heavy mud and debris failed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 282,
+      "text": "Day after day, pictures from the sea floor showed oil billowing out of the broken pipe, a mile down, in the light of the robots' lamps.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 283,
+      "text": "Crews sprayed about one point eight million gallons of chemical dispersant, on the surface and at the leak itself, to break the oil into droplets.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 284,
+      "text": "Ships towed floating barriers.",
+      "best": "deepwater-horizon-pee7f1663a6",
+      "second": "draw"
+    },
+    {
+      "line": 285,
+      "text": "Workers burned oil on the water.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 286,
+      "text": "Thousands of people cleaned beaches and marshes.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 287,
+      "text": "On July fifteenth, a new capping stack finally sealed the flow.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 288,
+      "text": "In September, a relief well permanently killed the well with cement.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 289,
+      "text": "The oil had stopped.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 290,
+      "text": "But who would pay for what it had already done?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 291,
+      "text": "How much oil?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 292,
+      "text": "Government scientists estimated about four point nine million barrels.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 293,
+      "text": "When a federal court set penalties, it used a figure of three point one nine million barrels discharged into the Gulf.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 294,
+      "text": "Oil reached the coasts of the Gulf states.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 295,
+      "text": "Fishing was closed across huge areas.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 296,
+      "text": "At the peak, nearly thirty-seven percent of the federal waters of the Gulf were closed to fishing.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 297,
+      "text": "Oil coated marshes in Louisiana.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 298,
+      "text": "Seabirds, sea turtles and dolphins were found dead.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 299,
+      "text": "Fishing families, oyster growers and beach towns lost a season or more of work.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 300,
+      "text": "Scientists are still studying the long term damage to the deep sea floor, where much of the oil never rose to the surface at all.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 301,
+      "text": "So who was responsible?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 302,
+      "text": "Several investigations ran at the same time: the Coast Guard and the government's offshore safety agency, the Chemical Safety Board, BP's own internal team.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 303,
+      "text": "A national commission appointed by President Obama.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 304,
+      "text": "They did not agree on every detail.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 305,
+      "text": "But on the main points, the story was the same.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 306,
+      "text": "The presidential commission's report was published in January two thousand eleven.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 307,
+      "text": "A presidential commission investigated.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 308,
+      "text": "Its report said the disaster was not caused by a single mistake.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 309,
+      "text": "It was caused by a series of decisions by BP, Halliburton and Transocean that increased risk, often in ways that saved time.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 310,
+      "text": "And it said those failures were rooted in systemic problems in how the industry and its regulators managed safety.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 311,
+      "text": "The commission's words were blunt.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 312,
+      "text": "The disaster was avoidable.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 313,
+      "text": "It found that BP, Halliburton and Transocean were all responsible, each for its own share of the decisions.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 314,
+      "text": "It listed the failures one by one.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 315,
+      "text": "A cement mixture that was likely unstable.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 316,
+      "text": "A casing design with fewer barriers.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 317,
+      "text": "Fewer centralizers than the modeling recommended.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 318,
+      "text": "A cement test that was never run.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 319,
+      "text": "A pressure test that failed and was called a success.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 320,
+      "text": "Forty minutes of warning signs in the data.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 321,
+      "text": "A gas alarm that sounded late.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 322,
+      "text": "And a blowout preventer that could not cut the pipe.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 323,
+      "text": "Any one of those barriers, working as intended, might have stopped the blowout or reduced it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 324,
+      "text": "Every one of them failed on the same night.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 325,
+      "text": "And the companies would pay most of the bill for what the spill had done.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 326,
+      "text": "So how did experienced people read a warning and talk themselves out of it?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 327,
+      "text": "If it was avoidable, who was supposed to be watching?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 328,
+      "text": "The commission also looked at the regulator.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 329,
+      "text": "The agency that oversaw offshore drilling was the same agency that collected money from oil companies for the right to drill.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 330,
+      "text": "It had too few engineers, too little training, and rules that had not kept up with the move into deep water.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 331,
+      "text": "While the oil was still flowing, the government ordered a pause on new deepwater drilling in the Gulf for about six months, while the rules were reviewed.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 332,
+      "text": "Thousands of rig workers were idle.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 333,
+      "text": "The government agency that oversaw offshore drilling was broken up and reorganized, separating the job of collecting revenue from the job of enforcing safety.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 334,
+      "text": "New rules required tougher standards for well design, cementing and blowout preventers.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 335,
+      "text": "Was that enough?",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 336,
+      "text": "The Chemical Safety Board, writing six years after the explosion, warned that some of the hidden faults it found in this blowout preventer could still go undetected in others already sitting on wells.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 337,
+      "text": "BP's exploration company agreed to plead guilty to criminal charges, including manslaughter counts for the eleven deaths, and to pay four billion dollars.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 338,
+      "text": "Transocean agreed to a four hundred million dollar criminal plea, and a separate civil settlement of one billion dollars.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 339,
+      "text": "Halliburton pleaded guilty to destroying evidence.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 340,
+      "text": "Later, BP agreed to pay more than twenty billion dollars to settle claims from the federal government and the Gulf states, described as the largest environmental damage settlement in American history.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 341,
+      "text": "By two thousand eighteen, the company's costs from the disaster had passed sixty-five billion dollars.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 342,
+      "text": "So here is the hardest part of this story.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 343,
+      "text": "The test worked.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 344,
+      "text": "The negative pressure test told the truth.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 345,
+      "text": "The data told the truth.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 346,
+      "text": "The warnings were there to be read.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 347,
+      "text": "The answer is that experienced people talked themselves out of a warning because good news was easier to believe than bad news.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 348,
+      "text": "And the new rules were not enough on their own, because a warning only works when someone believes it.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 349,
+      "text": "The sociologist Diane Vaughan gave this a name, the normalization of deviance.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 350,
+      "text": "Her original example was the space shuttle Challenger disaster.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 351,
+      "text": "It means that when a warning sign appears again and again without anything terrible happening, people slowly start to treat it as normal.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 352,
+      "text": "The odd reading becomes expected.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 353,
+      "text": "The shortcut becomes the procedure.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 354,
+      "text": "On Macondo, a late well, a cement job that seemed to go well, a test result with a ready explanation, each step made the next one easier.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 355,
+      "text": "No single decision looked reckless at the time it was made.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 356,
+      "text": "Together, they removed every barrier between the reservoir and the rig.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 357,
+      "text": "Every engineering system has a moment like that.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 358,
+      "text": "A reading that does not fit.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 359,
+      "text": "A result that means stopping, losing time, losing money.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 360,
+      "text": "On the Deepwater Horizon, the people in the room chose the explanation that let them keep going.",
+      "best": "draw",
+      "second": "draw"
+    },
+    {
+      "line": 361,
+      "text": "And eleven men never came home.",
+      "best": "draw",
+      "second": "draw"
+    }
+  ]
+}
