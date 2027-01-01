@@ -1,3 +1,4 @@
+import { pressureWords, isPressure } from "./explain-scenes-pressure.mjs";
 // Stage 3 of docs/ANIMATION-10-FINAL.md: one drawing built up over 12-60 seconds while the voice explains how a thing works or how it
 // broke. Pure code, no model and no outside AI: the film's own words, with their times, decide which cut-away (render/explain-scenes.mjs)
 // is drawn, what happens in it and when. Several shots share one drawing and one clock, so each cut is a new camera on the same scene.
@@ -21,7 +22,7 @@ const DENY = /\b(?:not|never|no|nobody|nothing|without|neither|nor|cannot)\b|n['
 /** "Picture a heavy book standing on a table": until the voice names the real thing again, what is said is said of the book. */
 const ANALOGY = /^(?:now,? )?(?:picture|imagine|think of|consider)\b(?! (?:the|this|that) )|\b(?:it is|it's|it was|is|was|just) like (?:a|an|the)\b/i;
 /** The actions that finish a scene; a ship that has struck does not leave port again. */
-const END = /^(?:falls|breach|burst|wave|fails|blow|hits)$/;
+const END = /^(?:falls|breach|burst|wave|fails|blow|vent|jet|hits)$/;
 const LOOK_AHEAD = /\b(?:by the end of this film|you will (?:see|learn|understand)|in this film|coming up)\b/i;
 
 /** What a sentence says of one scene: each action with the second of the word that says it. @param {any} s @param {any} scene */
@@ -38,7 +39,12 @@ export function actionsIn(s, scene) {
     const end = m.index + m[0].length;
     // The change starts on the last heavy word of the phrase, not on its first small one.
     const w = s.words.filter((/** @type {any} */ k) => k.from < end && k.from + k.text.length > m.index);
-    found.push({ a, at: (w[Math.floor(w.length / 2)] ?? s.words[0]).start, ...(maybe && /** @type {any} */ (x).fail ? { ghost: true } : {}) });
+    // An if-clause may precede a comma and govern several later verbs.
+    // Keep a hypothetical well test visually distinct from an observed leak.
+    const conditional = scene === SCENES.deepWell && (maybe || /\bif\b/i.test(s.text.slice(0, m.index)));
+    const surface = a === "wet" && scene === SCENES.concreteSlab
+      ? { rain: /soaked by rain/i.test(m[0]), standing: /sat|stood|pooled|collected|ponded|standing/i.test(m[0]) } : {};
+    found.push({ a, ...surface, ...(conditional ? { conditional: true } : {}), at: (w[Math.floor(w.length / 2)] ?? s.words[0]).start, ...(maybe && /** @type {any} */ (x).fail ? { ghost: true } : {}) });
   }
   return found.sort((x, y) => x.at - y.at);
 }
@@ -84,6 +90,17 @@ export function planSequences(words, o = {}) {
     if ((whole.match(new RegExp(scene.about.source, "gi")) ?? []).length < 4) continue;
     // Which kind of dam, bridge or tank: said at least twice in the film, else the scene is not this film's.
     if (scene.film && (whole.match(new RegExp(scene.film.source, "gi")) ?? []).length < 2) continue;
+    if (isPressure(name)) {
+      // Questions and analogy are explicitly illustrated only for reviewed wording.
+      const lines = S.map(pressureWords);
+      const found = new Set(lines.flat().map(c => c.a));
+      const reviewed = ["section","panel","climb","lining","hidden","layers","bottle","loss"].some(a => found.has(a));
+      if (reviewed || ["push","weight","counter"].every(a => found.has(a))) {
+        const generic = new Set(["push","weight","counter"]);
+        read.push({ name, scene, told: lines.map(row => row.filter(c => scene.actions[c.a] && (reviewed || generic.has(c.a)))) });
+      }
+      continue;
+    }
     let aside = false;
     const told = S.map((s) => {
       if (ANALOGY.test(s.text)) { aside = true; return []; }
@@ -95,11 +112,15 @@ export function planSequences(words, o = {}) {
   }
   /** @type {any[]} */
   const out = [];
-  const taken = (/** @type {any} */ s) => out.some((x) => s.start < x.end + SEQUENCE.apart && x.start < s.end + SEQUENCE.apart);
+  const taken = (/** @type {any} */ s, name = "") => out.some((x) => {
+    // Consecutive reels of one reviewed drawing are a single explanation.
+    const gap = isPressure(name) && isPressure(x.scene) ? 0 : SEQUENCE.apart;
+    return s.start < x.end + gap && x.start < s.end + gap;
+  });
   const worth = (/** @type {any} */ q) => q.cues.length * 4 + (q.end - q.start) - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + b - a, 0) + (SCENES[q.scene].replay ? 40 : 0);
   // The best explanation first; the rest is read again without its sentences, so a neighbour starts a sentence later instead of being lost.
   for (;;) {
-    const best = read.flatMap((r) => groups(S, r, o.topic ?? "", taken)).sort((a, b) => worth(b) - worth(a) || a.start - b.start)[0];
+    const best = read.flatMap((r) => groups(S, r, o.topic ?? "", s => taken(s, r.name))).sort((a, b) => Number(isPressure(b.scene)) - Number(isPressure(a.scene)) || worth(b) - worth(a) || a.start - b.start)[0];
     if (!best) return out.sort((a, b) => a.start - b.start);
     out.push(best);
   }
@@ -114,8 +135,14 @@ function groups(S, { name, scene, told }, topic, taken) {
     let last = i, full = 0;
     for (let j = i + 1; j < S.length; j += 1) {
       if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) { if (!taken(S[j])) full = j; break; }
+      if (isPressure(name) && told[j].some(c => ["bottle", "loss", "seal", "hidden", "section", "climb"].includes(c.a))
+          && S[last].end - S[i].start >= SEQUENCE.least) break;
+      // Leave unrelated photographed passages to the film.
+      if (isPressure(name) && !told[j].length && !told[j+1]?.length) break;
       // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
       if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].every((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
+      // An inspection changes viewpoint from the damage forming to how it can be found.
+      if (told[j].some(c => c.a === "hidden" || c.a === "weaken") && told.slice(i, j).flat().some(c => c.a === "spall")) break;
       if (told[j].length) { last = j; continue; }
       if (j - last > SEQUENCE.quietSentences || S[j].end - S[last].end > SEQUENCE.quietSeconds) break;
     }
@@ -133,7 +160,10 @@ function groups(S, { name, scene, told }, topic, taken) {
       const before = cues.find((x) => x.a === c.a);
       if (!before) cues.push({ ...c });
       // First "it can slide", later "it slid": from then on it is no longer a possibility.
-      else if (before.ghost && !c.ghost) { delete before.ghost; before.at = c.at; }
+      else if ((before.ghost || before.conditional) && !c.ghost && !c.conditional) {
+        delete before.ghost; delete before.conditional;
+        Object.assign(before, c);
+      }
     }
     cues.sort((a, b) => a.at - b.at);
     // A drawing in which nothing new happens is a still picture: where the voice only repeats or adds what cannot be drawn, the film's own
@@ -159,11 +189,18 @@ function groups(S, { name, scene, told }, topic, taken) {
 }
 
 /** The camera of each shot: the first one wide, then on what the voice has just said, a wide one at the end. @param {any} q @param {number[]} cuts */
-export function cameras(q, cuts) {
+export function cameras(q, cuts, visit = 0) {
   const scene = SCENES[q.scene], n = cuts.length - 1;
   return Array.from({ length: n }, (_, i) => {
     const from = cuts[i], to = cuts[i + 1];
     const c = [...q.cues].reverse().find((x) => x.at < to - 0.8);
+    // A return opens on the named component. Only the lens changes: the
+    // cue clock still controls every action, including hypothetical ones.
+    if (visit && c) {
+      const [x, y, zoom] = scene.actions[c.a].focus;
+      const detail = Math.min(2.65, zoom * (visit % 2 ? 1.22 : 1.09));
+      return { from: from - q.start, to: to - q.start, x: q.flip ? 1600 - x : x, y, z: i % 2 ? Math.max(1, detail * .78) : detail };
+    }
     const [fx, y, z] = c && i > 0 ? scene.actions[c.a].focus : [800, 450, 1];
     const x = q.flip ? 1600 - fx : fx;
     // Two shots on one action are two views of it, never the same framing twice.
@@ -189,15 +226,36 @@ export function applySequences(video, sequences, o = {}) {
   let room = duration * SEQUENCE.perFilm;
   /** @type {any[]} */ const placed = [];
   /** @type {any[]} */ const left = [];
-  sequences.forEach((q0, k) => {
+  // Keep chronological sequence IDs but allocate scarce time to the
+  // strongest narrated failure first. A conditional never wins a slot.
+  const ranked = sequences.map((q, k) => {
+    const live = q.cues.filter((/** @type {any} */ c) => !c.ghost && !c.conditional);
+    const failures = live.filter((/** @type {any} */ c) => SCENES[q.scene]?.actions[c.a]?.fail);
+    const seconds = q.end - q.start - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a,b]) => n+b-a, 0);
+    const score = q.start >= SEQUENCE.after && seconds >= 20 && seconds <= 60 && failures.length && live.length >= 4
+      ? failures.length * 10 + live.length : 0;
+    return { q, k, score };
+  });
+  const best = ranked.reduce((a,b) => b.score > (a?.score ?? 0) ? b : a, /** @type {typeof ranked[number] | undefined} */ (undefined));
+  const order = best ? [best, ...ranked.filter(r => r !== best)] : ranked;
+  order.forEach(({ q: q0, k }) => {
     const skip = (/** @type {string} */ why) => left.push({ scene: q0.scene, at: q0.start, why });
-    const q = { ...q0, start: snap(Math.max(q0.start, 0)), end: snap(Math.min(q0.end + 0.35, duration)) };
-    if (q.start < SEQUENCE.after) return skip("the film's opening");
-    if (q.end - q.start - 10 > room) return skip("enough explained in this film");
+    // Keep source footage on the lead-in to the next illustration, or return
+    // to it once the last named action has had time to read. Never remove a cue.
+    const reviewed = isPressure(q0.scene);
+    const first = q0.cues[0]?.at ?? q0.start, last = q0.cues.at(-1)?.at ?? q0.end;
+    const lead = reviewed && first - q0.start >= SEQUENCE.keep && q0.cues[0]?.a !== "climb" ? first : q0.start;
+    const tail = reviewed && q0.cues[0]?.a !== "climb" && q0.end - last >= SEQUENCE.keep + 1.7 ? last + 1.7 : q0.end;
+    const pad = reviewed ? 0 : 0.35;
+    const q = { ...q0, start: snap(Math.max(lead, 0)), end: snap(Math.min(tail + pad, duration)) };
+    // Preserve the original cue clock across the protected opening.
+    if (q.start < SEQUENCE.after && (!isPressure(q.scene) || q.end <= SEQUENCE.after)) return skip("the film's opening");
+
     // The stretches of it that nothing protected stands in.
     /** @type {[number, number][]} */
-    let free = [[q.start, q.end]];
-    const shown = q.end - q.start - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + b - a, 0);
+    let free = [[Math.max(q.start, SEQUENCE.after), q.end]];
+    const shown = q.end - free[0][0] - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + Math.max(0,Math.min(b,q.end)-Math.max(a,free[0][0])), 0);
+    if (shown - 10 > room) return skip("enough explained in this film");
     const closed = [...q.holes.map((/** @type {number[]} */ [a, b]) => ({ start: snap(a), end: snap(b) })), ...out.filter((v) => !plain(v))];
     for (const v of closed) if (v.start < q.end && v.end > q.start) free = free.flatMap(([a, b]) => /** @type {[number, number][]} */ ([[a, Math.min(b, v.start)], [Math.max(a, v.end), b]]).filter(([x, y]) => y - x > 0 && (y <= v.start || x >= v.end || v.end <= a || v.start >= b)));
     free = free.filter(([a, b]) => b - a >= SEQUENCE.shotLeast);
@@ -205,7 +263,7 @@ export function applySequences(video, sequences, o = {}) {
     // A neighbour that starts between two frames keeps its own start: the cut goes to it, never to the frame beside it (a gap or an overlap).
     const edge = (/** @type {number} */ t) => free.flat().find((e) => Math.abs(e - t) < 1 / fps) ?? snap(t);
     const cuts = [...new Set([q.start, ...free.flatMap(([a, b]) => shotCuts(a, b, q.marks).map(edge)), q.end])].sort((a, b) => a - b);
-    const shots = cameras(q, cuts), id = `EX${k + 1}`, span = q.end - q.start;
+    const shots = cameras(q, cuts, placed.filter(p => p.scene === q.scene && p.at < q.start).length), id = `EX${k + 1}`, span = q.end - q.start;
     const spec = { scene: q.scene, sequence: id, span, shots, cues: q.cues.map((/** @type {any} */ c) => ({ ...c, at: Math.max(0, c.at - q.start) })), ...(q.facts ?? {}), ...(q.sides ? { flip: q.flip, sides: q.sides, slide: q.slide } : {}) };
     const next = out.flatMap((v) => {
       /** @type {any[]} */
@@ -233,7 +291,7 @@ export function applySequences(video, sequences, o = {}) {
     placed.push({ id, scene: q.scene, at: q.start, seconds, shots: cards.length, actions: q.cues.map((/** @type {any} */ c) => c.a + (c.ghost ? "?" : "")) });
   });
   keepSceneCuts(video, out);
-  return { video: out, placed, left };
+  return { video: out, placed: placed.sort((a,b) => a.at-b.at), left };
 }
 
 /** Seconds a card of words needs to be read. */

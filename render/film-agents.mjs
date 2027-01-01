@@ -283,7 +283,12 @@ export function agentsOfFrames(video, count, frame, fps, o = {}) {
     const designed = isDesigned(v);
     // A map flies in and only then sets its pin and name, so it is read settled, four fifths through: in mid-flight over open sea three maps
     // were called empty that end on a coast, a pin and a name (Deepwater 51698831831).
-    const f = frame(v.graphic?.template === "geomap" ? s.idx[Math.floor((s.idx.length - 1) * 0.8)] : s.mid);
+    // A filmed reconstruction moves: its camera can pass through open water between the rig and the sea floor, so one instant
+    // does not say whether it was drawn. It is read at its fullest of five instants (Deepwater 53166108987, SC0010-1-V6:
+    // "nothing is drawn" on the mile of riser, whose middle is a pipe in blue water). A clip that shows nothing still fails.
+    const f = designed && v.graphic?.data?.cinema
+      ? [0, 0.25, 0.5, 0.75, 1].map((p) => frame(s.idx[Math.round((s.idx.length - 1) * p)])).reduce((best, x) => (inkOf(x.rgb, x.w, x.h).ink > inkOf(best.rgb, best.w, best.h).ink ? x : best))
+      : frame(v.graphic?.template === "geomap" ? s.idx[Math.floor((s.idx.length - 1) * 0.8)] : s.mid);
     const st =/** @type {ReturnType<typeof lumaStats>} */ (lumas.get(s.id));
     if (designed) {
       // animation-diagram-builder: a card must carry something drawn, inside the frame.

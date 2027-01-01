@@ -100,3 +100,40 @@ test("the colourist's pass of every part reaches the film's report, summed", () 
   mergePartStats(joined, [], [join(dir, "part-1.mp4"), join(dir, "part-2.mp4")]);
   assert.deepEqual(joined.gradeMatch, { measured: 30, changed: 3, before: { hard: 3, soft: 6, cast: 3, banding: 0 }, after: { hard: 0, soft: 3, cast: 0, banding: 0 } });
 });
+
+import { proofNumbers } from "../engine/src/proof-numbers.mjs";
+import { inspectAnimationMaster } from "./animation-evidence.mjs";
+import { execFileSync } from "node:child_process";
+
+test("cinema in joined parts counts once alongside flat and 3D renders and still charges empty shots", () => {
+  const dir = mkdtempSync(join(tmpdir(), "joined-cinema-"));
+  const joined = { ...stats(), cinemaShots: 0, threeDShots: 0, designedPlanned: 0 };
+  const parts = [6, 8].map((cinemaShots, i) => {
+    const stem = join(dir, String(i));
+    writeFileSync(stem + ".part.json", JSON.stringify({ stats: { cinemaShots, designedShots: 21, threeDShots: 1, designedPlanned: 29 + i } }));
+    return stem + ".mp4";
+  });
+  mergePartStats(joined, [], parts);
+  assert.equal(joined.cinemaShots, 14);
+  const report = { stats: joined, agents: { results: [{ findings: [{ code: "critic.diagram", severity: "block", shot: "blank" }] }] } };
+  const card = proofNumbers({ video: [{ id: "blank", graphic: {} }], report }).numbers.find(n => n.id === "cardsDrawn");
+  assert.equal(card?.value, 57);
+  assert.equal(card?.ok, false);
+});
+
+test("animation evidence requires a complete decoded video and reports decoder failures without leaking a path", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "master-evidence-"));
+  const file = join(dir, "sample.mp4");
+  execFileSync("ffmpeg", ["-v","error","-f","lavfi","-i","testsrc2=s=320x180:r=24:d=2","-c:v","libx264","-threads","1",file]);
+  const t = { video: [{ id: "a", start: 0, end: 2, graphic: { template: "mechanism", data: {} } }] };
+  const ok = await inspectAnimationMaster(file, t, {});
+  assert.equal(ok.measurement, "sampled");
+  assert.equal(ok.pixels.frames, 16);
+  const missing = await inspectAnimationMaster(file, t, {}, join(dir, "absent"));
+  assert.equal(missing.measurement, "decode failed");
+  assert.ok(!JSON.stringify(missing).includes(dir));
+  t.video[0].end = 8;
+  const short = await inspectAnimationMaster(file, t, {});
+  assert.equal(short.measurement, "decode failed");
+  assert.equal(short.pixels, null);
+});

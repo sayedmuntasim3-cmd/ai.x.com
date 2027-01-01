@@ -1,3 +1,5 @@
+import { pressureScenes, isPressure } from "./explain-scenes-pressure.mjs";
+import { FRAME_LABELS } from "./graphics/frame-labels.mjs";
 // The drawn scenes of the 20-60 second explanations and failure replays (docs/ANIMATION-10-FINAL.md, stage 3; the planner is
 // render/explain-sequences.mjs). One scene is one cut-away of a kind of structure. It holds named ACTIONS ("water seeps under", "the
 // base lifts"); an action shows only from the second the voice says it, so a drawing can never run ahead of the story or show what was
@@ -42,6 +44,7 @@ const surf=(x0,x1,y,floor,t)=>{let d='M'+x0+' '+floor+'L'+x0+' '+y;for(let x=x0;
 /** @typedef {{ re: RegExp, say: string, neg?: boolean, fail?: boolean, focus: [number, number, number] }} Action */
 /** @typedef {{ title: string, about: RegExp, need?: RegExp, film?: RegExp, facts?: (whole: string) => any, replay?: boolean, actions: Record<string, Action>, svg: (d: any) => string, draw: string }} Scene */
 
+const flows = flowScenes({ W, H, C, label });
 /** @type {Record<string, Scene>} */
 export const SCENES = {
   // A concrete dam cut from side to side: what pushes it, what holds it, what gets under it.
@@ -150,12 +153,22 @@ O('lL',1);O('lR',1);`,
     title: "Inside the slab",
     about: /\b(?:concrete|slab|deck|rebar|reinforc\w+)\b/i,
     actions: {
-      wet: { re: /\b(?:soaked by rain|splashed by|water (?:sat|stood|pooled|collected|ponded) on|standing water|rainwater sat|salt air)\b/i, say: "Water stands on top", focus: [800, 250, 1.3] },
+      weaken: { re: /\bweaken(?:s|ed) (?:both )?(?:the )?concrete and (?:the )?(?:steel|reinforcement|rebar)\b/i, say: "Concrete and steel weaken", focus: [640, 410, 1.8] },
+      hidden: { re: /\b(?:damage|deterioration) (?:was |is |lay )?(?:hidden |concealed )?(?:under|beneath|below) the surface of the (?:deck|slab|concrete)\b/i, say: "Damage below the surface", focus: [600, 415, 1.45] },
+      underside: { re: /\b(?:on|along) the ceiling of (?:the |a )?(?:parking )?garage\b/i, say: "The garage ceiling", focus: [720, 570, 1.25] },
+      visibleCrack: { re: /\b(?:a )?crack in (?:a|the) wall is (?:easy to see|visible)\b/i, say: "A visible wall crack", focus: [780, 410, 1.15] },
+      embedded: { re: /\b(?:rust|corrosion) (?:hidden )?inside (?:a |the )?(?:concrete slab|reinforced concrete|concrete deck)\b/i, say: "Corrosion inside the slab", focus: [585, 406, 2] },
+      bond: { re: /\b(?:steel|rebar|reinforcement)(?: inside)? (?:is |was )?(?:losing its grip|lost its grip|losing (?:its )?bond|lost (?:its )?bond)\b/i, say: "The steel loses its grip", focus: [640, 410, 2.2] },
+      flat: { re: /\b(?:waterproofing|membrane|deck surface) (?:had not been|was not|was never) sloped\b/i, neg: true, say: "No slope for drainage", focus: [840, 320, 1.3] },
+      deterioration: { re: /\b(?:standing water|ponding|rainwater) (?:had |has )?(?:badly |severely )?damaged (?:the )?concrete (?:slab|deck)\b/i, say: "Water damages the concrete", focus: [640, 360, 1.6] },
+      spent: { re: /\b(?:waterproofing|membrane|coating) (?:was|is|had gone) (?:well )?(?:beyond|past) its (?:useful|service) life\b/i, say: "Waterproofing at end of life", focus: [720, 315, 1.7] },
+      wet: { re: /\b(?:soaked by rain|splashed by|water (?:sat|stood|pooled|collected|ponded) on|standing water|rainwater sat)\b/i, say: "Water on the surface", focus: [800, 250, 1.3] },
       layer: { re: /\bwaterproof(?:ing|ed)?\b[^.]{0,24}\blayer\b|\bwaterproof (?:membrane|coating)\b/i, say: "A waterproof layer", focus: [700, 290, 1.5] },
-      layerFails: { re: /\b(?:that|the) (?:waterproofing|layer|membrane|coating)\b[^.]{0,24}\b(?:failed|wore out|broke down|cracked|was gone|beyond its useful life)\b/i, say: "The layer fails", focus: [640, 300, 1.6] },
+      layerFails: { re: /\b(?:that|the) (?:waterproofing|layer|membrane|coating)\b[^.]{0,24}\b(?:failed|wore out|broke down|cracked|was gone)\b/i, say: "The layer fails", focus: [640, 300, 1.6] },
       waterIn: { re: /\bwater\b[^.]{0,20}\b(?:reach(?:es|ed)?|gets?|got|seep(?:s|ed)|soak(?:s|ed)|works? its way|let in)\b[^.]{0,24}\b(?:steel|rebar|inside|slab|concrete)\b|\blet in more water\b/i, say: "Water reaches the steel", focus: [640, 390, 1.6] },
       rust: { re: /\b(?:steel|rebar|bars?|reinforcement) (?:rusts|rusted|begins to rust|began to rust|corrodes|corroded)\b|\brusting (?:rebar|steel|bars?)\b|\bmeans more rust\b/i, say: "The steel rusts", focus: [640, 420, 1.8] },
-      expand: { re: /\brust (?:takes up|needs) more (?:room|space)\b|\bit expands\b|\brust expands\b|\bpush(?:es|ed) outward on the concrete\b/i, say: "Rust takes more room", focus: [640, 420, 2.0] },
+      expand: { re: /\brust (?:takes up|needs) more (?:room|space)\b|\bit expands\b|\brust expands\b/i, say: "Rust takes more room", focus: [640, 420, 2.0] },
+      outward: { re: /\bpush(?:es|ed) outward (?:on|against) (?:the )?(?:surrounding )?concrete\b/i, say: "Pressure spreads outward", focus: [575, 402, 2.1] },
       crack: { re: /\bconcrete (?:cracks|cracked|splits|split|begins to crack|began to crack)\b/i, say: "The concrete cracks", focus: [640, 400, 1.6] },
       spall: { re: /\bspalling\b|\bconcrete (?:flakes|flaked|breaks? off|fell away|falls away)\b|\bflaking and breaking of the concrete\b/i, say: "Pieces break off", focus: [600, 520, 1.5] },
       load: { re: /\b(?:weight|load) (?:on|of) (?:the|a) (?:slab|deck|floor)\b|\b(?:planters?|pavers?|people|cars) (?:added|adds|put) (?:more )?(?:weight|load)\b/i, say: "Weight on the slab", focus: [800, 250, 1.15] },
@@ -171,7 +184,13 @@ O('lL',1);O('lR',1);`,
 <path id="damp" d="M330 322C380 520 430 470 520 480S760 520 800 440 900 380 960 322Z" fill="#1d5a78" opacity=".5"/>
 <path d="M-60 455H1660" stroke="#6b7d88" stroke-width="13"/><path d="M-60 365H1660" stroke="#6b7d88" stroke-width="13"/>
 ${bars.map((x, i) => `<g class="bar" data-i="${i}" transform="translate(${x} 408)"><circle class="halo" r="24" fill="#b4531d"/><circle r="20" fill="url(#steel)" stroke="#33424d" stroke-width="3"/><circle class="ru" r="20" fill="#8c3d14"/><path class="ru" d="M-12 -9l9 5M3 -13l8 9M-8 9l12 -4" stroke="#e08a43" stroke-width="4"/></g>`).join("")}
-<g id="pool"><path id="poolS" fill="url(#water)"/></g>
+<g id="radial" stroke="${C.amber}" stroke-width="4" fill="none">${[510,640].flatMap(x=>[0,90,180,270].map(a=>`<path transform="translate(${x} 410) rotate(${a})" d="M40 0H64" marker-end="url(#tipA)"/>`)).join("")}</g>
+<g id="inspection" fill="none" stroke="${C.amber}" stroke-width="7" stroke-linecap="round">
+<path id="below" d="M415 350H785V472H415Z" pathLength="1"/>
+<path id="ceiling" d="M120 501H880" pathLength="1"/>
+<path id="level" d="M345 311H1240" pathLength="1"/>
+<circle id="bond" cx="640" cy="410" r="36" pathLength="1"/>
+</g><g id="pool"><path id="poolS" fill="url(#water)"/></g>
 <path id="mem" d="M-60 315H1660" stroke="#20262b" stroke-width="13"/><path id="memX" d="M438 315H466M606 315H640M797 315H830" stroke="#0f2536" stroke-width="15"/><path id="memB" d="M440 315l20 -9 14 13 18 -12 15 11M610 315l17 -10 13 12 21 -12 16 11M800 315l17 -9 15 12 20 -13" stroke="${C.red}" stroke-width="9" fill="none"/>
 <g id="cr" fill="none" stroke="#24120d" stroke-width="9" stroke-linejoin="round">${["M640 385l-16 -24 18 -18 -10 -23", "M510 385l12 -28 -15 -15 9 -22", "M640 432l-22 22 14 20 -18 26", "M510 432l26 20 -12 24 20 24", "M664 408l32 10 22 -14 30 8 22 -4", "M486 408l-30 8 -22 -12 -32 10"].map((d) => `<path class="ck" pathLength="1" d="${d}"/>`).join("")}</g>
 <path id="hole" d="M452 502L486 452 560 440 640 448 700 502Z" fill="#101c27"/>
@@ -179,18 +198,27 @@ ${bars.map((x, i) => `<g class="bar" data-i="${i}" transform="translate(${x} 408
 </g>
 <g id="chunks" fill="#a7b2b6" stroke="#56646c" stroke-width="4"><path class="ch" d="M470 500l24 -44 58 -10 22 54z"/><path class="ch" d="M580 500l8 -48 56 -2 44 50z"/><path class="ch" d="M540 500l14 -26 34 4 10 22z"/></g>
 <rect id="col" x="906" y="500" width="148" height="400" fill="url(#conc)"/><rect x="906" y="500" width="148" height="400" fill="url(#aggr)"/><path d="M906 500V900M1054 500V900" stroke="#eef3f1" stroke-width="4"/>
+<g id="wallStudy"><rect x="460" y="180" width="610" height="435" fill="url(#conc)" stroke="#eef3f1" stroke-width="6"/><rect x="460" y="180" width="610" height="435" fill="url(#aggr)"/><path d="M750 180l30 60 -50 60 75 120 -20 48 45 82 -28 65" stroke="#1b2932" stroke-width="12" fill="none"/></g>
 <g id="drops" fill="#8fe6ff"/>
 <g id="ld" stroke="${C.amber}" stroke-width="20">${[640, 800, 1160, 1320].map((x) => `<path d="M${x} 150V262" marker-end="url(#tipA)"/>`).join("")}</g>
 <g id="th" stroke="${C.amber}" stroke-width="8"><path d="M880 330V490" marker-start="url(#tipA)" marker-end="url(#tipA)"/></g><g id="st" stroke="${C.amber}" stroke-width="11" fill="none"><path d="M820 356H1140M860 356V470M940 356V470M1020 356V470M1100 356V470"/></g>
 ${label("lS", 1530, 562, "Concrete slab", "end")}${label("lC", 1090, 660, "Column")}${label("lR", 360, 560, "Steel rebar")}`; },
     draw: `
 const wt=Math.max(P('wet',2.4),.75*P('waterIn',1)),dn=G('drop')?0:P('drop',1.5),pu=G('punch')?0:P('punch',1.6),fall=dn*dn*250;
-X('poolS',{d:surf(250,1500,mix(318,284,wt),322,t)});O('pool',wt);
-O('mem',Math.max(P('layer',1),P('layerFails',.1))>0?1:.25);O('memB',P('layerFails',1.2));O('memX',P('layerFails',1.2));O('pool',wt*(1-.62*(P('layer',1)*(1-P('waterIn',1.5)))));
+X('poolS',{d:surf(250,1500,mix(318,cue('wet')?.standing?284:314,wt),322,t)});O('pool',wt);
+O('memB',P('layerFails',1.2));O('memX',P('layerFails',1.2));O('pool',wt*(1-.62*(P('layer',1)*(1-P('waterIn',1.5)))));
 const wi=P('waterIn',4);O('damp',wi*.62);const dp=$('#drops');let h='';if(wi>0)for(let i=0;i<14;i++){const q=(t*.42+i*.173)%1,x=430+((i*97)%430);h+='<ellipse cx="'+(x+6*Math.sin(q*9+i))+'" cy="'+(325+q*(wi*150)+fall)+'" rx="5" ry="9" opacity="'+(.9*(1-q*.7)).toFixed(2)+'"/>';}
-if(P('wet',1)>0&&!wi)for(let i=0;i<22;i++){const q=(t*1.25+i*.137)%1,x=((i*173)%1500)+40;h+='<path d="M'+x+' '+(q*290)+'l-5 26" stroke="#9fdcf2" stroke-width="4" opacity=".6"/>';}dp.innerHTML=h;
-const ru=P('rust',3),ex=P('expand',2.6),near=(i)=>i===3||i===4?1:i===2||i===5?.55:.12;
+if(cue('wet')?.rain&&P('wet',1)>0&&!wi)for(let i=0;i<22;i++){const q=(t*1.25+i*.137)%1,x=((i*173)%1500)+40;h+='<path d="M'+x+' '+(q*290)+'l-5 26" stroke="#9fdcf2" stroke-width="4" opacity=".6"/>';}dp.innerHTML=h;
+O('wallStudy',P('visibleCrack',.5)*(1-P('embedded',.4)));
+const survey=Math.max(P('weaken',2.4),P('hidden',1.6),P('deterioration',2.4));
+for(const [id,v] of [['below',survey*(1-P('embedded',1))],['ceiling',P('underside',2)*(1-P('embedded',1))],['level',Math.max(P('flat',2)*(1-P('wet',1)),P('spent',2))],['bond',Math.max(P('bond',2),P('weaken',3)*(1-P('hidden',1)))]]){
+ X(id,{'stroke-dasharray':'1 1','stroke-dashoffset':1-v});O(id,v);
+}
+O('mem',Math.max(.25,P('layer',1),P('flat',1),P('spent',1),P('layerFails',.1)));
+const ru=Math.max(P('rust',3),P('embedded',2)),ex=P('expand',2.6),near=(i)=>i===3||i===4?1:i===2||i===5?.55:.12;
 $$('.bar').forEach((e)=>{const n=near(+e.dataset.i),hl=e.querySelector('.halo');hl.setAttribute('r',20+ex*n*(21+2*Math.sin(t*2.4)));hl.style.opacity=String(Math.max(ru*.5,ex)*n);e.querySelectorAll('.ru').forEach((r)=>{r.style.opacity=String(ru*Math.min(1,n*1.1));});});
+const outward=P('outward',2);O('radial',outward*(1-P('crack',.6)));
+$$('#radial path').forEach(e=>e.setAttribute('d','M40 0H'+(42+22*outward)));
 const ck=Math.max(P('crack',2.4),P('spall',.6));$$('.ck').forEach((e,i)=>{e.style.strokeDasharray='1';e.style.strokeDashoffset=String(1-Math.max(0,Math.min(1,ck*1.5-i*.1)));e.style.opacity=String(ck>0?1:0);});
 const sp=P('spall',1);O('hole',sp);$$('.ch').forEach((e,i)=>{const q=Math.max(0,P('spall',1.7+i*.35)),y=q*q*390;e.setAttribute('transform','translate('+((i-1)*26*q)+' '+Math.min(372,y)+') rotate('+((i-1)*46*q)+' 560 480)');e.style.opacity=String(sp>0?1:0);});
 O('ld',P('load',1)*(1-dn));X('ld',{transform:'translate(0 '+(9*Math.sin(t*3))+')'});
@@ -199,7 +227,8 @@ X('deck',{transform:'translate(0 '+(fall+10*pu)+')'});O('fallcone',pu>0?1:0);
 O('th',P('thick',1));O('st',P('steelThere',1.2));O('lS',1-dn);O('lC',Math.max(P('punch',1),P('thick',1),P('steelThere',1),P('load',1)));O('lR',Math.max(ru,wi)*(1-sp));`,
   },
   ...moreScenes({ W, H, C, label }),
-  ...flowScenes({ W, H, C, label }),
+  ...flows,
+  ...pressureScenes(flows.deepWell),
   ...builtScenes({ W, H, C, label }),
   ...groundScenes({ W, H, C, label }),
 };
@@ -212,20 +241,52 @@ export const EXPLAIN_SCENE = {
     if (!scene || !Array.isArray(d.cues) || !d.cues.length || !Array.isArray(d.shots) || !(d.span > 0) || !(d.offset >= 0) || d.offset >= d.span ||
         d.cues.some((/** @type {any} */ c) => !scene.actions[c.a] || !(c.at >= 0) || c.at > d.span)) throw new Error("explain scene: not a valid sequence");
     const data = { ...d, cues: d.cues.map((/** @type {any} */ c) => ({ ...c, say: c.say ?? scene.actions[c.a].say })) };
-    const top = Math.round((f.bar ?? 0) * H);
+    const top = Math.max(50, Math.round((f.bar ?? 0) * H));
+    const rail = H - top - 112;
     return page({ frame: { ...f, seconds: d.span, clockOffset: d.offset }, data, ground: "night",
-      css: `svg.ex{position:absolute;inset:0;width:100%;height:100%;display:block}.lb{font:700 40px var(--text);fill:${C.ink};paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round;opacity:0}
-.cap{font:800 60px var(--display);fill:#fff;paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round}.kk{font:800 40px var(--text);letter-spacing:3px;fill:${C.amber};paint-order:stroke;stroke:#071522;stroke-width:8px}.nt{font:600 22px var(--text);fill:#c5d3dc}`,
+      css: `svg.ex{position:absolute;inset:0;width:100%;height:100%;display:block}.lb{font:700 43px var(--text);fill:${C.ink};paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round;opacity:0}
+.cap{font:800 60px var(--display);fill:#fff;paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round}.kk{font:800 42px var(--text);letter-spacing:3px;fill:${C.amber};paint-order:stroke;stroke:#071522;stroke-width:8px}.nt{font:600 ${isPressure(d.scene)?44:41}px var(--text);fill:#c5d3dc}`,
       body: `<svg class="ex" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${DEFS}<g id="cam"><g id="scene">${scene.svg(d)}</g></g>
-<rect y="600" width="${W}" height="300" fill="url(#shade)"/><text class="kk" x="88" y="${Math.max(96, top + 70)}">${esc(String(d.title ?? scene.title).toUpperCase())}</text>
-<text class="cap" id="cap" x="88" y="${Math.min(812, H - top - 34)}"></text><text class="nt" x="1512" y="${Math.min(812, H - top - 34)}" text-anchor="end">Schematic, not to scale</text></svg>`,
+<rect y="600" width="${W}" height="300" fill="url(#shade)"/><text class="kk" x="88" y="${top + 53}">${esc(String(d.title ?? scene.title).toUpperCase())}</text>
+<rect y="${rail}" width="1600" height="200" fill="#071522"/><path d="M88 ${rail}h1424" stroke="${C.amber}" stroke-width="3"/>
+<text class="cap" id="cap" x="88" y="${rail+73}"></text><text class="nt" x="1512" y="${rail+72}" text-anchor="end">Schematic</text></svg>`,
       seek: `${HELP}
 const P=(a,s)=>{const c=cue(a);return c&&t>=c.at?ease('out',seg(t,c.at,c.at+s)):0;},G=(a)=>Boolean(cue(a)&&cue(a).ghost);
-{${scene.draw}}
+${isPressure(d.scene)?scene.draw:"{"+scene.draw+"}"}
 let sh=D.shots[0];for(const s of D.shots)if(t>=s.from-1e-6)sh=s;
-const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${H / 2}/z,cx=Math.max(hw,Math.min(${W}-hw,sh.x+16*Math.sin(t*.5))),cy=Math.max(hh,Math.min(${H}-hh,sh.y));
-$('#cam').setAttribute('transform','translate(${W / 2} ${H / 2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
-$$('.lb').forEach((e)=>{e.style.fontSize=(40/Math.max(1,z*.9))+'px';});
-let now=null;for(const c of D.cues)if(t>=c.at)now=c;const cap=$('#cap');cap.textContent=now?now.say:'';if(now){const q=ease('out',seg(t,now.at,now.at+.45));cap.style.opacity=String(q);cap.setAttribute('transform','translate(0 '+(16*(1-q))+')');}` });
+const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${(rail-top)/2}/z,cx=Math.max(hw,Math.min(${W}-hw,sh.x+16*Math.sin(t*.5))),cy=Math.max(hh,Math.min(${H}-hh,sh.y+(D.scene==="deepWell" && sh.z===1 ? 100 : 0)));
+$('#cam').setAttribute('transform','translate(${W / 2} ${(rail+top)/2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
+if(${isPressure(d.scene)}){
+ $('.kk').textContent=context?(current==='count'?'IN MEMORY':current==='aboard'?'ON BOARD':inSet('visit record')?'THE VISIT':'OFFSHORE'):bottle?'PRESSURE':stack?'BLOWOUT PREVENTER':desk?'THE TEST':'WELL CONTROL';
+ $('.nt').textContent=bottle?'Analogy':'Schematic';
+ const view=(a)=>{
+  if(['fountain','mist','spark','breakout','vapour','motors','lamps','floor','eruption','crown','routeMud','unit'].includes(a))return [800,a==='floor'?200:181,a==='floor'?2.35:a==='motors'||a==='lamps'?2.3:2.04];
+  if(['gap','rubber','rams','uncertain','attempt'].includes(a))return [800,a==='rams'?340:366,a==='rams'?2.25:1.92];
+  if(a==='help')return [800,300,1.18];
+  if(a==='climb')return [800,340,1.24];if(a==='response')return [800,300,1.36];
+  const column={section:[800,430,1],bed:[770,450,1.03],pool:[780,480,1.08],depth:[740,440,1.04],push:[800,590,1.42],weight:[800,420,1.12],counter:[800,560,1.36],
+   returnWell:[800,560,1.3],lid:[800,340,1.18],hold:[800,450,1.04],loss:[800,380,1.18],entry:[800,600,1.55],kick:[800,600,1.72],early:[800,450,1.15],valves:[800,330,1.6],
+   dense:[800,450,1.2],reverse:[800,600,1.45],miss:[800,520,1.35],expand:[800,380,1.4],fall:[800,300,1.5],small:[800,620,1.9],large:[800,300,1.6],
+   seal:[800,440,1.05],lining:[800,520,1.3],grout:[800,640,1.9],annulus:[800,540,1.45],replace:[800,420,1.1],risk:[800,330,1.4],only:[800,480,1.2],below:[800,640,1.55],
+   hidden:[800,630,1.75],check:[900,430,1.18],layers:[800,450,1],between:[800,430,1.18],base:[800,630,1.75],mechanical:[800,370,1.75],heavy:[800,480,1.25],watch:[960,370,1.45],last:[800,290,1.6]};
+  return column[a]||[800,450,1];
+ };
+ let n=0;D.cues.forEach((c,i)=>{if(t>=c.at)n=i;});
+ const here=D.cues[n],to=view(here.a),from=n?view(D.cues[n-1].a):[to[0],to[1],to[2]*.94];
+ const k=ease('inOut',seg(t,n?here.at:0,(n?here.at:0)+1.3)),push=1+.012*Math.min(6,Math.max(0,t-(n?here.at:0)));
+ const still=context||desk||bottle;
+ const wide=wideRig?[800,269,1.22]:null;
+ const x1=still?800:wide?wide[0]:from[0]+(to[0]-from[0])*k;
+ const y1=still?450:wide?wide[1]:from[1]+(to[1]-from[1])*k;
+ const z1=still?1+.012*(t-(n?here.at:0)>6?6:Math.max(0,t-(n?here.at:0))):(wide?wide[2]:from[2]+(to[2]-from[2])*k)*push;
+ $('#cam').setAttribute('transform','translate(800 '+(${(rail+top)/2}+5*Math.sin(t*.4))+') scale('+z1+') translate('+(-x1)+' '+(-y1)+')');
+}
+ ${FRAME_LABELS}
+fitLabels('.lb',${(top+90)/H},${(rail-20)/H});
+let now=null;for(const c of D.cues)if(t>=c.at)now=c;const cap=$('#cap');cap.textContent=now?((now.conditional||now.ghost?'Possible: ':'')+now.say):'';cap.style.fontSize='60px';
+if(now){
+  const size=Math.max(42,Math.min(60,60*1150/Math.max(1,cap.getComputedTextLength())));
+  cap.style.fontSize=size+'px';
+  const q=ease('out',seg(t,now.at,now.at+.45));cap.style.opacity=String(q);cap.setAttribute('transform','translate(0 '+(8*(1-q))+')');}` });
   },
 };
