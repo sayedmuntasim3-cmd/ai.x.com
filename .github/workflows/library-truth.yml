@@ -2,6 +2,7 @@
 # Runs on a push to claude/library-truth-run*. That branch's .library-truth-run is JSON:
 #   { "films": [<run id>, ...], "replay": [{ "run": <run id>, "topic": "<topic>" }, ...] }
 # films: the owner-library shots each finished film really showed, one tile each with its line.
+# pool: all = every file the eyes accept for a line is kept (more pairs to measure the judge on).
 # verify: on (films' rule), measure (the picture judge's shares recorded, nothing refused) or off (no judge).
 # plans: the library picks a film made at its own time (its plan's topic-bank-ai.json), tiled.
 # replay: the library answers that film's lines again with this branch's code (the side-by-side upgrade off, as films run), then tiles.
@@ -29,6 +30,7 @@ jobs:
       plans: ${{ steps.l.outputs.plans }}
       stamp: ${{ steps.l.outputs.stamp }}
       verify: ${{ steps.l.outputs.verify }}
+      pool: ${{ steps.l.outputs.pool }}
     steps:
       - uses: actions/checkout@v4
       - id: l
@@ -38,6 +40,7 @@ jobs:
           echo "plans=$(jq -c '.plans // []' .library-truth-run)" >> "$GITHUB_OUTPUT"
           echo "stamp=$(date -u +%m%d-%H%M)" >> "$GITHUB_OUTPUT"
           echo "verify=$(jq -r '.verify // "on"' .library-truth-run)" >> "$GITHUB_OUTPUT"
+          echo "pool=$(jq -r '.pool // ""' .library-truth-run)" >> "$GITHUB_OUTPUT"
 
   film:
     needs: list
@@ -147,7 +150,7 @@ jobs:
           fi
       - name: The library answers the film's lines (as films run it)
         run: |
-          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python ZUPONA_LIBRARY_UPGRADE=off ZUPONA_LIBRARY_VERIFY="${{ needs.list.outputs.verify }}"
+          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python ZUPONA_LIBRARY_UPGRADE=off ZUPONA_LIBRARY_VERIFY="${{ needs.list.outputs.verify }}" ZUPONA_LIBRARY_POOL="${{ needs.list.outputs.pool }}"
           mkdir -p out
           cp -r "$PLAN" w; rm -f w/topic-bank-ai.json
           node docs/missions/pictures10/tools/library-replay.mjs w "$TOPIC" 25 2>&1 | tee "out/replay-$RUN.log" | tail -8

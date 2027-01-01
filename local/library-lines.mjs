@@ -133,6 +133,7 @@ export async function pickForLines(lines, rows, o) {
   const done = new Set();
   const sentences = o.sentences ?? lines.map((l) => l.line);
   const film = filmThings(String(o.topic ?? ""), sentences), names = filmNames(sentences), oldFilm = settingYear(String(o.topic ?? ""), sentences) < ERA_MODERN;
+  const pool = process.env.ZUPONA_LIBRARY_POOL === "all";
   const stats = { lines: lines.length, looked: 0, refused: 0, none: 0, notReached: 0, clips: 0, loss: 0, noSubject: 0, judged: 0, judgeRefused: 0 };
   for (const l of lines) {
     // One picture a sentence: the second and third best of the replay were mostly wrong.
@@ -151,6 +152,7 @@ export async function pickForLines(lines, rows, o) {
       .sort((a, b) => score(b) - score(a)).slice(0, LOOKS_A_LINE);
     /** @type {any} */
     let got = null;
+    /** @type {any[]} */ const pooled = [];
     for (const h of hits) {
       stats.looked += 1;
       const said = await o.look(matchQuestion(l.line), thumbUrl(h.id)).catch(() => "");
@@ -171,18 +173,31 @@ export async function pickForLines(lines, rows, o) {
         judged = { shows: v.shows, wrong: v.wrong };
         if (!v.ok) { stats.judgeRefused += 1; ok = false; }
       }
-      if (ok) { got = { h, sees: said.replace(/^\W*yes\W*/i, "").trim(), judged }; break; }
+      if (ok) { got = { h, sees: said.replace(/^\W*yes\W*/i, "").trim(), judged }; if (!pool) break; pooled.push(got); continue; }
       stats.refused += 1;
+    }
+    // The proof's pool (ZUPONA_LIBRARY_POOL=all): every file the eyes accept for the line is kept, so the judge can be measured on more.
+    if (pool && pooled.length) {
+      for (const g of pooled) out.push(libraryEntry(g, l));
+      used.push(...pooled.map((g) => g.h.row));
+      done.add(l.line);
+      continue;
     }
     if (!got) { stats.none += 1; continue; }
     used.push(got.h.row);
     done.add(l.line);
     const clip = got.h.video;
     if (clip) stats.clips += 1;
-    out.push({ url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || shortTitle(got.h.row.caption) || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
-      licence: OWNER_LICENCE, kind: got.h.kind, aiGenerated: true, sim: Math.round(got.h.sim * 1000) / 1000, ...(got.judged ? { judged: got.judged } : {}), for: { id: l.id, start: l.start, end: l.end } });
+    out.push(libraryEntry(got, l));
   }
   return { list: out, stats };
+}
+
+/** @param {any} got @param {{ id: string, start: number, end: number }} l */
+function libraryEntry(got, l) {
+  const clip = got.h.video;
+  return { url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || shortTitle(got.h.row.caption) || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
+    licence: OWNER_LICENCE, kind: got.h.kind, aiGenerated: true, sim: Math.round(got.h.sim * 1000) / 1000, ...(got.judged ? { judged: got.judged } : {}), for: { id: l.id, start: l.start, end: l.end } };
 }
 
 /**
