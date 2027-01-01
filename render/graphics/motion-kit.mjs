@@ -555,10 +555,10 @@ export const MECHANISM = {
     const caps = m.steps.map((s, i) => `<div class="cap" data-i="${i}">${esc(s)}</div>`).join("");
     const pips = m.steps.map((_, i) => `<b data-i="${i}"></b>`).join("");
     const body = chrome({ kicker: m.title, foot: [m.source ? `Source: ${m.source}` : "", "Schematic, not to scale"] },
-      `<div class="dA">${d.inset ? mechSvg(m).replace(/viewBox="[^"]*"/, 'viewBox="0 6 160 74"') : f.bar ? mechSvg(m).replace(/viewBox="[^"]*"/, 'viewBox="0 8 160 74"') : mechSvg(m)}</div>${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
+      `<div class="dA">${d.inset || f.bar ? mechSvg(m).replace(/viewBox="[^"]*"/, 'viewBox="0 8 160 74"') : mechSvg(m)}</div>${caps}<div class="pips">${pips}</div>${m.beat?.label ? `<div class="fz">${esc(m.beat.label)}</div>` : ""}`);
     return kitPage({ frame: f, alpha, data: m, body, ground: "night",
       css: `${CHROME_CSS}
-${f.bar ? inBars(f.bar) : d.inset ? ".dA{position:absolute;left:0;right:0;top:10%;bottom:17%}" : ""}
+${f.bar ? inBars(f.bar) : d.inset ? ".dA{position:absolute;left:0;right:0;top:15%;bottom:19%}" : ""}
 .dg{position:absolute;inset:0;width:100%;height:100%}
 ${d.inset ? ".dA .dg{overflow:visible}" : ""}
 .dg text.l{font:800 var(--ls,${MECH_LABEL_SIZE}px) var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
@@ -584,6 +584,18 @@ ${DRAW_JS}
 const N=D.n,intro=D.section||${!!d.inset}?Math.min(.35,T*.06):.5,tail=D.section||${!!d.inset}?Math.min(.55,T*.09):.8,w=(T-intro-tail)/N;
 ${m.section ? `$('.section').innerHTML=(${sectionFrame.toString()})(D.section,(t-intro)/w,t);` : ""}
 drawPane('.dA',T,N,intro,tail);
+// Keep the full title/caption clearance on a tall drawing. Only a compact
+// static envelope can move closer. Measure unanimated part geometry once.
+if(${!!d.inset && !f.bar && !isDamOrWell(m) && !m.section && !m.cam.orbit && !m.cam.push && !m.parts.some(p=>p.to || p.failAt !== undefined) && !m.flows.length}){
+ const svg=$('.dA .dg');
+ if(!svg.dataset.fitted){
+   const bounds=$$('.dA .p').map(el=>el.getBBox());
+   if(bounds.length && bounds.every(b=>b.y>=8 && b.y+b.height<=76)){
+     svg.setAttribute('viewBox','0 7 160 70');
+   }
+   svg.dataset.fitted='1';
+ }
+}
 ${GROUND_JS}
 $$('.cap').forEach((e)=>{const i=+e.dataset.i,fade=Math.min(.1,w*.2),a=intro+i*w+fade;const inn=ease('out',seg(t,a,a+Math.min(.45,w*.5))),out=i<N-1?seg(t,intro+(i+1)*w-fade,intro+(i+1)*w+fade):0;e.style.opacity=String(inn*(1-out));e.style.transform='translateY('+(.5*(1-inn))+'em)';});
 $$('.pips b').forEach((e)=>{const i=+e.dataset.i;e.style.background=t>=intro+i*w?'${TONE.orange}':'rgba(238,240,234,.2)';});

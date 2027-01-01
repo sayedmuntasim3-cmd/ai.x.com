@@ -339,7 +339,14 @@ export function drawingFates(requests, video, receipts) {
     if(v.type==="black") return {...row,fate:"black",why:"black segment"};
     if(v.type==="card" && !v.graphic && !v.map && !v.chart && !v.counter) return {...row,fate:"text-only",why:"plain card"};
     if (!r) return { ...row, fate: "unverified", why: "no render receipt" };
-    if (r.template !== row.template) return changed(r.why ?? r.template ?? "plain picture or fallback");
+    if (r.template !== row.template) {
+      const decision = v.drawingChange;
+      if (decision?.original === row.template && decision?.reason &&
+          (r.why === "no designed render" || r.template === "onPicture" || r.template === "mechanism")) {
+        return { ...changed(decision.reason), replacement: r.template ?? "picture" };
+      }
+      return changed(r.why ?? r.template ?? "plain picture or fallback");
+    }
     if (JSON.stringify(data) !== JSON.stringify(r.data)) return changed("drawing data changed");
     return { ...row, fate: r.seconds + .001 < row.seconds ? "trimmed" : "drawn", actual: r.seconds };
   });

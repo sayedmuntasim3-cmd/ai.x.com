@@ -106,3 +106,15 @@ test("an attested movement takes an unrelated slide donor's place only on its fu
   assert.equal(run("The beam never buckled.", "Landscape").type, "clip");
   assert.equal(run("The beam buckled.", "Landscape", "The cable snapped.").type, "clip");
 });
+
+import { drawingFates } from "./visual-plan.mjs";
+
+test("a replacement records why it happened without claiming delivery of the requested drawing", () => {
+  const v=card("diagram",40,"links",{from:"Loads",to:["Beam"]},{said:"The beam buckled."});
+  const before=structuredClone(v.graphic);
+  putOnPictures([photo("near",35,{sourceTitle:"Trees"}),v],{hold,captions:said([40,v.said])});
+  const [fate]=drawingFates([{...before,id:v.id,seconds:5}],[v],[{id:v.id,...v.graphic,seconds:5}]);
+  assert.equal(fate.fate,"replaced");
+  assert.equal(fate.why,"spoken mechanism instead of unrelated picture");
+  assert.equal(fate.actual,undefined);
+});

@@ -248,3 +248,11 @@ test("blowout, mud jet and ignition need separate evidence", () => {
   assert.deepEqual(read("The gas found a spark."),["blow"]);
   assert.deepEqual(read("The gas never spread across the rig."),[]);
 });
+
+test("a condition before a comma remains attached to the well reading", () => {
+  const read = (/** @type {string} */ s) => actionsIn(wordSentences(say(s))[0], SCENES.deepWell);
+  const example = read("If the seal fails, oil and gas leak in, and the pressure builds up.");
+  assert.ok(example.length >= 2 && example.every(c => c.conditional));
+  assert.ok(read("The pressure builds up.").every(c => !c.conditional));
+  assert.equal(SCENES.deepWell.actions.leak.say, "Fluid enters the well");
+});

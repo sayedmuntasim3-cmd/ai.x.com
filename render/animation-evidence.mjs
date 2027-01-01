@@ -98,37 +98,46 @@ export async function inspectAnimationMaster(file,t,stats,ffmpeg="ffmpeg",freeze
     const survey=frameSurvey(ledger.rows,reviewer.observe);
     let reason="decoder error";
     try{
-    await new Promise((resolve,reject)=>{
-      const child=spawn(ffmpeg,["-v","error","-nostdin","-xerror","-threads",String(threads),"-filter_threads","1","-i",file,"-map","0:v:0","-t",String(end),
-        "-an","-sn","-dn","-threads","1","-vf","fps="+rate+",scale="+width+":"+height+":flags=area,format=gray","-f","rawvideo","pipe:1"],
-        {stdio:["ignore","pipe","ignore"],timeout:Math.min(900000,60000+end*1500)});
-      let rest=Buffer.alloc(0);
-      child.stdout.on("data",chunk=>{
-        const data=rest.length?Buffer.concat([rest,chunk]):chunk;
-        let i=0;
-        for(;i+size<=data.length;i+=size)survey.ingest(data.subarray(i,i+size));
-        rest=data.subarray(i);
+      await new Promise((resolve,reject)=>{
+        const child=spawn(ffmpeg,["-v","error","-nostdin","-xerror","-threads",String(threads),"-filter_threads","1","-i",file,"-map","0:v:0","-t",String(end),
+          "-an","-sn","-dn","-threads","1","-vf","fps="+rate+",scale="+width+":"+height+":flags=area,format=gray","-f","rawvideo","pipe:1"],
+          {stdio:["ignore","pipe","ignore"],timeout:Math.min(900000,60000+end*1500)});
+        let rest=Buffer.alloc(0);
+        child.stdout.on("data",chunk=>{
+          const data=rest.length?Buffer.concat([rest,chunk]):chunk;
+          let i=0;
+          try {
+            for(;i+size<=data.length;i+=size)survey.ingest(data.subarray(i,i+size));
+          } catch {
+            reason="frame analysis failed";
+            child.stdout.pause();
+            child.kill();
+            return;
+          }
+          rest=data.subarray(i);
+        });
+        child.on("error",error=>{reason=error.code==="ENOENT"?"decoder unavailable":"decoder start failed";reject(error);});
+        child.on("close",(code,signal)=>{
+          if(reason==="frame analysis failed")return reject(Error(reason));
+          if(code===0&&!rest.length)return resolve();
+          reason=signal?"decoder interrupted":rest.length?"partial frame":"decoder exit "+code;
+          reject(Error(reason));
+        });
       });
-      child.on("error",error=>{reason=error.code==="ENOENT"?"decoder unavailable":"decoder start failed";reject(error);});
-      child.on("close",(code,signal)=>{
-        if(code===0&&!rest.length)return resolve();
-        reason=signal?"decoder interrupted":rest.length?"partial frame":"decoder exit "+code;
-        reject(Error(reason));
-      });
-    });
-    const pixels=survey.finish();
-    if(pixels.frames+1<Math.floor(end*rate)){
-      reason="truncated video";
-      throw Error(reason);
-    }
-    const geometry=reviewer.result();
-    for(const g of geometry)if(g.verdict!=="consistent silhouette"){
-      const w=pixels.windows.find(v=>v.id===g.id);
-      if(w){w.flags.push(g.verdict);out.review.push({id:g.id,at:w.start,reason:g.verdict});}
-    }
-    return {...out,geometry,...(failures.length?{decodeRetries:failures}:{}),measurement:pixels.frames?"sampled":"no frames",pixels};
+      const pixels=survey.finish();
+      if(pixels.frames+1<Math.floor(end*rate)){
+        reason="truncated video";
+        throw Error(reason);
+      }
+      const geometry=reviewer.result();
+      for(const g of geometry)if(g.verdict!=="consistent silhouette"){
+        const w=pixels.windows.find(v=>v.id===g.id);
+        if(w){w.flags.push(g.verdict);out.review.push({id:g.id,at:w.start,reason:g.verdict});}
+      }
+      return {...out,geometry,...(failures.length?{decodeRetries:failures}:{}),measurement:pixels.frames?"sampled":"no frames",pixels};
     }catch{
       failures.push(reason);
+      if(reason==="frame analysis failed")return {...out,measurement:"analysis failed",decodeFailures:failures};
       if(reason==="decoder unavailable")break;
     }
   }

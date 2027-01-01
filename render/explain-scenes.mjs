@@ -255,7 +255,7 @@ const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${(
 $('#cam').setAttribute('transform','translate(${W / 2} ${(rail+top)/2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
  ${FRAME_LABELS}
 fitLabels('.lb',${(top+90)/H},${(rail-20)/H});
-let now=null;for(const c of D.cues)if(t>=c.at)now=c;const cap=$('#cap');cap.textContent=now?now.say:'';cap.style.fontSize='60px';
+let now=null;for(const c of D.cues)if(t>=c.at)now=c;const cap=$('#cap');cap.textContent=now?((now.conditional||now.ghost?'Possible: ':'')+now.say):'';cap.style.fontSize='60px';
 if(now){
   const size=Math.max(42,Math.min(60,60*1150/Math.max(1,cap.getComputedTextLength())));
   cap.style.fontSize=size+'px';

@@ -187,7 +187,7 @@ export function putOnPictures(video, o) {
   /** When each label set so far begins. @type {number[]} */
   const labelled = [];
   const give = (/** @type {number} */ i, /** @type {any} */ data, /** @type {string[]} */ list) => {
-    const v = video[i], words = `${data?.title ?? ""} ${(data?.items ?? []).map((/** @type {any} */ x) => x.text).join(" ")} ${data?.note ?? ""} ${v.said ?? v.text ?? ""}`;
+    const v = video[i], original = at(i)?.template, words = `${data?.title ?? ""} ${(data?.items ?? []).map((/** @type {any} */ x) => x.text).join(" ")} ${data?.note ?? ""} ${v.said ?? v.text ?? ""}`;
     let say = data?.number ? data : null, strict = false;
     if (data && !data.number && labelled.length < MAX_LABEL_SETS && !labelled.some((at) => Math.abs(at - Number(v.start)) < LABEL_GAP)) {
       say = heardLabels(data, v, captions);
@@ -202,6 +202,7 @@ export function putOnPictures(video, o) {
       if (heard && /^[^.!?]+[.!]$/.test(line) && !/\b(?:denied|unconfirmed|suppose|imagine|simulation|fictional|myth|mistaken|disputed)\b/i.test(line)) {
         const motion = composeMechanism(line);
         if (motion?.template === "mechanism" && motion.data?.parts?.length) {
+          v.drawingChange = { original, reason: "spoken mechanism instead of unrelated picture" };
           v.graphic = motion;
           v.shotType = "diagram";
           return;
@@ -213,6 +214,9 @@ export function putOnPictures(video, o) {
     if (say?.items && !pick.truth) say = null;
     if (say?.items) labelled.push(Number(v.start));
     onto(v, pick, say, o);
+    v.drawingChange = { original, reason: say ? "fact moved onto picture" :
+      list === out.repeats ? "repeated figure removed" :
+      pick.truth ? "matching picture preferred" : "neighbour picture without matching labels" };
     list.push(String(v.id));
     if (data && !say) out.alone.push(String(v.id));
   };

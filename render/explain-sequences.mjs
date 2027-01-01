@@ -38,9 +38,12 @@ export function actionsIn(s, scene) {
     const end = m.index + m[0].length;
     // The change starts on the last heavy word of the phrase, not on its first small one.
     const w = s.words.filter((/** @type {any} */ k) => k.from < end && k.from + k.text.length > m.index);
+    // An if-clause may precede a comma and govern several later verbs.
+    // Keep a hypothetical well test visually distinct from an observed leak.
+    const conditional = scene === SCENES.deepWell && (maybe || /\bif\b/i.test(s.text.slice(0, m.index)));
     const surface = a === "wet" && scene === SCENES.concreteSlab
       ? { rain: /soaked by rain/i.test(m[0]), standing: /sat|stood|pooled|collected|ponded|standing/i.test(m[0]) } : {};
-    found.push({ a, ...surface, at: (w[Math.floor(w.length / 2)] ?? s.words[0]).start, ...(maybe && /** @type {any} */ (x).fail ? { ghost: true } : {}) });
+    found.push({ a, ...surface, ...(conditional ? { conditional: true } : {}), at: (w[Math.floor(w.length / 2)] ?? s.words[0]).start, ...(maybe && /** @type {any} */ (x).fail ? { ghost: true } : {}) });
   }
   return found.sort((x, y) => x.at - y.at);
 }
@@ -137,7 +140,10 @@ function groups(S, { name, scene, told }, topic, taken) {
       const before = cues.find((x) => x.a === c.a);
       if (!before) cues.push({ ...c });
       // First "it can slide", later "it slid": from then on it is no longer a possibility.
-      else if (before.ghost && !c.ghost) { delete before.ghost; before.at = c.at; }
+      else if ((before.ghost || before.conditional) && !c.ghost && !c.conditional) {
+        delete before.ghost; delete before.conditional;
+        Object.assign(before, c);
+      }
     }
     cues.sort((a, b) => a.at - b.at);
     // A drawing in which nothing new happens is a still picture: where the voice only repeats or adds what cannot be drawn, the film's own
@@ -203,7 +209,7 @@ export function applySequences(video, sequences, o = {}) {
   // Keep chronological sequence IDs but allocate scarce time to the
   // strongest narrated failure first. A conditional never wins a slot.
   const ranked = sequences.map((q, k) => {
-    const live = q.cues.filter((/** @type {any} */ c) => !c.ghost);
+    const live = q.cues.filter((/** @type {any} */ c) => !c.ghost && !c.conditional);
     const failures = live.filter((/** @type {any} */ c) => SCENES[q.scene]?.actions[c.a]?.fail);
     const seconds = q.end - q.start - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a,b]) => n+b-a, 0);
     const score = q.start >= SEQUENCE.after && seconds >= 20 && seconds <= 60 && failures.length && live.length >= 4
