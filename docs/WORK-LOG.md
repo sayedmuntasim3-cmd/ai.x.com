@@ -1233,3 +1233,6 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - Waiting for #846 (draft, held for its test films). Then: put this branch on main and keep only what #846 lacks (timeline.lineKinds certainly; the
   line question and the two rates only if #846 has nothing like them). No PR before that. Finding for the lead: choosing cannot lift "shows its line"
   much; it needs pictures in the bank or drawings.
+
+## 1 Jan 2027: Job 2, true report pictures (Claude; state in docs/missions/chatgpt/STATE-2.md)
+- Deepwater: 13 more report figures (USCG ROI Vol I via BSEE, Chief Counsel's Report, CSB Vol 3, USCG ISPR): 18 in all; fit file for v5b covers all 18.
