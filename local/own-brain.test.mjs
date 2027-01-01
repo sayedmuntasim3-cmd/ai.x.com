@@ -90,3 +90,30 @@ test("voiceBrain: with no key at all our own brain plans; without its address no
   assert.equal(voiceBrain({}).model, null);
   assert.equal(voiceBrain({ BRAIN: "claude", ZUPONA_OWN_BRAIN_URL: "http://127.0.0.1:1/v1" }).refused, true);
 });
+
+test("the drawing plan (VP): one short question a sentence, code builds and checks the drawings, a yes or no judges them", async () => {
+  const { planDrawings, askBrain } = await import("./draw-plan.mjs");
+  const { drawingAnswer, barriersOf } = await import("./own-brain.mjs");
+  const story = "Water from the pool deck seeped into the concrete slab for years. The water reached the steel bars, the steel rusted, and the concrete cracked. The view from the beach was beautiful. An engineer's report warned of major damage. The board delayed the repair. The pumps failed in the garage. Why did nobody act?";
+  /** @type {string[]} */ const asked = [];
+  const fake = /** @type {any} */ (async (/** @type {string} */ _u, /** @type {any} */ init) => {
+    const [sys, q] = JSON.parse(init.body).messages.map((/** @type {any} */ m) => m.content);
+    asked.push(q);
+    const text = /box diagrams/.test(sys) ? (/steel rusted/.test(q) ? "STEPS: Water reached steel bars > Steel rusted > Concrete cracked" : /report warned/.test(q) ? "WORKED: Engineer's report" : /delayed the repair/.test(q) ? "FAILED: The repair" : /pumps failed/.test(q) ? "STEPS: Pumps failed > Garage flooded > Tower fell" : "NONE")
+      : /check a box diagram/.test(sys) ? (/Concrete cracked/.test(q) ? "yes" : "no") : "NONE";
+    return Response.json({ choices: [{ message: { content: text } }] });
+  });
+  const own = ownBrain({ url: "http://own/v1", fetch: fake });
+  const plan = await planDrawings(story, askBrain(own));
+  const lines = plan.kept.map((c) => c.boxes.map((/** @type {any} */ b) => b.t).join(" > "));
+  assert.ok(lines.includes("Water reached steel bars > Steel rusted > Concrete cracked"), lines.join(" | "));
+  // Words the voice never says ("Garage flooded", "Tower fell") are refused by code before any judge sees them.
+  assert.ok(!lines.some((l) => /Tower fell/.test(l)));
+  // The view, a feeling, and the question to the viewer are never asked about.
+  assert.ok(!asked.some((q) => /beautiful|nobody act/.test(q)));
+  assert.equal(plan.moments[0].graphic.template, "links");
+  assert.deepEqual(drawingAnswer("PARTS: Why it fell: thin margins ; aged badly", 4)?.boxes.map((/** @type {any} */ b) => b.t), ["thin margins", "aged badly"]);
+  assert.equal(drawingAnswer("NONE", 1), null);
+  assert.equal(barriersOf([{ t: "Report", s: 3, held: true }, { t: "Repair", s: 4, held: false }]).length, 1);
+  assert.equal(barriersOf([{ t: "Report", s: 3, held: true }, { t: "Alarm", s: 4, held: true }]).length, 0);
+});
