@@ -1,0 +1,65 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1MNhNhKA2_HHFdjYcaBOyLmLqQgV5Kc-r&sz=w1920",
+  "still": true,
+  "title": "Dam structure",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1MNhNhKA2_HHFdjYcaBOyLmLqQgV5Kc-r/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.34,
+  "judged": {
+   "shows": 0.7691843785424098,
+   "wrong": 0.06941630032389728
+  },
+  "for": {
+   "id": "SC0017-2",
+   "start": 119.405,
+   "end": 122.13
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1W9XNBB_1H19UZ2QM-bwLTtO-bh--4F70&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam and water",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1W9XNBB_1H19UZ2QM-bwLTtO-bh--4F70/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.322,
+  "judged": {
+   "shows": 0.3897131770996808,
+   "wrong": 0.13679813593792545
+  },
+  "for": {
+   "id": "SC0017-2",
+   "start": 119.405,
+   "end": 122.13
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1LCpjK7zA3_uZI7b_DyVwNFaCUJskDUAU&sz=w1920",
+  "still": true,
+  "title": "Dam with waterfall",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1LCpjK7zA3_uZI7b_DyVwNFaCUJskDUAU/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.333,
+  "judged": {
+   "shows": 0.9735384878281528,
+   "wrong": 0.048917527718056276
+  },
+  "for": {
+   "id": "SC0017-2",
+   "start": 119.405,
+   "end": 122.13
+  }
+ }
+]
