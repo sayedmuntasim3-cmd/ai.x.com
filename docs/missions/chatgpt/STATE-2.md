@@ -18,3 +18,14 @@ The v5b fit file covers 361 sentences against this batch only. Do not use the re
 birds to illustrate dead wildlife, or the later press briefing for pre-blast managers.
 Next: review other official copies for higher detail, verify CI and bank build, then Key Bridge.
 No bank publication or release approval yet.
+
+| Story / report | Pages screened | Pages inspected visually | Kept | Other pages inspected and reason |
+|---|---:|---:|---:|---|
+| Key Bridge, DCA24MM031 preliminary | 24 | 15 | 3 | 12, including state images, tables, narrow images |
+| Key Bridge, MIR-25-40 final | 259 | 94 | 16 | 78, including MDTA, other vessels or bridges, tables, dense schematics, duplicates |
+
+Checked NTSB graphics policy and each credit. The laboratory docket link served HTML, excluded.
+Visual second pass on preliminary 2, 5 and final 35, 59, 60, 115, 117, 119, 121, 125.
+Native detail is lower than the 3200-edge PDF raster. Contact sheet key-bridge-report.jpg.
+The owner Key Bridge text identifies itself as a thumbnail test, not narration. No fit file for it.
+Next: Challenger. Job 1 takes priority as soon as the film measurements arrive.
