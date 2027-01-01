@@ -1255,3 +1255,8 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - Job 2, Willow Island: 28 NBS figures from NBSIR 78-1578 (new topic id willow-island-disaster).
 - Job 2, Katrina: 4 Coast Guard and Army photos from the Senate report (new topic id hurricane-katrina-levee-failures); levee reports need usace.army.mil.
 - Job 2 state: 12 of 14 stories have report figures; SL-1, Three Mile Island and Oroville have none on a reachable host (STATE-2.md lists hosts).
+
+## 1 Jan 2027: no label on a picture that does not prove it (Deepwater lane)
+- `engine/src/label-proof.mjs`, run last in the renderer, for every film: a name, place, date or number stays only when the picture's own record proves it; the names of the dead are read over the event's own picture, else on plain ground.
+- Replayed on the saved plan of run 53135727203: 32 labels off (all the listed wrong ones), 11 kept, 3 roll-call shots repictured. Second story (Buffalo Creek, run 53172123115): 5 off, 7 kept.
+- Cost, said plainly: fewer numbers on screen (a figure over an unproven picture is now not shown). Not yet seen in a rendered film.
