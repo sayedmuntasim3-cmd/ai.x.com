@@ -1,0 +1,51 @@
+diff --git a/local/library-lines.mjs b/local/library-lines.mjs
+index 767e2b70..38c963ef 100644
+--- a/local/library-lines.mjs
++++ b/local/library-lines.mjs
+@@ -192,7 +192,7 @@ export async function upgradeLines(lines, rows, o) {
+     const theirs = String(l.pick?.mediaUrl ?? l.pick?.previewUrl ?? "");
+     if (!l.vector || !theirs) continue;
+     // Generic stock is no record of anything (1 Jan 2027: 40 of Surfside's 48 outside picks were Pixabay clips, a salt lake among
+-    // them, and "real footage is kept" kept them all). A stock clip gives way to a library clip; archive footage stays.
++    // them, and "real footage is kept" kept them all). A stock clip may give way to the library's picture; archive footage stays.
+     const stock = STOCK_PICK.test(`${l.pick?.source ?? ""} ${theirs} ${l.pick?.sourcePageUrl ?? ""}`);
+     const moving = /video|clip|footage/i.test(String(l.pick?.kind ?? "")) || Number(l.pick?.durationSeconds) > 0;
+     // A clip is judged by its poster picture: the eyes read stills.
+@@ -212,10 +212,13 @@ export async function upgradeLines(lines, rows, o) {
+     if (!stock && want.named && want.domain === lineCategory("", o.topic).domain && titleNamesTopic(String(l.pick?.title ?? ""), o.topic)) { stats.ownStructure = (stats.ownStructure ?? 0) + 1; continue; }
+     // A real drawing, map or report figure of the event explains what no illustration can: it stays.
+     if (!stock && REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
+-    const fits = rows.filter((r) => !used.has(r.id) && (!moving || r.video) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
++    const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
+       && (!r.domain || categoryFits(r, want, { oldFilm }))
+       && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []));
+-    const h = searchIndex(fits, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
++    // A moving picture's place goes to a clip where one fits; the library has few (227 of grade 7 and up), so else to a still, which
++    // must still win side by side (1 Jan 2027, Surfside: clips alone matched 2 of 31 stock shots, stills 19).
++    const nearest = (/** @type {any[]} */ of) => searchIndex(of, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
++    const h = (moving ? nearest(fits.filter((r) => r.video)) : null) ?? nearest(fits);
+     if (!h) { stats.noMatch += 1; continue; }
+     stats.asked += 1;
+     const ours = thumbUrl(h.id, 1280);
+diff --git a/local/library-lines.test.mjs b/local/library-lines.test.mjs
+index 73107fff..230f36b5 100644
+--- a/local/library-lines.test.mjs
++++ b/local/library-lines.test.mjs
+@@ -242,7 +242,7 @@ test("a library shot's record is the first sentence of its description, not the
+   assert.equal(shortTitle("The main structure is a pump."), "A pump.");
+ });
+ 
+-test("upgrade: a generic stock clip gives way to a library clip, never to a still; archive footage stays", async () => {
++test("upgrade: a generic stock clip gives way to a library clip, else a still; archive footage stays", async () => {
+   const v = new Float32Array(INDEX_DIM); v[0] = 1;
+   const dam = THINGS.findIndex((t) => t.name === "a dam");
+   const row = { id: "reel1", ai: true, video: true, vector: v, thing: dam, caption: "A tall concrete dam with water flowing over its spillway.", grade: 8.5, phash: "0" };
+@@ -253,6 +253,7 @@ test("upgrade: a generic stock clip gives way to a library clip, never to a stil
+   assert.equal(won.list.length, 1);
+   assert.equal(won.list[0].replaces, stock.mediaUrl);
+   assert.equal(won.list[0].still, false);
+-  assert.equal((await run([{ ...row, video: false }], stock)).list.length, 0, "a still never takes a moving picture's place");
++  assert.equal((await run([{ ...row, id: "still1", video: false, grade: 10 }, row], stock)).list[0].still, false, "a clip goes first");
++  assert.equal((await run([{ ...row, video: false }], stock)).list[0].still, true);
+   assert.equal((await run([row], { ...stock, source: "wikimedia", mediaUrl: "https://upload.example/a.webm", sourcePageUrl: "https://commons.example/a" })).list.length, 0);
+ });

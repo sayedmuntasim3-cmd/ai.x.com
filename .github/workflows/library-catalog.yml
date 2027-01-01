@@ -266,6 +266,8 @@ jobs:
         run: |
           export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python
           mkdir -p out
+          # A change under test, not yet in the branch's code: tried here without touching what films run.
+          for P in docs/missions/pictures10/proof/*.patch; do [ -f "$P" ] && git apply "$P" && echo "trying $P"; done
           cp -r "$PLAN" w; rm -f w/topic-bank-ai.json
           node docs/missions/pictures10/tools/library-replay.mjs w "$TOPIC" 25 2>&1 | tee out/replay.log | tail -8
           cp w/topic-bank-ai.json out/picks.json 2>/dev/null || echo "[]" > out/picks.json
