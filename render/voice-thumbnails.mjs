@@ -35,7 +35,7 @@ import { heroesFor } from "../engine/src/thumb-hero.mjs";
 import { subjectFromTranscript } from "../engine/src/picture-ladder.mjs";
 import { assetOnTopic, BANK_TOPICS } from "../engine/src/topic-banks.mjs";
 import { composeHero, composeThumbnail } from "./thumb-compose.mjs";
-import { popThumbnails } from "./thumb-pop.mjs";
+import { namesake, popThumbnails } from "./thumb-pop.mjs";
 import { fetchHeroPictures, findThumbPictures } from "./thumb-pictures.mjs";
 import { fitWords, renderThumbnails, THUMBNAIL_STYLE } from "./thumbnails.mjs";
 
@@ -183,12 +183,19 @@ export const plainTopic = (x) => cleanTopic(x);
 export const topicSeed = (topic) => BANK_TOPICS.find((t) => [t.id.replace(/-/g, " "), t.title, ...(t.aliases ?? [])].some((a) => String(topic).toLowerCase().includes(String(a).toLowerCase())));
 /** Is this shot of the topic's own world (its source page or chip names it)? Without a bank topic every shot passes. @param {any} seed */
 export const shotOnTopic = (seed, topic = "") => (/** @type {any} */ shot) => {
+  // Another place with the same words is never this event (a Wyoming bridge stood for the Buffalo Creek flood, 1 Jan 2027).
+  if (notNamesake(shot, seed?.title ?? topic) === false) return false;
   // A topic nobody banked is held to the same rule by its own name: unchecked, any picture passed (a rocket on a dam film).
   if (!seed && !topic) return true;
   // 22 Dec 2026: `brief` is OUR words (the narration, the search text). While it counted, a Hoover Dam photograph passed as
   // the Teton Dam (its brief said Teton) and became the film's chosen thumbnail. Only the picture's own record counts.
   return onRecord({ title: shot.chip ?? shot.title, sourceTitle: shot.sourceTitle, description: shot.description, sourcePageUrl: shot.sourcePageUrl, tags: shot.tags }, seed?.title ?? topic, seed);
 };
+
+/** False where a shot's own record is a namesake of the event, not the event. @param {any} shot @param {string} topic */
+export function notNamesake(shot, topic) {
+  return !topic || ![shot.chip ?? shot.title, shot.sourceTitle].some((title) => title && namesake({ title, description: shot.description }, topic));
+}
 
 /** The hero pictures of every bank topic, marked by a person (engine/data/thumb-heroes.json). */
 export const THUMB_HEROES = JSON.parse(readFileSync(new URL("../engine/data/thumb-heroes.json", import.meta.url), "utf8"));
@@ -285,7 +292,7 @@ export async function heroThumbnails(o) {
   const strictArchive = named.filter(onName);
   const archive = strictArchive.length || seed ? strictArchive : named;
   let frames = await filmFramePictures({ ...o, timeline, onTopic: shotOnTopic(seed, topic) });
-  if (!frames.length && !seed && !strictArchive.length && !pop.length) frames = await filmFramePictures({ ...o, timeline });
+  if (!frames.length && !seed && !strictArchive.length && !pop.length) frames = await filmFramePictures({ ...o, timeline, onTopic: (/** @type {any} */ shot) => notNamesake(shot, topic) });
   const pool = [...heroPics, ...archive, ...frames];
   log(`hero pool: ${heroPics.length} marked hero picture(s), ${archive.length} archive, ${frames.length} film frame(s)`);
   const chosenWords = conceptWords({ narration, topic, kitWords: (kit?.thumbnails ?? []).map((/** @type {any} */ t) => t.words), title });

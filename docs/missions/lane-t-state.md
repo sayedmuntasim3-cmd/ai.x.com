@@ -1,4 +1,29 @@
-# Lane T: thumbnails, state (31 Dec 2026)
+# Lane T: thumbnails, state (1 Jan 2027)
+Branch `claude/lane-t-world-class`, on top of `claude/round-jan1` (#846). Contact sheet: `docs/missions/lane-t-sheet-1jan.jpg`.
+
+**Done (1 Jan):** an event's namesake is never a picture (a Wyoming bridge stood for Buffalo Creek), linen postcards out, the failed part's own photograph found in the bank (Hyatt torn box beam), a full-frame look beside the dark-left one,
+report labels kept off full frames, three different pictures where the bank has them, cause windows for anchor, pier and seepage, stronger lines (1-DAY-OLD CONCRETE, LOADED TOO SOON); generic lines score lower.
+
+**Measured:** six films redrawn from saved banks. Blind-ish pairs at 168x94 against the niche's hits (the judge made ours, so not truly blind): final draw 6 of 17 won (earlier draws 5 to 9). Not equal to the hits. Scores 3.4 to 9.0; most chosen ones under 9.
+The scorer is still nearly a coin against real clicks (54 %). No scorer change raised any score.
+
+**Still weak:** Willow Island (one official report, its labels show on the panel look), Skyway (two true photographs only, so one repeats), Deepwater words, Surfside "A MAJOR ERROR", grey Buffalo Creek pictures, dead counts.
+
+**Headline look (1 Jan, later):** the full frame now sets one short white line across the natural picture, as most new channels' million-view films do; subject floor on full frames 35 -> 18 %.
+Skyway "HIT 4 TIMES BEFORE" 6.0 -> 9.5, Hyatt "TOO WEAK" 7.2 -> 9.7 (scorer unchanged). Blind-ish pairs about 7 of 17: no clear change.
+
+**Market (1 Jan, public YouTube pages, 22 searches twice):** 231 films with 1 M+ views found; 157 channels read; 124 films flagged new (2026), few videos (30 or less) or 8x the channel's usual. Many are off niche; about 24 on-niche ones studied.
+What they share: one bright full frame of the whole thing or the moment of failure, no dark side panel, 2-3 words on top or bottom or no words at all. Several are AI renders, which we cannot use for a real event.
+The same channels' weak films often use the same picture style, so the thumbnail alone does not explain the views.
+Ids (views in millions): Eg0djVfKXU8 4.9, gmfTRFt-WYw 2.5, yKmK0ZnrW3M 3.3, 1X7ffvMdb6o 2.7, aRYq2kuHL2E 1.2, LzBD_lPku0g 1.8, t6oNKMt9P8o 1.1, F8nRpF8VJ5w 7.3, IahJsBXHCS4 4.4, qsWmUtN1WsA 1.1, SRYwDFT7chE 2.2.
+
+**Not done:** clean cut-away render, before/after and no-word kinds; a blind tournament (the only judge here made the pictures and saw the labels).
+Style inventory sheet: `docs/missions/lane-t-inventory-1jan.jpg`.
+
+**Next:** inventory sheet of every style; market study of new channels with million-view films; four or five different kinds for the same six stories; tournament with hit and weak controls; the winner becomes the default.
+After the first Test & Compare, type the winner in (`tools/thumb-winner.mjs`).
+
+## Earlier (31 Dec)
 Branch `claude/lane-t-thumbnails`, from `claude/lane-a-stage3`. Rules and reasons: `docs/research/THUMBNAIL-STYLE.md` section 13.y.
 
 **Done:** natural look, letters that fill the side, print mats cut (`rims`), quiet colour for old prints, `whole` / `point` / `colourised` from the moments step, a dozen candidates scored and the best different three kept,

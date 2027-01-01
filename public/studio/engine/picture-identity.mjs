@@ -12,6 +12,18 @@ const SIZE = /^(?:lossy-page\d+-)?\d{2,4}px-/i;
 /** A crop of a file is named after it: "X (cropped)", "X (cropped 3 to 2).jpg", "X cropped". The same photograph. */
 const uncropped = (/** @type {string} */ s) => s.replace(/[_ ]*\((?:cropped|crop)\b[^()]*\)|[_ ]+cropped(?=\.[a-z0-9]{2,4}$|$)/gi, "");
 
+/**
+ * A source page as an identity: no query, no fragment, except the page and figure of a printed report ("…/cir667#page=9&n=1").
+ * Every picture of one report shares the address and differs only there: cut off, the 19 report pictures of the Buffalo
+ * Creek bank were "one picture", so a film could show only one of them (film run 53099089402, 1 Jan 2027).
+ * @param {unknown} url
+ */
+export function recordPage(url) {
+  const raw = String(url ?? "").trim();
+  const part = /#(page=\d+(?:&(?:n|figure)=[^&#]+)?)/i.exec(raw)?.[1] ?? "";
+  return raw.replace(/[?#].*$/, "").replace(/\/+$/, "") + (part ? `#${part}` : "");
+}
+
 /** @param {unknown} s */
 const plain = (s) => {
   let t = String(s ?? "");
@@ -26,7 +38,7 @@ const plain = (s) => {
  */
 export function pictureKeys(c) {
   const keys = new Set();
-  const page = uncropped(plain(c?.sourcePageUrl).trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase());
+  const page = uncropped(recordPage(plain(c?.sourcePageUrl)).toLowerCase());
   // A bank's own file address is not a source page: every bank file would share its folder's pattern.
   // One film's page holds many moments: a link that names its second ("#t=67") is that moment, not the whole film.
   const moment = /#t=(\d+)/.exec(String(c?.sourcePageUrl ?? ""))?.[1];

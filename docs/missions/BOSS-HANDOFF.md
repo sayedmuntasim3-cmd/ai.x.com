@@ -16,32 +16,38 @@ For the next platform lead ("Boss"). You take over the whole role from the sessi
 - At about 290k tokens of context (`get_session` shows `used_tokens`) start the next lead yourself, the same way: merge, update section 3, create the session, stop. The lead of 31 Dec let it reach 360k and the owner had to remind it.
 
 ## 3. State
-As of 1 Jan 2027, 12:30 UTC. Read only this section, then act.
-- **The one job: #846** (`claude/round-jan1`, draft). It holds: judges that see the story's name and judge every shown picture (`render/frame-judge-two.mjs`, `render/last-look.mjs`), the "built again" rule (`engine/src/replaced-thing.mjs`), 11 explanation scenes, thin and unseen stories, thumbnails. `docs/WORK-LOG.md` has a line for each.
-- **The trap of this round:** films from `b0f93204` up to the fix `12c6f4b7` were made without any picture ranking (a name used before it existed). Their pictures, variety and retention readings are not valid: 53096631216, 53096633338, 53096661503, 53097949687, 53124781061. So is any film cut from a branch that had not joined the fix (#857's 53130805027; its animation reading may stand). Since `9b0d17fc` such a stop prints "THE PICTURES WERE NOT RANKED", scores pictures 0 and holds the film.
-- **Films to read, all on `12c6f4b7`:**
+As of 1 Jan 2027, 15:30 UTC. Read only this section, then act.
 
-| run | story | last valid film on the old code | what must be seen |
+**Merged (done).** #846 with the whole joined group is on main (`dea976b8`, merged by the Master Boss): #864, #866, #858, #861, #865, #854, #869 (with its "unread questions" fix), #870, #871, #872, #873, `picture-boss7-line-judge`, lane U, `claude/cost-rule`. CI on the branch head was green; engine tests 2060 pass. Production: our account's Cloudflare build succeeded and the site opens at the studio-key page (not entered). The red "Workers Builds" on main is the second account (254c...), red on every merge: not the platform. The full `platform` check on `dea976b8` was still running when last read: look at it.
+
+**Film runs (read the job `finish` log for the Scorecard; first check the job `film` log has "Candidates:" and no "could not rank" / "NOT RANKED").**
+
+| run | story, ref | what for | compare with |
 |---|---|---|---|
-| 53134460150 | Skyway @0-4 | retention 7.6, hook 8.8, animation 3.3, 83 % distinct pictures, pictureWord 54 % | distinct back near 83 %; the bridge of 1987 not under lines about 1980 |
-| 53134476634 | Surfside @4-8 | 53094017268: 8.1, retention 7, hook 7.7, thumbnail 8.5, animation 5.6 | no stock condo towers as the event |
-| 53134580227 | Deepwater @4-8 | 53017194281 (the same judges on its frames: 21 of 60 belong, 3.3) | pictures up, no rocket or museum picture |
+| 53158469078 | Old River @4-8 (script-21, v3, no hand plan), main `dea976b8` | the new unseen baseline the Master Boss asked for | nothing like-for-like: it IS the baseline; name its weakest dimensions and hand them to their owners |
+| 53154318181 | Buffalo Creek @0-4 (script-33), `e7652742` (the group minus #869/#871-#873) | unseen thin story; the #858 check | by eye: pictures of other coal towns must never stand as Buffalo Creek |
+| 53158779352 | Deepwater @4-8 (script-26 v5), `claude/deepwater-drawings` | replay of ChatGPT's #857 + #874-#877 on main | 53134580227 (8.1: pictures 6, animation 7.8, retention 7.6, hook 6.5, sync 4.8, thumbnail 6); overlaps and cut labels on the sheet |
+| 53093896468 | the owner's Apollo 11 film, old main | rendered, ended "failure" (a draft by the gate) | not yet read |
 
-- **First check in each:** the log of the job `film` must have a "Candidates:" line and no "could not rank" or "NOT RANKED". Only then read the scorecard.
-- **Reading pictures:** the judges' yes means "of this story", not "shows this line". By eye, Deepwater had 12 of 37 showing the line, 14 only the topic, 11 wrong. Two questions instead of one: branch `picture-boss7-line-judge`. Old and new picture scores are on different scales; compare by the contact sheet and by distinct pictures too.
-- **Merge #846** when CI is green (engine, platform, eyes), no dimension of those films is down more than 0.3 against the valid film, and the preview has been opened in a browser. If one part fails, leave that part out and land the rest. Then open production and check it. CI does not start at all while the PR conflicts with main: join main first.
-- **Then, joined together on a branch of your own and tested in one film:** #864 (report pages counted as one picture), #858, #861 (a borrowed place never stands as the story's own), #866, #854 (colour), then `picture-boss7-line-judge`, lane U's `claude/lane-u-unseen` (place fix of 11:11; its film is 53130095495), #865 (thumbnails), ChatGPT's #857 (look at the sheet for overlaps and cut labels).
-  In #858 check first that pictures of other coal towns never stand as Buffalo Creek. Most of these PRs have `claude/round-jan1` or `claude/bank-floor` as their base: set the base to main after #846.
-- **After #846:** run `bank-build` for champlain-towers from main.
-- **Not ours:** #836 (ChatGPT tests it), new animation (ChatGPT alone), #860 (Master Boss merges it).
-- **Open, cause unknown:** the video range flag changes inside some finished films (Hyatt 53094018907 from 136.8 s, Surfside 53094017268 89-150 s); #854 converts before the join.
-- **The owner's Apollo 11 film,** run 53093896468, is rendering on main: look at the result.
-- **Traps:** tests rewrite `render/__pycache__/narrator-hear.cpython-313.pyc`: `git checkout -q HEAD -- render/__pycache__`, never commit it. `package.json` and the work log conflict at every join: keep both sides. The preview build of the second Cloudflare account says nothing about ours. Studio previews stand behind a key page: do not go around it. `gh api` only. A film that ends in "failure" was only called a draft by the gate. A run ending says nothing: read its log.
+53153888574 failed only because Buffalo Creek's script has no @4-8 part.
+
+**#846 films, as read (the base for "did anything fall").** Skyway 53134460150: 8.4, pictures 2.9 (36 % distinct), animation 7, retention 6.9, hook 8.8. Surfside 53134476634: 8.5, pictures 6, animation 6.8, retention 7.6, title 8.2, thumbnail 8. Deepwater 53134580227: as above. The old Skyway and Deepwater baselines were FULL films, so only Surfside was like-for-like. By eye, Skyway repeats one AI storm-ship picture from the owner's library about ten times and shows a suspension bridge under the cantilever line: that is the main cause of its low variety.
+
+**ChatGPT's work is ChatGPT's alone** (owner, via the Master Boss): #857, #874-#877 and later ones, and `docs/missions/chatgpt/`. Do not edit, join or merge them, and give no session that work. `claude/deepwater-drawings` is only main + those five, pushed for the replay film; **never merge it**. If the replay shows a fault, write ONE comment on the PR. After ChatGPT merges: check production and that no dimension fell in the next film.
+
+**library-truth (answer owed in the one report).** `claude/library-truth` (no PR, another chat's; do not change it) makes the picture judge check every pick from the owner's library. Proof is `truth/0101-1509` and `truth/0101-1512` on `claude/library-proof-out`. My reading: safe, and it should go in: it offers almost nothing now (3 picks over 8 replays, two good, one weak), and the films on main show the unchecked library repeating one picture and putting wrong ones on lines (the Skyway sheet `truth/0101-1509/film-53134460150-1.jpg`). Cost: the library nearly stops supplying; tune the threshold with `ZUPONA_LIBRARY_VERIFY=measure`.
 
 ## 4. Order of work
-1. #846, then the joined group above, production checked after each.
-2. Weakest dimensions after that: pictures, retention, animation. Every dimension at 8 or more on two films in a row (the owner: an average means nothing, name the weakest), then side by side with three top hits of the niche.
-3. `scripts/bank-for-film.mjs` counts raw pictures, not the ones on topic; counting only those would start a 30-minute harvest every day, so record the last harvest first. Skyway's harvest keeps 35 pictures and then reports 0: find out why.
+1. Read `platform` on `dea976b8`, then the three films above. One report to the Master Boss (scores, weakest dimensions, the library answer).
+2. Faults go to their owners: the pictures session, the hook and retention session, animation: one comment on ChatGPT's PR.
+3. A PR that is green and reviewed (not ChatGPT's) is merged in the same turn. Open now: #866 (joined once; check whether it has newer commits), #878 (draft), #879.
+4. Run `bank-build` for champlain-towers from main (not done).
+
+Traps of this session: `npm ci` here brings a Playwright whose browser is not installed, so browser tests fail locally (21) and pass in CI; `render/own-pictures.test.mjs` "2 !== 1" fails locally with or without the change. `package.json` and `docs/WORK-LOG.md` conflict at every join: keep both sides. A self-test window past a script's length stops the film job at once. `render/__pycache__` is rewritten by tests: restore it, never commit it. `gh api` only.
+
+Standing work after these (from before):
+- Weakest dimensions after that: pictures, retention, animation. Every dimension at 8 or more on two films in a row (the owner: an average means nothing, name the weakest), then side by side with three top hits of the niche.
+- `scripts/bank-for-film.mjs` counts raw pictures, not the ones on topic; counting only those would start a 30-minute harvest every day, so record the last harvest first. Skyway's harvest keeps 35 pictures and then reports 0: find out why.
 
 ## 5. Who else works here
 - Titles and the opening title card: their own thread (#828, #829, #831). Thumbnails are now the lead's. Grade and film audit: their own thread (#823). Animation stages 1, 2, 4: ChatGPT. Voice: its own thread. Check open PRs before touching their files.
