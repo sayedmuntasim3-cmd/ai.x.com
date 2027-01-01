@@ -27,6 +27,7 @@ import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engine/src/named-people.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { belongs, judgeUrls, recordShare, seeAnyone, storyName, twoJudges } from "./frame-judge-two.mjs";
+import { offItsLine } from "../engine/src/after-event.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 import { responseEarly } from "../engine/src/own-structure.mjs";
@@ -147,6 +148,52 @@ export function eventInstead(v, bank, video, ok = () => true) {
   return c;
 }
 
+/** A picture a person chose for its line: no rule takes it off. @param {any} v */
+const chosenByHand = (v) => Boolean(v.owner || v.locked || v.planned || v.ordered);
+
+/** A candidate that is no picture of the days after under a line about something else. @param {any} c @param {{ sentence: string, heard: string }} line */
+export const rightFor = (c, line) => !offItsLine({ sourceTitle: c.sourceTitle }, `${line.sentence} ${line.heard}`);
+
+/**
+ * How likely a shot's picture is wrong, before anyone looks: the eyes' minutes end before a long film does, so they go to these
+ * first (Deepwater run 53017194281: 181 of 459 never looked at, unrelated stock among them). The opening is always first.
+ * @param {any} v @param {Set<string>} banked
+ */
+export function risk(v, banked) {
+  if (Number(v.start) < OPENING) return 10;
+  const page = String(v.sourcePageUrl ?? ""), title = String(v.sourceTitle ?? "");
+  return (STOCK.test(page) || title.split(",").length > 5 ? 2 : 0) + (MUSEUM.test(page) ? 2 : 0) + (banked.has(String(v.url)) ? 0 : 1)
+    + (Number.isFinite(v.relevance) && v.relevance < 0.3 ? 1 : 0);
+}
+const OPENING = 60;
+const STOCK = /\b(pixabay|pexels)\.com\b/i;
+const MUSEUM = /\b(metmuseum\.org|rijksmuseum\.nl|nga\.gov|loc\.gov|britishmuseum\.org)\b/i;
+
+/**
+ * Once more after every pass that puts a picture on screen: none of the days after stays under a line about something else while
+ * the checked bank or a drawing has something for it.
+ * @param {any} timeline changed in place
+ * @param {{ bank?: any[], sentences?: Map<string, string>, draw?: (ids: string[]) => string[], ok?: (v: any, c: any) => boolean }} o
+ * @returns {{ swaps: any[], drawn: any[] }} in last-look.json's form
+ */
+export function offLineSweep(timeline, o) {
+  const video = timeline.video ?? [], ok = o.ok ?? (() => true);
+  const used = new Set(video.map((/** @type {any} */ v) => v.url).filter(Boolean));
+  /** @type {any[]} */ const swaps = [];
+  /** @type {any[]} */ const drawn = [];
+  for (const v of [...video]) {
+    if (!PICTURED.has(String(v.type)) || !v.url || v.graphic || chosenByHand(v)) continue;
+    const line = lineOf(v, o.sentences ?? new Map(), timeline.captions);
+    if (!line.sentence || rightFor(v, line)) continue;
+    const right = (/** @type {any} */ x, /** @type {any} */ c) => rightFor(c, line) && ok(x, c);
+    const c = fromBank(o.bank ?? [], line.sentence, used).find((x) => right(v, x)) ?? eventInstead({ ...v, url: "" }, o.bank ?? [], video, right);
+    const from = v.url;
+    if (c) { swap(v, c); delete v.eyes; used.add(c.url); swaps.push({ shot: String(v.id), from, to: c }); continue; }
+    for (const id of o.draw?.([String(v.id)]) ?? []) drawn.push({ shot: id, from, to: { ...video.find((/** @type {any} */ x) => String(x.id) === id) } });
+  }
+  return { swaps, drawn };
+}
+
 /**
  * @param {any} timeline changed in place
  * @param {{ look: (question: string, url: string) => Promise<string>, frame: (v: any) => Promise<string>, sentences?: Map<string, string>,
@@ -180,11 +227,14 @@ export async function lastLook(timeline, o) {
     return said;
   };
   const shots = video.filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && v.url);
-  for (const [i, v] of shots.entries()) {
+  const banked = new Set((o.bank ?? []).map((/** @type {any} */ b) => String(b.url)));
+  for (const { v, i } of shots.map((v, i) => ({ v, i, r: risk(v, banked) })).sort((a, b) => b.r - a.r || a.i - b.i)) {
     stats.pictures += 1;
     const line = lineOf(v, sentences, timeline.captions);
     if (!line.sentence) continue;
-    const said = await ask(v, v.url, line);
+    // The title already says it is of the days after: refused without spending the eyes' time.
+    const off = !chosenByHand(v) && !rightFor(v, line);
+    const said = off ? { fits: false, sees: "", why: "of the days after, under another line: 0% sure of yes" } : await ask(v, v.url, line);
     if (!said) { stats.notReached += 1; continue; }
     if (said.fits === null) { stats.unread += 1; continue; }
     const record = (/** @type {any} */ s) => { v.eyes = { fits: s.fits, sure: yesSure(s.why), sees: s.sees }; looks.push({ shot: String(v.id), url: v.url, fits: s.fits, sees: s.sees, why: s.why, line: line.heard, title: String(v.sourceTitle ?? "") }); };
@@ -195,7 +245,7 @@ export async function lastLook(timeline, o) {
     // The pictures ranked for the lines around this one are on the same part of the story; the topic's checked bank after them
     // (the candidates are mostly on screen already).
     const near = shots.slice(Math.max(0, i - NEAR), i + NEAR + 1).filter((x) => baseId(x.id) !== baseId(v.id)).flatMap((x) => o.ranked?.get(baseId(x.id)) ?? []);
-    const list = [...others(v, [...(o.ranked?.get(baseId(v.id)) ?? []), ...near], used).slice(0, TRIES), ...fromBank(o.bank ?? [], line.sentence, used)].slice(0, TRIES);
+    const list = [...others(v, [...(o.ranked?.get(baseId(v.id)) ?? []), ...near], used).slice(0, TRIES), ...fromBank(o.bank ?? [], line.sentence, used)].filter((c) => rightFor(c, line)).slice(0, TRIES);
     let chosen = null, verdict = null;
     for (const c of list) {
       const next = await ask(v, c.url, line, String(c.sourceTitle ?? ""));
@@ -203,7 +253,8 @@ export async function lastLook(timeline, o) {
       // A doubtful picture is still better than one the eyes say no to; it stays marked.
       if (next?.fits === false && (yesSure(next.why) ?? 0) >= OWN_DOUBT && (yesSure(next.why) ?? 0) > (yesSure(verdict?.why ?? "") ?? 0)) { chosen = c; verdict = next; }
     }
-    if (!chosen) { record(said); stats.left += 1; open.push(String(v.id)); continue; }
+    // A title alone never marks a shot that nothing can replace: that would stop the release.
+    if (!chosen) { if (!off) record(said); stats.left += 1; open.push(String(v.id)); continue; }
     const from = v.url;
     swap(v, chosen);
     used.add(chosen.url);
@@ -220,7 +271,7 @@ export async function lastLook(timeline, o) {
   }
   for (const id of open) {
     const v = timeline.video.find((/** @type {any} */ x) => String(x.id) === id);
-    const c = v && !drawn.some((d) => d.shot === id) ? eventInstead(v, o.bank ?? [], timeline.video, o.fits) : null;
+    const c = v && !drawn.some((d) => d.shot === id) ? eventInstead(v, o.bank ?? [], timeline.video, (x, k) => rightFor(k, lineOf(x, sentences, timeline.captions)) && (o.fits?.(x, k) ?? true)) : null;
     if (!c) continue;
     const from = v.url;
     swap(v, c); delete v.eyes;
@@ -410,7 +461,7 @@ async function main() {
     line: (v) => ({ line: said(Number(v.start), Number(v.end)), before: said(Math.max(0, Number(v.start) - 8), Number(v.start)) }),
     // Real pictures only, never another crop of a photograph already on screen, and no clean-up under a line from before the failure.
     options: (v, used) => [...others(v, ranked.get(baseId(v.id)) ?? [], used), ...fromBank(bank, lineOf(v, sentences, timeline.captions).sentence, used)]
-      .filter((c, i, all) => !c.ai && inTime(v, c) && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
+      .filter((c, i, all) => !c.ai && inTime(v, c) && rightFor(c, lineOf(v, sentences, timeline.captions)) && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
   });
   const opening = key ? third(shown.filter((/** @type {any} */ v) => Number(v.start) < THIRD.opening), THIRD.looks, true) : null;
   const said2 = (timeline.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? ""));
@@ -459,6 +510,9 @@ async function main() {
   }
   // After the line verdicts: nobody stands under another's name.
   r.swaps.push(...await namedCheck(timeline, { eyes, frame: frameOf, bank, over: () => Date.now() > until }));
+  const last = offLineSweep(timeline, { bank, sentences, draw });
+  r.swaps.push(...last.swaps); r.drawn.push(...last.drawn);
+  if (last.swaps.length || last.drawn.length) console.log(`Days after, last sweep: ${last.swaps.length} picture(s) changed, ${last.drawn.length} drawn.`);
   const capped = capPlan(timeline);
   if (capped) console.log(capped);
   writeFileSync(values.timeline, JSON.stringify(timeline));

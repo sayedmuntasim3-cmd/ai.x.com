@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sameTitle, applyLooks, refusedLines, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { critique } from "./critic.mjs";
 import { failingShots, SHOT_CODES } from "./autofix.mjs";
@@ -162,4 +162,21 @@ test("a refused stranger with nothing else gives way to the event's own photogra
   assert.deepEqual(video.map((v) => v.url), ["e1.jpg", "e2.jpg", "e1.jpg", "actress.jpg"], "unshown first, then one shown long ago, never twice within AGAIN seconds");
   assert.equal(r.stats.event, 2);
   assert.equal(r.stats.left, 2);
+});
+
+test("a protest sign, a cartoon or a later chart never stands under another line, whichever pass put it there", async () => {
+  for (const title of ["Bastille Tumble 2010 Mollys Signs", "Bp houston action 014", "No Oil On Our Soil", "Political cartoon of the spill", "Research Initiative Program Milestones"]) assert.equal(rightFor({ sourceTitle: title }, { sentence: "the blades did not cut the pipe", heard: "" }), false, title);
+  assert.equal(rightFor({ sourceTitle: "Warning signs on the drill floor" }, { sentence: "the blades did not cut", heard: "" }), true);
+  assert.equal(rightFor({ sourceTitle: "Mollys Signs" }, { sentence: "the public was angry", heard: "" }), true);
+  const bank = [{ still: true, url: "rig.jpg", title: "the rig burned", caption: "", sourcePageUrl: "page:rig.jpg" }];
+  const video = [shot("SC0001-1", "sign.jpg", { sourceTitle: "Bp houston action 014" })];
+  const r = offLineSweep({ video, captions: [{ start: 0, end: 4, text: "the rig burned" }] }, { bank });
+  assert.equal(video[0].url, "rig.jpg");
+  assert.equal(r.swaps.length, 1);
+});
+
+test("the eyes' minutes go to the opening, then to stock and unchecked pictures", () => {
+  const banked = new Set(["own.jpg"]);
+  assert.ok(risk(shot("SC0001-1", "a.jpg"), banked) > risk(shot("SC0009-1", "x.jpg", { start: 100, sourcePageUrl: "https://pixabay.com/x" }), banked));
+  assert.ok(risk(shot("SC0009-1", "x.jpg", { start: 100, sourcePageUrl: "https://pixabay.com/x" }), banked) > risk(shot("SC0009-2", "own.jpg", { start: 104 }), banked));
 });

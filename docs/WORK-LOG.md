@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Boss (lead) · #836 own-brain drawings, read and left out · Its two film pairs say it draws nothing more: Surfside @4-8 2 % drawing time against main 2 % (7.4 against 7.5), @12-16 6 % against 6 % (8.0 both). Kept as a branch; #840's studies are the way (18 to 38 % in its replay).
+
 1 Jan 2027 · Boss (lead) · claude/round-jan1 · The picture judges. (1) The last look asked its judges without the story's name (beats.json has no topic), a title alone could pass a picture, and the finished film's score came from eyes that told right from wrong 0.52 of the time on 56 pictures labelled by eye (0.5 is a coin) plus two leftover numbers. Now both judges see every picture with the whole name, line and record: 0.87 on the same 56 (two films, one labeller; not yet on others). (2) What was built again is not the thing that fell (`engine/src/replaced-thing.mjs`): Skyway run 53086509661 scored 8.1 while 27 of its 54 pictures were the bridge of 1987 or later, in a story of 1980. Replay and tests only; films running. Also joined: lane A scenes, #840, lane U, lane B.
 
 
@@ -1130,3 +1132,10 @@ waits behind the clear picture; stereo cards are grey, not gold; Challenger's sk
 Not proven: no new full film rendered with this; retention (re-hooks, open questions) is with the platform-lead session.
 
 1 Jan 2027, lane A (explanation scenes): 11 new drawn explanations (`render/explain-scenes-built.mjs`, `render/explain-scenes-ground.mjs`) and wider words for the old ones; a story cut at 60 s now keeps its climax. The presets `base-uplift` and `overtopping` were drawn on their own and are not blank. Not proven: no film rendered with it.
+
+## 1 Jan 2027: pictures, late passes keep days-after pictures off other lines
+Film 53017194281 showed protest signs under lines about the rig although after-pictures had taken 50 off: the last look, third judge and
+name check put pictures on after it without that rule. Now every candidate there obeys it, a shot that breaks it is refused without eyes
+time, a last sweep runs after all of them, new title rules (signs, rallies, slogans, cartoons, later-year program charts), and the eyes'
+45 minutes go to the opening, then stock, museum prints, unchecked and low-relevance pictures (181 were never reached).
+Not measured yet: needs a real film (line-match, not-reached count).

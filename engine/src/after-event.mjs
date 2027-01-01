@@ -10,8 +10,12 @@
  * @type {{ kind: string, shows: RegExp, line: RegExp }[]}
  */
 export const AFTER = [
-  { kind: "protest", shows: /\b(protest\w*|demonstrat(?:ion|ors?)|boycott\w*|picket\w*|march(?:ers)? against|mock graveyard|big problem|dollar over life|drill spill kill|procession)\b/i,
+  { kind: "protest", shows: /\b(protest\w*|demonstrat(?:ion|ors?)|boycott\w*|picket\w*|march(?:ers)? against|mock graveyard|big problem|dollar over life|drill spill kill|procession|rally|rallies|action \d{2,}|no \w+ (?:on|in) our|(?<!(?:warning|road|traffic|danger|stress|vital|street) )signs(?! of))\b/i,
     line: /\b(protest\w*|angr?y|anger|outrag\w*|boycott\w*|demonstrat\w*|the public|blamed?|guilty|plea\w*|penalt\w*|settle\w*|lawsuits?|sued|who would pay|responsible)\b/i },
+  // A drawing of somebody's opinion, and the paperwork of the years after: neither shows what happened.
+  { kind: "cartoon", shows: /\b(cartoons?|caricatures?|memes?)\b/i, line: /\bcartoon\w*\b/i },
+  { kind: "later studies", shows: /\b(research initiative|program(?:me)? milestones|funding (?:milestones|timeline))\b/i,
+    line: /\b(research\w*|scientists?|stud(?:y|ies)|funding|years (?:later|after))\b/i },
   { kind: "wildlife", shows: /\b((?:marsh|shore|sea|water)?birds?|pelicans?|cormorants?|gannets?|egrets?|herons?|turtles?|dolphins?|wildlife|triage|kennels?|crabs?|crabbing|shrimp|day's catch|oiled habitat|starfish)\d?\b/i,
     line: /\b(birds?|seabirds?|seagulls?|egrets?|pelicans?|turtles?|dolphins?|wildlife|animals?|marsh\w*|fish\w*|shrimp\w*|oysters?|environment\w*|habitats?)\b/i },
   { kind: "officials", shows: /\b(meet(?:s|ing) with|(?:community|town|press) meeting|hearings?|oath|testif\w*|president|obama|senators?|secretary|governor|administrator|speaker|napolitano|air force one|coordinator|coordinating|liaison|planning (?:team|lead|section)|rostering|analysts?|briefing|paperwork|conversations? about|voice concerns?|concerned residents|working into the night|reviewing data|data team|a lot at stake|fear for|media day|first time ics)\b|\bP\d{6}PS-\d+/i,
