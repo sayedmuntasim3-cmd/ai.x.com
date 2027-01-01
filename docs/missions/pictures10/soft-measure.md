@@ -54,3 +54,7 @@ above under 1,200 ("soft" or "blurry").
 What would catch these six: the tile rule AND the file's size (a file that must be enlarged more than 2x scores low).
 That still misses a large file with little detail (a video frame, a grainy slide). Only six badly enlarged stills were
 found on screen in five films, not ten. No code changed.
+
+## Next idea (the lead, 1 Jan 2027; not built)
+Leave edge counting. Softness from enlargement can be read from facts: the file's real pixels against the pixels it fills on
+screen after the crop.
