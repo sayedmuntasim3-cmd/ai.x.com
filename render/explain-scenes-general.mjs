@@ -337,5 +337,36 @@ ${tag("lW", 150, 250, d.g?.water)}${tag("lO", 420, 820, d.g?.old, "middle")}${ta
       },
       draw: `${STREAM}const s=P('split',1.8);S('f1',s,190);S('f2',s,150);O('lV',ease('out',seg(s,.4,1)));O('lR',ease('out',seg(s,.4,1)));`,
     },
+    // Steel parts joined by a plate and its bolts or rivets: pulled, overloaded, torn.
+    gJoint: {
+      title: "The joint", about: /(?!)/,
+      actions: { join: act("A plate ties the parts together", [800, 450, 1.08]), load: act("The parts pull on it", [800, 450, 1.15]), fail: act("It tears", [800, 450, 1.25], true) },
+      svg: (d) => {
+        const rivets = (/** @type {number[][]} */ at) => at.map(([x, y]) => `<g class="rv"><circle cx="${x}" cy="${y}" r="17" fill="#3d4d59"/><circle cx="${x - 4}" cy="${y - 5}" r="9" fill="#dfe8ee"/></g>`).join("");
+        return `${dark}<g id="a">${box(190, 420, 520, 74, "url(#steel)", 44)}</g><g id="b">${box(890, 420, 520, 74, "url(#steel)", 44)}</g><g id="c"><path d="M760 520L610 760H690L840 520Z" fill="url(#steel)" stroke="#0b1b26" stroke-width="4"/></g>
+<g id="pl"><path d="M580 330H1020L1070 470 950 610H650L530 470Z" fill="url(#steel)" stroke="#f1eadb" stroke-width="5" stroke-linejoin="round" opacity=".93"/>${rivets([[620, 440], [680, 440], [740, 440], [620, 480], [680, 480], [740, 480], [860, 440], [920, 440], [980, 440], [860, 480], [920, 480], [980, 480], [760, 545], [725, 590]])}</g>
+<path id="tear" pathLength="1" d="M800 330l-18 60 30 55 -26 62 20 103" fill="none" stroke="${C.red}" stroke-width="13" stroke-linejoin="round"/><g stroke="${C.amber}" stroke-width="20" fill="none"><path class="pl" d="M300 360H170" marker-end="url(#tipA)"/><path class="pl" d="M1300 360H1430" marker-end="url(#tipA)"/></g>
+${tag("lT", 800, 250, d.g?.thing, "middle")}${tag("lS", 1200, 690, d.g?.flaw, "middle", "#ff8a72")}`;
+      },
+      draw: `const j=P('join',1.6),l=P('load',2),f=P('fail',1.5);$$('.rv').forEach((n,i)=>{const q=cue('join')?Math.max(0,Math.min(1,j*3-i*.14)):1;n.style.opacity=String(q);});
+$$('.pl').forEach((n)=>{n.style.opacity=String(Math.max(l,f)*(1-f*.6)*(.6+.4*Math.sin(t*4)));});X('tear',{'stroke-dasharray':'1','stroke-dashoffset':1-f});O('tear',f>0?1:0);
+const pull=l*7+f*70;X('a',{transform:'translate('+(-pull)+' '+(f*f*90)+') rotate('+(-f*7)+' 190 457)'});X('b',{transform:'translate('+pull+' '+(f*f*120)+') rotate('+(f*8)+' 1410 457)'});O('lS',Math.max(l,f));`,
+    },
+    // A tank and what it holds: the weight pushes out on the wall, hardest at the bottom; seams leak; it splits.
+    gTank: {
+      title: "Inside the tank", about: /(?!)/,
+      actions: { fill: act("The tank is filled", [800, 450, 1]), push: act("It pushes out on the wall", [800, 520, 1.1]), leak: act("It leaks at the seams", [1000, 560, 1.22]), split: act("The wall splits", [980, 520, 1.08], true) },
+      svg: (d) => {
+        const stuff = /molasses/i.test(d.g?.stuff ?? "") ? "#5b3415" : /oil/i.test(d.g?.stuff ?? "") ? "#3a2c12" : "url(#water)";
+        return `${sky}${ground(740)}<rect x="560" y="190" width="480" height="550" fill="#081620"/><rect id="fill" x="560" y="300" width="480" height="440" fill="${stuff}"/><ellipse cx="800" cy="190" rx="240" ry="34" fill="url(#steel)"/>
+<path d="M560 190V740M1040 190V740" stroke="url(#conc)" stroke-width="22"/>${[300, 410, 520, 630].map((y) => `<path d="M560 ${y}H1040" stroke="#b9c8d3" stroke-width="5" opacity=".55"/>${Array.from({ length: 13 }, (_, i) => `<circle cx="${578 + i * 37}" cy="${y}" r="5" fill="#dfe8ee" opacity=".8"/>`).join("")}`).join("")}
+<g stroke="${C.amber}" stroke-width="18">${[360, 470, 580, 690].map((y, i) => `<path class="pr" data-i="${i}" data-y="${y}" marker-end="url(#tipA)"/>`).join("")}</g>${[520, 630].map((y) => flow("lk", `M1045 ${y}q60 20 70 ${740 - y}`, 11, "#d8b98a")).join("")}
+<path id="cut" d="M1040 420l-22 60 30 50 -34 70 26 60 -12 80" pathLength="1" fill="none" stroke="${C.red}" stroke-width="14"/><path id="out" fill="${stuff}"/>
+${tag("lT", 360, 300, d.g?.thing, "middle")}${tag("lS", 360, 640, d.g?.stuff, "middle")}`;
+      },
+      draw: `${STREAM}const f=P('fill',3),p=P('push',1.6),l=P('leak',1.6),s=P('split',2.4);const top=(cue('fill')?mix(720,250,f):270)+s*360;X('fill',{y:top,height:740-top});
+$$('.pr').forEach((n)=>{const i=Number(n.getAttribute('data-i')),y=Number(n.dataset.y),L=(34+i*40)*p*(1+.07*Math.sin(t*5+i));n.setAttribute('d','M1048 '+y+'H'+(1048+L));n.style.opacity=String(p*(1-s));});
+S('lk',l*(1-s),130);X('cut',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.min(1,s*2)});O('cut',s>0?1:0);const w=ease('out',seg(s,.2,1));X('out',{d:'M1030 '+(740-260*w)+'Q'+(1030+240*w)+' '+(740-200*w)+' '+(1040+560*w)+' 742H1030Z'});O('out',w>0?1:0);`,
+    },
   };
 };

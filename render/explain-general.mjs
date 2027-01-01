@@ -121,8 +121,17 @@ const RULES = [
   { scene: "gChannel", a: "take", re: re(String.raw`\b(?:channel|river)\b[^.]{0,40}\b(?:taking (?:more|over)|took more|deepening and widening)\b|\bmore (?:of the (?:river|water)) (?:went|goes|flowed|flows|ran) (?:down|into|through)\b|\b(?:river|it) (?:jumped|changed (?:its )?course|left its (?:old )?(?:bed|channel|course))\b|\bleft its old channel\b`), film: /\briver\b/i, g: (t) => ({ water: named(t, "(?:river)"), old: "Old course", new: "New course" }) },
   { scene: "gChannel", a: "short", re: re(String.raw`\b(?:shorter|steeper)\b[^.]{0,30}\b(?:road|way|route|path)\b|\b(?:wanted?|want(?:s|ing)?|trying) to (?:leave|jump|move|go (?:another|a different) way)\b|\bnew path\b`), film: /\briver\b/i, g: (t) => ({ water: named(t, "(?:river)"), old: "Old course", new: "Shorter way" }) },
   { scene: "gChannel", a: "flow", re: re(String.raw`\briver (?:swung|runs?|ran|flows?|flowed|bends?|bent) (?:out )?(?:to the |toward|south|north|east|west|through|past|straight)\b`), film: /\briver\b[^]*\b(?:channel|course|levees?|delta|cutoff)\b|\b(?:channel|course|levees?|delta|cutoff)\b[^]*\briver\b/i, g: (t) => ({ water: named(t, "(?:river)") }) },
+  // A plated, bolted or riveted joint.
+  { scene: "gJoint", a: "fail", re: re(String.raw`\b(?:gusset )?(?:plates?|rivets?|bolts?|welds?)\b[^.]{0,24}\b(?:fractured|tore|torn|sheared|popped|pulled apart|broke|failed|gave way|ripped)\b`), film: /\b(?:gusset|rivets?|bolts?|plates?)\b/i, g: (t) => joint(t) },
+  { scene: "gJoint", a: "load", re: re(String.raw`\b(?:gusset )?(?:plates?|rivets?|bolts?)\b[^.]{0,40}\b(?:too thin|under(?:sized|designed)|overstress\w*|half (?:as thick|the thickness))\b|\b(?:too thin|undersized) (?:\w+ )?(?:plates?|rivets?|bolts?)\b`), neg: true, g: (t) => joint(t) },
+  { scene: "gJoint", a: "join", re: re(String.raw`\bgusset plates?\b[^.]{0,50}\b(?:connect\w*|join\w*|tie[sd]?|holds?|held)\b|\b(?:riveted|bolted) together\b`), g: (t) => joint(t) },
+  // A tank and what it holds.
+  { scene: "gTank", a: "split", re: re(String.raw`\btank\b[^.]{0,30}\b(?:burst|split|ruptured|broke apart|came apart|collapsed|gave way|failed|exploded)\b`), g: (t, m, w) => tank(t, w) },
+  { scene: "gTank", a: "leak", re: re(String.raw`\b(?:tank|seams?)\b[^.]{0,30}\bleak\w*|\bleak\w* (?:from|at|through) (?:the |its )?(?:tank|seams?)\b`), film: /\btank\b/i, g: (t, m, w) => tank(t, w) },
+  { scene: "gTank", a: "push", re: re(String.raw`\b(?:pressure|push\w*|weight|force|stress\w*)\b[^.]{0,40}\b(?:walls?|sides?) of the tank\b|\btank(?:'s)? walls?\b[^.]{0,40}\b(?:pressure|stress\w*|too thin|hold|held)\b`), film: /\btank\b/i, neg: true, g: (t, m, w) => tank(t, w) },
+  { scene: "gTank", a: "fill", re: re(String.raw`\btank\b[^.]{0,30}\b(?:was filled|filled|held|holding|contained)\b[^.]{0,30}\b(?:gallons|molasses|oil|water|gas)\b|\b(?:pumped|filled) [^.]{0,30}\binto the tank\b`), g: (t, m, w) => tank(t, w) },
   // A barrier that gives way.
-  { scene: "gBreach", a: "break", re: re(String.raw`\b(?:dam|levee|embankment|dike|tank|wall)\b[^.]{0,24}\b(?:broke|burst|failed|gave way|collapsed|came apart|breached|was gone|split open)\b|\bbreach(?:ed)?\b`), g: (t, m, w) => barrier(t, w) },
+  { scene: "gBreach", a: "break", re: re(String.raw`\b(?:dam|levee|embankment|dike|wall)\b[^.]{0,24}\b(?:broke|burst|failed|gave way|collapsed|came apart|breached|was gone|split open)\b|\bbreach(?:ed)?\b`), g: (t, m, w) => barrier(t, w) },
   { scene: "gBreach", a: "rush", re: re(String.raw`\b(?:water|lake|reservoir|flood)\b[^.]{0,30}\b(?:rush\w+|pour\w+|burst|tore|roar\w+|blast\w+|drain\w*|empt\w+)\b[^.]{0,20}\b(?:out|through|from|into|down)\b`), film: /\b(?:dam|levee|embankment)\b/i, g: (t, m, w) => barrier(t, w) },
   { scene: "gBreach", a: "hold", re: re(String.raw`\b(?:dam|levee|wall)\b[^.]{0,30}\b(?:held back|holds? back|holding back|stored|stores)\b[^.]{0,30}\b(?:water|lake|river|reservoir)\b`), g: (t, m, w) => barrier(t, w) },
   // The flow reaching where people are.
@@ -182,6 +191,8 @@ function far(/** @type {string} */ t, /** @type {RegExpExecArray} */ m) {
   const to = /\b(?:reached|to|at|town of|city of) (?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+)?)/.exec(t)?.[1] ?? "";
   return { value: m[0].replace(/^(?:for|after|over) /i, "").replace(/ from$/i, ""), from, to: to === from ? "" : to };
 }
+const joint = (/** @type {string} */ t) => ({ thing: named(t, "(?:gusset plates?|plates?|rivets?|bolts?|welds?)"), flaw: /\btoo thin\b/i.test(t) ? "Too thin" : "" });
+const tank = (/** @type {string} */ t, /** @type {string} */ whole) => ({ thing: "Tank", stuff: named(t, "(?:molasses|oil|water)") || (/\bmolasses\b/i.test(whole) ? "Molasses" : "") });
 const UNIT = String.raw`(seconds?|minutes?|hours?|days?|weeks?|months?|years?)`;
 const SPAN = re(String.raw`\b(?:(?:less|more) than |about |nearly |almost |over |just |only )?(${NUMBER}) ${UNIT}\b(?<!\ban hour)(?= (?:later|before|after|earlier|passed|of\b)|[.,;!])|\b(?:took|lasted|within|for|in) (?:just |only |less than |about |nearly |almost |over )?(${NUMBER}) ${UNIT}\b`);
 const SIZE = re(String.raw`\b(?:(?:about|nearly|almost|more than|less than|over|some) )?(${NUMBER}) (feet|foot|inches|inch|meters?|metres?) (long|tall|high|wide|across|deep|thick)\b`);
@@ -233,6 +244,7 @@ const STILL = /** @type {Record<string, RegExp>} */ ({
   gFloors: /\b(?:building|tower|floor|fell|collapse|column)\w*/i, gLayers: /\b(?:dam|earth|rock|clay|core|layer|built|feet|hill)\w*/i,
   gGates: /\b(?:gate|water|river|dam|spillway|flow)\w*/i, gPiles: /\b(?:pile|mud|sand|clay|dam|stand|rock|ground)\w*/i,
   gSilt: /\b(?:soil|sand|mud|silt|river|water|land)\w*/i, gChannel: /\b(?:river|channel|water|path|course|bed|way|sea)\w*/i,
+  gJoint: /\b(?:plate|rivet|bolt|joint|weld|steel|load|thin|gusset)\w*/i, gTank: /\b(?:tank|molasses|wall|seam|rivet|leak|steel|pressure|gallons)\w*/i,
   gSplit: /\b(?:water|percent|river|share|flow)\w*/i, gWell: /\b(?:well|drill|mud|cement|casing|pipe|rock|oil|gas|bottom)\w*/i, gRoute: /\b(?:miles?|river|down|valley|water|town)\b/i,
 });
 
