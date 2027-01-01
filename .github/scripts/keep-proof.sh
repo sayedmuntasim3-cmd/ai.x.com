@@ -4,11 +4,11 @@
 set -u
 D="$1"; MSG="$2"
 ls out >/dev/null 2>&1 || { echo "nothing to keep"; exit 0; }
-git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 W=$(mktemp -d)
 for try in 1 2 3 4 5 6; do
   rm -rf "$W/b"; mkdir -p "$W/b"; cd "$W/b" || exit 0
-  git init -q; git remote add origin "$(git -C "$GITHUB_WORKSPACE" remote get-url origin)"
+  git init -q; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  git remote add origin "$(git -C "$GITHUB_WORKSPACE" remote get-url origin)"
   git -C "$GITHUB_WORKSPACE" config --get-all http.https://github.com/.extraheader | while read -r h; do git config --add http.https://github.com/.extraheader "$h"; done
   if git fetch -q --depth 1 origin claude/library-proof-out; then git checkout -q -B out FETCH_HEAD; else git checkout -q --orphan out; fi
   mkdir -p "$D"; cp -r "$GITHUB_WORKSPACE"/out/* "$D"/ 2>/dev/null || true
