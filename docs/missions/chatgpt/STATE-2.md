@@ -7,4 +7,5 @@ cuts at least 1440 px wide at the bank's 3200 px page render, so half-page photo
 |---|---:|---:|---:|---|---|
 | deepwater-horizon (Codex) | 4 | 156 | 5 | private credits, DNV, charts, unconfirmed art credits | #884 |
 | francis-scott-key-bridge (Codex) | 2 | 109 | 19 | MDTA (state), other vessels, tables, dense schematics | #885 |
-| deepwater-horizon (more) | 10 | 1725 | 13 | TrialGraphix/Transocean/DNV drawings, column-width photos, tables | this |
+| deepwater-horizon (more) | 10 | 1725 | 13 | TrialGraphix/Transocean/DNV drawings, column-width photos, tables | #890 |
+| buffalo-creek-flood | 2 | 40 | 17 | charts, half-page photos, WV Highways and ARC credits | this |
