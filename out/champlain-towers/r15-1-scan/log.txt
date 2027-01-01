@@ -1,0 +1,21 @@
+pdf https://www.nist.gov/system/files/documents/2025/09/08/02_MITRANI-REISER_BELL_NCSTAC_Sept2025_CTS.pdf: 200, 17.7 MB, final https://www.nist.gov/system/files/documents/2025/09/08/02_MITRANI-REISER_BELL_NCSTAC_Sept2025_CTS.pdf
+s25: 72 pages, scanning 1-72
+s25: 71 proposals, 31 other picture-like pages
+pdf https://www.nist.gov/system/files/documents/2024/09/11/03_MITRANI-REISER_BELL_CTS%20NCSTAC%20September%202024.pdf: 200, 17.7 MB, final https://www.nist.gov/system/files/documents/2024/09/11/03_MITRANI-REISER_BELL_CTS%20NCSTAC%20September%202024.pdf
+s24: 35 pages, scanning 1-35
+s24: 19 proposals, 22 other picture-like pages
+pdf https://www.nist.gov/system/files/documents/2024/03/06/13_CTS_Conclusion_NCSTAC_March2024.pdf: 200, 3.8 MB, final https://www.nist.gov/system/files/documents/2024/03/06/13_CTS_Conclusion_NCSTAC_March2024.pdf
+m24: 28 pages, scanning 1-28
+m24: 44 proposals, 5 other picture-like pages
+pdf https://www.nist.gov/system/files/documents/2022/06/08/CTS1_MITRANI-REISER_HUERGO_NCSTAC_June2022.pdf: 200, 12.7 MB, final https://www.nist.gov/system/files/documents/2022/06/08/CTS1_MITRANI-REISER_HUERGO_NCSTAC_June2022.pdf
+j22a: 32 pages, scanning 1-32
+j22a: 17 proposals, 12 other picture-like pages
+pdf https://www.nist.gov/system/files/documents/2022/06/21/CTS7_Weigand_Moehle_NCSTAC%20June2022.pdf: 200, 4.1 MB, final https://www.nist.gov/system/files/documents/2022/06/21/CTS7_Weigand_Moehle_NCSTAC%20June2022.pdf
+j22b: 12 pages, scanning 1-12
+j22b: 4 proposals, 9 other picture-like pages
+pdf https://www.nist.gov/system/files/documents/2022/06/21/CTS8_HARRIS_SADEK_NCSTAC%20June%202022.pdf: 200, 1.5 MB, final https://www.nist.gov/system/files/documents/2022/06/21/CTS8_HARRIS_SADEK_NCSTAC%20June%202022.pdf
+j22c: 12 pages, scanning 1-12
+j22c: 12 proposals, 3 other picture-like pages
+pdf https://www.nist.gov/system/files/documents/2022/06/08/CTS678_Transition_NCSTAC_June2022_CTS.pdf: 200, 0.3 MB, final https://www.nist.gov/system/files/documents/2022/06/08/CTS678_Transition_NCSTAC_June2022_CTS.pdf
+j22d: 2 pages, scanning 1-2
+j22d: 0 proposals, 2 other picture-like pages
