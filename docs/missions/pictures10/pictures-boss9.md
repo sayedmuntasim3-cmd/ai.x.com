@@ -29,3 +29,25 @@ The 8 missed before it:
 - pump: on screen (valve and line manifold); its record now says "pump lines", so it counts (`engine/src/bank-captions.mjs`).
 - engineers (twice), Halliburton: not on screen. One line (3:24) has no picture for "Halliburton".
 No bar or judge changed. Suggested for whoever owns the judge: measure sync on the finished timeline.
+
+## 5. Sync measured on the finished timeline (`render/screen-sync.mjs`): measured beside the old number, not scoring yet
+A picture's record is its title, its words on screen and its bank caption; a drawing's record is the text really visible in it, read from
+its own page every 0.25 s. The plan's `brief` and `query` are not counted. Replay of 12 saved films (share of spoken things within 0.5 s):
+| Run | Story | Plan (scored today) | On screen |
+|---|---|---|---|
+| 53096633338 | Hyatt | 52 % of 125 | 31 % |
+| 53096661503 | Skyway | 88 % of 58 | 28 % |
+| 53124781061 | Skyway | 88 % | 31 % |
+| 53134460150 | Skyway | 88 % | 35 % |
+| 53099089402 | Buffalo Creek | 85 % of 46 | 44 % |
+| 53154318181 | Buffalo Creek | 85 % | 44 % |
+| 53130095495 | Willow Island | 79 % of 53 | 34 % |
+| 53134476634 | Surfside | 81 % of 37 | 49 % |
+| 53156064184 | Deepwater | 64 % of 14 | 14 % |
+| 53097949687 | Deepwater | 29 % | 36 % |
+| 53130805027 | Deepwater | 36 % | 57 % |
+| 53134580227 | Deepwater | 29 % | 50 % |
+The number goes down on 9 of 12: the plan counted what a shot was asked to show (Skyway: "ship" counted while the drawing on screen has no ship).
+Eye check, 20 random "on screen" claims of 173: 16 true, 4 false or doubtful, so the bar of 0 false is **not met** and the scorecard is unchanged.
+The four: "center" (of Crown Center) over debris; "floor" over a nut whose caption says "fourth floor"; "dam" over a spillway illustration and over a spoil slope.
+All four come from matching single words of a caption, which the plan number does too. It is also a floor: a photo whose title does not name what it shows is not counted.
