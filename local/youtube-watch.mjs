@@ -57,6 +57,16 @@ export function planDaily({ watched, hooked, candidates, max = DAILY_MAX }) {
   return queue.slice(0, max);
 }
 
+/**
+ * The hook records that may feed the winners' medians: only films in the watched list. Research also asks for the
+ * opening of films that missed (hits against misses), and those must never move the targets.
+ * @param {any[]} hooks @param {any[]} watches
+ */
+export function winnersHooks(hooks, watches) {
+  const won = new Set(watches.map((w) => w.videoId));
+  return hooks.filter((h) => won.has(h.videoId));
+}
+
 /** The hook anatomy section of the markdown (W16). @param {any} hook summarizeHooks result @param {any[]} best */
 export function hookMarkdown(hook, best) {
   if (!hook?.n) return ["", "## Hook anatomy: the first 60 seconds [measured]", "", "No hook measured yet (the daily run adds up to 15 requests; films already watched are hooked first).", ""].join("\n");
@@ -188,7 +198,7 @@ async function main() {
   const summary = summarizeWatches(records);
   if (!summary.n) { console.log("No measured films yet; data files unchanged."); return; }
   const hooks = await (await fetch(`${site}/api/youtube-watch?hooks=all`, { headers: await headers() })).json().catch(() => ({}));
-  const hookRecords = Array.isArray(hooks.records) ? hooks.records : [];
+  const hookRecords = winnersHooks(Array.isArray(hooks.records) ? hooks.records : [], records);
   const hookSummary = summarizeHooks(hookRecords);
   const best = bestHooks(hookRecords, 5);
   writeFileSync("engine/src/watch-measured.mjs", measuredModuleText({ n: summary.n, updated: new Date().toISOString().slice(0, 10), summary, hook: hookSummary.n ? { summary: hookSummary, best } : null }));

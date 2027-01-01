@@ -545,7 +545,7 @@ export function kitMarkdown(kit) {
     ...kit.titles.map((t, k) => `${k + 1}. ${t}`),
     ...(kit.refusedTitles.length ? ["", "Refused by the rules:", ...kit.refusedTitles.map((r) => `- ${r.title} (${r.problems.join("; ")})`)] : []),
     "",
-    ...((kit.shortlist ?? []).length ? ["", "## The five titles (60 characters or fewer, scored against the niche ledger)", ...kit.shortlist.map((/** @type {any} */ t, /** @type {number} */ k) => `${k + 1}. ${t.title} (${t.chars} chars, score ${t.score}: ${t.reasons.join("; ") || "no ledger pattern"})`)] : []),
+    ...((kit.shortlist ?? []).length ? ["", "## The five titles (60 characters or fewer; the score is form, not a forecast of clicks)", ...kit.shortlist.map((/** @type {any} */ t, /** @type {number} */ k) => `${k + 1}. ${t.title} (${t.chars} chars, form score ${t.score}: ${t.reasons.join("; ") || "no ledger pattern"})`)] : []),
     ...(kit.endScreen ? ["", "## End screen", `- Starts at ${kit.endScreen.stamp} (last ${PACK.endScreenSeconds} s): ${kit.endScreen.elements.join(" + ")}`, ...(kit.endScreen.next ? [`- Next film: ${kit.endScreen.next.title} (${kit.endScreen.next.reason})`] : []), `- ${kit.endScreen.note}`] : []),
     ...(kit.pairChecks ? ["", "## Title and thumbnail pair check", ...(kit.pairChecks.ok ? ["- No thumbnail repeats the title's words."] : kit.pairChecks.repeats.map((/** @type {string} */ r) => `- REPEAT: ${r}`))] : []),
     "",
