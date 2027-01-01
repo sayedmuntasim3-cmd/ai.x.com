@@ -98,6 +98,13 @@ publish, read our own click rate and retention, and let YouTube's A/B test choos
 - For us [O]: the viewer knows **that** it broke and wants **how it could**. So: a known result, one named gap, people who could have
   stopped it, and the gap closed late. Nothing here tests this on disaster viewers; no study of them was found.
 
+### What viewers write [M: 100 most relevant comments under 10 Deepwater films and 10 other hits, 1,792 in all, 1 Jan 2027]
+- Deepwater: blame (preventable, greed, nobody punished) is the largest subject: 14 % of comments, 26 % of likes. Rough keyword counts.
+- Both groups: about 1 in 8 speak of their own tie (worked there, lived there, family). Experts and relatives read these films.
+- The most liked lines under other hits are people (a man who gave his life, families, closure) and jokes on the film's own subject.
+- Complaints that drew likes: AI narrator voice, recycled photos, flicker or scratch effects, no maps, wrong facts. Few in number (1-2 %).
+- Top comments only, sorted by YouTube; silent viewers and deleted comments are not seen.
+
 ## 5. How YouTube spreads a film (its own words) [S]
 
 1. It does not push a film to subscribers; it "finds videos for your audience when they visit YouTube"

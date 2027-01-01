@@ -4,7 +4,7 @@ Tags: **[M]** measured by us (count given), **[S]** sourced (link), **[O]** opin
 
 ## Verdict: GO AFTER FIXING four things
 
-1. The five script lines in "First 60 seconds" and "Broken lines" below (script owner; minutes of work).
+1. The script lines in "First 60 seconds", "Broken lines" and the one unanswered question below (script owner; minutes of work).
 2. Title and thumbnail from this sheet (the old upload's "1,400 PSI" must not be repeated).
 3. The finished film is watched end to end and scores 8/10 or more (the owner's bar). **This study did not watch the film.**
 4. Disclose "altered or synthetic content: Yes" for the realistic 3D reconstruction [S: https://support.google.com/youtube/answer/14328491].
@@ -27,7 +27,11 @@ Tags: **[M]** measured by us (count given), **[S]** sourced (link), **[O]** opin
 - Film-scene clips (5-10 min) run at 0.9-2.2 M each: people want **the night on the rig**, and the negative pressure test is in the most watched clip titles [M].
 - The two Deepwater films that tanked led with the oil spill and what came after [M, 2 films: a lead, not a rule].
 - 11 of 12 long films' thumbnails are the rig on fire; two small channels show a pressure gauge [M, looked at 12].
-- **Viewer comments were not read** (the route to read them is not live yet). No claim is made about what viewers ask.
+- **Viewer comments** [M: the 100 most relevant under 10 English Deepwater films, 792 in all, read 1 Jan; keyword counts are rough]:
+  - The top subject is blame: preventable, money over safety, nobody punished (14 % of comments, 26 % of their likes).
+  - Rig workers, Gulf residents and families comment (about 1 in 8 speak of their own tie). They check facts.
+  - Smaller films were mocked for a wrong map fact, random or repeated pictures and "AI script" phrasing. One rival lost viewers by
+    promising causes and showing fish and daily life. A "worst rig disaster" claim was disputed with Piper Alpha's 167 dead.
 
 ## Angle [O]
 
@@ -42,7 +46,7 @@ The order is judgement. In our test, title wording did not tell hits from misses
 2. **The Warning Deepwater Horizon's Crew Explained Away** (51). People and their choice; no other long film found says this.
 3. **Why Deepwater Horizon's Crew Trusted the Wrong Reading** (54). A question the film answers (kill line 0, drill pipe high).
 4. **The Deepwater Horizon Test That Said No** (39). Shortest; close in subject to ASPECT STORY's, so fourth.
-5. **America's Worst Offshore Oil Disaster Began With a Test** (54). Superlative (1.31x in our count) but no search name: last.
+5. **America's Worst Offshore Oil Disaster Began With a Test** (54). No search name, and viewers dispute "worst" by deaths: last, or drop.
 
 If the channel has "Test & compare": titles 1, 2, 3 with three thumbnails [S: https://support.google.com/youtube/answer/13861714].
 
@@ -69,6 +73,11 @@ If the channel has "Test & compare": titles 1, 2, 3 with three thumbnails [S: ht
 | 0:52 | "It would flow for eighty-seven days... largest marine oil spill..." | Keep the scale in ONE sentence; the spill is not the story [M above]. |
 | 0:58 | "You will also see the strange coincidence of that day: ..." | **FIX:** announces the film. Say the fact: "That same evening, managers from both companies were on the rig, praising its safety record." |
 | 1:08 | "Why was anyone drilling..." then history of offshore oil, rig facts, company record | **FIX [O]:** cut to two sentences and go to the well and the test. About two minutes of background sit where viewers leave. |
+
+### One thing viewers will ask that the script does not answer
+After "BP's exploration company agreed to plead guilty...", add [S: https://www.upi.com/Energy-News/2015/12/03/Manslaughter-charges-dropped-in-BP-Deepwater-Horizon-oil-spill/6911449148506/]:
+"Two BP supervisors on the rig were charged with manslaughter for the eleven deaths. Those charges were later dropped."
+Facts owner: check it against the source before the voice is made.
 
 ### Broken lines found further down (fix before the voice is made)
 - "So anyone was out there, a mile deep, in the first place because..." is not a sentence: "That is why they were out there: ..."
