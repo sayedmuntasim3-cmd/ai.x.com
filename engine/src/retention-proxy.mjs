@@ -609,15 +609,22 @@ export function signalShares(curve) {
  * The attention of the film as rendered, against the winners: score 0-10 (the winners' level is 10), each signal's
  * share beside theirs, and the boring stretches (two or more weak windows in a row) with their times, so the editor
  * knows exactly where a viewer would leave.
- * @param {{ video?: any[], sfx?: any[], loops?: any[], durationSeconds?: number, visualReviews?: any[] }} t the rendered timeline (and the loop ledger)
+ * @param {{ video?: any[], sfx?: any[], loops?: any[], questionsUnread?: boolean, durationSeconds?: number, visualReviews?: any[] }} t the rendered timeline (and the loop ledger)
  */
 export function renderedAttention(t) {
-  const curve = attentionCurve({ video: t.video ?? [], sfx: t.sfx ?? [], loops: t.loops ?? [], durationSeconds: t.durationSeconds, visualReviews:t.visualReviews });
-  const win = winnerAttention();
+  const full = attentionCurve({ video: t.video ?? [], sfx: t.sfx ?? [], loops: t.loops ?? [], durationSeconds: t.durationSeconds, visualReviews:t.visualReviews });
+  // Questions nobody could read (no free brain answered) are not a zero: that part leaves both films, and the card says so.
+  const unread = t.questionsUnread === true;
+  const without = (/** @type {any} */ c) => {
+    const windows = c.windows.map((/** @type {any} */ w) => { const reasons = w.reasons.filter((/** @type {string} */ r) => r !== "an open question"); return { ...w, reasons, points: reasons.length }; });
+    return { ...c, windows, curve: windows.map((/** @type {any} */ w) => ({ at: w.start, points: w.points })), score: windows.length ? Math.round((windows.reduce((/** @type {number} */ n, /** @type {any} */ w) => n + w.points, 0) / (windows.length * 4)) * 100) : 0 };
+  };
+  const curve = unread ? without(full) : full;
+  const win = unread ? without(winnerAttention()) : winnerAttention();
   const ours = signalShares(curve);
   const theirs = signalShares(win);
   const outOf10 = win.score > 0 ? Math.min(10, Math.round((100 * curve.score) / win.score) / 10) : 0;
-  const lacking = /** @type {(keyof typeof ours)[]} */ (Object.keys(ours)).filter((k) => ours[k] + 0.1 < theirs[k]).sort((a, b) => (ours[a] - theirs[a]) - (ours[b] - theirs[b]));
+  const lacking = /** @type {(keyof typeof ours)[]} */ (Object.keys(ours)).filter((k) => !(unread && k === "question") && ours[k] + 0.1 < theirs[k]).sort((a, b) => (ours[a] - theirs[a]) - (ours[b] - theirs[b]));
   /** @type {{ from: number, to: number, seconds: number }[]} */
   const boring = [];
   let run = /** @type {any[]} */ ([]);
@@ -625,5 +632,5 @@ export function renderedAttention(t) {
   for (const w of curve.windows) { if (w.points < ATTENTION.weakBelow) run.push(w); else flush(); }
   flush();
   boring.sort((a, b) => b.seconds - a.seconds);
-  return { seen: true, basis:"timeline-proxy", visualReview:curve.visualReview??null, pass:curve.pass??false, referenceBasis:"synthetic-house-reference-not-viewer-data", score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
+  return { seen: true, ...(unread ? { unmeasured: ["open question"] } : {}), basis:"timeline-proxy", visualReview:curve.visualReview??null, pass:curve.pass??false, referenceBasis:"synthetic-house-reference-not-viewer-data", score: curve.score, winner: win.score, outOf10, signals: ours, winnerSignals: theirs, lacking, boring: boring.slice(0, 12), boringSeconds: Math.round(boring.reduce((n, b) => n + b.seconds, 0)), changedShare: curve.changedShare, gaps: curve.gaps, curve: curve.curve };
 }

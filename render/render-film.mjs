@@ -3363,7 +3363,7 @@ export async function renderFilm(o) {
   try {
     // A question the stake line answers early counts as open only until then (screen-beats.mjs, saved on the plan).
     const closed = /** @type {any} */ (t).screenBeats?.closed ?? {};
-    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: (Array.isArray(o.loops) ? o.loops : []).map((/** @type {any} */ l) => (closed[l.id] !== undefined ? { ...l, paidAt: closed[l.id] } : l)), durationSeconds: t.durationSeconds });
+    const seenAtt = renderedAttention({ video: t.video, sfx: t.sfx, loops: (Array.isArray(o.loops) ? o.loops : []).map((/** @type {any} */ l) => (closed[l.id] !== undefined ? { ...l, paidAt: closed[l.id] } : l)), questionsUnread: o.questionsUnread === true, durationSeconds: t.durationSeconds });
     writeFileSync(o.outFile.replace(/\.mp4$/i, "") + ".attention-seen.json", JSON.stringify({ at: new Date().toISOString(), ...seenAtt, audienceRetention: null }, null, 1));
     log(`Technical attention proxy: ${seenAtt.score} of 100 vs synthetic reference ${seenAtt.winner} (${seenAtt.outOf10}/10, not audience quality); evidenced question ${Math.round(seenAtt.signals.question * 100)} % (reference ${Math.round(seenAtt.winnerSignals.question * 100)} %), sound ${Math.round(seenAtt.signals.sound * 100)} % (${Math.round(seenAtt.winnerSignals.sound * 100)} %), moving ${Math.round(seenAtt.signals.movement * 100)} %; ${seenAtt.boringSeconds} s in weak stretches${seenAtt.boring.length ? `, longest ${seenAtt.boring[0].seconds} s at ${Math.round(seenAtt.boring[0].from)} s` : ""}.`);
   } catch (error) { warnings.push(`The rendered attention could not be measured (${error instanceof Error ? error.message.slice(0, 120) : error}).`); }
@@ -3688,7 +3688,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const bank = bankFile && existsSync(bankFile) ? JSON.parse(readFileSync(bankFile, "utf8")) : [];
   // W6: the run's open-loops ledger (the questions the narration asks), for the long-film loop reminders.
   const loopsFile = args.run ? join(args.run, "open-loops.json") : null;
-  const loops = loopsFile && existsSync(loopsFile) ? (JSON.parse(readFileSync(loopsFile, "utf8")).loops ?? []) : [];
+  const ledger = loopsFile && existsSync(loopsFile) ? JSON.parse(readFileSync(loopsFile, "utf8")) : null;
+  const loops = ledger?.loops ?? [];
+  const questionsUnread = ledger?.questionsUnread === true;
   // The pages the run opened and the crew's findings, for the source lines on screen.
   const readRun = (/** @type {string} */ n) => { try { return args.run ? JSON.parse(readFileSync(join(args.run, n), "utf8")) : null; } catch { return null; } };
   const sourcePack = readRun("fact-pack.json"), sourceAgents = readRun("agents.json")?.agents ?? [];
@@ -3714,7 +3716,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const momentsFile = args.run ? join(args.run, "moments.json") : "";
   let moments = null;
   try { if (momentsFile && existsSync(momentsFile)) moments = JSON.parse(readFileSync(momentsFile, "utf8")); } catch { moments = null; }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(sourcePack ? { sourcePack, sourceAgents } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(questionsUnread ? { questionsUnread } : {}), ...(sourcePack ? { sourcePack, sourceAgents } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) {
