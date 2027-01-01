@@ -5,6 +5,22 @@ function fitLabels(selector, top, bottom) {
   const w=innerWidth,h=innerHeight, pad=.06*w, gap=.018*h;
   const used=[];
   for(const e of document.querySelectorAll(selector)){
+    // Place type above every later shape, not just above its own part.
+    // Keep any moving parent as the source of its local transform.
+    if(e.matches('text.l') && !e.plate){
+      const svg=e.ownerSVGElement,ns=svg.namespaceURI;
+      const g=document.createElementNS(ns,'g'),plate=document.createElementNS(ns,'rect');
+      e.sourceGroup=e.parentNode;
+      g.setAttribute('data-plate','');
+      plate.setAttribute('fill','#071522');
+      plate.setAttribute('rx','.85');
+      svg.append(g);g.append(plate,e);e.plate=plate;
+    }
+    if(e.plate){
+      const local=e.ownerSVGElement.getScreenCTM().inverse().multiply(e.sourceGroup.getScreenCTM());
+      e.parentNode.setAttribute('transform',local.toString());
+      e.plate.style.opacity=e.style.opacity;
+    }
     e.removeAttribute('dx'); e.removeAttribute('dy');
     if(!e.textContent || +getComputedStyle(e).opacity===0)continue;
     const m=e.getScreenCTM(), scale=Math.hypot(m.a,m.b);
@@ -23,5 +39,11 @@ function fitLabels(selector, top, bottom) {
     const inv=m.inverse(),dx=x-r.left,dy=y-r.top;
     e.setAttribute('dx',inv.a*dx+inv.c*dy);
     e.setAttribute('dy',inv.b*dx+inv.d*dy);
+    if(e.plate){
+      const b=e.getBBox(),pad=h*.006/scale;
+      e.plate.setAttribute('transform',e.getAttribute('transform')||'');
+      e.plate.setAttribute('x',b.x-pad*1.6);e.plate.setAttribute('y',b.y-pad);
+      e.plate.setAttribute('width',b.width+pad*3.2);e.plate.setAttribute('height',b.height+pad*2);
+    }
   }
 }`;

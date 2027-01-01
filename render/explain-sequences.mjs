@@ -21,7 +21,7 @@ const DENY = /\b(?:not|never|no|nobody|nothing|without|neither|nor|cannot)\b|n['
 /** "Picture a heavy book standing on a table": until the voice names the real thing again, what is said is said of the book. */
 const ANALOGY = /^(?:now,? )?(?:picture|imagine|think of|consider)\b(?! (?:the|this|that) )|\b(?:it is|it's|it was|is|was|just) like (?:a|an|the)\b/i;
 /** The actions that finish a scene; a ship that has struck does not leave port again. */
-const END = /^(?:falls|breach|burst|wave|fails|blow|hits)$/;
+const END = /^(?:falls|breach|burst|wave|fails|blow|vent|jet|hits)$/;
 const LOOK_AHEAD = /\b(?:by the end of this film|you will (?:see|learn|understand)|in this film|coming up)\b/i;
 
 /** What a sentence says of one scene: each action with the second of the word that says it. @param {any} s @param {any} scene */
@@ -200,15 +200,28 @@ export function applySequences(video, sequences, o = {}) {
   let room = duration * SEQUENCE.perFilm;
   /** @type {any[]} */ const placed = [];
   /** @type {any[]} */ const left = [];
-  sequences.forEach((q0, k) => {
+  // Keep chronological sequence IDs but allocate scarce time to the
+  // strongest narrated failure first. A conditional never wins a slot.
+  const ranked = sequences.map((q, k) => {
+    const live = q.cues.filter((/** @type {any} */ c) => !c.ghost);
+    const failures = live.filter((/** @type {any} */ c) => SCENES[q.scene]?.actions[c.a]?.fail);
+    const seconds = q.end - q.start - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a,b]) => n+b-a, 0);
+    const score = q.start >= SEQUENCE.after && seconds >= 20 && seconds <= 60 && failures.length && live.length >= 4
+      ? failures.length * 10 + live.length : 0;
+    return { q, k, score };
+  });
+  const best = ranked.reduce((a,b) => b.score > (a?.score ?? 0) ? b : a, /** @type {typeof ranked[number] | undefined} */ (undefined));
+  const order = best ? [best, ...ranked.filter(r => r !== best)] : ranked;
+  order.forEach(({ q: q0, k }) => {
     const skip = (/** @type {string} */ why) => left.push({ scene: q0.scene, at: q0.start, why });
     const q = { ...q0, start: snap(Math.max(q0.start, 0)), end: snap(Math.min(q0.end + 0.35, duration)) };
     if (q.start < SEQUENCE.after) return skip("the film's opening");
-    if (q.end - q.start - 10 > room) return skip("enough explained in this film");
+
     // The stretches of it that nothing protected stands in.
     /** @type {[number, number][]} */
     let free = [[q.start, q.end]];
     const shown = q.end - q.start - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + b - a, 0);
+    if (shown - 10 > room) return skip("enough explained in this film");
     const closed = [...q.holes.map((/** @type {number[]} */ [a, b]) => ({ start: snap(a), end: snap(b) })), ...out.filter((v) => !plain(v))];
     for (const v of closed) if (v.start < q.end && v.end > q.start) free = free.flatMap(([a, b]) => /** @type {[number, number][]} */ ([[a, Math.min(b, v.start)], [Math.max(a, v.end), b]]).filter(([x, y]) => y - x > 0 && (y <= v.start || x >= v.end || v.end <= a || v.start >= b)));
     free = free.filter(([a, b]) => b - a >= SEQUENCE.shotLeast);
@@ -216,7 +229,7 @@ export function applySequences(video, sequences, o = {}) {
     // A neighbour that starts between two frames keeps its own start: the cut goes to it, never to the frame beside it (a gap or an overlap).
     const edge = (/** @type {number} */ t) => free.flat().find((e) => Math.abs(e - t) < 1 / fps) ?? snap(t);
     const cuts = [...new Set([q.start, ...free.flatMap(([a, b]) => shotCuts(a, b, q.marks).map(edge)), q.end])].sort((a, b) => a - b);
-    const shots = cameras(q, cuts, placed.filter(p => p.scene === q.scene).length), id = `EX${k + 1}`, span = q.end - q.start;
+    const shots = cameras(q, cuts, placed.filter(p => p.scene === q.scene && p.at < q.start).length), id = `EX${k + 1}`, span = q.end - q.start;
     const spec = { scene: q.scene, sequence: id, span, shots, cues: q.cues.map((/** @type {any} */ c) => ({ ...c, at: Math.max(0, c.at - q.start) })), ...(q.facts ?? {}), ...(q.sides ? { flip: q.flip, sides: q.sides, slide: q.slide } : {}) };
     const next = out.flatMap((v) => {
       /** @type {any[]} */
@@ -244,7 +257,7 @@ export function applySequences(video, sequences, o = {}) {
     placed.push({ id, scene: q.scene, at: q.start, seconds, shots: cards.length, actions: q.cues.map((/** @type {any} */ c) => c.a + (c.ghost ? "?" : "")) });
   });
   keepSceneCuts(video, out);
-  return { video: out, placed, left };
+  return { video: out, placed: placed.sort((a,b) => a.at-b.at), left };
 }
 
 /** Seconds a card of words needs to be read. */

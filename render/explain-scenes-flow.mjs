@@ -86,17 +86,27 @@ const rk=P('rocks',5);let r='';if(rk>0)for(let i=0;i<30;i++){const q=Math.min(1,
         builds: { re: /\bpressure (?:builds?|built) (?:back )?up\b|\bpressure on the drill pipe slowly rose\b|\bshowed high pressure\b/i, say: "Not sealed: pressure comes back", focus: [980, 450, 1.35] },
         rises: { re: /\bgas (?:was |is )?(?:already )?(?:rising|expands|expanded|rises)\b|\bfill a huge volume\b/i, say: "The gas swells as it rises", focus: [800, 480, 1.3] },
         shutFail: { re: /\bfailed to (?:shut|seal|close)\b|\b(?:never|did not|didn't) (?:seal|shut|close) the well\b/i, neg: true, fail: true, say: "The valve does not shut", focus: [800, 370, 1.8] },
-        blow: { re: /\bis a blowout\b|\bmud began shooting\b|\bgas found a spark\b|\brig (?:in the \w+ of \w+ )?exploded\b/i, fail: true, say: "It bursts out on the rig", focus: [800, 200, 1.4] },
+        divert: { re: /\bmud was (?:routed|diverted|sent) to [^.]{0,50}\bmud gas separator\b/i, say: "Mud goes to the separator", focus: [900, 190, 1.65] },
+        vent: { re: /\b(?:well (?:is|was) blown out|well blew out|is a blowout)\b/i, fail: true, say: "The well blows out", focus: [800, 190, 1.65] },
+        jet: { re: /\b(?:mud began shooting|mud going to the crown)\b/i, fail: true, say: "Mud shoots up the rig", focus: [800, 190, 1.5] },
+        overwhelmed: { re: /\bseparator was (?:quickly )?overwhelmed\b/i, fail: true, say: "The separator is overwhelmed", focus: [910, 190, 1.9] },
+        spread: { re: /\bgas (?:spread|spilled) (?:across|over) the (?:rig|drill floor)\b/i, say: "Gas spreads across the rig", focus: [800, 170, 1.55] },
+        blow: { re: /\bgas found a spark\b|\brig (?:in the \w+ of \w+ )?exploded\b/i, fail: true, say: "Ignition on the rig", focus: [800, 200, 1.4] },
       },
       svg: () => `<rect width="${W}" height="210" fill="url(#sky)"/><rect y="210" width="${W}" height="190" fill="url(#water)"/><rect y="400" width="${W}" height="500" fill="url(#strata)"/><path d="M0 400H1600" stroke="#b0916f" stroke-width="6"/><path d="M0 768Q400 726 800 742T1600 758V900H0Z" fill="#33251b"/><g id="oilD"/>
-<g id="rig"><path d="M640 196h320v30h-320z" fill="url(#steel)" stroke="#26343f" stroke-width="4"/><path d="M660 226h56v40h-56zM884 226h56v40h-56z" fill="#d9a441" stroke="#26343f" stroke-width="4"/><path d="M640 150h320v18h-320z" fill="#c8d3da" stroke="#26343f" stroke-width="3"/><path d="M664 168v28M936 168v28M730 168v28M870 168v28" stroke="#8fa3b1" stroke-width="9"/><path d="M760 150L792 30H808L840 150M770 112H830M780 74H820" stroke="#d8e2e8" stroke-width="7" fill="none"/><path d="M880 150v-34h60v34z" fill="#e8eeec" stroke="#26343f" stroke-width="3"/></g>
-<path d="M740 400H860V790H740Z" fill="#1a120c"/><path d="M764 200H836V790H764Z" fill="#0d1a24"/><path id="mudC" fill="#8a5a2f"/><path id="seaC" fill="#3a9fc6"/><g id="gas"/><g id="cas"><path d="M764 400V790M836 400V790" stroke="#26343f" stroke-width="19"/><path d="M764 400V790M836 400V790" stroke="#b9c7d0" stroke-width="12"/></g><path d="M764 200V400M836 200V400" stroke="#b9c7d0" stroke-width="10"/>
+<defs><linearGradient id="tubing"><stop stop-color="#384859"/><stop offset=".27" stop-color="#f1f6fa"/><stop offset=".56" stop-color="#94a8b7"/><stop offset="1" stop-color="#394b58"/></linearGradient></defs>
+<g id="rig"><path d="M640 196l34 -18h320l-34 18z" fill="url(#steel)"/><path d="M960 196l34 -18v30l-34 18z" fill="#425262"/><path d="M640 196h320v30h-320z" fill="url(#steel)" stroke="#26343f" stroke-width="4"/><path d="M660 226h56v40h-56zM884 226h56v40h-56z" fill="#d9a441" stroke="#26343f" stroke-width="4"/><path d="M640 150h320v18h-320z" fill="#c8d3da" stroke="#26343f" stroke-width="3"/><path d="M664 168v28M936 168v28M730 168v28M870 168v28" stroke="#8fa3b1" stroke-width="9"/><path d="M760 150L792 30H808L840 150M770 112H830M780 74H820" stroke="#d8e2e8" stroke-width="7" fill="none"/><path d="M880 150v-34h60v34z" fill="#e8eeec" stroke="#26343f" stroke-width="3"/></g>
+<path d="M740 400H860V790H740Z" fill="#1a120c"/><path d="M764 200H836V790H764Z" fill="#0d1a24"/><path id="mudC" fill="#8a5a2f"/><path id="seaC" fill="#3a9fc6"/><g id="gas"/><g id="cas"><path d="M753 400h19v390h-19zM827 400h19v390h-19z" fill="url(#tubing)"/><path d="M764 400V790M836 400V790" stroke="#26343f" stroke-width="19"/><path d="M764 400V790M836 400V790" stroke="#b9c7d0" stroke-width="12"/></g><path d="M764 200V400M836 200V400" stroke="#b9c7d0" stroke-width="10"/>
+<g id="separator"><path id="route" d="M800 203V172H985" pathLength="1" stroke="#cd995e" stroke-width="9" fill="none"/>
+<rect x="978" y="98" width="68" height="122" rx="20" fill="url(#tubing)" stroke="#162a36" stroke-width="4"/><ellipse cx="1012" cy="113" rx="31" ry="10" fill="url(#steel)"/>
+<rect id="sepLevel" x="997" width="30" fill="#8a5a2f"/><rect x="997" y="128" width="30" height="74" fill="none" stroke="#233544" stroke-width="4"/></g>
+<g id="ejected"/><g id="dispersing"/>
 <g id="cem"><path d="M740 640H757V790H740ZM843 640H860V790H843ZM770 742H830V790H770Z" fill="url(#conc)" stroke="#e8eeec" stroke-width="2"/></g><g id="bop"><path d="M716 330h48v72h-48zM836 330h48v72h-48z" fill="#d9a441" stroke="#26343f" stroke-width="5"/><path d="M700 346h16v40h-16zM884 346h16v40h-16z" fill="url(#steel)" stroke="#26343f" stroke-width="3"/></g><g id="ram"><path id="ramL" fill="#eef4f7" stroke="#26343f" stroke-width="3"/><path id="ramR" fill="#eef4f7" stroke="#26343f" stroke-width="3"/></g>
 <g id="upA" stroke="${C.red}" stroke-width="13"><path d="M690 850V796" marker-end="url(#tipR)"/><path d="M800 880V808" marker-end="url(#tipR)"/><path d="M910 850V796" marker-end="url(#tipR)"/></g><g id="dnA" stroke="${C.amber}" stroke-width="13"><path d="M800 480V590" marker-end="url(#tipA)"/></g><g id="fire"/>
 <g id="gau"><g transform="translate(70 100)"><circle cx="1180" cy="470" r="112" fill="#0d2233" stroke="#e8eeec" stroke-width="9"/><path d="M1101 549A112 112 0 1 1 1259 549" fill="none" stroke="#8fa3b1" stroke-width="16" stroke-dasharray="5 24"/><path id="arcR" d="M1224 405A79 79 0 0 1 1236 526" fill="none" stroke="${C.red}" stroke-width="15"/><path id="ndl" d="M1180 470V392" stroke="${C.amber}" stroke-width="11" stroke-linecap="round"/><circle cx="1180" cy="470" r="13" fill="#e8eeec"/><path d="M766 200Q960 200 1000 400" fill="none" stroke="#b9c7d0" stroke-width="7" stroke-dasharray="14 10"/></g></g>
 ${label("lO", 930, 830, "Oil and gas")}${label("lQ", 1385, 585, "Pressure")}${label("lM", 890, 540, "Heavy mud")}${label("lC", 890, 700, "Cement")}${label("lV", 920, 380, "Blowout preventer")}${label("lF", 60, 380, "Sea floor")}`,
       draw: `
-const oi=P('oil',1.5),mu=P('mud',2.4),se=P('sea',4),ce=P('cement',2),le=P('leak',2),rs=P('rises',5),bl=P('blow',2),sf=P('shutFail',1.6),bo=Math.max(P('bop',1),sf);
+const oi=P('oil',1.5),mu=P('mud',2.4),se=P('sea',4),ce=P('cement',2),le=P('leak',2),rs=P('rises',5),bl=G('blow')?0:P('blow',2),sf=G('shutFail')?0:P('shutFail',1.6),bo=Math.max(P('bop',1),sf);
 const top=206,bot=ce>0||cue('cement')?744:790;X('mudC',{d:'M769 '+mix(bot,top,Math.max(mu,se>0?1:0))+'H831V'+bot+'H769Z'});X('seaC',{d:'M769 '+top+'H831V'+mix(top,640,se)+'H769Z'});O('seaC',se>0?1:0);
 O('cas',Math.max(P('casing',1.2),.4));O('cem',ce);O('bop',Math.max(.45,bo));O('lV',P('bop',1)*(1-bl));const rm=sf*(11+2.5*Math.sin(t*14)*(1-Math.max(0,sf-.98)*50));
 X('ramL',{d:'M752 356H'+(766+rm)+'V378H752Z'});X('ramR',{d:'M848 356H'+(834-rm)+'V378H848Z'});O('ram',bo);
@@ -104,8 +114,21 @@ O('upA',Math.max(oi,le));X('upA',{transform:'translate(0 '+(7*Math.sin(t*4))+')'
 const gL=P('lower',2),gB=P('builds',3),gv=Math.max(P('lower',1),P('steady',1),P('builds',1))*(1-Math.max(bl,P('rises',1)));O('gau',gv);O('lQ',gv);X('ndl',{transform:'rotate('+(mix(mix(20,-115,Math.max(gL,P('steady',.5))),92,gB)+(gB>.9?3*Math.sin(t*17):0))+' 1180 470)'});O('arcR',gB);
 O('lO',Math.max(P('oil',1),le));O('lM',P('mud',1)*(1-Math.max(se,P('bop',1))));O('lC',P('cement',1)*(1-bl));O('lF',.8);
 let d='';for(let i=0;i<34;i++){const x=(i*173.3)%1600,y=790+(i*47.7)%100;d+='<circle cx="'+(x+4*Math.sin(t*1.3+i))+'" cy="'+(y+3*Math.sin(t*1.7+i*2))+'" r="'+(5+i%5)+'" fill="'+(i%3?'#d9a441':'#8fe6a8')+'" opacity=".75"/>';}document.getElementById('oilD').innerHTML=d;O('oilD',Math.max(.35,oi,le));
-const g0=Math.max(le,rs,bl),reach=mix(mix(700,440,le),top,Math.max(rs,bl));let g='';if(g0>0)for(let i=0;i<38;i++){const q=(t*(.22+.34*Math.max(rs,bl))+i*.618)%1,y=mix(790,reach,q),r=3+q*(6+17*Math.max(rs,bl));g+='<circle cx="'+(800+(23-Math.min(20,r*.6))*(((i*.7549)%1)*2-1+.25*Math.sin(t*3+i)))+'" cy="'+y+'" r="'+Math.min(24,r)+'" fill="#c9f7d6" stroke="#4f9f6c" stroke-width="2" opacity="'+(g0*.86*Math.min(1,q*6)).toFixed(2)+'"/>';}document.getElementById('gas').innerHTML=g;
-let f='';if(bl>0)for(let i=0;i<34;i++){const q=(t*.8+i*.618)%1,a=((i*.7549)%1-.5)*1.5,k=150+190*bl,x=800+Math.sin(a)*q*k*1.3,y=196-q*k*Math.cos(a);f+='<circle cx="'+x+'" cy="'+y+'" r="'+(10+34*q)+'" fill="'+(q<.35?'#ffe9a8':q<.65?'#f5a03a':'#d8482c')+'" opacity="'+(bl*.72*(1-q)).toFixed(2)+'"/>';}document.getElementById('fire').innerHTML=f;`,
+const surge=G('vent')?0:P('vent',1.5),g0=Math.max(le,rs,bl,surge),reach=mix(mix(700,440,le),top,Math.max(rs,bl,surge));let g='';if(g0>0)for(let i=0;i<38;i++){const q=(t*(.22+.34*Math.max(rs,bl))+i*.618)%1,y=mix(790,reach,q),r=3+q*(6+17*Math.max(rs,bl));g+='<circle cx="'+(800+(23-Math.min(20,r*.6))*(((i*.7549)%1)*2-1+.25*Math.sin(t*3+i)))+'" cy="'+y+'" r="'+Math.min(24,r)+'" fill="#c9f7d6" stroke="#4f9f6c" stroke-width="2" opacity="'+(g0*.86*Math.min(1,q*6)).toFixed(2)+'"/>';}document.getElementById('gas').innerHTML=g;
+const route=P('divert',2),over=G('overwhelmed')?0:P('overwhelmed',1.7),vent=G('jet')?0:P('jet',1.8),cloud=P('spread',3);
+O('separator',Math.max(route,over));X('route',{'stroke-dasharray':'1 1','stroke-dashoffset':1-route});
+X('sepLevel',{y:128,height:74,opacity:over});
+let spray='',mist='';
+if(vent>0)for(let i=0;i<48;i++){
+ const q=(t*.77+i*.618)%1;
+ spray+='<circle cx="'+(800+q*(i%13-6)*13)+'" cy="'+(190-155*vent*4*q*(1-q))+'" r="'+(3+i%5)+'" fill="#b78955" opacity="'+(vent*(1-q)*(1-cloud))+'"/>';
+}
+if(cloud>0)for(let i=0;i<28;i++){
+ const q=(t*.25+i*.618)%1;
+ mist+='<ellipse cx="'+(800+cloud*(i%2?1:-1)*q*245)+'" cy="'+(155-30*Math.sin(i+q*4))+'" rx="55" ry="34" fill="#c9f7d6" opacity="'+(.18*cloud*(1-q))+'"/>';
+}
+document.getElementById('ejected').innerHTML=spray;document.getElementById('dispersing').innerHTML=mist;
+let f='';if(bl>0&&!G('blow'))for(let i=0;i<34;i++){const q=(t*.8+i*.618)%1,a=((i*.7549)%1-.5)*1.5,k=150+190*bl,x=800+Math.sin(a)*q*k*1.3,y=196-q*k*Math.cos(a);f+='<circle cx="'+x+'" cy="'+y+'" r="'+(10+34*q)+'" fill="'+(q<.35?'#ffe9a8':q<.65?'#f5a03a':'#d8482c')+'" opacity="'+(bl*.72*(1-q)).toFixed(2)+'"/>';}document.getElementById('fire').innerHTML=f;`,
     },
     // A ship with no power and a bridge pier with little round it: the run, the blow, the span that had only that pier.
     shipPier: {

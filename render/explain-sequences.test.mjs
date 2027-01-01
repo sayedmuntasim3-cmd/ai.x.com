@@ -175,8 +175,10 @@ test("all saved explanation and mechanism shots compile with their actual offset
 test("every camera frame keeps captions and labels apart and inside title safe", { skip: !loadPlaywright(), timeout: 240000 }, async () => {
   const browser = await loadPlaywright().chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     for (const [id, frames, template, data] of layouts) {
+      // The renderer opens a fresh realm for each shot. setContent alone leaves
+      // the previous script's global lexical bindings and seek function alive.
+      const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
       const f = { width: 1920, height: 1080, seconds: frames / 30, fps: 30 };
       await page.setContent(/** @type {any} */ (MOTION_TEMPLATES)[template].html(data, f));
       await page.evaluate(() => document.fonts.ready);
@@ -200,6 +202,7 @@ test("every camera frame keeps captions and labels apart and inside title safe",
         }
         return null;
       }, frames);
+      await page.close();
       assert.equal(problem, null, id + " " + JSON.stringify(problem));
     }
   } finally { await browser.close(); }
@@ -222,4 +225,26 @@ test("settling is distinct from the pool filling and is never inferred from a po
   assert.deepEqual(read("Water collected behind the bank."), ["pool"]);
   assert.deepEqual(read("The sludge settled in the pool."), ["settle"]);
   assert.deepEqual(read("The sludge never settled in the pool."), []);
+});
+
+test("the failure gets room before an earlier overview, without moving the opening or a shot's ID", () => {
+  const sequence = (/** @type {number} */ start, /** @type {string[]} */ names) => ({
+    scene:"deepWell", start, end:start+28, marks:[], holes:[], text:"", cues:names.map((a,i)=>({a, at:start+1+i*6}))
+  });
+  const setup=sequence(40,["casing","mud","cement","oil"]);
+  const failure=sequence(79,["builds","rises","vent","jet"]);
+  const r=applySequences(film(120),[setup,failure],{duration:120});
+  whole(r.video,120);
+  assert.equal(r.placed[0].id,"EX2");
+  assert.ok(r.placed[0].seconds>=20);
+  const hypothetical={...failure,cues:failure.cues.map(c=>({...c,ghost:true}))};
+  assert.equal(applySequences(film(120),[setup,hypothetical],{duration:120}).placed[0].id,"EX1");
+});
+
+test("blowout, mud jet and ignition need separate evidence", () => {
+  const read=(/** @type {string} */ line)=>actionsIn(wordSentences(say(line))[0],SCENES.deepWell).map(c=>c.a);
+  assert.deepEqual(read("The well is blown out."),["vent"]);
+  assert.deepEqual(read("Mud began shooting from the rig."),["jet"]);
+  assert.deepEqual(read("The gas found a spark."),["blow"]);
+  assert.deepEqual(read("The gas never spread across the rig."),[]);
 });
