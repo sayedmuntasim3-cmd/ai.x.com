@@ -32,3 +32,25 @@ give all ten 0.00, so a really blurred picture is caught by either.
 | 10 | [A C-130 sprays over the sea](https://commons.wikimedia.org/wiki/File:100505-F-0848C-185_(4587327376).jpg) | 0.74 | 0.93 | sharp |
 
 How many of the 90 the proposed rule would still count is not measured: it depends on the rivals at each shot.
+
+## Checked against pictures that are really soft (1 Jan 2027): the tile rule is not taken yet
+The lead's condition for taking it: pictures really blurred or badly enlarged, as found in real films, must be told apart
+from the ten above. **They are not, under either rule.** Small files from the Hyatt and Deepwater films, each enlarged to
+fill the 1920 x 1080 frame and plainly soft there:
+
+| File on screen | Enlarged | Today | Tile rule |
+|---|---|---|---|
+| 333 x 445 (Hyatt, walkway debris) | 5.8x | 1.00 | 1.00 |
+| 348 x 487 (Hyatt, atrium) | 5.5x | 1.00 | 1.00 |
+| 348 x 487 (Hyatt, atrium, second file) | 5.5x | 1.00 | 1.00 |
+| 477 x 330 (Hyatt, bent rod) | 4.0x | 0.82 | 1.00 |
+| 481 x 334 (Hyatt, stair) | 4.0x | 1.00 | 1.00 |
+| 673 x 750 (Deepwater, well drawing) | 2.9x | 1.00 | 1.00 |
+
+Why: both measure a 256 px thumbnail, and shrinking hides enlargement. So they score higher than the sharp sea and smoke.
+`render/sharpen/detail.mjs` (detail at full frame) does not separate them either: it reads four of the ten sharp pictures
+above under 1,200 ("soft" or "blurry").
+
+What would catch these six: the tile rule AND the file's size (a file that must be enlarged more than 2x scores low).
+That still misses a large file with little detail (a video frame, a grainy slide). Only six badly enlarged stills were
+found on screen in five films, not ten. No code changed.
