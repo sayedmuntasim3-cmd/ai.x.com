@@ -126,6 +126,21 @@ export function momentPrompts(noun, disaster) {
   return { yes, no, where, ground };
 }
 
+/** What the break looks like close by, per kind of thing (render/moments/point.py). */
+const BREAKS = Object.freeze(/** @type {[RegExp, string[]][]} */ ([
+  [/dam|levee|spillway|dike/, ["water pouring through a gap in a broken dam", "a breach torn in a dam wall", "a broken concrete spillway", "a washed-out hole in an embankment"]],
+  [/walkway|skywalk/, ["a fallen walkway", "a collapsed walkway on a hotel lobby floor", "a broken steel beam and rod"]],
+  [/tower|building|hotel|condo|skyscraper|stadium|roof|mall|structure/, ["the torn open side of a collapsed building with exposed floors", "the edge where a building broke off", "a collapsed roof"]],
+  [/bridge|viaduct|overpass/, ["the broken end of a bridge deck", "a bridge span fallen into the water", "a snapped steel truss"]],
+  [/rig|platform|refinery|plant|reactor|shuttle|rocket|tank|ship|vessel/, ["flames and black smoke", "an explosion", "a torn steel hull"]],
+  [/train|rail/, ["a derailed train car", "a wrecked locomotive"]],
+]));
+/** What to look for, and what not, when the place of the break is wanted. Pure. @param {string} noun @returns {{ where: string[], ground: string[] }} */
+export function breakPrompts(noun) {
+  const n = String(noun ?? "").toLowerCase();
+  return { where: BREAKS.find(([is]) => is.test(n))?.[1] ?? [`the broken part of a ${n || "structure"}`], ground: ["an intact wall", "an undamaged building", "the sky", "trees and grass", "calm water", "a hillside", "bare ground", "a road", "people", "darkness", "a pile of small debris"] };
+}
+
 /** @param {string} x */
 const decoded = (x) => { try { return decodeURIComponent(x); } catch { return x; } };
 /** @param {string} x */

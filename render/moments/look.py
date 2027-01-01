@@ -28,6 +28,10 @@ PHOTO = ["a photograph", "an aerial photograph", "an old black and white photogr
 # towers and the smoke of Challenger 0.9 to 1.0; the timber fields and the bare hillside 0.0 to 0.3.)
 KNOWN = ["a photograph of one large broken structure standing out clearly", "a collapsed bridge", "a broken dam", "a partly collapsed building", "a wrecked house", "a ship on fire", "an explosion in the sky", "a train wreck", "a collapsed tower"]
 SHAPELESS = ["a field of rubble and debris", "a pile of wood and debris", "muddy water", "a landscape of dirt and rocks", "an aerial view of a town", "a wide landscape with nothing in it", "a close-up of a texture", "twisted scrap metal that cannot be recognised"]
+# Is the broken thing seen WHOLE, with its break in it (31 Dec 2026, lane T)? 9 of the niche's 24 biggest US disaster films show it so; ours stood on
+# rubble seen from the street while the picture from the air lay in the same fourteen (Surfside).
+WHOLE = ["an aerial photograph of a whole building with one side collapsed", "a whole dam with a gap broken through it, seen from the air", "a bridge with a fallen span, seen whole from a distance", "a whole oil rig on fire at sea", "a large damaged structure seen whole from the air", "water pouring through a broken dam"]
+PIECE = ["a close-up of rubble", "rescue workers on a pile of debris", "debris scattered on the ground", "a flooded street", "a wrecked interior", "a detail of broken concrete", "an undamaged building", "a landscape"]
 SAME = 0.93          # two pictures this alike are one moment
 GRID = (4, 7)        # rows, columns of the heat map
 WINDOWS = (0.5, 0.34)
@@ -133,6 +137,8 @@ def main():
         made = made / made.norm(dim=-1, keepdim=True)
         plain = model.encode_text(tok(KNOWN + SHAPELESS))
         plain = plain / plain.norm(dim=-1, keepdim=True)
+        entire = model.encode_text(tok(WHOLE + PIECE))
+        entire = entire / entire.norm(dim=-1, keepdim=True)
         things = len(req.get("where") or yes)
         files, vecs = [], []
         with ThreadPoolExecutor(4) as ex:
@@ -170,7 +176,8 @@ def main():
             drawn = round(float((100 * v[i] @ made.T).softmax(-1)[:len(DRAWN)].sum()), 3)
             # The whole and the part that will be seen: the card of two small pictures read as a broken dam, its half as a woodpile.
             clear = round(float((100 * torch.cat([v[i:i + 1], embed([pre(seen_part(im, focus))])]) @ plain.T).softmax(-1)[:, :len(KNOWN)].sum(-1).min()), 3)
-            top.append({"drawn": drawn, "clear": clear, "people": people, "file": files[i], "score": round(float(score[i]), 3), "match": round(float(match[i]), 4), "rank": round(float(rank[i]), 4), "focus": focus, "heat": heat, "w": size[0], "h": size[1], **measure(shot)})
+            whole = round(float((100 * v[i] @ entire.T).softmax(-1)[:len(WHOLE)].sum()), 3)
+            top.append({"drawn": drawn, "clear": clear, "whole": whole, "people": people, "file": files[i], "score": round(float(score[i]), 3), "match": round(float(match[i]), 4), "rank": round(float(rank[i]), 4), "focus": focus, "heat": heat, "w": size[0], "h": size[1], **measure(shot)})
     print(json.dumps({"seen": len(files), "top": top}))
 
 
