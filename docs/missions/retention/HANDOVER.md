@@ -18,11 +18,11 @@ against 71), question share 0.5, change 0.61, movement 0.5. Card: retention 6.9 
 floor 50), hook 6 (cold open: no moment). The run ended in the quality gate, as a draft.
 
 ## Open, in order
-1. Topic naming: fixed (`focusSubject`, engine/src/picture-ladder.mjs; that run had named its film "Loosen well"). All 62 saved
-   scripts now get one event name. Not yet seen on a new film. The full Deepwater film 53135727203 was already right and
-   has its cold open.
-2. Why change (0.61) and movement (0.5) are so low on that run: `tools/motion-seen.py` on its film. `calpage`, `depth`,
-   `datachart` are not in ANIMATED and were half frozen on earlier films, so do not just add them.
+1. Topic naming: fixed and seen on a film. Test run 53172481380 (`script-26-deepwater-horizon-v5@0-4`): subject "Deepwater
+   Horizon", 94 pictures and 3 films, cold open on the event's own moments. Total 9.0, retention 9.6 (was 6.9), hook 8.8 (was 6).
+   Not Ready: pictures 6, animation 6.9. Attention 68 of 100 against the winners' 71 (short on change and question).
+2. The low change (0.61) and movement (0.5) of run 53156064184 came from 20 rejected pictures (72 s of 218 s), searched
+   under the wrong name; rejected pictures count for neither. Nothing else was changed for it.
 3. "Change" gaps on other films: one photo split into two shots (picture supply).
 4. A first number at 0:26 or 0:47 is the narrator's script; the platform does not move it.
 5. Not run on a film: #872.
