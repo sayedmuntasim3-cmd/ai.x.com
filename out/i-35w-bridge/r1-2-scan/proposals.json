@@ -1,0 +1,450 @@
+[
+ {
+  "id": "har-1-1",
+  "key": "har",
+  "page": 1,
+  "crop": [
+   0,
+   0.432,
+   0.941,
+   0.818
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "highway | ACCIDENT REPORT | National | Transportation | NTSB/HAR-08/03 | PB2008-916203",
+  "inside": ""
+ },
+ {
+  "id": "har-4-1",
+  "key": "har",
+  "page": 4,
+  "crop": [
+   0.076,
+   0.555,
+   0.924,
+   0.945
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Administration (FHWA) and the American Association of State Highway and Transportation Officials. One | safety recommendation resulting from this investigation was issued to the FHWA in January 2008. | The National Transportation Safety Board is an independent Federal agency dedicated to promoting aviation, railroad, | Board reports related to an incident or accident in a civil action for damages resulting from a matter mentioned in the report.",
+  "inside": "The National Transportation Safety Board is an independent Federal agency dedicated to promoting aviation, railroad, highway, marine, pipeline, and hazardous materials safety. Established in 1967, the"
+ },
+ {
+  "id": "har-10-1",
+  "key": "har",
+  "page": 10,
+  "crop": [
+   0.147,
+   0.318,
+   0.488,
+   0.527
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "to allow for independent movement of the parts due to thermal expansion | while protecting the parts from damage. Expansion joints are commonly | Typical expansion joint | The behavior of the complex structure is then calculated by combining the | actions of the interconnected simpler elements.",
+  "inside": ""
+ },
+ {
+  "id": "har-11-1",
+  "key": "har",
+  "page": 11,
+  "crop": [
+   0.512,
+   0.136,
+   0.853,
+   0.455
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Accident Report | Glossary of Bridge-Related Terms as Used in This Report | I-35W bridge main truss node",
+  "inside": "Gusset plate"
+ },
+ {
+  "id": "har-13-1",
+  "key": "har",
+  "page": 13,
+  "crop": [
+   0.441,
+   0.273,
+   0.853,
+   0.55
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Snooper: An inspection bucket or platform at the end of a long articulating boom | A snooper being used to inspect the I-35W bridge | bending moment may be transmitted from one span to the adjacent ones. | Specifications: A document that explains material and construction requirements",
+  "inside": ""
+ },
+ {
+  "id": "har-18-1",
+  "key": "har",
+  "page": 18,
+  "crop": [
+   0.147,
+   0.509,
+   0.859,
+   0.823
+  ],
+  "photo": true,
+  "number": "1",
+  "printed": "(Top) Aerial view (looking northeast) of I-35W bridge (arrow) about 2 hours 15 minutes before collapse. This photograph was taken by a passenger in a commercial airliner departing Minneapolis/St. Paul International Airport. (Bottom) I-35W bridge after collapse.",
+  "near": "Figure 1. (Top) Aerial view (looking northeast) of I-35W bridge (arrow) about 2 hours 15 minutes | before collapse. This photograph was taken by a passenger in a commercial airliner departing | Minneapolis/St. Paul International Airport. (Bottom) I-35W bridge after collapse.",
+  "inside": "Deck truss South approach spans Nor th North approach spans"
+ },
+ {
+  "id": "har-18-2",
+  "key": "har",
+  "page": 18,
+  "crop": [
+   0.147,
+   0.136,
+   0.859,
+   0.455
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Accident Report | Factual Information",
+  "inside": ""
+ },
+ {
+  "id": "har-22-1",
+  "key": "har",
+  "page": 22,
+  "crop": [
+   0.147,
+   0.136,
+   0.859,
+   0.45
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "Accident location.",
+  "near": "Factual Information | Accident Report | Figure 2. Accident location. | Construction of some piers started in 1964, and the bridge was opened to | traffic in 1967. 4 The design was based on the 1961 American Association of State",
+  "inside": ""
+ },
+ {
+  "id": "har-24-1",
+  "key": "har",
+  "page": 24,
+  "crop": [
+   0.147,
+   0.264,
+   0.853,
+   0.582
+  ],
+  "photo": true,
+  "number": "4",
+  "printed": "Center span of I-35W bridge, looking northeast. The center span is supported by pier 6 on the near (south) riverbank and pier 7 on the far (north) riverbank.",
+  "near": "6, 7, and 8). (See figure 4.) | Figure 4. Center span of I-35W bridge, looking northeast. The center span is supported by pier 6 | on the near (south) riverbank and pier 7 on the far (north) riverbank. | The original bridge design accounted for thermal expansion using a",
+  "inside": ""
+ },
+ {
+  "id": "har-25-1",
+  "key": "har",
+  "page": 25,
+  "crop": [
+   0.147,
+   0.136,
+   0.853,
+   0.455
+  ],
+  "photo": true,
+  "number": "5",
+  "printed": "Expansion roller bearings at pier 5, looking east. (Source: URS Corporation)",
+  "near": "Factual Information | Accident Report | Figure 5. Expansion roller bearings at pier 5, looking east. (Source: URS Corporation) | The deck of the I-35W bridge consisted of two reinforced concrete | deck slabs separated by about 6 inches. Each deck slab accommodated four",
+  "inside": ""
+ },
+ {
+  "id": "har-26-1",
+  "key": "har",
+  "page": 26,
+  "crop": [
+   0.147,
+   0.359,
+   0.853,
+   0.788
+  ],
+  "photo": true,
+  "number": "6",
+  "printed": "Typical five-member node (two upper chord members, one vertical member, and two diagonal members) on I-35W bridge. (Source: URS Corporation)",
+  "near": "node, with gusset plates, is shown in figure 6. | Vertical | Figure 6. Typical five-member node (two upper chord members, one vertical member, and two | diagonal members) on I-35W bridge. (Source: URS Corporation) | 7 | At some gusset locations, bolts were used in place of some rivets, apparently to facilitate installation.",
+  "inside": "Upper chord Gusset plates Diagonals Vertical"
+ },
+ {
+  "id": "har-27-1",
+  "key": "har",
+  "page": 27,
+  "crop": [
+   0.147,
+   0.359,
+   0.853,
+   0.801
+  ],
+  "photo": true,
+  "number": "7",
+  "printed": "Interior structure of north portion of deck truss, looking north. (Source: URS Corporation)",
+  "near": "were welded to and projected from the stringer webs. | Figure 7. Interior structure of north portion of deck truss, looking north. (Source: URS | Corporation)",
+  "inside": "Stringers Floor trusses West main truss East main truss Bracing members"
+ },
+ {
+  "id": "har-30-1",
+  "key": "har",
+  "page": 30,
+  "crop": [
+   0.147,
+   0.555,
+   0.853,
+   0.877
+  ],
+  "photo": true,
+  "number": "9",
+  "printed": "View of a portion of the west side of I-35W bridge center span about 8 minutes before collapse. (Image extracted from surveillance camera video.)",
+  "near": "though a fence in the foreground obscures the west pier column. (See figure 9.) | Figure 9. View of a portion of the west side of I-35W bridge center span about 8 minutes before | collapse. (Image extracted from surveillance camera video.) | 14 | National Transportation Safety Board",
+  "inside": "U8 'W U12W L11W L9 'W Pier 7"
+ },
+ {
+  "id": "har-31-1",
+  "key": "har",
+  "page": 31,
+  "crop": [
+   0.147,
+   0.45,
+   0.853,
+   0.768
+  ],
+  "photo": true,
+  "number": "10",
+  "printed": "Close-up of first image of collapse sequence, captured by surveillance camera at 18:04:57. The south (near) end of the center span can be seen to have dropped from its position as shown in precollapse images (compare with figure 9).",
+  "near": "end as the bridge section fell. | Figure 10. Close-up of first image of collapse sequence, captured by surveillance camera at | 18:04:57. The south (near) end of the center span can be seen to have dropped from its position | as shown in precollapse images (compare with figure 9).",
+  "inside": ""
+ },
+ {
+  "id": "har-32-1",
+  "key": "har",
+  "page": 32,
+  "crop": [
+   0.147,
+   0.659,
+   0.859,
+   0.841
+  ],
+  "photo": true,
+  "number": "11",
+  "printed": "Collapsed deck truss sections of I-35W bridge.",
+  "near": "Fracture Areas.” | North fracture area | Center section | Figure 11. Collapsed deck truss sections of I-35W bridge. | South section",
+  "inside": "North fracture area South fracture area North section Center section South section"
+ },
+ {
+  "id": "har-33-1",
+  "key": "har",
+  "page": 33,
+  "crop": [
+   0.147,
+   0.277,
+   0.853,
+   0.68
+  ],
+  "photo": true,
+  "number": "12",
+  "printed": "Looking south at south fracture area and a portion of collapsed south section.",
+  "near": "section of the truss. | Figure 12. Looking south at south fracture area and a portion of collapsed south section. | The L1 nodes were found north of pier 5, and the L8 nodes were found",
+  "inside": "Pier 6 west Pier 6 east U9W L8W U8W L9W U8E L9/U10E L9/U10W"
+ },
+ {
+  "id": "har-35-1",
+  "key": "har",
+  "page": 35,
+  "crop": [
+   0.147,
+   0.136,
+   0.853,
+   0.464
+  ],
+  "photo": true,
+  "number": "13",
+  "printed": "Center span of I-35W bridge (before collapse), looking northeast, with certain nodes labeled.",
+  "near": "Accident Report | Factual Information | Figure 13. Center span of I-35W bridge (before collapse), looking northeast, with certain nodes | labeled.",
+  "inside": "U10W L8 ' W L13 ' W L13W Pier 7 L11W L9W L8W L8E West - Pier 6 - East"
+ },
+ {
+  "id": "har-35-2",
+  "key": "har",
+  "page": 35,
+  "crop": [
+   0.147,
+   0.541,
+   0.853,
+   0.859
+  ],
+  "photo": true,
+  "number": "14",
+  "printed": "Collapsed bridge center section, looking southeast.",
+  "near": "Figure 14. Collapsed bridge center section, looking southeast. | National Transportation Safety Board | 19",
+  "inside": ""
+ },
+ {
+  "id": "har-36-1",
+  "key": "har",
+  "page": 36,
+  "crop": [
+   0.147,
+   0.332,
+   0.853,
+   0.695
+  ],
+  "photo": true,
+  "number": "15",
+  "printed": "Collapsed north section of bridge.",
+  "near": "settles, this portion of the structure can be seen to have rotated to the north. | Figure 15. Collapsed north section of bridge. | Between this rigid body portion and pier 8, the deck truss had collapsed",
+  "inside": "No r th"
+ },
+ {
+  "id": "har-42-1",
+  "key": "har",
+  "page": 42,
+  "crop": [
+   0.147,
+   0.345,
+   0.853,
+   0.66
+  ],
+  "photo": true,
+  "number": "16",
+  "printed": "Construction equipment and aggregates (indicated by white box) stockpiled on southbound lanes of bridge about 2 hours 15 minutes before collapse. (This figure is an enlargement of a section of a photograph taken by a passenger in a commercial airliner departing Minneapolis/ St. Paul International Airport.)",
+  "near": "to allow more room for the movement of construction vehicles and traffic. | Figure 16. Construction equipment and aggregates (indicated by white box) stockpiled on | southbound lanes of bridge about 2 hours 15 minutes before collapse. (This figure is an enlargement | of a section of a photograph taken by a passenger in a commercial airliner departing Minneapolis/ | St. Paul International Airport.)",
+  "inside": "Pier 6"
+ },
+ {
+  "id": "har-78-1",
+  "key": "har",
+  "page": 78,
+  "crop": [
+   0.147,
+   0.409,
+   0.5,
+   0.659
+  ],
+  "photo": true,
+  "number": "19",
+  "printed": "Bowed gusset plates at nodes 10 and 10′. (Source: University of Minnesota, top right photo; URS Corporation, other three photos)",
+  "near": "U10W looking north | U10’E looking south | Figure 19. Bowed gusset plates at nodes 10 and 10′. (Source: University of Minnesota, top right | photo; URS Corporation, other three photos)",
+  "inside": ""
+ },
+ {
+  "id": "har-78-2",
+  "key": "har",
+  "page": 78,
+  "crop": [
+   0.147,
+   0.136,
+   0.5,
+   0.382
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Factual Information | U10W looking north",
+  "inside": ""
+ },
+ {
+  "id": "har-78-3",
+  "key": "har",
+  "page": 78,
+  "crop": [
+   0.506,
+   0.136,
+   0.853,
+   0.382
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Accident Report | U10E looking north",
+  "inside": ""
+ },
+ {
+  "id": "har-78-4",
+  "key": "har",
+  "page": 78,
+  "crop": [
+   0.506,
+   0.409,
+   0.853,
+   0.65
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "U10E looking north | U10’W looking south | Figure 19. Bowed gusset plates at nodes 10 and 10′. (Source: University of Minnesota, top right",
+  "inside": ""
+ },
+ {
+  "id": "har-99-1",
+  "key": "har",
+  "page": 99,
+  "crop": [
+   0.276,
+   0.623,
+   0.694,
+   0.819
+  ],
+  "photo": true,
+  "number": "21",
+  "printed": "Finite element model stress contours for outside (west) gusset plate at U10W at time of bridge opening in 1967 (top); after 1977 and 1998 renovation projects, which increased deck thickness and modified barriers (middle); and on August 1, 2007 (bottom). Note areas that are yielding (dark orange and red contours above yield stress of 51.5 ksi) around ends of diagonals, beginning with original bridg",
+  "near": "Figure 21. Finite element model stress contours for outside (west) gusset plate at U10W at time | of bridge opening in 1967 (top); after 1977 and 1998 renovation projects, which increased deck | thickness and modified barriers (middle); and on August 1, 2007 (bottom). Note areas that are | yielding (dark orange and red contours above yield stress of 51.5 ksi) around ends of diagonals, | beginning with original bridge and becoming larger as loads were increased.",
+  "inside": ""
+ },
+ {
+  "id": "har-99-2",
+  "key": "har",
+  "page": 99,
+  "crop": [
+   0.288,
+   0.155,
+   0.676,
+   0.345
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "",
+  "inside": ""
+ },
+ {
+  "id": "har-99-3",
+  "key": "har",
+  "page": 99,
+  "crop": [
+   0.282,
+   0.391,
+   0.682,
+   0.582
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "",
+  "inside": ""
+ },
+ {
+  "id": "har-100-1",
+  "key": "har",
+  "page": 100,
+  "crop": [
+   0.306,
+   0.155,
+   0.806,
+   0.441
+  ],
+  "photo": true,
+  "number": "22",
+  "printed": "View of node U10W looking north, indicating lateral shift west of upper end of L9/U10W diagonal member at point of instability. (For purpose of illustration, the amount of lateral displacement, including bowing of gusset plates, is exaggerated by a multiple of 5.)",
+  "near": "Figure 22. View of node U10W looking north, indicating lateral shift west of upper end of L9/U10W | diagonal member at point of instability. (For purpose of illustration, the amount of lateral displacement, | including bowing of gusset plates, is exaggerated by a multiple of 5.)",
+  "inside": ""
+ }
+]

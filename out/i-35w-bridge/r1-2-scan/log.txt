@@ -1,0 +1,3 @@
+pdf https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR0803.pdf: 200, 4.4 MB, final https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR0803.pdf
+har: 178 pages, scanning 1-178
+har: 28 proposals, 9 other picture-like pages
