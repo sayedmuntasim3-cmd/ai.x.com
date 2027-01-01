@@ -1,6 +1,25 @@
 {
  "_": "Photographs and figures cut out of public-domain government reports, per topic id. Each was looked at before it was listed. figures: [PDF page, crop x0 y0 x1 y1 as parts of the page, caption].",
  "topics": {
+    "challenger": [
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-CHRG-99hhrg64294-vol1/pdf/GPO-CHRG-99hhrg64294-vol1.pdf",
+        "item": "https://www.govinfo.gov/content/pkg/GPO-CHRG-99hhrg64294-vol1/pdf/GPO-CHRG-99hhrg64294-vol1.pdf",
+        "agency": "US House of Representatives, Committee on Science and Technology (exhibits by NASA STS 51-L Data and Design Analysis Task Force and US Air Force)",
+        "report": "Investigation of the Challenger Accident: Hearings before the Committee on Science and Technology, US House of Representatives, 99th Congress, 2nd Session, Volume 1 (1986); figures from the June 12, 1986 presentations by Col. Edward O'Connor Jr., USAF (Search, Recovery, Reconstruction) and John W. Thomas, NASA Data and Design Analysis Task Force",
+        "rights": "US Government work (congressional hearing record printed by GPO; exhibits prepared by NASA and US Air Force for the Committee) - public domain. Left out: all Morton Thiokol attachments and charts (contractor, e.g. the AIAA paper and test-facility photos), the SRM joint drawings in the Thiokol testimony section, and photos with no stated subject",
+        "year": "1986",
+        "figures": [
+          [705, [0.043, 0.105, 0.882, 0.628], "Recovered Challenger orbiter wreckage laid out indoors for reconstruction, 1986"],
+          [706, [0.091, 0.099, 0.924, 0.619], "Recovered Challenger external tank wreckage laid out on a gridded floor indoors for reconstruction, 1986"],
+          [709, [0.167, 0.131, 0.887, 0.941], "Map of the Challenger salvage search box off Cape Canaveral in the Atlantic, with the Gulf Stream and where right booster pieces #712 aft segment and #131 aft-center segment were found", 90],
+          [739, [0.281, 0.064, 0.886, 0.727], "Drawing of the Challenger solid rocket motor segments and a typical field joint with its two O-rings, zinc chromate putty, pins and insulation", 90],
+          [740, [0.311, 0.188, 0.874, 0.805], "Cross-section drawing of the Challenger aft segment to aft-center segment field joint: tang, clevis, pin, the two O-rings, putty and insulation", 90],
+          [742, [0.104, 0.153, 0.867, 0.636], "Recovered portion of the Challenger solid rocket motor aft segment with propellant, insulation and a small hole marked"],
+          [743, [0.24, 0.03, 0.891, 0.679], "Drawing of Challenger STS 51-L seen from behind, marking the location of the right solid rocket booster leak on the side toward the external tank", 90]
+        ]
+      }
+    ],
     "champlain-towers": [
       {
         "doc": "https://www.nist.gov/system/files/documents/2021/10/22/3.Mitrani-Reiser%20-%20Champlain_VCAT_2021Oct26_final_compressed.pdf",
