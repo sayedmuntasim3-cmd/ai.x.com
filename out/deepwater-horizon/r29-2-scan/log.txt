@@ -1,0 +1,6 @@
+pdf https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo2428/pdf/GOVPUB-PR-PURL-gpo2428.pdf: 200, 1.1 MB, final https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo2428/pdf/GOVPUB-PR-PURL-gpo2428.pdf
+w6: 39 pages, scanning 1-39
+w6: 2 proposals, 1 other picture-like pages
+pdf https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo185/pdf/GOVPUB-PR-PURL-gpo185.pdf: 200, 0.6 MB, final https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo185/pdf/GOVPUB-PR-PURL-gpo185.pdf
+w3: 29 pages, scanning 1-29
+w3: 0 proposals, 4 other picture-like pages

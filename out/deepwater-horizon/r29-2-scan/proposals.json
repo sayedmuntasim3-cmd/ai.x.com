@@ -1,0 +1,34 @@
+[
+ {
+  "id": "w6-2-1",
+  "key": "w6",
+  "page": 2,
+  "crop": [
+   0.371,
+   0.532,
+   0.659,
+   0.782
+  ],
+  "photo": true,
+  "number": "1.A",
+  "printed": "Above the Sea Floor (Not to Scale) 5",
+  "near": "Figure 1.A: Above the Sea Floor (Not to Scale) 5 | Non-public Transocean document; Non-public BP document; Henry Fountain, Focus Turns to Well-Blocking",
+  "inside": ""
+ },
+ {
+  "id": "w6-10-1",
+  "key": "w6",
+  "page": 10,
+  "crop": [
+   0.118,
+   0.114,
+   0.888,
+   0.514
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Figure 2 70 | From the beginning, the likelihood of collecting hydrocarbons with the cofferdam was | uncertain. Suttles of BP publicly cautioned that a containment dome had only been used | successfully in much shallower water. 71 In an interview, he told Commission staff that, | according to BP engineers, the chance of success was at best 50 percent. 72 Bob Fryar, a senior | BP engineer, warned, “This is new technology. . . . It has never been done before.” 73 BP",
+  "inside": ""
+ }
+]

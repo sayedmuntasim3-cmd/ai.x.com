@@ -1,0 +1,184 @@
+[
+ {
+  "k": 1,
+  "page": 100,
+  "crop": [
+   0.155,
+   0.205,
+   0.845,
+   0.548
+  ],
+  "caption": "Fireboats and supply vessels spray water on the burning Deepwater Horizon drilling rig in the Gulf of Mexico, April 2010.",
+  "turn": 0,
+  "w": 1707,
+  "h": 1098
+ },
+ {
+  "k": 2,
+  "page": 102,
+  "crop": [
+   0.155,
+   0.122,
+   0.85,
+   0.477
+  ],
+  "caption": "Water from the responding vessels pours onto the deck of the burning Deepwater Horizon rig as fireboats fight the fire, April 2010.",
+  "turn": 0,
+  "w": 1719,
+  "h": 1136
+ },
+ {
+  "k": 3,
+  "page": 267,
+  "crop": [
+   0.157,
+   0.14,
+   0.848,
+   0.461
+  ],
+  "caption": "The burning Deepwater Horizon rig listing in the water, seen from the port bow at 6:12 a.m. on 22 April 2010.",
+  "turn": 0,
+  "w": 1709,
+  "h": 1027
+ },
+ {
+  "k": 4,
+  "page": 267,
+  "crop": [
+   0.157,
+   0.494,
+   0.849,
+   0.813
+  ],
+  "caption": "Fire and black smoke over the listing Deepwater Horizon rig, seen from the port side at 6:12 a.m. on 22 April 2010.",
+  "turn": 0,
+  "w": 1712,
+  "h": 1021
+ },
+ {
+  "k": 5,
+  "page": 269,
+  "crop": [
+   0.157,
+   0.138,
+   0.846,
+   0.458
+  ],
+  "caption": "The burned-out Deepwater Horizon rig low in the water, seen from the stern at 10:34 a.m. on 22 April 2010, the day it sank.",
+  "turn": 0,
+  "w": 1704,
+  "h": 1024
+ },
+ {
+  "k": 6,
+  "page": 269,
+  "crop": [
+   0.157,
+   0.49,
+   0.846,
+   0.81
+  ],
+  "caption": "The Deepwater Horizon rig burning and sinking, seen from the starboard quarter at 10:23 a.m. on 22 April 2010.",
+  "turn": 0,
+  "w": 1704,
+  "h": 1024
+ },
+ {
+  "k": 7,
+  "page": 268,
+  "crop": [
+   0.142,
+   0.14,
+   0.855,
+   0.47
+  ],
+  "caption": "Coast Guard computer model of the Deepwater Horizon hull showing its estimated waterline and tilt at 6:12 a.m. on 22 April 2010, port bow view.",
+  "turn": 0,
+  "w": 1763,
+  "h": 1056
+ },
+ {
+  "k": 8,
+  "page": 270,
+  "crop": [
+   0.153,
+   0.137,
+   0.844,
+   0.459
+  ],
+  "caption": "Coast Guard computer model of the Deepwater Horizon showing the rig tilted deep in the water at 10:34 a.m. on 22 April 2010, stern view.",
+  "turn": 0,
+  "w": 1709,
+  "h": 1031
+ },
+ {
+  "k": 9,
+  "page": 217,
+  "crop": [
+   0.075,
+   0.515,
+   0.755,
+   0.855
+  ],
+  "caption": "The Deepwater Horizon blowout preventer on a barge pushed along the Mississippi River to Michoud, Louisiana, for forensic testing, September 11, 2010.",
+  "turn": 0,
+  "w": 1682,
+  "h": 1088
+ },
+ {
+  "k": 10,
+  "page": 29,
+  "crop": [
+   0.2,
+   0.13,
+   0.81,
+   0.688
+  ],
+  "caption": "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test.",
+  "turn": 0,
+  "w": 1508,
+  "h": 1786
+ },
+ {
+  "k": 11,
+  "page": 31,
+  "crop": [
+   0.2,
+   0.13,
+   0.8,
+   0.69
+  ],
+  "caption": "Drawing of the Macondo negative pressure test: the planned set-up with only the kill line filled with seawater, and the final set-up with kill line and drill pipe both displaced.",
+  "turn": 0,
+  "w": 1483,
+  "h": 1792
+ },
+ {
+  "k": 12,
+  "page": 37,
+  "crop": [
+   0.2,
+   0.188,
+   0.79,
+   0.725
+  ],
+  "caption": "Drawing of the Deepwater Horizon rig showing the derrick, drill floor, drill shack, mud gas separator pipe and the overboard diverter lines.",
+  "turn": 0,
+  "w": 1459,
+  "h": 1718
+ },
+ {
+  "k": 13,
+  "page": 4,
+  "crop": [
+   0.005,
+   0.47,
+   0.627,
+   0.806
+  ],
+  "caption": "A responder in a hard hat works beside an orange U.S. Coast Guard Fast Sweep oil containment boom on a vessel deck during the 2010 Deepwater Horizon spill response.",
+  "turn": 0,
+  "w": 1539,
+  "h": 1075
+ }
+]
