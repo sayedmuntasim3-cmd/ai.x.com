@@ -1,10 +1,4 @@
-{"mode":"fetch","urls":[
-"https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
-"https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf",
-"https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION-1.pdf",
-"https://www.bsee.gov/sites/bsee.gov/files/2024-12/DWH%20DOI%20Vol%20II%20Final.pdf",
-"https://www.csb.gov/assets/1/20/Macondo_Vol3_Final_20160527.pdf",
-"https://www.csb.gov/assets/1/20/Macondo_Vol4_Final_20160527.pdf",
-"https://www.csb.gov/assets/1/7/vol_2_final_version.pdf",
-"https://www.bsee.gov/sites/bsee.gov/files/reports/safety/dwhfinal.pdf"
+{"mode":"scan","topic":"deepwater-horizon","docs":[
+{"key":"cg","url":"https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf","from":1,"to":345},
+{"key":"cc","url":"https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf","from":1,"to":371}
 ]}
