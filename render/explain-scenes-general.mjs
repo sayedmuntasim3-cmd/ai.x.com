@@ -12,7 +12,7 @@ export const generalScenes = ({ W, H, C }) => {
     const t = String(text), w = t.length * 25 + 40;
     x = anchor === "end" ? Math.max(210 + w, Math.min(1390, x)) : anchor === "middle" ? Math.max(210 + w / 2, Math.min(1390 - w / 2, x)) : Math.max(230, Math.min(1390 - w, x));
     const left = anchor === "end" ? x - w + 20 : anchor === "middle" ? x - w / 2 : x - 20;
-    return `<g id="${id}"><rect x="${left}" y="${y - 46}" width="${w}" height="64" rx="8" fill="#06131f" opacity=".82"/><text x="${x}" y="${y}" text-anchor="${anchor}" style="font:700 46px var(--text);fill:${color}">${e(t)}</text></g>`;
+    return `<g id="${id}"><g class="tg"><rect x="${left}" y="${y - 46}" width="${w}" height="64" rx="8" fill="#06131f" opacity=".82"/><text x="${x}" y="${y}" text-anchor="${anchor}" style="font:700 46px var(--text);fill:${color}">${e(t)}</text></g></g>`;
   };
   /** A solid seen a little from above and from the right: front, top, side. */
   const box = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ h, /** @type {string} */ fill, d = 46, extra = "") =>
@@ -175,19 +175,31 @@ const a=(tw*22+m*4)*Math.sin(t*2.4),y=m*30*Math.sin(t*2.4+1)+f*f*300;X('deck',{t
       title: "To scale", about: /(?!)/,
       actions: { show: act("Beside a person", [800, 450, 1]) },
       svg: (d) => {
-        const g = d.g ?? {}, feet = Number(g.feet) || 1, tall = g.dir === "up", person = 5.75;
+        const g = d.g ?? {}, feet = Number(g.feet) || 1, person = 5.75, thing = String(g.thing ?? "");
+        const ring = (/** @type {number} */ x, /** @type {number} */ base, /** @type {number} */ h) => `<ellipse class="who" cx="${x}" cy="${base - h / 2}" rx="${Math.max(30, h * .34)}" ry="${Math.max(38, h * .64)}" fill="none" stroke="${C.amber}" stroke-width="5" stroke-dasharray="12 10"/>`;
+        const man = (/** @type {number} */ x, /** @type {number} */ base, /** @type {number} */ h) => `<ellipse cx="${x + h * .2}" cy="${base}" rx="${h * .3}" ry="${h * .05}" fill="#000" opacity=".4"/><g transform="translate(${x} ${base}) scale(${h / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>`;
         if (g.dir === "down") {
-          const u = 470 / Math.max(feet, person), depth = feet * u, h = person * u;
-          return `${dark}<rect x="0" y="300" width="${W}" height="600" fill="url(#strata)"/><rect x="0" y="300" width="${W}" height="600" fill="url(#shade)"/><g id="bar"><rect x="740" y="300" width="260" height="${depth}" fill="#071420" stroke="#f1eadb" stroke-width="5"/></g><path d="M0 300H740M1000 300H1600" stroke="#f1eadb" stroke-width="6"/><g transform="translate(560 300) scale(${h / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>
-<path id="dim" pathLength="1" d="M1050 300V${300 + depth}" stroke="${C.amber}" stroke-width="7" fill="none"/>${tag("lV", 1090, 300 + depth / 2, g.value, "start", C.amber)}${tag("lT", 800, 150, g.thing, "middle")}${tag("lM", 420, 370, "Person", "middle")}`;
+          const u = 420 / Math.max(feet, person), depth = feet * u, h = person * u;
+          return `${sky}<rect x="0" y="300" width="${W}" height="600" fill="url(#strata)"/><rect x="0" y="300" width="${W}" height="600" fill="url(#shade)"/><g id="bar"><rect x="720" y="300" width="300" height="${depth}" fill="#05101a" stroke="#c9a67f" stroke-width="6"/><path d="M720 300h50v${depth}h-50z" fill="#3c2a1c"/></g><path d="M0 300H720M1020 300H1600" stroke="#e0c39a" stroke-width="7"/>${man(560, 300, h)}${ring(560, 300, h)}
+<path id="dim" pathLength="1" d="M1060 300V${300 + depth}" stroke="${C.amber}" stroke-width="8" fill="none"/>${[0, .25, .5, .75, 1].map((q) => `<path class="tk" d="M1040 ${300 + depth * q}h40" stroke="${C.amber}" stroke-width="5"/>`).join("")}${tag("lV", 1110, 300 + depth / 2, g.value, "start", C.amber)}${tag("lT", 870, 250, thing, "middle")}${tag("lM", 520, 240, "Person", "end")}`;
         }
-        const k = tall ? 520 / Math.max(feet, person) : Math.min(1000 / feet, 380 / person), len = feet * k, ph = person * k;
-        const man = (/** @type {number} */ x) => `<g transform="translate(${x} 720) scale(${ph / 180})" fill="#f1eadb"><circle cx="0" cy="-163" r="17"/><path d="M-24 -142H24L34 -78H22L17 -118 16 -2H3L0 -70 -3 -2H-16L-17 -118 -22 -78H-34Z"/></g>`;
-        const bar = tall ? box(760, 720 - len, Math.max(60, Math.min(220, len * .28)), len, "url(#steel)", 40) : box(440, 720 - Math.max(46, ph * .5), len, Math.max(46, Math.min(90, ph * .5)), "url(#steel)", 40);
-        return `${dark}<g transform="translate(0 -110)"><path d="M60 720H1540" stroke="#f1eadb" stroke-width="5"/>${man(tall ? 500 : 260)}<g id="bar">${bar}</g>
-<path id="dim" pathLength="1" d="${tall ? `M720 720V${720 - len}` : `M440 780H${440 + len}`}" stroke="${C.amber}" stroke-width="7" fill="none"/>${tag("lV", tall ? 680 : 440 + len / 2, tall ? 720 - len / 2 : 520, g.value, tall ? "end" : "middle", C.amber)}</g>${tag("lT", 800, 190, g.thing, "middle")}`;
+        const tall = g.dir === "up", k = tall ? 480 / Math.max(feet, person) : Math.min(1120 / feet, 300 / person), len = feet * k, ph = person * k, base = 680;
+        let bar;
+        if (tall) {
+          const w = /dam|wall|weir|spillway/i.test(thing) ? Math.min(520, len * .8) : Math.max(110, Math.min(260, len * .3)), x = 900 - w / 2, y = base - len;
+          if (/dam|wall|weir|spillway/i.test(thing)) bar = `<path d="M${x} ${base}L${x + w * .36} ${y}H${x + w * .62}L${x + w} ${base}Z" fill="url(#conc)"/><path d="M${x + w * .62} ${y}l46 -28 ${w * .38} ${len} -46 28Z" fill="#53626c"/><path d="M${x} ${base}L${x + w * .36} ${y}H${x + w * .62}L${x + w} ${base}Z" fill="url(#aggr)"/>${[1, 2, 3, 4, 5].map((i) => `<path d="M${x + w * .36 * (1 - i / 6)} ${y + len * i / 6}H${x + w * .62 + w * .38 * i / 6}" stroke="#5d6b74" stroke-width="3" opacity=".7"/>`).join("")}`;
+          else bar = `${box(x, y, w, len, "url(#conc)", 60)}${/tower|building|block|hotel/i.test(thing) ? Array.from({ length: 8 }, (_, r) => [0, 1, 2].map((c) => `<rect x="${x + w * (.12 + .3 * c)}" y="${y + len * (.05 + .117 * r)}" width="${w * .16}" height="${len * .06}" fill="#16324a"/>`).join("")).join("") : Array.from({ length: 5 }, (_, i) => `<path d="M${x} ${y + len * (i + 1) / 6}h${w}" stroke="#5d6b74" stroke-width="4" opacity=".6"/>`).join("")}`;
+        } else {
+          const t = Math.max(70, Math.min(130, ph * .8)), x = 380, y = base - t;
+          if (/bridge|span|deck|walkway|viaduct/i.test(thing)) bar = `${[x + 30, x + len / 2 - 30, x + len - 90].map((px) => box(px, base - 190, 60, 190, "url(#conc)", 30)).join("")}${box(x, base - 250, len, 60, "url(#steel)", 50)}<path d="M${x} ${base - 250}${Array.from({ length: 12 }, (_, i) => `L${x + len * (i + .5) / 12} ${base - 320} ${x + len * (i + 1) / 12} ${base - 250}`).join("")}M${x + len / 24} ${base - 320}H${x + len * 23 / 24}" stroke="url(#steel)" stroke-width="10" fill="none"/>`;
+          else if (/dam|wall|weir|levee|spillway|channel|chute|tunnel/i.test(thing)) bar = `${box(x, y - 60, len, t + 60, "url(#conc)", 70)}<rect x="${x}" y="${y - 60}" width="${len}" height="${t + 60}" fill="url(#aggr)"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${x + len * (i + 1) / 10} ${y - 60}v${t + 60}" stroke="#5d6b74" stroke-width="4"/>`).join("")}`;
+          else bar = `${box(x, y, len, t, "url(#steel)", 60)}${Array.from({ length: Math.floor(len / 70) }, (_, i) => `<circle cx="${x + 45 + i * 70}" cy="${y + t / 2}" r="10" fill="#4b5a66" stroke="#dfe8ec" stroke-width="3"/>`).join("")}`;
+        }
+        const mx = tall ? 520 : 230, dim = tall ? `M640 ${base}V${base - len}` : `M380 ${base + 46}H${380 + len}`;
+        const ticks = [0, .25, .5, .75, 1].map((q) => tall ? `<path class="tk" d="M620 ${base - len * q}h40" stroke="${C.amber}" stroke-width="5"/>` : `<path class="tk" d="M${380 + len * q} ${base + 28}v36" stroke="${C.amber}" stroke-width="5"/>`).join("");
+        return `${sky}${ground(base)}<g id="bar">${bar}</g>${man(mx, base, ph)}${ring(mx, base, ph)}<path id="dim" pathLength="1" d="${dim}" stroke="${C.amber}" stroke-width="8" fill="none"/>${ticks}${tag("lV", tall ? 610 : 380 + len / 2, tall ? base - len / 2 : 250, g.value, tall ? "end" : "middle", C.amber)}${tag("lT", tall ? 900 : 380 + len / 2, tall ? 180 : 330, thing, "middle")}${tag("lM", mx, base - Math.max(ph, 30) - 46, "Person", "middle")}`;
       },
-      draw: `const s=P('show',1.6);X('dim',{'stroke-dasharray':'1','stroke-dashoffset':1-s});O('lV',ease('out',seg(s,.5,1)));const b=document.getElementById('bar');b.style.clipPath=D.g.dir==='down'?'inset(0 0 '+((1-s)*100)+'% 0)':D.g.dir==='up'?'inset('+((1-s)*100)+'% -20% 0 -20%)':'inset(-40% '+((1-s)*100)+'% -10% 0)';`,
+      draw: `const s=P('show',1.8);X('dim',{'stroke-dasharray':'1','stroke-dashoffset':1-s});O('lV',ease('out',seg(s,.5,1)));$$('.tk').forEach((n,i)=>{n.style.opacity=String(s>=i/4*.98?1:0);});$$('.who').forEach((n)=>{n.style.strokeDashoffset=String(-t*22);});const b=document.getElementById('bar');b.style.clipPath=D.g.dir==='down'?'inset(0 0 '+((1-s)*100)+'% 0)':D.g.dir==='up'?'inset('+((1-s)*100)+'% -30% -10% -30%)':'inset(-60% '+((1-s)*100)+'% -30% -5%)';`,
     },
     // Two or three amounts of one kind, as the voice gives them.
     gBars: {
@@ -372,33 +384,57 @@ S('lk',l*(1-s),130);X('cut',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.m
     gDate: {
       title: "When", about: /(?!)/,
       actions: { at: act("", [800, 450, 1]) },
+      // Three pictures of a year, taken in turn: cut into a wall, a calendar over the land, a signpost on a road through the story's years.
       svg: (d) => {
         const y = Number(d.g?.year), seen = (d.g?.years ?? [y]).map(Number), lo = Math.floor((Math.min(...seen) - 3) / 10) * 10, hi = Math.max(lo + 20, Math.ceil((Math.max(...seen) + 3) / 10) * 10);
-        const X0 = (/** @type {number} */ v) => 260 + (v - lo) / (hi - lo) * 1080, step = hi - lo > 80 ? 20 : 10;
-        return `${dark}<rect x="200" y="560" width="1200" height="16" rx="8" fill="url(#steel)"/>${Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => lo + i * step).map((v) => `<path d="M${X0(v)} 576v26" stroke="#f1eadb" stroke-width="5"/><text x="${X0(v)}" y="650" text-anchor="middle" style="font:700 40px var(--text);fill:#9fb8c8">${v}</text>`).join("")}
-${seen.filter((/** @type {number} */ v) => v !== y).map((/** @type {number} */ v) => `<circle cx="${X0(v)}" cy="568" r="15" fill="#6f93a8"/>`).join("")}<g id="pin"><path d="M${X0(y)} 568V430" stroke="${C.amber}" stroke-width="9"/><circle cx="${X0(y)}" cy="568" r="26" fill="${C.amber}"/></g>
-<g id="card">${box(610, 250, 380, 170, "url(#conc)", 40)}<rect x="610" y="250" width="380" height="44" fill="${C.red}"/><text x="800" y="386" text-anchor="middle" style="font:800 96px var(--display);fill:#0a1926">${e(y)}</text></g>${tag("lD", 800, 230, d.g?.day, "middle", C.amber)}`;
+        const look = Number(d.g?.look ?? 0) % 3, day = d.g?.day ?? "";
+        const carved = (/** @type {number} */ x, /** @type {number} */ yy, /** @type {any} */ v, /** @type {number} */ size) => `<text x="${x + 5}" y="${yy + 6}" text-anchor="middle" style="font:800 ${size}px var(--display);fill:#fff;opacity:.6">${e(v)}</text><text x="${x}" y="${yy}" text-anchor="middle" style="font:800 ${size}px var(--display);fill:#2b3a44">${e(v)}</text>`;
+        if (look === 0) return `<rect width="${W}" height="${H}" fill="url(#conc)"/><rect width="${W}" height="${H}" fill="url(#aggr)"/>${Array.from({ length: 5 }, (_, i) => `<path d="M0 ${110 + i * 160}H${W}" stroke="#5d6b74" stroke-width="4" opacity=".55"/>${[0, 1, 2, 3].map((j) => `<circle cx="${130 + j * 450 + (i % 2) * 120}" cy="${190 + i * 160}" r="11" fill="#55636d"/>`).join("")}`).join("")}
+<g id="card"><rect x="474" y="246" width="672" height="340" rx="14" fill="#000" opacity=".35"/><rect x="450" y="220" width="680" height="340" rx="14" fill="url(#conc)" stroke="#55636d" stroke-width="10"/><rect x="474" y="244" width="632" height="292" rx="6" fill="none" stroke="#6d7b85" stroke-width="5"/>${carved(790, day ? 476 : 440, y, 190)}${day ? `<g id="lD">${carved(790, 320, day, 66)}</g>` : ""}</g><path id="ray" d="M0 0H240L-160 900H-400Z" fill="#ffe3ae" opacity=".14"/>`;
+        if (look === 1) return `${sky}${ground(660)}<ellipse cx="800" cy="690" rx="340" ry="30" fill="#000" opacity=".35"/><g id="card">${[3, 2, 1].map((i) => `<rect x="${560 + i * 12}" y="${210 + i * 12}" width="480" height="440" rx="10" fill="#c9c2b2"/>`).join("")}<rect x="560" y="210" width="480" height="440" rx="10" fill="#f4eee0"/><rect x="560" y="210" width="480" height="110" rx="10" fill="${C.red}"/><circle cx="660" cy="214" r="17" fill="#d9e2e6"/><circle cx="940" cy="214" r="17" fill="#d9e2e6"/>${day ? `<text id="lD" x="800" y="290" text-anchor="middle" style="font:800 58px var(--text);fill:#fff">${e(day)}</text>` : ""}<text x="800" y="545" text-anchor="middle" style="font:800 176px var(--display);fill:#0a1926">${e(y)}</text></g>
+${[0, 1].map((i) => `<g class="lf" data-i="${i}"><rect x="560" y="320" width="480" height="330" rx="6" fill="#ece5d3" stroke="#b8b09c" stroke-width="3"/></g>`).join("")}`;
+        const years = [...new Set([lo, ...seen.filter((/** @type {number} */ v) => v !== y), hi])].sort((a, b) => a - b);
+        const post = (/** @type {number} */ v) => { const k = (v - lo) / (hi - lo), q = 1 - k * .78, x = 800 - 520 * q, base = 380 + 370 * q * q; return `<path d="M${x} ${base}v${-130 * q}" stroke="#d8cfbd" stroke-width="${14 * q}"/><rect x="${x - 74 * q}" y="${base - 186 * q}" width="${148 * q}" height="${68 * q}" rx="${8 * q}" fill="#35536a" stroke="#d8cfbd" stroke-width="${4 * q}"/><text x="${x}" y="${base - 138 * q}" text-anchor="middle" style="font:800 ${44 * q}px var(--text);fill:#d6e4ec">${e(v)}</text>`; };
+        return `${sky}<rect y="380" width="${W}" height="520" fill="#22382e"/><path d="M755 380H845L1500 900H100Z" fill="#2e3338"/><path id="lane" d="M800 380V900" stroke="#e9d9a6" stroke-width="10" stroke-dasharray="40 46"/>${years.reverse().map(post).join("")}
+<g id="card"><ellipse cx="1060" cy="700" rx="190" ry="22" fill="#000" opacity=".4"/><path d="M990 700V500M1130 700V500" stroke="#c9c0ad" stroke-width="20"/><rect x="860" y="250" width="400" height="260" rx="22" fill="#1e6b52" stroke="#f1eadb" stroke-width="12"/><text x="1060" y="${day ? 462 : 438}" text-anchor="middle" style="font:800 150px var(--display);fill:#fff">${e(y)}</text>${day ? `<text id="lD" x="1060" y="332" text-anchor="middle" style="font:800 52px var(--text);fill:${C.amber}">${e(day)}</text>` : ""}</g>`;
       },
-      draw: `const a=P('at',1.4);X('pin',{transform:'translate(0 '+((1-a)*-120)+')'});O('pin',a);O('card',ease('out',seg(a,.3,1)));O('lD',ease('out',seg(a,.6,1)));`,
+      draw: `const a=P('at',1.4),l=Number(D.g.look||0)%3;O('lD',ease('out',seg(a,.6,1)));
+if(l===0){O('card',ease('out',seg(a,0,.7)));X('ray',{transform:'translate('+(220+t*150)+' 0)'});}
+else if(l===1){O('card',a>0?1:0);$$('.lf').forEach((n)=>{const i=Number(n.getAttribute('data-i')),q=ease('inOut',seg(a,i*.25,.6+i*.25));n.style.opacity=String(a>0?1-q:0);n.setAttribute('transform','translate('+(q*(i?260:-300))+' '+(q*420)+') rotate('+(q*(i?32:-28))+' 800 320)');});}
+else{X('lane',{'stroke-dashoffset':-t*60});const q=ease('out',a);X('card',{transform:'translate(1060 700) scale('+(.3+.7*q)+') translate(-1060 -700)'});O('card',ease('out',seg(a,0,.4)));}`,
     },
     // The time of day the voice names.
     gClock: {
       title: "The time", about: /(?!)/,
       actions: { at: act("", [800, 450, 1]) },
-      svg: (d) => `${dark}<circle cx="800" cy="410" r="262" fill="url(#steel)"/><circle cx="800" cy="410" r="234" fill="#0a1926"/>${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<text x="${800 + 186 * Math.sin(a)}" y="${410 - 186 * Math.cos(a) + 16}" text-anchor="middle" style="font:800 46px var(--text);fill:#f1eadb">${i || 12}</text>`; }).join("")}<path id="hh" d="M800 410V290" stroke="#f1eadb" stroke-width="18" stroke-linecap="round"/><path id="mm" d="M800 410V224" stroke="${C.red}" stroke-width="10" stroke-linecap="round"/><circle cx="800" cy="410" r="18" fill="#f1eadb"/>${tag("lV", 800, 690, d.g?.value, "middle", C.amber)}`,
-      draw: `const a=P('at',1.8),h=Number(D.g.h)%12,m=Number(D.g.m),total=(h*60+m)-(1-a)*40;X('mm',{transform:'rotate('+(total*6)+' 800 410)'});X('hh',{transform:'rotate('+(total*.5)+' 800 410)'});O('lV',ease('out',seg(a,.5,1)));`,
+      // A tower clock, a pocket watch, a wall clock, taken in turn. No day or night is claimed: the voice may not say which.
+      svg: (d) => {
+        const look = Number(d.g?.look ?? 0) % 3, cy = 420;
+        const face = (/** @type {string} */ bg, /** @type {string} */ ink, /** @type {string} */ rim) => `<circle cx="818" cy="${cy + 20}" r="250" fill="#000" opacity=".38"/><circle cx="800" cy="${cy}" r="250" fill="${rim}"/><circle cx="800" cy="${cy}" r="218" fill="${bg}"/>${Array.from({ length: 60 }, (_, i) => `<path d="M800 ${cy - 210}v${i % 5 ? 10 : 24}" stroke="${ink}" stroke-width="${i % 5 ? 3 : 8}" transform="rotate(${i * 6} 800 ${cy})"/>`).join("")}${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<text x="${800 + 156 * Math.sin(a)}" y="${cy - 156 * Math.cos(a) + 16}" text-anchor="middle" style="font:800 46px var(--display);fill:${ink}">${i || 12}</text>`; }).join("")}<path id="hh" d="M800 ${cy + 24}V${cy - 112}" stroke="${ink}" stroke-width="20" stroke-linecap="round"/><path id="mm" d="M800 ${cy + 34}V${cy - 186}" stroke="${C.red}" stroke-width="11" stroke-linecap="round"/><circle cx="800" cy="${cy}" r="18" fill="${ink}"/><path d="M${800 - 190} ${cy - 90}A210 210 0 0 1 ${800 - 40} ${cy - 207}" stroke="#fff" stroke-width="16" opacity=".3" fill="none" stroke-linecap="round"/>`;
+        const value = tag("lV", 800, 690, d.g?.value, "middle", C.amber);
+        if (look === 0) return `${sky}<path d="M0 760V620h130v-60h90v90h120v-130l70 -50 70 50v180h90M1130 760V590h110v-80h80v130h120v-90h160v210Z" fill="#0d2233"/><path d="M520 900V210L800 60 1080 210V900Z" fill="url(#strata)"/><path d="M520 900V210L800 60 1080 210V900Z" fill="url(#shade)"/><path d="M500 220L800 52 1100 220" stroke="#c9a67f" stroke-width="22" fill="none"/>${face("#f4ead0", "#22282e", "#8d7048")}${value}`;
+        if (look === 1) return `<rect width="${W}" height="${H}" fill="#3a2719"/>${Array.from({ length: 9 }, (_, i) => `<rect x="0" y="${i * 104}" width="${W}" height="52" fill="#000" opacity=".16"/><path d="M0 ${i * 104 + 70}C400 ${i * 104 + 52} 900 ${i * 104 + 96} 1600 ${i * 104 + 66}" stroke="#6b4a2f" stroke-width="5" fill="none"/>`).join("")}<ellipse cx="800" cy="420" rx="620" ry="400" fill="#ffd9a0" opacity=".12"/><path d="M800 150C900 20 1150 60 1180 220S1360 420 1620 380" stroke="#d9b45a" stroke-width="16" stroke-dasharray="4 20" stroke-linecap="round" fill="none"/><circle cx="800" cy="150" r="42" fill="none" stroke="#d9b45a" stroke-width="20"/>${face("#fbf6e8", "#241c14", "#c89b3c")}${value}`;
+        return `<rect width="${W}" height="${H}" fill="#5a3326"/>${Array.from({ length: 16 }, (_, r) => Array.from({ length: 11 }, (_, c) => `<rect x="${c * 170 - (r % 2) * 85}" y="${r * 58}" width="160" height="48" rx="3" fill="${(r * 7 + c * 3) % 5 ? "#7a4634" : "#6a3a2b"}"/>`).join("")).join("")}<ellipse cx="800" cy="380" rx="700" ry="460" fill="#ffe0ae" opacity=".13"/>${face("#eef0ea", "#15202a", "#1c2731")}${value}`;
+      },
+      draw: `const a=P('at',1.8),h=Number(D.g.h)%12,m=Number(D.g.m)||0,total=(h*60+m)-(1-a)*150;X('mm',{transform:'rotate('+(total*6)+' 800 420)'});X('hh',{transform:'rotate('+(total*.5)+' 800 420)'});O('lV',ease('out',seg(a,.5,1)));`,
     },
     // How many people: one plain figure each (or for each so many, said on the screen).
     gPeople: {
       title: "How many", about: /(?!)/,
       actions: { count: act("", [800, 450, 1]) },
+      // A crowd standing on ground that runs away to the horizon: the back rows smaller and dimmer, the number large above them.
       svg: (d) => {
-        const n = Number(d.g?.n) || 1, each = n <= 60 ? 1 : n <= 600 ? 10 : n <= 6000 ? 100 : n <= 60000 ? 1000 : 10000, k = Math.ceil(n / each);
-        const cols = Math.min(15, Math.max(1, k > 30 ? 15 : k > 8 ? 10 : k)), rows = Math.ceil(k / cols), s = Math.min(1040 / cols, 380 / rows, 250);
-        const man = `<circle cx="0" cy="-163" r="19"/><path d="M-26 -140H26L36 -76H24L18 -116 17 0H3L0 -68 -3 0H-17L-18 -116 -24 -76H-36Z"/>`;
-        return `${dark}${Array.from({ length: k }, (_, i) => `<g class="fg" data-i="${i}" transform="translate(${800 - cols * s / 2 + (i % cols + .5) * s} ${430 - rows * s / 2 + (Math.floor(i / cols) + 1) * s - s * .06}) scale(${s * .84 / 185})" fill="#f1eadb">${man}</g>`).join("")}${tag("lV", 800, 690, d.g?.value, "middle", C.amber)}${each > 1 ? tag("lE", 800, 230, "1 figure = " + each.toLocaleString("en-US"), "middle") : ""}`;
+        const n = Number(d.g?.n) || 1, each = n <= 120 ? 1 : n <= 1200 ? 10 : n <= 12000 ? 100 : n <= 120000 ? 1000 : 10000, k = Math.ceil(n / each);
+        const rows = k <= 8 ? 1 : k <= 24 ? 2 : k <= 54 ? 3 : k <= 80 ? 4 : 5, per = Math.ceil(k / rows);
+        const man = (/** @type {string} */ c) => `<ellipse cx="34" cy="0" rx="52" ry="9" fill="#000" opacity=".4"/><circle cx="0" cy="-163" r="20" fill="${c}"/><path d="M-26 -140Q0 -148 26 -140L38 -74H25L18 -114 17 0H3L0 -66 -3 0H-17L-18 -114 -25 -74H-38Z" fill="${c}"/>`;
+        let figs = "";
+        for (let r = 0, i = 0; r < rows; r += 1) {
+          const q = rows === 1 ? 1 : r / (rows - 1), left = k - i, here = Math.min(per, left), sc = (rows === 1 ? 1.5 : .62 + .68 * q) * Math.min(1, 16 / per), gap = Math.min(190, 1320 / per) * (.74 + .26 * q), y = rows === 1 ? 680 : 450 + 260 * Math.pow(q, 1.15);
+          for (let c = 0; c < here; c += 1, i += 1) figs += `<g class="fg" data-i="${i}" transform="translate(${800 + (c - (here - 1) / 2) * gap + (r % 2) * gap * .35} ${y}) scale(${sc})">${man(q > .66 || rows === 1 ? "#f1eadb" : q > .33 ? "#c3c8c6" : "#93a5ad")}</g>`;
+        }
+        return `${sky}<rect y="400" width="${W}" height="500" fill="url(#strata)"/><rect y="400" width="${W}" height="500" fill="url(#shade)"/><path d="M0 400H${W}" stroke="#c9a67f" stroke-width="4"/>${figs}<g class="tg"><text id="lV" x="800" y="280" text-anchor="middle" style="font:800 112px var(--display);fill:${C.amber};paint-order:stroke;stroke:#071522;stroke-width:14px">${e(d.g?.value)}</text></g>${each > 1 ? tag("lE", 1360, 690, "1 figure = " + each.toLocaleString("en-US"), "end") : ""}`;
       },
-      draw: `const a=P('count',2.4),all=$$('.fg');all.forEach((f,i)=>{f.style.opacity=String(Math.max(.1,Math.min(1,a*all.length-i+1))*(a>0?1:0));});O('lV',ease('out',seg(a,.5,1)));`,
+      draw: `const a=P('count',2.4),all=$$('.fg');all.forEach((f,i)=>{f.style.opacity=String(Math.max(0,Math.min(1,a*all.length-i+1))*(a>0?1:0));});O('lV',ease('out',seg(a,.25,.8)));`,
     },
   };
 };

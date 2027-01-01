@@ -6,6 +6,9 @@ import { SCENES } from "./explain-scenes.mjs";
 import { wordSentences } from "../engine/src/screen-beats.mjs";
 import { LAW, templateOf, isStill, overPicture } from "./film-laws.mjs";
 import { keepSceneCuts } from "./visual-plan.mjs";
+import { NUMBERS } from "./explain-general.mjs";
+import { stockFit } from "./thin-story.mjs";
+import { isStock } from "../engine/src/own-structure.mjs";
 
 export const SEQUENCE = Object.freeze({
   template: "explainScene", least: 10, most: 60, actions: 3, replayActions: 2,
@@ -250,6 +253,9 @@ export function applySequences(video, sequences, o = {}) {
     const q = { ...q0, start: snap(Math.max(lead, 0)), end: snap(Math.min(tail + pad, duration)) };
     // Preserve the original cue clock across the protected opening.
     if (q.start < SEQUENCE.after && (!isPressure(q.scene) || q.end <= SEQUENCE.after)) return skip("the film's opening");
+
+    // Where a true photograph of the line stands when the number is said, the photograph stays and no drawing of the number goes over it.
+    if (q.general && NUMBERS.test(q.scene) && out.some((v) => v.start <= first && v.end > first && v.type === "photo" && v.url && !v.ai && !v.aiGenerated && !isStock(v) && (v.eyes?.fits === true || stockFit(v, q.text ?? "") === "named"))) return skip("a true photograph of it stands there");
 
     // The stretches of it that nothing protected stands in.
     /** @type {[number, number][]} */

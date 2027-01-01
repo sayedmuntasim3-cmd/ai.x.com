@@ -8,9 +8,14 @@ export const GENERAL = Object.freeze({
   least: 3.6, most: 20, gap: 1, quiet: 5.5,
   /** A drawing stays while the next sentences are still about it: so long at most. */
   stay: 15,
+  /** Seconds between two number drawings, and between two of the same kind. */
+  anyNumber: 14, sameNumber: 45,
   /** Share of the film all explanations together may take. */
   perFilm: 0.42,
 });
+
+/** The drawings of a bare number: a year, a time of day, a count, a span, a size, amounts. */
+export const NUMBERS = /^g(?:Date|Clock|People|Time|Size|Bars)$/;
 
 const ASIDE = /^(?:(?:and|but|now|so),? )?(?:picture|imagine|think of|consider|suppose)\b|\b(?:it is|it's|it was|is|was|just) (?:a bit )?like (?:a|an|the)\b|\blike (?:a|an) \w+ (?:on|in|of)\b|^(?:now,? )?(?:twist|take|bend|hold|put|try|fill) (?:a|an|the|your)\b|\bin your (?:kitchen|bathroom|home|house)\b|\b(?:paperclip|spaghetti|straw|bottle of soda|sponge|deck of cards)\b/i;
 const UNSURE = /\?["”']?$|\b(?:if|imagine|suppose|whether|would|could|might|may|should|can|another|to happen|whenever|the story went|also wrong|attempt(?:ed|s)?|tried to|trying to plug|perhaps|theory|myth|rumou?r|legend|unless|worried|feared|fear|risk|threatened|someone|somebody|nobody|no one|not a|in this film|you will|let'?s)\b/i;
@@ -360,7 +365,7 @@ export function planGeneral(words, o = {}) {
     for (let k = i; k <= last; k += 1) {
       const t = told[k];
       if (!t) continue;
-      for (const [key, v] of Object.entries(t.g)) if (v && !g[key]) g[key] = v;
+      for (const [key, v] of Object.entries(t.g)) if ((v || v === 0) && (g[key] === undefined || g[key] === "")) g[key] = v;
       if (!cues.some((c) => c.a === t.a)) cues.push({ a: t.a, at: timeAt(S[k], t.at) });
       if (t.second !== undefined) {
         cues.push({ a: "b", at: Math.max(timeAt(S[k], t.second), cues[0].at + .8) });
@@ -380,9 +385,13 @@ export function planGeneral(words, o = {}) {
     let end = S[last].end;
     const next = told.findIndex((t, k) => k > last && t), limit = Math.min(next < 0 ? Infinity : S[next].start - GENERAL.gap, ...(o.taken ?? []).filter((x) => x.start >= end).map((x) => x.start - GENERAL.gap));
     if (end - start < GENERAL.least + 1) end = Math.max(end, Math.min(start + GENERAL.least + 1, limit, S[Math.min(last + 1, S.length - 1)].end));
-    if (end - start >= GENERAL.least) {
+    // A year, a time, a count or a size is a picture of a number: never two of them near each other, and one kind not twice in a minute.
+    const crowded = NUMBERS.test(first.scene) && out.some((q) => NUMBERS.test(q.scene) && start - q.end < (q.scene === first.scene ? GENERAL.sameNumber : GENERAL.anyNumber));
+    if (end - start >= GENERAL.least && !crowded) {
       const visit = (seen[first.scene] = (seen[first.scene] ?? 0) + 1) - 1;
       if (first.scene === "gDate") { years.push(g.year); g.years = [...new Set(years)].slice(-6); }
+      // A year, a time and a count each have more than one picture: taken in turn, so the next one never looks like the last.
+      g.look = visit % 3;
       out.push({ scene: first.scene, start, end, holes: [], cues, marks: [...S.slice(i + 1, last + 1).map((s) => s.start), ...cues.map((c) => c.at - 0.15)], text: S.slice(i, last + 1).map((s) => s.text).join(" "), general: true, facts: { g, visit } });
     }
     i = last;
