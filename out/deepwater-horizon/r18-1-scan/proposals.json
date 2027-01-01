@@ -1,0 +1,194 @@
+[
+ {
+  "id": "bv-1-1",
+  "key": "bv",
+  "page": 1,
+  "crop": [
+   0.318,
+   0.268,
+   0.706,
+   0.555
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "",
+  "inside": ""
+ },
+ {
+  "id": "bv-62-1",
+  "key": "bv",
+  "page": 62,
+  "crop": [
+   0.259,
+   0.155,
+   0.682,
+   0.377
+  ],
+  "photo": true,
+  "number": "5",
+  "printed": "‐ Flow‐out vs. Flow‐in on the Production Casing Cement Job (Calculated by Panel)",
+  "near": "Figure 5 ‐ Flow‐out vs. Flow‐in on the Production Casing | Cement Job (Calculated by Panel)",
+  "inside": ""
+ },
+ {
+  "id": "bv-66-1",
+  "key": "bv",
+  "page": 66,
+  "crop": [
+   0.135,
+   0.464,
+   0.676,
+   0.818
+  ],
+  "photo": false,
+  "number": "6",
+  "printed": "Flow Up the Annulus and Through the Seal Assembly",
+  "near": "hydrocarbon zone(s) at the production interval would have failed, the casing | would have lifted or floated, and the seal assembly would have failed in | conjunction with the casing lifting. This potential flow path is illustrated in | Figure 6, below. | Figure 6 – Flow Up the Annulus and Through the Seal Assembly | The seal assembly is a metal element that is the interface between the casing hanger and the | wellhead. | 151",
+  "inside": "Figure 6, below."
+ },
+ {
+  "id": "bv-102-1",
+  "key": "bv",
+  "page": 102,
+  "crop": [
+   0.153,
+   0.123,
+   0.853,
+   0.6
+  ],
+  "photo": true,
+  "number": "9",
+  "printed": "‐ Insite Anywhere Access Log for April 20, 2010",
+  "near": "Figure 9 ‐ Insite Anywhere Access Log for April 20, 2010",
+  "inside": ""
+ },
+ {
+  "id": "bv-146-1",
+  "key": "bv",
+  "page": 146,
+  "crop": [
+   0.294,
+   0.114,
+   0.665,
+   0.377
+  ],
+  "photo": true,
+  "number": "12",
+  "printed": "Off‐center drill pipe (Source: DNV)",
+  "near": "Figure 12 – Off‐center drill pipe (Source: DNV)",
+  "inside": ""
+ },
+ {
+  "id": "c1-1-1",
+  "key": "c1",
+  "page": 1,
+  "crop": [
+   0.112,
+   0.277,
+   0.865,
+   0.714
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "(11 Fatalities, 17 Injured, and Serious Environmental Damage) | D EEPWATER H ORIZON R IG | M ISSISSIPPI C ANYON B LOCK #252, GULF OF M EXICO",
+  "inside": ""
+ },
+ {
+  "id": "c1-12-1",
+  "key": "c1",
+  "page": 12,
+  "crop": [
+   0.241,
+   0.305,
+   0.771,
+   0.482
+  ],
+  "photo": true,
+  "number": "1",
+  "printed": "2. Location of the Macondo well.",
+  "near": "Figure 1-2. Location of the Macondo well. | BP acquired the lease for the Macondo well in March 2008 19 and began drilling there in October 2009 20",
+  "inside": ""
+ },
+ {
+  "id": "c1-20-1",
+  "key": "c1",
+  "page": 20,
+  "crop": [
+   0.424,
+   0.264,
+   0.659,
+   0.714
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "1. During drilling, mud travels down the drillpipe, through the drill bit, and then back up the",
+  "near": "",
+  "inside": ""
+ },
+ {
+  "id": "c1-24-1",
+  "key": "c1",
+  "page": 24,
+  "crop": [
+   0.294,
+   0.123,
+   0.588,
+   0.632
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "3. Cementing casing in place involves filling the annulus with cement above any hydrocarbon bearing zones if they are present as well as a small length (30ˈ-90ˈ) in the shoe track.",
+  "near": "Figure 2-3. Cementing casing in place involves filling the annulus with cement above any hydrocarbon | bearing zones if they are present as well as a small length (30ˈ-90ˈ) in the shoe track.",
+  "inside": ""
+ },
+ {
+  "id": "c1-26-1",
+  "key": "c1",
+  "page": 26,
+  "crop": [
+   0.382,
+   0.173,
+   0.624,
+   0.655
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "4. The final Temporary Abandonment configuration intended to remove drilling mud down to",
+  "near": "abandonment options BP explored improved the procedure, the CSB found no explicit risk assessment for | the final procedure used at Macondo. | Figure 2-4. The final Temporary Abandonment configuration intended to remove drilling mud down to | 8,367 feet to install a cement plug in seawater.",
+  "inside": ""
+ },
+ {
+  "id": "c1-29-1",
+  "key": "c1",
+  "page": 29,
+  "crop": [
+   0.394,
+   0.209,
+   0.635,
+   0.809
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "5. The Deepwater Horizon BOP",
+  "near": "Figure 2-5. The Deepwater Horizon BOP",
+  "inside": ""
+ },
+ {
+  "id": "c1-37-1",
+  "key": "c1",
+  "page": 37,
+  "crop": [
+   0.129,
+   0.136,
+   0.853,
+   0.482
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "",
+  "inside": ""
+ }
+]
