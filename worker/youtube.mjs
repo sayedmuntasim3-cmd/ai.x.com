@@ -154,3 +154,29 @@ export async function videoDetails(o) {
     return { ok: false, status: 502, error: message };
   }
 }
+
+/**
+ * A video's most relevant top-level comments (commentThreads.list, 1 quota unit), text and counts only: no author
+ * names leave the Worker. A video with comments off answers an empty list.
+ * @param {{ apiKey?: string, id: unknown, max?: unknown, fetch?: typeof fetch }} o
+ * @returns {Promise<{ ok: true, id: string, comments: { text: string, likes: number, replies: number }[] } | { ok: false, status: number, error: string }>}
+ */
+export async function videoComments(o) {
+  if (!o.apiKey) return { ok: false, status: 503, error: "Connect YouTube first: the YOUTUBE_API_KEY secret (docs/CONNECT.md)." };
+  const id = typeof o.id === "string" ? o.id.trim() : "";
+  if (!/^[\w-]{11}$/.test(id)) return { ok: false, status: 400, error: "Ids must be 11-character video ids." };
+  const max = Math.min(100, Math.max(1, Math.round(Number(o.max ?? 50)) || 50));
+  try {
+    const res = await (o.fetch ?? fetch)(`${API}/commentThreads?${new URLSearchParams({ part: "snippet", videoId: id, order: "relevance", textFormat: "plainText", maxResults: String(max), key: o.apiKey })}`);
+    if (res.status === 403 && /commentsDisabled/.test(await res.clone().text())) return { ok: true, id, comments: [] };
+    if (!res.ok) return { ok: false, status: 502, error: `Comments: YouTube answered ${res.status}.` };
+    const body = /** @type {any} */ (await res.json());
+    const comments = (body.items ?? []).map((/** @type {any} */ t) => ({
+      text: String(t.snippet?.topLevelComment?.snippet?.textDisplay ?? "").slice(0, 600),
+      likes: Number(t.snippet?.topLevelComment?.snippet?.likeCount ?? 0), replies: Number(t.snippet?.totalReplyCount ?? 0),
+    }));
+    return { ok: true, id, comments };
+  } catch {
+    return { ok: false, status: 502, error: "Comments: YouTube could not be reached. Try again in a minute." };
+  }
+}

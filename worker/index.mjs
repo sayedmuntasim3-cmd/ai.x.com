@@ -16,6 +16,7 @@
  *   POST /api/films/:id/scenes/:sc   { instruction } -> re-make one scene, checked in code, with fresh footage   (Bearer STUDIO_TOKEN)
  *   POST /api/films/:id/pictures     { shot: "SC0012-1", url } -> the owner's own picture for a shot (empty url removes it); the render downloads it   (Bearer STUDIO_TOKEN)
  *   GET  /api/videos?ids=a,b | ?handle=@x  -> read-only video metadata with chapters (Bearer STUDIO_TOKEN)
+ *   GET  /api/videos?comments=ID     a video's top comments, text and counts only  (Bearer STUDIO_TOKEN)
  *   GET  /api/youtube/connect        -> { url } Google sign-in for read-only YouTube Analytics   (Bearer STUDIO_TOKEN)
  *   GET  /api/youtube/callback       Google returns here; the refresh token is kept in R2
  *   POST /api/films/:id/retention    { video } -> learn where viewers left the published film   (Bearer STUDIO_TOKEN)
@@ -80,7 +81,7 @@ import { listFilms } from "./films.mjs";
 export const OLD_STUDIO_PAGES = new Set(["/studio", "/studio/", "/studio/index.html", "/studio/app.js", "/studio/film.js", "/studio/studio.css", "/studio/voice-upload.js", "/studio/audio-worker.js"]);
 import { handleHealthReport } from "./health-api.mjs";
 import { handleYoutubeWatch } from "./youtube-watch-api.mjs";
-import { radarSearch, videoDetails } from "./youtube.mjs";
+import { radarSearch, videoDetails, videoComments } from "./youtube.mjs";
 import { authUrl, exchangeCode, learnFromVideo, signState, verifyState } from "./youtube-analytics.mjs";
 import { lessonsText } from "../engine/src/retention.mjs";
 import REFERENCE_PRIOR from "../engine/data/reference-prior.json";
@@ -347,6 +348,10 @@ export default {
         // Read-only video metadata (ids or a @handle), same key and same studio token as /api/ideas.
         if (!env.STUDIO_TOKEN) return json({ error: "Set the STUDIO_TOKEN secret first, so nobody else can spend your YouTube quota." }, 503);
         if (!sameToken((request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""), env.STUDIO_TOKEN)) return json({ error: "Wrong studio token." }, 401);
+        if (url.searchParams.has("comments")) {
+          const found = await videoComments({ apiKey: env.YOUTUBE_API_KEY, id: url.searchParams.get("comments"), max: url.searchParams.get("max") ?? undefined });
+          return found.ok ? json(found) : json({ error: found.error }, found.status);
+        }
         const result = await videoDetails({ apiKey: env.YOUTUBE_API_KEY, ids: url.searchParams.get("ids") ?? undefined, handle: url.searchParams.get("handle") ?? undefined, max: url.searchParams.get("max") ?? undefined, pageToken: url.searchParams.get("pageToken") ?? undefined });
         return result.ok ? json(result) : json({ error: result.error }, result.status);
       }

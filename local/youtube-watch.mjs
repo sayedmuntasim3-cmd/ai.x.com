@@ -105,6 +105,19 @@ export function measuredMarkdown(s, records, hook = null, best = []) {
   ].join("\n");
 }
 
+/**
+ * Headers for the Worker. GitHub's identity token lives about five minutes and one run takes longer, so it is asked again
+ * after `maxAgeMs` (31 Dec: requests late in the run answered 401 and the day's films were never written).
+ * @param {{ token?: string, fetchToken: () => Promise<string>, now?: () => number, maxAgeMs?: number }} o
+ */
+export function freshHeaders({ token, fetchToken, now = Date.now, maxAgeMs = 120_000 }) {
+  let held = "", at = 0;
+  return async () => {
+    if (!token && (!held || now() - at >= maxAgeMs)) { held = await fetchToken(); at = now(); }
+    return { authorization: `Bearer ${token || held}`, "content-type": "application/json" };
+  };
+}
+
 async function oidc() {
   const url = process.env.ACTIONS_ID_TOKEN_REQUEST_URL, bearer = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
   if (!url || !bearer) return "";
@@ -132,16 +145,16 @@ export function mixMarkdown(records) {
   ].join("\n");
 }
 
-async function mixMain(/** @type {string} */ site, /** @type {Record<string, string>} */ headers) {
+async function mixMain(/** @type {string} */ site, /** @type {() => Promise<Record<string, string>>} */ headers) {
   const arg = process.argv[process.argv.indexOf("--mix") + 1];
   const ids = arg && !arg.startsWith("--") ? arg.split(",").map((x) => x.trim()).filter(Boolean) : [...MIX_FILMS];
   for (const id of ids) {
-    const res = await fetch(`${site}/api/youtube-watch`, { method: "POST", headers, body: JSON.stringify({ videoId: id, kind: "mix" }) });
+    const res = await fetch(`${site}/api/youtube-watch`, { method: "POST", headers: await headers(), body: JSON.stringify({ videoId: id, kind: "mix" }) });
     const body = await res.json().catch(() => ({}));
     if (res.status === 429) { console.log(`Quota used up; stopped (${body.error ?? ""}).`); break; }
     console.log(res.ok ? `mix ${id} ${body.cached ? "(cached)" : "ok"}` : `skipped mix ${id}: ${res.status} ${String(body.error ?? "").slice(0, 200)} ${JSON.stringify(body.problems ?? "").slice(0, 200)}`);
   }
-  const all = await (await fetch(`${site}/api/youtube-watch?mix=1&all=1`, { headers })).json().catch(() => ({}));
+  const all = await (await fetch(`${site}/api/youtube-watch?mix=1&all=1`, { headers: await headers() })).json().catch(() => ({}));
   const records = Array.isArray(all.records) ? all.records : [];
   mkdirSync("docs/research", { recursive: true });
   writeFileSync("docs/research/YOUTUBE_VISUAL_MIX.md", mixMarkdown(records));
@@ -153,29 +166,28 @@ async function main() {
     .filter((f) => existsSync(f))
     .flatMap((f) => JSON.parse(readFileSync(f, "utf8")));
   const site = process.env.SITE || "https://ai-x-com.sayedmuntasim3.workers.dev";
-  const token = process.env.STUDIO_TOKEN || (await oidc());
-  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  const headers = freshHeaders({ token: process.env.STUDIO_TOKEN, fetchToken: oidc });
   if (process.argv.includes("--mix")) { await mixMain(site, headers); return; }
   const printOnly = process.argv.includes("--print");
-  const listed = printOnly ? { watched: [] } : await (await fetch(`${site}/api/youtube-watch`, { headers })).json();
+  const listed = printOnly ? { watched: [] } : await (await fetch(`${site}/api/youtube-watch`, { headers: await headers() })).json();
   if (!Array.isArray(listed.watched)) { console.error("The Worker did not list the watched films:", JSON.stringify(listed).slice(0, 200)); process.exit(1); }
-  const hookList = printOnly ? { hooked: [] } : await (await fetch(`${site}/api/youtube-watch?hooks=1`, { headers })).json().catch(() => ({}));
+  const hookList = printOnly ? { hooked: [] } : await (await fetch(`${site}/api/youtube-watch?hooks=1`, { headers: await headers() })).json().catch(() => ({}));
   const hooked = Array.isArray(hookList.hooked) ? hookList.hooked : [];
   const next = pickCandidates(rows, new Set(listed.watched));
   const queue = planDaily({ watched: listed.watched, hooked, candidates: next });
   if (printOnly) { console.log(queue.map((q) => `${q.kind}  ${q.id}  ${next.find((c) => c.id === q.id)?.title ?? ""}`).join("\n")); return; }
   let done = 0, failed = 0, stopped = listed.stoppedToday === true;
   for (const q of stopped ? [] : queue) {
-    const res = await fetch(`${site}/api/youtube-watch`, { method: "POST", headers, body: JSON.stringify({ videoId: q.id, ...(q.kind === "hook" ? { kind: "hook" } : {}) }) });
+    const res = await fetch(`${site}/api/youtube-watch`, { method: "POST", headers: await headers(), body: JSON.stringify({ videoId: q.id, ...(q.kind === "hook" ? { kind: "hook" } : {}) }) });
     const body = await res.json().catch(() => ({}));
     if (res.status === 429) { console.log(`Quota used up after ${done} requests; stopped for the day.`); stopped = true; break; }
     if (res.ok) { done++; console.log(`${q.kind} ${q.id} ${body.cached ? "(cached)" : "ok"}`); } else { failed++; console.log(`skipped ${q.kind} ${q.id}: ${res.status} ${body.error ?? ""}`.slice(0, 240)); if (failed >= 3 && !done) { console.log("Three failures in a row; stopping for today."); break; } }
   }
-  const all = await (await fetch(`${site}/api/youtube-watch?all=1`, { headers })).json();
+  const all = await (await fetch(`${site}/api/youtube-watch?all=1`, { headers: await headers() })).json();
   const records = Array.isArray(all.records) ? all.records : [];
   const summary = summarizeWatches(records);
   if (!summary.n) { console.log("No measured films yet; data files unchanged."); return; }
-  const hooks = await (await fetch(`${site}/api/youtube-watch?hooks=all`, { headers })).json().catch(() => ({}));
+  const hooks = await (await fetch(`${site}/api/youtube-watch?hooks=all`, { headers: await headers() })).json().catch(() => ({}));
   const hookRecords = Array.isArray(hooks.records) ? hooks.records : [];
   const hookSummary = summarizeHooks(hookRecords);
   const best = bestHooks(hookRecords, 5);
