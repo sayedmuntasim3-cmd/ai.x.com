@@ -1,6 +1,135 @@
 {
  "_": "Photographs and figures cut out of public-domain government reports, per topic id. Each was looked at before it was listed. figures: [PDF page, crop x0 y0 x1 y1 as parts of the page, caption].",
  "topics": {
+    "champlain-towers": [
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2021/10/22/3.Mitrani-Reiser%20-%20Champlain_VCAT_2021Oct26_final_compressed.pdf",
+        "item": "https://www.nist.gov/document/surfside-investigation-update",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers Collapse, NIST presentation to the Visiting Committee on Advanced Technology, October 26, 2021 (2021)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2021",
+        "figures": [
+          [5, [0.0, 0.0, 1.0, 0.47], "The standing west part of Champlain Towers South with its floors sliced open after the collapse, Surfside, Florida, June 2021"],
+          [5, [0.0, 0.585, 1.0, 0.935], "Rescue workers on the debris pile of Champlain Towers South beside the standing part of the building, Surfside, Florida, June 2021"],
+          [6, [0.34, 0.0, 1.0, 0.95], "NIST engineers in hard hats examining a concrete piece of the collapsed building days after the Champlain Towers South collapse, Surfside, 2021"],
+          [8, [0.0, 0.0, 0.69, 0.93], "NIST engineer watching the debris pile and the standing remains of Champlain Towers South from a safe distance, Surfside, 2021"],
+          [10, [0.42, 0.19, 0.93, 0.6], "Concrete pieces of Champlain Towers South laid out and tagged as evidence in a staging area near the collapse site, Surfside, 2021"],
+          [10, [0.42, 0.63, 0.93, 0.93], "NIST investigators in masks and hard hats examining a piece of concrete from the collapsed Champlain Towers South, 2021"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2022/06/21/CTS2_BELL_NCSTAC_June2022.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2022/06/21/CTS2_BELL_NCSTAC_June2022.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Investigation Update, NCST Advisory Committee meeting, June 8-9, 2022 (2022)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2022",
+        "figures": [
+          [13, [0.065, 0.2, 0.545, 0.94], "Geotechnical drilling rig on the cleared Champlain Towers South site, part of the NIST soil and foundation investigation, Surfside, 2022"],
+          [16, [0.1, 0.19, 0.92, 0.9], "NIST remote sensing view of Champlain Towers South, high resolution lidar point cloud of the building beside its structural computer model and the ground below"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2022/06/08/CTS1_MITRANI-REISER_HUERGO_NCSTAC_June2022.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2022/06/08/CTS1_MITRANI-REISER_HUERGO_NCSTAC_June2022.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Investigation Overview, NCST Advisory Committee meeting, June 8-9, 2022 (2022)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2022",
+        "figures": [
+          [20, [0.08, 0.225, 0.9, 0.655], "Tarped pieces of the collapsed Champlain Towers South inside the NIST evidence warehouse, where outside experts observed the evidence, February-March 2022"],
+          [24, [0.45, 0.41, 0.905, 0.835], "3D laser scan of a column recovered from the Champlain Towers South debris, with its evidence tag number, NIST evidence scanning, 2022"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2022/06/21/CTS8_HARRIS_SADEK_NCSTAC%20June%202022.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2022/06/21/CTS8_HARRIS_SADEK_NCSTAC%20June%202022.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Computational Modeling and Analysis, NCST Advisory Committee meeting, June 8-9, 2022 (2022)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2022",
+        "figures": [
+          [7, [0.1, 0.13, 0.73, 0.93], "NIST computer model of the whole Champlain Towers South structure, the twelve floors of the tower and the pool deck slab beside it, ETABS software"],
+          [8, [0.0, 0.13, 1.0, 0.875], "NIST computer models of a typical floor and of the first floor of Champlain Towers South, flat concrete slabs resting on columns, SAFE software"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2022/06/21/CTS7_Weigand_Moehle_NCSTAC%20June2022.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2022/06/21/CTS7_Weigand_Moehle_NCSTAC%20June2022.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Structural Testing, NCST Advisory Committee meeting, June 8-9, 2022 (2022)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2022",
+        "figures": [
+          [4, [0.07, 0.19, 0.575, 0.96], "NIST investigators measuring the concrete and steel reinforcing bars of pieces of the collapsed Champlain Towers South, detailed structural measurements, 2022"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2024/09/11/03_MITRANI-REISER_BELL_CTS%20NCSTAC%20September%202024.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2024/09/11/03_MITRANI-REISER_BELL_CTS%20NCSTAC%20September%202024.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Investigation Overview and Update, NCST Advisory Committee meeting, September 12, 2024 (2024)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2024",
+        "figures": [
+          [13, [0.09, 0.3, 0.89, 0.845], "3D laser scan of the Champlain Towers South debris pieces laid out in the NIST evidence warehouse, May 2024"],
+          [16, [0.515, 0.295, 0.965, 0.78], "Full-scale test of a replica Champlain Towers South slab-column connection in the University of Minnesota structures laboratory, NIST investigation, July 2024"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2025/09/08/02_MITRANI-REISER_BELL_NCSTAC_Sept2025_CTS.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2025/09/08/02_MITRANI-REISER_BELL_NCSTAC_Sept2025_CTS.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "Summary of the Champlain Towers South NCST Investigation Progress, NCST Advisory Committee meeting, September 9, 2025 (2025)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST' (slide 50: 'Source all images: NIST'), so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2025",
+        "figures": [
+          [17, [0.005, 0.19, 0.515, 0.635], "NIST 3D model of the Champlain Towers South pool deck beside the tower, marking where damage was seen one month, weeks, hours and minutes before the tower collapse"],
+          [50, [0.466, 0.11, 0.985, 0.92], "NIST 3D model of Champlain Towers South with the pool deck slab and its construction joints marked in pink, pool deck connection K-13.1"],
+          [50, [0.02, 0.615, 0.475, 0.925], "NIST drawing of a pool deck slab construction joint at Champlain Towers South, water leaking through the joint and corroding the bottom reinforcement"]
+        ]
+      }
+    ],
+    "buffalo-creek-flood": [
+      {
+        "doc": "https://pubs.usgs.gov/circ/1972/0667/report.pdf",
+        "item": "https://pubs.usgs.gov/publication/cir667",
+        "agency": "U.S. Geological Survey",
+        "report": "West Virginia's Buffalo Creek Flood: A Study of the Hydrology and Engineering Geology, USGS Circular 667, Davies, Bailey and Kelly (1972)",
+        "rights": "Work of U.S. Geological Survey employees (federal government work, public domain). Figures taken carry no outside credit; the two figures credited to the West Virginia Department of Highways and the Appalachian Regional Commission were left out",
+        "year": "1972",
+        "figures": [
+          [8, [0.03, 0.04, 0.99, 0.425], "Map of the Buffalo Creek valley from Saunders down to Man, Logan County, West Virginia, the path of the February 1972 flood"],
+          [9, [0.013, 0.055, 0.901, 0.299], "Sketch map of Middle Fork at Saunders, Buffalo Creek, West Virginia, in February 1972 before the dam broke: coal-waste dam No. 3, the sludge pond, dam No. 2, the clear pool, the burning coal-waste bank and the haul road"],
+          [12, [0.073, 0.685, 0.993, 0.88], "Profile along Middle Fork at Saunders, Buffalo Creek, West Virginia: the coal-waste dams No. 3 and No. 2, the clear pool and the burning coal-waste bank at the mouth of the hollow"],
+          [21, [0.127, 0.044, 0.827, 0.892], "Plan and cross-section of coal-waste dam No. 3 on Middle Fork at Saunders, Buffalo Creek, West Virginia, after its failure in February 1972"],
+          [22, [0.093, 0.059, 0.953, 0.463], "Left abutment of coal-waste dam No. 3 after the failure, looking upstream, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972, the mound in front is a heave at the toe of a slump"],
+          [22, [0.093, 0.527, 0.953, 0.887], "Sump near the former front of coal-waste dam No. 3, a hole 6 feet across, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972"],
+          [24, [0.099, 0.044, 1, 0.637], "View across the failed coal-waste dam No. 3 from its right abutment, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (left part of the panorama)"],
+          [25, [0.007, 0.049, 0.901, 0.637], "View across the failed coal-waste dam No. 3 from its right abutment, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (right part of the panorama)"],
+          [26, [0.1, 0.443, 0.96, 0.847], "Top of the right abutment of coal-waste dam No. 3 with a 14-inch-wide water channel cut along bulldozer tracks, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972"],
+          [27, [0.04, 0.441, 0.887, 0.843], "Breach in coal-waste dam No. 2 below dam No. 3, most of the dam washed away, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972"],
+          [30, [0.107, 0.054, 1, 0.355], "Panorama downstream through the breach in coal-waste dam No. 3, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (left part)"],
+          [31, [0.007, 0.069, 0.893, 0.373], "Panorama downstream through the breach in coal-waste dam No. 3, where the breach ripped into the sandstone valley wall, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (right part)"],
+          [30, [0.09, 0.635, 0.99, 0.865], "Sketch map of Middle Fork at Saunders, Buffalo Creek, West Virginia, on 26 February 1972 shortly after the failure of coal-waste dam No. 3: the breached dam, heaved sludge and scour"],
+          [32, [0.11, 0.085, 0.92, 0.322], "Panoramic view of Middle Fork above Saunders, Buffalo Creek, West Virginia, from mine No. 5 down the hollow, 5 March 1972, after the coal-waste dam failure (left part)"],
+          [33, [0.0, 0.07, 0.9, 0.325], "Panoramic view of Middle Fork at Saunders, Buffalo Creek, West Virginia, 5 March 1972: the sites of coal-waste dams No. 3 and No. 2, the clear pool and the burning coal-waste bank at Buffalo Creek (right part)"],
+          [33, [0.05, 0.355, 0.905, 0.56], "Vertical aerial photograph of Middle Fork at Saunders, Buffalo Creek, West Virginia, from the site of coal-waste dam No. 3 down to Buffalo Creek, 28 February 1972"]
+        ]
+      },
+      {
+        "doc": "https://pubs.usgs.gov/ha/547/plate-2.pdf",
+        "item": "https://pubs.usgs.gov/publication/ha547",
+        "agency": "U.S. Geological Survey",
+        "report": "Flood on Buffalo Creek from Saunders to Man, West Virginia, USGS Hydrologic Atlas 547, sheet 2, G. S. Runner (1974)",
+        "rights": "Work of U.S. Geological Survey employees on a USGS topographic base (federal government work, public domain); no outside credit on the map",
+        "year": "1974",
+        "figures": [
+          [1, [0.2, 0.04, 0.975, 0.85], "USGS map of the area flooded on 26 February 1972 along Buffalo Creek, Logan County, West Virginia, from Stowe and Lorado down past Amherstdale and Kistler to Man, flood shown in blue"]
+        ]
+      }
+    ],
     "francis-scott-key-bridge": [
       {
         "doc": "https://www.ntsb.gov/investigations/Documents/DCA24MM031_PreliminaryReport%203.pdf",
@@ -43,6 +172,69 @@
       }
     ],
     "deepwater-horizon": [
+      {
+        "doc": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "item": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "agency": "U.S. Coast Guard",
+        "report": "Report of Investigation into the Circumstances Surrounding the Explosion, Fire, Sinking and Loss of Eleven Crew Members Aboard the Mobile Offshore Drilling Unit Deepwater Horizon, Volume I • U.S. Coast Guard (2011)",
+        "rights": "U.S. Coast Guard Report of Investigation, Volume I (federal report, copy hosted by BSEE). These photographs carry no outside credit in the report and no footnote naming another source. Federal work, public domain in the US.",
+        "year": "2010",
+        "figures": [
+          [100, [0.15, 0.18, 0.85, 0.527], "Fireboats and supply vessels spray water on the burning Deepwater Horizon drilling rig in the Gulf of Mexico, April 2010."],
+          [102, [0.15, 0.095, 0.855, 0.453], "Water from the responding vessels pours onto the deck of the burning Deepwater Horizon rig as fireboats fight the fire, April 2010."],
+          [267, [0.153, 0.112, 0.853, 0.438], "The burning Deepwater Horizon rig listing in the water, seen from the port bow at 6:12 a.m. on 22 April 2010."],
+          [267, [0.153, 0.478, 0.853, 0.805], "Fire and black smoke over the listing Deepwater Horizon rig, seen from the port side at 6:12 a.m. on 22 April 2010."],
+          [269, [0.15, 0.11, 0.85, 0.435], "The burned-out Deepwater Horizon rig low in the water, seen from the stern at 10:34 a.m. on 22 April 2010, the day it sank."],
+          [269, [0.15, 0.474, 0.85, 0.8], "The Deepwater Horizon rig burning and sinking, seen from the starboard quarter at 10:23 a.m. on 22 April 2010."]
+        ]
+      },
+      {
+        "doc": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "item": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "agency": "U.S. Coast Guard Marine Safety Center",
+        "report": "Report of Investigation into the Circumstances Surrounding the Explosion, Fire, Sinking and Loss of Eleven Crew Members Aboard the Mobile Offshore Drilling Unit Deepwater Horizon, Volume I • U.S. Coast Guard (2011)",
+        "rights": "Computer stability models made by the U.S. Coast Guard Marine Safety Center for its post-sinking analysis (Appendix L memorandum, 1 March 2011). Federal work, public domain in the US.",
+        "year": "2011",
+        "figures": [
+          [268, [0.136, 0.112, 0.86, 0.449], "Coast Guard computer model of the Deepwater Horizon hull showing its estimated waterline and tilt at 6:12 a.m. on 22 April 2010, port bow view."],
+          [270, [0.148, 0.108, 0.848, 0.437], "Coast Guard computer model of the Deepwater Horizon showing the rig tilted deep in the water at 10:34 a.m. on 22 April 2010, stern view."]
+        ]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf",
+        "item": "https://www.govinfo.gov/app/details/GOVPUB-PR-PURL-gpo4390",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Stephen Lehmann",
+        "report": "Macondo: The Gulf Oil Disaster, Chief Counsel's Report • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "Credited on PDF p. 217: U.S. Coast Guard photo, Petty Officer 3rd Class Stephen Lehmann. Federal agency image, public domain in the US. Applies only to this photograph (the report's TrialGraphix illustrations are not taken).",
+        "year": "2010",
+        "figures": [
+          [217, [0.067, 0.499, 0.757, 0.846], "The Deepwater Horizon blowout preventer on a barge pushed along the Mississippi River to Michoud, Louisiana, for forensic testing, September 11, 2010."]
+        ]
+      },
+      {
+        "doc": "https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf",
+        "item": "https://www.csb.gov/macondo-blowout-and-explosion/",
+        "agency": "U.S. Chemical Safety and Hazard Investigation Board",
+        "report": "Macondo Investigation Report Volume 3: Human, Organizational, and Safety System Factors of the Macondo Blowout • U.S. Chemical Safety and Hazard Investigation Board (2016)",
+        "rights": "Drawings in a CSB investigation report with no outside credit. CSB is a federal agency; federal work, public domain in the US.",
+        "year": "2016",
+        "figures": [
+          [29, [0.2, 0.095, 0.81, 0.66], "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."],
+          [31, [0.2, 0.098, 0.8, 0.662], "Drawing of the Macondo negative pressure test: the planned set-up with only the kill line filled with seawater, and the final set-up with kill line and drill pipe both displaced."],
+          [37, [0.205, 0.148, 0.792, 0.69], "Drawing of the Deepwater Horizon rig showing the derrick, drill floor, drill shack, mud gas separator pipe and the overboard diverter lines."]
+        ]
+      },
+      {
+        "doc": "https://www.nrt.org/sites/2/files/BP%20ISPR%202011.pdf",
+        "item": "https://www.nrt.org/sites/2/files/BP%20ISPR%202011.pdf",
+        "agency": "U.S. Coast Guard",
+        "report": "BP Deepwater Horizon Oil Spill Incident Specific Preparedness Review (ISPR), Final Report • U.S. Coast Guard (2011)",
+        "rights": "Cover photograph of a U.S. Coast Guard review report, no outside credit; it shows Coast Guard response equipment. Federal work, public domain in the US.",
+        "year": "2010",
+        "figures": [
+          [4, [0.005, 0.47, 0.627, 0.806], "A responder in a hard hat works beside an orange U.S. Coast Guard Fast Sweep oil containment boom on a vessel deck during the 2010 Deepwater Horizon spill response."]
+        ]
+      },
       {
         "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
         "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",

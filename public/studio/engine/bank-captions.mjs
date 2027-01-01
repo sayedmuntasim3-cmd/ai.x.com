@@ -106,6 +106,8 @@ export const BANK_CAPTIONS = Object.freeze(/** @type {Record<string, { title?: s
   "https://commons.wikimedia.org/wiki/File:Teton_Dam_Break_-_DPLA_-_0998c6830bca790f010e6ba5552ec4ec_(page_1).jpg": {"crop": [0.035, 0.065, 0.985, 0.95]},
   "https://commons.wikimedia.org/wiki/File:Aerial_View_of_Teton_Dam_Embankment_Looking_Downstream_-_DPLA_-_6c38477b3900f4dd798865e3e95cf8f8_(page_1).jpg": {"crop": [0.025, 0.085, 0.975, 0.955]},
   "https://commons.wikimedia.org/wiki/File:Breach_of_Teton_Dam_-_DPLA_-_657b673aa7b01ea982116a68bef069b4.jpg": {"crop": [0.03, 0.055, 0.955, 0.935]},
+  // Deepwater sync (1 Jan): the shot shows the lines the mud is pumped through, and its record did not say "pump" (run 53134580227, 0:37).
+  "https://www.dvidshub.net/image/1097634": {"title": "Crews at the pump lines and valves of the static kill"},
 }));
 
 /** The hand caption of an asset, if it has one. @param {any} asset */

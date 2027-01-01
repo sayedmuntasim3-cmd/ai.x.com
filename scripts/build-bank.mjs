@@ -23,7 +23,7 @@ import { harvestOwnReports } from "./bank-reports.mjs";
 import { bankCaption } from "../engine/src/bank-captions.mjs";
 import { wrongPlace } from "../engine/src/place-guard.mjs";
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -51,7 +51,7 @@ const run = promisify(execFile);
 /** @param {string[]} argv */
 function args(argv) {
   /** @type {Record<string, any>} */
-  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60, reports: true, grow: true, most: 0 };
+  const o = { topic: "", match: "", limit: 400, download: true, upload: true, out: "banks", base: process.env.BANK_BASE_URL || DEFAULT_BANK_BASE_URL, report: [], perSource: 120, delayMs: 250, source: "", concurrency: 6, minutes: 60, reports: true, grow: true, most: 0, saveEveryMs: 30_000, sent: new Set(), replaced: new Set(), stopNow: null };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--topic") o.topic = argv[++i] ?? "";
@@ -65,6 +65,7 @@ function args(argv) {
     else if (a === "--per-source") o.perSource = Number(argv[++i]);
     else if (a === "--source") o.source = argv[++i] ?? "";
     else if (a === "--concurrency") o.concurrency = Number(argv[++i]);
+    else if (a === "--save-every") o.saveEveryMs = Number(argv[++i]) * 1000;
     else if (a === "--minutes") o.minutes = Number(argv[++i]);
     else if (a === "--no-download") o.download = false;
     else if (a === "--no-upload") o.upload = false;
@@ -1807,6 +1808,43 @@ async function buildOne(o, seed) {
   let inFlight = 0;
   let tried = 0;
   let stoppedAtDeadline = false;
+  // Saved as it goes (1 Jan): Skyway's first harvest was stopped at its time limit one second after its downloads ended and
+  // before anything was written, so three films started with an empty bank (run 53134460150: 35 downloaded, 0 saved).
+  const manifestOf = (/** @type {any[]} */ assets, /** @type {number} */ added) => ({
+    version: 1,
+    topic: topic.id,
+    title: topic.title,
+    aliases: topic.aliases ?? [],
+    year: topic.year ?? "",
+    place: topic.place ?? "",
+    builtAt: new Date().toISOString(),
+    sources: [...new Set(harvested.map((a) => a?.source).filter(Boolean))],
+    counts: {
+      assets: assets.length,
+      photos: assets.filter((a) => a.kind !== "footage").length,
+      footage: assets.filter((a) => a.kind === "footage").length,
+      added,
+      refused: { licence: stats.refusedLicence, small: stats.refusedSmall, duplicate: stats.refusedDuplicate, logo: stats.refusedLogo, kind: stats.refusedKind, size: stats.refusedSize, notPicture: stats.refusedNotPicture, unrelated: stats.refusedUnrelated },
+    },
+    errors: stats.errors.slice(0, 20),
+    assets,
+  });
+  let saved = 0;
+  let closed = false;
+  let saving = Promise.resolve();
+  /** @param {boolean} stopping */
+  const saveSoFar = (stopping) => (saving = saving.then(async () => {
+    const fresh = onceOnly(kept, pickIds);
+    if (closed || !o.download || !fresh.length || (!stopping && fresh.length === saved)) return;
+    const manifest = manifestOf([...(grown?.assets ?? []), ...fresh], fresh.length);
+    await writeManifest(work, manifest);
+    saved = fresh.length;
+    console.log(`  saved so far: ${manifest.assets.length} pictures of ${topic.id}${stopping ? " (the harvest was stopped)" : ""}`);
+    if (o.upload) await upload(o, [{ manifest, cut: true, topic, added: grown ? fresh : null }]);
+  }).catch((e) => console.log(`  not saved yet: ${e instanceof Error ? e.message : e}`)));
+  // Stopped while downloading: save, then leave. Downloads done: the build is a moment from its own end, so it is left to finish.
+  o.stopNow = () => (closed ? null : saveSoFar(true));
+  const ticker = setInterval(() => saveSoFar(false), o.saveEveryMs);
   const worker = async () => {
     while (next < ordered.length && kept.length + inFlight < limit) {
       if (Date.now() > deadline) { stoppedAtDeadline = true; return; }
@@ -1870,28 +1908,22 @@ async function buildOne(o, seed) {
     console.log(`  grow: ${added.length} added to the ${grown.assets.length} stored`);
   }
 
-  const manifest = {
-    version: 1,
-    topic: topic.id,
-    title: topic.title,
-    aliases: topic.aliases ?? [],
-    year: topic.year ?? "",
-    place: topic.place ?? "",
-    builtAt: new Date().toISOString(),
-    sources: [...new Set(harvested.map((a) => a?.source).filter(Boolean))],
-    counts: {
-      assets: kept.length,
-      photos: kept.filter((a) => a.kind !== "footage").length,
-      footage: kept.filter((a) => a.kind === "footage").length,
-      added: added.length,
-      refused: { licence: stats.refusedLicence, small: stats.refusedSmall, duplicate: stats.refusedDuplicate, logo: stats.refusedLogo, kind: stats.refusedKind, size: stats.refusedSize, notPicture: stats.refusedNotPicture, unrelated: stats.refusedUnrelated },
-    },
-    errors: stats.errors.slice(0, 20),
-    assets: kept,
-  };
-  await writeFile(join(work, "manifest.json"), JSON.stringify(manifest, null, 1));
+  clearInterval(ticker);
+  closed = true;
+  await saving;
+  const manifest = manifestOf(kept, added.length);
+  await writeManifest(work, manifest);
   return { manifest, stats, cut: stoppedAtDeadline || searchCut, topic, added: grown ? added : null };
 }
+
+/** Written beside, then renamed: a process stopped mid-write leaves the last whole manifest. @param {string} work @param {any} manifest */
+async function writeManifest(work, manifest) {
+  await writeFile(join(work, "manifest.json.part"), JSON.stringify(manifest, null, 1));
+  await rename(join(work, "manifest.json.part"), join(work, "manifest.json"));
+}
+
+/** The longest a stopped harvest may take to save what it has. */
+export const STOP_SAVE_MS = 3 * 60_000;
 
 /** The topics films are made of (v5 scripts and the owner's own films): their banks grow to this many assets. */
 export const GROW_TOPICS = new Set(["deepwater-horizon", "teton-dam", "johnstown-flood", "st-francis-dam", "old-river-control", "oroville-dam"]);
@@ -2070,11 +2102,13 @@ async function upload(o, built, indexed = built) {
     let weighed = old;
     const seed = b.topic ?? topic;
     const fresh = usableCount(manifest.assets, seed);
-    if (keepStored(old, fresh, b.cut)) {
+    // This run's own saved-so-far bank is not a bank to protect from this run.
+    const ours = o.replaced?.has(topic);
+    if (!ours && keepStored(old, fresh, b.cut)) {
       const there = await fetch(bankManifestUrl(topic, o.base), { signal: AbortSignal.timeout(60_000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (Array.isArray(there?.assets)) weighed = { ...old, usable: usableCount(there.assets, seed) };
     }
-    if (keepStored(weighed, fresh, b.cut)) {
+    if (!ours && keepStored(weighed, fresh, b.cut)) {
       // Only the time of this try is noted, so the next night starts with another topic.
       b.kept = { ...old, triedAt: manifest.builtAt };
       console.log(`  ${topic}: cut at the deadline with ${fresh} usable, the stored bank has ${weighed.usable ?? old.assets}: the stored bank stays`);
@@ -2083,11 +2117,12 @@ async function upload(o, built, indexed = built) {
     let files = 0;
     // Six at once: one at a time, 406 files took 10 of the job's 90 minutes. The manifest goes last, when every file it names is there.
     // A grown bank sends only its new files: the stored ones are already there.
-    const names = [...new Set((b.added ?? manifest.assets).filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))];
+    const names = [...new Set((b.added ?? manifest.assets).filter((/** @type {any} */ a) => a.file).flatMap((/** @type {any} */ a) => [a.file, a.thumb]).filter(Boolean))].filter((name) => !o.sent?.has(`${topic}/${name}`));
     await Promise.all(Array.from({ length: 6 }, async () => {
-      for (let name = names.shift(); name; name = names.shift()) { await putFile(bankFileUrl(topic, name, o.base), token, await readFile(join(o.out, topic, "files", name))); files += 1; }
+      for (let name = names.shift(); name; name = names.shift()) { await putFile(bankFileUrl(topic, name, o.base), token, await readFile(join(o.out, topic, "files", name))); o.sent?.add(`${topic}/${name}`); files += 1; }
     }));
     await putFile(bankManifestUrl(topic, o.base), token, JSON.stringify(manifest));
+    o.replaced?.add(topic);
     console.log(`  uploaded ${topic}: ${files} files + manifest`);
   }
   // The index last: a reader that asks while the upload runs sees the old, complete bank or none.
@@ -2110,6 +2145,14 @@ async function main() {
     if (!found) { console.log(`No bank for "${o.match}": the film uses the free sources as before.`); return; }
     o.topic = found.id;
   }
+  // The film stops its harvest at a time limit (scripts/bank-for-film.mjs): what is downloaded is saved first.
+  process.once("SIGTERM", async () => {
+    setTimeout(() => process.exit(0), STOP_SAVE_MS).unref();
+    const saving = o.stopNow ? o.stopNow() : undefined;
+    if (saving === null) return;
+    await saving;
+    process.exit(0);
+  });
   if (o.help || !o.topic) {
     console.log(HELP);
     if (!o.topic) process.exitCode = 1;
