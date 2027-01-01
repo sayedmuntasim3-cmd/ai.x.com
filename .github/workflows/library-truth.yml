@@ -1,0 +1,114 @@
+# Is each owner-library picture right for its line? (docs/missions/pictures10/tools/library-truth.mjs)
+# Runs on a push to claude/library-truth-run*. That branch's .library-truth-run is JSON:
+#   { "films": [<run id>, ...], "replay": [{ "run": <run id>, "topic": "<topic>" }, ...] }
+# films: the owner-library shots each finished film really showed, one tile each with its line.
+# replay: the library answers that film's lines again with this branch's code (the side-by-side upgrade off, as films run), then tiles.
+# Sheets and keys go to claude/library-proof-out (truth/<time>/), for a judge who did not build the code. Read only on Drive. No key, no cost.
+name: Library truth
+
+on:
+  push:
+    branches: ["claude/library-truth-run*"]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: library-truth-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      films: ${{ steps.l.outputs.films }}
+      replay: ${{ steps.l.outputs.replay }}
+      stamp: ${{ steps.l.outputs.stamp }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: |
+          echo "films=$(jq -c '.films // []' .library-truth-run)" >> "$GITHUB_OUTPUT"
+          echo "replay=$(jq -c '.replay // []' .library-truth-run)" >> "$GITHUB_OUTPUT"
+          echo "stamp=$(date -u +%m%d-%H%M)" >> "$GITHUB_OUTPUT"
+
+  film:
+    needs: list
+    if: needs.list.outputs.films != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        run: ${{ fromJson(needs.list.outputs.films) }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN: ${{ matrix.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: The film's timeline, the library's tiles
+        run: |
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core
+          for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+-film$")) | .name'); do
+            gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
+          done
+          find film -name "*.mp4" -delete 2>/dev/null || true
+          mkdir -p out
+          node docs/missions/pictures10/tools/library-truth.mjs film film "out/$RUN" "$RUN" | tee "out/$RUN.log"
+      - name: Keep them on claude/library-proof-out
+        if: always()
+        run: bash .github/scripts/keep-proof.sh "truth/${{ needs.list.outputs.stamp }}" "Library truth: film $RUN"
+
+  replay:
+    needs: list
+    if: needs.list.outputs.replay != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        film: ${{ fromJson(needs.list.outputs.replay) }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN: ${{ matrix.film.run }}
+      TOPIC: ${{ matrix.film.topic }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: asset-rank-v3
+          restore-keys: asset-rank-v
+      - name: Install ffmpeg, OpenCLIP; start our own eyes
+        run: |
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy
+          bash scripts/own-models.sh start eyes
+      - name: The film's saved plan
+        run: |
+          for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+$")) | .name'); do
+            gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
+          done
+          M=$(find film -name media-C1.json | head -1)
+          [ -n "$M" ] || { echo "::error::no media-C1.json"; exit 1; }
+          echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"
+      - name: The library answers the film's lines (as films run it)
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python ZUPONA_LIBRARY_UPGRADE=off
+          mkdir -p out
+          cp -r "$PLAN" w; rm -f w/topic-bank-ai.json
+          node docs/missions/pictures10/tools/library-replay.mjs w "$TOPIC" 25 2>&1 | tee "out/replay-$RUN.log" | tail -8
+          cp w/topic-bank-ai.json "out/replay-$RUN-picks.json" 2>/dev/null || echo "[]" > "out/replay-$RUN-picks.json"
+          node docs/missions/pictures10/tools/library-truth.mjs picks w "out/replay-$RUN" "$RUN" | tee -a "out/replay-$RUN.log"
+      - name: Keep them on claude/library-proof-out
+        if: always()
+        run: bash .github/scripts/keep-proof.sh "truth/${{ needs.list.outputs.stamp }}" "Library truth: replay $RUN ($TOPIC)"
