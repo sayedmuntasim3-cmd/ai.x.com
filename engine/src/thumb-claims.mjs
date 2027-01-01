@@ -114,7 +114,9 @@ export function thumbClaims(narration, o = {}) {
     const again = /\b(\d+|once|twice) times? in \d+ (?:years|months),? (?:an? |the )?(ship|barge|truck|train|boat|storm|flood|fire)s? had (?:already )?(hit|struck|damaged|broken|flooded|rammed)\b/i.exec(s);
     if (again && real) add("again", `${again[3]} ${again[1]} TIMES BEFORE`, s);
     const fresh = /\b(one|\d+) (hour|day|week)s? old\b/i.exec(s);
-    if (fresh && real && !/\b(?:man|woman|boy|girl|child|baby|son|daughter|he|she|aged)\b/i.test(s)) add("age", `ONLY ${fresh[1]} ${fresh[2]}${/^(?:one|1)$/i.test(fresh[1]) ? "" : "S"} OLD`, s);
+    // "ONLY ONE DAY OLD" of what? Where the sentence says it is the concrete, the thumbnail says so (Willow Island, 1 Jan 2027).
+    if (fresh && real && !/\b(?:man|woman|boy|girl|child|baby|son|daughter|he|she|aged)\b/i.test(s)) add("age", /\bconcrete\b/i.test(s) ? `${figure(fresh[1])}-${fresh[2]}-OLD CONCRETE` : `ONLY ${fresh[1]} ${fresh[2]}${/^(?:one|1)$/i.test(fresh[1]) ? "" : "S"} OLD`, s);
+    if (real && /\bthe load came before the strength\b|\bwas loaded (?:far )?too (?:soon|early)\b/i.test(s)) add("thin", "LOADED TOO SOON", s);
     if (real && /\b(?:nobody|no one|no engineer) (?:had )?(?:ever )?designed (?:it|that|the|this)\b/i.test(s)) add("nobody", "NOBODY DESIGNED IT", s);
     // 23 Dec 2026: the four lines with the most at stake. A distance to disaster, a verdict that was wrong, a first filling that failed.
     const near = /(\d[\d,]*)\s+(feet|inches|metres|meters|seconds|minutes|hours)\s+(?:left|to spare|from (?:failure|disaster|collapse))\b/i.exec(s);

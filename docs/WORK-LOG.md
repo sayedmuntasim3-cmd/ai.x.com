@@ -2,6 +2,17 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Picture worker · claude/pictures-supply-count · By replay of films 53097949687, 53096633338, 53096631216 and by eye: 95 sentences, 37 right on screen, 58 not; 22 of the 58 already have a right picture in the film's bank, the wider sources (#858, #861, #864) add none, 36 must be drawn (docs/missions/pictures10/supply-replay-jan1.md). The loss is in the choosing; two tries (other weights, our own brain picking by captions) did not help and neither is in the code.
+
+1 Jan 2027 · Picture Boss 6 · claude/no-cartoons (on #864) · Deepwater v5b lines 1-60 read by eye against the saved bank: 5 have a fitting picture on screen, 9 have one that is not on screen, 46 need a drawing or card. With #864 in, no single gate loses the 9: they pass and lose in the choosing, except line 43 (under the relevance floor). One general cause fixed: a political cartoon (said so only in its categories) is no longer offered; it was on screen in the owner's film. Per-line list sent to Picture Boss 5. Tests: 3364 pass, the 3 that fail also fail on the base.
+
+1 Jan 2027 · Picture Boss 6 · claude/bank-floor · Buffalo Creek (run 53099089402): lines with an own picture that fits stayed empty. Largest cause: all pictures of one report share an address and differ only after "#page=", which the identity check cut off, so 19 report pictures counted as ONE picture (repeat rules, frame judge, critic). Second: a still under 1600 px was refused, bank pages are 1597-1599 (11 of 26). Third: report photos of the dam refused as "Arabian desert". Bank-only replay: 5 of 57 shots with a picture -> 19, all different. The soft-picture measure was checked against really soft pictures and NOT changed (docs/missions/pictures10/soft-measure.md on claude/borrowed-place). Tests: 3362 pass, the 3 that fail also fail on the base.
+
+1 Jan 2027 · Boss (lead) · claude/round-jan1 · My own bug: since b0f93204 a name used before it existed stopped the whole picture ranking, silently ("the plan's picks stay"). Test films 53096631216, 53096633338, 53096661503, 53097949687 and 53124781061 were made without it, so their pictures, variety (Skyway 83 % -> 33 % distinct) and retention say nothing about the ranking. Fixed; `scripts/name-check.mjs` (in `npm run typecheck`) now fails on such a name anywhere in the film's code; it also found the "pier" drawing, which could never be drawn.
+1 Jan 2027 · Picture Boss 6 · claude/picture-supply · A film's own 9-minute harvest asked 2 to 4 of about 23 sources and left the rest "not asked" (Skyway 53096661503, Buffalo Creek 53099089402). A short harvest now asks them all at once (loc.gov's two stay in turn); a branch film builds a thin story's bank in full, like main's; the owner's AI illustrations no longer count as the story's pictures (Hyatt: 400 in the index, 53 real). Same harvest run locally, before → after: Skyway 242 → 249, Buffalo Creek 22 → 40; the gain is small because free archives hold little of either (much of Buffalo's is coal towns elsewhere). After #846.
+1 Jan 2027 · Picture Boss 6 · claude/borrowed-place · A picture of the same kind of thing from another place (a museum coal town in Buffalo Creek's bank) now stands only under words about such things in general, never as the story's own (`offeredTo`, with a test). Buffalo Creek line by line (run 53099089402, 64 sentences, by eye): fitting picture on screen 14, exists and not chosen 22, must be drawn 28 (docs/missions/pictures10/must-draw-buffalo.md). Soft-picture rule, old and proposed, in soft-measure.md; code unchanged. After #846.
+1 Jan 2027 · lane T · claude/lane-t-world-class · Thumbnails: only the event's own pictures (namesakes and linen postcards out), the failed part's own photograph from the bank, a full-frame look beside the dark-left one, report labels off full frames, three different pictures where the bank has them, three new drawn cause windows. Six films redrawn from saved banks; blind-ish pairs against the niche's hits: 6 of 17 won in the final draw, so not yet equal. Sheet and what is weak: docs/missions/lane-t-state.md. No film job run yet.
+
 1 Jan 2027 · Boss (lead) · claude/round-jan1 · My own bug: since b0f93204 a name used before it existed stopped the whole picture ranking, silently ("the plan's picks stay"). Test films 53096631216, 53096633338, 53096661503, 53097949687 and 53124781061 were made without it, so their pictures, variety (Skyway 83 % -> 33 % distinct) and retention say nothing about the ranking and are NOT VALID as pictures readings (their animation readings stand). Fixed; a stop now writes `rank-failed.json`, prints an error, scores pictures 0 as "NOT RANKED" and holds the film, and `rerank-run.test.mjs` runs the whole pass on a small saved case; `scripts/name-check.mjs` (in `npm run typecheck`) now fails on such a name anywhere in the film's code; it also found the "pier" drawing, which could never be drawn.
 
 1 Jan 2027 · Boss (lead) · Old unmerged work read against main (changed code lines and exports, by text, so reworked lines read as absent; nothing deleted, nothing closed) · Code already in main: claude/cinema-deepwater, claude/hyatt-fix, claude/zoey-voice, codex/hyatt-783-verification, and #768. claude/voice-niche-bakeoff: research results and test workflows only; the voices were chosen from it. #723 and #782 still hold animation code main does not have, for ChatGPT to judge and not for anyone else to build: #723 `render/three-d/{anchor,rigid-lift,elastic-sway,three-wing}-audit.py` and `render/graphics/gauge-reading.mjs`; #782 `local/drawing-evidence.mjs` (blind review pairs), `continueBeatMoments` (overlay motion across still cuts), `operationCues` and `verifyDiagramMotion`. #836 is ChatGPT's to test.
@@ -13,6 +24,8 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 1 Jan 2027 · Boss (lead) · #836 own-brain drawings, read and left out · Its two film pairs say it draws nothing more: Surfside @4-8 2 % drawing time against main 2 % (7.4 against 7.5), @12-16 6 % against 6 % (8.0 both). Kept as a branch; #840's studies are the way (18 to 38 % in its replay).
 
 1 Jan 2027 · Boss (lead) · claude/round-jan1 · The picture judges. (1) The last look asked its judges without the story's name (beats.json has no topic), a title alone could pass a picture, and the finished film's score came from eyes that told right from wrong 0.52 of the time on 56 pictures labelled by eye (0.5 is a coin) plus two leftover numbers. Now both judges see every picture with the whole name, line and record: 0.87 on the same 56 (two films, one labeller; not yet on others). (2) What was built again is not the thing that fell (`engine/src/replaced-thing.mjs`): Skyway run 53086509661 scored 8.1 while 27 of its 54 pictures were the bridge of 1987 or later, in a story of 1980. Replay and tests only; films running. Also joined: lane A scenes, #840, lane U, lane B.
+1 Jan 2027, retention (branch `claude/loop-reader-own`). Questions no brain could read now read "not measured" instead of 0, and the film is not Ready on them. Our own small brain as reader agreed with the outside one on about 60 % of 82 cases (bar 90 %): not wired in. Tests only, no film. Handover: docs/missions/retention/HANDOVER.md.
+1 Jan 2027, retention and hook (`claude/moment-films`). Old hook work read: #697 (`codex/longform-hook-evidence-continuation-24dec`). Taken: talk, orbit views and clean-up no longer take a film slot from the event's own footage (Deepwater bank: the press briefing is out, the burning rig is in; not run on a film). Already in main: teaser fixes, rejected pictures not counted. Not taken: its rights filter (leaves Teton with no film), rescue-first ranking (puts a food queue above the dam's ruins).
 
 1 Jan 2027 · Master Boss · claude/chatgpt-jobs · `docs/missions/chatgpt/JOB-1` to `JOB-7`: seven large jobs for ChatGPT, pictures and animation, in order. Notes only.
 
@@ -1182,8 +1195,41 @@ Not measured with the real bank or on a film yet.
 Seen in film 53017194281 (surge "weather scenario" charts) and in St. Francis (ruins under lines from before the break). The last sweep and
 the return pass now also keep ruins and clean-up off shots from before the failure (tooEarly, responseEarly). Tests only; not on a film yet.
 
+## 1 Jan 2027, colour: the grade score's four warnings (branch `claude/grade-finish`, on top of #846)
+Deepwater 53017194281 (grade 6): 74 brightness jumps, 33 clips without drift, 2 booms without a shake, 6 static cards. Drift, shake and
+card counting were already fixed after that film (#833-#846 line; films 53094018907 and 53097949687 show 0, 0, 100 %). Open: brightness.
+Fixed: a white page (drawing, plan) between photographs has its white toned down; the finish card reads the drawn shot's measured light;
+10-bit bank clips are no longer read as four times brighter (and darkened); full-range shots are converted before the join; the transition
+limit is held after the pattern breaks. Measured by running the new match on the finished films' own shots (360p): cuts over 18 levels
+Hyatt 53094018907 22 -> 2, Deepwater 93 -> 22. Not proven: no new full film; the range flag was not reproduced on ffmpeg 6.1.1 locally.
+
 ## 1 Jan 2027: pictures, one photograph under two addresses; a weak unseen stranger (run 53097949687)
 By eye, 37 pictures on screen: 12 show their line, 14 only the topic, 11 wrong. A NASA rocket crew stood under the cement (unreadable frame,
 relevance 0.19, not of the bank) and one photograph showed four times under two addresses. The return pass now counts one record as one
 picture; the last sweep replaces an unjudged under-floor picture that is not of the checked bank. Tests only. On branch, waits for #846.
 The "17 % name their line" reading is the pre-pick plan's word match, used because eyes judged 26 of 37 (under 80 %): not the screen.
+## 1 Jan 2027: Research (why people watch; hits against misses)
+- Done: `docs/research/DEEPWATER-LAUNCH.md` (GO after 4 fixes), `WHY-PEOPLE-WATCH.md`, rulebook rows corrected, data and `tools/research/hits-misses.mjs`.
+- Measured (12 channels, 1,672 videos): best rules order a hit over a miss 61 % on unseen channels; longer film 63 %; day and hour nothing; house `scoreTitle` 48 %.
+- Built: superlative in the title tie-break, "under 20 minutes" note in `local/script-check.mjs`, "After upload" in the upload kit.
+- Watcher: the daily run lost new films when its GitHub token expired; fixed in the same PR.
+- Open: script fixes for Deepwater (script owner); openings of hits against misses and viewer comments not studied; thumbnail looks belong to the thumbnail owner.
+
+## 1 Jan 2027: Research, which scorecard numbers are form only (for the lead)
+- **Title: form only, tested.** The house title score ordered 295 hits against 277 misses no better than a coin (pair accuracy 0.48, 95% 0.43-0.52; `docs/research/WHY-PEOPLE-WATCH.md`). Keep its honest checks (true, exact name, length); a 10/10 title says nothing about clicks. It is now labelled so on the scorecard and in the upload kit, and no longer counts in the "without house rules" average.
+- **Form or prediction, not tested against viewer behaviour:** thumbnail, packaging (counts of description, chapters, tags), script (house rules), predicted hold for hook and retention.
+- **Checks of the file itself, not of popularity:** pictures, animation, motion, grade, sound, sync, safety.
+- The daily watch now takes hook medians only from watched (winning) films, so openings of flops can be measured without moving the targets.
+
+## 1 Jan 2027, pictures: a line or only the story (Picture Boss 7, branch claude/picture-boss7-line-judge)
+- A second question for the two free judges ("does it show what the line says"): area under the curve 0.85 on 44 hand-marked Hyatt and Surfside frames
+  (the first question 0.79), threshold set on 37 Deepwater frames; at it 7 of 12 line pictures are found and 2 of 32 others taken for one.
+- Replayed on the saved timelines of runs 53097949687, 53096633338, 53096631216: of 97 passed pictures 30 show their line (31 %), 67 only the story.
+  The bank had a better one for 3: by eye 2 better, 1 worse (an airship for "engines"). The swap now also needs the first judges to like the new one no
+  less, which refuses that one; the rule was written after seeing the three, so it is not proved on new ones.
+- No drawing was made for any of them: the drawing rules had nothing for those lines. `timeline.lineKinds` marks them (29 of 48, 34 of 55, 26 of 60 sentences).
+- So choosing cannot raise the share much: the pictures of what is said are not in the bank (supply), or no camera could take them (drawings).
+- Film path (last-look.mjs on Hyatt 53096633338, both judges): 42 passed pictures asked, 11 show their line, 31 only the story, 0 changed.
+- Waiting for #846 (draft, held for its test films). Then: put this branch on main and keep only what #846 lacks (timeline.lineKinds certainly; the
+  line question and the two rates only if #846 has nothing like them). No PR before that. Finding for the lead: choosing cannot lift "shows its line"
+  much; it needs pictures in the bank or drawings.

@@ -1,0 +1,469 @@
+{
+ "pulled": "2027-01-01",
+ "channels": [
+  {
+   "handle": "PracticalEngineeringChannel",
+   "size": "established",
+   "videos": 195,
+   "medianViews": 2149115,
+   "hits": 34,
+   "misses": 36
+  },
+  {
+   "handle": "RealEngineering",
+   "size": "established",
+   "videos": 179,
+   "medianViews": 2060131,
+   "hits": 31,
+   "misses": 45
+  },
+  {
+   "handle": "PlainlyDifficult",
+   "size": "established",
+   "videos": 329,
+   "medianViews": 407477,
+   "hits": 39,
+   "misses": 31
+  },
+  {
+   "handle": "TheB1M",
+   "size": "established",
+   "videos": 314,
+   "medianViews": 1298536.5,
+   "hits": 51,
+   "misses": 37
+  },
+  {
+   "handle": "FascinatingHorror",
+   "size": "established",
+   "videos": 335,
+   "medianViews": 724535,
+   "hits": 44,
+   "misses": 18
+  },
+  {
+   "handle": "BrickImmortar",
+   "size": "established",
+   "videos": 38,
+   "medianViews": 779543.5,
+   "hits": 9,
+   "misses": 11
+  },
+  {
+   "handle": "SkyRuins",
+   "size": "new",
+   "videos": 43,
+   "medianViews": 1218,
+   "hits": 15,
+   "misses": 15
+  },
+  {
+   "handle": "CIVILDETECTIVE",
+   "size": "new",
+   "videos": 32,
+   "medianViews": 28016,
+   "hits": 14,
+   "misses": 13
+  },
+  {
+   "handle": "HardHatIndustries",
+   "size": "new",
+   "videos": 67,
+   "medianViews": 6389,
+   "hits": 21,
+   "misses": 24
+  },
+  {
+   "handle": "DisastersUncovered",
+   "size": "new",
+   "videos": 106,
+   "medianViews": 51066,
+   "hits": 21,
+   "misses": 30
+  },
+  {
+   "handle": "MachTwoAviation",
+   "size": "new",
+   "videos": 15,
+   "medianViews": 10355,
+   "hits": 7,
+   "misses": 7
+  },
+  {
+   "handle": "DocumentaryOverload",
+   "size": "new",
+   "videos": 19,
+   "medianViews": 24715,
+   "hits": 9,
+   "misses": 10
+  }
+ ],
+ "features": {
+  "title over 60 characters": {
+   "better": 3,
+   "worse": 6,
+   "channels": 9,
+   "times": 0.89,
+   "inHits": 0.285,
+   "inMisses": 0.332
+  },
+  "title 45 characters or fewer": {
+   "better": 5,
+   "worse": 5,
+   "channels": 10,
+   "times": 1.14,
+   "inHits": 0.393,
+   "inMisses": 0.383
+  },
+  "question mark": {
+   "better": 5,
+   "worse": 3,
+   "channels": 8,
+   "times": 1.2,
+   "inHits": 0.122,
+   "inMisses": 0.112
+  },
+  "starts with How": {
+   "better": 2,
+   "worse": 3,
+   "channels": 5,
+   "times": 0.87,
+   "inHits": 0.051,
+   "inMisses": 0.097
+  },
+  "starts with Why": {
+   "better": 1,
+   "worse": 3,
+   "channels": 4,
+   "times": 0.88,
+   "inHits": 0.081,
+   "inMisses": 0.076
+  },
+  "cut in two (colon, bar, dash)": {
+   "better": 5,
+   "worse": 3,
+   "channels": 9,
+   "times": 1.12,
+   "inHits": 0.468,
+   "inMisses": 0.43
+  },
+  "a word in capitals": {
+   "better": 3,
+   "worse": 5,
+   "channels": 8,
+   "times": 1.46,
+   "inHits": 0.102,
+   "inMisses": 0.116
+  },
+  "a number (not a year)": {
+   "better": 6,
+   "worse": 5,
+   "channels": 12,
+   "times": 0.99,
+   "inHits": 0.288,
+   "inMisses": 0.256
+  },
+  "a year": {
+   "better": 3,
+   "worse": 2,
+   "channels": 5,
+   "times": 0.99,
+   "inHits": 0.108,
+   "inMisses": 0.072
+  },
+  "death count or death word": {
+   "better": 3,
+   "worse": 3,
+   "channels": 6,
+   "times": 1.1,
+   "inHits": 0.071,
+   "inMisses": 0.083
+  },
+  "mistake, flaw, error": {
+   "better": 2,
+   "worse": 2,
+   "channels": 4,
+   "times": 1.08,
+   "inHits": 0.034,
+   "inMisses": 0.018
+  },
+  "a small or single thing": {
+   "better": 2,
+   "worse": 2,
+   "channels": 5,
+   "times": 1.34,
+   "inHits": 0.034,
+   "inMisses": 0.018
+  },
+  "collapse or fail word": {
+   "better": 6,
+   "worse": 2,
+   "channels": 9,
+   "times": 1.04,
+   "inHits": 0.071,
+   "inMisses": 0.083
+  },
+  "disaster or tragedy": {
+   "better": 5,
+   "worse": 1,
+   "channels": 6,
+   "times": 1.18,
+   "inHits": 0.19,
+   "inMisses": 0.159
+  },
+  "superlative": {
+   "better": 8,
+   "worse": 0,
+   "channels": 8,
+   "times": 1.31,
+   "inHits": 0.136,
+   "inMisses": 0.072
+  },
+  "This or Then teaser": {
+   "better": 1,
+   "worse": 4,
+   "channels": 6,
+   "times": 0.88,
+   "inHits": 0.044,
+   "inMisses": 0.058
+  },
+  "warning": {
+   "better": 1,
+   "worse": 1,
+   "channels": 2,
+   "times": 0.9,
+   "inHits": 0.003,
+   "inMisses": 0.011
+  },
+  "20 minutes or more": {
+   "better": 5,
+   "worse": 1,
+   "channels": 6,
+   "times": 1.47,
+   "inHits": 0.305,
+   "inMisses": 0.227
+  },
+  "30 minutes or more": {
+   "better": 4,
+   "worse": 1,
+   "channels": 5,
+   "times": 1.56,
+   "inHits": 0.163,
+   "inMisses": 0.144
+  },
+  "under 15 minutes": {
+   "better": 2,
+   "worse": 7,
+   "channels": 9,
+   "times": 0.8,
+   "inHits": 0.502,
+   "inMisses": 0.585
+  },
+  "has chapters": {
+   "better": 3,
+   "worse": 6,
+   "channels": 9,
+   "times": 0.86,
+   "inHits": 0.281,
+   "inMisses": 0.282
+  },
+  "published Friday or Saturday (US Eastern)": {
+   "better": 8,
+   "worse": 3,
+   "channels": 11,
+   "times": 1.62,
+   "inHits": 0.339,
+   "inMisses": 0.325
+  },
+  "published Sunday": {
+   "better": 4,
+   "worse": 2,
+   "channels": 7,
+   "times": 1,
+   "inHits": 0.078,
+   "inMisses": 0.101
+  },
+  "published 10:00-13:59 US Eastern": {
+   "better": 5,
+   "worse": 4,
+   "channels": 10,
+   "times": 1.29,
+   "inHits": 0.268,
+   "inMisses": 0.3
+  },
+  "published 14:00-17:59 US Eastern": {
+   "better": 0,
+   "worse": 2,
+   "channels": 3,
+   "times": 0.3,
+   "inHits": 0.031,
+   "inMisses": 0.054
+  },
+  "subject: aviation": {
+   "better": 3,
+   "worse": 2,
+   "channels": 6,
+   "times": 1.05,
+   "inHits": 0.064,
+   "inMisses": 0.051
+  },
+  "subject: maritime": {
+   "better": 1,
+   "worse": 3,
+   "channels": 6,
+   "times": 0.88,
+   "inHits": 0.041,
+   "inMisses": 0.047
+  },
+  "subject: rail": {
+   "better": 4,
+   "worse": 1,
+   "channels": 5,
+   "times": 1.12,
+   "inHits": 0.054,
+   "inMisses": 0.036
+  },
+  "subject: dam or flood": {
+   "better": 2,
+   "worse": 2,
+   "channels": 4,
+   "times": 1.01,
+   "inHits": 0.027,
+   "inMisses": 0.029
+  },
+  "subject: bridge or tunnel": {
+   "better": 2,
+   "worse": 4,
+   "channels": 7,
+   "times": 0.91,
+   "inHits": 0.047,
+   "inMisses": 0.051
+  },
+  "subject: building": {
+   "better": 6,
+   "worse": 2,
+   "channels": 9,
+   "times": 1.16,
+   "inHits": 0.186,
+   "inMisses": 0.112
+  },
+  "subject: fire or blast": {
+   "better": 1,
+   "worse": 4,
+   "channels": 6,
+   "times": 0.93,
+   "inHits": 0.058,
+   "inMisses": 0.101
+  },
+  "subject: mine": {
+   "better": 0,
+   "worse": 1,
+   "channels": 1,
+   "times": 0.53,
+   "inHits": 0.01,
+   "inMisses": 0.022
+  },
+  "subject: nuclear or space": {
+   "better": 2,
+   "worse": 3,
+   "channels": 5,
+   "times": 1.02,
+   "inHits": 0.054,
+   "inMisses": 0.051
+  },
+  "subject: megaproject": {
+   "better": 3,
+   "worse": 1,
+   "channels": 4,
+   "times": 1.14,
+   "inHits": 0.119,
+   "inMisses": 0.072
+  }
+ },
+ "heldOut": {
+  "unseenChannel": {
+   "right": 0.609,
+   "hits": 295,
+   "misses": 277,
+   "pairs": 8286
+  },
+  "perChannel": {
+   "PracticalEngineeringChannel": 0.55,
+   "RealEngineering": 0.65,
+   "PlainlyDifficult": 0.67,
+   "TheB1M": 0.63,
+   "FascinatingHorror": 0.61,
+   "BrickImmortar": 0.66,
+   "SkyRuins": 0.43,
+   "CIVILDETECTIVE": 0.47,
+   "HardHatIndustries": 0.5,
+   "DisastersUncovered": 0.64,
+   "MachTwoAviation": 0.67,
+   "DocumentaryOverload": 0.57
+  },
+  "laterUploads": {
+   "right": 0.6,
+   "hits": 56,
+   "misses": 71,
+   "pairs": 610
+  },
+  "ownPastOnSubject": {
+   "right": 0.469,
+   "hits": 56,
+   "misses": 71,
+   "pairs": 610
+  },
+  "coin": 0.5
+ },
+ "rules": [
+  {
+   "name": "disaster or tragedy",
+   "times": 1.18,
+   "better": 5,
+   "worse": 1,
+   "channels": 6
+  },
+  {
+   "name": "superlative",
+   "times": 1.31,
+   "better": 8,
+   "worse": 0,
+   "channels": 8
+  },
+  {
+   "name": "20 minutes or more",
+   "times": 1.47,
+   "better": 5,
+   "worse": 1,
+   "channels": 6
+  },
+  {
+   "name": "30 minutes or more",
+   "times": 1.56,
+   "better": 4,
+   "worse": 1,
+   "channels": 5
+  },
+  {
+   "name": "under 15 minutes",
+   "times": 0.8,
+   "better": 2,
+   "worse": 7,
+   "channels": 9
+  },
+  {
+   "name": "published Friday or Saturday (US Eastern)",
+   "times": 1.62,
+   "better": 8,
+   "worse": 3,
+   "channels": 11
+  },
+  {
+   "name": "subject: rail",
+   "times": 1.12,
+   "better": 4,
+   "worse": 1,
+   "channels": 5
+  }
+ ]
+}

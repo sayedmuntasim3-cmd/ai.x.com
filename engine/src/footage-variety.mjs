@@ -225,7 +225,7 @@ export function poolFromCandidates(candidates, refuse = () => false) {
     const picks = (s?.ranked ?? []).map((/** @type {any} */ r) => r?.pick).filter((/** @type {any} */ p) => p?.mediaUrl && !refuse(p));
     if (s?.id) byShot.set(String(s.id), picks);
     // A picture of another named place (elsewhere, engine/src/topic-gate.mjs) belongs to its own line only, never to the film's shared pool.
-    for (const p of picks) if (!pool.has(p.mediaUrl) && !(/** @type {any} */ (p).elsewhere)) pool.set(p.mediaUrl, p);
+    for (const p of picks) if (!pool.has(p.mediaUrl) && !(/** @type {any} */ (p).elsewhere) && !(/** @type {any} */ (p).borrowed)) pool.set(p.mediaUrl, p);
   }
   return { byShot, pool: [...pool.values()] };
 }
