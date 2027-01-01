@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Picture Boss 4 · claude/films-fast · My films' first visit: the list read all 130 records from R2 on every ask (5 s). Films at rest come from one kept file now (`worker/voice-index.mjs`); every save and delete leaves a mark, so a change shows at once. The page smoke check passes whole again. Proof of #843: the owner's 53-minute Apollo film stopped on the old code at 05:14 UTC and passed the pictures step on the new one (run 53093896468).
+
 1 Jan 2027 · Master Boss · claude/animation-job-chatgpt · Animation belongs to ChatGPT alone, stages 1 to 5 (the owner's decision). Order of work, measured start and bars: `docs/missions/animation10/JOB-2027-01-01.md`; it includes the test that decides #836. Notes only, no code.
 
 1 Jan 2027 · Picture Boss 6 · claude/bank-pool-tighten · Measured what #848 does on screen (real rerank and CLIP on the saved Deepwater shots, bank only, no stock): distinct 323 -> 370 of 424 but protest pictures 21 -> 37, mostly as near choices. A bank still no search asked for is now never offered under a line a days-after picture is off (`offItsLine`): protests back to 21, distinct 356, second uses 95 -> 64. Blind, by the author, 36 changed still shots: 7 better, 5 worse, 24 same.

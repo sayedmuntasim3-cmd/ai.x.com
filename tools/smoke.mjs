@@ -124,7 +124,7 @@ async function open(hash = "", lang = "en", fetchImpl = null, store = {}) {
     check(page.window.document.querySelectorAll("img").length >= 2, "film page shows the real chosen pictures");
     const bar = page.window.document.querySelector('[role="progressbar"]');
     check(bar && bar.getAttribute("aria-valuenow") === "46", "timeline bar is a real progressbar at 46");
-    check(page.text().includes("Found 8 pictures"), "film page repeats the run's own last message");
+    check(!page.text().includes("Found 8 pictures"), "the real pictures stand in the frame instead of the run's messages");
     page.restore();
   }
 
