@@ -74,7 +74,7 @@ export async function runFrameJudge(o) {
     try {
       const tmp = join(dir, ".frame-eyes.jpg"), two = judgeUrls();
       const shot = async (/** @type {number} */ at, width = 448) => { await run("ffmpeg", ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", o.film, "-frames:v", "1", "-vf", `scale=${width}:-1`, "-q:v", "4", tmp]); return `data:image/jpeg;base64,${readFileSync(tmp).toString("base64")}`; };
-      const about = storyName(process.env.TOPIC || readJson(join(o.run ?? "run", "run.json"))?.about?.topic || "", readJson(join(o.run ?? "run", "topic-seed.json")));
+      const about = storyName(process.env.TOPIC || readJson(join(o.run ?? "run", "run.json"))?.about?.topic || "", readJson(join(o.run ?? "run", "topic-seed.json")), timeline.captions);
       const both = two ? await judgedFrames({ frames, timeline, frame: (at) => shot(at, 640), log, judge: (s, img) => belongs({ ...s, about }, img, two) }) : null;
       const pool = both?.asked >= 5 ? null : eyesPool(process.env, { log: (l) => log("- " + l) });
       if (both?.asked >= 5) writeFileSync(`${base}.pictures.json`, JSON.stringify(both.frames.filter((f) => typeof f.match === "number"), null, 1));

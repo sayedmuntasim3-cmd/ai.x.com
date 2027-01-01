@@ -37,6 +37,7 @@ import { damMaterial } from "./design-fill.mjs";
 import { screenCredits } from "../engine/src/credit-chips.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { capLine, capShots } from "./shot-caps.mjs";
+import { isReplacement, ownNames, replacedStory } from "../engine/src/replaced-thing.mjs";
 import { thinLine, thinStory } from "./thin-story.mjs";
 
 /**
@@ -387,7 +388,8 @@ async function main() {
   const world = read(join(run, "rank-C1.json"))?.summary?.world;
   const beats = read(join(run, "beats.json"));
   const topic = String(beats?.topic || read(join(run, "run.json"))?.about?.topic || "");
-  const context = { about: storyName(topic, read(join(run, "topic-seed.json"))), place: [world?.city, world?.country].filter(Boolean).join(", "), era: String(world?.era ?? "") };
+  const context = { about: storyName(topic, read(join(run, "topic-seed.json")), timeline.captions), place: [world?.city, world?.country].filter(Boolean).join(", "), era: String(world?.era ?? "") };
+  const replaced = replacedStory(timeline.captions ?? [], read(join(run, "topic-seed.json"))?.year), names = ownNames(context.about);
   const judge = two ? (/** @type {{ line: string, title: string }} */ s, /** @type {string} */ image) => twoJudges({ ...context, ...s }, image, two) : undefined;
   if (lineEyes) console.log(two ? "Last look: judged by the record title and the picture (two judges)." : "Last look: judged by our own eyes (2B).");
   const minutes = Number(values.minutes) || 45;
@@ -399,6 +401,8 @@ async function main() {
   const titles = (timeline.video ?? []).filter((/** @type {any} */ v) => v.url).map((/** @type {any} */ v) => v.sourceTitle);
   const said = (/** @type {number} */ a, /** @type {number} */ b) => spokenOver(timeline.captions ?? [], a, b);
   const shown = (timeline.video ?? []).filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && v.url && !v.graphic && !v.owner && !v.locked && !v.planned);
+  /** No clean-up under a line from before the failure, and never what was built in the fallen thing's place. @param {any} v @param {any} c */
+  const inTime = (v, c) => !isReplacement(c, replaced, Number(v.start), names) && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length;
   const third = (/** @type {any[]} */ list, /** @type {number} */ looks, weakToo = false) => thirdLook(list, {
     weakToo,
     ask: (q, image) => askThird(q, image, { key }), frame: frameOf, about: context.about, looks, over: () => Date.now() > until,
@@ -406,7 +410,7 @@ async function main() {
     line: (v) => ({ line: said(Number(v.start), Number(v.end)), before: said(Math.max(0, Number(v.start) - 8), Number(v.start)) }),
     // Real pictures only, never another crop of a photograph already on screen, and no clean-up under a line from before the failure.
     options: (v, used) => [...others(v, ranked.get(baseId(v.id)) ?? [], used), ...fromBank(bank, lineOf(v, sentences, timeline.captions).sentence, used)]
-      .filter((c, i, all) => !c.ai && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
+      .filter((c, i, all) => !c.ai && inTime(v, c) && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length),
   });
   const opening = key ? third(shown.filter((/** @type {any} */ v) => Number(v.start) < THIRD.opening), THIRD.looks, true) : null;
   const said2 = (timeline.captions ?? []).map((/** @type {any} */ c) => String(c.text ?? ""));
@@ -426,8 +430,6 @@ async function main() {
     }
     return ex.drawn.map((d) => d.id);
   };
-  /** No clean-up under a line from before the failure. @param {any} v @param {any} c */
-  const inTime = (v, c) => !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length;
   const r = lineEyes
     ? await lastLook(timeline, { draw, fits: inTime, look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
     : { stats: null, looks: [], swaps: [], drawn: [] };
@@ -449,7 +451,7 @@ async function main() {
   // A story with few true pictures: stock that does not show its line and the third showing of one picture give way (thin-story.mjs).
   if (two && process.env.ZUPONA_THIN_STORY !== "off") {
     const { about } = context;
-    const thin = await thinStory(timeline, { bank, ranked: read(join(run, "topic-bank-lines.json")) ?? [], draw, swap, over: () => Date.now() > until, fits: inTime,
+    const thin = await thinStory(timeline, { bank, replaced, names, ranked: read(join(run, "topic-bank-lines.json")) ?? [], draw, swap, over: () => Date.now() > until, fits: inTime,
       sure: (line, title) => recordShare({ line, title, about }, two),
       look: async (line, c) => belongs({ line, title: String(c.sourceTitle ?? ""), about }, await frameOf(c), two), instead: (v) => eventInstead(v, bank, timeline.video, inTime) });
     r.swaps.push(...thin.swaps); r.drawn.push(...thin.drawn); /** @type {any} */ (r).thin = thin.stats;

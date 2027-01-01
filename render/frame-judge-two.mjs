@@ -20,12 +20,25 @@ export function judgeUrls(env = process.env) {
   return read && see ? { read, see } : null;
 }
 
+/** What can go wrong with a thing people built, as a story's name says it. */
+const WENT_WRONG = /\b(collapse|explosion|fire|flood|crash|derailment|spill|blowout|sinking|landslide|leak|failure|disaster)s?\b/gi;
 /**
  * The film's story as the judges hear it: its name, place and year. With "Champlain Towers Surfside" alone they told a right picture from a
  * wrong one 0.78 of the time, with the whole name better; and until 1 Jan 2027 the last look gave them no name at all ("this story").
- * @param {string} topic @param {any} [seed] the film's own seed (run/topic-seed.json) or the bank's
+ * A name that does not say what happened gets the script's own word for it, the one it says most ("Champlain Towers South collapse").
+ * @param {string} topic @param {any} [seed] the film's own seed (run/topic-seed.json) or the bank's @param {any[]} [captions]
  */
-export function storyName(topic, seed) {
+export function storyName(topic, seed, captions) {
+  const name = plainName(topic, seed), head = name.replace(/ \(.*$/, "");
+  if (!head || head.search(WENT_WRONG) >= 0) return name;
+  /** @type {Map<string, number>} */ const said = new Map();
+  for (const m of (captions ?? []).map((c) => c.text).join(" ").matchAll(WENT_WRONG)) said.set(m[1].toLowerCase(), (said.get(m[1].toLowerCase()) ?? 0) + 1);
+  const [word, times] = [...said].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
+  return times ? `${head} ${word}${name.slice(head.length)}` : name;
+}
+
+/** @param {string} topic @param {any} seed */
+function plainName(topic, seed) {
   const t = String(topic ?? "").replace(/\s+/g, " ").trim(), s = seed?.title ? seed : topicForQuery(BANK_TOPICS, t);
   if (!s?.title) return t;
   const where = [s.place, s.year].map((x) => String(x ?? "").trim()).filter((x) => x && !String(s.title).includes(x)).join(", ");

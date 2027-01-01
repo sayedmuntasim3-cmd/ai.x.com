@@ -61,6 +61,7 @@ import { earlySearch } from "./early-search.mjs";
 import { harvestIds, harvestLine, harvestsDone, startHarvest } from "../../engine/src/archive-harvest.mjs";
 import { ENOUGH_CANDIDATES, SEARCH_TIMEOUT_MS, SEARCH_WORKERS, picturesPaceLine, runSearchBudget } from "../search-budget.mjs";
 import { ILLUSTRATION_CAP, ILLUSTRATION_LABEL, drawingQuestion, drawnRecord, scenePrompt, sceneIllustrator, workerIllustrator } from "../../engine/src/illustration.mjs";
+import { isReplacement, ownNames, replacedStory } from "../../engine/src/replaced-thing.mjs";
 import { samePictureRecord } from "../../engine/src/picture-identity.mjs";
 
 const run = promisify(execFile);
@@ -1555,6 +1556,10 @@ export async function rerankRun(o) {
     try { await writeFile(join(o.run, "sound-targets.json"), JSON.stringify(soundTarget, null, 1)); } catch { /* a record, never a stoppage */ }
   }
   const shots = media.shots.filter((/** @type {any} */ s) => s.status !== "no-query" || s.queries?.length);
+  // A bridge that fell is not photographed afterwards: its later pictures are its replacement (engine/src/replaced-thing.mjs).
+  const replaced = replacedStory(media.shots.map((/** @type {any} */ s) => ({ text: String(s.heard || s.sentence || ""), start: Number(s.start) })));
+  const replacedNames = ownNames(filmTopic);
+  if (replaced) log(`The thing of ${replaced.year} was built again: its later pictures only ${replaced.nowFrom < Infinity ? `from ${Math.round(replaced.nowFrom)} s on, where the voice speaks of today` : "never, the voice does not speak of today"}.`);
   // P2: shard — keep only this shard's shots. The rest are left with their plan picks (not re-ranked).
   if (shard) {
     const m = /^(\d+)\/(\d+)$/.exec(shard);
@@ -1810,7 +1815,7 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
-      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
+      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || (isReplacement(c, replaced, Number(s.start), replacedNames) ? "what was built afterwards" : "") || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);

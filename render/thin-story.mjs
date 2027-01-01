@@ -19,6 +19,7 @@ import { quotedComment } from "../engine/src/split-shots.mjs";
 import { inItsTime, isStock } from "../engine/src/own-structure.mjs";
 import { pictureKeys } from "../engine/src/picture-identity.mjs";
 import { sentencesOf } from "../engine/src/named-people.mjs";
+import { isReplacement } from "../engine/src/replaced-thing.mjs";
 import { isReportPage } from "./page-photo.mjs";
 
 export const THIN = Object.freeze({
@@ -62,9 +63,10 @@ const framing = (/** @type {any} */ v) => (v.crop ? JSON.stringify(v.crop) : "wh
 
 /**
  * The shots to change. Neighbouring shots on one picture are one showing. @param {any[]} video @param {any[]} captions
+ * @param {(v: any) => boolean} [later] is this what was built in the thing's place afterwards?
  * @returns {{ v: any, line: string, why: "stranger" | "refused" | "again" | "trade" | "second" }[]}
  */
-export function thinFaults(video, captions) {
+export function thinFaults(video, captions, later = () => false) {
   const sentences = sentencesOf(captions ?? []);
   /** @type {{ v: any, line: string, why: any }[]} */ const out = [];
   /** @type {Map<string, number[]>} */ const seen = new Map();
@@ -81,7 +83,7 @@ export function thinFaults(video, captions) {
     if (fixed(v)) continue;
     const fit = isStock(v) ? stockFit(v, line) : "named";
     if (fit !== "named") out.push({ v, line, why: fit });
-    else if (v.eyes?.fits === false) out.push({ v, line, why: "refused" });
+    else if (v.eyes?.fits === false || later(v)) out.push({ v, line, why: "refused" });
     else if (times > 1) out.push({ v, line, why: times > THIN.showings ? "again" : "second" });
   }
   // The worst first: the best pictures go to them.
@@ -140,7 +142,7 @@ export function smallGray(url, w = 96, h = 54) {
 /**
  * @param {any} timeline changed in place
  * @param {{ bank: any[], ranked?: any[], sure: (line: string, title: string) => Promise<number | null>, swap: (v: any, c: any) => void, gray?: (url: string) => Promise<any>,
- *   look?: (line: string, c: any) => Promise<{ ok: boolean, sum: number } | null>, draw?: (ids: string[]) => string[], instead?: (v: any) => any, fits?: (v: any, c: any) => boolean, over?: () => boolean }} o
+ *   look?: (line: string, c: any) => Promise<{ ok: boolean, sum: number } | null>, draw?: (ids: string[]) => string[], instead?: (v: any) => any, replaced?: { year: number, nowFrom: number } | null, names?: string[], fits?: (v: any, c: any) => boolean, over?: () => boolean }} o
  */
 export async function thinStory(timeline, o) {
   const video = timeline.video ?? [];
@@ -148,7 +150,8 @@ export async function thinStory(timeline, o) {
   /** @type {any[]} */ const swaps = [], /** @type {any[]} */ drawn = [];
   const bank = (o.bank ?? []).filter((e) => e?.url && e.still !== false && !e.ai && e.aiGenerated !== true && !isStock(e) && wide(e));
   if (!bank.length) return { stats, swaps, drawn };
-  const faults = thinFaults(video, timeline.captions ?? []);
+  const later = (/** @type {any} */ p, /** @type {any} */ v) => isReplacement(p, o.replaced ?? null, Number(v.start), o.names);
+  const faults = thinFaults(video, timeline.captions ?? [], (v) => later(v, v));
   stats.faults = faults.length;
   for (const f of faults) { if (f.why === "stranger" || f.why === "trade") stats.stock += 1; else stats[f.why] += 1; }
   const shown = new Set(video.filter(pictured).flatMap((/** @type {any} */ v) => [v.url, ...keysOf(v)]));
@@ -171,7 +174,7 @@ export async function thinStory(timeline, o) {
   for (const f of faults) {
     if (o.over?.()) { stats.notReached += 1; continue; }
     // The rescue and its dogs only under a line that speaks of it; a laboratory's broken slab is an explanation at any time.
-    const ok = (/** @type {any} */ e) => offeredTo(e, f.line) && (LABORATORY.has(String(e.origin)) || inItsTime(e, f.line)) && fits(f.v, asPicture(e)) && (!e.says || e.says.some((/** @type {string} */ w) => f.line.toLowerCase().includes(w)));
+    const ok = (/** @type {any} */ e) => !later(e, f.v) && offeredTo(e, f.line) && (LABORATORY.has(String(e.origin)) || inItsTime(e, f.line)) && fits(f.v, asPicture(e)) && (!e.says || e.says.some((/** @type {string} */ w) => f.line.toLowerCase().includes(w)));
     const best = async (/** @type {any[]} */ list) => {
       let top = null, most = f.why === "again" || f.why === "refused" ? THIN.doubted : THIN.sure;
       /** @type {{ e: any, s: number }[]} */ const asked = [];

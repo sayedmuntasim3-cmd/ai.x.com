@@ -47,4 +47,7 @@ test("the judges are told the whole story's name: the bank's, the film's own see
   assert.match(storyName("Champlain Towers Surfside"), /^Champlain Towers South \(Surfside, Florida, 2021\)$/);
   assert.equal(storyName("A new story", { title: "Willow Island cooling tower", place: "West Virginia", year: "1978" }), "Willow Island cooling tower (West Virginia, 1978)");
   assert.equal(storyName("A bridge nobody knows"), "A bridge nobody knows");
+  const captions = [{ text: "Before the collapse nobody looked." }, { text: "The collapse took eleven seconds, a failure of steel." }];
+  assert.equal(storyName("Champlain Towers Surfside", null, captions), "Champlain Towers South collapse (Surfside, Florida, 2021)");
+  assert.equal(storyName("Hyatt Regency walkway collapse", null, captions), "Hyatt Regency walkway collapse (Kansas City, 1981)");
 });
