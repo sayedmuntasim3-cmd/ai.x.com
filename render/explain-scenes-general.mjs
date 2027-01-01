@@ -388,5 +388,17 @@ ${seen.filter((/** @type {number} */ v) => v !== y).map((/** @type {number} */ v
       svg: (d) => `${dark}<circle cx="800" cy="410" r="262" fill="url(#steel)"/><circle cx="800" cy="410" r="234" fill="#0a1926"/>${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<text x="${800 + 186 * Math.sin(a)}" y="${410 - 186 * Math.cos(a) + 16}" text-anchor="middle" style="font:800 46px var(--text);fill:#f1eadb">${i || 12}</text>`; }).join("")}<path id="hh" d="M800 410V290" stroke="#f1eadb" stroke-width="18" stroke-linecap="round"/><path id="mm" d="M800 410V224" stroke="${C.red}" stroke-width="10" stroke-linecap="round"/><circle cx="800" cy="410" r="18" fill="#f1eadb"/>${tag("lV", 800, 690, d.g?.value, "middle", C.amber)}`,
       draw: `const a=P('at',1.8),h=Number(D.g.h)%12,m=Number(D.g.m),total=(h*60+m)-(1-a)*40;X('mm',{transform:'rotate('+(total*6)+' 800 410)'});X('hh',{transform:'rotate('+(total*.5)+' 800 410)'});O('lV',ease('out',seg(a,.5,1)));`,
     },
+    // How many people: one plain figure each (or for each so many, said on the screen).
+    gPeople: {
+      title: "How many", about: /(?!)/,
+      actions: { count: act("", [800, 450, 1]) },
+      svg: (d) => {
+        const n = Number(d.g?.n) || 1, each = n <= 60 ? 1 : n <= 600 ? 10 : n <= 6000 ? 100 : n <= 60000 ? 1000 : 10000, k = Math.ceil(n / each);
+        const cols = Math.min(15, Math.max(1, k > 30 ? 15 : k > 8 ? 10 : k)), rows = Math.ceil(k / cols), s = Math.min(1040 / cols, 380 / rows, 250);
+        const man = `<circle cx="0" cy="-163" r="19"/><path d="M-26 -140H26L36 -76H24L18 -116 17 0H3L0 -68 -3 0H-17L-18 -116 -24 -76H-36Z"/>`;
+        return `${dark}${Array.from({ length: k }, (_, i) => `<g class="fg" data-i="${i}" transform="translate(${800 - cols * s / 2 + (i % cols + .5) * s} ${430 - rows * s / 2 + (Math.floor(i / cols) + 1) * s - s * .06}) scale(${s * .84 / 185})" fill="#f1eadb">${man}</g>`).join("")}${tag("lV", 800, 690, d.g?.value, "middle", C.amber)}${each > 1 ? tag("lE", 800, 230, "1 figure = " + each.toLocaleString("en-US"), "middle") : ""}`;
+      },
+      draw: `const a=P('count',2.4),all=$$('.fg');all.forEach((f,i)=>{f.style.opacity=String(Math.max(.1,Math.min(1,a*all.length-i+1))*(a>0?1:0));});O('lV',ease('out',seg(a,.5,1)));`,
+    },
   };
 };

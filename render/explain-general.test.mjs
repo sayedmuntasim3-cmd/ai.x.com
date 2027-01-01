@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amount, clocked, dated, planGeneral, sentenceShows } from "./explain-general.mjs";
+import { amount, clocked, counts, dated, planGeneral, sentenceShows } from "./explain-general.mjs";
 import { applySequences, cameras } from "./explain-sequences.mjs";
 import { EXPLAIN_SCENE, SCENES } from "./explain-scenes.mjs";
 
@@ -58,4 +58,9 @@ test("a date and a time of day are read as the voice says them", () => {
   assert.equal(clocked("At about five o'clock a crack rang out.")?.value, "5:00");
   assert.equal(clocked("It held about two hundred twenty pounds, at about two hundred feet."), null);
   assert.equal(clocked("She started school at nine."), null);
+});
+
+test("people are counted only where the voice gives a number", () => {
+  assert.equal(counts("In less than a minute forty-six people were dead.")?.n, 46);
+  assert.equal(counts("One of the people was a child, and a few men ran."), null);
 });

@@ -287,6 +287,19 @@ const STILL = /** @type {Record<string, RegExp>} */ ({
   gSplit: /\b(?:water|percent|river|share|flow)\w*/i, gWell: /\b(?:well|drill|mud|cement|casing|pipe|rock|oil|gas|bottom)\w*/i, gRoute: /\b(?:miles?|river|down|valley|water|town)\b/i,
 });
 
+const FOLK = "(?:people|men|women|workers|children|residents|passengers|sailors|miners|families|guests|students|victims)";
+const COUNT = new RegExp(`\\b(?:(?:about|nearly|almost|more than|at least|over|some) )?(${NUMBER}) (?:(?:other|more) )?(${FOLK})\\b`, "i");
+
+/** A number of people the sentence states. "One of the people" and "a few men" are no count. @param {string} t */
+export function counts(t) {
+  const m = COUNT.exec(t);
+  if (!m || /^(?:a|an|one|half)$/i.test(m[1].trim())) return null;
+  const n = amount(m[1]);
+  // On the screen the number in figures, with the voice's own "about".
+  const hedge = /^(about|nearly|almost|more than|at least|over|some)\b/i.exec(m[0])?.[1].toLowerCase();
+  return n >= 2 && n <= 500000 && Number.isInteger(n) ? { at: m.index, n, value: `${hedge ? `${hedge} ` : ""}${n.toLocaleString("en-US")} ${m[2].toLowerCase()}` } : null;
+}
+
 /** A time of day, else a date. */
 function when(/** @type {string} */ t) {
   const c = clocked(t);
@@ -306,7 +319,8 @@ export function sentenceShows(text, whole) {
     return { scene: r.scene, a: r.a, at: m.index, g: r.g?.(text, m, whole) ?? {} };
   }
   if (DENIED.test(text)) return null;
-  return chain(text) ?? counted(text, whole) ?? when(text);
+  const folk = counts(text);
+  return chain(text) ?? counted(text, whole) ?? (folk ? { scene: "gPeople", a: "count", at: folk.at, g: { n: folk.n, value: folk.value } } : when(text));
 }
 
 /**
@@ -334,7 +348,7 @@ export function planGeneral(words, o = {}) {
     const first = told[i];
     if (!first) continue;
     let last = i;
-    const alone = /^g(?:Size|Bars|Time|Chain|Date|Clock)$/.test(first.scene);
+    const alone = /^g(?:Size|Bars|Time|Chain|Date|Clock|People)$/.test(first.scene);
     for (let j = i + 1; !alone && j < S.length; j += 1) {
       if (S[j].end - S[i].start > GENERAL.most || !free(S[j].start, S[j].end)) break;
       const t = told[j];
