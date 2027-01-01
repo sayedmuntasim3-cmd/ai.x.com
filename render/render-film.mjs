@@ -100,7 +100,8 @@ import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
 import { keepToNamedLines, picturePlainCards, seatBankOnLines, seatNamedDrawings } from "../engine/src/bank-lines.mjs";
-import { isBorrowedShot, keepStockOffOwn, licensedFirst, responseEarly } from "../engine/src/own-structure.mjs";
+import { generalOnCards } from "../engine/src/general-clips.mjs";
+import { isBorrowedShot, keepStockOffOwn, licensedFirst, responseEarly, storyDecade } from "../engine/src/own-structure.mjs";
 import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
@@ -1419,6 +1420,13 @@ export async function guardTimeline(t, o) {
   { const pc = picturePlainCards(t.video, wholeBank, { captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept });
     if (pc.length) log(`Other places: ${pc.length} card(s) of plain words took a picture again, the film's own being few (${pc.slice(0, 4).map((x) => x.id).join(", ")}).`);
     /** @type {any} */ (sum).cardsPictured = pc.length; }
+  // A card still bare, on a line about a kind of work or place, takes a general moving picture; never on a line about the event.
+  if (o.generalClips?.length) {
+    const said = (t.captions ?? []).map((/** @type {any} */ c) => c.text).join(" ");
+    const gc = generalOnCards(t.video, o.generalClips, { captions: t.captions, year: Number(o.lock?.years?.[0]) || storyDecade(said) || 0, names: subjectOf(o.lock, t.captions), bad, refuse: repairOpts.refuse });
+    if (gc.length) log(`General footage: ${gc.length} bare card(s) play a general moving picture of their line's kind (${gc.slice(0, 6).map((x) => `${x.id} "${x.title}"`).join(", ")}).`);
+    /** @type {any} */ (sum).generalFootage = gc.map((x) => ({ id: x.id, title: x.title }));
+  }
   { const nd = seatNamedDrawings(t.video, drawings, { captions: t.captions });
     if (nd.length) log(`Report drawings: ${nd.length} shot(s) show the drawing of the part their words name (${nd.slice(0, 6).map((x) => x.id).join(", ")}).`);
     /** @type {any} */ (sum).reportDrawings = nd.map((x) => x.id); }
@@ -1599,7 +1607,7 @@ export async function renderFilm(o) {
     }
   }
   // A canonical timeline was repaired once, before the parts: never repair it a second time here.
-  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.bankLines ? { bankLines: o.bankLines } : {}), ...(o.bankClips ? { bankClips: o.bankClips } : {}), ...(o.bankAi?.some((/** @type {any} */ e) => e?.for) ? { libraryPicks: o.bankAi.filter((/** @type {any} */ e) => e?.for) } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
+  if (o.guard && !o.joinParts && !o.canonical) await guardTimeline(t, { clipDir: dirs.clips, ...(o.fetchClip ? { fetchClip: o.fetchClip } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.bank ? { bank: o.bank } : {}), ...(o.bankLines ? { bankLines: o.bankLines } : {}), ...(o.bankClips ? { bankClips: o.bankClips } : {}), ...(o.generalClips ? { generalClips: o.generalClips } : {}), ...(o.bankAi?.some((/** @type {any} */ e) => e?.for) ? { libraryPicks: o.bankAi.filter((/** @type {any} */ e) => e?.for) } : {}), ...(o.moments ? { moments: o.moments } : {}), ...(o.ffmpeg ? { ffmpeg: o.ffmpeg } : {}), log });
   // The same rule: a canonical timeline already had its cards held over a picture when the plan was repaired.
   if (!o.canonical) {
     const heldCards = holdOverCards(t.video, { kinetic: Boolean(o.oneTrack), keep: (/** @type {any} */ v) => willDraw && Boolean(graphicFor(v, { counterParts })) });
@@ -3738,7 +3746,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const momentsFile = args.run ? join(args.run, "moments.json") : "";
   let moments = null;
   try { if (momentsFile && existsSync(momentsFile)) moments = JSON.parse(readFileSync(momentsFile, "utf8")); } catch { moments = null; }
-  const report = await renderFilm({ ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(questionsUnread ? { questionsUnread } : {}), ...(sourcePack ? { sourcePack, sourceAgents } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
+  const generalClipsFile = args.run ? join(args.run, "general-clips.json") : null;
+  const generalClips = generalClipsFile && existsSync(generalClipsFile) ? JSON.parse(readFileSync(generalClipsFile, "utf8")) : [];
+  const report = await renderFilm({ ...(generalClips.length ? { generalClips } : {}), ...(bank.length ? { bank } : {}), ...(bankLines.length ? { bankLines } : {}), ...(bankClips.length ? { bankClips } : {}), ...(loops.length ? { loops } : {}), ...(questionsUnread ? { questionsUnread } : {}), ...(sourcePack ? { sourcePack, sourceAgents } : {}), ...(bankAi.length ? { bankAi } : {}), ...(moments ? { moments } : {}), ...(canonical ? { canonical: true } : {}), guard: !process.argv.includes("--no-guard"), ...(lock ? { lock } : {}), timeline, oneTrack, voice: oneTrack ? {} : voice, music: musicFolder(args.music), sfx: sfxFolder(args.sfx), workDir, outFile: args.out ?? writeTimeline, ...(writeTimeline ? { planFile: writeTimeline, deferredWords } : {}), fontFile: args.font, requireGraphics: process.argv.includes("--require-graphics"), ...(process.argv.includes("--no-graphics") ? { graphics: false } : {}), edits: chapters.map((c) => c.edit).filter(Boolean), ...(craft ? { craft } : {}), ...(agentsPlan.length ? { agentsPlan } : {}), log: (l) => console.log(l), ...(part ? { part } : {}), ...(joinParts ? { joinParts } : {}) });
   if (part) { console.log(JSON.stringify(report, null, 1)); process.exit(0); }
   // --write-timeline stops here: the plan is the deliverable; no MP4 is written and nothing is measured.
   if (writeTimeline) {

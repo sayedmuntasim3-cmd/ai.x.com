@@ -1,4 +1,13 @@
 # JOB 5 state — 2 Jan 2027 (Bangladesh)
+**This job is now done by a Claude session (branch `claude/job5-footage`); ChatGPT's limit ran out.**
+- General footage is in: `engine/src/general-clips.mjs`, 69 pieces (DVIDS + National Archives, federal/public domain; 36 at 720 lines, the rest 480). Bank `general-footage`, built by bank-build like a topic.
+  The renderer puts one only on a bare word card whose line speaks of that kind of thing (`generalOnCards`); never on a line about the event, never a whole bridge/dam in a bridge/dam story, years kept.
+- All 69 looked at as cut by the real build (first, middle, last frame): docs/research/general-job5-bank-1..3.jpg. Faults found and fixed before this (wrong seconds, a listing platform, two portrait clips).
+- Replay (saved films' captions): Deepwater 10 of 48 sentences offered, Oroville shot script 8 of 65; none names the event. Not proven in a rendered film yet.
+- The 13 NOAA pieces of the earlier list are NOT in: their files are reachable only through the player's access key, which a safety check refused. Do not go around it.
+- Not found free and clean: a modern rig's drilling floor, pipe handling, blowout preventer. Thunder Horse frames of the listing platform stay out.
+- NEXT (handover): 1) build the bank on main: bank-build.yml, topic general-footage; check https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/general-footage/manifest.json has 69 assets. 2) See in the next rendered film that the log says "General footage: N bare card(s)". 3) Optional: up to ~30 more clips (rivers in flood, steel/cranes, modern inspectors). DVIDS search is behind a bot challenge: find pages by web search, open them one by one. Sample frames accurately (no -skip_frame), check every cut.
+## Earlier (ChatGPT)
 - Started after reviewing JOB 2's state; its picture work has gaps. Only verified motion is allowed here; no changes to planners, judges, voice, hooks or grade.
 - Oroville: 11 new windows, one 1080p source, all 11 cut locally at 720p; see docs/research/FOOTAGE-OROVILLE-JOB5.md. Branch, not merged. Bank/render/CI still required.
 - Key Bridge: DVIDS 925903 and 919217 verified at 1080p, seven response/steel-removal windows cut and inspected. 920133 rejected for portrait orientation and visible USCG marks. PR #916 opened with seven new bank rows.

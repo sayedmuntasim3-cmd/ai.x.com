@@ -28,7 +28,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { BANK_TOPICS, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, rightsOpen, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
+import { BANK_TOPICS, GENERAL_SEED, DEFAULT_BANK_BASE_URL, assetOnTopic, bankIndexEntry, bankManifestUrl, rightsOpen, bankFileUrl, bankIndexUrl, topicForQuery, MIN_PHOTO_WIDTH, MIN_EVENT_VIDEO_HEIGHT, MIN_VIDEO_HEIGHT, clipRows, isHandClip, bankSeedFromPack, placeElsewhere } from "../engine/src/topic-banks.mjs";
 import { largestOfEach, mountBox, pixels, samePairs } from "./same-picture.mjs";
 import { REPORT_ARCHIVE, reportFigureAssets } from "../engine/src/archive-report.mjs";
 import { logoSource } from "../render/picture-taste.mjs";
@@ -1660,6 +1660,7 @@ async function buildOne(o, seed) {
   /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] @param {any[]} [into] */
   const step = async (name, p, most = Infinity, into = harvested) => {
     // --only <step>: ask one source alone (a check of the owner's new reels: --only owner-library --no-upload).
+    if (topic.general && name !== "picks") { if (typeof p !== "function") p.catch(() => {}); return; }
     if (o.only && name !== o.only) { if (typeof p !== "function") p.catch(() => {}); return; }
     const left = Math.min(searchEnds - Date.now(), most);
     if (left <= 0) { searchCut = true; if (typeof p !== "function") p.catch(() => {}); console.log(`  ${name}: not asked (the search time is used; downloading what was found)`); return; }
@@ -2163,7 +2164,7 @@ async function main() {
   }
   // C1: a topic pack is the unit the owner writes, so a pack can be harvested directly. A pack the seed list
   // does not know yet becomes a seed from its own fields, so a new subject needs no code before its bank exists.
-  const seeds = [...BANK_TOPICS];
+  const seeds = [...BANK_TOPICS, GENERAL_SEED];
   if (o.pack) {
     try {
       const pack = JSON.parse(await readFile(join("engine", "data", "topic-packs", `${String(o.pack).replace(/\.json$/, "")}.json`), "utf8"));

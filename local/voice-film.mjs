@@ -76,6 +76,7 @@ import { topicLockFor } from "../engine/src/topic-lock.mjs";
 import { mapPointsFor, placeCandidates, topicPlacesFor } from "../engine/src/gazetteer.mjs";
 import { bankLinesRun } from "./bank-lines.mjs";
 import { assetOnTopic, bankIndexUrl, bankManifestUrl, bankMediaResult, bankClipList, bankFillList, topicForQuery } from "../engine/src/topic-banks.mjs";
+import { GENERAL_BANK } from "../engine/src/general-clips.mjs";
 import { runAutopilot, draftMessage } from "../engine/src/autopilot.mjs";
 import { DESIGNED_TYPES, GENRE_RHYTHM, auditVoiceFilm, directEdit, planBeats, planShots, worldBrief } from "../engine/src/shot-plan.mjs";
 import { calibratedDoctrine, emptyLedger, ledgerGenre, parseLedger, rhythmFrom } from "../engine/src/craft-memory.mjs";
@@ -1034,6 +1035,14 @@ export async function pictures(o) {
         console.log(`topic bank: ${list.length} pictures of ${bt.id} kept for the renderer`);
       }
     } catch (e) { console.log("- topic bank list skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
+  }
+  // General moving pictures for lines about a kind of work or place (engine/src/general-clips.mjs), never for the event.
+  if (o.media) {
+    try {
+      const res = await fetch(bankManifestUrl(GENERAL_BANK));
+      const man = res.ok ? await res.json() : null;
+      if (Array.isArray(man?.assets)) await writeFile(join(o.out, "general-clips.json"), JSON.stringify(bankClipList(man.assets, GENERAL_BANK), null, 1));
+    } catch (e) { console.log("- general footage list skipped: " + (/** @type {any} */ (e)?.message ?? e)); }
   }
   // The sources line is only a log line: it must never stop a film (r.media.shots can be a count, not a list).
   if (!resume?.pictures) { try { const ms = r.media?.shots; console.log(sourcesLine(archiveTally(), (Array.isArray(ms) ? ms : []).map((/** @type {any} */ x) => x?.pick))); } catch (e) { console.log("- sources line skipped: " + (e?.message ?? e)); } }

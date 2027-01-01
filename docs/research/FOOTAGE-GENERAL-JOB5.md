@@ -15,3 +15,8 @@ Excluded title slates, prominent ship/equipment markings, murky footage and dupl
 Additional five exact windows: 246 five-second samples of original 4K USCG training video and 127 samples of original 1080p NOAA saildrone package (373 total). Source credits and the conflicting October dates documented in the candidate data. Cut to 720p, muted; start/mid/end frames reviewed, black/freeze detection reported no events. Full-resolution checks rejected 6 tempting windows with readable aircraft or drone markings, plus redundant flight angles. The retained distant aircraft has recognizable rescue colors; never treat it as oilfield crew transport or footage from an actual incident. The NOAA harbor and workboat are 2018 scientific research only. All interviews and title cards excluded. Full footage files downloaded and source hashes retained; no temporary media links committed.
 
 ![Batch 2 contact sheet](general-job5-air-sea-2.jpg)
+
+## In use (2 Jan 2027)
+69 pieces with source page, credit, second, years and kinds of line: `engine/src/general-clips.mjs`. Contact sheets as cut by the bank build: general-job5-bank-1.jpg, -2, -3.
+Refused on looking: DVIDS 911190 (thermal camera), 851051 (agency logo in the corner), 975916 (another flood's channel), 315421 (spill flaring), 758376's listing-platform frames, Twin Peaks 1917 (portrait), the 1935 Wawona tunnel scan (too dark),
+"Offshore Drilling" 1958 (an oil company's film, rights not proven). The 13 NOAA windows above wait: no public download address.
