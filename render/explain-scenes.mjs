@@ -10,6 +10,7 @@ import { moreScenes } from "./explain-scenes-more.mjs";
 import { flowScenes } from "./explain-scenes-flow.mjs";
 import { builtScenes } from "./explain-scenes-built.mjs";
 import { groundScenes } from "./explain-scenes-ground.mjs";
+import { generalScenes } from "./explain-scenes-general.mjs";
 
 const W = 1600, H = 900;
 const C = Object.freeze({ ink: "#F1EADB", water: "#3FB6DC", deep: "#14577C", red: "#F0563B", amber: "#F5B041", rock: "#6B5442", rock2: "#4A3A2F" });
@@ -231,6 +232,7 @@ O('th',P('thick',1));O('st',P('steelThere',1.2));O('lS',1-dn);O('lC',Math.max(P(
   ...pressureScenes(flows.deepWell),
   ...builtScenes({ W, H, C, label }),
   ...groundScenes({ W, H, C, label }),
+  ...generalScenes({ W, H, C }),
 };
 
 /** Camera, captions and the frame round every scene. @type {{ seconds: number, html: (d: any, f: any) => string }} */

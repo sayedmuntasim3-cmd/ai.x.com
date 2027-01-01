@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { runBankFile } from "../scripts/run-bank.mjs";
-import { applySequences, planSequences } from "./explain-sequences.mjs";
+import { SEQUENCE, applySequences, planSequences } from "./explain-sequences.mjs";
+import { GENERAL, planGeneral } from "./explain-general.mjs";
 import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 /**
  * Render a film run to an MP4 with ffmpeg: picture from the timeline (stock
@@ -1641,8 +1642,12 @@ export async function renderFilm(o) {
   // Stage 3 (render/explain-sequences.mjs): the 20-60 s explanations and the failure replay the narration itself tells, one running drawing cut
   // into camera angles. After every pass that moves, holds or swaps a picture, so nothing splits or replaces a part of one; no AI has a say in it.
   if (willDraw && !o.canonical && !o.joinParts) {
-    const found = planSequences(t.captions.flatMap((/** @type {any} */ c) => c.words ?? []), { topic: t.video.find((/** @type {any} */ v) => v.filmTopic)?.filmTopic ?? "", never: /** @type {any} */ (t).visualPlan?.never });
-    const sq = applySequences(t.video, found, { fps: t.fps, duration: t.durationSeconds, requests });
+    const spoken = t.captions.flatMap((/** @type {any} */ c) => c.words ?? []), topic = t.video.find((/** @type {any} */ v) => v.filmTopic)?.filmTopic ?? "", never = /** @type {any} */ (t).visualPlan?.never;
+    const own = planSequences(spoken, { topic, never });
+    // Where no prepared scene has a story to tell, the general drawings show what single sentences say happens (render/explain-general.mjs).
+    const general = never?.includes(SEQUENCE.template) ? [] : planGeneral(spoken, { topic, taken: own });
+    const found = [...own, ...general].sort((a, b) => a.start - b.start);
+    const sq = applySequences(t.video, found, { fps: t.fps, duration: t.durationSeconds, requests, perFilm: GENERAL.perFilm });
     if (sq.placed.length) t.video.splice(0, t.video.length, ...sq.video);
     log(`Explanations: ${sq.placed.length} placed (${sq.placed.map((x) => `${x.scene} at ${x.at.toFixed(0)} s, ${x.seconds.toFixed(0)} s, ${x.shots} shots`).join("; ")}), ${sq.left.length} left (${sq.left.map((x) => `${x.scene} at ${x.at.toFixed(0)} s: ${x.why}`).join("; ")}).`);
   }
