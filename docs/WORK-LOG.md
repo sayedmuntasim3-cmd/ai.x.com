@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027, retention and hook (branch `claude/retention-hook`). Measured on saved runs, no new film. (1) Film 087 (run 53097949687) opened on the burning rig, then the last look took it off a line about a soda bottle, so no event stood in the opening (hook 6). An opening moment is now `planned`, which the last look leaves. Replay: cold-open check fails to passes. (2) Retention's open-question signal was 0 on films made with our own brain only: the answer reader runs only with the outside free brain. Replayed with it: Skyway 5.4 to 7.6, Buffalo Creek 8 to 10, Surfside 7 to 7.3. Nothing changed for (2).
+
 1 Jan 2027 · Picture Boss 4 · claude/films-fast · My films' first visit: the list read all 130 records from R2 on every ask (5 s). Films at rest come from one kept file now (`worker/voice-index.mjs`); every save and delete leaves a mark, so a change shows at once. The page smoke check passes whole again. Proof of #843: the owner's 53-minute Apollo film stopped on the old code at 05:14 UTC and passed the pictures step on the new one (run 53093896468).
 
 1 Jan 2027 · Master Boss · claude/animation-job-chatgpt · Animation belongs to ChatGPT alone, stages 1 to 5 (the owner's decision). Order of work, measured start and bars: `docs/missions/animation10/JOB-2027-01-01.md`; it includes the test that decides #836. Notes only, no code.
