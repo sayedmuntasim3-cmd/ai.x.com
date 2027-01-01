@@ -13,6 +13,7 @@ import { promisify } from "node:util";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { thumbClaims } from "../engine/src/thumb-claims.mjs";
 import { scoreThumbnail } from "../engine/src/thumb-score.mjs";
+import { isReplacement, ownNames, replacedStory } from "../engine/src/replaced-thing.mjs";
 import { categoryWeights } from "../engine/src/thumb-winners.mjs";
 import { checkThumbnailPlan, checkThumbnailWords } from "../engine/src/thumbnail-style.mjs";
 import { filmThumbWords } from "../engine/src/packaging.mjs";
@@ -55,7 +56,7 @@ export function inThePicture(title) {
 }
 
 /** The picture's own title says that it shows the failure: the split spillway goes before the same dam on a calm day (Oroville). */
-const SHOWS_IT = /\b(?:damaged?|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|fire(?! (?:rescue|dep\w*|station|truck|engine|boat|chief))|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
+const SHOWS_IT = /\b(?:damaged?|disaster|split|erosion|collaps\w*|croll\w+|breach\w*|break|leak|fail(?:ed|ure)|wreck\w*|ruins?|on fire|burning|fire(?! (?:rescue|dep\w*|station|truck|engine|boat|chief))|explo\w+|debris|flooded|spillover|sinking|oscillations?|torsional)\b/i;
 /** A photograph OF something that stands for the subject, never the subject: a toy lock from a trade fair, a medal of the dam's builders,
  * a queen's speech at the opening ("10 DEAD" stood on it). */
 const STANDS_FOR_IT = /\b(?:scale model|(?<!3d )model(?! t\b)|miniature|replica|toy|lego|medals?|medallion|medagli\w*|coins?|stamps?|banknote|expo \d{4}|pavilion|souvenir|book cover|poster|mural|plans? (?:for|of)|statue|profile of|handbook|speech|queen|president|(?:prime )?minister|portrait|ceremony|unveiling|inauguration|remembers?|memorial|commemorat\w*|celebrat\w*)\b/i;
@@ -120,7 +121,9 @@ const NOT_YET = /\b(?:before|prior to) (?:the |its |it )?(?:\d{4} )?(?:collaps\w
  * grass, photographed in 2006, three times over: it is in colour, and the photographs of March 1928 are not. In a film about a
  * failure, a picture whose title or date says it was made ten years later comes after those of its own time, and so does
  * another work of the same story. Never refused: Old River has only later ones. Pure.
- * @param {{ title?: string, page?: string, date?: string, colour?: number }} m @param {{ topic: string, year?: number | null, disaster?: boolean }} o
+ * @param {{ title?: string, page?: string, date?: string, colour?: number, license?: string }} m
+ * @param {{ topic: string, year?: number | null, disaster?: boolean, replaced?: { year: number, nowFrom: number } | null }} o replaced: the thing fell and was built again (engine/src/replaced-thing.mjs)
+ * An undated photograph on Commons of a thing that was built again is most often its replacement: on a thumbnail it may not wear the failure.
  * @returns {number} what to take off the picture's rank
  */
 export function offTheHour(m, o) {
@@ -132,8 +135,15 @@ export function offTheHour(m, o) {
   // A picture dated only before the event's year shows the work standing, not the failure: the Oroville film (run 52414750963, 29 Dec)
   // chose "Oroville Dam main spillway 30 March 2011" for its first thumbnail, six years before the spillway broke.
   const before = Boolean(o.year && years.length && Math.max(...years) < o.year);
-  return (YEARS_ON.test(title) || (o.year && years.length && Math.min(...years) >= o.year + 10) ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0) + (NOT_YET.test(title) || before ? 1.2 : 0);
+  return (YEARS_ON.test(title) || (o.year && years.length && Math.min(...years) >= o.year + 10) || (o.replaced && !years.length && !SHOWS_IT.test(title) && /wikimedia|wikipedia/i.test(String(m.page ?? ""))) || isReplacement({ title, date: m.date, licence: m.license }, o.replaced ?? null, 0, ownNames(o.topic)) ? 2 : 0) + (other && !String(o.topic).toLowerCase().includes(other.toLowerCase()) && !SHOWS_IT.test(title) ? 1.2 : 0) + (NOT_YET.test(title) || before ? 1.2 : 0);
 }
+
+/**
+ * Does this picture show the event itself, by its own title or by the day it was taken? Skyway (run 53086509661) wore a postcard of the whole
+ * bridge and cars on the new one, while the ship under the broken bridge came third. Pure.
+ * @param {{ title?: string, page?: string, date?: string }} m @param {{ topic: string, year?: number | null, disaster?: boolean, replaced?: any }} o
+ */
+export const showsEvent = (m, o) => Boolean(o.disaster) && offTheHour(m, o) === 0 && (SHOWS_IT.test(inThePicture(m.title ?? "")) || Boolean(o.year && new RegExp(`\\b${o.year}\\b`).test(String(m.date ?? ""))));
 
 /**
  * A bank copy and an archive download can have different IDs, titles,
@@ -233,14 +243,14 @@ export const fairWords = (w, m) => !(BLAMES.has(w.device) && (Number(m.people) >
  * worse than their channel's other films (0.82 of the usual views, 95 % range 0.57-0.96; YOUTUBE-RULES.md) and YouTube's adviser says the same.
  * How much is at stake in a claim's words (23 Dec 2026): a distance or a verdict beats a count, a count beats a cause, and a fact
  * only this event has ("BULLDOZERS SWALLOWED") beats a line any disaster could wear ("THEY KNEW"; THUMBNAIL-STYLE.md section 10). */
-const STRENGTH = Object.freeze({ left: 10, safe: 10, fine: 9.8, menace: 8, leaking: 8.8, unreviewed: 7.8, unseen: 7.6, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, burned: 5.4, size: 4.8, gone: 8, anyway: 8, missed: 9.1, wrong: 9, power: 8.7, checked: 9.2, times: 8.9, signs: 8.2, cold: 8, parts: 8.1, since: 7.3, predicted: 8.3, rushed: 7.9, swept: 7.4, fled: 7.7, thin: 8.3, hidden: 8.8, sudden: 7.6, knew: 7.5, warned: 7.5, toll: 4.9, nobody: 6, never: 6, share: 7.6 });
+const STRENGTH = Object.freeze({ without: 9.3, again: 9.4, ground: 9.2, left: 10, safe: 10, fine: 9.8, menace: 8, leaking: 8.8, unreviewed: 7.8, unseen: 7.6, test: 10, fill: 9.5, first: 9.5, odd: 9, amount: 8.6, ahead: 8.4, force: 8.2, age: 7.8, only: 8.2, burned: 5.4, size: 4.8, gone: 8, anyway: 8, missed: 9.1, wrong: 9, power: 8.7, checked: 9.2, times: 8.9, signs: 8.2, cold: 8, parts: 8.1, since: 7.3, predicted: 8.3, rushed: 7.9, swept: 7.4, fled: 7.7, thin: 8.3, hidden: 8.8, sudden: 7.6, knew: 7.5, warned: 7.5, toll: 4.9, nobody: 6, never: 6, share: 7.6 });
 /**
  * What kind of promise a line makes (31 Dec 2026). YouTube's Test & Compare runs the three thumbnails against each other, so
  * the three should test three promises: what was wrong with it, who could have known, and what was at stake.
  */
 const IDEA = Object.freeze({
-  fault: ["cause", "wrong", "thin", "hidden", "missed", "power", "times", "rushed", "parts", "cold", "odd", "share", "fill", "first", "test", "leaking", "unseen"],
-  warning: ["knew", "warned", "ahead", "predicted", "signs", "anyway", "nobody", "never", "checked", "safe", "fine", "menace", "unreviewed"],
+  fault: ["without", "ground", "cause", "wrong", "thin", "hidden", "missed", "power", "times", "rushed", "parts", "cold", "odd", "share", "fill", "first", "test", "leaking", "unseen"],
+  warning: ["again", "knew", "warned", "ahead", "predicted", "signs", "anyway", "nobody", "never", "checked", "safe", "fine", "menace", "unreviewed"],
 });
 /** @param {string} device @returns {"fault" | "warning" | "stake"} */
 export const ideaOf = (device) => (IDEA.fault.includes(device) ? "fault" : IDEA.warning.includes(device) ? "warning" : "stake");
@@ -450,7 +460,7 @@ export async function popThumbnails(o) {
   /** @type {any} */
   let moments = null;
   try { moments = o.pictures ? { moments: o.pictures } : JSON.parse(readFileSync(join(o.run ?? "", "moments.json"), "utf8")); } catch { return []; }
-  const hour = { topic: o.topic, year: eventYear(o.topic, o.narration), disaster: isDisaster(o.topic, o.narration) };
+  const hour = { topic: o.topic, year: eventYear(o.topic, o.narration), disaster: isDisaster(o.topic, o.narration), replaced: replacedStory(o.narration.split(/(?<=[.?!])\s+/).map((text, start) => ({ text, start }))) };
   // Last, but still there: a film whose only pictures are later ones keeps them.
   const own = (/** @type {number} */ rank, /** @type {any} */ m) => (rank > 0 ? Math.max(0.01, rank - offTheHour(m, hour)) : rank);
   const ranked = (moments.moments ?? []).map((/** @type {any} */ m) => ({ ...m, path: m.path ?? join(o.run ?? "", m.file), thumb: own(o.pictures ? (thumbRank(m) > 0 ? m.score : -1) : thumbRank(m), m) })).filter((/** @type {any} */ m) => m.thumb > 0 && existsSync(m.path) && (!STOCK.test(String(m.page ?? "")) || namesIt(m, o.topic, o.aliases))).sort((/** @type {any} */ a, /** @type {any} */ b) => b.thumb - a.thumb);
@@ -481,7 +491,8 @@ export async function popThumbnails(o) {
   const eligible = ranked.filter((/** @type {any} */ m) => words.some((x) => mayWear(x, m)));
   // The strongest line on a picture of the event's own time beats a new line on a rock photographed eighty years later.
   const late = (/** @type {any} */ m) => offTheHour(m, hour) > 0;
-  const distinct = distinctSourcesFirst(eligible);
+  // The new bridge never wears the old one's failure while one true picture is in hand (Skyway: "NO PROTECTION" on the cables of 1987).
+  const distinct = distinctSourcesFirst(hour.replaced && eligible.some((m) => !late(m)) ? eligible.filter((m) => !late(m)) : eligible);
   const shown = distinct.filter((m) => !late(m)).concat(distinct.filter(late)).slice(0, o.pictures ? 8 : 10);
   if (!shown.length) { log(`pop thumbnails: none drawn; no line of the film may stand on any of ${ranked.length} picture(s)`); return []; }
   // 31 Dec 2026 (lane T): not the first three that can be drawn, but a dozen drawn, each read by the ten-point scorer on the finished
@@ -503,7 +514,8 @@ export async function popThumbnails(o) {
   const best = cands.length ? Math.max(...cands.map((c) => c.m.thumb)) : 0;
   for (const c of cands) {
     c.t.quality = Math.round((c.m.thumb - 0.12 * Math.max(0, words.indexOf(c.w))) * 1000) / 1000;
-    c.fit = 0.45 * Math.max(-3, c.m.thumb - best) - 0.12 * Math.max(0, words.indexOf(c.w)) - (late(c.m) ? 1 : 0) + (Number.isFinite(c.m.whole) ? 1.2 * (c.m.whole - 0.5) : 0) - 2.5 * Math.min(0.4, Number(c.m.people) || 0);
+    c.t.event = showsEvent(c.m, hour);
+    c.fit = (c.t.event ? 1 : 0) + 0.45 * Math.max(-3, c.m.thumb - best) - 0.12 * Math.max(0, words.indexOf(c.w)) - (late(c.m) ? 1 : 0) + (Number.isFinite(c.m.whole) ? 1.2 * (c.m.whole - 0.5) : 0) - 2.5 * Math.min(0.4, Number(c.m.people) || 0);
   }
   const picked = pickSet(cands, { count: o.count ?? 3 });
   /** @type {any[]} */

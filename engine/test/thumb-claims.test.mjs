@@ -129,3 +129,13 @@ test("the lines three real films lacked: a wrong verdict, the leak before the br
   assert.ok(words("The hotel was barely a year old.").includes("ONE YEAR OLD"));
   assert.ok(words("The connection carried only about sixty percent of the ultimate capacity that the code required.").includes("ONLY 60% STRENGTH"));
 });
+
+test("a story no pattern was written for still says what was wrong (Willow Island, Buffalo Creek, Skyway, 1 Jan 2027)", () => {
+  const words = (/** @type {string} */ s) => thumbClaims(s).map((c) => c.words);
+  assert.ok(words("The concrete at the top of that wall was one day old.").includes("ONLY ONE DAY OLD"));
+  assert.ok(words("Dam Number Three had no real spillway.").includes("NO SPILLWAY"));
+  assert.ok(words("Its two ends touched the hillsides, but its middle stood on old sludge.").includes("BUILT ON SLUDGE"));
+  assert.ok(words("Nobody had ever designed that dam.").includes("NOBODY DESIGNED IT"));
+  assert.ok(words("Four times in eight years, a ship had already hit the barriers around its main piers.").includes("HIT 4 TIMES BEFORE"));
+  for (const s of ["If a dam had no spillway, it would fail.", "Did it have no spillway?", "The dam was not built on sand.", "Her son was one day old."]) assert.deepEqual(words(s), [], s);
+});

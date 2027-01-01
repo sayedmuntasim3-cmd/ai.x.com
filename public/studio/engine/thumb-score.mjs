@@ -21,7 +21,7 @@ export const CATEGORIES = Object.freeze({
 const ASKS = Object.freeze(/** @type {Record<string, number>} */ ({
   safe: 1, fine: 1, test: 1, checked: 1, left: 0.95, fill: 0.95, first: 0.95, odd: 0.95, wrong: 0.95, thin: 0.95, hidden: 0.95, leaking: 0.95, menace: 0.95, missed: 1, ahead: 1, predicted: 1, anyway: 1, knew: 1, warned: 0.95,
   part: 0.95, power: 0.9, signs: 0.95, unreviewed: 0.9, unseen: 0.9, nobody: 0.8, never: 0.9, gone: 0.95, times: 0.85, amount: 0.85, force: 0.85, cold: 0.85, parts: 0.9, rushed: 0.85, share: 0.8, age: 0.8, only: 0.85, swept: 0.85,
-  burned: 0.75, fled: 0.8, since: 0.6, toll: 0.6, size: 0.4, cause: 0.8, line: 0.6,
+  without: 0.9, again: 1, ground: 0.95, burned: 0.75, fled: 0.8, since: 0.6, toll: 0.6, size: 0.4, cause: 0.8, line: 0.6,
 }));
 /** A number with nothing to hold on to: "15 MINUTES", "ONLY 60%". */
 const BARE = /^(?:ONLY |ABOUT |JUST )?[\d,.]+ ?(?:%|SECONDS?|MINUTES?|HOURS?|DAYS?|FEET|INCHES|PERCENT)?$/;
