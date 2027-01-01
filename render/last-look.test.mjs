@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { noSoonReturns, offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, judgeTheRest, keepTrue, fromBank, lastLook, lineFirst, lineOf, others, swap } from "./last-look.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { noSoonReturns, offLineSweep, rightFor, risk, sameTitle, applyLooks, frameOf, refusedLines, judgeTheRest, keepTrue, fromBank, lastLook, lineFirst, lineOf, others, swap } from "./last-look.mjs";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { critique } from "./critic.mjs";
@@ -259,4 +263,14 @@ test("a line no camera could show goes to its drawing, and keeps the story pictu
     draw: (ids) => { if (ids[0] !== "s0") return []; const v = t.video[0]; delete v.url; delete v.eyes; v.type = "card"; return ids; },
   });
   assert.deepEqual([r.stats.drawn, r.stats.topic, r.drawn[0].from, r.drawn[0].to.type], [1, 9, "p0.jpg", "card"]);
+});
+
+test("a picture this run harvested is read from its folder, never from the site that does not have it", async () => {
+  const run = mkdtempSync(join(tmpdir(), "run-"));
+  const dir = join(run, "bank-seed", "banks", "some-flood", "files");
+  mkdirSync(dir, { recursive: true });
+  execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=red:s=64x36", "-frames:v", "1", join(dir, "a.jpg")]);
+  const url = "https://example.invalid/api/banks/some-flood/files/a.jpg";
+  assert.match(await frameOf({ url, start: 0, end: 4 }, run), /^data:image\/jpeg;base64,/);
+  assert.equal(await frameOf({ url: "https://example.invalid/other.jpg" }, run), "https://example.invalid/other.jpg");
 });
