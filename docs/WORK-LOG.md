@@ -1217,3 +1217,16 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - **Form or prediction, not tested against viewer behaviour:** thumbnail, packaging (counts of description, chapters, tags), script (house rules), predicted hold for hook and retention.
 - **Checks of the file itself, not of popularity:** pictures, animation, motion, grade, sound, sync, safety.
 - The daily watch now takes hook medians only from watched (winning) films, so openings of flops can be measured without moving the targets.
+
+## 1 Jan 2027, pictures: a line or only the story (Picture Boss 7, branch claude/picture-boss7-line-judge)
+- A second question for the two free judges ("does it show what the line says"): area under the curve 0.85 on 44 hand-marked Hyatt and Surfside frames
+  (the first question 0.79), threshold set on 37 Deepwater frames; at it 7 of 12 line pictures are found and 2 of 32 others taken for one.
+- Replayed on the saved timelines of runs 53097949687, 53096633338, 53096631216: of 97 passed pictures 30 show their line (31 %), 67 only the story.
+  The bank had a better one for 3: by eye 2 better, 1 worse (an airship for "engines"). The swap now also needs the first judges to like the new one no
+  less, which refuses that one; the rule was written after seeing the three, so it is not proved on new ones.
+- No drawing was made for any of them: the drawing rules had nothing for those lines. `timeline.lineKinds` marks them (29 of 48, 34 of 55, 26 of 60 sentences).
+- So choosing cannot raise the share much: the pictures of what is said are not in the bank (supply), or no camera could take them (drawings).
+- Film path (last-look.mjs on Hyatt 53096633338, both judges): 42 passed pictures asked, 11 show their line, 31 only the story, 0 changed.
+- Waiting for #846 (draft, held for its test films). Then: put this branch on main and keep only what #846 lacks (timeline.lineKinds certainly; the
+  line question and the two rates only if #846 has nothing like them). No PR before that. Finding for the lead: choosing cannot lift "shows its line"
+  much; it needs pictures in the bank or drawings.

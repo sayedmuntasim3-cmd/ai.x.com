@@ -266,7 +266,7 @@ export function scorecard(files) {
   }
   const onFilm = shownMatch(f("timeline.json"));
   const shown = f("match-score.json");
-  if (onFilm) read("pictures", onFilm.few ? "pictures the judges say show their line: too few judged" : "pictures the judges say show their line (the film as it plays)", (10 * onFilm.share) / 85, `${onFilm.matched} of ${onFilm.shots} pictures (${Math.round(onFilm.share)} %), ${onFilm.refused} refused, ${onFilm.unseen} not judged and counted as no, against the 85 % floor`);
+  if (onFilm) read("pictures", onFilm.few ? "pictures the judges say show their line: too few judged" : "pictures the judges say show their line (the film as it plays)", (10 * onFilm.share) / 85, `${onFilm.matched} of ${onFilm.shots} pictures (${Math.round(onFilm.share)} %), ${onFilm.refused} refused, ${onFilm.unseen} not judged and counted as no, against the 85 % floor${onFilm.showsLine + onFilm.onlyTopic ? `; asked apart: ${onFilm.showsLine} show the line itself, ${onFilm.onlyTopic} only the story` : ""}`);
   else if (typeof shown?.share === "number" && Number(shown.shots) > 0) read("pictures", "pictures that name their line (as shown)", (10 * Number(shown.share)) / 85, `${shown.matched} of ${shown.shots} shown pictures name their line (${Math.round(shown.share)} %) against the 85 % floor`);
   if (f("rank-failed.json")) {
     read("pictures", "NOT RANKED: the picture ranking stopped, no reading of these pictures counts", 0, String(f("rank-failed.json").why ?? "").slice(0, 160));
