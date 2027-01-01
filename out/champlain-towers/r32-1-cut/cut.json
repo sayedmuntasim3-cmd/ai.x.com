@@ -1,0 +1,268 @@
+[
+ {
+  "k": 1,
+  "page": 5,
+  "crop": [
+   0,
+   0,
+   1,
+   0.47
+  ],
+  "caption": "The standing west part of Champlain Towers South with its floors sliced open after the collapse, Surfside, Florida, June 2021",
+  "turn": 0,
+  "w": 3200,
+  "h": 846
+ },
+ {
+  "k": 2,
+  "page": 5,
+  "crop": [
+   0,
+   0.585,
+   1,
+   0.935
+  ],
+  "caption": "Rescue workers on the debris pile of Champlain Towers South beside the standing part of the building, Surfside, Florida, June 2021",
+  "turn": 0,
+  "w": 3200,
+  "h": 630
+ },
+ {
+  "k": 3,
+  "page": 6,
+  "crop": [
+   0.34,
+   0,
+   1,
+   0.95
+  ],
+  "caption": "NIST engineers in hard hats examining a concrete piece of the collapsed building days after the Champlain Towers South collapse, Surfside, 2021",
+  "turn": 0,
+  "w": 2112,
+  "h": 1710
+ },
+ {
+  "k": 4,
+  "page": 8,
+  "crop": [
+   0,
+   0,
+   0.69,
+   0.93
+  ],
+  "caption": "NIST engineer watching the debris pile and the standing remains of Champlain Towers South from a safe distance, Surfside, 2021",
+  "turn": 0,
+  "w": 2208,
+  "h": 1674
+ },
+ {
+  "k": 5,
+  "page": 10,
+  "crop": [
+   0.42,
+   0.19,
+   0.93,
+   0.6
+  ],
+  "caption": "Concrete pieces of Champlain Towers South laid out and tagged as evidence in a staging area near the collapse site, Surfside, 2021",
+  "turn": 0,
+  "w": 1632,
+  "h": 738
+ },
+ {
+  "k": 6,
+  "page": 10,
+  "crop": [
+   0.42,
+   0.63,
+   0.93,
+   0.93
+  ],
+  "caption": "NIST investigators in masks and hard hats examining a piece of concrete from the collapsed Champlain Towers South, 2021",
+  "turn": 0,
+  "w": 1632,
+  "h": 540
+ },
+ {
+  "k": 7,
+  "page": 13,
+  "crop": [
+   0.065,
+   0.2,
+   0.545,
+   0.94
+  ],
+  "caption": "Geotechnical drilling rig on the cleared Champlain Towers South site, part of the NIST soil and foundation investigation, Surfside, 2022",
+  "turn": 0,
+  "w": 1536,
+  "h": 1332
+ },
+ {
+  "k": 8,
+  "page": 16,
+  "crop": [
+   0.1,
+   0.19,
+   0.92,
+   0.9
+  ],
+  "caption": "NIST remote sensing view of Champlain Towers South, high resolution lidar point cloud of the building beside its structural computer model and the ground below",
+  "turn": 0,
+  "w": 2624,
+  "h": 1278
+ },
+ {
+  "k": 9,
+  "page": 20,
+  "crop": [
+   0.08,
+   0.225,
+   0.9,
+   0.655
+  ],
+  "caption": "Tarped pieces of the collapsed Champlain Towers South inside the NIST evidence warehouse, where outside experts observed the evidence, February-March 2022",
+  "turn": 0,
+  "w": 2624,
+  "h": 1064
+ },
+ {
+  "k": 10,
+  "page": 24,
+  "crop": [
+   0.45,
+   0.41,
+   0.925,
+   0.845
+  ],
+  "caption": "3D laser scan of a column recovered from the Champlain Towers South debris, with its evidence tag number, NIST evidence scanning, 2022",
+  "turn": 0,
+  "w": 1520,
+  "h": 1076
+ },
+ {
+  "k": 11,
+  "page": 7,
+  "crop": [
+   0.1,
+   0.13,
+   0.73,
+   0.93
+  ],
+  "caption": "NIST computer model of the whole Champlain Towers South structure, the twelve floors of the tower and the pool deck slab beside it, ETABS software",
+  "turn": 0,
+  "w": 2016,
+  "h": 1440
+ },
+ {
+  "k": 12,
+  "page": 8,
+  "crop": [
+   0,
+   0.13,
+   1,
+   0.875
+  ],
+  "caption": "NIST computer models of a typical floor and of the first floor of Champlain Towers South, flat concrete slabs resting on columns, SAFE software",
+  "turn": 0,
+  "w": 3200,
+  "h": 1341
+ },
+ {
+  "k": 13,
+  "page": 4,
+  "crop": [
+   0.07,
+   0.17,
+   0.575,
+   0.96
+  ],
+  "caption": "NIST investigators measuring the concrete and steel reinforcing bars of pieces of the collapsed Champlain Towers South, detailed structural measurements, 2022",
+  "turn": 0,
+  "w": 1616,
+  "h": 1422
+ },
+ {
+  "k": 14,
+  "page": 13,
+  "crop": [
+   0.09,
+   0.3,
+   0.89,
+   0.845
+  ],
+  "caption": "3D laser scan of the Champlain Towers South debris pieces laid out in the NIST evidence warehouse, May 2024",
+  "turn": 0,
+  "w": 2560,
+  "h": 1348
+ },
+ {
+  "k": 15,
+  "page": 16,
+  "crop": [
+   0.515,
+   0.295,
+   0.965,
+   0.78
+  ],
+  "caption": "Full-scale test of a replica Champlain Towers South slab-column connection in the University of Minnesota structures laboratory, NIST investigation, July 2024",
+  "turn": 0,
+  "w": 1440,
+  "h": 1199
+ },
+ {
+  "k": 16,
+  "page": 17,
+  "crop": [
+   0.005,
+   0.19,
+   0.515,
+   0.635
+  ],
+  "caption": "NIST 3D model of the Champlain Towers South pool deck beside the tower, marking where damage was seen one month, weeks, hours and minutes before the tower collapse",
+  "turn": 0,
+  "w": 1632,
+  "h": 801
+ },
+ {
+  "k": 17,
+  "page": 27,
+  "crop": [
+   0.025,
+   0.515,
+   0.54,
+   0.915
+  ],
+  "caption": "NIST artist rendering of a pool deck gate at Champlain Towers South shifting down and sticking in the weeks before the collapse, based on eyewitness accounts",
+  "turn": 0,
+  "w": 1648,
+  "h": 720
+ },
+ {
+  "k": 18,
+  "page": 50,
+  "crop": [
+   0.452,
+   0.11,
+   0.985,
+   0.92
+  ],
+  "caption": "NIST 3D model of Champlain Towers South with the pool deck slab and its construction joints marked in pink, pool deck connection K-13.1",
+  "turn": 0,
+  "w": 1706,
+  "h": 1458
+ },
+ {
+  "k": 19,
+  "page": 50,
+  "crop": [
+   0.02,
+   0.615,
+   0.475,
+   0.925
+  ],
+  "caption": "NIST drawing of a pool deck slab construction joint at Champlain Towers South, water leaking through the joint and corroding the bottom reinforcement",
+  "turn": 0,
+  "w": 1456,
+  "h": 558
+ }
+]
