@@ -123,6 +123,7 @@ import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
+import { proveLabels } from "../engine/src/label-proof.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures, readingTime } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { limitHolds } from "./hold-limit.mjs";
@@ -1610,6 +1611,11 @@ export async function renderFilm(o) {
     if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
   }
   if (!o.canonical && !o.joinParts) { const longer = readingTime(t.video, t.fps); if (longer.length) log(`Cards: ${longer.length} given the time to be read (${longer.slice(0, 6).join(", ")}).`); }
+  // The last look at every label (engine/src/label-proof.mjs): a name, place, date or number stays only on a picture whose own
+  // record proves it, and the names of the dead are read over the event's own picture. A part only takes labels off.
+  { const pl = proveLabels(t.video, { lock: o.lock ?? null, captions: t.captions, bank: o.bank ?? [], ...(!o.canonical && !o.joinParts ? { hold: (/** @type {any} */ v, /** @type {any} */ donor) => holdPicture(v, donor, "the names of the dead: the event's own picture") } : {}) });
+    if (pl.removed.length || pl.memorials.length) log(`Label proof: ${pl.removed.length} label(s) taken off a picture that does not prove them, ${pl.kept.length} kept${pl.memorials.length ? `, ${pl.memorials.length} shot(s) under the names of the dead repictured` : ""} (${pl.removed.slice(0, 8).map((x) => `${x.id} "${x.text}"`).join("; ")}).`);
+    /** @type {any} */ (t).labelProof = pl; }
   playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
   {
     // Every step that may swap a picture has run: each shot now wears the credit of the picture it really shows.
