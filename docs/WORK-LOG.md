@@ -1243,3 +1243,4 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - Job 2, Buffalo Creek: 17 figures from USGS Circular 667 and Hydrologic Atlas 547 (new topic id buffalo-creek-flood, the bank's auto-seed id); fit file for v3.
 - Job 2, Surfside: 18 NIST figures from its public investigation decks (no final report yet); fit file for v6.
 - Job 2: 10 stories left (Challenger, Hyatt, I-35W, Big Dig, SL-1, Sunshine Skyway, Willow Island, Oroville, TMI, Katrina); the report sites are not reachable from Claude's environment, list in STATE-2.md.
+- Job 2, Challenger: 7 NASA and USAF figures from the 1986 House Science Committee hearings (govinfo); Rogers report photos need nasa.gov.
