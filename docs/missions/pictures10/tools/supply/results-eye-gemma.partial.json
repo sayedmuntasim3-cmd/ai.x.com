@@ -1,0 +1,191 @@
+[
+ {
+  "n": "hyatt",
+  "k": 3,
+  "has": false,
+  "pick": "Hyatt Kansas City Collapse",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/e01b69daf5061e44.gif",
+  "hit": false,
+  "tokens": 1501
+ },
+ {
+  "n": "hyatt",
+  "k": 4,
+  "has": true,
+  "pick": "The damaged second and fourth floor walkways, along with debris from the floor and ceiling, after the collapse (Figure 5.6)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/f76cc34e8a962a1b.jpg",
+  "hit": false,
+  "tokens": 1547
+ },
+ {
+  "n": "hyatt",
+  "k": 5,
+  "has": true,
+  "pick": "Washer at bottom end of fourth floor to ceiling hanger rod 9UW (Figure 5.13)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/ded9e4d553799628.jpg",
+  "hit": true,
+  "tokens": 1590
+ },
+ {
+  "n": "hyatt",
+  "k": 7,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1526
+ },
+ {
+  "n": "hyatt",
+  "k": 8,
+  "has": true,
+  "pick": "Plan showing outline of tower section, atrium, and function block (Figure 3.1)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/b6a59a31424bdad8.jpg",
+  "hit": true,
+  "tokens": 1534
+ },
+ {
+  "n": "hyatt",
+  "k": 10,
+  "has": true,
+  "pick": "The missing second and fourth floor walkways after their collapse into the lobby below (Figure 5.4)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/43c142d1e957372a.jpg",
+  "hit": false,
+  "tokens": 1525
+ },
+ {
+  "n": "hyatt",
+  "k": 11,
+  "has": true,
+  "pick": "Layout of walkway spans in warehouse (Figure 5.5)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/06f683d6d70fa038.jpg",
+  "hit": false,
+  "tokens": 1559
+ },
+ {
+  "n": "hyatt",
+  "k": 12,
+  "has": true,
+  "pick": "The missing second and fourth floor walkways after their collapse into the lobby below (Figure 5.4)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/43c142d1e957372a.jpg",
+  "hit": false,
+  "tokens": 1512
+ },
+ {
+  "n": "hyatt",
+  "k": 13,
+  "has": true,
+  "pick": "Scene from third floor balcony on north side of atrium (Figure 4.4)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/dd4196cda486552e.jpg",
+  "hit": false,
+  "tokens": 1500
+ },
+ {
+  "n": "hyatt",
+  "k": 21,
+  "has": true,
+  "pick": "Elevation of typical box beam-hanger rod assembly (Figure 3.11)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+  "hit": true,
+  "tokens": 1532
+ },
+ {
+  "n": "hyatt",
+  "k": 24,
+  "has": false,
+  "pick": "Details of walkway box beams and cross beams (Figure 3.10)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/253897b4fc336e86.jpg",
+  "hit": false,
+  "tokens": 1593
+ },
+ {
+  "n": "hyatt",
+  "k": 26,
+  "has": true,
+  "pick": "Elevation of typical box beam-hanger rod assembly (Figure 3.11)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+  "hit": false,
+  "tokens": 1638
+ },
+ {
+  "n": "hyatt",
+  "k": 27,
+  "has": true,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1557
+ },
+ {
+  "n": "hyatt",
+  "k": 28,
+  "has": false,
+  "pick": "The damaged second and fourth floor walkways, along with debris from the floor and ceiling, after the collapse (Figure 5.6)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/f76cc34e8a962a1b.jpg",
+  "hit": false,
+  "tokens": 1523
+ },
+ {
+  "n": "hyatt",
+  "k": 29,
+  "has": false,
+  "pick": "Elevation of typical box beam-hanger rod assembly (Figure 3.11)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+  "hit": false,
+  "tokens": 1545
+ },
+ {
+  "n": "hyatt",
+  "k": 31,
+  "has": true,
+  "pick": "Short box beam test (Figure 6.10)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/60044c24a72879c7.jpg",
+  "hit": false,
+  "tokens": 1633
+ },
+ {
+  "n": "hyatt",
+  "k": 32,
+  "has": true,
+  "pick": "Short box beam test (Figure 6.10)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/60044c24a72879c7.jpg",
+  "hit": true,
+  "tokens": 1551
+ },
+ {
+  "n": "hyatt",
+  "k": 35,
+  "has": true,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1562
+ },
+ {
+  "n": "hyatt",
+  "k": 36,
+  "has": true,
+  "pick": "Elevation of typical box beam-hanger rod assembly (Figure 3.11)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+  "hit": false,
+  "tokens": 1526
+ },
+ {
+  "n": "surf",
+  "k": 1,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1376
+ },
+ {
+  "n": "surf",
+  "k": 3,
+  "has": true,
+  "pick": "Punching shear: the slab torn away around the column",
+  "url": "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2839%20of%204%29.jpg",
+  "hit": true,
+  "tokens": 1469
+ }
+]
