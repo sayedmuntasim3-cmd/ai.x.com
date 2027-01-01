@@ -1680,7 +1680,7 @@ export async function renderFilm(o) {
     log(`The one plan: ${o.planFile} — ${t.video.length} shots, ${Number(t.durationSeconds).toFixed(1)} s${blank ? `, empty shots ${blank.emptyBefore} -> ${blank.emptyAfter}, plain cards ${blank.plainCards?.plain ?? 0}/${blank.plainCards?.total ?? t.video.length}` : ""}`);
     return { plan: o.planFile, shots: t.video.length, durationSeconds: t.durationSeconds, blankShots: blank ?? null, warnings };
   }
-  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, cinemaShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
   // A card is a designed graphic (M4), drawn by a real browser. When that browser is missing the render
   // used to fall back to the plain ffmpeg card without saying so, which is how a whole film came out as
   // text on a dark screen with no motion design at all. Say it in the report, and stop when asked.
@@ -2650,7 +2650,7 @@ export async function renderFilm(o) {
   };
   await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
     if (i < first || i >= range.end || (only && !only.has(i)) || !(Number(v.frames)>0)) return;
-    const counts = () => ({ segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 });
+    const counts = () => ({ segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, cinemaShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 });
     let own = counts();
     /** @type {string[]} */
     const said = [];
@@ -2707,6 +2707,7 @@ export async function renderFilm(o) {
         // Only its drawing counts belong to this run, not yesterday's failures.
         if (recoveredMedia.has(i)) {
           own.threeDShots += Number(note.counts?.threeDShots) || 0;
+          own.cinemaShots += Number(note.counts?.cinemaShots) || 0;
           own.designedShots += Number(note.counts?.designedShots) || 0;
           own.designedPlanned += Number(note.counts?.designedPlanned) || 0;
           own.animationFallbacks += Number(note.counts?.animationFallbacks) || 0;
@@ -2727,7 +2728,7 @@ export async function renderFilm(o) {
     // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
     const film = /** @type {any} */ (stats);
     // A card the browser really drew: the finish card counts it as animated, in this render and in the join of the parts.
-    film.designedCards = [...(film.designedCards ?? []).filter((/** @type {any} */ e) => e.at !== i), ...(v.type === "card" && (own.designedShots || own.threeDShots) ? [{ id: String(v.id ?? ""), at: i }] : [])];
+    film.designedCards = [...(film.designedCards ?? []).filter((/** @type {any} */ e) => e.at !== i), ...(v.type === "card" && (own.designedShots || own.threeDShots || own.cinemaShots) ? [{ id: String(v.id ?? ""), at: i }] : [])];
     if (film.exposure) film.exposure = film.exposure.filter((/** @type {any} */ e) => e.at !== i);
     addCounts(stats, own);
     warnings.push(...said);

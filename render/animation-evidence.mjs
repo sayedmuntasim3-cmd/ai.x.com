@@ -88,15 +88,20 @@ export async function inspectAnimationMaster(file,t,stats,ffmpeg="ffmpeg",freeze
   const ledger=animationLedger(t,stats);
   const out={...ledger,confirmedHolds:freezeAttribution(t.video??[],freezes),measurement:"no windows",pixels:null};
   if(!ledger.rows.length)return out;
-  const reviewer=geometryReviewer(t,stats,width,height);
-  const survey=frameSurvey(ledger.rows,reviewer.observe);
   const end=Math.max(...ledger.rows.map(r=>r.end).filter(Number.isFinite));
   if(!(end>0))return {...out,measurement:"invalid intervals"};
-  try{
+  // A retry starts with empty windows and geometry. Never join samples from
+  // two decodes or allow a partial stream to count as a finished measurement.
+  const failures=[];
+  for(const threads of [2,1]){
+    const reviewer=geometryReviewer(t,stats,width,height);
+    const survey=frameSurvey(ledger.rows,reviewer.observe);
+    let reason="decoder error";
+    try{
     await new Promise((resolve,reject)=>{
-      const child=spawn(ffmpeg,["-v","error","-nostdin","-xerror","-threads","2","-i",file,"-t",String(end),
-        "-an","-vf","fps="+rate+",scale="+width+":"+height+":flags=area,format=gray","-f","rawvideo","pipe:1"],
-        {stdio:["ignore","pipe","ignore"],timeout:Math.min(900000,30000+end*500)});
+      const child=spawn(ffmpeg,["-v","error","-nostdin","-xerror","-threads",String(threads),"-filter_threads","1","-i",file,"-map","0:v:0","-t",String(end),
+        "-an","-sn","-dn","-threads","1","-vf","fps="+rate+",scale="+width+":"+height+":flags=area,format=gray","-f","rawvideo","pipe:1"],
+        {stdio:["ignore","pipe","ignore"],timeout:Math.min(900000,60000+end*1500)});
       let rest=Buffer.alloc(0);
       child.stdout.on("data",chunk=>{
         const data=rest.length?Buffer.concat([rest,chunk]):chunk;
@@ -104,15 +109,28 @@ export async function inspectAnimationMaster(file,t,stats,ffmpeg="ffmpeg",freeze
         for(;i+size<=data.length;i+=size)survey.ingest(data.subarray(i,i+size));
         rest=data.subarray(i);
       });
-      child.on("error",reject);
-      child.on("close",code=>code===0&&!rest.length?resolve():reject(Error("Incomplete decode")));
+      child.on("error",error=>{reason=error.code==="ENOENT"?"decoder unavailable":"decoder start failed";reject(error);});
+      child.on("close",(code,signal)=>{
+        if(code===0&&!rest.length)return resolve();
+        reason=signal?"decoder interrupted":rest.length?"partial frame":"decoder exit "+code;
+        reject(Error(reason));
+      });
     });
     const pixels=survey.finish();
+    if(pixels.frames+1<Math.floor(end*rate)){
+      reason="truncated video";
+      throw Error(reason);
+    }
     const geometry=reviewer.result();
     for(const g of geometry)if(g.verdict!=="consistent silhouette"){
       const w=pixels.windows.find(v=>v.id===g.id);
       if(w){w.flags.push(g.verdict);out.review.push({id:g.id,at:w.start,reason:g.verdict});}
     }
-    return {...out,geometry,measurement:pixels.frames?"sampled":"no frames",pixels};
-  }catch{return {...out,measurement:"decode failed"};}
+    return {...out,geometry,...(failures.length?{decodeRetries:failures}:{}),measurement:pixels.frames?"sampled":"no frames",pixels};
+    }catch{
+      failures.push(reason);
+      if(reason==="decoder unavailable")break;
+    }
+  }
+  return {...out,measurement:"decode failed",decodeFailures:failures};
 }

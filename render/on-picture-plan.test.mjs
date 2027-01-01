@@ -94,3 +94,15 @@ test("a drawn size keeps its place among the five", () => {
   putOnPictures(video, { hold });
   assert.equal(video.at(-1).type, "card");
 });
+
+test("an attested movement takes an unrelated slide donor's place only on its full spoken sentence", () => {
+  const run = (line, title, spoken = line) => {
+    const v = card("motion",40,"links",{from:"Supports",to:["Beam"]},{said:line});
+    putOnPictures([photo("near",35,{sourceTitle:title}),v],{hold,captions:said([40,spoken])});
+    return v;
+  };
+  assert.equal(run("The beam buckled.", "Landscape").graphic?.template, "mechanism");
+  assert.equal(run("The beam buckled.", "Steel beam buckled").type, "clip");
+  assert.equal(run("The beam never buckled.", "Landscape").type, "clip");
+  assert.equal(run("The beam buckled.", "Landscape", "The cable snapped.").type, "clip");
+});
