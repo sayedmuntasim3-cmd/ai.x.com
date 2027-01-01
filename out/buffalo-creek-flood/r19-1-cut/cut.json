@@ -1,0 +1,268 @@
+[
+ {
+  "k": 1,
+  "page": 8,
+  "crop": [
+   0.03,
+   0.04,
+   0.99,
+   0.425
+  ],
+  "caption": "Map of the Buffalo Creek valley from Saunders down to Man, Logan County, West Virginia, the path of the February 1972 flood",
+  "turn": 0,
+  "w": 2311,
+  "h": 1232
+ },
+ {
+  "k": 2,
+  "page": 9,
+  "crop": [
+   0.013,
+   0.055,
+   0.901,
+   0.299
+  ],
+  "caption": "Sketch map of Middle Fork at Saunders, Buffalo Creek, West Virginia, in February 1972 before the dam broke: coal-waste dam No. 3, the sludge pond, dam No. 2, the clear pool, the burning coal-waste bank and the haul road",
+  "turn": 0,
+  "w": 2149,
+  "h": 781
+ },
+ {
+  "k": 3,
+  "page": 12,
+  "crop": [
+   0.073,
+   0.685,
+   0.993,
+   0.88
+  ],
+  "caption": "Profile along Middle Fork at Saunders, Buffalo Creek, West Virginia: the coal-waste dams No. 3 and No. 2, the clear pool and the burning coal-waste bank at the mouth of the hollow",
+  "turn": 0,
+  "w": 2214,
+  "h": 624
+ },
+ {
+  "k": 4,
+  "page": 21,
+  "crop": [
+   0.127,
+   0.044,
+   0.827,
+   0.892
+  ],
+  "caption": "Plan and cross-section of coal-waste dam No. 3 on Middle Fork at Saunders, Buffalo Creek, West Virginia, after its failure in February 1972",
+  "turn": 0,
+  "w": 1654,
+  "h": 2713
+ },
+ {
+  "k": 5,
+  "page": 22,
+  "crop": [
+   0.093,
+   0.059,
+   0.953,
+   0.463
+  ],
+  "caption": "Left abutment of coal-waste dam No. 3 after the failure, looking upstream, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972; the mound in front is a heave at the toe of a slump",
+  "turn": 0,
+  "w": 2030,
+  "h": 1293
+ },
+ {
+  "k": 6,
+  "page": 22,
+  "crop": [
+   0.093,
+   0.527,
+   0.953,
+   0.887
+  ],
+  "caption": "Sump near the former front of coal-waste dam No. 3, a hole 6 feet across, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972",
+  "turn": 0,
+  "w": 2030,
+  "h": 1152
+ },
+ {
+  "k": 7,
+  "page": 24,
+  "crop": [
+   0.099,
+   0.044,
+   1,
+   0.637
+  ],
+  "caption": "View across the failed coal-waste dam No. 3 from its right abutment, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (left part of the panorama)",
+  "turn": 0,
+  "w": 2132,
+  "h": 1897
+ },
+ {
+  "k": 8,
+  "page": 25,
+  "crop": [
+   0.007,
+   0.049,
+   0.901,
+   0.637
+  ],
+  "caption": "View across the failed coal-waste dam No. 3 from its right abutment, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (right part of the panorama)",
+  "turn": 0,
+  "w": 2119,
+  "h": 1881
+ },
+ {
+  "k": 9,
+  "page": 26,
+  "crop": [
+   0.1,
+   0.443,
+   0.96,
+   0.847
+  ],
+  "caption": "Top of the right abutment of coal-waste dam No. 3 with a 14-inch-wide water channel cut along bulldozer tracks, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972",
+  "turn": 0,
+  "w": 2031,
+  "h": 1292
+ },
+ {
+  "k": 10,
+  "page": 27,
+  "crop": [
+   0.04,
+   0.441,
+   0.887,
+   0.843
+  ],
+  "caption": "Breach in coal-waste dam No. 2 below dam No. 3, most of the dam washed away, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972",
+  "turn": 0,
+  "w": 2005,
+  "h": 1287
+ },
+ {
+  "k": 11,
+  "page": 30,
+  "crop": [
+   0.107,
+   0.054,
+   1,
+   0.355
+  ],
+  "caption": "Panorama downstream through the breach in coal-waste dam No. 3, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (left part)",
+  "turn": 0,
+  "w": 2106,
+  "h": 963
+ },
+ {
+  "k": 12,
+  "page": 31,
+  "crop": [
+   0.007,
+   0.069,
+   0.893,
+   0.373
+  ],
+  "caption": "Panorama downstream through the breach in coal-waste dam No. 3, where the breach ripped into the sandstone valley wall, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (right part)",
+  "turn": 0,
+  "w": 2095,
+  "h": 973
+ },
+ {
+  "k": 13,
+  "page": 30,
+  "crop": [
+   0.09,
+   0.655,
+   0.99,
+   0.865
+  ],
+  "caption": "Sketch map of Middle Fork at Saunders, Buffalo Creek, West Virginia, on 26 February 1972 shortly after the failure of coal-waste dam No. 3: the breached dam, heaved sludge and scour",
+  "turn": 0,
+  "w": 2122,
+  "h": 672
+ },
+ {
+  "k": 14,
+  "page": 32,
+  "crop": [
+   0.11,
+   0.085,
+   0.92,
+   0.335
+  ],
+  "caption": "Panoramic view of Middle Fork above Saunders, Buffalo Creek, West Virginia, from mine No. 5 down the hollow, 5 March 1972, after the coal-waste dam failure (left part)",
+  "turn": 0,
+  "w": 1904,
+  "h": 800
+ },
+ {
+  "k": 15,
+  "page": 33,
+  "crop": [
+   0,
+   0.07,
+   0.9,
+   0.325
+  ],
+  "caption": "Panoramic view of Middle Fork at Saunders, Buffalo Creek, West Virginia, 5 March 1972: the sites of coal-waste dams No. 3 and No. 2, the clear pool and the burning coal-waste bank at Buffalo Creek (right part)",
+  "turn": 0,
+  "w": 2121,
+  "h": 816
+ },
+ {
+  "k": 16,
+  "page": 33,
+  "crop": [
+   0.05,
+   0.355,
+   0.905,
+   0.56
+  ],
+  "caption": "Vertical aerial photograph of Middle Fork at Saunders, Buffalo Creek, West Virginia, from the site of coal-waste dam No. 3 down to Buffalo Creek, 28 February 1972",
+  "turn": 0,
+  "w": 2015,
+  "h": 656
+ },
+ {
+  "k": 17,
+  "page": 1,
+  "crop": [
+   0.02,
+   0.55,
+   0.62,
+   0.78
+  ],
+  "caption": "USGS map of the area flooded on 26 February 1972 along Buffalo Creek below Saunders, Logan County, West Virginia, flood shown in blue",
+  "turn": 0,
+  "w": 1920,
+  "h": 571
+ },
+ {
+  "k": 18,
+  "page": 1,
+  "crop": [
+   0.2,
+   0.04,
+   0.97,
+   0.93
+  ],
+  "caption": "USGS map of the area flooded on 26 February 1972 along lower Buffalo Creek, Logan County, West Virginia, from Stowe and Lorado down past Amherstdale to Man, flood shown in blue",
+  "turn": 0,
+  "w": 2464,
+  "h": 1859
+ },
+ {
+  "k": 19,
+  "page": 1,
+  "crop": [
+   0.04,
+   0.47,
+   0.5,
+   0.95
+  ],
+  "caption": "USGS map of the Buffalo Creek flood of 26 February 1972 at its lower end, Logan County, West Virginia: Crown, Kistler and the town of Man where Buffalo Creek meets the Guyandotte River",
+  "turn": 0,
+  "w": 1472,
+  "h": 1003
+ }
+]
