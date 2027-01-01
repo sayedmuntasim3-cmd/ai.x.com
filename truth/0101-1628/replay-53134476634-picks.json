@@ -1,0 +1,107 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1w36nPYWKFAl_bFKq5OebA3Z4QMfQynH7&sz=w1920",
+  "still": true,
+  "title": "Piping installation",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1w36nPYWKFAl_bFKq5OebA3Z4QMfQynH7/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.28,
+  "judged": {
+   "shows": 0.006252699447529137,
+   "wrong": 0.15375653311345847
+  },
+  "for": {
+   "id": "SC0001-1",
+   "start": 0,
+   "end": 2.153
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1S4aENXNdlV0tTR6cNlGVAC9rb--dRDgB&sz=w1920",
+  "still": true,
+  "title": "Industrial pipes",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1S4aENXNdlV0tTR6cNlGVAC9rb--dRDgB/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.265,
+  "judged": {
+   "shows": 0.012508108791404165,
+   "wrong": 0.08936000003315656
+  },
+  "for": {
+   "id": "SC0001-1",
+   "start": 0,
+   "end": 2.153
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1WF6nhf0t4k6aLir8npznOtMFKxn9GuUx&sz=w1920",
+  "still": true,
+  "title": "Crack in concrete",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1WF6nhf0t4k6aLir8npznOtMFKxn9GuUx/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.358,
+  "judged": {
+   "shows": 0.6597776646615274,
+   "wrong": 0.07370324699574574
+  },
+  "for": {
+   "id": "SC0012-1",
+   "start": 83.42,
+   "end": 86.67
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1FLde3nnq99e6CVoAKPQhrFGKC19zaPnq&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Waterfall in concrete steps",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1FLde3nnq99e6CVoAKPQhrFGKC19zaPnq/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.351,
+  "judged": {
+   "shows": 0.34400840602389066,
+   "wrong": 0.09620428246519361
+  },
+  "for": {
+   "id": "SC0012-1",
+   "start": 83.42,
+   "end": 86.67
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1EdGzwFuPyX0PBOScvZD_m7loc2zmbWNN&sz=w1920",
+  "still": true,
+  "title": "cracked concrete",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1EdGzwFuPyX0PBOScvZD_m7loc2zmbWNN/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.358,
+  "judged": {
+   "shows": 0.8727752497007057,
+   "wrong": 0.060866026929630654
+  },
+  "for": {
+   "id": "SC0012-1",
+   "start": 83.42,
+   "end": 86.67
+  }
+ }
+]
