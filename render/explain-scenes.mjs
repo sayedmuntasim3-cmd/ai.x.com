@@ -6,6 +6,8 @@
 import { page, esc } from "./graphics/templates.mjs";
 import { moreScenes } from "./explain-scenes-more.mjs";
 import { flowScenes } from "./explain-scenes-flow.mjs";
+import { builtScenes } from "./explain-scenes-built.mjs";
+import { groundScenes } from "./explain-scenes-ground.mjs";
 
 const W = 1600, H = 900;
 const C = Object.freeze({ ink: "#F1EADB", water: "#3FB6DC", deep: "#14577C", red: "#F0563B", amber: "#F5B041", rock: "#6B5442", rock2: "#4A3A2F" });
@@ -50,11 +52,11 @@ export const SCENES = {
       fill: { re: /\b(?:reservoir|dam|lake)\b[^.]{0,30}\b(?:is|was|being|began to|begins to) (?:completely )?(?:full(?! of (?!water))|fill(?:ed|s)?)\b|\bfull reservoir\b/i, say: "Reservoir full", focus: [470, 430, 1.12] },
       push: { re: /\bwater\b[^.]{0,30}\bpush(?:es|ed|ing)?\b[^.]{0,22}\b(?:on one side|sideways|against|harder|on (?:the|a) (?:dam|wall))\b|\bwater presses (?:on|against)\b/i, say: "Water pushes sideways", focus: [560, 470, 1.35] },
       weight: { re: /\b(?:weight of the (?:concrete|dam)|by being heavy|because of its weight|depends? (?:entirely |mostly )?on its (?:own )?weight|its own weight)\b/i, say: "Weight holds it", focus: [810, 450, 1.35] },
-      taller: { re: /\b(?:height of the dam (?:was|is) raised|dam (?:was |is )?(?:made|built|raised) (?:taller|higher)|a taller dam)\b/i, say: "The dam grows taller", focus: [790, 300, 1.3] },
+      taller: { re: /\b(?:its height was raised|height of the dam (?:was|is) raised|dam (?:was |is )?(?:made|built|raised) (?:taller|higher)|a taller dam)\b/i, say: "The dam grows taller", focus: [790, 300, 1.3] },
       sameBase: { re: /\bbase (?:was|is|were) (?:not|never) (?:widened|made wider|made any wider|enlarged)\b|\bwithout (?:a wider|widening (?:the|its)) base\b|\bwithout making its base (?:any )?wider\b/i, neg: true, say: "The base stays the same", focus: [830, 610, 1.45] },
       deeper: { re: /\b(?:holds? |holding )?deeper water\b|\bmore water behind (?:it|the dam)\b/i, say: "Deeper water, harder push", focus: [540, 420, 1.2] },
       seep: { re: /\b(?:water|it)\b[^.]{0,30}\b(?:seeps?|seeped|seeping|gets?|got|works? its way|forced its way)\b[^.]{0,30}\b(?:cracks?|rock|under|below|beneath|joints?|foundation)\b|\bwater under the dam\b/i, say: "Water seeps under", focus: [720, 700, 1.5] },
-      uplift: { re: /\b(?:press(?:es|ed|ing)?|push(?:es|ed|ing)?|lift(?:s|ed|ing)?)\b[^.]{0,14}\bup(?:ward|wards)?\b|\bcalled uplift\b/i, say: "Pressure lifts the base", focus: [820, 640, 1.5] },
+      uplift: { re: /\b(?:press(?:es|ed|ing)?|push(?:es|ed|ing)?|lift(?:s|ed|ing)?)\b[^.]{0,14}\bup(?:ward|wards)?\b|\bcalled uplift\b|\blift(?:ed|ing) (?:it )?off the\b[^.]{0,16}\b(?:floor|foundation|rock)\b/i, say: "Pressure lifts the base", focus: [820, 640, 1.5] },
       lighter: { re: /\bdam (?:is|was|becomes?|became|gets?|feels?) (?:effectively )?lighter\b|\bcarrying part of (?:its|the dam's) weight\b/i, say: "The dam gets lighter", focus: [830, 480, 1.3] },
       slide: { re: /\bslid(?:e|es|ing)?\b(?! (?:down|gate))/i, fail: true, say: "It can slide", focus: [860, 520, 1.12] },
       tip: { re: /\btip(?:s|ped|ping)?\b(?! off)|\boverturn(?:s|ed|ing)?\b/i, fail: true, say: "It can tip", focus: [860, 500, 1.12] },
@@ -104,16 +106,16 @@ const br=Math.max(P('slide',1.2),P('tip',1.2));X('slip',{'stroke-dashoffset':1-b
     replay: true,
     actions: {
       soak: { re: /\bwater (?:pressed|pushed|seeped|soaked|seeping|soaking)\b[^.]{0,16}\b(?:into|in to|to)\b[^.]{0,22}\b(?:canyon|valley|walls?|banks?|abutments?|hillsides?|rock|it)\b/i, say: "Water soaks the banks", focus: [800, 430, 1.05] },
-      soakUp: { re: /\b(?:rock|hill|bank|conglomerates?|sandstone|shale|clay|soil|earth|ground)\b[^.]{0,20}\b(?:soaked|drank|took) (?:up|in) (?:the )?water\b/i, say: "The rock drinks it in", focus: [1230, 470, 1.25] },
+      soakUp: { re: /\b(?:rock|hill|bank|conglomerates?|sandstone|shale|clay|soil|earth|ground)\b[^.]{0,20}\b(?:soaked|drank|took) (?:(?:up|in) (?:the )?water|it (?:up|in))\b/i, say: "The rock drinks it in", focus: [1230, 470, 1.25] },
       slideThere: { re: /\b(?:against|on|beside) (?:that|the|an) (?:old|ancient|huge)(?: \w+)? landslide\b/i, say: "It leans on an old landslide", focus: [1180, 420, 1.2] },
-      pressure: { re: /\badded pressure\b|\bpressure (?:built|rose|grew|increased) (?:up |in(?:side)? )/i, say: "Pressure builds inside it", focus: [1240, 480, 1.55] },
-      weak: { re: /\b(?:lost much of its strength|lowered the strength|fell apart)\b/i, say: "The wet rock weakens", focus: [1230, 440, 1.4] },
-      slideMoves: { re: /\b(?:landslide|hillside|slope|bank)\b[^.]{0,24}\b(?:began to move|started to move|moved|gave way|slid|let go)\b/i, say: "The old slide moves", focus: [1230, 420, 1.4] },
+      pressure: { re: /\badd(?:ed|ing) pressure\b|\bpressure (?:built|rose|grew|increased) (?:up |in(?:side)? )/i, say: "Pressure builds inside it", focus: [1240, 480, 1.55] },
+      weak: { re: /\b(?:lost much of its strength|taking away strength|lowered the strength|fell apart)\b/i, say: "The wet rock weakens", focus: [1230, 440, 1.4] },
+      slideMoves: { re: /\b(?:landslide|hillside|slope|bank)\b[^.]{0,24}\b(?:began to move|started to move|moved|gave way|slid|let go|broke loose)\b/i, say: "The old slide moves", focus: [1230, 420, 1.4] },
       pushEnd: { re: /\bpushed (?:on|against) the\b[^.]{0,18}\b(?:end|side) of the dam\b/i, say: "It pushes the dam", focus: [1090, 430, 1.5] },
-      endGoes: { re: /\b(?:that|the|one|\w+) (?:end|side)\b[^.]{0,20}\b(?:gave way|broke away|broke|failed|went first)\b/i, fail: true, say: "That end gives way", focus: [1080, 450, 1.4] },
-      rush: { re: /\bwater (?:rushed|poured|burst|tore|broke) through\b/i, fail: true, say: "Water rushes through", focus: [1060, 520, 1.25] },
+      endGoes: { re: /\b(?:that|the|one|\w+) (?:end|side)\b[^.]{0,20}\b(?:gave way|broke away|broke|failed|went first)\b|\bblock broke (?:from|off) the \w+ (?:end|side)\b/i, fail: true, say: "That end gives way", focus: [1080, 450, 1.4] },
+      rush: { re: /\bwater (?:rushed|poured|burst|tore|broke|blasted) through\b/i, fail: true, say: "Water rushes through", focus: [1060, 520, 1.25] },
       bothEnds: { re: /\b(?:both|two) (?:ends|sides) (?:broke|gave|failed|were carried)\b/i, fail: true, say: "Both ends break away", focus: [800, 480, 1.05] },
-      otherEnd: { re: /\battacked the\b[^.]{0,20}\b(?:end|side)\b/i, fail: true, say: "The other side follows", focus: [560, 480, 1.3] },
+      otherEnd: { re: /\bthe \w+ side went too\b|\battacked the\b[^.]{0,20}\b(?:end|side)\b/i, fail: true, say: "The other side follows", focus: [560, 480, 1.3] },
       apart: { re: /\b(?:whole|entire) dam (?:came apart|broke apart|collapsed|was gone)\b|\bcame apart in\b/i, fail: true, say: "The dam comes apart", focus: [800, 480, 1.0] },
       stands: { re: /\b(?:only )?the (?:middle|cent(?:er|re))(?: section)? (?:stood|was left|remained)\b/i, fail: true, say: "Only the middle stands", focus: [800, 430, 1.35] },
     },
@@ -198,6 +200,8 @@ O('th',P('thick',1));O('st',P('steelThere',1.2));O('lS',1-dn);O('lC',Math.max(P(
   },
   ...moreScenes({ W, H, C, label }),
   ...flowScenes({ W, H, C, label }),
+  ...builtScenes({ W, H, C, label }),
+  ...groundScenes({ W, H, C, label }),
 };
 
 /** Camera, captions and the frame round every scene. @type {{ seconds: number, html: (d: any, f: any) => string }} */

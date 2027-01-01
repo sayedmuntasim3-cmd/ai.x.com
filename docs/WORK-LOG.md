@@ -1110,3 +1110,5 @@ of both films. Both keep their own opening now (teaser-voice.mjs, own-opening.mj
 Thumbnails: `clear` (is the broken thing known at a glance) and `hues` (one ink on tinted paper) measured per picture (render/moments/look.py); a field of rubble
 waits behind the clear picture; stereo cards are grey, not gold; Challenger's sky stays blue.
 Not proven: no new full film rendered with this; retention (re-hooks, open questions) is with the platform-lead session.
+
+1 Jan 2027, lane A (explanation scenes): 11 new drawn explanations (`render/explain-scenes-built.mjs`, `render/explain-scenes-ground.mjs`) and wider words for the old ones; a story cut at 60 s now keeps its climax. The presets `base-uplift` and `overtopping` were drawn on their own and are not blank. Not proven: no film rendered with it.
