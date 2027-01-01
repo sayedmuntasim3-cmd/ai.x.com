@@ -1,0 +1,4 @@
+pdf https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf: 200, 20.8 MB, final https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf
+pdf https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf: 200, 26.8 MB, final https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf
+pdf https://www.csb.gov/assets/1/6/vol_1_final.pdf: 200, 2.0 MB, final https://www.csb.gov/assets/1/6/vol_1_final.pdf
+pdf https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf: 200, 5.6 MB, final https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf

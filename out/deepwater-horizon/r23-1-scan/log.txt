@@ -1,0 +1,4 @@
+ERROR os https://repository.library.noaa.gov/view/noaa/283/noaa_283_DS1.pdf: 403 text/html https://repository.library.noaa.gov/view/noaa/283/noaa_283_DS1.pdf (439 bytes, not a PDF)
+pdf https://nrt.response.epa.gov/sites/2/files/DWH%20NIC.pdf: 200, 0.7 MB, final https://nrt.response.epa.gov/sites/2/files/DWH%20NIC.pdf
+ni: 28 pages, scanning 1-28
+ni: 0 proposals, 5 other picture-like pages
