@@ -14,7 +14,8 @@ export const groundScenes = ({ W, H, C, label }) => {
       title: "Inside the waste dam", about: /\b(?:dams?|banks?|waste|sludge|tailings|pile|spillway)\b/i, film: /\b(?:sludge|tailings|slurry|(?:coal|mine|mining) waste)\b/i,
       actions: {
         dump: { re: /\b(?:dumped|piled|tipped)\b[^.]{0,50}\b(?:waste|rock|tailings|spoil)\b|\bat first it was only a pile\b/i, say: "Waste is dumped in the valley", focus: [1260, 560, 1.35] },
-        pool: { re: /\bwater collected behind\b|\b(?:sludge|slurry|tailings) settled\b|\bpond(?:ed)? behind\b/i, say: "Water collects behind it", focus: [900, 520, 1.25] },
+        settle: { re: /\b(?:sludge|slurry|tailings|fine particles|solids) (?:settled|sank|settle) (?:in|to|at) (?:the |a )?(?:pool|pond|bottom|reservoir)\b/i, say: "Solids settle out", focus: [840, 654, 1.45] },
+        pool: { re: /\bwater collected behind\b|\bpond(?:ed)? behind\b/i, say: "Water collects behind it", focus: [900, 520, 1.25] },
         bigger: { re: /\bbuilt a second (?:bank|dam)\b|\bthen a third\b/i, say: "New banks go up the valley", focus: [980, 500, 1.1] },
         sludge: { re: /\b(?:stood|stands|sat|built|rested) on (?:old |soft |wet )?(?:sludge|tailings|slurry|mud)\b|\bdid not stand on rock\b|\bsludge beneath it\b/i, neg: true, say: "It stands on soft sludge", focus: [800, 660, 1.5] },
         noSpill: { re: /\b(?:had|with) no (?:real |proper )?spillway\b/i, neg: true, say: "It has no spillway", focus: [820, 380, 1.5] },
@@ -32,20 +33,30 @@ export const groundScenes = ({ W, H, C, label }) => {
       svg: () => `<defs>${speck("coal", "#3b3a3d", "#67666b", "#232226")}${speck("slu", "#1f1a1c", "#3a3134", "#141012")}</defs>${sky}<path d="M0 380L180 190 380 300 600 150 900 300 1200 200 1600 380V760H0Z" fill="#16384f" opacity=".75"/><path id="lake" fill="url(#water)"/>
 <path id="sl3" d="M-20 590H900L960 742H-20Z" fill="url(#slu)"/><path id="sl2" d="M900 640H1180L1230 752H860Z" fill="url(#slu)"/><path d="M-20 720Q700 742 1100 752T1620 792V920H-20Z" fill="url(#strata)"/><path d="M-20 720Q700 742 1100 752T1620 792" stroke="#b0916f" stroke-width="5" fill="none"/><path id="slE" d="M-20 592H640M1000 742H-20" stroke="${C.red}" stroke-width="6" stroke-dasharray="18 12" fill="none"/>
 <g id="b1"><path d="M1160 757L1330 560H1420L1590 790Z" fill="url(#coal)" stroke="#a9a7ad" stroke-width="4" stroke-linejoin="round"/></g><g id="b2"><path d="M960 748L1110 540H1180L1330 764Z" fill="url(#coal)" stroke="#a9a7ad" stroke-width="4" stroke-linejoin="round"/></g>
-<path id="flood" fill="#5b5049" stroke="#d9cfc4" stroke-width="6"/><path id="d3" fill="url(#coal)" stroke="#c6c3c9" stroke-width="5" stroke-linejoin="round"/><clipPath id="dcl"><path id="d3c"/></clipPath><g clip-path="url(#dcl)"><path id="d3w" fill="#2f86ab"/></g><g id="pp"><path d="M640 384H990" stroke="#1d2a33" stroke-width="24"/><path d="M640 384H990" stroke="#a9bac5" stroke-width="15"/></g>
+<path id="flood" fill="#5b5049" stroke="#d9cfc4" stroke-width="6"/><path id="crestDepth" fill="url(#coal)" stroke="#a9a7ad" stroke-width="3"/><path id="faceDepth" fill="#24262a" stroke="#65696d" stroke-width="3"/><path id="d3" fill="url(#coal)" stroke="#c6c3c9" stroke-width="5" stroke-linejoin="round"/><clipPath id="dcl"><path id="d3c"/></clipPath><g clip-path="url(#dcl)"><path id="d3w" fill="#2f86ab"/></g><g id="pp"><path d="M640 384H990" stroke="#1d2a33" stroke-width="24"/><path d="M640 384H990" stroke="#a9bac5" stroke-width="15"/></g>
 <path id="mass" fill="url(#coal)" stroke="${C.red}" stroke-width="5" stroke-linejoin="round"/><g id="sp" fill="none" stroke="#8fe6ff" stroke-width="7" stroke-linecap="round"><path d="M500 604C640 660 760 628 880 672S1040 700 1120 736"/><path d="M360 604C520 700 700 680 820 706S960 720 1040 745"/></g><path id="sheet" fill="none" stroke="#5cc8e8" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/><g id="foam" stroke="#e6fbff" stroke-width="6" stroke-linecap="round"/><g id="truck"><path d="M0 0V-46L-28 -74H-112L-98 0Z" fill="#d9a441" stroke="#26343f" stroke-width="4"/><path d="M6 0V-52H40L52 -26V0Z" fill="#e8eeec" stroke="#26343f" stroke-width="4"/><circle cx="-74" r="15" fill="#10202c" stroke="#8fa3b1" stroke-width="5"/><circle cx="30" r="15" fill="#10202c" stroke="#8fa3b1" stroke-width="5"/></g><g id="spill" fill="#67666b"/><g id="rain" stroke="#bfe8f7" stroke-width="4"/><path id="noS" d="M780 262a52 30 0 1 0 104 0a52 30 0 1 0 -104 0M792 282L872 242" fill="none" stroke="${C.red}" stroke-width="9"/>
-${label("lS", 330, 690, "Soft sludge")}${label("lN", 920, 282, "No spillway")}${label("lP", 1010, 398, "One pipe")}`,
+<g id="sediment" fill="#43372e" stroke="#ac9376" stroke-width="1.5"/>${label("lS", 330, 690, "Soft sludge")}${label("lN", 920, 282, "No spillway")}${label("lP", 1010, 398, "One pipe")}`,
       draw: `
 const at=(a)=>cue(a)?cue(a).at:1e9,early=t<Math.min(at('bigger'),at('sludge'),at('rise'),at('soak'),at('breach'))&&(cue('dump')||cue('pool'))&&cue('bigger'),g=cue('bigger')&&(cue('dump')||cue('pool'))?P('bigger',5):1,g2=Math.min(1,g*2),g3=Math.max(0,g*2-1);
-const br=P('breach',3.6),sk=Math.max(P('sink',2.2),br),sm=Math.max(P('slump',3),sk*.5),ov=Math.max(P('over',1.6),0),ri=Math.max(P('rise',4),P('over',.5)),so=Math.max(P('soak',5),sm*.8),po=cue('pool')?P('pool',3):1;
+const br=G('breach')?0:P('breach',3.6),sk=G('sink')?0:P('sink',2.2),sm=G('slump')?0:P('slump',3),ov=G('over')?0:P('over',1.6),ri=Math.max(P('rise',4),ov),so=Math.max(P('soak',5),sm*.8),po=cue('pool')?P('pool',3):1;
 const cy=mix(312+sk*66,600,br),s1=Math.max(sm,br);
 const A=440,B=mix(740,700,br),Cx=mix(880,820,br),pts='M'+A+' 594L'+B+' '+cy+'L'+(Cx-60*s1)+' '+(cy+4)+'Q'+mix(Cx+78,Cx-10,s1)+' '+mix(446,mix(500,640,br),s1)+' '+mix(1040,1090,s1)+' '+mix(566,mix(690,716,br),s1)+'L1160 752L900 742L870 594Z';X('d3c',{d:pts});
+const dx=62*(1-br),dy=-32*(1-br),lip=Cx-60*s1;
+X('crestDepth',{d:'M'+B+' '+cy+'l'+dx+' '+dy+'L'+(lip+dx)+' '+(cy+4+dy)+'L'+lip+' '+(cy+4)+'Z'});
+X('faceDepth',{d:'M'+lip+' '+(cy+4)+'l'+dx+' '+dy+'L'+(1160+dx)+' '+(752+dy)+'L1160 752Z'});
+O('crestDepth',g3*(1-br));O('faceDepth',g3*(1-br));
 X('d3',{d:pts,transform:'translate(0 '+((1-g3)*40)+')'});O('d3',g3);
 const lv0=mix(mix(590,452,po),326,ri),lvl=mix(sk>0?Math.max(lv0,mix(lv0,cy+5-14*ov,sk)):lv0,572,br);const edge=(y)=>A+(B-A)*Math.max(0,Math.min(1,(594-y)/(594-cy)));
 X('lake',{d:surf(-20,g3>.5?edge(lvl)+14+br*330:mix(1230,1040,g2),g3>.5?lvl:mix(752,mix(640,610,g2),po),g3>.5?600:754,t)});
+const fall=P('settle',4);let grains='';
+if(fall>0 && g2<1)for(let i=0;i<50;i++){
+ const q=Math.min(1,fall*(1.1+(i%7)/9)),x=535+(i*47)%540;
+ grains+='<circle cx="'+x+'" cy="'+mix(655+i%30,743-(i%9),q)+'" r="'+(3+i%4)+'"/>';
+}
+X('sediment',{opacity:Math.min(1,fall*5)*(1-g2)}).innerHTML=grains;
 O('sl3',g3);O('sl2',g2);O('slE',P('sludge',1)*(1-br));O('b2',g2);O('b1',1);
 X('d3w',{d:'M'+edge(lvl)+' '+lvl+'Q'+mix(560,860,so)+' '+mix(480,430,so)+' '+mix(620,1040,so)+' '+mix(600,690,so)+'L900 742L870 594L440 594Z'});O('d3w',so*.55*(1-br)*g3);
-const sl=sm*(1-br);X('mass',{d:'M'+(Cx-60)+' '+(cy+8)+'Q'+(Cx-10)+' 480 1090 690L1150 748L1012 500L'+Cx+' '+(cy+2)+'Z',transform:'translate('+(sm*40)+' '+(sm*58)+') rotate('+(sm*3)+' 1100 700)'});O('mass',P('slump',.4)*(1-br));
+const sl=sm*(1-br);X('mass',{d:'M'+(Cx-60)+' '+(cy+8)+'Q'+(Cx-10)+' 480 1090 690L1150 748L1012 500L'+Cx+' '+(cy+2)+'Z',transform:'translate('+(sm*40)+' '+(sm*58)+') rotate('+(sm*3)+' 1100 700)'});O('mass',Math.min(1,sm*6)*(1-br));
 const se=P('seep',2.6);O('sp',se*(1-br));document.querySelectorAll('#sp path').forEach((e)=>{e.style.strokeDasharray='26 20';e.style.strokeDashoffset=String(-t*60);});
 const pi=P('onePipe',1.2);O('pp',pi*(1-Math.max(br,sk)));O('lP',pi*(1-Math.max(br,P('rise',1),P('soak',1),P('slump',1))));const ns=P('noSpill',1)*(1-P('onePipe',.8))*(1-P('rain',.5));O('noS',ns);O('lN',ns);
 O('sheet',ov*(1-br));X('sheet',{d:'M'+(B-20)+' '+(lvl+4)+'L'+(Cx-60)+' '+(cy-5)+(sm>.1?'L'+(Cx-10)+' '+(cy+80)+'L1060 560':'L1010 492')+'L1190 748L1330 756'});

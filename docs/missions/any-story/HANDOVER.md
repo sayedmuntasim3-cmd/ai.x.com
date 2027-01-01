@@ -5,7 +5,7 @@ PR #911 is open, not merged. The Master Boss later asked for more scenes: joint,
 The session's permission system refused its merge call; the merge waits for the owner's decision. Production not checked, no film run.
 
 ## Numbers
-Per story, before → after, in PLAN.md. All developed 9.1 → 23.2 %, all held-out 7.7 → 18.4 %.
+Per story, before → after, in PLAN.md. On main with #887: developed 11.1 → 24.8 %, held-out 7.8 → 18.5 %.
 The joint and tank drawings were written from i35w and molasses lines, so those two stories are no longer blind for them.
 
 ## Not done

@@ -1,3 +1,4 @@
+import { composeMechanism } from "./graphics/compose-mechanism.mjs";
 // No office slides (owner, 26 Dec 2026). One pass over the finished plan, after every step that adds or moves a card:
 //  1. A dial stays only for a real reading (a number with a unit); "Not reliable" is never put under a dial.
 //  2. Box-and-arrow, step, barrier and wordy dial cards go. Their place is taken by a real picture of the film, and only
@@ -186,18 +187,36 @@ export function putOnPictures(video, o) {
   /** When each label set so far begins. @type {number[]} */
   const labelled = [];
   const give = (/** @type {number} */ i, /** @type {any} */ data, /** @type {string[]} */ list) => {
-    const v = video[i], words = `${data?.title ?? ""} ${(data?.items ?? []).map((/** @type {any} */ x) => x.text).join(" ")} ${data?.note ?? ""} ${v.said ?? v.text ?? ""}`;
+    const v = video[i], original = at(i)?.template, words = `${data?.title ?? ""} ${(data?.items ?? []).map((/** @type {any} */ x) => x.text).join(" ")} ${data?.note ?? ""} ${v.said ?? v.text ?? ""}`;
     let say = data?.number ? data : null, strict = false;
     if (data && !data.number && labelled.length < MAX_LABEL_SETS && !labelled.some((at) => Math.abs(at - Number(v.start)) < LABEL_GAP)) {
       say = heardLabels(data, v, captions);
       strict = Boolean(say && say.items.some((/** @type {any} */ x) => x.state || FAULT.test(x.text)));
     }
     const pick = pictureFor(video, i, say?.items ? say.items.map((/** @type {any} */ x) => x.text).join(" ") : words, o, strict);
+    // An unrelated neighbour cannot explain a moving part. Require a full
+    // spoken sentence in this shot, not a caption fragment or the slide title.
+    if (!pick?.truth && list === out.slides && !v.locked && !v.owner && !v.moment && v.start >= 30 && v.end - v.start >= 3) {
+      const line = String(v.said ?? "").trim();
+      const heard = captions.find(c => c.start >= v.start && c.end <= v.end && String(c.text).trim() === line);
+      if (heard && /^[^.!?]+[.!]$/.test(line) && !/\b(?:denied|unconfirmed|suppose|imagine|simulation|fictional|myth|mistaken|disputed)\b/i.test(line)) {
+        const motion = composeMechanism(line);
+        if (motion?.template === "mechanism" && motion.data?.parts?.length) {
+          v.drawingChange = { original, reason: "spoken mechanism instead of unrelated picture" };
+          v.graphic = motion;
+          v.shotType = "diagram";
+          return;
+        }
+      }
+    }
     if (!pick) { out.kept.push(String(v.id)); return; }
     // A figure may sit on any picture: it points at nothing. Labels want a picture of their own subject.
     if (say?.items && !pick.truth) say = null;
     if (say?.items) labelled.push(Number(v.start));
     onto(v, pick, say, o);
+    v.drawingChange = { original, reason: say ? "fact moved onto picture" :
+      list === out.repeats ? "repeated figure removed" :
+      pick.truth ? "matching picture preferred" : "neighbour picture without matching labels" };
     list.push(String(v.id));
     if (data && !say) out.alone.push(String(v.id));
   };

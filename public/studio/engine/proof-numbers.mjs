@@ -77,7 +77,7 @@ export function proofNumbers(f) {
     const drawnIds = new Set(video.filter((v) => v?.graphic).map((v) => String(v.id)));
     const found = (f.report?.agents?.results ?? []).flatMap((/** @type {any} */ r) => r?.findings ?? []);
     const empty = new Set(found.filter((/** @type {any} */ x) => x?.code === "critic.diagram" && x.severity === "block" && drawnIds.has(String(x.shot))).map((/** @type {any} */ x) => String(x.shot))).size;
-    const drawn = stats.designedShots + (Number(stats.threeDShots) || 0) - empty, plan = stats.designedPlanned;
+    const drawn = stats.designedShots + (Number(stats.threeDShots) || 0) + (Number(stats.cinemaShots) || 0) - empty, plan = stats.designedPlanned;
     const older = typeof f.planned?.designed === "number" ? `; the count used until 25 Dec 2026: ${listed} of ${f.planned.designed}` : "";
     add("cardsDrawn", drawn, `>= ${plan} planned`, drawn >= plan, `${drawn} designed cards drawn of ${plan} planned, ${empty} found empty${older}`);
   } else add("cardsDrawn", null, ">= planned", null, "the report does not count the planned cards");

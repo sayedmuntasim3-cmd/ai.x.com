@@ -234,7 +234,7 @@ const ordinal = (/** @type {string} */ s) => { const [a, b] = s.toLowerCase().sp
 const YEARS = new RegExp(`\\b(?:(eighteen|nineteen|twenty)[- ](hundred(?!\\s+(?:and\\s+)?\\w+\\s+(?:feet|pounds|tons))|${TWO})|(1[89]\\d\\d|20\\d\\d))\\b(?!\\s+(?:feet|foot|pounds|tons|miles|percent|people|men|gallons|dollars|million|thousand|hundred|years|minutes|hours|days|inches|acres|cubic))`, "i");
 
 /** The year a sentence names, and the day with it: only after "in", "by", "since", a month or a day of a month. @param {string} t */
-export function dated(t) {
+export function dateSaid(t) {
   const m = new RegExp(`\\b(?:(?:in|by|since|until|during)(?: the (?:spring|summer|fall|autumn|winter) of)?|(?:${MONTH})(?: ${ORDINAL}| \\d{1,2}(?:st|nd|rd|th)?)?,?|(?:spring|summer|fall|autumn|winter) of) +(?=${YEARS.source})`, "i").exec(t);
   if (!m) return null;
   const y = YEARS.exec(t.slice(m.index + m[0].length));
@@ -304,7 +304,7 @@ export function counts(t) {
 function when(/** @type {string} */ t) {
   const c = clocked(t);
   if (c) return { scene: "gClock", a: "at", at: c.at, g: { h: c.h, m: c.m, value: c.value } };
-  const d = dated(t);
+  const d = dateSaid(t);
   return d ? { scene: "gDate", a: "at", at: d.at, g: { year: d.year, day: d.day } } : null;
 }
 

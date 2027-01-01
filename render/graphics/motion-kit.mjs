@@ -1,3 +1,4 @@
+import { FRAME_LABELS } from "./frame-labels.mjs";
 import { SUPPORT_PATH } from "./support-path.mjs";
 import { EXPLAIN_SCENE } from "../explain-scenes.mjs";
 import {solidPage} from "./solid-motion.mjs";
@@ -559,6 +560,7 @@ export const MECHANISM = {
       css: `${CHROME_CSS}
 ${f.bar ? inBars(f.bar) : d.inset ? ".dA{position:absolute;left:0;right:0;top:15%;bottom:19%}" : ""}
 .dg{position:absolute;inset:0;width:100%;height:100%}
+${d.inset ? ".dA .dg{overflow:visible}" : ""}
 .dg text.l{font:800 var(--ls,${MECH_LABEL_SIZE}px) var(--text);fill:${TONE.paper};paint-order:stroke;stroke:${NAVY};stroke-width:1.1px;stroke-linejoin:round;opacity:0}
 .cap{position:absolute;left:6.65%;bottom:9.5%;font:800 5.4em var(--display);color:#EEF0EA;opacity:0;letter-spacing:-.01em;text-shadow:0 .08em .5em rgba(0,0,0,.6)}
 .pips{position:absolute;left:6.65%;bottom:6.5%;display:flex;gap:.7em}.pips b{width:3.2em;height:.4em;background:rgba(238,240,234,.2);border-radius:.2em}
@@ -579,14 +581,29 @@ if(Array.isArray(D.beatTimes)&&D.beatTimes.length===D.n-1){
 }
 ${FREEZE_JS}
 ${DRAW_JS}
-const N=D.n,intro=D.section?Math.min(.35,T*.06):.5,tail=D.section?Math.min(.55,T*.09):.8,w=(T-intro-tail)/N;
+const N=D.n,intro=D.section||${!!d.inset}?Math.min(.35,T*.06):.5,tail=D.section||${!!d.inset}?Math.min(.55,T*.09):.8,w=(T-intro-tail)/N;
 ${m.section ? `$('.section').innerHTML=(${sectionFrame.toString()})(D.section,(t-intro)/w,t);` : ""}
 drawPane('.dA',T,N,intro,tail);
+// Keep the full title/caption clearance on a tall drawing. Only a compact
+// static envelope can move closer. Measure unanimated part geometry once.
+if(${!!d.inset && !f.bar && !isDamOrWell(m) && !m.section && !m.cam.orbit && !m.cam.push && !m.parts.some(p=>p.to || p.failAt !== undefined) && !m.flows.length}){
+ const svg=$('.dA .dg');
+ if(!svg.dataset.fitted){
+   const bounds=$$('.dA .p').map(el=>el.getBBox());
+   if(bounds.length && bounds.every(b=>b.y>=8 && b.y+b.height<=76)){
+     svg.setAttribute('viewBox','0 7 160 70');
+   }
+   svg.dataset.fitted='1';
+ }
+}
 ${GROUND_JS}
 $$('.cap').forEach((e)=>{const i=+e.dataset.i,fade=Math.min(.1,w*.2),a=intro+i*w+fade;const inn=ease('out',seg(t,a,a+Math.min(.45,w*.5))),out=i<N-1?seg(t,intro+(i+1)*w-fade,intro+(i+1)*w+fade):0;e.style.opacity=String(inn*(1-out));e.style.transform='translateY('+(.5*(1-inn))+'em)';});
 $$('.pips b').forEach((e)=>{const i=+e.dataset.i;e.style.background=t>=intro+i*w?'${TONE.orange}':'rgba(238,240,234,.2)';});
 const fo=ease('inOut',seg(t,T-.35,T));$('.dg').style.opacity=String(1-fo*.0);
-${AFTER_JS}`,
+${AFTER_JS}
+${FRAME_LABELS}
+$('.stage').style.transform='none';
+fitLabels('.dA text.l',${f.bar ? f.bar+.025 : .14},${f.bar ? .87-f.bar : .81});`,
     });
   },
 };

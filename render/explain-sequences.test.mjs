@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SCENES, EXPLAIN_SCENE } from "./explain-scenes.mjs";
-import { SEQUENCE, actionsIn, applySequences, planSequences } from "./explain-sequences.mjs";
+import { SEQUENCE, actionsIn, applySequences, cameras, planSequences } from "./explain-sequences.mjs";
 import { wordSentences } from "../engine/src/screen-beats.mjs";
 import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
 import { templateVariety } from "./film-laws.mjs";
@@ -118,4 +118,141 @@ test("no half sentence is left on a card of words beside an explanation: the pic
     whole(r.video, end + 4);
     assert.ok(!r.video.some((v) => v.id.startsWith("W") && v.start > q.end - 0.1), next);
   }
+});
+
+import { readFileSync } from "node:fs";
+import { loadPlaywright } from "./graphics/render-graphic.mjs";
+
+// Only graphic specs and frame counts, from the final timelines of runs
+// 53097949687, 53096661503, 53096633338 and 53096631216. 53099089402 had
+// neither template. No film-specific conditions in the planner or renderer.
+const layouts = JSON.parse(readFileSync(new URL("./explain-layout-fixtures.json", import.meta.url), "utf8"));
+
+// Keep the recorded cut boundaries and the spoken cues, but exercise the
+// current return camera too. The first visit remains the recorded regression.
+const visits = new Map();
+for (const [, , template, data] of layouts) {
+  if (template !== "explainScene") continue;
+  const ids = visits.get(data.scene) ?? new Set();
+  ids.add(data.sequence);
+  visits.set(data.scene, ids);
+  if (ids.size > 1) {
+    const cuts = [0, ...data.shots.map((/** @type {any} */ s) => s.to)];
+    data.shots = cameras({ ...data, start: 0 }, cuts, ids.size - 1);
+  }
+}
+
+test("salt air alone does not paint rain or standing water on a deck", () => {
+  const read = (/** @type {string} */ line) => actionsIn(wordSentences(say(line))[0], SCENES.concreteSlab);
+  assert.deepEqual(read("Salt air reached the deck."), []);
+  assert.equal(read("The deck was soaked by rain.")[0].standing, false);
+  assert.equal(read("Standing water covered the deck.")[0].rain, false);
+});
+
+test("repeat visits change the framing without changing the cut or cue clock", () => {
+  for (const scene of ["deepWell", "hungWalkway"]) {
+    const a = scene === "deepWell" ? "cement" : "nut";
+    const q = { scene, start: 40, cues: [{ a, at: 41 }] };
+    const visits = [0, 1, 2].map(n => cameras(q, [40, 44, 48], n));
+    assert.equal(new Set(visits.map(v => v[0].z)).size, 3);
+    for (const v of visits) assert.deepEqual(v.map(s => [s.from, s.to]), [[0, 4], [4, 8]]);
+    assert.deepEqual(q.cues, [{ a, at: 41 }]);
+  }
+});
+
+test("all saved explanation and mechanism shots compile with their actual offsets", () => {
+  let count = 0;
+  for (const [id, frames, template, data] of layouts) {
+    const html = /** @type {any} */ (MOTION_TEMPLATES)[template].html(data, { width: 1920, height: 1080, seconds: frames / 30, fps: 30 });
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    assert.match(script, /fitLabels/, id);
+    assert.doesNotThrow(() => new Function(script), id);
+    count += frames;
+  }
+  assert.equal(count, 5267);
+});
+
+test("every camera frame keeps captions and labels apart and inside title safe", { skip: !loadPlaywright(), timeout: 240000 }, async () => {
+  const browser = await loadPlaywright().chromium.launch();
+  try {
+    for (const [id, frames, template, data] of layouts) {
+      // The renderer opens a fresh realm for each shot. setContent alone leaves
+      // the previous script's global lexical bindings and seek function alive.
+      const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      const f = { width: 1920, height: 1080, seconds: frames / 30, fps: 30 };
+      await page.setContent(/** @type {any} */ (MOTION_TEMPLATES)[template].html(data, f));
+      await page.evaluate(() => document.fonts.ready);
+      const problem = await page.evaluate((/** @type {number} */ n) => {
+        for (let i = 0; i < n; ++i) {
+          /** @type {any} */ (window).__seek(i / 30);
+          const seen = [];
+          for (const e of document.querySelectorAll(".lb,.kk,.nt,.cap,.kick,.dg text.l,.foot>div")) {
+            if (!e.textContent || !Number(getComputedStyle(e).opacity)) continue;
+            const r = e.getBoundingClientRect();
+            if (!r.width) continue;
+            if (r.left < 96 || r.top < 54 || r.right > 1824 || r.bottom > 1026) return [i, e.textContent, "edge"];
+            if (e instanceof SVGTextElement && e.matches(".lb,.l")) {
+              const m = e.getScreenCTM();
+              if (!m || parseFloat(getComputedStyle(e).fontSize) * Math.hypot(m.a, m.b) < 48.6) return [i, e.textContent, "small"];
+            }
+            for (const b of seen) if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)
+              return [i, e.textContent, b.text];
+            seen.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, text: e.textContent });
+          }
+        }
+        return null;
+      }, frames);
+      await page.close();
+      assert.equal(problem, null, id + " " + JSON.stringify(problem));
+    }
+  } finally { await browser.close(); }
+});
+
+test("inspection, surface exposure and bond loss follow distinct spoken evidence", () => {
+  const read = (/** @type {string} */ s) => actionsIn(wordSentences(say(s))[0], SCENES.concreteSlab).map(x => x.a);
+  assert.deepEqual(read("The waterproofing was beyond its useful life."), ["spent"]);
+  assert.deepEqual(read("The membrane had not been sloped."), ["flat"]);
+  assert.deepEqual(read("Rainwater had damaged the concrete deck."), ["deterioration"]);
+  assert.deepEqual(read("A crack in a wall is easy to see."), ["visibleCrack"]);
+  assert.deepEqual(read("The steel inside is losing its grip."), ["bond"]);
+  assert.deepEqual(read("The reinforcement never lost its grip."), []);
+  assert.deepEqual(read("Did the concrete weaken?"), []);
+  assert.deepEqual(read("Rust pushes outward on the concrete."), ["outward"]);
+});
+
+test("settling is distinct from the pool filling and is never inferred from a pool alone", () => {
+  const read = (/** @type {string} */ s) => actionsIn(wordSentences(say(s))[0], SCENES.wasteDam).map(x => x.a);
+  assert.deepEqual(read("Water collected behind the bank."), ["pool"]);
+  assert.deepEqual(read("The sludge settled in the pool."), ["settle"]);
+  assert.deepEqual(read("The sludge never settled in the pool."), []);
+});
+
+test("the failure gets room before an earlier overview, without moving the opening or a shot's ID", () => {
+  const sequence = (/** @type {number} */ start, /** @type {string[]} */ names) => ({
+    scene:"deepWell", start, end:start+28, marks:[], holes:[], text:"", cues:names.map((a,i)=>({a, at:start+1+i*6}))
+  });
+  const setup=sequence(40,["casing","mud","cement","oil"]);
+  const failure=sequence(79,["builds","rises","vent","jet"]);
+  const r=applySequences(film(120),[setup,failure],{duration:120});
+  whole(r.video,120);
+  assert.equal(r.placed[0].id,"EX2");
+  assert.ok(r.placed[0].seconds>=20);
+  const hypothetical={...failure,cues:failure.cues.map(c=>({...c,ghost:true}))};
+  assert.equal(applySequences(film(120),[setup,hypothetical],{duration:120}).placed[0].id,"EX1");
+});
+
+test("blowout, mud jet and ignition need separate evidence", () => {
+  const read=(/** @type {string} */ line)=>actionsIn(wordSentences(say(line))[0],SCENES.deepWell).map(c=>c.a);
+  assert.deepEqual(read("The well is blown out."),["vent"]);
+  assert.deepEqual(read("Mud began shooting from the rig."),["jet"]);
+  assert.deepEqual(read("The gas found a spark."),["blow"]);
+  assert.deepEqual(read("The gas never spread across the rig."),[]);
+});
+
+test("a condition before a comma remains attached to the well reading", () => {
+  const read = (/** @type {string} */ s) => actionsIn(wordSentences(say(s))[0], SCENES.deepWell);
+  const example = read("If the seal fails, oil and gas leak in, and the pressure builds up.");
+  assert.ok(example.length >= 2 && example.every(c => c.conditional));
+  assert.ok(read("The pressure builds up.").every(c => !c.conditional));
+  assert.equal(SCENES.deepWell.actions.leak.say, "Fluid enters the well");
 });

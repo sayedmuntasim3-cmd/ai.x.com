@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amount, clocked, counts, dated, planGeneral, sentenceShows } from "./explain-general.mjs";
+import { amount, clocked, counts, dateSaid, planGeneral, sentenceShows } from "./explain-general.mjs";
 import { applySequences, cameras } from "./explain-sequences.mjs";
 import { EXPLAIN_SCENE, SCENES } from "./explain-scenes.mjs";
 
@@ -53,7 +53,7 @@ test("every planned drawing is placed on the film's clock and renders", () => {
 });
 
 test("a date and a time of day are read as the voice says them", () => {
-  assert.deepEqual([dated("In nineteen sixty-eight, Congress acted.")?.year, dated("It opened on July first, nineteen eighty.")?.day], [1968, "July 1"]);
+  assert.deepEqual([dateSaid("In nineteen sixty-eight, Congress acted.")?.year, dateSaid("It opened on July first, nineteen eighty.")?.day], [1968, "July 1"]);
   assert.equal(clocked("At seven twenty-three, another went out.")?.value, "7:23");
   assert.equal(clocked("At about five o'clock a crack rang out.")?.value, "5:00");
   assert.equal(clocked("It held about two hundred twenty pounds, at about two hundred feet."), null);

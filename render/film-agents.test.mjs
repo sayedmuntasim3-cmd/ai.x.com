@@ -225,3 +225,14 @@ test("a plan's out-of-place finding holds only while a picture is on screen for 
   assert.equal(at("oil rig standing beside"), 0);
   assert.equal(at("astronaut standing beside"), 1, "a word that names something, said only far away, still blocks");
 });
+
+test("a filmed reconstruction is read across its move, not at one instant; an empty one still fails", () => {
+  const W2 = 96, H2 = 54;
+  const plain = new Uint8Array(W2 * H2 * 3).fill(60);
+  const seen = plain.slice(); seen.fill(220, 0, W2 * 12 * 3);
+  const v = { id: "C1", type: "card", start: 0, end: 10, graphic: { template: "mechanism", data: { cinema: { url: "x.mp4" } } } };
+  const blocks = (/** @type {(i: number) => Uint8Array} */ at) => role(agentsOfFrames([v], 20, (i) => ({ rgb: at(i), w: W2, h: H2 }), 2), "animation-diagram-builder")
+    .findings.filter((/** @type {any} */ f) => f.severity === "block");
+  assert.equal(blocks((i) => (i < 4 ? seen : plain)).length, 0);
+  assert.equal(blocks(() => plain).length, 1);
+});

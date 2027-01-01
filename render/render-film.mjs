@@ -124,6 +124,7 @@ import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
 import { wholeCardText, shortenCards, backdropCards } from "../engine/src/card-text.mjs";
 import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
+import { proveLabels } from "../engine/src/label-proof.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures, readingTime } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { limitHolds } from "./hold-limit.mjs";
@@ -1611,6 +1612,11 @@ export async function renderFilm(o) {
     if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
   }
   if (!o.canonical && !o.joinParts) { const longer = readingTime(t.video, t.fps); if (longer.length) log(`Cards: ${longer.length} given the time to be read (${longer.slice(0, 6).join(", ")}).`); }
+  // The last look at every label (engine/src/label-proof.mjs): a name, place, date or number stays only on a picture whose own
+  // record proves it, and the names of the dead are read over the event's own picture. A part only takes labels off.
+  { const pl = proveLabels(t.video, { lock: o.lock ?? null, captions: t.captions, bank: o.bank ?? [], ...(!o.canonical && !o.joinParts ? { hold: (/** @type {any} */ v, /** @type {any} */ donor) => holdPicture(v, donor, "the names of the dead: the event's own picture") } : {}) });
+    if (pl.removed.length || pl.memorials.length) log(`Label proof: ${pl.removed.length} label(s) taken off a picture that does not prove them, ${pl.kept.length} kept${pl.memorials.length ? `, ${pl.memorials.length} shot(s) under the names of the dead repictured` : ""} (${pl.removed.slice(0, 8).map((x) => `${x.id} "${x.text}"`).join("; ")}).`);
+    /** @type {any} */ (t).labelProof = pl; }
   playHeldFootage(t.video); // the holds made just above, and any an auto-fix round made
   {
     // Every step that may swap a picture has run: each shot now wears the credit of the picture it really shows.
@@ -1693,7 +1699,7 @@ export async function renderFilm(o) {
     log(`The one plan: ${o.planFile} — ${t.video.length} shots, ${Number(t.durationSeconds).toFixed(1)} s${blank ? `, empty shots ${blank.emptyBefore} -> ${blank.emptyAfter}, plain cards ${blank.plainCards?.plain ?? 0}/${blank.plainCards?.total ?? t.video.length}` : ""}`);
     return { plan: o.planFile, shots: t.video.length, durationSeconds: t.durationSeconds, blankShots: blank ?? null, warnings };
   }
-  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
+  const stats = { segmentsRendered: 0, segmentsCached: 0, audioRendered: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, cinemaShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 };
   // A card is a designed graphic (M4), drawn by a real browser. When that browser is missing the render
   // used to fall back to the plain ffmpeg card without saying so, which is how a whole film came out as
   // text on a dark screen with no motion design at all. Say it in the report, and stop when asked.
@@ -2666,7 +2672,7 @@ export async function renderFilm(o) {
   };
   await pool(o.joinParts ? [] : t.video, limit, async (v, i) => {
     if (i < first || i >= range.end || (only && !only.has(i)) || !(Number(v.frames)>0)) return;
-    const counts = () => ({ segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 });
+    const counts = () => ({ segmentsRendered: 0, segmentsCached: 0, clipsFailed: 0, assetsDropped: 0, transitions: 0, designedShots: 0, designedPlanned: 0, depthShots: 0, threeDShots: 0, cinemaShots: 0, animationFallbacks: 0, logosRefused: 0, logosCut: 0 });
     let own = counts();
     /** @type {string[]} */
     const said = [];
@@ -2723,6 +2729,7 @@ export async function renderFilm(o) {
         // Only its drawing counts belong to this run, not yesterday's failures.
         if (recoveredMedia.has(i)) {
           own.threeDShots += Number(note.counts?.threeDShots) || 0;
+          own.cinemaShots += Number(note.counts?.cinemaShots) || 0;
           own.designedShots += Number(note.counts?.designedShots) || 0;
           own.designedPlanned += Number(note.counts?.designedPlanned) || 0;
           own.animationFallbacks += Number(note.counts?.animationFallbacks) || 0;
@@ -2743,7 +2750,7 @@ export async function renderFilm(o) {
     // This draw's picture reading replaces any earlier one for the shot (a blank shot drawn again as a card has none).
     const film = /** @type {any} */ (stats);
     // A card the browser really drew: the finish card counts it as animated, in this render and in the join of the parts.
-    film.designedCards = [...(film.designedCards ?? []).filter((/** @type {any} */ e) => e.at !== i), ...(v.type === "card" && (own.designedShots || own.threeDShots) ? [{ id: String(v.id ?? ""), at: i }] : [])];
+    film.designedCards = [...(film.designedCards ?? []).filter((/** @type {any} */ e) => e.at !== i), ...(v.type === "card" && (own.designedShots || own.threeDShots || own.cinemaShots) ? [{ id: String(v.id ?? ""), at: i }] : [])];
     if (film.exposure) film.exposure = film.exposure.filter((/** @type {any} */ e) => e.at !== i);
     addCounts(stats, own);
     warnings.push(...said);

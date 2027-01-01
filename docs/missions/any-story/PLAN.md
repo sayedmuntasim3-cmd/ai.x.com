@@ -24,10 +24,12 @@ Code: `render/explain-general.mjs` (meaning rules), `render/explain-scenes-gener
 ## Share of film on screen as drawings, by replay (words timed at 2.5 a second, plain pictures between, rule drawings counted in both)
 Rules developed on the "dev" stories; "held" stories were only measured, then read for false drawings.
 
+Totals are on main with the pressure scenes (#887); the per-story figures were taken before joining it.
+
 | Set | Stories, before → after (%) | All |
 |---|---|---|
-| dev | silver 5→21, surfside 18→31, oroville 14→21, hyatt 8→28, deepwater 9→18, st francis 5→22, willow 30→36, tacoma 2→20 | 9.1 → 23.2 |
-| held | teton 10→18, i35w 6→13, molasses 2→13, johnstown 6→19, old river 7→19, buffalo 23→36, skyway 26→40 | 7.7 → 18.4 |
+| dev | silver 5→21, surfside 18→31, oroville 14→21, hyatt 8→28, deepwater 9→18, st francis 5→22, willow 30→36, tacoma 2→20 | 11.1 → 24.8 |
+| held | teton 10→18, i35w 6→13, molasses 2→13, johnstown 6→19, old river 7→19, buffalo 23→36, skyway 26→40 | 7.8 → 18.5 |
 
 False drawings were read in random samples of 30 to 45 and their causes removed; the last sample (30, before its two fixes) had 2 wrong or weak.
 
