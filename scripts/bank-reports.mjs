@@ -8,7 +8,7 @@
  * free part of the page), each with the caption the report printed under it. No key, no model; a report that is not certain is not taken.
  */
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { http, net, probeImage } from "./bank-sources.mjs";
 import { nameWords } from "./bank-wiki.mjs";
@@ -72,7 +72,7 @@ export const archiveRows = (data) => (data?.response?.docs ?? []).flatMap((/** @
  * @param {any} topic @param {any} stats
  * @returns {Promise<{ title: string, year: number, agency: string, pdf: string, page: string, ia?: string }[]>}
  */
-export async function findReports(topic, stats) {
+export async function eventReports(topic, stats) {
   const words = nameWords(topic.title);
   if (!words.length || !Number(topic.year)) return [];
   const name = words.join(" "), state = String(topic.place ?? "").split(",").pop()?.trim() ?? "";
@@ -233,7 +233,7 @@ function joined(lines) {
 }
 
 /** A caption as printed, cleaned for a title: one line, no leader dots, no figure number, no trailing page number. @param {string} s */
-export function cleanCaption(s) {
+export function reportCaption(s) {
   return String(s ?? "").replace(/[_.·]{3,}.*$/, "").replace(/(\p{L})[-\u00ad\u00ac]\s+(\p{Ll})/gu, "$1$2").replace(/\s+/g, " ").replace(/^[\s.,:;\u2013\u2014-]+/, "").replace(/[\s,;:\u2013\u2014-]+$/, "").trim();
 }
 
@@ -260,7 +260,7 @@ export function captionsOf(lines) {
       box = [Math.min(box[0], n.x), Math.min(box[1], n.y), Math.max(box[2], n.x + n.w), Math.max(box[3], n.y + n.h)];
       if (/[.)]$/.test(n.text) && more.length >= 3) break;
     }
-    const caption = cleanCaption([m[2], ...more].join(" "));
+    const caption = reportCaption([m[2], ...more].join(" "));
     if (caption.split(" ").length >= 2) out.push({ number: m[1].replace(/[.,]+$/, ""), caption, box: [box[0], box[1], box[2] - box[0], box[3] - box[1]] });
   });
   return out;
@@ -375,7 +375,7 @@ function alike(a, b) {
 const MOST_PHOTOS = 40, MOST_DRAWINGS = 14, MOST_PAGES = 400;
 
 /**
- * Every usable figure of one report as bank assets (with their bytes). @param {any} topic @param {any} report a row of findReports
+ * Every usable figure of one report as bank assets (with their bytes). @param {any} topic @param {any} report a row of eventReports
  * @param {any} stats @param {string} work @param {{ deadline?: number }} [o]
  */
 export async function cutReport(topic, report, stats, work, o = {}) {
@@ -460,13 +460,15 @@ export async function cutReport(topic, report, stats, work, o = {}) {
     }
   };
   await Promise.all(Array.from({ length: 4 }, async () => { for (let l = looked.shift(); l; l = looked.shift()) await cut(l); }));
+  // The drawn pages were only for cutting (200 MB a report): left behind, they travelled with the film's run folder.
+  await Promise.all((await readdir(dir)).filter((f) => /^p\d+\.pgm$/.test(f)).map((f) => rm(join(dir, f), { force: true })));
   return found.sort((a, b) => a.pageNumber - b.pageNumber);
 }
 
 /** The event's own reports, found and cut. @param {any} topic @param {any} o @param {any} stats @param {string} work */
 export async function harvestOwnReports(topic, o, stats, work) {
   /** @type {any[]} */ const found = [];
-  for (const report of await findReports(topic, stats)) {
+  for (const report of await eventReports(topic, stats)) {
     console.log(`  official report found: ${report.title} (${report.agency}, ${report.year})`);
     try { found.push(...await cutReport(topic, report, stats, work, { deadline: o.searchDeadline ?? Infinity })); }
     catch (error) { stats.errors.push(`report ${report.page}: ${error instanceof Error ? error.message : error}`); }

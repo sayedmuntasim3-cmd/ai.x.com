@@ -169,3 +169,9 @@ test("one word cannot be both the subject and the place: another Surfside is ref
   for (const t of ["Surfside Cafe, Rotherslade", "Sunrise at Surfside, Nantucket", "View of Surfside Townsite at Sunrise"]) assert.equal(topicLocked({ title: t }, l).ok, false, t);
   for (const t of ["Surfside condominium collapse photo from Miami-Dade Fire Rescue 6", "Champlain Towers South, Surfside"]) assert.equal(topicLocked({ title: t }, l).ok, true, t);
 });
+
+test("a story whose place shares its name is locked by the words beside the name", () => {
+  const l = topicLockFor({ title: "Willow Island disaster", placeText: "Willow Island, West Virginia", sharedName: { name: "willow island", with: ["west virginia", "1978", "cooling tower"] }, shotScript: { aliases: ["pleasants power station"] }, timeline: [{ text: "1978" }] }, {}, "Willow Island disaster");
+  for (const t of ["Willow Tree Farm, Sunk Island", "Willow Island Lock and Dam", "Seed on Willow Island in Alaska"]) assert.equal(topicLocked({ title: t }, l).ok, false, t);
+  for (const t of ["Willow Island cooling tower collapse 1978", "Pleasants Power Station, Belmont, West Virginia"]) assert.equal(topicLocked({ title: t }, l).ok, true, t);
+});

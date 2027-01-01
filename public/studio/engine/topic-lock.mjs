@@ -42,7 +42,7 @@ function ownName(title) {
 }
 
 /**
- * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string, things?: string[] }} TopicLock
+ * @typedef {{ entities: string[], place: string[], years: string[], mechanism: string[], phrases: string[], excluded?: { match: string, why: string }[], placeText?: string, things?: string[], shared?: { name: string, with: string[] } }} TopicLock
  */
 
 /**
@@ -59,7 +59,7 @@ export function topicLockFor(pack, mechs = {}, topicText = "", narration = "") {
   const first = String(pack.timeline?.[0]?.text ?? "");
   const entities = stems([title, ...aliases].join(" "));
   // "in Kansas City, Missouri": the place the first line of the story names.
-  const placeText = /\b(?:in|at|near|outside)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2}(?:,\s*[A-Z][a-z]+)?)/.exec(first)?.[1] ?? "";
+  const placeText = String(pack.placeText ?? "") || (/\b(?:in|at|near|outside)\s+((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2}(?:,\s*[A-Z][a-z]+)?)/.exec(first)?.[1] ?? "");
   // The typed topic: "..., Kansas City, 1981" names the place after a comma and the year.
   const typed = String(topicText ?? "").split(",").map((x) => x.trim()).slice(1).filter((x) => x && !/^\d{4}$/.test(x)).join(" ");
   const place = stems(`${placeText} ${typed}`);
@@ -71,8 +71,10 @@ export function topicLockFor(pack, mechs = {}, topicText = "", narration = "") {
   if (!entities.filter((e) => !KIND_ONLY.has(e)).length && !mechanism.length) return null;
   // Pictures the owner's boss has seen and refused for this topic (a flag; nothing is deleted from any bank).
   const excluded = (Array.isArray(pack.excluded) ? pack.excluded : []).filter((/** @type {any} */ x) => x?.match).map((/** @type {any} */ x) => ({ match: String(x.match), why: String(x.why ?? "excluded") }));
+  // A name many places carry ("Buffalo Creek"), and the words that make it this one (engine/src/bank-seed-auto.mjs sharedName).
+  const shared = pack.sharedName?.name ? { name: String(pack.sharedName.name).toLowerCase(), with: (pack.sharedName.with ?? []).map((/** @type {any} */ w) => String(w).toLowerCase()) } : null;
   const things = stems(narration).filter((w) => THINGS.has(w));
-  return { entities, place, years, mechanism, phrases, ...(things.length ? { things } : {}), placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}) };
+  return { entities, place, years, mechanism, phrases, ...(things.length ? { things } : {}), placeText: `${placeText} ${typed} ${title}`.replace(/\s+/g, " ").trim(), ...(excluded.length ? { excluded } : {}), ...(shared ? { shared } : {}) };
 }
 
 /**
@@ -98,9 +100,13 @@ export function topicLocked(c, lock) {
   let path = "";
   try { path = decodeURIComponent(new URL(page).pathname.replace(/\.(jpe?g|png|webm|ogv|mp4|webp|gif|tiff?)$/i, "")).replace(/[-_/:.]+/g, " "); } catch { path = ""; }
   const text = [c.title, c.caption, c.description, Array.isArray(c.tags) ? c.tags.join(" ") : c.tags, path].filter(Boolean).join(" ");
+  const low = text.toLowerCase();
+  if (lock.shared && low.includes(lock.shared.name) && !lock.shared.with.some((w) => low.includes(w))) return { ok: false, why: `a "${lock.shared.name}", but nothing says it is this one` };
   const have = new Set(stems(text));
-  const hits = lock.entities.filter((e) => have.has(e));
-  const place = lock.place.filter((p) => have.has(p));
+  // The words of a shared name count only together: "Willow Tree Farm, Sunk Island" is no Willow Island.
+  const apart = new Set(lock.shared && !low.includes(lock.shared.name) ? stems(lock.shared.name) : []);
+  const hits = lock.entities.filter((e) => have.has(e) && !apart.has(e));
+  const place = lock.place.filter((p) => have.has(p) && !apart.has(p));
   const mech = lock.mechanism.map((m) => stems(m)[0]).filter((m) => m && have.has(m));
   const year = lock.years.some((y) => have.has(y));
   const phrase = lock.phrases.find((p) => text.toLowerCase().includes(p));
