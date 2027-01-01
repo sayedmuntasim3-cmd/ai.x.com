@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Master Boss · claude/owner-orders-jan1 · `docs/missions/OWNER-ORDERS.md`: every order of the owner with who does it and its state, and a check of all branches since 24 Dec for work that never reached main. Notes only.
+
 1 Jan 2027 · Picture Boss 4 · claude/films-fast · My films' first visit: the list read all 130 records from R2 on every ask (5 s). Films at rest come from one kept file now (`worker/voice-index.mjs`); every save and delete leaves a mark, so a change shows at once. The page smoke check passes whole again. Proof of #843: the owner's 53-minute Apollo film stopped on the old code at 05:14 UTC and passed the pictures step on the new one (run 53093896468).
 
 1 Jan 2027 · Master Boss · claude/animation-job-chatgpt · Animation belongs to ChatGPT alone, stages 1 to 5 (the owner's decision). Order of work, measured start and bars: `docs/missions/animation10/JOB-2027-01-01.md`; it includes the test that decides #836. Notes only, no code.
