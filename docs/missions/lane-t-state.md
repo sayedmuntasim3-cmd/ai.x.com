@@ -1,4 +1,14 @@
 # Lane T: thumbnails, state (1 Jan 2027)
+
+## Three kinds (1 Jan, later; branch `claude/lane-t-kinds`)
+Contact sheet: `docs/missions/lane-t-sheet-kinds.jpg`. Deepwater's three for the first upload: `docs/research/thumbnails/launch-1jan/` (titles 1-3 of DEEPWATER-LAUNCH, not 4). Rules: THUMBNAIL-STYLE.md 13.z.
+
+**Done:** one full frame with its line, one dark-left, one with no word; drawn two-gauge window; "THEY SAID SAFE" / "IT SAID NO"; generic lines and dead counts last; quiet colour on full frames; no report writing on a full frame.
+Redraw of the six saved films: prep/voice artifacts of the runs on the sheet plus `popThumbnails` (needs `pip install onnx` for the upscaler). No film job run yet.
+
+**Still weak:** Deepwater A and B share one photograph (the saved moments hold one close strong fire picture; days-after pictures took 7 of 14 places: fix in `render/moments.mjs`). Willow Island keeps its report's labels on the dark-left look. Buffalo Creek stays grey and weak. Skyway and Hyatt lines share pictures or are lab prints.
+
+**Fair test:** see "Test" below.
 Branch `claude/lane-t-world-class`, on top of `claude/round-jan1` (#846). Contact sheet: `docs/missions/lane-t-sheet-1jan.jpg`.
 
 **Done (1 Jan):** an event's namesake is never a picture (a Wyoming bridge stood for Buffalo Creek), linen postcards out, the failed part's own photograph found in the bank (Hyatt torn box beam), a full-frame look beside the dark-left one,

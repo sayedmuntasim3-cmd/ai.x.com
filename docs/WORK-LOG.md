@@ -2,6 +2,7 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · lane T · claude/lane-t-kinds · Thumbnails in three kinds (one full frame with a line, one dark-left, one with no word) for any story; drawn two-gauge window; Deepwater's three for 4 Jan in docs/research/thumbnails/launch-1jan/. Six saved films redrawn (docs/missions/lane-t-sheet-kinds.jpg). My own pairs at 168x94 against niche hits: 8 of 18 (before 6-7 of 17): about the same, not equal to the hits. No film job run yet.
 1 Jan 2027 · Picture worker · claude/pictures-supply-count · By replay of films 53097949687, 53096633338, 53096631216 and by eye: 95 sentences, 37 right on screen, 58 not; 22 of the 58 already have a right picture in the film's bank, the wider sources (#858, #861, #864) add none, 36 must be drawn (docs/missions/pictures10/supply-replay-jan1.md). The loss is in the choosing; two tries (other weights, our own brain picking by captions) did not help and neither is in the code.
 
 1 Jan 2027 · Picture Boss 6 · claude/no-cartoons (on #864) · Deepwater v5b lines 1-60 read by eye against the saved bank: 5 have a fitting picture on screen, 9 have one that is not on screen, 46 need a drawing or card. With #864 in, no single gate loses the 9: they pass and lose in the choosing, except line 43 (under the relevance floor). One general cause fixed: a political cartoon (said so only in its categories) is no longer offered; it was on screen in the owner's film. Per-line list sent to Picture Boss 5. Tests: 3364 pass, the 3 that fail also fail on the base.
