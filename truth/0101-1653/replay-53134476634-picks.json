@@ -1,0 +1,23 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1EdGzwFuPyX0PBOScvZD_m7loc2zmbWNN&sz=w1920",
+  "still": true,
+  "title": "cracked concrete",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1EdGzwFuPyX0PBOScvZD_m7loc2zmbWNN/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.358,
+  "judged": {
+   "shows": 0.8459221390938922,
+   "wrong": 0.11068029975385159
+  },
+  "for": {
+   "id": "SC0012-1",
+   "start": 83.42,
+   "end": 86.67
+  }
+ }
+]
