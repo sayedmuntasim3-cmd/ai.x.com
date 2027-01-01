@@ -58,7 +58,7 @@ export function chooseBest(list) {
   // Lane T (31 Dec 2026): where every thumbnail has its ten points (engine/src/thumb-score.mjs), they decide. The saliency box above ran the wrong
   // way on the niche's own films: hits 40 % of the frame, weak films 56 %; within a channel the hit had the larger box in 43 % of pairs.
   if (list.length > 1 && list.every((t) => Number.isFinite(/** @type {any} */ (t).score10))) {
-    const s10 = (/** @type {any} */ t) => 10 * t.score10 + (t.event ? 10 : 0) + (t.layout === "pop" ? 4 + 2 * (Number(t.quality) || 0) : 0) + (t.source === "hero" ? 6 : 0);
+    const s10 = (/** @type {any} */ t) => 10 * t.score10 + (t.event ? 10 : 0) + (t.causePhoto ? 14 : 0) + (t.layout === "pop" ? 4 + 2 * (Number(t.quality) || 0) : 0) + (t.source === "hero" ? 6 : 0);
     const top = [...list].sort((a, b) => s10(b) - s10(a) || a.id.localeCompare(b.id))[0];
     const t = /** @type {any} */ (top);
     return { id: t.id, reason: `${t.id} chosen: ${t.score10}/10 against the niche's hits, ${t.layout === "pop" ? `the event itself (${t.heroFrom})` : t.source}${t.capHeightPct ? `, letters ${t.capHeightPct}% tall` : ""}, words "${t.words}"; ${list.length} compared` };
