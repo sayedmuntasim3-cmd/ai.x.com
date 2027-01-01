@@ -1178,3 +1178,12 @@ By eye, 37 pictures on screen: 12 show their line, 14 only the topic, 11 wrong. 
 relevance 0.19, not of the bank) and one photograph showed four times under two addresses. The return pass now counts one record as one
 picture; the last sweep replaces an unjudged under-floor picture that is not of the checked bank. Tests only. On branch, waits for #846.
 The "17 % name their line" reading is the pre-pick plan's word match, used because eyes judged 26 of 37 (under 80 %): not the screen.
+
+## 1 Jan 2027, pictures: a line or only the story (Picture Boss 7, branch claude/picture-boss7-line-judge)
+- A second question for the two free judges ("does it show what the line says"): area under the curve 0.85 on 44 hand-marked Hyatt and Surfside frames
+  (the first question 0.79), threshold set on 37 Deepwater frames; at it 7 of 12 line pictures are found and 2 of 32 others taken for one.
+- Replayed on the saved timelines of runs 53097949687, 53096633338, 53096631216: of 97 passed pictures 30 show their line (31 %), 67 only the story.
+  The bank had a better one for 3: by eye 2 better, 1 worse (an airship for "engines"). The swap now also needs the first judges to like the new one no
+  less, which refuses that one; the rule was written after seeing the three, so it is not proved on new ones.
+- No drawing was made for any of them: the drawing rules had nothing for those lines. `timeline.lineKinds` marks them (29 of 48, 34 of 55, 26 of 60 sentences).
+- So choosing cannot raise the share much: the pictures of what is said are not in the bank (supply), or no camera could take them (drawings).

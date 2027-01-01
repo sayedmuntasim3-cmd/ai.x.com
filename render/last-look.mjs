@@ -523,7 +523,8 @@ export async function lineFirst(timeline, o) {
         if (o.over?.()) break;
         if (!(await o.shows(heard, c))?.shows) continue;
         const b = await o.judge(heard, c);
-        if (b?.ok && b.sure >= REPLACE_SURE) { chosen = c; verdict = b; break; }
+        // Never one the first judges like less than what stands there (an airship's engines for "engines" on a rig).
+        if (b?.ok && b.sure >= REPLACE_SURE && b.sure >= (v.eyes.sure ?? 0)) { chosen = c; verdict = b; break; }
       }
     }
     const from = v.url;

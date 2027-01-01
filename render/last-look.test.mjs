@@ -242,7 +242,7 @@ test("a picture that shows its line takes the place of one that only shows the s
     sentences: new Map([["a", "The valve stuck."], ["b", "The valve stuck."], ["c", "A judge ruled."], ["d", "A judge ruled."]]), looks,
     options: (v, used) => [{ url: "wrong.jpg", sourceTitle: "wrong" }, { url: "ram.jpg", sourceTitle: "ram" }].filter((c) => v.id === "a" && !used.has(c.url)),
     shows: async (_l, c) => ({ shows: c.url !== "rig.jpg" && c.url !== "coast.jpg" && c.url !== "film.mp4" }),
-    judge: async (_l, c) => (c.url === "wrong.jpg" ? { ok: false, sure: 0.01 } : { ok: true, sure: 0.8 }),
+    judge: async (_l, c) => (c.url === "wrong.jpg" ? { ok: false, sure: 0.01 } : { ok: true, sure: 0.95 }),
   });
   assert.deepEqual(t.video.map((v) => [v.url, v.eyes.shows]), [["ram.jpg", true], ["valve.jpg", true], ["coast.jpg", false], ["film.mp4", false]]);
   assert.equal(r.swaps.length, 1);
