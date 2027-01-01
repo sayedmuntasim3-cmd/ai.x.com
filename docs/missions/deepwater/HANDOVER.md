@@ -35,3 +35,9 @@
 - #887 and Picture Boss 10 (#913) are in main. Next: after 00:00 UTC (outside eyes' share resets) one segment,
   `selftest=script-26-deepwater-horizon-v5d@11.8-16.8+eyes`, new 5e6 voice id, ref main. Segment uses a test narrator;
   the final film is a real studio film narrated by Victor.
+
+## Armed, 1 Jan 22:30 UTC
+- Held full film (studio record `1acb4c34-a54d-4303-874b-d7c61b564d97`, Victor, 22 min 47 s, script saved): not started.
+- Segment run 53209243200 (v5d @11.8-16.8, `+eyes+wait+then`): waits until 00:01 UTC, then releases the held film by itself.
+- If the `then` job fails, start it: `POST /api/voice/<id>/start-held` (studio key).
+- After the segment: read its scores, report; full film only labelled "Ready" at 13 of 13 at 8+, else draft.
