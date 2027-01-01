@@ -1113,3 +1113,10 @@ of both films. Both keep their own opening now (teaser-voice.mjs, own-opening.mj
 Thumbnails: `clear` (is the broken thing known at a glance) and `hues` (one ink on tinted paper) measured per picture (render/moments/look.py); a field of rubble
 waits behind the clear picture; stereo cards are grey, not gold; Challenger's sky stays blue.
 Not proven: no new full film rendered with this; retention (re-hooks, open questions) is with the platform-lead session.
+
+## 1 Jan 2027: pictures, late passes keep days-after pictures off other lines
+Film 53017194281 showed protest signs under lines about the rig although after-pictures had taken 50 off: the last look, third judge and
+name check put pictures on after it without that rule. Now every candidate there obeys it, a shot that breaks it is refused without eyes
+time, a last sweep runs after all of them, new title rules (signs, rallies, slogans, cartoons, later-year program charts), and the eyes'
+45 minutes go to the opening, then stock, museum prints, unchecked and low-relevance pictures (181 were never reached).
+Not measured yet: needs a real film (line-match, not-reached count).
