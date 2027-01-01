@@ -3,6 +3,7 @@
 #   { "films": [<run id>, ...], "replay": [{ "run": <run id>, "topic": "<topic>" }, ...] }
 # films: the owner-library shots each finished film really showed, one tile each with its line.
 # verify: on (films' rule), measure (the picture judge's shares recorded, nothing refused) or off (no judge).
+# plans: the library picks a film made at its own time (its plan's topic-bank-ai.json), tiled.
 # replay: the library answers that film's lines again with this branch's code (the side-by-side upgrade off, as films run), then tiles.
 # Sheets and keys go to claude/library-proof-out (truth/<time>/), for a judge who did not build the code. Read only on Drive. No key, no cost.
 name: Library truth
@@ -25,6 +26,7 @@ jobs:
     outputs:
       films: ${{ steps.l.outputs.films }}
       replay: ${{ steps.l.outputs.replay }}
+      plans: ${{ steps.l.outputs.plans }}
       stamp: ${{ steps.l.outputs.stamp }}
       verify: ${{ steps.l.outputs.verify }}
     steps:
@@ -33,6 +35,7 @@ jobs:
         run: |
           echo "films=$(jq -c '.films // []' .library-truth-run)" >> "$GITHUB_OUTPUT"
           echo "replay=$(jq -c '.replay // []' .library-truth-run)" >> "$GITHUB_OUTPUT"
+          echo "plans=$(jq -c '.plans // []' .library-truth-run)" >> "$GITHUB_OUTPUT"
           echo "stamp=$(date -u +%m%d-%H%M)" >> "$GITHUB_OUTPUT"
           echo "verify=$(jq -r '.verify // "on"' .library-truth-run)" >> "$GITHUB_OUTPUT"
 
@@ -66,6 +69,38 @@ jobs:
         if: always()
         run: |
           bash .github/scripts/keep-proof.sh "truth/${{ needs.list.outputs.stamp }}" "Library truth, film $RUN"
+
+  plans:
+    needs: list
+    if: needs.list.outputs.plans != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        run: ${{ fromJson(needs.list.outputs.plans) }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN: ${{ matrix.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: The library picks the film itself made (its plan's topic-bank-ai.json)
+        run: |
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core
+          for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+$")) | .name'); do
+            gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
+          done
+          M=$(find film -name media-C1.json | head -1); P=$(dirname "$M")
+          mkdir -p out
+          [ -f "$P/topic-bank-ai.json" ] || { echo "no topic-bank-ai.json"; exit 0; }
+          node docs/missions/pictures10/tools/library-truth.mjs picks "$P" "out/plan-$RUN" "$RUN" | tee "out/plan-$RUN.log"
+      - name: Keep them on claude/library-proof-out
+        if: always()
+        run: |
+          bash .github/scripts/keep-proof.sh "truth/${{ needs.list.outputs.stamp }}" "Library truth, plan $RUN"
 
   replay:
     needs: list
@@ -105,6 +140,11 @@ jobs:
           M=$(find film -name media-C1.json | head -1)
           [ -n "$M" ] || { echo "::error::no media-C1.json"; exit 1; }
           echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"
+          # No topic given: the one the film was made with (run.json about.topic), else its topic lock's title.
+          if [ -z "$TOPIC" ]; then
+            T=$(jq -r '.about.topic // empty' "$(dirname "$M")/run.json" 2>/dev/null); [ -n "$T" ] || T=$(jq -r '.title // empty' "$(dirname "$M")/topic-lock.json" 2>/dev/null)
+            echo "TOPIC=$T" >> "$GITHUB_ENV"; echo "topic: $T"
+          fi
       - name: The library answers the film's lines (as films run it)
         run: |
           export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python ZUPONA_LIBRARY_UPGRADE=off ZUPONA_LIBRARY_VERIFY="${{ needs.list.outputs.verify }}"
