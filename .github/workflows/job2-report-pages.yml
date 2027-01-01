@@ -1,0 +1,38 @@
+name: Job 2 report pages
+# Work branches only (claude/job2-pages-*), never main: reads the official report PDFs from the runner's network for the people
+# choosing report pictures (docs/missions/chatgpt/JOB-2-TRUE-PICTURES.md). work/request.json in, out/ committed back to the branch.
+on:
+  push:
+    branches: ["claude/job2-pages-*"]
+    paths: ["work/request.json"]
+permissions:
+  contents: write
+concurrency:
+  group: job2-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils >/dev/null
+          python3 -m pip install -q pillow
+      - name: Pages
+        env:
+          STAMP: r${{ github.run_number }}
+        run: |
+          node scripts/report-pages.mjs
+          python3 scripts/report-sheets.py out/*/r${{ github.run_number }}-*
+      - name: Commit
+        run: |
+          git config user.name "job2-pages" && git config user.email "actions@users.noreply.github.com"
+          git add out
+          git commit -q -m "pages: r${{ github.run_number }}" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep 5; done
+          exit 1
