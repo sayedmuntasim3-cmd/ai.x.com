@@ -38,7 +38,7 @@ export function capture(bin, args) {
  * @param {{ file: string, at: number, span: number, ffmpeg?: string, exec?: Exec }} o
  */
 export async function biggestStep(o) {
-  const { stdout } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", "-ss", String(Math.max(0, o.at)), "-t", String(Math.max(0.1, o.span)), "-i", o.file, "-an", "-vf", "scale=160:-2,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"]).catch(() => ({ stdout: "" }));
+  const { stdout } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", "-ss", String(Math.max(0, o.at)), "-t", String(Math.max(0.1, o.span)), "-i", o.file, "-an", "-vf", "scale=160:-2,format=yuv420p,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"]).catch(() => ({ stdout: "" }));
   const y = [...String(stdout).matchAll(/YAVG=([\d.]+)/g)].map((m) => Number(m[1]));
   return y.length < 2 ? null : Math.max(...y.slice(1).map((v, i) => Math.abs(v - y[i])));
 }
@@ -53,7 +53,7 @@ export const STROBE_STEP = 18;
  */
 export async function emptyShare(o) {
   const span = Math.max(0.5, o.span);
-  const { stdout } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", "-ss", String(Math.max(0, o.at)), "-t", String(span), "-i", o.file, "-an", "-vf", "fps=2,scale=320:-2,entropy,signalstats,metadata=print:file=-", "-f", "null", "-"]).catch(() => ({ stdout: "" }));
+  const { stdout } = await (o.exec ?? capture)(o.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostats", "-ss", String(Math.max(0, o.at)), "-t", String(span), "-i", o.file, "-an", "-vf", "fps=2,scale=320:-2,format=yuv420p,entropy,signalstats,metadata=print:file=-", "-f", "null", "-"]).catch(() => ({ stdout: "" }));
   const samples = parseSamples(String(stdout));
   if (!samples.length) return null;
   const total = samples[samples.length - 1].t;
@@ -108,7 +108,7 @@ export async function probeClipWindow(o) {
     "-t", String(span0),
     "-i", o.file,
     "-an",
-    "-vf", `blackdetect=d=${BLACK_MIN_SECONDS}:pix_th=0.10:pic_th=0.98,signalstats,metadata=print:file=-`,
+    "-vf", `format=yuv420p,blackdetect=d=${BLACK_MIN_SECONDS}:pix_th=0.10:pic_th=0.98,signalstats,metadata=print:file=-`,
     "-f", "null", "-",
   ];
   const { stdout, stderr } = await exec(ffmpeg, args);

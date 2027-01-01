@@ -1598,6 +1598,29 @@ export async function putFile(url, token, body, opts = {}) {
   throw last instanceof Error ? last : new Error(`upload ${url}: failed`);
 }
 
+/**
+ * Every source of one harvest. A short harvest (a film's own) asks them all at once: one after another, its search time was used
+ * by the first few and the rest were never asked (Skyway, run 53096661503, and Buffalo Creek, 53099089402: Commons and the Library
+ * of Congress only, about 20 sources "not asked"). loc.gov's two searches stay one after the other, as one host. What came back is
+ * taken in the sources' own order, so the same answers always make the same bank.
+ * @param {[string, () => Promise<any[]>][]} sources @param {(name: string, p: () => Promise<any[]>, most: number, into: any[]) => Promise<void>} step
+ * @param {any[]} harvested @param {boolean} together
+ */
+export async function askSources(sources, step, harvested, together) {
+  if (!together) { for (const [name, fn] of sources) await step(name, fn, Infinity, harvested); return; }
+  /** @type {any[][]} */
+  const found = sources.map(() => []);
+  const oneHost = (/** @type {string} */ name) => (name === "chronicling-america" ? "loc" : name);
+  /** @type {Map<string, number[]>} */
+  const chains = new Map();
+  sources.forEach(([name], i) => chains.set(oneHost(name), [...(chains.get(oneHost(name)) ?? []), i]));
+  // One source that fails costs its own pictures only.
+  await Promise.all([...chains.values()].map(async (chain) => {
+    for (const i of chain) await step(sources[i][0], sources[i][1], Infinity, found[i]).catch((e) => console.log(`  ${sources[i][0]}: failed (${e?.message ?? e})`));
+  }));
+  for (const list of found) harvested.push(...list);
+}
+
 const minutesSince = (/** @type {number} */ t) => ((Date.now() - t) / 60_000).toFixed(1);
 
 /** @param {any} o @param {any} topic @param {number} indexNo */
@@ -1630,8 +1653,8 @@ async function buildOne(o, seed) {
   // A source not asked, or left behind, at the search deadline makes this a cut build too: Deepwater run 52038492097
   // (27 Dec) asked one source in its 4 minutes, kept 0, and its empty manifest replaced the stored bank of 354.
   let searchCut = false;
-  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] */
-  const step = async (name, p, most = Infinity) => {
+  /** @param {string} name @param {Promise<any[]> | (() => Promise<any[]>)} p @param {number} [most] @param {any[]} [into] */
+  const step = async (name, p, most = Infinity, into = harvested) => {
     // --only <step>: ask one source alone (a check of the owner's new reels: --only owner-library --no-upload).
     if (o.only && name !== o.only) { if (typeof p !== "function") p.catch(() => {}); return; }
     const left = Math.min(searchEnds - Date.now(), most);
@@ -1645,27 +1668,31 @@ async function buildOne(o, seed) {
     clearTimeout(timer);
     if (got === null) { searchCut = true; ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
     const list = got;
-    harvested.push(...list);
-    console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far, ${minutesSince(began)} min)`);
+    into.push(...list);
+    console.log(`  ${name}: ${list.length} candidates (${into === harvested ? `${harvested.length} so far, ` : ""}${minutesSince(began)} min)`);
   };
   // A story nobody prepared (a seed made from the script, or a bare name): its own federal report first, the truest pictures there are.
   const unprepared = topic.auto === true || topic.subject === true;
-  if (unprepared && o.reports !== false) await step("own-reports", () => harvestOwnReports(topic, o, stats, work));
-  await step("commons", () => harvestCommons(topic, o, stats, facts?.images ?? []));
-  await step("nasa", () => harvestNasa(topic, o, stats));
-  await step("usgs", () => harvestUsgs(topic, o, stats));
-  await step("loc", () => harvestLoc(topic, o, stats));
-  await step("chronicling-america", () => harvestNewspapers(topic, o, stats));
-  await step("nara", () => harvestNara(topic, o, stats));
-  await step("dvids", () => harvestDvids(topic, o, stats));
-  await step("smithsonian", () => harvestSmithsonian(topic, o, stats));
-  await step("europeana", () => harvestEuropeana(topic, o, stats));
-  await step("internet-archive", () => harvestInternetArchive(topic, o, stats));
+  /** @type {[string, () => Promise<any[]>][]} */
+  const sources = [];
+  const add = (/** @type {string} */ name, /** @type {() => Promise<any[]>} */ fn) => { sources.push([name, fn]); };
+  if (unprepared && o.reports !== false) add("own-reports", () => harvestOwnReports(topic, o, stats, work));
+  add("commons", () => harvestCommons(topic, o, stats, facts?.images ?? []));
+  add("nasa", () => harvestNasa(topic, o, stats));
+  add("usgs", () => harvestUsgs(topic, o, stats));
+  add("loc", () => harvestLoc(topic, o, stats));
+  add("chronicling-america", () => harvestNewspapers(topic, o, stats));
+  add("nara", () => harvestNara(topic, o, stats));
+  add("dvids", () => harvestDvids(topic, o, stats));
+  add("smithsonian", () => harvestSmithsonian(topic, o, stats));
+  add("europeana", () => harvestEuropeana(topic, o, stats));
+  add("internet-archive", () => harvestInternetArchive(topic, o, stats));
   // The more-archives set (ZUPONA_MORE_ARCHIVES=off turns it off, as for the live search).
   if (String(process.env.ZUPONA_MORE_ARCHIVES ?? "on").toLowerCase() !== "off") {
-    for (const [name, fn] of MORE_ARCHIVES) await step(name, () => fn(topic, o, stats));
+    for (const [name, fn] of MORE_ARCHIVES) add(name, () => fn(topic, o, stats));
   }
-  await step("stock", () => harvestStock(topic, o, stats));
+  add("stock", () => harvestStock(topic, o, stats));
+  await askSources(sources, step, harvested, searchEnds !== Infinity);
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
   // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
   // (run 50341661189), so no picture was ever downloaded or uploaded. The nightly build keeps it.

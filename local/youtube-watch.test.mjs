@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickCandidates, looksEnglish, CHANNEL_ORDER } from "./youtube-watch.mjs";
+import { pickCandidates, looksEnglish, CHANNEL_ORDER, freshHeaders, winnersHooks } from "./youtube-watch.mjs";
 
 const row = (id, channel, views = 2e6, durationSeconds = 900, title = "How the great tunnel was built") => ({ id, channel, views, durationSeconds, title });
 
@@ -40,4 +40,20 @@ test("W16 hookMarkdown: says so when nothing is measured, else tables the median
   assert.match(md, /Hook anatomy/);
   assert.match(md, /climax-cold-open/);
   assert.equal(md.split("\n").filter((l) => /^\| vid/.test(l)).length, 5);
+});
+
+test("the identity token is asked again once it is old; a studio key is never refreshed", async () => {
+  let clock = 0, asked = 0;
+  const headers = freshHeaders({ fetchToken: async () => `t${++asked}`, now: () => clock });
+  assert.equal((await headers()).authorization, "Bearer t1");
+  clock = 119_000;
+  assert.equal((await headers()).authorization, "Bearer t1");
+  clock = 121_000;
+  assert.equal((await headers()).authorization, "Bearer t2");
+  assert.equal((await freshHeaders({ token: "k", fetchToken: async () => "x" })()).authorization, "Bearer k");
+});
+
+test("winnersHooks: a flop hooked for research never moves the winners' medians", () => {
+  const hooks = [{ videoId: "AAAAAAAAAAA" }, { videoId: "BBBBBBBBBBB" }];
+  assert.deepEqual(winnersHooks(hooks, [{ videoId: "AAAAAAAAAAA" }]), [{ videoId: "AAAAAAAAAAA" }]);
 });

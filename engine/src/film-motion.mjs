@@ -8,6 +8,7 @@
  *
  * Pure: the caller passes the finished timeline (and, when it has them, the captions and the sfx list).
  */
+import { inDigits } from "./spoken-digits.mjs";
 
 export const MOTION_TARGETS = Object.freeze({
   /** No shot, footage or still, stays on screen longer than this. */
@@ -84,7 +85,8 @@ function saidOver(captions, start, end) {
 
 /** The strongest dramatic moment: a hard number or a loss word, spoken or printed, inside the window. @param {string} text */
 function isDramatic(text) {
-  return /\d/.test(text) || STRONG.test(text);
+  // A spoken number is a hard number too: a transcript writes "fifty-one men" in words.
+  return /\d/.test(inDigits(text)) || STRONG.test(text);
 }
 
 /**

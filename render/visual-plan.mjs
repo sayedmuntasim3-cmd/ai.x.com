@@ -9,7 +9,8 @@ import { learnedMotion } from "./graphics/motion-learning.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { wordsOnly } from "./card-laws.mjs";
 import { LAW } from "./film-laws.mjs";
-import { inOpening } from "./graphics/voice-scenes.mjs";
+import { processEvents } from "./graphics/machines.mjs";
+import { inOpening, operationCues, voiceScenes } from "./graphics/voice-scenes.mjs";
 
 const HOOK_SECONDS = 30;
 export const PLAN = Object.freeze({ seconds: 6, least: 4, most: 8, keep: 1.2, match: 0.8, words: 8 });
@@ -319,10 +320,15 @@ export function stayToSentenceEnd(video, o = {}) {
 
 // Carry the request through canonical planning, part renders and join. A plan alone
 // never proves delivery. The index distinguishes two requests for the same words.
-export function drawingReceipt(v,counterParts=undefined) {
+export function drawingReceipt(v,counterParts=undefined,fps=30) {
   const g = renderedDesign(v,typeof counterParts==="function"?counterParts:undefined);
+  // The overlay renderer delays late starts and trims source frames on
+  // continuations. Neither interval counts toward visible drawing time.
+  const delay = v.type==="clip" && Number.isFinite(g?.at) ? Math.max(0,g.at-v.start) : 0;
+  const offset = v.type==="clip" && Number.isSafeInteger(g?.sourceFrame) ? Math.max(0,g.sourceFrame)/fps : 0;
   return { id: v.id, template: g?.template ?? null, data: g?.data,
-    seconds: g ? Math.min(v.end - v.start, g.seconds ?? Infinity) : 0 };
+    ...(delay ? {delay} : {}),
+    seconds: g ? Math.max(0,Math.min(v.end-v.start-delay,(g.seconds??Infinity)-offset)) : 0 };
 }
 
 export function drawingFates(requests, video, receipts) {
@@ -348,6 +354,8 @@ export function drawingFates(requests, video, receipts) {
       return changed(r.why ?? r.template ?? "plain picture or fallback");
     }
     if (JSON.stringify(data) !== JSON.stringify(r.data)) return changed("drawing data changed");
+    if (!Number.isFinite(r.seconds) || r.seconds<=0 || r.seconds>v.end-v.start+.001)
+      return { ...row, fate:"unverified", why:"invalid drawing duration" };
     return { ...row, fate: r.seconds + .001 < row.seconds ? "trimmed" : "drawn", actual: r.seconds };
   });
 }
@@ -442,6 +450,8 @@ const SUPPORT_CUES = [
 const PART_CUES = [
   ...SUPPORT_CUES,
   ["independentHangers", /\bhangers (?:were|are) (?:separate|independent) (?:from|of) the other (?:two )?walkways\b/i],
+  ["centralizer", /\b(?:casing centralizers?|centralizers?)\b/i],
+  ["controlPods", /\b(?:two|both) control pods\b/i],
   ["foamMix", /\b(?:nitrogen |foamed |foam )(?:foam )?cement\b/i],
   ["separator", /\bmud[ -]gas separator\b/i],
   ["propeller", /\b(?:bow thrusters?|marine propellers?)\b/i],
@@ -506,6 +516,17 @@ export function fitPartViews(video, captions, requests, plan = {}) {
   };
   const forStudy=v=>eligible(v,true);
   for (const part of supportPaths(video,words,plan,room,forStudy)) attachPart(part);
+  // The final still can differ from the one available to directScenes.
+  // Use the same complete-sentence selector, never guess action from a noun.
+  const aliases={pipeBuckling:"pipe-offset",slurryReturn:"cement-placement",fluidContrast:"fluid-change"};
+  const operations=operationCues(captions).filter(o=>{
+    const kind=aliases[o.template];
+    if(!kind)return true;
+    return !plan?.never?.includes?.(kind) && !plan?.never?.includes?.("mechanism") &&
+      !video.some(v=>v.graphic?.data?.simulation===kind && Math.abs(v.start-o.at)<100) &&
+      video.filter(v=>v.graphic?.data?.simulation===kind).length<(plan?.most?.[kind]??Infinity);
+  });
+  const processes=voiceScenes(captions).filter(e=>!e.estimated && processEvents.some(([kind])=>kind===e.kind));
   const well = /\b(?:drill pipe|oil well|blowout preventer|drilling mud)\b/i.test(words.map(w=>w.text).join(" "));
   // Seat and force explanations take precedence over a neighbouring part
   // name. Resolve the full set before checking adjacency in either direction.
@@ -525,7 +546,9 @@ export function fitPartViews(video, captions, requests, plan = {}) {
     const line = words.filter(w=>w.start>=v.start && w.start<v.end);
     const s = line.map(w=>String(w.text).trim()).join(" ");
     const lead = words.filter(w => w.start >= v.start - 2 && w.start < v.start).map(w => w.text).join(" ").split(/[.!?;]/).pop();
-    if (/\b(?:no|not|never|without|if|might|could|would|hypothetical|unlike|suppose|imagine)\b|n['’]t\b|\?/i.test(lead + " " + s)) continue;
+    const op=v.still && !v.animationPlanned && operations.find(o=>o.at>=v.start && o.at<=v.end-.9 &&
+      o.at-v.start<=3.5 && !plan?.never?.includes?.(o.template));
+    if (!op && /\b(?:no|not|never|without|if|might|could|would|hypothetical|unlike|suppose|imagine)\b|n['’]t\b|\?/i.test(lead + " " + s)) continue;
     if (!s || /\b(?:suppose|imagine|unlike|mistaken for|toy|model of|imaginary)\b/i.test(s)) continue;
     // A beat split may put the actual comparison at the very start of a
     // second hold. Only borrow context from the same continuous still,
@@ -549,7 +572,11 @@ export function fitPartViews(video, captions, requests, plan = {}) {
       !video[index-1]?.moment && !video[index+1]?.moment &&
       video[index-1]?.type!=="card" && video[index+1]?.type!=="card"
       ? learnedMotion(line,previousClause) : null;
-    const choices=trend ? [...PART_CUES,["trend",null]] : PART_CUES;
+    const event=!trend && v.still && !v.animationPlanned && processes.find(e=>e.at>=v.start && e.at<v.end &&
+      e.at-v.start<=2.5 && v.end-e.at>=1.4 && !plan?.never?.includes?.(e.kind) &&
+      !video.some(x=>x.graphic?.data?.simulation===e.kind && Math.abs(x.start-v.start)<100) &&
+      video.filter(x=>x.graphic?.data?.simulation===e.kind).length<(plan?.most?.[e.kind]??Infinity));
+    const choices=op ? [[op.template,null]] : [...(event?[["mechanism",null]]:[]), ...PART_CUES, ...(trend?[["trend",null]]:[])];
     for (const [template, re] of choices) {
       const joined = template==="connectionDemand" && Boolean(prior);
       const evidence = joined ? prior+" "+s : s;
@@ -557,23 +584,34 @@ export function fitPartViews(video, captions, requests, plan = {}) {
           !/^(?:the )?load on /i.test(prior))) continue;
       const change=template==="trend" ? trend : null;
       if (change && (v.end-change.at<1.25 || plan?.never?.includes?.(change.kind))) continue;
-      const match = change ? [change.evidence] : re.exec(evidence);
+      const process=template==="mechanism" ? event : null;
+      // A beat boundary may separate a compound name. Carry just the
+      // preceding word from the same image, never from another sentence.
+      const compound=template==="separator" && v.contiguous && prev?.still && v.still &&
+        prev.url===v.url && prev.scene===v.scene && Math.abs(prev.end-v.start)<.002 &&
+        /\bmud\s*$/i.test(lead) && /^gas separator\b/i.test(s);
+      const match = op ? [op.evidence] : process ? [process.evidence] : change ? [change.evidence] :
+        compound ? ["mud gas separator"] : re.exec(evidence);
       if (!match || (Array.isArray(plan?.never) && plan.never.includes(template)) ||
-          (!well && ["casing","annulus","cementSheath","riser","shear","seal"].includes(template))) continue;
+          (!well && ["casing","annulus","cementSheath","riser","shear","seal","centralizer","controlPods"].includes(template))) continue;
       if (template==="independentHangers" && (!v.held || !v.still)) continue;
-      if (template==="shear" && /\b(?:off[ -]cent(?:er|re)|buckled|bent|displaced|misaligned|in that position)\b/i.test(s)) continue;
+      if ((template==="shear" || template==="drillPipe") && /\b(?:off[ -]cent(?:er|re)|buckled|bent|displaced|misaligned|in that position)\b/i.test(s)) continue;
       if (template==="casing" && /\b(?:bullet|shell|door|window|cartridge|motor|pump|engine)\b/i.test(s)) continue;
       if (template==="cylinder" && !/\bpipe\b/i.test(s)) continue;
-      const at = change ? change.start : joined ? line[0]?.start : line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
-      if (!Number.isFinite(at) || at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4) continue;
+      const at = op ? op.at : process ? process.at : change ? change.start : joined || compound ? line[0]?.start : line[s.slice(0, match.index).trim().split(/\s+/).filter(Boolean).length]?.start;
+      if (!Number.isFinite(at) || (!op && (at-v.start>(authored ? 4 : 2.5) || v.end-at<1.4))) continue;
       const uses = video.filter(x=>x.graphic?.template===template || x.moment?.template===template);
       if (uses.length >= (plan?.most?.[template] ?? Infinity) ||
-          uses.some(x=>Math.abs(x.start-v.start)<LAW.templateWindow/LAW.templateCount)) continue;
+          (process ? [...uses,v].some(x=>x.start<=v.start && v.start<x.start+LAW.templateWindow &&
+            uses.filter(y=>y.start>=x.start && y.start<x.start+LAW.templateWindow).length>=LAW.templateCount) :
+            uses.some(x=>Math.abs(x.start-v.start)<LAW.templateWindow/LAW.templateCount))) continue;
+      if (process && [video[index-1],video[index+1]].some(x=>x?.graphic?.template===template || x?.moment?.template===template)) continue;
       const adjacent = i=>video[i]?.type==="card" || video[i]?.moment || video[i]?.graphic;
       const diagram = i => video[i]?.moment?.kind === "diagram";
       if ((adjacent(index-1) && adjacent(index+1)) || (diagram(index-1) && diagram(index-2)) ||
           (diagram(index+1) && diagram(index+2))) continue;
-      const data = {cue: at-v.start};
+      const data = op ? {actionAt:op.at-v.start,...(op.label?{label:op.label}:{})} : process ? {simulation:process.kind,title:process.title,
+        steps:["Reconstruction",process.outcome],eventAt:at-v.start} : {cue: at-v.start};
       if(change) Object.assign(data,{kind:change.kind,direction:change.direction,actionAt:change.at-v.start});
       if (SUPPORT_CUES.some(([name])=>name===template)) {
         // Only rescue a held still. Never obscure a unique photograph,
@@ -588,7 +626,7 @@ export function fitPartViews(video, captions, requests, plan = {}) {
         if (!Number.isFinite(word?.start) || (!joined && word.start<=at) || v.end-word.start<.78) continue;
         data.detailAt = word.start-v.start;
       }
-      v.graphic = {template,data};
+      v.graphic = {template,data,...(process?{signature:process.kind,evidence:process.evidence}:{})};
       v.moment = {template,data,id:"ON-"+v.id,kind:"diagram",at:v.start,seconds:len(v)};
       requests.push({source:"part",index,at,id:v.id,template,data,seconds:len(v),evidence:match[0],
         ...(change?{model:"motion-v1",score:change.score,action:change.action}: {})});
@@ -617,16 +655,41 @@ export function drawingReview(video, stats, pick) {
     group.requested++;
     if (fate === "drawn") group.drawn++;
   }
-  const ids = new Set(receipts.filter(r=>r.template && r.seconds>0).map(r=>r.id));
+  const ids = new Map(receipts.filter(r=>r.template && r.seconds>0).map(r=>[r.id,r]));
   const pool = [];
   for (const v of video) {
+    const receipt=ids.get(v.id);
     if (!ids.delete(v.id)) continue;
-    if (!(v.start >= 0 && v.end > v.start)) throw new Error("Invalid drawing interval");
-    pool.push({start:v.start,end:v.end});
+    const start=v.start+(receipt.delay??0), end=Math.min(v.end,start+receipt.seconds);
+    if (!Number.isFinite(start) || !Number.isFinite(receipt.seconds) || !(v.start>=0 && start>=v.start && end>start))
+      throw new Error("Invalid drawing interval");
+    pool.push({start,end});
   }
   if (ids.size) throw new Error("Receipt does not match the timeline");
   const delivered = pool.length, sample = [];
   while (pool.length && sample.length<20) sample.push(pool.splice(pick(pool.length),1)[0]);
   return {counts,sources,requested:fates.length,drawnFraction:(counts.drawn ?? 0)/fates.length,
     delivered,sample,shortfall:20-sample.length};
+}
+
+// beatSplit copies an overlay by reference. Keep its one movie clock through
+// each cut, including cuts that later land in separate render jobs. Count
+// actual encoded frames, since decimal cut times can round differently.
+export function continueBeatMoments(video, fps) {
+  let first, used = 0, previous;
+  for (const v of video) {
+    const m = v.moment;
+    if (!m || !v.contiguous || previous?.moment !== m || !first || !Number.isFinite(m.at) ||
+        !Number.isFinite(m.seconds) || !Number.isInteger(used) || Math.abs(previous.end-v.start)>.002) {
+      first = v;
+      used = 0;
+    } else {
+      const elapsed = used - Math.round((m.at-first.start)*fps) + (m.sourceFrame ?? 0);
+      if (elapsed >= Math.round(m.seconds*fps)) delete v.moment;
+      else if (elapsed > 0) v.moment = {...m,sourceFrame:elapsed};
+    }
+    previous = {moment:m,end:v.end};
+    used += v.frames;
+  }
+  return video;
 }

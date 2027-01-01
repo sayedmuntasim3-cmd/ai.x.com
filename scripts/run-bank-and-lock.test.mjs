@@ -48,3 +48,24 @@ test("a bank picture with no known licence never reaches the film", async () => 
   assert.equal(r.bank, 2 + live, "a non-commercial picture and one with no licence are left out");
   assert.deepEqual(fromBank(out).map((x) => x.url.split("/").pop()), ["a.jpg", "c.jpg"]);
 });
+
+test("a short harvest asks every source at once, and keeps the sources' own order", async () => {
+  const { askSources } = await import("./build-bank.mjs");
+  const asked = /** @type {string[]} */ ([]);
+  let open = () => {};
+  const slow = new Promise((r) => { open = () => r(["c"]); });
+  const source = (/** @type {string} */ n, /** @type {() => any} */ a) => /** @type {[string, () => Promise<any[]>]} */ ([n, async () => { asked.push(n); return a(); }]);
+  const step = async (/** @type {string} */ _n, /** @type {() => Promise<any[]>} */ p, /** @type {number} */ _m, /** @type {any[]} */ into) => { into.push(...await p()); };
+  const got = /** @type {any[]} */ ([]);
+  const run = askSources([source("commons", () => slow), source("loc", () => ["l"]), source("chronicling-america", () => ["n"]), source("broken", () => { throw new Error("x"); }), source("dvids", () => ["d"])], step, got, true);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual([...asked].sort(), ["broken", "chronicling-america", "commons", "dvids", "loc"]);
+  open();
+  await run;
+  assert.deepEqual(got, ["c", "l", "n", "d"]);
+});
+
+test("the owner's AI illustrations are not counted as the story's own pictures", async () => {
+  const { realCount } = await import("./bank-for-film.mjs");
+  assert.equal(realCount({ assets: [{ kind: "photo" }, { kind: "ai-illustration" }, { kind: "footage", library: "owner" }, { aiGenerated: true }, { kind: "report-figure" }] }), 2);
+});

@@ -143,6 +143,8 @@ export const TITLE_MARKET = Object.freeze([
   { name: "a sentence (is, are, was, were)", ratio: 1.17, test: /\b(?:is|are|was|were|isn't)\b/i },
   { name: "a small or single thing", ratio: 1.2, test: /\b(?:small|one|single|tiny|simple|little)\b/i },
   { name: "says disaster", ratio: 1.19, test: /\bdisaster\b/i },
+  // 1 Jan 2027, hits against misses (docs/research/WHY-PEOPLE-WATCH.md): better in 8 of 8 channels that could test it. Weak alone; it only orders titles.
+  { name: "a superlative", ratio: 1.31, test: /\b(?:worst|biggest|largest|longest|tallest|deadliest|most)\b/i },
   // 25 Dec 2026, the same 2,570 films (docs/research/YOUTUBE-RULES.md): 95 % ranges 1.08-1.48, 1.01-1.20 and (disaster films) 0.57-0.96.
   { name: "a mistake, an error or a flaw", ratio: 1.24, test: /\b(?:mistake|error|flaw)\w*\b/i },
   { name: "the structure's own name", ratio: 1.1, test: /\b(?:[A-Z][\w.'-]+ )+(?:Dam|Bridge|Tower|Flood|Tunnel|Canal|Building|Center|Hotel|Horizon|River|Mine|Plant|Stadium|Station|Collapse|Explosion)\b/ },
