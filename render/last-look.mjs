@@ -27,6 +27,8 @@ import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engine/src/named-people.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { belongs, judgeUrls, recordShare, seeAnyone, showsLine, storyName, twoJudges } from "./frame-judge-two.mjs";
+import { lineKind } from "../engine/src/drawn-lines.mjs";
+import { REDRAW_SHARE } from "../engine/src/match-score.mjs";
 import { offItsLine } from "../engine/src/after-event.mjs";
 import { samePictureRecord } from "../engine/src/picture-identity.mjs";
 import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
@@ -482,18 +484,21 @@ export function keepTrue(timeline, swaps, stood, inTime = () => true) {
 }
 
 /** How many pictures that show a line are tried for one shot that only shows the topic. */
-const LINE_TRIES = 6;
+const LINE_TRIES = 3;
 
 /**
  * A picture that shows what its line says beats one that only shows the story. Every shot the judges passed is asked the second question; a topic
  * picture gives way to an unused one that shows the line and that the first judges also say yes to (so never to a wrong one). Where there is none it
  * stays: it is of the story. Moving footage stays too. `v.eyes.shows` keeps the answer for the scorecard.
+ * A line no camera could show (drawn-lines.mjs) goes to a drawing first, within the film's share for such drawings (match-score.mjs REDRAW_SHARE).
  * @param {any} timeline changed in place
  * @param {{ sentences: any, looks: any[], over?: () => boolean, options: (v: any, used: Set<string>) => any[],
- *   shows: (line: string, c: any) => Promise<{ shows: boolean } | null>, judge: (line: string, c: any) => Promise<{ ok: boolean, sure: number } | null> }} o
+ *   draw?: (ids: string[]) => string[], shows: (line: string, c: any) => Promise<{ shows: boolean } | null>, judge: (line: string, c: any) => Promise<{ ok: boolean, sure: number } | null> }} o
  */
 export async function lineFirst(timeline, o) {
-  const stats = { asked: 0, shows: 0, topic: 0, changed: 0, notReached: 0 };
+  const stats = { asked: 0, shows: 0, topic: 0, changed: 0, drawn: 0, notReached: 0 };
+  /** @type {any[]} */ const drawn = [];
+  const drawings = Math.floor((timeline.video ?? []).length * REDRAW_SHARE);
   /** @type {any[]} */ const swaps = [];
   const used = new Set((timeline.video ?? []).map((/** @type {any} */ v) => v.url).filter(Boolean));
   for (const v of timeline.video ?? []) {
@@ -506,6 +511,14 @@ export async function lineFirst(timeline, o) {
     stats.asked += 1;
     let chosen = null, verdict = null;
     if (!said.shows && !VIDEO.test(v.url)) {
+      if (drawn.length < drawings && o.draw && lineKind(heard).drawn) {
+        const from = v.url;
+        if (o.draw([String(v.id)]).length) {
+          drawn.push({ shot: String(v.id), from, to: { ...timeline.video.find((/** @type {any} */ x) => String(x.id) === String(v.id)) } });
+          stats.drawn += 1;
+          continue;
+        }
+      }
       for (const c of o.options(v, used).slice(0, LINE_TRIES)) {
         if (o.over?.()) break;
         if (!(await o.shows(heard, c))?.shows) continue;
@@ -528,10 +541,10 @@ export async function lineFirst(timeline, o) {
     for (const l of o.looks) if (l.shot === String(v.id) && l.url === v.url) l.shows = said.shows;
     stats[said.shows ? "shows" : "topic"] += 1;
   }
-  return { stats, swaps };
+  return { stats, swaps, drawn };
 }
 
-export const lineFirstLine = (/** @type {any} */ s) => `Line or only topic: ${s.asked} passed picture(s) asked, ${s.shows} show their line (${s.changed} of them changed to do so), ${s.topic} show only the story, ${s.notReached} not reached.`;
+export const lineFirstLine = (/** @type {any} */ s) => `Line or only topic: ${s.asked} passed picture(s) asked, ${s.shows} show their line (${s.changed} of them changed to do so), ${s.topic} show only the story, ${s.drawn ?? 0} drawn instead (no camera could show the line), ${s.notReached} not reached.`;
 
 export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.event ?? 0} given the event's own photograph, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
 
@@ -685,11 +698,11 @@ async function main() {
   // Last, with whatever time is left: a picture that shows its line in the place of one that only shows the story.
   if (two && process.env.ZUPONA_LINE_FIRST !== "off") {
     const { about } = context;
-    const first = await lineFirst(timeline, { sentences, looks: (r.looks ??= []), options: spare, over: () => Date.now() > until,
+    const first = await lineFirst(timeline, { sentences, looks: (r.looks ??= []), options: spare, draw, over: () => Date.now() > until,
       shows: async (line, c) => showsLine({ line, title: String(c.sourceTitle ?? ""), about }, await frameOf(c), two),
       judge: async (line, c) => belongs({ line, title: String(c.sourceTitle ?? ""), about }, await frameOf(c), two) });
     // With the late swaps: a repair round replays them after the others.
-    back.swaps.push(...first.swaps); /** @type {any} */ (r).lineFirst = first.stats;
+    back.swaps.push(...first.swaps); r.drawn.push(...first.drawn); /** @type {any} */ (r).lineFirst = first.stats;
     console.log(lineFirstLine(first.stats));
   }
   writeFileSync(values.timeline, JSON.stringify(timeline));

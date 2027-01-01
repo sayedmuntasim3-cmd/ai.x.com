@@ -41,6 +41,7 @@ import { ensureStillMoves, movedStill } from "../engine/src/still-moves.mjs";
 import { joinWeakShots } from "../engine/src/weak-joins.mjs";
 import { clockCheck, dropSlivers } from "../engine/src/picture-clock.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
+import { lineKinds } from "../engine/src/drawn-lines.mjs";
 import { attachSpokenAccents, saidMoments } from "./said-drawings.mjs";
 import { putOnPictures, subjectOf } from "./on-picture-plan.mjs";
 import { drawNumbers, varyNumberPairs } from "./number-drawings.mjs";
@@ -3567,6 +3568,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const subject0 = drawingSubject(lock0, chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" "));
   let timeline = canonical ?? buildTimeline({ chapters, voice: oneTrack ? {} : spoken, look, fillGraphic: (/** @type {string} */ text) => fillGraphicFor(text, subject0), ...(lock0?.mapPoint ? { mapPoint: lock0.mapPoint } : {}), ...(placePoints.length ? { mapPoints: placePoints } : {}), width: Number(args.width ?? 1920), height: Number(args.height ?? 1080), fps: Number(args.fps ?? 30), fitVoice: args.timing !== "script", carryMusic: Boolean(oneTrack), motionProfile: profileFor({ formatId: filmInfo.formatId ?? filmInfo.film?.formatId, contentType: filmInfo.contentType ?? filmInfo.film?.contentType, topic: filmInfo.topic ?? filmInfo.film?.topic, text: chapters.flatMap((c) => parseSceneLines(c.markdown).map((sc) => sc.narration)).join(" ") }), motionLevel: args.motion ?? filmInfo.motionLevel ?? filmInfo.film?.motionLevel });
+  // Which spoken lines no camera could show, before any picture is chosen (drawn-lines.mjs; the animation planner reads it).
+  /** @type {any} */ (timeline).lineKinds = lineKinds(timeline.captions ?? []);
   // The places looked up for this film travel with its timeline, so a weak shot that names one can become its map (explain-shots.mjs).
   if (!canonical && placePoints.length) /** @type {any} */ (timeline).mapPoints = placePoints;
   // The topic the film was started with, for the opening title card when the shot plan wrote none (engine/src/opening-title.mjs).

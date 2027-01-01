@@ -249,3 +249,14 @@ test("a picture that shows its line takes the place of one that only shows the s
   assert.equal(looks[0].shows, false);
   assert.deepEqual([r.stats.shows, r.stats.topic, r.stats.changed], [2, 2, 1]);
 });
+
+test("a line no camera could show goes to its drawing, and keeps the story picture where there is none", async () => {
+  const shot = (id, url) => ({ id, type: "clip", url, sourceTitle: url, start: 0, end: 5, eyes: { fits: true, sure: 0.9 } });
+  const t = { video: Array.from({ length: 10 }, (_, i) => shot(`s${i}`, `p${i}.jpg`)), captions: [] };
+  const r = await lineFirst(t, {
+    sentences: new Map(t.video.map((v) => [v.id, "The pressure in the rock rose."])), looks: [], options: () => [],
+    shows: async () => ({ shows: false }), judge: async () => null,
+    draw: (ids) => { if (ids[0] !== "s0") return []; const v = t.video[0]; delete v.url; delete v.eyes; v.type = "card"; return ids; },
+  });
+  assert.deepEqual([r.stats.drawn, r.stats.topic, r.drawn[0].from, r.drawn[0].to.type], [1, 9, "p0.jpg", "card"]);
+});
