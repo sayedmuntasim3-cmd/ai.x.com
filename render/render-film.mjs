@@ -95,7 +95,7 @@ import { machineFault, readableSounds, soundFault } from "./shot-safety.mjs";
 import { isBlankSegment } from "./blank-check.mjs";
 import { foreignEvent, generalThings, topicLocked } from "../engine/src/topic-lock.mjs";
 import { keepToNamedLines, picturePlainCards, seatBankOnLines, seatNamedDrawings } from "../engine/src/bank-lines.mjs";
-import { keepStockOffOwn, licensedFirst } from "../engine/src/own-structure.mjs";
+import { isBorrowedShot, keepStockOffOwn, licensedFirst, responseEarly } from "../engine/src/own-structure.mjs";
 import { plannedPictures } from "../engine/src/planned-pictures.mjs";
 import { seatForLines } from "../engine/src/photo-poor.mjs";
 import { repairEmptyShots, emptyShots, spokenOver, plainCardShare, namesTheSite } from "../engine/src/blank-shots.mjs";
@@ -121,6 +121,7 @@ import { dropFalseThirds } from "../engine/src/word-lower-thirds.mjs";
 import { capCardWords, breakCardRuns, holdPlainCards, spreadHolds, unphrasedToPictures, readingTime } from "./card-laws.mjs";
 import { splitLongShots, beatSplit, holdPictureOverCards, heldFootage, isVideoUrl, quotedComment, SPLIT_OVER } from "../engine/src/split-shots.mjs";
 import { limitHolds } from "./hold-limit.mjs";
+import { eventInstead, swap } from "./last-look.mjs";
 import { capLine, capShots } from "./shot-caps.mjs";
 import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow, smallEventClip } from "./clip-probe.mjs";
@@ -1459,6 +1460,15 @@ export async function guardTimeline(t, o) {
   if (process.env.ZUPONA_BORROWED !== "on") {
     const lf = licensedFirst(t.video, { bank: wholeBank, clips: o.bankClips ?? [], lines: o.bankLines ?? [], captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept,
       draw: (ids) => { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film, only: ids }); if (ex.drawn.length) t.video.splice(0, t.video.length, ...ex.video); return ex.drawn.map((d) => d.id); } });
+    // Nothing fits the line: the event's own photograph shown longest away, as the last look does for a refused stranger.
+    for (const id of [...lf.left]) {
+      const v = t.video.find((x) => String(x.id) === String(id));
+      const c = v && eventInstead(v, wholeBank.filter((/** @type {any} */ b) => !isBorrowedShot(b) && !bad?.has(b.url) && !repairOpts.refuse?.(b.url) && (!repairOpts.accept || repairOpts.accept(b))).map((/** @type {any} */ b) => ({ ...b, url: b.url ?? b.mediaUrl, still: b.still !== false })), t.video,
+        (x, e) => !responseEarly([{ ...x, url: e.url, sourceTitle: e.sourceTitle, sourcePageUrl: e.sourcePageUrl }], t.captions ?? []).length);
+      if (!c) continue;
+      lf.changed.push({ id: String(id), from: v.url, to: c.url, by: "event" }); lf.left.splice(lf.left.indexOf(id), 1);
+      swap(v, c);
+    }
     if (lf.found || lf.spares) log(`Borrowed footage: ${lf.found} shot(s), ${lf.changed.length} given a licensed picture, ${lf.left.length} kept (nothing licensed fits: ${lf.left.join(", ") || "none"}); ${lf.spares} borrowed spare(s) dropped.`);
     /** @type {any} */ (sum).borrowed = { found: lf.found, changed: lf.changed.length, left: lf.left.length };
   }
@@ -1842,7 +1852,7 @@ export async function renderFilm(o) {
     if (kitShot && v.chapterTitle) warnings.push(`${v.id}: the chapter title "${v.chapterTitle}" is not drawn over a finished ${designed?.template} graphic; give the chapter its own card or footage.`);
     const version = retry.has(i) ? "verified-redraw-1" : designed?.template === "mechanism" || designed?.template === "counter" ? 2 : 1;
     const m4 = { ...(v.type === "card" && !kitShot && !v.map && (designed || v.style === "paper" || v.backdrop) ? { drift: CARD_DRIFT } : {}), ...(clip3d ? { clip3d: [clip3d.file, clip3d.seconds, clip3d.hash, Boolean(v.reconstruction), t.height > t.width ? "vertical3" : "fit2"] } : {}), ...(designed ? { graphic: [designed.template, designed.data, version] } : {}), ...(depthOn && v.still && v.frame !== "print" && v.shotType !== "photo-designed" && depthIds.has(String(v.id)) ? { depth: 1 } : {}) };
-    const key = hash({ v: 26, ...(retry.has(i) ? { redraw: 1 } : {}), bd: v.backdrop ?? null, ...(v.ambientBackdrop ? { ambient: SEA_GRADE } : {}), ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
+    const key = hash({ v: 27, ...(retry.has(i) ? { redraw: 1 } : {}), bd: v.backdrop ?? null, ...(v.ambientBackdrop ? { ambient: SEA_GRADE } : {}), ...(v.backdropIn || v.coldOpen ? { bi: [v.backdropIn ?? 0, Boolean(v.coldOpen)] } : {}), ...moves, ...m4, map: v.map ?? null, transition: v.transition === "flash" || v.transition === "glitch" || v.transition === "leak" ? v.transition : null, still: Boolean(v.still), look: filmLook, fadeIn: v.fadeIn ?? 0, fadeOut: v.fadeOut ?? 0, speed: v.speed ?? 1, chapterTitle: v.chapterTitle ?? "", split: v.split ?? null, style: v.style ?? "plain", kinetic: Boolean(v.kinetic), in: v.sourceIn ?? 0, counter: Boolean(v.counter), type: v.type, url: v.url, text: v.text, title: v.title, chip: screenChip(v), creditTop: screenCreditTop(v), motion: v.motion, frames: v.frames, w: t.width, h: t.height, fps: t.fps, font });
     const file = join(dirs.segments, `${String(i).padStart(5, "0")}-${key}.mp4`);
     segments[i] = file;
     // The picture's measured mid-tone travels beside its segment (W8): a shot reused from the cache still reports its
@@ -2536,7 +2546,8 @@ export async function renderFilm(o) {
     const motion = type === "black" || kitShot ? "" : editMotion(v, t.width, t.height, t.fps, stillCard ? CARD_DRIFT : type === "clip" && heldClip && v.motion !== "push" ? HELD_PUSH : 0);
     if (motion) chain.push(motion);
     // A title over the scene's first clip, as a lower third; the source chip with the scene's first shot.
-    if (type === "clip" && v.title && font) chain.push(text(wrap(v.title, 34), "title", `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:line_spacing=${Math.round(H * 0.012)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, "h*0.85-text_h")}`));
+    // Every line is drawn on its own: a newline inside one drawtext shows as a box ("out of[]", Surfside run 53025767884; shorts.mjs found it first).
+    if (type === "clip" && v.title && font) wrap(v.title, 34).split("\n").forEach((line, k, all) => chain.push(text(line, `title-${k}`, `fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.058)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(H * 0.018)}:x=w*0.06:${rise(v.kinetic, `h*0.85-${all.length === 1 ? "text_h" : Math.round(H * (0.058 + 0.094 * (all.length - 1 - k)))}`)}`)));
     if (BARS) chain.push(BARS);
     if (screenChip(v) && type !== "black" && mono && !kitShot) chain.push(text(screenChip(v), "chip", `fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.034))}:box=1:boxcolor=black@0.55:boxborderw=${Math.round(H * 0.01)}:x=w*0.06:y=h*0.9`));
     // A borrowed picture whose every showing carries a lower-third title names its source top left instead
@@ -2555,7 +2566,7 @@ export async function renderFilm(o) {
       const [label, ...rest] = v.chapterTitle.split(" · ");
       const top = Math.max(bar, 0) + Math.round(H * 0.07);
       chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(label.toUpperCase(), "chapter-label"))}':fontfile='${escPath(mono)}':fontcolor=0xdbe7df:fontsize=${Math.max(10, Math.round(H * 0.032))}:x=w*0.06:y=${top}:${fadeAlpha}`);
-      chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(wrap(rest.join(" · "), 30), "chapter-title"))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.06)}:x=w*0.06:y=${top + Math.round(H * 0.05)}:shadowcolor=black@0.6:shadowx=2:shadowy=2:${fadeAlpha}`);
+      wrap(rest.join(" · "), 30).split("\n").forEach((line, k) => chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(line, `chapter-title-${k}`))}':fontfile='${escPath(font)}':fontcolor=white:fontsize=${Math.round(H * 0.06)}:x=w*0.06:y=${top + Math.round(H * (0.05 + 0.072 * k))}:shadowcolor=black@0.6:shadowx=2:shadowy=2:${fadeAlpha}`));
     }
     // Dips through black at chapter breaks and written dissolves: the shot fades out, the next fades in.
     const seconds = v.frames / t.fps;
