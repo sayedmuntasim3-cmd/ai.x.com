@@ -156,6 +156,35 @@ export function planTransitions(video, o = {}) {
   return { changes, ...transitionReport(video) };
 }
 
+/** Which named transition goes first when a film has too many: the accents before the moves that carry a journey or a date. */
+const DROP_FIRST = Object.freeze(["whip", "glitch", "slide", "blur", "leak", "iris", "zoom", "flash", "wipe"]);
+
+/**
+ * The limit, kept. Every step that adds a transition has its own ration, and together they passed it (Surfside run
+ * 52985660615: 13 named in 235 s, the limit 11). Run last: the extra cuts become hard cuts, the least telling first, and of
+ * one kind the one crowded closest by another. In place.
+ * @param {any[]} video @param {number} seconds
+ * @returns {{ shot: string, kind: string }[]}
+ */
+export function capTransitions(video, seconds) {
+  const duration = Number(seconds) > 0 ? Number(seconds) : Number(video?.at(-1)?.end ?? 0);
+  // A rate per minute says nothing about a clip shorter than one: a single move there already reads as "too many".
+  if (!(duration >= 60)) return [];
+  const most = Math.floor((TRANSITION_CRAFT.maxPerMinute * duration) / 60);
+  const rank = (/** @type {any} */ v) => { const k = DROP_FIRST.indexOf(v.transition); return k < 0 ? DROP_FIRST.length : k; };
+  const off = [];
+  for (;;) {
+    const named = (video ?? []).filter((v) => v?.transition && v.transition !== "cut");
+    if (named.length <= most) return off;
+    const near = (/** @type {any} */ v) => Math.min(...named.filter((x) => x !== v).map((x) => Math.abs(Number(x.start) - Number(v.start))), Infinity);
+    const v = [...named].sort((a, b) => rank(a) - rank(b) || near(a) - near(b))[0];
+    off.push({ shot: String(v.id ?? ""), kind: String(v.transition) });
+    v.governed = v.transition;
+    delete v.transition;
+    delete v.dateStamp;
+  }
+}
+
 /**
  * The film's transitions counted: one per named transition, the hard cuts, the rate per minute, and whether it sits
  * inside the target. `max` and `min` come from TRANSITION_CRAFT and are never lowered by a caller.

@@ -77,6 +77,16 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 1 Jan 2027, hook, colour, retention and safety measured on two films (branch `claude/focused-franklin-7pe7tu`, holds #842)
+- Surfside @4-8 (run 53025767884, against #842's 53014901014): overall 7.5 -> 7.9, hook 6 -> 7.7, colour 6 -> 9, safety 6 -> 7, pictures 4.6 -> 5.1; retention (6.8) and animation (3.4) did not move.
+- Hyatt @0-4 (run 53025764994, against 53015388370): overall 8.3 -> 8.5, hook 9, retention 9.2 -> 9.4, colour 8, safety 10. Its pictures 0.9 -> 4.2 comes from another weakest reading, not from proven better pictures.
+- Opening: fewer, longer shots (4 to 8 cuts in 30 s, as the winners). Colour: drawn cards are matched too, at most 3 transitions a minute. A voice question is closed by the line that answers it (not yet seen in a film: outside brains are off in short tests).
+- Safety: viewer comments are off (`ZUPONA_VIEWER_COMMENTS=on` brings them back); a borrowed clip gives way to a licensed picture (`ZUPONA_BORROWED=on` brings it back).
+- Seen in the frames and fixed after those films: a box glyph at the end of two-line titles, and the last borrowed clip (SC0014-2), which now takes the event's own photograph.
+- Drive library: 1,714 files that films pick or nearly pick have better words (Qwen3-VL-8B, old words kept). The blind proof failed all the same: 15 pairs over six films, ours better 2, worse 8, both bad 5 (the bar is 1 bad in 20).
+  So ours no longer takes the place of a film's own picture (`ZUPONA_LIBRARY_UPGRADE=on` brings it back); it still fills a shot that has none. Line match is under 85 %: St Francis 75.6, Surfside 68.1, Hyatt 75 (4 shots only).
+- `render/moments.test.mjs` (Teton thumbnail 34.7 under 35) also fails on untouched main in this container.
+
 ## 31 Dec 2026, pictures: a shared name is not the event (lead)
 - 165 of the 202 Surfside bank pictures were other places called Surfside (Nantucket, Aruba, a 1961 TV series, Marines), and they stood in the film. The bank, the topic lock and the last look refuse them; Apollo, Challenger and Key Bridge had the same fault.
 - 46 of 53 Hyatt pictures were titled only "Figure 5.6", so the judges could not read them. The title now says what the caption says.

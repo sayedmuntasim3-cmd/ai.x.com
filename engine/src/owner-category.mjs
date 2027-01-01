@@ -43,7 +43,7 @@ export const STATES = Object.freeze([
 export const STANDING = Object.freeze({ id: "standing", label: "standing, as built", bn: "দাঁড়িয়ে / স্বাভাবিক", harm: false });
 
 const OLD_LOOK = /\b(black[- ]and[- ]white|monochrome|sepia|vintage|old photograph|historic(al)? photo\w*|archival|grainy old|19th[- ]century|early 20th|1[89]\d\ds?|steam (engine|locomotive|ship)s?|horse[- ]drawn)\b/i;
-const NEW_LOOK = /\b(modern|contemporary|drones?|led|digital|computer|screens?|smartphones?|high-?vis\w*|reflective vests?|hard ?hats?|suv|2[01]\d\d)\b/i;
+const NEW_LOOK = /\b(modern|contemporary|present[- ]day|drones?|led|digital|computer|screens?|smartphones?|high-?vis\w*|reflective vests?|hard ?hats?|suv|2[01]\d\d)\b/i;
 
 /** Where in the words a domain is first named (Infinity when it is not). @param {any} d @param {string} text */
 const firstAt = (d, text) => { const m = d.words.exec(text); return m ? m.index : Infinity; };
@@ -66,7 +66,7 @@ const stateOf = (/** @type {string} */ text) => STATES.find((s) => s.words.test(
 
 /**
  * One catalogued file's place in the tree. Reads the eyes' caption first; the zero-shot subject only when the caption names nothing.
- * @param {{ caption?: string | null, subject?: string | null, type?: string, video?: boolean }} f
+ * @param {{ caption?: string | null, subject?: string | null, type?: string, video?: boolean, seenState?: string | null }} f
  * @returns {{ category: string, domain: string, state: string, era: "old" | "modern" | "unknown", kind: "clip" | "picture" }}
  */
 export function categorize(f) {
@@ -75,7 +75,8 @@ export function categorize(f) {
   // the zero-shot subject said "dam" (Oroville held-out pair, 31 Dec).
   const d = (caption ? domainOf(caption) : domainOf(subject)) ?? OTHER;
   // The state comes from the eyes' sentence only: the zero-shot subject ("dam failure") is too often wrong about what is happening.
-  const s = caption ? stateOf(caption) : stateOf(subject);
+  // The bigger eyes name it apart (seenState): their longer words mention debris or smoke that says nothing about the main thing.
+  const s = [...STATES, STANDING].find((x) => x.id === f.seenState) ?? (caption ? stateOf(caption) : stateOf(subject));
   const era = OLD_LOOK.test(caption) ? "old" : NEW_LOOK.test(caption) ? "modern" : "unknown";
   const kind = f.type === "clip" || f.video ? "clip" : "picture";
   return { category: `${d.id}/${s.id}`, domain: d.id, state: s.id, era, kind };

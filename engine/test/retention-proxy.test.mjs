@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sceneRetention, retentionCurve, retentionRisks } from "../src/retention-proxy.mjs";
+import { attentionCurve, signalShares, sceneRetention, retentionCurve, retentionRisks } from "../src/retention-proxy.mjs";
 
 test("sceneRetention: short scene with designed moment scores high", () => {
   const score = sceneRetention({ start: 0, end: 5, hasDesigned: true, hasNumber: true }, { index: 0, totalScenes: 5 });
@@ -178,4 +178,11 @@ test("the curve decays in proportion: it never rises, never goes below zero, and
   const h = holdingCurve({ shots: held, durationSeconds: 1000 });
   const loss = (/** @type {number} */ at) => { const p = h.points.find((x) => x.at === at); return p ? -p.delta / (p.hold - p.delta) : 0; };
   assert.ok(loss(620) > loss(805) * 1.5, `third empty window ${loss(620)} vs a lone one ${loss(805)}`);
+});
+
+test("another moment of one archive film is a new picture; the same clip playing on is not", () => {
+  const film = (/** @type {number[]} */ ins) => ({ durationSeconds: ins.length * 5, video: ins.map((sourceIn, i) => ({ id: `S${i}`, type: "clip", url: "https://a/film.mp4", sourceIn, start: i * 5, end: i * 5 + 5 })) });
+  assert.equal(signalShares(attentionCurve(film([652, 484, 1282, 90]))).change, 1);
+  assert.equal(signalShares(attentionCurve(film([652, 657, 662, 667]))).change, 0.25);
+  assert.equal(signalShares(attentionCurve(film([0, 0, 0, 0]))).change, 0.25, "a photograph or the same seconds again");
 });
