@@ -74,6 +74,9 @@ If the channel has "Test & compare": titles 1, 2, 3 with three thumbnails [S: ht
 | 0:58 | "You will also see the strange coincidence of that day: ..." | **FIX:** announces the film. Say the fact: "That same evening, managers from both companies were on the rig, praising its safety record." |
 | 1:08 | "Why was anyone drilling..." then history of offshore oil, rig facts, company record | **FIX [O]:** cut to two sentences and go to the well and the test. About two minutes of background sit where viewers leave. |
 
+A later look at openings (WHY-PEOPLE-WATCH.md section 9) found nothing that told hits from misses: these fixes are for clarity and for
+the promise of the title, not a forecast. The thumbnail stays as above (section 10 there found no reason to change it).
+
 ### One thing viewers will ask that the script does not answer
 After "BP's exploration company agreed to plead guilty...", add [S: https://www.upi.com/Energy-News/2015/12/03/Manslaughter-charges-dropped-in-BP-Deepwater-Horizon-oil-spill/6911449148506/]:
 "Two BP supervisors on the rig were charged with manslaughter for the eleven deaths. Those charges were later dropped."
