@@ -57,6 +57,41 @@ export function judgeQuestions(s) {
   };
 }
 
+/**
+ * The second question (1 Jan 2027). The first one's yes includes "is it of this story", so a picture of the topic alone passed: by eye 12 of 37
+ * pictures of Deepwater run 53097949687 showed their line, 14 only the topic. Here the picture judge sees no record and no story name, and the
+ * record judge is asked for the very thing said.
+ * @param {{ line: string, title: string, about?: string }} s
+ */
+export function lineQuestions(s) {
+  const line = quoted(s.line, 300);
+  return {
+    see: `A narrator says: "${line}"\nLook only at the picture. Can you see in it the main thing these words are about?${ONE}`,
+    read: `A documentary about ${s.about || "this story"}. The narrator says: "${line}"\nA picture's archive record says: "${quoted(s.title, 160)}".\nDoes the record name the particular object or action in these words? Answer No if it only names the same event or place.${ONE}`,
+  };
+}
+/**
+ * From this sum of the two logits on a picture shows what its line says. Set on 37 hand-labelled frames, checked on 44 others of two other films:
+ * area under the curve 0.85 there (the first question 0.79); 7 of 12 line pictures found, 2 of 32 others taken for one.
+ */
+export const SHOWS_FROM = -2.68;
+
+/**
+ * Does the picture show what the line says, not only the story it is from? Null when a judge gave no answer.
+ * @param {{ line: string, title: string, about?: string }} shot @param {string} image
+ * @param {{ read: string, see: string, fetch?: typeof fetch, picture?: (url: string) => Promise<string> }} o
+ * @returns {Promise<{ shows: boolean, sum: number } | null>}
+ */
+export async function showsLine(shot, image, o) {
+  if (!String(shot.title ?? "").trim()) return null;
+  try {
+    const fetcher = o.fetch ?? fetch, q = lineQuestions(shot), small = await (o.picture ?? smallPicture)(image);
+    const [read, see] = await Promise.all([share(o.read, [{ type: "text", text: q.read }], fetcher), share(o.see, [{ type: "image_url", image_url: { url: small } }, { type: "text", text: q.see }], fetcher)]);
+    const sum = logit(see) + logit(read);
+    return { shows: sum >= SHOWS_FROM, sum };
+  } catch { return null; }
+}
+
 async function share(base, content, fetcher) {
   const res = await fetcher(`${base}/chat/completions`, {
     method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),

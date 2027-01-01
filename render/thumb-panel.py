@@ -49,6 +49,60 @@ def toned(im):
     return im.convert("L").convert("RGB") if paper and (hues < 6 or (off < 7 and hues < 6.8)) else im   # muted slides of 1976 are colour (hues 7 to 11): the breach of Teton went grey
 
 
+def porthole(im):
+    """A picture taken through a round glass (binoculars on the burning Deepwater Horizon, 1 Jan 2027): four black corners, daylight in the
+    middle and at the top of the middle (a night scene is dark there). The frame inside the circle is kept. (image, box)"""
+    a = np.asarray(im.resize((200, 150), Image.BILINEAR)).astype(np.float32) @ LUMA
+    dark = max(float(np.median(c)) for c in (a[:16, :20], a[:16, -20:], a[-16:, :20], a[-16:, -20:])) <= 22
+    if not dark or float(np.median(a[50:100, 66:133])) < 90 or float(np.median(a[3:14, 85:115])) < 90:
+        return im, (0, 0, im.width, im.height)
+    box = (round(im.width * 0.16), round(im.height * 0.16), round(im.width * 0.84), round(im.height * 0.84))
+    return im.crop(box), box
+
+
+def labels(im):
+    """Where a report has laid its own writing on the photograph ("Inside leg", "Fig. 5.6"): a row of small dark letters on bare white.
+    A mask of the picture's size, or None. Needs OpenCV; without it nothing is looked for."""
+    try:
+        import cv2
+    except ImportError:
+        return None
+    q = 1400 / max(im.size)
+    a = np.asarray(im.resize((round(im.width * q), round(im.height * q)), Image.LANCZOS)).astype(np.float32)
+    y, chroma = a @ LUMA, a.max(2) - a.min(2)
+    if float((chroma > 40).mean()) > 0.4:          # a colour photograph: white things in it are things
+        return None
+    ink = (y < 125).astype(np.uint8)
+    white = (y > 185).astype(np.float32)
+    n, ids, stats, _ = cv2.connectedComponentsWithStats(ink, 8)
+    glyphs = []
+    for x0, y0, w, h, size in stats[1:n]:
+        if not (8 <= h <= 34 and 1 <= w <= 2.2 * h and size >= 10):
+            continue
+        pad = max(3, h // 3)
+        x1, y1 = max(0, x0 - pad), max(0, y0 - pad)
+        around = white[y1:y0 + h + pad, x1:x0 + w + pad]
+        rest = around.size - size
+        if rest > 0 and float(around.sum()) / rest > 0.72:
+            glyphs.append((x0, y0, w, h))
+    out = np.zeros(y.shape, np.uint8)
+    glyphs.sort()
+    rows = []
+    for g in glyphs:                               # letters of one line stand side by side, alike in height
+        for row in rows:
+            x, ty, w, h = row[-1]
+            if -h * 0.5 <= g[0] - (x + w) <= h * 2.0 and abs((g[1] + g[3]) - (ty + h)) <= h * 0.4 and 0.55 <= g[3] / h <= 1.8:
+                row.append(g)
+                break
+        else:
+            rows.append([g])
+    for row in rows:
+        if len(row) >= 3:
+            tall = max(g[3] for g in row)
+            out[max(0, min(g[1] for g in row) - tall): max(g[1] + g[3] for g in row) + tall, max(0, row[0][0] - 2 * tall): max(g[0] + g[2] for g in row) + 3 * tall] = 1
+    return Image.fromarray(out * 255).resize(im.size, Image.NEAREST) if out.any() else None
+
+
 def lines_of(words, path, big=False):
     """The words on two or three lines, every line as wide as the column (the short word is the big one)."""
     w = words.split()
@@ -82,7 +136,7 @@ def lines_of(words, path, big=False):
     return best and (*best[1:], cap)
 
 
-def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=False):
+def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=False, marks=None):
     """Where the photograph lies in the frame: its failure right of the words, large, the frame's right side full to the edges.
     (scale: frame pixels for one picture pixel, x and y of its top left corner, share of the failure that stays in the light)"""
     mh, mw = m.shape
@@ -92,6 +146,11 @@ def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=Fals
     if thing is not None:
         c = np.asarray(thing.resize((mw, mh), Image.BILINEAR)).astype(np.float32)
         whole = np.pad(c / max(1.0, float(c.sum())), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+
+    written = None
+    if marks is not None:
+        c = np.asarray(marks.resize((mw, mh), Image.BILINEAR)).astype(np.float32) / 255
+        written = np.pad(c / max(1.0, float(c.sum())), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
 
     def inside(x0, y0, x1, y1, total=total):
         x0, x1 = (int(np.clip(round(v * mw), 0, mw)) for v in (x0, x1))
@@ -149,6 +208,9 @@ def place(m, w, h, right, limit, vary=0, thing=None, bestN=1, keep=2.4, big=Fals
                     cost = (1 - seen) * (keep + 1.6) - size * 1.2 - share * 2.4 + abs(fx - 0.60) * 0.5 + abs(fy - 0.50) * 0.4 + max(0.0, x / W) * 1.6 + max(0.0, under - 0.08) * 7.0 + 0.10 * (zoom - 1)
                 if whole is not None:
                     cost += 10 * (1 - inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, whole))
+                if written is not None:      # the report's labels stay out of the frame where the failure allows it
+                    inked = inside((clear - x) / pw, -y / ph, (W - x) / pw, (H - y) / ph, written)
+                    cost += 7 * inked + 6 * (inked > 0.01)      # any label still read counts: a crop with none of them wins
                 item = (cost, s, x, y, seen)
                 if bestN == 1:
                     if best is None or cost < best[0]:
@@ -242,26 +304,26 @@ def letters(im, block, path, big=False):
     return Image.fromarray(np.clip(a, 0, 255).astype("uint8")), box, behind
 
 
-def detail(im, path, f, right, subject=None, pointer=True):
+def detail(im, path, f, right, subject=None, pointer=True, large=False):
     """The broken part, drawn close, in a round window by the words; two thin lines run to the place on the photograph (owner, 25 Dec).
     `subject` (0..1 over the frame) is the failed thing: the window never hides it. `pointer` False: the photograph shows the harm and
     not the place of the part (a town, not the dam), so no line claims a place."""
     px, py = f["x"] * W, f["y"] * H
     # Low or high beside the words, a little smaller when that keeps the failure's own middle open.
-    spots = [(right + r + 22, cy, r) for r in (200, 176, 150, 132) for cy in (H - r - 22, r + 22) if np.hypot(px - right - r - 22, py - cy) > r + 26]
+    spots = [(right + r + 22, cy, r) for r in ((250, 225, 200) if large else (200, 176, 150, 132)) for cy in (H - r - 22, r + 22) if np.hypot(px - right - r - 22, py - cy) > r + 26]
     # The standing block of the St. Francis Dam went behind its own window (26 Dec): at most a tenth of the thing may be hidden.
     def hidden(c):
         if subject is None:
             return 0.0
         yy, xx = np.mgrid[0:H, 0:W]
         return float(subject[(xx - c[0]) ** 2 + (yy - c[1]) ** 2 <= c[2] ** 2].sum() / max(1.0, float(subject.sum())))
-    spots = [c for c in spots if hidden(c) <= 0.1]
+    spots = [c for c in spots if hidden(c) <= (0.35 if large else 0.1)]
     if not spots:
         return im, None
     # The calm part of the photograph gives way (the sea, the night sky), never the fire or the wreck: light and strong colour count.
     a = np.asarray(im.filter(ImageFilter.GaussianBlur(2))).astype(np.float32)
     busy = a @ LUMA * 0.4 + (a.max(2) - a.min(2))
-    cx, cy, r = min(spots, key=lambda c: float((busy[max(0, c[1] - c[2]):c[1] + c[2], round(c[0] - c[2]):round(c[0] + c[2])]).mean()) * {200: 0.95, 176: 1, 150: 1.15}.get(c[2], 1.4))
+    cx, cy, r = min(spots, key=lambda c: float((busy[max(0, c[1] - c[2]):c[1] + c[2], round(c[0] - c[2]):round(c[0] + c[2])]).mean()) * {250: 0.9, 225: 1, 200: 0.95, 176: 1, 150: 1.15}.get(c[2], 1.4))
     look = Image.open(path).convert("RGB")
     edge = look.width * 0.05
     look = look.crop((edge, edge, look.width - edge, look.height - edge)).resize((2 * r, 2 * r), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
@@ -411,6 +473,9 @@ def main():
         for _ in range(2):
             im, (x0, y0, x1, y1) = rims(im)
             bx0, by0, bx1, by1 = bx0 + x0, by0 + y0, bx0 + x1, by0 + y1
+        im, (x0, y0, x1, y1) = porthole(im)
+        bx0, by0, bx1, by1 = bx0 + x0, by0 + y0, bx0 + x1, by0 + y1
+    marks = labels(im)
     im = toned(im)
     if r.get("colourFrom") and os.path.exists(r["colourFrom"]):
         im = coloured(im, Image.open(r["colourFrom"]).convert("RGB").resize(full, Image.BILINEAR).crop((bx0, by0, bx1, by1)))
@@ -436,14 +501,14 @@ def main():
     grey = float((c.max(2) - c.min(2)).mean()) < 6
     # Without the platform's own upscaler the picture is never enlarged past 1:1 (source-sharp: >= 1280 real px across
     # the frame), so the search may zoom as far as the real pixels allow and no further.
-    ats = place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=10 if big else 6, keep=5 if grey else 2.4, big=big)
+    ats = place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=10 if big else 6, keep=5 if grey else 2.4, big=big, marks=marks)
     if not ats or (not model and ats[0][0] > 1.0):
         print(json.dumps({"ok": False, "why": "this picture cannot stand beside the words" if not ats else "the picture is too small for the frame"}))
         return
     if big and r.get("whole"):    # the eyes see the broken thing whole here: it stays whole, for a few points of saliency (section 13, 31 Dec)
         ats = [t for t in ats if t[4]][:5]
     elif big and ats:            # last of all the larger pieces that the look before this one took, tried only while the bar is not kept
-        ats = [t for t in ats if t[4]][:4] + [t for t in ats if not t[4]][:2] + [(*t[:4], False) for t in place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=3, keep=5 if grey else 2.4)]
+        ats = [t for t in ats if t[4]][:4] + [t for t in ats if not t[4]][:2] + [(*t[:4], False) for t in place(m, w, h, right, 2.6 if model else 1.0, int(r.get("vary") or 0), thing, bestN=3, keep=5 if grey else 2.4, marks=marks)]
     best = None
     larger = None
     clear = right + 24
@@ -507,7 +572,7 @@ def main():
                 at = {**g, "x": ((r["place"]["x"] * full[0] - bx0) * s + x) / W, "y": ((r["place"]["y"] * full[1] - by0) * s + y) / H}
                 if not (right + 20 < at["x"] * W < W - 20 and 20 < at["y"] * H < H - 20):
                     continue
-            out, closer = detail(out, r["detail"], at, right, None if r.get("place") else seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False)
+            out, closer = detail(out, r["detail"], at, right, None if r.get("place") else seen_thing if seen_thing is not None and seen_thing.sum() > 0.01 * W * H else None, r.get("pointer") is not False, bool(r.get("detailLarge")))
             if closer is None:
                 continue
         elif big and r.get("mark") and r.get("point"):
@@ -566,6 +631,7 @@ def main():
         "subjectPct": round(100 * (sub[2] - sub[0]) / W, 1), "salientPct": salient(out), "coversPct": round(100 * covers, 1), "capHeightPct": round(100 * least / H, 1), "bigCapPct": round(100 * max(block[1]) * block[4] / H, 1),
         "contrast": round((inkl + 0.05) / (ground + 0.05), 1), "phonePx": round(least * 94 / H, 1), "sourcePx": round((crop[2] - crop[0]) * W / (W - x0)), "upscaled": up, "outlined": thing is not None,
         "zoom": round(s, 2), "failureSeen": round(seen, 2), "callout": closer,
+        "labelsPct": 0 if marks is None else round(100 * float((np.asarray(marks.crop(tuple(int(v) for v in crop))) > 0).mean()), 2),
         "colour": round(float(np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())), 1), "luma": round(float(lum.mean()), 1), "spread": round(float(lum.std()), 1),
     }))
 

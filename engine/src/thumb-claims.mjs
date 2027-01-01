@@ -114,12 +114,16 @@ export function thumbClaims(narration, o = {}) {
     const again = /\b(\d+|once|twice) times? in \d+ (?:years|months),? (?:an? |the )?(ship|barge|truck|train|boat|storm|flood|fire)s? had (?:already )?(hit|struck|damaged|broken|flooded|rammed)\b/i.exec(s);
     if (again && real) add("again", `${again[3]} ${again[1]} TIMES BEFORE`, s);
     const fresh = /\b(one|\d+) (hour|day|week)s? old\b/i.exec(s);
-    if (fresh && real && !/\b(?:man|woman|boy|girl|child|baby|son|daughter|he|she|aged)\b/i.test(s)) add("age", `ONLY ${fresh[1]} ${fresh[2]}${/^(?:one|1)$/i.test(fresh[1]) ? "" : "S"} OLD`, s);
+    // "ONLY ONE DAY OLD" of what? Where the sentence says it is the concrete, the thumbnail says so (Willow Island, 1 Jan 2027).
+    if (fresh && real && !/\b(?:man|woman|boy|girl|child|baby|son|daughter|he|she|aged)\b/i.test(s)) add("age", /\bconcrete\b/i.test(s) ? `${figure(fresh[1])}-${fresh[2]}-OLD CONCRETE` : `ONLY ${fresh[1]} ${fresh[2]}${/^(?:one|1)$/i.test(fresh[1]) ? "" : "S"} OLD`, s);
+    if (real && /\bthe load came before the strength\b|\bwas loaded (?:far )?too (?:soon|early)\b/i.test(s)) add("thin", "LOADED TOO SOON", s);
     if (real && /\b(?:nobody|no one|no engineer) (?:had )?(?:ever )?designed (?:it|that|the|this)\b/i.test(s)) add("nobody", "NOBODY DESIGNED IT", s);
     // 23 Dec 2026: the four lines with the most at stake. A distance to disaster, a verdict that was wrong, a first filling that failed.
     const near = /(\d[\d,]*)\s+(feet|inches|metres|meters|seconds|minutes|hours)\s+(?:left|to spare|from (?:failure|disaster|collapse))\b/i.exec(s);
     if (near && !/\?$|\b(if|imagine|suppose|would|could)\b/i.test(s)) add("left", `${near[1]} ${near[2]} LEFT`, s);
     if (/\bdeclared\b[^.!?]{0,24}\bsafe\b/i.test(s) && !/\?$|\b(not|never|no one|nobody)\b/i.test(s) && !/\bafter (?:the |its )?(?:repairs?|rebuild\w*|retrofit\w*|fix\w*)\b|\b(?:once|after) (?:it was |they were )?(?:repaired|rebuilt|fixed)\b/i.test(s)) add("safe", "DECLARED SAFE", s);
+    // The film says both that the test warned and that it was passed: the verdict is then the line a stranger stops at (Deepwater Horizon, 1 Jan 2027).
+    if (/\btest (?:was )?(?:declared|judged|called) (?:a )?success\b/i.test(s) && !/\?$/.test(s) && /\b(?:was not sealed|warned of danger|test (?:said|showed) (?:no\b|(?:that )?it was not))/i.test(text)) add("safe", "THEY SAID SAFE", s);
     if (/\btest (?:said|showed) (?:no\b|(?:that )?it was not\b)/i.test(s)) add("test", "THE TEST SAID NO", s);
     else if (/\btest (?:was )?(?:declared|judged|called) (?:a )?success/i.test(s)) add("test", "THEY SAID IT PASSED", s);
     if (/\bfail(?:ed|s)\b[^.!?]{0,30}\bfirst (?:time it (?:held water|was filled)|filling)\b/i.test(s) && !/\?$|\b(if|never)\b/i.test(s)) add("fill", "FAILED FIRST FILLING", s);

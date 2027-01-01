@@ -1046,3 +1046,106 @@ test("a share-alike photograph is not the owner's own file, his library still is
   assert.equal(ownersFile({ licence: "Owner's library" }), true);
   assert.equal(ownersFile({}), false);
 });
+
+import { beatSplit } from "../engine/src/split-shots.mjs";
+import { continueBeatMoments } from "./visual-plan.mjs";
+
+test("a long still keeps one overlay clock through cuts, JSON and independent chunks",()=>{
+  const moment={id:"ON-x",at:60.5,seconds:12,template:"onPicture",kind:"labels"};
+  const v={id:"x",type:"clip",still:true,url:"image",start:60,end:75,frames:450,moment};
+  const cuts=beatSplit([v],{fps:30}).video;
+  assert.ok(cuts.length>=3);
+  const parts=JSON.parse(JSON.stringify(continueBeatMoments(cuts,30)));
+  let frames=0;
+  for (const part of parts){
+    if(frames>=375) assert.equal(part.moment,undefined);
+    else assert.equal(part.moment.sourceFrame??0,Math.max(0,frames-15));
+    frames+=part.frames;
+  }
+  assert.equal(frames,450);
+  assert.equal(moment.sourceFrame,undefined);
+  assert.deepEqual(continueBeatMoments(structuredClone(parts),30),parts);
+});
+
+test("completed overlays stay off and distinct moments sharing a name do not inherit offsets",()=>{
+  const moment={at:10,seconds:2,template:"onPicture"};
+  const a={start:10,end:14,frames:120,moment};
+  const b={start:14,end:18,frames:120,moment,contiguous:true};
+  const c={start:18,end:22,frames:120,moment:{...moment,at:18},contiguous:true};
+  continueBeatMoments([a,b,c],30);
+  assert.equal(b.moment,undefined);
+  assert.equal(c.moment.sourceFrame,undefined);
+});
+
+test("late machine views require the entire spoken operation, a measured cue and available time",()=>{
+  const run=(line,extra={},plan={})=>{
+    const v={id:"m",start:60,end:66,url:"photo",type:"clip",still:true,...extra};
+    const requests=[];
+    fitPartViews([{start:0,end:60},v,{start:66,end:140}], [{words:say(line,60)}], requests,plan);
+    return v.graphic;
+  };
+  const line="The drill pipe had buckled and moved off center.";
+  const g=run(line);
+  assert.equal(g.data.simulation,"pipe-offset");
+  assert.ok(Math.abs(g.data.eventAt-2.4)<.001);
+  assert.equal(run(line,{still:false}),undefined);
+  assert.equal(run(line,{locked:true}),undefined);
+  assert.equal(run(line,{}, {never:["pipe-offset","drillPipe"]}),undefined);
+  assert.equal(run("The drill pipe never moved off center."),undefined);
+  assert.equal(run("A battery").template,"battery");
+  assert.equal(run("Its two control pods had both been wired wrongly."),undefined);
+});
+
+test("a device name split across beats belongs only to the continuous picture",()=>{
+  const run=(url,word)=>{
+    const before={id:"m",scene:"s",start:60,end:64,type:"clip",still:true,url:"rig"};
+    const v={id:"m.2",scene:"s",start:64,end:68,type:"clip",contiguous:true,still:true,url};
+    fitPartViews([{start:0,end:60},before,v,{start:68,end:140}], [{words:[{text:word,start:63.8},...say("gas separator.",64)]}], []);
+    return v.graphic?.template;
+  };
+  assert.equal(run("rig","mud"),"separator");
+  assert.equal(run("boat","mud"),undefined);
+  assert.equal(run("rig","mud."),undefined);
+});
+
+import { operationCues } from "./graphics/voice-scenes.mjs";
+
+test("well operations anchor the spoken action and require affirmative, timed evidence",()=>{
+  const read=text=>operationCues([{words:say(text,60)}]);
+  const [depth]=read("It was drilling a well called About, in about five thousand feet of water, about fifty miles off the coast of Louisiana.");
+  assert.equal(depth.at,63.2);
+  assert.equal(depth.label,"≈5,000 ft");
+  const fault="Its two control pods had both been wired wrongly.";
+  const battery="In one, the miswiring had drained a battery.";
+  assert.equal(read(fault+" "+battery)[0].template,"podDischarge");
+  for(const text of [battery,"It is false that "+fault+" "+battery,fault+" A. B. C. "+battery,
+    "If the kill line read zero.","The kill line did not read zero.","The gas was rising.",
+    "The shear ram could not fully close on the pipe in that position."])
+    assert.deepEqual(read(text),[],text);
+  assert.deepEqual(operationCues([{words:say("The kill line read zero.").map(w=>({...w,estimated:true}))}]),[]);
+});
+
+test("well drawings preserve locks, plans and elapsed action time",()=>{
+  const run=(patch={},plan={})=>{
+    const shot={id:"operation",type:"clip",url:"bank",start:60,end:66,frames:180,still:true,held:true,...patch};
+    fitPartViews([{start:0,end:60},shot,{start:66,end:130}],[{words:say("The kill line read zero.",60)}],[],plan);
+    return shot.moment;
+  };
+  assert.equal(run().template,"lineReading");
+  assert.ok(Math.abs(run().data.actionAt-1.6)<.001);
+  for(const patch of [{still:false},{locked:true},{owner:true},{end:62}])assert.equal(run(patch),undefined);
+  for(const plan of [{never:["lineReading"]},{most:{lineReading:0}}])assert.equal(run({},plan),undefined);
+});
+
+test("review and delivery exclude late starts, spent source frames and invalid durations",()=>{
+  const shot={id:"a",type:"clip",start:10,end:15,moment:{template:"span",at:12,seconds:5}};
+  const req=[{id:"a",template:"span",seconds:5}];
+  const receipt=drawingReceipt(shot,undefined,24);
+  const fates=r=>drawingFates(req,[shot],[r]);
+  assert.equal(receipt.seconds,3);
+  assert.equal(fates(receipt)[0].fate,"trimmed");
+  assert.deepEqual(drawingReview([shot],{drawingFates:fates(receipt),drawingReceipts:[receipt]},()=>0).sample,[{start:12,end:15}]);
+  const tail=drawingReceipt({...shot,moment:{...shot.moment,at:7,sourceFrame:96}},undefined,24);
+  assert.equal(tail.seconds,1);
+  for(const seconds of [undefined,NaN,0,Infinity,10]) assert.equal(fates({...receipt,seconds})[0].fate,"unverified");
+});

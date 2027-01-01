@@ -776,6 +776,11 @@ const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype
  * pictures were soldiers and bands at the 60th anniversary, one a 16-picture montage of the year 1963.) The title only.
  */
 const NOT_THE_EVENT = /\b(?:anniversary|commemoration|observance|remembers|montage|collage)\b/i;
+/**
+ * A drawing of somebody's opinion. The archive says so in the file's categories, not in its title: "Rush Limbaugh on BP's
+ * Gulf of Mexico Oil Spill" (category "2010s political cartoons") stood under "is the seal really holding?" (1 Jan 2027).
+ */
+const CARTOON = /\b(?:political|editorial) cartoons?\b|\bcaricatures? of\b/i;
 
 /** Libraries of made-to-sell pictures and clips. The one list: own-structure.mjs reads it from here. */
 export const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
@@ -795,6 +800,7 @@ export function assetOnTopic(asset, topic) {
   // A report page whose "caption" is the middle of a sentence ("clearly shows a tear in ...") is a page of text that mentions the figure.
   if (/archive\.org\/details\/[^/]+\/page\/n\d/.test(String(asset?.sourceUrl ?? "")) && /^\s*[a-z]/.test(String(asset?.caption ?? ""))) return false;
   if (NOT_THE_EVENT.test(String(asset?.title ?? "")) || OFFICIAL_VISIT.test(String(asset?.title ?? ""))) return false;
+  if (CARTOON.test(`${asset?.title ?? ""} ${(asset?.categories ?? []).join(" | ")}`)) return false;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   // A dated picture from before the story's own structure existed is another story of the same place (`since`: a year).
   const dated = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
@@ -1024,7 +1030,7 @@ export function bankFillList(assets, topicId, filmText = "") {
     .filter(({ elsewhere }) => !elsewhere || !film || film.includes(shortPlace(elsewhere)))
     // So is one of the same kind of thing and not of this story.
     .sort((x, y) => Number(Boolean(x.elsewhere)) - Number(Boolean(y.elsewhere)) || Number(x.a?.kindOnly === true) - Number(y.a?.kindOnly === true))
-    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), ...(drawingSays(topicId, r.sourcePageUrl) ? { says: drawingSays(topicId, r.sourcePageUrl) } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
+    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), ...(/** @type {any} */ (r).borrowed ? { borrowed: /** @type {any} */ (r).borrowed } : {}), ...(drawingSays(topicId, r.sourcePageUrl) ? { says: drawingSays(topicId, r.sourcePageUrl) } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
 
 /**
@@ -1108,12 +1114,20 @@ export function saysTitle(asset) {
   return `${short[0].toUpperCase()}${short.slice(1)} (${title})`;
 }
 
+/** The names a story goes by: its title, other names, the name it shares and its town. @param {string} topicId */
+function ownNamesOf(topicId) {
+  const seed = /** @type {any} */ ([...BANK_TOPICS, ...RUN_SEEDS].find((t) => t.id === topicId));
+  const town = String(seed?.place ?? "").split(",")[0];
+  return [...new Set([seed?.title, ...(seed?.aliases ?? []), seed?.sharedName?.name, town, topicId.replace(/-/g, " ")].map((n) => plain(n).trim()).filter(Boolean))];
+}
+
 /**
  * One bank asset as the engine's MediaResult, so the whole picture path (licence filter, page
  * verifier, ranking, pick) treats it like any other free archive's result.
  * @param {any} asset @param {{ topic: string, baseUrl?: string }} o
  */
 export function bankMediaResult(asset, o) {
+  const borrowed = asset?.kindOnly === true ? ownNamesOf(String(o.topic ?? asset?.topic ?? "")) : null;
   const hand = bankCaption(asset);
   const topic = String(o.topic ?? asset?.topic ?? "");
   const baseUrl = o.baseUrl ?? DEFAULT_BANK_BASE_URL;
@@ -1144,6 +1158,9 @@ export function bankMediaResult(asset, o) {
     // The builder's own verdict on provenance (#233): a report figure or a newspaper page whose own record names
     // the event. Carried through so the eyes are not asked to re-earn it (bankTrusted below).
     bankTrusted: asset?.bankTrusted === true,
+    // A picture of the same kind of thing from another place (scripts/build-bank.mjs separateKind): it carries the story's own
+    // names, which the line under it must not say (engine/src/bank-lines.mjs offeredTo).
+    ...(borrowed ? { borrowed } : {}),
     assetKind: String(asset?.kind ?? ""),
     // An AI illustration of the owner's library: never shown as real archive (owner-library.mjs AI_KIND).
     aiGenerated: asset?.aiGenerated === true || asset?.kind === "ai-illustration" || asset?.kind === "ai-clip",

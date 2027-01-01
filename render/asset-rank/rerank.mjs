@@ -18,7 +18,7 @@
  */
 import { offItsLine } from "../../engine/src/after-event.mjs";
 import { execFile, spawn } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -49,6 +49,7 @@ import { ownBrainFromEnv, withOwnBrain } from "../../local/own-brain.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { RELEVANCE_FLOOR } from "../../engine/src/frame-judge.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
+import { borrowedFits } from "../../engine/src/bank-lines.mjs";
 import { elsewhereFits, elsewhereOf, otherOfTopic, topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { fillSizes } from "./size-probe.mjs";
@@ -66,7 +67,7 @@ import { samePictureRecord } from "../../engine/src/picture-identity.mjs";
 
 const run = promisify(execFile);
 
-/** @typedef {{ country?: string, city?: string, demonym?: string, currency?: string, era?: string }} World */
+/** @typedef {{ country?: string, city?: string, demonym?: string, currency?: string, era?: string, ownRecord?: (c: any) => boolean }} World */
 /** @typedef {{ start: number, end: number, words?: string, place?: string, era?: string, people?: string, visual?: string }} Beat */
 
 /** Where a country sits, so "a photo taken somewhere else" can be named. */
@@ -952,7 +953,7 @@ export function refusal(c, score, world = {}) {
   // A broadcaster's footage carries the station's logo in a corner (the first two shots of film e0b87efb): never shown.
   if (logoSource(/** @type {any} */ (c))) return "broadcast logo";
   if (!c.width || !c.height) return "size unknown";
-  if (c.width < (c.mediaType === "video" ? minWidthFor(c, "video") : MIN_STILL_WIDTH)) return "too small";
+  if (c.width < minWidthFor(c, c.mediaType === "video" ? "video" : "image")) return "too small";
   // A tall still (a lighthouse, a tower, a dam face: most archive photos of tall things) is shown by a slow pan down its
   // full width (render/picture-taste.mjs framePlan "pan-down"), so only a clip must be landscape (test film 5, 17 Dec:
   // 356 candidates refused as "not landscape", the film then had 0% real archive).
@@ -962,7 +963,9 @@ export function refusal(c, score, world = {}) {
   if (score.watermark > WATERMARK_LIMIT) return "watermark";
   // OpenCLIP sees another world's money, place or people (or a cartoon, a green screen) more than the line:
   // refused outright, so no critic's yes on the tags can bring it back (film 993f09ea: dollars for rupees).
-  if (/** @type {any} */ (score).offBy > OFF_WORLD_LIMIT) return "off-world";
+  // Except the event's own record against a guess about the place or the background: the official report's photographs of the
+  // broken coal dam were refused as "the Arabian desert", "China or Japan" and "an abstract background" (1 Jan 2027).
+  if (/** @type {any} */ (score).offBy > OFF_WORLD_LIMIT && !(world.ownRecord?.(c) && /^(place:|generic \(an abstract)/.test(/** @type {any} */ (score).offWhy ?? ""))) return "off-world";
   return "";
 }
 
@@ -1354,6 +1357,19 @@ export function previewOrder(lists) {
   return out;
 }
 
+/** The note a run keeps when its pictures were never ranked; the scorecard and the release gate read it. */
+const NOT_RANKED = "rank-failed.json";
+/**
+ * The ranking stopped: the film may go on with the plan's picks, but never as if nothing happened (1 Jan 2027: five films were made
+ * and scored without ranking, and only one line deep in a log said so). @param {string} dir @param {any} e @param {(s: string) => void} [log]
+ */
+export async function rankFailed(dir, e, log = console.log) {
+  const why = String(e?.message ?? e).slice(0, 700);
+  log(`::error::THE PICTURES WERE NOT RANKED (${why.replace(/\s+/g, " ")}); the plan's picks stay and this film cannot be Ready.`);
+  await writeFile(join(dir, NOT_RANKED), JSON.stringify({ why }, null, 1)).catch(() => {});
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `\n**The pictures of this film were NOT ranked:** ${why}\n`).catch(() => {});
+}
+
 /**
  * The whole pass over one run folder. With the final shot plan (shots.json) and the words (words.json),
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
@@ -1368,6 +1384,7 @@ const DRAW_RESERVE_MS = 15 * 60_000;
 const DRAW_STOP_MS = 8 * 60_000;
 
 export async function rerankRun(o) {
+  if (!o.searchOnly) await rm(join(o.run, NOT_RANKED), { force: true });
   // P2: shard support — run only a subset of shots so the picture step can be split across N runners.
   // o.shard is "i/N" (1-based i). When set, only shots whose index (in media.shots order) falls in this
   // shard are processed; the rest keep their plan picks. Results are merged by the caller.
@@ -1382,7 +1399,8 @@ export async function rerankRun(o) {
   /** The film's own event: a candidate titled with another event (Key Bridge 2024 in a Hyatt 1981 film) is refused. */
   let filmTopic = String(o.topic ?? beatsFile.topic ?? "");
   /** @type {World} */
-  const world = beatsFile.world ?? {};
+  // ownRecord: the event's own picture by its record (see refusal). filmTopic is set below, before any picture is judged.
+  const world = { ...(beatsFile.world ?? {}), ownRecord: (/** @type {any} */ c) => !c.borrowed && (bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic)) };
   /** @type {Beat[]} */
   const beats = beatsFile.beats ?? [];
   const understanding = await readJsonOr(join(o.run, "understanding.json"), {});
@@ -1833,6 +1851,7 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
+      if (c.borrowed && !borrowedFits(c.borrowed, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
       if (bankOnly.has(c.id) && offItsLine({ title: c.title, caption: c.caption }, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
       const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || (isReplacement(c, replaced, Number(s.start), replacedNames) ? "what was built afterwards" : "") || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
@@ -2500,6 +2519,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
   rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: withOwnBrain(groq ? groqModel({ apiKey: groq }) : null, ownBrainFromEnv(process.env, { log: (line) => console.log(`- ${line}`) })), look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate, draw: drawFromEnv(process.env) }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
-    console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
+    return rankFailed(a.run, e);
   });
 }
