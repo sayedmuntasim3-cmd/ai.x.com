@@ -63,6 +63,25 @@ export function libraryNearFilm(rows, vectors, share = WORLD_SHARE) {
 }
 
 /**
+ * A description that names a real place of another story (1 Jan 2027: the Golden Gate Bridge stood under "How does a bridge like this
+ * stay up? It is a cantilever" in a Sunshine Skyway film, and again in a film of another bridge). 224 of the 17,866 descriptions name
+ * one (Golden Gate, Tacoma Narrows, Lions Gate, Hoover Dam, Panama Canal...). Such a file goes only into a film whose words name it too.
+ */
+const PLACE_NOUN = "(?:Bridge|Dam|Towers?|Building|Hotel|Canal|Tunnel|Station|Plant|Reactor|Rig|Platform|Stadium|Cathedral|Palace|Harbou?r|Port|Skyway|Center|Centre|Mall|Arena|Plaza|Airport|Lighthouse|Spillway|Reservoir|Lake|River|Bay|City|Island|Canyon)";
+const PLACE_RUN = new RegExp(`\\b((?:[A-Z][a-z]+|[A-Z]{2,})(?:[\\s-]+(?:of\\s+|the\\s+)?(?:[A-Z][a-z]+|[A-Z]{2,}))*\\s+${PLACE_NOUN})\\b`, "g");
+const PLACE_PLAIN = new Set(["The", "A", "An", "Mega", "Giant", "Huge", "Central", "New", "Old", "Main", "Great", "Big", "Biggest", "Little", "Grand", "Upper", "Lower", "North", "South", "East", "West", "City", "Space", "Nuclear", "Power", "Generating", "Manufacturing", "Distribution", "Training", "Safety", "Rescue", "Memorial", "Rebuilt", "Resilient", "Modern", "Concrete", "Steel", "Suspension", "Bridge", "Dam", "River", "Station", "Center", "Centre", "Plant", "Tower", "Towers", "Building", "Harbor", "Harbour", "Canal", "Lake", "Bay", "Airport", "Stadium", "Hotel", "Canyon", "Island", "Reactor", "Major", "Railway", "Highway", "Mine", "Team", "Entering", "Tunnel", "Maritime", "Rocket", "World", "Trade"]);
+const ALSO_NAMED = /\b(Eiffel|Statue of Liberty|Burj|Colosseum|Big Ben|Taj Mahal|Sydney Opera|Empire State|Titanic|Golden Gate)\b/g;
+/** The real places a description names that the film's own words never name. @param {string} text @param {string} topic @param {string[]} [sentences] @returns {string[]} */
+export function otherPlaces(text, topic, sentences = []) {
+  const said = ` ${topic} ${sentences.join(" ")} `.toLowerCase();
+  const runs = [...String(text ?? "").matchAll(PLACE_RUN)].map((m) => m[1]).concat([...String(text ?? "").matchAll(ALSO_NAMED)].map((m) => m[1]));
+  return [...new Set(runs)].filter((r) => {
+    const own = r.split(/[\s-]+/).filter((w) => /^[A-Z]/.test(w) && !PLACE_PLAIN.has(w));
+    return own.length > 0 && !own.some((w) => said.includes(w.toLowerCase()));
+  });
+}
+
+/**
  * The strong look (1 Jan 2027). The 2B eyes' yes let a wrong picture through too often: 3 worse and 3 both bad of 17 held-out pairs
  * (31 Dec), 8 worse of 15 after the bigger eyes re-described the files films pick (#845). So a file the 2B eyes accept is shown to the
  * picture judge (Gemma 4 E4B, the last look's, scripts/own-models.sh "see") with two questions: does it show what the narrator says,
@@ -124,7 +143,7 @@ export async function pickForLines(lines, rows, o) {
     // structure never under a line about this one; same thing and same happening go first.
     const want = lineCategory(l.line, o.topic);
     const fits = rows.filter((r) => film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && (!r.domain || categoryFits(r, want, { oldFilm }))
-      && !(r.caption && modernInOldFilm(r.caption, String(o.topic ?? ""), sentences)));
+      && !(r.caption && modernInOldFilm(r.caption, String(o.topic ?? ""), sentences)) && !(r.caption && otherPlaces(r.caption, String(o.topic ?? ""), sentences).length));
     if (!fits.length) { stats.noSubject += 1; continue; }
     const score = (/** @type {any} */ h) => rankScore(h, CLIP_BONUS) + (h.row.domain ? categoryBonus(h.row, want) : 0);
     const hits = searchIndex(fits, l.vector, { floor: LINE_FLOOR, top: 60 })
@@ -138,7 +157,7 @@ export async function pickForLines(lines, rows, o) {
       // A yes is not enough: what else is in the picture must belong under the line too.
       // The catalog's description was written by the same eyes to the same question, once for every file (scripts/library-catalog.mjs).
       const seen = /^\W*yes\b/i.test(said) ? (h.row.caption || await o.look(SEEN_QUESTION, thumbUrl(h.id)).catch(() => "")) : "";
-      let ok = Boolean(seen) && seenFits(`${said} ${seen}`.replace(/^\W*yes\b/i, ""), l.line, o.topic);
+      let ok = Boolean(seen) && seenFits(`${said} ${seen}`.replace(/^\W*yes\b/i, ""), l.line, o.topic) && !otherPlaces(said, String(o.topic ?? ""), sentences).length;
       for (const q of ok ? settingQuestions(String(o.topic ?? ""), sentences, h.row.thing, l.line) : []) {
         const a = await o.look(q.ask, thumbUrl(h.id)).catch(() => "");
         ok = q.pass === "yes" ? /^\W*yes\b/i.test(a) : /^\W*no\b/i.test(a);
@@ -262,7 +281,7 @@ export async function upgradeLines(lines, rows, o) {
     if (!stock && REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
     const fits = rows.filter((r) => !used.has(r.id) && (!moving || r.video) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
       && (!r.domain || categoryFits(r, want, { oldFilm }))
-      && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []));
+      && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []) && !otherPlaces(r.caption, String(o.topic ?? ""), o.sentences ?? []).length);
     const h = searchIndex(fits, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
     if (!h) { stats.noMatch += 1; continue; }
     stats.asked += 1;
