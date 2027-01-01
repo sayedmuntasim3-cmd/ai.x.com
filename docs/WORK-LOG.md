@@ -1245,3 +1245,11 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - Job 2, Buffalo Creek: 17 figures from USGS Circular 667 and Hydrologic Atlas 547 (new topic id buffalo-creek-flood, the bank's auto-seed id); fit file for v3.
 - Job 2, Surfside: 18 NIST figures from its public investigation decks (no final report yet); fit file for v6.
 - Job 2: 10 stories left (Challenger, Hyatt, I-35W, Big Dig, SL-1, Sunshine Skyway, Willow Island, Oroville, TMI, Katrina); the report sites are not reachable from Claude's environment, list in STATE-2.md.
+- Job 2, Challenger: 7 NASA and USAF figures from the 1986 House Science Committee hearings (govinfo); Rogers report photos need nasa.gov.
+- Job 2, Hyatt Regency: 38 NBS figures from BSS 143 (drawings, debris, tests; all collapse photos are press or police, left out); fit file for v5.
+- Job 2, Big Dig: 10 NTSB figures from HAR-07/02 (State Police and MTA pictures left out).
+- Job 2, Sunshine Skyway: 6 NTSB figures from MAR-81/03 (new topic id sunshine-skyway-bridge-collapse).
+- Job 2, I-35W: 15 NTSB figures from HAR-08/03 (Mn/DOT, URS, university and passenger photos left out); fit file for v6.
+- Job 2, Willow Island: 28 NBS figures from NBSIR 78-1578 (new topic id willow-island-disaster).
+- Job 2, Katrina: 4 Coast Guard and Army photos from the Senate report (new topic id hurricane-katrina-levee-failures); levee reports need usace.army.mil.
+- Job 2 state: 12 of 14 stories have report figures; SL-1, Three Mile Island and Oroville have none on a reachable host (STATE-2.md lists hosts).

@@ -399,11 +399,14 @@ def diagram(r):
     """The labelled drawing of the part that failed (1 Jan 2027): the drawing large on the right, one label on the left, and it says that it is a drawing."""
     art = Image.open(r["diagram"]).convert("RGB")
     edge = art.width * 0.03
-    art = art.crop((edge, edge, art.width - edge, art.height - edge)).resize((H, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
+    # The drawing fills the frame (1 Jan 2027: beside an empty grey panel it looked cheap): larger than the frame is high, its middle right of
+    # the words, its left edge going into the ground they stand on.
+    big = int(H * 1.5)
+    art = art.crop((edge, edge, art.width - edge, art.height - edge)).resize((big, big), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
     ground = tuple(int(v) for v in np.asarray(art)[:, :6].reshape(-1, 3).mean(0))
     out = Image.new("RGB", (W, H), ground)
-    fade = Image.fromarray(np.tile(np.clip(np.arange(H) / 90 * 255, 0, 255).astype("uint8"), (H, 1)))
-    out.paste(art, (W - H, 0), fade)
+    fade = Image.fromarray(np.tile(np.clip((np.arange(big) - 60) / 300 * 255, 0, 255).astype("uint8"), (big, 1)))
+    out.paste(art, (int(W * 0.69) - big // 2, (H - big) // 2), fade)
     lines = split(str(r["words"]).upper())
     probe = ImageFont.truetype(r["font"], 100)
     size = int(min(230, 0.47 * W / (max(probe.getlength(l) for l in lines) / 100)))
@@ -417,7 +420,7 @@ def diagram(r):
     d.text((x, H - MARGIN), "DRAWING", font=ImageFont.truetype(r["font"], 40), fill=(170, 178, 190), anchor="ls")
     out.save(r["out"], quality=93, subsampling=0)
     print(json.dumps({"ok": True, "salientPct": panel_module().salient(out), "labelsPct": 0, "words": " ".join(lines), "lines": lines, "size": size, "side": "left", "wordsBox": [x, y, x + wide, y + tall],
-                      "subjectBox": [W - H + 40, 20, W - 20, H - 20], "subjectPct": round(100 * (H - 60) * (H - 40) / (W * H), 1), "coversPct": 0, "capHeightPct": round(100 * size * CAP / H, 1),
+                      "subjectBox": [int(W * 0.44), 20, W - 20, H - 20], "subjectPct": round(100 * (W * 0.56 - 20) * (H - 40) / (W * H), 1), "coversPct": 0, "capHeightPct": round(100 * size * CAP / H, 1),
                       "contrast": round(1.05 / (float(luminance(np.array(ground, np.float32))) + 0.05), 1), "phonePx": round(size * CAP * 94 / H, 1), "sourcePx": W, "upscaled": False}))
 
 
