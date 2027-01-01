@@ -18,6 +18,8 @@ when it is merged and measured. Delete no line: mark it done, with the proof. St
 | 11 | Sessions that only cost tokens are paused; nobody sits idle behind a merge | Master Boss | standing; Picture Boss 4 stopped, its work merged (#838, #843, #859) |
 | 12 | Fixing one thing must not break another: no dimension may fall by more than 0.3; a step that fails must say so loudly | lead | open: loud failure and an end-to-end ranking test |
 | 13 | Use the systems that exist; build no second one | all | standing |
+| 14 | Seven large jobs for ChatGPT, pictures and animation, one after the other, each in a new chat; it merges its own work | ChatGPT | open: `chatgpt/JOB-1` to `JOB-7`. Claude sessions do not do these: report figures (2), the exam of pairs (4), footage (5), all drawing (1, 3, 6) |
+| 15 | Work more, write less; no messages that only inform | all | standing |
 
 ## Check for lost work, 1 Jan 2027
 Every branch changed since 24 Dec was compared with main and the open branches by its code lines. Reworked lines read as absent, so
