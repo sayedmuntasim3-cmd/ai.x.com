@@ -137,6 +137,11 @@ jobs:
         timeout-minutes: 30
         with:
           python-version: "3.12"
+      - name: Wait for the outside eyes' new day (+wait, from the afternoon on, until 00.01 UTC)
+        if: contains(inputs.selftest, '+wait')
+        timeout-minutes: 300
+        run: |
+          [ "$(date -u +%H)" -lt 12 ] || sleep $(( $(date -u -d 'tomorrow 00:01' +%s) - $(date -u +%s) ))
       - name: Keep the free AI day for the owner's films (a self-test runs on our own models)
         id: share
         # The owner's Jeddah Tower and JFK films (runs 50556828702, 50541376449, 19-20 Dec) found every remote eye out of quota
@@ -157,7 +162,7 @@ jobs:
           # A fast segment test ("script-...@0-4") always runs on our own models, so its scores compare with each other
           # and it never uses the free outside quota or the day's full-test share (29 Dec).
           # "...@6-10+eyes" asks for the window to be judged like a whole test (outside eyes and drawings, from the day's share).
-          if [[ "$SELFTEST_SCRIPT" == *@* && "$SELFTEST_SCRIPT" != *+eyes ]]; then
+          if [[ "$SELFTEST_SCRIPT" == *@* && "$SELFTEST_SCRIPT" != *+eyes* ]]; then
             echo "ZUPONA_OUTSIDE=off" >> "$GITHUB_ENV"; echo "outside=off" >> "$GITHUB_OUTPUT"; echo "ZUPONA_ILLUSTRATE=off" >> "$GITHUB_ENV"
             echo "::notice::Fast segment test: our own models only."; exit 0
           fi
@@ -238,7 +243,7 @@ jobs:
           # Fast test (29 Dec): "script-<name>@<from>-<to>" films only those minutes of the script (whole paragraphs,
           # @0-4 = the opening, so hook and thumbnail are judged too); the rest of the path and the scorecard are the same.
           window=""; [[ "$name" == *@* ]] && { window="${name#*@}"; name="${name%%@*}"; }
-          window="${window%+eyes}"
+          window="${window%%+*}"
           [[ "$name" =~ ^[0-9a-z-]+$ ]] || { echo "::error::Not a script name."; exit 1; }
           [ -z "$window" ] || [[ "$window" =~ ^[0-9]+(\.[0-9]+)?-[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::A window is @<from>-<to> in minutes, like @0-4."; exit 1; }
           src="docs/voices/v5/$name"; [ -f "$src.txt" ] || src="docs/voices/v3/$name"
@@ -811,6 +816,8 @@ jobs:
     if: always() && inputs.kind == 'narration' && needs.film.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      made: ${{ steps.deliver.outcome == 'success' && 'yes' || '' }}
     env:
       SITE: ${{ inputs.site }}
       VOICE_ID: ${{ inputs.voice_id }}
@@ -1090,3 +1097,30 @@ jobs:
             shorts.log
           retention-days: 14
           if-no-files-found: warn
+
+  # "...+then:<id>": when this segment test has made its film, the held studio film <id> starts by itself, once (the studio
+  # takes the hold off before starting). It waits while another full film runs, so the free judge's day is enough.
+  then:
+    needs: [film, finish]
+    if: always() && contains(inputs.selftest, '+then:') && needs.finish.outputs.made == 'yes' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SITE: ${{ inputs.site }}
+          SELFTEST_SCRIPT: ${{ inputs.selftest }}
+        run: |
+          next="${SELFTEST_SCRIPT##*+then:}"
+          [[ "$next" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::+then: needs the held film's id."; exit 1; }
+          for i in $(seq 1 66); do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/voice-film.yml/runs?per_page=50" --jq '[.workflow_runs[] | select(.status != "completed" and .id != '"$GITHUB_RUN_ID"' and (.display_title | test("-8000-5e6") | not))] | length') || busy=1
+            [ "$busy" = 0 ] && break
+            echo "Another full film runs; waiting."; sleep 300
+          done
+          [ "$busy" = 0 ] || { echo "::error::Another film ran all along; the held film was not started."; exit 1; }
+          tok=$(curl -sS -m 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=zupona-selftest" | jq -r '.value // empty')
+          code=$(curl -sS -m 60 -o reply.json -w '%{http_code}' -X POST "$SITE/api/voice/$next/start-held" -H "authorization: Bearer $tok")
+          echo "studio answered $code: $(head -c 300 reply.json)"
+          [ "$code" = 202 ]
+

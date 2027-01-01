@@ -993,3 +993,19 @@ test("Short delivery metadata validates stored files and never exposes raw paths
   assert.equal(d.shortDetails[1].quality.ready,false);
   assert.doesNotMatch(JSON.stringify(d.shortDetails),/workspace|ticket/);
 });
+
+test("a held film is saved, not started, and starts once when asked", async () => {
+  const env = { FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" };
+  const audio = new Uint8Array(5000).fill(3);
+  let starts = 0;
+  const gh = async () => { starts += 1; return new Response(null, { status: 204 }); };
+  await call(env, "POST", "/api/voice", { headers: OWNER, body: { fileName: "held.mp3", bytes: audio.byteLength } });
+  const p = await call(env, "PUT", `/api/voice/${ID}/parts/1`, { headers: OWNER, body: audio });
+  const held = await call(env, "POST", `/api/voice/${ID}/complete`, { headers: OWNER, body: { parts: [p.data], hold: true }, fetch: gh });
+  assert.equal(held.data.status, "uploaded");
+  assert.equal(starts, 0);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/start-held`, { fetch: gh })).status, 401);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/start-held`, { headers: OWNER, fetch: gh })).status, 202);
+  assert.equal((await call(env, "POST", `/api/voice/${ID}/start-held`, { headers: OWNER, fetch: gh })).status, 409);
+  assert.equal(starts, 1);
+});
