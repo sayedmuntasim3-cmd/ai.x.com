@@ -525,3 +525,23 @@ parts: nearly a coin. One Surfside photograph is a hit at 1.8 million and a weak
 Hits measure 15 / 40 / 59 % (p10, median, p90), weak films 38 / 56 / 68 %; within a channel the hit has the larger box in 43 % of pairs.
 **Still weak:** Johnstown's third, Hyatt's laboratory photographs, Deepwater's third (another rig's ships). No ring was among the 21 chosen: the drawn part won that place.
 
+
+### 13.z Three kinds, as the million-view films' own (1 Jan 2027, lane T)
+A film's three are now three kinds where its pictures allow: one photograph with its line, one **labelled drawing** of the part that broke
+(`diagram` in thumb-pop.py; where no part is known, a second photograph with its line), one full frame with **no word** (the whole thing or the
+moment of failure, cut so that it fills about half the frame; `bareFits`). The labelled drawing says DRAWING and is the one made picture allowed
+whole (`labelledDrawing`). The full frame's ground behind the words is short and faint (the wide veil greyed the rig).
+- The owner's drawn part stays: where a film has one, one of the three carries it (`DRAWN_ONE`).
+- New window **two gauges** (`render/three-d/gauges.py`, marked DRAWING): the film says one reading was high and the other zero. It points at no place.
+- A test the film says was "declared a success" after it warned gives "THEY SAID SAFE" (`thumb-claims.mjs`). Lines any disaster could wear
+  ("A MAJOR ERROR", "HIDDEN FAULT", "WIRED WRONG") are said last.
+- A no-word picture has no ten-point score: the five questions ask about words. It is chosen by its picture. No score rule changed.
+- Deepwater's three for the first upload: `thumbnails/launch-1jan/` (true U.S. Coast Guard photographs in A and C; the gauges and B are drawings).
+  Titles: DEEPWATER-LAUNCH.md 1-3; titles 4 and 5 were not checked against them.
+
+### 13.aa A true photograph of the part before a drawing of it (2 Jan 2027, lane T)
+- Where a free real photograph of the failed part exists (`real` in `render/cause-details.mjs`, only for its own event), it takes the
+  labelled drawing's place.
+- Nothing in the round window is cut: a dial or letters stay inside the circle (tested for the gauge). One dial, not two.
+- A labelled drawing fills the frame. A fire that reads small on the frame with no words is brought closer (at most 1.5 times).
+- A death count, and a line any disaster could wear, are said only where the film has too few other lines and pictures.

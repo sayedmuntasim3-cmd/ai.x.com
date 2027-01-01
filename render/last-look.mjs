@@ -18,6 +18,7 @@
  *   node render/last-look.mjs --timeline plan/timeline.round.json --apply run/last-look.json     (no eyes: the same verdicts again)
  */
 import { spawn } from "node:child_process";
+import { runBankFile } from "../scripts/run-bank.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -300,7 +301,7 @@ export async function lastLook(timeline, o) {
     const off = !chosenByHand(v) && !rightFor(v, line);
     const said = off ? { fits: false, sees: "", why: "of the days after, under another line: 0% sure of yes" } : await ask(v, v.url, line);
     if (!said) { stats.notReached += 1; continue; }
-    if (said.fits === null) { stats.unread += 1; continue; }
+    if (said.fits === null) { stats.unread += 1; if (stats.unread <= 3) console.log(`::warning::Last look: a picture could not be read (${v.id}): ${said.why}`); continue; }
     const record = (/** @type {any} */ s) => { v.eyes = { fits: s.fits, sure: yesSure(s.why), sees: s.sees }; looks.push({ shot: String(v.id), url: v.url, fits: s.fits, sees: s.sees, why: s.why, line: line.heard, title: String(v.sourceTitle ?? "") }); };
     if (said.fits) { record(said); continue; }
     stats.refused += 1;
@@ -555,9 +556,15 @@ export function refusedLines(looks) {
   return looks.filter((l) => l.fits === false).map((l) => `  Refused ${l.shot}: line "${flat(l.line, 200)}" | title "${flat(l.title, 100)}" | ${flat(l.why, 100)}`);
 }
 
-/** One frame of a clip (or the picture itself) as a small JPEG data URL; a still's own address goes as it is. @param {any} v */
-export async function frameOf(v) {
-  if (!VIDEO.test(v.url)) return v.url;
+/**
+ * One frame of a clip (or the picture itself) as a small JPEG data URL; a still's own address goes as it is. A picture this run
+ * harvested itself is not on the site (the address answers 404), so it is read from the run folder (scripts/run-bank.mjs):
+ * without that the judges could not read 24 of Buffalo Creek's 37 pictures (run 53154318181) and none of them counted.
+ * @param {any} v @param {string} [run]
+ */
+export async function frameOf(v, run = "run") {
+  const local = runBankFile(v.url, run), still = !VIDEO.test(v.url);
+  if (still && !local) return v.url;
   const at = Math.max(0, Number(v.sourceIn) || 0) + Math.min(1.5, Math.max(0, Number(v.end) - Number(v.start)) / 2);
   // A server that ignores range requests (the bank's) breaks a seek before the input: then the clip is read from its start.
   const seek = ["-ss", String(at)], scale = ["-frames:v", "1", "-vf", "scale='min(448,iw)':-2", "-f", "mjpeg", "pipe:1"];
@@ -568,7 +575,8 @@ export async function frameOf(v) {
     p.on("error", no);
     p.on("close", () => (out.length ? ok(Buffer.concat(out)) : no(new Error("no frame of the clip could be read"))));
   });
-  const jpg = await cut([...seek, "-i", v.url]).catch(() => cut(["-i", v.url, ...seek]));
+  const src = local || v.url;
+  const jpg = still ? await cut(["-i", src]) : await cut([...seek, "-i", src]).catch(() => cut(["-i", src, ...seek]));
   return `data:image/jpeg;base64,${/** @type {Buffer} */ (jpg).toString("base64")}`;
 }
 

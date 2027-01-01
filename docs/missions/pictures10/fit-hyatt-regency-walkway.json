@@ -1,0 +1,2015 @@
+{
+ "topic": "hyatt-regency-walkway",
+ "script": "docs/voices/v5/27-hyatt-regency-walkway-v5.txt",
+ "scope": "Hyatt Regency Kansas City walkway (skywalk) collapse, 17 July 1981; figures are NBS photographs and drawings from NBS Building Science Series 143 (1982): the walkway design, the debris in the warehouse, the failed box beam-hanger rod connections, and NBS laboratory tests. No photographs of the collapse itself or the rescue are in the set (those in the report are credited to a newspaper, the police and a TV station).",
+ "figures": {
+  "hyatt-regency-walkway-pd2e01e0654": 36,
+  "hyatt-regency-walkway-peb887d868e": 38,
+  "hyatt-regency-walkway-pa7ba862ce2": 39,
+  "hyatt-regency-walkway-pe643623871": 40,
+  "hyatt-regency-walkway-p48c01b7d06": 44,
+  "hyatt-regency-walkway-p80d6e76922": 46,
+  "hyatt-regency-walkway-pd782b0e71b": 48,
+  "hyatt-regency-walkway-p5eaf34c92a": 49,
+  "hyatt-regency-walkway-pf38f300278": 92,
+  "hyatt-regency-walkway-p80079e7964": 93,
+  "hyatt-regency-walkway-p8efa2768d6": 94,
+  "hyatt-regency-walkway-pa2cb0c1683": 96,
+  "hyatt-regency-walkway-p1b55cbef1a": 97,
+  "hyatt-regency-walkway-p23fe1d87b8": 98,
+  "hyatt-regency-walkway-p0349ae96ba": 98,
+  "hyatt-regency-walkway-pd201f182cb": 99,
+  "hyatt-regency-walkway-p1ad5bef7c0": 100,
+  "hyatt-regency-walkway-p5d00c94154": 100,
+  "hyatt-regency-walkway-p47b0b97e1f": 101,
+  "hyatt-regency-walkway-p9591631557": 101,
+  "hyatt-regency-walkway-pfe6407f2c6": 102,
+  "hyatt-regency-walkway-pfbe4531e23": 102,
+  "hyatt-regency-walkway-pdd1ae4f0f3": 106,
+  "hyatt-regency-walkway-p604822cacb": 110,
+  "hyatt-regency-walkway-p388df01576": 110,
+  "hyatt-regency-walkway-p9cfc5216c6": 111,
+  "hyatt-regency-walkway-p62fc7456a9": 111,
+  "hyatt-regency-walkway-pd6bd3b8dfe": 112,
+  "hyatt-regency-walkway-p917a235b07": 113,
+  "hyatt-regency-walkway-p43551254a6": 147,
+  "hyatt-regency-walkway-pe4e10ea9bf": 149,
+  "hyatt-regency-walkway-p981f5db9a6": 149,
+  "hyatt-regency-walkway-p3d1d52ddd6": 151,
+  "hyatt-regency-walkway-pb54fe61f73": 171,
+  "hyatt-regency-walkway-p01e1e5b30a": 171,
+  "hyatt-regency-walkway-p92d34008f5": 206,
+  "hyatt-regency-walkway-p1ed6b932c6": 268,
+  "hyatt-regency-walkway-pc133192162": 269
+ },
+ "sentences": [
+  {
+   "line": 1,
+   "text": "Two walkways fell onto a crowded dance floor at the Hyatt Regency in Kansas City.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 2,
+   "text": "One hundred fourteen people died.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 3,
+   "text": "The hotel was barely a year old.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 4,
+   "text": "How did a steel connection fail under just over half the load it was supposed to carry?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 5,
+   "text": "At seven oh five that Friday evening, the fourth-floor walkway fell onto the second.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 6,
+   "text": "Both came down into the lobby.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 7,
+   "text": "Project engineer Daniel Duncan had seen the drawings.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 8,
+   "text": "Keep your eye on one detail in those drawings.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 9,
+   "text": "Follow the steel rod down from the roof, and watch where it ends.",
+   "best": "hyatt-regency-walkway-p80d6e76922",
+   "second": "hyatt-regency-walkway-pc133192162"
+  },
+  {
+   "line": 10,
+   "text": "The hotel was the Hyatt Regency Kansas City, at Crown Center.",
+   "best": "hyatt-regency-walkway-pd2e01e0654",
+   "second": "draw"
+  },
+  {
+   "line": 11,
+   "text": "Crown Center was a Hallmark development, and the hotel was owned by the Crown Center Redevelopment Corporation.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 12,
+   "text": "The building had a forty-story tower, a function block, and a large open atrium between them.",
+   "best": "hyatt-regency-walkway-pd2e01e0654",
+   "second": "draw"
+  },
+  {
+   "line": 13,
+   "text": "The engineers who planned the hotel designed the walkways to look as if they floated in the air.",
+   "best": "hyatt-regency-walkway-pa7ba862ce2",
+   "second": "draw"
+  },
+  {
+   "line": 14,
+   "text": "The National Bureau of Standards measured the atrium at about one hundred seventeen feet by one hundred forty-five feet, with a ceiling about fifty feet high.",
+   "best": "hyatt-regency-walkway-peb887d868e",
+   "second": "hyatt-regency-walkway-pd2e01e0654"
+  },
+  {
+   "line": 15,
+   "text": "Engineers had to hang three walkways across that open space, at the second, third, and fourth floors.",
+   "best": "hyatt-regency-walkway-peb887d868e",
+   "second": "hyatt-regency-walkway-pa7ba862ce2"
+  },
+  {
+   "line": 16,
+   "text": "Each was about one hundred twenty feet long.",
+   "best": "hyatt-regency-walkway-pe643623871",
+   "second": "draw"
+  },
+  {
+   "line": 17,
+   "text": "So what held them up?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 18,
+   "text": "The fourth-floor walkway hung directly above the second-floor walkway.",
+   "best": "hyatt-regency-walkway-pa7ba862ce2",
+   "second": "hyatt-regency-walkway-peb887d868e"
+  },
+  {
+   "line": 19,
+   "text": "The third-floor walkway was offset to the side, on its own set of hangers.",
+   "best": "hyatt-regency-walkway-pa7ba862ce2",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 20,
+   "text": "How does a walkway like this hang?",
+   "best": "hyatt-regency-walkway-pd782b0e71b",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 21,
+   "text": "It does not rest on columns.",
+   "best": "hyatt-regency-walkway-pa7ba862ce2",
+   "second": "draw"
+  },
+  {
+   "line": 22,
+   "text": "Steel rods drop from the roof framing.",
+   "best": "hyatt-regency-walkway-p80d6e76922",
+   "second": "hyatt-regency-walkway-pf38f300278"
+  },
+  {
+   "line": 23,
+   "text": "Engineers call these steel rods hanger rods.",
+   "best": "hyatt-regency-walkway-pf38f300278",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 24,
+   "text": "The rods pass through steel crossbeams that carry the floor.",
+   "best": "hyatt-regency-walkway-pd782b0e71b",
+   "second": "hyatt-regency-walkway-p5eaf34c92a"
+  },
+  {
+   "line": 25,
+   "text": "Under each beam, a nut and a washer hold the beam up on the threaded rod.",
+   "best": "hyatt-regency-walkway-pd201f182cb",
+   "second": "hyatt-regency-walkway-pd782b0e71b"
+  },
+  {
+   "line": 26,
+   "text": "The beam itself is hollow.",
+   "best": "hyatt-regency-walkway-pa2cb0c1683",
+   "second": "hyatt-regency-walkway-pe4e10ea9bf"
+  },
+  {
+   "line": 27,
+   "text": "It is made of two steel channels, each eight inches tall, welded toe to toe along their edges to form a box.",
+   "best": "hyatt-regency-walkway-p92d34008f5",
+   "second": "hyatt-regency-walkway-pa2cb0c1683"
+  },
+  {
+   "line": 28,
+   "text": "The rod passes through a hole drilled through both channels.",
+   "best": "hyatt-regency-walkway-pd782b0e71b",
+   "second": "hyatt-regency-walkway-pfbe4531e23"
+  },
+  {
+   "line": 29,
+   "text": "That hole sits right at the welded seam.",
+   "best": "hyatt-regency-walkway-pfbe4531e23",
+   "second": "hyatt-regency-walkway-pfe6407f2c6"
+  },
+  {
+   "line": 30,
+   "text": "The walkway floor was a concrete deck laid on steel stringers, and the stringers rested on the box beams.",
+   "best": "hyatt-regency-walkway-p48c01b7d06",
+   "second": "hyatt-regency-walkway-pd782b0e71b"
+  },
+  {
+   "line": 31,
+   "text": "The plans said a walkway should carry one hundred pounds on every square foot of floor.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 32,
+   "text": "That number is a live load: the weight of people, not the weight of the structure.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 33,
+   "text": "The walkway's own weight is the dead load.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 34,
+   "text": "For the second and fourth floors, the clear walking width was a little over eight feet.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 35,
+   "text": "So the people alone were a serious load, and the beams had to carry themselves as well.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 36,
+   "text": "So the answer was that the rods held them up, with a nut and a washer under each beam.",
+   "best": "hyatt-regency-walkway-pd201f182cb",
+   "second": "hyatt-regency-walkway-pd782b0e71b"
+  },
+  {
+   "line": 37,
+   "text": "The contract drawings showed one hanger rod at each connection.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-peb887d868e"
+  },
+  {
+   "line": 38,
+   "text": "There were three box beams under each walkway, and a rod connection at each end of every beam.",
+   "best": "hyatt-regency-walkway-p5eaf34c92a",
+   "second": "hyatt-regency-walkway-pe643623871"
+  },
+  {
+   "line": 39,
+   "text": "The rod began at the roof, passed through a beam on the fourth floor, and kept going down to a beam on the second floor.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-peb887d868e"
+  },
+  {
+   "line": 40,
+   "text": "A nut under the fourth-floor beam held the fourth-floor walkway.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 41,
+   "text": "A nut under the second-floor beam held the second-floor walkway.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 42,
+   "text": "Each walkway hung from the rod and carried its own weight.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 43,
+   "text": "The second floor did not hang from the fourth floor.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 44,
+   "text": "It hung from the same rod, below it.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 45,
+   "text": "That is how walkways like these hang, because with no columns, every pound of people and steel goes up through those rods.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 46,
+   "text": "And the original plan had a flaw of its own.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 47,
+   "text": "In nineteen eighty-two, the National Bureau of Standards tested short sections of the box beam in its laboratory.",
+   "best": "hyatt-regency-walkway-p3d1d52ddd6",
+   "second": "draw"
+  },
+  {
+   "line": 48,
+   "text": "It found that a connection on the original single-rod plan carried only about sixty percent of the ultimate capacity that the Kansas City Building Code required for that job.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 49,
+   "text": "That is the first part of how a steel connection could fail under just over half its load: it was too weak for what it was supposed to carry, because it was short of the code from the first drawing.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 50,
+   "text": "Ultimate capacity means the load at which the connection breaks.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 51,
+   "text": "Required strength is the load the code expects it to reach, with a margin of safety built in.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 52,
+   "text": "The beam had no stiffeners, the extra plates that spread a point load across a thin steel web.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 53,
+   "text": "And the hole for the rod was cut through the weld between the two channels, the weakest place in the beam.",
+   "best": "hyatt-regency-walkway-pfbe4531e23",
+   "second": "hyatt-regency-walkway-pfe6407f2c6"
+  },
+  {
+   "line": 54,
+   "text": "Why did the hole sit there?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 55,
+   "text": "Because the channels meet in the middle, and that is where the rod had to pass.",
+   "best": "hyatt-regency-walkway-p92d34008f5",
+   "second": "hyatt-regency-walkway-pfbe4531e23"
+  },
+  {
+   "line": 56,
+   "text": "A drawing can be wrong and still be caught.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 57,
+   "text": "Before steel is cut, the fabricator makes shop drawings: detailed plans that show how each piece will be made.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 58,
+   "text": "Those drawings go back to the engineer for review.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 59,
+   "text": "The review is the last gate before the steel is made.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 60,
+   "text": "So the question that matters is not only what the drawings said.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 61,
+   "text": "It is who read them, and what they checked.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 62,
+   "text": "Several groups shared the work on the Hyatt.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 63,
+   "text": "The architect was a firm called Patty Berkebile Nelson Duncan Monroe Lefebvre, known by its initials, PBNDML.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 64,
+   "text": "The structural engineer was Gillum-Colaco, led by Jack Gillum.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 65,
+   "text": "Gillum put his professional seal on the structural drawings as engineer of record.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 66,
+   "text": "The project engineer in day-to-day charge of the structural work was Daniel Duncan.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 67,
+   "text": "The general contractor was Eldridge and Son Construction.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 68,
+   "text": "The steel fabricator was Havens Steel Company.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 69,
+   "text": "The owner was Crown Center Redevelopment.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 70,
+   "text": "The structural drawings were issued for construction in the summer of nineteen seventy-eight.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 71,
+   "text": "The general notes set the design rules, including the one hundred pounds per square foot live load.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 72,
+   "text": "The city's building code at the time was based on the Uniform Building Code of nineteen seventy-six, and its steel provisions followed the American Institute of Steel Construction specification.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 73,
+   "text": "During the city's plan review, the fire endurance of the walkway steel came up.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 74,
+   "text": "The city and the architects agreed to wrap the walkways in two layers of gypsum board.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 75,
+   "text": "That added weight to every walkway, and it was part of the design the engineers signed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 76,
+   "text": "Groundbreaking took place on March sixteenth, nineteen seventy-eight.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 77,
+   "text": "The project was described as fast-tracked, with design and construction moving at the same time.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 78,
+   "text": "It was a fifty-million-dollar hotel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 79,
+   "text": "The walkways were built in the summer of nineteen seventy-nine.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 80,
+   "text": "The logs and inspection reports put the steel erection before August seventeenth, nineteen seventy-nine.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 81,
+   "text": "The architect's daily log records concrete placed on all three walkways on September twenty-sixth, nineteen seventy-nine.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 82,
+   "text": "The steel went up first, then metal decking, then the concrete.",
+   "best": "hyatt-regency-walkway-p48c01b7d06",
+   "second": "draw"
+  },
+  {
+   "line": 83,
+   "text": "After that came glass handrails, sprinkler pipes, lights, and carpet.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 84,
+   "text": "Then, on the morning of October fourteenth, nineteen seventy-nine, part of the hotel's atrium roof collapsed while concrete was being poured over steel beams.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 85,
+   "text": "Ten days later, an ironworker named Paul Nold was killed in a separate accident on the job.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 86,
+   "text": "The roof failure was traced to poor construction workmanship.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 87,
+   "text": "The owner and the architect asked Gillum's firm to look over the whole atrium for a fee.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 88,
+   "text": "Gillum told the owner's representative that he would personally look at every connection in the hotel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 89,
+   "text": "In its report, Duncan's team said: \"we then checked the suspended bridges and found them to be satisfactory.\"",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 90,
+   "text": "The review did not cover the box beams or their connections.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 91,
+   "text": "The walkway flaw was there, in the building, and the check rolled past it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 92,
+   "text": "Those were years of fast-tracked building and of famous roof failures.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 93,
+   "text": "In June nineteen seventy-nine, the roof of Kemper Arena across town had caved in during a storm.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 94,
+   "text": "The year before, the roof of the Hartford Civic Center in Connecticut had collapsed under snow.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 95,
+   "text": "The Hyatt's owner wanted assurances that its own hotel was safe.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 96,
+   "text": "The engineers gave them, and the hotel opened on July first, nineteen eighty.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 97,
+   "text": "So the drawings had been read and sealed, but what the engineers checked, the answer was, did not include the one detail that mattered.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 98,
+   "text": "The Hyatt Regency had been open for about a year.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 99,
+   "text": "Then came a Friday.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 100,
+   "text": "Friday, July seventeenth, nineteen eighty-one, was the night of a weekly tea dance in the atrium.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 101,
+   "text": "People began arriving at three in the afternoon.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 102,
+   "text": "By four thirty, the seats on the first floor were full, and guests were finding places on the terraces and on the walkways above.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 103,
+   "text": "By seven o'clock, the crowd in the atrium was estimated at fifteen hundred to two thousand people.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 104,
+   "text": "At four minutes past seven, the band came back from its break and started to play for a dance contest.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 105,
+   "text": "One minute later, the second-floor and fourth-floor walkways fell.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 106,
+   "text": "How many of the people on and under those walkways would get out alive?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 107,
+   "text": "A reporter for a local television station, Micheal Mahoney, was on the mezzanine above the dance floor with his cameraman.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 108,
+   "text": "He heard a sound out of place.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 109,
+   "text": "\"Pop, pop!\" he remembered.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 110,
+   "text": "Then came a silence.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 111,
+   "text": "\"You didn't hear a thing,\" he said.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 112,
+   "text": "\"For three, four, maybe even five seconds.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 113,
+   "text": "And then the chaos started.\"",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 114,
+   "text": "The fourth-floor walkway dropped a few inches and stopped.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 115,
+   "text": "Then it fell onto the second-floor walkway below.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 116,
+   "text": "Both walkways, with everyone on them, came down onto the crowd on the lobby floor.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 117,
+   "text": "The third-floor walkway, which hung to the side, stayed up.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 118,
+   "text": "What broke was the fourth-floor connection.",
+   "best": "hyatt-regency-walkway-p5d00c94154",
+   "second": "hyatt-regency-walkway-p9591631557"
+  },
+  {
+   "line": 119,
+   "text": "The box beam split along the weld where its two channels met.",
+   "best": "hyatt-regency-walkway-p9591631557",
+   "second": "hyatt-regency-walkway-pfe6407f2c6"
+  },
+  {
+   "line": 120,
+   "text": "The hole at that seam opened up, and the nut and washer on the hanger rod pulled through it.",
+   "best": "hyatt-regency-walkway-p1b55cbef1a",
+   "second": "hyatt-regency-walkway-p01e1e5b30a"
+  },
+  {
+   "line": 121,
+   "text": "For a moment, the nut caught on the top of the beam.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 122,
+   "text": "Then that part failed too, and the walkway dropped.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 123,
+   "text": "When one connection on the fourth floor lost its support, the load shifted to the others.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 124,
+   "text": "They had no reserve strength to take it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 125,
+   "text": "One after another, the other connections failed, and the whole system came down.",
+   "best": "hyatt-regency-walkway-p1ad5bef7c0",
+   "second": "hyatt-regency-walkway-p5d00c94154"
+  },
+  {
+   "line": 126,
+   "text": "The first call for help reached the Kansas City Fire Department at seven oh eight.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 127,
+   "text": "At seven nine, the police dispatcher was called.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 128,
+   "text": "At seven twelve, the rescue squad at the scene asked for more help.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 129,
+   "text": "At seven eighteen, seven city ambulances were at the hotel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 130,
+   "text": "At seven nineteen, a call went out for cutting tools.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 131,
+   "text": "At seven twenty-three, another went out for a forklift.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 132,
+   "text": "By seven fifty-two, more than one hundred firefighters and emergency workers were in the rescue.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 133,
+   "text": "At eight thirty, a heavy crane arrived.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 134,
+   "text": "By ten thirty, cranes had moved into position near the west wall of the atrium.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 135,
+   "text": "The work was slow and hard.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 136,
+   "text": "The fire department's jacks could not lift the tons of concrete and steel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 137,
+   "text": "The hotel's doors were taken off so heavy equipment could get inside.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 138,
+   "text": "Cranes were brought in from a nearby construction company, and their booms were pushed in through the lobby.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 139,
+   "text": "Volunteers brought cutting tools, generators, and heavy jacks.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 140,
+   "text": "The falling walkways had torn sprinkler pipes, and water poured into the lobby where people were trapped.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 141,
+   "text": "It took about forty-eight minutes to shut the water off.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 142,
+   "text": "Mark Williams was pinned under the wreckage.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 143,
+   "text": "He later remembered trying to keep his head above the water: \"The water started to rise on the floors.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 144,
+   "text": "Trying to get my head up and I'm starting to breathe water in.\"",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 145,
+   "text": "Rescuers cut through the concrete with jackhammers.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 146,
+   "text": "An eleven-year-old boy named Dalton Grant was trapped in a pocket of debris with his mother.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 147,
+   "text": "Rescuers broke into their cavity around two in the morning.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 148,
+   "text": "At four thirty, the last survivor was lifted out.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 149,
+   "text": "Then the work became a recovery.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 150,
+   "text": "At seven forty-five, when the last span came up, thirty-one bodies came out with it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 151,
+   "text": "Doctor Joseph Waeckerle had run the city's emergency medical service for ten years.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 152,
+   "text": "He was working out after a twelve-hour hospital shift when the call came that evening.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 153,
+   "text": "He helped direct the medical response.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 154,
+   "text": "Police officer Vince Ortega was on patrol about a mile away and was the first officer at the hotel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 155,
+   "text": "\"As soon as I opened the door, I saw people screaming, moaning and groaning and hurt,\" he said.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 156,
+   "text": "Hospitals needed blood, and hundreds of donors lined up through the night.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 157,
+   "text": "A hotel meeting room became a makeshift morgue.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 158,
+   "text": "Survivors and other guests dug through the debris with their bare hands before heavy equipment arrived.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 159,
+   "text": "So the answer was that one hundred fourteen people on and under the walkways did not get out alive.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 160,
+   "text": "More than two hundred were hurt.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 161,
+   "text": "The youngest was an eleven-year-old girl named Pam Coffey.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 162,
+   "text": "She had come to the dance with her father, and he died too.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 163,
+   "text": "So why did the fourth-floor connection break first, under a crowd it should have held?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 164,
+   "text": "On July twenty-first, two engineers from the National Bureau of Standards arrived in Kansas City.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 165,
+   "text": "On July twenty-second, Mayor Richard Berkley formally asked the bureau to find the most probable cause.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 166,
+   "text": "The lead investigator was Edward Pfrang.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 167,
+   "text": "The team examined the wreckage, weighed several walkway spans, tested box beams and their connections in the laboratory, and studied a videotape from a local television station that showed the dance just before the collapse.",
+   "best": "hyatt-regency-walkway-p8efa2768d6",
+   "second": "hyatt-regency-walkway-p43551254a6"
+  },
+  {
+   "line": 168,
+   "text": "The bureau got some of the walkway pieces under court orders.",
+   "best": "hyatt-regency-walkway-p388df01576",
+   "second": "hyatt-regency-walkway-p62fc7456a9"
+  },
+  {
+   "line": 169,
+   "text": "It built replica beams and loaded them until they broke, and it tested pieces cut from the real wreckage.",
+   "best": "hyatt-regency-walkway-p43551254a6",
+   "second": "draw"
+  },
+  {
+   "line": 170,
+   "text": "From the television tape, the bureau estimated that about forty people had been on the second-floor walkway shortly before it fell.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 171,
+   "text": "It put the combined crowd on the second and fourth walkways at no more than about sixty-three people, as a generous upper bound.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 172,
+   "text": "The bureau also checked whether dancing had added a big load.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 173,
+   "text": "It concluded that the dynamic effect of people walking or dancing was not significant compared with the static load.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 174,
+   "text": "The bureau's tests answered the question of how the connection failed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 175,
+   "text": "Its report also put the danger in plain words: from the day of construction, the walkways had only minimal capacity to resist their own weight, and almost no capacity to resist the extra loads that people bring.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 176,
+   "text": "In the laboratory, the same kind of box beam, with a rod through its bottom, was loaded until the beam broke.",
+   "best": "hyatt-regency-walkway-p43551254a6",
+   "second": "hyatt-regency-walkway-p3d1d52ddd6"
+  },
+  {
+   "line": 177,
+   "text": "The nut and washer on the rod pushed up under the bottom of the box.",
+   "best": "hyatt-regency-walkway-p1b55cbef1a",
+   "second": "draw"
+  },
+  {
+   "line": 178,
+   "text": "As the load grew, the beam bent and the welded seam split open.",
+   "best": "hyatt-regency-walkway-p9591631557",
+   "second": "draw"
+  },
+  {
+   "line": 179,
+   "text": "The nut slipped through the opening.",
+   "best": "hyatt-regency-walkway-p1b55cbef1a",
+   "second": "hyatt-regency-walkway-p01e1e5b30a"
+  },
+  {
+   "line": 180,
+   "text": "In the real walkway, the same prying action happened at the fourth-floor connections.",
+   "best": "hyatt-regency-walkway-p01e1e5b30a",
+   "second": "hyatt-regency-walkway-pb54fe61f73"
+  },
+  {
+   "line": 181,
+   "text": "The bureau found that all six fourth-floor rods had pulled through both the lower and upper walls of their box beams.",
+   "best": "hyatt-regency-walkway-pb54fe61f73",
+   "second": "hyatt-regency-walkway-p01e1e5b30a"
+  },
+  {
+   "line": 182,
+   "text": "It also found no sign of fatigue.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 183,
+   "text": "The steel failed from overload, not from a slow crack growing over time.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 184,
+   "text": "The bureau looked closely at the welds, including the long seam along the box beam and the small tack welds inside it.",
+   "best": "hyatt-regency-walkway-p47b0b97e1f",
+   "second": "hyatt-regency-walkway-p92d34008f5"
+  },
+  {
+   "line": 185,
+   "text": "It found differences from beam to beam, but those differences did not start the failure.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 186,
+   "text": "The numbers were stark.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 187,
+   "text": "The average walkway span weighed about seventeen thousand seven hundred fifty pounds, about eight percent more than the drawings estimated.",
+   "best": "hyatt-regency-walkway-p8efa2768d6",
+   "second": "draw"
+  },
+  {
+   "line": 188,
+   "text": "The average as-built fourth-floor connection held about eighteen thousand six hundred pounds in the tests.",
+   "best": "hyatt-regency-walkway-p1ed6b932c6",
+   "second": "hyatt-regency-walkway-p43551254a6"
+  },
+  {
+   "line": 189,
+   "text": "A connection designed to the Kansas City code should have had an ultimate capacity of about sixty-eight thousand pounds.",
+   "best": "hyatt-regency-walkway-p1ed6b932c6",
+   "second": "draw"
+  },
+  {
+   "line": 190,
+   "text": "That made the tested average about twenty-seven percent of what the code expected.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 191,
+   "text": "On the night of the dance, the greatest load on any fourth-floor connection was estimated at about twenty-one thousand four hundred pounds.",
+   "best": "hyatt-regency-walkway-p1ed6b932c6",
+   "second": "draw"
+  },
+  {
+   "line": 192,
+   "text": "That was just over half the forty thousand seven hundred pounds the code said the connection should be designed to carry.",
+   "best": "hyatt-regency-walkway-p1ed6b932c6",
+   "second": "draw"
+  },
+  {
+   "line": 193,
+   "text": "The code got its margin of safety by multiplying that design load by one and two thirds.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 194,
+   "text": "The result was the sixty-eight thousand pounds the connection was supposed to reach before breaking.",
+   "best": "hyatt-regency-walkway-p1ed6b932c6",
+   "second": "draw"
+  },
+  {
+   "line": 195,
+   "text": "The busiest connection that night carried about a third of that.",
+   "best": "hyatt-regency-walkway-p1ed6b932c6",
+   "second": "draw"
+  },
+  {
+   "line": 196,
+   "text": "With so little margin, any one of the six fourth-floor connections could have been the first to go.",
+   "best": "hyatt-regency-walkway-p5eaf34c92a",
+   "second": "hyatt-regency-walkway-p1ed6b932c6"
+  },
+  {
+   "line": 197,
+   "text": "The fourth-floor connection broke first because, in the tests, it held only about twenty-seven percent of what the code expected.",
+   "best": "hyatt-regency-walkway-p1ed6b932c6",
+   "second": "draw"
+  },
+  {
+   "line": 198,
+   "text": "To find the answer, the bureau went back to the paper trail.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 199,
+   "text": "In early nineteen seventy-nine, Havens Steel prepared its shop drawings.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 200,
+   "text": "They were dated between January seventh and February ninth.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 201,
+   "text": "One drawing was numbered thirty.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 202,
+   "text": "It showed the hanger rods for the walkways.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 203,
+   "text": "The change appeared there.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 204,
+   "text": "Under the contract drawings, each rod was one continuous piece from the roof to the second floor.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-peb887d868e"
+  },
+  {
+   "line": 205,
+   "text": "To build that, Havens would have had to thread the whole length of the rod below the fourth floor, so the nut for the second-floor walkway could be screwed on.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 206,
+   "text": "The threads could be damaged while the fourth-floor walkway was lifted into place.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 207,
+   "text": "So Havens proposed a different arrangement: two separate rods, offset by four inches at the fourth floor.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 208,
+   "text": "One set would run from the roof to the fourth-floor beams.",
+   "best": "hyatt-regency-walkway-p80d6e76922",
+   "second": "hyatt-regency-walkway-pc133192162"
+  },
+  {
+   "line": 209,
+   "text": "A second set would run from the fourth-floor beams down to the second-floor beams.",
+   "best": "hyatt-regency-walkway-p80d6e76922",
+   "second": "hyatt-regency-walkway-pc133192162"
+  },
+  {
+   "line": 210,
+   "text": "Six rods became twelve.",
+   "best": "hyatt-regency-walkway-p80d6e76922",
+   "second": "hyatt-regency-walkway-pc133192162"
+  },
+  {
+   "line": 211,
+   "text": "Duncan knew about the change.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 212,
+   "text": "A court later found that he told a technician the new arrangement was \"basically the same as the one rod concept.\"",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 213,
+   "text": "He approved the shop drawings.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 214,
+   "text": "So did Gillum.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 215,
+   "text": "The drawings were signed in February nineteen seventy-nine.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 216,
+   "text": "The National Bureau of Standards later tried to find the calculations behind the change.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 217,
+   "text": "It could not find any final calculations for the loads at each connection, or any safety factor worked out for them.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 218,
+   "text": "The bureau also could not obtain the original structural design calculations for the walkways.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 219,
+   "text": "The change did one thing, and it did it quietly.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 220,
+   "text": "In the old plan, the rods carried the second-floor walkway directly from the roof.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-peb887d868e"
+  },
+  {
+   "line": 221,
+   "text": "In the new plan, the second-floor walkway hung from the fourth floor, so the fourth-floor beams had to carry both walkways.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 222,
+   "text": "The load on the fourth-floor beam-to-rod connections roughly doubled.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 223,
+   "text": "The beams had been designed to handle the fourth floor's own weight and its own crowd.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 224,
+   "text": "Now they also carried the floor below.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 225,
+   "text": "The bureau found that the paper trail held a change on drawing thirty, and it doubled the load on the fourth-floor connections.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 226,
+   "text": "Why did nobody catch it?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 227,
+   "text": "The record gives several reasons.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 228,
+   "text": "Duncan said he expected the fabricator to design the connections.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 229,
+   "text": "But his drawings did not say that, and they did not include the load information that Havens would have needed to design them.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 230,
+   "text": "So Havens prepared its shop drawings on the basis that the connections shown on the design drawings had already been designed by the structural engineer.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 231,
+   "text": "Gillum's firm had an internal rule: special connections got a detailed check during shop drawing review.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 232,
+   "text": "That check did not happen.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 233,
+   "text": "A technician did the first check; the licensed engineers signed off on the package.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 234,
+   "text": "Nobody put the two rods and the doubled load together on paper.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 235,
+   "text": "In February nineteen eighty-two, the bureau announced its findings.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 236,
+   "text": "The most probable cause was the insufficient load capacity of the box beam-to-hanger-rod connections.",
+   "best": "hyatt-regency-walkway-p1ed6b932c6",
+   "second": "hyatt-regency-walkway-p5d00c94154"
+  },
+  {
+   "line": 237,
+   "text": "Damage patterns pointed to the start: the connection at the east end of the middle box beam on the fourth-floor walkway.",
+   "best": "hyatt-regency-walkway-p9591631557",
+   "second": "hyatt-regency-walkway-p5d00c94154"
+  },
+  {
+   "line": 238,
+   "text": "Two factors caused the failure.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 239,
+   "text": "First, the original connection design was inadequate.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 240,
+   "text": "Second, the change in hanger rod arrangement during construction had doubled the load on the fourth-floor connections.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 241,
+   "text": "The bureau also tested the steel, the welds, the nuts, and the washers.",
+   "best": "hyatt-regency-walkway-p92d34008f5",
+   "second": "hyatt-regency-walkway-pd201f182cb"
+  },
+  {
+   "line": 242,
+   "text": "It concluded that the quality of materials and workmanship played no significant part in starting the collapse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 243,
+   "text": "The rods themselves did not meet the code's allowable stress rules, but they did not fail and did not cause the fall.",
+   "best": "hyatt-regency-walkway-pd6bd3b8dfe",
+   "second": "draw"
+  },
+  {
+   "line": 244,
+   "text": "The bureau also looked at the connection on the third floor, which had stayed up.",
+   "best": "hyatt-regency-walkway-pa2cb0c1683",
+   "second": "hyatt-regency-walkway-pe4e10ea9bf"
+  },
+  {
+   "line": 245,
+   "text": "Its hangers were separate from the other two walkways.",
+   "best": "hyatt-regency-walkway-p80d6e76922",
+   "second": "hyatt-regency-walkway-pa7ba862ce2"
+  },
+  {
+   "line": 246,
+   "text": "If the rod change had never been made, the third-floor walkway would have been the most critical of the three.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 247,
+   "text": "Its connection would have reached about fifty-three percent of the ultimate capacity the code expected.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 248,
+   "text": "The change made the fourth floor the weak point instead.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 249,
+   "text": "Remember the original single-rod plan.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-peb887d868e"
+  },
+  {
+   "line": 250,
+   "text": "Even without the change, the connection would have reached only about sixty percent of the code's expected ultimate capacity.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 251,
+   "text": "The change then doubled the load on it.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 252,
+   "text": "So the answer to the question is narrow.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 253,
+   "text": "The walkways were not brought down by the weight of the dance alone.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 254,
+   "text": "They were brought down by the weight of a second walkway that should not have been hanging from them.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 255,
+   "text": "What followed was long.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 256,
+   "text": "In December nineteen eighty-three, a federal and county grand jury finished its investigation and brought no criminal charges.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 257,
+   "text": "In February nineteen eighty-four, the Missouri Board for Architects, Professional Engineers and Land Surveyors filed a complaint against Daniel Duncan, Jack Gillum, and their firm.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 258,
+   "text": "The hearing lasted twenty-seven days.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 259,
+   "text": "In November nineteen eighty-five, the state's Administrative Hearing Commission issued findings that ran to four hundred forty-two pages.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 260,
+   "text": "It found the conduct amounted to gross negligence, misconduct, and unprofessional conduct.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 261,
+   "text": "On February second, nineteen eighty-six, the board revoked the engineering licenses of Duncan and Gillum and the firm's certificate of authority.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 262,
+   "text": "Their appeals failed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 263,
+   "text": "In a nineteen eighty-eight opinion, the Missouri Court of Appeals held that the engineer of record is responsible for the whole engineering project, including shop drawings.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 264,
+   "text": "The court called Duncan's conduct from initial design through shop drawing review a conscious indifference to professional duty.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 265,
+   "text": "And it held that Gillum's seal on the drawings made him responsible for the work under it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 266,
+   "text": "Gillum had been asked in the hearing whether his seal made him responsible for shop drawings prepared by the fabricator's engineer.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 267,
+   "text": "His answer was no.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 268,
+   "text": "The court rejected that answer.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 269,
+   "text": "It said a professional engineer may delegate the work of design, but not the responsibility for it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 270,
+   "text": "The court also said the level of care required of an engineer rises with the harm the design could cause.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 271,
+   "text": "Hanging a walkway over a crowded lobby carried a great potential for danger.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 272,
+   "text": "Nobody could catch it because each side thought the other had designed the connection, and no one did the sum.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 273,
+   "text": "The Hyatt case did more than discipline two engineers.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 274,
+   "text": "It is remembered as a failure of communication as much as a failure of arithmetic.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 275,
+   "text": "The drawings did not say who designed the connection.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 276,
+   "text": "The fabricator thought the engineer had.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 277,
+   "text": "The engineer thought the fabricator would.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 278,
+   "text": "And the review that should have caught the gap was never done.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 279,
+   "text": "It changed how American engineering teaches responsibility.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 280,
+   "text": "The shop drawing is not the fabricator's private business.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 281,
+   "text": "The engineer's seal covers it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 282,
+   "text": "When a design is unclear, the answer is not to assume that someone else checked it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 283,
+   "text": "The court's opinion and the bureau's report are still read by engineering students, and the case is a standard lesson in ethics.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 284,
+   "text": "The American Society of Civil Engineers later put the rule this way: a professional engineer may properly delegate the work of performing engineering design functions, but cannot delegate responsibility for the structural engineering design.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 285,
+   "text": "The hotel did not stay closed for long.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 286,
+   "text": "It reopened on October first, nineteen eighty-one, about two and a half months after the collapse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 287,
+   "text": "The atrium was rebuilt.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 288,
+   "text": "The second-floor walkway was replaced with one supported on columns, and the other hanging walkways were removed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 289,
+   "text": "The roof was reinforced, and other parts of the building were changed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 290,
+   "text": "Local officials later put the reconstruction at about five million dollars and called the building possibly the safest in the country.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 291,
+   "text": "The same day it reopened, a committee of engineers and architects reported no other structural safety problems in the building.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 292,
+   "text": "The hotel was renamed the Hyatt Regency Crown Center in nineteen eighty-seven, and the Sheraton Kansas City Hotel at Crown Center in twenty eleven.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 293,
+   "text": "The third-floor walkway, the one that stayed up, was taken out during the investigation.",
+   "best": "hyatt-regency-walkway-p9cfc5216c6",
+   "second": "hyatt-regency-walkway-p62fc7456a9"
+  },
+  {
+   "line": 294,
+   "text": "Its hangers and beams were examined and measured.",
+   "best": "hyatt-regency-walkway-p62fc7456a9",
+   "second": "hyatt-regency-walkway-pa2cb0c1683"
+  },
+  {
+   "line": 295,
+   "text": "The change reached beyond that one building.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 296,
+   "text": "Other Hyatt hotels stopped holding tea dances.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 297,
+   "text": "Engineers examined the hanging walkways in the Wainwright Building in St. Louis, which Gillum had also designed, and found them in good condition.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 298,
+   "text": "In Kansas City, a memorial was dedicated on November twelfth, twenty fifteen.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 299,
+   "text": "The Skywalk Memorial Foundation, led by survivors and family members, raised money for it for about a decade.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 300,
+   "text": "The Skywalk Memorial Plaza stands in Hospital Hill Park at twenty-second and Gillham Road, across from the old hotel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 301,
+   "text": "Its centerpiece is a stainless steel sculpture called \"Sending Love,\" by the Kansas City artist Rita Blitt.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 302,
+   "text": "It is twenty-four feet tall, and its base carries the names of the one hundred fourteen people who died.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 303,
+   "text": "At the dedication, family members read the names aloud.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 304,
+   "text": "The memorial honors the victims and the first responders.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 305,
+   "text": "Other things changed too.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 306,
+   "text": "Kansas City created a codes administration department to review building plans.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 307,
+   "text": "First responders changed how they handle mass casualty events, and the night became a case study in emergency management.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 308,
+   "text": "Engineers and architects got new rules and new habits about checking connections and reviewing shop drawings.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 309,
+   "text": "The case also entered the teaching of engineering ethics.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 310,
+   "text": "Students read the court opinion and the bureau's report, and they learn how a design can pass through many hands and be checked by none.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 311,
+   "text": "The lawsuits lasted for years.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 312,
+   "text": "More than three hundred were filed, and they sought billions of dollars.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 313,
+   "text": "Most of the defendants denied legal liability.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 314,
+   "text": "The hotel's owner offered one thousand dollars to each person who had been in the hotel that night, and about thirteen hundred people accepted.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 315,
+   "text": "At least one hundred forty million dollars in total was paid to victims and their families.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 316,
+   "text": "The firm's engineering certificate was revoked, two engineers lost their licenses, and the profession gained a rule it repeats to every new class: the seal means you own the drawing, and everything built from it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 317,
+   "text": "It is tempting to look for a villain in this story.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 318,
+   "text": "There is no single one.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 319,
+   "text": "There is a connection detail that was never calculated, a shop drawing that was treated as a formality, and a check that was promised and not done.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 320,
+   "text": "Jack Gillum later said the flaw was the kind of thing any first-year engineering student could have found, if anyone had checked it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 321,
+   "text": "But nobody did the sum.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 322,
+   "text": "A seal on a drawing is a promise that someone looked.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 323,
+   "text": "At the Hyatt, the seal was there, the drawing was there, and the load was written nowhere.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 324,
+   "text": "The mistake was small enough to fit on one sheet of paper, and it stayed hidden for about a year in a building full of people.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 325,
+   "text": "The change in the rods put roughly twice the original load on each fourth-floor connection.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "hyatt-regency-walkway-p80d6e76922"
+  },
+  {
+   "line": 326,
+   "text": "Even the original connection fell short of the building code.",
+   "best": "hyatt-regency-walkway-pc133192162",
+   "second": "draw"
+  },
+  {
+   "line": 327,
+   "text": "In nineteen sixty-seven, a bridge in another river town failed, and the question was whether anyone had checked it either.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 328,
+   "text": "That is the next story.",
+   "best": "draw",
+   "second": "draw"
+  }
+ ]
+}

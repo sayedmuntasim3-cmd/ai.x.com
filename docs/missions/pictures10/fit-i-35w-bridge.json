@@ -1,0 +1,1518 @@
+{
+ "topic": "i-35w-bridge",
+ "script": "docs/voices/v6/16-i35w-bridge-v6.txt",
+ "scope": "Collapse of the I-35W highway bridge (bridge 9340) over the Mississippi River, Minneapolis, 1 August 2007; figures are NTSB-made or uncredited photos, surveillance stills, a load reconstruction, fracture drawings and finite element models from NTSB/HAR-08/03 (2008)",
+ "figures": {
+  "i-35w-bridge-p544707b39a": 18,
+  "i-35w-bridge-pee3702c12a": 24,
+  "i-35w-bridge-p48af0da92b": 30,
+  "i-35w-bridge-pd9100b41dd": 31,
+  "i-35w-bridge-p52153f271d": 32,
+  "i-35w-bridge-p4b6b0157f1": 33,
+  "i-35w-bridge-p34d8607131": 35,
+  "i-35w-bridge-pbabde09f61": 35,
+  "i-35w-bridge-p3d47ceae5d": 36,
+  "i-35w-bridge-p373c4dd131": 43,
+  "i-35w-bridge-p23fd2124e5": 82,
+  "i-35w-bridge-p4358d8592d": 83,
+  "i-35w-bridge-p0fda7b7266": 99,
+  "i-35w-bridge-pad77382c26": 99,
+  "i-35w-bridge-p30ff1b6ceb": 100
+ },
+ "sentences": [
+  {
+   "line": 1,
+   "text": "At five minutes past six on the evening of August first, two thousand seven, a bridge full of rush hour traffic dropped into the Mississippi River.",
+   "best": "i-35w-bridge-pbabde09f61",
+   "second": "i-35w-bridge-p544707b39a"
+  },
+  {
+   "line": 2,
+   "text": "Thirteen people died.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 3,
+   "text": "The mistake that killed them had been written down for forty years.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 4,
+   "text": "Why did nobody see it?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 5,
+   "text": "This was the Interstate Thirty-Five West bridge in Minneapolis.",
+   "best": "i-35w-bridge-pee3702c12a",
+   "second": "i-35w-bridge-p34d8607131"
+  },
+  {
+   "line": 6,
+   "text": "More than a thousand feet of steel and concrete came down in a matter of seconds.",
+   "best": "i-35w-bridge-p544707b39a",
+   "second": "i-35w-bridge-p52153f271d"
+  },
+  {
+   "line": 7,
+   "text": "A school bus with more than fifty children on board came to rest at the edge of a broken section.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 8,
+   "text": "One hundred and forty-five people were injured.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 9,
+   "text": "It was not rust.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 10,
+   "text": "It was not age.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 11,
+   "text": "The mistake was there on the day the bridge opened, on the original drawings, for anyone to check.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 12,
+   "text": "And four years before the collapse, somebody took a photograph of it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 13,
+   "text": "The bridge opened in nineteen sixty-seven.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 14,
+   "text": "It was a steel deck truss bridge.",
+   "best": "i-35w-bridge-pee3702c12a",
+   "second": "i-35w-bridge-p34d8607131"
+  },
+  {
+   "line": 15,
+   "text": "That means the road sat on top of a deep framework of steel beams connected in triangles, called a truss.",
+   "best": "i-35w-bridge-p34d8607131",
+   "second": "i-35w-bridge-pee3702c12a"
+  },
+  {
+   "line": 16,
+   "text": "In the nineteen sixties, America was building the Interstate Highway System, the biggest road building program in its history.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 17,
+   "text": "Minneapolis needed a fast route north out of downtown, across the Mississippi River, just above Saint Anthony Falls.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 18,
+   "text": "The river there runs through a deep gorge, with a lock and dam for river traffic.",
+   "best": "i-35w-bridge-p544707b39a",
+   "second": "draw"
+  },
+  {
+   "line": 19,
+   "text": "A bridge with piers in the middle of the channel would get in the way of the barges.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 20,
+   "text": "So the designers chose a long main span that crossed the river without touching the water.",
+   "best": "i-35w-bridge-pee3702c12a",
+   "second": "i-35w-bridge-p34d8607131"
+  },
+  {
+   "line": 21,
+   "text": "The bridge they built was officially called Bridge ninety-three forty.",
+   "best": "i-35w-bridge-pee3702c12a",
+   "second": "draw"
+  },
+  {
+   "line": 22,
+   "text": "It stretched nineteen hundred and seven feet across fourteen spans, and it carried eight lanes of traffic.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 23,
+   "text": "It became the third busiest bridge in Minnesota.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 24,
+   "text": "Thousands of people crossed it every day without a second thought.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 25,
+   "text": "Trusses are efficient.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 26,
+   "text": "Each beam is pushed or pulled along its length, and the triangles share the load.",
+   "best": "i-35w-bridge-p34d8607131",
+   "second": "i-35w-bridge-pee3702c12a"
+  },
+  {
+   "line": 27,
+   "text": "Why triangles?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 28,
+   "text": "Take four sticks joined at the corners into a square, and push on one corner.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 29,
+   "text": "The square folds flat.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 30,
+   "text": "Now take three sticks joined into a triangle, and push.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 31,
+   "text": "It cannot change shape unless one of the sticks breaks or one of the corners comes apart.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 32,
+   "text": "That is the whole secret of a truss.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 33,
+   "text": "It is strong because its shape cannot change.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 34,
+   "text": "But notice the condition.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 35,
+   "text": "The triangle holds only as long as its corners hold.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 36,
+   "text": "But all those beams have to be joined together somewhere.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 37,
+   "text": "At each joint, the beams were bolted or riveted to large steel plates called gusset plates.",
+   "best": "i-35w-bridge-p23fd2124e5",
+   "second": "i-35w-bridge-p4358d8592d"
+  },
+  {
+   "line": 38,
+   "text": "Think of a gusset plate as the knot that ties several ropes together.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 39,
+   "text": "If the beams are the ropes, the gusset plate is the knot.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 40,
+   "text": "And if the knot fails, every rope tied to it fails at once.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 41,
+   "text": "The I-35W bridge had many of these joints.",
+   "best": "i-35w-bridge-p34d8607131",
+   "second": "draw"
+  },
+  {
+   "line": 42,
+   "text": "Each one had its own gusset plates, designed to carry the forces at that point.",
+   "best": "i-35w-bridge-p23fd2124e5",
+   "second": "i-35w-bridge-p4358d8592d"
+  },
+  {
+   "line": 43,
+   "text": "How do you size a gusset plate?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 44,
+   "text": "An engineer works out the forces in every beam that meets at the joint, then chooses a plate thick enough to carry those forces with a margin of safety.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 45,
+   "text": "It is careful but routine work.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 46,
+   "text": "Gusset plates were usually treated as the simple part of a truss design.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 47,
+   "text": "And because they were treated as simple, they were also assumed to be strong.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 48,
+   "text": "The general belief was that the plates would always be stronger than the beams they connected.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 49,
+   "text": "If anything failed, the thinking went, it would be a beam, not a plate.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 50,
+   "text": "That belief is going to matter.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 51,
+   "text": "There was something else about the design.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 52,
+   "text": "It was what engineers call fracture critical.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 53,
+   "text": "That meant certain steel members had no backup.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 54,
+   "text": "If one of them failed, there was no alternative path for the load, and the bridge could collapse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 55,
+   "text": "This was known.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 56,
+   "text": "In two thousand one, a study by engineers at the University of Minnesota looked at fatigue cracking in the bridge and noted a concern about the lack of redundancy in the main truss.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 57,
+   "text": "If one important part failed, there might be no other way for the load to travel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 58,
+   "text": "So the bridge's owners knew two things.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 59,
+   "text": "Certain parts had no backup.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 60,
+   "text": "And everything depended on those parts staying sound.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 61,
+   "text": "What they did not know was which part was the weakest.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 62,
+   "text": "So what changed over the years?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 63,
+   "text": "The bridge got heavier.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 64,
+   "text": "In nineteen seventy-seven, a layer of concrete about two inches thick was added to the road surface.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 65,
+   "text": "Later improvements added concrete barriers and other features.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 66,
+   "text": "Each change added weight that the original structure had to carry.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 67,
+   "text": "Inspectors also found problems.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 68,
+   "text": "From nineteen ninety, the bridge was rated structurally deficient.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 69,
+   "text": "That term sounds alarming, but at the time it meant that some parts were in poor condition and needed attention, not that the bridge was about to fall.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 70,
+   "text": "Inspectors noted corrosion and fatigue cracks in some areas, and these were monitored and repaired.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 71,
+   "text": "There were even photographs, taken during inspections, that showed some gusset plates had a slight bow, a bend in the steel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 72,
+   "text": "It was noticed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 73,
+   "text": "Its meaning was not understood.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 74,
+   "text": "Those photographs were taken in June two thousand three.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 75,
+   "text": "They sat in the inspection files.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 76,
+   "text": "Later, investigators would look at them again and see something very different from what the inspectors had seen.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 77,
+   "text": "In two thousand five, the bridge was given a sufficiency rating of fifty out of a hundred.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 78,
+   "text": "That was low, but it was judged to meet the minimum tolerable limits for a bridge to stay in service.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 79,
+   "text": "Many bridges in America had ratings like that.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 80,
+   "text": "It also helps to know how common the label structurally deficient was.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 81,
+   "text": "In two thousand seven, about seventy-five thousand bridges across the country carried it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 82,
+   "text": "It was a reason to watch and repair, not a reason to close a bridge.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 83,
+   "text": "Then came a plan to fix the bridge properly.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 84,
+   "text": "In December two thousand six, engineers planned a project to add steel plates to reinforce parts of the truss.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 85,
+   "text": "In January two thousand seven, the project was canceled.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 86,
+   "text": "The engineers had realized that drilling the bolt holes needed for the new steel could itself weaken the bridge.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 87,
+   "text": "Instead, the state chose to keep inspecting the bridge regularly and to plan for its replacement in the years ahead.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 88,
+   "text": "The bridge had about seven months left.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 89,
+   "text": "In the summer of two thousand seven, the bridge deck was being resurfaced.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 90,
+   "text": "A construction company was grinding off the old concrete and preparing to lay new material.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 91,
+   "text": "On the afternoon of August first, the crew had parked construction equipment and stockpiled sand and gravel on the bridge, ready for the work.",
+   "best": "i-35w-bridge-p373c4dd131",
+   "second": "draw"
+  },
+  {
+   "line": 92,
+   "text": "Investigators later estimated this added roughly five hundred and seventy-five thousand pounds of weight.",
+   "best": "i-35w-bridge-p373c4dd131",
+   "second": "draw"
+  },
+  {
+   "line": 93,
+   "text": "And much of it was concentrated in one area, directly above some of the bridge's critical joints.",
+   "best": "i-35w-bridge-p373c4dd131",
+   "second": "draw"
+  },
+  {
+   "line": 94,
+   "text": "Why there?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 95,
+   "text": "The closed lanes were the natural place to put the equipment and the materials the crew would need that night.",
+   "best": "i-35w-bridge-p373c4dd131",
+   "second": "draw"
+  },
+  {
+   "line": 96,
+   "text": "Nobody working on the deck had any reason to think that one spot on the bridge was weaker than any other.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 97,
+   "text": "The plans said the bridge could carry it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 98,
+   "text": "Nobody had ever asked the plates.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 99,
+   "text": "Add to that the rush hour traffic, slowed and bunched because of the lane closures.",
+   "best": "i-35w-bridge-p373c4dd131",
+   "second": "draw"
+  },
+  {
+   "line": 100,
+   "text": "Eighteen construction workers were on the bridge, doing their jobs.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 101,
+   "text": "Drivers were going home from work.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 102,
+   "text": "Families were heading out for a summer evening.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 103,
+   "text": "Under the deck, the plates at one joint were carrying more than they ever had.",
+   "best": "i-35w-bridge-pad77382c26",
+   "second": "draw"
+  },
+  {
+   "line": 104,
+   "text": "Nobody on the bridge could see any of it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 105,
+   "text": "At five minutes past six, the bridge failed.",
+   "best": "i-35w-bridge-pd9100b41dd",
+   "second": "i-35w-bridge-pbabde09f61"
+  },
+  {
+   "line": 106,
+   "text": "Security cameras near the bridge captured the moment.",
+   "best": "i-35w-bridge-pd9100b41dd",
+   "second": "i-35w-bridge-p48af0da92b"
+  },
+  {
+   "line": 107,
+   "text": "The central span dropped first.",
+   "best": "i-35w-bridge-pd9100b41dd",
+   "second": "i-35w-bridge-pbabde09f61"
+  },
+  {
+   "line": 108,
+   "text": "Then the sections on either side followed, folding down onto the riverbanks and into the water.",
+   "best": "i-35w-bridge-p52153f271d",
+   "second": "i-35w-bridge-p3d47ceae5d"
+  },
+  {
+   "line": 109,
+   "text": "One of those cameras belonged to the lock and dam just upstream.",
+   "best": "i-35w-bridge-p48af0da92b",
+   "second": "i-35w-bridge-pd9100b41dd"
+  },
+  {
+   "line": 110,
+   "text": "Its footage, watched again and again by investigators, shows the center of the bridge falling first, almost straight down, and the rest following in a few seconds.",
+   "best": "i-35w-bridge-pd9100b41dd",
+   "second": "i-35w-bridge-p48af0da92b"
+  },
+  {
+   "line": 111,
+   "text": "People on the bridge fell as far as one hundred and fifteen feet.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 112,
+   "text": "Some cars landed in the river.",
+   "best": "i-35w-bridge-pbabde09f61",
+   "second": "draw"
+  },
+  {
+   "line": 113,
+   "text": "Some landed on the banks, and on railway cars standing on the tracks below.",
+   "best": "i-35w-bridge-p4b6b0157f1",
+   "second": "i-35w-bridge-p3d47ceae5d"
+  },
+  {
+   "line": 114,
+   "text": "Concrete slabs tilted at steep angles, with cars still on them.",
+   "best": "i-35w-bridge-p4b6b0157f1",
+   "second": "i-35w-bridge-pbabde09f61"
+  },
+  {
+   "line": 115,
+   "text": "On the school bus, a young staff member helped the children climb out through the back door and off the broken deck.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 116,
+   "text": "Every child on that bus survived.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 117,
+   "text": "The response that followed was remarkable.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 118,
+   "text": "Bystanders, off-duty workers and emergency crews rushed to help.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 119,
+   "text": "The children on the school bus were helped out through the back door.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 120,
+   "text": "Divers searched the murky river for days.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 121,
+   "text": "Still, thirteen people lost their lives.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 122,
+   "text": "Rescue crews and volunteers came from across the Twin Cities.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 123,
+   "text": "Hospitals across the city took in the injured.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 124,
+   "text": "Navy divers joined local teams to recover victims from the river.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 125,
+   "text": "It took weeks before the last of the thirteen was found.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 126,
+   "text": "President George W. Bush visited the site on August fourth.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 127,
+   "text": "The country watched the pictures over and over.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 128,
+   "text": "If a bridge like this could fall, in a city like this, what about the bridge you drive over every day?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 129,
+   "text": "So what failed first?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 130,
+   "text": "Was it the old rust the inspectors had been tracking for seventeen years?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 131,
+   "text": "Or something nobody had been looking at?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 132,
+   "text": "The National Transportation Safety Board spent more than a year investigating.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 133,
+   "text": "They recovered the wreckage and examined every joint.",
+   "best": "i-35w-bridge-p23fd2124e5",
+   "second": "i-35w-bridge-p4358d8592d"
+  },
+  {
+   "line": 134,
+   "text": "They used computer models to work out how the forces moved through the bridge.",
+   "best": "i-35w-bridge-pad77382c26",
+   "second": "i-35w-bridge-p30ff1b6ceb"
+  },
+  {
+   "line": 135,
+   "text": "They found that the collapse started at a single joint, known as U ten, near the middle of the main span.",
+   "best": "i-35w-bridge-p34d8607131",
+   "second": "i-35w-bridge-p30ff1b6ceb"
+  },
+  {
+   "line": 136,
+   "text": "The gusset plates at that joint failed, and once they did, the truss could not hold together.",
+   "best": "i-35w-bridge-p23fd2124e5",
+   "second": "i-35w-bridge-p4358d8592d"
+  },
+  {
+   "line": 137,
+   "text": "The first clue to the gusset plates did not come from the wreckage.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 138,
+   "text": "It came from an outside engineering firm working in parallel with the investigators, which went back to the bridge's design and noticed that some plates looked too thin for the forces they carried.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 139,
+   "text": "When the wreckage was recovered, investigators found that gusset plates had fractured at eight different joints in the main span.",
+   "best": "i-35w-bridge-p23fd2124e5",
+   "second": "i-35w-bridge-p4358d8592d"
+  },
+  {
+   "line": 140,
+   "text": "Most of those fractures were the result of the collapse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 141,
+   "text": "The question was which one had come first.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 142,
+   "text": "The evidence pointed to U ten.",
+   "best": "i-35w-bridge-p23fd2124e5",
+   "second": "i-35w-bridge-p34d8607131"
+  },
+  {
+   "line": 143,
+   "text": "The video from the lock and dam showed where the fall began.",
+   "best": "i-35w-bridge-pd9100b41dd",
+   "second": "i-35w-bridge-p48af0da92b"
+  },
+  {
+   "line": 144,
+   "text": "The broken pieces fitted the same story.",
+   "best": "i-35w-bridge-p23fd2124e5",
+   "second": "i-35w-bridge-p4358d8592d"
+  },
+  {
+   "line": 145,
+   "text": "And the calculations showed that U ten was where the plates had the least margin.",
+   "best": "i-35w-bridge-pad77382c26",
+   "second": "i-35w-bridge-p0fda7b7266"
+  },
+  {
+   "line": 146,
+   "text": "Then they asked why those plates failed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 147,
+   "text": "Had they rusted?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 148,
+   "text": "Had they cracked from years of traffic?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 149,
+   "text": "Had the steel been poor?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 150,
+   "text": "None of those.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 151,
+   "text": "The answer was more uncomfortable.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 152,
+   "text": "The gusset plates at U ten were half an inch thick.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 153,
+   "text": "According to the investigators' calculations, they needed to be about twice that thickness to carry the forces they were designed to carry.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 154,
+   "text": "This was not rust.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 155,
+   "text": "It was not fatigue.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 156,
+   "text": "It was a design error, made in the nineteen sixties, when the bridge was being designed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 157,
+   "text": "The original calculations for those plates were not adequate, and that mistake was never caught.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 158,
+   "text": "How could a mistake like that survive for forty years?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 159,
+   "text": "The plates were not hidden.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 160,
+   "text": "They were in plain sight, on the drawings and on the bridge itself.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 161,
+   "text": "But nobody had a reason to recalculate them.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 162,
+   "text": "The design had been approved.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 163,
+   "text": "The bridge had been standing for decades.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 164,
+   "text": "Standing, it seemed, was proof enough.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 165,
+   "text": "For forty years, the bridge carried traffic with critical plates that were too thin.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 166,
+   "text": "As long as the loads stayed within a certain range, they held.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 167,
+   "text": "But they had very little margin.",
+   "best": "i-35w-bridge-p0fda7b7266",
+   "second": "i-35w-bridge-pad77382c26"
+  },
+  {
+   "line": 168,
+   "text": "That bow in the plates seen in inspection photographs was likely a sign that the steel was already under severe stress.",
+   "best": "i-35w-bridge-pad77382c26",
+   "second": "i-35w-bridge-p30ff1b6ceb"
+  },
+  {
+   "line": 169,
+   "text": "Picture the joint at U ten.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "i-35w-bridge-p23fd2124e5"
+  },
+  {
+   "line": 170,
+   "text": "Several beams meet there.",
+   "best": "i-35w-bridge-p23fd2124e5",
+   "second": "i-35w-bridge-p4358d8592d"
+  },
+  {
+   "line": 171,
+   "text": "One of them is a diagonal that is being squeezed, pushing hard into the joint.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "i-35w-bridge-p23fd2124e5"
+  },
+  {
+   "line": 172,
+   "text": "The gusset plates on either side have to take that push and pass it into the other beams.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "i-35w-bridge-p23fd2124e5"
+  },
+  {
+   "line": 173,
+   "text": "A plate that is too thin for that push does not snap like glass.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 174,
+   "text": "It starts to bend sideways, a little at first.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "draw"
+  },
+  {
+   "line": 175,
+   "text": "That is the bow in the photographs.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "draw"
+  },
+  {
+   "line": 176,
+   "text": "As the load grows, the bend grows.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "draw"
+  },
+  {
+   "line": 177,
+   "text": "And at some point, the plate can no longer keep its shape.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "draw"
+  },
+  {
+   "line": 178,
+   "text": "It buckles, the way a plastic ruler suddenly bends when you push its ends together too hard.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "draw"
+  },
+  {
+   "line": 179,
+   "text": "Once the plates at U ten buckled, the diagonal they held lost its support.",
+   "best": "i-35w-bridge-p30ff1b6ceb",
+   "second": "draw"
+  },
+  {
+   "line": 180,
+   "text": "The truss lost its shape at that point.",
+   "best": "i-35w-bridge-p4b6b0157f1",
+   "second": "i-35w-bridge-p30ff1b6ceb"
+  },
+  {
+   "line": 181,
+   "text": "And because the main truss had no other path for the load, the whole center span came down.",
+   "best": "i-35w-bridge-pbabde09f61",
+   "second": "i-35w-bridge-p52153f271d"
+  },
+  {
+   "line": 182,
+   "text": "Then, over the years, the added concrete increased the loads.",
+   "best": "i-35w-bridge-pad77382c26",
+   "second": "draw"
+  },
+  {
+   "line": 183,
+   "text": "And on August first, the construction materials piled right above that joint, together with the traffic, pushed the undersized plates past what they could carry.",
+   "best": "i-35w-bridge-p373c4dd131",
+   "second": "i-35w-bridge-pad77382c26"
+  },
+  {
+   "line": 184,
+   "text": "In November two thousand eight, the board issued its finding.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 185,
+   "text": "The NTSB concluded that the probable cause was the inadequate load capacity of the gusset plates at U ten, due to a design error, together with the added weight of earlier modifications.",
+   "best": "i-35w-bridge-pad77382c26",
+   "second": "i-35w-bridge-p23fd2124e5"
+  },
+  {
+   "line": 186,
+   "text": "The concentrated construction loads on the day of the collapse.",
+   "best": "i-35w-bridge-p373c4dd131",
+   "second": "draw"
+  },
+  {
+   "line": 187,
+   "text": "The board found that corrosion was not a significant factor in the collapse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 188,
+   "text": "That surprised many people, because the bridge's poor ratings had been mostly about rust and cracks.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 189,
+   "text": "The thing that brought the bridge down had never been on the list of problems at all.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 190,
+   "text": "The two inches of concrete added to the road surface over the years had increased the permanent load on the bridge by about twenty percent.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 191,
+   "text": "The plates had been undersized from the start, and the bridge had then been made heavier.",
+   "best": "i-35w-bridge-p0fda7b7266",
+   "second": "i-35w-bridge-pad77382c26"
+  },
+  {
+   "line": 192,
+   "text": "It also pointed out a gap in the system.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 193,
+   "text": "Bridge inspections at that time were focused on corrosion and cracks.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 194,
+   "text": "Gusset plates were generally assumed to be stronger than the beams they connected, so their design was rarely checked again after construction.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 195,
+   "text": "Nobody was looking for a forty-year-old calculation mistake.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 196,
+   "text": "So what changed?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 197,
+   "text": "The collapse started a national argument about the state of America's roads and bridges.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 198,
+   "text": "For a time, every news program showed pictures of rusting steel and crumbling concrete.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 199,
+   "text": "Politicians promised money for repairs.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 200,
+   "text": "But the real lesson was narrower, and harder.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 201,
+   "text": "The I-35W bridge did not fall because it was old and rusty.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 202,
+   "text": "It fell because of an error that had been there since it was new.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 203,
+   "text": "More money for paint and patching would not have found it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 204,
+   "text": "Only a fresh look at the design would.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 205,
+   "text": "The response was immediate.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 206,
+   "text": "Within days of the collapse, the Federal Highway Administration asked states to inspect about seven hundred bridges of similar steel construction across the country.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 207,
+   "text": "The NTSB recommended that the designs of similar bridges be reviewed for gusset plate problems, and that gusset plates be included in load calculations whenever a bridge is changed or re-rated.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 208,
+   "text": "The Federal Highway Administration asked states to check the design of gusset plates on similar bridges.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 209,
+   "text": "New guidance was issued on how to calculate their strength and on considering construction loads before placing heavy materials on a bridge.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 210,
+   "text": "Minnesota built a replacement bridge at remarkable speed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 211,
+   "text": "Within days of the collapse, the state announced it would replace the bridge, and construction began on an accelerated schedule, with crews working around the clock.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 212,
+   "text": "The new I-35W Saint Anthony Falls Bridge, a concrete structure with built-in sensors to monitor its condition, opened on September eighteenth, two thousand eight, about thirteen months after the collapse and about three months ahead of schedule.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 213,
+   "text": "It cost two hundred and thirty-four million dollars.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 214,
+   "text": "The new bridge was designed with the lessons of the old one in mind.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 215,
+   "text": "Sensors built into its concrete measure how it moves, how it stretches and how it responds to temperature.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 216,
+   "text": "It is watched, every day, in a way the old bridge never was.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 217,
+   "text": "The state set up a compensation fund for the victims and survivors, and later reached settlements with companies involved in the bridge's design and construction work.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 218,
+   "text": "A memorial now stands near the site, with the names of the thirteen people who died.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 219,
+   "text": "There is one more part to this story.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 220,
+   "text": "The I-35W bridge and the Silver Bridge in West Virginia fell forty years apart.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 221,
+   "text": "The Silver Bridge collapse in nineteen sixty-seven is the reason America created regular bridge inspections in the first place.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 222,
+   "text": "The I-35W bridge opened that same year, and its whole life was spent under that inspection system.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 223,
+   "text": "And the inspections did their job, in the way they were designed to.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 224,
+   "text": "They found rust.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 225,
+   "text": "They found cracks.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 226,
+   "text": "They tracked the ratings.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 227,
+   "text": "What they were not designed to do was check whether the original design had been right.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 228,
+   "text": "It is that the most dangerous mistakes can hide in the parts everyone assumes are fine.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 229,
+   "text": "Inspectors looked for rust.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 230,
+   "text": "They looked for cracks.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 231,
+   "text": "They did not look again at a plate that had been drawn on paper forty years earlier.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 232,
+   "text": "It is also about the difference between a sign and its meaning.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 233,
+   "text": "The bowed plates were photographed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 234,
+   "text": "The photographs were filed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 235,
+   "text": "The information was there.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 236,
+   "text": "What was missing was someone asking what a bent plate on a fracture critical bridge was trying to say.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 237,
+   "text": "And it is about load.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 238,
+   "text": "Every structure has a limit.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 239,
+   "text": "Every layer of concrete, every pile of gravel, every extra truck moves it a little closer.",
+   "best": "i-35w-bridge-p373c4dd131",
+   "second": "draw"
+  },
+  {
+   "line": 240,
+   "text": "A safety margin is a kind of savings account.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 241,
+   "text": "A good design starts with plenty in it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 242,
+   "text": "Every change made over the years, every extra inch of concrete, every heavy load, draws a little out.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 243,
+   "text": "Nobody notices while the balance is high.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 244,
+   "text": "The I-35W bridge started with too little in the account, at one joint, and then for forty years people kept drawing on it without knowing.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 245,
+   "text": "On August first, two thousand seven, a mistake from nineteen sixty-seven finally ran out of margin.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 246,
+   "text": "And it happened with thousands of people driving across it, trusting that someone had checked.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 247,
+   "text": "Thirteen people set out across a bridge that evening and did not reach the other side.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 248,
+   "text": "Their names are on the memorial by the river.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 249,
+   "text": "The best thing engineers can do for them is keep asking the question nobody asked for forty years: are we sure?",
+   "best": "draw",
+   "second": "draw"
+  }
+ ]
+}
