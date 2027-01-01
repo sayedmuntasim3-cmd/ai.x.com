@@ -221,7 +221,12 @@ export function scorecard(files) {
   }
   const chosenThumb = list.find((/** @type {any} */ t) => t.chosen);
   if (chosenThumb) {
-    const m = thumbReading(chosenThumb, thumbs?.baseline);
+    const old = thumbReading(chosenThumb, thumbs?.baseline);
+    // Lane T (31 Dec 2026): the ten points read on the finished picture (engine/src/thumb-score.mjs) are the thumbnail's score where they exist.
+    // The rule list alone gave 7.8 to 8.7 to fifteen thumbnails with halos, dead black and one line three times; its reading stays in the detail.
+    const s10 = Number(chosenThumb.score10);
+    const m = Number.isFinite(s10) && chosenThumb.score10 !== null && chosenThumb.score10 !== undefined
+      ? { score: s10, of: `${chosenThumb.id ?? "chosen"} "${chosenThumb.words ?? ""}": ${(chosenThumb.misses ?? []).join("; ") || "nothing wrong measured"} (no forecast of clicks); the older rule reading ${old.score}: ${old.of}` } : old;
     // A2/A4 (31 Dec 2026): the thumbnail line says the salientPct and the distinctness result.
     const key = (/** @type {any} */ t) => `${String(t.picture ?? "").trim().replace(/^https?:\/\/commons\.wikimedia\.org\/wiki\/File:/i, "commons:").replace(/_/g, " ").toLowerCase()}|${String(t.words ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim()}|${t.view ?? "photo"}`;
     const dup = list.find((/** @type {any} */ t, /** @type {number} */ i) => list.findIndex((/** @type {any} */ x) => key(x) === key(t)) < i);

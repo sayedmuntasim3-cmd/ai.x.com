@@ -1,4 +1,4 @@
-# Platform lead: handoff (31 Dec 2026)
+# Platform lead: handoff (1 Jan 2027)
 
 For the next platform lead ("Boss"). You take over the whole role from the session before you; it stops when you start. Read this file, then `AGENTS.md`, then only what the task needs. Keep section 3 current: it is the memory of this role.
 
@@ -13,26 +13,32 @@ For the next platform lead ("Boss"). You take over the whole role from the sessi
 - Do not subscribe to PR activity: each preview build of Cloudflare wakes the session. Wait with one background command that ends when CI or a film ends, or one `send_later`.
 - Read finish logs with grep, never whole. Never print a whole test log, timeline or `package.json` test line.
 - Workers: sonnet, one per area, one short report at the end (12 lines), then done.
-- Ask the owner to start a fresh lead before the context passes about 300k tokens. Then update section 3 and hand over the same way.
+- At about 290k tokens of context (`get_session` shows `used_tokens`) start the next lead yourself, the same way: merge, update section 3, create the session, stop. The lead of 31 Dec let it reach 360k and the owner had to remind it.
 
 ## 3. State
-As of 31 Dec 2026, 18:25 UTC.
-- **#834 is merged** (main `e1fd4725`, production opened and fine): lane A stage 3, lane B and lane C. Its joint film (run 52985660615, Surfside, 5 minutes): 7.3 against 7.4 before. Animation 3.3 (was 0.5), pictures 4.9, hook 6, safety 4 (was 8: two borrowed clips without a clear licence, from code already in `main`).
-- **`claude/lane-b-namesakes`** (after #834): 165 of the 202 Surfside bank pictures were other places called Surfside; the bank, the topic lock and the last look now refuse them. A file titled only "Figure 5.6" now says what its caption says (46 of the 53 Hyatt pictures). The score reads the pictures the film plays, not the first picks. Test films: runs 53014901014 (Surfside), 53015388370 (Hyatt).
-- **`claude/lane-t-thumbnails`**: the owner's order of 31 Dec (thumbnails 10/10, three different kinds per film, a scorer measured against the niche's top 20). State: `docs/missions/lane-t-state.md` on that branch.
-- **Safety scoring** (was `claude/lane-c-safety-scoring`) is accepted and in the same branch: a wrong figure or an accusation holds the score at 3 or lower, other open warnings cost by their rate. Scores from before it are not comparable on safety.
-- Other films' scores: Teton 7.8, Johnstown 8.2, Hyatt 8.2 (pictures only 0.7), St Francis 7.7.
-- Known, not fixed: the hook is 6 because no dramatic moment is spoken in the first 20 seconds; the open-loop check calls 20 of 24 St Francis questions "not evidenced"; the drawings `base-uplift` and `overtopping` are nearly blank; `scripts/bank-for-film.mjs` counts a bank's raw pictures, not the ones on topic.
+As of 1 Jan 2027, 04:15 UTC.
+- **Merged:** #834 and #842 (main `e341ede7`, production opened, no errors). Films after #842's code: Hyatt 8.5 (was 8.2), Surfside 7.6 (was 7.3); part of the rise is two changed scoring rules, not the film.
+- **#843, `claude/search-save-hang`** (another session's; the owner's own 47-minute Apollo film was lost to this fault): green but for `platform`, still running. Merge it first.
+- **#844, `claude/lane-t-join`: thumbnails.** After #843 it conflicts in two places: `voice-film.yml` (keep both: `timeout 180` on the search cache lines, and opencv plus `timeout 1200` on the moments line) and the work log (keep both). Its step limit in #843 gives the moments 900 s in its sum; this branch needs 1200, so add 5 minutes to `pictures_step_minutes`.
+  Real film: Hyatt, run 53084813437. Look at its 3 thumbnails by eye, read "drawn candidates read" in the log, then merge and show the owner the 3 thumbnails with their scores (his request). 21 test thumbnails: median 8.5, 9 of them at 9 or more; the score says nothing is wrong, not that it will be clicked.
+- **Skyway**, a story with no bank and no seed: run 53086509661 on `claude/unseen-stories` (three new scripts, each fact from its report, in `docs/voices/v3`; the branch also holds #844's commits). No PR yet: merge the scripts with lane U.
+- **Lanes running since 04:11, each reports once to the lead:**
+  - lane A, session_018ZdrYVg1bRBtYDzEqBJi2f, `claude/lane-a-scenes`: new cut-away scenes (ship and pier, green concrete, waste dam, spillway, arch, cold seal).
+  - lane U, session_018ZdrYWT13NhFpu5uS1Vg7W, `claude/lane-u-unseen`: Willow Island and Buffalo Creek films, and what an unknown topic breaks.
+  - lane B, `claude/lane-b-thin-stories`: thin stories without wrong stock or repeats (the lead's own lane between merges).
+  - `claude/focused-franklin-7pe7tu`, an older session of the owner's: library clips, grade, hook, retention. No PR yet; it changes `render/render-film.mjs` and `engine/src/hook-pace.mjs`, so join it with main early.
+- Oroville cannot be filmed with `script-` yet: names are looked up in `docs/voices/v5`, then `v3`, and Oroville is in neither.
+- Two tests fail only in the cloud container, on `main` too, and pass in CI: "more legal sources" (`engine/test/film-media.test.mjs`) and "A1/A2/A3/A4" (`render/moments.test.mjs`).
 
 ## 4. Order of work
-1. **Pictures (5.1 on both films):** refused pictures still on screen, then line match to 80 %. State: `docs/missions/lane-b-state.md`.
-2. **Animation (0.5 and 2.4):** stage 3 exists (`docs/ANIMATION-10-FINAL.md`, "Stage 3 interface"). It gives 15 to 20 % drawing time by replay; 8/10 needs 35 %, so stages 1 and 2 (ChatGPT) must land too. No scene yet for a spillway (Oroville), an arch or cut-off crest told as a story (Johnstown), a ship and a pier (Key Bridge), a rocket joint (Challenger). Preview without a film: `node scripts/explain-preview.mjs`.
-3. **Safety (St Francis 2) and retention (6 and 6.8):** state in `docs/missions/lane-c-state.md`. The branch `claude/lane-c-safety-scoring` changes how safety is scored; it was held back so that before and after are measured with one ruler. Decide it after the first joint film. A lead from the thumbnail thread, not checked: open-loops marks 20 of 24 St Francis questions as unanswered though the voice answers many.
-4. **Nobody owns yet:** hook 6 (`coldOpenHook` 0) and the grade number 6, which comes mostly from finish warnings (card-static, impact-no-shake, no-breath, transitions-many), not from colour.
-5. **Seen, not fixed:** `render/visual-plan.mjs` tests `/owner/i` on the licence text, and share-alike pictures carry the words "owner's 28 Dec decision" there, so they are wrongly kept from drawings over footage. Two old presets, `base-uplift` and `overtopping`, came out nearly blank in a still test (`render/graphics/motion-kit.mjs`, ChatGPT's area).
-6. Then three unseen stories without outside AI, then every dimension at 8 or more on two films in a row, then side by side with three top hits of the niche.
+1. Merge #843, then #844; check production after each.
+2. Review and merge lanes A, U, B and the older session's branch, one at a time, each tested joined with the newest main. One film of the joined whole before the next round.
+3. Weakest dimensions: pictures (Hyatt 4.2, Surfside 5.3), animation (Surfside 3.5, Hyatt 5.8; 15 to 26 % of the film, the bar is 35 %), Surfside retention 6.8, grade 6 to 8 (exposure-jump, no-breath, card-static, transitions-many, impact-no-shake).
+4. ChatGPT's #840 and the own-brain drawings #836 must land without clashing with lane A.
+5. `scripts/bank-for-film.mjs` counts raw pictures, not the ones on topic. Counting only those would start a 30-minute harvest every day for a story like Surfside, so record the last harvest first.
+6. Then every dimension at 8 or more on two films in a row, then side by side with three top hits of the niche.
 
 ## 5. Who else works here
-- Thumbnails, titles, opening title card: their own thread (#828, #829, #831). Grade and film audit: their own thread (#823). Animation stages 1, 2, 4: ChatGPT. Voice: its own thread. Check open PRs before touching their files.
+- Titles and the opening title card: their own thread (#828, #829, #831). Thumbnails are now the lead's. Grade and film audit: their own thread (#823). Animation stages 1, 2, 4: ChatGPT. Voice: its own thread. Check open PRs before touching their files.
 - One heavy film test at a time. How: `docs/FAST-TEST.md` (Surfside `@4-8`, about 77 minutes, a new voice id each time).
 - In a cloud container the browser tests need Chromium: point `PLAYWRIGHT_BROWSERS_PATH` at a folder that links the installed build under the number Playwright asks for.
