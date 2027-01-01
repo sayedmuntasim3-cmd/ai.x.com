@@ -1421,12 +1421,14 @@ export async function guardTimeline(t, o) {
     if (pc.length) log(`Other places: ${pc.length} card(s) of plain words took a picture again, the film's own being few (${pc.slice(0, 4).map((x) => x.id).join(", ")}).`);
     /** @type {any} */ (sum).cardsPictured = pc.length; }
   // A card still bare, on a line about a kind of work or place, takes a general moving picture; never on a line about the event.
-  if (o.generalClips?.length) {
+  const putGeneral = () => {
+    if (!o.generalClips?.length) return;
     const said = (t.captions ?? []).map((/** @type {any} */ c) => c.text).join(" ");
     const gc = generalOnCards(t.video, o.generalClips, { captions: t.captions, year: Number(o.lock?.years?.[0]) || storyDecade(said) || 0, names: subjectOf(o.lock, t.captions), bad, refuse: repairOpts.refuse });
     if (gc.length) log(`General footage: ${gc.length} bare card(s) play a general moving picture of their line's kind (${gc.slice(0, 6).map((x) => `${x.id} "${x.title}"`).join(", ")}).`);
-    /** @type {any} */ (sum).generalFootage = gc.map((x) => ({ id: x.id, title: x.title }));
-  }
+    const s = /** @type {any} */ (sum); s.generalFootage = [...(s.generalFootage ?? []), ...gc.map((x) => ({ id: x.id, title: x.title }))];
+  };
+  putGeneral();
   { const nd = seatNamedDrawings(t.video, drawings, { captions: t.captions });
     if (nd.length) log(`Report drawings: ${nd.length} shot(s) show the drawing of the part their words name (${nd.slice(0, 6).map((x) => x.id).join(", ")}).`);
     /** @type {any} */ (sum).reportDrawings = nd.map((x) => x.id); }
@@ -1495,6 +1497,8 @@ export async function guardTimeline(t, o) {
       draw: (ids) => { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film, only: ids }); if (ex.drawn.length) t.video.splice(0, t.video.length, ...ex.video); return ex.drawn.map((d) => d.id); } });
     if (tt.found) log(`Out of their time: ${tt.found} picture(s) of a later time or not named by the line; now ${["bank", "drawing", "wide", "held", "words"].map((by) => `${tt.changed.filter((c) => c.by === by).length} ${by}`).join(", ")} (happens at ${tt.times.eventAt === null ? "none" : Math.round(tt.times.eventAt)} s).`);
     /** @type {any} */ (sum).outOfTime = { found: tt.found, changed: tt.changed, times: tt.times }; }
+  // The cards that pass just made are offered the general footage too (the first offer came before them).
+  putGeneral();
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
