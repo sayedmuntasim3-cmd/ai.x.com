@@ -115,8 +115,14 @@ export async function searchCache(c, o) {
   /** @type {Record<string, any[]>} */
   const all = {};
   for (const [k, v] of Object.entries({ ...theirs, ...mine })) if (Array.isArray(v) && v.length) all[k] = v;
-  let text = JSON.stringify({ version: 1, topic, savedAt: new Date(now).toISOString(), entries: all });
-  for (const k of Object.keys(all)) { if (text.length <= SEARCH_CACHE_MAX_BYTES) break; delete all[k]; text = JSON.stringify({ version: 1, topic, savedAt: new Date(now).toISOString(), entries: all }); }
+  // Each entry is written out once and its length is counted. Writing the whole cache again for every entry dropped took 2 m 43 s in a
+  // 23-minute film and over 15 minutes in a 47-minute one, which ran the finished pictures step out of time (run 53041218002).
+  const head = JSON.stringify({ version: 1, topic, savedAt: new Date(now).toISOString() }).slice(0, -1) + ',"entries":{';
+  const parts = Object.entries(all).map(([k, v]) => ({ k, s: `${JSON.stringify(k)}:${JSON.stringify(v)}` }));
+  let size = head.length + 2 + parts.reduce((sum, p) => sum + p.s.length + 1, 0);
+  let from = 0;
+  while (from < parts.length && size > SEARCH_CACHE_MAX_BYTES) { size -= parts[from].s.length + 1; delete all[parts[from].k]; from += 1; }
+  const text = `${head}${parts.slice(from).map((p) => p.s).join(",")}}}`;
   const put = await get(endpoint(c, path), { method: "PUT", headers: { "content-type": "application/json" }, body: text });
   if (!put.ok) throw new Error(`the Worker refused the search cache: ${put.status}`);
   return { topic, entries: Object.keys(all).length, bytes: text.length };

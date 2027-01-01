@@ -229,6 +229,25 @@ test("topic search cache: read merges under this run's own entries; save keeps o
   assert.ok(existsSync(file));
 });
 
+test("a long film's search cache over the limit is cut and saved in seconds, the newest searches kept", async () => {
+  const { searchCache, SEARCH_CACHE_MAX_BYTES } = await import("./voice-runner.mjs");
+  const file = join(mkdtempSync(join(tmpdir(), "sc-long-")), "search-cache.json");
+  const row = [{ id: "x".repeat(20_000) }];
+  writeFileSync(file, JSON.stringify(Object.fromEntries(Array.from({ length: 4000 }, (_, i) => [`video|px|search ${i}`, row]))));
+  let body = "";
+  const f = /** @type {any} */ (async (/** @type {string} */ _u, /** @type {any} */ init) => {
+    if (init?.method === "PUT") body = init.body;
+    return new Response("{}", { status: 200 });
+  });
+  const t0 = Date.now();
+  const saved = await searchCache({ site: "https://s", id: "i", ticket: "t", fetch: f }, { topic: "Apollo 11", file, save: true });
+  assert.ok(Date.now() - t0 < 15_000, "writing the cache again for every dropped search took over 15 minutes in a 47-minute film");
+  const kept = JSON.parse(body).entries;
+  assert.equal(Object.keys(kept).length, saved.entries);
+  assert.ok(body.length <= SEARCH_CACHE_MAX_BYTES && body.length > SEARCH_CACHE_MAX_BYTES - 50_000, "filled to the limit, never over");
+  assert.ok(kept["video|px|search 3999"] && !kept["video|px|search 0"], "the oldest go first");
+});
+
 test("a burned-in logo the master check found is remembered against its file, so the next film refuses it", async () => {
   /** @type {any} */
   let saved = null;
