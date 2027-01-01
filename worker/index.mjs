@@ -15,7 +15,7 @@
  *   GET  /api/films/:id/script       the narration script for recording it yourself (one line per scene file)
  *   POST /api/films/:id/scenes/:sc   { instruction } -> re-make one scene, checked in code, with fresh footage   (Bearer STUDIO_TOKEN)
  *   POST /api/films/:id/pictures     { shot: "SC0012-1", url } -> the owner's own picture for a shot (empty url removes it); the render downloads it   (Bearer STUDIO_TOKEN)
- *   GET  /api/videos?ids=a,b | ?handle=@x  -> read-only video metadata with chapters (Bearer STUDIO_TOKEN)
+ *   GET  /api/videos?ids=a,b | ?handle=@x | ?channel=UC…  -> read-only video metadata with chapters (Bearer STUDIO_TOKEN)
  *   GET  /api/videos?comments=ID     a video's top comments, text and counts only  (Bearer STUDIO_TOKEN)
  *   GET  /api/youtube/connect        -> { url } Google sign-in for read-only YouTube Analytics   (Bearer STUDIO_TOKEN)
  *   GET  /api/youtube/callback       Google returns here; the refresh token is kept in R2
@@ -352,7 +352,7 @@ export default {
           const found = await videoComments({ apiKey: env.YOUTUBE_API_KEY, id: url.searchParams.get("comments"), max: url.searchParams.get("max") ?? undefined });
           return found.ok ? json(found) : json({ error: found.error }, found.status);
         }
-        const result = await videoDetails({ apiKey: env.YOUTUBE_API_KEY, ids: url.searchParams.get("ids") ?? undefined, handle: url.searchParams.get("handle") ?? undefined, max: url.searchParams.get("max") ?? undefined, pageToken: url.searchParams.get("pageToken") ?? undefined });
+        const result = await videoDetails({ apiKey: env.YOUTUBE_API_KEY, ids: url.searchParams.get("ids") ?? undefined, handle: url.searchParams.get("handle") ?? undefined, channelId: url.searchParams.get("channel") ?? undefined, max: url.searchParams.get("max") ?? undefined, pageToken: url.searchParams.get("pageToken") ?? undefined });
         return result.ok ? json(result) : json({ error: result.error }, result.status);
       }
       if (url.pathname === "/api/films" && request.method === "GET") {

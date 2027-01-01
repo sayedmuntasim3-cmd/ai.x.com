@@ -109,8 +109,8 @@ export function parseChapters(description) {
 
 /**
  * Read-only metadata for videos by id, or for a channel's latest uploads by @handle (videos.list / channels.list / playlistItems.list).
- * @param {{ apiKey?: string, ids?: unknown, handle?: unknown, max?: unknown, pageToken?: unknown, fetch?: typeof fetch }} o
- * @returns {Promise<{ ok: true, channel?: { id: string, title: string }, videos: object[], nextPageToken?: string } | { ok: false, status: number, error: string }>}
+ * @param {{ apiKey?: string, ids?: unknown, handle?: unknown, channelId?: unknown, max?: unknown, pageToken?: unknown, fetch?: typeof fetch }} o
+ * @returns {Promise<{ ok: true, channel?: { id: string, title: string, subscribers: number, videoCount: number, createdAt: string }, videos: object[], nextPageToken?: string } | { ok: false, status: number, error: string }>}
  */
 export async function videoDetails(o) {
   if (!o.apiKey) return { ok: false, status: 503, error: "Connect YouTube first: the YOUTUBE_API_KEY secret (docs/CONNECT.md)." };
@@ -122,16 +122,18 @@ export async function videoDetails(o) {
   };
   try {
     let ids = typeof o.ids === "string" ? o.ids.split(",").map((s) => s.trim()).filter(Boolean) : [];
-    /** @type {{ id: string, title: string } | undefined} */
+    /** @type {{ id: string, title: string, subscribers: number, videoCount: number, createdAt: string } | undefined} */
     let channel;
     /** @type {string | undefined} */
     let nextPageToken;
-    if (!ids.length && typeof o.handle === "string") {
-      if (!/^@?[\w.\-]{2,60}$/.test(o.handle)) return { ok: false, status: 400, error: "Give a channel handle like @lemmino." };
-      const c = await call("channels", { part: "snippet,contentDetails", forHandle: o.handle.startsWith("@") ? o.handle : `@${o.handle}` });
+    const byId = typeof o.channelId === "string" ? o.channelId : "";
+    if (!ids.length && (byId || typeof o.handle === "string")) {
+      if (byId ? !/^UC[\w-]{22}$/.test(byId) : !/^@?[\w.\-]{2,60}$/.test(String(o.handle))) return { ok: false, status: 400, error: "Give a channel handle like @lemmino, or a channel id." };
+      const handle = String(o.handle);
+      const c = await call("channels", { part: "snippet,contentDetails,statistics", ...(byId ? { id: byId } : { forHandle: handle.startsWith("@") ? handle : `@${handle}` }) });
       const item = c.items?.[0];
-      if (!item) return { ok: false, status: 404, error: "No channel with that handle." };
-      channel = { id: item.id, title: item.snippet?.title ?? "" };
+      if (!item) return { ok: false, status: 404, error: "No channel with that handle or id." };
+      channel = { id: item.id, title: item.snippet?.title ?? "", subscribers: Number(item.statistics?.subscriberCount ?? 0), videoCount: Number(item.statistics?.videoCount ?? 0), createdAt: item.snippet?.publishedAt ?? "" };
       const max = Math.min(50, Math.max(1, Math.round(Number(o.max ?? 25))));
       // pageToken walks the uploads playlist (1 quota unit per 50 videos); the answer's nextPageToken says where to continue.
       const pl = await call("playlistItems", { part: "contentDetails", playlistId: item.contentDetails?.relatedPlaylists?.uploads ?? "", maxResults: String(max), ...(typeof o.pageToken === "string" && /^[\w-]{1,200}$/.test(o.pageToken) ? { pageToken: o.pageToken } : {}) });
