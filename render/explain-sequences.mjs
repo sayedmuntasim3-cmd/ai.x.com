@@ -6,6 +6,7 @@ import { SCENES } from "./explain-scenes.mjs";
 import { wordSentences } from "../engine/src/screen-beats.mjs";
 import { LAW, templateOf, isStill, overPicture } from "./film-laws.mjs";
 import { keepSceneCuts } from "./visual-plan.mjs";
+import { fitsForReal } from "../engine/src/ordered-pictures.mjs";
 
 export const SEQUENCE = Object.freeze({
   template: "explainScene", least: 10, most: 60, actions: 3, replayActions: 2,
@@ -211,6 +212,9 @@ export function cameras(q, cuts, visit = 0) {
 }
 
 // `owner` marks the owner's own file. The licence text does not: "Share-alike licence: ... (owner's 28 Dec decision)" is a Commons picture.
+/** A drawing of a bare number (a year, an hour, a crowd, a span) gives way to a real photograph that was matched to those words. */
+const NUMBER_CARD = /^g(?:Date|Clock|People|Time)$/;
+const matched = (/** @type {any} */ v) => v.still && fitsForReal(v) && Boolean(v.bankLine || v.eyes?.fits === true);
 const plain = (/** @type {any} */ v) => !(v.coldOpen || v.chapterTitle || v.locked || v.owner || v.shotType === "title" || v.comment || v.graphic?.data?.cinema || v.visualPlan && v.graphic?.template === "cinema");
 const designed = (/** @type {any} */ v) => Boolean(v) && v.type !== "black" && Boolean(templateOf(v) || v.type === "card") && !isStill(v) && !overPicture(v);
 
@@ -256,7 +260,7 @@ export function applySequences(video, sequences, o = {}) {
     let free = [[Math.max(q.start, SEQUENCE.after), q.end]];
     const shown = q.end - free[0][0] - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + Math.max(0,Math.min(b,q.end)-Math.max(a,free[0][0])), 0);
     if (shown - 10 > room) return skip("enough explained in this film");
-    const closed = [...q.holes.map((/** @type {number[]} */ [a, b]) => ({ start: snap(a), end: snap(b) })), ...out.filter((v) => !plain(v))];
+    const closed = [...q.holes.map((/** @type {number[]} */ [a, b]) => ({ start: snap(a), end: snap(b) })), ...out.filter((v) => !plain(v) || NUMBER_CARD.test(q.scene) && matched(v))];
     for (const v of closed) if (v.start < q.end && v.end > q.start) free = free.flatMap(([a, b]) => /** @type {[number, number][]} */ ([[a, Math.min(b, v.start)], [Math.max(a, v.end), b]]).filter(([x, y]) => y - x > 0 && (y <= v.start || x >= v.end || v.end <= a || v.start >= b)));
     free = free.filter(([a, b]) => b - a >= SEQUENCE.shotLeast);
     if (free.reduce((n, [a, b]) => n + b - a, 0) < Math.max(q.general ? SEQUENCE.shotLeast : SEQUENCE.least * 0.8, shown * 0.6)) return skip("a title or a filmed shot stands there");

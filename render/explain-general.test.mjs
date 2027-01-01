@@ -64,3 +64,11 @@ test("people are counted only where the voice gives a number", () => {
   assert.equal(counts("In less than a minute forty-six people were dead.")?.n, 46);
   assert.equal(counts("One of the people was a child, and a few men ran."), null);
 });
+
+test("a year drawing gives way to a photograph matched to its words, and stands where there is none", () => {
+  const q = { scene: "gDate", start: 40, end: 46, holes: [], cues: [{ a: "at", at: 40.5 }], marks: [], text: "It opened in 1928.", general: true, facts: { g: { year: 1928 }, visit: 0 } };
+  const shot = (/** @type {any} */ more) => [{ id: "p", type: "clip", still: true, start: 0, end: 100, url: "https://upload.wikimedia.org/x.jpg", ...more }];
+  const drawn = (/** @type {any} */ list) => applySequences(list, [q], { duration: 120 }).video.filter((/** @type {any} */ v) => v.graphic).length;
+  assert.ok(drawn(shot({})) > 0);
+  assert.equal(drawn(shot({ bankLine: true })), 0);
+});
