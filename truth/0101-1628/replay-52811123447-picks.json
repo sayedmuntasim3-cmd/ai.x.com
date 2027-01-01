@@ -1,0 +1,86 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1OIWoUXZg7Ld_zBQg2kP4yB5jrmyw8omA&sz=w1920",
+  "still": true,
+  "title": "Rocket launch",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1OIWoUXZg7Ld_zBQg2kP4yB5jrmyw8omA/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.297,
+  "judged": {
+   "shows": 0.00766901186133838,
+   "wrong": 0.2508737239616321
+  },
+  "for": {
+   "id": "SC0035-2",
+   "start": 331.5,
+   "end": 335.83
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1qH26fY3MrKmFk2u3aeo57j22MDDcc27L&sz=w1920",
+  "still": true,
+  "title": "Rocket booster",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1qH26fY3MrKmFk2u3aeo57j22MDDcc27L/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.304,
+  "judged": {
+   "shows": 0.003768818142540586,
+   "wrong": 0.09064835278675591
+  },
+  "for": {
+   "id": "SC0035-2",
+   "start": 331.5,
+   "end": 335.83
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1Jud-GZvR-fbhy6-Ci0HcpYhEAHXoKmBy&sz=w1920",
+  "still": true,
+  "title": "Fire containers",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Jud-GZvR-fbhy6-Ci0HcpYhEAHXoKmBy/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.263,
+  "judged": {
+   "shows": 0.3820173632591436,
+   "wrong": 0.4653964962259228
+  },
+  "for": {
+   "id": "SC0037-1",
+   "start": 341.82,
+   "end": 345.075
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1gKVW0T9zhoJr2P0YgUWyDYvjU-JVsj7p&sz=w1920",
+  "still": true,
+  "title": "Firefighters battling a large fire at sunset",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1gKVW0T9zhoJr2P0YgUWyDYvjU-JVsj7p/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.266,
+  "judged": {
+   "shows": 0.007672356380609281,
+   "wrong": 0.2649641389532314
+  },
+  "for": {
+   "id": "SC0156-2",
+   "start": 1186.08,
+   "end": 1188.13
+  }
+ }
+]
