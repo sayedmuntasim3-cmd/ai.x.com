@@ -22,7 +22,9 @@ www.govinfo.gov (the owner allowed these hosts). Widths: a figure is taken only 
 | oroville-dam | 0 | 0 | 0 | forensic report is a state/independent paper on an unreachable host | - |
 
 Fit files: deepwater-horizon, buffalo-creek-flood, champlain-towers, hyatt-regency-walkway (v5), i-35w-bridge (v6).
-Bank builds started 1 Jan 17:00Z for deepwater-horizon, francis-scott-key-bridge, Buffalo Creek; none for the new stories (RUN NEEDED).
+Bank builds started 1 Jan 17:00Z for deepwater-horizon, francis-scott-key-bridge, Buffalo Creek; 18:12Z by name for "Sunshine Skyway Bridge collapse",
+"Willow Island disaster", "Hurricane Katrina levee failures", and champlain-towers (runs 53178631659, 53178633894, 53178636202, 53178638304).
+Challenger, Hyatt, Big Dig and I-35W are seed topics: the nightly all-topics build (03:17Z, oldest bank first) picks them up.
 
 Hosts still needed for the missing figures: Challenger Rogers report photos: history.nasa.gov, www.nasa.gov, ntrs.nasa.gov,
 apps.dtic.mil. SL-1: www.osti.gov, inldigitallibrary.inl.gov. Three Mile Island: www.nrc.gov, www.osti.gov. Katrina levees (IPET):
