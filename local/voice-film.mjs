@@ -87,7 +87,7 @@ import { voiceCoach, voiceCoachMarkdown } from "../engine/src/voice-coach.mjs";
 import { brainFromEnv } from "../worker/brain.mjs";
 import { groqLook, groqModel } from "../worker/groq.mjs";
 import { askBrain, drawingLine, planDrawings } from "./draw-plan.mjs";
-import { ruleDrawings, ruleLine } from "./draw-rules.mjs";
+import { timedDrawings, ruleLine } from "./draw-rules.mjs";
 import { aiCandidates, knownLook, vetPool } from "../engine/src/ai-pool.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
 import { ownBrainFromEnv, withOwnBrain } from "./own-brain.mjs";
@@ -1588,7 +1588,7 @@ async function main() {
     // (render/said-drawings.mjs). It never stops a film.
     if (understanding.kind !== "quran" && !existsSync(join(out, "visual-plan.json"))) {
       const said = (step2.words ?? []).map((/** @type {any} */ w) => String(w.text ?? w.word ?? "")).join(" ");
-      /** @type {{ moments: any[], kept: any[], refused: string[] } | null} */ let plan = null;
+      /** @type {{ moments: any[], kept: any[], refused: string[], gaps?: any[] } | null} */ let plan = null;
       if (vb.model) {
         try {
           plan = await planDrawings(said, askBrain(vb.model));
@@ -1596,14 +1596,14 @@ async function main() {
           console.log(`- Drawings planned from the voice: ${plan.moments.length} (${plan.refused.length} refused)`);
         } catch (e) { console.log(`- No drawings planned from the voice by a brain: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
       }
-      if (!plan?.moments.length) {
-        try {
-          plan = ruleDrawings(said);
-          for (const k of plan.kept) console.log(`- Drawing planned by rule: ${ruleLine(k)}`);
-          console.log(`- Drawings planned from the voice by rule (no brain plan): ${plan.moments.length} (${plan.refused.length} refused)`);
-        } catch (e) { console.log(`- No drawings planned by rule: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
-      }
-      if (plan?.moments.length) await writeFile(join(out, "visual-plan.json"), JSON.stringify({ moments: plan.moments }, null, 1));
+      try {
+        const audit = await readJson(join(out, "pictures-plan.json"));
+        plan = timedDrawings(step2.words ?? [], audit?.plan ?? [], plan?.moments ?? []);
+        for (const k of plan.kept) console.log(`- Drawing planned by rule: ${ruleLine(k)}`);
+        console.log(`- Drawings planned from the voice after combining model and rule plans: ${plan.moments.length} (${plan.refused.length} refused)`);
+      } catch (e) { console.log(`- No drawings planned by rule: ${String(/** @type {any} */ (e)?.message ?? e).slice(0, 160)}`); }
+      const gaps = plan?.gaps ?? [];
+      if (plan?.moments.length || gaps.length) await writeFile(join(out, "visual-plan.json"), JSON.stringify({ moments: plan?.moments ?? [], gaps }, null, 1));
     }
     for (const p of [...step4.problems, ...step4.gaps]) console.log("! " + p);
     // What the free brain cost this film (measured, so a 40-minute film's need is known against the daily limits).
