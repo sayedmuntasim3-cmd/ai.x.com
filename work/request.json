@@ -1,1 +1,9 @@
-{"mode":"fetch","urls":["https://www.nist.gov/disaster-failure-studies/national-construction-safety-team-ncst/advisory-committee-meetings"]}
+{"mode":"scan","topic":"champlain-towers","docs":[
+{"key":"s25","url":"https://www.nist.gov/system/files/documents/2025/09/08/02_MITRANI-REISER_BELL_NCSTAC_Sept2025_CTS.pdf","from":1,"to":400},
+{"key":"s24","url":"https://www.nist.gov/system/files/documents/2024/09/11/03_MITRANI-REISER_BELL_CTS%20NCSTAC%20September%202024.pdf","from":1,"to":400},
+{"key":"m24","url":"https://www.nist.gov/system/files/documents/2024/03/06/13_CTS_Conclusion_NCSTAC_March2024.pdf","from":1,"to":400},
+{"key":"j22a","url":"https://www.nist.gov/system/files/documents/2022/06/08/CTS1_MITRANI-REISER_HUERGO_NCSTAC_June2022.pdf","from":1,"to":400},
+{"key":"j22b","url":"https://www.nist.gov/system/files/documents/2022/06/21/CTS7_Weigand_Moehle_NCSTAC%20June2022.pdf","from":1,"to":400},
+{"key":"j22c","url":"https://www.nist.gov/system/files/documents/2022/06/21/CTS8_HARRIS_SADEK_NCSTAC%20June%202022.pdf","from":1,"to":400},
+{"key":"j22d","url":"https://www.nist.gov/system/files/documents/2022/06/08/CTS678_Transition_NCSTAC_June2022_CTS.pdf","from":1,"to":400}
+]}
