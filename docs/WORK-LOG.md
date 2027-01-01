@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+2 Jan 2027 · Picture Boss 10 · claude/pictures-boss10 (#913, #923, #928, #930) · No picture from a later time than its line, also in the plan and render jobs; last look judges every picture and time grows with the film; general footage offered to the new cards. Proof: replay counts and segment 53194788324 in docs/missions/pictures10/story-time.md; the fixes after that run are not yet seen in a rendered film.
+
 1 Jan 2027 · Drawings worker · claude/any-story-drawings · General drawings chosen by what a sentence says happens (29 kinds); by replay the drawn share goes 9.1 to 18.4 % on developed and 7.7 to 14.0 % on held-out stories; stills looked at, no film run yet
 
 
