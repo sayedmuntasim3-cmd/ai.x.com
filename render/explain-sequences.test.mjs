@@ -204,3 +204,22 @@ test("every camera frame keeps captions and labels apart and inside title safe",
     }
   } finally { await browser.close(); }
 });
+
+test("inspection, surface exposure and bond loss follow distinct spoken evidence", () => {
+  const read = (/** @type {string} */ s) => actionsIn(wordSentences(say(s))[0], SCENES.concreteSlab).map(x => x.a);
+  assert.deepEqual(read("The waterproofing was beyond its useful life."), ["spent"]);
+  assert.deepEqual(read("The membrane had not been sloped."), ["flat"]);
+  assert.deepEqual(read("Rainwater had damaged the concrete deck."), ["deterioration"]);
+  assert.deepEqual(read("A crack in a wall is easy to see."), ["visibleCrack"]);
+  assert.deepEqual(read("The steel inside is losing its grip."), ["bond"]);
+  assert.deepEqual(read("The reinforcement never lost its grip."), []);
+  assert.deepEqual(read("Did the concrete weaken?"), []);
+  assert.deepEqual(read("Rust pushes outward on the concrete."), ["outward"]);
+});
+
+test("settling is distinct from the pool filling and is never inferred from a pool alone", () => {
+  const read = (/** @type {string} */ s) => actionsIn(wordSentences(say(s))[0], SCENES.wasteDam).map(x => x.a);
+  assert.deepEqual(read("Water collected behind the bank."), ["pool"]);
+  assert.deepEqual(read("The sludge settled in the pool."), ["settle"]);
+  assert.deepEqual(read("The sludge never settled in the pool."), []);
+});

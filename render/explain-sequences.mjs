@@ -118,6 +118,8 @@ function groups(S, { name, scene, told }, topic, taken) {
       if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) { if (!taken(S[j])) full = j; break; }
       // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
       if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].every((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
+      // An inspection changes viewpoint from the damage forming to how it can be found.
+      if (told[j].some(c => c.a === "hidden" || c.a === "weaken") && told.slice(i, j).flat().some(c => c.a === "spall")) break;
       if (told[j].length) { last = j; continue; }
       if (j - last > SEQUENCE.quietSentences || S[j].end - S[last].end > SEQUENCE.quietSeconds) break;
     }
