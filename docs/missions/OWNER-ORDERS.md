@@ -35,3 +35,8 @@ this finds candidates and proves nothing alone. Almost all is in main or in an o
 - `codex/hyatt-773-automatic-review`, `codex/film27-hyatt-automatic-751`: about 170 lines each beyond the common rest; order 6 reads them.
 - `own-brain-drawings` (#836): two film pairs, no gain; ChatGPT tries it once on Buffalo Creek.
 - `claude/voice-niche-bakeoff`: research only; the voices were chosen from it.
+
+## 1 Jan 2027, evening (through the Master Boss)
+22. "The first film is released only if it does not lose beside the niche's 20 to 40 million view films; no dimension may be weak; quality before the date."
+    Gate: all 13 dimensions at 8+, all pictures judged, side by side with three top films.
+23. Thumbnails come, for now, from YouTube Studio, made by the owner. The platform learns his look (`docs/research/thumbnails/owner-look`).

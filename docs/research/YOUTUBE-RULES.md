@@ -85,6 +85,9 @@ PRESSURE TOO HIGH, NEVER TESTED, SILENT FAILURE, 1 INCH OFF, CHEAP CONCRETE, THE
 | No dry measurement straight after a strong line ("The Teton Dam stood three hundred and five feet tall...") | RULE: this was the drop-off sentence it found in our script |
 | A new picture every 2-3 s | TAKEN (house limit 3.2 s) |
 
+**Checked 1 Jan 2027 (6 hits against 6 misses of the same channels, `WHY-PEOPLE-WATCH.md` section 9):** no opening trait told them apart.
+These rules stay as craft rules; none of them is proof a film will do well.
+
 **Eight openings:** the late warning; the impossible number; the first-day failure; the everyday object; the countdown; the secret fix; the
 scale shock; the ignored insider. Model line: *"The warning arrived one day too late. On June 5, 1976, ..."*
 
