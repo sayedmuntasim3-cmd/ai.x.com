@@ -1,5 +1,24 @@
 # Lane T: thumbnails, state (1 Jan 2027)
 
+## HANDOVER for the next thumbnail session (2 Jan): the owner's new look, not yet built
+Relayed by the Master Boss. `claude/thumb-owner-look` is joined into `claude/lane-t-boss3`.
+Read `docs/research/thumbnails/owner-look/README.md` (rules), look at its picture once, use `make-owner-look.py`.
+**The job (everything on the old looks and the "B rivals" stops):**
+1. Build the look in `render/thumb-pop.*` as the FIRST thumbnail of every film: two-word true verdict about 45 % wide; one photo-real
+   prop the viewer knows; the event's own real photo uncovered on the right, the WHOLE subject recognisable; left side falls into the
+   photo's own dark; sea and sky cool and quiet, fire warm. No drawn ring or flat drawing.
+2. Small prop library chosen by the story's cause (gauge, cracked concrete, sheared bolt, snapped cable, rusted plate, valve,
+   blueprint, clock, inspection tag): public domain / CC0 cut-outs or real-looking Blender. No true object: the part's real photo or
+   bigger words. Never an AI picture of an event.
+3. Deepwater: A = the owner's picture; B and C of the same quality but truly different. Then Surfside, Hyatt, Skyway, Buffalo Creek,
+   Willow Island, by the code. No empty line ("THE CAUSE": segment run 53158779352 still picked it).
+4. Judge at 168x94 beside the niche's hits; merge; one message with ONE joined sheet.
+
+**How to redraw saved films:** `pip install onnx opencv-python-headless`; download artifacts `prep-<id>` of runs ending 000031120001
+(Deepwater), 5e6000000077 (Hyatt), ..081 (Surfside), ..086 (Skyway), ..090 (Willow), ..091 (Buffalo Creek); call `popThumbnails` with
+`run` = the prep `run/` folder, narration from `understanding.json`, topic = `bank-gate.json` title, aliases from `topicSeed(topic)`
+(without the topic name and aliases the lines differ from the film job's). About 90 s a film.
+
 ## Boss 3 (2 Jan; branch `claude/lane-t-boss3`, PR #898)
 Sheet: `docs/missions/lane-t-sheet-2jan.jpg`. Deepwater's three are in `docs/research/thumbnails/launch-1jan/`.
 **Done:** one drawn gauge, nothing cut in the window; "SHUTOFF FAILED" on the real preventer (U.S. Coast Guard, public domain,
