@@ -1,0 +1,23 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1GWIxjze8_k3l757Ie-YzhtLw_MFCJs6e&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam wall crack",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1GWIxjze8_k3l757Ie-YzhtLw_MFCJs6e/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.341,
+  "judged": {
+   "shows": 0.9625467546822142,
+   "wrong": 0.09970537821631505
+  },
+  "for": {
+   "id": "SC0020-2",
+   "start": 154.84,
+   "end": 157.63
+  }
+ }
+]
