@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "environmental-disaster",
+  "topic": "environmental-disaster",
+  "title": "environmental-disaster",
+  "builtAt": "2027-01-01T11:20:07.233Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "environmental-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

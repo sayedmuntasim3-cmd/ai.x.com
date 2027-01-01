@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "eschede-train-disaster",
+  "topic": "eschede-train-disaster",
+  "title": "eschede-train-disaster",
+  "builtAt": "2027-01-01T11:20:07.331Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "eschede-train-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "firedamp",
+  "topic": "firedamp",
+  "title": "firedamp",
+  "builtAt": "2027-01-01T11:20:07.734Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "firedamp",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
