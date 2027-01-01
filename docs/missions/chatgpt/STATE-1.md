@@ -1,9 +1,16 @@
-# Job 1 · 1 January 2027
-Base #857. Part 1 draft adds pressure panel, warning, eruption, scale, mud and soda.
-Next: kick, expansion, sealing, barriers, crew and night replay.
-Only synthetic word clocks locally. Film placement, CI, preview and segment scores pending.
-Opening and protected footage rules unchanged. The film lead must verify actual coverage.
-Part 2 adds L–P. Separate early control from unchecked expansion. Schematic only.
-Next: contextual scenes and night sequence. #874 is the first draft.
-Part 3 adds count, chair, visitors, offshore section and manifest.
-Next: night replay and real-film checks. No image-bank or hook edits.
+# Job 1 · 1 January 2027 · drafts only
+#857 → #874 (test, eruption, scale, mud, bottle) → #875 (kick to barriers)
+→ #876 (count, name, visitors, coast and people) → codex/pressure-drawings-4 (night and tests).
+Use the last branch for the combined drawings. No main merge or readiness sign-off yet.
+A–P mapped as reviewed wording. Keep the first 30 seconds and protected shots intact.
+Synthetic full-script exercise: 0.385 s/word, sentence/film dependencies stubbed, one plain host.
+40/46 target lines at cue. 2–7 inside the protected opening. Real coverage unknown.
+Night: 44.27 s, nine shots in this exercise. Explicit retrospective outcome at the call for help.
+20 seeded action samples checked visually with an SVG rasterizer and simplified DOM, no false
+reading observed. Corrected cap clearance and stack text. No browser typography guarantee.
+Alternate three-sentence pressure description activated the scene with synthetic words.
+Local command: node --test render/explain-scenes-pressure.test.mjs
+Next: verify v5b present on test ref, run both windows separately per PR, inspect contact sheets.
+Check actual word/sentence shapes, real opening coverage, segment budget, protected cuts and labels.
+Require animation >=8, gain, no dimension down >0.3, current main, green CI and preview.
+Only then sign off with commit, merge in order, log each part and verify production.

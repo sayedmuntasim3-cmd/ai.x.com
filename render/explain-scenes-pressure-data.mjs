@@ -70,4 +70,23 @@ export const passages = [
     ["The big new discoveries were far offshore, under deep water and miles of rock, where one wrong reading could kill a crew.", ["offshore", "offshore", "Farther offshore"]],
     ["On the night of April twentieth, there were about one hundred and twenty-six people on board.", ["aboard", "hundred", "About 126 aboard"]],
   ],
+  [
+    ["When the crew finally realized what was happening, the gas was already rising fast.", ["climb", "gas", "Gas rising fast"]],
+    ["They did act.", ["response", "act", "Crew response"]],
+    ["Mud was routed to a device on the rig called a mud gas separator, instead of being sent overboard into the sea.", ["routeMud", "routed", "Mud diverted"], ["unit", "separator", "Mud gas separator"]],
+    ["At about nine forty-one, they closed one of the blowout preventer's rubber seals around the pipe, and a few minutes later another set of rams.", ["rubber", "seals", "Rubber seal closed"], ["rams", "rams", "Rams activated"]],
+    ["It was an assistant driller, Steve Curtis, on the rig floor.", ["floor", "floor", "Drill floor"]],
+    ["The well is blown out.", ["eruption", "blown", "Well blown out"]],
+    ["We have mud going to the crown.", ["crown", "mud", "Mud reaches the crown"]],
+    ["Ezell asked whether they had it shut in.", ["uncertain", "whether", "Is the well shut in?"]],
+    ["Jason is shutting it in now, Curtis said.", ["attempt", "shutting", "Attempt to shut in"]],
+    ["Randy, we need your help.", ["help", "help", "Outcome • The well stayed open"]],
+  ],
 ];
+
+// S1. The panel has no numerical pressure scale. Depth is measured from
+// the surface to the seabed and then from the seabed to the reservoir.
+export const sectionData = {
+  water: 5000, rock: 13000, lost: 11, aboard: 126,
+  readings: ["HIGH","ZERO"]
+};

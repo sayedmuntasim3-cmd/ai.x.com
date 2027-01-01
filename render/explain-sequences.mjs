@@ -94,9 +94,10 @@ export function planSequences(words, o = {}) {
       // Questions and analogy are explicitly illustrated only for reviewed wording.
       const lines = S.map(pressureWords);
       const found = new Set(lines.flat().map(c => c.a));
-      if (["section","panel","climb","lining"].some(a => found.has(a)) ||
-          ["push","weight","counter"].every(a => found.has(a))) {
-        read.push({ name, scene, told: lines });
+      const reviewed = ["section","panel","climb","lining","hidden","layers","bottle","loss"].some(a => found.has(a));
+      if (reviewed || ["push","weight","counter"].every(a => found.has(a))) {
+        const generic = new Set(["push","weight","counter"]);
+        read.push({ name, scene, told: reviewed ? lines : lines.map(row => row.filter(c => generic.has(c.a))) });
       }
       continue;
     }
@@ -111,11 +112,15 @@ export function planSequences(words, o = {}) {
   }
   /** @type {any[]} */
   const out = [];
-  const taken = (/** @type {any} */ s) => out.some((x) => s.start < x.end + SEQUENCE.apart && x.start < s.end + SEQUENCE.apart);
+  const taken = (/** @type {any} */ s, name = "") => out.some((x) => {
+    // Consecutive reels of one reviewed drawing are a single explanation.
+    const gap = name === "pressureSection" && x.scene === name ? 0 : SEQUENCE.apart;
+    return s.start < x.end + gap && x.start < s.end + gap;
+  });
   const worth = (/** @type {any} */ q) => q.cues.length * 4 + (q.end - q.start) - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + b - a, 0) + (SCENES[q.scene].replay ? 40 : 0);
   // The best explanation first; the rest is read again without its sentences, so a neighbour starts a sentence later instead of being lost.
   for (;;) {
-    const best = read.flatMap((r) => groups(S, r, o.topic ?? "", taken)).sort((a, b) => Number(b.scene === "pressureSection") - Number(a.scene === "pressureSection") || worth(b) - worth(a) || a.start - b.start)[0];
+    const best = read.flatMap((r) => groups(S, r, o.topic ?? "", s => taken(s, r.name))).sort((a, b) => Number(b.scene === "pressureSection") - Number(a.scene === "pressureSection") || worth(b) - worth(a) || a.start - b.start)[0];
     if (!best) return out.sort((a, b) => a.start - b.start);
     out.push(best);
   }
@@ -130,6 +135,8 @@ function groups(S, { name, scene, told }, topic, taken) {
     let last = i, full = 0;
     for (let j = i + 1; j < S.length; j += 1) {
       if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) { if (!taken(S[j])) full = j; break; }
+      if (name === "pressureSection" && told[j].some(c => ["bottle", "loss", "seal", "hidden", "section", "climb"].includes(c.a))
+          && S[last].end - S[i].start >= SEQUENCE.least) break;
       // Leave unrelated photographed passages to the film.
       if (name === "pressureSection" && !told[j].length && !told[j+1]?.length) break;
       // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
@@ -233,13 +240,21 @@ export function applySequences(video, sequences, o = {}) {
   const order = best ? [best, ...ranked.filter(r => r !== best)] : ranked;
   order.forEach(({ q: q0, k }) => {
     const skip = (/** @type {string} */ why) => left.push({ scene: q0.scene, at: q0.start, why });
-    const q = { ...q0, start: snap(Math.max(q0.start, 0)), end: snap(Math.min(q0.end + 0.35, duration)) };
-    if (q.start < SEQUENCE.after) return skip("the film's opening");
+    // Keep source footage on the lead-in to the next illustration, or return
+    // to it once the last named action has had time to read. Never remove a cue.
+    const reviewed = q0.scene === "pressureSection";
+    const first = q0.cues[0]?.at ?? q0.start, last = q0.cues.at(-1)?.at ?? q0.end;
+    const lead = reviewed && first - q0.start >= SEQUENCE.keep && q0.cues[0]?.a !== "climb" ? first : q0.start;
+    const tail = reviewed && q0.cues[0]?.a !== "climb" && q0.end - last >= SEQUENCE.keep + 1.7 ? last + 1.7 : q0.end;
+    const pad = reviewed ? 0 : 0.35;
+    const q = { ...q0, start: snap(Math.max(lead, 0)), end: snap(Math.min(tail + pad, duration)) };
+    // Preserve the original cue clock across the protected opening.
+    if (q.start < SEQUENCE.after && (q.scene !== "pressureSection" || q.end <= SEQUENCE.after)) return skip("the film's opening");
 
     // The stretches of it that nothing protected stands in.
     /** @type {[number, number][]} */
-    let free = [[q.start, q.end]];
-    const shown = q.end - q.start - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + b - a, 0);
+    let free = [[Math.max(q.start, SEQUENCE.after), q.end]];
+    const shown = q.end - free[0][0] - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + Math.max(0,Math.min(b,q.end)-Math.max(a,free[0][0])), 0);
     if (shown - 10 > room) return skip("enough explained in this film");
     const closed = [...q.holes.map((/** @type {number[]} */ [a, b]) => ({ start: snap(a), end: snap(b) })), ...out.filter((v) => !plain(v))];
     for (const v of closed) if (v.start < q.end && v.end > q.start) free = free.flatMap(([a, b]) => /** @type {[number, number][]} */ ([[a, Math.min(b, v.start)], [Math.max(a, v.end), b]]).filter(([x, y]) => y - x > 0 && (y <= v.start || x >= v.end || v.end <= a || v.start >= b)));
