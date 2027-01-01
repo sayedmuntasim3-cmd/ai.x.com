@@ -8,7 +8,9 @@ Rule: every piece of work that is not in `main` has a line here. The lead checks
 | Job | What | State on 1 Jan, 16:00 UTC | Ticked when |
 |---|---|---|---|
 | [ ] 1 | Deepwater drawings | Code written: #857, #874, #875, #876, #877, all unmerged drafts. 40 of 46 lines in its own dry test. #877 red (its test is missing in `package.json`). First film with it: run 53158779352 (@4-8). @0-4 not run. | merged, animation 8+ in both runs, "READY FOR THE DEEPWATER FILM" on the PR |
-| [ ] 2 | True pictures | not begun | its "Finished when" list |
+| [ ] 2 | True pictures | begun by ChatGPT, not merged (two lines below); ChatGPT goes on when its limit returns, nobody else touches them | its "Finished when" list |
+| [ ] 2a | Job 2: Deepwater credit review, bank 1 of 14 (`codex/job2-deepwater-credit-review`) | not merged, ChatGPT's | merged and measured |
+| [ ] 2b | Job 2: Key Bridge, bank 2 of 14 (`codex/job2-key-bridge`) | not merged, ChatGPT's | merged and measured |
 | [ ] 3 | Drawings for any story | not begun (#836 and the 36 lines in `pictures10/supply-replay-jan1.md` belong to it) | same |
 | [ ] 4 | Picture exam | not begun | same |
 | [ ] 5 | Real footage | not begun | same |
