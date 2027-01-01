@@ -4,6 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { writeBankAndLock } from "./run-bank-and-lock.mjs";
+import { livePicks } from "../engine/src/topic-banks.mjs";
+
+/** The seed's own picks the fake bank does not hold come from their archive; the bank's own files are checked apart from them. */
+const live = livePicks("champlain-towers").length;
+const fromBank = (out) => JSON.parse(readFileSync(join(out, "topic-bank.json"), "utf8")).filter((x) => /\/api\/banks\//.test(x.url));
 
 const index = { topics: [{ id: "champlain-towers", title: "Champlain Towers South", aliases: ["champlain towers", "surfside"] }] };
 const manifest = { assets: [
@@ -16,10 +21,11 @@ const fakeFetch = async (url) => ({ ok: true, json: async () => (String(url).end
 test("a re-make's run folder gets the topic bank (real pictures only) and the topic lock, from a daily label", async () => {
   const out = mkdtempSync(join(tmpdir(), "run-bank-"));
   const r = await writeBankAndLock({ topic: "07-champlain-towers-surfside", out, fetch: fakeFetch, log: () => {} });
-  assert.equal(r.bank, 2, "the AI illustration is never offered as archive");
+  assert.equal(r.bank, 2 + live, "the AI illustration is never offered as archive");
   assert.equal(r.pack, "champlain-towers");
   assert.equal(r.lock, true);
-  const list = JSON.parse(readFileSync(join(out, "topic-bank.json"), "utf8"));
+  const list = fromBank(out);
+  assert.equal(list.length, 2);
   assert.deepEqual(list.map((x) => x.photo), [true, false], "a real photograph is marked, a report page is not");
   assert.ok(existsSync(join(out, "topic-lock.json")));
 });
@@ -31,7 +37,7 @@ test("a re-make with no topic names the subject from the saved words and finds t
   const out = mkdtempSync(join(tmpdir(), "run-bank-"));
   writeFileSync(join(out, "words.json"), JSON.stringify({ text: "In 2004 the Champlain Towers South condominium stood in Surfside, Florida. The Champlain Towers South was a tower of forty units, and its pool deck failed. ".repeat(2) }));
   const r = await writeBankAndLock({ topic: "", out, fetch: fakeFetch, log: () => {} });
-  assert.equal(r.bank, 2);
+  assert.equal(r.bank, 2 + live);
   assert.ok(existsSync(join(out, "topic-bank.json")));
 });
 test("a bank picture with no known licence never reaches the film", async () => {
@@ -39,5 +45,6 @@ test("a bank picture with no known licence never reaches the film", async () => 
   const man = { assets: [...manifest.assets, { id: "d", file: "files/d.jpg", kind: "photo", source: "wikimedia", title: "Surfside collapse", licence: "CC-BY-NC", width: 1920, height: 1280 }, { id: "e", file: "files/e.jpg", kind: "photo", source: "wikimedia", title: "Surfside collapse 2", width: 1920, height: 1280 }] };
   const f = async (url) => ({ ok: true, json: async () => (String(url).endsWith("index.json") ? index : man) });
   const r = await writeBankAndLock({ topic: "07-champlain-towers-surfside", out, fetch: f, log: () => {} });
-  assert.equal(r.bank, 2, "a non-commercial picture and one with no licence are left out");
+  assert.equal(r.bank, 2 + live, "a non-commercial picture and one with no licence are left out");
+  assert.deepEqual(fromBank(out).map((x) => x.url.split("/").pop()), ["a.jpg", "c.jpg"]);
 });
