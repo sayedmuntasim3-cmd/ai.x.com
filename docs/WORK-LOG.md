@@ -1131,3 +1131,9 @@ name check put pictures on after it without that rule. Now every candidate there
 time, a last sweep runs after all of them, new title rules (signs, rallies, slogans, cartoons, later-year program charts), and the eyes'
 45 minutes go to the opening, then stock, museum prints, unchecked and low-relevance pictures (181 were never reached).
 Not measured yet: needs a real film (line-match, not-reached count).
+
+## 1 Jan 2027: pictures, no return within 60 s (step 2)
+Film 53017194281: 58 returns, most of them one clip or still on the next shot, not marked as going on. The last look now ends with a pass:
+a clip that plays straight on is marked so (same seconds continuing), any other return takes a checked bank still at least 60 s from its
+other showings. Replayed on that film's plan with a stand-in bank: 58 to 9 (17 playing on, 35 changed, 9 drawings or hand-chosen).
+Not measured with the real bank or on a film yet.
