@@ -11,7 +11,7 @@ Rule: every piece of work that is not in `main` has a line here. The lead checks
 | [ ] 2 | True pictures | banks 1 and 2 of 14 merged (two lines below); bank 3 on: not begun, the owner gives it out later | its "Finished when" list |
 | [ ] 2a | Job 2, bank 1 of 14: Deepwater credit review | #884, merged 1 Jan; bank build run 53166509440; not measured | merged and measured |
 | [ ] 2b | Job 2, bank 2 of 14: Key Bridge | #885, merged 1 Jan; bank build run 53166509440; not measured | merged and measured |
-| [ ] 3 | Drawings for any story | not begun, the owner gives it out later (the 36 lines in `pictures10/supply-replay-jan1.md` belong to it) | same |
+| [ ] 3 | Drawings for any story | taken by the Claude drawings worker (1 Jan): part 1 `render/explain-general.mjs`, numbers in `any-story/PLAN.md` | same |
 | [ ] 4 | Picture exam | not begun | same |
 | [ ] 5 | Real footage | not begun | same |
 | [ ] 6 | Failure films | not begun | same |

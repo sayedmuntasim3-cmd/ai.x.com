@@ -297,7 +297,14 @@ export async function lastLook(timeline, o) {
   };
   const shots = video.filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && v.url);
   const banked = new Set((o.bank ?? []).map((/** @type {any} */ b) => String(b.url)));
-  for (const { v, i } of shots.map((v, i) => ({ v, i, r: risk(v, banked) })).sort((a, b) => b.r - a.r || a.i - b.i)) {
+  const order = shots.map((v, i) => ({ v, i, r: risk(v, banked) })).sort((a, b) => b.r - a.r || a.i - b.i);
+  // Every picture is judged as it stands before any replacement is tried: Skyway (run 53177869534) spent 207 looks on the
+  // candidates of a few shots and left 13 of its 44 pictures unread.
+  for (const { v } of order) {
+    const line = lineOf(v, sentences, timeline.captions);
+    if (line.sentence && (chosenByHand(v) || rightFor(v, line))) await ask(v, v.url, line);
+  }
+  for (const { v, i } of order) {
     stats.pictures += 1;
     const line = lineOf(v, sentences, timeline.captions);
     if (!line.sentence) continue;
@@ -434,6 +441,16 @@ export function capPlan(timeline) {
   if (cap.changed) timeline.video = cap.video;
   timeline.video = ensureStillMoves(timeline.video ?? [], { fps: timeline.fps }).video;
   return cap.changed || cap.stuck.length ? capLine(cap) : null;
+}
+
+/**
+ * How long the last look runs: a film's picture score rests on all its pictures, so a long film gets more time (about
+ * 20 s a picture: the first look, a replacement, the final place), and a fifth of it is kept for judging changed ones.
+ * @param {number} pictures @param {number} least @returns {{ minutes: number, work: number }}
+ */
+export function lookMinutes(pictures, least = 45) {
+  const minutes = Math.max(least, Math.min(135, Math.ceil(pictures / 3)));
+  return { minutes, work: Math.round(minutes * 0.8) };
 }
 
 /** The saved verdicts and swaps on a plan made again (a repair round runs where there are no eyes). @param {any} timeline @param {{ looks?: any[], swaps?: any[] }} saved */
@@ -623,8 +640,10 @@ async function main() {
   const replaced = replacedStory(timeline.captions ?? [], read(join(run, "topic-seed.json"))?.year), names = ownNames(context.about);
   const judge = two ? (/** @type {{ line: string, title: string }} */ s, /** @type {string} */ image) => twoJudges({ ...context, ...s }, image, two) : undefined;
   if (lineEyes) console.log(two ? "Last look: judged by the record title and the picture (two judges)." : "Last look: judged by our own eyes (2B).");
-  const minutes = Number(values.minutes) || 45;
-  const until = Date.now() + 60_000 * minutes;
+  const count = (timeline.video ?? []).filter((/** @type {any} */ v) => PICTURED.has(String(v.type)) && v.url && !v.graphic).length;
+  const { minutes, work: workMinutes } = lookMinutes(count, Number(values.minutes) || 45);
+  // The passes that change pictures stop at `work`; the rest of the time is kept for judging what they put on.
+  const work = Date.now() + 60_000 * workMinutes, until = Date.now() + 60_000 * minutes;
   // The line verdicts leave the people check its own minutes, so a slow judge never starves it.
   const bank = read(join(run, "topic-bank.json")) ?? [];
   // The stronger free judge (render/third-judge.mjs) reads the opening beside the small ones, then what they refused.
@@ -639,7 +658,7 @@ async function main() {
     .filter((c, i, all) => !c.ai && inTime(v, c) && rightFor(c, lineOf(v, sentences, timeline.captions)) && !sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i && !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length);
   const third = (/** @type {any[]} */ list, /** @type {number} */ looks, weakToo = false) => thirdLook(list, {
     weakToo,
-    ask: (q, image) => askThird(q, image, { key }), frame: frameOf, about: context.about, looks, over: () => Date.now() > until,
+    ask: (q, image) => askThird(q, image, { key }), frame: frameOf, about: context.about, looks, over: () => Date.now() > work,
     used: new Set((timeline.video ?? []).map((/** @type {any} */ v) => v.url).filter(Boolean)),
     line: (v) => ({ line: said(Number(v.start), Number(v.end)), before: said(Math.max(0, Number(v.start) - 8), Number(v.start)) }),
     options: spare,
@@ -663,7 +682,7 @@ async function main() {
     return ex.drawn.map((d) => d.id);
   };
   const r = lineEyes
-    ? await lastLook(timeline, { draw, fits: inTime, look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
+    ? await lastLook(timeline, { draw, fits: inTime, look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > work - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
     : { stats: null, looks: [], swaps: [], drawn: [] };
   if (opening) {
     const first = await opening;
@@ -683,14 +702,14 @@ async function main() {
   // A story with few true pictures: stock that does not show its line and the third showing of one picture give way (thin-story.mjs).
   if (two && process.env.ZUPONA_THIN_STORY !== "off") {
     const { about } = context;
-    const thin = await thinStory(timeline, { bank, replaced, names, ranked: read(join(run, "topic-bank-lines.json")) ?? [], draw, swap, over: () => Date.now() > until, fits: inTime,
+    const thin = await thinStory(timeline, { bank, replaced, names, ranked: read(join(run, "topic-bank-lines.json")) ?? [], draw, swap, over: () => Date.now() > work, fits: inTime,
       sure: (line, title) => recordShare({ line, title, about }, two),
       look: async (line, c) => belongs({ line, title: String(c.sourceTitle ?? ""), about }, await frameOf(c), two), instead: (v) => eventInstead(v, bank, timeline.video, inTime) });
     r.swaps.push(...thin.swaps); r.drawn.push(...thin.drawn); /** @type {any} */ (r).thin = thin.stats;
     console.log(thinLine(thin.stats));
   }
   // After the line verdicts: nobody stands under another's name.
-  r.swaps.push(...await namedCheck(timeline, { eyes, frame: frameOf, bank, over: () => Date.now() > until }));
+  r.swaps.push(...await namedCheck(timeline, { eyes, frame: frameOf, bank, over: () => Date.now() > work }));
   const last = offLineSweep(timeline, { bank, sentences, draw });
   r.swaps.push(...last.swaps); r.drawn.push(...last.drawn);
   if (last.swaps.length || last.drawn.length) console.log(`Days after, last sweep: ${last.swaps.length} picture(s) changed, ${last.drawn.length} drawn.`);

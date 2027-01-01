@@ -127,6 +127,8 @@ export async function planDrawings(text, ask) {
     // Not judged is not shown.
     some.forEach((c, i) => { const r = v.find((/** @type {any} */ x) => Number(x?.i) === i); if (Number(r?.mark) >= ON_AIR) good.push(c); else refused.push(`judge: ${drawingLine(c)}: ${r?.why ?? "no answer"}`); });
   }
+  // The opening teaser says a line twice (local/voice-film.mjs teaserRecording): the same drawing is shown once, at its later telling.
+  for (let i = good.length - 1; i >= 0; i -= 1) if (good.some((o, j) => j !== i && drawingLine(o) === drawingLine(good[i]) && o.lo > good[i].lo)) good.splice(i, 1);
   // One stretch of the voice is explained once: the drawing with more boxes, then the earlier.
   /** @type {any[]} */ const out = [];
   for (const c of good.sort((a, b) => b.boxes.length - a.boxes.length || a.lo - b.lo)) if (!out.some((o) => c.lo <= o.hi && o.lo <= c.hi)) out.push(c);
