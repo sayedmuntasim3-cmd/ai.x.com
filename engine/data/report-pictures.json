@@ -390,6 +390,33 @@
         "figures": [[212, [0.005, 0.005, 0.995, 0.995], "Satellite view of oil spreading on the Gulf of Mexico a month after the Deepwater Horizon blowout in 2010."]]
       }
     ],
+    "i-35w-bridge": [
+      {
+        "doc": "https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR0803.pdf",
+        "item": "https://www.ntsb.gov/investigations/Pages/HWY07MH024.aspx",
+        "agency": "National Transportation Safety Board",
+        "report": "Highway Accident Report NTSB/HAR-08/03, Collapse of I-35W Highway Bridge, Minneapolis, Minnesota, August 1, 2007, National Transportation Safety Board (2008)",
+        "rights": "NTSB report (US government work, public domain). Taken: figures with no outside credit (NTSB photos, reconstruction and finite element drawings) and stills from the surveillance camera at the Lower St. Anthony Falls Lock and Dam (a US Army Corps of Engineers lock; the report names the lock, not the camera owner), retrieved by the FBI for NTSB. Left out: figure 1 top and figure 16 (photo by an airline passenger), figures 3, 8 and 18 (adapted from Mn/DOT graphics), figures 5, 6, 7 and 19 (URS Corporation and University of Minnesota photos), figure 2 (street map of unstated origin), the cover.",
+        "year": "2008",
+        "figures": [
+          [18, [0.151, 0.512, 0.85, 0.825], "The collapsed I-35W bridge from the air after the collapse on 1 August 2007, with the fallen deck truss and the north and south approach spans labelled over the Mississippi River in Minneapolis"],
+          [24, [0.151, 0.267, 0.849, 0.576], "The I-35W bridge center span before the collapse, looking northeast across the Mississippi River: green steel deck truss on pier 6 and pier 7"],
+          [30, [0.151, 0.562, 0.849, 0.873], "The west side of the I-35W bridge center span about 8 minutes before the collapse on 1 August 2007, a still from the surveillance camera at the Lower St. Anthony Falls Lock and Dam"],
+          [31, [0.151, 0.454, 0.849, 0.765], "The first surveillance-camera image of the I-35W bridge collapse at 6:04:57 p.m. on 1 August 2007: the south end of the center span has already dropped"],
+          [32, [0.151, 0.663, 0.85, 0.836], "The three collapsed deck truss sections of the I-35W bridge from the air: north section, center section in the Mississippi River and south section, with the north and south fracture areas marked"],
+          [33, [0.15, 0.284, 0.85, 0.681], "Tangled green steel of the collapsed south section of the I-35W bridge at pier 6, looking south at the south fracture area, with cars on the broken deck"],
+          [35, [0.151, 0.14, 0.849, 0.466], "The I-35W bridge center span before the collapse, looking northeast, with truss nodes U10W, L9W, L11W and piers 6 and 7 labelled"],
+          [35, [0.151, 0.545, 0.849, 0.855], "The collapsed center section of the I-35W bridge lying in the Mississippi River with cars on the deck, looking southeast from the air"],
+          [36, [0.151, 0.335, 0.849, 0.691], "The collapsed north section of the I-35W bridge: the deck truss rotated to the north above pier 7, with the north approach spans behind"],
+          [43, [0.095, 0.152, 0.86, 0.78], "NTSB reconstruction of the construction load on the I-35W bridge at the moment of collapse: piles of rock and sand and parked trucks in the two closed inner southbound lanes between nodes 8 and 14", 90],
+          [82, [0.162, 0.142, 0.84, 0.46], "NTSB drawing of the inside (east) gusset plate at node U10W of the I-35W bridge, with the fracture lines traced in blue"],
+          [83, [0.153, 0.15, 0.845, 0.465], "NTSB drawing of the outside (west) gusset plate at node U10W of the I-35W bridge, with the fracture lines traced in blue"],
+          [99, [0.152, 0.142, 0.848, 0.37], "Computer model stress colours in the I-35W bridge U10W gusset plate when the bridge opened in 1967: red and orange areas were already yielding around the diagonal ends"],
+          [99, [0.152, 0.585, 0.848, 0.788], "Computer model stress colours in the I-35W bridge U10W gusset plate on 1 August 2007: large red areas above yield stress after added deck weight and construction loads"],
+          [100, [0.151, 0.14, 0.849, 0.437], "Computer model of the I-35W bridge U10W node at the point of instability: the gusset plate bows and diagonal L9/U10W shifts sideways to the west, exaggerated five times"]
+        ]
+      }
+    ],
     "st-francis-dam": [
       {
         "doc": "https://authors.library.caltech.edu/records/pf78d-gpy92/files/TR000563.pdf",
