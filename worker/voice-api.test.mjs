@@ -18,7 +18,9 @@ function fakeBucket() {
     async list(/** @type {any} */ o) {
       const set = new Set();
       for (const k of files.keys()) if (k.startsWith(o.prefix)) { const rest = k.slice(o.prefix.length); const i = rest.indexOf("/"); if (i >= 0) set.add(o.prefix + rest.slice(0, i + 1)); }
-      return { objects: [], delimitedPrefixes: [...set] };
+      // As in R2, objects carry their upload time (here: always newer than any kept copy).
+      const objects = o.delimiter ? [] : [...files.keys()].filter((k) => k.startsWith(o.prefix)).map((key) => ({ key, uploaded: new Date(8.64e15) }));
+      return { objects, delimitedPrefixes: o.delimiter ? [...set] : [] };
     },
     async createMultipartUpload(/** @type {string} */ key) { const uploadId = `u${uploads.size + 1}`; uploads.set(uploadId, { key, parts: new Map() }); return { key, uploadId }; },
     resumeMultipartUpload(/** @type {string} */ key, /** @type {string} */ uploadId) {
@@ -367,7 +369,7 @@ test("a stopped film starts again from the saved recording; a film can be delete
   // Delete removes the recording and the record.
   assert.equal((await call(env, "DELETE", `/api/voice/${ID}`)).status, 401);
   assert.equal((await call(env, "DELETE", `/api/voice/${ID}`, { headers: OWNER })).status, 200);
-  assert.equal(env.FILMS.files.size, 0);
+  assert.deepEqual([...env.FILMS.files.keys()], [`voice-index/changed/${ID}`], "nothing of the film is left, only the mark that its record changed");
   assert.equal((await call(env, "GET", `/api/voice/${ID}`, { headers: OWNER })).status, 404);
 });
 

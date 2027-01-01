@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "esparto-california-fireworks-explosion",
+  "topic": "esparto-california-fireworks-explosion",
+  "title": "esparto-california-fireworks-explosion",
+  "builtAt": "2027-01-01T11:20:07.431Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "esparto-california-fireworks-explosion",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}

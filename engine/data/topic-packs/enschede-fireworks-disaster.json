@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "enschede-fireworks-disaster",
+  "topic": "enschede-fireworks-disaster",
+  "title": "enschede-fireworks-disaster",
+  "builtAt": "2027-01-01T11:20:07.131Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "enschede-fireworks-disaster",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
