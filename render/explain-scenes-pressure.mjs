@@ -76,6 +76,35 @@ const soda = `<g id="soda">${backdrop}
 <rect id="lid" x="712" y="195" width="176" height="54" rx="9" ${metal}/>
 <g id="spritz">${repeat(52,()=>'<circle r="8" fill="#ffbc64"/>')}</g></g>`;
 
+const context = `<g id="context">${backdrop}
+<g id="lights">${repeat(11,i=>`<circle cx="${200+i*120}" cy="450" r="48" fill="#ffcd83" stroke="#ffe8be" stroke-width="5"/>`)}</g>
+<g id="landing">
+<path d="M80 604H1520V720H80Z" fill="url(#steel)"/>
+<g transform="translate(500 445)" fill="url(#steel)" stroke="#172f40" stroke-width="9">
+<path d="M-195 0Q-127-210 80-114L347-58L385-144H433L414-8L98-6Q10 94-181 46Z"/>
+<path d="M-171-19Q-113-111-63-114V-21Z" fill="#1a445a"/>
+<path d="M-42-119V-171M-373-171H280M-80 53V111M65 41V111M-182 92L-158 112H130" fill="none" stroke="#b8cad4" stroke-width="15"/></g>
+<g id="safety"><rect x="983" y="221" width="442" height="170" rx="12" fill="#142e3a" stroke="#8ca8b4" stroke-width="6"/>
+<text x="1204" y="320" fill="white" font-size="49">Safety record</text></g>
+${repeat(2,i=>`<g transform="translate(${1090+i*220} 505)">${people}</g>`)}</g>
+<g id="coast"><rect y="312" width="1600" height="588" fill="url(#water)"/>
+<path d="M0 222L240 270L332 346Q680 352 835 524T1600 630V900H0Z" fill="url(#strata)"/>
+<ellipse id="field" cx="497" cy="436" rx="163" ry="40" fill="#201c16"/>
+<path id="out" d="M341 241H1280m-70-60 70 60-70 60" pathLength="1" stroke-dasharray="1 1" stroke-width="18" stroke="#fac168" fill="none"/></g>
+<g id="manifest"><path d="M162 311H691L769 170H831L909 311H1438L1330 675H270Z" stroke="#aec5ce" stroke-width="8" fill="#102536"/>
+<g id="heads">${repeat(126,i=>`<circle cx="${332+i%18*55}" cy="${363+Math.floor(i/18)*44}" r="15" fill="#f2c77c"/>`)}</g></g></g>`;
+const contextMotion = `
+const context=inSet('count visit record shore spent offshore aboard');
+O('context',+context);if(context)O('column',0);
+O('lights',+(current==='count'));O('manifest',+(current==='aboard'));
+O('landing',+inSet('visit record'));O('safety',show('record'));
+O('coast',+inSet('shore spent offshore'));
+X('field',{fill:show('spent')?'#939796':'#201c16'});O('out',show('offshore'));X('out',{'stroke-dashoffset':1-show('offshore',1.7)});
+for(const [id,a,seconds] of [['lights','count',.92],['heads','aboard',1.4]]){
+ const dots=$$('#'+id+' circle');
+ dots.forEach((e,i)=>e.style.opacity=String(cue(a)?seg(t-cue(a).at,seconds*i/dots.length,seconds*i/dots.length+.12):0));
+}
+`;
 const barriers = `<g id="control">
 <rect id="waterIn" x="720" y="110" width="160" fill="url(#water)"/>
 <path id="liner" d="M705 280V680H718V280ZM882 280V680H895V280Z" fill="url(#steel)" stroke="#e1eff4" stroke-width="3"/>
@@ -127,7 +156,7 @@ export function pressureScene(source) {
 <g id="equipment"><rect x="660" y="111" width="79" height="39" rx="6" ${metal}/>
 ${repeat(5,i=>`<path d="M${673+i*12} 121v20" stroke="#1b3548" stroke-width="6"/>`)}
 <g id="lamplight"><circle cx="910" cy="115" r="15" fill="#ffce67"/><path d="M910 115l-40-70h80Z" fill="#ffe793" opacity=".5"/></g></g></g>
-<g text-anchor="middle" font-weight="700">${well}${barriers}${soda}${panel}</g>`,
+<g text-anchor="middle" font-weight="700">${context}${well}${barriers}${soda}${panel}</g>`,
     draw: `{
       const alias={jet:'fountain',spread:D.cues.some(c=>c.a==='vapour')?'vapour':'mist',vent:'breakout',blow:'spark',shutFail:'gap',bop:'gap'};
       const cue=a=>D.cues.find(c=>c.a===(alias[a]||a));
@@ -157,6 +186,7 @@ ${repeat(5,i=>`<path d="M${673+i*12} 121v20" stroke="#1b3548" stroke-width="6"/>
       const u=(t*1.35+i*.618)%1;e.setAttribute('cx',800+u*(i%2?1:-1)*(90+i*7));e.setAttribute('cy',230-(250+i%9*18)*u+475*u*u);
     });
     ${controlMotion}
+    ${contextMotion}
     `
   };
 }

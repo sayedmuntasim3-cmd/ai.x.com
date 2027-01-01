@@ -5,3 +5,5 @@ Only synthetic word clocks locally. Film placement, CI, preview and segment scor
 Opening and protected footage rules unchanged. The film lead must verify actual coverage.
 Part 2 adds L–P. Separate early control from unchecked expansion. Schematic only.
 Next: contextual scenes and night sequence. #874 is the first draft.
+Part 3 adds count, chair, visitors, offshore section and manifest.
+Next: night replay and real-film checks. No image-bank or hook edits.

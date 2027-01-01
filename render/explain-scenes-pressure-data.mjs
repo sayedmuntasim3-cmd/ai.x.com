@@ -2,6 +2,7 @@
 // Format: spoken sentence, then action / exact spoken word / screen text. No clock estimates.
 export const passages = [
   [
+    ["Eleven men died.", ["count", "Eleven", "Eleven lives lost"]],
     ["Hours earlier, the crew ran a test to see if the well was safe.", ["panel", "test", "Well safety test"]],
     ["The test said it was not.", ["warning", "not", "Conflicting readings"]],
     ["They decided it was.", ["accepted", "decided", "Crew decision • Safe"]],
@@ -61,5 +62,12 @@ export const passages = [
     ["The heavy mud is a barrier.", ["heavy", "mud", "Heavy mud"]],
     ["The crew watching the well is a barrier.", ["watch", "crew", "Crew monitoring the well"]],
     ["And the blowout preventer on the sea floor is the last barrier of all.", ["last", "preventer", "Blowout preventer"]],
+  ],
+  [
+    ["That same evening, hours before the explosion, managers from both companies were on the rig, praising its safety record.", ["visit", "managers", "Management visit"], ["record", "safety", "Safety record"]],
+    ["Why was anyone drilling in water a mile deep in the first place?", ["shore", "drilling", "Why drill so deep?"]],
+    ["Because the easy oil was gone.", ["spent", "gone", "Easy oil depleted"]],
+    ["The big new discoveries were far offshore, under deep water and miles of rock, where one wrong reading could kill a crew.", ["offshore", "offshore", "Farther offshore"]],
+    ["On the night of April twentieth, there were about one hundred and twenty-six people on board.", ["aboard", "hundred", "About 126 aboard"]],
   ],
 ];

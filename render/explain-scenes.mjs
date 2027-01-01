@@ -257,6 +257,7 @@ let sh=D.shots[0];for(const s of D.shots)if(t>=s.from-1e-6)sh=s;
 const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${(rail-top)/2}/z,cx=Math.max(hw,Math.min(${W}-hw,sh.x+16*Math.sin(t*.5))),cy=Math.max(hh,Math.min(${H}-hh,sh.y+(D.scene==="deepWell" && sh.z===1 ? 100 : 0)));
 $('#cam').setAttribute('transform','translate(${W / 2} ${(rail+top)/2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
 if(D.scene==='pressureSection'){
+ $('.kk').textContent=context?(current==='count'?'IN MEMORY':current==='aboard'?'ON BOARD':inSet('visit record')?'THE VISIT':'OFFSHORE'):bottle?'PRESSURE':desk?'THE TEST':'WELL CONTROL';
  $('.nt').textContent=bottle?'Analogy':'Schematic';
  const z1=deck?(current==='gap'?1.68:2.04):1+.055*seg(t,0,D.span);
  const y1=deck?(current==='gap'?366:181):450;
