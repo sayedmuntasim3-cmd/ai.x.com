@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Boss (lead) · claude/round-jan1 · Joined #847 to #853. The pass against returns within 60 s (#851) took any free bank picture when none was for the line: what it puts on is now judged, and where it does not belong the picture that stood there comes back. Tests only; a film reads it next.
+
 1 Jan 2027 · Boss (lead) · claude/round-jan1 · First films of the joined round, still on the old finish judge: Surfside @4-8 (53094017268) 8.1, animation 5.6 (was 3.5), pictures 4.8; Hyatt @0-4 (53094018907) 8.4, animation 6.4, retention 9.7, pictures "0.9", which was a fault of the count: 14 pictures changed after the look had no verdict, so the planner's guess stood in. They are now judged in their final place (`judgeTheRest`). Old Deepwater film (53017194281) scored again with the new judges: 21 of 60 frames belong, 3.3 (4.7 on the old scale), its true "before". A bar's name is no longer cut inside a word. Open: some segments of a film are flagged full range and others not (Hyatt from 127 s), to be made one.
 
 1 Jan 2027 · Boss (lead) · #836 own-brain drawings, read and left out · Its two film pairs say it draws nothing more: Surfside @4-8 2 % drawing time against main 2 % (7.4 against 7.5), @12-16 6 % against 6 % (8.0 both). Kept as a branch; #840's studies are the way (18 to 38 % in its replay).
@@ -9,6 +11,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 1 Jan 2027 · Boss (lead) · claude/round-jan1 · The picture judges. (1) The last look asked its judges without the story's name (beats.json has no topic), a title alone could pass a picture, and the finished film's score came from eyes that told right from wrong 0.52 of the time on 56 pictures labelled by eye (0.5 is a coin) plus two leftover numbers. Now both judges see every picture with the whole name, line and record: 0.87 on the same 56 (two films, one labeller; not yet on others). (2) What was built again is not the thing that fell (`engine/src/replaced-thing.mjs`): Skyway run 53086509661 scored 8.1 while 27 of its 54 pictures were the bridge of 1987 or later, in a story of 1980. Replay and tests only; films running. Also joined: lane A scenes, #840, lane U, lane B.
 
 
+
+1 Jan 2027 · Picture Boss 6 · claude/bank-pool-tighten · Measured what #848 does on screen (real rerank and CLIP on the saved Deepwater shots, bank only, no stock): distinct 323 -> 370 of 424 but protest pictures 21 -> 37, mostly as near choices. A bank still no search asked for is now never offered under a line a days-after picture is off (`offItsLine`): protests back to 21, distinct 356, second uses 95 -> 64. Blind, by the author, 36 changed still shots: 7 better, 5 worse, 24 same.
+1 Jan 2027 · Picture Boss 6 · claude/shot-length · A still over 4 s was cut into two framings of the same picture, which counts as the same picture twice (55 of 78 pacing splits on the saved Deepwater timeline). The limit is now 5.5 s (upper quartile of the 53 winners; longest still stays within 6 s). Replay of the saved timeline through paceVideo: 544 -> 502 shots. Hook, tension and normal ceilings unchanged. Not yet measured on a new film.
 1 Jan 2027 · Picture Boss 6 · claude/bank-whole-pool · Deepwater run 53017194281 showed 281 pictures over 396 picture shots (143 repeats) while 424 real photos of its bank were never on screen: a search names only 24 of a bank and the cap keeps 40 a shot. Every still of the film's bank is now offered to every line, through the same gates (rerank.mjs, `BANK_ALL`). Proof: on the saved timeline CLIP finds an unused real bank photo (>= 0.2) for 139 of the 143 repeats: an upper bound before the gates; not yet measured on a new film. Soft pictures: the proof's 90 are mostly sharp 1920 px sea-and-smoke photos that the 256 px edge measure scores low; not changed (it is a judge: the owner's call).
 31 Dec 2026 · lane T · claude/lane-t-thumbnails · Thumbnails: natural photograph, letters that fill the side, up to 28 candidates read by a ten-point scorer and three different ones kept, ring only where the place is sure, old prints in quiet colour, Test & Compare record (`tools/thumb-winner.mjs`). 21 drawn for 7 films from real pictures: median 8.5 (6.2 to 9.7), 9 of 21 at 9 or more; our 15 old ones 3.9 on the same scale. The scorer tells hits from weak films of the same channel in 54 % of pairs: nearly a coin. No film job run yet. State: docs/missions/lane-t-state.md.
 1 Jan 2027 · Picture Boss 4 · claude/search-save-hang · The owner's 47-minute Apollo 11 film was thrown away with its pictures chosen (run 53041218002): saving the search cache rewrote 30 MB for every search it dropped and ran the step out of time. Written once now; the save has a 3-minute limit and the pictures step 35 minutes of room after the choosing.
@@ -86,6 +91,20 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 1 Jan 2027, pictures: choosing measured on Deepwater run 53017194281 (branch `claude/picture-boss7-words`)
+- `wordsUnderPictures` counted the plan's `brief` as the picture's own record: 127 of 202 "matches" came from the brief alone. It now counts only
+  for a picture with no title of its own. Same film: 46.8 % shown before, 20 % (85 of 424) by the pictures' own titles. Nothing on screen changed.
+- 80 % is out of reach by choosing: with each of the 961-picture bank's files used once, titles can match at most 71 % of shots (64.6 % by concrete words).
+- Relevance, replayed with rank.py on the bank's 668 real pictures (83 s, prompts approximated, search results not included): best picture per line,
+  reuse free, mean 0.286 and 87.4 % at or over 0.25. So mean 0.3 and 90 % need more fitting pictures. Each picture once: 43 % by story order.
+- Tried and NOT merged, each judged blind on changed shots (better / worse / same): whole-film assignment 6 / 12 / 14 (43 % to 75 % over the floor,
+  but lines lost their own best picture); moving pictures only to fill a line under the floor 3 / 7 / 14; SigLIP B-16 in place of the line score
+  4 / 9 / 19; SigLIP added to it 6 / 5 / 13. None clearly better: the chooser is unchanged.
+- Seen on screen, for the wrong-pictures lane: a Rush Limbaugh cartoon (5:36), USGS surge "weather scenario" charts (10:58, 20:53, 22:03; 14 in the
+  bank) and BP protest signs under other lines (13 chart, cartoon and protest shots of 424).
+- St. Francis line match on two saved 4-minute parts (runs 52978029925, 52978027037): 38 of 48 and 36 of 49 judged shots fit (79 %, 73 %). Refused ones
+  include ruins on lines before the break. Not fixed here.
+
 ## 1 Jan 2027, hook, colour, retention and safety measured on two films (branch `claude/focused-franklin-7pe7tu`, holds #842)
 - Surfside @4-8 (run 53025767884, against #842's 53014901014): overall 7.5 -> 7.9, hook 6 -> 7.7, colour 6 -> 9, safety 6 -> 7, pictures 4.6 -> 5.1; retention (6.8) and animation (3.4) did not move.
 - Hyatt @0-4 (run 53025764994, against 53015388370): overall 8.3 -> 8.5, hook 9, retention 9.2 -> 9.4, colour 8, safety 10. Its pictures 0.9 -> 4.2 comes from another weakest reading, not from proven better pictures.
@@ -1141,3 +1160,13 @@ name check put pictures on after it without that rule. Now every candidate there
 time, a last sweep runs after all of them, new title rules (signs, rallies, slogans, cartoons, later-year program charts), and the eyes'
 45 minutes go to the opening, then stock, museum prints, unchecked and low-relevance pictures (181 were never reached).
 Not measured yet: needs a real film (line-match, not-reached count).
+
+## 1 Jan 2027: pictures, no return within 60 s (step 2)
+Film 53017194281: 58 returns, most of them one clip or still on the next shot, not marked as going on. The last look now ends with a pass:
+a clip that plays straight on is marked so (same seconds continuing), any other return takes a checked bank still at least 60 s from its
+other showings. Replayed on that film's plan with a stand-in bank: 58 to 9 (17 playing on, 35 changed, 9 drawings or hand-chosen).
+Not measured with the real bank or on a film yet.
+
+## 1 Jan 2027: pictures, ruins before the break and storm-model charts
+Seen in film 53017194281 (surge "weather scenario" charts) and in St. Francis (ruins under lines from before the break). The last sweep and
+the return pass now also keep ruins and clean-up off shots from before the failure (tooEarly, responseEarly). Tests only; not on a film yet.

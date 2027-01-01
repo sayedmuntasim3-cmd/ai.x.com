@@ -361,7 +361,10 @@ export function wordPictureMatch(video, words) {
   for (const shot of shots) {
     const i = video.indexOf(shot);
     const said = contentWords(under[i].map((w) => w.text).join(" "));
-    const record = contentWords([shot.sourceTitle, shot.chip, shot.brief].filter(Boolean).join(" "));
+    // `brief` is what the plan asked for, not what is on screen: it counts only for a picture with no words of its own
+    // (Deepwater run 53017194281: 127 of 202 "matches" came from the brief alone).
+    const own = [shot.title, shot.sourceTitle, shot.chip].filter(Boolean).join(" ");
+    const record = contentWords(own || shot.brief);
     // A plural is the same subject ("walkways" and "walkway"), so the trailing s is not a miss.
     const same = (/** @type {string} */ a, /** @type {string} */ b) => a === b || a.replace(/s$/, "") === b.replace(/s$/, "");
     const hit = record.some((w) => said.some((s) => same(w, s)));

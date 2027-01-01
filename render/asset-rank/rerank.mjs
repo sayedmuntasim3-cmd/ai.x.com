@@ -1807,6 +1807,10 @@ export async function rerankRun(o) {
   /** @param {any} c @param {any} pick */
   const markElsewhere = (c, pick) => { const e = elsewhereOf([c.title, c.caption].filter(Boolean).join(". "), filmHome); if (e) pick.elsewhere = e; return pick; };
   const filmPool = [...new Map([...bankStills, ...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
+  // A bank still no search asked for is there for variety only: never a picture of the days after (a protest, a clean-up)
+  // under a line about something else, not even as a near choice (replay of run 53017194281).
+  const searchedIds = new Set([...candidatesOf.values()].flat().map((c) => c.id));
+  const bankOnly = new Set(bankStills.filter((c) => !searchedIds.has(c.id)).map((c) => c.id));
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
     const historic = historicOf.get(s) ?? historicEra(beat?.era || world.era);
@@ -1829,6 +1833,7 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
+      if (bankOnly.has(c.id) && offItsLine({ title: c.title, caption: c.caption }, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
       const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || (isReplacement(c, replaced, Number(s.start), replacedNames) ? "what was built afterwards" : "") || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).

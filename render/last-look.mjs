@@ -28,9 +28,10 @@ import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engin
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { belongs, judgeUrls, recordShare, seeAnyone, storyName, twoJudges } from "./frame-judge-two.mjs";
 import { offItsLine } from "../engine/src/after-event.mjs";
+import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
-import { responseEarly } from "../engine/src/own-structure.mjs";
+import { responseEarly, tooEarly } from "../engine/src/own-structure.mjs";
 import { spokenOver } from "../engine/src/blank-shots.mjs";
 import { THIRD, askThird, thirdLine, thirdLook } from "./third-judge.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
@@ -154,6 +155,12 @@ const chosenByHand = (v) => Boolean(v.owner || v.locked || v.planned || v.ordere
 /** A candidate that is no picture of the days after under a line about something else. @param {any} c @param {{ sentence: string, heard: string }} line */
 export const rightFor = (c, line) => !offItsLine({ sourceTitle: c.sourceTitle }, `${line.sentence} ${line.heard}`);
 
+/** Neither ruins nor clean-up on a shot from before the failure. @param {any} v @param {any} c @param {any[]} captions */
+export function inItsHour(v, c, captions) {
+  const shot = [{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }];
+  return !tooEarly(shot, captions ?? []).length && !responseEarly(shot, captions ?? []).length;
+}
+
 /**
  * How likely a shot's picture is wrong, before anyone looks: the eyes' minutes end before a long film does, so they go to these
  * first (Deepwater run 53017194281: 181 of 459 never looked at, unrelated stock among them). The opening is always first.
@@ -184,14 +191,57 @@ export function offLineSweep(timeline, o) {
   for (const v of [...video]) {
     if (!PICTURED.has(String(v.type)) || !v.url || v.graphic || chosenByHand(v)) continue;
     const line = lineOf(v, o.sentences ?? new Map(), timeline.captions);
-    if (!line.sentence || rightFor(v, line)) continue;
-    const right = (/** @type {any} */ x, /** @type {any} */ c) => rightFor(c, line) && ok(x, c);
+    if (!line.sentence || (rightFor(v, line) && inItsHour(v, v, timeline.captions))) continue;
+    const right = (/** @type {any} */ x, /** @type {any} */ c) => rightFor(c, line) && inItsHour(v, c, timeline.captions) && ok(x, c);
     const c = fromBank(o.bank ?? [], line.sentence, used).find((x) => right(v, x)) ?? eventInstead({ ...v, url: "" }, o.bank ?? [], video, right);
     const from = v.url;
     if (c) { swap(v, c); delete v.eyes; used.add(c.url); swaps.push({ shot: String(v.id), from, to: c }); continue; }
     for (const id of o.draw?.([String(v.id)]) ?? []) drawn.push({ shot: id, from, to: { ...video.find((/** @type {any} */ x) => String(x.id) === id) } });
   }
   return { swaps, drawn };
+}
+
+/**
+ * The very last pass: no picture comes back inside the floor (REPEAT_RULE, 60 s). Film 53017194281 had 58 returns after every
+ * earlier pass. A clip that plays straight on into the next shot is one shot going on and is marked so; any other return takes a
+ * picture of the checked bank that is nowhere near, the one for its line first. Nothing free: it stays.
+ * @param {any} timeline changed in place
+ * @param {{ bank?: any[], sentences?: Map<string, string> }} o
+ * @returns {{ swaps: any[], playsOn: number, left: number }} swaps in last-look.json's form
+ */
+export function noSoonReturns(timeline, o) {
+  const floor = REPEAT_RULE.floorSeconds ?? 60;
+  const shots = (timeline.video ?? []).filter((/** @type {any} */ v) => v.url).sort((/** @type {any} */ a, /** @type {any} */ b) => a.start - b.start);
+  const bank = (o.bank ?? []).filter((/** @type {any} */ b) => b.still && b.url && !b.document && b.ai !== true && b.aiGenerated !== true);
+  /** Seconds from this shot to the nearest other showing of a picture. @param {any} v @param {string} url */
+  const far = (v, url) => Math.min(Infinity, ...shots.filter((/** @type {any} */ x) => x !== v && x.url === url).map((/** @type {any} */ x) => Math.abs(Number(x.start) - Number(v.start))));
+  const times = (/** @type {string} */ url) => shots.filter((/** @type {any} */ x) => x.url === url).length;
+  /** @type {any[]} */ const swaps = [];
+  let playsOn = 0, left = 0;
+  /** @type {Map<string, any>} */ const last = new Map();
+  for (const [i, v] of shots.entries()) {
+    const before = last.get(String(v.url)), prev = shots[i - 1], next = shots[i + 1];
+    last.set(String(v.url), v);
+    if (!before || v.start - before.start >= floor) continue;
+    if (v.contiguous && [prev, next].some((n) => n && n.url === v.url)) continue;
+    if (prev === before && VIDEO.test(v.url) && v.still !== true && Math.abs(Number(prev.sourceIn ?? 0) + (prev.end - prev.start) * (Number(prev.speed) || 1) - Number(v.sourceIn ?? 0)) < 0.5 && Math.abs(v.start - prev.end) < 0.05) {
+      v.contiguous = true; playsOn += 1; continue;
+    }
+    if (v.graphic || chosenByHand(v)) { left += 1; continue; }
+    const line = lineOf(v, o.sentences ?? new Map(), timeline.captions);
+    const ok = (/** @type {any} */ c) => far(v, c.url) >= floor && times(c.url) < REPEAT_RULE.limit && rightFor(c, line) && inItsHour(v, c, timeline.captions);
+    const own = fromBank(bank, line.sentence, new Set()).filter(ok);
+    const any = own.length ? own : bank.map((/** @type {any} */ b) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true })).filter(ok);
+    const c = any.sort((a, b) => times(a.url) - times(b.url))[0];
+    if (!c) { left += 1; continue; }
+    const from = v.url;
+    swap(v, c);
+    for (const k of ["eyes", "contiguous", "playsOn", "held"]) delete v[k];
+    last.set(String(from), before);
+    last.set(String(c.url), v);
+    swaps.push({ shot: String(v.id), from, to: c });
+  }
+  return { swaps, playsOn, left };
 }
 
 /**
@@ -375,7 +425,7 @@ export function applyLooks(timeline, saved) {
     const card = (saved.drawn ?? []).find((x) => x.shot === String(v.id) && x.from === v.url);
     if (card) { for (const k of Object.keys(v)) delete v[k]; Object.assign(v, card.to); swapped += 1; continue; }
     // In their order: a shot may have been changed twice (by its line, then by the thin story's pass).
-    for (const s of saved.swaps ?? []) if (s.shot === String(v.id) && s.from === v.url) { swap(v, s.to); swapped += 1; }
+    for (const s of saved.swaps ?? []) if (s.shot === String(v.id) && s.from === v.url) { swap(v, s.to); delete v.eyes; swapped += 1; }
     const l = (saved.looks ?? []).find((x) => x.shot === String(v.id) && x.url === v.url);
     if (l) { v.eyes = { fits: l.fits, sure: yesSure(l.why), sees: l.sees }; marked += 1; }
   }
@@ -401,6 +451,22 @@ export async function judgeTheRest(timeline, o) {
     looks.push({ shot: String(v.id), url: v.url, fits: b.ok, sees: "", why, line: line.heard, title: String(v.sourceTitle ?? "") });
   }
   return looks;
+}
+
+/**
+ * The pass against soon returns takes any free bank picture when none is for the line. Where the judges then say that it does not belong (or it shows what was
+ * built afterwards) and did not say so of the picture that stood there, that one goes back. @param {any} timeline changed in place
+ * @param {any[]} swaps @param {Map<string, any>} stood the shots as they were @param {(v: any, c: any) => boolean} [inTime] @returns {Set<string>} the shots put back
+ */
+export function keepTrue(timeline, swaps, stood, inTime = () => true) {
+  /** @type {Set<string>} */ const undone = new Set();
+  for (const s of swaps) {
+    const v = (timeline.video ?? []).find((/** @type {any} */ x) => String(x.id) === s.shot), was = stood.get(s.shot);
+    if (!v || !was || was.eyes?.fits === false || (v.eyes?.fits !== false && inTime(v, v))) continue;
+    for (const k of Object.keys(v)) delete v[k];
+    Object.assign(v, was); undone.add(s.shot);
+  }
+  return undone;
 }
 
 export const statsLine = (/** @type {any} */ s) => `Last look: ${s.pictures} picture(s) on screen, ${s.looked} looked at now (${s.reused} already judged), ${s.refused} do not show their line, ${s.swapped} changed for one that does, ${s.doubtful} surely wrong ones changed for a doubtful one, ${s.drawn ?? 0} drawn from their own words, ${s.event ?? 0} given the event's own photograph, ${s.left} left and marked, ${s.unread} unreadable, ${s.notReached} not reached.`;
@@ -446,6 +512,9 @@ async function main() {
     const r = applyLooks(timeline, saved);
     const capped = capPlan(timeline);
     if (capped) console.log(capped);
+    // The returns the plan step moved away, again: the beats above are the same ones it saw.
+    applyLooks(timeline, { swaps: saved.late ?? [], looks: saved.looks });
+    noSoonReturns(timeline, {});
     writeFileSync(values.timeline, JSON.stringify(timeline));
     console.log(`Last look (saved verdicts): ${r.swapped} picture(s) changed again, ${r.marked} shot(s) marked.`);
     return;
@@ -534,13 +603,20 @@ async function main() {
   const last = offLineSweep(timeline, { bank, sentences, draw });
   r.swaps.push(...last.swaps); r.drawn.push(...last.drawn);
   if (last.swaps.length || last.drawn.length) console.log(`Days after, last sweep: ${last.swaps.length} picture(s) changed, ${last.drawn.length} drawn.`);
+  const capped = capPlan(timeline);
+  if (capped) console.log(capped);
+  const stood = new Map((timeline.video ?? []).map((/** @type {any} */ v) => [String(v.id), { ...v }]));
+  const back = noSoonReturns(timeline, { bank, sentences });
   if (two) {
     const more = await judgeTheRest(timeline, { sentences, over: () => Date.now() > until, judge: async (line, v) => belongs({ line, title: String(v.sourceTitle ?? ""), about: context.about }, await frameOf(v), two) });
     (r.looks ??= []).push(...more);
     if (more.length) console.log(`Judged in their final place: ${more.length} changed picture(s), ${more.filter((l) => !l.fits).length} do not show their line.`);
   }
-  const capped = capPlan(timeline);
-  if (capped) console.log(capped);
+  // A picture that comes back and shows its line is better than a new one that does not.
+  const undone = keepTrue(timeline, back.swaps, stood, inTime);
+  back.left += undone.size;
+  /** @type {any} */ (r).late = back.swaps = back.swaps.filter((s) => !undone.has(s.shot));
+  console.log(`Returns within 60 s: ${back.swaps.length} given another picture, ${back.playsOn} clip(s) playing on, ${back.left} left.`);
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
   if (r.stats) console.log(statsLine(r.stats));

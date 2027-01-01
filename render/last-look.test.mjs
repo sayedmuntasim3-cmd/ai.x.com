@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, judgeTheRest, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { noSoonReturns, offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, judgeTheRest, keepTrue, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
+import { repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { critique } from "./critic.mjs";
 import { failingShots, SHOT_CODES } from "./autofix.mjs";
 
@@ -192,4 +193,33 @@ test("a picture put on after the verdicts is judged in its final place, and the 
   const again = { video: [shot("b", {})] };
   applyLooks(again, { looks });
   assert.equal(again.video[0].eyes.sure, 0.62);
+});
+
+test("no picture comes back within 60 s: a clip playing on is one shot, any other return takes a bank picture nowhere near", () => {
+  const video = [
+    shot("SC0001-1", "c.mp4", { still: false, sourceIn: 0 }), shot("SC0001-1.2", "c.mp4", { still: false, sourceIn: 4, start: 4, end: 8 }),
+    shot("SC0002-1", "a.jpg", { start: 8, end: 12 }), shot("SC0003-1", "a.jpg", { start: 20, end: 24 }), shot("SC0004-1", "a.jpg", { start: 100, end: 104 }),
+  ];
+  const bank = [{ still: true, url: "b.jpg", title: "the rig", sourcePageUrl: "page:b.jpg" }];
+  const r = noSoonReturns({ video, captions: [] }, { bank });
+  assert.deepEqual([r.playsOn, r.swaps.length, r.left], [1, 1, 0]);
+  assert.equal(video[1].contiguous, true);
+  assert.deepEqual(video.map((v) => v.url), ["c.mp4", "c.mp4", "a.jpg", "b.jpg", "a.jpg"]);
+  assert.equal(repeatsWithin(video), 0);
+});
+
+test("ruins under a line from before the break, and a storm model's chart under another line, are swept off", () => {
+  const captions = [{ start: 100, end: 104, text: "Engineers filled the reservoir that spring." }, { start: 160, end: 164, text: "At midnight the dam failed." }];
+  const video = [shot("SC0005-1", "ruins.jpg", { start: 100, end: 104, sourceTitle: "Ruins of the dam" })];
+  offLineSweep({ video, captions }, { bank: [{ still: true, url: "reservoir.jpg", title: "the reservoir filled", sourcePageUrl: "page:r" }] });
+  assert.equal(video[0].url, "reservoir.jpg");
+  assert.equal(rightFor({ sourceTitle: "Surge levels, weather scenario 4" }, { sentence: "the crew ran the test", heard: "" }), false);
+});
+
+test("a picture that comes back and shows its line is not given up for one that does not", () => {
+  const swaps = [{ shot: "a" }, { shot: "b" }, { shot: "c" }], now = (/** @type {string} */ id, /** @type {boolean} */ fits) => ({ id, url: "new.jpg", eyes: { fits } });
+  const stood = new Map([["a", { id: "a", url: "old.jpg", eyes: { fits: true } }], ["b", { id: "b", url: "old.jpg", eyes: { fits: true } }], ["c", { id: "c", url: "old.jpg", eyes: { fits: false } }]]);
+  const t = { video: [now("a", false), now("b", true), now("c", false)] };
+  assert.deepEqual([...keepTrue(t, swaps, stood)], ["a"]);
+  assert.deepEqual(t.video.map((v) => v.url), ["old.jpg", "new.jpg", "new.jpg"]);
 });
