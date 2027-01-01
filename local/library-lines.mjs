@@ -20,7 +20,7 @@ import { STRATEGY_RULE, claimsFact } from "../engine/src/photo-poor.mjs";
 import { matchQuestion } from "../render/asset-rank/own-eyes.mjs";
 import { eyesPool } from "../render/eyes-pool.mjs";
 import { loadOwnerIndex, refreshedRows } from "../scripts/owner-library-index.mjs";
-import { smallPicture } from "../render/asset-rank/own-eyes.mjs";
+import { smallPicture, yesShare } from "../render/asset-rank/own-eyes.mjs";
 
 /**
  * How like its sentence a picture must be, once its subject is the line's subject (engine/src/owner-choice.mjs). Under it, on the
@@ -63,10 +63,103 @@ export function libraryNearFilm(rows, vectors, share = WORLD_SHARE) {
 }
 
 /**
+ * A description that names a real place of another story (1 Jan 2027: the Golden Gate Bridge stood under "How does a bridge like this
+ * stay up? It is a cantilever" in a Sunshine Skyway film, and again in a film of another bridge). 224 of the 17,866 descriptions name
+ * one (Golden Gate, Tacoma Narrows, Lions Gate, Hoover Dam, Panama Canal...). Such a file goes only into a film whose words name it too.
+ */
+const PLACE_NOUN = "(?:Bridge|Dam|Towers?|Building|Hotel|Canal|Tunnel|Station|Plant|Reactor|Rig|Platform|Stadium|Cathedral|Palace|Harbou?r|Port|Skyway|Center|Centre|Mall|Arena|Plaza|Airport|Lighthouse|Spillway|Reservoir|Lake|River|Bay|City|Island|Canyon)";
+const PLACE_RUN = new RegExp(`\\b((?:[A-Z][a-z]+|[A-Z]{2,})(?:[\\s-]+(?:of\\s+|the\\s+)?(?:[A-Z][a-z]+|[A-Z]{2,}))*\\s+${PLACE_NOUN})\\b`, "g");
+const PLACE_PLAIN = new Set(["The", "A", "An", "Mega", "Giant", "Huge", "Central", "New", "Old", "Main", "Great", "Big", "Biggest", "Little", "Grand", "Upper", "Lower", "North", "South", "East", "West", "City", "Space", "Nuclear", "Power", "Generating", "Manufacturing", "Distribution", "Training", "Safety", "Rescue", "Memorial", "Rebuilt", "Resilient", "Modern", "Concrete", "Steel", "Suspension", "Bridge", "Dam", "River", "Station", "Center", "Centre", "Plant", "Tower", "Towers", "Building", "Harbor", "Harbour", "Canal", "Lake", "Bay", "Airport", "Stadium", "Hotel", "Canyon", "Island", "Reactor", "Major", "Railway", "Highway", "Mine", "Team", "Entering", "Tunnel", "Maritime", "Rocket", "World", "Trade"]);
+const ALSO_NAMED = /\b(Eiffel|Statue of Liberty|Burj|Colosseum|Big Ben|Taj Mahal|Sydney Opera|Empire State|Titanic|Golden Gate)\b/g;
+/** The real places a description names that the film's own words never name. @param {string} text @param {string} topic @param {string[]} [sentences] @returns {string[]} */
+export function otherPlaces(text, topic, sentences = []) {
+  const said = ` ${topic} ${sentences.join(" ")} `.toLowerCase();
+  const runs = [...String(text ?? "").matchAll(PLACE_RUN)].map((m) => m[1]).concat([...String(text ?? "").matchAll(ALSO_NAMED)].map((m) => m[1]));
+  return [...new Set(runs)].filter((r) => {
+    const own = r.split(/[\s-]+/).filter((w) => /^[A-Z]/.test(w) && !PLACE_PLAIN.has(w));
+    return own.length > 0 && !own.some((w) => said.includes(w.toLowerCase()));
+  });
+}
+
+/**
+ * A description whose subject is one part of a structure (a spillway, a weir, a gate) answers a line about that part only. Under
+ * "a gravity dam works the same way" and "Push on it from the side ... tip it over" the library put "The concrete spillway ..." and
+ * "The concrete stepped weir ...", and the picture judge passed both as "a dam" (blind judge, 1 Jan: both wrong).
+ * @param {string} caption @param {string} line
+ */
+export function partNotSaid(caption, line) {
+  const part = String(caption ?? "").match(/^(?:The main structure is\s+)?(?:an?|the)\s+(?:[\w-]+\s+){0,3}?(spillway|weir|chute|channel|sluice|floodgate|gate|outlet|intake|penstock|culvert|pipe|rebar|pillar|pier|cable|girder|beam|column)s?\s+(?:is|are|was|were|has|have|stands?|flows?|runs?|carr(?:y|ies)|releas\w*|spill\w*)\b/i);
+  if (!part) return false;
+  const l = String(line ?? "");
+  // A line about letting water out speaks of the parts that do it, whatever it calls them.
+  if (/^(spillway|weir|chute|channel|sluice|floodgate|gate|outlet)$/i.test(part[1]) && /\b(spill\w*|overflow\w*|let\s+(?:the\s+)?water\s+out|releas\w*\s+(?:the\s+)?water|water\s+out|outlets?|gates?|sluices?|chutes?|weirs?|spillways?)\b/i.test(l)) return false;
+  return !new RegExp(`\\b${part[1]}`, "i").test(l);
+}
+
+/**
+ * The strong look (1 Jan 2027). The 2B eyes' yes let a wrong picture through too often: 3 worse and 3 both bad of 17 held-out pairs
+ * (31 Dec), 8 worse of 15 after the bigger eyes re-described the files films pick (#845). So a file the 2B eyes accept is shown to the
+ * picture judge (Gemma 4 E4B, the last look's, scripts/own-models.sh "see") with two questions: does it show what the narrator says,
+ * and does anything in it contradict the words. It goes on screen only when the judge is sure of the first and sure of no to the second.
+ * Without the judge no library picture is offered: an illustration that may be wrong is worse than the word card it replaces.
+ */
+export const SHOWS_SURE = 0.8;
+export const WRONG_UNDER = 0.2;
+/** The kind of structure needs a surer yes: the judge calls almost any dam "a gravity dam" (a dam spilling water, 0.83, blind judge: wrong). */
+export const KIND_SURE = 0.9;
+const ONE_WORD = "\nAnswer with one word, Yes or No.";
+/**
+ * The kind of structure the words name ("a gravity dam", "a cantilever bridge"): the blind judge's two remaining wrong picks of 1 Jan
+ * were a spillway channel and an earth bank under lines about a concrete gravity dam, which the judge had passed as "a dam".
+ * @param {string} text
+ */
+export function namedKind(text) {
+  const t = String(text ?? "");
+  const dam = t.match(/\b(gravity|arch|earth(?:en)?|embankment|rock-?fill|buttress)\s+dams?\b/i), bridge = t.match(/\b(suspension|cable-?stayed|cantilever|truss|arch|draw|swing|lift)\s*bridges?\b/i);
+  const k = dam ? `${dam[1].toLowerCase()} dam` : bridge ? `${bridge[1].toLowerCase()} bridge` : "";
+  return k ? `${/^[aeiou]/.test(k) ? "an" : "a"} ${k}` : "";
+}
+/** @param {string} line @param {string} [about] @param {string} [before] the sentence just before, which often holds what "it" is */
+export function verifyQuestions(line, about, before = "") {
+  const q = (/** @type {string} */ t) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, 300).replace(/"/g, "'");
+  const said = q(line), film = String(about ?? "").trim() || "an engineering disaster", prev = q(before);
+  // The sentence before only tells the kind of structure meant ("a gravity dam ... Push on it from the side"): put inside the
+  // questions themselves it made the judge say yes more easily, and the blind judge's wrong picks among those kept rose from 2 to 3.
+  const lead = `The narrator of a documentary about ${film} says: "${said}"`;
+  const kind = namedKind(`${line} ${prev}`);
+  return {
+    shows: `${lead}\nDoes this picture show the thing, place or action said?${ONE_WORD}`,
+    wrong: `${lead}\nWould this picture mislead a viewer about these words: a different kind of structure or machine, a different time in history, calm where the words tell of damage or damage where they tell of calm, or a place that does not fit?${ONE_WORD}`,
+    ...(kind ? { kind: `Does this picture clearly show ${kind}?${ONE_WORD}` } : {}),
+  };
+}
+/**
+ * @param {string} base the picture judge's address @param {string} line @param {string} url @param {string} [about]
+ * @returns {Promise<{ ok: boolean, shows: number | null, wrong: number | null }>}
+ */
+export async function verifyPick(base, line, url, about, fetcher = fetch, before = "") {
+  const picture = await smallPicture(url, { size: 512 });
+  const ask = async (/** @type {string} */ q) => {
+    const res = await fetcher(`${base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
+      body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: picture } }, { type: "text", text: q }] }], temperature: 0, cache_prompt: true, max_tokens: 1, logprobs: true, top_logprobs: 20, chat_template_kwargs: { enable_thinking: false } }) });
+    return res.ok ? yesShare(await res.json()) : null;
+  };
+  const q = verifyQuestions(line, about, before), f = verifyFloor(), measure = f.shows === 0;
+  const shows = await ask(q.shows).catch(() => null);
+  // The later questions only matter for a picture the first one keeps; a calibration run (no floor) asks them all.
+  const wrong = shows !== null && (shows >= f.shows || measure) ? await ask(q.wrong).catch(() => null) : null;
+  const kind = q.kind && shows !== null && wrong !== null && ((shows >= f.shows && wrong <= f.wrong) || measure) ? await ask(q.kind).catch(() => null) : null;
+  const ok = shows !== null && wrong !== null && shows >= f.shows && wrong <= f.wrong && (!q.kind || (kind !== null && kind >= f.kind));
+  return { ok, shows, wrong, ...(q.kind ? { kind } : {}) };
+}
+/** The floors; ZUPONA_LIBRARY_VERIFY=measure keeps every pick and only records the shares (the proof's calibration). */
+export const verifyFloor = () => (process.env.ZUPONA_LIBRARY_VERIFY === "measure" ? { shows: 0, wrong: 1, kind: 0 } : { shows: SHOWS_SURE, wrong: WRONG_UNDER, kind: KIND_SURE });
+
+/**
  * One checked picture or clip for each line, no file twice. A file is offered only when the thing it shows is named by the line
  * (`thing`, from owner-choice.mjs), then the nearest to the sentence come before our eyes.
  * @param {{ id: string, start: number, end: number, line: string, vector: ArrayLike<number> | null }[]} lines @param {any[]} rows each with `thing`
- * @param {{ look: (question: string, url: string) => Promise<string>, max: number, topic?: string, sentences?: string[], over?: () => boolean, people?: string[] }} o
+ * @param {{ look: (question: string, url: string) => Promise<string>, verify?: (line: string, url: string, before?: string) => Promise<{ ok: boolean, shows: number | null, wrong: number | null, kind?: number | null }>, max: number, topic?: string, sentences?: string[], over?: () => boolean, people?: string[] }} o
  */
 export async function pickForLines(lines, rows, o) {
   /** @type {any[]} */
@@ -75,7 +168,8 @@ export async function pickForLines(lines, rows, o) {
   const done = new Set();
   const sentences = o.sentences ?? lines.map((l) => l.line);
   const film = filmThings(String(o.topic ?? ""), sentences), names = filmNames(sentences), oldFilm = settingYear(String(o.topic ?? ""), sentences) < ERA_MODERN;
-  const stats = { lines: lines.length, looked: 0, refused: 0, none: 0, notReached: 0, clips: 0, loss: 0, noSubject: 0 };
+  const pool = process.env.ZUPONA_LIBRARY_POOL === "all";
+  const stats = { lines: lines.length, looked: 0, refused: 0, none: 0, notReached: 0, clips: 0, loss: 0, noSubject: 0, judged: 0, judgeRefused: 0 };
   for (const l of lines) {
     // One picture a sentence: the second and third best of the replay were mostly wrong.
     if (!l.vector || done.has(l.line)) { stats.none += 1; continue; }
@@ -85,37 +179,62 @@ export async function pickForLines(lines, rows, o) {
     // structure never under a line about this one; same thing and same happening go first.
     const want = lineCategory(l.line, o.topic);
     const fits = rows.filter((r) => film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && (!r.domain || categoryFits(r, want, { oldFilm }))
-      && !(r.caption && modernInOldFilm(r.caption, String(o.topic ?? ""), sentences)));
+      && !(r.caption && modernInOldFilm(r.caption, String(o.topic ?? ""), sentences)) && !(r.caption && otherPlaces(r.caption, String(o.topic ?? ""), sentences).length)
+      && !(r.caption && partNotSaid(r.caption, l.line)));
     if (!fits.length) { stats.noSubject += 1; continue; }
     const score = (/** @type {any} */ h) => rankScore(h, CLIP_BONUS) + (h.row.domain ? categoryBonus(h.row, want) : 0);
     const hits = searchIndex(fits, l.vector, { floor: LINE_FLOOR, top: 60 })
       .filter((h) => !used.some((u) => u.id === h.id || apart(u.phash, h.row.phash) <= 6))
       .sort((a, b) => score(b) - score(a)).slice(0, LOOKS_A_LINE);
+    /** @type {any} */
     let got = null;
+    /** @type {any[]} */ const pooled = [];
     for (const h of hits) {
       stats.looked += 1;
       const said = await o.look(matchQuestion(l.line), thumbUrl(h.id)).catch(() => "");
       // A yes is not enough: what else is in the picture must belong under the line too.
       // The catalog's description was written by the same eyes to the same question, once for every file (scripts/library-catalog.mjs).
       const seen = /^\W*yes\b/i.test(said) ? (h.row.caption || await o.look(SEEN_QUESTION, thumbUrl(h.id)).catch(() => "")) : "";
-      let ok = Boolean(seen) && seenFits(`${said} ${seen}`.replace(/^\W*yes\b/i, ""), l.line, o.topic);
+      let ok = Boolean(seen) && seenFits(`${said} ${seen}`.replace(/^\W*yes\b/i, ""), l.line, o.topic) && !otherPlaces(said, String(o.topic ?? ""), sentences).length;
       for (const q of ok ? settingQuestions(String(o.topic ?? ""), sentences, h.row.thing, l.line) : []) {
         const a = await o.look(q.ask, thumbUrl(h.id)).catch(() => "");
         ok = q.pass === "yes" ? /^\W*yes\b/i.test(a) : /^\W*no\b/i.test(a);
         if (!ok) break;
       }
-      if (ok) { got = { h, sees: said.replace(/^\W*yes\W*/i, "").trim() }; break; }
+      /** @type {{ shows: number | null, wrong: number | null, kind?: number | null } | null} */
+      let judged = null;
+      if (ok && o.verify) {
+        stats.judged += 1;
+        const at = sentences.indexOf(l.line), before = at > 0 ? sentences[at - 1] : "";
+        const v = await o.verify(l.line, thumbUrl(h.id), before).catch(() => ({ ok: false, shows: null, wrong: null }));
+        judged = { shows: v.shows, wrong: v.wrong, ...("kind" in v ? { kind: v.kind } : {}) };
+        if (!v.ok) { stats.judgeRefused += 1; ok = false; }
+      }
+      if (ok) { got = { h, sees: said.replace(/^\W*yes\W*/i, "").trim(), judged }; if (!pool) break; pooled.push(got); continue; }
       stats.refused += 1;
+    }
+    // The proof's pool (ZUPONA_LIBRARY_POOL=all): every file the eyes accept for the line is kept, so the judge can be measured on more.
+    if (pool && pooled.length) {
+      for (const g of pooled) out.push(libraryEntry(g, l));
+      used.push(...pooled.map((g) => g.h.row));
+      done.add(l.line);
+      continue;
     }
     if (!got) { stats.none += 1; continue; }
     used.push(got.h.row);
     done.add(l.line);
     const clip = got.h.video;
     if (clip) stats.clips += 1;
-    out.push({ url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || shortTitle(got.h.row.caption) || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
-      licence: OWNER_LICENCE, kind: got.h.kind, aiGenerated: true, sim: Math.round(got.h.sim * 1000) / 1000, for: { id: l.id, start: l.start, end: l.end } });
+    out.push(libraryEntry(got, l));
   }
   return { list: out, stats };
+}
+
+/** @param {any} got @param {{ id: string, start: number, end: number }} l */
+function libraryEntry(got, l) {
+  const clip = got.h.video;
+  return { url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || shortTitle(got.h.row.caption) || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
+    licence: OWNER_LICENCE, kind: got.h.kind, aiGenerated: true, sim: Math.round(got.h.sim * 1000) / 1000, ...(got.judged ? { judged: got.judged } : {}), for: { id: l.id, start: l.start, end: l.end } };
 }
 
 /**
@@ -214,7 +333,7 @@ export async function upgradeLines(lines, rows, o) {
     if (!stock && REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
     const fits = rows.filter((r) => !used.has(r.id) && (!moving || r.video) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
       && (!r.domain || categoryFits(r, want, { oldFilm }))
-      && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []));
+      && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []) && !otherPlaces(r.caption, String(o.topic ?? ""), o.sentences ?? []).length);
     const h = searchIndex(fits, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
     if (!h) { stats.noMatch += 1; continue; }
     stats.asked += 1;
@@ -299,8 +418,13 @@ export async function libraryForLines(o) {
   const ends = Date.now() + (o.minutes ?? 8) * 60_000;
   // The film step has 15 minutes (voice-film.yml): the side-by-side looks end by 13.5 minutes after the start, so the picks are written.
   const until = started + (o.totalMinutes ?? 13.5) * 60_000;
+  // The picture judge for every pick (verifyPick); without it no library picture is offered (ZUPONA_LIBRARY_VERIFY=off skips the judge).
+  const strict = process.env.ZUPONA_LIBRARY_VERIFY !== "off";
+  const seen = strict ? await startJudge(log) : null;
+  if (strict && !seen) { log("Owner library: the picture judge could not start, so no library picture is offered (a wrong illustration is worse than a word card)."); return null; }
+  const about = String(o.topic ?? "");
   const { list, stats } = /** @type {{ list: any[], stats: any }} */ (await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
-    { look: o.look, topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends }));
+    { look: o.look, ...(seen ? { verify: (/** @type {string} */ line, /** @type {string} */ url, /** @type {string} */ before) => verifyPick(seen.base, line, url, about, fetch, before) } : {}), topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends }));
   const file = join(o.run, "topic-bank-ai.json");
   const old = await readFile(file, "utf8").then(JSON.parse, () => []);
   const save = async (/** @type {any[]} */ l) => writeFile(file, JSON.stringify([...l, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));
@@ -310,7 +434,7 @@ export async function libraryForLines(o) {
   let up = { list: /** @type {any[]} */ ([]), stats: /** @type {any} */ ({}) };
   // Off unless asked (1 Jan 2027): in the blind proof over six films ours lost to the film's own picture 8 to 2, 5 both bad; an invented
   // explosion stood where a true photograph of the event was. ZUPONA_LIBRARY_UPGRADE=on brings it back.
-  const judge = process.env.ZUPONA_LIBRARY_UPGRADE === "on" && catalog ? await startJudge(log) : null;
+  const judge = process.env.ZUPONA_LIBRARY_UPGRADE === "on" && catalog ? (seen ?? await startJudge(log)) : null;
   if (judge) {
     const eyesBase = judge.base;
     const withPick = shots.filter((/** @type {any} */ s) => s.pick && String(s.sentence || s.heard || "").trim()).map((/** @type {any} */ s) => {
@@ -320,12 +444,12 @@ export async function libraryForLines(o) {
     up = await upgradeLines(withPick, rows, { compare: (line, a, b) => compareTwo(eyesBase, line, a, b), look: o.look, topic: o.topic, sentences: whole, people: o.people,
       used: new Set(list.map((x) => String(x.sourcePageUrl).split("/d/")[1]?.split("/")[0] ?? "")), max: Math.max(0, Math.min(Math.floor(shots.length * UPGRADE_SHARE), Math.floor(shots.length * STRATEGY_RULE.aiShareMax) - list.length)),
       over: () => Date.now() > until, onWin: (/** @type {any[]} */ won) => save([...list, ...won]) });
-    await judge.stop();
     log(`Owner library, ours over a weaker outside still: ${up.list.length} won side by side twice (${JSON.stringify(up.stats)}); judge said ${JSON.stringify(lastAnswers)}.`);
   }
+  await (judge ?? seen)?.stop();
   list.push(...up.list);
   await save(list);
-  log(`Owner library: ${all.length} files searched for ${stats.lines} shot(s), the empty ones first; ${list.length} line(s) got one (${stats.clips} moving), ${stats.noSubject} name nothing the library shows, ${stats.loss} speak of the real event, its people or places, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused).`);
+  log(`Owner library: ${all.length} files searched for ${stats.lines} shot(s), the empty ones first; ${list.length} line(s) got one (${stats.clips} moving), ${stats.noSubject} name nothing the library shows, ${stats.loss} speak of the real event, its people or places, ${stats.none} none, ${stats.notReached} not reached (${stats.looked} looks, ${stats.refused} refused; the picture judge saw ${stats.judged}, refused ${stats.judgeRefused}).`);
   return { list, stats: { ...stats, upgrades: up.list.length, upgrade: up.stats } };
 }
 
