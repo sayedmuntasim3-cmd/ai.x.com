@@ -1,0 +1,23 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1a54omdKA_kwrA-QI9y0DWPB2UbHOW8GX&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Broken window",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1a54omdKA_kwrA-QI9y0DWPB2UbHOW8GX/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.308,
+  "judged": {
+   "shows": 0.0027598634331490375,
+   "wrong": 0.3332251393938912
+  },
+  "for": {
+   "id": "SC0019-2",
+   "start": 125.43,
+   "end": 130.4
+  }
+ }
+]
