@@ -131,7 +131,7 @@ import { savePlanDownloads, usePlanDownloads } from "./plan-clips.mjs";
 import { STROBE_STEP, archiveFilmFix, bestWindow, biggestStep, clipDuration, emptyShare, insideClip, pastTitles, probeClipWindow, safeClipWindow, smallEventClip } from "./clip-probe.mjs";
 import { clipBars } from "./clip-bars.mjs";
 import { clipsLine, footageUse, shotLook } from "../engine/src/footage-variety.mjs";
-import { ONE_TINT, colourBesidesTint, printTint, darkStill, isToned, slateShare, tooDark } from "../engine/src/clip-black.mjs";
+import { ONE_TINT, colourBesidesTint, printTint, darkStill, isToned, stillSlateShare, tooDark } from "../engine/src/clip-black.mjs";
 import { colourisePlan, colourFetch, recolour } from "./colorize/colourise.mjs";
 
 const SAMPLE_RATE = 48000;
@@ -2004,7 +2004,7 @@ export async function renderFilm(o) {
         const src = await sharpenStill(raw, { dir: dirs.cards, width: Math.round(t.width * 1.25), height: Math.round(t.height * 1.25), log });
         // A still that is a text slate (a video's title card saved as its thumbnail) is not a picture either.
         const look = await probeClipWindow({ file: src, at: 0, span: 1, ffmpeg }).catch(() => null);
-        if (look && !v.crop && (slateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
+        if (look && !v.crop && (stillSlateShare(look.frames) ?? 0) > 0) throw new Error("the picture is a text slate, not a photograph");
         // W3 round 2: a still that is almost all black (an unexposed film-negative frame with a Kodak edge print, run 50332059096: SC0046-1,
         // SC0047-2, SC0056-1 = 11 "black or empty" stretches) gives way to the next ranked picture, like a night clip does. A dark photograph with a real bright part stays.
         // With no spare left the picture beside it is held instead: Deepwater run 51662354523 kept a night photograph
