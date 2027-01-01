@@ -1,0 +1,31 @@
+# Deepwater: handover (1 Jan 2027, about 19:40 UTC; branch `claude/deepwater-film`)
+
+## Where it stands
+- Full run 53135727203 (v5b, commit 9cfbd784): 8.3/10 mean, DRAFT. Pictures 1, animation 6. 228 of 452 shots wrong or weak by eye:
+  `docs/missions/deepwater/RUN-53135727203-FAULTS.md`. It ran with outside eyes, brain and drawings off (self-test share used up);
+  the log shows "Candidates:" and no "NOT RANKED". Reported to MASTER BOSS.
+- Artifacts of that run: `voice-00000000-0000-4000-8000-000101011230-film` (scorecard, timeline; 76 MB), `film-...` (mp4, 700 MB).
+- **Label fix (fix 1): NOT started.** **Side-by-side: NOT done.** **Voice round: only partly (below).**
+
+## The split (MASTER BOSS, 1 Jan 18:38)
+- This lane: fix 1 only, as a general rule: no name, place or number label on a picture not proven to show it; the named dead never
+  over an oil slick or a stranger. Prove it by replay on this film's records, merge through a PR.
+- Picture Boss 9: fixes 2 and 3 (protest/politics, order of events, officials as crew). Do not touch them. Job 1 session merges #887.
+
+## Next, in order
+1. The label fix. Cases to replay: "First rig" on the burning Horizon (4:35, 4:39; SC0039-2), "Horizon" on a fishery-closure map (4:42),
+   "Randy Ezell" on a protest band (8:46), "Andrea Fleytas" on other officers (14:03), "3 men" (6:20), "100 survivors" (13:54) and
+   "11 men" (16:47) on strangers, the dead's names over an oil slick (16:49-17:00, SC0138). Causes not yet looked up in the code.
+2. Voice round: `docs/voices/v5/26-deepwater-horizon-v5c.{txt,facts.md,visuals.json}` has the BP supervisors line (UPI, as recorded in
+   DEEPWATER-LAUNCH.md; page not re-read). The number up front is already there ("Eleven men died", heard at 0:08). Film name: title
+   already says Deepwater Horizon. Still to do: cut weak passages from 26:52 towards 23 minutes, facts unchanged; then voice once.
+3. Side-by-side of THIS cut with three top films of the craft ledger: first 30 s, one explanation, climax, ending; who wins and why.
+4. One message to MASTER BOSS when the fix is merged and the side-by-side is written.
+5. Do NOT start the final film until fixes 1, 2, 3 and #887 are in main and a segment of the worst stretch (outside eyes on) shows
+   pictures 8 or more. 4 January no longer binds; quality does.
+
+## For the final film
+- A self-test film has no saved narration, so "Swap a shot" will not work on it (read from the code, not run). Make the final one a real
+  studio film (upload the narration; the studio renders `main`, so script and drawings must be merged first). The studio API answers
+  through this environment's proxy (GET /api/voice returned 200).
+- Gate: all 13 dimensions 8+, all pictures judged, side-by-side not losing, watched start to end. Thumbnail C is weak. Publish nothing.
