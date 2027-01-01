@@ -15,6 +15,7 @@ import { filmRecipe, drawingInterval, drawingTime } from "./film-recipe.mjs";
 import { sameLookRuns } from "./footage-variety.mjs";
 import { msg } from "./messages.mjs";
 import { scoreTitle } from "./packaging.mjs";
+import { recordPage } from "./picture-identity.mjs";
 import { footageKey } from "./footage-key.mjs";
 
 export const FRAME_STEP_SECONDS = 2;
@@ -73,7 +74,7 @@ function isArchive(s) {
 const isMech = (/** @type {any} */ s) => drawingInterval(s) !== null;
 const isPicture = (/** @type {any} */ s) => !TEXT_TYPES.has(s.shotType) && !isMech(s);
 // A part of a long archive film (its in-point 20 s or more in, engine/src/film-media.mjs filmParts) is other footage of the same page.
-const srcKey = (/** @type {any} */ s) => footageKey({ ...s, url: String(s.sourcePageUrl || s.url || "").replace(/[?#].*$/, "") });
+const srcKey = (/** @type {any} */ s) => footageKey({ ...s, url: recordPage(s.sourcePageUrl || s.url) });
 
 /**
  * @typedef {{ t: number, diff?: number, black?: boolean, match?: number }} Frame  one sampled frame: pixel change since the
@@ -260,12 +261,13 @@ export function judgeFrames(o) {
   }
 
   // 10. Title: the packaging rules (a stake, a curiosity gap, no clickbait, a number the film really says).
+  // Form only: on 1 Jan 2027 this score ordered 295 hits against 277 misses no better than a coin (0.48, WHY-PEOPLE-WATCH.md).
   {
     const title = o.packaging?.title;
     if (!title) add("title", null, "no title recorded", "", "unmeasured");
     else {
       const r = scoreTitle(title, { narration });
-      add("title", clamp(r.score / 10), r.problems.length ? r.problems.join("; ") : "no problem found", "a stake, a curiosity gap, 60 characters at most, no clickbait", "packaging rules",
+      add("title", clamp(r.score / 10), r.problems.length ? r.problems.join("; ") : "no problem found", "a stake, a curiosity gap, 60 characters at most, no clickbait (a house rule: form, not a forecast of clicks)", "packaging rules",
         r.problems.length ? [{ dimension: "title", action: "retitle", shots: [], from: 0, to: 0, auto: false, change: { en: `Rewrite the title: ${r.problems.join("; ")}.`, bn: `শিরোনাম নতুন করে লিখুন: ${r.problems.join("; ")}।` } }] : []);
     }
   }
