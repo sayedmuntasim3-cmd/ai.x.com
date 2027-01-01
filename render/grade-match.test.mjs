@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { AGENT_LIMITS } from "./film-agents.mjs";
 import { EXPOSURE } from "./look.mjs";
-import { GRADE_MATCH, castsAway, curved, matchGrades, planCasts, planExposure, samplesOf } from "./grade-match.mjs";
+import { GRADE_MATCH, castsAway, curved, lit, matchGrades, planCasts, planExposure, samplesOf } from "./grade-match.mjs";
 import { matchFilter } from "./white-balance.mjs";
 
 let ffmpeg = true;
@@ -131,4 +131,12 @@ test("on drawn segments: the harsh cut, the off-grade cast and the banded pictur
   const second = await matchGrades({ video, segments: again, from: 0, to: video.length, fps: 30, enc, noteDir: dir });
   assert.deepEqual(again, segments);
   assert.deepEqual(second.report, report);
+});
+
+test("a white drawing between photographs has its white taken down until the cuts stop jumping", () => {
+  const shots = [flat(0, 118), flat(1, 180), flat(2, 122)];
+  const p = planExposure(shots);
+  assert.ok(p[1] < 0.8 && p[1] >= GRADE_MATCH.pageMin, `page ${p}`);
+  const after = shots.map((s, k) => lit(s, s.mid, p[k]));
+  for (let k = 1; k < 3; k += 1) assert.ok(Math.abs(after[k] - after[k - 1]) < EXPOSURE.jump, `still ${after}`);
 });

@@ -1170,3 +1170,11 @@ Not measured with the real bank or on a film yet.
 ## 1 Jan 2027: pictures, ruins before the break and storm-model charts
 Seen in film 53017194281 (surge "weather scenario" charts) and in St. Francis (ruins under lines from before the break). The last sweep and
 the return pass now also keep ruins and clean-up off shots from before the failure (tooEarly, responseEarly). Tests only; not on a film yet.
+
+## 1 Jan 2027, colour: the grade score's four warnings (branch `claude/grade-finish`, on top of #846)
+Deepwater 53017194281 (grade 6): 74 brightness jumps, 33 clips without drift, 2 booms without a shake, 6 static cards. Drift, shake and
+card counting were already fixed after that film (#833-#846 line; films 53094018907 and 53097949687 show 0, 0, 100 %). Open: brightness.
+Fixed: a white page (drawing, plan) between photographs has its white toned down; the finish card reads the drawn shot's measured light;
+10-bit bank clips are no longer read as four times brighter (and darkened); full-range shots are converted before the join; the transition
+limit is held after the pattern breaks. Measured by running the new match on the finished films' own shots (360p): cuts over 18 levels
+Hyatt 53094018907 22 -> 2, Deepwater 93 -> 22. Not proven: no new full film; the range flag was not reproduced on ffmpeg 6.1.1 locally.
