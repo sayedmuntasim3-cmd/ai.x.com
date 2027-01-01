@@ -1,19 +1,10 @@
-# Job 1 · 1 January 2027 · drafts only
-#857 → #874 (test, eruption, scale, mud, bottle) → #875 (kick to barriers)
-→ #876 (count, name, visitors, coast and people) → codex/pressure-drawings-4 (night and tests).
-Use the last branch for the combined drawings. No main merge or readiness sign-off yet.
-A–P mapped as reviewed wording. Keep the first 30 seconds and protected shots intact.
-Synthetic full-script exercise: 0.385 s/word, sentence/film dependencies stubbed, one plain host.
-40/46 target lines at cue. 2–7 inside the protected opening. Real coverage unknown.
-Night: 44.27 s, nine shots in this exercise. Explicit retrospective outcome at the call for help.
-20 seeded action samples checked visually with an SVG rasterizer and simplified DOM, no false
-reading observed. Corrected cap clearance and stack text. No browser typography guarantee.
-Alternate three-sentence pressure description activated the scene with synthetic words.
-Local command: node --test render/explain-scenes-pressure.test.mjs
-Next: verify v5b present on test ref, run both windows separately per PR, inspect contact sheets.
-Check actual word/sentence shapes, real opening coverage, segment budget, protected cuts and labels.
-Require animation >=8, gain, no dimension down >0.3, current main, green CI and preview.
-Only then sign off with commit, merge in order, log each part and verify production.
-CI found the combined action list exceeded the sequence validation fixture.
-Split into deck, pressure, kick, barriers and night using one drawing module.
-Local tests 4/4 incl. one script per section. Recheck all platform jobs before merge.
+# Job 1 · 1 January 2027 · finishing session (Claude)
+PR #887, branch claude/job1-deepwater-drawings (joins #857, #874-#877). Draft.
+Done: drawings checked as stills and remade (sea, rig, rock, reservoir, camera per word, eruption,
+preventer on the sea floor), commit 9e7c9357. Local pressure tests 4/4.
+Runs: 53166108987 = @0-4 on 9e7c9357. 53158779352 = @4-8, older drawings.
+Merge rule: animation 8+ in both windows, no other dimension down > 0.3 against 53134580227 (8.1;
+animation 7.8, pictures 6, sync 4.8, retention 7.6), 0 false, main joined, CI green, preview clean.
+Then: ready_for_review, merge_method=merge, check production, comment READY FOR THE DEEPWATER FILM.
+Other story: fires on the v2 Deepwater scripts only; does NOT fire on a different well's own words.
+Also asked of this session: PR #836, on branch claude/own-brain-drawings-finish, its own PR.
