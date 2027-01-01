@@ -504,7 +504,8 @@ export async function handleVoice(request, env, url, deps = {}) {
     if (method === "GET") {
       const listed = await bucket.list({ prefix: "voice/", delimiter: "/" });
       const ids = (listed.delimitedPrefixes ?? []).map((/** @type {string} */ p) => p.split("/")[1]).filter((/** @type {string} */ id) => ID.test(id));
-      const recs = (await Promise.all(ids.slice(0, 100).map((/** @type {string} */ id) => load(bucket, id)))).filter(Boolean);
+      // All of them are read (an id says nothing about its date); cutting at 100 here hid films at random. The newest 100 are sent.
+      const recs = (await Promise.all(ids.map((/** @type {string} */ id) => load(bucket, id).catch(() => null)))).filter(Boolean);
       // Status truth: a film marked running whose run is gone is shown (and saved) as stopped, with the retry button path.
       // No automatic restart here: a retry of a days-old film is the creator's choice (POST /:id/retry).
       for (const r of recs) {
@@ -518,7 +519,7 @@ export async function handleVoice(request, env, url, deps = {}) {
       }
       recs.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       // Each film wears its chosen thumbnail in the list.
-      return json({ films: await Promise.all(recs.map(async (/** @type {any} */ rec) => ({ ...publicView(rec), ...(coverName(rec) ? { cover: coverLink(rec, await extrasTicket(env.STUDIO_TOKEN, rec.id, now())) } : {}) }))) });
+      return json({ films: await Promise.all(recs.slice(0, 100).map(async (/** @type {any} */ rec) => ({ ...publicView(rec), ...(coverName(rec) ? { cover: coverLink(rec, await extrasTicket(env.STUDIO_TOKEN, rec.id, now())) } : {}) }))) });
     }
     if (method === "POST") {
       const body = /** @type {any} */ (await request.json().catch(() => null));

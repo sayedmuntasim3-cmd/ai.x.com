@@ -29,31 +29,32 @@ async function call(env, method, path, o = {}) {
 const env = () => ({ FILMS: fakeBucket(), STUDIO_TOKEN: "owner-token", GITHUB_TOKEN: "gh", GITHUB_REPO: "o/r" });
 const okFetch = () => { /** @type {any[]} */ const calls = []; const f = async (/** @type {string} */ u, /** @type {any} */ i) => { calls.push({ u, body: JSON.parse(i.body) }); return new Response(null, { status: 204 }); }; return Object.assign(f, { calls }); };
 
-test("the request is checked: text, a length limit, one of the five voices (messages in en and bn)", () => {
-  assert.equal(checkTtsRequest({ text: "Hello there", narrator: "zupona-narrator-rim" }).ok, true);
+test("the request is checked: text, a length limit, one of the page's voices (messages in en and bn)", () => {
+  assert.equal(checkTtsRequest({ text: "Hello there", narrator: "zupona-phonon-easton" }).ok, true);
+  assert.equal(checkTtsRequest({ text: "Hello there", narrator: "zupona-narrator-rim" }).ok, false, "Rim came off the page on 31 Dec 2026");
   assert.equal(checkTtsRequest({ text: "Hello there", narrator: "zupona-narrator-jisan" }).ok, true);
   const empty = /** @type {any} */ (checkTtsRequest({ text: "  ", narrator: "zupona-narrator-jisan" }));
   assert.equal(empty.ok, false);
   assert.ok(empty.error.en && empty.error.bn);
   assert.equal(checkTtsRequest({ text: "Hi", narrator: "am_michael" }).ok, false);
   assert.equal(checkTtsRequest({ text: "word ".repeat(TTS_MAX_WORDS + 1), narrator: "zupona-narrator-jisan" }).ok, false);
-  assert.equal(checkTtsRequest({ text: "word ".repeat(3500), narrator: "zupona-narrator-rim" }).ok, true);
+  assert.equal(checkTtsRequest({ text: "word ".repeat(3500), narrator: "zupona-narrator-jisan" }).ok, true);
 });
 
 test("only the studio key starts a voice; a good request is stored and the workflow is started", async () => {
   const e = env();
   const f = okFetch();
   assert.equal((await call(e, "POST", "/api/tts", { body: { text: "Hi", narrator: "zupona-narrator-jisan" } })).status, 401);
-  const r = await call(e, "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator: "zupona-narrator-rim" }, fetch: f });
+  const r = await call(e, "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator: "zupona-narrator-jisan" }, fetch: f });
   assert.equal(r.status, 202);
   assert.equal(r.data.status, "queued");
   assert.equal(r.data.words, 2);
   assert.equal(f.calls.length, 1);
   assert.match(f.calls[0].u, /workflows\/narrate-text\.yml\/dispatches$/);
-  assert.equal(f.calls[0].body.inputs.narrator, "zupona-narrator-rim");
+  assert.equal(f.calls[0].body.inputs.narrator, "zupona-narrator-jisan");
   assert.equal(f.calls[0].body.inputs.tts_id, ID);
   assert.equal(new TextDecoder().decode(e.FILMS.files.get(`tts/${ID}/text.txt`)), "Hello world.");
-  assert.equal((await call(e, "POST", "/api/tts", { headers: OWNER, body: { text: "", narrator: "zupona-narrator-rim" } })).status, 400);
+  assert.equal((await call(e, "POST", "/api/tts", { headers: OWNER, body: { text: "", narrator: "zupona-narrator-jisan" } })).status, 400);
 });
 
 test("a long script (3,500 words) is accepted", async () => {
@@ -110,7 +111,7 @@ test("GitHub not connected: the text is saved and the page is told", async () =>
 
 test("a dead GitHub token: Text → Voice says it plainly in both languages, never GitHub's raw answer", async () => {
   const dead = async () => new Response('{"message":"Bad credentials"}', { status: 401 });
-  const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator: "zupona-narrator-rim" }, fetch: dead });
+  const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator: "zupona-narrator-jisan" }, fetch: dead });
   assert.equal(r.status, 502);
   assert.match(r.data.message.en, /text is saved.*GITHUB_TOKEN/);
   assert.match(r.data.message.bn, /লেখা নিরাপদে/);
@@ -118,7 +119,7 @@ test("a dead GitHub token: Text → Voice says it plainly in both languages, nev
 });
 
 test("new all-rounders are separate IDs; their selected styles reach the runner, originals keep the old request", async () => {
-  for (const narrator of ["zupona-narrator-jisan", "zupona-narrator-rim"]) {
+  for (const narrator of ["zupona-narrator-jisan"]) {
     for (const style of ["conversation", "explain", "news", "story", "promotion"]) {
       const f = okFetch();
       const r = await call(env(), "POST", "/api/tts", { headers: OWNER, body: { text: "Hello world.", narrator, style }, fetch: f });
@@ -153,7 +154,7 @@ test("the studio voices reach the runner with a ticket and a wait long enough fo
   }
 });
 
-test("only the page's five voices are accepted for a new voice", () => {
-  for (const narrator of ["zupona-documentary", "zupona-miles", "zupona-narrator-jisan", "zupona-clara", "zupona-narrator-rim", "zupona-phonon-zoey"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, true, narrator);
-  for (const narrator of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f1", "zupona-narrator-f2", "zupona-phonon-easton", "zupona-qwen-jisan"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, false, narrator);
+test("only the page's voices are accepted for a new voice", () => {
+  for (const narrator of ["zupona-documentary", "zupona-miles", "zupona-narrator-jisan", "zupona-clara", "zupona-phonon-zoey", "zupona-phonon-easton"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, true, narrator);
+  for (const narrator of ["zupona-narrator-1", "zupona-narrator-2", "zupona-narrator-f1", "zupona-narrator-f2", "zupona-narrator-rim", "zupona-qwen-jisan"]) assert.equal(checkTtsRequest({ text: "Hello", narrator }).ok, false, narrator);
 });

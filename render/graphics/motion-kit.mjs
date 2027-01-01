@@ -1,4 +1,5 @@
 import { SUPPORT_PATH } from "./support-path.mjs";
+import { EXPLAIN_SCENE } from "../explain-scenes.mjs";
 import {solidPage} from "./solid-motion.mjs";
 import {hydraulicView} from "./hydraulic-view.mjs";
 import { light } from "./direction.mjs";
@@ -1738,5 +1739,5 @@ const VOICE_MECHANISM={
     return MECHANISM.html({...d.drawing,beatTimes:d.beatTimes,actionAt:d.actionAt},{...f,seconds:d.span,clockOffset:d.offset},alpha);
   }
 };
-export const MOTION_TEMPLATES = { supportPath:SUPPORT_PATH, voiceMechanism:VOICE_MECHANISM, mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };
+export const MOTION_TEMPLATES = { explainScene: EXPLAIN_SCENE, supportPath:SUPPORT_PATH, voiceMechanism:VOICE_MECHANISM, mechanism: MECHANISM, geomap: GEOMAP, datachart: DATACHART, callout: CALLOUT, people: PEOPLE, span: SPAN, share: SHARE, clockface: CLOCKFACE, toscale: TOSCALE, calpage: CALPAGE, distance: DISTANCE, cube: CUBE, ...ENGINEER_TEMPLATES };
 /** @typedef {keyof typeof MOTION_TEMPLATES} MotionTemplateName */

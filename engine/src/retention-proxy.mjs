@@ -486,7 +486,8 @@ export function attentionCurve(o = {}) {
     soundRequests:ordered.filter(v=>typeof v.sound==="string"&&v.sound.trim()&&v.sound!=="none").length,
   }:null;
   const designed = eligibleVideo.filter((v) => v.chart || v.counter || v.kinetic || v.map || v.chapterTitle || String(v.type) === "card" || v.moment);
-  const figures = [...designed.filter((v) => hasFigure(v.text ?? v.counter?.text ?? v.subject)), ...eligibleVideo.filter((v) => hasFigure(v.text))]
+  // A line drawn over a picture (the shot's `title`, render-film.mjs lower-third) with a figure in it is a figure on screen.
+  const figures = [...designed.filter((v) => hasFigure(v.text ?? v.counter?.text ?? v.subject)), ...eligibleVideo.filter((v) => hasFigure(v.text) || (v.type === "clip" && hasFigure(v.title)))]
     .map((v) => Number(v.start))
     .filter((n) => Number.isFinite(n));
   /** @type {{ start: number, end: number, points: number, reasons: string[], changed: boolean }[]} */

@@ -526,7 +526,8 @@ jobs:
             timeout 660 node local/bank-lines.mjs --run run 2>&1 | tee -a voice-film.log || echo "::warning::The bank was not matched to the lines; the repair fills them."
             # The owner's library for the lines nothing real could show (local/library-lines.mjs): stills and clips, labelled
             # "Illustration", checked by our own eyes. Needs no key; never stops the film.
-            timeout 900 node local/library-lines.mjs --run run ${TOPIC:+--topic "$TOPIC"} --minutes 10 2>&1 | tee -a voice-film.log || echo "::warning::The owner's library was not searched."
+            # 31 Dec: on. Held-out blind pairs (Surfside, Key Bridge, Oroville, Challenger): 10 better, 3 worse of 17, so it now helps more lines than it hurts.
+            ZUPONA_LIBRARY_PICTURES="${ZUPONA_LIBRARY_PICTURES:-on}" timeout 900 node local/library-lines.mjs --run run ${TOPIC:+--topic "$TOPIC"} --minutes 10 2>&1 | tee -a voice-film.log || echo "::warning::The owner's library was not searched."
             # The event's own moments (22 Dec): the pictures and film seconds where the thing fails, for the cold open and the
             # thumbnails (run/moments.json, run/moments/). Reads what the search already found; never stops the film.
             # onnxruntime draws the outline of the one thing each kept picture is about; without it the thumbnails light by heat.

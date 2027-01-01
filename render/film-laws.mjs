@@ -199,7 +199,9 @@ export function overPicture(/** @type {any} */ v) {
  * @param {any[]} video
  */
 export function templateVariety(/** @type {any[]} */ video) {
-  const shots = [...video].filter((v) => v && v.type !== "black").sort((a, b) => Number(a.start ?? 0) - Number(b.start ?? 0));
+  // The shots of one explanation (render/explain-sequences.mjs) are camera angles on one running drawing: one card while it runs on.
+  const shots = [...video].filter((v) => v && v.type !== "black").sort((a, b) => Number(a.start ?? 0) - Number(b.start ?? 0))
+    .filter((v, i, all) => !(v.sequence && all[i - 1]?.sequence === v.sequence));
   // Distributed renders split the same explanation into clips. Count an
   // uninterrupted clock once, but a replay or a return after footage again.
   const designed = shots.filter((v,i) => {
