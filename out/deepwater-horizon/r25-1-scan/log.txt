@@ -1,0 +1,4 @@
+ERROR ns https://www.navsea.navy.mil/Portals/103/Documents/SUPSALV/SalvageReports/Deepwater%20Horizon.pdf: 403 text/html https://www.navsea.navy.mil/Portals/103/Documents/SUPSALV/SalvageReports/Deepwater%20Horizon.pdf (473 bytes, not a PDF)
+pdf https://www.nrt.org/sites/2/files/BP%20ISPR%202011.pdf: 200, 3.1 MB, final https://nrt.org/sites/2/files/BP%20ISPR%202011.pdf
+ip: 167 pages, scanning 1-167
+ip: 35 proposals, 24 other picture-like pages
