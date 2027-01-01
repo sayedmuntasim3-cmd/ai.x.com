@@ -75,7 +75,7 @@ test("a new story's bank is built in full first, only where the site takes it", 
   assert.equal(deepHarvest({ token: true, before: DEEP.below, fresh: false, env: main }), false);
   assert.equal(deepHarvest({ token: true, before: 163, fresh: true, env: main }), false);
   assert.equal(deepHarvest({ token: false, before: 163, fresh: false, env: main }), false);
-  assert.equal(deepHarvest({ token: true, before: 163, fresh: false, env: { GITHUB_REF: "refs/heads/test" } }), false);
+  assert.equal(deepHarvest({ token: true, before: 163, fresh: false, env: { GITHUB_REF: "refs/heads/test" } }), true, "a branch's film reads the bank from its run folder, so it builds it too");
   assert.equal(deepHarvest({ token: true, before: 163, fresh: false, env: { ...main, ZUPONA_BANK_DEEP: "off" } }), false);
 });
 

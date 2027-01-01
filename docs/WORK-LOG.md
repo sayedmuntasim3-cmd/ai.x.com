@@ -2,6 +2,8 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Picture Boss 6 · claude/picture-supply · A film's own 9-minute harvest asked 2 to 4 of about 23 sources and left the rest "not asked" (Skyway 53096661503, Buffalo Creek 53099089402). A short harvest now asks them all at once (loc.gov's two stay in turn); a branch film builds a thin story's bank in full, like main's; the owner's AI illustrations no longer count as the story's pictures (Hyatt: 400 in the index, 53 real). Same harvest run locally, before → after: Skyway 242 → 249, Buffalo Creek 22 → 40; the gain is small because free archives hold little of either (much of Buffalo's is coal towns elsewhere). After #846.
+
 1 Jan 2027 · Boss (lead) · claude/round-jan1 · Joined #847 to #853. The pass against returns within 60 s (#851) took any free bank picture when none was for the line: what it puts on is now judged, and where it does not belong the picture that stood there comes back. Tests only; a film reads it next.
 
 1 Jan 2027 · Boss (lead) · claude/round-jan1 · First films of the joined round, still on the old finish judge: Surfside @4-8 (53094017268) 8.1, animation 5.6 (was 3.5), pictures 4.8; Hyatt @0-4 (53094018907) 8.4, animation 6.4, retention 9.7, pictures "0.9", which was a fault of the count: 14 pictures changed after the look had no verdict, so the planner's guess stood in. They are now judged in their final place (`judgeTheRest`). Old Deepwater film (53017194281) scored again with the new judges: 21 of 60 frames belong, 3.3 (4.7 on the old scale), its true "before". A bar's name is no longer cut inside a word. Open: some segments of a film are flagged full range and others not (Hyatt from 127 s), to be made one.
