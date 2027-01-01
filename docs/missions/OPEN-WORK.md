@@ -26,6 +26,7 @@ Rule: every piece of work that is not in `main` has a line here. The lead checks
 | [x] Openings of hits and flops | #883 | merged 1 Jan (research notes and a watcher fix; no film measure applies) |
 | [ ] Library truth | `claude/library-truth` | the lead's answer and merge |
 | [ ] Deepwater script v5b and facts | in `main` (#882) | a film that uses it |
+| [ ] Pictures judged in full (the 4 Jan upload) | lead: last look reads the run's own bank pictures | a film run with 0 unread pictures; Buffalo Creek re-judged; tokens one full film needs written down |
 | [ ] Deepwater full film | run 53135727203 | score, faults, two script changes, a number in the first two sentences |
 
 #866 is already in `main` (joined with #846); its PR page only still shows open: close nothing. Old closed ChatGPT PRs #587, #610, #611, #723: their use is already in `main` (checked by the Master Boss). `claude/deepwater-drawings` is a test join, never merge it.

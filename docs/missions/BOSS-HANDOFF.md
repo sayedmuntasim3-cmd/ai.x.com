@@ -47,6 +47,8 @@ Traps of this session: `npm ci` here brings a Playwright whose browser is not in
 
 **`docs/missions/OPEN-WORK.md` is the lead's** (Master Boss, 1 Jan). At the end of each round: compare it with the open PRs (`gh api pulls?state=open`) and the branches newer than the last round, add what is missing, and tick a line only when it is merged **and** measured, not when a chat says done. Lines are never removed.
 
+**The free Groq judge (Master Boss, 1 Jan): only real film runs use it. No session experiments with it** (no local calls with the key, no self-test that turns it on). Before a film that must be judged in full, no Groq-judged self-test in the same budget day. An unjudged picture is never counted as good; no bar changes. `scripts`: segment self-tests (`@a-b`) already run without it.
+
 Standing work after these (from before):
 - Weakest dimensions after that: pictures, retention, animation. Every dimension at 8 or more on two films in a row (the owner: an average means nothing, name the weakest), then side by side with three top hits of the niche.
 - `scripts/bank-for-film.mjs` counts raw pictures, not the ones on topic; counting only those would start a 30-minute harvest every day, so record the last harvest first. Skyway's harvest keeps 35 pictures and then reports 0: find out why.
