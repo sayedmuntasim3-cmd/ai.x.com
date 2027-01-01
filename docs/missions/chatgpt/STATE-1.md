@@ -8,3 +8,9 @@ animation 7.8, pictures 6, sync 4.8, retention 7.6), 0 false, main joined, CI gr
 Then: ready_for_review, merge_method=merge, check production, comment READY FOR THE DEEPWATER FILM.
 Other story: fires on the v2 Deepwater scripts only; does NOT fire on a different well's own words.
 Also asked of this session: PR #836, on branch claude/own-brain-drawings-finish, its own PR.
+## PR #836: replayed 1 January, NOT merged
+Branch claude/own-brain-drawings-finish (main joined, brain tests 8/8). Own model, full scripts, main's rules -> with the brain:
+Willow Island 0 -> 0 (the story it was for). Hyatt 3 -> 9 (6 new: 3 true, 3 weak arrows). Surfside 20 -> 21
+(2 brain drawings, both true). Deepwater v5 0 -> 2, both false ("Well went > Into rock > Holding oil and gas";
+"Oil and gas > Rock below feet > Sealed bottle"). Of the 36 must-draw lines about 3 get a true drawing, 1 a false one.
+0 false is the rule: do not merge as it is. Needed first: a check that refuses an arrow chain with no cause in the sentence.
