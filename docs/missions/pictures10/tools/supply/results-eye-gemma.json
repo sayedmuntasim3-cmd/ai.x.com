@@ -1,0 +1,524 @@
+[
+ {
+  "n": "hyatt",
+  "k": 3,
+  "has": false,
+  "pick": "Hyatt Kansas City Collapse",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/e01b69daf5061e44.gif",
+  "hit": false,
+  "tokens": 1501
+ },
+ {
+  "n": "hyatt",
+  "k": 4,
+  "has": true,
+  "pick": "The damaged second and fourth floor walkways, along with debris from the floor and ceiling, after the collapse (Figure 5.6)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/f76cc34e8a962a1b.jpg",
+  "hit": false,
+  "tokens": 1547
+ },
+ {
+  "n": "hyatt",
+  "k": 5,
+  "has": true,
+  "pick": "Washer at bottom end of fourth floor to ceiling hanger rod 9UW (Figure 5.13)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/ded9e4d553799628.jpg",
+  "hit": true,
+  "tokens": 1590
+ },
+ {
+  "n": "hyatt",
+  "k": 7,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1526
+ },
+ {
+  "n": "hyatt",
+  "k": 8,
+  "has": true,
+  "pick": "Plan showing outline of tower section, atrium, and function block (Figure 3.1)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/b6a59a31424bdad8.jpg",
+  "hit": true,
+  "tokens": 1534
+ },
+ {
+  "n": "hyatt",
+  "k": 10,
+  "has": true,
+  "pick": "The missing second and fourth floor walkways after their collapse into the lobby below (Figure 5.4)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/43c142d1e957372a.jpg",
+  "hit": false,
+  "tokens": 1525
+ },
+ {
+  "n": "hyatt",
+  "k": 11,
+  "has": true,
+  "pick": "Layout of walkway spans in warehouse (Figure 5.5)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/06f683d6d70fa038.jpg",
+  "hit": false,
+  "tokens": 1559
+ },
+ {
+  "n": "hyatt",
+  "k": 12,
+  "has": true,
+  "pick": "The missing second and fourth floor walkways after their collapse into the lobby below (Figure 5.4)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/43c142d1e957372a.jpg",
+  "hit": false,
+  "tokens": 1512
+ },
+ {
+  "n": "hyatt",
+  "k": 13,
+  "has": true,
+  "pick": "Scene from third floor balcony on north side of atrium (Figure 4.4)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/dd4196cda486552e.jpg",
+  "hit": false,
+  "tokens": 1500
+ },
+ {
+  "n": "hyatt",
+  "k": 21,
+  "has": true,
+  "pick": "Elevation of typical box beam-hanger rod assembly (Figure 3.11)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+  "hit": true,
+  "tokens": 1532
+ },
+ {
+  "n": "hyatt",
+  "k": 24,
+  "has": false,
+  "pick": "Details of walkway box beams and cross beams (Figure 3.10)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/253897b4fc336e86.jpg",
+  "hit": false,
+  "tokens": 1593
+ },
+ {
+  "n": "hyatt",
+  "k": 26,
+  "has": true,
+  "pick": "Elevation of typical box beam-hanger rod assembly (Figure 3.11)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+  "hit": false,
+  "tokens": 1638
+ },
+ {
+  "n": "hyatt",
+  "k": 27,
+  "has": true,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1557
+ },
+ {
+  "n": "hyatt",
+  "k": 28,
+  "has": false,
+  "pick": "The damaged second and fourth floor walkways, along with debris from the floor and ceiling, after the collapse (Figure 5.6)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/f76cc34e8a962a1b.jpg",
+  "hit": false,
+  "tokens": 1523
+ },
+ {
+  "n": "hyatt",
+  "k": 29,
+  "has": false,
+  "pick": "Elevation of typical box beam-hanger rod assembly (Figure 3.11)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+  "hit": false,
+  "tokens": 1545
+ },
+ {
+  "n": "hyatt",
+  "k": 31,
+  "has": true,
+  "pick": "Short box beam test (Figure 6.10)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/60044c24a72879c7.jpg",
+  "hit": false,
+  "tokens": 1633
+ },
+ {
+  "n": "hyatt",
+  "k": 32,
+  "has": true,
+  "pick": "Short box beam test (Figure 6.10)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/60044c24a72879c7.jpg",
+  "hit": true,
+  "tokens": 1551
+ },
+ {
+  "n": "hyatt",
+  "k": 35,
+  "has": true,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1562
+ },
+ {
+  "n": "hyatt",
+  "k": 36,
+  "has": true,
+  "pick": "Elevation of typical box beam-hanger rod assembly (Figure 3.11)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+  "hit": false,
+  "tokens": 1526
+ },
+ {
+  "n": "surf",
+  "k": 1,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1376
+ },
+ {
+  "n": "surf",
+  "k": 3,
+  "has": true,
+  "pick": "Punching shear: the slab torn away around the column",
+  "url": "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2839%20of%204%29.jpg",
+  "hit": true,
+  "tokens": 1469
+ },
+ {
+  "n": "surf",
+  "k": 4,
+  "has": true,
+  "pick": "A test hall pushes down on a replica of the slab and columns",
+  "url": "https://www.nist.gov/sites/default/files/images/2025/02/04/MAST%20select.png",
+  "hit": false,
+  "tokens": 1547
+ },
+ {
+  "n": "surf",
+  "k": 5,
+  "has": false,
+  "pick": "Broken connection under the pool deck slab",
+  "url": "https://www.nist.gov/sites/default/files/images/2025/06/20/NCST%20Investigation%20Update%20June%202025%20%282%20of%207%29.jpg",
+  "hit": false,
+  "tokens": 1494
+ },
+ {
+  "n": "surf",
+  "k": 10,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1404
+ },
+ {
+  "n": "surf",
+  "k": 11,
+  "has": false,
+  "pick": "Concrete tested for the current that makes steel rust",
+  "url": "https://www.nist.gov/sites/default/files/images/2024/09/12/NCSTInvestigation_BrollReel07_v01.00_00_34_13.Still006%20%281%29.jpg",
+  "hit": false,
+  "tokens": 1440
+ },
+ {
+  "n": "surf",
+  "k": 12,
+  "has": false,
+  "pick": "Punching shear: the slab torn away around the column",
+  "url": "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2839%20of%204%29.jpg",
+  "hit": false,
+  "tokens": 1412
+ },
+ {
+  "n": "surf",
+  "k": 15,
+  "has": false,
+  "pick": "Concrete samples soaked in water",
+  "url": "https://www.nist.gov/sites/default/files/images/2024/09/12/NCSTInvestigation_BrollReel07_v01.00_00_14_16.Still005.jpg",
+  "hit": false,
+  "tokens": 1439
+ },
+ {
+  "n": "surf",
+  "k": 17,
+  "has": false,
+  "pick": "Steel bar inside broken concrete, close up",
+  "url": "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2841%20of%204%29.jpg",
+  "hit": false,
+  "tokens": 1491
+ },
+ {
+  "n": "surf",
+  "k": 19,
+  "has": true,
+  "pick": "An investigator checks a concrete core in the press",
+  "url": "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests3%20%20%28July2023%29.jpg",
+  "hit": false,
+  "tokens": 1535
+ },
+ {
+  "n": "surf",
+  "k": 20,
+  "has": false,
+  "pick": "Broken connection under the pool deck slab",
+  "url": "https://www.nist.gov/sites/default/files/images/2025/06/20/NCST%20Investigation%20Update%20June%202025%20%282%20of%207%29.jpg",
+  "hit": false,
+  "tokens": 1518
+ },
+ {
+  "n": "surf",
+  "k": 21,
+  "has": false,
+  "pick": "The pool deck slab from the building, being drilled for cores",
+  "url": "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests%20%20%28Sep2023%29.jpg",
+  "hit": false,
+  "tokens": 1457
+ },
+ {
+  "n": "surf",
+  "k": 22,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1481
+ },
+ {
+  "n": "surf",
+  "k": 23,
+  "has": false,
+  "pick": "An investigator looks up at a cracked beam and slab",
+  "url": "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%288%20of%2038%29.jpg",
+  "hit": false,
+  "tokens": 1508
+ },
+ {
+  "n": "surf",
+  "k": 25,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1402
+ },
+ {
+  "n": "surf",
+  "k": 26,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1446
+ },
+ {
+  "n": "surf",
+  "k": 27,
+  "has": true,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1487
+ },
+ {
+  "n": "surf",
+  "k": 28,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1490
+ },
+ {
+  "n": "surf",
+  "k": 29,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1542
+ },
+ {
+  "n": "dwh",
+  "k": 1,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1429
+ },
+ {
+  "n": "dwh",
+  "k": 2,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1588
+ },
+ {
+  "n": "dwh",
+  "k": 3,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1600
+ },
+ {
+  "n": "dwh",
+  "k": 4,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1524
+ },
+ {
+  "n": "dwh",
+  "k": 5,
+  "has": true,
+  "pick": "Crews at the valves and hoses of the static kill",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/b962af966b9c3959.jpg",
+  "hit": false,
+  "tokens": 1473
+ },
+ {
+  "n": "dwh",
+  "k": 6,
+  "has": true,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1527
+ },
+ {
+  "n": "dwh",
+  "k": 8,
+  "has": true,
+  "pick": "Burning gas from Deepwater Horizon oil spill 2010-05-16",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/be3b898516e7b80f.jpg",
+  "hit": false,
+  "tokens": 1658
+ },
+ {
+  "n": "dwh",
+  "k": 9,
+  "has": true,
+  "pick": "Gas flares at night over the Deepwater Horizon well",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/66c654aec776cd1c.jpg",
+  "hit": false,
+  "tokens": 1561
+ },
+ {
+  "n": "dwh",
+  "k": 10,
+  "has": false,
+  "pick": "A drilling rig drilling a relief well, from the air",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/7c1a13df21a82ec6.jpg",
+  "hit": false,
+  "tokens": 1505
+ },
+ {
+  "n": "dwh",
+  "k": 14,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1483
+ },
+ {
+  "n": "dwh",
+  "k": 15,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1603
+ },
+ {
+  "n": "dwh",
+  "k": 16,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1586
+ },
+ {
+  "n": "dwh",
+  "k": 17,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1613
+ },
+ {
+  "n": "dwh",
+  "k": 18,
+  "has": false,
+  "pick": "How a capping stack closes a deep well",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/c2aa5fc2c57c4793.jpg",
+  "hit": false,
+  "tokens": 1466
+ },
+ {
+  "n": "dwh",
+  "k": 22,
+  "has": false,
+  "pick": "MODIS Image of Gulf Oil Spill - June 9, 2010 (NESDIS 2010-06-09)",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/1c366c187d062490.jpg",
+  "hit": false,
+  "tokens": 1670
+ },
+ {
+  "n": "dwh",
+  "k": 23,
+  "has": false,
+  "pick": "Deepwater Horizon incident, Gulf of Mexico LOC 2010589205",
+  "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/46615d193008eb71.jpg",
+  "hit": false,
+  "tokens": 1537
+ },
+ {
+  "n": "dwh",
+  "k": 25,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1577
+ },
+ {
+  "n": "dwh",
+  "k": 27,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1606
+ },
+ {
+  "n": "dwh",
+  "k": 29,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1687
+ },
+ {
+  "n": "dwh",
+  "k": 30,
+  "has": false,
+  "pick": null,
+  "url": null,
+  "hit": false,
+  "tokens": 1673
+ }
+]

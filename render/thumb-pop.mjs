@@ -593,7 +593,7 @@ export async function popThumbnails(o) {
   const words = hour.disaster && stakes.length >= 2 ? stakes : all;
   // One of the three shows why it broke: the true photograph with the broken part drawn close in a round window (the owner's pick of
   // 25 Dec 2026). YouTube's own test then tells which of the looks is clicked.
-  const parts = causeDetails(o.narration), part = parts[0] ?? null;
+  const parts = causeDetails(o.narration, { topic: o.topic }), part = parts[0] ?? null;
   // The labelled drawing takes another broken part than the round window, where the film tells two.
   const drawing = parts[1] ?? part;
   if (part) {
@@ -654,17 +654,21 @@ export async function popThumbnails(o) {
   const worded = cands.filter((c) => c.t.words);
   const others = (/** @type {any} */ b) => worded.filter((c) => c.t.moment !== b.t.moment);
   const enough = (/** @type {any[]} */ list) => new Set(list.map((c) => c.t.words)).size >= 2;
+  // The drawn part's window keeps its best photograph: the bare frame took it, and the set fell to a duller line (Deepwater, 1 Jan 2027).
+  const keepsWindow = (/** @type {any} */ b) => { const best = Math.max(0, ...worded.filter((c) => c.t.drawnPart).map((c) => Number(c.t.score10) || 0)); return Number(others(b).some((c) => c.t.drawnPart && Number(c.t.score10) >= best)); };
   const reads = (/** @type {any} */ b) => Number(others(b).some((c) => Number(c.t.salientPct) >= 35 && !c.t.drawnPart));
   // The bare one takes the picture the lines can best spare: two lines left elsewhere, and the strongest readings left among them.
   const left = (/** @type {any} */ b) => Math.round(Math.max(0, ...others(b).map((c) => Number(c.t.score10) || 0)));
-  const bare = count >= 3 && !o.pictures ? cands.filter((c) => c.t.kind === "bare" && bareFits(c)).sort((a, b) => reads(b) - reads(a) || Number(enough(others(b))) - Number(enough(others(a))) || left(b) - left(a) || (b.t.category === "moment" ? 1 : 0) - (a.t.category === "moment" ? 1 : 0) || b.fit - a.fit)[0] : undefined;
+  const bare = count >= 3 && !o.pictures ? cands.filter((c) => c.t.kind === "bare" && bareFits(c)).sort((a, b) => keepsWindow(b) - keepsWindow(a) || reads(b) - reads(a) || Number(enough(others(b))) - Number(enough(others(a))) || left(b) - left(a) || (b.t.category === "moment" ? 1 : 0) - (a.t.category === "moment" ? 1 : 0) || b.fit - a.fit)[0] : undefined;
   const pool = bare && enough(others(bare)) ? others(bare) : worded;
   // Where the eyes never measured the thing whole, a line that reads large on one picture is not worn where it reads small (the bar of #821).
   const large = (/** @type {any} */ c) => Number(c.t.salientPct) >= 35;
   const small = (/** @type {any} */ c) => !large(c) && !Number.isFinite(c.m.whole) && worded.some((d) => d.t.words === c.t.words && large(d));
   const from = [...pool.filter((c) => !small(c)), ...worded.filter((d) => !pool.includes(d) && large(d) && pool.some((c) => c.t.words === d.t.words && small(c)))];
   // Three different kinds: where a part broke, the labelled drawing is one of them, and one photograph with its line stands beside it.
-  const diagram = bare && drawing ? await drawDiagram({ ...o, log }, drawing) : null;
+  // A real photograph of that part takes the drawing's place.
+  const real = bare && drawing?.real ? await drawThumb({ ...o, model, part: null, ofIt: () => true, log, n: 90 }, { m: { id: "part-photo", kind: "image", thumb: shown[0].thumb, score: 1, ...drawing.real }, w: { words: drawing.label, device: "part", proof: drawing.proof } }) : null;
+  const diagram = real ? { ...real, t: { ...real.t, category: "spot", event: true } } : bare && drawing ? await drawDiagram({ ...o, log }, drawing) : null;
   const beside = diagram ? from.filter((c) => c.t.drawnPart !== drawing?.part && c.t.moment !== bare?.t.moment && !alikeWords(c.t.words, diagram.t.words)) : [];
   const one = diagram ? pickSet(beside, { count: 1 }).set : [];
   const drawnOne = [...beside].sort((a, b) => Number(Boolean(b.t.drawnPart)) - Number(Boolean(a.t.drawnPart)) || Number(b.t.score10) - Number(a.t.score10))[0];
@@ -682,6 +686,7 @@ export async function popThumbnails(o) {
   });
   for (const c of cands) rmSync(c.t.file, { force: true });
   rmSync(join(o.out, ".pop-canddiagram.jpg"), { force: true });
+  rmSync(join(o.out, ".pop-cand90.jpg"), { force: true });
   for (const f of readdirSync(o.out)) if (/^\.(?:pop-cand(?:\d+|diagram)|thumb-look)\.json$|^\.pop-bank\d\.jpg$/.test(f)) rmSync(join(o.out, f), { force: true });
   log(`pop thumbnails: ${cands.length} of ${jobs.length} drawn candidates read (${cands.map((c) => `${c.m.id}${c.t.marker ? ` ${c.t.marker.kind}` : c.t.drawnPart ? " part" : ""} ${c.t.words}: ${c.t.score10}${c.fit ? ` ${c.fit.toFixed(1)}` : ""} box ${c.t.salientPct}`).join("; ")}); ${picked.why}`);
   // Said aloud: the Old River film fell back to the older style and its log did not say why (23 Dec).

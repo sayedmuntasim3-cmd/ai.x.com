@@ -353,6 +353,23 @@ def luminance(rgb):
     return v @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 
+def closer_fire(im, x0, y0, cw, ch, least):
+    """A fire that reads small in a wide frame is brought closer, until the fire and what burns under it fill about half the height
+    (Deepwater Horizon, 1 Jan 2027: the rig was small in the sea). At most 1.45 times, so that what stands beside it stays. No fire: unchanged."""
+    a = np.asarray(im.crop((round(x0), round(y0), round(x0 + cw), round(y0 + ch))).resize((320, 180), Image.BILINEAR)).astype(np.int16)
+    hot = (a[..., 0] > 190) & (a[..., 0] - a[..., 2] > 90) & (a[..., 1] > 60)
+    if not 0.004 <= hot.mean() <= 0.2:
+        return x0, y0, cw, ch
+    ys, xs = np.nonzero(hot)
+    top, low, mid = np.percentile(ys, 3) / 180, np.percentile(ys, 97) / 180, np.median(xs) / 320
+    nw = float(np.clip(cw * (low - top) * 2.0, max(cw / 1.5, min(least, cw)), cw))
+    nh = nw * ch / cw
+    # The fire in the upper middle, the burning thing under it; the frame stays inside the one it was cut from.
+    x = float(np.clip(x0 + mid * cw - nw * (0.5 * mid + 0.25), x0, x0 + cw - nw))
+    y = float(np.clip(y0 + low * ch - 0.6 * nh, y0, y0 + ch - nh))
+    return x, y, nw, nh
+
+
 def bare(r, im, m, f, own, marks):
     """No words at all, the third kind of the niche's hits (1 Jan 2027): the photograph fills the frame, cut to 16:9 round the failure."""
     w, h = im.size
@@ -366,6 +383,7 @@ def bare(r, im, m, f, own, marks):
     cw = float(np.clip(max(1.08 * bw, np.sqrt(bw * bh * W / H / 0.5)), min(most, 640 if model else 1290), most))
     ch = cw * H / W
     x0, y0 = float(np.clip(bx - cw / 2, 0, w - cw)), float(np.clip(max(by - ch / 2, box[3] * h + 0.08 * ch - ch), 0, h - ch))
+    x0, y0, cw, ch = closer_fire(im, x0, y0, cw, ch, 640 if model else 1290)
     crop = (round(x0), round(y0), round(x0 + cw), round(y0 + ch))
     pic, up = enlarge(im.crop(crop), model)
     out = plain(pic.resize((W, H), Image.LANCZOS))

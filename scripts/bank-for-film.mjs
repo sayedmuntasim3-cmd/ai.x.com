@@ -34,8 +34,10 @@ export const MAX_FIRST_BANK_MS = 12 * 60 * 1000;
  * 188 are the owner's own AI pictures (kept apart, never archive): real photographs 159 -> 200 for the film.
  */
 export const DEEP = Object.freeze({ below: 250, minutes: 30, killMs: 42 * 60 * 1000 });
-/** Whether this film builds its bank in full first. @param {{ token: boolean, before: number, fresh: boolean, env?: Record<string, string | undefined> }} o */
-export const deepHarvest = (o) => { const env = o.env ?? process.env; return o.token && o.before < DEEP.below && !o.fresh && env.ZUPONA_BANK_DEEP !== "off"; };
+/**
+ * Whether this film builds its bank in full first. "Built in the last day" does not excuse a bank under the film's gate: a harvest that
+ * was stopped leaves a few pictures with today's date, and the next film would take the short refresh. @param {{ token: boolean, before: number, fresh: boolean, env?: Record<string, string | undefined> }} o */
+export const deepHarvest = (o) => { const env = o.env ?? process.env; return o.token && o.before < DEEP.below && (!o.fresh || o.before < MIN_PICTURES) && env.ZUPONA_BANK_DEEP !== "off"; };
 
 /** @param {string} base */
 async function readIndex(base) {
