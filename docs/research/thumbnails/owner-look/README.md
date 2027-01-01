@@ -12,3 +12,6 @@ What makes it work, and what every film's first thumbnail takes over:
 
 Truth: the event is always a real photograph, never an AI picture (his sample had an AI-made rig; only its layout and its gauge were taken).
 `make-owner-look.py` is the recipe as built by hand for this one picture.
+
+Second round (same evening, his objection: "only fire and wreckage, what should a person understand?"): **the whole subject must be recognised at a glance**, not only the fire.
+The entire rig, both ships and the glow on the water are in the frame, and local contrast lifts steel and ships out of the smoke (recipe: `make-owner-look.py`).
