@@ -1,0 +1,23 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=19Icz1-p8TYA_Y9r4bNoKiFjousUc3j4r&sz=w1920",
+  "still": true,
+  "title": "Mud and cannons",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/19Icz1-p8TYA_Y9r4bNoKiFjousUc3j4r/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.286,
+  "judged": {
+   "shows": 0.5960086133824558,
+   "wrong": 0.5019111540226517
+  },
+  "for": {
+   "id": "SC0014-1",
+   "start": 117.68,
+   "end": 119.65
+  }
+ }
+]
