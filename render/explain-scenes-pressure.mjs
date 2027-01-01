@@ -148,7 +148,7 @@ O('equipment',+inSet('motors lamps'));O('lamplight',show('lamps'));
 
 // Reuse the rig, valve stack, plume and drilling-fluid particles from deepWell.
 /** @param {any} source */
-export function pressureScene(source) {
+function pressureScene(source) {
   return {
     title:"Well control", about:/\b(?:well|rig|mud|cement|gas)\b/i, film:/\b(?:drill pipe|blowout preventer|drilling mud)\b/i,
     actions,
@@ -190,3 +190,25 @@ ${repeat(5,i=>`<path d="M${673+i*12} 121v20" stroke="#1b3548" stroke-width="6"/>
     `
   };
 }
+
+// Separate related action vocabularies while sharing the same artwork and clock.
+// A replay cannot inherit cues from the safety test or the bottle analogy.
+/** @param {any} source */
+export function pressureScenes(source) {
+  const scene = pressureScene(source);
+  /** @type {Record<string, typeof scene>} */
+  const sections = {};
+  for (const passage of passages) {
+    const first = passage[0][1][0];
+    const group = ["count","panel","fountain","visit"].includes(first) ? "pressureDeck"
+      : first === "climb" ? "pressureNight"
+      : first === "loss" ? "pressureKick"
+      : ["seal","hidden"].includes(first) ? "pressureBarriers" : "pressureSection";
+    const part = sections[group] ??= { ...scene, actions: {} };
+    for (const row of passage) for (const [a] of row.slice(1)) part.actions[a] = actions[a];
+  }
+  return sections;
+}
+
+/** @param {string} name */
+export const isPressure = name => /^pressure(?:Deck|Night|Kick|Barriers|Section)$/.test(name);
