@@ -1,0 +1,65 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1hrKaIMDRUEhokXebvWkeNfUcXGW72xvf&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Bridge in fog",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1hrKaIMDRUEhokXebvWkeNfUcXGW72xvf/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.304,
+  "judged": {
+   "shows": 0.0356967422047903,
+   "wrong": 0.1083767130405101
+  },
+  "for": {
+   "id": "SC0006-1",
+   "start": 42.73,
+   "end": 45.62
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1G7bOBVefH1oDs7fcBRfXmG93PDBakZwN&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Ship at sea",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1G7bOBVefH1oDs7fcBRfXmG93PDBakZwN/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.292,
+  "judged": {
+   "shows": 0.019503238300717644,
+   "wrong": 0.4469340765347527
+  },
+  "for": {
+   "id": "SC0012-2",
+   "start": 88.355,
+   "end": 92.67
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1Sy2vA0qa1rQhSVVTLoPdcDxfwemYeGaR&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Ship at night",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1Sy2vA0qa1rQhSVVTLoPdcDxfwemYeGaR/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.272,
+  "judged": {
+   "shows": 0.12259995859513459,
+   "wrong": 0.4239969026166565
+  },
+  "for": {
+   "id": "SC0012-2",
+   "start": 88.355,
+   "end": 92.67
+  }
+ }
+]
