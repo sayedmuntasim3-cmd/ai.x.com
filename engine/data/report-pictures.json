@@ -171,6 +171,24 @@
         ]
       }
     ],
+    "sunshine-skyway-bridge-collapse": [
+      {
+        "doc": "https://www.ntsb.gov/investigations/AccidentReports/Reports/MAR8103.pdf",
+        "item": "https://www.ntsb.gov/investigations/Pages/DCA80AM050.aspx",
+        "agency": "National Transportation Safety Board",
+        "report": "Marine Accident Report: Ramming of the Sunshine Skyway Bridge by the Liberian Bulk Carrier Summit Venture, Tampa Bay, Florida, May 9, 1980, NTSB-MAR-81-3, National Transportation Safety Board (1981)",
+        "rights": "Work of the National Transportation Safety Board, a US federal agency (federal government work, public domain). No figure in the report carries an outside credit. Left out: the close photo of a car stopped at the broken roadway end with the ship behind (too narrow in the scan to reach the width rule) and the course-recorder graph (not readable at a glance)",
+        "year": "1981",
+        "figures": [
+          [7, [0.055, 0.115, 0.868, 0.805], "Chart of lower Tampa Bay, Florida, showing Egmont Channel, the pilot station on Egmont Key, Mullet Key Channel and the Sunshine Skyway Bridge crossing the ship channel", 90],
+          [10, [0.186, 0.172, 0.925, 0.898], "The Sunshine Skyway Bridge from the air after the Summit Venture rammed it on 9 May 1980: the western span broken, with fallen truss sections in Tampa Bay beside the standing eastern span"],
+          [11, [0.025, 0.22, 0.8, 0.655], "Diagram of the damaged Sunshine Skyway Bridge looking east: the steel cantilever truss over the main channel piers and the deck truss spans, with dashed lines for the parts that fell and the impact at pier 2S", 90],
+          [15, [0.16, 0.16, 0.825, 0.607], "Side view of how the Summit Venture's bow struck pier 2S of the Sunshine Skyway Bridge about 56 feet above the water, above the pier's crashwall, columns, footer and piles"],
+          [15, [0.16, 0.655, 0.825, 0.872], "Top view of the Summit Venture's bow hitting pier 2S of the Sunshine Skyway Bridge on a heading of about 054 degrees"],
+          [16, [0.104, 0.15, 0.835, 0.885], "The torn and folded bow and forecastle of the bulk carrier Summit Venture in drydock after it rammed the Sunshine Skyway Bridge, with workers on scaffolding below", 90]
+        ]
+      }
+    ],
     "deepwater-horizon": [
       {
         "doc": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
