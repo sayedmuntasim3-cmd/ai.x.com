@@ -16,36 +16,32 @@ For the next platform lead ("Boss"). You take over the whole role from the sessi
 - At about 290k tokens of context (`get_session` shows `used_tokens`) start the next lead yourself, the same way: merge, update section 3, create the session, stop. The lead of 31 Dec let it reach 360k and the owner had to remind it.
 
 ## 3. State
-As of 1 Jan 2027, 15:30 UTC. Read only this section, then act.
+As of 1 Jan 2027, 17:20 UTC. Read this section and `OPEN-WORK.md`, then act.
 
-**Merged (done).** #846 with the whole joined group is on main (`dea976b8`, merged by the Master Boss): #864, #866, #858, #861, #865, #854, #869 (with its "unread questions" fix), #870, #871, #872, #873, `picture-boss7-line-judge`, lane U, `claude/cost-rule`. CI on the branch head was green; engine tests 2060 pass. Production: our account's Cloudflare build succeeded and the site opens at the studio-key page (not entered). The red "Workers Builds" on main is the second account (254c...), red on every merge: not the platform. The full `platform` check on `dea976b8` was still running when last read: look at it.
+**Merged and live (site opens at the studio-key page).** #879, #880, #881, #882 (v5b script on main), #883 (by the Master Boss), #888, #893. `champlain-towers` bank built (run 53159249088: 400 kept, **351 of them from the owner's library**, 193 files uploaded).
 
-**Film runs (read the job `finish` log for the Scorecard; first check the job `film` log has "Candidates:" and no "could not rank" / "NOT RANKED").**
+**Master Boss's:** `claude/join-jan1-night` (#889, #894, #895 joined): it merges that itself; do not merge them singly, do not push to them.
 
-| run | story, ref | what for | compare with |
-|---|---|---|---|
-| 53158469078 | Old River @4-8 (script-21, v3, no hand plan), main `dea976b8` | the new unseen baseline the Master Boss asked for | nothing like-for-like: it IS the baseline; name its weakest dimensions and hand them to their owners |
-| 53154318181 | Buffalo Creek @0-4 (script-33), `e7652742` (the group minus #869/#871-#873) | unseen thin story; the #858 check | by eye: pictures of other coal towns must never stand as Buffalo Creek |
-| 53158779352 | Deepwater @4-8 (script-26 v5), `claude/deepwater-drawings` | replay of ChatGPT's #857 + #874-#877 on main | 53134580227 (8.1: pictures 6, animation 7.8, retention 7.6, hook 6.5, sync 4.8, thumbnail 6); overlaps and cut labels on the sheet |
-| 53093896468 | the owner's Apollo 11 film, old main | rendered, ended "failure" (a draft by the gate) | not yet read |
+**Films running.**
+| run | what | next |
+|---|---|---|
+| 53158469078 | Old River @4-8, the unseen baseline (main `dea976b8`) | read the Scorecard and the sheet, name the weakest dimensions, hand faults to their owners. Its judges still lacked the #893 fix: "unread" pictures there mean nothing |
+| 53172123115 | Buffalo Creek @0-4 on main after #893, own models, no Groq (voice id ...194) | the true pictures number; "Last look: ... N unreadable" in the `render / canon` log must be near 0 |
+| 53158779352 and the @0-4 run | Deepwater drawings | **session "জব ১" owns them** and #857, #874-#877, #836, #887: leave them |
+| 53135727203 | Deepwater full film | its own session; final film the night of 2 to 3 Jan UTC: no Groq-judged self-test in that budget day |
 
-53153888574 failed only because Buffalo Creek's script has no @4-8 part.
+**Read so far.**
+- Buffalo Creek 53154318181 (before #893): 8.6; pictures 1/10, animation 7.7, grade 8. The 1/10 was a measuring fault (24 of 37 pictures unread: the run's own bank pictures answered 404 in the last look; fixed in #893, not yet proven). Not the Groq budget. By eye (pictures owner not yet told): heavy repetition (distinct 0.47; one memorial, one map and one valley view again and again), a Massachusetts river-gauging photo on a Buffalo Creek line, one empty frame in the dam drawing; the dam drawings themselves are good. No other town was shown as Buffalo Creek.
+- The owner's Apollo 11 film (53093896468, old main): draft, blocked on sync (55 % against 60 %); 372 distinct pictures over 780 shots; 7 plain cards.
+- Fell or not, against #846's films: nothing read yet that shows a fall.
 
-**#846 films, as read (the base for "did anything fall").** Skyway 53134460150: 8.4, pictures 2.9 (36 % distinct), animation 7, retention 6.9, hook 8.8. Surfside 53134476634: 8.5, pictures 6, animation 6.8, retention 7.6, title 8.2, thumbnail 8. Deepwater 53134580227: as above. The old Skyway and Deepwater baselines were FULL films, so only Surfside was like-for-like. By eye, Skyway repeats one AI storm-ship picture from the owner's library about ten times and shows a suspension bridge under the cantilever line: that is the main cause of its low variety.
-
-**ChatGPT's work is ChatGPT's alone** (owner, via the Master Boss): #857, #874-#877 and later ones, and `docs/missions/chatgpt/`. Do not edit, join or merge them, and give no session that work. `claude/deepwater-drawings` is only main + those five, pushed for the replay film; **never merge it**. If the replay shows a fault, write ONE comment on the PR. After ChatGPT merges: check production and that no dimension fell in the next film.
-
-**library-truth (answer owed in the one report).** `claude/library-truth` (no PR, another chat's; do not change it) makes the picture judge check every pick from the owner's library. Proof is `truth/0101-1509` and `truth/0101-1512` on `claude/library-proof-out`. My reading: safe, and it should go in: it offers almost nothing now (3 picks over 8 replays, two good, one weak), and the films on main show the unchecked library repeating one picture and putting wrong ones on lines (the Skyway sheet `truth/0101-1509/film-53134460150-1.jpg`). Cost: the library nearly stops supplying; tune the threshold with `ZUPONA_LIBRARY_VERIFY=measure`.
+**library-truth** (answer owed in the report): safe and should go in; it makes the judge check every pick from the owner's library, which unchecked repeats one picture and puts wrong ones on lines. Cost: the library nearly stops supplying (3 picks over 8 replays, two good). Tune with `ZUPONA_LIBRARY_VERIFY=measure`.
 
 ## 4. Order of work
-1. Read `platform` on `dea976b8`, then the three films above. One report to the Master Boss (scores, weakest dimensions, the library answer).
-2. Faults go to their owners: the pictures session, the hook and retention session, animation: one comment on ChatGPT's PR.
-3. A PR that is green and reviewed (not ChatGPT's) is merged in the same turn. Open now: #866 (joined once; check whether it has newer commits), #878 (draft), #879.
-4. Run `bank-build` for champlain-towers from main (not done).
-
-Traps of this session: `npm ci` here brings a Playwright whose browser is not installed, so browser tests fail locally (21) and pass in CI; `render/own-pictures.test.mjs` "2 !== 1" fails locally with or without the change. `package.json` and `docs/WORK-LOG.md` conflict at every join: keep both sides. A self-test window past a script's length stops the film job at once. `render/__pycache__` is rewritten by tests: restore it, never commit it. `gh api` only.
-
-**`docs/missions/OPEN-WORK.md` is the lead's** (Master Boss, 1 Jan). At the end of each round: compare it with the open PRs (`gh api pulls?state=open`) and the branches newer than the last round, add what is missing, and tick a line only when it is merged **and** measured, not when a chat says done. Lines are never removed.
+1. Read Old River and the Buffalo rerun. Then the one report to the Master Boss: scores, weakest dimensions, whether anything fell, the library answer.
+2. Pictures judged in full before the 4 Jan upload: 0 unread pictures in a film run; then count the Groq tokens one full film needs and write it down (third judge: the opening and refused pictures, about 2.2k tokens a look from 200k a day for about 90; estimate, not measured on a film). Order: picture-to-line judge first, our own models after it; batch pictures only if verdicts do not change.
+3. Faults to their owners: pictures, hook/retention sessions; ChatGPT-built animation now belongs to "জব ১".
+4. A PR that is green and reviewed is merged in the same turn (not the ones named above). If the permission refuses, send the Master Boss the PR number and head sha.
 
 **The free Groq judge (Master Boss, 1 Jan): only real film runs use it. No session experiments with it** (no local calls with the key, no self-test that turns it on). Before a film that must be judged in full, no Groq-judged self-test in the same budget day. An unjudged picture is never counted as good; no bar changes. `scripts`: segment self-tests (`@a-b`) already run without it.
 
