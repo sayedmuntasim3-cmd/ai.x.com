@@ -108,3 +108,10 @@ test("the film's own subject anchors the maps with no topic lock (a topic withou
   assert.deepEqual(topicPlacesFor([undefined, ""], { place: [], entities: ["teton", "dam"], placeText: "The Teton Dam" }), ["Teton Dam"]);
   assert.deepEqual(topicPlacesFor([undefined], null), []);
 });
+
+test("the event's own spot keeps a namesake town off the map (Willow Island, Nebraska; run 53088882068)", async () => {
+  const at = (/** @type {number} */ latitude, /** @type {number} */ longitude, /** @type {string} */ admin1, name = "Willow Island") => ({ name, latitude, longitude, admin1, population: 90, feature_code: "PPL" });
+  const fetch = /** @type {any} */ (async (/** @type {string} */ url) => ({ ok: true, json: async () => ({ results: { "Willow Island": [at(40.8886, -100.0715, "Nebraska"), at(39.3584, -81.3082, "West Virginia")], west: [at(39.6784, -80.6698, "West Virginia", "West")] }[new URL(url).searchParams.get("name") ?? ""] ?? [] }) }));
+  const pts = await mapPointsFor(["Willow Island", "west"], { fetch, cache: new Map(), anchor: { lat: 39.3672, lon: -81.2915 } });
+  assert.deepEqual(pts.map((p) => [p.name, p.context]), [["Willow Island", "West Virginia"]]);
+});

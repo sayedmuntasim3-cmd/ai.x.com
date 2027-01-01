@@ -40,3 +40,13 @@ test("box 6: the picture step on a fixture film (24 searches, 60 ms each): the s
     assert.ok(warm.ms * 5 < cold.ms, `warm ${warm.ms} ms vs cold ${cold.ms} ms`);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test("our own picture banks are always asked live: a kept index hid a bank built since (run 53088882068)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "search-cache-"));
+  try {
+    let live = 0;
+    const t = timedCachedFetch(/** @type {typeof fetch} */ (async () => new Response(JSON.stringify({ n: ++live }), { status: 200, headers: { "content-type": "application/json" } })), { dir });
+    for (let i = 0; i < 2; i++) { await (await t.fetch("https://site.example/api/banks/index.json")).json(); await new Promise((r) => setTimeout(r, 50)); }
+    assert.equal(live, 2);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

@@ -3561,7 +3561,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       // The film's own subject ("Teton Dam") anchors the story's region, so its small towns and the structure itself get maps.
       // A voice film's typed topic is in run.json (about.topic); a topic with no pack has no topic-lock.json, so the lock alone is not enough (run 51111684763).
       const topicPlaces = topicPlacesFor([filmInfo.topic, filmInfo.film?.topic, filmInfo.about?.topic, process.env.TOPIC], lock0);
-      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, log: (l) => console.log(l) });
+      placePoints = await mapPointsFor(placeCandidates(said, lock0?.place ?? []).slice(0, 24), { max: 10, topic: topicPlaces, anchor: lock0?.mapPoint ?? null, log: (l) => console.log(l) });
       if (placePoints.length) console.log(`maps: ${placePoints.length} named place(s) on the map (${placePoints.map((p) => p.label).join(", ")})`);
     } catch (e) { console.log(`maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)})`); }
   }

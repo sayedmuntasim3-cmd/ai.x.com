@@ -871,7 +871,7 @@ export async function pictures(o) {
         if (file) topicPack = JSON.parse(await readFile(new URL(`${file}.json`, dir), "utf8"));
       } catch { topicPack = null; }
       // No pack file at all: the topic's own name and aliases still lock the picture search (engine/src/topic-lock.mjs).
-      if (!topicPack) topicLockSource = { title: tp.name, shotScript: { aliases: tp.aliases ?? [] } };
+      if (!topicPack) topicLockSource = { title: tp.name, shotScript: { aliases: tp.aliases ?? [] }, ...(tp.place || tp.date ? {} : { bare: true }) };
     }
   }
   if (!o.topic && !topicLockSource) {
@@ -891,10 +891,11 @@ export async function pictures(o) {
   }
 
   // A story with no pack at all is locked to the names its own script gives it: without a lock its namesakes walked in.
-  if (!topicPack && !topicLockSource) {
+  // A line of the topic index that knows neither place nor year is no better: "Willow Island" stood on the map in Nebraska.
+  if (!topicPack && (!topicLockSource || topicLockSource.bare)) {
     const own = await readFile(join(o.out, "topic-seed.json"), "utf8").then(JSON.parse, () => null);
     if (own?.title) {
-      topicLockSource = { title: own.title, shotScript: { aliases: [...new Set([own.sharedName?.name, ...(own.aliases ?? [])].filter(Boolean))] }, timeline: [{ text: own.place ? `in ${own.place}, ${own.year}` : String(own.year ?? "") }] };
+      topicLockSource = { title: own.title, placeText: own.place ?? "", sharedName: own.sharedName ?? null, shotScript: { aliases: own.aliases ?? [] }, timeline: [{ text: String(own.year ?? "") }] };
       console.log(`- topic lock: a story with no pack; locked to its own names (${topicLockSource.shotScript.aliases.join(", ")}).`);
     }
   }
@@ -971,12 +972,13 @@ export async function pictures(o) {
     const mapPoint = mp && Number.isFinite(Number(mp.lat)) && Number.isFinite(Number(mp.lon)) && (Number(mp.lat) !== 0 || Number(mp.lon) !== 0) ? { label: String(mp.label ?? ""), lat: Number(mp.lat), lon: Number(mp.lon) } : null;
     // Every place the narration names gets its own map point (engine/src/gazetteer.mjs, free, no key); a lookup never stops the film.
     /** @type {any[]} */
-    let mapPoints = [];
+    let mapPoints = [], placesAsked = false;
     if (lock && o.media) {
       try {
         const said = (u.scenes ?? []).map((/** @type {any} */ s) => String(s?.narration ?? s?.text ?? "")).join(" ");
         // The same anchors as the renderer's lookup: without the topic's own spot a far namesake wins (Salem, Tamil Nadu).
-        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 24), { max: 10, topic: topicPlacesFor([o.topic], lock), log: (l) => console.log("- " + l) });
+        mapPoints = await mapPointsFor(placeCandidates(said, lock.place ?? []).slice(0, 24), { max: 10, topic: topicPlacesFor([o.topic], lock), anchor: mapPoint, log: (l) => console.log("- " + l) });
+        placesAsked = true;
         if (mapPoints.length) console.log(`- maps: ${mapPoints.length} named place(s) on the map (${mapPoints.map((p) => p.label).join(", ")}).`);
       } catch (e) { console.log(`- maps: the place lookup failed (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}); no named-place maps.`); }
     }
@@ -985,7 +987,7 @@ export async function pictures(o) {
       const short = String(p.name).split(",")[0];
       if (lock && mapPoints.length < 10 && p.role !== "site" && !mapPoints.some((x) => String(x.label).startsWith(short)) && u.scenes.some((/** @type {any} */ s) => String(s.narration ?? "").includes(short))) mapPoints.push({ label: short, lat: p.lat, lon: p.lon });
     }
-    if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length ? { mapPoints } : {}) }, null, 1));
+    if (lock) await writeFile(join(o.out, "topic-lock.json"), JSON.stringify({ ...lock, ...(mapPoint ? { mapPoint } : {}), ...(mapPoints.length || placesAsked ? { mapPoints } : {}) }, null, 1));
   }
   // The topic's own bank (the report's figures, real photographs), whole: the renderer fills a shot that has no picture from it before any card is drawn.
   if (o.media && (o.topic || bankSubject)) {
