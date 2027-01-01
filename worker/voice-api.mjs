@@ -6,7 +6,8 @@
  * Routes (all under /api/voice):
  *   POST /api/voice                      { fileName, bytes, kind, topic?, surah?, ayat?, reciter? } -> { id, partSize, parts }   (Bearer STUDIO_TOKEN)
  *   PUT  /api/voice/:id/parts/:n         one piece of the file (raw bytes) -> { partNumber, etag }   (Bearer STUDIO_TOKEN)
- *   POST /api/voice/:id/complete         { parts: [{ partNumber, etag }] } -> the film is started on GitHub   (Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/complete         { parts: [{ partNumber, etag }], hold? } -> the film is started on GitHub (hold: saved, not started)   (Bearer STUDIO_TOKEN)
+ *   POST /api/voice/:id/start-held       start a held film, once   (Bearer STUDIO_TOKEN, or GitHub's OIDC token of voice-film.yml on main)
  *   GET  /api/voice                      my voiceover films, newest first   (Bearer STUDIO_TOKEN)
  *   GET  /api/voice/:id                  state and progress (+ a short-lived download link when the film is ready)   (Bearer STUDIO_TOKEN)
  *   GET  /api/voice/:id/audio            the uploaded recording   (Bearer STUDIO_TOKEN, or ?ticket= for the GitHub runner)
@@ -689,6 +690,23 @@ export async function handleVoice(request, env, url, deps = {}) {
     rec.uploaded = true;
     delete rec.uploadId;
     rec.progress.push(progressEntry("uploaded", { mb: Math.round(rec.bytes / 1048576) }));
+    // `hold: true`: the recording is saved and waits; a segment test run starts it when it ends (POST /:id/start-held).
+    if (owner && body?.hold === true) {
+      rec.held = true;
+      await save(bucket, rec);
+      return json(publicView(rec), 200);
+    }
+    return start(rec);
+  }
+
+  // A held film starts once: the mark is taken off and saved before the machine is asked. Only the studio key or
+  // voice-film.yml on main (GitHub's identity token, no stored secret) may ask.
+  if (sub === "start-held" && method === "POST") {
+    const proved = !owner && bearer.split(".").length === 3 && env.GITHUB_REPO && (await checkGithubOidc(bearer, { repo: env.GITHUB_REPO, workflow: "voice-film.yml", audience: "zupona-selftest", now: now(), fetch: deps.fetch }));
+    if (!owner && !proved) return json({ error: "Wrong studio token." }, 401);
+    if (!rec.held) return json({ error: "No film is waiting to start under this id." }, 409);
+    delete rec.held;
+    await save(bucket, rec);
     return start(rec);
   }
 
