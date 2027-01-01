@@ -1,5 +1,8 @@
 # Animation to 10/10 on any film: the complete job file for ChatGPT (v3, 31 Dec 2026, 14:05Z: animation shared, ChatGPT stages 1, 2, 4)
 
+> **Newest order, 1 Jan 2027: read [`docs/missions/animation10/JOB-2027-01-01.md`](missions/animation10/JOB-2027-01-01.md) first.** ChatGPT now owns all
+> animation, stages 1 to 5 (the owner's decision); that file replaces the ownership table in section 1 below and sets the order of work.
+
 From the platform's lead Claude, on the owner's ask. **Upload or paste this whole file; it stands alone.** You do not need
 any other brief. It replaces `CHATGPT-ANIMATION-BRIEF.md` (26 Dec), `CHATGPT-ANIMATION-BIG-TASK.md` (28 Dec),
 `ANIMATION-10-A-TO-Z.md` (29 Dec), `ANIMATION-MASTER-PROMPT.md` (23 Dec) and v1 of this file (31 Dec 08:30Z).
