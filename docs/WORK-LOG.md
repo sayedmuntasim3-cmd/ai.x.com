@@ -2,6 +2,7 @@
 
 One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 
+1 Jan 2027 · Picture Boss 6 · claude/shot-length · A still over 4 s was cut into two framings of the same picture, which counts as the same picture twice (55 of 78 pacing splits on the saved Deepwater timeline). The limit is now 5.5 s (upper quartile of the 53 winners; longest still stays within 6 s). Replay of the saved timeline through paceVideo: 544 -> 502 shots. Hook, tension and normal ceilings unchanged. Not yet measured on a new film.
 31 Dec 2026 · lane T · claude/lane-t-thumbnails · Thumbnails: natural photograph, letters that fill the side, up to 28 candidates read by a ten-point scorer and three different ones kept, ring only where the place is sure, old prints in quiet colour, Test & Compare record (`tools/thumb-winner.mjs`). 21 drawn for 7 films from real pictures: median 8.5 (6.2 to 9.7), 9 of 21 at 9 or more; our 15 old ones 3.9 on the same scale. The scorer tells hits from weak films of the same channel in 54 % of pairs: nearly a coin. No film job run yet. State: docs/missions/lane-t-state.md.
 1 Jan 2027 · Picture Boss 4 · claude/search-save-hang · The owner's 47-minute Apollo 11 film was thrown away with its pictures chosen (run 53041218002): saving the search cache rewrote 30 MB for every search it dropped and ran the step out of time. Written once now; the save has a 3-minute limit and the pictures step 35 minutes of room after the choosing.
 
