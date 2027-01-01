@@ -65,6 +65,9 @@ export async function twoJudges(shot, image, o) {
   }
 }
 
+/** The record judge alone: how sure it is that a picture of this title fits these words, or null. @param {{ line: string, title: string, about?: string }} shot @param {{ read: string, fetch?: typeof fetch }} o */
+export const recordShare = (shot, o) => share(o.read, [{ type: "text", text: judgeQuestions(shot).read }], o.fetch ?? fetch).catch(() => null);
+
 /** From this share on the picture judge says somebody is there (measured, docs/missions/pictures10/d9.md). */
 export const ANYONE_FROM = 0.5;
 

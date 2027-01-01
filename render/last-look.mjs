@@ -26,7 +26,7 @@ import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engine/src/named-people.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
-import { judgeUrls, seeAnyone, twoJudges } from "./frame-judge-two.mjs";
+import { judgeUrls, recordShare, seeAnyone, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 import { responseEarly } from "../engine/src/own-structure.mjs";
@@ -37,6 +37,7 @@ import { damMaterial } from "./design-fill.mjs";
 import { screenCredits } from "../engine/src/credit-chips.mjs";
 import { ensureStillMoves } from "../engine/src/still-moves.mjs";
 import { capLine, capShots } from "./shot-caps.mjs";
+import { thinLine, thinStory } from "./thin-story.mjs";
 
 /**
  * Only the eyes' own "no" (under OWN_DOUBT) changes a picture. A doubtful refusal is marked and left: on Old River run
@@ -107,7 +108,9 @@ export function fromBank(bank, line, used) {
 
 /** Put another picture on a shot, with its own credit and licence and none of the old picture's marks. @param {any} v @param {any} c */
 export function swap(v, c) {
-  for (const k of ["colourised", "colour", "focus", "frame", "crop", "speed", "fromClip", "fileHash", "author", "detail", "punchIns"]) delete v[k];
+  for (const k of ["colourised", "colour", "focus", "frame", "crop", "speed", "fromClip", "fileHash", "author", "detail", "punchIns", "cropOf", "framing", "smallDocument"]) delete v[k];
+  // Another part of a photograph: the framing remembers its picture (render-film.mjs cropOf).
+  if (c.crop) { v.crop = { ...c.crop }; v.cropOf = c.url; }
   v.url = c.url;
   v.sourcePageUrl = c.sourcePageUrl ?? null;
   v.licence = c.licence ?? null;
@@ -319,8 +322,8 @@ export function applyLooks(timeline, saved) {
     if (!v.url) continue;
     const card = (saved.drawn ?? []).find((x) => x.shot === String(v.id) && x.from === v.url);
     if (card) { for (const k of Object.keys(v)) delete v[k]; Object.assign(v, card.to); swapped += 1; continue; }
-    const s = (saved.swaps ?? []).find((x) => x.shot === String(v.id) && x.from === v.url);
-    if (s) { swap(v, s.to); swapped += 1; }
+    // In their order: a shot may have been changed twice (by its line, then by the thin story's pass).
+    for (const s of saved.swaps ?? []) if (s.shot === String(v.id) && s.from === v.url) { swap(v, s.to); swapped += 1; }
     const l = (saved.looks ?? []).find((x) => x.shot === String(v.id) && x.url === v.url);
     if (l) { v.eyes = { fits: l.fits, sure: yesSure(l.why), sees: l.sees }; marked += 1; }
   }
@@ -422,8 +425,10 @@ async function main() {
     }
     return ex.drawn.map((d) => d.id);
   };
+  /** No clean-up under a line from before the failure. @param {any} v @param {any} c */
+  const inTime = (v, c) => !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length;
   const r = lineEyes
-    ? await lastLook(timeline, { draw, fits: (v, c) => !responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length, look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
+    ? await lastLook(timeline, { draw, fits: inTime, look: (q, url) => ownLook(q, url), frame: frameOf, sentences, ranked, bank, known: judge ? [] : /** @type {any} */ (looksOfMedia(media)), world, judge, over: () => Date.now() > until - 60_000 * Math.min(PEOPLE_MINUTES, minutes / 3) })
     : { stats: null, looks: [], swaps: [], drawn: [] };
   if (opening) {
     const first = await opening;
@@ -440,6 +445,14 @@ async function main() {
     }
     /** @type {any} */ (r).third = [first, rest].filter(Boolean);
   } else console.log("Third judge: no free key in this job (a self-test, or none set); the opening was not looked at by it.");
+  // A story with few true pictures: stock that does not show its line and the third showing of one picture give way (thin-story.mjs).
+  if (two && process.env.ZUPONA_THIN_STORY !== "off") {
+    const about = context.about || String(read(join(run, "run.json"))?.about?.topic ?? "");
+    const thin = await thinStory(timeline, { bank, ranked: read(join(run, "topic-bank-lines.json")) ?? [], draw, swap, over: () => Date.now() > until, fits: inTime,
+      sure: (line, title) => recordShare({ line, title, about }, two), instead: (v) => eventInstead(v, bank, timeline.video, inTime) });
+    r.swaps.push(...thin.swaps); r.drawn.push(...thin.drawn); /** @type {any} */ (r).thin = thin.stats;
+    console.log(thinLine(thin.stats));
+  }
   // After the line verdicts: nobody stands under another's name.
   r.swaps.push(...await namedCheck(timeline, { eyes, frame: frameOf, bank, over: () => Date.now() > until }));
   const capped = capPlan(timeline);
