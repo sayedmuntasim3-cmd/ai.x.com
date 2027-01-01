@@ -1153,3 +1153,7 @@ Film 53017194281: 58 returns, most of them one clip or still on the next shot, n
 a clip that plays straight on is marked so (same seconds continuing), any other return takes a checked bank still at least 60 s from its
 other showings. Replayed on that film's plan with a stand-in bank: 58 to 9 (17 playing on, 35 changed, 9 drawings or hand-chosen).
 Not measured with the real bank or on a film yet.
+
+## 1 Jan 2027: pictures, ruins before the break and storm-model charts
+Seen in film 53017194281 (surge "weather scenario" charts) and in St. Francis (ruins under lines from before the break). The last sweep and
+the return pass now also keep ruins and clean-up off shots from before the failure (tooEarly, responseEarly). Tests only; not on a film yet.

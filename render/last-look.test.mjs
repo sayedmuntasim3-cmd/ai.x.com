@@ -194,3 +194,11 @@ test("no picture comes back within 60 s: a clip playing on is one shot, any othe
   assert.deepEqual(video.map((v) => v.url), ["c.mp4", "c.mp4", "a.jpg", "b.jpg", "a.jpg"]);
   assert.equal(repeatsWithin(video), 0);
 });
+
+test("ruins under a line from before the break, and a storm model's chart under another line, are swept off", () => {
+  const captions = [{ start: 100, end: 104, text: "Engineers filled the reservoir that spring." }, { start: 160, end: 164, text: "At midnight the dam failed." }];
+  const video = [shot("SC0005-1", "ruins.jpg", { start: 100, end: 104, sourceTitle: "Ruins of the dam" })];
+  offLineSweep({ video, captions }, { bank: [{ still: true, url: "reservoir.jpg", title: "the reservoir filled", sourcePageUrl: "page:r" }] });
+  assert.equal(video[0].url, "reservoir.jpg");
+  assert.equal(rightFor({ sourceTitle: "Surge levels, weather scenario 4" }, { sentence: "the crew ran the test", heard: "" }), false);
+});

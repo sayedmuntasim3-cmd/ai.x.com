@@ -31,7 +31,7 @@ import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
 import { judgeUrls, seeAnyone, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
-import { responseEarly } from "../engine/src/own-structure.mjs";
+import { responseEarly, tooEarly } from "../engine/src/own-structure.mjs";
 import { spokenOver } from "../engine/src/blank-shots.mjs";
 import { THIRD, askThird, thirdLine, thirdLook } from "./third-judge.mjs";
 import { explainWeakShots } from "./explain-shots.mjs";
@@ -151,6 +151,12 @@ const chosenByHand = (v) => Boolean(v.owner || v.locked || v.planned || v.ordere
 /** A candidate that is no picture of the days after under a line about something else. @param {any} c @param {{ sentence: string, heard: string }} line */
 export const rightFor = (c, line) => !offItsLine({ sourceTitle: c.sourceTitle }, `${line.sentence} ${line.heard}`);
 
+/** Neither ruins nor clean-up on a shot from before the failure. @param {any} v @param {any} c @param {any[]} captions */
+export function inItsHour(v, c, captions) {
+  const shot = [{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }];
+  return !tooEarly(shot, captions ?? []).length && !responseEarly(shot, captions ?? []).length;
+}
+
 /**
  * How likely a shot's picture is wrong, before anyone looks: the eyes' minutes end before a long film does, so they go to these
  * first (Deepwater run 53017194281: 181 of 459 never looked at, unrelated stock among them). The opening is always first.
@@ -181,8 +187,8 @@ export function offLineSweep(timeline, o) {
   for (const v of [...video]) {
     if (!PICTURED.has(String(v.type)) || !v.url || v.graphic || chosenByHand(v)) continue;
     const line = lineOf(v, o.sentences ?? new Map(), timeline.captions);
-    if (!line.sentence || rightFor(v, line)) continue;
-    const right = (/** @type {any} */ x, /** @type {any} */ c) => rightFor(c, line) && ok(x, c);
+    if (!line.sentence || (rightFor(v, line) && inItsHour(v, v, timeline.captions))) continue;
+    const right = (/** @type {any} */ x, /** @type {any} */ c) => rightFor(c, line) && inItsHour(v, c, timeline.captions) && ok(x, c);
     const c = fromBank(o.bank ?? [], line.sentence, used).find((x) => right(v, x)) ?? eventInstead({ ...v, url: "" }, o.bank ?? [], video, right);
     const from = v.url;
     if (c) { swap(v, c); delete v.eyes; used.add(c.url); swaps.push({ shot: String(v.id), from, to: c }); continue; }
@@ -219,7 +225,7 @@ export function noSoonReturns(timeline, o) {
     }
     if (v.graphic || chosenByHand(v)) { left += 1; continue; }
     const line = lineOf(v, o.sentences ?? new Map(), timeline.captions);
-    const ok = (/** @type {any} */ c) => far(v, c.url) >= floor && times(c.url) < REPEAT_RULE.limit && rightFor(c, line);
+    const ok = (/** @type {any} */ c) => far(v, c.url) >= floor && times(c.url) < REPEAT_RULE.limit && rightFor(c, line) && inItsHour(v, c, timeline.captions);
     const own = fromBank(bank, line.sentence, new Set()).filter(ok);
     const any = own.length ? own : bank.map((/** @type {any} */ b) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true })).filter(ok);
     const c = any.sort((a, b) => times(a.url) - times(b.url))[0];
