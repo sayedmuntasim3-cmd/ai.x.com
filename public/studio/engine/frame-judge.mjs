@@ -15,6 +15,7 @@ import { filmRecipe, drawingInterval, drawingTime } from "./film-recipe.mjs";
 import { sameLookRuns } from "./footage-variety.mjs";
 import { msg } from "./messages.mjs";
 import { scoreTitle } from "./packaging.mjs";
+import { recordPage } from "./picture-identity.mjs";
 import { footageKey } from "./footage-key.mjs";
 
 export const FRAME_STEP_SECONDS = 2;
@@ -73,7 +74,7 @@ function isArchive(s) {
 const isMech = (/** @type {any} */ s) => drawingInterval(s) !== null;
 const isPicture = (/** @type {any} */ s) => !TEXT_TYPES.has(s.shotType) && !isMech(s);
 // A part of a long archive film (its in-point 20 s or more in, engine/src/film-media.mjs filmParts) is other footage of the same page.
-const srcKey = (/** @type {any} */ s) => footageKey({ ...s, url: String(s.sourcePageUrl || s.url || "").replace(/[?#].*$/, "") });
+const srcKey = (/** @type {any} */ s) => footageKey({ ...s, url: recordPage(s.sourcePageUrl || s.url) });
 
 /**
  * @typedef {{ t: number, diff?: number, black?: boolean, match?: number }} Frame  one sampled frame: pixel change since the

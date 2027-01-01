@@ -313,6 +313,12 @@ async function passesItemCheck(candidate, deps) {
 
 /** A still fills the 16:9 frame by a cover crop and a slow move, so it must be sharp at full width (owner, 21 Nov 2026). */
 export const MIN_STILL_WIDTH = 1600;
+/**
+ * The film's own bank: a still from this width (the width render/sharpen/detail.mjs calls sharp). A page of an official
+ * report is rendered 1597 to 1599 px wide, and the 1600 floor dropped 11 of the 26 pictures of the Buffalo Creek bank
+ * before any line saw them (film run 53099089402, 1 Jan 2027).
+ */
+export const MIN_BANK_STILL_WIDTH = 1440;
 /** Footage is native 1080p or better (mission M3: every shot native ≥1080p). */
 export const MIN_VIDEO_WIDTH = 1920;
 /**
@@ -326,7 +332,7 @@ export const MIN_ARCHIVE_VIDEO_WIDTH = 640;
 /** The sources whose clips are the real record, not stock. @param {{ source?: string }} item */
 export const archiveFootage = (item) => ["internet-archive", "nasa", "wikimedia", "dvids", "topic-bank"].includes(String(item?.source ?? ""));
 /** The narrowest clip or still a source may give. @param {{ source?: string, mediaType?: string }} item @param {"video" | "image"} kind */
-export const minWidthFor = (item, kind) => (kind === "image" ? MIN_STILL_WIDTH : archiveFootage(item) ? MIN_ARCHIVE_VIDEO_WIDTH : MIN_VIDEO_WIDTH);
+export const minWidthFor = (item, kind) => (kind === "image" ? (item?.source === "topic-bank" ? MIN_BANK_STILL_WIDTH : MIN_STILL_WIDTH) : archiveFootage(item) ? MIN_ARCHIVE_VIDEO_WIDTH : MIN_VIDEO_WIDTH);
 
 /**
  * Find media for one shot. Layer 1 archives, then Layer 2 stock, stopping at
