@@ -1,0 +1,1106 @@
+[
+ {
+  "id": "c2-1-1",
+  "key": "c2",
+  "page": 1,
+  "crop": [
+   0.082,
+   0.282,
+   0.865,
+   0.741
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "(11 Fatalities, 17 Injured, and Serious Environmental Damage) | D EEPWATER H ORIZON R IG | M ISSISSIPPI C ANYON B LOCK #252, GULF OF M EXICO | K EY I SSUES IN V OLUME 2 | A PRIL 20, 2010",
+  "inside": ""
+ },
+ {
+  "id": "c2-18-1",
+  "key": "c2",
+  "page": 18,
+  "crop": [
+   0.459,
+   0.205,
+   0.712,
+   0.832
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "1. The DWH BOP stack",
+  "near": "Figure 2-1. The DWH BOP stack",
+  "inside": ""
+ },
+ {
+  "id": "c2-23-1",
+  "key": "c2",
+  "page": 23,
+  "crop": [
+   0.176,
+   0.359,
+   0.406,
+   0.595
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "4.Control panel (left) and partial closeup of control panel on the Deepwater Horizon found in the",
+  "near": "allowed hydraulic fluid 11 to flow through the valve, triggering the BOP functions, such as opening or | closing the various rams and annular preventers. | Figure 2-4.Control panel (left) and partial closeup of control panel on the Deepwater Horizon found in the | driller’s cabin and on the bridge of the rig. These controls are used to activate the BOP.",
+  "inside": ""
+ },
+ {
+  "id": "c2-23-2",
+  "key": "c2",
+  "page": 23,
+  "crop": [
+   0.424,
+   0.359,
+   0.818,
+   0.591
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "allowed hydraulic fluid 11 to flow through the valve, triggering the BOP functions, such as opening or | closing the various rams and annular preventers. | Figure 2-4.Control panel (left) and partial closeup of control panel on the Deepwater Horizon found in the | 12 | driller’s cabin and on the bridge of the rig. These controls are used to activate the BOP.",
+  "inside": ""
+ },
+ {
+  "id": "c2-24-1",
+  "key": "c2",
+  "page": 24,
+  "crop": [
+   0.329,
+   0.295,
+   0.541,
+   0.75
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "5. Pressing a pushbutton on a BOP control panel sent an electronic signal through the MUX cable down to the yellow and blue BOP control pods located in the LMRP. Accumulators on the BOP stack",
+  "near": "Figure 2-5. Pressing a pushbutton on a BOP control panel sent an electronic signal through the MUX cable",
+  "inside": ""
+ },
+ {
+  "id": "c2-25-1",
+  "key": "c2",
+  "page": 25,
+  "crop": [
+   0.576,
+   0.495,
+   0.782,
+   0.718
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "6. The top image depicts a solenoid with no current running through it. The plunger is down, and no fluid can flow through the solenoid. When actuated, current running through the solenoid produces a magnetic field which creates a force that pulls the plunger",
+  "near": "Figure 2-6. The top image depicts a solenoid with no | current running through it. The plunger is down, and no | fluid can flow through the solenoid. When actuated, | current running through the solenoid produces a",
+  "inside": ""
+ },
+ {
+  "id": "c2-26-1",
+  "key": "c2",
+  "page": 26,
+  "crop": [
+   0.359,
+   0.555,
+   0.659,
+   0.795
+  ],
+  "photo": true,
+  "number": "2",
+  "printed": "7. Simplified schematic of the control pod battery arrangement.",
+  "near": "Figure 2-7. Simplified schematic of the control pod battery arrangement.",
+  "inside": ""
+ },
+ {
+  "id": "c2-37-1",
+  "key": "c2",
+  "page": 37,
+  "crop": [
+   0.135,
+   0.455,
+   0.476,
+   0.686
+  ],
+  "photo": true,
+  "number": "3",
+  "printed": "1. (Left) Photograph of Y103 wire arrangement from Phase II testing with pins 1 and 4 connected to white wires and 2 and 3 connected to black wires. (Right) Schematic of correct arrangement of wires, with pins 1 and 3 connected to white wires and 2 and 4 connected to black wires.",
+  "near": "caused the solenoid valve to remain closed. | Figure 3-1. (Left) Photograph of Y103 wire arrangement from Phase II testing with pins 1 and 4 | connected to white wires and 2 and 3 connected to black wires. (Right) Schematic of correct arrangement | of wires, with pins 1 and 3 connected to white wires and 2 and 4 connected to black wires.",
+  "inside": ""
+ },
+ {
+  "id": "c2-37-2",
+  "key": "c2",
+  "page": 37,
+  "crop": [
+   0.5,
+   0.468,
+   0.771,
+   0.664
+  ],
+  "photo": true,
+  "number": "3",
+  "printed": "1 shows where pins 1 and 3 should be attached to the white wires and pins 2 and 4 to black wires, which was not the case with Y103. As a result, when both solenoid coils were energized during bench testing, the miswiring produced opposing magnetic fields, which canceled out each other and caused the solenoid valve to remain closed.",
+  "near": "Figure 3-1. (Left) Photograph of Y103 wire arrangement from Phase II testing with pins 1 and 4 | connected to white wires and 2 and 3 connected to black wires. (Right) Schematic of correct arrangement | of wires, with pins 1 and 3 connected to white wires and 2 and 4 connected to black wires.",
+  "inside": ""
+ },
+ {
+  "id": "c2-40-1",
+  "key": "c2",
+  "page": 40,
+  "crop": [
+   0.553,
+   0.577,
+   0.824,
+   0.832
+  ],
+  "photo": true,
+  "number": "3",
+  "printed": "2. Miswiring in the blue pod caused the critical 27-volt battery to drain, rendering the pod inoperable during the incident. A drained 9-volt battery in the yellow pod left one of the coils in the miswired Y103 solenoid valve inoperable, allowing the other coil to activate unopposed and initiate",
+  "near": "Figure 3-2. Miswiring in the blue pod caused the critical 27-volt battery to drain, rendering the pod | inoperable during the incident. A drained 9-volt battery in the yellow pod left one of the coils in the | miswired Y103 solenoid valve inoperable, allowing the other coil to activate unopposed and initiate | closure of the blind shear ram.",
+  "inside": ""
+ },
+ {
+  "id": "c2-53-1",
+  "key": "c2",
+  "page": 53,
+  "crop": [
+   0.106,
+   0.036,
+   0.906,
+   0.523
+  ],
+  "photo": false,
+  "number": "4",
+  "printed": "2. Bowtie diagram depicting the relationships between hazards, barriers, and the major accident",
+  "near": "Figure 4-2. Bowtie diagram depicting the relationships between hazards, barriers, and the major accident | events they are intended to prevent . | a | In this figure, technical barriers are represented along the lines connecting the threat and hazard, but only",
+  "inside": "Macondo Investigation Report Volume 2 June 5, 2014"
+ },
+ {
+  "id": "c2-54-1",
+  "key": "c2",
+  "page": 54,
+  "crop": [
+   0.106,
+   0.173,
+   0.906,
+   0.568
+  ],
+  "photo": false,
+  "number": "4",
+  "printed": "3. Bowtie diagram showing potential decay mechanisms of the technical barriers intended to",
+  "near": "results in the presence of hydrocarbons in the riser, shared potential consequences arise. The bowtie lists | several barriers intended to prevent the hazard from progressing to an ignited or unignited blowout. | Figure 4-3. Bowtie diagram showing potential decay mechanisms of the technical barriers intended to | prevent a fault during temporary abandonment activities.",
+  "inside": "Fault during temporary abandonment Emergency evacuation Bottom hole cement Emergency BOP systems Drilling fluid column Diverter system Cement fails to seal Ignited blowout: Fires/ explosions/ loss of "
+ },
+ {
+  "id": "c2-63-1",
+  "key": "c2",
+  "page": 63,
+  "crop": [
+   0.294,
+   0.118,
+   0.724,
+   0.45
+  ],
+  "photo": true,
+  "number": "5",
+  "printed": "1. Simplified representation of the management system for the lifecycle of a safety critical",
+  "near": "Figure 5-1. Simplified representation of the management system for the lifecycle of a safety critical | element",
+  "inside": ""
+ },
+ {
+  "id": "c2-112-1",
+  "key": "c2",
+  "page": 112,
+  "crop": [
+   0.129,
+   0.136,
+   0.853,
+   0.482
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "",
+  "inside": ""
+ },
+ {
+  "id": "c3-1-1",
+  "key": "c3",
+  "page": 1,
+  "crop": [
+   0.212,
+   0.268,
+   0.882,
+   0.659
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "(11 Fatalities, 17 Injured, and Serious Environmental Damage) | D EEPWATER H ORIZON R IG | M ISSISSIPPI CANYON 252, GULF OF M EXICO | K EY I SSUES : | A PRIL 20, 2010",
+  "inside": ""
+ },
+ {
+  "id": "c3-18-1",
+  "key": "c3",
+  "page": 18,
+  "crop": [
+   0.112,
+   0.118,
+   0.888,
+   0.295
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "",
+  "inside": "Throughout Volume 3, the CSB refers to “the regulator” or “offshore regulations” to indicate either MMS or BSEE and their respective safety regulations for drilling and completions activities on the o"
+ },
+ {
+  "id": "c3-23-1",
+  "key": "c3",
+  "page": 23,
+  "crop": [
+   0.171,
+   0.273,
+   0.829,
+   0.655
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "decision-making. | “As a discipline, human factors is concerned with understanding interactions between people and other | elements of complex systems. Human factors applies scientific knowledge and principles as well as | lessons learned from previous incidents and operational experience to optimize human wellbeing, overall",
+  "inside": "Performance Judged “Good” or “Bad” Depending on the Outcome Error-free performance is unattainable, largely because the performance decision or action is subjectively judged erroneous or error-free ba"
+ },
+ {
+  "id": "c3-27-1",
+  "key": "c3",
+  "page": 27,
+  "crop": [
+   0.135,
+   0.3,
+   0.353,
+   0.536
+  ],
+  "photo": true,
+  "number": "1",
+  "printed": "1. Control panel (left) and partial close-up of control panel on the Deepwater Horizon found in the driller’s cabin 48 and on the bridge of the rig. These controls were used to preset the diverter.",
+  "near": "Figure 1-1. Control panel (left) and partial close-up of control panel on the Deepwater Horizon found in | the driller’s cabin 48 and on the bridge of the rig. These controls were used to preset the diverter.",
+  "inside": ""
+ },
+ {
+  "id": "c3-29-1",
+  "key": "c3",
+  "page": 29,
+  "crop": [
+   0.106,
+   0.036,
+   0.894,
+   0.664
+  ],
+  "photo": false,
+  "number": "1",
+  "printed": "2. On the left, the well as spacer material is pumped into the well, beginning to push drilling mud out of the riser. On the right, the intended well configuration for the negative test.",
+  "near": "Figure 1-2. On the left, the well as spacer material is pumped into the well, beginning to push drilling | mud out of the riser. On the right, the intended well configuration for the negative test. | After closing the BOP, the crew released a predictable amount of trapped pressure in the well by bleeding",
+  "inside": "Macondo Investigation Report Volume 3 4/17/2016"
+ },
+ {
+  "id": "c3-31-1",
+  "key": "c3",
+  "page": 31,
+  "crop": [
+   0.106,
+   0.036,
+   0.894,
+   0.664
+  ],
+  "photo": false,
+  "number": "1",
+  "printed": "3. Initial negative test configuration for the Macondo well called for only displacing the kill line (left), but the final configuration had both the kill line and the drill pipe displaced with sea water.",
+  "near": "Figure 1-3. Initial negative test configuration for the Macondo well called for only displacing the kill line | (left), but the final configuration had both the kill line and the drill pipe displaced with sea water. | However, the actual conditions of the well after displacement did not match the plans and expectations of",
+  "inside": "Macondo Investigation Report Volume 3 4/17/2016"
+ },
+ {
+  "id": "c3-33-1",
+  "key": "c3",
+  "page": 33,
+  "crop": [
+   0.5,
+   0.214,
+   0.735,
+   0.718
+  ],
+  "photo": true,
+  "number": "1",
+  "printed": "5. During the final displacement of the well, the remaining drill mud above the drillpipe is replaced with seawater.",
+  "near": "Figure 1-5. During the final displacement of the well, the remaining | drill mud above the drillpipe is replaced with seawater.",
+  "inside": ""
+ },
+ {
+  "id": "c3-35-1",
+  "key": "c3",
+  "page": 35,
+  "crop": [
+   0.171,
+   0.095,
+   0.829,
+   0.45
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | Phase 1 – Organizational Influence on Human Performance | During drilling and completion activities at a well, gas and oil can pass above a BOP before it is closed.",
+  "inside": "Doing What Made Sense at the Time Some investigation reports described “significant” and “obvious” anomalies in the real-time data available to the crew during the hours leading up to the blowout with"
+ },
+ {
+  "id": "c3-37-1",
+  "key": "c3",
+  "page": 37,
+  "crop": [
+   0.206,
+   0.15,
+   0.794,
+   0.695
+  ],
+  "photo": false,
+  "number": "1",
+  "printed": "6. The diverter system on a rig can be routed to direct well fluids containing flammable gas to the mud gas separator (green) so that gas can be vented away from rig floor or drilling fluids can be",
+  "near": "diverter system is also used as an emergency mitigation system meant to limit the amount of oil and gas | inundating the rig floor from a riser gas event by directing the well flow overboard, thus minimizing the | chance that flammable gases could find an ignition source on the rig. 64 | Figure 1-6. The diverter system on a rig can be routed to direct well fluids containing flammable gas to | the mud gas separator (green) so that gas can be vented away from rig floor or drilling fluids can be | ",
+  "inside": ""
+ },
+ {
+  "id": "c3-41-1",
+  "key": "c3",
+  "page": 41,
+  "crop": [
+   0.112,
+   0.095,
+   0.888,
+   0.718
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | 1.3.3 | Diverter System Design Required Multi-Step Process to Divert Fluids | Overboard",
+  "inside": "Diverter Safety System Adapted for Operational Purposes – An Example of Organizational Drift Use of the diverter as an operational tool for routing drilling fluids to the MGS was a secondary developme"
+ },
+ {
+  "id": "c3-46-1",
+  "key": "c3",
+  "page": 46,
+  "crop": [
+   0.171,
+   0.095,
+   0.829,
+   0.305
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | In a separate riser unloading 98 event that occurred a little over a year before the Macondo incident on a | Transocean semi-submersible off the coast of West Africa, 99 issues arose concerning the use of the | diverter while gas was in the riser. Similar to Macondo, the crew did not detect the situation until mud",
+  "inside": "Free Gas in the Riser Recognized by BP as “Most Dangerous” to Rig Personnel in the Gulf of Mexico “As is intuitively obvious, the possibility of free gas getting into the riser in very deepwater locat"
+ },
+ {
+  "id": "c3-49-1",
+  "key": "c3",
+  "page": 49,
+  "crop": [
+   0.118,
+   0.514,
+   0.882,
+   0.686
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Duo Vis to thicken up. | material was used as a 16-pound-per-gallon (ppg) | dense spacer at Macondo. Duo Vis is a thickening | ingredient. | string, 2012 bbls/15,968 strokes | circulation material like that used in the spacer material; Hearing before the Deepwater Horizon Joint | Investigation, July 19, 2010, pp 39-41, | 112 | Hearing before the Deepwater Horizon Joint Investigation, July 19, 2010, p 42.",
+  "inside": "Capacities: 3 • Choke 100 bbls/794 strokes; • Kill 100 bbls/794 strokes; • Boost 73 bbls/579 strokes; • Drill pipe 196 bbls/1555 strokes; • Casing/Riser w/drill pipe annular 1817 bbls/14,420 stks. • T"
+ },
+ {
+  "id": "c3-55-1",
+  "key": "c3",
+  "page": 55,
+  "crop": [
+   0.171,
+   0.218,
+   0.829,
+   0.432
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "proceed, removing the fluid barrier from the well.",
+  "inside": "Subsea supervisor testimony offered during the Joint Marine Board investigation provides insights into the general mindset of a crew during these final stages of drilling and abandoning a well: † When"
+ },
+ {
+  "id": "c3-59-1",
+  "key": "c3",
+  "page": 59,
+  "crop": [
+   0.112,
+   0.095,
+   0.888,
+   0.632
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | 1.5.1 | Potential Influence of Distraction and Fatigue | A variety of performance shaping factors 147 contributed to the decisions and actions of the crew, some of",
+  "inside": "Shift Change of Supervisory Personnel Shift change for both the toolpushers and the WSLs was scheduled to occur at 6:00 p.m. on April 20, which coincided with the time the well operations crew were co"
+ },
+ {
+  "id": "c3-66-1",
+  "key": "c3",
+  "page": 66,
+  "crop": [
+   0.435,
+   0.159,
+   0.794,
+   0.423
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "",
+  "inside": ""
+ },
+ {
+  "id": "c3-68-1",
+  "key": "c3",
+  "page": 68,
+  "crop": [
+   0.118,
+   0.191,
+   0.882,
+   0.341
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Table 1-4. Non-technical skill categories, definitions, and example behaviors associated with each. 194 | think ahead about what may happen next. | Decision-making | Diagnosing the situation and reaching a | judgment to choose an appropriate course of | action. | • Identifying and assessing options | • Selecting and communicating an option | • Implementing and reviewing decisions | Exchanging (transmission and reception) of | • | Briefing and giving feedback",
+  "inside": "Skill Category Definition Types of Behaviors Situation awareness Developing and maintaining a dynamic awareness of the situation and the risks present during a wells operation, based on gathering info"
+ },
+ {
+  "id": "c3-70-1",
+  "key": "c3",
+  "page": 70,
+  "crop": [
+   0.118,
+   0.395,
+   0.882,
+   0.564
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Table 1-5. Multiple Interpersonal Behaviors and Interactions amongst Well Operations Personnel | Demonstrate Need for Non-technical Skills. | Other crewmembers questioned the bladder effect | explanation but ultimately agreed with the rationale. 203 | • Teamwork (resolving disparate | opinions/conflict);",
+  "inside": "Testimony Illustrating Interpersonal Behaviors of the Well Operations Crew Relevant Non-technical Skills (using options listed in Table 1-4) An experienced and highly-esteemed toolpusher explained the"
+ },
+ {
+  "id": "c3-73-1",
+  "key": "c3",
+  "page": 73,
+  "crop": [
+   0.429,
+   0.105,
+   0.806,
+   0.427
+  ],
+  "photo": true,
+  "number": "1",
+  "printed": "12. Intricate Communication Routes of Well Operations Personnel.",
+  "near": "Investigation Report Volume 3",
+  "inside": ""
+ },
+ {
+  "id": "c3-75-1",
+  "key": "c3",
+  "page": 75,
+  "crop": [
+   0.118,
+   0.145,
+   0.865,
+   0.364
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Table 1-6. Summary of communications between Mudlogger and Other Well Operations Crewmembers | the evening of April 20, 2010. | March 13, 2013 | United States | District Court, | Eastern District of | Based upon examination of the data post-incident, at around 9:13 p.m. he noticed that the | mud pumps were being brought online in a “staggering” manner. 222 He called an | assistant driller to find out why, and the assistant driller “said, we’re just doing it like | that. He abruptly hung up.” 223",
+  "inside": "Date and Source of Testimony Transcript excerpts and information concerning the Mudlogger’s communication with others from the well operations crew December 7, 2010 When he noticed that the mud pumps "
+ },
+ {
+  "id": "c3-77-1",
+  "key": "c3",
+  "page": 77,
+  "crop": [
+   0.091,
+   0.171,
+   0.973,
+   0.612
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Table 1-7. Interview statements concerning conversation between the on-rig Well Site Leader (WSL) and the onshore drilling engineer (ODE); | names have been replaced with title abbreviations. | Assessment of the Interpersonal Behaviors being described and the | been a kick in the well we would have seen it. 237 | this point is absent by either party. | 234 | Internal Company Document, BP. Steve R. Notebook, BP-HZN-MBI00021407, see Exhibit 4953 | http://www.mdl2179trialdocs.com/releases/release20",
+  "inside": "Interview Excerpts from Interview Notes/Summaries Assessment of the Interpersonal Behaviors being described and the Identified Potential Non-technical Skills Failures WSL Interview April 27, 2010 Call"
+ },
+ {
+  "id": "c3-78-1",
+  "key": "c3",
+  "page": 78,
+  "crop": [
+   0.091,
+   0.571,
+   0.973,
+   0.8
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "ODE | transpired during the tests and it wasn’t clear to him whether WSL was talking | – teamwork (understanding role); | – leadership (planning, directing, supporting) | onshore location separate from the crew, not part of the immediate team | Company Document, BP. Interview Notes Don Vidrine (Kent C. handwritten notes), April 27, 2010, BP-HZN-MBI00021419-00021420, see Exhibit 4953 | http://www.mdl2179trialdocs.com/releases/release201302281700004/Farr_Daniel-Depo_Bundle.zip (accessed October 7,",
+  "inside": "ODE Interview July 8, 2010 ODE statement as summarized and compiled by various interviewers Later, on April 20, 2010, WSL called ODE at 8:52 p.m. to talk about how to test the surface plug and whether"
+ },
+ {
+  "id": "c3-79-1",
+  "key": "c3",
+  "page": 79,
+  "crop": [
+   0.091,
+   0.118,
+   0.973,
+   0.371
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | about the first or second negative tests. WSL told him he watched the kill line | 4/17/2016 | conducting the work. ODE admits to lack of clarity but did not explore",
+  "inside": "about the first or second negative tests. WSL told him he watched the kill line for 30 minutes and didn’t see a drip come out of it, so ODE assumed that WSL had concluded that it was not a problem. 23"
+ },
+ {
+  "id": "c3-83-1",
+  "key": "c3",
+  "page": 83,
+  "crop": [
+   0.171,
+   0.095,
+   0.829,
+   0.305
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | Drilling is increasing in complexity as wells are drilled at greater and greater depths with high degrees of | coordination between various companies (operators, drilling contractors, multiple well service providers) | with specialized expertise. Such complexity impairs predictability of all potential safety challenges; thus,",
+  "inside": "Non-technical Skills and Organizational Culture In the post-Macondo world, increasing personnel proficiency in NTS is critical for those working in the dynamic and high-hazard offshore work environmen"
+ },
+ {
+  "id": "c3-89-1",
+  "key": "c3",
+  "page": 89,
+  "crop": [
+   0.124,
+   0.255,
+   0.947,
+   0.418
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Communication | date | Email | Subject (If | Applicable) | Sender | Recipient | 4/14 283 | Forward Ops | BP Drilling | Engineer | BP Well Site Leader | 4/15 285 | N/A | BP Senior | Drilling | Engineer | CSB Characterization of | Communication | Brainstorming session for the temporary | abandonment plan. | Drilling Fluids Specialist | BP | Drilling Engineering Team | Management of Change for the production | Leader | Drilling & Completions casing at Macondo that also mentions the | final cement j",
+  "inside": "4/15 284 Updated Procedure BP Drilling Engineer BP Well Site Leaders and trainee Wells Team Leader Macondo Drilling Production Interval for Senior Drilling Engineer the final section of the well; a 21"
+ },
+ {
+  "id": "c3-98-1",
+  "key": "c3",
+  "page": 98,
+  "crop": [
+   0.106,
+   0.036,
+   0.9,
+   0.759
+  ],
+  "photo": false,
+  "number": "1",
+  "printed": "13. Deepwater Horizon negative test Task Specific THINK Plan. 325",
+  "near": "Figure 1-13. Deepwater Horizon negative test Task Specific THINK Plan. 325",
+  "inside": "Macondo Investigation Report Volume 3 4/17/2016"
+ },
+ {
+  "id": "c3-101-1",
+  "key": "c3",
+  "page": 101,
+  "crop": [
+   0.171,
+   0.273,
+   0.829,
+   0.659
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "process (discussed in more detail in Section 1.10.2). | The CSB could not identify Macondo-specific TSTPs or formal Task Risk Assessments for any safety | critical tasks, and Transocean did not conduct a qualitative risk assessment with rig management approval | as part of developing temporary abandonment procedures. Despite all of its internal company policies,",
+  "inside": "Lack of Assessment of Human Factors in Previous Transocean Incidents The UK offshore regulator, the Health and Safety Executive (HSE) found a lack of a structured and systematic consideration of the h"
+ },
+ {
+  "id": "c3-104-1",
+  "key": "c3",
+  "page": 104,
+  "crop": [
+   0.118,
+   0.15,
+   0.882,
+   0.332
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Table 1-9. BP and Transocean instituted multiple changes to the temporary abandonment activities that | had the potential to negatively affect well barriers without first assessing the hazards of those changes. | Foamed cement 335 design for | cement placed at the bottom of the | well in an oil-base mud to seal the | hydrocarbon bearing zone. | The design was both complex and | challenging, increasing the risk of | poor cement quality once installed | at the bottom of the well. | The cement barr",
+  "inside": "Human Performance Implications at Macondo Scope of Change Potential Hazard Leftover circulation material was used as a spacer in the Macondo cement job design. The lost circulation material (LCM) was "
+ },
+ {
+  "id": "c3-108-1",
+  "key": "c3",
+  "page": 108,
+  "crop": [
+   0.118,
+   0.255,
+   0.871,
+   0.405
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Table 1-10. A comparison of best practice elements of an MOC program, current BSEE MOC | requirements, and BP and Transocean’s MOC programs in place at the time of the Macondo incident. | conditions | Review changes | Include technical basis in review | Include impact on safety, health, | x | x | x | x | x | x | x | x | x",
+  "inside": "MOC Program Elements Write MOC procedures for changes to equipment, procedures, personnel, materials, and operating conditions Required by Regulator at Time of Incident Included in BP MOC Policies Inc"
+ },
+ {
+  "id": "c3-114-1",
+  "key": "c3",
+  "page": 114,
+  "crop": [
+   0.159,
+   0.095,
+   0.835,
+   0.391
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | Using the Hierarchy of Controls to Assess Human Performance Aspects of Safety | 1.10.3 | International Offshore Regulatory Requirements and Guidance | The UK HSE requires consideration of human factors and offers guidance to its duty holders on the",
+  "inside": "Using the Hierarchy of Controls to Assess Human Performance Aspects of Safety Critical Tasks † • Minimize: Can the consequences of the human failure be prevented (or mitigated), e.g., by additional ba"
+ },
+ {
+  "id": "c3-115-1",
+  "key": "c3",
+  "page": 115,
+  "crop": [
+   0.506,
+   0.277,
+   0.929,
+   0.545
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "intended to manage, prevent or mitigate. A hierarchy of controls should be established, with those that | eliminate or prevent MAEs given priority over those that reduce or mitigate the outcomes.” 391 | HSE, Safety report assessment guide: Human factors and HSE, Assessment principles for offshore safety cases",
+  "inside": "“Drilling and wells are examples of areas with great challenges in the interaction between people, technology and organisation. For example, the driller must maintain control of the well, lead the wor"
+ },
+ {
+  "id": "c3-120-1",
+  "key": "c3",
+  "page": 120,
+  "crop": [
+   0.118,
+   0.286,
+   0.882,
+   0.641
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "conflicts. 420 | † | Eni Circulation Device (E-CD), “permits the continuous circulation of mud in the well, which maintains a | constant down hole pressure over the entire drilling process…,” http://www.eni.com/en_IT/innovation- | technology/technological-focus/safe-drilling/safe-drilling.shtml.",
+  "inside": "Excerpts from the Transocean M. G. Hulme, Jr. investigation report † “the well program made no mention …” † “the use of the […] system is a significant change from conventional drilling …” “Did not ch"
+ },
+ {
+  "id": "c3-127-1",
+  "key": "c3",
+  "page": 127,
+  "crop": [
+   0.112,
+   0.095,
+   0.888,
+   0.636
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | 2.4 | Effectiveness of post-Macondo SEMS Requirements for Incident | Investigation",
+  "inside": "Additional Roadblocks to Organizational Learning Beyond the challenges discussed in this chapter, there are additional roadblocks that cannot be ignored. Legal challenges to sharing information from i"
+ },
+ {
+  "id": "c3-135-1",
+  "key": "c3",
+  "page": 135,
+  "crop": [
+   0.171,
+   0.409,
+   0.829,
+   0.677
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "above are different than those for personal safety. Table 3-1 highlights some of significant differences.",
+  "inside": "“Industry has a long history of measuring safety performance based on lost time accident (LTA) rates … Safety is taken very seriously by most organizations and senior management takes an active intere"
+ },
+ {
+  "id": "c3-149-1",
+  "key": "c3",
+  "page": 149,
+  "crop": [
+   0.171,
+   0.218,
+   0.829,
+   0.432
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "process safety risks. | Without process safety indicators, the company may be rewarding organizational performance that | weakens or masks its ability to effectively manage and control its major hazards. In fact, Transocean’s | bonus calculation was configured to reward its top-level corporate executives with significant financial",
+  "inside": "Process Safety Metrics Necessary to Counter Unintended Safety Consequences of Small Steps to Optimization “Drift into failure is marked by… small steps … Constant organizational and operational adapta"
+ },
+ {
+  "id": "c3-153-1",
+  "key": "c3",
+  "page": 153,
+  "crop": [
+   0.218,
+   0.427,
+   0.694,
+   0.768
+  ],
+  "photo": true,
+  "number": "3",
+  "printed": "2. Process Safety Indicator Pyramid as identified by the American Petroleum Institute and the",
+  "near": "(leading or lagging) of a monitored event or process. | Figure 3-2. Process Safety Indicator Pyramid as identified by the American Petroleum Institute and the | International Association of Oil & Gas Producers. 561",
+  "inside": ""
+ },
+ {
+  "id": "c3-158-1",
+  "key": "c3",
+  "page": 158,
+  "crop": [
+   0.106,
+   0.214,
+   0.9,
+   0.441
+  ],
+  "photo": false,
+  "number": "3",
+  "printed": "3. A Bowtie diagram model used by Statoil to track the health of specific barriers that are",
+  "near": "can lead to an immense increase in risk for a MAE. 576 In Volume 2, these safety critical elements appear | on a bowtie diagram which illustrates how a major accident might evolve through the failure of a series of | technical, organizational, and operations barriers. (Figure 3-3 is another bowtie example depicting various | barriers.) | Figure 3-3. A Bowtie diagram model used by Statoil to track the health of specific barriers that are | preventive or mitigative for major accident risks. 577 | ",
+  "inside": "barriers.)"
+ },
+ {
+  "id": "c3-164-1",
+  "key": "c3",
+  "page": 164,
+  "crop": [
+   0.171,
+   0.173,
+   0.829,
+   0.523
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "happen so know it can occur.” 600 Minimizing the probability of a worst-case scenario could lead those | responsible for risk management to prematurely stop looking for controls to prevent or mitigate the | unwanted consequences. | 3.5.2.2 | Cross Reference Indicators Between the Operator/Drilling Contractor | An independent 2009 Deepwater Horizon rig audit requested by BP 601 observed: | The TSTP which provides the core risk assessment procedure is only used if one is available for",
+  "inside": "Indicators Developed by BP Post-Macondo BP itself came to recognize potential safety performance indicators in the aftermath of Macondo. BP’s internal investigation team recognized an opportunity to i"
+ },
+ {
+  "id": "c3-185-1",
+  "key": "c3",
+  "page": 185,
+  "crop": [
+   0.112,
+   0.095,
+   0.888,
+   0.755
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | 4.4.4 | Absent Reporting Requirements | BP’s October 2008 E&P OMS Drilling and Well Operations Practice (DWOP) applied to well drilling",
+  "inside": "Contracted Rigs Represented Major Portion of BP’s Drilling Operation Loss of Well Control and Blowout Risk In March 2010, BP described itself as the largest oil and gas operator in the Gulf of Mexico,"
+ },
+ {
+  "id": "c3-189-1",
+  "key": "c3",
+  "page": 189,
+  "crop": [
+   0.512,
+   0.095,
+   0.876,
+   0.664
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Investigation Report Volume 3 | 4/17/2016 | meet quarterly to resolve “gaps across the different business units in the GoM operating area” to “review",
+  "inside": "API Bulletin 97, † Well Interface Control Document Guidelines seek to help address deficiencies in the bridging process between leaseholders and drilling contractors. Included in the Bulletin are reco"
+ },
+ {
+  "id": "c3-190-1",
+  "key": "c3",
+  "page": 190,
+  "crop": [
+   0.112,
+   0.314,
+   0.888,
+   0.677
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "733 | Internal Company Document, BP/Transocean. BP Gulf of Mexico Transocean Offshore Deepwater Drilling Inc. | North America HSE Management System Bridging Document, September 8, 2008, see Exhibit 0948, p 3, BP- | HZN-BLY00076262, http://www.mdl2179trialdocs.com/releases/release201302281700004/Canducci_Gerald- | Depo_Bundle.zip (accessed October 7, 2015).",
+  "inside": "Multinational Audit of Safety Management Systems The Macondo blowout prompted numerous international responses, including a multinational audit in the North Sea in 2012/2013 to assess the incorporatio"
+ },
+ {
+  "id": "c3-202-1",
+  "key": "c3",
+  "page": 202,
+  "crop": [
+   0.112,
+   0.095,
+   0.888,
+   0.691
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | The Committee of Sponsoring Organizations (COSO) asserts that boards of directors should: | discuss with senior management the state of the entity’s enterprise risk management and provide | oversight as needed. The board should ensure it is apprised of the most significant risks, along",
+  "inside": "Enterprise Risk Management According to the Committee of Sponsoring Organizations, † the four broad categories of ERM focus are strategy, operations, reporting, and compliance. They include eight spec"
+ },
+ {
+  "id": "c3-206-1",
+  "key": "c3",
+  "page": 206,
+  "crop": [
+   0.171,
+   0.095,
+   0.829,
+   0.5
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | %20printed.pdf (accessed October 7, 2015). | The Need for Better Reporting Illustrated by Consequences Stemming | from the Macondo Blowout",
+  "inside": "Commitment to Safety, Sustainable Profits In the UK, international utility giant Scottish Power demonstrates that a commitment to safety can be part of a strategy toward increased and sustainable prof"
+ },
+ {
+  "id": "c3-227-1",
+  "key": "c3",
+  "page": 227,
+  "crop": [
+   0.171,
+   0.095,
+   0.829,
+   0.432
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | United Kingdom: Guidance and Training | In the UK, seminal guidance jointly published by that country’s Health and Safety Executive and the",
+  "inside": "Major Accidents and Corporate Integrity The Norwegian oil company Statoil, an example of strong corporate governance, provided helpful testimony at the CSB’s two-day safety performance indicators even"
+ },
+ {
+  "id": "c3-235-1",
+  "key": "c3",
+  "page": 235,
+  "crop": [
+   0.118,
+   0.091,
+   0.882,
+   0.536
+  ],
+  "photo": true,
+  "number": "6",
+  "printed": "1. Visual representation of organizational culture, based on Edgar Shein's levels of culture. 884",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | Figure 6-1. Visual representation of organizational culture, based on Edgar Shein's levels of culture. 884 | The observable artifacts tell only one piece of the culture story, but they are the outcomes of the shared",
+  "inside": ""
+ },
+ {
+  "id": "c3-240-1",
+  "key": "c3",
+  "page": 240,
+  "crop": [
+   0.112,
+   0.095,
+   0.888,
+   0.618
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 3 | 4/17/2016 | BSEE’s Safety Culture Policy Statement is a commendable first step. It could be improved by explicitly | acknowledging the role that all levels in an organization play in influencing how the culture promotes | process safety, including the role of the board of directors. This includes ownership of process safety risk",
+  "inside": "BSEE’s Safety Culture Policy Statement According to BSEE, the following characteristics “typify a robust safety culture”: † 1. Leadership Commitment to Safety Values and Actions. Leaders demonstrate a"
+ },
+ {
+  "id": "c4-1-1",
+  "key": "c4",
+  "page": 1,
+  "crop": [
+   0.118,
+   0.268,
+   0.882,
+   0.714
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "M ACONDO W ELL | (11 Fatalities, 17 Injured, and Serious Environmental Damage) | D EEPWATER H ORIZON R IG | M ISSISSIPPI CANYON 252, GULF OF M EXICO | K EY I SSUES : | A PRIL 20, 2010",
+  "inside": ""
+ },
+ {
+  "id": "c4-13-1",
+  "key": "c4",
+  "page": 13,
+  "crop": [
+   0.106,
+   0.118,
+   0.876,
+   0.3
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "",
+  "inside": "Throughout Volume 4, the CSB refers to “the regulator” or “offshore regulations” to indicate either MMS or BSEE and their respective safety regulations for drilling and completions activities on the o"
+ },
+ {
+  "id": "c4-33-1",
+  "key": "c4",
+  "page": 33,
+  "crop": [
+   0.171,
+   0.159,
+   0.829,
+   0.559
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "are for quantitative judgements].” 86 | (accessed January 19, 2016). | The Use of Standards and Guidance in ALARP-based Regulatory | Regimes",
+  "inside": "In the US, the nuclear industry provides a model of continual risk reduction. Similar to ALARP, the target is “as low as reasonably achievable” (ALARA). The Nuclear Regulatory Commission’s Reactor Ove"
+ },
+ {
+  "id": "c4-39-1",
+  "key": "c4",
+  "page": 39,
+  "crop": [
+   0.118,
+   0.141,
+   0.882,
+   0.518
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Table 3-1. Current and BSEE proposed language for § 250.107, What must I do to protect health, safety, property, | and the environment? | Current | Proposed | Proposed paragraph (e) would be added to clarify BSEE's | authority to issue orders when necessary to protect health, | safety, property, or the environment. The first sentence | authorizes BSEE to issue orders to ensure compliance with",
+  "inside": "Current Proposed (a) You must protect health, safety, property, and the environment by: (1) Performing all operations in a safe and workmanlike manner; and (2) Maintaining all equipment and work areas"
+ },
+ {
+  "id": "c4-61-1",
+  "key": "c4",
+  "page": 61,
+  "crop": [
+   0.171,
+   0.191,
+   0.829,
+   0.559
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "that this mandate provides workers with the opportunity to actually participate in and influence safety in | day-to-day operations. 256 | Australia’s NOPSEMA requires that health and safety representatives be members of the workforce, | which includes employees and contractors. 257 The representative is also selected by the workforce. By | objective, this regulation intends to “ensure that expert advice is available on occupational health and",
+  "inside": "Worker Participation in Mine Safety Regulation In the US, the Mine Safety and Health Act of 1977 provides for two or more miners to designate a representative to advocate for their rights. a While the"
+ },
+ {
+  "id": "c4-74-1",
+  "key": "c4",
+  "page": 74,
+  "crop": [
+   0.171,
+   0.391,
+   0.829,
+   0.75
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "continual improvement.” 340 | Ibid., p 5. | Ibid., p 5. | Whewell, I. Former Director, UK HSE Offshore Division, Personal communication, July 6, 2011.",
+  "inside": "EU-wide safety standards Under the Safety of Offshore Oil and Gas Operations Directive, the EU put in place a set of rules to help prevent accidents, as well as to respond promptly and efficiently sho"
+ },
+ {
+  "id": "c4-86-1",
+  "key": "c4",
+  "page": 86,
+  "crop": [
+   0.171,
+   0.2,
+   0.829,
+   0.468
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "industry. | To date, BSEE does not have SEMS performance indicators, though it has reported sponsoring efforts to | quantify such indicators. 408 As such, BSEE’s efforts are insufficient in guiding industry with respect to | safety trends and deficiencies. In the meantime, indirect, lagging measures of a SEMS program could be",
+  "inside": "Global Indicator Data Sharing The International Regulators’ Forum (IRF) on Global Offshore Safety Performance Measurement Project was created to establish a framework based on a common set of indicato"
+ },
+ {
+  "id": "c4-89-1",
+  "key": "c4",
+  "page": 89,
+  "crop": [
+   0.171,
+   0.095,
+   0.829,
+   0.336
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 4 | 4/17/2016 | 4.4 Transparency of Offshore Safety | Public disclosure of offshore safety information encourages accountability, risk-reduction, effective | enforcement, and sharing of lessons learned. Public disclosure of this type of information could also",
+  "inside": "Safety performance indicators (SPIs) should be used as an aid to communication. They are not the entire message. . . . All stakeholders need to remember SPIs do not measure the level of safety. SPIs i"
+ },
+ {
+  "id": "c4-100-1",
+  "key": "c4",
+  "page": 100,
+  "crop": [
+   0.171,
+   0.118,
+   0.829,
+   0.705
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Ibid . | Unfortunately, a 2014 report published by the US Government Accountability Office (GAO) found that | the actual pay increase provided to support BSEE’s hiring initiative was lower than the 25 percent target | envisioned because the increase did not include locality pay. 493 The report also found that US Department",
+  "inside": "The BSEE salary incentive allows for only 25% more than a new hire’s base pay, not above the locality pay. Locality pay is a supplemental pay amount added to account for regional differences in cost o"
+ },
+ {
+  "id": "c4-129-1",
+  "key": "c4",
+  "page": 129,
+  "crop": [
+   0.171,
+   0.095,
+   0.829,
+   0.591
+  ],
+  "photo": true,
+  "number": "",
+  "printed": "",
+  "near": "Macondo | Investigation Report Volume 4 | 04/17/2016 | situation were the similarities between that incident and Macondo, 658 and despite differences in the | regulatory framework between the two countries, and some differences in the operations, sufficient | similarities between Montara and Macondo blowouts made Montara a missed learning opportunity for | MMS. For example, the failure of the cement to seal in the well, improper pressure testing, and reliance",
+  "inside": "Offshore Operators Historically Opposed SEMP Due to Its Prescriptive Nature Industry opposition to SEMP’s incorporation as regulation, as documented in public comment (excerpted below) submitted durin"
+ }
+]

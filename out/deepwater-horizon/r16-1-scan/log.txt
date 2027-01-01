@@ -1,0 +1,9 @@
+pdf https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf: 200, 5.6 MB, final https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf
+c3: 247 pages, scanning 1-247
+c3: 45 proposals, 25 other picture-like pages
+pdf https://www.csb.gov/assets/1/20/macondo_vol4_final_20160527.pdf: 200, 1.6 MB, final https://www.csb.gov/assets/1/20/macondo_vol4_final_20160527.pdf
+c4: 133 pages, scanning 1-133
+c4: 10 proposals, 11 other picture-like pages
+pdf https://www.csb.gov/assets/1/7/vol_2_final_version.pdf: 200, 3.9 MB, final https://www.csb.gov/assets/1/7/vol_2_final_version.pdf
+c2: 112 pages, scanning 1-112
+c2: 14 proposals, 12 other picture-like pages
