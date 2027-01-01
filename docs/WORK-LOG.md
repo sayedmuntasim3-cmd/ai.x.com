@@ -1196,3 +1196,7 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
   less, which refuses that one; the rule was written after seeing the three, so it is not proved on new ones.
 - No drawing was made for any of them: the drawing rules had nothing for those lines. `timeline.lineKinds` marks them (29 of 48, 34 of 55, 26 of 60 sentences).
 - So choosing cannot raise the share much: the pictures of what is said are not in the bank (supply), or no camera could take them (drawings).
+- Film path (last-look.mjs on Hyatt 53096633338, both judges): 42 passed pictures asked, 11 show their line, 31 only the story, 0 changed.
+- Waiting for #846 (draft, held for its test films). Then: put this branch on main and keep only what #846 lacks (timeline.lineKinds certainly; the
+  line question and the two rates only if #846 has nothing like them). No PR before that. Finding for the lead: choosing cannot lift "shows its line"
+  much; it needs pictures in the bank or drawings.
