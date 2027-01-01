@@ -32,6 +32,8 @@ export const CLIP_BONUS = 0.02;
 /** The share of the library, nearest to the film as a whole, that is searched. */
 export const WORLD_SHARE = 0.4;
 const LOOKS_A_LINE = 5;
+/** A shot's record is one sentence: a long description (the bigger eyes write several) would share a word with any line. @param {string} [caption] */
+export const shortTitle = (caption) => (String(caption ?? "").replace(/^The main structure is (?=\w)/, "").match(/^.*?[.!?](?=\s|$)/)?.[0] ?? String(caption ?? "")).slice(0, 200).trim().replace(/^[a-z]/, (c) => c.toUpperCase());
 
 /** Bits that differ between two picture hashes (hex); near-identical takes of one prompt are one picture. @param {string} a @param {string} b */
 function apart(a, b) {
@@ -110,7 +112,7 @@ export async function pickForLines(lines, rows, o) {
     done.add(l.line);
     const clip = got.h.video;
     if (clip) stats.clips += 1;
-    out.push({ url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
+    out.push({ url: clip ? videoUrl(got.h.id) : thumbUrl(got.h.id, 1920), still: !clip, title: got.sees || shortTitle(got.h.row.caption) || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${got.h.id}/view`,
       licence: OWNER_LICENCE, kind: got.h.kind, aiGenerated: true, sim: Math.round(got.h.sim * 1000) / 1000, for: { id: l.id, start: l.start, end: l.end } });
   }
   return { list: out, stats };
@@ -146,6 +148,7 @@ export function titleNamesTopic(title, topic) {
   const tail = run.slice(-2).join("[\\s_-]+"), own = run.filter((w) => !GENERIC_NAME.has(w)), initials = own.length >= 2 ? own.map((w) => w[0]).join("") : "";
   return new RegExp(`\\b${tail}\\b`, "i").test(title) || (initials.length >= 2 && new RegExp(`\\b${initials}\\b`).test(title)) || words;
 }
+const STOCK_PICK = /pixabay|pexels/i;
 const REAL_FIGURE = /\b(diagram|schematic|figure|fig\.|map|chart|report|drawing|cross[- ]section|timeline)\b/i;
 export const UPGRADE_FLOOR = LINE_FLOOR + 0.02;
 /** At most this share of the film's shots changes from an outside picture to ours. */
@@ -188,22 +191,28 @@ export async function upgradeLines(lines, rows, o) {
     if (out.length >= o.max || o.over?.()) break;
     const theirs = String(l.pick?.mediaUrl ?? l.pick?.previewUrl ?? "");
     if (!l.vector || !theirs) continue;
-    if (/video|clip|footage/i.test(String(l.pick?.kind ?? "")) || Number(l.pick?.durationSeconds) > 0) { stats.footage += 1; continue; }
+    // Generic stock is no record of anything (1 Jan 2027: 40 of Surfside's 48 outside picks were Pixabay clips, a salt lake among
+    // them, and "real footage is kept" kept them all). A stock clip gives way to a library clip; archive footage stays.
+    const stock = STOCK_PICK.test(`${l.pick?.source ?? ""} ${theirs} ${l.pick?.sourcePageUrl ?? ""}`);
+    const moving = /video|clip|footage/i.test(String(l.pick?.kind ?? "")) || Number(l.pick?.durationSeconds) > 0;
+    // A clip is judged by its poster picture: the eyes read stills.
+    const theirPicture = moving ? String(l.pick?.previewUrl ?? "") : theirs;
+    if (moving && !(stock && /\.(jpe?g|png|webp)(\?|$)/i.test(theirPicture))) { stats.footage += 1; continue; }
     if (isLossLine(l.line) || claimsFact(l.line, o.people ?? [])) { stats.loss += 1; continue; }
     // A line that opens on "It" points at the film's main subject, and a line about a named official is about a real person: a real
     // picture serves both better (Old River and Teton blind pairs, 26 Dec).
     if (/^\W*(it|its|it's)\b/i.test(l.line) || NAMED_OFFICIAL.test(l.line)) { stats.subjectLine = (stats.subjectLine ?? 0) + 1; continue; }
+    const want = lineCategory(l.line, o.topic);
     // A real photo whose title names the film's own subject, the topic's first name ("Teton Dam Embankment Leak"), is the record itself: it stays.
-    if (subjectNames(o.topic).slice(0, 1).some((n) => new RegExp(`\\b${n}\\b`, "i").test(String(l.pick?.title ?? "")))) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
+    if (!stock && subjectNames(o.topic).slice(0, 1).some((n) => new RegExp(`\\b${n}\\b`, "i").test(String(l.pick?.title ?? "")))) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
     // So is a dated photo, or one whose title names any place or name of the topic: both Johnstown pairs (27 Dec) took an AI train
     // over "The broken South Fork Dam ..., 1889" and "Bedford Street after the flood, Johnstown".
-    if (datedRecord(String(l.pick?.title ?? ""), o.topic)) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
+    if (!stock && datedRecord(String(l.pick?.title ?? ""), o.topic)) { stats.namedRecord = (stats.namedRecord ?? 0) + 1; continue; }
     // A line about the film's own structure ("the bridge's structural design ...") keeps a real picture titled with that structure.
-    const want = lineCategory(l.line, o.topic);
-    if (want.named && want.domain === lineCategory("", o.topic).domain && titleNamesTopic(String(l.pick?.title ?? ""), o.topic)) { stats.ownStructure = (stats.ownStructure ?? 0) + 1; continue; }
+    if (!stock && want.named && want.domain === lineCategory("", o.topic).domain && titleNamesTopic(String(l.pick?.title ?? ""), o.topic)) { stats.ownStructure = (stats.ownStructure ?? 0) + 1; continue; }
     // A real drawing, map or report figure of the event explains what no illustration can: it stays.
-    if (REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
-    const fits = rows.filter((r) => !used.has(r.id) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
+    if (!stock && REAL_FIGURE.test(`${l.pick?.title ?? ""} ${l.pick?.kind ?? ""}`)) { stats.figure = (stats.figure ?? 0) + 1; continue; }
+    const fits = rows.filter((r) => !used.has(r.id) && (!moving || r.video) && (r.grade ?? 0) >= UPGRADE_GRADE && r.caption && film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && seenFits(r.caption, l.line, o.topic)
       && (!r.domain || categoryFits(r, want, { oldFilm }))
       && !modernInOldFilm(r.caption, String(o.topic ?? ""), o.sentences ?? []));
     const h = searchIndex(fits, l.vector, { floor: UPGRADE_FLOOR, top: 1 })[0];
@@ -221,11 +230,11 @@ export async function upgradeLines(lines, rows, o) {
       }
       if (!ok) { stats.refused = (stats.refused ?? 0) + 1; continue; }
     }
-    const one = await o.compare(l.line, ours, theirs).catch(() => ""), two = one === "first" ? await o.compare(l.line, theirs, ours).catch(() => "") : "";
+    const one = await o.compare(l.line, ours, theirPicture).catch(() => ""), two = one === "first" ? await o.compare(l.line, theirPicture, ours).catch(() => "") : "";
     if (one !== "first" || two !== "second") { if (one === "second") stats.lost += 1; else stats.unsure += 1; continue; }
     stats.won += 1;
     used.add(h.id);
-    out.push({ url: h.video ? videoUrl(h.id) : thumbUrl(h.id, 1920), still: !h.video, title: h.row.caption || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${h.id}/view`,
+    out.push({ url: h.video ? videoUrl(h.id) : thumbUrl(h.id, 1920), still: !h.video, title: shortTitle(h.row.caption) || "Illustration", source: "topic-bank", origin: "owner-library", sourcePageUrl: `https://drive.google.com/file/d/${h.id}/view`,
       licence: OWNER_LICENCE, kind: h.kind, aiGenerated: true, sim: Math.round(h.sim * 1000) / 1000, grade: h.row.grade, replaces: theirs, replacesPage: l.pick?.sourcePageUrl ?? null, replacesTitle: l.pick?.title ?? "", for: { id: l.id, start: l.start, end: l.end } });
     await o.onWin?.(out);
   }
