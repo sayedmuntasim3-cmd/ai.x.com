@@ -37,11 +37,13 @@ function subject(d,x,c){
   return frame(x,c);
 }
 const fileViews = {
+  reviewModel:()=>paper(245)+later(wire(685))+trace("M526 338H650m-20 -17l20 17 -20 17",cyan,7),
   sample:(d)=>repeat(3,i=>move(concrete(184+122*i,293+i*13,83,93),70,-36))+(d.detail?later(specimen(800))+trace("M603 343H733m-22 -19l22 19 -22 19"):move(search(505,259),90,82)),
   materials:()=>specimen(317)+later(steel(653,335,324))+trace("M655 302v-32m0 16h320m0 -16v32",amber,6),
   model:()=>wire(431)+move(path("M405 278H720V468H405Z",cyan,4),54,-60),
   survey:d=>paper(237)+later(subject(d,678,pale))+trace("M515 339h117m-59 -18v36",cyan,6),
   compare:d=>subject(d,207,"#7599b3")+later(subject(d,696,pale))+move(search(295,304),490,58),
+  inquiry:()=>paper(263)+later(move(search(633,303),231,82))+trace("M523 346H867",cyan,6),
   report:()=>repeat(3,i=>group(paper(470),`transform="translate(${i*9-18} ${i*9-18})"`))+move(search(463,273),178,103),
   code:d=>paper(238)+subject(d,711,pale)+cross(590,350),
   plans:()=>paper(400)+later(wire(574))+cross(424,405),

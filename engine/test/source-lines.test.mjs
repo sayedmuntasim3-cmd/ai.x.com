@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { sourceFor, asOfFor, sourceLines, placeSourceLines, resolvedOnScreen } from "../src/source-lines.mjs";
 import { researchFreshness, qualityHallucination, sentencesOf } from "../src/script-agents.mjs";
-import { scorecard } from "../src/film-score.mjs";
+import { scorecard, safetyClaims } from "../src/film-score.mjs";
 
 const filler = Array.from({ length: 200 }, (_, i) => ({ id: `E${1000 + i}`, src: "S2", text: `The dam stood in the canyon near the city in year ${i}.` }));
 const pack = { builtAt: "2026-12-31T00:00:00Z", sources: [{ id: "S2", tier: 2 }], evidence: [
@@ -52,4 +52,16 @@ test("the three checker errors are gone and the real problems beside them are st
   assert.equal(researchFreshness(line("You will also see the one question that every dam engineer asks today."), { now }).length, 0);
   assert.equal(researchFreshness(line("Every dam engineer asks it today."), { now }).length, 1);
   assert.deepEqual(sentencesOf("A dam like St. Francis would not be built. It failed."), ["A dam like St. Francis would not be built.", "It failed."]);
+});
+
+test("safety is scored by severity and rate, and one real false claim still sinks a long film", () => {
+  const warn = (code, role = "quality-claim-language") => ({ severity: "warn", role, code });
+  const long = (safety, extra = {}) => safetyClaims({ "upload-kit.json": { safety }, "film.timeline.json": { durationSeconds: 1320, video: [] }, ...extra });
+  const four = [1, 2, 3, 4].map(() => warn("absolute-claim"));
+  assert.ok(long(four).score > 8);
+  assert.ok(safetyClaims({ "upload-kit.json": { safety: four }, "film.timeline.json": { durationSeconds: 240 } }).score <= 6);
+  assert.ok(long([], { "fact-check.json": { findings: [{ verdict: "wrong" }] } }).score <= 3);
+  assert.ok(long([warn("defamation-no-finding", "quality-defamation")]).score <= 3);
+  assert.equal(long([], { "fact-check.json": { findings: [{ verdict: "doubtful" }] } }).score, 10);
+  assert.equal(safetyClaims({}), null);
 });

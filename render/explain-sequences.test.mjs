@@ -106,3 +106,16 @@ test("a ship that has struck does not leave port again, and gas burns only when 
   const r = planSequences(say("Rubber O-rings close each joint of the booster. In freezing temperatures the O-rings stiffened. Hot gas burned past the joint and the O-ring failed. A flame came out of the booster joint."), { topic: "booster" });
   assert.equal(r[0]?.scene, "ringJoint");
 });
+
+test("no half sentence is left on a card of words beside an explanation: the picture or the drawing takes its seconds", () => {
+  const q = planSequences(say(UPLIFT, 40), { topic: "St. Francis Dam" })[0];
+  for (const next of ["clip", "card"]) {
+    // A card of words that ends 1.3 s after the explanation does, then a picture (or another card of words, too long to be cut).
+    const end = q.end + 1.3, base = [...film(120).filter((v) => v.end <= q.end - 1), { id: "W", scene: "W", type: "card", shotType: "kinetic-type", text: "It expands. Think of a pipe that freezes", start: 0, end }, { id: "N", scene: "N", type: next, ...(next === "clip" ? { url: "n", still: true } : { shotType: "kinetic-type", text: "words" }), start: end, end: end + 4 }];
+    base.at(-2).start = base.at(-3).end;
+    const r = applySequences(base, [q], { fps: 30, duration: 600 });
+    assert.equal(r.placed.length, 1, JSON.stringify(r.left));
+    whole(r.video, end + 4);
+    assert.ok(!r.video.some((v) => v.id.startsWith("W") && v.start > q.end - 0.1), next);
+  }
+});

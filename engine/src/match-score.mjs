@@ -51,3 +51,21 @@ export function shotsToRedraw(rows, shots) {
     .sort((a, b) => (a.similarity ?? 0) - (b.similarity ?? 0))
     .slice(0, Math.floor(shots * REDRAW_SHARE)).map((r) => r.index);
 }
+
+/** The judges' "yes" that counts as "this picture shows its line" (refusal is far lower: frame-judge-two.mjs JUDGE_UNDER). */
+export const SURE_SHOWS = 0.5;
+
+/**
+ * The same question asked of the film as it plays: of the pictures on screen, how many did the judges say yes to for their own line.
+ * match-score.json is written when the pictures are picked; in the Hyatt film (run 52975478289) 60 of 65 shots had no pick yet and took
+ * a bank picture later, so "4 of 65 shown pictures" spoke of pictures nobody saw. A picture without a verdict counts as no.
+ * Null when the judges saw under 80 % of the pictures. Pure.
+ * @param {any} timeline @returns {{ shots: number, matched: number, refused: number, share: number } | null}
+ */
+export function shownMatch(timeline) {
+  const shown = (timeline?.video ?? []).filter((/** @type {any} */ v) => v?.url && v.type !== "card" && !v.graphic);
+  const judged = shown.filter((/** @type {any} */ v) => typeof v.eyes?.sure === "number");
+  if (!shown.length || judged.length < 0.8 * shown.length) return null;
+  const matched = judged.filter((/** @type {any} */ v) => v.eyes.fits !== false && v.eyes.sure >= SURE_SHOWS).length;
+  return { shots: shown.length, matched, refused: judged.filter((/** @type {any} */ v) => v.eyes.fits === false).length, share: Math.round((matched / shown.length) * 1000) / 10 };
+}
