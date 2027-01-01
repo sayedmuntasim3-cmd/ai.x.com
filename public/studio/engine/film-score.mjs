@@ -184,7 +184,7 @@ export function scorecard(files) {
   // The film as rendered against the winners first (retention-proxy.mjs renderedAttention); the plan's curve only when it is missing.
   const attSeen = f("attention-seen.json");
   const att = f("attention.json");
-  if (typeof attSeen?.outOf10 === "number") read("retention", "attention every 5 s, as rendered, against the winners", attSeen.outOf10, `${attSeen.score} of 100 against the winners' ${attSeen.winner}${attSeen.lacking?.length ? `; short on ${attSeen.lacking.join(", ")}` : ""}${attSeen.unmeasured?.length ? `; ${attSeen.unmeasured.join(", ")}: not measured` : ""}`);
+  if (typeof attSeen?.outOf10 === "number") read("retention", "attention every 5 s, as rendered, against the winners", attSeen.outOf10, `${attSeen.score} of 100 against the winners' ${attSeen.winner}${attSeen.lacking?.length ? `; short on ${attSeen.lacking.join(", ")}` : ""}${attSeen.unmeasured?.length ? `; ${attSeen.unmeasured.join(", ")}: not measured, counted as none` : ""}`);
   else if (typeof att?.score === "number") read("retention", "attention every 5 s", att.score / 10, `${att.score} of 100`);
   const sync = f("sync-audit.json");
   if (typeof sync?.share === "number") read("sync", "sync audit", (10 * sync.share) / 0.95, `${Math.round(sync.share * 100)} % within 0.3 s against 95 %`);
