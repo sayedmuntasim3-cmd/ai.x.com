@@ -28,6 +28,7 @@ import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engin
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
 import { belongs, judgeUrls, recordShare, seeAnyone, storyName, twoJudges } from "./frame-judge-two.mjs";
 import { offItsLine } from "../engine/src/after-event.mjs";
+import { samePictureRecord } from "../engine/src/picture-identity.mjs";
 import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
@@ -177,6 +178,12 @@ const STOCK = /\b(pixabay|pexels)\.com\b/i;
 const MUSEUM = /\b(metmuseum\.org|rijksmuseum\.nl|nga\.gov|loc\.gov|britishmuseum\.org)\b/i;
 
 /**
+ * Nobody looked at it (no verdict: not reached, or its frame could not be read), its own relevance is under the floor and it is
+ * not of the checked bank: run 53097949687 showed a NASA rocket crew under the cement of an oil well. @param {any} v @param {any[]} bank
+ */
+export const unseenStranger = (v, bank) => !v.eyes && Number.isFinite(v.relevance) && v.relevance < STANDARD.relevanceMin && bank.length > 0 && !bank.some((b) => b.url === v.url || samePictureRecord(b, { ...v, title: v.sourceTitle }));
+
+/**
  * Once more after every pass that puts a picture on screen: none of the days after stays under a line about something else while
  * the checked bank or a drawing has something for it.
  * @param {any} timeline changed in place
@@ -191,7 +198,7 @@ export function offLineSweep(timeline, o) {
   for (const v of [...video]) {
     if (!PICTURED.has(String(v.type)) || !v.url || v.graphic || chosenByHand(v)) continue;
     const line = lineOf(v, o.sentences ?? new Map(), timeline.captions);
-    if (!line.sentence || (rightFor(v, line) && inItsHour(v, v, timeline.captions))) continue;
+    if (!line.sentence || (rightFor(v, line) && inItsHour(v, v, timeline.captions) && !unseenStranger(v, o.bank ?? []))) continue;
     const right = (/** @type {any} */ x, /** @type {any} */ c) => rightFor(c, line) && inItsHour(v, c, timeline.captions) && ok(x, c);
     const c = fromBank(o.bank ?? [], line.sentence, used).find((x) => right(v, x)) ?? eventInstead({ ...v, url: "" }, o.bank ?? [], video, right);
     const from = v.url;
@@ -213,15 +220,19 @@ export function noSoonReturns(timeline, o) {
   const floor = REPEAT_RULE.floorSeconds ?? 60;
   const shots = (timeline.video ?? []).filter((/** @type {any} */ v) => v.url).sort((/** @type {any} */ a, /** @type {any} */ b) => a.start - b.start);
   const bank = (o.bank ?? []).filter((/** @type {any} */ b) => b.still && b.url && !b.document && b.ai !== true && b.aiGenerated !== true);
+  // One photograph under two addresses (the bank's copy and the archive's own) is one picture (run 53097949687: one ship four times).
+  /** @type {any[]} */ const firsts = [];
+  const of = (/** @type {any} */ v) => { const hit = firsts.find((x) => x.url === v.url || (v.still !== false && samePictureRecord(x, v))); if (hit) return String(hit.url); firsts.push({ url: v.url, sourcePageUrl: v.sourcePageUrl, sourceTitle: v.sourceTitle, title: v.sourceTitle }); return String(v.url); };
+  const key = new Map(shots.map((/** @type {any} */ v) => [v, of(v)]));
   /** Seconds from this shot to the nearest other showing of a picture. @param {any} v @param {string} url */
-  const far = (v, url) => Math.min(Infinity, ...shots.filter((/** @type {any} */ x) => x !== v && x.url === url).map((/** @type {any} */ x) => Math.abs(Number(x.start) - Number(v.start))));
-  const times = (/** @type {string} */ url) => shots.filter((/** @type {any} */ x) => x.url === url).length;
+  const far = (v, url) => Math.min(Infinity, ...shots.filter((/** @type {any} */ x) => x !== v && key.get(x) === url).map((/** @type {any} */ x) => Math.abs(Number(x.start) - Number(v.start))));
+  const times = (/** @type {string} */ url) => shots.filter((/** @type {any} */ x) => key.get(x) === url).length;
   /** @type {any[]} */ const swaps = [];
   let playsOn = 0, left = 0;
   /** @type {Map<string, any>} */ const last = new Map();
   for (const [i, v] of shots.entries()) {
-    const before = last.get(String(v.url)), prev = shots[i - 1], next = shots[i + 1];
-    last.set(String(v.url), v);
+    const id = String(key.get(v)), before = last.get(id), prev = shots[i - 1], next = shots[i + 1];
+    last.set(id, v);
     if (!before || v.start - before.start >= floor) continue;
     if (v.contiguous && [prev, next].some((n) => n && n.url === v.url)) continue;
     if (prev === before && VIDEO.test(v.url) && v.still !== true && Math.abs(Number(prev.sourceIn ?? 0) + (prev.end - prev.start) * (Number(prev.speed) || 1) - Number(v.sourceIn ?? 0)) < 0.5 && Math.abs(v.start - prev.end) < 0.05) {
@@ -229,7 +240,7 @@ export function noSoonReturns(timeline, o) {
     }
     if (v.graphic || chosenByHand(v)) { left += 1; continue; }
     const line = lineOf(v, o.sentences ?? new Map(), timeline.captions);
-    const ok = (/** @type {any} */ c) => far(v, c.url) >= floor && times(c.url) < REPEAT_RULE.limit && rightFor(c, line) && inItsHour(v, c, timeline.captions);
+    const ok = (/** @type {any} */ c) => far(v, of(c)) >= floor && times(of(c)) < REPEAT_RULE.limit && rightFor(c, line) && inItsHour(v, c, timeline.captions);
     const own = fromBank(bank, line.sentence, new Set()).filter(ok);
     const any = own.length ? own : bank.map((/** @type {any} */ b) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true })).filter(ok);
     const c = any.sort((a, b) => times(a.url) - times(b.url))[0];
@@ -237,8 +248,9 @@ export function noSoonReturns(timeline, o) {
     const from = v.url;
     swap(v, c);
     for (const k of ["eyes", "contiguous", "playsOn", "held"]) delete v[k];
-    last.set(String(from), before);
-    last.set(String(c.url), v);
+    last.set(id, before);
+    key.set(v, of(v));
+    last.set(String(key.get(v)), v);
     swaps.push({ shot: String(v.id), from, to: c });
   }
   return { swaps, playsOn, left };

@@ -1170,3 +1170,9 @@ Not measured with the real bank or on a film yet.
 ## 1 Jan 2027: pictures, ruins before the break and storm-model charts
 Seen in film 53017194281 (surge "weather scenario" charts) and in St. Francis (ruins under lines from before the break). The last sweep and
 the return pass now also keep ruins and clean-up off shots from before the failure (tooEarly, responseEarly). Tests only; not on a film yet.
+
+## 1 Jan 2027: pictures, one photograph under two addresses; a weak unseen stranger (run 53097949687)
+By eye, 37 pictures on screen: 12 show their line, 14 only the topic, 11 wrong. A NASA rocket crew stood under the cement (unreadable frame,
+relevance 0.19, not of the bank) and one photograph showed four times under two addresses. The return pass now counts one record as one
+picture; the last sweep replaces an unjudged under-floor picture that is not of the checked bank. Tests only. On branch, waits for #846.
+The "17 % name their line" reading is the pre-pick plan's word match, used because eyes judged 26 of 37 (under 80 %): not the screen.

@@ -223,3 +223,13 @@ test("a picture that comes back and shows its line is not given up for one that 
   assert.deepEqual([...keepTrue(t, swaps, stood)], ["a"]);
   assert.deepEqual(t.video.map((v) => v.url), ["old.jpg", "new.jpg", "new.jpg"]);
 });
+
+test("one photograph under two addresses counts as one picture, and a weak unseen stranger gives way to the bank", () => {
+  const page = "https://commons.wikimedia.org/wiki/File:Q4000.jpg";
+  const video = [shot("SC0001-1", "bank/q.jpg", { sourcePageUrl: page }), shot("SC0002-1", "upload/q.jpg", { sourcePageUrl: page, start: 20, end: 24 })];
+  noSoonReturns({ video, captions: [] }, { bank: [{ still: true, url: "other.jpg", title: "a rig", sourcePageUrl: "page:o" }] });
+  assert.equal(video[1].url, "other.jpg");
+  const rocket = [shot("SC0017-1", "rocket.webm", { relevance: 0.19, sourceTitle: "Rocket lifted off", still: false })];
+  offLineSweep({ video: rocket, captions: [{ start: 0, end: 4, text: "the cement worked" }] }, { bank: [{ still: true, url: "cement.jpg", title: "cement", sourcePageUrl: "page:c" }] });
+  assert.equal(rocket[0].url, "cement.jpg");
+});
