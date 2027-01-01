@@ -207,7 +207,7 @@ export function templateVariety(/** @type {any[]} */ video) {
   const designed = shots.filter((v,i) => {
     if (!templateOf(v)) return false;
     const prev=shots[i-1]?.moment, m=v.moment;
-    if (m?.template!=="supportPath" || prev?.template!==m.template || m.failed || prev.failed) return true;
+    if (!m || !(m.template==="supportPath" || m.data?.study && m.template===m.data.family+"Study") || prev?.template!==m.template || m.failed || prev.failed) return true;
     const {offset:a,...left}=prev.data??{}, {offset:b,...right}=m.data??{};
     return !(b>a && Math.abs(prev.at+prev.seconds-m.at)<.002 &&
       Math.abs(prev.at-a-(m.at-b))<.002 && JSON.stringify(left)===JSON.stringify(right));

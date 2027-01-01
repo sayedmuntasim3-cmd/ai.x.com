@@ -14,7 +14,7 @@ const rules=[
 const clean=w=>String(w.text).toLowerCase().replace(/[.,!]$/,"");
 const timing=(line,re)=>line.find(w=>new RegExp("^("+re+")$").test(clean(w)))?.start;
 const incompatible=/\b(?:alleged|hypothetical|suppose|imagine|denied|false|disputed|myth|incorrect|untrue|unconfirmed|misleading|fictional|theory|rumou?r|simulation|might|could|would|if|never|not)\b|n['’]t\b/i;
-function* sentences(words){
+export function* spokenStudies(words){
   for(const {line,text,previous,event} of narratedActionClauses(words)){
     if(line.length<=36 && (event?.kind==="transfer" || (!incompatible.test(previous) && !incompatible.test(text)))){
       const rule=rules.find(([,re])=>re.test(text));
@@ -34,7 +34,7 @@ const banned={zone:"punching-shear","shear":"punching-shear",rust:"rebar-corrosi
 // its own absolute offset in the SAME drawing, including the camera clock.
 export function spokenSections(video,words,plan,room,eligible){
   const result=[],used=new Set(),taken=new Set();
-  for(const {line,text,kind,times,change,event,previous} of sentences(words)){
+  for(const {line,text,kind,times,change,event,previous} of spokenStudies(words)){
     const template=event?(event.fluid?"flowPath":"voiceMechanism"):change?"trend":"sectionStudy";
     const names=[template,kind,banned[kind],event?.object,event?.source,event?.receiver,event?.fluid,event?.drawing?"mechanism":null].filter(Boolean);
     if(names.some(k=>plan?.never?.includes(k)))continue;

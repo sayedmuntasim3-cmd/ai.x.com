@@ -7,6 +7,7 @@
 //   links     who or what leads to what: one box to the next, or one box to several
 // Nothing here is measured unless the plan gives the number: a dial or a trace without figures says "Illustration".
 // Only motion-kit.mjs imports this file (it registers the templates); import them from there.
+import {STUDY_VIEWS} from "./study-view.mjs";
 import { ONPICTURE } from "./on-picture.mjs";
 import { esc } from "./templates.mjs";
 import { CHROME_CSS, TONE, cap4, chrome, kitPage } from "./motion-kit.mjs";
@@ -273,7 +274,7 @@ export const SECTION_NAMES = [...Object.keys(sectionViews),...Object.keys(suppor
 // One qualitative change, anchored to a narrated action. The reference
 // marker stays fixed. No fabricated scale, reading, cause or failure.
 // Section views share the spoken clock even across independently encoded cuts.
-const studyNames={compression:"Compression",tension:"Tension",joint:"Slab and column",zone:"Shear perimeter",shear:"Punching shear",rust:"Steel corrosion",spall:"Spalling"};
+const studyNames={cover:"Concrete slab",compression:"Compression",tension:"Tension",joint:"Slab and column",zone:"Shear perimeter",shear:"Punching shear",rust:"Steel corrosion",spall:"Spalling"};
 const STUDY={
   seconds:5,
   html(/** @type {{kind:keyof typeof studyNames,times:number[],offset:number,span:number,cue:number}} */ d, /** @type {Frame} */ f, alpha=false){
@@ -288,7 +289,12 @@ const STUDY={
     const bar='<path d="M41 47H119" stroke="#223644" stroke-width="5"/><path d="M41 47H119" stroke="#a7e9fc" stroke-width="3.4"/><path d="M42 47H119" stroke="#508ba4" stroke-width="3.4" stroke-dasharray="1 3"/>';
     const base='<path d="M73 42H87V71H73Z" fill="url(#mix)" stroke="#b9d4db" stroke-width=".45"/>';
     let art="",seek="";
-    if(k==="tension"||k==="compression"){
+    if(k==="cover"){
+      art=panel+bar+'<path d="M61 47H99" stroke="#efa354" stroke-width="4.5" stroke-dasharray="2 .8"/>'+
+        '<rect id="skin" x="40" y="34" width="80" height="26" fill="url(#mix)"/>'+
+        '<g id="inside"><path d="M80 50V63" stroke="#efa354" stroke-width=".65"/><text x="80" y="69" text-anchor="middle">Rust</text></g>';
+      seek="attr('skin','width',80-80*p);opacity('inside',p);";
+    }else if(k==="tension"||k==="compression"){
       const tension=k==="tension";
       art=panel+(tension?bar:"")+'<g id="force">'+arrow+'</g><g id="other">'+arrow+'</g><text text-anchor="middle" x="80" y="69">'+(tension?"Steel reinforcement":"Concrete")+'</text>';
       seek="const x="+(tension?"40-6*p":"12+8*p")+";attr('force','transform','translate('+x+' 47) rotate("+(tension?180:0)+")');attr('other','transform','translate('+(160-x)+' 47) rotate("+(tension?0:180)+")');opacity('force',p);opacity('other',p);";
@@ -317,7 +323,7 @@ const STUDY={
   }
 };
 
-const trendNames = {level:"Water level",pressure:"Pressure",load:"Load",heat:"Temperature",flow:"Flow rate"};
+const trendNames = {cost:"Costs",level:"Water level",pressure:"Pressure",load:"Load",heat:"Temperature",flow:"Flow rate"};
 const TREND = {
   seconds:5,
   html(/** @type {{kind:keyof typeof trendNames,direction:"up"|"down",offset?:number,span?:number,cue:number,actionAt:number}} */ d, /** @type {Frame} */ f, alpha=false){
@@ -326,6 +332,8 @@ const TREND = {
     const up=d.direction==="up";
     const tick=Array.from({length:13},(_,i)=>'<path transform="rotate('+(-120+20*i)+' 56 45)" d="M56 24v'+(i%3?2:4)+'" stroke="#b9e7fa" stroke-width=".7"/>').join("");
     const pictures={
+      cost:'<path d="M24 26V64H92" fill="none" stroke="#b9e7fa" stroke-width=".7"/>'+
+        '<path id="moving" d="'+(up?'M27 57L86 30':'M27 30L86 57')+'" pathLength="1" stroke-dasharray="1" stroke="#ffbc56" stroke-width="2"/>',
       pressure:'<circle cx="56" cy="45" r="24" fill="#0c1d2e" stroke="url(#wall)" stroke-width="2"/>'+tick+
         '<path id="moving" d="M55 46L56 26L57 46Z" fill="#ffbc56"/><circle cx="56" cy="45" r="2" fill="#e6f6ff"/>',
       level:'<path d="M19 37L34 64H78L93 37V69H19Z" fill="url(#cut)"/><clipPath id="pool"><path d="M16 32L34 64H78L96 32Z"/></clipPath>'+
@@ -345,6 +353,7 @@ const TREND = {
       "{const clock=t+(D.offset??0);const dt=Math.max(0,clock-D.actionAt),span=Math.min(1.8,((D.span??T)-D.actionAt)*.82),p=ease('inOut',seg(dt,0,span)),x=D.up?p:1-p;"+
       "$('#trend').style.opacity=String(seg(clock,D.cue,D.cue+.24));$('#direction').style.opacity=String(seg(dt,0,.28));"+
       "const item=$('#moving'), set=(a,b)=>item.setAttribute(a,String(b));"+
+      "if(D.kind==='cost')set('stroke-dashoffset',1-p);"+
       "if(D.kind==='pressure')set('transform','rotate('+(-60+120*x)+' 56 45)');"+
       "if(D.kind==='level')set('transform','translate(0 '+(8-20*x)+')');"+
       "if(D.kind==='heat'){set('y',50-21*x);set('height',11+21*x);}"+
@@ -380,4 +389,4 @@ const FLOW_PATH={
   }
 };
 
-export const ENGINEER_TEMPLATES = { flowPath:FLOW_PATH, sectionStudy:STUDY, trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };
+export const ENGINEER_TEMPLATES = { ...STUDY_VIEWS, flowPath:FLOW_PATH, sectionStudy:STUDY, trend:TREND, gauges: GAUGES, trace: TRACE, barriers: BARRIERS, depth: DEPTH, links: LINKS, onPicture: ONPICTURE, ...Object.fromEntries(Object.keys(sectionViews).map(k => [k, anatomy(/** @type {keyof typeof sectionViews} */ (k))])), ...Object.fromEntries(Object.keys(supports).map(k=>[k,supportView(/** @type {keyof typeof supports} */ (k))])) };
