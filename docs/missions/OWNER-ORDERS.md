@@ -21,6 +21,11 @@ when it is merged and measured. Delete no line: mark it done, with the proof. St
 | 14 | Seven large jobs for ChatGPT, pictures and animation, one after the other, each in a new chat; it merges its own work | ChatGPT | open: `chatgpt/JOB-1` to `JOB-7`. Claude sessions do not do these: report figures (2), the exam of pairs (4), footage (5), all drawing (1, 3, 6) |
 | 15 | Work more, write less; no messages that only inform | all | standing |
 | 16 | Only the Master Boss on Opus, every other session on sonnet; fewer tokens for the same or better work (rule in `CLAUDE.md`, 1 Jan) | Master Boss | standing; all working sessions are on sonnet |
+| 17 | ChatGPT's seven jobs and its PRs are ChatGPT's alone; he hands it the files one by one; no Claude session edits, joins or merges them | ChatGPT | standing; we only check production and the next film's numbers after its merge |
+| 18 | A chat that eats many tokens (about 200k) is replaced by a small one that goes on from the same place. Nothing may be lost, left unmerged, half done or begun anew: (1) everything pushed and a handover file, (2) the new chat starts from it, (3) only then is the old one archived, and he is told | Master Boss | standing |
+| 19 | Work is pushed after every step and has a PR early; a green, reviewed PR is merged in the same turn. He found one worker's test only in its container and a green group left waiting (1 Jan) | all | standing |
+| 20 | Thumbnails 10 of 10: three different proven kinds per film, no repeated "BUILT TO ...", the real failure in the picture, the YouTube Studio advice stands (a measurement against it goes to him, nobody changes it), blind pairs against the niche's hits decide, winners recorded from Test & Compare | Thumbnail Boss 2 | open: `claude/lane-t-kinds` |
+| 21 | Thumbnails and research never stop | Thumbnail Boss 2, Research Boss 2 | standing |
 
 ## Check for lost work, 1 Jan 2027
 Every branch changed since 24 Dec was compared with main and the open branches by its code lines. Reworked lines read as absent, so
