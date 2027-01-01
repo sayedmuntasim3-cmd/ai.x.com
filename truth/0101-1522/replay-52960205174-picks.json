@@ -1,0 +1,23 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1d8MvcdtqIqHagrI7AT1HQdvxDesdYYkU&sz=w1920",
+  "still": true,
+  "title": "Water droplets on rock",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1d8MvcdtqIqHagrI7AT1HQdvxDesdYYkU/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.313,
+  "judged": {
+   "shows": 0.005980497056002562,
+   "wrong": 0.08145973070761652
+  },
+  "for": {
+   "id": "SC0079-1",
+   "start": 597.7,
+   "end": 600.225
+  }
+ }
+]
