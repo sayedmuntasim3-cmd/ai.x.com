@@ -261,7 +261,8 @@ test("the dark side: words left, the failure right, corner clear; a stereo card 
   // A stock clip that only shares a loose word with the event never becomes its thumbnail.
   const stock = { ...moment, id: "s", score: 2, title: "dam, drought, dry lakebed, drone", page: "https://pixabay.com/videos/id-89833/" };
   writeFileSync(join(run, "moments.json"), JSON.stringify({ moments: [stock, moment] }));
-  const [t] = await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error.", title: "How It Failed", model: null, count: 1 });
+  // Since 1 Jan 2027 the whole photograph with one line across it may lead the set; the dark-side panel keeps its own rules (`full: false`).
+  const t = (await popThumbnails({ run, out: run, topic: "Teton Dam", narration: "It was a design error.", title: "How It Failed", model: null, count: 1, full: false }))[0];
   assert.equal(t.look, "panel");
   assert.equal(t.moment, "a");
   assert.equal(t.words, "A DESIGN MISTAKE");

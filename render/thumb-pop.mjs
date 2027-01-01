@@ -348,7 +348,7 @@ const BROKEN_RECORD = /\b(?:fail\w*|collaps\w*|broke\w*|breach\w*|damag\w*|wreck
 export const mayMark = (m) => Number(m.point?.sure) >= SURE && Number(m.whole ?? 0) >= 0.8 && Math.hypot(m.point.x - (m.focus?.x ?? 9), m.point.y - (m.focus?.y ?? 9)) <= 0.15 && BROKEN_RECORD.test(`${m.title ?? ""} ${m.description ?? ""}`) && !/\b(?:before the (?:failure|collapse|disaster|breach)|under construction)\b/i.test(String(m.title ?? ""));
 /**
  * What is drawn to choose from: every good picture with the strongest line of each idea, the sure places of the break marked, the broken part drawn. Pure.
- * @param {any[]} shown best first @param {any[]} words strongest first @param {(w: any, m: any) => boolean} mayWear @param {any} part @param {{ count?: number, again?: any[], causes?: any[] }} [o]
+ * @param {any[]} shown best first @param {any[]} words strongest first @param {(w: any, m: any) => boolean} mayWear @param {any} part @param {{ count?: number, again?: any[], causes?: any[], full?: boolean }} [o] `full` false: only the dark-side panel look
  */
 export function thumbJobs(shown, words, mayWear, part, o = {}) {
   /** @type {any[]} */
@@ -366,7 +366,7 @@ export function thumbJobs(shown, words, mayWear, part, o = {}) {
   }
   // 1 Jan 2027: the whole photograph with the words on it, as the niche's hits stand; beside the panel look it is often far stronger (the
   // burning rig, the car on the broken edge of the Skyway).
-  for (const m of shown.slice(0, 5)) { const w = strong(m)[0]; if (w) add({ m, w, full: true }); }
+  for (const m of o.full === false ? [] : shown.slice(0, 5)) { const w = strong(m)[0]; if (w) add({ m, w, full: true }); }
   for (const [i, m] of shown.entries()) for (const w of ((s) => (i < 3 ? s : [s[i % 2], s[2] ?? s[1]].filter(Boolean)))(strong(m))) add({ m, w });
   // One picture, or one line: a second, closer look at the best.
   if (shown.length < 3 || words.length < 3) for (const m of (o.again ?? []).slice(0, 2)) for (const w of strong(m).slice(0, 2)) add({ m, w });
@@ -422,14 +422,14 @@ async function drawThumb(o, j) {
     image: m.path, colourFrom: colour, out: file, words: w.words, focus: m.focus, heat: m.heat, cutout: m.cutout && m.cutout.sure >= 0.4 && m.cutout.share >= 0.02 && m.cutout.share <= 0.6 ? join(o.run ?? "", m.cutout.file) : null, font: FONT, panelFont: PANEL_FONT, model: o.model, vary: m.vary ?? 0,
     callout: false, ...(j.full ? { natural: true } : {}), detail: drawn, place: drawn && mayMark(m) ? m.point : null,
     // The two lines claim a place, so only where the eyes are sure of it (31 Dec: they ran to a fire boat beside the Deepwater Horizon). Pictures nobody looked at so keep the older rule.
-    pointer: (!o.part || o.part.points(`${m.title ?? ""} ${m.description ?? ""} ${o.ofIt(m) ? o.topic : ""}`)) && (m.point === undefined || mayMark(m)), whole: Number(m.whole) >= 0.5, mark: j.mark ?? null, point: m.point ?? null,
+    pointer: (!o.part || o.part.points(`${m.title ?? ""} ${m.description ?? ""} ${o.ofIt(m) ? o.topic : ""}`)) && (m.point === undefined || mayMark(m)), whole: Number(m.whole) >= 0.5, mark: j.mark ?? null, point: m.point ?? null, headline: Boolean(j.full),
   }));
   /** @type {any} */
   let r;
   try { r = JSON.parse(String((await exec(o.python ?? "python3", [o.photo || j.full ? DRAW : PANEL, req], { timeout: 150e3 })).stdout).trim().split("\n").pop() ?? "{}"); } catch (e) { r = { ok: false, why: String(/** @type {any} */ (e)?.stderr || /** @type {any} */ (e)?.message).trim().split("\n").pop()?.slice(0, 160) }; }
   if (r.ok && !o.photo && Number(r.coversPct) > (j.full ? WORDS_OFF + 8 : WORDS_OFF)) r = { ok: false, why: `the words would hide ${r.coversPct}% of the failure` };
-  // The bar of #821 holds for the whole photograph too: where the failure reads small in it, the panel look shows it larger.
-  if (r.ok && j.full && Number(r.salientPct) < 35) r = { ok: false, why: `the failure reads small in the whole picture (${r.salientPct}%)` };
+  // The whole photograph is allowed a smaller subject than the panel: the niche's hits fill 40 % of the frame, its weak films 56 % (lane T).
+  if (r.ok && j.full && Number(r.salientPct) < 18) r = { ok: false, why: `the failure reads small in the whole picture (${r.salientPct}%)` };
   // A report's own writing shows whole on a full frame ("Inside leg", Willow Island, 1 Jan 2027); the panel look can leave it under the dark side.
   if (r.ok && j.full && Number(r.labelsPct) > 1) r = { ok: false, why: `the picture carries its report's labels (${r.labelsPct}% of the frame)` };
   if (r.ok && j.full && Number(r.contrast) < 4.5) r = { ok: false, why: `the words read too faintly on the whole picture (${r.contrast}:1)` };
@@ -523,7 +523,7 @@ export function pickSet(cands, o = {}) {
 }
 
 /**
- * @param {{ fetch?: typeof fetch, run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null, pictures?: any[], start?: number, taken?: string[], aliases?: string[] }} o
+ * @param {{ fetch?: typeof fetch, run?: string, out: string, topic: string, narration: string, title?: string, python?: string, count?: number, log?: (l: string) => void, model?: string | null, pictures?: any[], start?: number, taken?: string[], aliases?: string[], full?: boolean }} o
  *   pictures: true archive pictures to draw from in place of run/moments.json (each with an absolute `path`), when the
  *   moments gave fewer than three; start and taken: the slots and words already used
  * @returns {Promise<any[]>} up to 3 finished thumbnails (film.TH-A.jpg ...), never throws
@@ -578,7 +578,7 @@ export async function popThumbnails(o) {
   let bank = null;
   try { bank = o.run && part ? JSON.parse(readFileSync(join(o.run, "topic-bank.json"), "utf8")) : null; } catch { /* a film with no bank */ }
   const causes = (await fetchCause({ ...o, log }, causePhotos(bank, part?.photo))).map((m) => ({ ...m, thumb: shown[0].thumb }));
-  const jobs = thumbJobs(shown, words, mayWear, part, { count: o.count ?? 3, causes, again: pictureTurns(shown).filter((/** @type {any} */ m) => m.vary) });
+  const jobs = thumbJobs(shown, words, mayWear, part, { count: o.count ?? 3, causes, again: pictureTurns(shown).filter((/** @type {any} */ m) => m.vary), full: o.full });
   /** @type {any[]} */
   const cands = [];
   // Three at a time; the first drawing of a picture alone, so that its enlarged copy is made once (`.thumb-larger-*`, thumb-panel.py).

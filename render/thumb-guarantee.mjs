@@ -58,7 +58,7 @@ export function chooseBest(list) {
   // Lane T (31 Dec 2026): where every thumbnail has its ten points (engine/src/thumb-score.mjs), they decide. The saliency box above ran the wrong
   // way on the niche's own films: hits 40 % of the frame, weak films 56 %; within a channel the hit had the larger box in 43 % of pairs.
   if (list.length > 1 && list.every((t) => Number.isFinite(/** @type {any} */ (t).score10))) {
-    const s10 = (/** @type {any} */ t) => 10 * t.score10 + (t.event ? 10 : 0) + (t.causePhoto ? 14 : 0) + (t.layout === "pop" ? 4 + 2 * (Number(t.quality) || 0) : 0) + (t.source === "hero" ? 6 : 0);
+    const s10 = (/** @type {any} */ t) => 10 * t.score10 + (t.event ? 10 : 0) + (t.causePhoto ? 14 : 0) + (t.look === "photo" ? 6 : 0) + (t.layout === "pop" ? 4 + 2 * (Number(t.quality) || 0) : 0) + (t.source === "hero" ? 6 : 0);
     const top = [...list].sort((a, b) => s10(b) - s10(a) || a.id.localeCompare(b.id))[0];
     const t = /** @type {any} */ (top);
     return { id: t.id, reason: `${t.id} chosen: ${t.score10}/10 against the niche's hits, ${t.layout === "pop" ? `the event itself (${t.heroFrom})` : t.source}${t.capHeightPct ? `, letters ${t.capHeightPct}% tall` : ""}, words "${t.words}"; ${list.length} compared` };
@@ -189,7 +189,7 @@ export async function guaranteeThumbnails(o) {
       if (isThumbFile(file)) { fills.push({ id: `TH-${k}`, file: `thumb-${k}.jpg`, words: "", source: "plain-frame", frameFrom: `${at.toFixed(0)} s`, onTopicChecked: spot !== undefined || !seed }); missing.splice(missing.indexOf(k), 1); }
     }
   }
-  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit, ...(t.layout === "pop" ? { layout: "pop", quality: t.quality, device: t.device, wordsProof: t.wordsProof, heroFrom: t.heroFrom, momentScore: t.momentScore, contrast: t.contrast, upscaled: t.upscaled, view: t.view, callout: t.callout, drawnPart: t.drawnPart, category: t.category, score10: t.score10, scoreParts: t.scoreParts, misses: t.misses, colourised: t.colourised, marker: t.marker } : {}) }));
+  const thumbnails = [...kept, ...fills].sort((a, b) => a.id.localeCompare(b.id)).map((t) => ({ id: t.id, file: t.file, words: t.words ?? "", source: t.source, onTopicChecked: t.onTopicChecked, subjectPct: t.subjectPct, capHeightPct: t.capHeightPct, sourcePx: t.sourcePx, frameFrom: t.frameFrom, credit: t.credit, ...(t.layout === "pop" ? { layout: "pop", quality: t.quality, device: t.device, wordsProof: t.wordsProof, heroFrom: t.heroFrom, momentScore: t.momentScore, contrast: t.contrast, upscaled: t.upscaled, view: t.view, callout: t.callout, drawnPart: t.drawnPart, category: t.category, score10: t.score10, scoreParts: t.scoreParts, misses: t.misses, colourised: t.colourised, marker: t.marker, event: t.event, causePhoto: t.causePhoto, look: t.look } : {}) }));
   // Measured the way the niche's top thumbnails were (tools/research/thumb-drift.mjs): the scorecard reads these.
   // A1 (31 Dec 2026): salientPct is the saliency subject box (measureThumb's subjectPct), next to the drawer's panel
   // subjectPct; film-score.mjs reads salientPct.

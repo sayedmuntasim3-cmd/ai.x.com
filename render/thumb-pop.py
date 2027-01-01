@@ -165,11 +165,12 @@ def split(words):
     return min(([" ".join(w[:i]), " ".join(w[i:])] for i in range(1, len(w))), key=lambda p: max(map(len, p)))
 
 
-def compose(im, m, words, path, own, model, vary=0):
+def compose(im, m, words, path, own, model, vary=0, headline=False):
     """Choose the crop and the words' place TOGETHER: the failure large on one side, the words big on the other.
     (crop as shares of the picture, ellipse of the failure in the frame, spot for the words)"""
-    lines = split(words)
     probe = ImageFont.truetype(path, 100)
+    # The headline look (1 Jan 2027): most new channels' million-view films set one short white line across the natural picture.
+    lines = [words] if headline and probe.getlength(words) / 100 * MIN_CAP * H / CAP <= 0.9 * W else split(words)
     wide = max(probe.getlength(l) for l in lines) / 100
     least = int(np.ceil(MIN_CAP * H / CAP))
     mh, mw = m.shape
@@ -199,15 +200,15 @@ def compose(im, m, words, path, own, model, vary=0):
                 fx, fy, sx, sy = spread(m[int(y):int(y + ch), int(x):int(x + cw)] / max(1e-6, keep))
                 size_of = min(1.0, 3.5 * sx) * min(1.0, 3.5 * sy)
                 small_by = max(0.0, 0.42 - 4 * float(np.clip(1.75 * sx, 0.24, 0.5)) * float(np.clip(1.75 * sy, 0.32, 0.5)))  # the style wants 40 % of the frame
-                for share in (0.5, 0.6, 0.72, 0.84, 0.94):
-                    size = int(min(share * W / wide, 235))
+                for share in ((0.72, 0.84, 0.92) if headline else (0.5, 0.6, 0.72, 0.84, 0.94)):
+                    size = int(min(share * W / wide, 190 if headline else 235))
                     if size < least:
                         continue
                     step = int(size * 0.90)
                     tall, ww = int(step * (len(lines) - 1) + size * CAP), int(wide * size)
                     for v in (("bottom", "top") if vary == 0 else ("top",) if vary == 2 else ("bottom",)):
-                        for s in ("left", "right"):
-                            x0 = MARGIN if s == "left" else W - MARGIN - ww
+                        for s in (("center",) if headline else ("left", "right")):
+                            x0 = (W - ww) // 2 if s == "center" else MARGIN if s == "left" else W - MARGIN - ww
                             y0 = MARGIN if v == "top" else H - MARGIN - tall - (64 if s == "right" else 0)  # the time stamp's corner
                             if y0 < 20:
                                 continue
@@ -326,7 +327,7 @@ def letter(im, spot, path, dark):
     _, lines, size, step, side, (x0, y0, x1, y1), _ = spot
     font = ImageFont.truetype(path, size)
     base = y0 + int(size * CAP)
-    at = [(x0 if side == "left" else x1 - font.getlength(l), base + i * step, l) for i, l in enumerate(lines)]
+    at = [(x0 if side == "left" else x1 - font.getlength(l) if side == "right" else (x0 + x1 - font.getlength(l)) / 2, base + i * step, l) for i, l in enumerate(lines)]
     yy, xx = np.mgrid[0:H, 0:W]
     # Round and smooth at both ends: a straight falloff showed as a grey box on white water (Teton film, 22 Dec).
     away = np.hypot(np.maximum(np.maximum(x0 - xx, xx - x1), 0), np.maximum(np.maximum(y0 - yy, yy - y1), 0))
@@ -342,7 +343,7 @@ def letter(im, spot, path, dark):
     behind = np.asarray(im.convert("RGB")).astype(np.float32)[y0:y1, x0:x1]
     d = ImageDraw.Draw(im)
     for i, (x, y, l) in enumerate(at):
-        d.text((x, y), l, font=font, fill=ORANGE if i == len(at) - 1 and len(at) > 1 else WHITE, stroke_width=max(4, size // 34), stroke_fill=INK, anchor="ls")
+        d.text((x, y), l, font=font, fill=ORANGE if i == len(at) - 1 and len(at) > 1 and side != "center" else WHITE, stroke_width=max(4, size // 34), stroke_fill=INK, anchor="ls")
     return im.convert("RGB"), behind
 
 
@@ -371,7 +372,7 @@ def main():
         cut = whole.crop((round(bx0 * q), round(by0 * q), round(bx1 * q), round(by1 * q)))
     m, thing = failure(im, f, r.get("heat"), cut, (bx0, by0, bx1, by1), full)
     model = r.get("model") if r.get("model") and os.path.exists(r["model"]) else None
-    got = compose(im, m, str(r["words"]).upper(), r["font"], own, model, int(r.get("vary") or 0))
+    got = compose(im, m, str(r["words"]).upper(), r["font"], own, model, int(r.get("vary") or 0), bool(r.get("headline")))
     if not got:
         print(json.dumps({"ok": False, "why": "no crop of this picture holds the failure and the words"}))
         return
@@ -385,7 +386,7 @@ def main():
     out.save(r["out"], quality=93, subsampling=0)
     size, box = spot[2], spot[5]
     ground = float(np.percentile(luminance(behind), 90))
-    ink = float(luminance(np.array(ORANGE if len(spot[1]) > 1 else WHITE)))
+    ink = float(luminance(np.array(ORANGE if len(spot[1]) > 1 and spot[4] != "center" else WHITE)))
     sub = [round(max(0, (g["x"] - g["rx"]) * W)), round(max(0, (g["y"] - g["ry"]) * H)), round(min(W, (g["x"] + g["rx"]) * W)), round(min(H, (g["y"] + g["ry"]) * H))]
     a = np.asarray(out.resize((320, 180))).astype(np.float32)
     rg, yb = a[..., 0] - a[..., 1], (a[..., 0] + a[..., 1]) / 2 - a[..., 2]
