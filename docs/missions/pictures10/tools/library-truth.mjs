@@ -23,7 +23,7 @@ async function walk(d) {
   return all;
 }
 
-/** @type {{ n?: number, label: string, start: number, end: number, line: string, id: string, caption: string, by: string, title: string, topic: string }[]} */
+/** @type {{ n?: number, label: string, start: number, end: number, line: string, id: string, caption: string, by: string, title: string, topic: string, judged?: any }[]} */
 const tiles = [];
 if (mode === "film") {
   // The timeline: whichever kept JSON holds the longest list of timed shots with addresses (as library-proof.yml finds it).
@@ -51,7 +51,7 @@ if (mode === "film") {
   const shots = new Map((await json(join(dir, "media-C1.json"))).shots.map((/** @type {any} */ s) => [String(s.id), s]));
   for (const p of (await json(join(dir, "topic-bank-ai.json"))).filter((/** @type {any} */ x) => x.for)) {
     const id = driveId(p.sourcePageUrl) || driveId(p.url), s = shots.get(String(p.for.id)), c = catalog.get(id) ?? {};
-    tiles.push({ label, start: Number(p.for.start), end: Number(p.for.end), line: String(s?.sentence || s?.heard || ""), id, caption: String(c.caption ?? ""), by: String(c.captionBy ?? "2B"), title: String(p.title ?? ""), topic: "" });
+    tiles.push({ label, start: Number(p.for.start), end: Number(p.for.end), line: String(s?.sentence || s?.heard || ""), id, caption: String(c.caption ?? ""), by: String(c.captionBy ?? "2B"), title: String(p.title ?? ""), topic: "", ...(p.judged ? { judged: p.judged } : {}) });
   }
   console.log(`library-truth: ${tiles.length} pick(s) in ${dir}.`);
 } else throw new Error("library-truth: film | picks");
