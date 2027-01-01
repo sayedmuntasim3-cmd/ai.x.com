@@ -39,7 +39,7 @@ test("fallback ladder order", () => {
 });
 // ---- B1 part 2: the banks themselves -------------------------------------------------------------
 
-import { BANK_TOPICS, assetOnTopic, bankLicence, bankMediaResult, bankRelevance, bankStatus, bankProvider, mediaKindOf, rankBankAssets, topicForQuery, bankIndexUrl, bankManifestUrl } from "../src/topic-banks.mjs";
+import { BANK_ALL, BANK_TOPICS, assetOnTopic, bankLicence, bankMediaResult, bankRelevance, bankStatus, bankProvider, mediaKindOf, rankBankAssets, topicForQuery, bankIndexUrl, bankManifestUrl } from "../src/topic-banks.mjs";
 
 const FIRE = { id: "a".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "Deepwater Horizon on fire", caption: "The rig burns in the Gulf of Mexico", credit: "US Coast Guard", licence: "PUBLIC-DOMAIN", file: "aaa.jpg", width: 1920, height: 1440, year: "2010", place: "Gulf of Mexico", keywords: ["deepwater horizon", "fire"] };
 const BOOM = { id: "b".repeat(16), topic: "deepwater-horizon", kind: "photo", title: "Containment boom", caption: "Boom across the Gulf", licence: "CC0-1.0", file: "bbb.jpg", width: 1600, height: 900, year: "2010", keywords: ["boom"] };
@@ -266,4 +266,13 @@ test("a file whose title is only a number says what its caption says, number kep
   assert.equal(saysTitle({ title: "E69728", caption: "The following information is on the negative sleeve" }), null);
   assert.equal(saysTitle({ title: "Hyatt Regency collapse floor view", caption: "a b c d" }), null);
   assert.equal(bankMediaResult({ id: "x", title: "Figure 3.8", caption: "Details of walkway stringers.", sourceUrl: "https://archive.org/x" }, { topic: "hyatt-regency-walkway" }).title, "Details of walkway stringers (Figure 3.8)");
+});
+
+test("BANK_ALL gives every usable still of the bank, not the best few for some words", async () => {
+  const one = (i) => ({ id: `p${i}`, kind: "photo", source: "wikimedia", file: `p${i}.jpg`, title: i ? `Open water oil burn ${i}` : "Deepwater Horizon rig", caption: "Deepwater Horizon", width: 1920, height: 1280, licence: "PDM-1.0", sourceUrl: `https://commons.wikimedia.org/wiki/File:p${i}.jpg`, topic: "deepwater-horizon", bankTrusted: true });
+  const assets = Array.from({ length: 40 }, (_, i) => one(i));
+  const bank = bankProvider({ topic: "deepwater-horizon", manifest: { topic: "deepwater-horizon", assets }, index: { topics: [] } });
+  assert.equal((await bank.search("oil burn", "image")).length, 24);
+  assert.equal((await bank.search(BANK_ALL, "image")).length, 40);
+  assert.equal((await bank.search(BANK_ALL, "video")).length, 0);
 });
