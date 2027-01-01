@@ -488,3 +488,14 @@ test("a namesake is never a fallback thumbnail either", async () => {
   assert.equal(notNamesake({ chip: "Buffalo Creek flood, Logan County" }, "Buffalo Creek flood"), true);
   assert.equal(notNamesake({}, "Buffalo Creek flood"), true);
 });
+
+test("the real photograph of a failed part is only for its own event, and nothing in the gauge window can be cut", async () => {
+  const { causeDetails } = await import("./cause-details.mjs");
+  const said = "The blowout preventer's shear rams closed on the drill pipe. The drill pipe had buckled, bent off centre.";
+  assert.ok(causeDetails(said, { topic: "Deepwater Horizon" }).find((p) => p.part === "pipe")?.real);
+  assert.equal(causeDetails(said, { topic: "Montara blowout" }).find((p) => p.part === "pipe")?.real, null);
+  // The window keeps the middle 90 % of the drawing and shows the circle inside it: every pixel that is not ground lies in that circle.
+  const { execFileSync } = await import("node:child_process");
+  const raw = execFileSync("ffmpeg", ["-v", "error", "-i", "render/assets/causes/gauges.jpg", "-vf", "scale=100:100,format=gray", "-f", "rawvideo", "pipe:1"]);
+  for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) if (Math.abs(raw[y * 100 + x] - raw[0]) > 24) assert.ok(Math.hypot(x + 0.5 - 50, y + 0.5 - 50) <= 45, `${x},${y} is cut`);
+});

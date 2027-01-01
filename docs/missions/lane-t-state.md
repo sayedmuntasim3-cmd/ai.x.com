@@ -1,5 +1,16 @@
 # Lane T: thumbnails, state (1 Jan 2027)
 
+## Boss 3 (2 Jan; branch `claude/lane-t-boss3`, PR #898)
+Sheet: `docs/missions/lane-t-sheet-2jan.jpg`. Deepwater's three are in `docs/research/thumbnails/launch-1jan/`.
+**Done:** one drawn gauge, nothing cut in the window; "SHUTOFF FAILED" on the real preventer (U.S. Coast Guard, public domain,
+`render/assets/causes/photos/README.md`); a small fire brought closer on the frame with no words; a labelled drawing fills the frame;
+death counts and any-disaster lines only where too little else is in hand; a crop without report labels wins.
+**Measured:** 17 of our pictures against 17 of the niche's hits, 168x94, sides and order mixed by a script, one pass, judge not blind to our
+style: 7 won of 18 (Willow has no third: a loss). Before 8 of 18. Deepwater's three won 3 of 3. Not equal to the hits yet.
+**Still weak:** Willow Island (two report prints, no third; a label still shows on "LOADED TOO SOON"); Buffalo Creek's grey print; the
+drawings lose against true photographs (both drawing pairs lost); no real part photograph but Deepwater's.
+**Next:** real photographs of the failed part for other films (same `real` field, free licence only); Willow Island.
+
 ## Three kinds (1 Jan, later; branch `claude/lane-t-kinds`)
 Contact sheet: `docs/missions/lane-t-sheet-kinds.jpg`. Deepwater's three for the first upload: `docs/research/thumbnails/launch-1jan/` (titles 1-3 of DEEPWATER-LAUNCH, not 4). Rules: THUMBNAIL-STYLE.md 13.z.
 

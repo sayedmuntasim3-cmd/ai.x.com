@@ -353,6 +353,23 @@ def luminance(rgb):
     return v @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 
+def closer_fire(im, x0, y0, cw, ch, least):
+    """A fire that reads small in a wide frame is brought closer, until the fire and what burns under it fill about half the height
+    (Deepwater Horizon, 1 Jan 2027: the rig was small in the sea). At most 1.45 times, so that what stands beside it stays. No fire: unchanged."""
+    a = np.asarray(im.crop((round(x0), round(y0), round(x0 + cw), round(y0 + ch))).resize((320, 180), Image.BILINEAR)).astype(np.int16)
+    hot = (a[..., 0] > 190) & (a[..., 0] - a[..., 2] > 90) & (a[..., 1] > 60)
+    if not 0.004 <= hot.mean() <= 0.2:
+        return x0, y0, cw, ch
+    ys, xs = np.nonzero(hot)
+    top, low, mid = np.percentile(ys, 3) / 180, np.percentile(ys, 97) / 180, np.median(xs) / 320
+    nw = float(np.clip(cw * (low - top) * 2.0, max(cw / 1.5, min(least, cw)), cw))
+    nh = nw * ch / cw
+    # The fire in the upper middle, the burning thing under it; the frame stays inside the one it was cut from.
+    x = float(np.clip(x0 + mid * cw - nw * (0.5 * mid + 0.25), x0, x0 + cw - nw))
+    y = float(np.clip(y0 + low * ch - 0.6 * nh, y0, y0 + ch - nh))
+    return x, y, nw, nh
+
+
 def bare(r, im, m, f, own, marks):
     """No words at all, the third kind of the niche's hits (1 Jan 2027): the photograph fills the frame, cut to 16:9 round the failure."""
     w, h = im.size
@@ -366,6 +383,7 @@ def bare(r, im, m, f, own, marks):
     cw = float(np.clip(max(1.08 * bw, np.sqrt(bw * bh * W / H / 0.5)), min(most, 640 if model else 1290), most))
     ch = cw * H / W
     x0, y0 = float(np.clip(bx - cw / 2, 0, w - cw)), float(np.clip(max(by - ch / 2, box[3] * h + 0.08 * ch - ch), 0, h - ch))
+    x0, y0, cw, ch = closer_fire(im, x0, y0, cw, ch, 640 if model else 1290)
     crop = (round(x0), round(y0), round(x0 + cw), round(y0 + ch))
     pic, up = enlarge(im.crop(crop), model)
     out = plain(pic.resize((W, H), Image.LANCZOS))
@@ -381,11 +399,14 @@ def diagram(r):
     """The labelled drawing of the part that failed (1 Jan 2027): the drawing large on the right, one label on the left, and it says that it is a drawing."""
     art = Image.open(r["diagram"]).convert("RGB")
     edge = art.width * 0.03
-    art = art.crop((edge, edge, art.width - edge, art.height - edge)).resize((H, H), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
+    # The drawing fills the frame (1 Jan 2027: beside an empty grey panel it looked cheap): larger than the frame is high, its middle right of
+    # the words, its left edge going into the ground they stand on.
+    big = int(H * 1.5)
+    art = art.crop((edge, edge, art.width - edge, art.height - edge)).resize((big, big), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
     ground = tuple(int(v) for v in np.asarray(art)[:, :6].reshape(-1, 3).mean(0))
     out = Image.new("RGB", (W, H), ground)
-    fade = Image.fromarray(np.tile(np.clip(np.arange(H) / 90 * 255, 0, 255).astype("uint8"), (H, 1)))
-    out.paste(art, (W - H, 0), fade)
+    fade = Image.fromarray(np.tile(np.clip((np.arange(big) - 60) / 300 * 255, 0, 255).astype("uint8"), (big, 1)))
+    out.paste(art, (int(W * 0.69) - big // 2, (H - big) // 2), fade)
     lines = split(str(r["words"]).upper())
     probe = ImageFont.truetype(r["font"], 100)
     size = int(min(230, 0.47 * W / (max(probe.getlength(l) for l in lines) / 100)))
@@ -399,7 +420,7 @@ def diagram(r):
     d.text((x, H - MARGIN), "DRAWING", font=ImageFont.truetype(r["font"], 40), fill=(170, 178, 190), anchor="ls")
     out.save(r["out"], quality=93, subsampling=0)
     print(json.dumps({"ok": True, "salientPct": panel_module().salient(out), "labelsPct": 0, "words": " ".join(lines), "lines": lines, "size": size, "side": "left", "wordsBox": [x, y, x + wide, y + tall],
-                      "subjectBox": [W - H + 40, 20, W - 20, H - 20], "subjectPct": round(100 * (H - 60) * (H - 40) / (W * H), 1), "coversPct": 0, "capHeightPct": round(100 * size * CAP / H, 1),
+                      "subjectBox": [int(W * 0.44), 20, W - 20, H - 20], "subjectPct": round(100 * (W * 0.56 - 20) * (H - 40) / (W * H), 1), "coversPct": 0, "capHeightPct": round(100 * size * CAP / H, 1),
                       "contrast": round(1.05 / (float(luminance(np.array(ground, np.float32))) + 0.05), 1), "phonePx": round(size * CAP * 94 / H, 1), "sourcePx": W, "upscaled": False}))
 
 
