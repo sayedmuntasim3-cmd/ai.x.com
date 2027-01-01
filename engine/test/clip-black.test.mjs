@@ -84,6 +84,14 @@ test("a text slate (white words on a flat black ground) is not a picture; footag
   assert.match(windowProblem({ regions: [], frames }, 0, 3), /text slate/);
 });
 
+test("a drawing on white paper is not a still's text slate; a dark title card still is", async () => {
+  const { stillSlateShare } = await import("../src/clip-black.mjs");
+  const drawing = { t: 0, luma: 247, min: 16, low: 235, high: 235, max: 235 };
+  const plate = { t: 0, luma: 21.5, min: 3, low: 16, high: 16, max: 249 };
+  assert.equal(stillSlateShare([{ ...drawing, low: 233 }]), 0);
+  assert.equal(stillSlateShare([plate]), 1);
+});
+
 test("a toned black-and-white print is told from a colour photo (measured with ffmpeg signalstats)", () => {
   const text = "frame:0 pts:0 pts_time:0\nlavfi.signalstats.YAVG=120\nlavfi.signalstats.SATAVG=17.34\nlavfi.signalstats.SATHIGH=29\n";
   const [f] = parseLuma(text);
