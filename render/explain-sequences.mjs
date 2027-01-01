@@ -38,7 +38,9 @@ export function actionsIn(s, scene) {
     const end = m.index + m[0].length;
     // The change starts on the last heavy word of the phrase, not on its first small one.
     const w = s.words.filter((/** @type {any} */ k) => k.from < end && k.from + k.text.length > m.index);
-    found.push({ a, at: (w[Math.floor(w.length / 2)] ?? s.words[0]).start, ...(maybe && /** @type {any} */ (x).fail ? { ghost: true } : {}) });
+    const surface = a === "wet" && scene === SCENES.concreteSlab
+      ? { rain: /soaked by rain/i.test(m[0]), standing: /sat|stood|pooled|collected|ponded|standing/i.test(m[0]) } : {};
+    found.push({ a, ...surface, at: (w[Math.floor(w.length / 2)] ?? s.words[0]).start, ...(maybe && /** @type {any} */ (x).fail ? { ghost: true } : {}) });
   }
   return found.sort((x, y) => x.at - y.at);
 }
@@ -159,11 +161,18 @@ function groups(S, { name, scene, told }, topic, taken) {
 }
 
 /** The camera of each shot: the first one wide, then on what the voice has just said, a wide one at the end. @param {any} q @param {number[]} cuts */
-export function cameras(q, cuts) {
+export function cameras(q, cuts, visit = 0) {
   const scene = SCENES[q.scene], n = cuts.length - 1;
   return Array.from({ length: n }, (_, i) => {
     const from = cuts[i], to = cuts[i + 1];
     const c = [...q.cues].reverse().find((x) => x.at < to - 0.8);
+    // A return opens on the named component. Only the lens changes: the
+    // cue clock still controls every action, including hypothetical ones.
+    if (visit && c) {
+      const [x, y, zoom] = scene.actions[c.a].focus;
+      const detail = Math.min(2.65, zoom * (visit % 2 ? 1.22 : 1.09));
+      return { from: from - q.start, to: to - q.start, x: q.flip ? 1600 - x : x, y, z: i % 2 ? Math.max(1, detail * .78) : detail };
+    }
     const [fx, y, z] = c && i > 0 ? scene.actions[c.a].focus : [800, 450, 1];
     const x = q.flip ? 1600 - fx : fx;
     // Two shots on one action are two views of it, never the same framing twice.
@@ -205,7 +214,7 @@ export function applySequences(video, sequences, o = {}) {
     // A neighbour that starts between two frames keeps its own start: the cut goes to it, never to the frame beside it (a gap or an overlap).
     const edge = (/** @type {number} */ t) => free.flat().find((e) => Math.abs(e - t) < 1 / fps) ?? snap(t);
     const cuts = [...new Set([q.start, ...free.flatMap(([a, b]) => shotCuts(a, b, q.marks).map(edge)), q.end])].sort((a, b) => a - b);
-    const shots = cameras(q, cuts), id = `EX${k + 1}`, span = q.end - q.start;
+    const shots = cameras(q, cuts, placed.filter(p => p.scene === q.scene).length), id = `EX${k + 1}`, span = q.end - q.start;
     const spec = { scene: q.scene, sequence: id, span, shots, cues: q.cues.map((/** @type {any} */ c) => ({ ...c, at: Math.max(0, c.at - q.start) })), ...(q.facts ?? {}), ...(q.sides ? { flip: q.flip, sides: q.sides, slide: q.slide } : {}) };
     const next = out.flatMap((v) => {
       /** @type {any[]} */

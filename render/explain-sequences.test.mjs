@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SCENES, EXPLAIN_SCENE } from "./explain-scenes.mjs";
-import { SEQUENCE, actionsIn, applySequences, planSequences } from "./explain-sequences.mjs";
+import { SEQUENCE, actionsIn, applySequences, cameras, planSequences } from "./explain-sequences.mjs";
 import { wordSentences } from "../engine/src/screen-beats.mjs";
 import { MOTION_TEMPLATES } from "./graphics/motion-kit.mjs";
 import { templateVariety } from "./film-laws.mjs";
@@ -118,4 +118,89 @@ test("no half sentence is left on a card of words beside an explanation: the pic
     whole(r.video, end + 4);
     assert.ok(!r.video.some((v) => v.id.startsWith("W") && v.start > q.end - 0.1), next);
   }
+});
+
+import { readFileSync } from "node:fs";
+import { loadPlaywright } from "./graphics/render-graphic.mjs";
+
+// Only graphic specs and frame counts, from the final timelines of runs
+// 53097949687, 53096661503, 53096633338 and 53096631216. 53099089402 had
+// neither template. No film-specific conditions in the planner or renderer.
+const layouts = JSON.parse(readFileSync(new URL("./explain-layout-fixtures.json", import.meta.url), "utf8"));
+
+// Keep the recorded cut boundaries and the spoken cues, but exercise the
+// current return camera too. The first visit remains the recorded regression.
+const visits = new Map();
+for (const [, , template, data] of layouts) {
+  if (template !== "explainScene") continue;
+  const ids = visits.get(data.scene) ?? new Set();
+  ids.add(data.sequence);
+  visits.set(data.scene, ids);
+  if (ids.size > 1) {
+    const cuts = [0, ...data.shots.map((/** @type {any} */ s) => s.to)];
+    data.shots = cameras({ ...data, start: 0 }, cuts, ids.size - 1);
+  }
+}
+
+test("salt air alone does not paint rain or standing water on a deck", () => {
+  const read = (/** @type {string} */ line) => actionsIn(wordSentences(say(line))[0], SCENES.concreteSlab);
+  assert.deepEqual(read("Salt air reached the deck."), []);
+  assert.equal(read("The deck was soaked by rain.")[0].standing, false);
+  assert.equal(read("Standing water covered the deck.")[0].rain, false);
+});
+
+test("repeat visits change the framing without changing the cut or cue clock", () => {
+  for (const scene of ["deepWell", "hungWalkway"]) {
+    const a = scene === "deepWell" ? "cement" : "nut";
+    const q = { scene, start: 40, cues: [{ a, at: 41 }] };
+    const visits = [0, 1, 2].map(n => cameras(q, [40, 44, 48], n));
+    assert.equal(new Set(visits.map(v => v[0].z)).size, 3);
+    for (const v of visits) assert.deepEqual(v.map(s => [s.from, s.to]), [[0, 4], [4, 8]]);
+    assert.deepEqual(q.cues, [{ a, at: 41 }]);
+  }
+});
+
+test("all saved explanation and mechanism shots compile with their actual offsets", () => {
+  let count = 0;
+  for (const [id, frames, template, data] of layouts) {
+    const html = /** @type {any} */ (MOTION_TEMPLATES)[template].html(data, { width: 1920, height: 1080, seconds: frames / 30, fps: 30 });
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    assert.match(script, /fitLabels/, id);
+    assert.doesNotThrow(() => new Function(script), id);
+    count += frames;
+  }
+  assert.equal(count, 5267);
+});
+
+test("every camera frame keeps captions and labels apart and inside title safe", { skip: !loadPlaywright(), timeout: 240000 }, async () => {
+  const browser = await loadPlaywright().chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    for (const [id, frames, template, data] of layouts) {
+      const f = { width: 1920, height: 1080, seconds: frames / 30, fps: 30 };
+      await page.setContent(/** @type {any} */ (MOTION_TEMPLATES)[template].html(data, f));
+      await page.evaluate(() => document.fonts.ready);
+      const problem = await page.evaluate((/** @type {number} */ n) => {
+        for (let i = 0; i < n; ++i) {
+          /** @type {any} */ (window).__seek(i / 30);
+          const seen = [];
+          for (const e of document.querySelectorAll(".lb,.kk,.nt,.cap,.kick,.dg text.l,.foot>div")) {
+            if (!e.textContent || !Number(getComputedStyle(e).opacity)) continue;
+            const r = e.getBoundingClientRect();
+            if (!r.width) continue;
+            if (r.left < 96 || r.top < 54 || r.right > 1824 || r.bottom > 1026) return [i, e.textContent, "edge"];
+            if (e instanceof SVGTextElement && e.matches(".lb,.l")) {
+              const m = e.getScreenCTM();
+              if (!m || parseFloat(getComputedStyle(e).fontSize) * Math.hypot(m.a, m.b) < 48.6) return [i, e.textContent, "small"];
+            }
+            for (const b of seen) if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)
+              return [i, e.textContent, b.text];
+            seen.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, text: e.textContent });
+          }
+        }
+        return null;
+      }, frames);
+      assert.equal(problem, null, id + " " + JSON.stringify(problem));
+    }
+  } finally { await browser.close(); }
 });

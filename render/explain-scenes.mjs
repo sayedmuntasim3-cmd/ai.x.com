@@ -1,3 +1,4 @@
+import { FRAME_LABELS } from "./graphics/frame-labels.mjs";
 // The drawn scenes of the 20-60 second explanations and failure replays (docs/ANIMATION-10-FINAL.md, stage 3; the planner is
 // render/explain-sequences.mjs). One scene is one cut-away of a kind of structure. It holds named ACTIONS ("water seeps under", "the
 // base lifts"); an action shows only from the second the voice says it, so a drawing can never run ahead of the story or show what was
@@ -150,7 +151,7 @@ O('lL',1);O('lR',1);`,
     title: "Inside the slab",
     about: /\b(?:concrete|slab|deck|rebar|reinforc\w+)\b/i,
     actions: {
-      wet: { re: /\b(?:soaked by rain|splashed by|water (?:sat|stood|pooled|collected|ponded) on|standing water|rainwater sat|salt air)\b/i, say: "Water stands on top", focus: [800, 250, 1.3] },
+      wet: { re: /\b(?:soaked by rain|splashed by|water (?:sat|stood|pooled|collected|ponded) on|standing water|rainwater sat)\b/i, say: "Water on the surface", focus: [800, 250, 1.3] },
       layer: { re: /\bwaterproof(?:ing|ed)?\b[^.]{0,24}\blayer\b|\bwaterproof (?:membrane|coating)\b/i, say: "A waterproof layer", focus: [700, 290, 1.5] },
       layerFails: { re: /\b(?:that|the) (?:waterproofing|layer|membrane|coating)\b[^.]{0,24}\b(?:failed|wore out|broke down|cracked|was gone|beyond its useful life)\b/i, say: "The layer fails", focus: [640, 300, 1.6] },
       waterIn: { re: /\bwater\b[^.]{0,20}\b(?:reach(?:es|ed)?|gets?|got|seep(?:s|ed)|soak(?:s|ed)|works? its way|let in)\b[^.]{0,24}\b(?:steel|rebar|inside|slab|concrete)\b|\blet in more water\b/i, say: "Water reaches the steel", focus: [640, 390, 1.6] },
@@ -185,10 +186,10 @@ ${bars.map((x, i) => `<g class="bar" data-i="${i}" transform="translate(${x} 408
 ${label("lS", 1530, 562, "Concrete slab", "end")}${label("lC", 1090, 660, "Column")}${label("lR", 360, 560, "Steel rebar")}`; },
     draw: `
 const wt=Math.max(P('wet',2.4),.75*P('waterIn',1)),dn=G('drop')?0:P('drop',1.5),pu=G('punch')?0:P('punch',1.6),fall=dn*dn*250;
-X('poolS',{d:surf(250,1500,mix(318,284,wt),322,t)});O('pool',wt);
+X('poolS',{d:surf(250,1500,mix(318,cue('wet')?.standing?284:314,wt),322,t)});O('pool',wt);
 O('mem',Math.max(P('layer',1),P('layerFails',.1))>0?1:.25);O('memB',P('layerFails',1.2));O('memX',P('layerFails',1.2));O('pool',wt*(1-.62*(P('layer',1)*(1-P('waterIn',1.5)))));
 const wi=P('waterIn',4);O('damp',wi*.62);const dp=$('#drops');let h='';if(wi>0)for(let i=0;i<14;i++){const q=(t*.42+i*.173)%1,x=430+((i*97)%430);h+='<ellipse cx="'+(x+6*Math.sin(q*9+i))+'" cy="'+(325+q*(wi*150)+fall)+'" rx="5" ry="9" opacity="'+(.9*(1-q*.7)).toFixed(2)+'"/>';}
-if(P('wet',1)>0&&!wi)for(let i=0;i<22;i++){const q=(t*1.25+i*.137)%1,x=((i*173)%1500)+40;h+='<path d="M'+x+' '+(q*290)+'l-5 26" stroke="#9fdcf2" stroke-width="4" opacity=".6"/>';}dp.innerHTML=h;
+if(cue('wet')?.rain&&P('wet',1)>0&&!wi)for(let i=0;i<22;i++){const q=(t*1.25+i*.137)%1,x=((i*173)%1500)+40;h+='<path d="M'+x+' '+(q*290)+'l-5 26" stroke="#9fdcf2" stroke-width="4" opacity=".6"/>';}dp.innerHTML=h;
 const ru=P('rust',3),ex=P('expand',2.6),near=(i)=>i===3||i===4?1:i===2||i===5?.55:.12;
 $$('.bar').forEach((e)=>{const n=near(+e.dataset.i),hl=e.querySelector('.halo');hl.setAttribute('r',20+ex*n*(21+2*Math.sin(t*2.4)));hl.style.opacity=String(Math.max(ru*.5,ex)*n);e.querySelectorAll('.ru').forEach((r)=>{r.style.opacity=String(ru*Math.min(1,n*1.1));});});
 const ck=Math.max(P('crack',2.4),P('spall',.6));$$('.ck').forEach((e,i)=>{e.style.strokeDasharray='1';e.style.strokeDashoffset=String(1-Math.max(0,Math.min(1,ck*1.5-i*.1)));e.style.opacity=String(ck>0?1:0);});
@@ -212,20 +213,27 @@ export const EXPLAIN_SCENE = {
     if (!scene || !Array.isArray(d.cues) || !d.cues.length || !Array.isArray(d.shots) || !(d.span > 0) || !(d.offset >= 0) || d.offset >= d.span ||
         d.cues.some((/** @type {any} */ c) => !scene.actions[c.a] || !(c.at >= 0) || c.at > d.span)) throw new Error("explain scene: not a valid sequence");
     const data = { ...d, cues: d.cues.map((/** @type {any} */ c) => ({ ...c, say: c.say ?? scene.actions[c.a].say })) };
-    const top = Math.round((f.bar ?? 0) * H);
+    const top = Math.max(50, Math.round((f.bar ?? 0) * H));
+    const rail = H - top - 112;
     return page({ frame: { ...f, seconds: d.span, clockOffset: d.offset }, data, ground: "night",
-      css: `svg.ex{position:absolute;inset:0;width:100%;height:100%;display:block}.lb{font:700 40px var(--text);fill:${C.ink};paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round;opacity:0}
-.cap{font:800 60px var(--display);fill:#fff;paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round}.kk{font:800 40px var(--text);letter-spacing:3px;fill:${C.amber};paint-order:stroke;stroke:#071522;stroke-width:8px}.nt{font:600 22px var(--text);fill:#c5d3dc}`,
+      css: `svg.ex{position:absolute;inset:0;width:100%;height:100%;display:block}.lb{font:700 43px var(--text);fill:${C.ink};paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round;opacity:0}
+.cap{font:800 60px var(--display);fill:#fff;paint-order:stroke;stroke:#071522;stroke-width:9px;stroke-linejoin:round}.kk{font:800 42px var(--text);letter-spacing:3px;fill:${C.amber};paint-order:stroke;stroke:#071522;stroke-width:8px}.nt{font:600 41px var(--text);fill:#c5d3dc}`,
       body: `<svg class="ex" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${DEFS}<g id="cam"><g id="scene">${scene.svg(d)}</g></g>
-<rect y="600" width="${W}" height="300" fill="url(#shade)"/><text class="kk" x="88" y="${Math.max(96, top + 70)}">${esc(String(d.title ?? scene.title).toUpperCase())}</text>
-<text class="cap" id="cap" x="88" y="${Math.min(812, H - top - 34)}"></text><text class="nt" x="1512" y="${Math.min(812, H - top - 34)}" text-anchor="end">Schematic, not to scale</text></svg>`,
+<rect y="600" width="${W}" height="300" fill="url(#shade)"/><text class="kk" x="88" y="${top + 53}">${esc(String(d.title ?? scene.title).toUpperCase())}</text>
+<rect y="${rail}" width="1600" height="200" fill="#071522"/><path d="M88 ${rail}h1424" stroke="${C.amber}" stroke-width="3"/>
+<text class="cap" id="cap" x="88" y="${rail+73}"></text><text class="nt" x="1512" y="${rail+72}" text-anchor="end">Schematic</text></svg>`,
       seek: `${HELP}
 const P=(a,s)=>{const c=cue(a);return c&&t>=c.at?ease('out',seg(t,c.at,c.at+s)):0;},G=(a)=>Boolean(cue(a)&&cue(a).ghost);
 {${scene.draw}}
 let sh=D.shots[0];for(const s of D.shots)if(t>=s.from-1e-6)sh=s;
-const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${H / 2}/z,cx=Math.max(hw,Math.min(${W}-hw,sh.x+16*Math.sin(t*.5))),cy=Math.max(hh,Math.min(${H}-hh,sh.y));
-$('#cam').setAttribute('transform','translate(${W / 2} ${H / 2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
-$$('.lb').forEach((e)=>{e.style.fontSize=(40/Math.max(1,z*.9))+'px';});
-let now=null;for(const c of D.cues)if(t>=c.at)now=c;const cap=$('#cap');cap.textContent=now?now.say:'';if(now){const q=ease('out',seg(t,now.at,now.at+.45));cap.style.opacity=String(q);cap.setAttribute('transform','translate(0 '+(16*(1-q))+')');}` });
+const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${(rail-top)/2}/z,cx=Math.max(hw,Math.min(${W}-hw,sh.x+16*Math.sin(t*.5))),cy=Math.max(hh,Math.min(${H}-hh,sh.y+(D.scene==="deepWell" && sh.z===1 ? 100 : 0)));
+$('#cam').setAttribute('transform','translate(${W / 2} ${(rail+top)/2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
+ ${FRAME_LABELS}
+fitLabels('.lb',${(top+90)/H},${(rail-20)/H});
+let now=null;for(const c of D.cues)if(t>=c.at)now=c;const cap=$('#cap');cap.textContent=now?now.say:'';cap.style.fontSize='60px';
+if(now){
+  const size=Math.max(42,Math.min(60,60*1150/Math.max(1,cap.getComputedTextLength())));
+  cap.style.fontSize=size+'px';
+  const q=ease('out',seg(t,now.at,now.at+.45));cap.style.opacity=String(q);cap.setAttribute('transform','translate(0 '+(8*(1-q))+')');}` });
   },
 };
