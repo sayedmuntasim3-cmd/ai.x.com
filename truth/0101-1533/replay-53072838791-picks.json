@@ -1,0 +1,23 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1QIawCPnbtI33L74PtSiZY5_qzOySKY74&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Control room",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1QIawCPnbtI33L74PtSiZY5_qzOySKY74/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.268,
+  "judged": {
+   "shows": 0.010763775294635142,
+   "wrong": 0.10926652563183553
+  },
+  "for": {
+   "id": "SC0194-1",
+   "start": 1623.19,
+   "end": 1626.605
+  }
+ }
+]
