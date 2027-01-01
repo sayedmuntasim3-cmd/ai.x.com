@@ -93,7 +93,7 @@ import { eyesPool } from "../render/eyes-pool.mjs";
 import { ownBrainFromEnv, withOwnBrain } from "./own-brain.mjs";
 import { earlyLines } from "./early-lines.mjs";
 import { ownVisionUrl } from "../render/asset-rank/own-eyes.mjs";
-import { drawFromEnv, rerankRun } from "../render/asset-rank/rerank.mjs";
+import { drawFromEnv, rankFailed, rerankRun } from "../render/asset-rank/rerank.mjs";
 // drawFromEnv lives with the picture ranker, so the workflow's own rerank step draws too; re-exported for its tests.
 export { drawFromEnv };
 import { pictureMatch, storyPlace } from "../render/film-agents.mjs";
@@ -1675,7 +1675,7 @@ async function main() {
         await bankLinesRun({ run: out, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The bank could not be matched to the lines (${String(e?.message ?? e).slice(-300)}); the repair fills them.`));
         await libraryForLines({ run: out, look: eyes ? eyes.look : null, log: (line) => console.log("- " + line) }).catch((e) => console.log(`! The owner's library could not be searched (${String(e?.message ?? e).slice(0, 200)}).`));
       } catch (e) {
-        console.log(`! The eyes could not rank the pictures (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
+        await rankFailed(out, e);
       }
       if (eyes && !eyes.status().serving) console.log(`! The eyes never answered: ${eyes.describe().slice(0, 700)}`);
     }

@@ -268,6 +268,10 @@ export function scorecard(files) {
   const shown = f("match-score.json");
   if (onFilm) read("pictures", onFilm.few ? "pictures the judges say show their line: too few judged" : "pictures the judges say show their line (the film as it plays)", (10 * onFilm.share) / 85, `${onFilm.matched} of ${onFilm.shots} pictures (${Math.round(onFilm.share)} %), ${onFilm.refused} refused, ${onFilm.unseen} not judged and counted as no, against the 85 % floor${onFilm.showsLine + onFilm.onlyTopic ? `; asked apart: ${onFilm.showsLine} show the line itself, ${onFilm.onlyTopic} only the story` : ""}`);
   else if (typeof shown?.share === "number" && Number(shown.shots) > 0) read("pictures", "pictures that name their line (as shown)", (10 * Number(shown.share)) / 85, `${shown.matched} of ${shown.shots} shown pictures name their line (${Math.round(shown.share)} %) against the 85 % floor`);
+  if (f("rank-failed.json")) {
+    read("pictures", "NOT RANKED: the picture ranking stopped, no reading of these pictures counts", 0, String(f("rank-failed.json").why ?? "").slice(0, 160));
+    cap("pictures", "NOT RANKED", 0, "the picture ranking stopped");
+  }
   for (const p of f("proof.json")?.numbers ?? []) if (PROOF_DIM[p?.id] && p.ok === false) cap(PROOF_DIM[p.id], `proof: ${p.id}`, SCORECARD.failedProofCap, `${p.value} against ${p.target}`);
 
   const dimensions = SCORECARD_DIMENSIONS.map(({ id, owner }) => {
