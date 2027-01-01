@@ -145,5 +145,8 @@ test("the pictures are scored as the film plays them, not as they were first pic
   const now = read({ "match-score.json": picks, "timeline.json": film });
   assert.match(now.weakest, /as it plays/);
   assert.equal(now.score, 7.1, "3 of 5: a refusal and an unsure yes both count as no");
-  assert.match(read({ "match-score.json": picks, "timeline.json": { video: [v(1), { type: "clip", url: "b" }] } }).weakest, /as shown/, "pictures nobody judged keep the old reading");
+  const half = read({ "match-score.json": picks, "agents.json": { agents: [{ role: "quality-picture-match", note: "x (90 %)" }] }, "timeline.json": { video: [v(1), { type: "clip", url: "b" }] } });
+  assert.match(half.weakest, /too few judged.*1 not judged/, "the plan's guess never stands in for the screen");
+  assert.equal(half.score, 5.9, "an unseen picture counts as no");
+  assert.match(read({ "match-score.json": picks, "timeline.json": { video: [{ type: "clip", url: "b" }] } }).weakest, /as shown/, "no judge at all: the old reading");
 });

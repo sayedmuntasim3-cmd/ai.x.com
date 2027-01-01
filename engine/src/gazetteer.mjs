@@ -139,7 +139,7 @@ export function topicPlacesFor(typed, lock = null) {
  * "Sugar City", both under 1,000 people) and a same-named town there beats a bigger one elsewhere (Salem, Idaho, not Salem,
  * Oregon). A structure ("Teton Dam", "Jackson Lake") gets Wikipedia's coordinate when it lies within STORY_KM of the region.
  * With no region, only a big place counts, as before.
- * @param {string[]} names @param {{ fetch?: typeof fetch, cache?: Map<string, any>, max?: number, topic?: string[], log?: (line: string) => void }} [o]
+ * @param {string[]} names @param {{ fetch?: typeof fetch, cache?: Map<string, any>, max?: number, topic?: string[], anchor?: { lat: number, lon: number } | null, log?: (line: string) => void }} [o] anchor: the event's own spot, when it is known
  * @returns {Promise<{ name: string, label: string, lat: number, lon: number, source: string, context?: string }[]>}
  */
 export async function mapPointsFor(names, o = {}) {
@@ -168,7 +168,7 @@ export async function mapPointsFor(names, o = {}) {
   };
   // The story's region: the first-level regions named, then the topic's own spot.
   /** @type {{ lat: number, lon: number, admin1: string }[]} */
-  const anchors = [];
+  const anchors = o.anchor && Number.isFinite(Number(o.anchor.lat)) && Number.isFinite(Number(o.anchor.lon)) ? [{ lat: Number(o.anchor.lat), lon: Number(o.anchor.lon), admin1: "" }] : [];
   for (const name of list) {
     const region = (await hitsOf(name)).find((h) => /^ADM1/.test(String(h.feature_code ?? "")));
     if (region) anchors.push({ lat: region.latitude, lon: region.longitude, admin1: String(region.name) });
@@ -183,6 +183,8 @@ export async function mapPointsFor(names, o = {}) {
   const out = [];
   for (const name of list) {
     if (out.length >= max) break;
+    // With the spot itself known, the loose words of the lock ("island", "west") are no places of their own.
+    if (o.anchor && /^[a-z]/.test(name)) continue;
     const hits = await hitsOf(name);
     // Local: in a region the story names, or within STORY_KM of its anchors (Open-Meteo has no US states, so the topic's
     // own spot is often the only anchor: Rexburg and Wilford are 25 km from the Teton Dam).

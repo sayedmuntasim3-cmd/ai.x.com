@@ -1178,3 +1178,9 @@ Fixed: a white page (drawing, plan) between photographs has its white toned down
 10-bit bank clips are no longer read as four times brighter (and darkened); full-range shots are converted before the join; the transition
 limit is held after the pattern breaks. Measured by running the new match on the finished films' own shots (360p): cuts over 18 levels
 Hyatt 53094018907 22 -> 2, Deepwater 93 -> 22. Not proven: no new full film; the range flag was not reproduced on ffmpeg 6.1.1 locally.
+
+## 1 Jan 2027: pictures, one photograph under two addresses; a weak unseen stranger (run 53097949687)
+By eye, 37 pictures on screen: 12 show their line, 14 only the topic, 11 wrong. A NASA rocket crew stood under the cement (unreadable frame,
+relevance 0.19, not of the bank) and one photograph showed four times under two addresses. The return pass now counts one record as one
+picture; the last sweep replaces an unjudged under-floor picture that is not of the checked bank. Tests only. On branch, waits for #846.
+The "17 % name their line" reading is the pre-pick plan's word match, used because eyes judged 26 of 37 (under 80 %): not the screen.

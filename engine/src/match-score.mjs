@@ -59,13 +59,14 @@ export const SURE_SHOWS = 0.5;
  * The same question asked of the film as it plays: of the pictures on screen, how many did the judges say yes to for their own line.
  * match-score.json is written when the pictures are picked; in the Hyatt film (run 52975478289) 60 of 65 shots had no pick yet and took
  * a bank picture later, so "4 of 65 shown pictures" spoke of pictures nobody saw. A picture without a verdict counts as no.
- * Null when the judges saw under 80 % of the pictures. Pure.
- * @param {any} timeline @returns {{ shots: number, matched: number, refused: number, share: number } | null}
+ * With under 80 % judged the reading says "too few judged" and still counts every unseen picture as no, so it can hold a film back and never lets
+ * one pass; before, the plan's word match stood in for the screen (run 53097949687: 26 of 37 judged, "17 %"). Null when no judge looked at all. Pure.
+ * @param {any} timeline @returns {{ shots: number, matched: number, refused: number, unseen: number, few: boolean, share: number } | null}
  */
 export function shownMatch(timeline) {
   const shown = (timeline?.video ?? []).filter((/** @type {any} */ v) => v?.url && v.type !== "card" && !v.graphic);
   const judged = shown.filter((/** @type {any} */ v) => typeof v.eyes?.sure === "number");
-  if (!shown.length || judged.length < 0.8 * shown.length) return null;
+  if (!judged.length) return null;
   const matched = judged.filter((/** @type {any} */ v) => v.eyes.fits !== false && v.eyes.sure >= SURE_SHOWS).length;
-  return { shots: shown.length, matched, refused: judged.filter((/** @type {any} */ v) => v.eyes.fits === false).length, share: Math.round((matched / shown.length) * 1000) / 10 };
+  return { shots: shown.length, matched, unseen: shown.length - judged.length, few: judged.length < 0.8 * shown.length, refused: judged.filter((/** @type {any} */ v) => v.eyes.fits === false).length, share: Math.round((matched / shown.length) * 1000) / 10 };
 }

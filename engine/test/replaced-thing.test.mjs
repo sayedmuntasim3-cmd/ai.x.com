@@ -22,6 +22,7 @@ test("a bridge that fell: its later pictures are its replacement until the voice
   assert.ok(!late("Sunshine Skyway, Tampa Bay, Florida", 60, "Open archive: No known restrictions"), "an archive's undated print may be the old bridge");
   assert.ok(!late("Sunshine Skyway Bridge, 1957"));
   assert.ok(!late("Cargo ship in a storm"), "another thing");
+  assert.ok(!isReplacement({ title: "ship, storm, sea", date: "2021-05-01", licence: "Pixabay Content License" }, story, 60, names), "the day stock was sent in says nothing");
 });
 
 test("a dam's ruins and a hotel that still stands are no replacement", () => {
