@@ -403,6 +403,20 @@ if(l===0){O('card',ease('out',seg(a,0,.7)));X('ray',{transform:'translate('+(220
 else if(l===1){O('card',a>0?1:0);$$('.lf').forEach((n)=>{const i=Number(n.getAttribute('data-i')),q=ease('inOut',seg(a,i*.25,.6+i*.25));n.style.opacity=String(a>0?1-q:0);n.setAttribute('transform','translate('+(q*(i?260:-300))+' '+(q*420)+') rotate('+(q*(i?32:-28))+' 800 320)');});}
 else{X('lane',{'stroke-dashoffset':-t*60});const q=ease('out',a);X('card',{transform:'translate(1060 700) scale('+(.3+.7*q)+') translate(-1060 -700)'});O('card',ease('out',seg(a,0,.4)));}`,
     },
+    // A report, a letter, a study: the paper slides onto a desk, a line of it is marked, and the papers named before lie behind it.
+    gReport: {
+      title: "On paper", about: /(?!)/,
+      actions: { say: act("", [800, 450, 1]) },
+      svg: (d) => {
+        const g = d.g ?? {}, date = [g.day, g.year || ""].filter(Boolean).join(", ");
+        const rows = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ n, /** @type {number} */ gap) => Array.from({ length: n }, (_, i) => `<rect x="${x}" y="${y + i * gap}" width="${w * [1, .93, .97, .62, 1, .9, .96, .5][i % 8]}" height="11" rx="5" fill="#8b8474" opacity=".55"/>`).join("");
+        const sheet = (/** @type {number} */ w, /** @type {number} */ h) => `<rect x="${-w / 2 + 14}" y="${-h / 2 + 18}" width="${w}" height="${h}" fill="#000" opacity=".4"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="#f4efe2"/>`;
+        const old = (g.before ?? []).map((/** @type {any} */ p, /** @type {number} */ i) => `<g transform="translate(${250 + i * 70} ${300 + i * 110}) rotate(${-9 + i * 5})">${sheet(300, 380)}<text y="-128" text-anchor="middle" style="font:800 40px var(--display);fill:#3c3428">${e(p.kind)}</text>${p.year ? `<text y="-76" text-anchor="middle" style="font:800 38px var(--text);fill:#b4432f">${e(p.year)}</text>` : ""}${rows(-120, -40, 240, 7, 30)}</g>`).join("");
+        return `<rect width="${W}" height="${H}" fill="#241a12"/>${Array.from({ length: 9 }, (_, i) => `<rect x="0" y="${i * 104}" width="${W}" height="52" fill="#000" opacity=".14"/><path d="M0 ${i * 104 + 74}C500 ${i * 104 + 56} 1000 ${i * 104 + 98} 1600 ${i * 104 + 70}" stroke="#5a3f28" stroke-width="5" fill="none"/>`).join("")}<ellipse cx="900" cy="330" rx="700" ry="470" fill="#ffd9a0" opacity=".14"/>${old}
+<g id="doc"><g transform="translate(910 430) rotate(-2.5) scale(.84)">${sheet(620, 600)}<g id="ink"><text y="-208" text-anchor="middle" style="font:800 92px var(--display);fill:#1d1810">${e(g.kind)}</text>${date ? `<text id="dt" y="-142" text-anchor="middle" style="font:800 52px var(--text);fill:#b4432f">${e(date)}</text>` : ""}${g.by ? `<text y="-88" text-anchor="middle" style="font:700 44px var(--text);fill:#3c3428">${e(g.by)}</text>` : ""}<path d="M-250 -62H250" stroke="#1d1810" stroke-width="4"/><rect id="mark" x="-256" y="34" width="512" height="38" fill="${C.amber}" opacity=".75"/>${rows(-250, -30, 500, 8, 38)}${g.warn ? `<g id="stamp"><g transform="translate(110 196) rotate(-13)"><rect x="-170" y="-58" width="340" height="104" rx="12" fill="#f4efe2" opacity=".86" stroke="#b4432f" stroke-width="10"/><text y="18" text-anchor="middle" style="font:900 62px var(--display);fill:#b4432f">Warning</text></g></g>` : ""}</g></g></g>`;
+      },
+      draw: `const a=P('say',1.1),b=P('say',2.6),q=ease('out',a);O('ink',q);X('doc',{transform:'translate('+((1-ease('out',seg(t,0,1)))*760)+' 0)'});X('mark',{width:512*ease('inOut',seg(b,.35,.9))});const c=seg(b,.75,1),st=document.getElementById('stamp');if(st){st.style.opacity=String(Math.min(1,c*3));st.setAttribute('transform','translate(0 '+((1-c)*-26)+')');}`,
+    },
     // The time of day the voice names.
     gClock: {
       title: "The time", about: /(?!)/,

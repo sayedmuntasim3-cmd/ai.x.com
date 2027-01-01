@@ -110,6 +110,10 @@ const RULES = [
   { scene: "gLoad", a: "break", re: re(String.raw`\b(?:${LOADED})\b[^.]{0,30}\b(?:could no longer (?:hold|carry)|gave way under|buckled|crushed)\b|\bbuckl(?:ed|ing)\b`), neg: true, need: re(String.raw`\b(?:${LOADED}|load|weight|plates?)\b`), g: (t) => ({ thing: named(t, LOADED), load: "Load" }) },
   { scene: "gLoad", a: "bend", re: re(String.raw`\b(?:${LOADED})\b[^.]{0,20}\b(?:bent|bends|bending|bowed|bowing|sagg\w+|sags)\b`), g: (t) => ({ thing: named(t, LOADED), load: "Load" }) },
   { scene: "gLoad", a: "bear", re: re(String.raw`\b(?:${LOADED})\b[^.]{0,30}\b(?:carry|carries|carrying|carried|bears?|bore)\b[^.]{0,20}\b(?:load|weight|tons?|pounds?)\b|\b(?:add(?:ed|ing|s)?|extra|heavier|more) (?:\w+ ){0,2}(?:weight|load)\b[^.]{0,30}\b(?:${LOADED})\b|\b(?:weight|load) of [^.]{0,40}\bon (?:the|a|each) (?:${LOADED})\b|\b(?:pounds|tons) (?:on|for) every\b`), g: (t) => ({ thing: named(t, LOADED), load: weight(t) }) },
+  // A report, a letter or a study that says something: the paper itself, on the story's line of papers.
+  { scene: "gReport", a: "say", re: re(String.raw`\b(?:a|the|its|their|his|her|that|this|one) (?:[\w-]+ ){0,3}?(?:report|memo|letter|study)\b(?! of\b)[^.]{0,40}?\b(?:said|says|warn(?:s|ed)|concluded|found|described|noted|recommended|stated|was clear)\b|\b(?:signed|published|issued|released|received|wrote|filed) (?:a|the|its|their|his|her) (?:[\w-]+ ){0,3}?(?:report|memo|letter|study)\b`), g: (t, m) => paper(t, m) },
+  { scene: "gReport", a: "say", re: re(String.raw`\b(?:NTSB|(?:commission|board|committee|investigators|consultants|inspectors)) (?:[\w-]+ ){0,4}?(?:concluded|reported|warned|found) that\b`), g: (t, m) => paper(t, m) },
+  { scene: "gReport", a: "say", re: re(String.raw`\b(?:a|the) (?:written )?warning (?:existed|in writing|was written|was on paper)\b|\bwarn(?:ed|ing) in writing\b`), g: (t, m) => paper(t, m) },
   // Shares of a flow.
   { scene: "gSplit", a: "split", re: re(String.raw`\b(${NUMBER}) percent of (?:the |all the )?(?:water|flow|river)\b`), g: (t, m) => ({ percent: amount(m[1]), value: `${m[1].trim()} percent`, thing: named(t, "(?:Mississippi|river|dam)") }) },
   // Gates.
@@ -195,6 +199,16 @@ function far(/** @type {string} */ t, /** @type {RegExpExecArray} */ m) {
   const from = /\bfrom (?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+)?)/.exec(t.slice(m.index))?.[1] ?? "";
   const to = /\b(?:reached|to|at|town of|city of) (?:the )?([A-Z][a-z]+(?: [A-Z][a-z]+)?)/.exec(t)?.[1] ?? "";
   return { value: m[0].replace(/^(?:for|after|over) /i, "").replace(/ from$/i, ""), from, to: to === from ? "" : to };
+}
+/** What the sentence says of a paper: its kind, who wrote it, and the date only if the voice gives one here. */
+function paper(/** @type {string} */ t, /** @type {RegExpExecArray} */ m) {
+  const kind = /\b(report|memo|letter|study)\b/i.exec(m[0])?.[1] ?? /\b(report|memo|letter|study)\b/i.exec(t)?.[1] ?? "";
+  const by = /\b(NTSB|commission|board|committee|investigators|consultants|inspectors)\b/i.exec(t.slice(0, m.index + m[0].length))?.[1] ?? "";
+  // "the twenty eighteen report" is the report of that year.
+  const before = new RegExp(`\\bthe ((?:nineteen|twenty)[- ](?:oh[- ])?\\w+(?:[- ](?:one|two|three|four|five|six|seven|eight|nine))?) (?:report|memo|letter|study)\\b`, "i").exec(t);
+  const said = dateSaid(before ? t.replace(before[0], `in ${before[1]} report`) : t);
+  const cap = (/** @type {string} */ s) => s === s.toUpperCase() ? s : s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  return { kind: kind ? cap(kind) : /\bwarning\b/i.test(m[0]) ? "Warning" : "Findings", by: by ? cap(by) : "", year: said?.year ?? 0, day: said?.day ?? "", warn: /\bwarn/i.test(t) };
 }
 const joint = (/** @type {string} */ t) => ({ thing: named(t, "(?:gusset plates?|plates?|rivets?|bolts?|welds?)"), flaw: /\btoo thin\b/i.test(t) ? "Too thin" : "" });
 const tank = (/** @type {string} */ t, /** @type {string} */ whole) => ({ thing: "Tank", stuff: named(t, "(?:molasses|oil|water)") || (/\bmolasses\b/i.test(whole) ? "Molasses" : "") });
@@ -289,6 +303,7 @@ const STILL = /** @type {Record<string, RegExp>} */ ({
   gGates: /\b(?:gate|water|river|dam|spillway|flow)\w*/i, gPiles: /\b(?:pile|mud|sand|clay|dam|stand|rock|ground)\w*/i,
   gSilt: /\b(?:soil|sand|mud|silt|river|water|land)\w*/i, gChannel: /\b(?:river|channel|water|path|course|bed|way|sea)\w*/i,
   gJoint: /\b(?:plate|rivet|bolt|joint|weld|steel|load|thin|gusset)\w*/i, gTank: /\b(?:tank|molasses|wall|seam|rivet|leak|steel|pressure|gallons)\w*/i,
+  gReport: /\b(?:report|letter|memo|study|concluded|found|warned|warning|recommended|commission)\w*/i,
   gSplit: /\b(?:water|percent|river|share|flow)\w*/i, gWell: /\b(?:well|drill|mud|cement|casing|pipe|rock|oil|gas|bottom)\w*/i, gRoute: /\b(?:miles?|river|down|valley|water|town)\b/i,
 });
 
@@ -347,6 +362,7 @@ export function planGeneral(words, o = {}) {
   });
   /** @type {any[]} */ const out = [];
   /** @type {number[]} */ const years = [];
+  /** @type {{ kind: string, year: number }[]} */ const papers = [];
   /** @type {Record<string, number>} */ const seen = {};
   const free = (/** @type {number} */ a, /** @type {number} */ b) => !(o.taken ?? []).some((x) => a < x.end + GENERAL.gap && x.start < b + GENERAL.gap);
   for (let i = 0; i < S.length; i += 1) {
@@ -390,6 +406,8 @@ export function planGeneral(words, o = {}) {
     if (end - start >= GENERAL.least && !crowded) {
       const visit = (seen[first.scene] = (seen[first.scene] ?? 0) + 1) - 1;
       if (first.scene === "gDate") { years.push(g.year); g.years = [...new Set(years)].slice(-6); }
+      // The papers the story has named so far stay on the line, each with its own date.
+      if (first.scene === "gReport") { papers.push({ kind: g.kind, year: g.year ?? 0 }); g.before = papers.slice(-4, -1); }
       // A year, a time and a count each have more than one picture: taken in turn, so the next one never looks like the last.
       g.look = visit % 3;
       out.push({ scene: first.scene, start, end, holes: [], cues, marks: [...S.slice(i + 1, last + 1).map((s) => s.start), ...cues.map((c) => c.at - 0.15)], text: S.slice(i, last + 1).map((s) => s.text).join(" "), general: true, facts: { g, visit } });
