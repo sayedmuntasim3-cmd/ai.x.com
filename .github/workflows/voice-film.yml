@@ -532,7 +532,8 @@ jobs:
             # thumbnails (run/moments.json, run/moments/). Reads what the search already found; never stops the film.
             # onnxruntime draws the outline of the one thing each kept picture is about; without it the thumbnails light by heat.
             pip install -q onnxruntime || echo "::warning::onnxruntime could not be installed; the moments get no outlines."
-            timeout 900 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
+            pip install -q "opencv-python-headless==4.10.0.84" || echo "::warning::opencv could not be installed; old prints stay black and white on the thumbnails."
+            timeout 1200 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
             [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
           else
             echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
