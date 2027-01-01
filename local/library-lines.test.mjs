@@ -239,5 +239,20 @@ test("upgrade: a line about the film's own structure keeps a real picture titled
 
 test("a library shot's record is the first sentence of its description, not the whole of it", () => {
   assert.equal(shortTitle("A dam has broken. Men watch. A road runs by."), "A dam has broken.");
-  assert.equal(shortTitle("a pump"), "a pump");
+  assert.equal(shortTitle("The main structure is a pump."), "A pump.");
+});
+
+test("upgrade: a generic stock clip gives way to a library clip, never to a still; archive footage stays", async () => {
+  const v = new Float32Array(INDEX_DIM); v[0] = 1;
+  const dam = THINGS.findIndex((t) => t.name === "a dam");
+  const row = { id: "reel1", ai: true, video: true, vector: v, thing: dam, caption: "A tall concrete dam with water flowing over its spillway.", grade: 8.5, phash: "0" };
+  const compare = async (l, a) => (a.includes("drive.google") ? "first" : "second");
+  const stock = { source: "pixabay", kind: "video", title: "salt, lake, drone", mediaUrl: "https://cdn.pixabay.com/video/1_large.mp4", previewUrl: "https://cdn.pixabay.com/video/1_tiny.jpg", sourcePageUrl: "https://pixabay.com/videos/id-1/", durationSeconds: 12 };
+  const run = (rows, pick) => upgradeLines([{ id: "x", start: 0, end: 3, line: "The dam held back the reservoir.", vector: v, pick }], rows, { compare, max: 5, topic: "St. Francis Dam failure" });
+  const won = await run([row], stock);
+  assert.equal(won.list.length, 1);
+  assert.equal(won.list[0].replaces, stock.mediaUrl);
+  assert.equal(won.list[0].still, false);
+  assert.equal((await run([{ ...row, video: false }], stock)).list.length, 0, "a still never takes a moving picture's place");
+  assert.equal((await run([row], { ...stock, source: "wikimedia", mediaUrl: "https://upload.example/a.webm", sourcePageUrl: "https://commons.example/a" })).list.length, 0);
 });

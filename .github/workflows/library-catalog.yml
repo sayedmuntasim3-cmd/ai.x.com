@@ -10,6 +10,7 @@ on:
       shards: { description: "how many shards", default: "24" }
       limit: { description: "files a shard (0 = all)", default: "0" }
       new: { description: "1 = look only at files the catalog does not describe yet (new Drive folders)", default: "1" }
+      proof: { description: "blind pairs on films already made: [{run, topic}, ...] as JSON (no catalog work)", default: "" }
       ids: { description: "recaption: which list", default: "engine/data/library-recaption-ids.json" }
       recaption: { description: "1 = better words, with the bigger eyes, for the files films pick (engine/data/library-recaption-ids.json)", default: "0" }
   push:
@@ -29,7 +30,7 @@ env:
 
 jobs:
   plan:
-    if: inputs.recaption != '1'
+    if: inputs.recaption != '1' && !inputs.proof
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.p.outputs.shards }}
@@ -115,7 +116,7 @@ jobs:
 
   merge:
     needs: look
-    if: ${{ always() && inputs.recaption != '1' }}
+    if: ${{ always() && inputs.recaption != '1' && !inputs.proof }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -221,3 +222,62 @@ jobs:
           git commit -m "Library catalog: better words for the files films pick (run ${{ github.run_id }})" || { echo "nothing new"; exit 0; }
           for try in 1 2 3; do git pull --no-rebase --no-edit origin "${{ github.ref_name }}" && git push origin HEAD:${{ github.ref_name }} && exit 0; sleep 20; done
           echo "::warning::not pushed; the catalog is in this run's artifact"
+
+  # Blind pairs: on a film already made, the library answers its lines with the code of this branch, and each pick is laid beside the
+  # picture the film showed, sides shuffled (docs/missions/pictures10/tools/library-pairs.mjs). The key is read after judging.
+  proof:
+    if: ${{ inputs.proof != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions: { contents: read, actions: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        film: ${{ fromJson(inputs.proof || '[]') }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN: ${{ matrix.film.run }}
+      TOPIC: ${{ matrix.film.topic }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/zupona
+          key: asset-rank-v3
+          restore-keys: asset-rank-v
+      - name: Install ffmpeg, OpenCLIP; start our own eyes
+        run: |
+          bash .github/scripts/install.sh ffmpeg fonts-dejavu-core
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.7.1 torchvision==0.22.1 && pip install -q open_clip_torch==2.29.0 pillow numpy
+          bash scripts/own-models.sh start eyes
+      - name: The film's saved plan and timeline
+        run: |
+          for NAME in $(gh api "repos/${{ github.repository }}/actions/runs/$RUN/artifacts?per_page=100" --jq '.artifacts[] | select(.name|test("^voice-[0-9a-f-]+(-film)?$")) | .name'); do
+            gh run download "$RUN" -R "${{ github.repository }}" -n "$NAME" -D "film/$NAME"
+          done
+          M=$(find film -name media-C1.json | head -1); T=$(find film -name film.timeline.json | head -1)
+          [ -n "$M" ] && [ -n "$T" ] || { echo "::error::no media-C1.json or film.timeline.json"; exit 1; }
+          echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"; echo "TIMELINE=$T" >> "$GITHUB_ENV"
+      - name: The library answers the film's lines
+        run: |
+          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python
+          mkdir -p out
+          cp -r "$PLAN" w; rm -f w/topic-bank-ai.json
+          node docs/missions/pictures10/tools/library-replay.mjs w "$TOPIC" 25 2>&1 | tee out/replay.log | tail -8
+          cp w/topic-bank-ai.json out/picks.json 2>/dev/null || echo "[]" > out/picks.json
+          cp "$TIMELINE" out/film.timeline.json
+          node docs/missions/pictures10/tools/library-pairs.mjs w "$TIMELINE" out/pairs 12 | tee -a out/replay.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-${{ matrix.film.run }}
+          path: |
+            out/pairs*.jpg
+            out/pairs.key.json
+            out/picks.json
+            out/replay.log
+            out/film.timeline.json
