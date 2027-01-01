@@ -82,6 +82,21 @@ export function otherPlaces(text, topic, sentences = []) {
 }
 
 /**
+ * A description whose subject is one part of a structure (a spillway, a weir, a gate) answers a line about that part only. Under
+ * "a gravity dam works the same way" and "Push on it from the side ... tip it over" the library put "The concrete spillway ..." and
+ * "The concrete stepped weir ...", and the picture judge passed both as "a dam" (blind judge, 1 Jan: both wrong).
+ * @param {string} caption @param {string} line
+ */
+export function partNotSaid(caption, line) {
+  const part = String(caption ?? "").match(/^(?:The main structure is\s+)?(?:an?|the)\s+(?:[\w-]+\s+){0,3}?(spillway|weir|chute|channel|sluice|floodgate|gate|outlet|intake|penstock|culvert|pipe|rebar|pillar|pier|cable|girder|beam|column)s?\s+(?:is|are|was|were|has|have|stands?|flows?|runs?|carr(?:y|ies)|releas\w*|spill\w*)\b/i);
+  if (!part) return false;
+  const l = String(line ?? "");
+  // A line about letting water out speaks of the parts that do it, whatever it calls them.
+  if (/^(spillway|weir|chute|channel|sluice|floodgate|gate|outlet)$/i.test(part[1]) && /\b(spill\w*|overflow\w*|let\s+(?:the\s+)?water\s+out|releas\w*\s+(?:the\s+)?water|water\s+out|outlets?|gates?|sluices?|chutes?|weirs?|spillways?)\b/i.test(l)) return false;
+  return !new RegExp(`\\b${part[1]}`, "i").test(l);
+}
+
+/**
  * The strong look (1 Jan 2027). The 2B eyes' yes let a wrong picture through too often: 3 worse and 3 both bad of 17 held-out pairs
  * (31 Dec), 8 worse of 15 after the bigger eyes re-described the files films pick (#845). So a file the 2B eyes accept is shown to the
  * picture judge (Gemma 4 E4B, the last look's, scripts/own-models.sh "see") with two questions: does it show what the narrator says,
@@ -106,8 +121,10 @@ export function namedKind(text) {
 export function verifyQuestions(line, about, before = "") {
   const q = (/** @type {string} */ t) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, 300).replace(/"/g, "'");
   const said = q(line), film = String(about ?? "").trim() || "an engineering disaster", prev = q(before);
-  const lead = `The narrator of a documentary about ${film} says: "${said}"${prev ? `\n(Just before, the narrator said: "${prev}")` : ""}`;
-  const kind = namedKind(`${line} ${before}`);
+  // The sentence before only tells the kind of structure meant ("a gravity dam ... Push on it from the side"): put inside the
+  // questions themselves it made the judge say yes more easily, and the blind judge's wrong picks among those kept rose from 2 to 3.
+  const lead = `The narrator of a documentary about ${film} says: "${said}"`;
+  const kind = namedKind(`${line} ${prev}`);
   return {
     shows: `${lead}\nDoes this picture show the thing, place or action said?${ONE_WORD}`,
     wrong: `${lead}\nWould this picture mislead a viewer about these words: a different kind of structure or machine, a different time in history, calm where the words tell of damage or damage where they tell of calm, or a place that does not fit?${ONE_WORD}`,
@@ -160,7 +177,8 @@ export async function pickForLines(lines, rows, o) {
     // structure never under a line about this one; same thing and same happening go first.
     const want = lineCategory(l.line, o.topic);
     const fits = rows.filter((r) => film.has(r.thing) && thingFits(r.thing, l.line, o.topic) && (!r.domain || categoryFits(r, want, { oldFilm }))
-      && !(r.caption && modernInOldFilm(r.caption, String(o.topic ?? ""), sentences)) && !(r.caption && otherPlaces(r.caption, String(o.topic ?? ""), sentences).length));
+      && !(r.caption && modernInOldFilm(r.caption, String(o.topic ?? ""), sentences)) && !(r.caption && otherPlaces(r.caption, String(o.topic ?? ""), sentences).length)
+      && !(r.caption && partNotSaid(r.caption, l.line)));
     if (!fits.length) { stats.noSubject += 1; continue; }
     const score = (/** @type {any} */ h) => rankScore(h, CLIP_BONUS) + (h.row.domain ? categoryBonus(h.row, want) : 0);
     const hits = searchIndex(fits, l.vector, { floor: LINE_FLOOR, top: 60 })
