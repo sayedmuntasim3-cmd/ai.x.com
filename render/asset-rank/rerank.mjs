@@ -18,7 +18,7 @@
  */
 import { offItsLine } from "../../engine/src/after-event.mjs";
 import { execFile, spawn } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -1354,6 +1354,19 @@ export function previewOrder(lists) {
   return out;
 }
 
+/** The note a run keeps when its pictures were never ranked; the scorecard and the release gate read it. */
+const NOT_RANKED = "rank-failed.json";
+/**
+ * The ranking stopped: the film may go on with the plan's picks, but never as if nothing happened (1 Jan 2027: five films were made
+ * and scored without ranking, and only one line deep in a log said so). @param {string} dir @param {any} e @param {(s: string) => void} [log]
+ */
+export async function rankFailed(dir, e, log = console.log) {
+  const why = String(e?.message ?? e).slice(0, 700);
+  log(`::error::THE PICTURES WERE NOT RANKED (${why.replace(/\s+/g, " ")}); the plan's picks stay and this film cannot be Ready.`);
+  await writeFile(join(dir, NOT_RANKED), JSON.stringify({ why }, null, 1)).catch(() => {});
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `\n**The pictures of this film were NOT ranked:** ${why}\n`).catch(() => {});
+}
+
 /**
  * The whole pass over one run folder. With the final shot plan (shots.json) and the words (words.json),
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
@@ -1368,6 +1381,7 @@ const DRAW_RESERVE_MS = 15 * 60_000;
 const DRAW_STOP_MS = 8 * 60_000;
 
 export async function rerankRun(o) {
+  if (!o.searchOnly) await rm(join(o.run, NOT_RANKED), { force: true });
   // P2: shard support — run only a subset of shots so the picture step can be split across N runners.
   // o.shard is "i/N" (1-based i). When set, only shots whose index (in media.shots order) falls in this
   // shard are processed; the rest keep their plan picks. Results are merged by the caller.
@@ -1701,7 +1715,7 @@ export async function rerankRun(o) {
   const namesake = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmTopic));
   const namesakeTopic = Boolean(namesake?.mustSay?.length);
   /** The film's own structure by the names its bank gives it: a record that says one is never a stranger. @type {string[]} */
-  const ownNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
+  const homeNames = namesake ? [namesake.title, ...(namesake.aliases ?? [])].filter(Boolean).map(String) : [];
   // The film's own subject by name ("Teton Dam"): a picture of another named landmark stands only under the line that names it.
   const filmHome = `${filmTopic} ${subjectOf(filmTopic, words.map((/** @type {any} */ x) => x.text).join(" "))}`.trim();
   /**
@@ -1712,7 +1726,7 @@ export async function rerankRun(o) {
     const line = `${s.heard ?? ""} ${s.sentence ?? ""}`;
     const stock = STOCK_SOURCES.includes(String(c.source));
     const trusted = bankTrusted(c, filmTopic) || recordTrusted(c, filmTopic);
-    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, ownNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
+    return (stock ? neverSaid(c.title, filmText) : "") || (otherEventOf(c.title, filmTopic) ? "another event" : "") || (eventBeforeItsTime(c, line, filmTopic) ? "before the event" : "") || (namesakeTopic && !stock && c.source !== "topic-bank" && !trusted && strangerRecord(c, filmText, homeNames) ? "another subject" : "") || (trusted ? "" : topicGate(c, { topic: filmTopic, sentence: line, queries: s.queries ?? [s.query ?? ""], names: s.names ?? [], film: filmText, home: filmHome })) || (elsewhereFits(otherOfTopic([c.title, c.caption].filter(Boolean).join(". "), filmHome), line) ? "" : "another place");
   };
   const cap = Number(env.ZUPONA_CANDIDATE_CAP ?? CANDIDATE_CAP);
   let offered = 0, cappedAway = 0;
@@ -2500,6 +2514,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (eyes) console.log(`- Eyes: ${eyes.order.join(" -> ")}`);
   rerankRun({ run: a.run, chapter: typeof a.chapter === "string" ? a.chapter : undefined, python: typeof a.python === "string" ? a.python : undefined, sheet: a.sheet === true, shard: typeof a.shard === "string" ? a.shard : undefined, brain: withOwnBrain(groq ? groqModel({ apiKey: groq }) : null, ownBrainFromEnv(process.env, { log: (line) => console.log(`- ${line}`) })), look: eyes ? eyes.look : groq ? groqLook({ apiKey: groq }) : null, eyes, topic: typeof a.topic === "string" ? a.topic : undefined, illustrate, draw: drawFromEnv(process.env) }).catch((e) => {
     // The plan's own picks stay: the film is never stopped by the eyes.
-    console.log(`::warning::The eyes could not rank the pictures (${String(e?.message ?? e).slice(0, 700)}); the plan's picks stay.`);
+    return rankFailed(a.run, e);
   });
 }

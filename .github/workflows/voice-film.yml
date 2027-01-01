@@ -540,7 +540,8 @@ jobs:
             timeout 1200 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
             [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { timeout 180 node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
           else
-            echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
+            echo "::error::THE PICTURES WERE NOT RANKED: OpenCLIP could not be installed; this film cannot be Ready."
+            echo '{"why":"OpenCLIP could not be installed"}' > run/rank-failed.json
           fi
           cp voice-film.log run/pictures.log || true # read by the finish job: did every stage get its model?
           echo "pictures=$(date +%s)" >> "$RUNNER_TEMP/film-timing.env"
