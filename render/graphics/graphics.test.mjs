@@ -571,3 +571,34 @@ test("graphicFor: a counter card with a date is designed type, a real count stil
   assert.equal(card("On the morning of Saturday, June 5th")?.template, "kinetic");
   assert.equal(card("111,000 acres")?.template, "counter");
 });
+
+import { verifyDiagramMotion } from "./render-graphic.mjs";
+
+test("timed drawings reject empty, frozen and label-only motion and repair cached failures", {skip:!haveFfmpeg},async()=>{
+  const dir=mkdtempSync(join(tmpdir(),"diagram-motion-"));
+  try{
+    const file=join(dir,"operation.mp4");
+    const spec={template:"blockedRam",data:{actionAt:.5},fps:12,frames:24,file,out:""};
+    const encode=(path,filter)=>{
+      const result=spawnSync("ffmpeg",["-v","error","-y","-f","lavfi","-i","color=black:s=320x180:r=12:d=2","-vf",filter,"-threads","1",path]);
+      assert.equal(result.status,0,result.stderr.toString());
+    };
+    const fixed="drawbox=x=120:y=80:w=40:h=40:color=white:t=fill";
+    const flash=x=>",drawbox=x="+x+":y=40:w=24:h=24:color=yellow:t=fill:enable='lt(mod(n,4),2)'";
+    encode(file,fixed+",drawbox=color=black:t=fill:enable='eq(n,14)'");
+    await assert.rejects(verifyDiagramMotion(file,spec),/empty drawing at frame 14/);
+    encode(file,fixed+flash(260));
+    await assert.rejects(verifyDiagramMotion(file,spec),/frozen drawing/);
+    const tries=[];
+    const render=async o=>{
+      tries.push(Boolean(o.png));
+      encode(o.out,fixed+flash(o.png?130:260));
+      return {out:o.out,frames:24,alpha:false};
+    };
+    await renderGraphicFile(spec,{render});
+    await renderGraphicFile(spec,{render});
+    assert.deepEqual(tries,[false,true]);
+    await assert.rejects(verifyDiagramMotion(file,{...spec,frames:25}),/incomplete/);
+    await assert.rejects(verifyDiagramMotion(file,{...spec,data:{actionAt:2}}),/outside/);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
