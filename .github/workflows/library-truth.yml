@@ -61,7 +61,8 @@ jobs:
           node docs/missions/pictures10/tools/library-truth.mjs film film "out/$RUN" "$RUN" | tee "out/$RUN.log"
       - name: Keep them on claude/library-proof-out
         if: always()
-        run: bash .github/scripts/keep-proof.sh "truth/${{ needs.list.outputs.stamp }}" "Library truth: film $RUN"
+        run: |
+          bash .github/scripts/keep-proof.sh "truth/${{ needs.list.outputs.stamp }}" "Library truth, film $RUN"
 
   replay:
     needs: list
@@ -111,4 +112,5 @@ jobs:
           node docs/missions/pictures10/tools/library-truth.mjs picks w "out/replay-$RUN" "$RUN" | tee -a "out/replay-$RUN.log"
       - name: Keep them on claude/library-proof-out
         if: always()
-        run: bash .github/scripts/keep-proof.sh "truth/${{ needs.list.outputs.stamp }}" "Library truth: replay $RUN ($TOPIC)"
+        run: |
+          bash .github/scripts/keep-proof.sh "truth/${{ needs.list.outputs.stamp }}" "Library truth, replay $RUN ($TOPIC)"
