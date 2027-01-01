@@ -21,9 +21,11 @@ const AT_DAM = /\b(?:dam|breach|spillway|control structure|embankment)\b/i;
  * `words` is the thumbnail's line about it; `fits` are the film's other lines the drawing also answers.
  * `place`: what a picture's own record must name before the window points at it.
  * `photo`: what the record of a real photograph of that very part names (the torn box beam of the Hyatt).
- * @type {{ part: string, is: RegExp, broke: RegExp, words: string, fits: RegExp, place?: RegExp, photo?: RegExp }[]}
+ * @type {{ part: string, is: RegExp, broke: RegExp, words: string, fits: RegExp, place?: RegExp, photo?: RegExp, own?: boolean }[]}
  */
 const PARTS = [
+  // 1 Jan 2027 (Deepwater Horizon): two readings of one well, one high and one at zero, and the crew believed the zero.
+  { part: "gauges", place: /$^/, is: /\bkill line\b|\bgauges?\b/i, broke: /\b(?:drill pipe|pressure gauge)\b[^.?!]*\bhigh pressure\b|\bone gauge\b[^.?!]*\bpressure\b/i, words: "IT SAID NO", fits: /SAID NO|SAFE|PASSED/, own: true },
   { part: "eyebar", is: /\beyebars?\b/i, broke: /\bcrack\b[^.?!]*\b(?:grow\w*|bring it down|broke|snapped|steel bar)\b/i, words: "1 TINY CRACK", fits: /CRACK/, photo: /\beyebar\b/i },
   { part: "gusset", is: /\bgusset plates?\b/i, broke: /\bplates?\b[^.?!]*\b(?:too thin|buckled|bent|bowed)\b/i, words: "TOO THIN", fits: /THIN|PLATE/, photo: /\bgusset\b/i },
   { part: "joint", is: /\bcolumns?\b/i, broke: /\bconnections?\b[^.?!]*\b(?:columns?|slabs?)\b[^.?!]*\b(?:failed|broke|gave way)\b|\bfailure of (?:\w+ ){0,2}connections? between\b[^.?!]*\bcolumns?\b|\bcolumns?\b[^.?!]*\bpunched through\b/i, words: "WEAK JOINTS", fits: /JOINT/, photo: /\b(?:column|slab)\b/i },
@@ -45,7 +47,7 @@ const NOT_SAID = /\?|\b(?:if|could|might|may|would|not|never|no|other|another|ea
 
 /**
  * @param {string} narration @param {{ dir?: string }} [o]
- * @returns {{ part: string, file: string, words: string, proof: string, photo: RegExp | null, fits: (line: string) => boolean, points: (record: string) => boolean } | null}
+ * @returns {{ part: string, own?: boolean, file: string, words: string, proof: string, photo: RegExp | null, fits: (line: string) => boolean, points: (record: string) => boolean } | null}
  */
 export function causeDetail(narration, o = {}) {
   const text = String(narration ?? "");
@@ -54,7 +56,7 @@ export function causeDetail(narration, o = {}) {
     if (!p.is.test(text)) continue;
     const proof = sentences.find((s) => p.broke.test(s) && !NOT_SAID.test(s.replace(/\b(?:without|no) protection\b/i, "unprotected")));
     const file = join(o.dir ?? HERE, `${p.part}.jpg`);
-    if (proof && existsSync(file)) return { part: p.part, file, words: p.words, proof: proof.trim(), photo: p.photo ?? null, fits: (line) => p.fits.test(line), points: (record) => !p.place || p.place.test(record) };
+    if (proof && existsSync(file)) return { part: p.part, own: Boolean(p.own), file, words: p.words, proof: proof.trim(), photo: p.photo ?? null, fits: (line) => p.fits.test(line), points: (record) => !p.place || p.place.test(record) };
   }
   return null;
 }

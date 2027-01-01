@@ -312,17 +312,17 @@ def scanned(im):
     return panel.toned(im), (bx0, by0, bx1, by1), panel.labels(im)
 
 
-def draw(im, spot, path, need=2.6):
+def draw(im, spot, path, need=2.6, veils=(0.36, 0.48, 0.6, 0.72, 0.82), reach=300):
     """The words over a veil just dark enough that they read against the brightest ground behind them (`need`:1 or more, on top of the letters' own dark edge)."""
-    for dark in (0.36, 0.48, 0.6, 0.72, 0.82):
-        out, behind = letter(im, spot, path, dark)
+    for dark in veils:
+        out, behind = letter(im, spot, path, dark, reach)
         ground = float(np.percentile(luminance(behind), 90))
         if (float(luminance(np.array(ORANGE))) + 0.05) / (ground + 0.05) >= need:
             break
     return out, behind
 
 
-def letter(im, spot, path, dark):
+def letter(im, spot, path, dark, reach=300):
     """The words: white, the last line orange, a dark soft shadow and nothing else behind them."""
     _, lines, size, step, side, (x0, y0, x1, y1), _ = spot
     font = ImageFont.truetype(path, size)
@@ -331,7 +331,7 @@ def letter(im, spot, path, dark):
     yy, xx = np.mgrid[0:H, 0:W]
     # Round and smooth at both ends: a straight falloff showed as a grey box on white water (Teton film, 22 Dec).
     away = np.hypot(np.maximum(np.maximum(x0 - xx, xx - x1), 0), np.maximum(np.maximum(y0 - yy, yy - y1), 0))
-    veil = np.clip(1 - away / 300, 0, 1)[..., None]
+    veil = np.clip(1 - away / reach, 0, 1)[..., None]
     veil = veil * veil * (3 - 2 * veil) * dark
     a = np.asarray(im).astype(np.float32)
     im = Image.fromarray((a * (1 - veil) + np.array(INK, np.float32) * veil).astype("uint8")).convert("RGBA")
@@ -353,6 +353,29 @@ def luminance(rgb):
     return v @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 
+def bare(r, im, m, f, own, marks):
+    """No words at all, the third kind of the niche's hits (1 Jan 2027): the photograph fills the frame, cut to 16:9 round the failure."""
+    w, h = im.size
+    ys, xs = np.nonzero(m > 0.35 * m.max()) if m.max() > 0 else (np.array([]), np.array([]))
+    box = (xs.min() / m.shape[1], ys.min() / m.shape[0], (xs.max() + 1) / m.shape[1], (ys.max() + 1) / m.shape[0]) if len(xs) else (f["x"] - f["rx"], f["y"] - f["ry"], f["x"] + f["rx"], f["y"] + f["ry"])
+    bx, by = (box[0] + box[2]) / 2 * w, (box[1] + box[3]) / 2 * h
+    # As close as still holds the whole failure with air round it, never closer than 70 % of the picture or under 900 px of it.
+    most = min(w, h * W / H)
+    cw = float(np.clip(1.3 * max((box[2] - box[0]) * w, (box[3] - box[1]) * h * W / H), min(most, max(900, 0.7 * most)), most))
+    ch = cw * H / W
+    x0, y0 = float(np.clip(bx - cw / 2, 0, w - cw)), float(np.clip(by - ch / 2, 0, h - ch))
+    crop = (round(x0), round(y0), round(x0 + cw), round(y0 + ch))
+    model = r.get("model") if r.get("model") and os.path.exists(r["model"]) else None
+    pic, up = enlarge(im.crop(crop), model)
+    out = plain(pic.resize((W, H), Image.LANCZOS))
+    out.save(r["out"], quality=93, subsampling=0)
+    sub = [round(max(0, (box[0] * w - x0) / cw) * W), round(max(0, (box[1] * h - y0) / ch) * H), round(min(1, (box[2] * w - x0) / cw) * W), round(min(1, (box[3] * h - y0) / ch) * H)]
+    share = round(100 * (sub[2] - sub[0]) * (sub[3] - sub[1]) / (W * H), 1)
+    print(json.dumps({"ok": True, "salientPct": panel_module().salient(out), "labelsPct": 0 if marks is None else round(100 * float((np.asarray(marks.crop(crop)) > 0).mean()), 2),
+                      "words": "", "lines": [], "size": 0, "side": "none", "wordsBox": [0, 0, 0, 0], "subjectBox": sub, "subjectPct": share, "coversPct": 0, "capHeightPct": 0, "contrast": 0, "phonePx": 0,
+                      "sourcePx": round(own * cw / w), "upscaled": up}))
+
+
 def main():
     r = json.load(open(sys.argv[1]))
     im, (bx0, by0, bx1, by1) = clean(Image.open(r["image"]).convert("RGB"))
@@ -372,6 +395,8 @@ def main():
         cut = whole.crop((round(bx0 * q), round(by0 * q), round(bx1 * q), round(by1 * q)))
     m, thing = failure(im, f, r.get("heat"), cut, (bx0, by0, bx1, by1), full)
     model = r.get("model") if r.get("model") and os.path.exists(r["model"]) else None
+    if not str(r["words"]).strip():
+        return bare(r, im, m, f, own, marks)
     got = compose(im, m, str(r["words"]).upper(), r["font"], own, model, int(r.get("vary") or 0), bool(r.get("headline")))
     if not got:
         print(json.dumps({"ok": False, "why": "no crop of this picture holds the failure and the words"}))
@@ -382,7 +407,8 @@ def main():
     if thing is not None:
         thing = thing.crop((round(cx0 * thing.width), round(cy0 * thing.height), round(cx1 * thing.width), round(cy1 * thing.height))).resize((W, H), Image.BILINEAR)
     pic = plain(pic) if r.get("natural") else grade(pic, g, thing)
-    out, behind = draw(pic, spot, r["font"], 4.6 if r.get("natural") else 2.6)
+    # The full frame stays bright (1 Jan 2027): a short, faint ground close round the letters, as deep as reading needs; the panel's wide veil greyed the rig.
+    out, behind = draw(pic, spot, r["font"], 4.6, (0.12, 0.24, 0.36, 0.5, 0.64), 110) if r.get("natural") else draw(pic, spot, r["font"])
     out.save(r["out"], quality=93, subsampling=0)
     size, box = spot[2], spot[5]
     ground = float(np.percentile(luminance(behind), 90))
