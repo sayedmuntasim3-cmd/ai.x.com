@@ -49,6 +49,7 @@ import { ownBrainFromEnv, withOwnBrain } from "../../local/own-brain.mjs";
 import { OWN_EYES, ownVisionUrl } from "./own-eyes.mjs";
 import { RELEVANCE_FLOOR } from "../../engine/src/frame-judge.mjs";
 import { anchorQueries } from "../../engine/src/research-queries.mjs";
+import { borrowedFits } from "../../engine/src/bank-lines.mjs";
 import { elsewhereFits, elsewhereOf, otherOfTopic, topicGate } from "../../engine/src/topic-gate.mjs";
 import { eyesGate, eyesLine, runLocalEyes } from "./eyes.mjs";
 import { fillSizes } from "./size-probe.mjs";
@@ -1850,6 +1851,7 @@ export async function rerankRun(o) {
       // Stock without the event's name under a line that never says it ("the dam gave way") may stand in when it fits the line
       // fully, behind every real record; under a line that names the event it would pass for the event itself and stays out.
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
+      if (c.borrowed && !borrowedFits(c.borrowed, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
       if (bankOnly.has(c.id) && offItsLine({ title: c.title, caption: c.caption }, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
       const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || (isReplacement(c, replaced, Number(s.start), replacedNames) ? "what was built afterwards" : "") || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
