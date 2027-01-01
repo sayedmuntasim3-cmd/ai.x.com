@@ -1,4 +1,4 @@
-import { pressureWords } from "./explain-scenes-pressure.mjs";
+import { pressureWords, isPressure } from "./explain-scenes-pressure.mjs";
 // Stage 3 of docs/ANIMATION-10-FINAL.md: one drawing built up over 12-60 seconds while the voice explains how a thing works or how it
 // broke. Pure code, no model and no outside AI: the film's own words, with their times, decide which cut-away (render/explain-scenes.mjs)
 // is drawn, what happens in it and when. Several shots share one drawing and one clock, so each cut is a new camera on the same scene.
@@ -90,14 +90,14 @@ export function planSequences(words, o = {}) {
     if ((whole.match(new RegExp(scene.about.source, "gi")) ?? []).length < 4) continue;
     // Which kind of dam, bridge or tank: said at least twice in the film, else the scene is not this film's.
     if (scene.film && (whole.match(new RegExp(scene.film.source, "gi")) ?? []).length < 2) continue;
-    if (name === "pressureSection") {
+    if (isPressure(name)) {
       // Questions and analogy are explicitly illustrated only for reviewed wording.
       const lines = S.map(pressureWords);
       const found = new Set(lines.flat().map(c => c.a));
       const reviewed = ["section","panel","climb","lining","hidden","layers","bottle","loss"].some(a => found.has(a));
       if (reviewed || ["push","weight","counter"].every(a => found.has(a))) {
         const generic = new Set(["push","weight","counter"]);
-        read.push({ name, scene, told: reviewed ? lines : lines.map(row => row.filter(c => generic.has(c.a))) });
+        read.push({ name, scene, told: lines.map(row => row.filter(c => scene.actions[c.a] && (reviewed || generic.has(c.a)))) });
       }
       continue;
     }
@@ -114,13 +114,13 @@ export function planSequences(words, o = {}) {
   const out = [];
   const taken = (/** @type {any} */ s, name = "") => out.some((x) => {
     // Consecutive reels of one reviewed drawing are a single explanation.
-    const gap = name === "pressureSection" && x.scene === name ? 0 : SEQUENCE.apart;
+    const gap = isPressure(name) && isPressure(x.scene) ? 0 : SEQUENCE.apart;
     return s.start < x.end + gap && x.start < s.end + gap;
   });
   const worth = (/** @type {any} */ q) => q.cues.length * 4 + (q.end - q.start) - q.holes.reduce((/** @type {number} */ n, /** @type {number[]} */ [a, b]) => n + b - a, 0) + (SCENES[q.scene].replay ? 40 : 0);
   // The best explanation first; the rest is read again without its sentences, so a neighbour starts a sentence later instead of being lost.
   for (;;) {
-    const best = read.flatMap((r) => groups(S, r, o.topic ?? "", s => taken(s, r.name))).sort((a, b) => Number(b.scene === "pressureSection") - Number(a.scene === "pressureSection") || worth(b) - worth(a) || a.start - b.start)[0];
+    const best = read.flatMap((r) => groups(S, r, o.topic ?? "", s => taken(s, r.name))).sort((a, b) => Number(isPressure(b.scene)) - Number(isPressure(a.scene)) || worth(b) - worth(a) || a.start - b.start)[0];
     if (!best) return out.sort((a, b) => a.start - b.start);
     out.push(best);
   }
@@ -135,10 +135,10 @@ function groups(S, { name, scene, told }, topic, taken) {
     let last = i, full = 0;
     for (let j = i + 1; j < S.length; j += 1) {
       if (S[j].end - S[i].start > SEQUENCE.most || taken(S[j])) { if (!taken(S[j])) full = j; break; }
-      if (name === "pressureSection" && told[j].some(c => ["bottle", "loss", "seal", "hidden", "section", "climb"].includes(c.a))
+      if (isPressure(name) && told[j].some(c => ["bottle", "loss", "seal", "hidden", "section", "climb"].includes(c.a))
           && S[last].end - S[i].start >= SEQUENCE.least) break;
       // Leave unrelated photographed passages to the film.
-      if (name === "pressureSection" && !told[j].length && !told[j+1]?.length) break;
+      if (isPressure(name) && !told[j].length && !told[j+1]?.length) break;
       // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
       if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].every((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
       // An inspection changes viewpoint from the damage forming to how it can be found.
@@ -242,14 +242,14 @@ export function applySequences(video, sequences, o = {}) {
     const skip = (/** @type {string} */ why) => left.push({ scene: q0.scene, at: q0.start, why });
     // Keep source footage on the lead-in to the next illustration, or return
     // to it once the last named action has had time to read. Never remove a cue.
-    const reviewed = q0.scene === "pressureSection";
+    const reviewed = isPressure(q0.scene);
     const first = q0.cues[0]?.at ?? q0.start, last = q0.cues.at(-1)?.at ?? q0.end;
     const lead = reviewed && first - q0.start >= SEQUENCE.keep && q0.cues[0]?.a !== "climb" ? first : q0.start;
     const tail = reviewed && q0.cues[0]?.a !== "climb" && q0.end - last >= SEQUENCE.keep + 1.7 ? last + 1.7 : q0.end;
     const pad = reviewed ? 0 : 0.35;
     const q = { ...q0, start: snap(Math.max(lead, 0)), end: snap(Math.min(tail + pad, duration)) };
     // Preserve the original cue clock across the protected opening.
-    if (q.start < SEQUENCE.after && (q.scene !== "pressureSection" || q.end <= SEQUENCE.after)) return skip("the film's opening");
+    if (q.start < SEQUENCE.after && (!isPressure(q.scene) || q.end <= SEQUENCE.after)) return skip("the film's opening");
 
     // The stretches of it that nothing protected stands in.
     /** @type {[number, number][]} */

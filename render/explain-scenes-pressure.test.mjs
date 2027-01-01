@@ -16,7 +16,7 @@ test("reviewed actions bind to a spoken word, including questions and the analog
     assert.equal(cues.length,row.length-1,s.text);
     for (const [i,c] of cues.entries()) {
       assert.equal(c.a,row[i+1][0]);
-      assert.ok(SCENES.pressureSection.actions[c.a]);
+      assert.ok(Object.values(SCENES).some(scene=>scene.actions[c.a]));
       assert.equal(s.words.find(w=>w.start===c.at)?.text.replace(/[^a-z]/gi,"").toLowerCase(),row[i+1][1].toLowerCase());
     }
   }
@@ -35,4 +35,16 @@ test("another pressure description names the forces without case readings", () =
   const html = EXPLAIN_SCENE.html({scene:"pressureSection",span:16,offset:0,cues,
     shots:[{from:0,to:16,x:800,y:450,z:1}]},{width:1600,height:900,seconds:16,fps:30});
   assert.ok(html.includes("window.__seek"));
+});
+
+test("each section renders all its actions on one seekable clock", () => {
+  for (const [scene,definition] of Object.entries(SCENES)) {
+    if (!scene.startsWith("pressure")) continue;
+    const cues = Object.keys(definition.actions).map((a,i)=>({a,at:i*1.5}));
+    const html = EXPLAIN_SCENE.html({scene,span:30,offset:0,cues,shots:[{from:0,to:30,x:800,y:450,z:1}]},
+      {width:1600,height:900,seconds:30,fps:30});
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    assert.equal(scripts.length,1);
+    assert.doesNotThrow(()=>new Function(scripts[0][1]));
+  }
 });

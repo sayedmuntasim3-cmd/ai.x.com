@@ -14,3 +14,6 @@ Next: verify v5b present on test ref, run both windows separately per PR, inspec
 Check actual word/sentence shapes, real opening coverage, segment budget, protected cuts and labels.
 Require animation >=8, gain, no dimension down >0.3, current main, green CI and preview.
 Only then sign off with commit, merge in order, log each part and verify production.
+CI found the combined action list exceeded the sequence validation fixture.
+Split into deck, pressure, kick, barriers and night using one drawing module.
+Local tests 4/4 incl. one script per section. Recheck all platform jobs before merge.
