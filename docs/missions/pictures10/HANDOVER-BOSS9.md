@@ -16,7 +16,7 @@ Not yours: wrong names and number cards on pictures (the film session). Aim: mer
 - Skyway test film: run 53177869534 on main (`script-34-sunshine-skyway@0-4`, as run 53134460150, pictures 2.9), in progress.
   Check its bank lines in the log, distinct pictures and the pictures score.
 - Banks now: Skyway 0 to 400 (243 real), Buffalo Creek 0 to 398 (68 real), Deepwater 961 to 966 (all 6 Commission report picks in; 17 of 18 report picks),
-  Key Bridge 393 to 399. Willow Island: run dispatched; check its count. DVIDS gave nothing in every run (403, key format): see #907.
+  Key Bridge 393 to 399. Willow Island 0 to 400 (only 40 real; run 53177709907; another Willow run, 53178633894, was started after it). DVIDS gave nothing in every run (403, key format): see #907.
 - One topic per bank-build run.
 
 ## 3. Open, lower priority
