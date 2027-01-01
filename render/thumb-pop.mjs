@@ -446,7 +446,7 @@ async function drawThumb(o, j) {
   // The whole photograph is allowed a smaller subject than the panel: the niche's hits fill 40 % of the frame, its weak films 56 % (lane T).
   if (r.ok && j.full && Number(r.salientPct) < (w.words ? 18 : BARE_MIN)) r = { ok: false, why: `the failure reads small in the whole picture (${r.salientPct}%)` };
   // A report's own writing shows whole on a full frame ("Inside leg", Willow Island, 1 Jan 2027); the panel look can leave it under the dark side.
-  if (r.ok && j.full && Number(r.labelsPct) > 1) r = { ok: false, why: `the picture carries its report's labels (${r.labelsPct}% of the frame)` };
+  if (r.ok && j.full && Number(r.labelsPct) > 0.15) r = { ok: false, why: `the picture carries its report's labels (${r.labelsPct}% of the frame)` };
   if (r.ok && j.full && w.words && Number(r.contrast) < 4.5) r = { ok: false, why: `the words read too faintly on the whole picture (${r.contrast}:1)` };
   if (!r.ok) { log(`pop candidate "${w.words}" on ${m.id}${j.mark ? ` with a ${j.mark}` : drawn ? " with the drawn part" : ""}: ${r.why}`); return null; }
   const box = (/** @type {number[]} */ b) => ({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
@@ -511,7 +511,7 @@ const THIRD = 5;
  */
 export function pickSet(cands, o = {}) {
   const count = o.count ?? 3;
-  const worth = (/** @type {any} */ c) => Number(c.t.score10 ?? 6) + (c.fit ?? 0) + (WEIGHTS[c.t.category] ?? 0) + (c.t.causePhoto ? 1.6 : c.t.drawnPart ? 0.9 : c.t.marker ? 0.4 : 0) + (c.t.look === "photo" ? 0.7 : 0) - (c.w.device === "toll" ? 0.7 : 0) - (Number(c.t.labelsPct) > 0.15 ? 0.8 + Math.min(1.5, Number(c.t.labelsPct) / 2) : 0) - (Number(c.t.salientPct) < 35 && !(Number(c.m.whole) >= 0.5) ? 0.8 : 0) - (small(c) ? 1.5 : 0);
+  const worth = (/** @type {any} */ c) => Number(c.t.score10 ?? 6) + (c.fit ?? 0) + (WEIGHTS[c.t.category] ?? 0) + (c.t.causePhoto ? 1.6 : c.t.drawnPart ? 0.9 : c.t.marker ? 0.4 : 0) + (c.t.look === "photo" ? 0.7 : 0) - (c.w.device === "toll" ? 0.7 : 0) - (Number(c.t.labelsPct) > 0.15 ? 0.8 + Math.min(1.5, Number(c.t.labelsPct) / 2) : 0) - (Number(c.t.salientPct) < 35 && !(Number(c.m.whole) >= 0.5) ? (Number(c.t.salientPct) < 19 ? 2 : 0.8) : 0) - (small(c) ? 1.5 : 0);
   // A line whose failure reads small on one picture wears another where it reads large (the Key Bridge's "984 FEET LONG" at 16 %).
   const small = (/** @type {any} */ c) => Number(c.t.salientPct) < 35 && cands.some((d) => d.t.words === c.t.words && Number(d.t.salientPct) >= 35);
   const pool = [...cands].sort((a, b) => worth(b) - worth(a)).slice(0, 20);
@@ -542,7 +542,8 @@ export function pickSet(cands, o = {}) {
   // Where no three ideas stand on three pictures, three ideas on two still beat two.
   if (three.v === -Infinity) three = onTwo;
   const same = two.v === -Infinity ? pool.slice(0, 1) : two.s;
-  const set = (three.v > -Infinity ? three.s : same).sort((a, b) => worth(b) - worth(a));
+  // A death count is never the first a person sees of the three.
+  const set = (three.v > -Infinity ? three.s : same).sort((a, b) => Number(a.w.device === "toll") - Number(b.w.device === "toll") || worth(b) - worth(a));
   const cats = new Set(set.map((c) => c.t.category)).size, pics = new Set(set.map((c) => c.t.moment)).size;
   return { set, why: `${set.length} kept: ${new Set(set.map((c) => c.t.words)).size} lines, ${pics} pictures, ${cats} reasons to click${set.length < count ? `; no further different idea (a near-copy is not shipped, better ${set.length} strong than one that repeats)` : ""}` };
 }
@@ -627,12 +628,16 @@ export async function popThumbnails(o) {
   // Three kinds, as the million-view films' own (1 Jan 2027): one full frame with its line, one dark-left, one full frame with no word.
   const count = o.count ?? 3;
   const worded = cands.filter((c) => c.t.words);
-  const large = (/** @type {any[]} */ list) => list.filter((c) => Number(c.t.salientPct) >= 35 || Number(c.m.whole) >= 0.5);
-  const others = (/** @type {any} */ b) => large(worded.filter((c) => c.t.moment !== b.t.moment));
+  const others = (/** @type {any} */ b) => worded.filter((c) => c.t.moment !== b.t.moment);
   const enough = (/** @type {any[]} */ list) => new Set(list.map((c) => c.t.words)).size >= 2;
-  // The bare one takes a picture that leaves two lines reading large elsewhere, where there is such a picture.
-  const bare = count >= 3 && !o.pictures ? cands.filter((c) => c.t.kind === "bare" && bareFits(c)).sort((a, b) => Number(enough(others(b))) - Number(enough(others(a))) || (b.t.category === "moment" ? 1 : 0) - (a.t.category === "moment" ? 1 : 0) || b.fit - a.fit)[0] : undefined;
-  const from = !bare ? worded : enough(others(bare)) ? others(bare) : large(worded);
+  // The bare one takes the picture the lines can best spare: two lines left elsewhere, and the strongest readings left among them.
+  const left = (/** @type {any} */ b) => Math.round(Math.max(0, ...others(b).map((c) => Number(c.t.score10) || 0)));
+  const bare = count >= 3 && !o.pictures ? cands.filter((c) => c.t.kind === "bare" && bareFits(c)).sort((a, b) => Number(enough(others(b))) - Number(enough(others(a))) || left(b) - left(a) || (b.t.category === "moment" ? 1 : 0) - (a.t.category === "moment" ? 1 : 0) || b.fit - a.fit)[0] : undefined;
+  const pool = bare && enough(others(bare)) ? others(bare) : worded;
+  // Where the eyes never measured the thing whole, a line that reads large on one picture is not worn where it reads small (the bar of #821).
+  const large = (/** @type {any} */ c) => Number(c.t.salientPct) >= 35;
+  const small = (/** @type {any} */ c) => !large(c) && !Number.isFinite(c.m.whole) && worded.some((d) => d.t.words === c.t.words && large(d));
+  const from = [...pool.filter((c) => !small(c)), ...worded.filter((d) => !pool.includes(d) && large(d) && pool.some((c) => c.t.words === d.t.words && small(c)))];
   const two = pickSet(from, { count: bare ? 2 : count, kinds: true });
   const picked = bare && two.set.length === 2 ? { set: [...two.set, bare], why: `${two.why}, and the photograph alone (${bare.m.id})` } : pickSet(cands.filter((c) => c.t.words), { count, kinds: true });
   /** @type {any[]} */

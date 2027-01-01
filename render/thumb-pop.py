@@ -384,6 +384,9 @@ def main():
     if r.get("natural"):
         im, (x0, y0, x1, y1), marks = scanned(im)
         bx0, by0, bx1, by1 = bx0 + x0, by0 + y0, bx0 + x1, by0 + y1
+        # An old print wears the same quiet colour on the full frame as under the panel (the platform's own colouriser).
+        if r.get("colourFrom") and os.path.exists(r["colourFrom"]):
+            im = panel_module().coloured(im, Image.open(r["colourFrom"]).convert("RGB").resize(full, Image.BILINEAR).crop((bx0, by0, bx1, by1)))
     f = dict(r.get("focus") or {"x": 0.5, "y": 0.5, "rx": 0.4, "ry": 0.4})
     w, h = im.size
     f = {"x": float(np.clip((f["x"] * full[0] - bx0) / w, 0.1, 0.9)), "y": float(np.clip((f["y"] * full[1] - by0) / h, 0.1, 0.9)), "rx": min(0.5, f["rx"] * full[0] / w), "ry": min(0.5, f["ry"] * full[1] / h)}
