@@ -1233,3 +1233,7 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - Waiting for #846 (draft, held for its test films). Then: put this branch on main and keep only what #846 lacks (timeline.lineKinds certainly; the
   line question and the two rates only if #846 has nothing like them). No PR before that. Finding for the lead: choosing cannot lift "shows its line"
   much; it needs pictures in the bank or drawings.
+
+## 1 Jan 2027: topic naming
+
+- A film with no title is named by its event: no sentence-first verbs, companies, states or name lists (`focusSubject`, `engine/src/picture-ladder.mjs`). Checked on the 62 saved scripts in docs/voices; not yet run on a film.

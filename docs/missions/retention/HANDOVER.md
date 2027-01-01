@@ -18,9 +18,9 @@ against 71), question share 0.5, change 0.61, movement 0.5. Card: retention 6.9 
 floor 50), hook 6 (cold open: no moment). The run ended in the quality gate, as a draft.
 
 ## Open, in order
-1. Topic naming: that run named its subject "Loosen Deepwater Horizon BP Halliburton" (a sentence's first verb), so
-   `render/moments.mjs` found 0 pictures and 0 films and the cold open had nothing. This is the hook's 6. Start at the
-   topic naming in `local/voice-film.mjs` ("the subject is named from the film's own words"). Replay, then one test.
+1. Topic naming: fixed (`focusSubject`, engine/src/picture-ladder.mjs; that run had named its film "Loosen well"). All 62 saved
+   scripts now get one event name. Not yet seen on a new film. The full Deepwater film 53135727203 was already right and
+   has its cold open.
 2. Why change (0.61) and movement (0.5) are so low on that run: `tools/motion-seen.py` on its film. `calpage`, `depth`,
    `datachart` are not in ANIMATED and were half frozen on earlier films, so do not just add them.
 3. "Change" gaps on other films: one photo split into two shots (picture supply).
