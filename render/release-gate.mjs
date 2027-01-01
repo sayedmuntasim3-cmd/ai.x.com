@@ -207,6 +207,8 @@ export async function main(argv, deps = {}) {
   }
   if (retention?.ok === true) print(both({ code: "retention.pass", params: { score: retention.score, gap: retention.longestStaticGapSeconds } }));
   // Box 5 (BIG-13 Part 3): the picture-to-voice match score (run/match-score.json). Below the floor the film is held.
+  const notRanked = await read("rank-failed.json");
+  if (notRanked) { print(both({ code: "match.notRanked", params: { why: notRanked.why } })); return 1; }
   const match = await read("match-score.json");
   if (match && typeof match.share === "number") {
     // One number for one rule: the floor is the engine's own EXACT_PICTURE_FLOOR (90 %), never a second literal here.
