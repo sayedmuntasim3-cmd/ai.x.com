@@ -293,7 +293,7 @@ jobs:
           # A 10-minute voice took 23 minutes to listen to and 17 to choose pictures for (run 49814109695), so a fixed
           # 60-minute picture budget stopped any film past about 30 minutes. Each long step now gets time for its length.
           seconds=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "in.$EXT" 2>/dev/null || echo 0)
-          node -e 'const m=(Number(process.argv[1])||0)/60;const c=(v,a,b)=>Math.min(b,Math.max(a,Math.ceil(v)));console.log(`listen_minutes=${c(30+3*m,200,300)}`);console.log(`pictures_minutes=${c(20+2.5*m,60,200)}`);console.log(`pictures_step_minutes=${c(20+2.5*m,60,200)+35}`);console.log(`voice_minutes=${m.toFixed(1)}`)' "$seconds" | tee -a "$GITHUB_OUTPUT"
+          node -e 'const m=(Number(process.argv[1])||0)/60;const c=(v,a,b)=>Math.min(b,Math.max(a,Math.ceil(v)));console.log(`listen_minutes=${c(30+3*m,200,300)}`);console.log(`pictures_minutes=${c(20+2.5*m,60,200)}`);console.log(`pictures_step_minutes=${c(20+2.5*m,60,200)+40}`);console.log(`voice_minutes=${m.toFixed(1)}`)' "$seconds" | tee -a "$GITHUB_OUTPUT"
           # Our own planning brain needs 13-31 minutes for a 23-minute script, by runner type (runs 51143847875, 51145296277).
           node -e 'const m=(Number(process.argv[1])||0)/60;console.log(`ZUPONA_OWN_BRAIN_MINUTES=${Math.max(40,Math.ceil(2*m))}`)' "$seconds" >> "$GITHUB_ENV"
       - name: Re-make from the saved edit pack (only the swapped shots change)
@@ -463,9 +463,9 @@ jobs:
           restore-keys: |
             picture-looks-
       - name: Look at the pictures (OpenCLIP chooses on-topic, in the film's world)
-        # The choosing stops itself 10 minutes before pictures_minutes; the bank, library and moments after it have 41 minutes of their own
+        # The choosing stops itself 10 minutes before pictures_minutes; the bank, library and moments after it have 46 minutes of their own
         # limits. The step's limit holds both, so a film is not thrown away after its pictures are chosen (run 53041218002).
-        timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.pictures_step_minutes || '95') }}
+        timeout-minutes: ${{ fromJSON(steps.voicelen.outputs.pictures_step_minutes || '100') }}
         # A re-make keeps every picture the person did not swap: the eyes never re-pick them.
         if: inputs.kind == 'narration' && inputs.swaps == ''
         env:
@@ -534,7 +534,8 @@ jobs:
             # thumbnails (run/moments.json, run/moments/). Reads what the search already found; never stops the film.
             # onnxruntime draws the outline of the one thing each kept picture is about; without it the thumbnails light by heat.
             pip install -q onnxruntime || echo "::warning::onnxruntime could not be installed; the moments get no outlines."
-            timeout 900 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
+            pip install -q "opencv-python-headless==4.10.0.84" || echo "::warning::opencv could not be installed; old prints stay black and white on the thumbnails."
+            timeout 1200 node render/moments.mjs --run run ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a voice-film.log || echo "::warning::The film's moments were not looked for; the older cold open and thumbnails run."
             [ -z "$VOICE_SELFTEST" ] && [ -n "$TOPIC" ] && { timeout 180 node render/voice-runner.mjs searchcache --topic "$TOPIC" --file run/search-cache.json --save || echo "::warning::The topic's search cache was not saved."; }
           else
             echo "::warning::OpenCLIP could not be installed; the plan's picks stay."
