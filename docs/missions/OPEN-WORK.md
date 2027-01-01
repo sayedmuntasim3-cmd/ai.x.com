@@ -4,11 +4,13 @@ Rule: every piece of work that is not in `main` has a line here. The lead checks
 (`gh api pulls?state=open` and branches newer than the last round), adds what is missing and ticks a line only when it is
 **merged and measured**, not when a chat says "done". A new lead or Master Boss reads this file first. Lines are ticked, never removed.
 
-## ChatGPT's seven jobs (ChatGPT does and merges them itself; Claude only measures and checks production)
-| Job | What | State on 1 Jan, 16:00 UTC | Ticked when |
+## ChatGPT's seven jobs (owner, 1 Jan evening: nothing it left half done waits for it; we finish and merge that)
+| Job | What | State on 1 Jan, 16:35 UTC | Ticked when |
 |---|---|---|---|
-| [ ] 1 | Deepwater drawings | Code written: #857, #874, #875, #876, #877, all unmerged drafts. 40 of 46 lines in its own dry test. #877 red (its test is missing in `package.json`). First film with it: run 53158779352 (@4-8). @0-4 not run. | merged, animation 8+ in both runs, "READY FOR THE DEEPWATER FILM" on the PR |
-| [ ] 2 | True pictures | not begun | its "Finished when" list |
+| [ ] 1 | Deepwater drawings | session "জব ১" finishes and merges #857, #874, #875, #876, #877 and #836 (its PR #887). First film with the drawings: run 53158779352 (@4-8). | merged, animation 8+ in both runs, "READY FOR THE DEEPWATER FILM" on the PR |
+| [ ] 2 | True pictures | banks 1 and 2 of 14 merged (two lines below); bank 3 on: not begun, the owner gives it out later | its "Finished when" list |
+| [ ] 2a | Job 2, bank 1 of 14: Deepwater credit review | #884, merged 1 Jan; bank build run 53166509440; not measured | merged and measured |
+| [ ] 2b | Job 2, bank 2 of 14: Key Bridge | #885, merged 1 Jan; bank build run 53166509440; not measured | merged and measured |
 | [ ] 3 | Drawings for any story | taken by the Claude drawings worker (1 Jan): part 1 `render/explain-general.mjs`, numbers in `any-story/PLAN.md` | same |
 | [ ] 4 | Picture exam | not begun | same |
 | [ ] 5 | Real footage | not begun | same |
@@ -21,9 +23,10 @@ Rule: every piece of work that is not in `main` has a line here. The lead checks
 | [ ] Choosing pictures by looking | #878 `claude/pictures-eye-choose` | test on the 58 lines: in only with 12+ of 22 found and at most 2 wrong; else the result is written down and the code stays out of the film |
 | [ ] Retention: free reader for the questions | retention branch | its test film |
 | [ ] Thumbnails, three kinds | `claude/lane-t-kinds` | sheet and PR |
-| [ ] Openings of hits and flops | `claude/research-openings-newchannels` | push and PR |
+| [x] Openings of hits and flops | #883 | merged 1 Jan (research notes and a watcher fix; no film measure applies) |
 | [ ] Library truth | `claude/library-truth` | the lead's answer and merge |
-| [ ] Deepwater script v5b and facts | `claude/deepwater-film` | must reach `main` so that films can use it |
+| [ ] Deepwater script v5b and facts | in `main` (#882) | a film that uses it |
+| [ ] Pictures judged in full (the 4 Jan upload) | lead: last look reads the run's own bank pictures | a film run with 0 unread pictures; Buffalo Creek re-judged; tokens one full film needs written down |
 | [ ] Deepwater full film | run 53135727203 | score, faults, two script changes, a number in the first two sentences |
 
-#866 is already in `main` (joined with #846); its PR page only still shows open. `claude/deepwater-drawings` is a test join, never merge it.
+#866 is already in `main` (joined with #846); its PR page only still shows open: close nothing. Old closed ChatGPT PRs #587, #610, #611, #723: their use is already in `main` (checked by the Master Boss). `claude/deepwater-drawings` is a test join, never merge it.

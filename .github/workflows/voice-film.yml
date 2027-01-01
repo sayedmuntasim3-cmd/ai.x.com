@@ -1015,6 +1015,11 @@ jobs:
         run: |
           node render/voice-runner.mjs extras --out out --run run --shorts shorts 2>&1 | tee extras.log
           { echo "### Delivery"; grep -E '^(missing|warning|delivery|extras):' extras.log || echo "complete"; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Pictures on the spoken words, measured on the finished film (never blocks)
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          [ -f out/film.timeline.json ] && node render/screen-sync.mjs --timeline out/film.timeline.json --run run | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: The 13-dimension scorecard (every judge read together; never blocks the film)
         timeout-minutes: 27
         # engine/src/film-score.mjs scorecard: the frame judge, the reference judge, proof, hold, attention, sync, finish,

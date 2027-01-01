@@ -1,31 +1,35 @@
-# Job 2 · report pictures · 1 January 2027
-Deepwater first pass. Work on this separately from the animation stack.
-Counts below are candidate PDF pages inspected, including credits and tables, not unique pictures.
+# Job 2 · true report pictures · state (1 January 2027, evening)
+ChatGPT (Codex) did parts 1-2; Claude did the rest. Report PDFs were read directly from www.ntsb.gov, nvlpubs.nist.gov and
+www.govinfo.gov (the owner allowed these hosts). Widths: a figure is taken only if it cuts at least 1440 px wide at the bank's
+3200 px page render, so half-page photos on portrait pages are refused, not faked. Every taken figure was looked at twice.
 
-| Story / report | Pages screened | Pages inspected visually | Kept | Other pages inspected and reason |
-|---|---:|---:|---:|---|
-| Deepwater, National Commission | 398 | 86 | 5 | 81, including private credits, unrelated incidents, charts and adjacent credits |
-| BOEMRE volume II | 217 | 18 | 0 | 18, including DNV material, tables, narrow diagrams and uncertain credits |
-| CSB executive summary | 24 | 2 | 0 | 2, uncredited cover and dense timeline |
-| CSB volumes I and II | 149 | 50 | 0 | 50, unconfirmed art credits, tables and narrow illustrations |
+| Story | Reports read | Pages looked at | Taken | Refused, main reasons | PR |
+|---|---:|---:|---:|---|---|
+| deepwater-horizon (Codex) | 4 | 156 | 5 | private credits, DNV, charts, unconfirmed art credits | #884 |
+| francis-scott-key-bridge (Codex) | 2 | 109 | 19 | MDTA (state), other vessels, tables, dense schematics | #885 |
+| deepwater-horizon (more) | 10 | 1725 | 13 | TrialGraphix/Transocean/DNV drawings, column-width photos, tables | #890 |
+| buffalo-creek-flood | 2 | 40 | 17 | charts, half-page photos, WV Highways and ARC credits | #891 |
+| champlain-towers | 11 | 336 | 18 | no final NIST report yet; small on slides, outside credits, text slides | #892 |
+| challenger | 5 (govinfo hearings) | ~430 | 7 | Thiokol (contractor), newspaper, too narrow, unclear | #899 |
+| hyatt-regency-walkway | 2 (NBS BSS 143, NBSIR 82-2465) | 170 | 38 | all collapse photos are KC Star/Times, police or TV: out; narrow; graphs | #900 |
+| big-dig | 1 (NTSB HAR-07/02) | 13 | 10 | State Police / MTA credits, graphs, an uncredited project plan | #901 |
+| sunshine-skyway-bridge-collapse | 1 (NTSB MAR-81/03) | 11 | 6 | too narrow, unreadable graph and plan | #902 |
+| i-35w-bridge | 1 (NTSB HAR-08/03) | 22 | 15 | Mn/DOT, URS, Univ. of Minnesota, passenger photos; narrow; graph | #903 |
+| willow-island-disaster | 1 (NBSIR 78-1578) | 66 | 28 | other towers (Berwick), unstated source, narrow, faded | #904 |
+| hurricane-katrina-levee-failures | 3 (govinfo Senate and House reports) | ~70 | 4 | press, state, private credits (most photos); narrow | #905 |
+| sl-1 | 3 (govinfo hearings) | - | 0 | no pictures on a reachable host | - |
+| three-mile-island-accident | 2 (govinfo) | 208 | 0 | NRC digest photos are GPU/DOE-contractor, no per-picture credit | - |
+| oroville-dam | 0 | 0 | 0 | forensic report is a state/independent paper on an unreachable host | - |
 
-USCG Volume I returned HTTP 403. Seek an accessible official copy.
-Credit checks on PDF pages 105, 150, 158, 169 and 213. Reviewed all five crops a second time.
-The bank renders the long page edge at 3200. Output crop widths are 1666–2217 px.
-Embedded images are 788–1055 px wide. A larger PDF render does not restore native detail.
-Contact sheet in page order at docs/missions/pictures10/deepwater-report.jpg.
-The v5b fit file covers 361 sentences against this batch only. Do not use the rescued
-birds to illustrate dead wildlife, or the later press briefing for pre-blast managers.
-Next: review other official copies for higher detail, verify CI and bank build, then Key Bridge.
-No bank publication or release approval yet.
+Fit files: deepwater-horizon, buffalo-creek-flood, champlain-towers, hyatt-regency-walkway (v5), i-35w-bridge (v6).
+Bank builds started 1 Jan 17:00Z for deepwater-horizon, francis-scott-key-bridge, Buffalo Creek; 18:12Z by name for "Sunshine Skyway Bridge collapse",
+"Willow Island disaster", "Hurricane Katrina levee failures", and champlain-towers (runs 53178631659, 53178633894, 53178636202, 53178638304).
+Challenger, Hyatt, Big Dig and I-35W are seed topics: the nightly all-topics build (03:17Z, oldest bank first) picks them up.
 
-| Story / report | Pages screened | Pages inspected visually | Kept | Other pages inspected and reason |
-|---|---:|---:|---:|---|
-| Key Bridge, DCA24MM031 preliminary | 24 | 15 | 3 | 12, including state images, tables, narrow images |
-| Key Bridge, MIR-25-40 final | 259 | 94 | 16 | 78, including MDTA, other vessels or bridges, tables, dense schematics, duplicates |
+Hosts still needed for the missing figures: Challenger Rogers report photos: history.nasa.gov, www.nasa.gov, ntrs.nasa.gov,
+apps.dtic.mil. SL-1: www.osti.gov, inldigitallibrary.inl.gov. Three Mile Island: www.nrc.gov, www.osti.gov. Katrina levees (IPET):
+www.usace.army.mil (or biotech.law.lsu.edu mirror), www.nsf.gov. Oroville: damsafety.org, water.ca.gov (state papers: rights
+one by one). NTSB dockets for Big Dig and I-35W (materials-lab gusset report 07-119): data.ntsb.gov.
 
-Checked NTSB graphics policy and each credit. The laboratory docket link served HTML, excluded.
-Visual second pass on preliminary 2, 5 and final 35, 59, 60, 115, 117, 119, 121, 125.
-Native detail is lower than the 3200-edge PDF raster. Contact sheet key-bridge-report.jpg.
-The owner Key Bridge text identifies itself as a thumbnail test, not narration. No fit file for it.
-Next: Challenger. Job 1 takes priority as soon as the film measurements arrive.
+Unproven: uncredited figures were taken as the agency's own (Big Dig, Sunshine Skyway, Willow Island); the two I-35W collapse
+stills come from the Army Corps lock camera but the report does not name the owner; NBS redrew the Hyatt drawings from contract drawings.

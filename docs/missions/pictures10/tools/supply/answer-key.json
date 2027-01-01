@@ -1,0 +1,473 @@
+[
+ {
+  "film": "hyatt",
+  "line": 3,
+  "text": "The hotel was barely a year old.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "hyatt",
+  "line": 4,
+  "text": "How did a steel connection fail under just over half the load it was supposed to carry? At seven oh five that Friday evening, the fourth-floor walkway fell onto the second. Both came down into the lobby. Project engineer Daniel Duncan had seen the drawings. Keep your eye on one detail in those drawings.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/c4f01e5a8a5a278d.png"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 5,
+  "text": "Follow the steel rod down from the roof, and watch where it ends.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4f5756e07550f160.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4ff7e79695e7f297.gif",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/ded9e4d553799628.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 7,
+  "text": "Crown Center was a Hallmark development, and the hotel was owned by the Crown Center Redevelopment Corporation.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "hyatt",
+  "line": 8,
+  "text": "The building had a forty-story tower, a function block, and a large open atrium between them. The engineers who planned the hotel designed the walkways to look as if they floated in the air.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/b6a59a31424bdad8.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 10,
+  "text": "Engineers had to hang three walkways across that open space, at the second, third, and fourth floors.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4f241708acbb8981.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4f5756e07550f160.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 11,
+  "text": "Each was about one hundred twenty feet long. So what held them up?",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 12,
+  "text": "The fourth-floor walkway hung directly above the second-floor walkway.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4f241708acbb8981.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4f5756e07550f160.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 13,
+  "text": "The third-floor walkway was offset to the side, on its own set of hangers.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/4f5756e07550f160.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/bc01cd29e557a213.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 21,
+  "text": "The rod passes through a hole drilled through both channels.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/253897b4fc336e86.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 24,
+  "text": "The plans said a walkway should carry one hundred pounds on every square foot of floor. That number is a live load: the weight of people, not the weight of the structure. The walkway's own weight is the dead load. For the second and fourth floors, the clear walking width was a little over eight feet.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "hyatt",
+  "line": 26,
+  "text": "There were three box beams under each walkway, and a rod connection at each end of every beam. The rod began at the roof, passed through a beam on the fourth floor, and kept going down to a beam on the second floor. A nut under the fourth-floor beam held the fourth-floor walkway.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/80ddd31a5a063bb9.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/9107af70830f2e73.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/bc01cd29e557a213.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/ff794030bd880487.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 27,
+  "text": "A nut under the second-floor beam held the second-floor walkway.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/cfe68cf4264b0f66.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/ded9e4d553799628.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 28,
+  "text": "Each walkway hung from the rod and carried its own weight. The second floor did not hang from the fourth floor.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "hyatt",
+  "line": 29,
+  "text": "It hung from the same rod, below it.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "hyatt",
+  "line": 31,
+  "text": "That is the first part of how a steel connection could fail under just over half its load: it was too weak for what it was supposed to carry, because it was short of the code from the first drawing.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/c4f01e5a8a5a278d.png"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 32,
+  "text": "Ultimate capacity means the load at which the connection breaks.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/1f29432c0410d43c.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/60044c24a72879c7.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/b373fdbf54843de1.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 35,
+  "text": "Why did the hole sit there?",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/19b777b221a14383.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/8ccd9ac5946bc148.jpg"
+  ]
+ },
+ {
+  "film": "hyatt",
+  "line": 36,
+  "text": "Because the channels meet in the middle, and that is where the rod had to pass.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/19b777b221a14383.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/253897b4fc336e86.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/hyatt-regency-walkway/files/8ccd9ac5946bc148.jpg"
+  ]
+ },
+ {
+  "film": "surf",
+  "line": 1,
+  "text": "Think of a pipe that freezes in winter.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 3,
+  "text": "The slab is pushed down around the column until a cone of concrete breaks free, and the slab drops. It can happen suddenly, with little warning. To prevent it, engineers make slabs thick enough around the columns, and put in enough steel there. It is one of the most carefully checked details in a flat plate building.",
+  "has": true,
+  "good": [
+   "bank-file:818597e9df63ff23.jpg",
+   "bank-file:9b8d34219b6163b1.jpg",
+   "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%2839%20of%204%29.jpg",
+   "https://www.nist.gov/sites/default/files/images/2025/04/10/NCST%20Investigation%20April25%20%289%20of%2038%29.jpg"
+  ]
+ },
+ {
+  "film": "surf",
+  "line": 4,
+  "text": "So the building was built, the first residents moved in, and for years nothing happened. Nobody worried about the pool deck. But there is one enemy that concrete does not forgive. What was it doing, out of sight, for forty years?",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/1f8c90530cf4c559.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/8b0886cb8782fcba.png"
+  ]
+ },
+ {
+  "film": "surf",
+  "line": 5,
+  "text": "It was water. The pool deck sat a few blocks from the ocean.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 10,
+  "text": "It expands. Think of a pipe that freezes in winter. Water turns to ice, takes up more room, and the pipe bursts.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 11,
+  "text": "Rusting rebar does the same thing, slowly.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 12,
+  "text": "It pushes outward on the concrete around it. The concrete cracks.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 15,
+  "text": "The damage feeds itself.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 17,
+  "text": "It slowly weakens both the concrete and the steel inside it. Nobody could see this happening. The damage was under the surface of the deck, on the ceiling of the parking garage, where people parked their cars. This is why corrosion is so dangerous. A crack in a wall is easy to see. Rust inside a concrete slab is not.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 19,
+  "text": "The only way to know is to look closely, with a hammer, a drill and a trained eye, at exactly the place nobody wants to dig up. What happens when somebody finally looks? In twenty eighteen, the condominium association hired an engineering firm, Morabito Consultants, to inspect the building before its forty-year recertification. In Florida, old buildings must be checked. The firm found a problem.",
+  "has": true,
+  "good": [
+   "bank-file:0eaf8e01d017b5b9.jpg",
+   "bank-file:3d84c8c6c9455887.jpg",
+   "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests%20%20%28Sep2023%29.jpg",
+   "https://www.nist.gov/sites/default/files/images/2023/09/06/Coring%20and%20MOA%20tests1%20%20%20%28July2023%29.jpg"
+  ]
+ },
+ {
+  "film": "surf",
+  "line": 20,
+  "text": "It pointed to what it called a major error in the construction of the pool deck.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 21,
+  "text": "The waterproofing had not been sloped, so rainwater sat on it instead of draining away. Over the years, that standing water had badly damaged the concrete slab underneath. The report was clear.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 22,
+  "text": "The waterproofing was beyond its useful life, and it needed to be removed and replaced. And it warned that if this was not done soon, the concrete deterioration would expand exponentially.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 23,
+  "text": "That was a written warning from a licensed engineer, three years before the collapse.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 25,
+  "text": "Here, the story is not about concrete.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 26,
+  "text": "It is about people, and money.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 27,
+  "text": "The building belonged to the people who lived in it. To fix the deck, every owner would have to pay. The repair was a big, disruptive, expensive job.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/1f8c90530cf4c559.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/champlain-towers/files/8b0886cb8782fcba.png"
+  ]
+ },
+ {
+  "film": "surf",
+  "line": 28,
+  "text": "Owners disagreed about whether to do it, and how soon. The board of the association changed. Costs went up.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "surf",
+  "line": 29,
+  "text": "At a meeting in November twenty eighteen, residents were told by the town's building official that the building was in very good shape. Both things were true at once: a warning in writing, and a reassuring voice in the room. In October twenty twenty, work around the pool could not be finished. Engineers said the deterioration was so deep that repairs might destabilize the area.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 1,
+  "text": "Think of a bottle of soda.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 2,
+  "text": "While the cap is on, the gas stays dissolved and calm. Loosen the cap even a little, and bubbles rise.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 3,
+  "text": "Loosen it fast, and the drink sprays out of the bottle. A deep oil reservoir is like that bottle, but at a scale that is hard to imagine. The heavy mud is the cap.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 4,
+  "text": "As long as the mud is heavy enough, the oil and gas stay put.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 5,
+  "text": "If the pressure in the well drops below the pressure in the rock, oil and gas start to slip in. Drillers call that a kick. A kick is not a disaster if it is caught early. The crew can close valves, pump heavier mud, and push the gas back.",
+  "has": true,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 6,
+  "text": "But a kick that goes unnoticed grows.",
+  "has": true,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 8,
+  "text": "Gas that occupies a small space two miles down can fill a huge volume at the surface. That is a blowout.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/75dbb4ff8278160f.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/b608c017c5147006.jpg"
+  ]
+ },
+ {
+  "film": "dwh",
+  "line": 9,
+  "text": "And once it reaches the rig, it is a cloud of flammable gas surrounded by engines, lights and electrical equipment.",
+  "has": true,
+  "good": [
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/75dbb4ff8278160f.jpg",
+   "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/b608c017c5147006.jpg"
+  ]
+ },
+ {
+  "film": "dwh",
+  "line": 10,
+  "text": "When the drilling is finished, the well is sealed so it can be left safely and later turned into a production well.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 14,
+  "text": "That is what they were holding back: oil and gas under huge pressure, held in place because the rock below their feet was a sealed bottle, two and a half miles deep.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 15,
+  "text": "So how do you know that the seal you cannot see is really holding?",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 16,
+  "text": "The crew must be sure the cement worked.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 17,
+  "text": "Engineers talk about barriers.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 18,
+  "text": "A barrier is anything that stands between the oil and gas in the rock and the people on the rig. Cement at the bottom of the well is a barrier. A mechanical seal at the top of the casing is a barrier.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 22,
+  "text": "The idea is that no single barrier has to be perfect, because there are several in a row. For a blowout to happen, all of them have to fail. On the night of April twentieth, every one of them did.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 23,
+  "text": "Macondo had already shown it was a difficult well. Another rig had started it the fall before, until a hurricane battered that rig so badly that it had to be towed away. Deepwater Horizon took over at the end of January.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 25,
+  "text": "The crew had had to bring it under control. Some of them had taken to calling it the well from hell.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 27,
+  "text": "The plan had allowed fifty-one days and about ninety-six million dollars.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 29,
+  "text": "That pressure matters, because in the final days, a series of decisions were made that saved time or money, and each one added risk. The cement job was designed by Halliburton.",
+  "has": false,
+  "good": []
+ },
+ {
+  "film": "dwh",
+  "line": 30,
+  "text": "It used a special nitrogen foam cement, a lighter mixture meant to avoid fracturing the fragile rock. A presidential commission later found that this cement mixture was likely unstable.",
+  "has": false,
+  "good": []
+ }
+]

@@ -104,7 +104,7 @@ import { kitMarkdown, cleanTopic } from "../engine/src/upload-kit.mjs";
 import { repairDecision, repairReport } from "../engine/src/voice-repair.mjs";
 import { bossReviewMarkdown, bossReviewRound } from "../engine/src/voice-boss.mjs";
 import { snapShots } from "../engine/src/sync-snap.mjs";
-import { machineFileName, subjectFromTranscript } from "../engine/src/picture-ladder.mjs";
+import { focusSubject, machineFileName } from "../engine/src/picture-ladder.mjs";
 import { scoreFilm, filmScoreMarkdown } from "../engine/src/film-score.mjs";
 import { applyHolding, holdMarkdown } from "../engine/src/holding.mjs";
 import { holdingCurve, holdingVerdict } from "../engine/src/retention-proxy.mjs";
@@ -908,7 +908,7 @@ export async function pictures(o) {
   const sources = o.factsTable ? tableSources(await readFile(o.factsTable, "utf8")) : [];
   if (o.factsTable) console.log(`- fact table ${basename(o.factsTable)}: ${sources.length} source(s).`);
   if (o.media && process.env.ZUPONA_FACTS !== "off") {
-    const about = String(o.topic ?? "").trim() || String(bankSubject?.title ?? "") || subjectFromTranscript(u.scenes.map((/** @type {any} */ s) => s.narration).join(" "));
+    const about = String(o.topic ?? "").trim() || String(bankSubject?.title ?? "") || focusSubject(u.scenes.map((/** @type {any} */ s) => s.narration).join(" "));
     if (about) facts = await filmFacts({ topic: about, scenes: u.scenes, out: o.out, urls: sources.map((s) => s.url), log: (line) => console.log("- " + line) });
     if (facts.check) {
       const c = facts.check.counts;
@@ -962,7 +962,7 @@ export async function pictures(o) {
   if (!resume?.pictures) await writeFile(join(o.out, "pictures.md"), r.markdown + "\n");
   // No topic typed: the subject found in the words names the film everywhere a topic would (the title sting that closes the
   // cold open, the thumbnails' hero search). The owner's 18 Dec films had none: title at 346 s, hook 6/10, plain-frame thumbnails.
-  const filmTitle = String(o.topic ?? "").trim() || String(/** @type {any} */ (r).subject ?? "").trim() || subjectFromTranscript(u.scenes.map((/** @type {any} */ s) => s.narration).join(" "));
+  const filmTitle = String(o.topic ?? "").trim() || String(/** @type {any} */ (r).subject ?? "").trim() || focusSubject(u.scenes.map((/** @type {any} */ s) => s.narration).join(" "));
   if (!o.topic && filmTitle) await writeFile(join(o.out, "subject.json"), JSON.stringify({ subject: filmTitle, by: /** @type {any} */ (r).subjectBy ?? "names" }, null, 1));
   // J2: the topic lock travels with the run, so the renderer refuses an off-topic picture that reached the timeline by any other road (spares, held repeats, own media search).
   {

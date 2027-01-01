@@ -1,6 +1,226 @@
 {
  "_": "Photographs and figures cut out of public-domain government reports, per topic id. Each was looked at before it was listed. figures: [PDF page, crop x0 y0 x1 y1 as parts of the page, caption].",
  "topics": {
+    "challenger": [
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GPO-CHRG-99hhrg64294-vol1/pdf/GPO-CHRG-99hhrg64294-vol1.pdf",
+        "item": "https://www.govinfo.gov/content/pkg/GPO-CHRG-99hhrg64294-vol1/pdf/GPO-CHRG-99hhrg64294-vol1.pdf",
+        "agency": "US House of Representatives, Committee on Science and Technology (exhibits by NASA STS 51-L Data and Design Analysis Task Force and US Air Force)",
+        "report": "Investigation of the Challenger Accident: Hearings before the Committee on Science and Technology, US House of Representatives, 99th Congress, 2nd Session, Volume 1 (1986); figures from the June 12, 1986 presentations by Col. Edward O'Connor Jr., USAF (Search, Recovery, Reconstruction) and John W. Thomas, NASA Data and Design Analysis Task Force",
+        "rights": "US Government work (congressional hearing record printed by GPO; exhibits prepared by NASA and US Air Force for the Committee) - public domain. Left out: all Morton Thiokol attachments and charts (contractor, e.g. the AIAA paper and test-facility photos), the SRM joint drawings in the Thiokol testimony section, and photos with no stated subject",
+        "year": "1986",
+        "figures": [
+          [705, [0.043, 0.105, 0.882, 0.628], "Recovered Challenger orbiter wreckage laid out indoors for reconstruction, 1986"],
+          [706, [0.091, 0.099, 0.924, 0.619], "Recovered Challenger external tank wreckage laid out on a gridded floor indoors for reconstruction, 1986"],
+          [709, [0.167, 0.131, 0.887, 0.941], "Map of the Challenger salvage search box off Cape Canaveral in the Atlantic, with the Gulf Stream and where right booster pieces #712 aft segment and #131 aft-center segment were found", 90],
+          [739, [0.281, 0.064, 0.886, 0.727], "Drawing of the Challenger solid rocket motor segments and a typical field joint with its two O-rings, zinc chromate putty, pins and insulation", 90],
+          [740, [0.311, 0.188, 0.874, 0.805], "Cross-section drawing of the Challenger aft segment to aft-center segment field joint: tang, clevis, pin, the two O-rings, putty and insulation", 90],
+          [742, [0.104, 0.153, 0.867, 0.636], "Recovered portion of the Challenger solid rocket motor aft segment with propellant, insulation and a small hole marked"],
+          [743, [0.24, 0.03, 0.891, 0.679], "Drawing of Challenger STS 51-L seen from behind, marking the location of the right solid rocket booster leak on the side toward the external tank", 90]
+        ]
+      }
+    ],
+    "champlain-towers": [
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2021/10/22/3.Mitrani-Reiser%20-%20Champlain_VCAT_2021Oct26_final_compressed.pdf",
+        "item": "https://www.nist.gov/document/surfside-investigation-update",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers Collapse, NIST presentation to the Visiting Committee on Advanced Technology, October 26, 2021 (2021)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2021",
+        "figures": [
+          [5, [0.0, 0.0, 1.0, 0.47], "The standing west part of Champlain Towers South with its floors sliced open after the collapse, Surfside, Florida, June 2021"],
+          [5, [0.0, 0.585, 1.0, 0.935], "Rescue workers on the debris pile of Champlain Towers South beside the standing part of the building, Surfside, Florida, June 2021"],
+          [6, [0.34, 0.0, 1.0, 0.95], "NIST engineers in hard hats examining a concrete piece of the collapsed building days after the Champlain Towers South collapse, Surfside, 2021"],
+          [8, [0.0, 0.0, 0.69, 0.93], "NIST engineer watching the debris pile and the standing remains of Champlain Towers South from a safe distance, Surfside, 2021"],
+          [10, [0.42, 0.19, 0.93, 0.6], "Concrete pieces of Champlain Towers South laid out and tagged as evidence in a staging area near the collapse site, Surfside, 2021"],
+          [10, [0.42, 0.63, 0.93, 0.93], "NIST investigators in masks and hard hats examining a piece of concrete from the collapsed Champlain Towers South, 2021"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2022/06/21/CTS2_BELL_NCSTAC_June2022.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2022/06/21/CTS2_BELL_NCSTAC_June2022.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Investigation Update, NCST Advisory Committee meeting, June 8-9, 2022 (2022)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2022",
+        "figures": [
+          [13, [0.065, 0.2, 0.545, 0.94], "Geotechnical drilling rig on the cleared Champlain Towers South site, part of the NIST soil and foundation investigation, Surfside, 2022"],
+          [16, [0.1, 0.19, 0.92, 0.9], "NIST remote sensing view of Champlain Towers South, high resolution lidar point cloud of the building beside its structural computer model and the ground below"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2022/06/08/CTS1_MITRANI-REISER_HUERGO_NCSTAC_June2022.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2022/06/08/CTS1_MITRANI-REISER_HUERGO_NCSTAC_June2022.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Investigation Overview, NCST Advisory Committee meeting, June 8-9, 2022 (2022)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2022",
+        "figures": [
+          [20, [0.08, 0.225, 0.9, 0.655], "Tarped pieces of the collapsed Champlain Towers South inside the NIST evidence warehouse, where outside experts observed the evidence, February-March 2022"],
+          [24, [0.45, 0.41, 0.905, 0.835], "3D laser scan of a column recovered from the Champlain Towers South debris, with its evidence tag number, NIST evidence scanning, 2022"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2022/06/21/CTS8_HARRIS_SADEK_NCSTAC%20June%202022.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2022/06/21/CTS8_HARRIS_SADEK_NCSTAC%20June%202022.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Computational Modeling and Analysis, NCST Advisory Committee meeting, June 8-9, 2022 (2022)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2022",
+        "figures": [
+          [7, [0.1, 0.13, 0.73, 0.93], "NIST computer model of the whole Champlain Towers South structure, the twelve floors of the tower and the pool deck slab beside it, ETABS software"],
+          [8, [0.0, 0.13, 1.0, 0.875], "NIST computer models of a typical floor and of the first floor of Champlain Towers South, flat concrete slabs resting on columns, SAFE software"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2022/06/21/CTS7_Weigand_Moehle_NCSTAC%20June2022.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2022/06/21/CTS7_Weigand_Moehle_NCSTAC%20June2022.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Structural Testing, NCST Advisory Committee meeting, June 8-9, 2022 (2022)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2022",
+        "figures": [
+          [4, [0.07, 0.19, 0.575, 0.96], "NIST investigators measuring the concrete and steel reinforcing bars of pieces of the collapsed Champlain Towers South, detailed structural measurements, 2022"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2024/09/11/03_MITRANI-REISER_BELL_CTS%20NCSTAC%20September%202024.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2024/09/11/03_MITRANI-REISER_BELL_CTS%20NCSTAC%20September%202024.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "NCST Investigation of the Champlain Towers South Collapse: Investigation Overview and Update, NCST Advisory Committee meeting, September 12, 2024 (2024)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST', so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2024",
+        "figures": [
+          [13, [0.09, 0.3, 0.89, 0.845], "3D laser scan of the Champlain Towers South debris pieces laid out in the NIST evidence warehouse, May 2024"],
+          [16, [0.515, 0.295, 0.965, 0.78], "Full-scale test of a replica Champlain Towers South slab-column connection in the University of Minnesota structures laboratory, NIST investigation, July 2024"]
+        ]
+      },
+      {
+        "doc": "https://www.nist.gov/system/files/documents/2025/09/08/02_MITRANI-REISER_BELL_NCSTAC_Sept2025_CTS.pdf",
+        "item": "https://www.nist.gov/system/files/documents/2025/09/08/02_MITRANI-REISER_BELL_NCSTAC_Sept2025_CTS.pdf",
+        "agency": "National Institute of Standards and Technology (NIST), National Construction Safety Team",
+        "report": "Summary of the Champlain Towers South NCST Investigation Progress, NCST Advisory Committee meeting, September 9, 2025 (2025)",
+        "rights": "Made by NIST staff (US federal employees); the slide credits it 'Source: NIST' (slide 50: 'Source all images: NIST'), so it is public domain in the United States (17 U.S.C. 105)",
+        "year": "2025",
+        "figures": [
+          [17, [0.005, 0.19, 0.515, 0.635], "NIST 3D model of the Champlain Towers South pool deck beside the tower, marking where damage was seen one month, weeks, hours and minutes before the tower collapse"],
+          [50, [0.466, 0.11, 0.985, 0.92], "NIST 3D model of Champlain Towers South with the pool deck slab and its construction joints marked in pink, pool deck connection K-13.1"],
+          [50, [0.02, 0.615, 0.475, 0.925], "NIST drawing of a pool deck slab construction joint at Champlain Towers South, water leaking through the joint and corroding the bottom reinforcement"]
+        ]
+      }
+    ],
+    "hyatt-regency-walkway": [
+      {
+        "doc": "https://nvlpubs.nist.gov/nistpubs/Legacy/BSS/nbsbuildingscience143.pdf",
+        "item": "https://nvlpubs.nist.gov/nistpubs/Legacy/BSS/nbsbuildingscience143.pdf",
+        "agency": "National Bureau of Standards (now NIST)",
+        "report": "Investigation of the Kansas City Hyatt Regency Walkways Collapse, NBS Building Science Series 143, R. D. Marshall, E. O. Pfrang, E. V. Leyendecker, K. A. Woodward, R. P. Reed, M. B. Kasen, T. R. Shives (1982)",
+        "rights": "National Bureau of Standards report by federal employees (US government work, public domain); taken are NBS photographs of the debris, specimens and laboratory tests and NBS-drafted drawings (chapter 3 drawings were redrawn by NBS from the contract and shop drawings). Left out: the cover photo (no credit given) and all chapter 4 collapse photos and video frames (credited to The Kansas City Times / Kansas City Star Company, the Kansas City Police Department and KMBC TV).",
+        "year": "1982",
+        "figures": [
+          [36, [0.19, 0.075, 0.86, 0.675], "Plan of the Hyatt Regency Kansas City: the 40-story tower to the north, the atrium with its skywalks in the middle, and the function block to the south"],
+          [38, [0.03, 0.02, 0.95, 0.9], "Hyatt Regency Kansas City atrium elevation looking north, showing the second, third and fourth floor skywalk levels as drawn in the 1978 architectural design"],
+          [39, [0.175, 0.025, 0.825, 0.905], "Drawing of the three Hyatt Regency Kansas City skywalks as seen from the north wall of the atrium, with a person drawn for scale"],
+          [40, [0.13, 0.02, 0.82, 0.86], "Framing plan of the Hyatt Regency second floor skywalk, spanning the atrium from north to south on steel stringers and box beams"],
+          [44, [0.13, 0.21, 0.93, 0.79], "Cross section of a Hyatt Regency skywalk deck: lightweight concrete on a steel deck over steel stringers, with the hanger rod at the box beam", 90],
+          [46, [0.02, 0.08, 0.745, 0.5], "Hyatt Regency walkway hanger rods as built: one rod from the atrium ceiling beam to the fourth floor box beam, a second rod from there down to the second floor box beam, and the third floor box beam hung from a roof truss"],
+          [48, [0.2, 0.48, 0.84, 0.865], "Simplified drawing of a Hyatt Regency skywalk connection: a hanger rod passing through the steel box beam that carries the walkway stringers"],
+          [49, [0.05, 0.14, 0.93, 0.55], "Diagram of the Hyatt Regency fourth floor skywalk framing, with its box beams and hanger rods labeled by location from 7 to 11"],
+          [92, [0.045, 0.495, 0.94, 0.866], "Fourth floor to ceiling hanger rods left hanging in the Hyatt Regency Kansas City atrium after the walkway collapse, seen from the fourth floor looking south"],
+          [93, [0.08, 0.03, 0.84, 0.86], "Layout of the fallen Hyatt Regency walkway spans as stored in a Kansas City warehouse after the walkway collapse"],
+          [94, [0.183, 0.061, 0.968, 0.907], "Spans of the fallen Hyatt Regency fourth floor walkway stored in the warehouse after the walkway collapse", 90],
+          [96, [0.025, 0.18, 0.975, 0.725], "Permanently bent box beam ends from the Hyatt Regency third floor skywalk, examined by NBS after the walkway collapse", 90],
+          [97, [0.039, 0.022, 0.905, 0.432], "Scraped and gouged underside of a Hyatt Regency fourth floor box beam where the washer and nut pulled through the beam in the walkway collapse"],
+          [98, [0.174, 0.034, 0.887, 0.401], "Mangled end of a Hyatt Regency fourth floor box beam at location 10UW after the walkway collapse"],
+          [98, [0.165, 0.481, 0.887, 0.882], "The steel edging plate of Hyatt Regency fourth floor skywalk span U10-11, believed to have run past box beam 10UW on impact in the walkway collapse"],
+          [99, [0.04, 0.033, 0.954, 0.589], "The nut and partly broken washer at the bottom end of a Hyatt Regency fourth floor to ceiling hanger rod after the walkway collapse"],
+          [100, [0.135, 0.05, 0.965, 0.375], "West-side box beam ends of the Hyatt Regency fourth floor skywalk, torn and twisted where the hanger rods pulled through in the walkway collapse", 90],
+          [100, [0.13, 0.485, 0.97, 0.82], "East-side box beam ends of the Hyatt Regency fourth floor skywalk after the walkway collapse; the damage is mirrored around box beam 9UE, where NBS found the failure most likely began", 90],
+          [101, [0.127, 0.03, 0.855, 0.372], "Weld penetration seen on the fractured upper flange weld of Hyatt Regency fourth floor box beam 8UW after the walkway collapse"],
+          [101, [0.128, 0.507, 0.859, 0.849], "Fracture through the weld of a Hyatt Regency fourth floor box beam at location 9UE, the connection where the walkway collapse most likely began"],
+          [102, [0.078, 0.026, 0.796, 0.368], "Fracture along the upper flange weld between the hanger rod holes of a Hyatt Regency fourth floor box beam at location 9UE, after the walkway collapse"],
+          [102, [0.08, 0.457, 0.796, 0.801], "Fractured weld running between two hanger rod holes in the Hyatt Regency fourth floor box beam at location 8UE after the walkway collapse"],
+          [106, [0.145, 0.493, 0.873, 0.879], "Tear in the web of the Hyatt Regency fourth floor skywalk box beam at location 8UE after the walkway collapse"],
+          [110, [0.151, 0.037, 0.852, 0.4], "A fallen Hyatt Regency second floor skywalk span in the warehouse before NBS cut out a segment of box beam 8L after the walkway collapse"],
+          [110, [0.135, 0.482, 0.872, 0.805], "The box beam 8L segment cut from the fallen Hyatt Regency second floor skywalk for NBS testing, with a bent piece of hanger rod"],
+          [111, [0.169, 0.038, 0.839, 0.402], "The fallen Hyatt Regency third floor skywalk span in the warehouse before NBS removed its box beam 9M after the walkway collapse"],
+          [111, [0.155, 0.501, 0.831, 0.788], "Box beam 9M, removed whole from the Hyatt Regency third floor skywalk for NBS laboratory tests"],
+          [112, [0.047, 0.039, 0.927, 0.278], "Two hanger rod segments removed from the Hyatt Regency walkway debris for NBS tests: one from a fourth floor to ceiling rod, one from a second to fourth floor rod"],
+          [113, [0.133, 0.651, 0.892, 0.877], "Concrete cores drilled from the Hyatt Regency skywalk decks by NBS after the walkway collapse, each numbered"],
+          [147, [0.096, 0.033, 0.911, 0.439], "NBS laboratory test of a full-length copy of a Hyatt Regency fourth floor skywalk box beam and hanger rod connection"],
+          [149, [0.096, 0.031, 0.929, 0.384], "A full-length box beam from the Hyatt Regency third floor skywalk, showing the clip angles where the stringers attached, at the NBS laboratory"],
+          [149, [0.162, 0.468, 0.936, 0.874], "The clip angle strap fixed to a box beam for the NBS full-length test of the Hyatt Regency walkway connection"],
+          [151, [0.115, 0.039, 0.929, 0.418], "NBS short box beam test rig used to measure the strength of the Hyatt Regency walkway box beam and hanger rod connection"],
+          [171, [0.22, 0.07, 0.98, 0.47], "End views of the failed Hyatt Regency fourth floor skywalk box beams at 8UW, 9UW and 10UW, where the hanger rods pulled through", 90],
+          [171, [0.22, 0.515, 0.98, 0.915], "End views of the failed Hyatt Regency fourth floor skywalk box beams at 8UE, 9UE and 10UE after the walkway collapse", 90],
+          [206, [0.19, 0.02, 0.87, 0.348], "Cut section through the welded seam of a Hyatt Regency fourth floor skywalk box beam, where two steel channels were joined toe to toe"],
+          [268, [0.05, 0.035, 0.985, 0.925], "NBS diagram of the Hyatt Regency fourth floor skywalk connections, comparing each box beam and hanger rod capacity with the loads acting at the time of the walkway collapse", 90],
+          [269, [0.08, 0.04, 0.99, 0.495], "Hyatt Regency walkway hanger rod detail: as built on the left, with the rod split at the fourth floor box beam, and the original design on the right, with one continuous rod"]
+        ]
+      }
+    ],
+    "buffalo-creek-flood": [
+      {
+        "doc": "https://pubs.usgs.gov/circ/1972/0667/report.pdf",
+        "item": "https://pubs.usgs.gov/publication/cir667",
+        "agency": "U.S. Geological Survey",
+        "report": "West Virginia's Buffalo Creek Flood: A Study of the Hydrology and Engineering Geology, USGS Circular 667, Davies, Bailey and Kelly (1972)",
+        "rights": "Work of U.S. Geological Survey employees (federal government work, public domain). Figures taken carry no outside credit; the two figures credited to the West Virginia Department of Highways and the Appalachian Regional Commission were left out",
+        "year": "1972",
+        "figures": [
+          [8, [0.03, 0.04, 0.99, 0.425], "Map of the Buffalo Creek valley from Saunders down to Man, Logan County, West Virginia, the path of the February 1972 flood"],
+          [9, [0.013, 0.055, 0.901, 0.299], "Sketch map of Middle Fork at Saunders, Buffalo Creek, West Virginia, in February 1972 before the dam broke: coal-waste dam No. 3, the sludge pond, dam No. 2, the clear pool, the burning coal-waste bank and the haul road"],
+          [12, [0.073, 0.685, 0.993, 0.88], "Profile along Middle Fork at Saunders, Buffalo Creek, West Virginia: the coal-waste dams No. 3 and No. 2, the clear pool and the burning coal-waste bank at the mouth of the hollow"],
+          [21, [0.127, 0.044, 0.827, 0.892], "Plan and cross-section of coal-waste dam No. 3 on Middle Fork at Saunders, Buffalo Creek, West Virginia, after its failure in February 1972"],
+          [22, [0.093, 0.059, 0.953, 0.463], "Left abutment of coal-waste dam No. 3 after the failure, looking upstream, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972, the mound in front is a heave at the toe of a slump"],
+          [22, [0.093, 0.527, 0.953, 0.887], "Sump near the former front of coal-waste dam No. 3, a hole 6 feet across, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972"],
+          [24, [0.099, 0.044, 1, 0.637], "View across the failed coal-waste dam No. 3 from its right abutment, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (left part of the panorama)"],
+          [25, [0.007, 0.049, 0.901, 0.637], "View across the failed coal-waste dam No. 3 from its right abutment, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (right part of the panorama)"],
+          [26, [0.1, 0.443, 0.96, 0.847], "Top of the right abutment of coal-waste dam No. 3 with a 14-inch-wide water channel cut along bulldozer tracks, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972"],
+          [27, [0.04, 0.441, 0.887, 0.843], "Breach in coal-waste dam No. 2 below dam No. 3, most of the dam washed away, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972"],
+          [30, [0.107, 0.054, 1, 0.355], "Panorama downstream through the breach in coal-waste dam No. 3, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (left part)"],
+          [31, [0.007, 0.069, 0.893, 0.373], "Panorama downstream through the breach in coal-waste dam No. 3, where the breach ripped into the sandstone valley wall, Middle Fork at Saunders, Buffalo Creek, West Virginia, 1972 (right part)"],
+          [30, [0.09, 0.635, 0.99, 0.865], "Sketch map of Middle Fork at Saunders, Buffalo Creek, West Virginia, on 26 February 1972 shortly after the failure of coal-waste dam No. 3: the breached dam, heaved sludge and scour"],
+          [32, [0.11, 0.085, 0.92, 0.322], "Panoramic view of Middle Fork above Saunders, Buffalo Creek, West Virginia, from mine No. 5 down the hollow, 5 March 1972, after the coal-waste dam failure (left part)"],
+          [33, [0.0, 0.07, 0.9, 0.325], "Panoramic view of Middle Fork at Saunders, Buffalo Creek, West Virginia, 5 March 1972: the sites of coal-waste dams No. 3 and No. 2, the clear pool and the burning coal-waste bank at Buffalo Creek (right part)"],
+          [33, [0.05, 0.355, 0.905, 0.56], "Vertical aerial photograph of Middle Fork at Saunders, Buffalo Creek, West Virginia, from the site of coal-waste dam No. 3 down to Buffalo Creek, 28 February 1972"]
+        ]
+      },
+      {
+        "doc": "https://pubs.usgs.gov/ha/547/plate-2.pdf",
+        "item": "https://pubs.usgs.gov/publication/ha547",
+        "agency": "U.S. Geological Survey",
+        "report": "Flood on Buffalo Creek from Saunders to Man, West Virginia, USGS Hydrologic Atlas 547, sheet 2, G. S. Runner (1974)",
+        "rights": "Work of U.S. Geological Survey employees on a USGS topographic base (federal government work, public domain); no outside credit on the map",
+        "year": "1974",
+        "figures": [
+          [1, [0.2, 0.04, 0.975, 0.85], "USGS map of the area flooded on 26 February 1972 along Buffalo Creek, Logan County, West Virginia, from Stowe and Lorado down past Amherstdale and Kistler to Man, flood shown in blue"]
+        ]
+      }
+    ],
+    "big-dig": [
+      {
+        "doc": "https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR0702.pdf",
+        "item": "https://www.ntsb.gov/investigations/Pages/HWY06MH024.aspx",
+        "agency": "National Transportation Safety Board",
+        "report": "Highway Accident Report NTSB/HAR-07/02, Ceiling Collapse in the Interstate 90 Connector Tunnel, Boston, Massachusetts, July 10, 2006, National Transportation Safety Board (2007)",
+        "rights": "NTSB report (US government work, public domain). Taken: only figures with no outside credit (NTSB drawings, maps and photographs) and a load plan calculated for the NTSB by the FHWA (federal). Left out: figures 1, 8 and 9 (photographs courtesy Massachusetts State Police), figure 12 (graphic courtesy MTA), figure 15 (test graph courtesy Turner-Fairbank, a graph), figure 11 (sideways displacement chart) and the cover artwork.",
+        "year": "2007",
+        "figures": [
+          [14, [0.15, 0.393, 0.85, 0.704], "Map of downtown and South Boston marking where the Big Dig I-90 connector tunnel ceiling collapsed, near the entrance to the Ted Williams Tunnel"],
+          [15, [0.15, 0.523, 0.85, 0.836], "Aerial view looking west over South Boston at the D Street portal of the Big Dig tunnel and the entrance to the Ted Williams Tunnel"],
+          [17, [0.15, 0.139, 0.85, 0.452], "Cross section of the eastbound Big Dig I-90 connector tunnel: concrete ceiling panels hung below the tunnel roof over the travel lanes"],
+          [18, [0.15, 0.202, 0.85, 0.764], "Cutaway drawing of the Boston tunnel ceiling module that fell: concrete panels on steel beams hung from roof hanger plates by rods"],
+          [20, [0.15, 0.139, 0.85, 0.52], "Drawing of one Big Dig tunnel ceiling hanger: adhesive anchor in the tunnel roof, hanger plate, rod and turnbuckle holding the 4-inch concrete panel"],
+          [20, [0.15, 0.525, 0.85, 0.86], "Drawing of how the Big Dig tunnel ceiling panels sat on the steel support beams, looking east"],
+          [21, [0.15, 0.139, 0.85, 0.702], "Drawing of a Big Dig ceiling anchor: a threaded rod held by epoxy in a hole drilled 5 inches into the concrete tunnel roof, bolted to a hanger plate"],
+          [24, [0.15, 0.139, 0.85, 0.452], "Roof hanger plates pulling away from the roof in the westbound Boston tunnel at the D Street portal after the Big Dig ceiling collapse"],
+          [63, [0.15, 0.337, 0.85, 0.649], "Three of the 20 failed anchors from the Big Dig ceiling collapse site, showing yellowed and fractured epoxy and void areas"],
+          [70, [0.15, 0.139, 0.85, 0.702], "Plan of the fallen Big Dig ceiling module's roof hanger plates with the worst-case anchor loads; the accident row M1 carried the most"]
+        ]
+      }
+    ],
     "francis-scott-key-bridge": [
       {
         "doc": "https://www.ntsb.gov/investigations/Documents/DCA24MM031_PreliminaryReport%203.pdf",
@@ -42,7 +262,88 @@
         ]
       }
     ],
+    "sunshine-skyway-bridge-collapse": [
+      {
+        "doc": "https://www.ntsb.gov/investigations/AccidentReports/Reports/MAR8103.pdf",
+        "item": "https://www.ntsb.gov/investigations/Pages/DCA80AM050.aspx",
+        "agency": "National Transportation Safety Board",
+        "report": "Marine Accident Report: Ramming of the Sunshine Skyway Bridge by the Liberian Bulk Carrier Summit Venture, Tampa Bay, Florida, May 9, 1980, NTSB-MAR-81-3, National Transportation Safety Board (1981)",
+        "rights": "Work of the National Transportation Safety Board, a US federal agency (federal government work, public domain). No figure in the report carries an outside credit. Left out: the close photo of a car stopped at the broken roadway end with the ship behind (too narrow in the scan to reach the width rule) and the course-recorder graph (not readable at a glance)",
+        "year": "1981",
+        "figures": [
+          [7, [0.055, 0.115, 0.868, 0.805], "Chart of lower Tampa Bay, Florida, showing Egmont Channel, the pilot station on Egmont Key, Mullet Key Channel and the Sunshine Skyway Bridge crossing the ship channel", 90],
+          [10, [0.186, 0.172, 0.925, 0.898], "The Sunshine Skyway Bridge from the air after the Summit Venture rammed it on 9 May 1980: the western span broken, with fallen truss sections in Tampa Bay beside the standing eastern span"],
+          [11, [0.025, 0.22, 0.8, 0.655], "Diagram of the damaged Sunshine Skyway Bridge looking east: the steel cantilever truss over the main channel piers and the deck truss spans, with dashed lines for the parts that fell and the impact at pier 2S", 90],
+          [15, [0.16, 0.16, 0.825, 0.607], "Side view of how the Summit Venture's bow struck pier 2S of the Sunshine Skyway Bridge about 56 feet above the water, above the pier's crashwall, columns, footer and piles"],
+          [15, [0.16, 0.655, 0.825, 0.872], "Top view of the Summit Venture's bow hitting pier 2S of the Sunshine Skyway Bridge on a heading of about 054 degrees"],
+          [16, [0.104, 0.15, 0.835, 0.885], "The torn and folded bow and forecastle of the bulk carrier Summit Venture in drydock after it rammed the Sunshine Skyway Bridge, with workers on scaffolding below", 90]
+        ]
+      }
+    ],
     "deepwater-horizon": [
+      {
+        "doc": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "item": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "agency": "U.S. Coast Guard",
+        "report": "Report of Investigation into the Circumstances Surrounding the Explosion, Fire, Sinking and Loss of Eleven Crew Members Aboard the Mobile Offshore Drilling Unit Deepwater Horizon, Volume I • U.S. Coast Guard (2011)",
+        "rights": "U.S. Coast Guard Report of Investigation, Volume I (federal report, copy hosted by BSEE). These photographs carry no outside credit in the report and no footnote naming another source. Federal work, public domain in the US.",
+        "year": "2010",
+        "figures": [
+          [100, [0.15, 0.18, 0.85, 0.527], "Fireboats and supply vessels spray water on the burning Deepwater Horizon drilling rig in the Gulf of Mexico, April 2010."],
+          [102, [0.15, 0.095, 0.855, 0.453], "Water from the responding vessels pours onto the deck of the burning Deepwater Horizon rig as fireboats fight the fire, April 2010."],
+          [267, [0.153, 0.112, 0.853, 0.438], "The burning Deepwater Horizon rig listing in the water, seen from the port bow at 6:12 a.m. on 22 April 2010."],
+          [267, [0.153, 0.478, 0.853, 0.805], "Fire and black smoke over the listing Deepwater Horizon rig, seen from the port side at 6:12 a.m. on 22 April 2010."],
+          [269, [0.15, 0.11, 0.85, 0.435], "The burned-out Deepwater Horizon rig low in the water, seen from the stern at 10:34 a.m. on 22 April 2010, the day it sank."],
+          [269, [0.15, 0.474, 0.85, 0.8], "The Deepwater Horizon rig burning and sinking, seen from the starboard quarter at 10:23 a.m. on 22 April 2010."]
+        ]
+      },
+      {
+        "doc": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "item": "https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf",
+        "agency": "U.S. Coast Guard Marine Safety Center",
+        "report": "Report of Investigation into the Circumstances Surrounding the Explosion, Fire, Sinking and Loss of Eleven Crew Members Aboard the Mobile Offshore Drilling Unit Deepwater Horizon, Volume I • U.S. Coast Guard (2011)",
+        "rights": "Computer stability models made by the U.S. Coast Guard Marine Safety Center for its post-sinking analysis (Appendix L memorandum, 1 March 2011). Federal work, public domain in the US.",
+        "year": "2011",
+        "figures": [
+          [268, [0.136, 0.112, 0.86, 0.449], "Coast Guard computer model of the Deepwater Horizon hull showing its estimated waterline and tilt at 6:12 a.m. on 22 April 2010, port bow view."],
+          [270, [0.148, 0.108, 0.848, 0.437], "Coast Guard computer model of the Deepwater Horizon showing the rig tilted deep in the water at 10:34 a.m. on 22 April 2010, stern view."]
+        ]
+      },
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf",
+        "item": "https://www.govinfo.gov/app/details/GOVPUB-PR-PURL-gpo4390",
+        "agency": "U.S. Coast Guard, Petty Officer 3rd Class Stephen Lehmann",
+        "report": "Macondo: The Gulf Oil Disaster, Chief Counsel's Report • National Commission on the BP Deepwater Horizon Oil Spill and Offshore Drilling (2011)",
+        "rights": "Credited on PDF p. 217: U.S. Coast Guard photo, Petty Officer 3rd Class Stephen Lehmann. Federal agency image, public domain in the US. Applies only to this photograph (the report's TrialGraphix illustrations are not taken).",
+        "year": "2010",
+        "figures": [
+          [217, [0.067, 0.499, 0.757, 0.846], "The Deepwater Horizon blowout preventer on a barge pushed along the Mississippi River to Michoud, Louisiana, for forensic testing, September 11, 2010."]
+        ]
+      },
+      {
+        "doc": "https://www.csb.gov/assets/1/20/macondo_vol3_final_20160527.pdf",
+        "item": "https://www.csb.gov/macondo-blowout-and-explosion/",
+        "agency": "U.S. Chemical Safety and Hazard Investigation Board",
+        "report": "Macondo Investigation Report Volume 3: Human, Organizational, and Safety System Factors of the Macondo Blowout • U.S. Chemical Safety and Hazard Investigation Board (2016)",
+        "rights": "Drawings in a CSB investigation report with no outside credit. CSB is a federal agency; federal work, public domain in the US.",
+        "year": "2016",
+        "figures": [
+          [29, [0.2, 0.095, 0.81, 0.66], "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."],
+          [31, [0.2, 0.098, 0.8, 0.662], "Drawing of the Macondo negative pressure test: the planned set-up with only the kill line filled with seawater, and the final set-up with kill line and drill pipe both displaced."],
+          [37, [0.205, 0.148, 0.792, 0.69], "Drawing of the Deepwater Horizon rig showing the derrick, drill floor, drill shack, mud gas separator pipe and the overboard diverter lines."]
+        ]
+      },
+      {
+        "doc": "https://www.nrt.org/sites/2/files/BP%20ISPR%202011.pdf",
+        "item": "https://www.nrt.org/sites/2/files/BP%20ISPR%202011.pdf",
+        "agency": "U.S. Coast Guard",
+        "report": "BP Deepwater Horizon Oil Spill Incident Specific Preparedness Review (ISPR), Final Report • U.S. Coast Guard (2011)",
+        "rights": "Cover photograph of a U.S. Coast Guard review report, no outside credit; it shows Coast Guard response equipment. Federal work, public domain in the US.",
+        "year": "2010",
+        "figures": [
+          [4, [0.005, 0.47, 0.627, 0.806], "A responder in a hard hat works beside an orange U.S. Coast Guard Fast Sweep oil containment boom on a vessel deck during the 2010 Deepwater Horizon spill response."]
+        ]
+      },
       {
         "doc": "https://www.govinfo.gov/content/pkg/GPO-OILCOMMISSION/pdf/GPO-OILCOMMISSION.pdf",
         "item": "https://www.govinfo.gov/app/details/GPO-OILCOMMISSION",
@@ -89,6 +390,33 @@
         "figures": [[212, [0.005, 0.005, 0.995, 0.995], "Satellite view of oil spreading on the Gulf of Mexico a month after the Deepwater Horizon blowout in 2010."]]
       }
     ],
+    "i-35w-bridge": [
+      {
+        "doc": "https://www.ntsb.gov/investigations/AccidentReports/Reports/HAR0803.pdf",
+        "item": "https://www.ntsb.gov/investigations/Pages/HWY07MH024.aspx",
+        "agency": "National Transportation Safety Board",
+        "report": "Highway Accident Report NTSB/HAR-08/03, Collapse of I-35W Highway Bridge, Minneapolis, Minnesota, August 1, 2007, National Transportation Safety Board (2008)",
+        "rights": "NTSB report (US government work, public domain). Taken: figures with no outside credit (NTSB photos, reconstruction and finite element drawings) and stills from the surveillance camera at the Lower St. Anthony Falls Lock and Dam (a US Army Corps of Engineers lock; the report names the lock, not the camera owner), retrieved by the FBI for NTSB. Left out: figure 1 top and figure 16 (photo by an airline passenger), figures 3, 8 and 18 (adapted from Mn/DOT graphics), figures 5, 6, 7 and 19 (URS Corporation and University of Minnesota photos), figure 2 (street map of unstated origin), the cover.",
+        "year": "2008",
+        "figures": [
+          [18, [0.151, 0.512, 0.85, 0.825], "The collapsed I-35W bridge from the air after the collapse on 1 August 2007, with the fallen deck truss and the north and south approach spans labelled over the Mississippi River in Minneapolis"],
+          [24, [0.151, 0.267, 0.849, 0.576], "The I-35W bridge center span before the collapse, looking northeast across the Mississippi River: green steel deck truss on pier 6 and pier 7"],
+          [30, [0.151, 0.562, 0.849, 0.873], "The west side of the I-35W bridge center span about 8 minutes before the collapse on 1 August 2007, a still from the surveillance camera at the Lower St. Anthony Falls Lock and Dam"],
+          [31, [0.151, 0.454, 0.849, 0.765], "The first surveillance-camera image of the I-35W bridge collapse at 6:04:57 p.m. on 1 August 2007: the south end of the center span has already dropped"],
+          [32, [0.151, 0.663, 0.85, 0.836], "The three collapsed deck truss sections of the I-35W bridge from the air: north section, center section in the Mississippi River and south section, with the north and south fracture areas marked"],
+          [33, [0.15, 0.284, 0.85, 0.681], "Tangled green steel of the collapsed south section of the I-35W bridge at pier 6, looking south at the south fracture area, with cars on the broken deck"],
+          [35, [0.151, 0.14, 0.849, 0.466], "The I-35W bridge center span before the collapse, looking northeast, with truss nodes U10W, L9W, L11W and piers 6 and 7 labelled"],
+          [35, [0.151, 0.545, 0.849, 0.855], "The collapsed center section of the I-35W bridge lying in the Mississippi River with cars on the deck, looking southeast from the air"],
+          [36, [0.151, 0.335, 0.849, 0.691], "The collapsed north section of the I-35W bridge: the deck truss rotated to the north above pier 7, with the north approach spans behind"],
+          [43, [0.095, 0.152, 0.86, 0.78], "NTSB reconstruction of the construction load on the I-35W bridge at the moment of collapse: piles of rock and sand and parked trucks in the two closed inner southbound lanes between nodes 8 and 14", 90],
+          [82, [0.162, 0.142, 0.84, 0.46], "NTSB drawing of the inside (east) gusset plate at node U10W of the I-35W bridge, with the fracture lines traced in blue"],
+          [83, [0.153, 0.15, 0.845, 0.465], "NTSB drawing of the outside (west) gusset plate at node U10W of the I-35W bridge, with the fracture lines traced in blue"],
+          [99, [0.152, 0.142, 0.848, 0.37], "Computer model stress colours in the I-35W bridge U10W gusset plate when the bridge opened in 1967: red and orange areas were already yielding around the diagonal ends"],
+          [99, [0.152, 0.585, 0.848, 0.788], "Computer model stress colours in the I-35W bridge U10W gusset plate on 1 August 2007: large red areas above yield stress after added deck weight and construction loads"],
+          [100, [0.151, 0.14, 0.849, 0.437], "Computer model of the I-35W bridge U10W node at the point of instability: the gusset plate bows and diagonal L9/U10W shifts sideways to the west, exaggerated five times"]
+        ]
+      }
+    ],
     "st-francis-dam": [
       {
         "doc": "https://authors.library.caltech.edu/records/pf78d-gpy92/files/TR000563.pdf",
@@ -124,6 +452,46 @@
           [76, [0.079, 0.124, 0.863, 0.789], "The east abutment of the St. Francis Dam still sliding after the failure, 1928", 90],
           [78, [0.042, 0.168, 0.949, 0.725], "The St. Francis Dam site from the head of the landslide upstream, 1928", 90],
           [80, [0.087, 0.132, 0.874, 0.799], "The landslide on the east bank upstream of the St. Francis Dam, 1928", 90]
+        ]
+      }
+    ],
+    "willow-island-disaster": [
+      {
+        "doc": "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir78-1578.pdf",
+        "item": "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir78-1578.pdf",
+        "agency": "National Bureau of Standards (now NIST), for the Occupational Safety and Health Administration",
+        "report": "Investigation of Construction Failure of Reinforced Concrete Cooling Tower at Willow Island, West Virginia, NBSIR 78-1578, Lew, Fattal, Shaver, Reinhold and Hunt (1979)",
+        "rights": "Work of National Bureau of Standards employees for OSHA (federal government work, public domain); no figure carries an outside credit. Left out: the photographs the report says were taken on a similar tower at Berwick, Pennsylvania (figs. 2.4, 2.6, 2.9, 2.10) and the perspective drawing of the scaffolding (fig. 2.3), whose source is not stated, the typical cathead photo (fig. 3.12), not shown to be at Willow Island, and the patent drawings of appendix A",
+        "year": "1979",
+        "figures": [
+          [94, [0.05, 0.265, 0.965, 0.573], "Willow Island cooling towers after the collapse: the completed cooling tower unit No. 1 behind the unfinished unit No. 2, whose top fell on 27 April 1978"],
+          [95, [0.165, 0.42, 0.912, 0.825], "Plan of Willow Island cooling tower unit No. 2, with the ring of 40 pedestals and 80 supporting columns at the base and the throat and top radii"],
+          [98, [0.13, 0.012, 0.88, 0.765], "Cross section of the formwork and four-level scaffolding hung from the Willow Island cooling tower shell: cathead gantry, jumpform beams, jacking frames and anchor bolts in lifts 27 to 29"],
+          [104, [0.095, 0.04, 0.875, 0.805], "Drawing of the Willow Island cooling tower formwork and scaffolding before concrete was placed for lift 27"],
+          [105, [0.045, 0.05, 0.85, 0.8], "Drawing of the Willow Island cooling tower formwork being jacked up and a jumpform beam moved higher after lift 27 was cast"],
+          [108, [0.115, 0.05, 0.89, 0.826], "Drawing of the Willow Island cooling tower formwork and scaffolding set for lift 29, the pour under way at the collapse, resting on lift 28 cast the day before"],
+          [109, [0.045, 0.04, 0.705, 0.805], "Drawing of a cathead gantry on the Willow Island cooling tower: static line, hoist cable, chain hoist and a concrete bucket rising to the top scaffold"],
+          [110, [0.23, 0.1, 0.95, 0.848], "Schematic of the Willow Island cooling tower hoisting system: cathead crane at the top, static line to the ground, load line down to a two-drum hoist, and the concrete loading platform", 90],
+          [111, [0.045, 0.045, 0.955, 0.705], "Plan of the six cathead gantries around the top of the Willow Island cooling tower, the central loading station and the twin-drum hoists at the base"],
+          [112, [0.09, 0.062, 0.935, 0.418], "Willow Island cooling tower unit No. 2 after the 27 April 1978 collapse, lift 28 gone from the top and the outside stairs at left"],
+          [113, [0.072, 0.045, 0.917, 0.418], "Debris of scaffolding, formwork and cathead gantries piled inside the Willow Island cooling tower after the collapse"],
+          [113, [0.079, 0.497, 0.921, 0.865], "Debris spread around the base inside the Willow Island cooling tower after the collapse"],
+          [114, [0.094, 0.035, 0.935, 0.41], "Top of lift 27 at cathead gantry No. 1 on the Willow Island cooling tower, steel bars bent inward by the collapse, with the hoist cable"],
+          [114, [0.09, 0.482, 0.928, 0.862], "Outside of the Willow Island cooling tower shell between cathead gantries No. 1 and 2: anchor bolt marks in lifts 25 to 27 and concrete broken away at the top"],
+          [115, [0.076, 0.05, 0.921, 0.441], "Close-up of a rib at lift 27 of the Willow Island cooling tower: concrete broken away with the top anchor bolt, the bottom anchor bolt still in place"],
+          [115, [0.17, 0.61, 0.845, 0.86], "Anchor bolt assembly that held the formwork beams to the Willow Island cooling tower shell: threaded couplers, crimped rod, washer and hexhead bolt"],
+          [116, [0.086, 0.505, 0.928, 0.866], "Top of lift 27 at a rib of the Willow Island cooling tower, where the concrete broke away around the top anchor bolt"],
+          [117, [0.076, 0.013, 0.921, 0.372], "Clean anchor bolt hole in the concrete at the top of lift 27 of the Willow Island cooling tower, where the bolt snapped"],
+          [118, [0.086, 0.04, 0.928, 0.41], "Slide plate and sheave of cathead gantry No. 4, found away from the main wreckage after the Willow Island cooling tower collapse"],
+          [118, [0.09, 0.492, 0.928, 0.86], "Displaced slide plate and bent bolt of cathead gantry No. 6 in the Willow Island cooling tower wreckage"],
+          [119, [0.047, 0.025, 0.892, 0.399], "Inside legs of cathead gantry No. 4 lying in the wreckage of the Willow Island cooling tower collapse"],
+          [119, [0.047, 0.547, 0.892, 0.872], "Bent beam and outside legs of cathead gantry No. 4 in the Willow Island cooling tower wreckage"],
+          [120, [0.083, 0.04, 0.928, 0.399], "Groove cut into the Willow Island cooling tower shell by the hoist cable at cathead gantry No. 4"],
+          [120, [0.079, 0.482, 0.917, 0.877], "Concrete bucket of cathead gantry No. 4, recovered from the Willow Island cooling tower wreckage with concrete still inside"],
+          [121, [0.079, 0.028, 0.892, 0.396], "Drum hoist shed that served cathead gantries No. 3 and 4 at the Willow Island cooling tower, with the wooden cross beams in front"],
+          [133, [0.115, 0.048, 0.875, 0.79], "Drawing of the cathead gantry assembly on the Willow Island cooling tower scaffolding, from the cathead beam down to the steel skidboard on level 4"],
+          [134, [0.01, 0.022, 0.99, 0.8], "Section through the Willow Island cooling tower construction scheme at the collapse: static line, concrete bucket, cathead legs and jacking frames on lifts 26 to 28"],
+          [158, [0.104, 0.502, 0.942, 0.87], "Drawing of lift 28 on lift 27 at cathead gantry No. 4 of the Willow Island cooling tower, with the cold joint and the ribs where the largest forces were found"]
         ]
       }
     ],
@@ -181,6 +549,22 @@
           [318, [0.122, 0.131, 0.838, 0.891], "The Johnstown Flood Relief Commission, portraits"],
           [359, [0.142, 0.311, 0.884, 0.663], "Main Street, Johnstown, between Clinton and Franklin after the flood of 1889"],
           [366, [0.104, 0.122, 0.863, 0.853], "Johnstown after the flood, seen from Green Hill looking west, 1889", 90]
+        ]
+      }
+    ],
+    "hurricane-katrina-levee-failures": [
+      {
+        "doc": "https://www.govinfo.gov/content/pkg/CRPT-109srpt322/pdf/CRPT-109srpt322.pdf",
+        "item": "https://www.govinfo.gov/app/details/CRPT-109srpt322",
+        "agency": "US Senate, Committee on Homeland Security and Governmental Affairs (photos: US Coast Guard, US Army)",
+        "report": "Hurricane Katrina: A Nation Still Unprepared, Special Report of the Committee on Homeland Security and Governmental Affairs, United States Senate, S. Rept. 109-322 (2006)",
+        "rights": "US Senate report printed by GPO; only photos credited 'U.S. Coast Guard photo' or 'U.S. Army photo' (federal employees' work, public domain) taken. Left out: all Times-Picayune, Paul Hellmers/National Geographic, University of Wisconsin, Library of Congress map, Louisiana National Guard (state) and personally credited (Marty Bahamonde) pictures, FEMA/Coast Guard response and people photos not showing levees or flooding, and the House report 'A Failure of Initiative' (CRPT-109hrpt377), whose pictures are AP/press or too narrow",
+        "year": "2006",
+        "figures": [
+          [46, [0.004, 0.004, 0.996, 0.915], "New Orleans flooded after Hurricane Katrina: water covers streets, neighborhoods and a highway, aerial view, 2005"],
+          [96, [0.09, 0.08, 0.94, 0.489], "Aerial view of flooded New Orleans neighborhoods after Hurricane Katrina, with deep water around the houses, 2005"],
+          [280, [0.004, 0.004, 0.775, 0.996], "US Army helicopter hauling giant sandbags in New Orleans after Hurricane Katrina, with workers hooking the loads, 2005"],
+          [343, [0.09, 0.08, 0.98, 0.655], "Rescue boats moving through flooded New Orleans streets between submerged houses after Hurricane Katrina, aerial view, 2005"]
         ]
       }
     ],
