@@ -26,7 +26,18 @@ Rule: every piece of work that is not in `main` has a line here. The lead checks
 | [x] Openings of hits and flops | #883 | merged 1 Jan (research notes and a watcher fix; no film measure applies) |
 | [ ] Library truth | `claude/library-truth` | the lead's answer and merge |
 | [ ] Deepwater script v5b and facts | in `main` (#882) | a film that uses it |
-| [ ] Pictures judged in full (the 4 Jan upload) | lead: last look reads the run's own bank pictures | a film run with 0 unread pictures; Buffalo Creek re-judged; tokens one full film needs written down |
+| [ ] Pictures judged in full (the 4 Jan upload) | lead: #893 merged (last look reads the run's own bank pictures); proof run 53172123115 | a film run with 0 unread pictures; Buffalo Creek re-judged; tokens one full film needs written down |
+| [ ] Old River baseline film | lead, run 53158469078 | read and faults handed out |
+| [ ] Join of #889, #894, #895 | Master Boss, `claude/join-jan1-night` | merged |
 | [ ] Deepwater full film | run 53135727203 | score, faults, two script changes, a number in the first two sentences |
 
 #866 is already in `main` (joined with #846); its PR page only still shows open: close nothing. Old closed ChatGPT PRs #587, #610, #611, #723: their use is already in `main` (checked by the Master Boss). `claude/deepwater-drawings` is a test join, never merge it.
+
+## Groq judge: what one full film needs (measured 1 January 2027)
+- The only Groq picture judge in a film is the third judge (`render/third-judge.mjs`): at most 50 looks, whatever the film's length, one picture each, about 800 tokens a picture plus the question: about 60,000 tokens.
+- The free key for `qwen/qwen3.8-27b` allows 100 requests a day (refilling one every 14 minutes, read from the reply headers) and 8,000 tokens a minute. One full film fits with about half to spare; two do not.
+- It gets the key only when the run is not "outside off": an `@` segment self-test never uses it, a full self-test without `@` does (the first 3 of a UTC day).
+- So from 2 January 00:00 UTC until the final Deepwater film has finished: no other full self-test (without `@`), and the final run must be one of the first 3 self-tests of its UTC day (or an owner film).
+
+## Thumbnails (owner, 1 January 2027, through the Master Boss)
+- All thumbnail work is stopped by the owner: thumbnails come from YouTube Studio (order 23 in OWNER-ORDERS.md).

@@ -1255,3 +1255,5 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - Job 2, Willow Island: 28 NBS figures from NBSIR 78-1578 (new topic id willow-island-disaster).
 - Job 2, Katrina: 4 Coast Guard and Army photos from the Senate report (new topic id hurricane-katrina-levee-failures); levee reports need usace.army.mil.
 - Job 2 state: 12 of 14 stories have report figures; SL-1, Three Mile Island and Oroville have none on a reachable host (STATE-2.md lists hosts).
+
+- 2 Jan 2027 (Bangladesh), JOB 5 initial source audit: 14 stories searched, 18 proposed exact moving windows in #914/#916; no film proof or general-library acceptance yet. Source and refusal record: docs/research/FOOTAGE-JOB5-SOURCES.md.
