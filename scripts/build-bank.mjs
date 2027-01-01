@@ -586,8 +586,11 @@ export async function harvestNara(topic, o, stats) {
  * @param {any} topic @param {any} o @param {any} stats
  */
 export async function harvestDvids(topic, o, stats) {
-  const key = process.env.DVIDS_API_KEY;
+  // Trimmed: a stored secret with a line end is answered "API key is not in a valid format", as a wrong key is.
+  const key = String(process.env.DVIDS_API_KEY ?? "").trim();
   if (!key) { stats.errors.push("dvids: DVIDS_API_KEY not set, skipped"); return []; }
+  // DVIDS public keys begin "key-": another value in the secret is not something this request can mend.
+  if (!key.startsWith("key-")) stats.errors.push("dvids: the stored DVIDS_API_KEY does not begin with key-, as DVIDS public keys do");
   /** @type {any[]} */
   const found = [];
   for (const q of topicQueries(topic, 4)) {

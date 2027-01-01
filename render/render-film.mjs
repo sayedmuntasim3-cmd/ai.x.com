@@ -113,6 +113,7 @@ import { filmNames } from "../engine/src/owner-choice.mjs";
 import { aiPictures } from "../engine/src/kit-credits.mjs";
 import { labelAiShots, moveAiLabel } from "../engine/src/owner-library.mjs";
 import { afterPicturesToTheirLines, seaBackdrops, SEA_GRADE } from "./after-pictures.mjs";
+import { picturesToTheirTime } from "./story-time.mjs";
 import { seatOrdered } from "../engine/src/ordered-pictures.mjs";
 import { loadOrdered, rehomeDisplaced } from "./ordered-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
@@ -1480,6 +1481,11 @@ export async function guardTimeline(t, o) {
     if (lf.found || lf.spares) log(`Borrowed footage: ${lf.found} shot(s), ${lf.changed.length} given a licensed picture, ${lf.left.length} kept (nothing licensed fits: ${lf.left.join(", ") || "none"}); ${lf.spares} borrowed spare(s) dropped.`);
     /** @type {any} */ (sum).borrowed = { found: lf.found, changed: lf.changed.length, left: lf.left.length };
   }
+  // After every pass that picks: no picture from a later time than its line, no protest or curiosity the sentence does not name.
+  { const tt = picturesToTheirTime(t.video, { bank: wholeBank, captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, keep: repicked,
+      draw: (ids) => { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film, only: ids }); if (ex.drawn.length) t.video.splice(0, t.video.length, ...ex.video); return ex.drawn.map((d) => d.id); } });
+    if (tt.found) log(`Out of their time: ${tt.found} picture(s) of a later time or not named by the line; now ${["bank", "drawing", "wide", "held", "words"].map((by) => `${tt.changed.filter((c) => c.by === by).length} ${by}`).join(", ")} (happens at ${tt.times.eventAt === null ? "none" : Math.round(tt.times.eventAt)} s).`);
+    /** @type {any} */ (sum).outOfTime = { found: tt.found, changed: tt.changed, times: tt.times }; }
   const cards = plainCardShare(t.video);
   /** @type {any} */ (sum).plainCards = cards;
   if (cards.share > 0.15) t.notes?.push?.(`CARD SHARE ${Math.round(cards.share * 100)}% of shots are plain text cards (limit 15%): ${cards.plain} of ${cards.total}.`);
