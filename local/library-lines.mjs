@@ -91,31 +91,47 @@ export function otherPlaces(text, topic, sentences = []) {
 export const SHOWS_SURE = 0.8;
 export const WRONG_UNDER = 0.2;
 const ONE_WORD = "\nAnswer with one word, Yes or No.";
-/** @param {string} line @param {string} [about] */
-export function verifyQuestions(line, about) {
-  const said = String(line ?? "").replace(/\s+/g, " ").trim().slice(0, 300).replace(/"/g, "'"), film = String(about ?? "").trim() || "an engineering disaster";
+/**
+ * The kind of structure the words name ("a gravity dam", "a cantilever bridge"): the blind judge's two remaining wrong picks of 1 Jan
+ * were a spillway channel and an earth bank under lines about a concrete gravity dam, which the judge had passed as "a dam".
+ * @param {string} text
+ */
+export function namedKind(text) {
+  const t = String(text ?? "");
+  const dam = t.match(/\b(gravity|arch|earth(?:en)?|embankment|rock-?fill|buttress)\s+dams?\b/i), bridge = t.match(/\b(suspension|cable-?stayed|cantilever|truss|arch|draw|swing|lift)\s*bridges?\b/i);
+  const k = dam ? `${dam[1].toLowerCase()} dam` : bridge ? `${bridge[1].toLowerCase()} bridge` : "";
+  return k ? `${/^[aeiou]/.test(k) ? "an" : "a"} ${k}` : "";
+}
+/** @param {string} line @param {string} [about] @param {string} [before] the sentence just before, which often holds what "it" is */
+export function verifyQuestions(line, about, before = "") {
+  const q = (/** @type {string} */ t) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, 300).replace(/"/g, "'");
+  const said = q(line), film = String(about ?? "").trim() || "an engineering disaster", prev = q(before);
+  const lead = `The narrator of a documentary about ${film} says: "${said}"${prev ? `\n(Just before, the narrator said: "${prev}")` : ""}`;
+  const kind = namedKind(`${line} ${before}`);
   return {
-    shows: `The narrator of a documentary about ${film} says: "${said}"\nDoes this picture show the thing, place or action said?${ONE_WORD}`,
-    wrong: `The narrator of a documentary about ${film} says: "${said}"\nWould this picture mislead a viewer about these words: a different kind of structure or machine, a different time in history, calm where the words tell of damage or damage where they tell of calm, or a place that does not fit?${ONE_WORD}`,
+    shows: `${lead}\nDoes this picture show the thing, place or action said?${ONE_WORD}`,
+    wrong: `${lead}\nWould this picture mislead a viewer about these words: a different kind of structure or machine, a different time in history, calm where the words tell of damage or damage where they tell of calm, or a place that does not fit?${ONE_WORD}`,
+    ...(kind ? { kind: `Does this picture clearly show ${kind}?${ONE_WORD}` } : {}),
   };
 }
 /**
  * @param {string} base the picture judge's address @param {string} line @param {string} url @param {string} [about]
  * @returns {Promise<{ ok: boolean, shows: number | null, wrong: number | null }>}
  */
-export async function verifyPick(base, line, url, about, fetcher = fetch) {
+export async function verifyPick(base, line, url, about, fetcher = fetch, before = "") {
   const picture = await smallPicture(url, { size: 512 });
   const ask = async (/** @type {string} */ q) => {
     const res = await fetcher(`${base}/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(180_000),
       body: JSON.stringify({ messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: picture } }, { type: "text", text: q }] }], temperature: 0, cache_prompt: true, max_tokens: 1, logprobs: true, top_logprobs: 20, chat_template_kwargs: { enable_thinking: false } }) });
     return res.ok ? yesShare(await res.json()) : null;
   };
-  const q = verifyQuestions(line, about);
+  const q = verifyQuestions(line, about, before), f = verifyFloor(), measure = f.shows === 0;
   const shows = await ask(q.shows).catch(() => null);
-  // The second question only matters for a picture the first one keeps; a calibration run (no floor) asks both.
-  const wrong = shows !== null && (shows >= verifyFloor().shows || verifyFloor().shows === 0) ? await ask(q.wrong).catch(() => null) : null;
-  const f = verifyFloor();
-  return { ok: shows !== null && wrong !== null && shows >= f.shows && wrong <= f.wrong, shows, wrong };
+  // The later questions only matter for a picture the first one keeps; a calibration run (no floor) asks them all.
+  const wrong = shows !== null && (shows >= f.shows || measure) ? await ask(q.wrong).catch(() => null) : null;
+  const kind = q.kind && shows !== null && wrong !== null && ((shows >= f.shows && wrong <= f.wrong) || measure) ? await ask(q.kind).catch(() => null) : null;
+  const ok = shows !== null && wrong !== null && shows >= f.shows && wrong <= f.wrong && (!q.kind || (kind !== null && kind >= f.shows));
+  return { ok, shows, wrong, ...(q.kind ? { kind } : {}) };
 }
 /** The floors; ZUPONA_LIBRARY_VERIFY=measure keeps every pick and only records the shares (the proof's calibration). */
 export const verifyFloor = () => (process.env.ZUPONA_LIBRARY_VERIFY === "measure" ? { shows: 0, wrong: 1 } : { shows: SHOWS_SURE, wrong: WRONG_UNDER });
@@ -124,7 +140,7 @@ export const verifyFloor = () => (process.env.ZUPONA_LIBRARY_VERIFY === "measure
  * One checked picture or clip for each line, no file twice. A file is offered only when the thing it shows is named by the line
  * (`thing`, from owner-choice.mjs), then the nearest to the sentence come before our eyes.
  * @param {{ id: string, start: number, end: number, line: string, vector: ArrayLike<number> | null }[]} lines @param {any[]} rows each with `thing`
- * @param {{ look: (question: string, url: string) => Promise<string>, verify?: (line: string, url: string) => Promise<{ ok: boolean, shows: number | null, wrong: number | null }>, max: number, topic?: string, sentences?: string[], over?: () => boolean, people?: string[] }} o
+ * @param {{ look: (question: string, url: string) => Promise<string>, verify?: (line: string, url: string, before?: string) => Promise<{ ok: boolean, shows: number | null, wrong: number | null, kind?: number | null }>, max: number, topic?: string, sentences?: string[], over?: () => boolean, people?: string[] }} o
  */
 export async function pickForLines(lines, rows, o) {
   /** @type {any[]} */
@@ -165,12 +181,13 @@ export async function pickForLines(lines, rows, o) {
         ok = q.pass === "yes" ? /^\W*yes\b/i.test(a) : /^\W*no\b/i.test(a);
         if (!ok) break;
       }
-      /** @type {{ shows: number | null, wrong: number | null } | null} */
+      /** @type {{ shows: number | null, wrong: number | null, kind?: number | null } | null} */
       let judged = null;
       if (ok && o.verify) {
         stats.judged += 1;
-        const v = await o.verify(l.line, thumbUrl(h.id)).catch(() => ({ ok: false, shows: null, wrong: null }));
-        judged = { shows: v.shows, wrong: v.wrong };
+        const at = sentences.indexOf(l.line), before = at > 0 ? sentences[at - 1] : "";
+        const v = await o.verify(l.line, thumbUrl(h.id), before).catch(() => ({ ok: false, shows: null, wrong: null }));
+        judged = { shows: v.shows, wrong: v.wrong, ...("kind" in v ? { kind: v.kind } : {}) };
         if (!v.ok) { stats.judgeRefused += 1; ok = false; }
       }
       if (ok) { got = { h, sees: said.replace(/^\W*yes\W*/i, "").trim(), judged }; if (!pool) break; pooled.push(got); continue; }
@@ -387,7 +404,7 @@ export async function libraryForLines(o) {
   if (strict && !seen) { log("Owner library: the picture judge could not start, so no library picture is offered (a wrong illustration is worse than a word card)."); return null; }
   const about = String(o.topic ?? "");
   const { list, stats } = /** @type {{ list: any[], stats: any }} */ (await pickForLines(asked.map((/** @type {any} */ l) => ({ ...l, vector: said.vectors[whole.indexOf(l.line)] ?? null })), rows,
-    { look: o.look, ...(seen ? { verify: (/** @type {string} */ line, /** @type {string} */ url) => verifyPick(seen.base, line, url, about) } : {}), topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends }));
+    { look: o.look, ...(seen ? { verify: (/** @type {string} */ line, /** @type {string} */ url, /** @type {string} */ before) => verifyPick(seen.base, line, url, about, fetch, before) } : {}), topic: o.topic, sentences: whole, people: o.people, max: Math.floor(shots.length * STRATEGY_RULE.aiShareMax), over: () => Date.now() > ends }));
   const file = join(o.run, "topic-bank-ai.json");
   const old = await readFile(file, "utf8").then(JSON.parse, () => []);
   const save = async (/** @type {any[]} */ l) => writeFile(file, JSON.stringify([...l, ...old.filter((/** @type {any} */ e) => !e.for)], null, 1));

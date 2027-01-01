@@ -9,7 +9,7 @@ import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
 import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
 import { SEEN_QUESTION, THINGS, filmThings, isLossLine, settingYear, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
-import { SHOWS_SURE, WRONG_UNDER, datedRecord, libraryNearFilm, pickForLines, titleNamesTopic, verifyFloor, verifyPick, verifyQuestions, withoutRecords, shortTitle } from "./library-lines.mjs";
+import { SHOWS_SURE, WRONG_UNDER, namedKind, datedRecord, libraryNearFilm, pickForLines, titleNamesTopic, verifyFloor, verifyPick, verifyQuestions, withoutRecords, shortTitle } from "./library-lines.mjs";
 
 const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
 const dam = THINGS.findIndex((t) => t.name === "a dam");
@@ -304,4 +304,20 @@ test("a description that names a real place of another story stays out of the fi
   const rows = [file("a", 1, { caption: "The Hoover Dam holds back a lake." }), file("b", 1, { caption: "An earth dam with water on its face." })];
   const r = await pickForLines([line("S1", 1, 0)], rows, { look, max: 5, topic: "Teton Dam failure" });
   assert.deepEqual(r.list.map((p) => /id=(\w)/.exec(p.url)?.[1]), ["b"], "the Hoover Dam is not the Teton Dam");
+});
+
+test("the judge hears the sentence before and the kind of structure the words name (a gravity dam is not a spillway)", async () => {
+  assert.equal(namedKind("Because its base is wide, a gravity dam works the same way."), "a gravity dam");
+  assert.equal(namedKind("It is a cantilever, and it works by"), "");
+  assert.equal(namedKind("The old span was a cantilever bridge."), "a cantilever bridge");
+  assert.equal(namedKind("Earth dams fail from inside."), "an earth dam");
+  const q = verifyQuestions("Push on it from the side, and it takes a lot of force to tip it over.", "St. Francis Dam", "A gravity dam holds water by its weight.");
+  assert.match(q.shows, /Just before, the narrator said: "A gravity dam holds water by its weight\."/);
+  assert.match(String(q.kind), /clearly show a gravity dam\?/);
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+  /** @param {number[]} ys */
+  const server = (ys) => { let i = 0; return /** @type {any} */ (async () => ({ ok: true, json: async () => ({ choices: [{ logprobs: { content: [{ top_logprobs: [{ token: "Yes", logprob: Math.log(ys[i]) }, { token: "No", logprob: Math.log(1 - ys[i++]) }] }] } }] }) })); };
+  const spill = await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.86, 0.02, 0.3]), "A gravity dam holds water by its weight.");
+  assert.deepEqual([spill.ok, Math.round(Number(spill.kind) * 10)], [false, 3], "a dam, but not the kind said: refused");
+  assert.equal((await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.9, 0.05, 0.92]), "A gravity dam holds water by its weight.")).ok, true);
 });
