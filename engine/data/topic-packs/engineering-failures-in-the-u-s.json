@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "slug": "engineering-failures-in-the-u-s",
+  "topic": "engineering-failures-in-the-u-s",
+  "title": "engineering-failures-in-the-u-s",
+  "builtAt": "2027-01-01T11:20:07.026Z",
+  "pictures": [],
+  "keyNumbers": [],
+  "timeline": [],
+  "mapPoint": {
+    "label": "engineering-failures-in-the-u-s",
+    "lat": 0,
+    "lon": 0
+  },
+  "mechPreset": null,
+  "threeDPreset": null,
+  "shotScript": null,
+  "knownBad": [],
+  "knownGood": [],
+  "verified": true,
+  "matchThreshold": 0.9
+}
