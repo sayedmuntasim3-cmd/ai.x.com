@@ -11,6 +11,11 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 31 Dec 2026: the owner renamed **New Documentary to Victor**, for his deep voice. Only the name on the page changed: same sound, same id `zupona-documentary`. Older notes that say New Documentary mean Victor.
+- 31 Dec 2026: the owner likes the voices. **New Documentary stays the main voice.** Each voice on the Voice page carries a small line under its name with the kind of film it suits (niche, or "All categories").
+  On the page a voice takes two short lines: the name; then rank, one word of tone, and the niche small in the right corner. Nothing longer (he marked it on a screenshot).
+  He gave the choice again: keep what is world class, take out what is not, put back a good voice that came off by mistake. Not every voice has to be strong or thick. The list is now **Victor (New Documentary), Miles, Jisan (original), Emon; Clara, Zoey**.
+  Rim came off (not to his taste), Emon is back, last in the list: the owner had once taken him off as robotic, heard him again on 31 Dec and likes him. Nothing is deleted.
 - 31 Dec 2026 (owner): **the lead works silently.** No progress messages; every message costs him tokens. One short Bangla report when a round is finished and merged, or when only he can decide. The lead builds, tests and merges without asking, and leaves no finished work in a PR. State and rules: `docs/missions/BOSS-HANDOFF.md`.
 - 28 Dec 2026 (owner): **one studio only**: https://ai-x-com.sayedmuntasim3.workers.dev/ . The old advanced studio page (/studio/) is closed and its tools (script check, topic radar, YouTube retention, daily report) live at `#/tools` (`src/tools.tsx`). The second Cloudflare account (254c..., ai-x-com.sayedmuntasim4.workers.dev, old landing page and branch previews) is not the platform: never connect work, links or tests to it.
 - 25 Dec 2026: **anything about YouTube or YouTube Studio: read `docs/missions/YOUTUBE-HANDOFF.md` first** (what he asked, what is done, what is open).

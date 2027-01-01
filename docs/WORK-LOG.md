@@ -9,8 +9,6 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 31 Dec 2026 · thumbnail/title/hook session · claude/adoring-hopper-fn9f79 · St. Francis film 754 (run 51897393460, main a3c78e5d): 8.4 average, refused by the gate; thumbnail 8.5, title 10, hook 9, script 10, but pictures 4.1, animation 3.5, motion 6. It made its three thumbnails by itself, checked by eye. It still opened on "A piece the size of an orange, they wrote" (the start of the fix, `own-opening.mjs`, came after it). Same day: thumbnails keep #821's larger failure, without its hard grain on old scans and cut edges; "FAILED FIRST TIME" no longer stands on a dam that stood two years. Fixed too: a sharp picture was refused as too small, because its size was read from the last placement tried and not the chosen one. Seen on nine thumbnails of films 750, 752 and 724; no full film with it yet.
 31 Dec 2026 · safety-numbers · One spoken number written as two ("2,200 and nine") is joined to 2,209 in the transcript, inDigits, the research crew and the bare-number check (Johnstown thumbnail said "2,200 DEAD"); "twenty twenty-five" is 2025, not 45. Freshness: spoken years date a claim, a conditional rule and a chapter preview are not claims; peer review: "proved catastrophic" cites no one; defamation: "required proof of negligence" is the legal standard. Engine tests 1916 + new pass; no film run.
 
-31 Dec 2026 · thumbnail/title/hook session · claude/adoring-hopper-fn9f79 · St. Francis film 754 (run 51897393460, main a3c78e5d): 8.4 average, refused by the gate; thumbnail 8.5, title 10, hook 9, script 10, but pictures 4.1, animation 3.5, motion 6. It made its three thumbnails by itself, checked by eye. It still opened on "A piece the size of an orange, they wrote" (the start of the fix, `own-opening.mjs`, came after it). Same day: thumbnails keep #821's larger failure, without its hard grain on old scans and cut edges; "FAILED FIRST TIME" no longer stands on a dam that stood two years. Fixed too: a sharp picture was refused as too small, because its size was read from the last placement tried and not the chosen one. Seen on nine thumbnails of films 750, 752 and 724; no full film with it yet.
-
 31 Dec 2026 · title-topic-slug · A file-name topic is the event's name, once, at the source: `engine/src/topic-name.mjs` (`topicName`, `cleanTopic`, `fileLikeTopic`) strips extensions, copy marks "(2)", file tags (zupona, f1, v5, full, final, test, voice, take...), a track number, keeps the year apart ("St. Francis Dam, 1928") and takes a bank's spelling. upload-kit's `cleanTopic` (Worker upload, voice-film, kit), story titles' `eventName`, the opening plate's `plateSubject`, the picture subject and the thumbnails' `plainTopic` all use it; tags split a topic on its commas. Proof: the St. Francis slug's kit on main offered "What Caused the Zupona-F1-St-Francis-Dam--Full (2) of 1928?" (finish runs 52900391215, 52928834042); now its titles, tags, pinned comment and thumbnail words equal the typed "St. Francis Dam" kit (engine/test/topic-name.test.mjs). engine 1916/1916.
 
 31 Dec 2026 · hook-title-opening · Title card by 40 s with a sound hit, and over-limit clips fetched in part. Johnstown 52797326835 and Challenger 52811123447 lost the shot plan's title card to later card passes (the hook picture floor took Johnstown's) and showed the first title at 175 s / 497 s; now the floor never takes the title, and engine/src/opening-title.mjs puts one after the cold open when none stands by 40 s, on a plain words card first, else on a bank picture (never the owner's own, a drawing or a number), with a sound hit (subject from the plan's own title brief, then the topic). Key Bridge 52627899324: a 683 MB clip opened the film as a text card (four cold-open shots, in-points 86-183 s); render-film.mjs partialClip now keeps the clip's first part (ffmpeg, stream copy, under the 400 MB cap, offsets kept), and a shot past that part fetches only its own seconds (clipWindow: ffmpeg -ss over HTTP Range, frame-true); only when that fails does the next picture take it. Unit-tested only; not yet measured on a real film.
@@ -81,6 +79,16 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 - 46 of 53 Hyatt pictures were titled only "Figure 5.6", so the judges could not read them. The title now says what the caption says.
 - A refused stranger with no other picture gives way to the event's own photograph. The pictures score reads the film as it plays, not the first picks.
 - Safety score by severity and rate: a wrong figure or an accusation holds it at 3 or lower. Older safety scores are not comparable.
+## 31 Dec 2026, Voice page: a line of niche under every voice, Rim off, Emon back; a good reading is no longer thrown away for its spelling (branch `claude/voice-page-niche`)
+- The owner's two-word test ("Assalamu alaikum", Clara) failed twice: she read it, the checker heard "As-salamu alaykum" and stopped on the spelling. The check now also compares the letters (alike 0.8 or more is the same words).
+  Oroville's long voice was lost the same way on one line ("face the trap" for "faced a trap"). A take that would still stop a voice gets two more seeds first.
+- Each voice card is two short lines now, about 80 px high instead of 137 on his phone width: name; rank, one word of tone, and the niche small in the right corner.
+- My films opened in 7.2 s every time (two slow lists asked one after the other, nothing remembered). Measured in a browser with the live answer times: first visit 4.7 s, every later one 0.13 s; one film
+  opened from the list 0.1 s. The last list is kept on the device (only while a key is saved) and stays on the screen when the studio does not answer. The Worker also read only the first 100 film folders by
+  id, so films past 100 were missing at random: it reads all and sends the newest 100.
+- The main voice is now called Victor on the page (the owner's name for New Documentary; same id and sound).
+- Rank measured again on 14 readings (`local/research/voice-hero/round13-page.jsonl`): the order stands.
+- List: `TEXT_VOICE_LIBRARY`. Only New Documentary's niche is measured (28 Dec bake-off); the other lines describe how the voice reads.
 
 ## 31 Dec 2026: the open green work joined and tested together (claude/join-31dec)
 
@@ -143,7 +151,6 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - Joined: one photograph once in a bank, cards cut to the picture (`scripts/same-picture.mjs`); no stock or other structure under the film's own (`own-structure.mjs`); true titles for the Teton photographs (`bank-captions.mjs`); Deepwater well drawings and Coast Guard pictures, clean-up pictures off lines about the well (`after-pictures.mjs`). One list of stock libraries, in `topic-banks.mjs`.
 - `true-credits.test.mjs` used a Teton photograph that is now left out on purpose (men reading documents); it uses a kept one.
 - No film has been made with this yet. After the merge: rebuild the banks St. Francis, Johnstown, Teton, Deepwater and Old River.
-
 
 ## 26 Dec 2026, picture team: a turbine called Francis, and the bank sheet shows the real pictures
 
@@ -341,7 +348,6 @@ Samples from films 750-752 looked at; no full film rendered yet. Details: docs/m
 - **AI count for the upload** is taken again from the shots as drawn.
 - Teton replay on main: returns within 600 s (holds not counted) 33 -> 2; the 196 same-picture pairs were one file.
 - **Not proven:** no finished film with this code or with the new banks. Next: store the five good banks from main, then a film from `claude/pictures-joint-4` (shot length and camera moves) against Deepwater 51662354523.
-
 
 ## 24 Dec 2026, Deepwater with 77 drawings, the real film (run 51599706635), and what it broke
 
@@ -594,7 +600,6 @@ plays instead (the captions carry the words). Checked: unit tests, the phrases f
   387 s is real, small words on black for 4.8 s because the graphic hid its clip (fixed on #595, not merged).
 - Third thumbnail still "A CRACK", now on a blurred 480-line film frame: its outline earned the "one clear thing" bonus. Small old film no longer gets it.
 
-
 ## 23 Dec 2026, #585 merged (122f98cb)
 
 - Batch 6 is on main: pictures chosen for their own line, the hook, animation 1-5, eight dam cutaways, white balance, held footage, clean on-screen names.
@@ -604,8 +609,6 @@ plays instead (the captions carry the words). Checked: unit tests, the phrases f
   (122f98cb, b13106a6, 7c272146, dcf79ae4) is account 254c7e, whose previews are on sayedmuntasim4; the live site is account b0a8f4 (sayedmuntasim3).
   So a red check is not proof that the live site missed a deploy, and a green one is not proof that it got it: read the account in the check's link.
   Why the second account's build of main fails is only in its dashboard. The live site answers 200 on `/` and `/api/health`; its version is behind the lock.
-
-
 
 ## 2026-12-23: small words on black, the rest of them (film run 51286365009, 387 s)
 
@@ -670,7 +673,6 @@ plays instead (the captions carry the words). Checked: unit tests, the phrases f
 ## 23 Dec 2026, codex/picture-line-fit
 
 Run 51203522196 chose 67 of 319 shots before fallback. Score the shared pool on each receiving line, enforce the existing 0.25 floor before selection, protect scarce matches and keep refusal, identity and news limits through fallback. The ranker suite covers these cases. Replay of the metadata guard on run 51131939625 flagged 44 entries (129.7 s), including SC0089-3, and left five cave or metro entries for the line checks. Full film, card count, contact sheet and preview still pending.
-
 
 ## 2026-12-23: held footage plays on (milestone 4, finish defects)
 

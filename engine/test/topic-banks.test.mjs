@@ -248,7 +248,7 @@ test("a stock clip is the event only by the event's own name, and half the river
 
 test("a shared name is not the event: Surfside, Apollo and Key Bridge namesakes stay out of the bank (run 52985660615)", () => {
   const T = (/** @type {string} */ title, /** @type {string} */ id, caption = "") => assetOnTopic({ title, caption, kind: "image" }, id);
-  for (const t of ["Sunrise at Surfside, Nantucket", "The \"Surfside,\" Gloucester, Mass.", "Margarita Sierra 1961", "Surfside Beach (Aruba)", "Airman's Medal and ribbon in presentation case"]) assert.equal(T(t, "champlain-towers", "surfside 6"), false, t);
+  for (const t of ["Sunrise at Surfside, Nantucket", "The \"Surfside,\" Gloucester, Mass.", "Margarita Sierra 1961", "Surfside Beach (Aruba)", "Airman's Medal and ribbon in presentation case", "Publix surfside fl", "Miami Beach - Ronald Manor Apartment Hotel, Surfside, Florida"]) assert.equal(T(t, "champlain-towers", "surfside 6"), false, t);
   for (const t of ["Surfside condominium collapse photo from Miami-Dade Fire Rescue 2", "Champlain Towers South (87th Terrace view, Surfside, Miami, FL)"]) assert.equal(T(t, "champlain-towers"), true, t);
   assert.equal(T("Apollo und Daphne II", "apollo-11"), false);
   assert.equal(T("DHS Secretary Alejandro Mayorkas Visits Surfside Condo Collapse Site (51390531)", "champlain-towers"), false, "an official's visit is not the event");
