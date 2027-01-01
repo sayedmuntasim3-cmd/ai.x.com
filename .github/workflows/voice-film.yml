@@ -156,7 +156,8 @@ jobs:
         run: |
           # A fast segment test ("script-...@0-4") always runs on our own models, so its scores compare with each other
           # and it never uses the free outside quota or the day's full-test share (29 Dec).
-          if [[ "$SELFTEST_SCRIPT" == *@* ]]; then
+          # "...@6-10+eyes" asks for the window to be judged like a whole test (outside eyes and drawings, from the day's share).
+          if [[ "$SELFTEST_SCRIPT" == *@* && "$SELFTEST_SCRIPT" != *+eyes ]]; then
             echo "ZUPONA_OUTSIDE=off" >> "$GITHUB_ENV"; echo "outside=off" >> "$GITHUB_OUTPUT"; echo "ZUPONA_ILLUSTRATE=off" >> "$GITHUB_ENV"
             echo "::notice::Fast segment test: our own models only."; exit 0
           fi
@@ -237,6 +238,7 @@ jobs:
           # Fast test (29 Dec): "script-<name>@<from>-<to>" films only those minutes of the script (whole paragraphs,
           # @0-4 = the opening, so hook and thumbnail are judged too); the rest of the path and the scorecard are the same.
           window=""; [[ "$name" == *@* ]] && { window="${name#*@}"; name="${name%%@*}"; }
+          window="${window%+eyes}"
           [[ "$name" =~ ^[0-9a-z-]+$ ]] || { echo "::error::Not a script name."; exit 1; }
           [ -z "$window" ] || [[ "$window" =~ ^[0-9]+(\.[0-9]+)?-[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::A window is @<from>-<to> in minutes, like @0-4."; exit 1; }
           src="docs/voices/v5/$name"; [ -f "$src.txt" ] || src="docs/voices/v3/$name"
