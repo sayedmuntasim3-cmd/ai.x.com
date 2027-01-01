@@ -1173,3 +1173,9 @@ the return pass now also keep ruins and clean-up off shots from before the failu
 - Built: superlative in the title tie-break, "under 20 minutes" note in `local/script-check.mjs`, "After upload" in the upload kit.
 - Watcher: the daily run lost new films when its GitHub token expired; fixed in the same PR.
 - Open: script fixes for Deepwater (script owner); openings of hits against misses and viewer comments not studied; thumbnail looks belong to the thumbnail owner.
+
+## 1 Jan 2027: Research, which scorecard numbers are form only (for the lead)
+- **Title: form only, tested.** The house title score ordered 295 hits against 277 misses no better than a coin (pair accuracy 0.48, 95% 0.43-0.52; `docs/research/WHY-PEOPLE-WATCH.md`). Keep its honest checks (true, exact name, length); a 10/10 title says nothing about clicks. It is now labelled so on the scorecard and in the upload kit, and no longer counts in the "without house rules" average.
+- **Form or prediction, not tested against viewer behaviour:** thumbnail, packaging (counts of description, chapters, tags), script (house rules), predicted hold for hook and retention.
+- **Checks of the file itself, not of popularity:** pictures, animation, motion, grade, sound, sync, safety.
+- The daily watch now takes hook medians only from watched (winning) films, so openings of flops can be measured without moving the targets.

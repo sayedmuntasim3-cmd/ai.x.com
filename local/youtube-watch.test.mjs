@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickCandidates, looksEnglish, CHANNEL_ORDER, freshHeaders } from "./youtube-watch.mjs";
+import { pickCandidates, looksEnglish, CHANNEL_ORDER, freshHeaders, winnersHooks } from "./youtube-watch.mjs";
 
 const row = (id, channel, views = 2e6, durationSeconds = 900, title = "How the great tunnel was built") => ({ id, channel, views, durationSeconds, title });
 
@@ -51,4 +51,9 @@ test("the identity token is asked again once it is old; a studio key is never re
   clock = 121_000;
   assert.equal((await headers()).authorization, "Bearer t2");
   assert.equal((await freshHeaders({ token: "k", fetchToken: async () => "x" })()).authorization, "Bearer k");
+});
+
+test("winnersHooks: a flop hooked for research never moves the winners' medians", () => {
+  const hooks = [{ videoId: "AAAAAAAAAAA" }, { videoId: "BBBBBBBBBBB" }];
+  assert.deepEqual(winnersHooks(hooks, [{ videoId: "AAAAAAAAAAA" }]), [{ videoId: "AAAAAAAAAAA" }]);
 });
