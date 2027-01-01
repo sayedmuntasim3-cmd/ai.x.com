@@ -11,6 +11,10 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 1 Jan 2027 (owner, tokens are nearly gone): **only the Master Boss runs on Opus; every other session runs on sonnet.** At most four sessions work at once.
+  Work goes out in this order: platform (the 13 dimensions, for any story) and the first film together, never one alone. Replay on saved films before any new film; joined
+  branches land as one group with one CI round, not one by one. Short outputs (`| tail -20`, `cut -c1-200`), one background wait per run, one report per task.
+  At about 200k tokens: write a handover file, push, and a new small session goes on. After the 5-hour limit the Master Boss wakes the sessions again.
 - 31 Dec 2026: the owner renamed **New Documentary to Victor**, for his deep voice. Only the name on the page changed: same sound, same id `zupona-documentary`. Older notes that say New Documentary mean Victor.
 - 31 Dec 2026: the owner likes the voices. **New Documentary stays the main voice.** Each voice on the Voice page carries a small line under its name with the kind of film it suits (niche, or "All categories").
   On the page a voice takes two short lines: the name; then rank, one word of tone, and the niche small in the right corner. Nothing longer (he marked it on a screenshot).
