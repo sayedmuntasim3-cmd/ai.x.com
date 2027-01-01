@@ -11,6 +11,10 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
+- 2 Jan 2027 (owner, before sleeping): **"You have my permission to merge, always, 100 %. Write it down."** Every session merges its own finished work without asking, by the merge rules above
+  (PR, CI green, preview opened, production checked after). The other limits stay: no money, delete nothing, no force-push, landing page look unchanged, nothing published to YouTube by us.
+  Same night: no messages to him and no chatter between sessions, work only; a session whose chat is full hands over to a new one; colour work is never begun twice
+  (it is in main: `render/grade-match.mjs`, #823, #854); thumbnails come from YouTube Studio for now.
 - 1 Jan 2027 (owner, tokens are nearly gone): **only the Master Boss runs on Opus; every other session runs on sonnet.** At most six sessions work at once (thumbnails and research always among them).
   Work goes out in this order: platform (the 13 dimensions, for any story) and the first film together, never one alone. Replay on saved films before any new film; joined
   branches land as one group with one CI round, not one by one. Short outputs (`| tail -20`, `cut -c1-200`), one background wait per run, one report per task.
