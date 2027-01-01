@@ -1,32 +1,41 @@
-# Retention and hook: handover, 1 Jan 2027
+# Retention and hook: handover, 1 Jan 2027 (second)
 
-## Merged
-- #863: the opening's event picture is `planned`, so the last look keeps it (film 087: cold-open check fail -> pass, replay).
+All work below is in main: #863, #869, #870, #872.
 
-## On this branch, pushed, no PR yet: `claude/loop-reader-own`
-- Questions nobody could read are "not measured", not 0: the question part leaves both films, the card says so, the film is not Ready.
-- Typecheck and engine tests pass (2037). Render and voice-film wiring is not run on a film. Next: PR, CI, preview, merge, check.
+## What changed
+- Explanation-scene drawings count as movement (24 of 24 change pixels every half second).
+- A number said in words counts for the cold open.
+- Unread questions keep the old reading, marked "not measured"; the film is not Ready.
+- A self-test on our own models still asks the free reader its one request (`ZUPONA_READER_KEY`).
+- Talk, orbit views and clean-up footage go behind the event's own footage.
 
-## Our own brain as answer reader: rejected (bar: agrees 9 of 10 with the outside brain)
-- Qwen3-VL-4B, pick a line in chunks of 10, then yes/no check, 61 questions of 8 saved films:
-  answered cases 21 of 47 agreed (11 at the same place), answer-removed or unanswered cases 28 of 35. About 60 % overall.
-- So it was not wired in. A better reader needs its own 9-of-10 proof first. No threshold or weight was changed.
-- Outside reference: gpt-oss-120b through `answerLoops`; it found 47 of 48 asked.
+## Measured
+Replay, attention out of 10, before -> after #870 (no loops passed): 53130805027 6.5->6.8, 53130095495 7.3->7.3,
+53134460150 6.9->7.3, 53134476634 7.6->7.9, 53134580227 7.2->7.5. Willow cold open fail -> pass.
+Reader replay (ledger -> reader): 53134460150 6.9->9.2 (5 of 5 answered), 53134580227 7.6->8.6 (1 of 1, weak answer).
+Real test run 53156064184 (`script-26-deepwater-horizon-v5@4-8`): reader answered 1 of 1. Attention 7.0 (50 of 100
+against 71), question share 0.5, change 0.61, movement 0.5. Card: retention 6.9 (predicted hold in the middle 34.4,
+floor 50), hook 6 (cold open: no moment). The run ended in the quality gate, as a draft.
 
-## Other replay results
-- With the outside reader: Skyway 5.4 -> 7.6, Buffalo Creek 8 -> 10, Surfside 7 -> 7.3 (attention out of 10).
-- Skyway's other loss (picture change, movement) came from raw pictures after the ranking crash: not this lane.
-- Hook: frame judge counts 9-10 cuts in 30 s against 4-8 (`engine/src/hook-pace.mjs` leaves what it cannot hold).
+## Open, in order
+1. Topic naming: that run named its subject "Loosen Deepwater Horizon BP Halliburton" (a sentence's first verb), so
+   `render/moments.mjs` found 0 pictures and 0 films and the cold open had nothing. This is the hook's 6. Start at the
+   topic naming in `local/voice-film.mjs` ("the subject is named from the film's own words"). Replay, then one test.
+2. Why change (0.61) and movement (0.5) are so low on that run: `tools/motion-seen.py` on its film. `calpage`, `depth`,
+   `datachart` are not in ANIMATED and were half frozen on earlier films, so do not just add them.
+3. "Change" gaps on other films: one photo split into two shots (picture supply).
+4. A first number at 0:26 or 0:47 is the narrator's script; the platform does not move it.
+5. Not run on a film: #872.
+6. Opening research (PR #883, `docs/research/WHY-PEOPLE-WATCH.md` section 9): no new opening rule.
 
-## Left to do
-- Old branches: `codex/longform-hook-evidence-continuation-24dec` (#697), `codex/hyatt-773-automatic-review`,
-  `codex/film27-hyatt-automatic-751`. Only the file list and commit titles were read: no engine module is missing from main.
-  Take only what fixes a measured loss.
-- After #846 is in main: one short Skyway film (@0-4), read hook and retention.
-- Colour PR #854 waits on #846; the lead merges it.
+## Tools (`tools/`, run on downloaded `film-<id>` artifacts, each in `<run>/film/`)
+`replay.mjs`, `reader.mjs`, `motion-seen.py`.
 
 ## Traps
-- "Workers Builds: ai-x-com" is red on every main commit: it is the second account, not the platform.
-- Self-test films run with no outside brain (`ZUPONA_OUTSIDE=off`), so their reader never runs.
-- Own brain runs locally: `bash scripts/own-models.sh start brain` (port 8093, about 10 s a question on 4 cores).
-- `npm run sync` after editing `engine/src/`. Conflicts in `docs/WORK-LOG.md`: keep both sides.
+- A segment test (`@a-b`) runs on our own models; only the question reader is outside.
+- The script must exist in `docs/voices` on the branch the run is dispatched on.
+- The artifacts hold no loop ledger; `reader.mjs` rebuilds it from the captions (ledger rows matched the saved scores).
+- Failing without any of our changes: engine `film-media` "more legal sources"; `local/voice-film.test.mjs` here lacks
+  `@anthropic-ai/sdk`.
+- "Workers Builds: ai-x-com" red is the second account. `npm run sync` after editing `engine/src/`.
+- Old branch #697: its rights filter leaves Teton with no film and its rescue-first ranking is wrong; do not take them.
