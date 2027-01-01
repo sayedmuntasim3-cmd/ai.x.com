@@ -91,6 +91,56 @@
         ]
       }
     ],
+    "hyatt-regency-walkway": [
+      {
+        "doc": "https://nvlpubs.nist.gov/nistpubs/Legacy/BSS/nbsbuildingscience143.pdf",
+        "item": "https://nvlpubs.nist.gov/nistpubs/Legacy/BSS/nbsbuildingscience143.pdf",
+        "agency": "National Bureau of Standards (now NIST)",
+        "report": "Investigation of the Kansas City Hyatt Regency Walkways Collapse, NBS Building Science Series 143, R. D. Marshall, E. O. Pfrang, E. V. Leyendecker, K. A. Woodward, R. P. Reed, M. B. Kasen, T. R. Shives (1982)",
+        "rights": "National Bureau of Standards report by federal employees (US government work, public domain); taken are NBS photographs of the debris, specimens and laboratory tests and NBS-drafted drawings (chapter 3 drawings were redrawn by NBS from the contract and shop drawings). Left out: the cover photo (no credit given) and all chapter 4 collapse photos and video frames (credited to The Kansas City Times / Kansas City Star Company, the Kansas City Police Department and KMBC TV).",
+        "year": "1982",
+        "figures": [
+          [36, [0.19, 0.075, 0.86, 0.675], "Plan of the Hyatt Regency Kansas City: the 40-story tower to the north, the atrium with its skywalks in the middle, and the function block to the south"],
+          [38, [0.03, 0.02, 0.95, 0.9], "Hyatt Regency Kansas City atrium elevation looking north, showing the second, third and fourth floor skywalk levels as drawn in the 1978 architectural design"],
+          [39, [0.175, 0.025, 0.825, 0.905], "Drawing of the three Hyatt Regency Kansas City skywalks as seen from the north wall of the atrium, with a person drawn for scale"],
+          [40, [0.13, 0.02, 0.82, 0.86], "Framing plan of the Hyatt Regency second floor skywalk, spanning the atrium from north to south on steel stringers and box beams"],
+          [44, [0.13, 0.21, 0.93, 0.79], "Cross section of a Hyatt Regency skywalk deck: lightweight concrete on a steel deck over steel stringers, with the hanger rod at the box beam", 90],
+          [46, [0.02, 0.08, 0.745, 0.5], "Hyatt Regency walkway hanger rods as built: one rod from the atrium ceiling beam to the fourth floor box beam, a second rod from there down to the second floor box beam, and the third floor box beam hung from a roof truss"],
+          [48, [0.2, 0.48, 0.84, 0.865], "Simplified drawing of a Hyatt Regency skywalk connection: a hanger rod passing through the steel box beam that carries the walkway stringers"],
+          [49, [0.05, 0.14, 0.93, 0.55], "Diagram of the Hyatt Regency fourth floor skywalk framing, with its box beams and hanger rods labeled by location from 7 to 11"],
+          [92, [0.045, 0.495, 0.94, 0.866], "Fourth floor to ceiling hanger rods left hanging in the Hyatt Regency Kansas City atrium after the walkway collapse, seen from the fourth floor looking south"],
+          [93, [0.08, 0.03, 0.84, 0.86], "Layout of the fallen Hyatt Regency walkway spans as stored in a Kansas City warehouse after the walkway collapse"],
+          [94, [0.183, 0.061, 0.968, 0.907], "Spans of the fallen Hyatt Regency fourth floor walkway stored in the warehouse after the walkway collapse", 90],
+          [96, [0.025, 0.18, 0.975, 0.725], "Permanently bent box beam ends from the Hyatt Regency third floor skywalk, examined by NBS after the walkway collapse", 90],
+          [97, [0.039, 0.022, 0.905, 0.432], "Scraped and gouged underside of a Hyatt Regency fourth floor box beam where the washer and nut pulled through the beam in the walkway collapse"],
+          [98, [0.174, 0.034, 0.887, 0.401], "Mangled end of a Hyatt Regency fourth floor box beam at location 10UW after the walkway collapse"],
+          [98, [0.165, 0.481, 0.887, 0.882], "The steel edging plate of Hyatt Regency fourth floor skywalk span U10-11, believed to have run past box beam 10UW on impact in the walkway collapse"],
+          [99, [0.04, 0.033, 0.954, 0.589], "The nut and partly broken washer at the bottom end of a Hyatt Regency fourth floor to ceiling hanger rod after the walkway collapse"],
+          [100, [0.135, 0.05, 0.965, 0.375], "West-side box beam ends of the Hyatt Regency fourth floor skywalk, torn and twisted where the hanger rods pulled through in the walkway collapse", 90],
+          [100, [0.13, 0.485, 0.97, 0.82], "East-side box beam ends of the Hyatt Regency fourth floor skywalk after the walkway collapse; the damage is mirrored around box beam 9UE, where NBS found the failure most likely began", 90],
+          [101, [0.127, 0.03, 0.855, 0.372], "Weld penetration seen on the fractured upper flange weld of Hyatt Regency fourth floor box beam 8UW after the walkway collapse"],
+          [101, [0.128, 0.507, 0.859, 0.849], "Fracture through the weld of a Hyatt Regency fourth floor box beam at location 9UE, the connection where the walkway collapse most likely began"],
+          [102, [0.078, 0.026, 0.796, 0.368], "Fracture along the upper flange weld between the hanger rod holes of a Hyatt Regency fourth floor box beam at location 9UE, after the walkway collapse"],
+          [102, [0.08, 0.457, 0.796, 0.801], "Fractured weld running between two hanger rod holes in the Hyatt Regency fourth floor box beam at location 8UE after the walkway collapse"],
+          [106, [0.145, 0.493, 0.873, 0.879], "Tear in the web of the Hyatt Regency fourth floor skywalk box beam at location 8UE after the walkway collapse"],
+          [110, [0.151, 0.037, 0.852, 0.4], "A fallen Hyatt Regency second floor skywalk span in the warehouse before NBS cut out a segment of box beam 8L after the walkway collapse"],
+          [110, [0.135, 0.482, 0.872, 0.805], "The box beam 8L segment cut from the fallen Hyatt Regency second floor skywalk for NBS testing, with a bent piece of hanger rod"],
+          [111, [0.169, 0.038, 0.839, 0.402], "The fallen Hyatt Regency third floor skywalk span in the warehouse before NBS removed its box beam 9M after the walkway collapse"],
+          [111, [0.155, 0.501, 0.831, 0.788], "Box beam 9M, removed whole from the Hyatt Regency third floor skywalk for NBS laboratory tests"],
+          [112, [0.047, 0.039, 0.927, 0.278], "Two hanger rod segments removed from the Hyatt Regency walkway debris for NBS tests: one from a fourth floor to ceiling rod, one from a second to fourth floor rod"],
+          [113, [0.133, 0.651, 0.892, 0.877], "Concrete cores drilled from the Hyatt Regency skywalk decks by NBS after the walkway collapse, each numbered"],
+          [147, [0.096, 0.033, 0.911, 0.439], "NBS laboratory test of a full-length copy of a Hyatt Regency fourth floor skywalk box beam and hanger rod connection"],
+          [149, [0.096, 0.031, 0.929, 0.384], "A full-length box beam from the Hyatt Regency third floor skywalk, showing the clip angles where the stringers attached, at the NBS laboratory"],
+          [149, [0.162, 0.468, 0.936, 0.874], "The clip angle strap fixed to a box beam for the NBS full-length test of the Hyatt Regency walkway connection"],
+          [151, [0.115, 0.039, 0.929, 0.418], "NBS short box beam test rig used to measure the strength of the Hyatt Regency walkway box beam and hanger rod connection"],
+          [171, [0.22, 0.07, 0.98, 0.47], "End views of the failed Hyatt Regency fourth floor skywalk box beams at 8UW, 9UW and 10UW, where the hanger rods pulled through", 90],
+          [171, [0.22, 0.515, 0.98, 0.915], "End views of the failed Hyatt Regency fourth floor skywalk box beams at 8UE, 9UE and 10UE after the walkway collapse", 90],
+          [206, [0.19, 0.02, 0.87, 0.348], "Cut section through the welded seam of a Hyatt Regency fourth floor skywalk box beam, where two steel channels were joined toe to toe"],
+          [268, [0.05, 0.035, 0.985, 0.925], "NBS diagram of the Hyatt Regency fourth floor skywalk connections, comparing each box beam and hanger rod capacity with the loads acting at the time of the walkway collapse", 90],
+          [269, [0.08, 0.04, 0.99, 0.495], "Hyatt Regency walkway hanger rod detail: as built on the left, with the rod split at the fourth floor box beam, and the original design on the right, with one continuous rod"]
+        ]
+      }
+    ],
     "buffalo-creek-flood": [
       {
         "doc": "https://pubs.usgs.gov/circ/1972/0667/report.pdf",
