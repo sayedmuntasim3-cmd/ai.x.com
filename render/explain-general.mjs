@@ -223,6 +223,45 @@ function counted(/** @type {string} */ t, /** @type {string} */ whole) {
   return null;
 }
 
+const WORD = /** @type {Record<string, number>} */ (ONES);
+const TENS = "(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)", DIGIT = "(?:one|two|three|four|five|six|seven|eight|nine)", TEEN = "(?:ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)";
+const TWO = `(?:${TENS}(?:[- ]${DIGIT})?|${TEEN}|oh[- ]${DIGIT})`;
+const two = (/** @type {string} */ s) => s.toLowerCase().split(/[ -]/).reduce((n, w) => n + (w === "oh" ? 0 : WORD[w] ?? 0), 0);
+const MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
+const ORDINAL = "(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|thirtieth|(?:twenty|thirty)[- ](?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth))";
+const ORD = "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split(" ");
+const ordinal = (/** @type {string} */ s) => { const [a, b] = s.toLowerCase().split(/[- ]/); return b ? two(a) + ORD.indexOf(b) + 1 : a === "thirtieth" ? 30 : ORD.indexOf(a) + 1; };
+const YEARS = new RegExp(`\\b(?:(eighteen|nineteen|twenty)[- ](hundred(?!\\s+(?:and\\s+)?\\w+\\s+(?:feet|pounds|tons))|${TWO})|(1[89]\\d\\d|20\\d\\d))\\b(?!\\s+(?:feet|foot|pounds|tons|miles|percent|people|men|gallons|dollars|million|thousand|hundred|years|minutes|hours|days|inches|acres|cubic))`, "i");
+
+/** The year a sentence names, and the day with it: only after "in", "by", "since", a month or a day of a month. @param {string} t */
+export function dated(t) {
+  const m = new RegExp(`\\b(?:(?:in|by|since|until|during)(?: the (?:spring|summer|fall|autumn|winter) of)?|(?:${MONTH})(?: ${ORDINAL}| \\d{1,2}(?:st|nd|rd|th)?)?,?|(?:spring|summer|fall|autumn|winter) of) +(?=${YEARS.source})`, "i").exec(t);
+  if (!m) return null;
+  const y = YEARS.exec(t.slice(m.index + m[0].length));
+  if (!y) return null;
+  const year = y[3] ? Number(y[3]) : WORD[y[1].toLowerCase()] * 100 + (y[2].toLowerCase() === "hundred" ? 0 : two(y[2]));
+  const day = new RegExp(`\\b(${MONTH})(?: (${ORDINAL})| (\\d{1,2}))?`, "i").exec(t);
+  return { at: m.index, year, day: day ? `${day[1]}${day[2] ? ` ${ordinal(day[2])}` : day[3] ? ` ${day[3]}` : ""}` : "" };
+}
+
+const HOUR = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|1[0-2]|[1-9])";
+const CLOCK = new RegExp(`\\b(?:at|by|around|until|about) (?:(?:about|around|nearly|exactly|just after|just before) )?(?:(half past) ${HOUR}|(${TWO}|${DIGIT}) minutes (past|to|after|before) ${HOUR}|${HOUR}(?:[ :](${TWO}|[0-5]\\d))?( o'clock| [ap]\\.?m\\.?| in the (?:morning|afternoon|evening)| (?=[,.]|that|on (?:the|that)|in the)|(?=[,.])))`, "i");
+
+/** The time of day a sentence names. A bare "at nine" is an age or a count, not a time. @param {string} t */
+export function clocked(t) {
+  const m = CLOCK.exec(t);
+  if (!m) return null;
+  const num = (/** @type {string} */ s) => /^\d/.test(s) ? Number(s) : two(s);
+  let h, min;
+  if (m[1]) { h = num(m[2]); min = 30; }
+  else if (m[3]) { h = num(m[5]); min = num(m[3]); if (/^(?:to|before)$/i.test(m[4])) { h = (h + 11) % 12 || 12; min = 60 - min; } }
+  else {
+    h = num(m[6]); min = m[7] ? num(m[7]) : 0;
+    if (!m[7] && !/o'clock|m\b|m\.|morning|afternoon|evening/i.test(m[8] ?? "")) return null;
+  }
+  return { at: m.index, h, m: min, value: `${h}:${String(min).padStart(2, "0")}` };
+}
+
 /** "More water means more rust": the sentence's own two (or three) steps. */
 function chain(/** @type {string} */ t) {
   const m = /^(?:and |so )?(more [a-z]+(?: [a-z]+)?) (?:means|brings|makes|meant) (more [a-z]+(?: [a-z]+)?)[.!]$/i.exec(t)
@@ -248,6 +287,14 @@ const STILL = /** @type {Record<string, RegExp>} */ ({
   gSplit: /\b(?:water|percent|river|share|flow)\w*/i, gWell: /\b(?:well|drill|mud|cement|casing|pipe|rock|oil|gas|bottom)\w*/i, gRoute: /\b(?:miles?|river|down|valley|water|town)\b/i,
 });
 
+/** A time of day, else a date. */
+function when(/** @type {string} */ t) {
+  const c = clocked(t);
+  if (c) return { scene: "gClock", a: "at", at: c.at, g: { h: c.h, m: c.m, value: c.value } };
+  const d = dated(t);
+  return d ? { scene: "gDate", a: "at", at: d.at, g: { year: d.year, day: d.day } } : null;
+}
+
 /** What one sentence shows: null for none. @param {string} text @param {string} whole the story, for what the sentence leaves unsaid */
 export function sentenceShows(text, whole) {
   if (UNSURE.test(text) || ASIDE.test(text)) return null;
@@ -259,7 +306,7 @@ export function sentenceShows(text, whole) {
     return { scene: r.scene, a: r.a, at: m.index, g: r.g?.(text, m, whole) ?? {} };
   }
   if (DENIED.test(text)) return null;
-  return chain(text) ?? counted(text, whole);
+  return chain(text) ?? counted(text, whole) ?? when(text);
 }
 
 /**
@@ -280,13 +327,14 @@ export function planGeneral(words, o = {}) {
     return sentenceShows(s.text, whole);
   });
   /** @type {any[]} */ const out = [];
+  /** @type {number[]} */ const years = [];
   /** @type {Record<string, number>} */ const seen = {};
   const free = (/** @type {number} */ a, /** @type {number} */ b) => !(o.taken ?? []).some((x) => a < x.end + GENERAL.gap && x.start < b + GENERAL.gap);
   for (let i = 0; i < S.length; i += 1) {
     const first = told[i];
     if (!first) continue;
     let last = i;
-    const alone = /^g(?:Size|Bars|Time|Chain)$/.test(first.scene);
+    const alone = /^g(?:Size|Bars|Time|Chain|Date|Clock)$/.test(first.scene);
     for (let j = i + 1; !alone && j < S.length; j += 1) {
       if (S[j].end - S[i].start > GENERAL.most || !free(S[j].start, S[j].end)) break;
       const t = told[j];
@@ -320,6 +368,7 @@ export function planGeneral(words, o = {}) {
     if (end - start < GENERAL.least + 1) end = Math.max(end, Math.min(start + GENERAL.least + 1, limit, S[Math.min(last + 1, S.length - 1)].end));
     if (end - start >= GENERAL.least) {
       const visit = (seen[first.scene] = (seen[first.scene] ?? 0) + 1) - 1;
+      if (first.scene === "gDate") { years.push(g.year); g.years = [...new Set(years)].slice(-6); }
       out.push({ scene: first.scene, start, end, holes: [], cues, marks: [...S.slice(i + 1, last + 1).map((s) => s.start), ...cues.map((c) => c.at - 0.15)], text: S.slice(i, last + 1).map((s) => s.text).join(" "), general: true, facts: { g, visit } });
     }
     i = last;

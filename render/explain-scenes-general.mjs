@@ -368,5 +368,25 @@ ${tag("lT", 360, 300, d.g?.thing, "middle")}${tag("lS", 360, 640, d.g?.stuff, "m
 $$('.pr').forEach((n)=>{const i=Number(n.getAttribute('data-i')),y=Number(n.dataset.y),L=(34+i*40)*p*(1+.07*Math.sin(t*5+i));n.setAttribute('d','M1048 '+y+'H'+(1048+L));n.style.opacity=String(p*(1-s));});
 S('lk',l*(1-s),130);X('cut',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.min(1,s*2)});O('cut',s>0?1:0);const w=ease('out',seg(s,.2,1));X('out',{d:'M1030 '+(740-260*w)+'Q'+(1030+240*w)+' '+(740-200*w)+' '+(1040+560*w)+' 742H1030Z'});O('out',w>0?1:0);`,
     },
+    // The year the voice names, on the story's own line of years: the years it has named before stay, dimmer.
+    gDate: {
+      title: "When", about: /(?!)/,
+      actions: { at: act("", [800, 450, 1]) },
+      svg: (d) => {
+        const y = Number(d.g?.year), seen = (d.g?.years ?? [y]).map(Number), lo = Math.floor((Math.min(...seen) - 3) / 10) * 10, hi = Math.max(lo + 20, Math.ceil((Math.max(...seen) + 3) / 10) * 10);
+        const X0 = (/** @type {number} */ v) => 260 + (v - lo) / (hi - lo) * 1080, step = hi - lo > 80 ? 20 : 10;
+        return `${dark}<rect x="200" y="560" width="1200" height="16" rx="8" fill="url(#steel)"/>${Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => lo + i * step).map((v) => `<path d="M${X0(v)} 576v26" stroke="#f1eadb" stroke-width="5"/><text x="${X0(v)}" y="650" text-anchor="middle" style="font:700 40px var(--text);fill:#9fb8c8">${v}</text>`).join("")}
+${seen.filter((/** @type {number} */ v) => v !== y).map((/** @type {number} */ v) => `<circle cx="${X0(v)}" cy="568" r="15" fill="#6f93a8"/>`).join("")}<g id="pin"><path d="M${X0(y)} 568V430" stroke="${C.amber}" stroke-width="9"/><circle cx="${X0(y)}" cy="568" r="26" fill="${C.amber}"/></g>
+<g id="card">${box(610, 250, 380, 170, "url(#conc)", 40)}<rect x="610" y="250" width="380" height="44" fill="${C.red}"/><text x="800" y="386" text-anchor="middle" style="font:800 96px var(--display);fill:#0a1926">${e(y)}</text></g>${tag("lD", 800, 230, d.g?.day, "middle", C.amber)}`;
+      },
+      draw: `const a=P('at',1.4);X('pin',{transform:'translate(0 '+((1-a)*-120)+')'});O('pin',a);O('card',ease('out',seg(a,.3,1)));O('lD',ease('out',seg(a,.6,1)));`,
+    },
+    // The time of day the voice names.
+    gClock: {
+      title: "The time", about: /(?!)/,
+      actions: { at: act("", [800, 450, 1]) },
+      svg: (d) => `${dark}<circle cx="800" cy="410" r="262" fill="url(#steel)"/><circle cx="800" cy="410" r="234" fill="#0a1926"/>${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<text x="${800 + 186 * Math.sin(a)}" y="${410 - 186 * Math.cos(a) + 16}" text-anchor="middle" style="font:800 46px var(--text);fill:#f1eadb">${i || 12}</text>`; }).join("")}<path id="hh" d="M800 410V290" stroke="#f1eadb" stroke-width="18" stroke-linecap="round"/><path id="mm" d="M800 410V224" stroke="${C.red}" stroke-width="10" stroke-linecap="round"/><circle cx="800" cy="410" r="18" fill="#f1eadb"/>${tag("lV", 800, 690, d.g?.value, "middle", C.amber)}`,
+      draw: `const a=P('at',1.8),h=Number(D.g.h)%12,m=Number(D.g.m),total=(h*60+m)-(1-a)*40;X('mm',{transform:'rotate('+(total*6)+' 800 410)'});X('hh',{transform:'rotate('+(total*.5)+' 800 410)'});O('lV',ease('out',seg(a,.5,1)));`,
+    },
   };
 };
