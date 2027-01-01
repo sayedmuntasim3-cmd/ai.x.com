@@ -19,6 +19,7 @@
  * studio's R2 through the Worker's bank routes with STUDIO_TOKEN, index last so a reader never sees a
  * half bank. Nothing here touches a film: this is a build step.
  */
+import { harvestOwnReports } from "./bank-reports.mjs";
 import { bankCaption } from "../engine/src/bank-captions.mjs";
 import { wrongPlace } from "../engine/src/place-guard.mjs";
 import { createHash } from "node:crypto";
@@ -1646,6 +1647,9 @@ async function buildOne(o, seed) {
     harvested.push(...list);
     console.log(`  ${name}: ${list.length} candidates (${harvested.length} so far, ${minutesSince(began)} min)`);
   };
+  // A story nobody prepared (a seed made from the script, or a bare name): its own federal report first, the truest pictures there are.
+  const unprepared = topic.auto === true || topic.subject === true;
+  if (unprepared && o.reports !== false) await step("own-reports", () => harvestOwnReports(topic, o, stats, work));
   await step("commons", () => harvestCommons(topic, o, stats, facts?.images ?? []));
   await step("nasa", () => harvestNasa(topic, o, stats));
   await step("usgs", () => harvestUsgs(topic, o, stats));
@@ -1674,7 +1678,7 @@ async function buildOne(o, seed) {
     await step("report", harvestReport(topic, pdfUrl, o, stats, work, entry.title));
   }
   // C1: the figures inside the topic's own scanned investigation report (public domain, page by page).
-  if (o.reports !== false) await step("report-figures", () => harvestReportArchive(topic, o, stats));
+  if (o.reports !== false && !unprepared) await step("report-figures", () => harvestReportArchive(topic, o, stats));
 
   await step("picks", async () => [...pickAssets(topic), ...clipAssets(topic), ...(await figureAssets(topic, work, stats))]);
   // Moving footage without hands: a topic with no hand clip gets moments our own eyes accepted from the videos found above.
@@ -1737,7 +1741,7 @@ async function buildOne(o, seed) {
   // inside each source the clips come first, so a limit never quietly leaves a topic with no footage.
   // Then the hand-picked ones, then those that name the event and show it happening: 400 Deepwater files were kept on 23 Dec without
   // one of the rig on fire, since the beach clean-up came first in the category.
-  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) || a.fromArticle ? 1 : showsEvent(a, topic) ? 2 : 3);
+  const rankOf = (/** @type {any} */ a) => (a.kind === "footage" ? 0 : pickIds.has(a.id) || a.fromArticle || a.reportTitle ? 1 : showsEvent(a, topic) ? 2 : 3);
   for (const list of bySource.values()) list.sort((a, b) => rankOf(a) - rankOf(b));
   const ordered = [];
   for (let round = 0; ordered.length < unique.length; round += 1) {

@@ -33,7 +33,8 @@ const norm = (s) => ` ${String(s ?? "").toLowerCase().replace(/[^a-z0-9\s]/g, " 
  * @param {string} text @param {string[]} [extra]
  */
 export function namedPlaces(text, extra = []) {
-  const t = norm(text);
+  // "Buffalo Creek" is a creek and not the city of Buffalo: a city's name that belongs to a water or a hill names no city.
+  const t = norm(text).replace(/ (buffalo|columbus|cleveland|richmond|austin|phoenix|dallas|houston|portland|hartford|memphis|denver) (?=(?:creek|river|lake|dam|island|gap|hollow|fork|mountain|run|bayou) )/g, " ");
   const all = [...PLACES, ...extra.map((p) => String(p).toLowerCase())].sort((a, b) => b.length - a.length);
   /** @type {string[]} */
   const out = [];

@@ -890,6 +890,15 @@ export async function pictures(o) {
     } catch (e) { console.log(`- topic lock: none (${String(/** @type {any} */ (e)?.message ?? e).slice(0, 120)}).`); }
   }
 
+  // A story with no pack at all is locked to the names its own script gives it: without a lock its namesakes walked in.
+  if (!topicPack && !topicLockSource) {
+    const own = await readFile(join(o.out, "topic-seed.json"), "utf8").then(JSON.parse, () => null);
+    if (own?.title) {
+      topicLockSource = { title: own.title, shotScript: { aliases: [...new Set([own.sharedName?.name, ...(own.aliases ?? [])].filter(Boolean))] }, timeline: [{ text: own.place ? `in ${own.place}, ${own.year}` : String(own.year ?? "") }] };
+      console.log(`- topic lock: a story with no pack; locked to its own names (${topicLockSource.shotScript.aliases.join(", ")}).`);
+    }
+  }
+
   // The fact desk (local/fact-pack.mjs): real pages about this topic are opened, and every date, toll, size and cause the
   // voice says is held against them before anything renders. The words are never changed; the list is for the owner.
   /** @type {Awaited<ReturnType<typeof filmFacts>>} */

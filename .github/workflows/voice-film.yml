@@ -469,6 +469,8 @@ jobs:
         # A re-make keeps every picture the person did not swap: the eyes never re-pick them.
         if: inputs.kind == 'narration' && inputs.swaps == ''
         env:
+          # This run's own picture bank is read from its folder (scripts/run-bank.mjs): the site takes one only from main.
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           # Free Groq: writes each shot's searches from its sentence.
@@ -877,6 +879,8 @@ jobs:
         # Drawing took 19 s there. A voiceover film has no S7 pack; render/voice-thumbnails.mjs draws TH-A/B/C through the
         # channel's style gate, and what it cannot make is said in out/thumbnails.json.
         continue-on-error: true
+        env:
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
         run: |
           # render/thumb-pop.py draws them (Pillow, numpy); onnx and onnxruntime run the platform's own upscaler on small pictures.
           pip install -q pillow numpy onnx onnxruntime || echo "::warning::The drawing packages could not be installed; the older thumbnails are made."
@@ -994,6 +998,8 @@ jobs:
         timeout-minutes: 30
         # --keep: the three sent before the film stay as they are; they are drawn here only when that step left fewer than three.
         continue-on-error: true
+        env:
+          NODE_OPTIONS: --import=file://${{ github.workspace }}/scripts/run-bank-load.mjs
         run: node render/thumb-guarantee.mjs --keep --film out/film.mp4 --timeline out/film.timeline.json --run run --out out ${TOPIC:+--topic "$TOPIC"} 2>&1 | tee -a thumbs.log
       - name: Send everything the film comes with to the owner's film page, and list what is missing
         timeout-minutes: 30

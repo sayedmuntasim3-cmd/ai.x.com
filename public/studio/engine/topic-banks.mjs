@@ -728,6 +728,13 @@ export function bankSeedFromPack(pack) {
 }
 
 /** @param {string} id */
+/** Seeds of this run's own film, made from its script (bank-seed-auto.mjs ownSeed): a story nobody prepared has names too. @type {any[]} */
+const RUN_SEEDS = [];
+/** @param {any} seed */
+export function registerSeed(seed) { if (seed?.id && seed?.title && !BANK_TOPICS.some((t) => t.id === seed.id) && !RUN_SEEDS.some((t) => t.id === seed.id)) RUN_SEEDS.push(seed); }
+/** Does a record (lower case) carry a name other places share, beside another word of this story? @param {string} own @param {any} seed */
+const saysShared = (own, seed) => Boolean(seed?.sharedName && own.includes(seed.sharedName.name) && (seed.sharedName.with ?? []).some((/** @type {string} */ w) => own.includes(w)));
+
 export function topicSeed(id) {
   const key = String(id ?? "").toLowerCase().trim();
   return BANK_TOPICS.find((t) => t.id === key || t.title.toLowerCase() === key) ?? null;
@@ -777,6 +784,8 @@ export function assetOnTopic(asset, topic) {
   if (must.length && STOCK_LIBRARY.test(page)) return [seed?.title, ...(seed?.aliases ?? [])].some((n) => n && own.includes(String(n).toLowerCase()));
   // A picture the event's own encyclopedia article shows (scripts/bank-wiki.mjs) need not repeat the name in its file record.
   if (!must.length || asset?.fromArticle === true || must.some((m) => own.includes(String(m).toLowerCase()))) return true;
+  // A name other places carry too ("Buffalo Creek" is in ten states): it counts only beside another word of this story (bank-seed-auto.mjs).
+  if (saysShared(own, seed)) return true;
   // A place the story shares with everyone who lives there (`placeSays`, whole words): only a dated picture of the period counts.
   const year = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
   return year > 0 && year <= Number(seed?.placeUntil ?? 0) && /** @type {string[]} */ (seed?.placeSays ?? []).some((p) => new RegExp(`\\b${p.toLowerCase()}\\b`).test(own));
@@ -969,7 +978,8 @@ export function bankFillList(assets, topicId, filmText = "") {
     .map(({ a, r }) => ({ elsewhere: placeElsewhere(a, topicId), a, r }))
     // A picture of another structure of the story is left out of a film that never names it, and stands last in one that does.
     .filter(({ elsewhere }) => !elsewhere || !film || film.includes(shortPlace(elsewhere)))
-    .sort((x, y) => Number(Boolean(x.elsewhere)) - Number(Boolean(y.elsewhere)))
+    // So is one of the same kind of thing and not of this story.
+    .sort((x, y) => Number(Boolean(x.elsewhere)) - Number(Boolean(y.elsewhere)) || Number(x.a?.kindOnly === true) - Number(y.a?.kindOnly === true))
     .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), ...(drawingSays(topicId, r.sourcePageUrl) ? { says: drawingSays(topicId, r.sourcePageUrl) } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
 
@@ -1104,7 +1114,7 @@ export function bankMediaResult(asset, o) {
  */
 export function bankTrusted(c, filmText) {
   if (c?.source !== "topic-bank") return false;
-  const topic = topicForQuery(BANK_TOPICS, filmText);
+  const topic = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmText) ?? topicForQuery(RUN_SEEDS, filmText));
   if (!topic || (c.bankTopic && c.bankTopic !== topic.id)) return false;
   const own = `${c.title ?? ""} ${c.caption ?? ""} ${(c.categories ?? []).join(" ")}`.toLowerCase();
   const names = [topic.title, ...(topic.aliases ?? []).filter((a) => String(a).length >= 8)].map((n) => String(n).toLowerCase());
@@ -1113,7 +1123,7 @@ export function bankTrusted(c, filmText) {
   if (c.bankTrusted === true) return true;
   const must = /** @type {string[]} */ (topic.mustSay ?? []);
   // A namesake-prone topic needs its mustSay word; any other needs its own name in the record.
-  return must.length ? must.some((m) => own.includes(m)) : names.some((n) => own.includes(n));
+  return must.length ? must.some((m) => own.includes(m)) || saysShared(own, topic) : names.some((n) => own.includes(n));
 }
 
 /**
@@ -1217,11 +1227,11 @@ export function bankStatus(index, text) {
  */
 export function recordTrusted(c, filmText) {
   if (!c || /^(pixabay|pexels|unsplash|mixkit|coverr|videvo)$/i.test(String(c.source ?? ""))) return false;
-  const topic = topicForQuery(BANK_TOPICS, filmText);
+  const topic = /** @type {any} */ (topicForQuery(BANK_TOPICS, filmText) ?? topicForQuery(RUN_SEEDS, filmText));
   if (!topic) return false;
   const own = [c.title, c.caption, c.description, ...(Array.isArray(c.categories) ? c.categories : [])].filter(Boolean).join(" ").replace(/[_]+/g, " ").toLowerCase();
   if (!own) return false;
   const must = /** @type {string[]} */ (topic.mustSay ?? []);
   const names = [topic.title, ...(topic.aliases ?? []).filter((a) => String(a).length >= 8)].map((n) => String(n).toLowerCase());
-  return must.length ? must.some((m) => own.includes(String(m).toLowerCase())) : names.some((n) => own.includes(n));
+  return must.length ? must.some((m) => own.includes(String(m).toLowerCase())) || saysShared(own, topic) : names.some((n) => own.includes(n));
 }
