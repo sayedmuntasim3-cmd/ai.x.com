@@ -24,7 +24,7 @@ export const generalScenes = ({ W, H, C }) => {
   /** Every element of a class streams along its own line. */
   const STREAM = `const S=(c,p,v=90)=>$$('.'+c).forEach((n)=>{n.style.opacity=String(p);n.style.strokeDashoffset=String(-t*v);});`;
   const crackPath = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ len) => `M${x} ${y}l14 ${len * .16} -18 ${len * .17} 22 ${len * .18} -12 ${len * .17} 16 ${len * .16} -8 ${len * .16}`;
-  const act = (/** @type {string} */ say, /** @type {[number,number,number]} */ focus = [800, 450, 1], fail = false) => ({ re: /(?!)/, say, focus, ...(fail ? { fail } : {}) });
+  const act = (/** @type {string} */ say, /** @type {[number,number,number]} */ focus = [800, 450, 1], fail = false) => ({ re: /(?!)/, say, focus: /** @type {[number,number,number]} */ ([800, 450, Math.min(1.03, focus[2])]), ...(fail ? { fail } : {}) });
 
   /** @type {Record<string, any>} */
   return {
@@ -115,11 +115,11 @@ $$('.dn').forEach((n,i)=>{const q=Math.max(h,l*.6,i!==1?sp:0);n.style.opacity=St
     gHang: {
       title: "How it hangs", about: /(?!)/,
       actions: { hang: act("The deck hangs from above", [800, 450, 1]), load: act("The load goes up through them", [800, 420, 1.12]), snap: act("One lets go", [690, 420, 1.35], true), share: act("The others take more", [900, 420, 1.15]), fall: act("The deck falls", [800, 520, 1], true) },
-      svg: (d) => `${d.g?.roof ? `${dark}${ground(770)}${box(150, 120, 1260, 46, "url(#conc)", 50)}` : `${sky}<path d="M-20 770H1620V920H-20Z" fill="url(#water)" opacity="${d.g?.river ? 1 : 0}"/>${d.g?.river ? "" : ground(770)}${[150, 1390].map((x) => box(x, 150, 60, 630, "url(#steel)", 30)).join("")}`}
+      svg: (d) => `${d.g?.roof ? `${dark}${ground(770)}${box(150, 190, 1260, 46, "url(#conc)", 50)}` : `${sky}<path d="M-20 770H1620V920H-20Z" fill="url(#water)" opacity="${d.g?.river ? 1 : 0}"/>${d.g?.river ? "" : ground(770)}${[150, 1390].map((x) => box(x, 150, 60, 630, "url(#steel)", 30)).join("")}`}
 <path opacity="${d.g?.roof ? 0 : 1}" d="M180 160Q800 520 1420 160" fill="none" stroke="url(#steel)" stroke-width="${d.g?.chain ? 30 : 18}" stroke-dasharray="${d.g?.chain ? "52 8" : "none"}" opacity=".96"/>
-${[420, 565, 690, 800, 915, 1040, 1180].map((x) => { const u = (x - 180) / 1240, y = d.g?.roof ? 166 : 160 + 720 * u * (1 - u); return `<path class="hg${x === 690 ? " weak" : ""}" d="M${x} ${y}V600" data-y="${y}" stroke="#dfe8ee" stroke-width="10"/>`; }).join("")}
+${[420, 565, 690, 800, 915, 1040, 1180].map((x) => { const u = (x - 180) / 1240, y = d.g?.roof ? 236 : 160 + 720 * u * (1 - u); return `<path class="hg${x === 690 ? " weak" : ""}" d="M${x} ${y}V600" data-y="${y}" stroke="#dfe8ee" stroke-width="10"/>`; }).join("")}
 <g id="d0">${box(150, 600, 540, 44, "url(#steel)", 50)}</g><g id="d1">${box(690, 600, 720, 44, "url(#steel)", 50)}</g><g id="up" stroke="${C.amber}" stroke-width="14">${[420, 565, 800, 915, 1040, 1180].map((x) => `<path class="ua" d="M${x} 580V450" marker-end="url(#tipA)"/>`).join("")}</g>
-<circle id="hit" cx="690" cy="430" r="44" fill="none" stroke="${C.red}" stroke-width="8"/>${tag("lD", 1380, 720, d.g?.thing, "end")}${tag("lH", 800, 180, d.g?.support, "middle")}`,
+<circle id="hit" cx="690" cy="430" r="44" fill="none" stroke="${C.red}" stroke-width="8"/>${tag("lD", 1380, 720, d.g?.thing, "end")}${tag("lH", 800, d.g?.roof ? 320 : 180, d.g?.support, "middle")}`,
       draw: `const h=P('hang',1.5),l=P('load',1.8),sn=P('snap',1),sh=P('share',1.8),f=P('fall',2.4);
 $$('.weak').forEach((n)=>{n.setAttribute('d','M690 '+n.dataset.y+'V'+mix(600,Number(n.dataset.y)+60,sn));n.setAttribute('stroke',sn>0?'${C.red}':'#dfe8ee');});O('hit',sn*(1-f)*(.6+.4*Math.sin(t*6)));
 $$('.ua').forEach((n,i)=>{n.style.opacity=String(Math.max(l,sh,h*.35)*(1-f)*(.6+.4*Math.sin(t*4-i*.7)));n.style.strokeWidth=String(13+((i===1||i===2)?sh*16:0));n.setAttribute('stroke',(i===1||i===2)&&sh>0?'${C.red}':'${C.amber}');});
@@ -151,12 +151,12 @@ const e=m*m*(3-2*m);X('mass',{transform:'translate('+(e*230)+' '+(e*150)+') rota
     gPressure: {
       title: "Pressure inside", about: /(?!)/,
       actions: { fill: act("It is held inside", [800, 450, 1]), push: act("The pressure builds", [800, 450, 1.12]), rise: act("It forces its way up", [800, 380, 1.1], true), burst: act("It bursts", [940, 450, 1.15], true), hold: act("A seal holds it back", [800, 250, 1.3]) },
-      svg: (d) => `${dark}<rect x="618" y="150" width="364" height="640" rx="36" fill="url(#steel)"/><rect x="662" y="186" width="276" height="568" rx="16" fill="#081620"/><rect id="fluid" x="662" y="500" width="276" height="254" fill="${d.g?.gas ? "#c9a15a" : "url(#water)"}"/><rect x="630" y="160" width="22" height="620" fill="#fff" opacity=".35"/>
+      svg: (d) => `${dark}<rect x="618" y="150" width="364" height="570" rx="36" fill="url(#steel)"/><rect x="662" y="186" width="276" height="498" rx="16" fill="#081620"/><rect id="fluid" x="662" y="480" width="276" height="204" fill="${d.g?.gas ? "#c9a15a" : "url(#water)"}"/><rect x="630" y="160" width="22" height="550" fill="#fff" opacity=".35"/>
 <g id="bub">${Array.from({ length: 22 }, () => `<circle class="bu" r="12" fill="#f3fbff" opacity=".8"/>`).join("")}</g><g stroke="${C.amber}" stroke-width="18">${[0, 1, 2, 3, 4, 5].map((i) => `<path class="pr" data-i="${i}" marker-end="url(#tipA)"/>`).join("")}</g>
 <g id="plug">${box(662, 200, 276, 74, "url(#conc)", 0)}</g><g id="hole"><path d="M938 420l60 30 -34 22 40 34 -66 8Z" fill="#081620" stroke="${C.red}" stroke-width="7"/>${flow("jt", "M950 455C1120 430 1260 470 1420 560", 16)}${flow("jt", "M950 470C1080 500 1180 600 1270 740", 11)}</g>
-${tag("lT", 1060, 240, d.g?.thing)}${tag("lF", 560, 720, d.g?.stuff, "end")}${tag("lP", 560, 420, "Pressure", "end", C.amber)}`,
-      draw: `${STREAM}const f=P('fill',1.5),p=P('push',2.4),r=P('rise',3),b=P('burst',1.4),h=P('hold',1.4);const top=mix(500,230,r);X('fluid',{y:top,height:754-top});
-$$('.bu').forEach((n,i)=>{const q=(t*(.1+.32*Math.max(p,r))+i*.137)%1;n.setAttribute('cx',680+((i*73)%240));n.setAttribute('cy',mix(740,top+14,q));n.setAttribute('r',5+14*q*Math.max(p,r));n.style.opacity=String(Math.max(p,r)*.85);});
+${tag("lT", 1060, 240, d.g?.thing)}${tag("lF", 560, 640, d.g?.stuff, "end")}${tag("lP", 560, 420, "Pressure", "end", C.amber)}`,
+      draw: `${STREAM}const f=P('fill',1.5),p=P('push',2.4),r=P('rise',3),b=P('burst',1.4),h=P('hold',1.4);const top=mix(480,230,r);X('fluid',{y:top,height:684-top});
+$$('.bu').forEach((n,i)=>{const q=(t*(.1+.32*Math.max(p,r))+i*.137)%1;n.setAttribute('cx',680+((i*73)%240));n.setAttribute('cy',mix(670,top+14,q));n.setAttribute('r',5+14*q*Math.max(p,r));n.style.opacity=String(Math.max(p,r)*.85);});
 $$('.pr').forEach((n,i)=>{const side=i%2?1:-1,y=380+Math.floor(i/2)*120,L=(40+60*p+8*Math.sin(t*5+i))*Math.max(p,f*.4);n.setAttribute('d','M'+(800+side*(138-L))+' '+y+'H'+(800+side*138));n.style.opacity=String(Math.max(p,f*.5));});
 O('lP',p);O('plug',h);X('plug',{transform:'translate(0 '+((1-h)*-70)+')'});O('hole',b);S('jt',b,240);`,
     },
@@ -333,7 +333,7 @@ const h=(cue('drop')?dr:0)*170;X('bar',{d:'M860 720Q1100 '+(716-h*.6)+' 1320 '+(
       actions: { flow: act("The river takes its road", [800, 450, 1]), short: act("There is a shorter way", [900, 450, 1.08]), take: act("More water takes it", [960, 500, 1.15], true) },
       svg: (d) => `<rect width="${W}" height="${H}" fill="#1d3a2a"/><rect width="${W}" height="${H}" fill="url(#aggr)" opacity=".5"/><path d="M1380 -20C1500 200 1340 420 1480 640S1500 860 1560 920H1620V-20Z" fill="url(#water)"/>
 <path id="old" d="M100 -20C160 220 420 160 520 300S360 520 560 620 860 560 940 700 1160 860 1400 830" fill="none" stroke="url(#water)" stroke-width="66" stroke-linecap="round"/><path id="new" pathLength="1" d="M520 300C700 320 860 260 1000 300S1250 360 1420 350" fill="none" stroke="url(#water)" stroke-linecap="round"/>${flow("o1", "M100 -20C160 220 420 160 520 300S360 520 560 620 860 560 940 700 1160 860 1400 830", 12)}${flow("n1", "M100 -20C160 220 420 160 520 300C700 320 860 260 1000 300S1250 360 1420 350", 12, "#eafcff")}
-${tag("lW", 150, 250, d.g?.water)}${tag("lO", 420, 820, d.g?.old, "middle")}${tag("lN", 1000, 210, d.g?.new, "middle")}`,
+<rect width="1600" height="160" fill="#06131f" opacity=".72"/>${tag("lW", 150, 250, d.g?.water)}${tag("lO", 420, 820, d.g?.old, "middle")}${tag("lN", 1000, 210, d.g?.new, "middle")}`,
       draw: `${STREAM}const f=P('flow',1.6),sh=P('short',2.4),tk=P('take',3.4);S('o1',Math.max(f,.6)*(1-tk*.7),120*(1-tk*.6));S('n1',tk,200);X('new',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.max(sh,tk),'stroke-width':18+52*tk});O('new',Math.max(sh,tk)>0?1:0);X('old',{'stroke-width':66-tk*40});`,
     },
     // One flow split in two, in the voice's own shares.

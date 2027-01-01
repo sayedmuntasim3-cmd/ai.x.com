@@ -199,7 +199,8 @@ export function cameras(q, cuts, visit = 0) {
     // cue clock still controls every action, including hypothetical ones.
     if (visit && c) {
       const [x, y, zoom] = scene.actions[c.a].focus;
-      const detail = Math.min(2.65, zoom * (visit % 2 ? 1.22 : 1.09));
+      // A general drawing carries its names near the edges: its second look comes closer only a little.
+      const detail = Math.min(2.65, zoom * (q.general ? 1.07 : visit % 2 ? 1.22 : 1.09));
       return { from: from - q.start, to: to - q.start, x: q.flip ? 1600 - x : x, y, z: i % 2 ? Math.max(1, detail * .78) : detail };
     }
     const [fx, y, z] = c && i > 0 ? scene.actions[c.a].focus : [800, 450, 1];
