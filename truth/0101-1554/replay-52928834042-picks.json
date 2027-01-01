@@ -1,0 +1,317 @@
+[
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1GWIxjze8_k3l757Ie-YzhtLw_MFCJs6e&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam wall crack",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1GWIxjze8_k3l757Ie-YzhtLw_MFCJs6e/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.341,
+  "judged": {
+   "shows": 0.9749709682793625,
+   "wrong": 0.08427324029427756
+  },
+  "for": {
+   "id": "SC0063-1",
+   "start": 501.45,
+   "end": 505.315
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1FLde3nnq99e6CVoAKPQhrFGKC19zaPnq&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Waterfall in concrete steps",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1FLde3nnq99e6CVoAKPQhrFGKC19zaPnq/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.36,
+  "judged": {
+   "shows": 0.7237480743192966,
+   "wrong": 0.09542714786538085
+  },
+  "for": {
+   "id": "SC0063-1",
+   "start": 501.45,
+   "end": 505.315
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1WF6nhf0t4k6aLir8npznOtMFKxn9GuUx&sz=w1920",
+  "still": true,
+  "title": "Crack in concrete",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1WF6nhf0t4k6aLir8npznOtMFKxn9GuUx/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.359,
+  "judged": {
+   "shows": 0.344609174993541,
+   "wrong": 0.1199726572434786
+  },
+  "for": {
+   "id": "SC0063-1",
+   "start": 501.45,
+   "end": 505.315
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1m4EBCxvqNSoFLEIJLBhgtvRP0Epss_Dh&sz=w1920",
+  "still": true,
+  "title": "Dam with cracks",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1m4EBCxvqNSoFLEIJLBhgtvRP0Epss_Dh/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.343,
+  "judged": {
+   "shows": 0.9858569487454194,
+   "wrong": 0.10546668614841621
+  },
+  "for": {
+   "id": "SC0063-1",
+   "start": 501.45,
+   "end": 505.315
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1ULVrD62t2Kf8LRbpcwxFKbGQaxUvVy5j&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam with water flowing",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1ULVrD62t2Kf8LRbpcwxFKbGQaxUvVy5j/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.323,
+  "judged": {
+   "shows": 0.06760210885358557,
+   "wrong": 0.027609280709593464
+  },
+  "for": {
+   "id": "SC0032-2",
+   "start": 252.79,
+   "end": 253.61
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1kNKSD4yiyzt1RPQP8Igo4StDtC2idON8&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam with water flowing",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1kNKSD4yiyzt1RPQP8Igo4StDtC2idON8/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.31,
+  "judged": {
+   "shows": 0.215516523565516,
+   "wrong": 0.023304455767642795
+  },
+  "for": {
+   "id": "SC0032-2",
+   "start": 252.79,
+   "end": 253.61
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1fJdMRcNd5J4bozX8HjoBDLLIYQkYeiUk&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam spillway",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1fJdMRcNd5J4bozX8HjoBDLLIYQkYeiUk/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.322,
+  "judged": {
+   "shows": 0.8279742548614045,
+   "wrong": 0.020740380030663506
+  },
+  "for": {
+   "id": "SC0036-2",
+   "start": 283.43,
+   "end": 286.8
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1qg8eXbWBHT0TlpCmK2JpY8Cm3dxk1Ibi&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam on hillside",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1qg8eXbWBHT0TlpCmK2JpY8Cm3dxk1Ibi/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.29,
+  "judged": {
+   "shows": 0.7051511819031204,
+   "wrong": 0.01472011527071519
+  },
+  "for": {
+   "id": "SC0036-2",
+   "start": 283.43,
+   "end": 286.8
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1MNhNhKA2_HHFdjYcaBOyLmLqQgV5Kc-r&sz=w1920",
+  "still": true,
+  "title": "Dam structure",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1MNhNhKA2_HHFdjYcaBOyLmLqQgV5Kc-r/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.302,
+  "judged": {
+   "shows": 0.48837298203507207,
+   "wrong": 0.013317501402500109
+  },
+  "for": {
+   "id": "SC0036-2",
+   "start": 283.43,
+   "end": 286.8
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1LCpjK7zA3_uZI7b_DyVwNFaCUJskDUAU&sz=w1920",
+  "still": true,
+  "title": "Dam with waterfall",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1LCpjK7zA3_uZI7b_DyVwNFaCUJskDUAU/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.32,
+  "judged": {
+   "shows": 0.8637395852594618,
+   "wrong": 0.00674563864704963
+  },
+  "for": {
+   "id": "SC0036-3",
+   "start": 286.8,
+   "end": 290.17
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1fL44n2VmEqUvmInXzlJs0uCqw9fvfVIr&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam reservoir",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1fL44n2VmEqUvmInXzlJs0uCqw9fvfVIr/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.296,
+  "judged": {
+   "shows": 0.5097467806364618,
+   "wrong": 0.014888775768629924
+  },
+  "for": {
+   "id": "SC0036-3",
+   "start": 286.8,
+   "end": 290.17
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1hcWz2HkRDCbbqyPxNDJWCE9OMT34-51l&sz=w1920",
+  "still": true,
+  "title": "Dam in valley",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1hcWz2HkRDCbbqyPxNDJWCE9OMT34-51l/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.326,
+  "judged": {
+   "shows": 0.14722850228799675,
+   "wrong": 0.022217369650864058
+  },
+  "for": {
+   "id": "SC0042-1",
+   "start": 326.08,
+   "end": 331
+  }
+ },
+ {
+  "url": "https://drive.usercontent.google.com/download?id=1W9XNBB_1H19UZ2QM-bwLTtO-bh--4F70&export=download&confirm=t&clip=.mp4",
+  "still": false,
+  "title": "Dam and water",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1W9XNBB_1H19UZ2QM-bwLTtO-bh--4F70/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-clip",
+  "aiGenerated": true,
+  "sim": 0.324,
+  "judged": {
+   "shows": 0.12563933201763794,
+   "wrong": 0.06219747616361318
+  },
+  "for": {
+   "id": "SC0042-1",
+   "start": 326.08,
+   "end": 331
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1M0oPmWSl9u7GnVHZkJAb0dnKFZfKgcDr&sz=w1920",
+  "still": true,
+  "title": "Dam reservoir",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1M0oPmWSl9u7GnVHZkJAb0dnKFZfKgcDr/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.319,
+  "judged": {
+   "shows": 0.03275640838357511,
+   "wrong": 0.0344743457222195
+  },
+  "for": {
+   "id": "SC0042-1",
+   "start": 326.08,
+   "end": 331
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1d8MvcdtqIqHagrI7AT1HQdvxDesdYYkU&sz=w1920",
+  "still": true,
+  "title": "Water droplets on rock",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1d8MvcdtqIqHagrI7AT1HQdvxDesdYYkU/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.287,
+  "judged": {
+   "shows": 0.0017978603584158724,
+   "wrong": 0.05268656468200105
+  },
+  "for": {
+   "id": "SC0079-2",
+   "start": 623.915,
+   "end": 628.14
+  }
+ }
+]
