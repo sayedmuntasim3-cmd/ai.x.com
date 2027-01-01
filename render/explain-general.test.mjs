@@ -65,6 +65,13 @@ test("people are counted only where the voice gives a number", () => {
   assert.equal(counts("One of the people was a child, and a few men ran."), null);
 });
 
+test("a time on the hour keeps its zero minutes, and number drawings never bunch", () => {
+  const q = planGeneral(spoken("At ten o'clock the gates were shut. At ten thirty they opened. In nineteen fifty-two the work began."), {});
+  assert.equal(q.length, 1);
+  assert.equal(q[0].facts.g.m, 0);
+  assert.equal(q[0].facts.g.h, 10);
+});
+
 test("a year drawing gives way to a photograph matched to its words, and stands where there is none", () => {
   const q = { scene: "gDate", start: 40, end: 46, holes: [], cues: [{ a: "at", at: 40.5 }], marks: [], text: "It opened in 1928.", general: true, facts: { g: { year: 1928 }, visit: 0 } };
   const shot = (/** @type {any} */ more) => [{ id: "p", type: "clip", still: true, start: 0, end: 100, url: "https://upload.wikimedia.org/x.jpg", ...more }];

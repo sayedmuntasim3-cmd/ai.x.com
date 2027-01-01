@@ -283,6 +283,10 @@ if(${isPressure(d.scene)}){
  const z1=still?1+.012*(t-(n?here.at:0)>6?6:Math.max(0,t-(n?here.at:0))):(wide?wide[2]:from[2]+(to[2]-from[2])*k)*push;
  $('#cam').setAttribute('transform','translate(800 '+(${(rail+top)/2}+5*Math.sin(t*.4))+') scale('+z1+') translate('+(-x1)+' '+(-y1)+')');
 }
+ // The name plates of the general drawings stay whole on the screen: under the heading, above the caption, whatever the camera does.
+const S1=innerWidth/${W};$$('.tg').forEach((n)=>{n.removeAttribute('transform');const r=n.getBoundingClientRect(),m=n.getScreenCTM();if(!r.width||!m)return;
+ const dx=Math.max(0,40*S1-r.left)-Math.max(0,r.right-${W - 40}*S1),dy=Math.max(0,${top + 80}*S1-r.top)-Math.max(0,r.bottom-${rail - 12}*S1);
+ if(dx||dy)n.setAttribute('transform','translate('+dx/m.a+' '+dy/m.a+')');});
  ${FRAME_LABELS}
 fitLabels('.lb',${(top+90)/H},${(rail-20)/H});
 let now=null;for(const c of D.cues)if(t>=c.at)now=c;const cap=$('#cap');cap.textContent=now?((now.conditional||now.ghost?'Possible: ':'')+now.say):'';cap.style.fontSize='60px';
