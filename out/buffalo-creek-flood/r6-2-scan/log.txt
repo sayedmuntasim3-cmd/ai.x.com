@@ -1,0 +1,3 @@
+pdf https://pubs.usgs.gov/circ/1972/0667/report.pdf: 200, 13.0 MB, final https://pubs.usgs.gov/circ/1972/0667/report.pdf
+c667: 38 pages, scanning 1-38
+c667: 24 proposals, 4 other picture-like pages
