@@ -292,3 +292,16 @@ test("the judge's two questions carry the film and the line; the floors ask a su
     assert.deepEqual([m.ok, m.wrong !== null], [true, true], "the proof's measure run keeps every pick and records both shares");
   } finally { delete process.env.ZUPONA_LIBRARY_VERIFY; }
 });
+
+test("a description that names a real place of another story stays out of the film (the Golden Gate under a Sunshine Skyway line)", async () => {
+  const { otherPlaces } = await import("./library-lines.mjs");
+  assert.deepEqual(otherPlaces("The Golden Gate Bridge stands tall over the toll plaza.", "Sunshine Skyway Bridge collapse 1980").length > 0, true);
+  assert.deepEqual(otherPlaces("The Tacoma Narrows Bridge twists in the wind.", "Tacoma Narrows Bridge collapse 1940"), [], "the film's own bridge");
+  assert.deepEqual(otherPlaces("A Mega Highway sign over a bridge.", "Sunshine Skyway"), [], "no real name, nothing to refuse");
+  assert.deepEqual(otherPlaces("The Lions Gate Bridge at night.", "Sunshine Skyway", ["It was built like the Lions Gate in Vancouver."]), [], "named by the film's words");
+  assert.deepEqual(otherPlaces("New York City skyline at dusk.", "Hyatt Regency walkway collapse", ["It happened in Kansas City."]), ["New York City"]);
+  const look = async (/** @type {string} */ q) => (q === SEEN_QUESTION ? "A dam and a river." : /^(Are there mountains|Does this picture show pollution)/.test(q) ? "No, a dam" : yes("a wet dam"));
+  const rows = [file("a", 1, { caption: "The Hoover Dam holds back a lake." }), file("b", 1, { caption: "An earth dam with water on its face." })];
+  const r = await pickForLines([line("S1", 1, 0)], rows, { look, max: 5, topic: "Teton Dam failure" });
+  assert.deepEqual(r.list.map((p) => /id=(\w)/.exec(p.url)?.[1]), ["b"], "the Hoover Dam is not the Teton Dam");
+});
