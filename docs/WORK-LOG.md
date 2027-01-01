@@ -1238,3 +1238,4 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 ## 1 Jan 2027: Job 2, true report pictures (Claude; state in docs/missions/chatgpt/STATE-2.md)
 - Deepwater: 13 more report figures (USCG ROI Vol I via BSEE, Chief Counsel's Report, CSB Vol 3, USCG ISPR): 18 in all; fit file for v5b covers all 18.
 - Job 2, Buffalo Creek: 17 figures from USGS Circular 667 and Hydrologic Atlas 547 (new topic id buffalo-creek-flood, the bank's auto-seed id); fit file for v3.
+- Job 2, Surfside: 18 NIST figures from its public investigation decks (no final report yet); fit file for v6.

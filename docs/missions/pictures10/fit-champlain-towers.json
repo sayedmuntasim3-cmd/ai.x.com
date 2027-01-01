@@ -1,0 +1,1869 @@
+{
+ "topic": "champlain-towers",
+ "script": "docs/voices/v6/18-champlain-towers-surfside-v6.txt",
+ "scope": "Champlain Towers South partial collapse, Surfside, Florida, 24 June 2021; figures are NIST-made photos, scans, models and drawings from NIST NCST presentations 2021-2025 (no final report published yet)",
+ "figures": {
+  "champlain-towers-p44ecd028b6": 5,
+  "champlain-towers-p6a9cd17774": 5,
+  "champlain-towers-p1526a014b4": 6,
+  "champlain-towers-pf3be728637": 8,
+  "champlain-towers-pcf1902b2fa": 10,
+  "champlain-towers-p1e48227c81": 10,
+  "champlain-towers-p163caa58b8": 13,
+  "champlain-towers-pc7bab86939": 16,
+  "champlain-towers-p965622e082": 20,
+  "champlain-towers-p5d722d7b5c": 24,
+  "champlain-towers-pe1eaafebe0": 7,
+  "champlain-towers-p189f4e22e8": 8,
+  "champlain-towers-pdf06e449c3": 4,
+  "champlain-towers-p063586cdba": 13,
+  "champlain-towers-p17bea339c2": 16,
+  "champlain-towers-p58afd919f6": 17,
+  "champlain-towers-pdd1d2a79b1": 50,
+  "champlain-towers-pd7c7bb3f5f": 50
+ },
+ "sentences": [
+  {
+   "line": 1,
+   "text": "At about one twenty-two in the morning on June twenty-fourth, twenty twenty-one, a twelve-story building full of sleeping people began to fall.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 2,
+   "text": "Ninety-eight people died in Surfside, Florida.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 3,
+   "text": "Their building had been warned, in writing, three years before.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 4,
+   "text": "So why was it never repaired?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 5,
+   "text": "It took less than twelve seconds.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 6,
+   "text": "The warning came from an engineering firm, Morabito Consultants, hired to look at a building that was almost forty years old.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 7,
+   "text": "But a town official told the residents that their home was in very good shape.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 8,
+   "text": "And the most important part of this story was not in the tower at all.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 9,
+   "text": "It was in the flat concrete slab beside it, where people swam and sat in the sun.",
+   "best": "champlain-towers-pdd1d2a79b1",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 10,
+   "text": "Champlain Towers South stood at eighty-seven seventy-seven Collins Avenue, on the ocean, in the small town of Surfside, just north of Miami Beach.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 11,
+   "text": "It was finished in nineteen eighty-one, in the years when Florida's coast was filling up with condominiums.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 12,
+   "text": "It was part of a three-building complex.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 13,
+   "text": "This building had one hundred and thirty-six apartments.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 14,
+   "text": "It was shaped like an L, twelve stories tall, with balconies facing the water.",
+   "best": "champlain-towers-pdd1d2a79b1",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 15,
+   "text": "People bought apartments there to retire, to vacation, and to raise families.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 16,
+   "text": "The residents came from many countries, and for many of them it was home.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 17,
+   "text": "Under the tower was a parking garage.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 18,
+   "text": "And on top of the garage, at ground level, beside the tower, was something that sounds harmless.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 19,
+   "text": "A pool deck.",
+   "best": "champlain-towers-pdd1d2a79b1",
+   "second": "champlain-towers-p58afd919f6"
+  },
+  {
+   "line": 20,
+   "text": "It was a big concrete slab.",
+   "best": "champlain-towers-pdd1d2a79b1",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 21,
+   "text": "It held the swimming pool, the plaza, the walkways and the landscaping.",
+   "best": "champlain-towers-p58afd919f6",
+   "second": "champlain-towers-pdd1d2a79b1"
+  },
+  {
+   "line": 22,
+   "text": "People walked across it every day without thinking about what was under their feet.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 23,
+   "text": "And what was under it was a parking garage and a forest of columns.",
+   "best": "champlain-towers-pe1eaafebe0",
+   "second": "champlain-towers-p189f4e22e8"
+  },
+  {
+   "line": 24,
+   "text": "The pool deck and the tower were connected.",
+   "best": "champlain-towers-pdd1d2a79b1",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 25,
+   "text": "Remember that.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 26,
+   "text": "It is where the story ends.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 27,
+   "text": "Think about what that slab carried.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 28,
+   "text": "The pool, full of water.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 29,
+   "text": "The paving.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 30,
+   "text": "The planters and the soil in them.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 31,
+   "text": "The plaza and the landscaping.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 32,
+   "text": "Water is heavy, and so is soil.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 33,
+   "text": "All of it sat on a flat concrete slab, held up by columns in the garage below, year after year, in the rain.",
+   "best": "champlain-towers-pe1eaafebe0",
+   "second": "champlain-towers-p189f4e22e8"
+  },
+  {
+   "line": 34,
+   "text": "Now imagine adding to that load over the decades.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 35,
+   "text": "A new layer here.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 36,
+   "text": "A heavier planter there.",
+   "best": "champlain-towers-p58afd919f6",
+   "second": "draw"
+  },
+  {
+   "line": 37,
+   "text": "Later changes and additions to the pool deck did add weight, and the slab was never designed to grow heavier forever.",
+   "best": "champlain-towers-p58afd919f6",
+   "second": "champlain-towers-pdd1d2a79b1"
+  },
+  {
+   "line": 38,
+   "text": "Now, the engineering.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 39,
+   "text": "How does a concrete building stand up at all?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 40,
+   "text": "A concrete building is held up by columns and slabs.",
+   "best": "champlain-towers-p189f4e22e8",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 41,
+   "text": "The concrete handles squeezing forces.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 42,
+   "text": "Steel bars inside the concrete, called rebar, handle the stretching forces.",
+   "best": "champlain-towers-pdf06e449c3",
+   "second": "draw"
+  },
+  {
+   "line": 43,
+   "text": "Together, they make a strong floor.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 44,
+   "text": "Think of a rope and a brick wall.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 45,
+   "text": "The bricks are good at being squeezed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 46,
+   "text": "The rope is good at being pulled.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 47,
+   "text": "Put them together, and you get something neither could be alone.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 48,
+   "text": "Concrete and steel are that partnership.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 49,
+   "text": "Now, the floors in this building were flat concrete slabs, resting directly on columns, with no beams between them.",
+   "best": "champlain-towers-p189f4e22e8",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 50,
+   "text": "This is called a flat plate design.",
+   "best": "champlain-towers-p189f4e22e8",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 51,
+   "text": "It is common and economical, and it lets builders fit more floors into the same height.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 52,
+   "text": "But a flat plate has one weak spot.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 53,
+   "text": "The place where a slab meets a column.",
+   "best": "champlain-towers-p17bea339c2",
+   "second": "champlain-towers-p189f4e22e8"
+  },
+  {
+   "line": 54,
+   "text": "Imagine a sheet of paper resting on the tip of a pencil.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 55,
+   "text": "Push down hard enough on the paper around the pencil, and the pencil punches right through.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 56,
+   "text": "A coin pushed through paper is the same idea.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 57,
+   "text": "In concrete, this failure is called punching shear.",
+   "best": "champlain-towers-p17bea339c2",
+   "second": "draw"
+  },
+  {
+   "line": 58,
+   "text": "The slab is pushed down around the column until a cone of concrete breaks free, and the slab drops.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 59,
+   "text": "It can happen suddenly, with little warning.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 60,
+   "text": "To prevent it, engineers make slabs thick enough around the columns, and put in enough steel there.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 61,
+   "text": "It is one of the most carefully checked details in a flat plate building.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 62,
+   "text": "So the building was built, the first residents moved in, and for years nothing happened.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 63,
+   "text": "Nobody worried about the pool deck.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 64,
+   "text": "But there is one enemy that concrete does not forgive.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 65,
+   "text": "What was it doing, out of sight, for forty years?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 66,
+   "text": "It was water.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 67,
+   "text": "The pool deck sat a few blocks from the ocean.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 68,
+   "text": "It was soaked by rain, splashed by pool water, and touched every day by salt air.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 69,
+   "text": "The deck had a waterproofing layer under its surface to keep the water out of the slab.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 70,
+   "text": "Over the years, that layer failed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 71,
+   "text": "When water and salt reach the steel inside concrete, the steel rusts.",
+   "best": "champlain-towers-pd7c7bb3f5f",
+   "second": "draw"
+  },
+  {
+   "line": 72,
+   "text": "And rust takes up more room than steel.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 73,
+   "text": "It expands.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 74,
+   "text": "Think of a pipe that freezes in winter.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 75,
+   "text": "Water turns to ice, takes up more room, and the pipe bursts.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 76,
+   "text": "Rusting rebar does the same thing, slowly.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 77,
+   "text": "It pushes outward on the concrete around it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 78,
+   "text": "The concrete cracks.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 79,
+   "text": "The cracks let in more water.",
+   "best": "champlain-towers-pd7c7bb3f5f",
+   "second": "draw"
+  },
+  {
+   "line": 80,
+   "text": "And more water means more rust.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 81,
+   "text": "The damage feeds itself.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 82,
+   "text": "Engineers call the flaking and breaking of the concrete spalling.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 83,
+   "text": "It slowly weakens both the concrete and the steel inside it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 84,
+   "text": "Nobody could see this happening.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 85,
+   "text": "The damage was under the surface of the deck, on the ceiling of the parking garage, where people parked their cars.",
+   "best": "champlain-towers-pd7c7bb3f5f",
+   "second": "draw"
+  },
+  {
+   "line": 86,
+   "text": "This is why corrosion is so dangerous.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 87,
+   "text": "A crack in a wall is easy to see.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 88,
+   "text": "Rust inside a concrete slab is not.",
+   "best": "champlain-towers-pd7c7bb3f5f",
+   "second": "draw"
+  },
+  {
+   "line": 89,
+   "text": "The surface can look almost normal while the steel inside is losing its grip.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 90,
+   "text": "The only way to know is to look closely, with a hammer, a drill and a trained eye, at exactly the place nobody wants to dig up.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 91,
+   "text": "What happens when somebody finally looks?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 92,
+   "text": "In twenty eighteen, the condominium association hired an engineering firm, Morabito Consultants, to inspect the building before its forty-year recertification.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 93,
+   "text": "In Florida, old buildings must be checked.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 94,
+   "text": "The firm found a problem.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 95,
+   "text": "It pointed to what it called a major error in the construction of the pool deck.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 96,
+   "text": "The waterproofing had not been sloped, so rainwater sat on it instead of draining away.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 97,
+   "text": "Over the years, that standing water had badly damaged the concrete slab underneath.",
+   "best": "champlain-towers-pd7c7bb3f5f",
+   "second": "draw"
+  },
+  {
+   "line": 98,
+   "text": "The report was clear.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 99,
+   "text": "The waterproofing was beyond its useful life, and it needed to be removed and replaced.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 100,
+   "text": "And it warned that if this was not done soon, the concrete deterioration would expand exponentially.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 101,
+   "text": "That was a written warning from a licensed engineer, three years before the collapse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 102,
+   "text": "Now, what happened next?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 103,
+   "text": "Here, the story is not about concrete.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 104,
+   "text": "It is about people, and money.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 105,
+   "text": "The building belonged to the people who lived in it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 106,
+   "text": "To fix the deck, every owner would have to pay.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 107,
+   "text": "The repair was a big, disruptive, expensive job.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 108,
+   "text": "Owners disagreed about whether to do it, and how soon.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 109,
+   "text": "The board of the association changed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 110,
+   "text": "Costs went up.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 111,
+   "text": "At a meeting in November twenty eighteen, residents were told by the town's building official that the building was in very good shape.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 112,
+   "text": "Both things were true at once: a warning in writing, and a reassuring voice in the room.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 113,
+   "text": "In October twenty twenty, work around the pool could not be finished.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 114,
+   "text": "Engineers said the deterioration was so deep that repairs might destabilize the area.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 115,
+   "text": "By the spring of twenty twenty-one, the estimated cost had grown to about fifteen million dollars.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 116,
+   "text": "On April ninth, residents received a letter.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 117,
+   "text": "It described a fifteen million dollar program of repairs, and said the concrete deterioration had become much worse since the twenty eighteen report.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 118,
+   "text": "Owners would be asked to pay.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 119,
+   "text": "Roof repairs had started.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 120,
+   "text": "The main concrete work had not.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 121,
+   "text": "Think about what that meant.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 122,
+   "text": "The building was not hiding anything.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 123,
+   "text": "The damage was written down.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 124,
+   "text": "The cost was calculated.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 125,
+   "text": "The vote was happening.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 126,
+   "text": "Everyone was moving toward a repair.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 127,
+   "text": "Two and a half months later, on the night of June twenty-third, the repair was still ahead of them.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 128,
+   "text": "Was there any sign that night?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 129,
+   "text": "And what did the people in the building see and hear?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 130,
+   "text": "The night of June twenty-third was an ordinary summer night in Surfside.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 131,
+   "text": "Most people were asleep.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 132,
+   "text": "Some had family visiting.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 133,
+   "text": "A resident later reported seeing water in the garage that night.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 134,
+   "text": "A worker had reportedly noticed standing water days earlier.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 135,
+   "text": "Pools leak.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 136,
+   "text": "Garages get wet.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 137,
+   "text": "It looked like a nuisance, not an emergency.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 138,
+   "text": "At about one-fourteen in the morning on June twenty-fourth, a loud crash woke people in the building.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 139,
+   "text": "Part of the pool deck had collapsed into the parking garage.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 140,
+   "text": "One woman looked down from her balcony and saw something that made no sense.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 141,
+   "text": "The place where the pool deck had been was gone, and a huge pile of debris and broken pipes lay in its place.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 142,
+   "text": "Water poured out of the pipes.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 143,
+   "text": "People called each other.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 144,
+   "text": "Some ran for the stairs and left.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 145,
+   "text": "Some phoned relatives.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 146,
+   "text": "Some tried to decide whether it was safe to stay.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 147,
+   "text": "Eight minutes passed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 148,
+   "text": "Eight minutes is long enough to get dressed, to wake a child, to open a door.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 149,
+   "text": "It is not long enough to understand what is happening.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 150,
+   "text": "What was happening inside the building in those eight minutes?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 151,
+   "text": "Part of the answer is in the structure itself.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 152,
+   "text": "The pool deck had fallen into the garage, and the deck was still tied to the tower.",
+   "best": "champlain-towers-pdd1d2a79b1",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 153,
+   "text": "A falling deck pulls on what it is attached to.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 154,
+   "text": "The columns near the edge of the tower were now carrying a load they had never been built to carry, and were already damaged.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 155,
+   "text": "At about one twenty-two, the central part of the tower began to fall.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 156,
+   "text": "A security camera on a nearby building recorded it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 157,
+   "text": "The video is short and hard to watch.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 158,
+   "text": "First a large section in the north and center of the tower drops, straight down, like a floor sinking into itself.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 159,
+   "text": "About nine seconds later, the northeast corner tilts and falls.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 160,
+   "text": "The western part of the tower stays standing, with its apartments sliced open and furniture hanging at the edge.",
+   "best": "champlain-towers-p44ecd028b6",
+   "second": "champlain-towers-pf3be728637"
+  },
+  {
+   "line": 161,
+   "text": "Witnesses described a sound like thunder.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 162,
+   "text": "Then dust filled the street.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 163,
+   "text": "At least half of the building's one hundred and thirty-six apartments were destroyed.",
+   "best": "champlain-towers-p44ecd028b6",
+   "second": "champlain-towers-p6a9cd17774"
+  },
+  {
+   "line": 164,
+   "text": "And now the hardest part of the night began.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 165,
+   "text": "Rescue.",
+   "best": "champlain-towers-p6a9cd17774",
+   "second": "draw"
+  },
+  {
+   "line": 166,
+   "text": "Fire crews from Surfside and Miami-Dade arrived within minutes.",
+   "best": "champlain-towers-p6a9cd17774",
+   "second": "draw"
+  },
+  {
+   "line": 167,
+   "text": "Teams came from across Florida, from other states, and from Israel and Mexico.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 168,
+   "text": "They crawled through the debris, listened for voices, and used dogs, cameras and listening devices.",
+   "best": "champlain-towers-p6a9cd17774",
+   "second": "draw"
+  },
+  {
+   "line": 169,
+   "text": "About thirty-five people were rescued from the part of the building that was still standing.",
+   "best": "champlain-towers-p44ecd028b6",
+   "second": "champlain-towers-p6a9cd17774"
+  },
+  {
+   "line": 170,
+   "text": "Four more were pulled alive from the rubble.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 171,
+   "text": "One of them died shortly after reaching the hospital.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 172,
+   "text": "Eleven others were injured.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 173,
+   "text": "The search went on for weeks.",
+   "best": "champlain-towers-p6a9cd17774",
+   "second": "champlain-towers-pf3be728637"
+  },
+  {
+   "line": 174,
+   "text": "Fire smoldered in the pile.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 175,
+   "text": "The remaining section of the tower was considered so dangerous that, ten days after the collapse, engineers judged it unstable, and it was demolished so the search could continue.",
+   "best": "champlain-towers-p44ecd028b6",
+   "second": "champlain-towers-pf3be728637"
+  },
+  {
+   "line": 176,
+   "text": "Meanwhile, families who could not find their relatives gathered at a community center nearby, and waited for news.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 177,
+   "text": "Every hour that passed, the odds of finding someone alive got smaller.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 178,
+   "text": "Officials updated them again and again, and for many of them the news, when it came, was the one they feared.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 179,
+   "text": "It is hard to describe what those days were like.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 180,
+   "text": "The building was gone, and the answers were still under the rubble.",
+   "best": "champlain-towers-pf3be728637",
+   "second": "champlain-towers-p6a9cd17774"
+  },
+  {
+   "line": 181,
+   "text": "In the end, ninety-eight people were confirmed dead.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 182,
+   "text": "The last victim was identified almost a month after the collapse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 183,
+   "text": "The dead included children.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 184,
+   "text": "For years, there was one question that nobody could answer with certainty.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 185,
+   "text": "What failed first?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 186,
+   "text": "At first, there were only theories.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 187,
+   "text": "Corrosion from salt water.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 188,
+   "text": "Leaks.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 189,
+   "text": "Poor construction.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 190,
+   "text": "Sinking land.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 191,
+   "text": "Vibration from construction work next door.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 192,
+   "text": "Each theory had its supporters.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 193,
+   "text": "The National Institute of Standards and Technology, known as NIST, opened a full technical investigation.",
+   "best": "champlain-towers-p1526a014b4",
+   "second": "champlain-towers-pf3be728637"
+  },
+  {
+   "line": 194,
+   "text": "It had a long job.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 195,
+   "text": "It collected pieces of the building, tested the concrete and the steel, reviewed the drawings and records, and built detailed computer models.",
+   "best": "champlain-towers-pcf1902b2fa",
+   "second": "champlain-towers-pdf06e449c3"
+  },
+  {
+   "line": 196,
+   "text": "It took years because there was so much to examine.",
+   "best": "champlain-towers-p063586cdba",
+   "second": "champlain-towers-p965622e082"
+  },
+  {
+   "line": 197,
+   "text": "Investigators had to work out what the building was supposed to be, what it actually was, and how it changed over forty years.",
+   "best": "champlain-towers-pc7bab86939",
+   "second": "champlain-towers-pe1eaafebe0"
+  },
+  {
+   "line": 198,
+   "text": "They compared the original drawings with the real structure.",
+   "best": "champlain-towers-pdf06e449c3",
+   "second": "champlain-towers-pc7bab86939"
+  },
+  {
+   "line": 199,
+   "text": "They tested the concrete and measured the steel.",
+   "best": "champlain-towers-pdf06e449c3",
+   "second": "champlain-towers-p1e48227c81"
+  },
+  {
+   "line": 200,
+   "text": "They studied how far salt and water had attacked the concrete.",
+   "best": "champlain-towers-pd7c7bb3f5f",
+   "second": "draw"
+  },
+  {
+   "line": 201,
+   "text": "And they used computer models to test, one by one, every explanation that people had suggested.",
+   "best": "champlain-towers-pe1eaafebe0",
+   "second": "champlain-towers-p189f4e22e8"
+  },
+  {
+   "line": 202,
+   "text": "In June twenty twenty-six, NIST released its technical findings.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 203,
+   "text": "And its answer changed the way we should think about that night.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 204,
+   "text": "The collapse did not begin at one twenty-two in the morning.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 205,
+   "text": "It began weeks earlier.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 206,
+   "text": "In early June twenty twenty-one, two connections between columns in the garage and the pool deck failed.",
+   "best": "champlain-towers-pdd1d2a79b1",
+   "second": "champlain-towers-p17bea339c2"
+  },
+  {
+   "line": 207,
+   "text": "That was the first break.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 208,
+   "text": "It was small, and invisible from the outside.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 209,
+   "text": "Over the next three weeks, cracks grew.",
+   "best": "champlain-towers-p58afd919f6",
+   "second": "draw"
+  },
+  {
+   "line": 210,
+   "text": "The loads that those two connections had carried did not disappear.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 211,
+   "text": "They shifted onto the neighboring connections, which were not strong enough to take them.",
+   "best": "champlain-towers-p17bea339c2",
+   "second": "champlain-towers-pdd1d2a79b1"
+  },
+  {
+   "line": 212,
+   "text": "On the night of June twenty-fourth, the pool deck came down.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 213,
+   "text": "And because the deck and the tower were connected, the falling deck did not fall alone.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 214,
+   "text": "Two supporting columns in the middle of the tower, already damaged by their connection to the pool deck, failed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 215,
+   "text": "Once those columns went, there was nothing to hold up the floors above them, and the tower came down.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 216,
+   "text": "Here is a way to picture it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 217,
+   "text": "A table with a bad leg can stand for years.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 218,
+   "text": "But if one leg weakens a little, the others take its load.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 219,
+   "text": "If those cannot take the load either, the table does not wobble.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 220,
+   "text": "It drops.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 221,
+   "text": "Engineers have a name for it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 222,
+   "text": "Progressive collapse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 223,
+   "text": "One failure causes another, and another, until much more falls than the first piece.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 224,
+   "text": "So why were the connections so weak?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 225,
+   "text": "NIST named several primary contributing factors.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 226,
+   "text": "First, the building had inadequate margins of safety.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 227,
+   "text": "It had very little extra strength in reserve.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 228,
+   "text": "Second, the original design did not meet the building codes that were in force when it was built.",
+   "best": "champlain-towers-pe1eaafebe0",
+   "second": "champlain-towers-p189f4e22e8"
+  },
+  {
+   "line": 229,
+   "text": "Third, the building as built did not follow its own blueprints, which reduced the margins even further.",
+   "best": "champlain-towers-pdf06e449c3",
+   "second": "champlain-towers-pc7bab86939"
+  },
+  {
+   "line": 230,
+   "text": "Fourth, later changes and additions to the pool deck added weight.",
+   "best": "champlain-towers-p58afd919f6",
+   "second": "champlain-towers-pdd1d2a79b1"
+  },
+  {
+   "line": 231,
+   "text": "And fifth, corrosion of the rebar in the concrete weakened it.",
+   "best": "champlain-towers-pd7c7bb3f5f",
+   "second": "draw"
+  },
+  {
+   "line": 232,
+   "text": "Notice what is missing from that list.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 233,
+   "text": "Nobody on it is a villain who flipped a switch.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 234,
+   "text": "It is a list of margins that were too thin, of weights that crept up, and of steel that rusted.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 235,
+   "text": "Each one on its own might have been survivable.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 236,
+   "text": "Together, they left almost nothing in reserve.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 237,
+   "text": "NIST also ruled out some popular explanations.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 238,
+   "text": "It found that vibration from nearby construction was not the cause.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 239,
+   "text": "Neither were hurricanes, nor sinkholes, nor the work on the roof.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 240,
+   "text": "And that matters, because for years people had told different stories.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 241,
+   "text": "The answer was less dramatic, and more disturbing.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 242,
+   "text": "It was ordinary age and water, acting on a design with too little margin.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 243,
+   "text": "Let me say that again.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 244,
+   "text": "The building did not fall because of a freak event.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 245,
+   "text": "It fell because it was built with thin margins, it aged badly, and it was not repaired in time.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 246,
+   "text": "Which brings us to a harder question.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 247,
+   "text": "Could this have been stopped?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 248,
+   "text": "And has anything changed?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 249,
+   "text": "Florida already had a forty-year inspection rule in two counties, Miami-Dade and Broward.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 250,
+   "text": "Think about that.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 251,
+   "text": "The rule existed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 252,
+   "text": "After Surfside, Florida found that it did not cover enough buildings, and was not enforced strongly enough.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 253,
+   "text": "In May twenty twenty-two, the Florida Legislature passed condo reform.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 254,
+   "text": "It created a statewide inspection program for condominium buildings taller than three stories.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 255,
+   "text": "A building needs a milestone inspection when it reaches thirty years old, or twenty-five if it is near the coast.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 256,
+   "text": "After that, it must be inspected every ten years.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 257,
+   "text": "The reports must be shared with the owners.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 258,
+   "text": "The law also requires associations to carry out regular reserve studies, so that money is set aside for major structural repairs.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 259,
+   "text": "Owners can no longer simply vote to skip those reserves.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 260,
+   "text": "Under the new rules, an inspection that finds serious structural deterioration cannot simply sit in a board member's drawer.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 261,
+   "text": "The finding has to reach the local building official, who can act.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 262,
+   "text": "That closes one gap that Surfside showed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 263,
+   "text": "In twenty eighteen, a written warning existed, and the only people who had to decide what to do about it were the owners who would have to pay.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 264,
+   "text": "What about the families?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 265,
+   "text": "The legal fight began the same day.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 266,
+   "text": "A class action was filed on June twenty-fourth, and a court appointed lawyers to represent the families and the owners.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 267,
+   "text": "Over time, the families and survivors reached a settlement of about one billion dollars with insurers, a neighboring development and other parties.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 268,
+   "text": "No amount of money returns what was lost.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 269,
+   "text": "But the case made one thing public: who knew what, and when.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 270,
+   "text": "The site where the building stood has since been sold, and a memorial has been planned for the victims.",
+   "best": "champlain-towers-p163caa58b8",
+   "second": "draw"
+  },
+  {
+   "line": 271,
+   "text": "Now, the question many viewers will ask is, could it happen again, today?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 272,
+   "text": "Here is the honest answer.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 273,
+   "text": "Florida alone has thousands of condominium buildings that are thirty, forty, or fifty years old, many on the coast, many with owners who are retired and on fixed incomes.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 274,
+   "text": "Salt air and water are not going away.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 275,
+   "text": "After Surfside, many buildings were inspected, and some were found to have serious problems.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 276,
+   "text": "Some owners faced very large repair bills, some had to leave their homes while repairs were made, and some buildings were closed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 277,
+   "text": "That is the price of finding a problem early.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 278,
+   "text": "It is painful.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 279,
+   "text": "It is also the point.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 280,
+   "text": "The new rules should make a Surfside harder to repeat.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 281,
+   "text": "But a rule is only as good as the people who follow it.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 282,
+   "text": "An inspection finds a problem.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 283,
+   "text": "A reserve study finds the money.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 284,
+   "text": "Neither one does the repair.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 285,
+   "text": "So what can anyone do about it?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 286,
+   "text": "If you live in an older building, you can ask three plain questions.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 287,
+   "text": "When was the last structural inspection?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 288,
+   "text": "What did it say?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 289,
+   "text": "And is there money set aside to fix what it found?",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 290,
+   "text": "If the answer is that nobody is sure, that is already an answer.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 291,
+   "text": "It is that a warning is only the beginning.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 292,
+   "text": "An engineer looked at that building.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 293,
+   "text": "He wrote down what he saw.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 294,
+   "text": "He said it would get worse.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 295,
+   "text": "And it did.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 296,
+   "text": "Repairs were expensive.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 297,
+   "text": "Decisions were hard.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 298,
+   "text": "Meetings were held.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 299,
+   "text": "Time passed.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 300,
+   "text": "And all the while the water kept working, day after day, on the concrete that held up the deck.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 301,
+   "text": "A building does not wait for a budget meeting.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 302,
+   "text": "It does not wait for the board to change, or for the cost to come down, or for everyone to agree.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 303,
+   "text": "It carries its load every second of every day, and it fails when the load becomes greater than what is left.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 304,
+   "text": "The building didn't fall because of one bad night.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 305,
+   "text": "It fell because of a slow failure, long documented, in a place few people could see.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 306,
+   "text": "The next time you walk across a pool deck, or park in a garage, remember that somebody's job is to look at what is underneath.",
+   "best": "draw",
+   "second": "draw"
+  },
+  {
+   "line": 307,
+   "text": "And that when they write it down, someone has to listen.",
+   "best": "draw",
+   "second": "draw"
+  }
+ ]
+}
