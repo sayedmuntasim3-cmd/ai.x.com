@@ -32,7 +32,7 @@ import { SOFT_PENALTY, VISIBLE_SOFT_GAP, sharpScore, softPenalties } from "../..
 import { MIN_FILLED, NEAR_COPY_BITS, contentBox, logoSource } from "../picture-taste.mjs";
 import { FREE_LICENCES, REPEAT_WINDOW_SECONDS, internetArchiveProvider, mediaProviders, nasaProvider, pixabayProvider, pexelsProvider, toPick, verifyArchiveItem, wikimediaProvider } from "../../engine/src/film-media.mjs";
 import { createRateLimiter, fetchShotMedia, minWidthFor } from "../../engine/src/documentary-media-fetch.mjs";
-import { BANK_TOPICS, bankTrusted, otherEventOf, recordTrusted, isHandClip, topicForQuery } from "../../engine/src/topic-banks.mjs";
+import { BANK_ALL, BANK_TOPICS, bankTrusted, otherEventOf, recordTrusted, isHandClip, topicForQuery } from "../../engine/src/topic-banks.mjs";
 import { eventBeforeItsTime, strangerRecord } from "../../engine/src/topic-lock.mjs";
 import { centredScores } from "../../engine/src/bank-lines.mjs";
 import { chooseByWords, judgePicture } from "../critic.mjs";
@@ -1359,7 +1359,7 @@ export function previewOrder(lists) {
  * every picture shot is searched from its own sentence (the free brain writes the searches, else code),
  * video first; archives only in a historical scene. After OpenCLIP chooses, the critic's eyes (`look`)
  * check every pick against its sentence; a miss is re-picked from the next candidates, at most twice.
- * @param {{ run: string, sources?: { stock: any[], archives: any[] }, searchOnly?: boolean, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, draw?: ((req: { prompt: string, reference?: string | null }) => Promise<{ image: string, model: string, referenced?: boolean }>) | null, topic?: string }} o
+ * @param {{ run: string, sources?: { stock: any[], archives: any[] }, searchOnly?: boolean, chapter?: string, python?: string, ffmpeg?: string, env?: Record<string, string | undefined>, log?: (s: string) => void, sheet?: boolean, brain?: { call: (req: any) => Promise<{ text?: string }> } | null, bankAll?: any, look?: ((question: string, imageUrl: string) => Promise<string>) | null, eyes?: { describe?: () => string, status?: () => any } | null, illustrate?: ((sentence: string, options?: Record<string, any>) => Promise<any>) | null, draw?: ((req: { prompt: string, reference?: string | null }) => Promise<{ image: string, model: string, referenced?: boolean }>) | null, topic?: string }} o
  */
 /** The picture step's time kept back from the look, for the drawings and the steps after the ranking (bank lines 11 min,
  * moments 15 min). */
@@ -1414,9 +1414,11 @@ export async function rerankRun(o) {
   // The topic's own bank (hundreds of checked, on-subject pictures) goes first. It was left out here (`bank: false`),
   // so Deepwater run 47291657798 ranked 1,621 candidates with 0 from the bank's 400 and used 63 pictures for 264 shots.
   // The film's topic picks the bank when a shot's search does not name the event (engine/src/topic-banks.mjs filmText).
+  /** @type {any} */
+  let wholeBank = o.bankAll ?? null;
   if (!o.sources && String(env.ZUPONA_BANK ?? "on").toLowerCase() !== "off") {
     const bank = mediaProviders({ bank: { filmText: String(o.topic ?? beatsFile.topic ?? "") }, archives: false, fetch: get }).find((p) => p.id === "topic-bank");
-    if (bank) archives.unshift(bank);
+    if (bank) { archives.unshift(bank); wholeBank = bank; }
   }
   // More free sources, the ones the plan step already knows (Library of Congress, the Met, the Art Institute, Smithsonian with its key, DVIDS / Europeana / NARA with theirs):
   // a film of a hundred shots needs more distinct pictures than three archives hold (film dee52fd7 named 19). Openverse stays out (20 requests a minute would stall the pass).
@@ -1742,16 +1744,28 @@ export async function rerankRun(o) {
   const off = offPrompts(world).map((x) => ({ ...x, row: row(x.text) }));
   const shared = { off, place: placePrompts(world).map(row), city: cityPrompts(world).map(row), quality: QUALITY.map(row), watermark: WATERMARK.map(row), era: ERA.map(row), scale: SCALE_PROMPTS.map(row) };
   const atOf = new Map(shots.map((/** @type {any} */ s) => [s, { ...shared, off: offForShot(off, [s.heard, s.sentence, s.query, ...(s.queries ?? [])].filter(Boolean).join(" ")), pos: shotPrompts(s, beatAt(beats, s.start, s.end), world).map(row) }]));
+  // Every still of the film's own bank, beside the searched ones. A search names at most a few of a bank's pictures and the
+  // cap keeps 40 a shot, so Deepwater run 53017194281 showed 281 pictures over 396 shots, 115 of them "a second use", while
+  // 424 real photographs of its bank were never on screen. Each still passes every gate below like any other candidate.
+  /** @type {any[]} */
+  let bankStills = [];
+  if (wholeBank && String(env.ZUPONA_BANK_ALL ?? "on").toLowerCase() !== "off") {
+    const all = await fetchShotMedia({ shotId: "bank-all", query: BANK_ALL, kind: "image" }, { providers: [wholeBank], limiter, verifyItem: verifyArchiveItem, minCandidates: 999, maxWaitMs: 60_000 }).then((r) => r.candidates).catch(() => []);
+    const placed = all.filter((/** @type {any} */ c) => c?.id && c.previewUrl && !wrongPlace({ title: c.title, caption: c.caption, description: c.description, tags: c.tags, sourcePageUrl: c.sourcePageUrl }, filmTopic).wrong);
+    bankStills = refuseKnownBad(memory, placed).kept;
+    log(`Bank: ${bankStills.length} still(s) of the film's own bank offered to every line.`);
+  }
+
   // Exact text matches remain diagnostic. Even those thumbnails need a relevance measurement.
   /** @type {Map<any, { pick: any, tags: number, shortlist: any[] }>} */
   const textPicks = new Map();
   if (String(env.ZUPONA_TEXT_DECISIVE ?? "on").toLowerCase() !== "off") {
     for (const s of shots) { const d = decisiveByText(candidatesOf.get(s) ?? [], s, world); if (d) textPicks.set(s, d); }
   }
-  const images = previewOrder([...candidatesOf.values()]);
+  const images = previewOrder([...candidatesOf.values(), bankStills]);
   // The whole sentence of every shot, and what each candidate's own title and caption say (lineFit).
   const lineRow = new Map(shots.map((/** @type {any} */ s) => [s, String(s.sentence || s.heard || "").slice(0, 300)]).filter(([, t]) => t).map(([s, t]) => [s, row(t)]));
-  const toldOf = [...new Map([...candidatesOf.values()].flat().map((/** @type {any} */ c) => [c.id, c])).values()];
+  const toldOf = [...new Map([...candidatesOf.values(), bankStills].flat().map((/** @type {any} */ c) => [c.id, c])).values()];
   const lineWeight = env.ZUPONA_LINE_FIT === undefined || env.ZUPONA_LINE_FIT === "" ? LINE_FIT : Math.max(0, Number(env.ZUPONA_LINE_FIT) || 0);
 
   const python = o.python ?? env.ZUPONA_RANK_PYTHON ?? env.ZUPONA_PYTHON ?? "python3";
@@ -1792,7 +1806,7 @@ export async function rerankRun(o) {
   // candidates before the eyes and critic, never their verdicts or scores.
   /** @param {any} c @param {any} pick */
   const markElsewhere = (c, pick) => { const e = elsewhereOf([c.title, c.caption].filter(Boolean).join(". "), filmHome); if (e) pick.elsewhere = e; return pick; };
-  const filmPool = [...new Map([...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
+  const filmPool = [...new Map([...bankStills, ...candidatesOf.values()].flat().map(c => [c.id, c])).values()];
   const plan = shots.map((/** @type {any} */ s) => {
     const beat = beatAt(beats, s.start, s.end);
     const historic = historicOf.get(s) ?? historicEra(beat?.era || world.era);

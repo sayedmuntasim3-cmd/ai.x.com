@@ -863,6 +863,9 @@ export function mediaKindOf(asset) {
   return "image";
 }
 
+/** The search that asks a bank for every usable picture it holds, not the best few for some words. */
+export const BANK_ALL = "wholebankall";
+
 /**
  * The bank's best assets for one query, best first, each with its relevance.
  * `used` skips ids the film already showed (the 10-minute rule is the film's, not the bank's).
@@ -1241,9 +1244,11 @@ export function bankProvider(o = {}) {
       if (!assets.length) return [];
       // A hand caption (bank-captions.mjs) is what the picture is ranked by, and one marked left out is not offered.
       const offered = assets.filter((a) => bankLicenceSafe(a) && !bankCaption(a)?.leaveOut).map((a) => { const t = bankCaption(a)?.title; return t ? { ...a, title: t, caption: t } : a; });
-      return rankBankAssets(offered, query, { kind, limit: o.limit ?? 24 })
-        .filter((x) => x.relevance > 0)
-        .map((x) => bankMediaResult(x.asset, { topic, baseUrl }));
+      // The whole bank at once (BANK_ALL): the picture step lays every picture of the film's bank beside the searched ones.
+      const found = query === BANK_ALL
+        ? offered.filter((a) => mediaKindOf(a) === kind && qualityOk(a))
+        : rankBankAssets(offered, query, { kind, limit: o.limit ?? 24 }).filter((x) => x.relevance > 0).map((x) => x.asset);
+      return found.map((a) => bankMediaResult(a, { topic, baseUrl }));
     },
   };
 }
