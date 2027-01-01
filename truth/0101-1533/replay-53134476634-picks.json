@@ -1,0 +1,44 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1w36nPYWKFAl_bFKq5OebA3Z4QMfQynH7&sz=w1920",
+  "still": true,
+  "title": "Piping installation",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1w36nPYWKFAl_bFKq5OebA3Z4QMfQynH7/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.28,
+  "judged": {
+   "shows": 0.006252699447529137,
+   "wrong": 0.15375653311345847
+  },
+  "for": {
+   "id": "SC0001-1",
+   "start": 0,
+   "end": 2.153
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1WF6nhf0t4k6aLir8npznOtMFKxn9GuUx&sz=w1920",
+  "still": true,
+  "title": "Crack in concrete",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1WF6nhf0t4k6aLir8npznOtMFKxn9GuUx/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.358,
+  "judged": {
+   "shows": 0.3138589959831258,
+   "wrong": 0.13373815326523955
+  },
+  "for": {
+   "id": "SC0012-1",
+   "start": 83.42,
+   "end": 86.67
+  }
+ }
+]
