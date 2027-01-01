@@ -11,6 +11,7 @@ import { OFFICIAL_VISIT } from "./place-guard.mjs";
 import { bankCaption } from "./bank-captions.mjs";
 import { isQuranText, wantsIllustration } from "./owner-library.mjs";
 import { TOPIC_CLIPS } from "./topic-clips.mjs";
+import { GENERAL_BANK, GENERAL_CLIPS } from "./general-clips.mjs";
 
 export const MIN_PHOTO_WIDTH = 1280;
 export const MIN_VIDEO_HEIGHT = 720;
@@ -26,7 +27,10 @@ export const HAND_CLIP_SECONDS = 12;
  */
 /** A moment cut from a found video after our eyes looked at it (scripts/bank-moments.mjs): treated as a hand clip is. */
 export const MOMENT_PREFIX = "mom-";
-export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop() ?? ""; return own.startsWith(MOMENT_PREFIX) || BANK_TOPICS.some((t) => clipRows(t).some((c) => c[0] === own)); };
+export const isHandClip = (id) => { const own = String(id ?? "").split(":").pop() ?? ""; return own.startsWith(MOMENT_PREFIX) || GENERAL_CLIPS.some((c) => c[0] === own) || BANK_TOPICS.some((t) => clipRows(t).some((c) => c[0] === own)); };
+
+/** Not a story, so not among BANK_TOPICS: general moving pictures of kinds of work and places (engine/src/general-clips.mjs). */
+export const GENERAL_SEED = Object.freeze({ id: GENERAL_BANK, title: "General engineering footage", aliases: [], general: true, clips: GENERAL_CLIPS });
 
 /** A topic's hand-picked moments: the seed's own `clips` and engine/src/topic-clips.mjs. @param {any} topic @returns {any[][]} */
 export const clipRows = (topic) => [...(topic?.clips ?? []), ...(TOPIC_CLIPS[topic?.id] ?? [])].filter((c) => !rightsOpen(c[0]));
@@ -949,6 +953,7 @@ export function topicForQuery(index, text) {
   let best = null;
   let bestScore = 0;
   for (const topic of topics) {
+    if (topic.id === GENERAL_BANK) continue; // not a story (general-clips.mjs)
     const names = [topic.id, topic.title, ...(topic.aliases ?? [])].filter(Boolean).map((n) => String(n).toLowerCase());
     let score = 0;
     for (const name of names) {

@@ -1263,3 +1263,4 @@ The "17 % name their line" reading is the pre-pick plan's word match, used becau
 - 2 Jan 2027 (Bangladesh), JOB 5 initial source audit: 14 stories searched, 18 proposed exact moving windows in #914/#916; no film proof or general-library acceptance yet. Source and refusal record: docs/research/FOOTAGE-JOB5-SOURCES.md.
 - 2 Jan 2027 (Bangladesh), JOB 5 Part 3 marine research batch 1: 11 verified 720p cut candidates, no bank integration, 139 research windows remain.
 - 2 Jan 2027 (Bangladesh), JOB 5 Part 3 batch 2: 5 more verified 720p general research windows; total 16/150, none bank-integrated. Full-frame brand exclusions documented.
+- 2 Jan 2027, JOB 5: 69 general moving pictures (bank general-footage) that the renderer puts only on bare word cards, never for the event; replay Deepwater 10/48 lines, Oroville 8/65. Rendered proof not yet.
