@@ -26,7 +26,7 @@ test("nothing is drawn for what is denied, supposed, asked or only compared", ()
   for (const s of [
     "Water never got under the slab.", "If the water got under the slab, it would lift.", "Did a crack grow in the steel?",
     "Think of a straw that bends.", "Water had stopped flowing over the spillway.", "Then the cement job had gone well.",
-    "The bureau allowed two feet a day.",
+    "The bureau allowed two feet a day.", "The river runs past the old mill while the town wakes slowly.",
   ]) assert.equal(sentenceShows(s, story), null, s);
 });
 
