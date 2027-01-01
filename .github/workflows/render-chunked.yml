@@ -148,7 +148,8 @@ jobs:
           bash scripts/own-models.sh start eyes
       - name: Last look, every picture against its own line
         continue-on-error: true
-        timeout-minutes: 55
+        # A long film needs longer to have every picture judged (lookMinutes in render/last-look.mjs: 45 to 135).
+        timeout-minutes: 150
         env:
           # The opening and the refused pictures are also shown to a stronger free model, which may change a wrong one (render/third-judge.mjs).
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
