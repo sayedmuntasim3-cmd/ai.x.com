@@ -192,7 +192,7 @@ export function longestWithoutRehook(events, duration) {
 /**
  * Apply the holding rules to a plan. Returns the new shot list (the same scenes and words, pictures added or
  * retyped inside their own time), what each rule did, and the loops, for the curve and the film page.
- * @param {{ shots: any[], scenes: any[], markdown?: string, promise?: string, chapters?: { at: number, title: string }[], durationSeconds?: number, targets?: Record<string, any>, topic?: string, planted?: boolean }} o
+ * @param {{ shots: any[], scenes: any[], markdown?: string, promise?: string, chapters?: { at: number, title: string }[], durationSeconds?: number, targets?: Record<string, any>, topic?: string, planted?: boolean, voiceLoops?: any[] }} o voiceLoops: the voice's questions with their answers (loop-answers.mjs)
  */
 export function applyHolding(o) {
   const t = holdTargets(o.targets ?? {});
@@ -256,7 +256,7 @@ export function applyHolding(o) {
 
   // 3. Only an evidence-linked complete question may get an additional visible marker.
   // The voice stays as recorded, even when a question needs an editorial answer check.
-  const loops = filmLoops(scenes, { duration, planted: o.planted !== false });
+  const loops = filmLoops(scenes, { duration, planted: o.planted !== false, voice: o.voiceLoops });
   for (const loop of loops) {
     if (duration > 0 && loop.openedAt > duration - t.endScreenSeconds) continue; // the end-screen area stays clear
     const q = questionLine(loop.question);

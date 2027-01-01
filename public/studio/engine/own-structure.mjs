@@ -255,7 +255,8 @@ export function overBorrowed(video, captions, most = BORROWED_MOST) {
 /**
  * Take them off. In place; `draw(ids)` puts drawings or maps on the shots it can and returns their ids.
  * @param {any[]} video
- * @param {{ bank?: any[], clips?: any[], lines?: { start: number, end: number, options: { url: string }[] }[], captions?: any[], bad?: Set<string>, refuse?: (url: string) => boolean, accept?: (e: any) => boolean, draw?: (ids: string[]) => string[] }} [o]
+ * @param {{ bank?: any[], clips?: any[], lines?: { start: number, end: number, options: { url: string }[] }[], captions?: any[], bad?: Set<string>, refuse?: (url: string) => boolean, accept?: (e: any) => boolean, draw?: (ids: string[]) => string[], only?: "borrowed" }} [o]
+ * `only: "borrowed"` takes just the borrowed shots, every one of them (licensedFirst).
  * @returns {{ found: number, changed: { id: string, from: string, to: string, by: "film" | "line" | "words" | "drawing" | "quiet" | "beside" }[], left: string[] }}
  */
 export function keepStockOffOwn(video, o = {}) {
@@ -270,7 +271,7 @@ export function keepStockOffOwn(video, o = {}) {
   /** Before the failure only a line that speaks of it may show what it left; later, a line on what came after. */
   const timely = (/** @type {any} */ v, /** @type {any} */ e, /** @type {string} */ line) => !(fails !== null && Number(v.end) <= fails && RESPONSE.test(String(e?.title ?? "").replace(/[_-]+/g, " ")) && !RESPONSE_LINE.test(line)) && (fails !== null && Number(v.start) >= OPENING && Number(v.end) <= fails ? !AFTERMATH.test(String(e?.title ?? "")) || FORETOLD.test(line) : inItsTime(e, line));
   const seen = new Set();
-  const wrong = [...stockStructureShots(video, o.captions ?? []), ...overBorrowed(video, o.captions ?? []), ...tooEarly(video, o.captions ?? []), ...viewsOfToday(video, o.captions ?? []), ...responseEarly(video, o.captions ?? [])].filter((x) => !seen.has(x.v) && seen.add(x.v)).sort((a, b) => Number(a.v.start) - Number(b.v.start));
+  const wrong = (o.only === "borrowed" ? overBorrowed(video, o.captions ?? [], 0) : [...stockStructureShots(video, o.captions ?? []), ...overBorrowed(video, o.captions ?? []), ...tooEarly(video, o.captions ?? []), ...viewsOfToday(video, o.captions ?? []), ...responseEarly(video, o.captions ?? [])]).filter((x) => !seen.has(x.v) && seen.add(x.v)).sort((a, b) => Number(a.v.start) - Number(b.v.start));
   const said = sentencesOf(o.captions ?? []).map((x) => x.text).join(" ");
   const built = filmStructure(said)?.family.record ?? /\bdam\b/i;
   const by = new Map(own.map((e) => [urlOf(e), e]));
@@ -334,4 +335,26 @@ export function keepStockOffOwn(video, o = {}) {
     }
   }
   return { found: wrong.length, changed, left };
+}
+
+/**
+ * Licensed pictures first (owner's task, 31 Dec 2026: a clip with no licence must not cost the film its safety). Surfside run
+ * 52985660615 showed a borrowed collapse video over "rust expanding inside the concrete" while the bank held public-domain
+ * photographs of the event. Every borrowed shot gives way to the film's own licensed picture, film or drawing; it stays only
+ * where the bank has nothing true and free for that moment. A licensed film also drops its borrowed spares, so a failed
+ * download cannot bring one back. In place. The owner's 21 Dec allowance (BORROWED_MOST) is kept: the renderer skips this
+ * step when ZUPONA_BORROWED=on.
+ * @param {any[]} video @param {Parameters<typeof keepStockOffOwn>[1]} [o]
+ * @returns {ReturnType<typeof keepStockOffOwn> & { spares: number }}
+ */
+export function licensedFirst(video, o = {}) {
+  const done = keepStockOffOwn(video, { ...o, only: "borrowed" });
+  let spares = 0;
+  if ((o.bank ?? []).some((e) => urlOf(e) && !isStock(e) && !isBorrowedShot(e))) for (const v of video) {
+    if (!v?.spares?.length) continue;
+    const free = v.spares.filter((/** @type {any} */ s) => !isBorrowedShot(s));
+    spares += v.spares.length - free.length;
+    v.spares = free.length ? free : undefined;
+  }
+  return { ...done, spares };
 }

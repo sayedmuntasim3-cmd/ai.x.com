@@ -465,14 +465,19 @@ export function attentionCurve(o = {}) {
   const eligibleVideo=video.filter(v=>!rejected.has(v));
   const visualReview={basis:"known-rejections-only-not-complete-visual-audit",rejected:[...rejected.values()],rejectedCount:rejected.size,
     rejectedSeconds:Math.round([...rejected.values()].reduce((n,r)=>n+r.end-r.start,0)*10)/10,hold:rejected.size>0};
-  let previous="";
+  let previous="",playedFrom=NaN,playedTo=NaN;
   /** @type {number[]} */
   const changes=[];
   for(const v of ordered){
     if(v.type==="black"||Number(v.end??duration)-Number(v.start)<0.5)continue;
     const k=visualKey(v);
-    if(!rejected.has(v)&&(!k||k!==previous))changes.push(Number(v.start));
+    // Another moment of one long film is another picture (Johnstown 808 opens on three scenes of one archive film, minutes apart in it);
+    // the same clip playing on, or its next second, is not. The same distance as the shot caps' (render/shot-caps.mjs `apart`).
+    const from=v.sourceIn!=null&&v.still!==true?Number(v.sourceIn):NaN;
+    const moment=k===previous&&Number.isFinite(from)&&Number.isFinite(playedTo)&&Math.abs(from-playedTo)>1&&Math.abs(from-playedFrom)>1;
+    if(!rejected.has(v)&&(!k||k!==previous||moment))changes.push(Number(v.start));
     previous=k;
+    playedFrom=from;playedTo=from+(Number(v.end)-Number(v.start))*(Number(v.speed)>0&&Number(v.speed)<1?Number(v.speed):1);
   }
   const validLoops=loops.filter(l=>{
     const at=loopOpenAt(l),until=l?.paidAt;
