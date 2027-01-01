@@ -1,0 +1,6 @@
+pdf https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf: 200, 20.8 MB, final https://www.bsee.gov/sites/bsee.gov/files/reports/safety/2-deepwaterhorizon-roi-uscg-volume-i-20110707-redacted-final.pdf
+cg: 345 pages, scanning 1-345
+cg: 25 proposals, 120 other picture-like pages
+pdf https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf: 200, 26.8 MB, final https://www.govinfo.gov/content/pkg/GOVPUB-PR-PURL-gpo4390/pdf/GOVPUB-PR-PURL-gpo4390.pdf
+cc: 371 pages, scanning 1-371
+cc: 98 proposals, 24 other picture-like pages
