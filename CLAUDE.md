@@ -11,7 +11,7 @@ Merge and deploy: the owner gave written permission on 20 Nov 2026 ("মার�
 production. Never force-push, reset or delete branches; on a real conflict with the other session's work, ask him.
 
 ## Owner's decisions (newest first; never undo without him)
-- 1 Jan 2027 (owner, tokens are nearly gone): **only the Master Boss runs on Opus; every other session runs on sonnet.** At most four sessions work at once.
+- 1 Jan 2027 (owner, tokens are nearly gone): **only the Master Boss runs on Opus; every other session runs on sonnet.** At most six sessions work at once (thumbnails and research always among them).
   Work goes out in this order: platform (the 13 dimensions, for any story) and the first film together, never one alone. Replay on saved films before any new film; joined
   branches land as one group with one CI round, not one by one. Short outputs (`| tail -20`, `cut -c1-200`), one background wait per run, one report per task.
   At about 200k tokens: write a handover file, push, and a new small session goes on. After the 5-hour limit the Master Boss wakes the sessions again.
