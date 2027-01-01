@@ -776,6 +776,11 @@ const NOT_A_SCENE = /\bherbari|\bspecimens? (?:sheet|label|of the)|\b(?:holotype
  * pictures were soldiers and bands at the 60th anniversary, one a 16-picture montage of the year 1963.) The title only.
  */
 const NOT_THE_EVENT = /\b(?:anniversary|commemoration|observance|remembers|montage|collage)\b/i;
+/**
+ * A drawing of somebody's opinion. The archive says so in the file's categories, not in its title: "Rush Limbaugh on BP's
+ * Gulf of Mexico Oil Spill" (category "2010s political cartoons") stood under "is the seal really holding?" (1 Jan 2027).
+ */
+const CARTOON = /\b(?:political|editorial) cartoons?\b|\bcaricatures? of\b/i;
 
 /** Libraries of made-to-sell pictures and clips. The one list: own-structure.mjs reads it from here. */
 export const STOCK_LIBRARY = /\b(?:pixabay|pexels|unsplash|coverr|mixkit|videvo|videezy|shutterstock|istockphoto|gettyimages|freepik|storyblocks)\b/i;
@@ -795,6 +800,7 @@ export function assetOnTopic(asset, topic) {
   // A report page whose "caption" is the middle of a sentence ("clearly shows a tear in ...") is a page of text that mentions the figure.
   if (/archive\.org\/details\/[^/]+\/page\/n\d/.test(String(asset?.sourceUrl ?? "")) && /^\s*[a-z]/.test(String(asset?.caption ?? ""))) return false;
   if (NOT_THE_EVENT.test(String(asset?.title ?? "")) || OFFICIAL_VISIT.test(String(asset?.title ?? ""))) return false;
+  if (CARTOON.test(`${asset?.title ?? ""} ${(asset?.categories ?? []).join(" | ")}`)) return false;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   // A dated picture from before the story's own structure existed is another story of the same place (`since`: a year).
   const dated = Number(/\b(1[6-9]\d\d|20\d\d)\b/.exec(String(asset?.year ?? ""))?.[1] ?? 0);
