@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { noSoonReturns, offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, judgeTheRest, keepTrue, fromBank, lastLook, lineOf, others, swap } from "./last-look.mjs";
+import { noSoonReturns, offLineSweep, rightFor, risk, sameTitle, applyLooks, refusedLines, judgeTheRest, keepTrue, fromBank, lastLook, lineFirst, lineOf, others, swap } from "./last-look.mjs";
 import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { repeatsWithin } from "../engine/src/footage-variety.mjs";
 import { critique } from "./critic.mjs";
@@ -232,4 +232,31 @@ test("one photograph under two addresses counts as one picture, and a weak unsee
   const rocket = [shot("SC0017-1", "rocket.webm", { relevance: 0.19, sourceTitle: "Rocket lifted off", still: false })];
   offLineSweep({ video: rocket, captions: [{ start: 0, end: 4, text: "the cement worked" }] }, { bank: [{ still: true, url: "cement.jpg", title: "cement", sourcePageUrl: "page:c" }] });
   assert.equal(rocket[0].url, "cement.jpg");
+});
+
+test("a picture that shows its line takes the place of one that only shows the story; none such, the story picture stays", async () => {
+  const shot = (id, url) => ({ id, type: "clip", url, sourceTitle: url, start: 0, end: 5, eyes: { fits: true, sure: 0.9 } });
+  const t = { video: [shot("a", "rig.jpg"), shot("b", "valve.jpg"), shot("c", "coast.jpg"), shot("d", "film.mp4")], captions: [] };
+  const looks = [{ shot: "c", url: "coast.jpg", fits: true }];
+  const r = await lineFirst(t, {
+    sentences: new Map([["a", "The valve stuck."], ["b", "The valve stuck."], ["c", "A judge ruled."], ["d", "A judge ruled."]]), looks,
+    options: (v, used) => [{ url: "wrong.jpg", sourceTitle: "wrong" }, { url: "ram.jpg", sourceTitle: "ram" }].filter((c) => v.id === "a" && !used.has(c.url)),
+    shows: async (_l, c) => ({ shows: c.url !== "rig.jpg" && c.url !== "coast.jpg" && c.url !== "film.mp4" }),
+    judge: async (_l, c) => (c.url === "wrong.jpg" ? { ok: false, sure: 0.01 } : { ok: true, sure: 0.95 }),
+  });
+  assert.deepEqual(t.video.map((v) => [v.url, v.eyes.shows]), [["ram.jpg", true], ["valve.jpg", true], ["coast.jpg", false], ["film.mp4", false]]);
+  assert.equal(r.swaps.length, 1);
+  assert.equal(looks[0].shows, false);
+  assert.deepEqual([r.stats.shows, r.stats.topic, r.stats.changed], [2, 2, 1]);
+});
+
+test("a line no camera could show goes to its drawing, and keeps the story picture where there is none", async () => {
+  const shot = (id, url) => ({ id, type: "clip", url, sourceTitle: url, start: 0, end: 5, eyes: { fits: true, sure: 0.9 } });
+  const t = { video: Array.from({ length: 10 }, (_, i) => shot(`s${i}`, `p${i}.jpg`)), captions: [] };
+  const r = await lineFirst(t, {
+    sentences: new Map(t.video.map((v) => [v.id, "The pressure in the rock rose."])), looks: [], options: () => [],
+    shows: async () => ({ shows: false }), judge: async () => null,
+    draw: (ids) => { if (ids[0] !== "s0") return []; const v = t.video[0]; delete v.url; delete v.eyes; v.type = "card"; return ids; },
+  });
+  assert.deepEqual([r.stats.drawn, r.stats.topic, r.drawn[0].from, r.drawn[0].to.type], [1, 9, "p0.jpg", "card"]);
 });

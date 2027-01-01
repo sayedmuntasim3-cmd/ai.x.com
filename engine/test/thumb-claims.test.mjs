@@ -132,7 +132,7 @@ test("the lines three real films lacked: a wrong verdict, the leak before the br
 
 test("a story no pattern was written for still says what was wrong (Willow Island, Buffalo Creek, Skyway, 1 Jan 2027)", () => {
   const words = (/** @type {string} */ s) => thumbClaims(s).map((c) => c.words);
-  assert.ok(words("The concrete at the top of that wall was one day old.").includes("ONLY ONE DAY OLD"));
+  assert.ok(words("The concrete at the top of that wall was one day old.").includes("1-DAY-OLD CONCRETE"));
   assert.ok(words("Dam Number Three had no real spillway.").includes("NO SPILLWAY"));
   assert.ok(words("Its two ends touched the hillsides, but its middle stood on old sludge.").includes("BUILT ON SLUDGE"));
   assert.ok(words("Nobody had ever designed that dam.").includes("NOBODY DESIGNED IT"));

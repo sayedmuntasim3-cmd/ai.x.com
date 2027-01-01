@@ -14,6 +14,7 @@
  * What is done, on the drawn segments of this render (a part sees its own shots and the one before them):
  *   exposure  one mid-tone curve per shot (black stays black, white stays white), chosen for the whole run of shots at once so no cut
  *             jumps past the critic's limit and as few as possible past the finish card's 18 levels, a night shot moving least;
+ *             a white page (a drawing, a plan) between photographs has its white taken down instead (toneFilter);
  *   colour    a shot whose cast sits far from the median of the others (the critic's own grouping: archive stills against archive
  *             stills) is taken back toward it by channel gains (white-balance.mjs matchFilter); the owner's own pictures only by
  *             what stands out beyond the critic's limit;
@@ -48,6 +49,14 @@ export const GRADE_MATCH = Object.freeze({
   held: 14,
   night: 56,
   bright: 191,
+  /**
+   * A drawn shot this light is a white page (a report's drawing, a plan): lifting mid-tones cannot bring it to the photographs
+   * around it, so its white is taken down instead (Hyatt 53094018907: drawings at 175-195 cut against photographs at 112-135,
+   * 18 jumps left). `pageMin` is the most it is toned (white 235 to about 160); toning a glaring page is cheaper than moving a photograph.
+   */
+  page: 150,
+  pageMin: 0.65,
+  pageMoveCost: 0.08,
   /** The mid-tone curve's range, as exposureFixForLuma's. */
   gammaMin: 0.7,
   gammaMax: 1.4,
@@ -86,6 +95,18 @@ export function curveFilter(gamma) {
   return Math.abs(gamma - 1) < 0.005 ? "" : `lutyuv=y='if(between(val,16,235),16+219*pow((val-16)/219,${r3(gamma)}),val)'`;
 }
 
+/** A mean light (0-255) after a page's white is taken down to `k` of itself (toneFilter). Pure. @param {number} y @param {number} k */
+export const toned = (y, k) => y * k;
+
+/** The ffmpeg filter that takes a page's white down, black staying black ("" for none). @param {number} k */
+export function toneFilter(k) {
+  return k > 0.995 ? "" : `lutyuv=y='clip(16+(val-16)*${r3(k)},16,235)'`;
+}
+
+/** Whether a shot is a white page, and its light after its one setting `p` (a page's tone, else the mid-tone curve). */
+const isPage = (/** @type {{ mid: number }} */ s) => s.mid > GRADE_MATCH.page;
+export const lit = (/** @type {{ mid: number }} */ s, /** @type {number} */ y, /** @type {number} */ p) => (isPage(s) ? toned(y, p) : curved(y, p));
+
 /**
  * The frames of a shot the critic reads, as frame numbers inside the shot: the first clear one (after a flash, a leak, a glitch or
  * a fade in has passed), the middle one (its cast, banding, light) and the last one before the cut. Pure.
@@ -112,7 +133,7 @@ const isDip = (before) => Number(before?.fadeOut) > 0.15;
  * One mid-tone curve per shot for a run of shots in film order, chosen together (coordinate descent over a grid of curves), so that
  * no judged cut jumps past GRADE_MATCH.hard at its edge frames, the jumps past GRADE_MATCH.soft in mean light shrink (the picture
  * that stands out moves first), and every shot moves as little as that allows. Deterministic and pure: the same readings give the same curves on any machine.
- * @param {LightShot[]} shots @returns {number[]} the gamma of each shot (1 = untouched)
+ * @param {LightShot[]} shots @returns {number[]} each shot's setting: a page's tone, else its gamma (1 = untouched)
  */
 export function planExposure(shots) {
   const G = GRADE_MATCH;
@@ -121,31 +142,33 @@ export function planExposure(shots) {
   for (let g = G.gammaMin; g <= G.gammaMax + 1e-9; g += 0.01) grid.push(r2(g));
   const options = shots.map((s) => {
     if (s.fixed) return [1];
+    if (isPage(s)) return Array.from({ length: Math.round((1 - G.pageMin) * 100) + 1 }, (_, i) => r2(1 - i / 100));
     const limit = s.mid < G.night || s.mid > G.bright ? G.held : G.most;
     const ok = grid.filter((g) => Math.abs(curved(s.mid, g) - s.mid) <= limit);
     return ok.includes(1) ? ok : [...ok, 1];
   });
   const gamma = shots.map(() => 1);
   const judged = (/** @type {number} */ k) => k > 0 && shots[k].at - shots[k - 1].at === 1 && !shots[k].dipIn;
-  const shift = (/** @type {number} */ k, /** @type {number} */ g) => curved(shots[k].mid, g) - shots[k].mid;
+  const shift = (/** @type {number} */ k, /** @type {number} */ g) => lit(shots[k], shots[k].mid, g) - shots[k].mid;
+  const moved = (/** @type {number} */ k, /** @type {number} */ g) => (isPage(shots[k]) ? G.pageMoveCost : G.moveCost) * shift(k, g) ** 2;
   const counted = (/** @type {number} */ k, /** @type {number} */ g) => (Number.isFinite(shots[k].reading) ? Number(shots[k].reading) : shots[k].mid) + shift(k, g);
   /** The price of the cut into shot k (k > 0, judged) with these two curves. @param {number} k @param {number} ga @param {number} gb */
   const cut = (k, ga, gb) => {
-    const edge = Math.abs(curved(shots[k - 1].last, ga) - curved(shots[k].first, gb));
+    const edge = Math.abs(lit(shots[k - 1], shots[k - 1].last, ga) - lit(shots[k], shots[k].first, gb));
     const mean = Math.abs(counted(k - 1, ga) - counted(k, gb));
     return G.hardWeight * Math.max(0, edge - G.hard) ** 2 + G.softWeight * Math.max(0, mean - G.soft);
   };
-  const price = (/** @type {number} */ k, /** @type {number} */ g) => G.moveCost * shift(k, g) ** 2
+  const price = (/** @type {number} */ k, /** @type {number} */ g) => moved(k, g)
     + (judged(k) ? cut(k, gamma[k - 1], g) : 0) + (k + 1 < shots.length && judged(k + 1) ? cut(k + 1, g, gamma[k + 1]) : 0);
   /** The price of the shots a..b and of every cut that touches them. */
   const span = (/** @type {number} */ a, /** @type {number} */ b) => {
     let sum = 0;
-    for (let k = a; k <= b; k += 1) sum += G.moveCost * shift(k, gamma[k]) ** 2;
+    for (let k = a; k <= b; k += 1) sum += moved(k, gamma[k]);
     for (let k = a; k <= b + 1 && k < shots.length; k += 1) if (judged(k)) sum += cut(k, gamma[k - 1], gamma[k]);
     return sum;
   };
   const blocks = () => {
-    let moved = false;
+    let changed = false;
     for (let size = 2; size <= 4; size += 1) for (let a = 0; a + size <= shots.length; a += 1) {
       const was = gamma.slice(a, a + size);
       let best = was, cost = span(a, a + size - 1);
@@ -157,29 +180,29 @@ export function planExposure(shots) {
         if (c < cost - 1e-9) { cost = c; best = next; }
       }
       gamma.splice(a, size, ...best);
-      if (best !== was) moved = true;
+      if (best !== was) changed = true;
     }
-    return moved;
+    return changed;
   };
   for (let sweep = 0; sweep < 40; sweep += 1) {
-    let moved = false;
+    let changed = false;
     const order = sweep % 2 ? shots.map((_, k) => shots.length - 1 - k) : shots.map((_, k) => k);
     for (const k of order) {
       if (options[k].length === 1) continue;
       let best = gamma[k], cost = price(k, gamma[k]);
       for (const g of options[k]) { const c = price(k, g); if (c < cost - 1e-9) { cost = c; best = g; } }
-      if (best !== gamma[k]) { gamma[k] = best; moved = true; }
+      if (best !== gamma[k]) { gamma[k] = best; changed = true; }
     }
     // One shot at a time stops short where a run has to move together (a night shot between two day ones: its neighbour cannot
     // move without opening its own other cut). So a settled run of two to four shots is then tried with the same step on each.
-    if (!moved) moved = blocks();
-    if (!moved) break;
+    if (!changed) changed = blocks();
+    if (!changed) break;
   }
   // A move under minShift is not worth a second encode, unless it is what keeps a cut under the critic's limit.
   return gamma.map((g, k) => {
     if (Math.abs(shift(k, g)) >= G.minShift) return g;
-    const keeps = (judged(k) && Math.abs(curved(shots[k - 1].last, gamma[k - 1]) - curved(shots[k].first, g)) <= G.hard && Math.abs(curved(shots[k - 1].last, gamma[k - 1]) - shots[k].first) > G.hard)
-      || (k + 1 < shots.length && judged(k + 1) && Math.abs(curved(shots[k].last, g) - curved(shots[k + 1].first, gamma[k + 1])) <= G.hard && Math.abs(shots[k].last - curved(shots[k + 1].first, gamma[k + 1])) > G.hard);
+    const keeps = (judged(k) && Math.abs(lit(shots[k - 1], shots[k - 1].last, gamma[k - 1]) - lit(shots[k], shots[k].first, g)) <= G.hard && Math.abs(lit(shots[k - 1], shots[k - 1].last, gamma[k - 1]) - shots[k].first) > G.hard)
+      || (k + 1 < shots.length && judged(k + 1) && Math.abs(lit(shots[k], shots[k].last, g) - lit(shots[k + 1], shots[k + 1].first, gamma[k + 1])) <= G.hard && Math.abs(shots[k].last - lit(shots[k + 1], shots[k + 1].first, gamma[k + 1])) > G.hard);
     return keeps ? g : 1;
   });
 }
@@ -271,14 +294,13 @@ export const isPicture = (v) => !isCommentCard(v) && !isDesigned({ ...v, kinetic
  * Measurements are kept beside the exposure notes (`noteDir`), keyed by the segment's own content-hashed name, so a re-render (a fix
  * round, a part drawn again) reads them instead of decoding every shot again.
  * @param {{ video: any[], segments: string[], from: number, to: number, own?: number, fps: number, enc: string[], ffmpeg?: string,
- *   noteDir?: string, readings?: { at: number, luma: number, brightness?: number }[], concurrency?: number, ownColour?: (v: any) => boolean,
+ *   noteDir?: string, concurrency?: number, ownColour?: (v: any) => boolean,
  *   log?: (line: string) => void }} o
  *   `from`..`to` the shots drawn here; shots before `own` are neighbours this render may read but not change (a part's lead-in).
  */
 export async function matchGrades(o) {
   const ffmpeg = o.ffmpeg ?? "ffmpeg";
   const own = o.own ?? o.from;
-  const reading = new Map((o.readings ?? []).filter((r) => Number.isFinite(r?.luma)).map((r) => [r.at, Number(r.luma) + (Number(r.brightness) || 0) * 255]));
   /** @type {number[]} */
   const picked = [];
   for (let i = Math.max(0, o.from); i < Math.min(o.to, o.video.length); i += 1) {
@@ -299,7 +321,7 @@ export async function matchGrades(o) {
   const list = picked.filter((i) => before.has(i));
   const light = list.map((i) => {
     const m = /** @type {any} */ (before.get(i));
-    return { at: i, first: m.first, mid: m.mid, last: m.last, reading: reading.get(i) ?? null, fixed: i < own, dipIn: isDip(o.video[i - 1]) };
+    return { at: i, first: m.first, mid: m.mid, last: m.last, fixed: i < own, dipIn: isDip(o.video[i - 1]) };
   });
   const gammas = planExposure(light);
   const casts = planCasts(list.map((i) => ({ at: i, cast: /** @type {any} */ (before.get(i)).cast, archive: gradeAsArchive(o.video[i]), own: Boolean(o.ownColour?.(o.video[i])) })));
@@ -310,7 +332,7 @@ export async function matchGrades(o) {
     const m = /** @type {any} */ (before.get(i));
     const deband = banded(m.stats);
     const cast = casts.get(i)?.filter ?? "";
-    const curve = curveFilter(gammas[k]);
+    const curve = isPage(m) ? toneFilter(gammas[k]) : curveFilter(gammas[k]);
     const filter = [deband ? DEBAND : "", cast, curve].filter(Boolean).join(",");
     if (!filter) return;
     const file = join(dirname(o.segments[i]), `${String(i).padStart(5, "0")}-${createHash("sha256").update(JSON.stringify({ graded: basename(o.segments[i]), filter })).digest("hex").slice(0, 16)}.mp4`);
@@ -335,14 +357,13 @@ export async function matchGrades(o) {
     }
   });
   // The result, measured: cuts past the critic's limit, means past the finish card's, casts past the critic's, banded pictures.
-  const count = (/** @type {Map<number, any>} */ m, /** @type {Map<number, number>} */ shiftOf) => {
+  const count = (/** @type {Map<number, any>} */ m) => {
     let hard = 0, soft = 0, banding = 0, cast = 0;
     for (let k = 1; k < list.length; k += 1) {
       const a = list[k - 1], b = list[k];
       if (b < own || b - a !== 1 || isDip(o.video[a])) continue;
       if (Math.abs(m.get(a).last - m.get(b).first) >= AGENT_LIMITS.gradeLumaJump) hard += 1;
-      const ra = (reading.get(a) ?? m.get(a).mid) + (shiftOf.get(a) ?? 0), rb = (reading.get(b) ?? m.get(b).mid) + (shiftOf.get(b) ?? 0);
-      if (Math.abs(ra - rb) >= EXPOSURE.jump) soft += 1;
+      if (Math.abs(m.get(a).mid - m.get(b).mid) >= EXPOSURE.jump) soft += 1;
     }
     for (const i of list.filter((x) => x >= own)) if (m.get(i).stats.sd > 25 && m.get(i).stats.levels < AGENT_LIMITS.posterLevels) banding += 1;
     for (const [at, { away }] of castsAway(list.map((i) => ({ at: i, cast: m.get(i).cast, archive: gradeAsArchive(o.video[i]) })))) if (at >= own && away > AGENT_LIMITS.castFromFilm) cast += 1;
@@ -356,10 +377,12 @@ export async function matchGrades(o) {
     exposure: [...plan.values()].filter((p) => p.gamma !== 1).length,
     cast: [...plan.values()].filter((p) => p.cast).length,
     debanded: [...plan.values()].filter((p) => p.deband).length,
-    before: count(before, new Map()),
-    after: count(after, shifts),
+    before: count(before),
+    after: count(after),
     ...(failed.length ? { failed } : {}),
   };
   o.log?.(`grade match: ${report.measured} shot(s) measured, ${report.changed} matched (${report.exposure} light, ${report.cast} colour, ${report.debanded} debanded); cuts over ${AGENT_LIMITS.gradeLumaJump} levels ${report.before.hard} -> ${report.after.hard}, over ${EXPOSURE.jump} ${report.before.soft} -> ${report.after.soft}; casts ${report.before.cast} -> ${report.after.cast}; banded ${report.before.banding} -> ${report.after.banding}`);
-  return { report, shifts };
+  // Every measured shot's light as it now stands on screen: the finish card judges these.
+  const levels = new Map([...after].map(([i, m]) => [i, m.mid]));
+  return { report, shifts, levels };
 }

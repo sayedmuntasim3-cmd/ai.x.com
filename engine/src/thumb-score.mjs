@@ -34,6 +34,8 @@ export function asks(words, device) {
   const w = String(words ?? "").toUpperCase().replace(/["'\u201c\u201d]/g, "").trim();
   if (!w) return 0.35;
   if (BARE.test(w)) return 0.15;
+  // "A MAJOR ERROR", "HIDDEN FAULT": any disaster could wear it, and a stranger learns nothing of this one (1 Jan 2027).
+  if (/^(?:A (?:(?:MAJOR|SERIOUS|FATAL|GRAVE) (?:ERROR|MISTAKE|FLAW)|DESIGN MISTAKE)|HIDDEN (?:FAULT|FLAW|MISTAKE|DEFECT))$/.test(w)) return 0.6;
   if (device && ASKS[device] !== undefined) return ASKS[device];
   if (/\?$/.test(w)) return 0.8;
   if (/\b(?:WARNED|KNEW|IGNORED|HIDDEN|WRONG|FLAW|MISTAKE|ERROR|NEVER|NOBODY|SAFE|ILLEGAL|GLUE|UNSINKABLE)\b/.test(w)) return 0.9;

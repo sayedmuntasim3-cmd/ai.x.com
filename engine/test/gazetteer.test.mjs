@@ -115,3 +115,11 @@ test("the event's own spot keeps a namesake town off the map (Willow Island, Neb
   const pts = await mapPointsFor(["Willow Island", "west"], { fetch, cache: new Map(), anchor: { lat: 39.3672, lon: -81.2915 } });
   assert.deepEqual(pts.map((p) => [p.name, p.context]), [["Willow Island", "West Virginia"]]);
 });
+
+test("the story's state settles a town's name when nothing else does (Man, West Virginia; run 53099089402)", async () => {
+  const man = (/** @type {string} */ admin1, /** @type {number} */ population) => ({ name: "Man", latitude: 7, longitude: -7, admin1, population, feature_code: "PPLA" });
+  const ask = (/** @type {any[]} */ results) => /** @type {any} */ (async () => ({ ok: true, json: async () => ({ results }) }));
+  assert.deepEqual(await mapPointsFor(["Man"], { fetch: ask([man("Montagnes", 241969)]), cache: new Map(), region: "West Virginia" }), []);
+  const pts = await mapPointsFor(["Man"], { fetch: ask([man("Montagnes", 241969), man("West Virginia", 700)]), cache: new Map(), region: "West Virginia" });
+  assert.deepEqual(pts.map((p) => p.context), ["West Virginia"]);
+});

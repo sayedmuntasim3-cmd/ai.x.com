@@ -216,7 +216,7 @@ const AT = (/** @type {string} */ d) => num(`${d} Seconds from 0:00. Use -1 if i
 /** Gemini's responseSchema for one hook. */
 export const HOOK_SCHEMA = Object.freeze({
   type: "OBJECT",
-  required: ["w0", "w1", "w2", "w3", "coldOpenIsClimax", "cutsFirst30", "musicStartsAtSec", "firstSfxAtSec", "firstMapAtSec", "firstRealFootageAtSec", "titlePromisePaidAtSec", "firstRehookAtSec"],
+  required: ["w0", "w1", "w2", "w3", "coldOpenIsClimax", "cutsFirst30", "musicStartsAtSec", "firstSfxAtSec", "firstMapAtSec", "firstRealFootageAtSec", "titlePromisePaidAtSec", "firstRehookAtSec", "spoken"],
   properties: {
     w0: { ...WIN, description: "0 to 5 seconds." },
     w1: { ...WIN, description: "5 to 15 seconds." },
@@ -230,6 +230,7 @@ export const HOOK_SCHEMA = Object.freeze({
     firstRealFootageAtSec: AT("When real archive, news or on-site footage first appears."),
     titlePromisePaidAtSec: AT("When the film first delivers on what its title promises (the thing the viewer clicked for is shown or said)."),
     firstRehookAtSec: AT("When the first re-hook happens after the opening: a new question, a twist or an open loop that pulls the viewer on."),
+    spoken: { type: "STRING", description: "Every word spoken from 0 to 60 seconds, verbatim." },
   },
 });
 
@@ -272,6 +273,8 @@ export function validateHook(raw) {
       ...Object.fromEntries(HOOK_WINDOWS.map((w) => [w.id, { visual: raw[w.id].visual, what: raw[w.id].what.trim() }])),
       coldOpenIsClimax: raw.coldOpenIsClimax,
       cutsFirst30: Math.round(raw.cutsFirst30),
+      // Kept for study (hits against misses, 1 Jan 2027); records before that have none.
+      ...(typeof raw.spoken === "string" && raw.spoken.trim() ? { spoken: raw.spoken.trim() } : {}),
       ...Object.fromEntries(AT_KEYS.map((k) => [k, raw[k] < 0 ? null : raw[k]])),
     },
   };

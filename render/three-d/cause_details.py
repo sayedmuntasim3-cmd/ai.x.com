@@ -379,7 +379,53 @@ def outlet():
     return (1.3, -5.9, 0.6), (0, 0, 0.08), 56
 
 
-PARTS = {"joint": joint, "eyebar": eyebar, "gusset": gusset, "leak": leak, "pipe": pipe, "hanger": hanger, "outlet": outlet}
+def anchor():
+    """A bolt that held a load, torn out of concrete that was still weak: a cone of the wall comes with it."""
+    c = material("concrete", "concrete", (-0.1, -0.5, 0), 1.25, 0.8, 1.9)
+    wall = rough_end(box((1.5, 2.2, 4.4), (-1.15, 0.2, 0), c), 0, 1, 0.1, 31, 40)
+    bpy.ops.mesh.primitive_cone_add(radius1=0.28, radius2=0.92, depth=0.95, vertices=96, location=(-0.62, -0.25, 0), rotation=(0, math.radians(90), 0))
+    cut = bpy.context.object
+    k = wall.modifiers.new("hole", "BOOLEAN")
+    k.object, k.operation, k.solver = cut, "DIFFERENCE", "EXACT"
+    cut.hide_render = True
+    # The torn-out cone of concrete, still on its bolt, swung away from the wall.
+    bpy.ops.mesh.primitive_cone_add(radius1=0.22, radius2=0.72, depth=0.66, vertices=11, location=(0.38, -0.55, -0.22), rotation=(0, math.radians(104), 0))
+    finish(bpy.context.object, c, 0.03)
+    steel = material("bolt", "steel", cracks=0)
+    rod((-0.1, -0.55, -0.1), (1.55, -0.55, -0.52), 0.13, steel)
+    rod((0.94, -0.55, -0.36), (1.14, -0.55, -0.41), 0.3, steel, 6)
+    box((0.22, 0.9, 1.7), (0.85, -0.5, -0.5), steel, (0, 14, 0), 0.03)
+    ember((-0.55, -0.7, 0.05), 60)
+    ember((-0.2, -1.2, 0.2), 14)
+    return (2.2, -5.9, 1.2), (-0.05, -0.3, -0.05), 62
+
+
+def pier():
+    """A thin bridge pier with nothing round it, struck by the bow of a ship."""
+    c = material("concrete", "concrete", (0.25, -0.4, -0.15), 1.2, 1.1, 2.1)
+    rough_end(box((0.9, 0.9, 2.3), (0.3, 0, 1.25), c, (0, 9, 0)), 2, -1, 0.35, 41)
+    rough_end(box((1.0, 1.0, 1.5), (0.05, 0, -1.2), c), 2, 1, 0.35, 43)
+    box((2.0, 1.25, 0.5), (0.52, 0, 2.6), c, (0, 9, 0), 0.04)
+    hull = material("hull", "rust", cracks=0)
+    # The bow: a wedge, its stem inside the break.
+    mesh = bpy.data.meshes.new("bow")
+    pts = [(0.15, 0, 0.18), (-3.4, -1.0, 0.36), (-3.4, 1.0, 0.36), (-0.35, 0, -1.3), (-3.4, -0.6, -1.3), (-3.4, 0.6, -1.3)]
+    mesh.from_pydata(pts, [], [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (0, 3, 5, 2), (1, 2, 5, 4)])
+    mesh.update()
+    o = bpy.data.objects.new("bow", mesh)
+    bpy.context.collection.objects.link(o)
+    finish(o, hull, 0.04)
+    rnd = random.Random(9)
+    for _ in range(26):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rnd.uniform(0.05, 0.17), location=(rnd.uniform(0.3, 1.35), rnd.uniform(-0.9, -0.2), rnd.uniform(-0.9, 0.35)),
+                                              rotation=(rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 3)))
+        finish(bpy.context.object, c)
+    box((9, 7, 0.05), (0, 0, -1.55), water(), bevel=0)
+    ember((0.25, -0.85, -0.05), 75)
+    return (1.5, -6.6, 1.0), (-0.15, 0, 0.35), 58
+
+
+PARTS = {"joint": joint, "eyebar": eyebar, "gusset": gusset, "leak": leak, "pipe": pipe, "hanger": hanger, "outlet": outlet, "anchor": anchor, "pier": pier}
 
 
 def draw(name, out, size, samples):
