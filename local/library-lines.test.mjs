@@ -9,7 +9,7 @@ import { applyStrategy, seatForLines } from "../engine/src/photo-poor.mjs";
 import { INDEX_DIM, videoUrl } from "../engine/src/owner-index.mjs";
 import { isVideoUrl } from "../engine/src/split-shots.mjs";
 import { SEEN_QUESTION, THINGS, filmThings, isLossLine, settingYear, modernInOldFilm, seenFits, settingQuestions, thingFits, thingOf } from "../engine/src/owner-choice.mjs";
-import { datedRecord, libraryNearFilm, pickForLines, titleNamesTopic, withoutRecords, shortTitle } from "./library-lines.mjs";
+import { SHOWS_SURE, WRONG_UNDER, datedRecord, libraryNearFilm, pickForLines, titleNamesTopic, verifyFloor, verifyPick, verifyQuestions, withoutRecords, shortTitle } from "./library-lines.mjs";
 
 const axis = (/** @type {number} */ k) => Float32Array.from({ length: INDEX_DIM }, (_, i) => (i === k ? 1 : 0));
 const dam = THINGS.findIndex((t) => t.name === "a dam");
@@ -255,4 +255,40 @@ test("upgrade: a generic stock clip gives way to a library clip, never to a stil
   assert.equal(won.list[0].still, false);
   assert.equal((await run([{ ...row, video: false }], stock)).list.length, 0, "a still never takes a moving picture's place");
   assert.equal((await run([row], { ...stock, source: "wikimedia", mediaUrl: "https://upload.example/a.webm", sourcePageUrl: "https://commons.example/a" })).list.length, 0);
+});
+
+test("the picture judge has the last word on a library pick: a 2B yes it refuses gives way to the next file, or to none", async () => {
+  const rows = [file("a", 1), file("b", 1)];
+  const look = async (/** @type {string} */ q) => (q === SEEN_QUESTION ? "A concrete dam and a river." : /^(Are there mountains|Does this picture show pollution)/.test(q) ? "No, a dam" : yes("a wet dam"));
+  /** @type {string[]} */ const judged = [];
+  const verify = async (/** @type {string} */ _line, /** @type {string} */ url) => { judged.push(url); return url.includes("id=a&") ? { ok: false, shows: 0.4, wrong: 0.1 } : { ok: true, shows: 0.93, wrong: 0.04 }; };
+  const one = await pickForLines([line("S1", 1, 0)], rows, { look, verify, max: 5, topic: "Teton Dam failure" });
+  assert.deepEqual(one.list.map((p) => /id=(\w)/.exec(p.url)?.[1]), ["b"], "a, refused by the judge, gives way to b");
+  assert.deepEqual(one.list[0].judged, { shows: 0.93, wrong: 0.04 }, "the judge's shares go with the pick, for the proof");
+  assert.deepEqual([one.stats.judged, one.stats.judgeRefused], [2, 1]);
+  const none = await pickForLines([line("S1", 1, 0)], rows, { look, verify: async () => ({ ok: false, shows: null, wrong: null }), max: 5, topic: "Teton Dam failure" });
+  assert.deepEqual([none.list.length, none.stats.none], [0, 1], "nothing the judge accepts, no library picture");
+});
+
+test("the judge's two questions carry the film and the line; the floors ask a sure yes and a sure no", async () => {
+  const q = verifyQuestions('The "dam" failed at 11:57.', "Teton Dam failure");
+  assert.match(q.shows, /documentary about Teton Dam failure says: "The 'dam' failed at 11:57\."/);
+  assert.match(q.wrong, /different time in history/);
+  assert.ok(SHOWS_SURE >= 0.8 && WRONG_UNDER <= 0.2);
+  /** @param {number} y */
+  const answer = (y) => ({ ok: true, json: async () => ({ choices: [{ logprobs: { content: [{ top_logprobs: [{ token: "Yes", logprob: Math.log(y) }, { token: "No", logprob: Math.log(1 - y) }] }] } }] }) });
+  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+  /** @param {number[]} ys */
+  const server = (ys) => { let i = 0; return /** @type {any} */ (async () => answer(ys[i++])); };
+  const keep = await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.9, 0.05]));
+  assert.deepEqual([keep.ok, Math.round(Number(keep.shows) * 100), Math.round(Number(keep.wrong) * 100)], [true, 90, 5]);
+  assert.equal((await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.9, 0.4]))).ok, false, "a likely contradiction refuses");
+  const weak = await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.6, 0.01]));
+  assert.deepEqual([weak.ok, weak.wrong], [false, null], "a weak yes is refused without the second question");
+  process.env.ZUPONA_LIBRARY_VERIFY = "measure";
+  try {
+    assert.deepEqual(verifyFloor(), { shows: 0, wrong: 1 });
+    const m = await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.3, 0.7]));
+    assert.deepEqual([m.ok, m.wrong !== null], [true, true], "the proof's measure run keeps every pick and records both shares");
+  } finally { delete process.env.ZUPONA_LIBRARY_VERIFY; }
 });

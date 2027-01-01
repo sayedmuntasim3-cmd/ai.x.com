@@ -2,6 +2,7 @@
 # Runs on a push to claude/library-truth-run*. That branch's .library-truth-run is JSON:
 #   { "films": [<run id>, ...], "replay": [{ "run": <run id>, "topic": "<topic>" }, ...] }
 # films: the owner-library shots each finished film really showed, one tile each with its line.
+# verify: on (films' rule), measure (the picture judge's shares recorded, nothing refused) or off (no judge).
 # replay: the library answers that film's lines again with this branch's code (the side-by-side upgrade off, as films run), then tiles.
 # Sheets and keys go to claude/library-proof-out (truth/<time>/), for a judge who did not build the code. Read only on Drive. No key, no cost.
 name: Library truth
@@ -25,6 +26,7 @@ jobs:
       films: ${{ steps.l.outputs.films }}
       replay: ${{ steps.l.outputs.replay }}
       stamp: ${{ steps.l.outputs.stamp }}
+      verify: ${{ steps.l.outputs.verify }}
     steps:
       - uses: actions/checkout@v4
       - id: l
@@ -32,6 +34,7 @@ jobs:
           echo "films=$(jq -c '.films // []' .library-truth-run)" >> "$GITHUB_OUTPUT"
           echo "replay=$(jq -c '.replay // []' .library-truth-run)" >> "$GITHUB_OUTPUT"
           echo "stamp=$(date -u +%m%d-%H%M)" >> "$GITHUB_OUTPUT"
+          echo "verify=$(jq -r '.verify // "on"' .library-truth-run)" >> "$GITHUB_OUTPUT"
 
   film:
     needs: list
@@ -104,7 +107,7 @@ jobs:
           echo "PLAN=$(dirname "$M")" >> "$GITHUB_ENV"
       - name: The library answers the film's lines (as films run it)
         run: |
-          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python ZUPONA_LIBRARY_UPGRADE=off
+          export HF_HOME="$HOME/.cache/zupona/hf" ZUPONA_PYTHON=python ZUPONA_LIBRARY_UPGRADE=off ZUPONA_LIBRARY_VERIFY="${{ needs.list.outputs.verify }}"
           mkdir -p out
           cp -r "$PLAN" w; rm -f w/topic-bank-ai.json
           node docs/missions/pictures10/tools/library-replay.mjs w "$TOPIC" 25 2>&1 | tee "out/replay-$RUN.log" | tail -8
