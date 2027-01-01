@@ -1,0 +1,44 @@
+[
+ {
+  "url": "https://drive.google.com/thumbnail?id=1d8MvcdtqIqHagrI7AT1HQdvxDesdYYkU&sz=w1920",
+  "still": true,
+  "title": "Water droplets on rock",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1d8MvcdtqIqHagrI7AT1HQdvxDesdYYkU/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.313,
+  "judged": {
+   "shows": 0.043497000889436595,
+   "wrong": 0.05716114100460817
+  },
+  "for": {
+   "id": "SC0079-1",
+   "start": 597.7,
+   "end": 600.225
+  }
+ },
+ {
+  "url": "https://drive.google.com/thumbnail?id=1TUpq_V4Flk9w_H5bt1j9SqkCLGRM4Tjx&sz=w1920",
+  "still": true,
+  "title": "Soda foam in glass container",
+  "source": "topic-bank",
+  "origin": "owner-library",
+  "sourcePageUrl": "https://drive.google.com/file/d/1TUpq_V4Flk9w_H5bt1j9SqkCLGRM4Tjx/view",
+  "licence": "OWNER-LIBRARY",
+  "kind": "ai-illustration",
+  "aiGenerated": true,
+  "sim": 0.271,
+  "judged": {
+   "shows": 0.23629661771938704,
+   "wrong": 0.03768845582034787
+  },
+  "for": {
+   "id": "SC0079-1",
+   "start": 597.7,
+   "end": 600.225
+  }
+ }
+]
