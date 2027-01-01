@@ -1,4 +1,7 @@
-[{"mode":"fetch","urls":["https://pubs.usgs.gov/pubs-services/publication/?q=Saunders+West+Virginia&page_size=20","https://pubs.usgs.gov/pubs-services/publication/?q=Logan+County+West+Virginia+flood&page_size=20","https://pubs.usgs.gov/pubs-services/publication/?q=coal+waste+banks&page_size=20","https://pubs.usgs.gov/pubs-services/publication/?q=Davies+coal-waste&page_size=20","https://repository.library.noaa.gov/gsearch?terms=Buffalo%20Creek%201972","https://apps.dtic.mil/sti/search?q=Buffalo%20Creek%20dam%201972","https://www.osti.gov/api/v1/records?q=%22Buffalo%20Creek%22%20dam%201972"]},
+[{"mode":"fetch","urls":["https://damfailures.org/case-study/buffalo-creek-dam-west-virginia-1972","https://babel.hathitrust.org/cgi/ls?q1=Buffalo%20Creek%20coal%20waste%20dam%20failure;anyall1=phrase;lmt=ft","https://catalog.hathitrust.org/Search/Home?lookfor=Buffalo+Creek+disaster+1972&type=all","https://www.wvculture.org/history/disasters/buffalocreek.html"]},
 {"mode":"look","topic":"buffalo-creek-flood","pages":[
-{"key":"ha1","url":"https://pubs.usgs.gov/ha/547/plate-1.pdf","page":1},
-{"key":"ha2","url":"https://pubs.usgs.gov/ha/547/plate-2.pdf","page":1}]}]
+{"key":"c667","url":"https://pubs.usgs.gov/circ/1972/0667/report.pdf","page":32},
+{"key":"c667","url":"https://pubs.usgs.gov/circ/1972/0667/report.pdf","page":33},
+{"key":"c667","url":"https://pubs.usgs.gov/circ/1972/0667/report.pdf","page":25},
+{"key":"c667","url":"https://pubs.usgs.gov/circ/1972/0667/report.pdf","page":30},
+{"key":"c667","url":"https://pubs.usgs.gov/circ/1972/0667/report.pdf","page":31}]}]
