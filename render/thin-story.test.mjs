@@ -103,3 +103,14 @@ test("a refused picture takes a page the judge half believes in; a second showin
   assert.deepEqual([kept.video[2].url, kept.stats.second, kept.stats.left], ["p.jpg", 1, 0]);
   assert.equal((await act(twice(), bank, { sure: async () => 0.9 })).video[2].url, "plan");
 });
+
+test("with both judges the picture that belongs is found by looking, and none is put on when none belongs", async () => {
+  const bank = [entry("named", "Plan of the joint"), entry("fits", "Side view")];
+  const shots = () => [photo("a", 0, 4, "p.jpg", { eyes: { fits: false } })];
+  const sure = async (_l, title) => (title === "Plan of the joint" ? 0.9 : 0.3);
+  const look = async (_l, c) => ({ ok: c.url === "fits", sum: c.url === "fits" ? -1 : -5 });
+  assert.equal((await act(shots(), bank, { sure, look })).video[0].url, "fits");
+  assert.equal((await act(shots(), bank, { sure, look: async () => ({ ok: false, sum: -6 }) })).stats.fresh, 0);
+  // Judges that do not answer leave the title's word.
+  assert.equal((await act(shots(), bank, { sure, look: async () => null })).video[0].url, "named");
+});

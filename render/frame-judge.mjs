@@ -20,7 +20,8 @@ import { FRAME_STEP_SECONDS, frameJudgeRecord, judgeFrames } from "../engine/src
 import { combineJudges, measuredFacts, measuredJudge, measuredShotLists } from "../engine/src/measured-judge.mjs";
 import { swapsFromOrders } from "../engine/src/judge-revise.mjs";
 import { packFromRun } from "./edit-pack.mjs";
-import { eyeFrames } from "./frame-eyes.mjs";
+import { eyeFrames, judgedFrames } from "./frame-eyes.mjs";
+import { belongs, judgeUrls, storyName } from "./frame-judge-two.mjs";
 import { EXECUTABLE_ACTIONS, executeOrders } from "./judge-execute.mjs";
 import { eyesPool } from "./eyes-pool.mjs";
 import { promisify } from "node:util";
@@ -71,11 +72,15 @@ export async function runFrameJudge(o) {
   // The eyes (free vision pool, cached): some frames are read against the words said over them. Never stops the judge.
   if (String(process.env.ZUPONA_VISION ?? "on").toLowerCase() !== "off" && !o.noEyes) {
     try {
-      const pool = eyesPool(process.env, { log: (l) => log("- " + l) });
-      const tmp = join(dir, ".frame-eyes.jpg");
-      const seen = await eyeFrames({
+      const tmp = join(dir, ".frame-eyes.jpg"), two = judgeUrls();
+      const shot = async (/** @type {number} */ at, width = 448) => { await run("ffmpeg", ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", o.film, "-frames:v", "1", "-vf", `scale=${width}:-1`, "-q:v", "4", tmp]); return `data:image/jpeg;base64,${readFileSync(tmp).toString("base64")}`; };
+      const about = storyName(process.env.TOPIC || readJson(join(o.run ?? "run", "run.json"))?.about?.topic || "", readJson(join(o.run ?? "run", "topic-seed.json")));
+      const both = two ? await judgedFrames({ frames, timeline, frame: (at) => shot(at, 640), log, judge: (s, img) => belongs({ ...s, about }, img, two) }) : null;
+      const pool = both?.asked >= 5 ? null : eyesPool(process.env, { log: (l) => log("- " + l) });
+      if (both?.asked >= 5) writeFileSync(`${base}.pictures.json`, JSON.stringify(both.frames.filter((f) => typeof f.match === "number"), null, 1));
+      const seen = !pool ? both : await eyeFrames({
         frames, timeline, key: `${statSync(o.film).size}`, cacheFile: `${base}.eyes.json`, max: 40, log,
-        frame: async (at) => { await run("ffmpeg", ["-v", "error", "-y", "-ss", at.toFixed(2), "-i", o.film, "-frames:v", "1", "-vf", "scale=448:-1", "-q:v", "4", tmp]); return `data:image/jpeg;base64,${readFileSync(tmp).toString("base64")}`; },
+        frame: (at) => shot(at),
         look: async (q, img) => { const x = await pool.look(q, img); return typeof x === "string" ? x : String(/** @type {any} */ (x)?.text ?? /** @type {any} */ (x)?.answer ?? JSON.stringify(x)); },
       });
       frames = seen.frames;

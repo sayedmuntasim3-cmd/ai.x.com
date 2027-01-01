@@ -26,6 +26,7 @@ export const THIN = Object.freeze({
   /** The record judge's share of "yes" a replacement needs. */ sure: 0.5,
   /** And for a third showing or a refused picture: what stands there is worse than a page of the investigation about its surroundings. */ doubted: 0.2,
   /** How many bank pictures the judge is asked about for one shot. */ tries: 10,
+  /** Of those, how many are looked at, and the record judge's share that is worth a look. */ looks: 4, worth: 0.05,
   /** Narrower than this a photograph is soft on the whole screen. */ width: 640,
   /** A part is cut only out of a photograph that leaves this many pixels across. */ partPixels: 1000,
   /** The share of the picture's width and height a part keeps. */ part: 0.62,
@@ -139,7 +140,7 @@ export function smallGray(url, w = 96, h = 54) {
 /**
  * @param {any} timeline changed in place
  * @param {{ bank: any[], ranked?: any[], sure: (line: string, title: string) => Promise<number | null>, swap: (v: any, c: any) => void, gray?: (url: string) => Promise<any>,
- *   draw?: (ids: string[]) => string[], instead?: (v: any) => any, fits?: (v: any, c: any) => boolean, over?: () => boolean }} o
+ *   look?: (line: string, c: any) => Promise<{ ok: boolean, sum: number } | null>, draw?: (ids: string[]) => string[], instead?: (v: any) => any, fits?: (v: any, c: any) => boolean, over?: () => boolean }} o
  */
 export async function thinStory(timeline, o) {
   const video = timeline.video ?? [];
@@ -154,6 +155,8 @@ export async function thinStory(timeline, o) {
   const fits = o.fits ?? (() => true);
   /** @type {Map<string, number | null>} */ const memo = new Map();
   const sure = async (/** @type {string} */ line, /** @type {string} */ title) => { const k = `${line}\n${title}`; if (!memo.has(k)) memo.set(k, await o.sure(line, title)); return memo.get(k) ?? 0; };
+  /** @type {Map<string, any>} */ const looked = new Map();
+  const look = async (/** @type {string} */ line, /** @type {any} */ e) => { const k = `${line}\n${e.url}`; if (!looked.has(k)) looked.set(k, await /** @type {any} */ (o.look)(line, asPicture(e)).catch(() => null)); return looked.get(k); };
   const put = (/** @type {any} */ v, /** @type {any} */ c) => { const from = v.url, was = framing(v); o.swap(v, c); delete v.eyes; for (const k of [v.url, ...keysOf(v)]) shown.add(k); swaps.push({ shot: String(v.id), from, ...(was === "whole" ? {} : { was }), to: c }); };
   /** @type {Map<string, any[]>} the parts of a picture the film shows */ const parts = new Map();
   for (const v of video) if (pictured(v) && v.crop) parts.set(v.url, [...(parts.get(v.url) ?? []), v.crop]);
@@ -171,8 +174,18 @@ export async function thinStory(timeline, o) {
     const ok = (/** @type {any} */ e) => offeredTo(e, f.line) && (LABORATORY.has(String(e.origin)) || inItsTime(e, f.line)) && fits(f.v, asPicture(e)) && (!e.says || e.says.some((/** @type {string} */ w) => f.line.toLowerCase().includes(w)));
     const best = async (/** @type {any[]} */ list) => {
       let top = null, most = f.why === "again" || f.why === "refused" ? THIN.doubted : THIN.sure;
-      for (const e of likely(list.filter(ok), f, o.ranked)) { const s = await sure(f.line, e.title); if (s >= most && (!top || s > most)) { most = s; top = e; } }
-      return top;
+      /** @type {{ e: any, s: number }[]} */ const asked = [];
+      for (const e of likely(list.filter(ok), f, o.ranked)) { const s = await sure(f.line, e.title); asked.push({ e, s }); if (s >= most && (!top || s > most)) { most = s; top = e; } }
+      if (!o.look) return top;
+      // The title says what a picture is about; the one that belongs under the line is found by looking at it.
+      let seen = 0, high = -Infinity, chosen = null;
+      for (const { e } of asked.filter((x) => x.s >= THIN.worth).sort((a, b) => b.s - a.s).slice(0, THIN.looks)) {
+        const b = await look(f.line, e);
+        if (!b) continue;
+        seen += 1;
+        if (b.ok && b.sum > high) { high = b.sum; chosen = e; }
+      }
+      return seen ? chosen : top;
     };
     const fresh = await best(bank.filter((e) => ![e.url, ...keysOf({ ...e, sourceTitle: e.title })].some((k) => shown.has(k))));
     if (fresh) { put(f.v, asPicture(fresh)); stats.fresh += 1; continue; }

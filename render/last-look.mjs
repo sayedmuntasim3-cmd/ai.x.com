@@ -26,7 +26,7 @@ import { moveAiLabel } from "../engine/src/owner-library.mjs";
 import { offeredTo } from "../engine/src/bank-lines.mjs";
 import { quietChoices, recordNames, timesShown, shotsUnderNames } from "../engine/src/named-people.mjs";
 import { judgePicture, lastLookActs, STANDARD } from "./critic.mjs";
-import { judgeUrls, recordShare, seeAnyone, twoJudges } from "./frame-judge-two.mjs";
+import { belongs, judgeUrls, recordShare, seeAnyone, storyName, twoJudges } from "./frame-judge-two.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
 import { PICTURED, looksOfMedia } from "../engine/src/picture-block.mjs";
 import { responseEarly } from "../engine/src/own-structure.mjs";
@@ -45,7 +45,7 @@ import { thinLine, thinStory } from "./thin-story.mjs";
  */
 const TRIES = 12;
 /**
- * The record judge's share of "yes" a replacement needs. Far over the refusal bar (frame-judge-two.mjs JUDGE_UNDER, 5 %), which
+ * The judges' share of "yes" a replacement needs. Far over the refusal bar (frame-judge-two.mjs JUDGE_UNDER, 5 %), which
  * only says "not surely wrong": a picture put on in a refused one's place has to be a clear yes.
  */
 export const REPLACE_SURE = 0.5;
@@ -386,7 +386,8 @@ async function main() {
   const ranked = new Map((read(join(run, "candidates-C1.json"))?.shots ?? []).map((/** @type {any} */ s) => [String(s.id), s.ranked ?? []]));
   const world = read(join(run, "rank-C1.json"))?.summary?.world;
   const beats = read(join(run, "beats.json"));
-  const context = { about: String(beats?.topic ?? ""), place: [world?.city, world?.country].filter(Boolean).join(", "), era: String(world?.era ?? "") };
+  const topic = String(beats?.topic || read(join(run, "run.json"))?.about?.topic || "");
+  const context = { about: storyName(topic, read(join(run, "topic-seed.json"))), place: [world?.city, world?.country].filter(Boolean).join(", "), era: String(world?.era ?? "") };
   const judge = two ? (/** @type {{ line: string, title: string }} */ s, /** @type {string} */ image) => twoJudges({ ...context, ...s }, image, two) : undefined;
   if (lineEyes) console.log(two ? "Last look: judged by the record title and the picture (two judges)." : "Last look: judged by our own eyes (2B).");
   const minutes = Number(values.minutes) || 45;
@@ -447,9 +448,10 @@ async function main() {
   } else console.log("Third judge: no free key in this job (a self-test, or none set); the opening was not looked at by it.");
   // A story with few true pictures: stock that does not show its line and the third showing of one picture give way (thin-story.mjs).
   if (two && process.env.ZUPONA_THIN_STORY !== "off") {
-    const about = context.about || String(read(join(run, "run.json"))?.about?.topic ?? "");
+    const { about } = context;
     const thin = await thinStory(timeline, { bank, ranked: read(join(run, "topic-bank-lines.json")) ?? [], draw, swap, over: () => Date.now() > until, fits: inTime,
-      sure: (line, title) => recordShare({ line, title, about }, two), instead: (v) => eventInstead(v, bank, timeline.video, inTime) });
+      sure: (line, title) => recordShare({ line, title, about }, two),
+      look: async (line, c) => belongs({ line, title: String(c.sourceTitle ?? ""), about }, await frameOf(c), two), instead: (v) => eventInstead(v, bank, timeline.video, inTime) });
     r.swaps.push(...thin.swaps); r.drawn.push(...thin.drawn); /** @type {any} */ (r).thin = thin.stats;
     console.log(thinLine(thin.stats));
   }

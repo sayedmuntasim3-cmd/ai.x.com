@@ -133,8 +133,10 @@ export function judgeFrames(o) {
 
   // 2. Picture-word match: the timeline's CLIP relevance, and the eyes' per-frame match when a model looked.
   {
-    const rel = pics.filter((s) => Number.isFinite(Number(s.relevance)));
     const eyes = frames.filter((f) => typeof f.match === "number");
+    // A few leftovers say nothing about the film: after the last look only 2 of 55 Hyatt pictures still carried a relevance (run
+    // 53084813437), and those two were half of the score. With eyes on the film they count only when half the pictures have one.
+    const carry = pics.filter((s) => Number.isFinite(Number(s.relevance))), rel = eyes.length >= 5 && carry.length < pics.length / 2 ? [] : carry;
     if (!rel.length && eyes.length < 5) add("pictureWord", null, "no relevance and no eyes", "", "unmeasured");
     else {
       const wrong = rel.filter((s) => Number(s.relevance) < RELEVANCE_FLOOR);
@@ -144,12 +146,12 @@ export function judgeFrames(o) {
       let eyeNote = "";
       if (eyes.length >= 5) {
         const share = eyes.filter((f) => (f.match ?? 0) >= 0.6).length / eyes.length;
-        score = (score + atLeast(share, 0.85)) / 2;
+        score = rel.length ? (score + atLeast(share, 0.85)) / 2 : atLeast(share, 0.85);
         eyeNote = `, eyes agree on ${Math.round(share * 100)}% of ${eyes.length} frames`;
       }
       const badFrames = eyes.filter((f) => (f.match ?? 1) < 0.35).map((f) => shotAt(f.t)).filter(Boolean);
       const targets = [...new Map([...wrong, ...badFrames].map((s) => [s.id, s])).values()];
-      add("pictureWord", score, `${wrong.length} of ${rel.length} pictures under the ${RELEVANCE_FLOOR} relevance floor, mean ${r1(mean * 100) / 100}${eyeNote}`, `90% at or over ${RELEVANCE_FLOOR}, mean ${HOUSE.relevance}`, "critic floor; house mean",
+      add("pictureWord", score, rel.length ? `${wrong.length} of ${rel.length} pictures under the ${RELEVANCE_FLOOR} relevance floor, mean ${r1(mean * 100) / 100}${eyeNote}` : eyeNote.replace(/^, /, ""), rel.length ? `90% at or over ${RELEVANCE_FLOOR}, mean ${HOUSE.relevance}` : "85% of the pictures looked at belong under their line", "critic floor; house mean",
         targets.length ? [order("pictureWord", "repick", targets.slice(0, 12), true, `Re-pick the picture that does not show its line: ${targets.slice(0, 12).map((s) => `${s.id} (${clock(s.start)})`).join(", ")}.`, `যে ছবি কথার সাথে মেলে না তা বদলান: ${targets.slice(0, 12).map((s) => `${s.id} (${clock(s.start)})`).join(", ")}।`)] : []);
     }
   }

@@ -934,7 +934,8 @@ jobs:
       - name: Start our own eyes (no key, no daily quota; a film never waits for a free day; fetched in about 7 s, so not cached)
         timeout-minutes: 15
         continue-on-error: true
-        run: bash scripts/own-models.sh start
+        # With the two judges that chose the pictures: the score of the finished film asks them (render/frame-eyes.mjs judgedFrames).
+        run: bash scripts/own-models.sh start eyes brain see
       - name: Judge the film against the best in the niche (free Gemini; never blocks the film)
         timeout-minutes: 25
         # Task D1: our film is uploaded to Gemini's free Files API and asked the winners' own question
