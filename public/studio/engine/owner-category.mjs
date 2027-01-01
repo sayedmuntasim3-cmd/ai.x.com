@@ -66,7 +66,7 @@ const stateOf = (/** @type {string} */ text) => STATES.find((s) => s.words.test(
 
 /**
  * One catalogued file's place in the tree. Reads the eyes' caption first; the zero-shot subject only when the caption names nothing.
- * @param {{ caption?: string | null, subject?: string | null, type?: string, video?: boolean }} f
+ * @param {{ caption?: string | null, subject?: string | null, type?: string, video?: boolean, seenState?: string | null }} f
  * @returns {{ category: string, domain: string, state: string, era: "old" | "modern" | "unknown", kind: "clip" | "picture" }}
  */
 export function categorize(f) {
@@ -75,7 +75,8 @@ export function categorize(f) {
   // the zero-shot subject said "dam" (Oroville held-out pair, 31 Dec).
   const d = (caption ? domainOf(caption) : domainOf(subject)) ?? OTHER;
   // The state comes from the eyes' sentence only: the zero-shot subject ("dam failure") is too often wrong about what is happening.
-  const s = caption ? stateOf(caption) : stateOf(subject);
+  // The bigger eyes name it apart (seenState): their longer words mention debris or smoke that says nothing about the main thing.
+  const s = [...STATES, STANDING].find((x) => x.id === f.seenState) ?? (caption ? stateOf(caption) : stateOf(subject));
   const era = OLD_LOOK.test(caption) ? "old" : NEW_LOOK.test(caption) ? "modern" : "unknown";
   const kind = f.type === "clip" || f.video ? "clip" : "picture";
   return { category: `${d.id}/${s.id}`, domain: d.id, state: s.id, era, kind };
