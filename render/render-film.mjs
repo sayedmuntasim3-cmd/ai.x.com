@@ -59,6 +59,7 @@ import { DYNAMICS, biggestReveal, dropWindows, dynamicGainExpression, swellWindo
 import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPlan, staticMaster, VOICE_CREST, voicePeakFilter, mergeWindows, musicGainExpression, parseLoudnorm, quietExpression, scoreReport, speechFromSilences, voiceWindows } from "./mix.mjs";
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
+import { isReportPage, onPhoto, pagePhoto } from "./page-photo.mjs";
 import { MIN_FILLED, contentBox, holdOverCards, insideBars, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
@@ -1934,6 +1935,14 @@ export async function renderFilm(o) {
           dropFraming(v);
         }
         const whole = await fetchClip(v.url);
+        // A scanned report page is shown for its photograph, never for its paper and captions (render/page-photo.mjs).
+        if (isReportPage(v)) {
+          const scan = await grayOf(whole, { ffmpeg }).catch(() => null), photo = scan ? pagePhoto(scan.gray, scan.w, scan.h) : null;
+          if (photo && !(v.crop && onPhoto(v.crop, photo))) {
+            dropFraming(v);
+            v.crop = photo; v.cropOf = String(v.url);
+          }
+        }
         if (v.crop) {
           const page = await grayOf(whole, { ffmpeg }).catch(() => null);
           if (page && cropOffPicture(contentBox(page.gray, page.w, page.h), v.crop)) {

@@ -476,7 +476,7 @@ export const BANK_TOPICS = Object.freeze([
     // "Surfside" alone is a beach, a hotel and a bus line all over the world: 165 of the bank's 202 pictures were Nantucket, Gloucester,
     // Aruba, a 1961 TV series and Marines, and they stood in the film (run 52985660615). The town's name counts only with its state or the building.
     mustSay: ["champlain towers", "surfside condo", "surfside building", "surfside collapse", "florida surfside", "surfside, florida", "surfside, fl", "surfside, miami", "surfside florida", "surfside-florida"],
-    refuse: ["mayor reception", "visit miami-dade fire rescue department"],
+    refuse: ["mayor reception", "visit miami-dade fire rescue department", "ronald manor", "coronado hotel", "publix"],
     things: ["condominium", "collapse", "concrete", "rescue"],
     commonsCategories: ["Category:Surfside condominium building collapse"],
     commonsQueries: ["Champlain Towers South collapse", "Surfside building collapse"],
@@ -757,6 +757,8 @@ export function assetOnTopic(asset, topic) {
   if (asset?.library === "owner") return true;
   // A specimen sheet or a breeder's ledger that carries the place's name is never the event.
   if (NOT_A_SCENE.test(`${asset?.title ?? ""} ${asset?.caption ?? ""} ${(asset?.categories ?? []).join(" ")}`)) return false;
+  // A report page whose "caption" is the middle of a sentence ("clearly shows a tear in ...") is a page of text that mentions the figure.
+  if (/archive\.org\/details\/[^/]+\/page\/n\d/.test(String(asset?.sourceUrl ?? "")) && /^\s*[a-z]/.test(String(asset?.caption ?? ""))) return false;
   if (NOT_THE_EVENT.test(String(asset?.title ?? "")) || OFFICIAL_VISIT.test(String(asset?.title ?? ""))) return false;
   const seed = typeof topic === "string" ? BANK_TOPICS.find((t) => t.id === topic) : topic;
   // A dated picture from before the story's own structure existed is another story of the same place (`since`: a year).
