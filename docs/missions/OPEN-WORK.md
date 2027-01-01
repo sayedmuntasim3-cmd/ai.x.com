@@ -38,3 +38,6 @@ Rule: every piece of work that is not in `main` has a line here. The lead checks
 - The free key for `qwen/qwen3.8-27b` allows 100 requests a day (refilling one every 14 minutes, read from the reply headers) and 8,000 tokens a minute. One full film fits with about half to spare; two do not.
 - It gets the key only when the run is not "outside off": an `@` segment self-test never uses it, a full self-test without `@` does (the first 3 of a UTC day).
 - So from 2 January 00:00 UTC until the final Deepwater film has finished: no other full self-test (without `@`), and the final run must be one of the first 3 self-tests of its UTC day (or an owner film).
+
+## Thumbnails (owner, 1 January 2027, through the Master Boss)
+- All thumbnail work is stopped by the owner: thumbnails come from YouTube Studio (order 23 in OWNER-ORDERS.md).
