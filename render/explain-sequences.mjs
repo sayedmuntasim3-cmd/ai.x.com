@@ -93,7 +93,9 @@ export function planSequences(words, o = {}) {
     if (name === "pressureSection") {
       // Questions and analogy are explicitly illustrated only for reviewed wording.
       const lines = S.map(pressureWords);
-      if (lines.flat().some(c => ["section","panel","climb","lining"].includes(c.a))) {
+      const found = new Set(lines.flat().map(c => c.a));
+      if (["section","panel","climb","lining"].some(a => found.has(a)) ||
+          ["push","weight","counter"].every(a => found.has(a))) {
         read.push({ name, scene, told: lines });
       }
       continue;

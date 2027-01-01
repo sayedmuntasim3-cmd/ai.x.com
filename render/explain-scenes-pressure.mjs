@@ -4,6 +4,12 @@ import { passages } from "./explain-scenes-pressure-data.mjs";
 const key = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** @type {Map<string, string[][]>} */
 const script = new Map();
+// Independent descriptions of the pressure balance, without case data.
+const balanceWords = [
+  [/^oil and gas (?:push|flow|rush) up(?:ward)?[.!]?$/i, "push", 3],
+  [/^heavy drilling mud (?:fills|holds down) the well[.!]?$/i, "weight", 2],
+  [/^the (?:weight of the )?mud pushes back[.!]?$/i, "counter", -2],
+];
 /** @type {Record<string, any>} */
 const actions = {};
 for (const passage of passages) {
@@ -18,6 +24,9 @@ for (const passage of passages) {
 // Never borrow a word time from an adjacent sentence.
 /** @param {any} s */
 export function pressureWords(s) {
+  for (const [re,a,index] of /** @type {[RegExp,string,number][]} */ (balanceWords)) {
+    if (re.test(s.text) && s.words.at(index)) return [{a,at:s.words.at(index).start}];
+  }
   return (script.get(key(s.text)) ?? []).flatMap(([a,word]) => {
     const w = s.words.find((/** @type {any} */ v) => key(v.text) === key(word));
     return w ? [{ a, at:w.start }] : [];
@@ -67,16 +76,60 @@ const soda = `<g id="soda">${backdrop}
 <rect id="lid" x="712" y="195" width="176" height="54" rx="9" ${metal}/>
 <g id="spritz">${repeat(52,()=>'<circle r="8" fill="#ffbc64"/>')}</g></g>`;
 
+const barriers = `<g id="control">
+<rect id="waterIn" x="720" y="110" width="160" fill="url(#water)"/>
+<path id="liner" d="M705 280V680H718V280ZM882 280V680H895V280Z" fill="url(#steel)" stroke="#e1eff4" stroke-width="3"/>
+<g id="plug"><rect x="718" y="630" width="164" height="63" fill="url(#conc)"/><rect x="718" y="630" width="164" height="63" fill="url(#aggr)"/></g>
+<path id="grouted" d="M655 690V396M945 690V396" stroke="url(#conc)" stroke-width="53" pathLength="2" stroke-dasharray="1 1"/>
+<g id="stackTop">${repeat(3,i=>`<rect x="642" y="${156+i*39}" width="316" height="35" rx="5" ${metal}/>`)}</g>
+<g id="gate" ${metal}><path id="leftBlock" d="M527 284H720V354H527Z"/><path id="rightBlock" d="M880 284H1073V354H880Z"/></g>
+<circle id="slug" cx="800" cy="640" r="29" fill="url(#air)" stroke="#d3fbf8" stroke-width="4"/>
+<g id="verify"><circle cx="800" cy="643" r="69" fill="#132938" stroke="#ffc165" stroke-width="5"/><text x="800" y="675" font-size="98" fill="white">?</text></g>
+<g id="reader" transform="translate(1120 285)">${people}<rect x="-114" y="47" width="228" height="115" rx="15" ${metal}/><circle cy="104" r="43" fill="#0e2634"/><path d="M0 104L-21 87" stroke="white" stroke-width="6"/></g>
+<rect id="highlight" x="640" width="320" height="94" rx="18" stroke="#ffca67" stroke-width="8" fill="none"/>
+</g>`;
+const controlMotion = `
+const kick=inSet('loss entry kick early valves dense reverse miss expand fall small large');
+const sealing=inSet('seal lining grout annulus replace risk only below hidden check');
+const layers=inSet('layers between base mechanical heavy watch last');
+const missed=inSet('miss expand fall small large');
+const rise=show('miss',4),grow=show('expand',4);
+const bubble=inSet('small large')?show('large',.85):.34*rise+.66*grow;
+O('slug',kick?(missed?1:show('entry')*(1-show('reverse',2))):0);
+X('slug',{cy:missed?650-465*bubble:690-185*show('entry',2)+180*show('reverse',2),r:missed?14+60*bubble:27});
+const closing=kick&&!missed?show('valves',.7):0;
+O('stackTop',layers?show('last'):0);O('gate',kick&&!missed?show('early'):layers?show('mechanical'):sealing?Math.max(show('replace'),show('hidden')):0);
+const shut=layers||sealing?1:closing;
+X('leftBlock',{transform:'translate('+80*shut+' 0)'});X('rightBlock',{transform:'translate('+(-80*shut)+' 0)'});
+if(kick||layers||sealing){
+ const depth=kick?(missed?330:540-235*show('loss')+235*show('dense',1.2)):layers?540*show('heavy'):540;
+ X('mud',{y:690-depth,height:depth});
+ O('forces',kick?1:show('below'));O('down',kick&&!missed?show('dense'):0);
+}
+O('waterIn',+sealing);X('waterIn',{height:520*Math.max(show('replace',2),show('hidden'))});
+O('liner',layers?1:sealing?Math.max(show('lining'),show('hidden')):0);
+const base=layers?show('base'):sealing?Math.max(show('grout'),show('hidden')):0;
+O('plug',base);X('plug',{transform:'translate(0 '+65*(1-base)+')'});
+O('grouted',base);X('grouted',{'stroke-dashoffset':1-Math.max(show('annulus',1.3),show('base'),show('hidden'))});
+O('verify',+inSet('hidden check'));O('reader',+inSet('check watch last'));
+const target={base:610,mechanical:273,heavy:438,last:155,only:610,check:610,risk:280,between:410}[current];
+O('highlight',target ? .8+.2*Math.sin(t*4):0);X('highlight',{y:target||0});
+O('equipment',+inSet('motors lamps'));O('lamplight',show('lamps'));
+`;
+
 // Reuse the rig, valve stack, plume and drilling-fluid particles from deepWell.
 /** @param {any} source */
 export function pressureScene(source) {
   return {
     title:"Well control", about:/\b(?:well|rig|mud|cement|gas)\b/i, film:/\b(?:drill pipe|blowout preventer|drilling mud)\b/i,
     actions,
-    svg:(/** @type {any} */ d)=>materials+`<g id="platform">${source.svg(d)}</g>
-<g text-anchor="middle" font-weight="700">${well}${soda}${panel}</g>`,
+    svg:(/** @type {any} */ d)=>materials+`<g id="platform">${source.svg(d)}
+<g id="equipment"><rect x="660" y="111" width="79" height="39" rx="6" ${metal}/>
+${repeat(5,i=>`<path d="M${673+i*12} 121v20" stroke="#1b3548" stroke-width="6"/>`)}
+<g id="lamplight"><circle cx="910" cy="115" r="15" fill="#ffce67"/><path d="M910 115l-40-70h80Z" fill="#ffe793" opacity=".5"/></g></g></g>
+<g text-anchor="middle" font-weight="700">${well}${barriers}${soda}${panel}</g>`,
     draw: `{
-      const alias={jet:'fountain',spread:'mist',blow:'spark',shutFail:'gap',bop:'gap'};
+      const alias={jet:'fountain',spread:D.cues.some(c=>c.a==='vapour')?'vapour':'mist',vent:'breakout',blow:'spark',shutFail:'gap',bop:'gap'};
       const cue=a=>D.cues.find(c=>c.a===(alias[a]||a));
       const P=(a,s)=>cue(a)?ease('out',seg(t,cue(a).at,cue(a).at+s)):0;
       ${source.draw}
@@ -84,7 +137,7 @@ export function pressureScene(source) {
     const current=D.cues.filter(c=>c.at<=t).at(-1)?.a||D.cues[0].a;
     const inSet=list=>list.split(' ').includes(current);
     const desk=inSet('panel warning accepted question name');
-    const deck=inSet('fountain mist spark gap');
+    const deck=inSet('fountain mist spark gap breakout vapour motors lamps');
     const bottle=inSet('bottle capOn turn fizz openCap spray');
     O('desk',+desk);O('platform',+deck);O('soda',+bottle);O('column',+(!desk&&!deck&&!bottle));
     const show=(a,s=.55)=>P(a,s);
@@ -103,6 +156,7 @@ export function pressureScene(source) {
     O('spritz',show('spray'));$$('#spritz circle').forEach((e,i)=>{
       const u=(t*1.35+i*.618)%1;e.setAttribute('cx',800+u*(i%2?1:-1)*(90+i*7));e.setAttribute('cy',230-(250+i%9*18)*u+475*u*u);
     });
+    ${controlMotion}
     `
   };
 }

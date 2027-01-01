@@ -3,3 +3,5 @@ Base #857. Part 1 draft adds pressure panel, warning, eruption, scale, mud and s
 Next: kick, expansion, sealing, barriers, crew and night replay.
 Only synthetic word clocks locally. Film placement, CI, preview and segment scores pending.
 Opening and protected footage rules unchanged. The film lead must verify actual coverage.
+Part 2 adds L–P. Separate early control from unchecked expansion. Schematic only.
+Next: contextual scenes and night sequence. #874 is the first draft.
