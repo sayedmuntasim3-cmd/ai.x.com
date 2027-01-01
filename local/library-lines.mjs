@@ -105,6 +105,8 @@ export function partNotSaid(caption, line) {
  */
 export const SHOWS_SURE = 0.8;
 export const WRONG_UNDER = 0.2;
+/** The kind of structure needs a surer yes: the judge calls almost any dam "a gravity dam" (a dam spilling water, 0.83, blind judge: wrong). */
+export const KIND_SURE = 0.9;
 const ONE_WORD = "\nAnswer with one word, Yes or No.";
 /**
  * The kind of structure the words name ("a gravity dam", "a cantilever bridge"): the blind judge's two remaining wrong picks of 1 Jan
@@ -147,11 +149,11 @@ export async function verifyPick(base, line, url, about, fetcher = fetch, before
   // The later questions only matter for a picture the first one keeps; a calibration run (no floor) asks them all.
   const wrong = shows !== null && (shows >= f.shows || measure) ? await ask(q.wrong).catch(() => null) : null;
   const kind = q.kind && shows !== null && wrong !== null && ((shows >= f.shows && wrong <= f.wrong) || measure) ? await ask(q.kind).catch(() => null) : null;
-  const ok = shows !== null && wrong !== null && shows >= f.shows && wrong <= f.wrong && (!q.kind || (kind !== null && kind >= f.shows));
+  const ok = shows !== null && wrong !== null && shows >= f.shows && wrong <= f.wrong && (!q.kind || (kind !== null && kind >= f.kind));
   return { ok, shows, wrong, ...(q.kind ? { kind } : {}) };
 }
 /** The floors; ZUPONA_LIBRARY_VERIFY=measure keeps every pick and only records the shares (the proof's calibration). */
-export const verifyFloor = () => (process.env.ZUPONA_LIBRARY_VERIFY === "measure" ? { shows: 0, wrong: 1 } : { shows: SHOWS_SURE, wrong: WRONG_UNDER });
+export const verifyFloor = () => (process.env.ZUPONA_LIBRARY_VERIFY === "measure" ? { shows: 0, wrong: 1, kind: 0 } : { shows: SHOWS_SURE, wrong: WRONG_UNDER, kind: KIND_SURE });
 
 /**
  * One checked picture or clip for each line, no file twice. A file is offered only when the thing it shows is named by the line

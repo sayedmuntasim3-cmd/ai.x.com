@@ -287,7 +287,7 @@ test("the judge's two questions carry the film and the line; the floors ask a su
   assert.deepEqual([weak.ok, weak.wrong], [false, null], "a weak yes is refused without the second question");
   process.env.ZUPONA_LIBRARY_VERIFY = "measure";
   try {
-    assert.deepEqual(verifyFloor(), { shows: 0, wrong: 1 });
+    assert.deepEqual(verifyFloor(), { shows: 0, wrong: 1, kind: 0 });
     const m = await verifyPick("http://x", "The dam failed.", png, "Teton Dam", server([0.3, 0.7]));
     assert.deepEqual([m.ok, m.wrong !== null], [true, true], "the proof's measure run keeps every pick and records both shares");
   } finally { delete process.env.ZUPONA_LIBRARY_VERIFY; }
@@ -317,8 +317,8 @@ test("the judge learns from the sentence before the kind of structure the words 
   const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
   /** @param {number[]} ys */
   const server = (ys) => { let i = 0; return /** @type {any} */ (async () => ({ ok: true, json: async () => ({ choices: [{ logprobs: { content: [{ top_logprobs: [{ token: "Yes", logprob: Math.log(ys[i]) }, { token: "No", logprob: Math.log(1 - ys[i++]) }] }] } }] }) })); };
-  const spill = await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.86, 0.02, 0.3]), "A gravity dam holds water by its weight.");
-  assert.deepEqual([spill.ok, Math.round(Number(spill.kind) * 10)], [false, 3], "a dam, but not the kind said: refused");
+  const spill = await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.86, 0.02, 0.83]), "A gravity dam holds water by its weight.");
+  assert.deepEqual([spill.ok, Math.round(Number(spill.kind) * 100)], [false, 83], "a dam, not surely the kind said: refused");
   assert.equal((await verifyPick("http://x", "Push on it from the side.", png, "St. Francis Dam", server([0.9, 0.05, 0.92]), "A gravity dam holds water by its weight.")).ok, true);
 });
 
