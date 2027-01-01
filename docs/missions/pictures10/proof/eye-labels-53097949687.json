@@ -1,0 +1,381 @@
+{
+ "run": 53097949687,
+ "by": "one viewer, mid-frame of each shot, 1 Jan 2027",
+ "labels": {
+  "line": "shows its line",
+  "topic": "only the topic",
+  "wrong": "wrong"
+ },
+ "shots": [
+  {
+   "n": 0,
+   "shot": "SC0001-1",
+   "start": 0,
+   "end": 5.23,
+   "label": "line",
+   "line": "Think of a bottle of soda. While the cap is on, the gas stays dissolved and calm. Loosen the cap even a",
+   "title": "The bottom of the Macondo well",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/dwh-jit-shoe.jpg"
+  },
+  {
+   "n": 1,
+   "shot": "SC0002-1",
+   "start": 5.23,
+   "end": 9.7,
+   "label": "wrong",
+   "line": "dissolved and calm. Loosen the cap even a little, and bubbles rise. Loosen it fast, and the drink sprays out",
+   "title": "GULF OF MEXICO, May 22, 2010 -- Vessels conduct skimming operations in the Gulf of Mexico near the site of the Deepwater Horizon incident May 16, 2010. The Deep",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/080923c7a2cf4d68.jpg"
+  },
+  {
+   "n": 2,
+   "shot": "SC0002-3",
+   "start": 9.7,
+   "end": 15.03,
+   "label": "line",
+   "line": "Loosen it fast, and the drink sprays out of the bottle. A deep oil reservoir is like that bottle, but at a scale that is",
+   "title": "Burning gas from Deepwater Horizon oil spill 2010-05-16",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/be3b898516e7b80f.jpg"
+  },
+  {
+   "n": 3,
+   "shot": "SC0003-2",
+   "start": 15.03,
+   "end": 20.53,
+   "label": "topic",
+   "line": "like that bottle, but at a scale that is hard to imagine. The heavy mud is the cap. As long as the mud is heavy enough, the",
+   "title": "Explosion, Leak at Gulf of Mexico Oil Well 2010-05-11 lrg",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/dd614b070e8738c4.jpg"
+  },
+  {
+   "n": 4,
+   "shot": "SC0004-2",
+   "start": 20.53,
+   "end": 23.47,
+   "label": "topic",
+   "line": "As long as the mud is heavy enough, the oil and gas stay put.",
+   "title": "Explosion, Leak at Gulf of Mexico Oil Well 2010-05-11 lrg",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/dd614b070e8738c4.jpg"
+  },
+  {
+   "n": 5,
+   "shot": "SC0005-2",
+   "start": 26.97,
+   "end": 31.87,
+   "label": "wrong",
+   "line": "the pressure in the rock, oil and gas start to slip in. Drillers call that a kick. A kick is not a disaster if it is",
+   "title": "Deepwater Horizon Oil Spill - Gulf of Mexico",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/9520f88ecfb704b9.jpg"
+  },
+  {
+   "n": 6,
+   "shot": "SC0006-2",
+   "start": 31.87,
+   "end": 34.5,
+   "label": "line",
+   "line": "kick. A kick is not a disaster if it is caught early. The crew can close valves,",
+   "title": "Crews at the valves and hoses of the static kill",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/b962af966b9c3959.jpg"
+  },
+  {
+   "n": 7,
+   "shot": "SC0007-1-V0",
+   "start": 34.5,
+   "end": 38.02,
+   "label": "line",
+   "line": "caught early. The crew can close valves, pump heavier mud, and push the gas back.",
+   "title": "Watching the pressure gauges during the static kill",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/43658c03ca794a81.jpg"
+  },
+  {
+   "n": 8,
+   "shot": "SC0007-1-V0.2",
+   "start": 38.02,
+   "end": 41.6,
+   "label": "topic",
+   "line": "pump heavier mud, and push the gas back. But a kick that goes unnoticed grows.",
+   "title": "Static Kill operations updated 8 2 2010.849063",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/9f3fdcf54aa12cef.jpg"
+  },
+  {
+   "n": 9,
+   "shot": "SC0009-2",
+   "start": 50.53,
+   "end": 53.07,
+   "label": "line",
+   "line": "down can fill a huge volume at the surface. That is a blowout.",
+   "title": "ROV Deepwater Horizon BOP",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/e97319af990e3d12.jpg"
+  },
+  {
+   "n": 10,
+   "shot": "SC0010-1",
+   "start": 53.07,
+   "end": 57.77,
+   "label": "line",
+   "line": "surface. That is a blowout. And once it reaches the rig, it is a cloud of flammable gas surrounded by engines,",
+   "title": "Flames and black smoke over the Deepwater Horizon",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/ad4a254b8d4fde25.mp4"
+  },
+  {
+   "n": 11,
+   "shot": "SC0010-2",
+   "start": 57.77,
+   "end": 62.5,
+   "label": "topic",
+   "line": "of flammable gas surrounded by engines, lights and electrical equipment.",
+   "title": "The relief well rig Development Driller III at dusk",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/10a2026549f8722b.jpg"
+  },
+  {
+   "n": 12,
+   "shot": "SC0011-1",
+   "start": 62.5,
+   "end": 66,
+   "label": "topic",
+   "line": "lights and electrical equipment. When the drilling is finished, the well is sealed so it can be left safely and later",
+   "title": "How a capping stack closes a deep well",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/c2aa5fc2c57c4793.jpg"
+  },
+  {
+   "n": 13,
+   "shot": "SC0011-2",
+   "start": 66,
+   "end": 69.93,
+   "label": "line",
+   "line": "sealed so it can be left safely and later turned into a production well.",
+   "title": "Drill ships and rigs at the well site",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/58a0e0768efbc2ba.jpg"
+  },
+  {
+   "n": 14,
+   "shot": "SC0015-1",
+   "start": 90.03,
+   "end": 90.37,
+   "label": "line",
+   "line": "holding the oil and gas down.",
+   "title": "Deepwater Horizon on fire, supply vessels around it",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/75dbb4ff8278160f.jpg"
+  },
+  {
+   "n": 15,
+   "shot": "SC0015-3-after",
+   "start": 100.13,
+   "end": 102.3,
+   "label": "topic",
+   "line": "sealed bottle, two and a half miles deep. So how do you know that the seal you",
+   "title": "Deepwater Horizon oil spill - static kill",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/624fe6c4a040066a.jpg"
+  },
+  {
+   "n": 16,
+   "shot": "SC0016-1.2",
+   "start": 102.3,
+   "end": 104.43,
+   "label": "wrong",
+   "line": "cannot see is really holding?",
+   "title": "Oil Slick in the Gulf of Mexico May 4th View (Detail) (4580384522)",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/c060c3173e4379e0.jpg"
+  },
+  {
+   "n": 17,
+   "shot": "SC0016-2",
+   "start": 104.43,
+   "end": 106.93,
+   "label": "wrong",
+   "line": "The crew must be sure the cement worked.",
+   "title": "Oil Spill in the Gulf of Mexico",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/36f4189975266219.jpg"
+  },
+  {
+   "n": 18,
+   "shot": "SC0017-1",
+   "start": 106.93,
+   "end": 111,
+   "label": "wrong",
+   "line": "The crew must be sure the cement worked. Engineers talk about barriers. A barrier is anything that stands between",
+   "title": "Artemis II\u2019s SLS rocket lifted off from Launch Pad 39B at NASA\u2019s Kennedy Space Center (Official NASA Recap)",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Artemis_II%E2%80%99s_SLS_rocket_lifted_off_from_Launch_Pad_39B_at_NASA%E2%80%99s_Kennedy_Space_Center_%28Official_NASA_Recap%29.webm"
+  },
+  {
+   "n": 19,
+   "shot": "SC0017-2",
+   "start": 111,
+   "end": 115.37,
+   "label": "wrong",
+   "line": "A barrier is anything that stands between the oil and gas in the rock and the people on the rig. Cement at the bottom of the",
+   "title": "Contractors Assist in Deepwater Horizon Spill",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/af25dec03751ea36.jpg"
+  },
+  {
+   "n": 20,
+   "shot": "SC0020-1-V3",
+   "start": 130.77,
+   "end": 134.27,
+   "label": "topic",
+   "line": "is the last barrier of all. The idea is that no single barrier has to be perfect, because there are several in a",
+   "title": "Q4000 over the damaged blowout preventer",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/b47d826f8f746fe9.jpg"
+  },
+  {
+   "n": 21,
+   "shot": "SC0020-1-V3.2",
+   "start": 134.27,
+   "end": 137.77,
+   "label": "topic",
+   "line": "be perfect, because there are several in a row. For a blowout to happen, all of them",
+   "title": "Q4000 over the damaged blowout preventer",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/b47d826f8f746fe9.jpg"
+  },
+  {
+   "n": 22,
+   "shot": "SC0021-1",
+   "start": 137.77,
+   "end": 140.03,
+   "label": "line",
+   "line": "row. For a blowout to happen, all of them have to fail. On the night of April",
+   "title": "Smoke from controlled oil fire in Gulf of Mexico, Louisiana, after Deepwater Horizon Oil Spill, May 5, 2010",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/0be38ee2f32be5c9.jpg"
+  },
+  {
+   "n": 23,
+   "shot": "SC0022-1",
+   "start": 145.03,
+   "end": 146.93,
+   "label": "line",
+   "line": "Macondo had already shown it was a difficult well. Another rig had started it",
+   "title": "A rig drilling the relief well",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/6b0dcf92b7cec839.jpg"
+  },
+  {
+   "n": 24,
+   "shot": "SC0022-2-V5",
+   "start": 146.93,
+   "end": 150.86,
+   "label": "line",
+   "line": "difficult well. Another rig had started it the fall before, until a hurricane",
+   "title": "A rig drilling the relief well",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/6b0dcf92b7cec839.jpg"
+  },
+  {
+   "n": 25,
+   "shot": "SC0022-2-V5.2",
+   "start": 150.86,
+   "end": 154.43,
+   "label": "wrong",
+   "line": "battered that rig so badly that it had to be towed away. Deepwater Horizon took over",
+   "title": "Smoke over the burning Deepwater Horizon",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/35535da2ceeca319.jpg"
+  },
+  {
+   "n": 26,
+   "shot": "SC0023-1",
+   "start": 154.43,
+   "end": 158.56,
+   "label": "topic",
+   "line": "be towed away. Deepwater Horizon took over at the end of January.",
+   "title": "NASA MISR Images Continued Spread of Gulf of Mexico Oil Slick",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/013828e019013df8.jpg"
+  },
+  {
+   "n": 27,
+   "shot": "SC0024-1",
+   "start": 166.06,
+   "end": 168.93,
+   "label": "line",
+   "line": "The crew had had to bring it under control. Some of them had taken to calling",
+   "title": "A blowout preventer control panel on a relief well rig",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/740090562d2e6bda.jpg"
+  },
+  {
+   "n": 28,
+   "shot": "SC0024-2",
+   "start": 168.93,
+   "end": 171.97,
+   "label": "wrong",
+   "line": "control. Some of them had taken to calling it the well from hell.",
+   "title": "Press Conference, at Main Justice, Led by Retired Coast Guard Admiral Thad Allen, National Incident Commander for the Federal Response to the Deepwater Horizon ",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/24d651edc3dcf78b.jpg"
+  },
+  {
+   "n": 29,
+   "shot": "SC0026-1",
+   "start": 179.83,
+   "end": 182.7,
+   "label": "topic",
+   "line": "that it had been a nightmare well. The plan had allowed fifty-one days and",
+   "title": "Oil Spill in the Gulf of Mexico",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/36f4189975266219.jpg"
+  },
+  {
+   "n": 30,
+   "shot": "SC0026-2",
+   "start": 182.7,
+   "end": 185.56,
+   "label": "topic",
+   "line": "The plan had allowed fifty-one days and about ninety-six million dollars.",
+   "title": "May 6 Open Water Oil Burn (4592120939)",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/69f42b0508ec547f.jpg"
+  },
+  {
+   "n": 31,
+   "shot": "SC0026-4",
+   "start": 192.56,
+   "end": 197.23,
+   "label": "topic",
+   "line": "fifty-eight million dollars over budget. That pressure matters, because in the final days, a series of decisions were",
+   "title": "Oil Leak from Damaged Well in Gulf of Mexico",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/91e7830d4449c903.jpg"
+  },
+  {
+   "n": 32,
+   "shot": "SC0027-2",
+   "start": 197.23,
+   "end": 201.57,
+   "label": "topic",
+   "line": "final days, a series of decisions were made that saved time or money, and each one added risk. The cement job was",
+   "title": "Explosion, Leak at Gulf of Mexico Oil Well May 1st (full view) (4576296167)",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/1c044c22f9d27692.jpg"
+  },
+  {
+   "n": 33,
+   "shot": "SC0028-1",
+   "start": 201.57,
+   "end": 205.17,
+   "label": "wrong",
+   "line": "one added risk. The cement job was designed by Halliburton.",
+   "title": "Deepwater Horizon investigation \u2014 Q4000-Discoverer-Enterprise",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Q4000-Discoverer-Enterprise.jpg"
+  },
+  {
+   "n": 34,
+   "shot": "SC0028-2-V7.2",
+   "start": 208.64,
+   "end": 212.17,
+   "label": "wrong",
+   "line": "lighter mixture meant to avoid fracturing the fragile rock. A presidential",
+   "title": "Deepwater Horizon investigation \u2014 Q4000-Discoverer-Enterprise",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Q4000-Discoverer-Enterprise.jpg"
+  },
+  {
+   "n": 35,
+   "shot": "SC0028-3",
+   "start": 212.17,
+   "end": 215.07,
+   "label": "topic",
+   "line": "the fragile rock. A presidential commission later found that this cement",
+   "title": "This Day in History Deepwater Horizon Oil Spill Occurred (49798904922)",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/612a83834499b55f.jpg"
+  },
+  {
+   "n": 36,
+   "shot": "SC0029-2",
+   "start": 215.07,
+   "end": 217.83,
+   "label": "wrong",
+   "line": "commission later found that this cement mixture was likely unstable.",
+   "title": "Boats on the sea where the rig sank",
+   "url": "https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/files/5920da828d0950e7.jpg"
+  }
+ ]
+}
