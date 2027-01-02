@@ -1722,7 +1722,8 @@ async function buildOne(o, seed) {
     });
     add("before-loc", async () => {
       await dated(harvestLoc(ownAsk, o, stats), own, ownOk);
-      if (phase.general.length) await dated(harvestLoc({ ...asks(phase.general.slice(0, 3)), title: topic.title }, o, stats), general, generalOk);
+      // The Library's own search wants the plain words; its records carry their dates.
+      if (phase.general.length) await dated(harvestLoc({ ...asks(phase.kinds.flatMap((k) => k.queries).slice(0, 4)), title: topic.title }, o, stats), general, generalOk);
       return [];
     });
   }
@@ -1827,7 +1828,8 @@ async function buildOne(o, seed) {
   let limit = o.limit;
   // The phase's own candidates, each once: they go first and have their own room beside the limit.
   const seenEarly = new Set();
-  const early = [...own.map((a) => ({ ...a, phase: "before" })), ...general.map((a) => ({ ...a, phase: "before", kindOnly: true, bankTrusted: false }))]
+  // What the event's own sources found from before goes the same way: a full bank must not turn it away.
+  const early = [...(phase ? ordered.filter((a) => a.library !== "owner" && !a.kindOnly && knownBefore(a, topic.year)) : []), ...own].map((a) => ({ ...a, phase: "before" })).concat(general.map((a) => ({ ...a, phase: "before", kindOnly: true, bankTrusted: false })))
     .filter((a) => { const key = a.sha1 ?? a.sourceUrl ?? a.id; if (seenEarly.has(key)) return false; seenEarly.add(key); return true; });
   const stored = grown?.assets ?? [];
   const room = {

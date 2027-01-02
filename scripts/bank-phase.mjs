@@ -58,7 +58,9 @@ export function phaseSearches(topic, extract = "") {
     ...(topic?.things ?? []).slice(0, 2).map((/** @type {string} */ t) => `${core} ${t}`),
   ];
   const kinds = structureKinds(topic, extract);
-  const general = kinds.flatMap((k) => k.queries.flatMap((q) => (decade ? [`${q} ${decade}s`, q] : [q]))).slice(0, 10);
+  // Commons finds a dated photograph by the year written in its record, not by a decade's name: the kind of structure beside single years.
+  const years = year ? [3, 8, 14, 20, 27].map((n) => year - n) : [];
+  const general = kinds.flatMap((k) => [...years.map((y) => `${k.id.replace(/-/g, " ")} construction ${y}`), ...k.queries]).slice(0, 12);
   return { own: [...new Set(own)], general: [...new Set(general)], kinds };
 }
 
