@@ -31,8 +31,8 @@ import { SAMPLES } from "./samples.mjs";
 const F = { width: 1920, height: 1080, fps: 30, seconds: 4 };
 
 test("templates: every one makes a self-contained page with a seek function and no CSS animation", () => {
-  // 18 designed templates before BIG-11; the date stamp makes 19 (the count guards against a template added without a sample).
-  assert.equal(Object.keys(TEMPLATES).length, 19);
+  // 18 designed templates before BIG-11; the date stamp makes 19, the place view 20 (the count guards against a template added without a sample).
+  assert.equal(Object.keys(TEMPLATES).length, 20);
   for (const [name, data] of SAMPLES) {
     const html = /** @type {any} */ (TEMPLATES[name]).html(data, F);
     assert.match(html, /window\.__seek=function\(t\)/, name);

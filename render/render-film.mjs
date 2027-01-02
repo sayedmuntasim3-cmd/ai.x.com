@@ -122,6 +122,7 @@ import { loadOrdered, rehomeDisplaced } from "./ordered-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
 import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames, sentencesOf } from "../engine/src/named-people.mjs";
 import { applyCast, castFilm } from "../engine/src/casting.mjs";
+import { nameCards } from "./people.mjs";
 import { recoveryCard, damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
@@ -1451,6 +1452,9 @@ export async function guardTimeline(t, o) {
     if (on.slides.length || on.repeats.length || on.numbers.length || on.dials) log(`On the picture: ${on.slides.length} slide card(s) and ${on.numbers.length} number card(s) past five set on a picture (${on.alone.length} with no true picture play it alone), ${on.repeats.length} repeated figure(s) removed, ${on.dials} dial card(s) without a real reading, ${on.kept.length} kept for want of a picture.`);
     /** @type {any} */ (sum).onPicture = { slides: on.slides.length, numbers: on.numbers.length, repeats: on.repeats.length, dials: on.dials, alone: on.alone.length, kept: on.kept.length }; }
   applyNamedPeople(t, { bank: wholeBank, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, log, sum });
+  // One person, one look (render/people.mjs): the visuals file's people get their name card on the shot that says them.
+  if (/** @type {any} */ (t).visualPlan?.people?.length) { const who = nameCards(t.video, /** @type {any} */ (t).visualPlan.people, t.captions.flatMap((/** @type {any} */ c) => c.words ?? []));
+    log(`People: ${who.length} name card(s) (${who.slice(0, 8).map((x) => `${x.name} ${x.at.toFixed(0)} s`).join("; ")}).`); }
   // A drawing stays to the end of its sentence, not giving way to a photo half-way through the line.
   { const st = stayToSentenceEnd(t.video, { captions: t.captions, fps: t.fps });
     if (st.held.length) { t.video.splice(0, t.video.length, ...st.video); log(`Drawings held to the end of their sentence: ${st.held.length} (+${st.held.reduce((n, x) => n + x.by, 0).toFixed(1)} s; ${st.held.slice(0, 6).map((x) => x.id).join(", ")}).`); }

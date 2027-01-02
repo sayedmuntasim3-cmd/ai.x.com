@@ -37,7 +37,7 @@ export const MOTION_TARGETS = Object.freeze({
  * (at most 8 s), so they run as drawings, not as held pictures: the 6 s law gave Challenger 52811123447 "longest shot: 7.17 s" for a
  * geomap (SC0191-2) and Key Bridge 52627899324 "8 s" for a mechanism and a document drawing held to their sentence's end.
  */
-export const DRAWN_TO_THE_END = Object.freeze(["mechanism", "callout", "timeline", "quote", "document", "geomap"]);
+export const DRAWN_TO_THE_END = Object.freeze(["placeview", "mechanism", "callout", "timeline", "quote", "document", "geomap"]);
 
 /** A drawing the film animates through (the visual plan's chart or diagram, or a kit drawing that moves to its end), not a held picture or a word card. @param {any} v */
 export function animatedDrawing(v) {
