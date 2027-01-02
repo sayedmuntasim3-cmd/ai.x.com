@@ -2,11 +2,11 @@ name: Judge proof
 
 # The last look's two judges on a real GitHub runner: fetch time, disk, memory, seconds a picture, and the verdicts against
 # docs/missions/pictures10/tools/judge-sets.json and the 600-pair picture exam (eye-exam.json open / eye-exam-blind.json blind).
-# No key and no quota. Runs by hand, or when the proof or the exam files change.
+# No key and no quota. By hand on main: a merge there no longer starts the ten machines (engine checks keeps the format check).
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/pic-d1-measure]
+    branches: [claude/pic-d1-measure]
     paths:
       - ".github/workflows/judge-proof.yml"
       - "scripts/own-models.sh"
