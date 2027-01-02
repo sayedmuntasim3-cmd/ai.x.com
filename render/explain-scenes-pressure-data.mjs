@@ -151,10 +151,21 @@ export const passages = [
     ["It built back up again.", ["warning", "built", "And again"]],
     ["Those readings meant the well was not sealed.", ["question", "sealed", "The well was not sealed"]],
     ["This time, the kill line read zero.", ["warning", "kill", "Kill line reads zero"]],
+    ["According to BP witnesses, Anderson said he had seen this before and called it the bladder effect, a way of saying the drill pipe reading was not real.", ["accepted", "bladder", "Read as the bladder effect"]],
+    ["Exactly what was said is disputed.", ["question", "disputed", "The words are disputed"]],
+    ["The presidential commission later found no sound basis for that explanation.", ["question", "basis", "No sound basis found"]],
     ["One gauge said pressure.", ["warning", "gauge", "Pressure on one gauge"]],
     ["The other said zero.", ["warning", "zero", "Zero on the other"]],
     ["Which one would you believe?", ["question", "believe", "Which one to believe?"]],
     ["The test was declared a success.", ["accepted", "success", "Declared a success"]],
+  ],
+  [
+    ["The cement job was thought to be good.", ["panel", "cement", "Cement job thought good"]],
+    ["And there was no standard procedure for running or reading this test, neither in the government's regulations nor in written industry rules.", ["question", "procedure", "No standard procedure"]],
+    ["The regulations did not even require it.", ["question", "require", "Not required by rules"]],
+    ["So the explanation that let the work continue was accepted.", ["accepted", "accepted", "The explanation accepted"]],
+    ["Nobody in the room meant to take a risk with their own lives.", ["accepted", "risk", "No one meant to take a risk"]],
+    ["They believed the well was sealed.", ["accepted", "sealed", "Believed sealed"]],
   ],
 ];
 
