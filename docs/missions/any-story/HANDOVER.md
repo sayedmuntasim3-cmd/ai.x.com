@@ -50,3 +50,7 @@ whatever is not in the sentence or the facts. Prompt for a new script: VISUALS-P
 Replay before -> after: old river v5 20.1 -> 30.5 %, i35w v6 15.2 -> 30.7 %, molasses v6 15.2 -> 32.6 % (0 refused). i35w and molasses have no
 facts file, so only their own sentences count. Still open: the other saved scripts, weakest first; gFlood shows houses, so do not name it for
 water over empty land; gCut looks plain.
+
+Next (order 5), weakest first by replay without drawings: johnstown v5 16.8 %, teton v5 17.1 %, silver v6 20.2 %, st francis v5 21.6 %,
+tacoma v6 21.7 %, hyatt v5 24.3 %, oroville v6 24.4 %. Way of work: list each script's sentences, write the entries, run the check with
+`--list`, look at one sheet of stills (a new browser page per still). The Old River @4-8 film waits for full film run 53238680121 to end.
