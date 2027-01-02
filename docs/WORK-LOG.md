@@ -137,6 +137,9 @@ One line per piece of work: date, team, branch/PR, what, proof. Newest first.
 27 Dec 2026 · codex/animation-seepage-evidence · #754 merged at 6d919ec1. Require erosion evidence for automatic piping-tunnel matches. 20 local tests pass. Sentence replay with synthetic timings, weak stills and unknown material on scripts 22–26 (1,907 lines) removed four unsupported matches (Teton 1, St. Francis 3). No film score inferred.
 
 27 Dec 2026 · codex/animation-section-evidence · Bridge pier and tunnel shield sections now check structure and spoken action. Fixed conveyor bunching during advance. Local design-fill + explain-shots 19/19, isolated SVG inspection only. Still need final film A/B, blind truth review, remaining dimensions and the 40+ minute acceptance run.
+## 2 Jan 2027: Job 02, hand-picked pictures, first pass
+Ten v7 films got `pictures` lines; share of sentences with something to show 20-38 % -> 27-51 % (goal 60 % not reached). No film rendered. State: docs/missions/next/STATE-02.md.
+
 ## 1 Jan 2027, pictures: choosing measured on Deepwater run 53017194281 (branch `claude/picture-boss7-words`)
 - `wordsUnderPictures` counted the plan's `brief` as the picture's own record: 127 of 202 "matches" came from the brief alone. It now counts only
   for a picture with no title of its own. Same film: 46.8 % shown before, 20 % (85 of 424) by the pictures' own titles. Nothing on screen changed.

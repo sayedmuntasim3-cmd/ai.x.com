@@ -8,6 +8,18 @@
  "script": "24-johnstown-flood-v7.txt",
  "moments": [
   {
+   "quote": "At eleven she wired",
+   "source": "N7",
+   "seconds": 5.5,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "Rain gauge carried away",
+     "by": "Hettie Ogle, telegraph office"
+    }
+   }
+  },
+  {
    "quote": "the center of the South Fork Dam gave way",
    "source": "N3",
    "seconds": 6,
@@ -204,6 +216,40 @@
       }
      ],
      "flows": []
+    }
+   }
+  },
+  {
+   "quote": "Many of them gave",
+   "source": "W",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Members gave",
+     "to": [
+      "Thousands of dollars",
+      "A new library",
+      "A relief committee"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The Pennsylvania Railroad saw questions coming",
+   "source": "N11",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "How we know",
+     "from": "Railroad asks",
+     "to": [
+      "Employees answer",
+      "Records survive"
+     ],
+     "row": true
     }
    }
   },
@@ -3251,6 +3297,225 @@
     "to": "Pittsburgh",
     "what": "warning"
    }
+  }
+ ],
+ "pictures": [
+  {
+   "quote": "On May thirty-first, eighteen eighty-nine, a dam above Johnstown, Pennsylvania,",
+   "show": [
+    "The Johnstown calamity. The bursted dam. Alternate Title: Barker's stereoscopic gems of American scenery.",
+    "The break in the South Fork Dam looking east, 1889"
+   ]
+  },
+  {
+   "quote": "Two thousand two hundred and nine people were counted dead.",
+   "show": [
+    "The Johnstown calamity. Carrying body out of the wreck. Alternate Title: Barker's stereoscopic gems of American scenery."
+   ]
+  },
+  {
+   "quote": "If it ever broke, Johnstown lay directly below.",
+   "show": [
+    "Bird's-eye view of the Conemaugh Valley, from Nineveh to the Lake"
+   ]
+  },
+  {
+   "quote": "The downstream face was armored with heavy rock.",
+   "show": [
+    "The original plan of the South Fork Dam and its discharge pipes, by William E. Morris, 1839"
+   ]
+  },
+  {
+   "quote": "The railroad had crossed the mountains.",
+   "show": [
+    "West from Connemaugh [sic] River"
+   ]
+  },
+  {
+   "quote": "They called it Lake Conemaugh.",
+   "show": [
+    "The lake behind the South Fork Dam before it broke"
+   ]
+  },
+  {
+   "quote": "Johnstown lived on iron and steel, and Daniel Morrell ran",
+   "show": [
+    "The Cambria Iron Works in Johnstown"
+   ]
+  },
+  {
+   "quote": "The ironworks sent its morning shift home.",
+   "show": [
+    "The Cambria Iron Works, 1888"
+   ]
+  },
+  {
+   "quote": "In the Western Union office on Washington Street, the manager,",
+   "show": [
+    "Washington Street and the railroad, Johnstown, 1886"
+   ]
+  },
+  {
+   "quote": "The lake had not moved yet.",
+   "show": [
+    "The lake behind the South Fork Dam before it broke"
+   ]
+  },
+  {
+   "quote": "The club's president was now Colonel Elias Unger, who lived",
+   "show": [
+    "Unger House (11662683683)"
+   ]
+  },
+  {
+   "quote": "She died in the flood, and so did her daughter",
+   "show": [
+    "Mrs. H. M. Ogle, the Johnstown telegraph operator who stayed at her desk in the flood of 1889"
+   ]
+  },
+  {
+   "quote": "About twenty-two passengers of the Day Express were killed.",
+   "show": [
+    "The Day Express wrecked at East Conemaugh by the Johnstown flood, 1889",
+    "Wreck of Pullman cars and engines at Conemaugh, Johnstown Flood, May 31st, 1889"
+   ]
+  },
+  {
+   "quote": "It was a moving wall of houses, trees, rail cars,",
+   "show": [
+    "\"Drifting down to death\": the Johnstown flood (engraving, 1890)"
+   ]
+  },
+  {
+   "quote": "James Walters rode his own house down a flooded street",
+   "show": [
+    "Alma Hall Johnstown, PA"
+   ]
+  },
+  {
+   "quote": "Then the wreckage reached a bridge.",
+   "show": [
+    "The fatal bridge, Johnstown, Pa., U.S.A."
+   ]
+  },
+  {
+   "quote": "At least eighty people are thought to have died there.",
+   "show": [
+    "The bridge of death, Johnstown, Pa., U.S.A.",
+    "The Johnstown calamity. Scene of the fire at the Stone Bridge. Alternate Title: Barker's stereoscopic gems of American scenery."
+   ]
+  },
+  {
+   "quote": "Three hundred and ninety-six of the dead were children.",
+   "show": [
+    "Taking out the bodies of John Dibert's family, Johnstown, 1889"
+   ]
+  },
+  {
+   "quote": "Churches and schools became morgues.",
+   "show": [
+    "Home of the dead, Johnstown, Pa., U.S.A."
+   ]
+  },
+  {
+   "quote": "Help came fast.",
+   "show": [
+    "Johnstown Flood, 1889- Masonic Headquarters -25 LCCN2005683588",
+    "Going for rations - Johnstown flood 1889 (6724242385)"
+   ]
+  },
+  {
+   "quote": "Clara Barton arrived on June fifth, with her young American",
+   "show": [
+    "American Red Cross (ARC) arrives in Johnstown, Clara Barton National Historic Park, 1889.",
+    "Clara Barton's headquarters, Johnstown, Pa. flood - 1889 LCCN2002707084"
+   ]
+  },
+  {
+   "quote": "Carnegie paid for a new library.",
+   "show": [
+    "1st Carnegie Library Johnstown PA",
+    "Carnegie Library P6210291"
+   ]
+  },
+  {
+   "quote": "The newspapers said plenty.",
+   "show": [
+    "Image 1 of The evening world (New York, N.Y.), June 3, 1889: “HORRORS DPI HORRORS.”",
+    "Image 1 of The evening world (New York, N.Y.), June 3, 1889, (LAST EDITION EXTRA)"
+   ]
+  },
+  {
+   "quote": "So surely the courts would make them pay?",
+   "show": [
+    "The Allegheny County Courthouse, about 1890"
+   ]
+  },
+  {
+   "quote": "Every suit against the club, its president and its members",
+   "show": [
+    "A print of the Pittsburgh courthouse"
+   ]
+  },
+  {
+   "quote": "The American Society of Civil Engineers had sent a committee",
+   "show": [
+    "The broken South Fork Dam looking south, with stones the flood left on the valley sides, 1889"
+   ]
+  },
+  {
+   "quote": "For more than a century, that was the official engineering",
+   "show": [
+    "Engineers' survey of the South Fork Dam: the breach seen from above and in section"
+   ]
+  },
+  {
+   "quote": "In two thousand sixteen, a team led by Neil Coleman,",
+   "show": [
+    "Remains of the South Fork Dam (11662746524)"
+   ]
+  },
+  {
+   "quote": "Its two ends still stand, facing each other across the",
+   "show": [
+    "1980-04-18-40 View through to lower side of dam"
+   ]
+  },
+  {
+   "quote": "The National Park Service keeps the site as a memorial.",
+   "show": [
+    "What remains of the South Fork Dam (11717678065)"
+   ]
+  },
+  {
+   "quote": "The state built the dam and needed it to work.",
+   "show": [
+    "The original plan of the South Fork Dam and its discharge pipes, by William E. Morris, 1839"
+   ]
+  },
+  {
+   "quote": "One owner stripped out its pipes.",
+   "show": [
+    "Remains of the gate chamber that held the discharge pipes in the South Fork Dam, 1889"
+   ]
+  },
+  {
+   "quote": "The club turned it into a road and a fishing",
+   "show": [
+    "The lake behind the South Fork Dam before it broke"
+   ]
+  },
+  {
+   "quote": "The people who carried the risk lived at the bottom",
+   "show": [
+    "View at Johnstown"
+   ]
+  },
+  {
+   "quote": "Every pipe removed, every foot lowered, every screen added changed",
+   "show": [
+    "The bridge and fish screens across the spillway of the South Fork Dam, 1889"
+   ]
   }
  ]
 }
