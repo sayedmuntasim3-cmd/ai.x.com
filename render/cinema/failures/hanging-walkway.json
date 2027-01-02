@@ -1,0 +1,31 @@
+{
+  "id": "hanging-walkway-box-beam",
+  "kind": "hanging walkway",
+  "part": "box beam hanger connection",
+  "cause": "insufficient connection capacity",
+  "schematic": true,
+  "dimensionSources": {
+    "atrium": "NBS BSS 143 pp. 19,31: about 117 × 145 × 50 ft (repository Hyatt v5 facts S1)",
+    "clearWidth": "NBS BSS 143 p.244: 8.25 ft (repository Hyatt v5 facts S1)",
+    "beam": "NBS BSS 143 p.33: MC8 x 8.5 channels, 8 in depth, paired toe-to-toe",
+    "offset": "NBS BSS 143 p.33: two rods offset 4 in at upper walkway",
+    "rod": "Repository Hyatt fact pack E48: 1.25 in diameter (secondary)",
+    "span": "Repository Hyatt v5 facts: approximately 120 ft span (secondary S5/S6 citing NBS)"
+  },
+  "facts": [
+    "Two steel channels were welded toe to toe to form the box beam.",
+    "A separate lower hanger transferred the lower walkway load into the upper box beam.",
+    "The insufficient box beam hanger connection failed as the nut and washer pulled through.",
+    "The upper walkway fell onto the lower walkway; the offset third walkway remained suspended."
+  ],
+  "title": "Suspended walkway connection failure — schematic",
+  "aliases": [],
+  "shots": [
+    {"id":"whole","seconds":5.5,"say":["hanging walkway","suspended walkway"]},
+    {"id":"connection","seconds":5.5,"say":["box beam","hanger rod"]},
+    {"id":"loadpath","seconds":5.5,"say":["separate hanger rods","lower walkway load"]},
+    {"id":"deform","seconds":5.5,"say":["box beam deformed","connection failed"]},
+    {"id":"pullthrough","seconds":5.5,"say":["nut pulled through","washer pulled through"]},
+    {"id":"aftermath","seconds":5.5,"say":["upper walkway fell","lower walkway collapsed"]}
+  ]
+}
