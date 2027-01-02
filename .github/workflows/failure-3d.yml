@@ -1,0 +1,89 @@
+name: Failure 3D
+
+# A 3D sequence of the moment of failure (render/cinema/failures/<name>.json, drawn by <name>_failure.py) is rendered
+# ONCE, shot by shot on many free runners, and each shot is kept as a clip in the library (banks/cinema-failure-<name>/),
+# marked as a schematic drawing. Films take it from there (render/failure-clips.mjs). No model call, no key, no money.
+on:
+  workflow_dispatch:
+    inputs:
+      sequence: { description: "Spec in render/cinema/failures", type: string, default: "earth-dam" }
+      shots: { description: "Shot numbers or ids, comma separated", type: string, default: "1,2,3,4" }
+      parts: { description: "Parts per shot (never more than 6 runners at once)", type: string, default: "6" }
+      clipsRun: { description: "Only store the finished clips of this earlier run; nothing is rendered", type: string, default: "" }
+  # Before the file is on main, a session's branch asks by changing its request file.
+  push:
+    branches: ["claude/three-d-library"]
+    paths: [".github/failure-request.json"]
+
+permissions:
+  contents: read
+
+env:
+  FPS: "30"
+  SEQ: ${{ inputs.sequence || 'earth-dam' }}
+
+jobs:
+  plan:
+    if: ${{ !inputs.clipsRun }}
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow
+      - id: plan
+        env: { SHOTS: "${{ inputs.shots || '1,2,3,4' }}", PARTS: "${{ inputs.parts || '6' }}" }
+        run: python3 render/cinema/failure_clips.py plan "$SEQ" "$SHOTS" "$PARTS" >> "$GITHUB_OUTPUT"
+
+  shoot:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Blender as a Python module
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
+          pip install -q bpy==4.3.0 "numpy<2" pillow
+      - name: Shoot
+        env: { FRAMES: "${{ matrix.frames }}" }
+        run: |
+          python "render/cinema/${SEQ//-/_}_failure.py" -- --spec "render/cinema/failures/$SEQ.json" --out frames --size 1920x1080 --fps "$FPS" --samples 12 --frames "$FRAMES"
+      - uses: actions/upload-artifact@v4
+        with: { name: "failure-frames-${{ matrix.shot }}-${{ matrix.part }}", path: frames/, retention-days: 5, compression-level: 0 }
+
+  join:
+    needs: shoot
+    if: always() && needs.shoot.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: failure-frames-*, path: frames, merge-multiple: true }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q pillow numpy
+      - run: python render/cinema/failure_clips.py join "$SEQ" frames clips
+      - uses: actions/upload-artifact@v4
+        with: { name: failure-clips, path: clips/, retention-days: 30, compression-level: 0, if-no-files-found: error }
+
+  # The site takes a bank only from main, by GitHub's own identity.
+  keep:
+    needs: join
+    if: always() && (needs.join.result == 'success' || inputs.clipsRun) && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, actions: read, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: failure-clips, path: clips, run-id: "${{ inputs.clipsRun || github.run_id }}", github-token: "${{ github.token }}" }
+      - run: node render/cinema/keep.mjs "failure-$SEQ" clips
