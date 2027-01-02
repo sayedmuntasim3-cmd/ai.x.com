@@ -1,0 +1,192 @@
+{
+ "drawings": [
+  {
+   "quote": "The other, used for the very first time in",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "cut",
+     "word": "other"
+    },
+    {
+     "a": "back",
+     "word": "other"
+    }
+   ],
+   "g": {
+    "water": "water",
+    "wall": "lake"
+   }
+  },
+  {
+   "quote": "To store water, you want the lake full",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "up",
+     "word": "full"
+    }
+   ],
+   "g": {
+    "water": "lake"
+   }
+  },
+  {
+   "quote": "To control floods, you want room in the lake",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "down",
+     "word": "room"
+    }
+   ],
+   "g": {
+    "water": "lake"
+   }
+  },
+  {
+   "quote": "If water ever flows over the top of an",
+   "scene": "gOver",
+   "actions": [
+    {
+     "a": "over",
+     "word": "over the top"
+    },
+    {
+     "a": "wear",
+     "word": "water"
+    }
+   ],
+   "g": {
+    "water": "water",
+    "thing": "dam"
+   }
+  },
+  {
+   "quote": "And it can go down the main spillway, a",
+   "scene": "gGates",
+   "actions": [
+    {
+     "a": "open",
+     "word": "go down"
+    }
+   ],
+   "g": {
+    "water": "water",
+    "thing": "gates"
+   }
+  },
+  {
+   "quote": "Inflow to Lake Oroville jumped from thirty thousand",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "up",
+     "word": "jumped"
+    }
+   ],
+   "g": {
+    "water": "Lake"
+   }
+  },
+  {
+   "quote": "The lake was filling faster than anyone could drain",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "up",
+     "word": "filling"
+    }
+   ],
+   "g": {
+    "water": "lake"
+   }
+  },
+  {
+   "quote": "The water could undermine the concrete toward the gates",
+   "scene": "gUnder",
+   "actions": [
+    {
+     "a": "in",
+     "word": "undermine"
+    }
+   ],
+   "g": {
+    "water": "water",
+    "thing": "concrete"
+   }
+  },
+  {
+   "quote": "When the lake rises to nine hundred and one feet above sea level, water simply spills over the top of the weir, uncontrolled, and runs down that hillside to the river",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "up",
+     "word": "uncontrolled"
+    }
+   ],
+   "g": {
+    "value": "nine hundred and one feet",
+    "water": "lake"
+   }
+  },
+  {
+   "quote": "The water falls over the step and scoops out",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "run",
+     "word": "falls"
+    },
+    {
+     "a": "cut",
+     "word": "scoops out"
+    }
+   ],
+   "g": {
+    "water": "water",
+    "thing": "sand"
+   }
+  },
+  {
+   "quote": "The waterfall eats its own way back",
+   "scene": "gCut",
+   "actions": [
+    {
+     "a": "back",
+     "word": "way back"
+    }
+   ],
+   "g": {
+    "water": "water"
+   }
+  },
+  {
+   "quote": "The lake was falling",
+   "scene": "gLevel",
+   "actions": [
+    {
+     "a": "down",
+     "word": "falling"
+    }
+   ],
+   "g": {
+    "water": "lake"
+   }
+  },
+  {
+   "quote": "The water gets under the tile",
+   "scene": "gUnder",
+   "actions": [
+    {
+     "a": "in",
+     "word": "gets under"
+    }
+   ],
+   "g": {
+    "water": "water",
+    "thing": "tile"
+   }
+  }
+ ]
+}

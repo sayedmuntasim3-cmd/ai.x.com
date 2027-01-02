@@ -1,0 +1,327 @@
+{
+ "drawings": [
+  {
+   "quote": "Each beam is pushed or pulled along its length, and",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "pushed"
+    }
+   ],
+   "g": {
+    "thing": "Beam",
+    "load": "Load"
+   }
+  },
+  {
+   "quote": "At each joint, the beams were bolted or riveted to",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "join",
+     "word": "bolted or riveted"
+    }
+   ],
+   "g": {
+    "thing": "Gusset plates"
+   }
+  },
+  {
+   "quote": "Each one had its own gusset plates, designed to carry",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "join",
+     "word": "designed"
+    }
+   ],
+   "g": {
+    "thing": "Gusset plates"
+   }
+  },
+  {
+   "quote": "An engineer works out the forces in every beam that",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "load",
+     "word": "engineer"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "In two thousand one, engineers at the University of Minnesota studied the bridge for fatigue",
+   "scene": "gReport",
+   "actions": [
+    {
+     "a": "say",
+     "word": "University"
+    }
+   ],
+   "g": {
+    "kind": "Study",
+    "year": 2001
+   }
+  },
+  {
+   "quote": "The bridge got heavier.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "heavier"
+    }
+   ],
+   "g": {
+    "thing": "Bridge",
+    "load": "Weight"
+   }
+  },
+  {
+   "quote": "Later improvements added concrete barriers and other features.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "added"
+    }
+   ],
+   "g": {
+    "load": "concrete barriers"
+   }
+  },
+  {
+   "quote": "Inspectors noted corrosion and fatigue cracks in some areas, and",
+   "scene": "gCrack",
+   "actions": [
+    {
+     "a": "crack",
+     "word": "fatigue cracks"
+    }
+   ],
+   "g": {
+    "material": "steel",
+    "flaw": "Crack"
+   }
+  },
+  {
+   "quote": "And in June of two thousand three, an inspection team took a photograph",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "in June"
+    }
+   ],
+   "g": {
+    "year": 2003,
+    "deed": "paper"
+   }
+  },
+  {
+   "quote": "On the afternoon of August first, the crew had parked",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "afternoon"
+    }
+   ],
+   "g": {
+    "thing": "Bridge",
+    "load": "sand and gravel"
+   }
+  },
+  {
+   "quote": "And much of it was concentrated in one area, directly",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "concentrated"
+    }
+   ],
+   "g": {
+    "thing": "joints",
+    "load": "Weight"
+   }
+  },
+  {
+   "quote": "Add to that the rush hour traffic, slowed and bunched",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "rush hour traffic"
+    }
+   ],
+   "g": {
+    "load": "traffic"
+   }
+  },
+  {
+   "quote": "Under the deck, the plates at one joint were carrying",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "carrying"
+    }
+   ],
+   "g": {
+    "thing": "plates",
+    "load": "Load"
+   }
+  },
+  {
+   "quote": "The central span dropped first.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "break",
+     "word": "dropped first"
+    }
+   ],
+   "g": {
+    "thing": "span"
+   }
+  },
+  {
+   "quote": "The National Transportation Safety Board spent more than a year",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "more than a year"
+    }
+   ],
+   "g": {
+    "n": 1,
+    "unit": "year",
+    "value": "more than a year"
+   }
+  },
+  {
+   "quote": "They found that the collapse started at a single joint,",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "fail",
+     "word": "started at a single joint"
+    }
+   ],
+   "g": {
+    "thing": "U ten"
+   }
+  },
+  {
+   "quote": "The gusset plates at U ten were half an inch",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "load",
+     "word": "gusset"
+    }
+   ],
+   "g": {
+    "thing": "gusset plates"
+   }
+  },
+  {
+   "quote": "Then, over the years, the added concrete increased the loads.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "increased the loads"
+    }
+   ],
+   "g": {
+    "load": "concrete"
+   }
+  },
+  {
+   "quote": "And on August first, the construction materials piled right above",
+   "scene": "gJoint",
+   "actions": [
+    {
+     "a": "fail",
+     "word": "construction"
+    }
+   ],
+   "g": {
+    "thing": "plates"
+   }
+  },
+  {
+   "quote": "In nineteen seventy-seven, a layer of concrete about two inches thick was added to the road surface",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "concrete"
+    }
+   ],
+   "g": {
+    "thing": "Bridge",
+    "load": "about twenty percent"
+   }
+  },
+  {
+   "quote": "The Silver Bridge collapse in nineteen sixty-seven is the reason",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "in nineteen sixty-seven"
+    }
+   ],
+   "g": {
+    "year": 1967,
+    "deed": "fall"
+   }
+  },
+  {
+   "quote": "The bowed plates were photographed.",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bend",
+     "word": "bowed plates"
+    }
+   ],
+   "g": {
+    "thing": "plates"
+   }
+  },
+  {
+   "quote": "Every layer of concrete, every pile of gravel, every extra",
+   "scene": "gLoad",
+   "actions": [
+    {
+     "a": "bear",
+     "word": "concrete"
+    }
+   ],
+   "g": {
+    "load": "concrete"
+   }
+  },
+  {
+   "quote": "On August first, two thousand seven, a mistake from nineteen",
+   "scene": "gDate",
+   "actions": [
+    {
+     "a": "at",
+     "word": "On August first"
+    }
+   ],
+   "g": {
+    "year": 2007,
+    "deed": "fall"
+   }
+  }
+ ]
+}
