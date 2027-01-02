@@ -2303,7 +2303,7 @@
   {
    "quote": "It was to be his last shift",
    "source": "S1",
-   "seconds": 6,
+   "seconds": 9,
    "graphic": {
     "template": "timeline",
     "data": {
@@ -2373,6 +2373,132 @@
        "value": 0.02,
        "text": "Zero",
        "tone": "cyan"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "That is what they were holding back",
+   "source": "S1",
+   "seconds": 9,
+   "graphic": {
+    "template": "depth",
+    "data": {
+     "layers": [
+      {
+       "kind": "water",
+       "text": "Sea",
+       "part": 2
+      },
+      {
+       "kind": "rock",
+       "text": "Rock",
+       "part": 4
+      },
+      {
+       "kind": "pay",
+       "text": "Oil and gas, under pressure",
+       "part": 1.4
+      }
+     ],
+     "hole": 0.95,
+     "fluid": ""
+    }
+   }
+  },
+  {
+   "quote": "The cement job was designed by Halliburton",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Cement, by Halliburton"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "could have checked",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Cement job",
+     "to": [
+      "Bond log: not run"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the best performing rig",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "the best performing rig",
+     "by": "BP manager, per commission"
+    }
+   }
+  },
+  {
+   "quote": "Jason Anderson, Dale Burkeen",
+   "source": "S1",
+   "seconds": 9,
+   "graphic": {
+    "template": "people",
+    "data": {
+     "value": 11,
+     "text": "men did not come home"
+    }
+   }
+  },
+  {
+   "quote": "Two BP supervisors on the rig were charged",
+   "source": "S1",
+   "seconds": 8,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "The charges",
+     "items": [
+      {
+       "year": "1",
+       "label": "Manslaughter"
+      },
+      {
+       "year": "2",
+       "label": "Later dropped"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The sociologist Diane Vaughan",
+   "source": "S1",
+   "seconds": 8,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "year": "1986",
+       "label": "Challenger"
+      },
+      {
+       "year": "2010",
+       "label": "Deepwater Horizon"
       }
      ]
     }
