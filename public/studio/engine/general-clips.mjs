@@ -7,6 +7,7 @@
 import { strategyKind } from "./photo-poor.mjs";
 import { wearRecord } from "./credit-chips.mjs";
 import { namesWhoWhereWhen, tellsHarm } from "./bank-lines.mjs";
+import { PEOPLE_CLIPS } from "./general-people.mjs";
 
 export const GENERAL_BANK = "general-footage";
 
@@ -102,10 +103,14 @@ export const GENERAL_CLIPS = [
   ["general-sitka-snow-flight", "https://d34w7g4gy10iej.cloudfront.net/video/2510/DOD_111345512/DOD_111345512.mp4", "https://www.dvidshub.net/video/984594/coast-guard-air-station-sitka-flight-training", "2025", 121, 7.97, "Helicopter before snowy mountains", "A helicopter flies far off in front of snow-streaked mountains", "U.S. Coast Guard / Petty Officers James Hague and Jose Hernandez via DVIDS", as("dvids", 1990, 2030, "flew out|fly out|by helicopter|helicopter (ride|flight)")],
   ["general-sitka-lake", "https://d34w7g4gy10iej.cloudfront.net/video/2510/DOD_111345512/DOD_111345512.mp4", "https://www.dvidshub.net/video/984594/coast-guard-air-station-sitka-flight-training", "2025", 230, 7.97, "Mountain lake from the air", "An aerial view of a mountain lake and steep rocky slopes", "U.S. Coast Guard / Petty Officers James Hague and Jose Hernandez via DVIDS", as("dvids", 1980, 2030, "lake\\b|mountains?|slopes?")],
   ["general-sitka-valley", "https://d34w7g4gy10iej.cloudfront.net/video/2510/DOD_111345512/DOD_111345512.mp4", "https://www.dvidshub.net/video/984594/coast-guard-air-station-sitka-flight-training", "2025", 252, 8.01, "Mountain valley from the air", "An aerial view of a mountain ridge and valley", "U.S. Coast Guard / Petty Officers James Hague and Jose Hernandez via DVIDS", as("dvids", 1980, 2030, "valley\\w*|mountains?|ridge\\w*")],
+  ...PEOPLE_CLIPS,
 ];
 
 /** Words that tell of the event or its harm: no general picture stands under such a line. */
 const EVENT_LINE = /\b(explod\w+|explosion\w*|blasts?|blew|blow[- ]?outs?|fires?|fireball|burn\w*|sank|sink\w*|collaps\w+|fail(s|ed|ure|ures|ing)?|burst\w*|breach\w*|ruptur\w+|gave way|fell|falls?|died|dies|dead|deaths?|kill\w*|injur\w+|disaster\w*|catastroph\w+|crash\w*|leak\w*|spill\w*|flood\w*|broke|broken|crater|erosion|erod\w+|evacuat\w+|damage\w*|fear\w*|hit|hits|struck|strikes?|rammed|brushed|victims?|survivors?|missing|rescue\w*|bodies|body|did not (live|survive|come home)|never came home|lost (his|her|their) li\w+|pour\w* (crude|oil)|gush\w*)\b/i;
+
+/** A stranger's face or back must not pass for a man of the story: no quote, no one's words, nobody lost or mourned. */
+const NOT_A_STRANGER = /["“”]|\b(said|says|told|testif\w+|testimony|according|recalled|victims?|bod(y|ies)|missing|lost|never (came|went|returned)|widows?|famil(y|ies)|mourn\w*|memorial|funeral|survivors?|remains)\b|\b(the|these|those)\s+(\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen)\b/i;
 
 /** The row a listed clip was cut from: its page address carries the second. @param {any} e */
 export const generalRow = (e) => GENERAL_CLIPS.find((c) => `${c[2]}#t=${c[4]}` === String(e?.sourcePageUrl ?? ""));
@@ -136,7 +141,7 @@ export function generalFor(line, clips, o = {}) {
     const row = /** @type {any} */ (generalRow(e)), from = row?.[9]?.general;
     const year = /** @type {number} */ (o.year);
     // An oil or gas reservoir is rock under the sea floor, not water behind a dam.
-    if (!from || (WHOLE.dam.includes(String(row[0]).slice(8)) && /\b(?:oil|gas)\b/i.test(text)) || year < from.since || year > from.until || readsAsOwn(String(row[0]), text) || (o.own ?? []).some((k) => /** @type {any} */ (WHOLE)[k]?.includes(String(row[0]).slice(8)))) return null;
+    if (!from || (from.people && NOT_A_STRANGER.test(text)) || (WHOLE.dam.includes(String(row[0]).slice(8)) && /\b(?:oil|gas)\b/i.test(text)) || year < from.since || year > from.until || readsAsOwn(String(row[0]), text) || (o.own ?? []).some((k) => /** @type {any} */ (WHOLE)[k]?.includes(String(row[0]).slice(8)))) return null;
     const n = new Set((text.match(new RegExp(`\\b(${from.says})\\b`, "gi")) ?? []).map((w) => w.toLowerCase())).size;
     return n ? { e, n } : null;
   }).filter(Boolean).sort((a, b) => /** @type {any} */ (b).n - /** @type {any} */ (a).n).map((x) => /** @type {any} */ (x).e);
@@ -153,10 +158,12 @@ export function generalOnCards(video, clips, o = {}) {
   const own = ownKinds((o.captions ?? []).map((c) => c.text).join(" "));
   for (const v of video) {
     if (v?.type !== "card" || strategyKind(v) !== "kinetic" || v.moment || v.locked || v.owner || v.coldOpen) continue;
+    // A name standing on screen (a lower-third title) would name whoever the footage shows.
+    const named = Boolean(String(v.title ?? "").trim());
     const start = Number(v.start), end = Number(v.end);
     const spoken = (o.captions ?? []).filter((c) => Number(c.start) < end && Number(c.end) > start).map((c) => c.text).join(" ");
     const line = `${v.said ?? ""} ${v.text ?? ""} ${spoken}`;
-    const e = generalFor(line, clips, { ...o, own }).find((/** @type {any} */ c) => Number(c.seconds) >= end - start && !used.has(c.url) && !o.bad?.has(c.url) && !o.refuse?.(c.url));
+    const e = generalFor(line, clips, { ...o, own }).find((/** @type {any} */ c) => Number(c.seconds) >= end - start && !used.has(c.url) && !(named && /** @type {any} */ (generalRow(c))?.[9]?.general.people) && !o.bad?.has(c.url) && !o.refuse?.(c.url));
     if (!e) continue;
     used.add(e.url);
     for (const f of ["text", "kinetic", "graphic", "split", "highlight", "counter", "chart", "style", "designFill", "smallDocument", "mechFill", "backdrop", "backdropIn", "ambientBackdrop", "still", "move", "held", "elsewhere"]) delete v[f];
