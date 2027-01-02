@@ -52,8 +52,10 @@ try {
   }
   if (!rows.some((r) => r.flat) && SAMPLE[sequence]) {
     const q = SAMPLE[sequence];
-    const words = q.said.split(" ").map((text, i) => ({ text, start: i * 0.4, end: i * 0.4 + 0.38 }));
-    const r = replay(q.said, { drawings: [{ quote: q.said, scene: q.scene, actions: [{ a: q.a, word: words[1].text }], g: q.g }] });
+    const words = q.said.split(" ");
+    // After a minute and a half of plain talk, because a film's opening takes no drawing.
+    const lead = "We stood there and looked around us for a while. ".repeat(22);
+    const r = replay(`${lead}${q.said}`, { drawings: [{ quote: q.said, scene: q.scene, actions: [{ a: q.a, word: words[1] }], g: q.g }] });
     const card = r.video.find((v) => v.sequence);
     if (card) rows[0].flat = await flat(card);
   }
