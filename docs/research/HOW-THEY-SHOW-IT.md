@@ -36,6 +36,17 @@ The answers name at most 8 people and give a few moments each, so shares are of 
 Also seen, to be checked: a different person on screen while a name is said (5/10 films, 7 moments in all); the same picture
 usually waits 1.5 minutes or more before it returns (median gap per film 89 to 658 s).
 
+## Update: 19 of 20 films stored (read this over the numbers above)
+
+The table and habits above are the first 10 films. With 19 `show` answers and 19 `check` answers:
+
+- Returning pictures changed: 16/19. A place, date or time written on screen (`check`): 18/19.
+- A named person shown really, in films naming 3 or more: **59 of 110 first mentions (54 %), 118 of 252 later (47 %)**.
+  Much lower than the first 10 films said: about half the namings are covered by something else. Habit 6 is weaker.
+- A different person on screen under a name: 10 moments in 6 films.
+- Recreations labelled: never 14, sometimes 3, always 1 (1 film had none). `check` agreed with `show` in 16 of 18.
+- The other habits have not been recounted on 19 films.
+
 ## What it means for our casting
 
 - The best do mix: real footage of a person where it exists, and drawing or 3D for the rest. None of the 10 was seen using a
@@ -44,9 +55,7 @@ usually waits 1.5 minutes or more before it returns (median gap per film 89 to 6
 
 ## Where to go on
 
-1. The ten other films: `vbl7QeqfE-Q`-style run, `node local/youtube-watch.mjs --study <ids> <out dir>` with
-   `NODE_USE_ENV_PROXY=1`; done films answer from store and cost nothing. Left: oRM8KtuCrtQ, 9wnja3h70DM, 5SCgxqTqZvI,
-   2uJhjqBz5Tk, Xr4br9q5l7I, wMXxyCohWi8, AFXLZ7FEJc4, Cb9uqlr7b4Q, UEGseRuJ4Xw, sYFbyZBvnlU.
-2. The same command then asks `check` for all 20; compare `portraits`, `mostRepeated`, `reconstructionLabels`,
-   `first30Pictures` with the answers above and correct the habits.
+1. One film's `show` answer is missing (Gemini answered 502; run the command again, stored films cost nothing):
+   `NODE_USE_ENV_PROXY=1 node local/youtube-watch.mjs --study <ids> <out dir>`.
+2. Recount habits 1, 3, 4, 5, 7, 9, 10 on all stored answers, and compare `check.portraits` with `show.people`.
 3. Stored answers: `GET /api/youtube-watch?study=show&all=1` (and `study=check`).
