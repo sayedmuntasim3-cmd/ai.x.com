@@ -1813,8 +1813,9 @@ export async function renderFilm(o) {
   // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
   // Retention: no stretch over 20 s without a pattern break (engine/src/film-motion.mjs breakLongPatterns).
   { const broken = breakLongPatterns(t.video, { sfx: t.sfx ?? [], duration: t.durationSeconds }); t.video.splice(0, t.video.length, ...broken.video); if (broken.added.length) warnings.push(`pattern breaks: ${broken.added.length} long stretch(es) given a ${broken.added.map((b) => b.transition).join("/")} at ${broken.added.map((b) => b.at + " s").join(", ")}.`); }
-  // The breaks above add moves of their own: the limit is held again (Willow Island 53097949687: 11 in 218 s, the limit 10).
-  if (!o.canonical && !o.joinParts) capTransitions(t.video, t.durationSeconds);
+  // The breaks above add moves of their own: the limit is held again (Willow Island 53097949687: 11 in 218 s, the limit 10). Also in
+  // the parts and the join: they make the same breaks on the same one plan, so they cut the same moves (the plan holds no breaks).
+  capTransitions(t.video, t.durationSeconds);
   { softenGraphicHits(t.sfx ?? [], t.video); const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */

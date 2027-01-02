@@ -84,6 +84,8 @@ jobs:
   # Pick the best variant on the open set only. The blind set is never looked at here.
   choose:
     needs: open
+    outputs:
+      variant: ${{ steps.pick.outputs.variant }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
