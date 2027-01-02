@@ -19,6 +19,7 @@
  * studio's R2 through the Worker's bank routes with STUDIO_TOKEN, index last so a reader never sees a
  * half bank. Nothing here touches a film: this is a build step.
  */
+import { showsScene } from "../engine/src/bank-lines.mjs";
 import { harvestOwnReports } from "./bank-reports.mjs";
 import { bankCaption } from "../engine/src/bank-captions.mjs";
 import { wrongPlace } from "../engine/src/place-guard.mjs";
@@ -1735,6 +1736,25 @@ async function buildOne(o, seed) {
       return [];
     });
   }
+  // What the seed asks for beside the event's name (`extraQueries`: hearings, the memorial) and the work of the same kind the story speaks of
+  // (`generalQueries`: a drill floor, a crew). DVIDS is otherwise asked only by the event's names. A general one is marked kindOnly.
+  /** @type {any[]} */
+  const asked = [];
+  if (!topic.general && (topic.extraQueries?.length || topic.generalQueries?.length)) {
+    add("asked", async () => {
+      const ask = (/** @type {string} */ q) => ({ ...topic, title: q, aliases: [], things: [], commonsCategories: [], commonsQueries: [q], locQueries: [], nasaQueries: [], mustSay: [] });
+      for (const [queries, general] of /** @type {[string[], boolean][]} */ ([[topic.extraQueries ?? [], false], [topic.generalQueries ?? [], true]])) {
+        for (const q of queries) {
+          for (const fn of [harvestDvids, harvestCommons]) {
+            const got = (await fn(ask(q), o, stats)).filter((a) => (general ? assetOnTopic(a, { mustSay: [] }) && showsScene(a) : assetOnTopic(a, topic) && !placeElsewhere(a, topic)));
+            asked.push(...got.map((a) => ({ ...a, phase: "asked", ...(general && !assetOnTopic(a, topic) ? { kindOnly: true, bankTrusted: false } : {}) })));
+          }
+        }
+      }
+      console.log(`  asked by the seed: ${asked.filter((a) => a.kindOnly).length} general and ${asked.filter((a) => !a.kindOnly).length} of the event found`);
+      return [];
+    });
+  }
   await askSources(sources, step, harvested, searchEnds !== Infinity);
   // The owner's own Drive library (engine/data/owner-library.json): a folder that is not shared logs one line and is skipped.
   // The in-film refresh skips it (--no-owner-library): downloading and scoring the Drive folder took the whole 12 min of the Jeddah refresh
@@ -1837,12 +1857,13 @@ async function buildOne(o, seed) {
   // The phase's own candidates, each once: they go first and have their own room beside the limit.
   const seenEarly = new Set();
   // What the event's own sources found from before goes the same way: a full bank must not turn it away.
-  const early = [...(phase ? ordered.filter((a) => a.library !== "owner" && !a.kindOnly && knownBefore(a, topic.year)) : []), ...own].map((a) => ({ ...a, phase: "before" })).concat(general.map((a) => ({ ...a, phase: "before", kindOnly: true, bankTrusted: false })))
+  const early = [...(phase ? ordered.filter((a) => a.library !== "owner" && !a.kindOnly && knownBefore(a, topic.year)) : []), ...own].map((a) => ({ ...a, phase: "before" })).concat(asked).concat(general.map((a) => ({ ...a, phase: "before", kindOnly: true, bankTrusted: false })))
     .filter((a) => { const key = a.sha1 ?? a.sourceUrl ?? a.id; if (seenEarly.has(key)) return false; seenEarly.add(key); return true; });
   const stored = grown?.assets ?? [];
   const room = {
     own: Math.max(0, BEFORE_MIN - stored.filter((a) => !a.kindOnly && knownBefore(a, topic.year)).length),
     general: Math.max(0, GENERAL_MIN - stored.filter((a) => a.kindOnly && knownBefore(a, topic.year)).length),
+    asked: Math.max(0, ASKED_MOST - stored.filter((a) => a.phase === "asked").length),
   };
   if (phase) console.log(`  before the event (${topic.year}): ${own.length} own and ${general.length} general candidates; room for ${room.own} and ${room.general}`);
   if (grown) {
@@ -1860,7 +1881,7 @@ async function buildOne(o, seed) {
     ordered.splice(0, ordered.length, ...fresh, ...ordered.filter((a) => !mine.has(a.sha1 ?? a.sourceUrl ?? a.id)));
   }
   let rest = 0;
-  const roomFor = (/** @type {any} */ a) => (a.phase === "before" ? room[a.kindOnly ? "general" : "own"] > 0 : rest < limit);
+  const roomFor = (/** @type {any} */ a) => (a.phase === "asked" ? room.asked > 0 : a.phase === "before" ? room[a.kindOnly ? "general" : "own"] > 0 : rest < limit);
   /** @type {any[]} */
   const kept = [];
   const deadline = o.deadline ?? Infinity;
@@ -1911,7 +1932,7 @@ async function buildOne(o, seed) {
       const asset = ordered[next++];
       if (!roomFor(asset)) continue;
       // The place is taken before the download, and given back when the file does not come.
-      const slot = asset.phase === "before" ? (asset.kindOnly ? "general" : "own") : null;
+      const slot = asset.phase === "asked" ? "asked" : asset.phase === "before" ? (asset.kindOnly ? "general" : "own") : null;
       if (slot) room[slot] -= 1; else rest += 1;
       inFlight += 1;
       let row = null;
@@ -1995,6 +2016,8 @@ export const STOP_SAVE_MS = 3 * 60_000;
 export const GROW_TOPICS = new Set(["deepwater-horizon", "teton-dam", "johnstown-flood", "st-francis-dam", "old-river-control", "oroville-dam"]);
 /** 1000 assets is about 0.9 GB a bank (Deepwater: 365 assets, 317 MB on 28 Dec); the other topics keep the --limit. */
 export const GROW_MOST = 1000;
+/** The most a bank keeps of what its seed asks beside the event's name (`extraQueries`, `generalQueries`): its own room. */
+export const ASKED_MOST = 160;
 /** The most a grown bank may hold. @param {any} o @param {any} topic */
 export function growMost(o, topic) {
   if (Number(o.most) > 0) return Number(o.most);
