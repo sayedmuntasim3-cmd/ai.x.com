@@ -2335,5 +2335,33 @@
     }
    }
   }
- ]
+ ],
+  "drawings": [
+    {"quote":"Less than twelve hours later, the St","scene":"gBreach","actions":[{"a":"break","word":"collapsed"}],"g":{"kind":"concrete","thing":"Dam"}},
+    {"quote":"More than twelve billion gallons of water roared","scene":"gFlood","actions":[{"a":"come","word":"roared down"}],"g":{"stuff":"water"}},
+    {"quote":"It swept away a power station, ranch houses","scene":"gFlood","actions":[{"a":"hit","word":"swept away"}],"g":{"stuff":"water"}},
+    {"quote":"The aqueduct carried water about two hundred and","scene":"gRoute","actions":[{"a":"go","word":"carried"}],"g":{"value":"two hundred and thirty-three miles","from":"Owens Valley"}},
+    {"quote":"It stood about one hundred and ninety-five feet","scene":"gSize","actions":[{"a":"show","word":"one hundred and ninety-five"}],"g":{"value":"one hundred and ninety-five feet","feet":195,"dir":"high","thing":"Dam"}},
+    {"quote":"During construction, its height was raised twice, by","scene":"gLevel","actions":[{"a":"up","word":"raised"}],"g":{"water":"water"}},
+    {"quote":"Deeper water pushes harder","scene":"gLevel","actions":[{"a":"up","word":"Deeper"}],"g":{"water":"water"}},
+    {"quote":"The engineer J. David Rogers later concluded that","scene":"gSlide","actions":[{"a":"move","word":"slid down"}],"g":{"thing":"hillside"}},
+    {"quote":"In March nineteen twenty-six, the gates were closed","scene":"gLevel","actions":[{"a":"up","word":"began to fill"}],"g":{"water":"reservoir"}},
+    {"quote":"There were cracks in the concrete, and leaks","scene":"gCrack","actions":[{"a":"crack","word":"cracks"}],"g":{"thing":"concrete","flaw":"Crack","material":"concrete"}},
+    {"quote":"On March seventh, the water stood three inches","scene":"gLevel","actions":[{"a":"at","word":"stood"}],"g":{"value":"three inches","water":"water"}},
+    {"quote":"It can mean the ground beneath the dam is","scene":"gUnder","actions":[{"a":"in","word":"washing out"}],"g":{"thing":"Dam","water":"water"}},
+    {"quote":"David Rogers, concluded that the dam itself was","scene":"gUnder","actions":[{"a":"press","word":"water pressure"},{"a":"lift","word":"lifted off"}],"g":{"thing":"Dam","water":"water"}},
+    {"quote":"Large sections at both ends broke away, some","scene":"gBreach","actions":[{"a":"break","word":"broke away"}],"g":{"kind":"concrete","thing":"Dam"}},
+    {"quote":"It reached the dam keeper's cottage within a","scene":"gFlood","actions":[{"a":"hit","word":"reached"}],"g":{"stuff":"water"}},
+    {"quote":"At about one in the morning, the flood burst","scene":"gFlood","actions":[{"a":"come","word":"burst out"}],"g":{"stuff":"water","place":"valley"}},
+    {"quote":"Around half past five in the morning, after","scene":"gRoute","actions":[{"a":"go","word":"reached"}],"g":{"value":"fifty miles","to":"Pacific Ocean"}},
+    {"quote":"The flood tore through farms and orchards","scene":"gFlood","actions":[{"a":"come","word":"tore through"}],"g":{"stuff":"water"}},
+    {"quote":"A commission appointed by the governor met in","scene":"gReport","actions":[{"a":"say","word":"signed"}],"g":{"kind":"Report","by":"commission","year":1928}},
+    {"quote":"It also seeps into the tiny cracks in the","scene":"gUnder","actions":[{"a":"in","word":"seeps into"},{"a":"press","word":"presses up"}],"g":{"thing":"Dam","water":"water"}},
+    {"quote":"If the water under the dam pushes up","scene":"gUnder","actions":[{"a":"press","word":"pushes up"},{"a":"lift","word":"slide or tip"}],"g":{"thing":"Dam","water":"water"}},
+    {"quote":"They drill drains into the foundation to let","scene":"gUnder","actions":[{"a":"drain","word":"drill drains"}],"g":{"thing":"Dam","water":"water"}},
+    {"quote":"In nineteen eleven, the Austin Dam in Pennsylvania","scene":"gBreach","actions":[{"a":"break","word":"failed"}],"g":{"kind":"concrete","thing":"Dam"}},
+    {"quote":"And it wrote the sentence that made headlines","scene":"gReport","actions":[{"a":"say","word":"wrote"}],"g":{"kind":"Findings","by":"jury","year":1928}},
+    {"quote":"This was the first time the dam had been","scene":"gLevel","actions":[{"a":"up","word":"filled to the top"}],"g":{"water":"water"}},
+    {"quote":"As he reconstructed it, a large block broke","scene":"gBreach","actions":[{"a":"break","word":"broke"},{"a":"rush","word":"water blasted"}],"g":{"kind":"concrete"}}
+  ]
 }
