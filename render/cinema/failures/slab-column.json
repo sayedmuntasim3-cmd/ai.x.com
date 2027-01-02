@@ -1,0 +1,77 @@
+{
+ "id": "slab-column-punching",
+ "kind": "flat slab on columns",
+ "part": "slab and column connection",
+ "cause": "punching shear",
+ "schematic": true,
+ "title": "Flat slab on columns: punching shear and what it pulled down (schematic)",
+ "dimensions": {
+  "slabThicknessM": 0.24,
+  "bayM": 7.0,
+  "columnM": 0.42,
+  "garageHeightM": 2.9,
+  "storyM": 2.9,
+  "storeys": 12
+ },
+ "dimensionSources": {
+  "slabThicknessM": "schematic; close to the design effective depth of 8.125 in in STRUCTURE magazine's analysis (https://www.structuremag.org/article/the-champlain-towers-south-collapsea-forensicengineering-analysis/)",
+  "bayM": "schematic column spacing",
+  "columnM": "schematic column size",
+  "garageHeightM": "schematic garage height; one parking level below ground (NIST technical findings video transcript (https://www.nist.gov/disaster-and-failure-studies/video-transcript-nists-technical-findings-ncst-investigation-june-24))",
+  "storyM": "schematic storey height",
+  "storeys": "NIST technical findings video transcript (https://www.nist.gov/disaster-and-failure-studies/video-transcript-nists-technical-findings-ncst-investigation-june-24): 12 storeys plus a penthouse, one parking level below, flat plate"
+ },
+ "facts": [
+  "The flat pool deck slab punched through around columns of the garage.",
+  "The falling deck damaged the connections of the tower, its columns dropped and that part of the building came down."
+ ],
+ "open": [
+  "Which connection failed first: K-13.1 and L-13.1 are likely (NIST), drawn as one unnamed column.",
+  "The order in which the tower columns dropped is not known (NIST); the order drawn is schematic."
+ ],
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 5.5,
+   "say": [
+    "the building by the sea"
+   ]
+  },
+  {
+   "id": "below",
+   "seconds": 5.5,
+   "say": [
+    "the deck from below"
+   ]
+  },
+  {
+   "id": "water",
+   "seconds": 5.5,
+   "say": [
+    "weight and water"
+   ]
+  },
+  {
+   "id": "punching",
+   "seconds": 5.5,
+   "say": [
+    "the slab punches through"
+   ]
+  },
+  {
+   "id": "hanging",
+   "seconds": 5.5,
+   "say": [
+    "the deck hangs and pulls"
+   ]
+  },
+  {
+   "id": "down",
+   "seconds": 5.5,
+   "say": [
+    "the section comes down"
+   ]
+  }
+ ],
+ "aliases": []
+}

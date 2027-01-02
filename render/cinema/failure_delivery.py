@@ -18,6 +18,7 @@ from earth_dam_spec import validate as validate_dam
 from hanging_walkway_spec import validate as validate_walkway
 from ship_pier_spec import validate as validate_ship_pier
 from bridge_member_spec import validate as validate_member
+from slab_column_spec import validate as validate_slab
 
 HERE = Path(__file__).resolve().parent
 LABEL = "SCHEMATIC  /  TIME COMPRESSED"
@@ -37,6 +38,9 @@ def select_renderer(spec):
     if spec.get("kind") == "bridge losing one member":
         validate_member(spec)
         return "bridge_member_failure.py"
+    if spec.get("kind") == "flat slab on columns":
+        validate_slab(spec)
+        return "slab_column_failure.py"
     raise ValueError("fallback: unsupported failure sequence")
 
 
