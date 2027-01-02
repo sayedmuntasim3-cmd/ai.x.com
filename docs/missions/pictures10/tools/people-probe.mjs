@@ -5,10 +5,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const out = process.argv[2] ?? "run/people";
 const key = process.env.PIXABAY_API_KEY;
 if (!key) throw new Error("PIXABAY_API_KEY is not set");
-const QUERIES = ["oil worker helmet", "dock worker", "hand turning valve", "pressure gauge hand", "control room operator", "control panel lever hand",
-  "boots metal stairs", "welder", "engineer blueprint", "hand picking up phone", "man walking dark corridor", "rescue team", "firefighters walking",
-  "night shift worker", "factory worker silhouette", "construction workers", "technician inspecting pipes", "ship crew deck", "miner helmet",
-  "typing report office hands", "signing documents hands", "meeting engineers hard hat", "radio walkie talkie worker", "flashlight inspection", "helicopter crew"];
+const QUERIES = ["offshore platform workers", "oil refinery worker", "industrial valve", "pipeline worker", "port crane workers", "harbor workers", "mechanic hands wrench",
+  "industrial control room", "factory control panel", "manometer pressure", "engineer hard hat walking", "climbing industrial stairs", "safety boots walking", "ambulance night",
+  "paramedics", "coast guard boat", "fishermen hauling rope", "architect drawing hands", "telephone handset hand", "office night lamp working", "shipyard welding",
+  "lever switch hand", "inspector flashlight tunnel", "crane operator cabin", "workers silhouette sunset"];
 mkdirSync(`${out}/thumbs`, { recursive: true });
 const found = [], seen = new Set();
 for (const q of QUERIES) {
