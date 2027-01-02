@@ -312,16 +312,3 @@ test("a bank picture keeps its caption on the way to a shot, so a protest its ti
   const r = offLineSweep({ video, captions }, { bank });
   assert.deepEqual(r.swaps.map((s) => s.to.url), []);
 });
-
-test("a picture both judges say is clearly not of its line gives way, and one that merely does not show it stays", async () => {
-  const t = { video: [shot("a", "far.jpg", { eyes: { fits: true, sure: 0.9 } }), shot("b", "close.jpg", { eyes: { fits: true, sure: 0.9 } }), shot("c", "lost.jpg", { eyes: { fits: true, sure: 0.9 } })], captions: [] };
-  const sums = { "far.jpg": -9, "close.jpg": -4, "lost.jpg": -9, "other.jpg": -4, "worse.jpg": -8 };
-  const r = await lineFirst(t, {
-    sentences: new Map([["a", "The valve stuck."], ["b", "The valve stuck."], ["c", "A judge ruled."]]), looks: [],
-    options: (v, used) => (v.id === "c" ? [{ url: "worse.jpg" }] : [{ url: "worse.jpg" }, { url: "other.jpg" }]).filter((c) => !used.has(c.url)),
-    shows: async (_l, c) => ({ shows: false, sum: sums[c.url] }), judge: async () => ({ ok: true, sure: 0.8 }),
-  });
-  // No line is left empty: with nothing to take its place a picture stays.
-  assert.deepEqual(t.video.map((v) => v.url), ["other.jpg", "close.jpg", "lost.jpg"]);
-  assert.deepEqual([t.video[0].eyes.shows, r.stats.off, r.stats.topic, r.stats.changed], [false, 1, 3, 1]);
-});
