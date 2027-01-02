@@ -171,7 +171,7 @@ export const BANK_TOPICS = Object.freeze([
     footageQueries: ["offshore oil platform", "oil rig at sea", "ocean aerial", "coast guard ship", "oil spill boom"],
     // Hand-picks of 2 Jan found these missing: hearings, the memorial, families' tributes; and the work of a rig, never this one.
     extraQueries: ["Deepwater Horizon hearing", "Deepwater Horizon joint investigation testimony", "Deepwater Horizon memorial", "Deepwater Horizon families tribute"],
-    generalQueries: ["offshore drilling rig drill floor", "drill floor roughnecks", "drilling rig control room console", "mud pumps drilling rig", "offshore oil platform crew", "offshore platform at night", "drilling rig Gulf of Mexico inspection", "Coast Guard helicopter offshore platform", "Coast Guard rescue boat at sea", "open ocean at night"],
+    generalQueries: ["offshore drilling rig drill floor", "drill floor roughnecks", "drilling rig control room console", "mud pumps drilling rig", "offshore oil platform crew", "offshore platform at night", "drilling rig Gulf of Mexico inspection", "Coast Guard helicopter offshore platform", "Coast Guard rescue boat at sea"],
     // Bank run 51406435463 (23 Dec): of 400 files, cooking oil, spacecraft, old poems and 64 deep sea animals. The record itself must name the spill.
     mustSay: ["deepwater horizon", "bp oil spill", "bp spill", "gulf oil spill", "gulf coast oil spill", "macondo", "mc252", "mc 252", "mississippi canyon 252", "discoverer enterprise", "transocean", "gulf of mexico oil", "oil spill in the gulf of mexico"],
     // The file 15010938489 is titled as the rig on fire; it shows oil burnt on open water. The two 100421-G files repeat a pick below.

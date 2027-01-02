@@ -108,7 +108,7 @@ export function sceneWordFits(entry, line) {
 }
 
 /** What may never be a general picture: it shows a thing going wrong, or mourns one. */
-const NOT_GENERAL = /\b(?:on fire|fires?|burn\w*|explo\w*|blow[- ]?outs?|sink\w*|sank|spill\w*|slicks?|wreck\w*|disaster\w*|collaps\w*|funeral|memorial|casualt\w*)\b/i;
+const NOT_GENERAL = /\b(?:on fire|fires?|burn\w*|explo\w*|blow[- ]?outs?|sink\w*|sank|spill\w*|slicks?|wreck\w*|disaster\w*|collaps\w*|funeral|memorial|casualt\w*|flight deck|casino|mall|restaurant)\b/i;
 /** Can this record stand as a general picture at all: it shows a thing of the scene words and no harm. @param {{ title?: unknown, caption?: unknown }} entry */
 export function showsScene(entry) {
   const record = `${entry?.title ?? ""} ${entry?.caption ?? ""}`.replace(/corps of engineers/gi, " ");
