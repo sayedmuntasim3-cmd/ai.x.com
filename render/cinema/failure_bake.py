@@ -59,8 +59,8 @@ def bake(spec,shot_index,out,fps,size,samples):
     compressed=work/"stored.mp4"
     # Spatial/temporal noise reduction on the actual native render; no
     # upscaling or frame interpolation. Keep the original QC and decode check.
-    bounded(["ffmpeg","-v","error","-y","-i",str(joined/m["file"]),"-vf","hqdn3d=4:3:4:3",
-             "-c:v","libx264","-crf","27","-preset","slow","-pix_fmt","yuv420p","-movflags","+faststart",str(compressed)],remaining(start))
+    bounded(["ffmpeg","-v","error","-y","-i",str(joined/m["file"]),"-vf","hqdn3d=8:6:12:9",
+             "-c:v","libx264","-crf","33","-preset","medium","-pix_fmt","yuv420p","-movflags","+faststart",str(compressed)],remaining(start))
     probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0",
         "-show_entries","stream=duration,width,height,nb_frames","-of","json",str(compressed)],timeout=min(10,remaining(start))))["streams"][0]
     if int(probe["width"])!=width or int(probe["height"])!=height or abs(float(probe["duration"])-shot["seconds"])>1/24+.0001:
