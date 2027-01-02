@@ -3284,6 +3284,10 @@
     {"quote":"At seven minutes past four, about an hour","scene":"gFlood","actions":[{"a":"come","word":"flood arrived"}],"g":{"stuff":"water","place":"Johnstown"}},
     {"quote":"It finished its report in January of eighteen","scene":"gReport","actions":[{"a":"say","word":"report"}],"g":{"kind":"Report","year":1890}},
     {"quote":"The report was sealed, and not published until","scene":"gReport","actions":[{"a":"say","word":"sealed"}],"g":{"kind":"Report"}},
-    {"quote":"The committee admitted that the club had removed","scene":"gChain","actions":[{"a":"a","word":"removed pipes"},{"a":"b","word":"lowered the dam"},{"a":"c","word":"blocked the spillway"}],"g":{"steps":["removed pipes","lowered the dam","blocked the spillway"]}}
+    {"quote":"The committee admitted that the club had removed","scene":"gChain","actions":[{"a":"a","word":"removed pipes"},{"a":"b","word":"lowered the dam"},{"a":"c","word":"blocked the spillway"}],"g":{"steps":["removed pipes","lowered the dam","blocked the spillway"]}},
+    {"quote":"Johnstown sat where the Little Conemaugh River and","scene":"gPlace","actions":[{"a":"show","word":"sat"}],"g":{"place":"Johnstown","river":true}},
+    {"quote":"He sent men on to the telegraph tower, two","scene":"gMessage","actions":[{"a":"send","word":"sent men"}],"g":{"from":"dam","to":"telegraph tower","what":"messages"}},
+    {"quote":"But she passed the warning to the operator at","scene":"gMessage","actions":[{"a":"send","word":"passed"}],"g":{"from":"South Fork","to":"Mineral Point","what":"warning"}},
+    {"quote":"Around three o'clock, she passed the warning on to","scene":"gMessage","actions":[{"a":"send","word":"passed"}],"g":{"from":"Johnstown","to":"Pittsburgh","what":"warning"}}
   ]
 }

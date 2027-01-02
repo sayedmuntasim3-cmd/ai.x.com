@@ -2362,6 +2362,9 @@
     {"quote":"In nineteen eleven, the Austin Dam in Pennsylvania","scene":"gBreach","actions":[{"a":"break","word":"failed"}],"g":{"kind":"concrete","thing":"Dam"}},
     {"quote":"And it wrote the sentence that made headlines","scene":"gReport","actions":[{"a":"say","word":"wrote"}],"g":{"kind":"Findings","by":"jury","year":1928}},
     {"quote":"This was the first time the dam had been","scene":"gLevel","actions":[{"a":"up","word":"filled to the top"}],"g":{"water":"water"}},
-    {"quote":"As he reconstructed it, a large block broke","scene":"gBreach","actions":[{"a":"break","word":"broke"},{"a":"rush","word":"water blasted"}],"g":{"kind":"concrete"}}
+    {"quote":"As he reconstructed it, a large block broke","scene":"gBreach","actions":[{"a":"break","word":"broke"},{"a":"rush","word":"water blasted"}],"g":{"kind":"concrete"}},
+    {"quote":"He chose San Francisquito Canyon, roughly forty miles","scene":"gPlace","actions":[{"a":"show","word":"chose"}],"g":{"place":"San Francisquito Canyon","near":"Los Angeles","far":"forty miles","dir":"northwest"}},
+    {"quote":"Harnischfeger picked up the phone and called Mulholland","scene":"gMessage","actions":[{"a":"send","word":"called"}],"g":{"from":"Harnischfeger","to":"Mulholland"}},
+    {"quote":"He got a ride to a garage and telephoned","scene":"gMessage","actions":[{"a":"send","word":"telephoned"}],"g":{"from":"garage","to":"sheriff"}}
   ]
 }

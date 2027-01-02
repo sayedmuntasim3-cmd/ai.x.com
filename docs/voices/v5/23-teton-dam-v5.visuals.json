@@ -2609,6 +2609,11 @@
     {"quote":"It said the safety of the Teton Dam","scene":"gReport","actions":[{"a":"say","word":"said"}],"g":{"kind":"Memo","warn":true}},
     {"quote":"In early March of nineteen seventy-six, Robison wrote","scene":"gReport","actions":[{"a":"say","word":"wrote"}],"g":{"kind":"Letter","by":"Robison","year":1976}},
     {"quote":"The Interior group found problems in the ground","scene":"gReport","actions":[{"a":"say","word":"found"}],"g":{"kind":"Findings","by":"Interior"}},
-    {"quote":"Government auditors added their own findings","scene":"gReport","actions":[{"a":"say","word":"findings"}],"g":{"kind":"Findings","by":"Government auditors"}}
+    {"quote":"Government auditors added their own findings","scene":"gReport","actions":[{"a":"say","word":"findings"}],"g":{"kind":"Findings","by":"Government auditors"}},
+    {"quote":"The site was a canyon about twelve miles northeast","scene":"gPlace","actions":[{"a":"show","word":"canyon"}],"g":{"place":"canyon","near":"Rexburg","far":"twelve miles","dir":"northeast"}},
+    {"quote":"The Teton River flows out of the mountains near","scene":"gPlace","actions":[{"a":"show","word":"flows out"}],"g":{"place":"southeastern Idaho","river":true}},
+    {"quote":"The numbers were on their way to Denver, on","scene":"gMessage","actions":[{"a":"send","word":"on their way"}],"g":{"from":"wells","to":"Denver","what":"numbers"}},
+    {"quote":"At about ten forty-three, the project office alerted","scene":"gMessage","actions":[{"a":"send","word":"alerted"}],"g":{"from":"project office","to":"sheriffs"}},
+    {"quote":"Between eleven and eleven thirty, the project office","scene":"gMessage","actions":[{"a":"send","word":"called"}],"g":{"from":"project office","to":"sheriffs","what":"evacuate"}}
   ]
 }

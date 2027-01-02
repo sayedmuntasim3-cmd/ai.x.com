@@ -16,6 +16,7 @@
     {"quote":"And the new flow pushes on the deck in","scene":"gWind","actions":[{"a":"blow","word":"pushes"},{"a":"twist","word":"twists"}],"g":{"thing":"deck"}},
     {"quote":"The motion grew without limit, until the steel gave","scene":"gWind","actions":[{"a":"twist","word":"grew"},{"a":"fall","word":"gave way"}],"g":{}},
     {"quote":"The air hits the raised edge from below and","scene":"gWind","actions":[{"a":"blow","word":"hits"},{"a":"twist","word":"pushes it higher"}],"g":{}},
-    {"quote":"In nineteen forty-one, a federal commission published its report","scene":"gReport","actions":[{"a":"say","word":"published"}],"g":{"kind":"Report","by":"federal commission","year":1941}}
+    {"quote":"In nineteen forty-one, a federal commission published its report","scene":"gReport","actions":[{"a":"say","word":"published"}],"g":{"kind":"Report","by":"federal commission","year":1941}},
+    {"quote":"The Tacoma Narrows is a narrow, deep channel of","scene":"gPlace","actions":[{"a":"show","word":"channel"}],"g":{"place":"Tacoma Narrows","near":"Tacoma","river":true}}
   ]
 }

@@ -302,6 +302,38 @@ $$('.du').forEach((n,i)=>{const q=Math.max(0,f-.3-i*.02);n.setAttribute('r',10+q
       },
       draw: `(D.g.stops||[]).slice(0,6).forEach((n,i)=>O('st'+i,ease('out',seg(t,n.at,n.at+.7))));$$('.rs').forEach((q)=>{q.style.strokeDashoffset=String(-t*90);});`,
     },
+    // Where a place is: its pin on a plain map, a river by it if the line has one, and what it is measured from.
+    gPlace: {
+      title: "Where it is", about: /(?!)/,
+      actions: { show: act("", [800, 450, 1]) },
+      svg: (d) => {
+        const g = d.g ?? {}, V = /** @type {Record<string, number[]>} */ ({ north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0], northeast: [.8, -.6], northwest: [-.8, -.6], southeast: [.8, .6], southwest: [-.8, .6] });
+        const v = V[g.dir] ?? [1, 0], two = Boolean(g.near), ax = two ? 800 - v[0] * 300 : 800, ay = two ? 470 - v[1] * 150 : 470, bx = two ? 800 + v[0] * 300 : 800, by = two ? 470 + v[1] * 150 : 470;
+        const pin = (/** @type {string} */ id, /** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ fill) => `<g id="${id}"><ellipse cx="${x}" cy="${y + 4}" rx="26" ry="9" fill="#000" opacity=".4"/><path d="M${x} ${y}C${x - 14} ${y - 40} ${x - 40} ${y - 52} ${x - 40} ${y - 84}A40 40 0 1 1 ${x + 40} ${y - 84}C${x + 40} ${y - 52} ${x + 14} ${y - 40} ${x} ${y}Z" fill="${fill}" stroke="#071522" stroke-width="5"/><circle cx="${x}" cy="${y - 86}" r="14" fill="#071522"/></g>`;
+        return `${dark}<g stroke="#5f93ad" stroke-width="2" opacity=".28" fill="none">${[0, 1, 2, 3, 4].map((i) => `<path d="M-20 ${150 + i * 150}C300 ${80 + i * 150} 620 ${260 + i * 140} 960 ${170 + i * 150}S1450 ${120 + i * 150} 1640 ${200 + i * 140}"/>`).join("")}</g>
+${g.river ? `<path d="M-20 ${by + 120}C360 ${by + 190} 520 ${by + 10} 800 ${by + 60}S1300 ${by + 10} 1620 ${by + 90}" stroke="url(#water)" stroke-width="58" fill="none" stroke-linecap="round"/>${flow("rs", `M-20 ${by + 120}C360 ${by + 190} 520 ${by + 10} 800 ${by + 60}S1300 ${by + 10} 1620 ${by + 90}`, 7)}` : ""}
+${two ? `<path id="way" pathLength="1" d="M${ax} ${ay}L${bx} ${by}" stroke="${C.amber}" stroke-width="10" fill="none" stroke-linecap="round"/>${pin("pn", ax, ay, "#f1eadb")}` : ""}${pin("pp", bx, by, C.red)}
+${V[g.dir] ? `<g id="compass" transform="translate(1340 330)"><circle r="56" fill="#06131f" stroke="#cfe8f2" stroke-width="3"/><path d="M0 -44L12 0H-12Z" fill="${C.red}"/><path d="M0 44L12 0H-12Z" fill="#cfe8f2"/><text y="-66" text-anchor="middle" style="font:800 34px var(--display);fill:#fff">N</text></g>` : ""}
+${tag("lN", ax, ay + 76, g.near, "middle")}${tag("lP", bx, by - 150, g.place, "middle")}${tag("lF", (ax + bx) / 2, (ay + by) / 2 - 24, g.far, "middle", C.amber)}`;
+      },
+      draw: `${STREAM}const a=P('show',2.6),two=Boolean(D.g.near);S('rs',ease('out',seg(a,0,.3)),70);if(two){O('pn',ease('out',seg(a,0,.25)));O('lN',ease('out',seg(a,.05,.3)));X('way',{'stroke-dasharray':'1','stroke-dashoffset':1-seg(a,.25,.75)});O('way',a>.25?1:0);O('lF',ease('out',seg(a,.5,.75)));}
+const q=ease('out',seg(a,two?.65:.1,two?.95:.55));X('pp',{transform:'translate(0 '+(-(1-q)*140)+')'});O('pp',q);O('lP',q);`,
+    },
+    // Word goes from one to another: a warning, a report, a call. It arrives, or it stops on the way.
+    gMessage: {
+      title: "Word is sent", about: /(?!)/,
+      actions: { send: act("It is sent", [800, 450, 1]), stop: act("It does not arrive", [800, 450, 1.08], true) },
+      svg: (d) => {
+        const g = d.g ?? {};
+        const node = (/** @type {string} */ id, /** @type {number} */ x) => `<g id="${id}"><ellipse cx="${x}" cy="642" rx="150" ry="20" fill="#000" opacity=".4"/>${box(x - 110, 470, 200, 170, "url(#conc)", 44)}<path d="M${x - 124} 470L${x - 10} 380 ${x + 104} 470Z" fill="#9a4b37"/><rect x="${x - 38}" y="560" width="56" height="80" fill="#0b2233"/><rect x="${x - 90}" y="505" width="40" height="40" fill="#ffd27a"/><rect x="${x + 30}" y="505" width="40" height="40" fill="#ffd27a"/></g>`;
+        return `${dark}${ground(640)}${node("na", 380)}${node("nb", 1220)}<path d="M400 360Q800 150 1200 360" stroke="#cfe8f2" stroke-width="5" stroke-dasharray="4 18" stroke-linecap="round" fill="none" opacity=".7"/>
+<path id="way" pathLength="1" d="M400 360Q800 150 1200 360" stroke="${C.amber}" stroke-width="10" fill="none" stroke-linecap="round"/><g id="env"><rect x="-62" y="-42" width="124" height="84" rx="8" fill="#f1eadb" stroke="#071522" stroke-width="5"/><path d="M-62 -38L0 8 62 -38" stroke="#071522" stroke-width="5" fill="none"/></g>
+<g id="no" transform="translate(800 255)"><path d="M-52 -52L52 52M52 -52L-52 52" stroke="${C.red}" stroke-width="22" stroke-linecap="round"/></g>
+${tag("lA", 380, 730, g.from, "middle")}${tag("lB", 1220, 730, g.to, "middle")}${tag("lW", 800, 450, g.what, "middle", C.amber)}`;
+      },
+      draw: `const s=P('send',2.4),x=P('stop',1.2),lost=cue('stop'),go=ease('inOut',s),q=lost?Math.min(cue('send')?go:x,.5):go,u=1-q;const px=u*u*400+2*u*q*800+q*q*1200,py=u*u*360+2*u*q*150+q*q*360;
+X('env',{transform:'translate('+px+' '+py+')'});O('env',Math.max(s,x)>0?1:0);X('way',{'stroke-dasharray':'1','stroke-dashoffset':1-q});O('way',q>0?1:0);O('no',lost?ease('out',seg(x,.35,1)):0);O('lW',ease('out',seg(Math.max(s,x),.2,.6)));`,
+    },
     gRoute: {
       title: "How far", about: /(?!)/,
       actions: { go: act("The distance", [800, 450, 1]) },

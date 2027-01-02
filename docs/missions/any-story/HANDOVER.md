@@ -81,3 +81,9 @@ per sequence at 93 % of `data.span` (EXPLAIN_SCENE.html with offset 0). Without 
 ## 2 Jan: St Francis, Tacoma, Hyatt, Oroville files
 Replay before -> after: st francis 21.6 -> 24.9 %, tacoma 21.7 -> 25.8 %, hyatt 24.3 -> 27.1 %, oroville 24.4 -> 31.0 %.
 Next: the missing scene kinds (lead's order, part 2), then the Old River film.
+
+## 2 Jan: two new general scenes (gPlace, gMessage)
+Counted over ten stories' undrawn sentences (rough, by pattern): word sent from one to another about 45 in 7 stories, a part
+changed about 22 in 9 (too mixed for one drawing), people leaving 13, where a place is 12 in 8 (undercounted). Built: gPlace and
+gMessage, named only from a visuals file (no word rules). Replay now: teton 25.9, johnstown 24.6, st francis 26.2, silver 24.5,
+tacoma 26.4 %. Not yet seen in a rendered film.

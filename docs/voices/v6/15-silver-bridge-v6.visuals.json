@@ -16,6 +16,7 @@
     {"quote":"And because of the two-bar design, one broken bar","scene":"gChain","actions":[{"a":"a","word":"broken bar"},{"a":"b","word":"broken chain"},{"a":"c","word":"fallen bridge"}],"g":{"steps":["broken bar","broken chain","fallen bridge"]}},
     {"quote":"But on the night itself, the bridge failed under","scene":"gHang","actions":[{"a":"fall","word":"failed"}],"g":{"chain":true,"river":true}},
     {"quote":"It fell, and as it fell it pulled on","scene":"gHang","actions":[{"a":"fall","word":"fell"}],"g":{"chain":true,"river":true}},
-    {"quote":"A new bridge, the Silver Memorial Bridge, opened","scene":"gDate","actions":[{"a":"at","word":"opened"}],"g":{"year":1969,"deed":"build"}}
+    {"quote":"A new bridge, the Silver Memorial Bridge, opened","scene":"gDate","actions":[{"a":"at","word":"opened"}],"g":{"year":1969,"deed":"build"}},
+    {"quote":"Point Pleasant is a small river town in West","scene":"gPlace","actions":[{"a":"show","word":"river town"}],"g":{"place":"Point Pleasant","river":true}}
   ]
 }
