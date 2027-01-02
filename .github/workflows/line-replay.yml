@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/line-replay.yml"
       - "docs/missions/pictures10/tools/line-replay.mjs"
+      - "render/last-look.mjs"
 
 permissions:
   contents: read
