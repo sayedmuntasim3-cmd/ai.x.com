@@ -11,9 +11,9 @@ import { sentenceShows } from "../explain-general.mjs";
 const SCRIPTS = ["v5/22-old-river-control-v7", "v5/23-teton-dam-v7", "v5/24-johnstown-flood-v7", "v5/25-st-francis-dam-v7", "v6/13-oroville-dam-v7", "v6/16-i35w-bridge-v7", "v6/20-tacoma-narrows-v7"];
 /** No script of ours tells of these three yet: one plain sentence each, so the flat drawing can still be set beside it. */
 const SAMPLE = {
-  "cut-tall-building": { scene: "gColumns", a: "hold", g: { thing: "Floor", support: "Columns", load: "Weight" }, said: "Columns carry the weight of every floor." },
-  "cut-oil-well": { scene: "gWell", a: "drill", g: { cement: true, mud: true, stuff: "Oil" }, said: "They drill the well and cement the casing." },
-  "cut-tunnel-boring": { scene: "gLayers", a: "pile", g: { thing: "Ground" }, said: "The machine works through layers of ground." },
+  "cut-tall-building": { scene: "gColumns", a: "hold", g: { thing: "Floor", support: "Columns", load: "Weight" }, said: "Columns carry the weight of every floor above them, all the way down to the ground." },
+  "cut-oil-well": { scene: "gWell", a: "drill", g: { cement: true, mud: true }, said: "They drill the well down through the rock and then cement the steel casing in place." },
+  "cut-tunnel-boring": { scene: "gLayers", a: "pile", g: { thing: "Ground" }, said: "The machine works its way forward through one layer of ground after another." },
 };
 
 /** The first card in our scripts that each shot of `sequence` takes. */
@@ -55,7 +55,7 @@ try {
     const words = q.said.split(" ");
     // After a minute and a half of plain talk, because a film's opening takes no drawing.
     const lead = "We stood there and looked around us for a while. ".repeat(22);
-    const r = replay(`${lead}${q.said}`, { drawings: [{ quote: q.said, scene: q.scene, actions: [{ a: q.a, word: words[1] }], g: q.g }] });
+    const r = replay(`${lead}${q.said} ${lead}`, { drawings: [{ quote: q.said, scene: q.scene, actions: [{ a: q.a, word: words[1] }], g: q.g }] });
     const card = r.video.find((v) => v.sequence);
     if (card) rows[0].flat = await flat(card);
   }
