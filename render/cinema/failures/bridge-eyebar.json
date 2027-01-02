@@ -1,0 +1,86 @@
+{
+ "id": "bridge-member-eyebar",
+ "kind": "bridge losing one member",
+ "form": "eyebar chain",
+ "part": "eyebar",
+ "cause": "cracked eyebar",
+ "schematic": true,
+ "title": "Eyebar chain suspension bridge: a cracked eyebar (schematic)",
+ "dimensions": {
+  "mainSpanM": 213.36,
+  "sideSpanM": 115.824,
+  "deckWidthM": 6.706,
+  "sidewalkM": 1.524,
+  "deckHeightM": 22.0,
+  "towerAboveDeckM": 40.0,
+  "trussDepthM": 6.0,
+  "eyebarLengthM": 16.764,
+  "eyebarWidthM": 0.3048,
+  "eyebarThicknessM": 0.0508,
+  "eyeHoleM": 0.2921,
+  "eyeLimbM": 0.2032
+ },
+ "dimensionSources": {
+  "mainSpanM": "NTSB highway accident report, Collapse of U.S. 35 Highway Bridge (https://corpora.tika.apache.org/base/docs/govdocs1/435/435823.html): 700 ft centre span",
+  "sideSpanM": "NTSB highway accident report, Collapse of U.S. 35 Highway Bridge (https://corpora.tika.apache.org/base/docs/govdocs1/435/435823.html): 380 ft side spans",
+  "deckWidthM": "Penn State failure study (https://www.engr.psu.edu/ae/thesis/failures/MKP/failures/failures.wikispaces.com/Silver_Bridge_Point_Pleasant_Collapse.html): 22 ft roadway",
+  "sidewalkM": "Penn State failure study (https://www.engr.psu.edu/ae/thesis/failures/MKP/failures/failures.wikispaces.com/Silver_Bridge_Point_Pleasant_Collapse.html): one 5 ft sidewalk",
+  "deckHeightM": "schematic road level above the river",
+  "towerAboveDeckM": "schematic tower height",
+  "trussDepthM": "schematic stiffening truss depth",
+  "eyebarLengthM": "Penn State failure study (https://www.engr.psu.edu/ae/thesis/failures/MKP/failures/failures.wikispaces.com/Silver_Bridge_Point_Pleasant_Collapse.html): about 55 ft",
+  "eyebarWidthM": "Penn State failure study (https://www.engr.psu.edu/ae/thesis/failures/MKP/failures/failures.wikispaces.com/Silver_Bridge_Point_Pleasant_Collapse.html): 12 in shank",
+  "eyebarThicknessM": "Penn State failure study (https://www.engr.psu.edu/ae/thesis/failures/MKP/failures/failures.wikispaces.com/Silver_Bridge_Point_Pleasant_Collapse.html): 2 in",
+  "eyeHoleM": "Penn State failure study (https://www.engr.psu.edu/ae/thesis/failures/MKP/failures/failures.wikispaces.com/Silver_Bridge_Point_Pleasant_Collapse.html): 11.5 in eye hole",
+  "eyeLimbM": "Penn State failure study (https://www.engr.psu.edu/ae/thesis/failures/MKP/failures/failures.wikispaces.com/Silver_Bridge_Point_Pleasant_Collapse.html): 8 in of metal each side of the hole"
+ },
+ "facts": [
+  "A crack in the lower limb of the eye of one eyebar broke the eye.",
+  "The sister eyebar slipped off the pin and the bridge collapsed."
+ ],
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 5.5,
+   "say": [
+    "eyebar chain bridge"
+   ]
+  },
+  {
+   "id": "joint",
+   "seconds": 5.5,
+   "say": [
+    "two eyebars on one pin"
+   ]
+  },
+  {
+   "id": "load",
+   "seconds": 5.5,
+   "say": [
+    "the chain is pulled tight"
+   ]
+  },
+  {
+   "id": "crack",
+   "seconds": 5.5,
+   "say": [
+    "a small crack in the eye"
+   ]
+  },
+  {
+   "id": "break",
+   "seconds": 5.5,
+   "say": [
+    "the eye breaks"
+   ]
+  },
+  {
+   "id": "fall",
+   "seconds": 5.5,
+   "say": [
+    "the bridge falls"
+   ]
+  }
+ ],
+ "aliases": []
+}
