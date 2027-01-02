@@ -314,6 +314,7 @@ export const STILL = /** @type {Record<string, RegExp>} */ ({
   gSilt: /\b(?:soil|sand|mud|silt|river|water|land)\w*/i, gChannel: /\b(?:river|channel|water|path|course|bed|way|sea)\w*/i,
   gJoint: /\b(?:plate|rivet|bolt|joint|weld|steel|load|thin|gusset)\w*/i, gTank: /\b(?:tank|molasses|wall|seam|rivet|leak|steel|pressure|gallons)\w*/i,
   gReport: /\b(?:report|letter|memo|study|concluded|found|warned|warning|recommended|commission)\w*/i,
+  gPlace: /\b(?:river|canyon|town|city|valley|county|miles?|bay|sound)\b/i, gMessage: /\b(?:warn|message|word|call|wire|telegraph|report|sent|told)\w*/i,
   gSplit: /\b(?:water|percent|river|share|flow)\w*/i, gWell: /\b(?:well|drill|mud|cement|casing|pipe|rock|oil|gas|bottom)\w*/i, gRoute: /\b(?:miles?|river|down|valley|water|town)\b/i,
 });
 

@@ -59,6 +59,8 @@ Answer with JSON only:
 | gSilt | a river drops what it carries | carry, drop | water, stuff |
 | gChannel | a river and a shorter way it could take | flow, short, take | water, old, new |
 | gSplit | one flow divided | split | percent*, value*, thing |
+| gPlace | where a place is, on a plain map | show | place*, near (what it is measured from or stands by), far (the distance), dir (north ... southwest, only if said), river (true, false) |
+| gMessage | word sent from one to another | send, stop (it does not arrive) | from*, to*, what |
 | gRoute | a distance travelled | go | value*, from, to |
 | gStops | places reached one after another | go | stops* (two or more names) |
 | gSize | a size beside a person | show | value*, feet* (number), dir (deep, high, wide, long), thing |

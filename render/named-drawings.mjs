@@ -21,6 +21,8 @@ export const PARAMS = /** @type {Record<string, Record<string, any>>} */ ({
   gSilt: { water: "s", stuff: "s" }, gChannel: { water: "s", old: "s", new: "s" }, gSplit: { "percent!": "n", "value!": "s", thing: "s" },
   gJoint: { thing: "s", flaw: "s" }, gTank: { stuff: "s", thing: "s" },
   gDate: { "year!": "n", day: "s", who: "s", deed: ["", "fire", "cut", "law", "paper", "fall", "build"], share: "n" },
+  gPlace: { "place!": "s", near: "s", far: "s", dir: ["", "north", "south", "east", "west", "northeast", "northwest", "southeast", "southwest"], river: "b" },
+  gMessage: { "from!": "s", "to!": "s", what: "s" },
   gReport: { "kind!": ["Report", "Memo", "Letter", "Study", "Warning", "Findings"], by: "s", year: "n", day: "s", warn: "b" },
   gClock: { "h!": "n", "m!": "n", "value!": "s", part: ["", "am", "pm"] }, gPeople: { "n!": "n", "value!": "s" },
 });
@@ -68,7 +70,8 @@ export function whyRefused(d, text, facts) {
     if (!x.word || at < 0) return `the action's words "${x.word ?? ""}" are not in the sentence`;
     if (/\b(?:just )?like (?:a|an)\b/i.test(text.slice(0, at))) return `"${x.word}" is said of a comparison`;
     const clause = text.slice(0, at).split(/[,;:]| but | and /).pop() ?? "";
-    if (DENIED.test(clause)) return `"${x.word}" is denied in the sentence`;
+    // A message that does not get through is said with a "no": that is what the drawing shows.
+    if (x.a !== "stop" && DENIED.test(clause)) return `"${x.word}" is denied in the sentence`;
   }
   const rules = PARAMS[d.scene], g = d.g ?? {};
   for (const key of Object.keys(rules)) {
@@ -88,6 +91,7 @@ export function whyRefused(d, text, facts) {
     else if (kind === "list") { if (!Array.isArray(v) || v.length < 2 || !v.every(claim)) return `"${name}" needs two or more, each in the sentence or the facts`; }
     else if (kind === "items") { if (!Array.isArray(v) || v.length < 2 || !v.every((i) => figure(i?.n) && claim(i?.value) && (!i.name || claim(i.name)))) return `"items" need two or more numbers that are in the sentence or the facts`; }
   }
+  if (d.scene === "gPlace" && g.dir && !said.includes(` ${g.dir} `)) return "the sentence gives no such direction";
   if (d.scene === "gClock") { const c = clocked(text); if (!c || c.h !== g.h || c.m !== g.m) return "the sentence gives no such time of day"; }
   if (d.scene === "gDate" && !statedNumbers(text).has(g.year)) return "the sentence gives no such year";
   return "";
