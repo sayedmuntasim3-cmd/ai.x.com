@@ -77,3 +77,7 @@ Lead's new order, not started:
 How: list sentences (split on sentence ends, mark the ones the word rules already draw), write `scene|quote|action:word|{g}` lines,
 add them as `drawings` in the visuals file, `git add` new files, run `node scripts/check-visuals.mjs <script> --list`, then one still
 per sequence at 93 % of `data.span` (EXPLAIN_SCENE.html with offset 0). Without a facts file only the sentence's own words pass.
+
+## 2 Jan: St Francis, Tacoma, Hyatt, Oroville files
+Replay before -> after: st francis 21.6 -> 24.9 %, tacoma 21.7 -> 25.8 %, hyatt 24.3 -> 27.1 %, oroville 24.4 -> 31.0 %.
+Next: the missing scene kinds (lead's order, part 2), then the Old River film.
