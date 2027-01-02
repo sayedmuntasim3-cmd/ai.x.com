@@ -1202,11 +1202,13 @@ export function secondChoice(plan, chosen, o = {}) {
 }
 
 /**
- * How long the critic's eyes may look: 6 s a shot (Old River run 51360071052 took 4.3 s a look), never under the old 12 minutes.
+ * How long the critic may read and look: 10 s a shot, never under the old 12 minutes. A look takes 4.3 s (Old River run
+ * 51360071052) and the reading by words before it about 4 s a shot: on Deepwater run 53238680121 the words used 20 minutes of a
+ * budget of 6 s a shot and left 211 of 311 shots unjudged by time.
  * That flat 12 left 266 of its 535 shots unjudged while the step still had 38 minutes. The caller also stops at the step's end.
  * @param {number} shots @param {Record<string, string | undefined>} [env]
  */
-export const lookBudgetMs = (shots, env = {}) => Number(env.ZUPONA_LOOK_BUDGET_MS) || Math.max(12 * 60_000, shots * 6000);
+export const lookBudgetMs = (shots, env = {}) => Number(env.ZUPONA_LOOK_BUDGET_MS) || Math.max(12 * 60_000, shots * 10_000);
 
 /**
  * The small pictures the eyes read, each fetched once and a few ahead of the model, so it never waits on a slow archive.

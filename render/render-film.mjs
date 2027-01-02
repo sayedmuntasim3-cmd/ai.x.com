@@ -65,7 +65,7 @@ import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPl
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
 import { isReportPage, onPhoto, pagePhoto } from "./page-photo.mjs";
-import { MIN_FILLED, contentBox, holdOverCards, insideBars, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
+import { MIN_FILLED, contentBox, holdOverCards, insideBars, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip, plainCard, standAsPicture } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
 import { captureShotPlan,shotFates,trackDrawings,drawingSummary } from "./shot-fates.mjs";
@@ -1628,7 +1628,7 @@ export async function renderFilm(o) {
     const ds = dropSlivers(t.video);
     if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
   }
-  if (!o.canonical && !o.joinParts) { const longer = readingTime(t.video, t.fps); if (longer.length) log(`Cards: ${longer.length} given the time to be read (${longer.slice(0, 6).join(", ")}).`); }
+  if (!o.canonical && !o.joinParts) { const longer = readingTime(t.video, t.fps, { stand: (/** @type {any} */ v, /** @type {any} */ donor) => { if (!plainCard(v)) return false; standAsPicture(v, donor); return true; } }); if (longer.length) log(`Cards: ${longer.length} given the time to be read or their picture (${longer.slice(0, 6).join(", ")}).`); }
   // The last look at every label (engine/src/label-proof.mjs): a name, place, date or number stays only on a picture whose own
   // record proves it, and the names of the dead are read over the event's own picture. A part only takes labels off.
   { const pl = proveLabels(t.video, { lock: o.lock ?? null, captions: t.captions, bank: o.bank ?? [], ...(!o.canonical && !o.joinParts ? { hold: (/** @type {any} */ v, /** @type {any} */ donor) => holdPicture(v, donor, "the names of the dead: the event's own picture") } : {}) });

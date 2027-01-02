@@ -32,7 +32,9 @@ import { lineKind } from "../engine/src/drawn-lines.mjs";
 import { REDRAW_SHARE } from "../engine/src/match-score.mjs";
 import { offItsLine } from "../engine/src/after-event.mjs";
 import { offItsTime, storyTimes } from "../engine/src/story-time.mjs";
-import { scriptOfRun } from "./story-time.mjs";
+import { picturesToTheirTime, scriptOfRun } from "./story-time.mjs";
+import { readingTime } from "./card-laws.mjs";
+import { plainCard, standAsPicture } from "./picture-taste.mjs";
 import { samePictureRecord } from "../engine/src/picture-identity.mjs";
 import { REPEAT_RULE } from "../engine/src/footage-variety.mjs";
 import { OWN_DOUBT, ownLook, ownVisionUrl } from "./asset-rank/own-eyes.mjs";
@@ -112,7 +114,7 @@ export function fromBank(bank, line, used) {
     .map((b) => ({ b, n: [...words(`${b.title} ${b.caption}`)].filter((w) => want.has(w)).length }))
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n)
-    .map(({ b }) => ({ url: b.url, ai: b.ai === true || b.aiGenerated === true, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true }));
+    .map(({ b }) => ({ url: b.url, ai: b.ai === true || b.aiGenerated === true, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true, caption: b.caption, year: b.year, categories: b.categories }));
 }
 
 /** Put another picture on a shot, with its own credit and licence and none of the old picture's marks. @param {any} v @param {any} c */
@@ -148,7 +150,7 @@ export function eventInstead(v, bank, video, ok = () => true) {
   const own = (bank ?? []).filter((b) => b.still && b.url && !b.document && b.ai !== true && b.aiGenerated !== true);
   if (own.some((b) => b.url === v.url)) return null; // already the event itself: only its line is weak
   const far = (/** @type {string} */ url) => Math.min(Infinity, ...video.filter((x) => x !== v && x.url === url).map((x) => Math.max(Number(x.start) - Number(v.end), Number(v.start) - Number(x.end))));
-  const best = own.map((b) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true, far: far(b.url) }))
+  const best = own.map((b) => ({ url: b.url, sourceTitle: b.title, sourcePageUrl: b.sourcePageUrl, licence: b.licence, credit: b.creator, author: b.creator, still: true, caption: b.caption, year: b.year, categories: b.categories, far: far(b.url) }))
     .filter((c) => c.far >= AGAIN && ok(v, c)).sort((a, b) => (a.far === b.far ? 0 : b.far - a.far))[0];
   if (!best) return null;
   const { far: _, ...c } = best;
@@ -615,6 +617,21 @@ export function sameTitle(title, shown) {
   return own.split(" ").length >= 3 && shown.some((t) => plain(t) === own);
 }
 
+/**
+ * The last check on the finished cut list, whatever step brought a picture there: a protest, a press line-up, a map or a
+ * picture from later than its line gives way (engine/src/story-time.mjs). The thin-story pass and the event's own
+ * photograph chose from the bank after that rule had run, so protest pictures came back (Deepwater, run 53238680121).
+ * @param {any} timeline changed in place @param {any[]} bank @returns {{ found: number, changed: any[] }}
+ */
+export function finalCheck(timeline, bank) {
+  const video = timeline.video ?? [];
+  const tt = picturesToTheirTime(video, { bank, captions: timeline.captions ?? [], keep: video.filter((/** @type {any} */ v) => v.planned || v.ordered).map((/** @type {any} */ v) => String(v.id)) });
+  // A card of words put there must still be readable.
+  if (tt.found) readingTime(video, Number(timeline.fps) || 30, { stand: (v, donor) => { if (!plainCard(v)) return false; standAsPicture(v, donor); return true; } });
+  return tt;
+}
+const checkLine = (/** @type {{ found: number, changed: any[] }} */ tt) => `Last check of the cut: ${tt.found} picture(s) of a kind or time the line does not allow${tt.found ? ` (${tt.changed.slice(0, 8).map((c) => `${c.id} ${c.why}, now ${c.by}`).join("; ")})` : ""}.`;
+
 async function main() {
   const { values } = parseArgs({ args: process.argv.slice(2), options: { run: { type: "string" }, timeline: { type: "string" }, apply: { type: "string" }, out: { type: "string" }, minutes: { type: "string" } } });
   if (!values.timeline || !(values.run || values.apply)) { console.error("usage: node render/last-look.mjs --timeline <plan.json> (--run <run> | --apply <last-look.json>)"); process.exit(2); }
@@ -629,6 +646,7 @@ async function main() {
     // The returns the plan step moved away, again: the beats above are the same ones it saw.
     applyLooks(timeline, { swaps: saved.late ?? [], looks: saved.looks });
     noSoonReturns(timeline, {});
+    console.log(checkLine(finalCheck(timeline, read(join(values.run ?? "run", "topic-bank.json")) ?? [])));
     writeFileSync(values.timeline, JSON.stringify(timeline));
     console.log(`Last look (saved verdicts): ${r.swapped} picture(s) changed again, ${r.marked} shot(s) marked.`);
     return;
@@ -744,6 +762,7 @@ async function main() {
     back.swaps.push(...first.swaps); r.drawn.push(...first.drawn); /** @type {any} */ (r).lineFirst = first.stats;
     console.log(lineFirstLine(first.stats));
   }
+  console.log(checkLine(finalCheck(timeline, bank)));
   writeFileSync(values.timeline, JSON.stringify(timeline));
   writeFileSync(values.out ?? join(run, "last-look.json"), JSON.stringify(r, null, 1));
   if (r.stats) console.log(statsLine(r.stats));

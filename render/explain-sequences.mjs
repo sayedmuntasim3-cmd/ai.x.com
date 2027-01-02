@@ -95,7 +95,7 @@ export function planSequences(words, o = {}) {
       // Questions and analogy are explicitly illustrated only for reviewed wording.
       const lines = S.map(pressureWords);
       const found = new Set(lines.flat().map(c => c.a));
-      const reviewed = ["section","panel","climb","lining","hidden","layers","bottle","loss"].some(a => found.has(a));
+      const reviewed = ["section","panel","climb","lining","hidden","layers","bottle","loss","rFloor","rCabin","rCall","rBlast","rBridge","rBoats","rGas","rGone","rHeli","rButton"].some(a => found.has(a));
       if (reviewed || ["push","weight","counter"].every(a => found.has(a))) {
         const generic = new Set(["push","weight","counter"]);
         read.push({ name, scene, told: lines.map(row => row.filter(c => scene.actions[c.a] && (reviewed || generic.has(c.a)))) });
@@ -139,7 +139,7 @@ function groups(S, { name, scene, told }, topic, taken) {
       if (isPressure(name) && told[j].some(c => ["bottle", "loss", "seal", "hidden", "section", "climb"].includes(c.a))
           && S[last].end - S[i].start >= SEQUENCE.least) break;
       // Leave unrelated photographed passages to the film.
-      if (isPressure(name) && !told[j].length && !told[j+1]?.length) break;
+      if (isPressure(name) && name !== "pressureRig" && !told[j].length && !told[j+1]?.length) break;
       // After the end of the story a word about its beginning opens a new drawing: weight is not laid on a deck that has already fallen.
       if (told[j].length && told.slice(i, j).flat().some((c) => END.test(c.a) && !c.ghost) && told[j].every((/** @type {any} */ c) => !scene.actions[c.a].fail)) break;
       // An inspection changes viewpoint from the damage forming to how it can be found.

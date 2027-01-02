@@ -125,3 +125,18 @@ test("of two number cards back to back the shorter gives its place to the pictur
   assert.equal(video[2].text, "75 feet");
   assert.equal(breakCardRuns(/** @type {any} */ ([pic("a", 0), num("two", 4, 1, "2 minutes"), pic("b", 5)])).held.length, 0);
 });
+
+test("a card no neighbour can give time to becomes its neighbour's picture; a card with time to spare gives it", async () => {
+  const { readingTime } = await import("./card-laws.mjs");
+  const shot = (id, type, frames, more = {}) => ({ id, type, frames, ...more });
+  const lay = (/** @type {any[]} */ film) => { let at = 0; for (const v of film) { v.start = at / 30; at += v.frames; v.end = at / 30; } return film; };
+  const words = { shotType: "kinetic-type", text: "The idea is simple. You reduce the" };
+  const film = lay([shot("a", "clip", 46, { url: "a.mp4" }), shot("t", "card", 46, words), shot("b", "clip", 46, { url: "b.mp4" })]);
+  /** @type {any[]} */
+  const stood = [];
+  assert.deepEqual(readingTime(film, 30, { stand: (v, donor) => { stood.push([v.id, donor.id]); v.type = "clip"; return true; } }), ["t"]);
+  assert.deepEqual(stood, [["t", "a"]]);
+  const cards = lay([shot("long", "card", 240, { shotType: "quote", text: "I saw it" }), shot("short", "card", 59, words)]);
+  assert.deepEqual(readingTime(cards, 30), ["short"]);
+  assert.ok(cards[1].frames >= 78 && cards[0].frames + cards[1].frames === 299);
+});

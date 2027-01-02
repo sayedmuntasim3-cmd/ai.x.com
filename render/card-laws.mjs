@@ -227,21 +227,32 @@ const PICTURE_KEEPS = 1.8;
  * spare the time is left. Pure: changes the shots in place, returns the ids it gave time to.
  * @param {any[]} video @param {number} fps @returns {string[]}
  */
-export function readingTime(video, fps) {
+export function readingTime(video, fps, o = {}) {
   const given = [];
+  const need = (/** @type {any} */ v) => { const words = String(v.title || v.text || "").split(/\s+/).filter(Boolean).length; return words ? Math.ceil((0.8 + words * 0.25) * fps + 1) : 0; };
   for (let i = 0; i < video.length; i += 1) {
     const v = video[i];
     if (v?.type !== "card" || !READ_TYPES.has(v.shotType) || v.locked) continue;
-    const words = String(v.title || v.text || "").split(/\s+/).filter(Boolean).length;
-    const short = words ? Math.ceil((0.8 + words * 0.25) * fps + 1) - Number(v.frames) : 0;
+    const short = need(v) ? need(v) - Number(v.frames) : 0;
     if (!(short > 0)) continue;
-    const can = (/** @type {any} */ p) => p?.type === "clip" && !p.locked && !p.owner && !quotedComment(p) && Number(p.frames) - short >= PICTURE_KEEPS * fps;
+    // What a neighbour can give and still be itself: a picture keeps PICTURE_KEEPS seconds, a card its own reading time.
+    const spare = (/** @type {any} */ p) => {
+      if (!p || p.locked || p.owner || quotedComment(p)) return false;
+      if (p.type === "clip") return Number(p.frames) - short >= PICTURE_KEEPS * fps;
+      return p.type === "card" && READ_TYPES.has(p.shotType) && Number(p.frames) - short >= Math.max(need(p), PICTURE_KEEPS * fps);
+    };
     const after = video[i + 1], before = video[i - 1], d = short / fps;
-    if (can(after)) {
+    const from = [after, before].find((p) => p?.type === "clip" && spare(p)) ?? [after, before].find(spare);
+    if (!from) {
+      // No time to be had: words no viewer can read do not reach the cut; the picture beside them stands.
+      const donor = [before, after, video[i - 2], video[i + 2]].find((p) => p?.type === "clip" && p.url && !p.owner && !quotedComment(p));
+      if (donor && o.stand && (v.shotType === "kinetic-type" || v.shotType === "quote") && o.stand(v, donor)) given.push(idOf(v));
+      continue;
+    }
+    if (from === after) {
       v.end += d; after.start = v.end; after.frames -= short;
-      if (!after.still) after.sourceIn = (Number(after.sourceIn) || 0) + d;
-    } else if (can(before)) { v.start -= d; before.end = v.start; before.frames -= short; }
-    else continue;
+      if (after.type === "clip" && !after.still) after.sourceIn = (Number(after.sourceIn) || 0) + d;
+    } else { v.start -= d; before.end = v.start; before.frames -= short; }
     v.frames += short;
     given.push(idOf(v));
   }
