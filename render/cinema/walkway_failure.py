@@ -199,16 +199,16 @@ def dusty_material():
     m=bpy.data.materials.new("soft concrete dust");m.use_nodes=True;n=m.node_tree.nodes;l=m.node_tree.links;n.clear()
     out=n.new("ShaderNodeOutputMaterial");v=n.new("ShaderNodeVolumePrincipled");v.inputs["Color"].default_value=(.61,.55,.44,1);v.inputs["Anisotropy"].default_value=.28
     tex=n.new("ShaderNodeTexCoord");dist=n.new("ShaderNodeVectorMath");dist.operation="DISTANCE";l.new(tex.outputs["Generated"],dist.inputs[0]);dist.inputs[1].default_value=(.5,.5,.5)
-    rng=n.new("ShaderNodeMapRange");rng.clamp=True;rng.inputs["From Min"].default_value=.1;rng.inputs["From Max"].default_value=.5;rng.inputs["To Min"].default_value=.18;rng.inputs["To Max"].default_value=0
+    rng=n.new("ShaderNodeMapRange");rng.clamp=True;rng.inputs["From Min"].default_value=.1;rng.inputs["From Max"].default_value=.5;rng.inputs["To Min"].default_value=.40;rng.inputs["To Max"].default_value=0
     l.new(dist.outputs["Value"],rng.inputs["Value"]);l.new(rng.outputs[0],v.inputs["Density"]);l.new(v.outputs[0],out.inputs["Volume"])
     return m
 
 
 def dust(t,mat):
-    if t<31.0:return []
-    obs=[];a=ease(31,32.6,t)
+    if t<30.6:return []
+    obs=[];a=ease(30.6,32.6,t)
     for x in (-10,0,10):
-        o=solid("soft impact dust",(x,0,.7+.35*a),(6+6*a,3.4+4*a,1.5+1.4*a),mat)
+        o=solid("soft impact dust",(x,0,.7+.35*a),(6+8*a,4.5+5*a,1.4+1.8*a),mat)
         obs.append(o)
     return obs
 
@@ -275,6 +275,14 @@ def main():
         # Apply the absolute descent; no accumulation/reset drift.
         for obs,delta in ((wide_upper+cut_upper,prev[0]-s["upper_drop"]),(wide_lower+cut_lower,prev[1]-s["lower_drop"])):
             shift_group(obs,delta)
+        if shot==5:
+            crush=ease(29.3,31.4,t)
+            for group,z,drop in ((wide_upper,Z4,s["upper_drop"]),(wide_lower,Z2,s["lower_drop"])):
+                for ob in group:
+                    if ob.name.startswith(("walkway rail","walkway glass")):
+                        factor=1-.78*crush
+                        ob.scale.z=factor
+                        ob.location.z=(z+.35)*(1-factor)-drop
         prev=(s["upper_drop"],s["lower_drop"])
         dynamic=[]
         for x in (-11,0,11):
@@ -283,7 +291,21 @@ def main():
             else:
                 dynamic.extend(cheap_beam(x,0,Z4-s["upper_drop"],steel));dynamic.extend(wider_rods(x,0,t,steel,nut))
             dynamic.extend(cheap_beam(x,0,Z2-s["lower_drop"],steel))
-        if shot==5:dynamic.extend(dust(t,dustmat))
+        if shot==5:
+            dynamic.extend(dust(t,dustmat))
+            # Small schematic concrete spalls settle at the edges after impact.
+            # Nothing is ejected toward the viewer or toward any occupants.
+            if t>30.6:
+                rng=np.random.default_rng(311)
+                a=ease(30.6,31.5,t)
+                for i in range(30):
+                    x=float(rng.uniform(-17,17)); y=float(rng.choice((-1,1))*(1.35+rng.uniform(.04,.72)*a))
+                    dx,dy,dz=rng.uniform(.10,.36,3)
+                    v,faces=box_mesh((dx,dy,dz*.65))
+                    v=[(px+float(rng.uniform(-.035,.035)),py+float(rng.uniform(-.035,.035)),pz+float(rng.uniform(-.025,.025))) for px,py,pz in v]
+                    ob=assign(mesh_object("schematic concrete edge spall",v,faces),concrete)
+                    ob.location=(x,y,dz*.33+.03);ob.rotation_euler=(0,.25,float(rng.uniform(0,math.pi)))
+                    dynamic.append(ob)
         a,b,l,c,d,m2=SHOTS[shot];k=camera_at([(0,*a,*b,l),(5.5,*c,*d,m2)],t-shot*5.5)
         cam.location=k[:3];cam.rotation_euler=(Vector(k[3:6])-cam.location).to_track_quat("-Z","Y").to_euler();cam.data.lens=k[6]
         sc.render.filepath=str(out/(f"{shot+1:02d}-{spec['shots'][shot]['id']}.jpg" if o.stills else f"{f:05d}.jpg"))

@@ -33,8 +33,8 @@ def state(t):
     # combined decks then descend without elastic bounce.
     a=max(0.,min(1.,(t-27.5)/1.8))
     b=max(0.,min(1.,(t-29.3)/2.2))
-    upper=pull+(Z4-Z2-.48-pull)*a*a+(Z2-.60)*b*b
-    lower=(Z2-.60)*b*b
+    upper=pull+(Z4-Z2-.48-pull)*a*a+(Z2-.12)*b*b
+    lower=(Z2-.12)*b*b
     return dict(lower_open=lower_open,upper_open=upper_open,upper_drop=upper,lower_drop=lower)
 
 

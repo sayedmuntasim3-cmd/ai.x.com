@@ -1,0 +1,79 @@
+{
+  "initialFullPassSeconds": 612.56,
+  "finalReviewedSequenceWallSecondsFromFirstPassStart": 850.91,
+  "timingNote": "Wall interval reconstructed from receipt file modification times; includes concurrent development and incremental rerenders of shots 4\u20136. Final corrected source not timed as a separate uninterrupted full run. Final join elapsed below is the reuse-frames path, not total rendering time.",
+  "geometryTests": 7,
+  "specTests": 8,
+  "existingDamSpecTests": 5,
+  "finalDelivery": {
+    "ok": true,
+    "schematic": true,
+    "budgetSeconds": 900,
+    "fpsSampled": 8,
+    "size": "480x270",
+    "frames": 264,
+    "clips": {
+      "whole": {
+        "ok": true,
+        "why": "",
+        "file": "whole-9c25b6cefa.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 2410838,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "connection": {
+        "ok": true,
+        "why": "",
+        "file": "connection-70f4db3a32.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 2285388,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "loadpath": {
+        "ok": true,
+        "why": "",
+        "file": "loadpath-96839855a7.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 1723274,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "deform": {
+        "ok": true,
+        "why": "",
+        "file": "deform-0cd7cce6f7.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 2012113,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "pullthrough": {
+        "ok": true,
+        "why": "",
+        "file": "pullthrough-e24230d1f5.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 2323018,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "aftermath": {
+        "ok": true,
+        "why": "",
+        "file": "aftermath-5a4396b89c.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 2596552,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      }
+    },
+    "elapsedSeconds": 34.53
+  }
+}

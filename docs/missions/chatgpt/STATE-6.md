@@ -12,5 +12,7 @@ Updated 2027-01-02. Lead's revised order is binding: start now; no well blowout;
 4. Bridge member — pending.
 5. Concrete column — pending.
 
+Hanging walkway (item 2) — standalone proof now complete; awaiting lead review in its own PR. Six shots, 264 sampled frames, 6/6 existing Cinema QC, 32.75 s decoded, 15 new regression checks; first full pass 612.56 s, final corrected proof wall interval 850.91 s (includes concurrent incremental rerenders). Six stills, native 1920 px break, preview and receipt: `failure-stills/hanging-walkway/`. No people during failure. Schematic proportions, no exact hotel reconstruction or measured structural simulation. Next: ship striking a pier, then member, then column.
+
 Standalone reproduce: see `failure-stills/earth-dam/README.md`.
 No film runs, schedule, merges or scoring changes from this session.
