@@ -7,6 +7,9 @@ import { smallPicture } from "../../../../render/asset-rank/own-eyes.mjs";
 import { judgeUrls, belongs, showsLine } from "../../../../render/frame-judge-two.mjs";
 import * as neu from "../../../../render/last-look.mjs";
 import { bankFillList } from "../../../../engine/src/topic-banks.mjs";
+import { isReplacement, ownNames, replacedStory } from "../../../../engine/src/replaced-thing.mjs";
+import { responseEarly } from "../../../../engine/src/own-structure.mjs";
+import { explainWeakShots } from "../../../../render/explain-shots.mjs";
 
 const [timelineFile, manifestFile, topic, about, oldFile, out] = process.argv.slice(2);
 const old = await import(pathToFileURL(resolve(oldFile)).href);
@@ -30,9 +33,26 @@ const results = {};
 for (const [name, mod] of [["old", old], ["new", neu]]) {
   const t = structuredClone(timeline);
   const until = Date.now() + 32 * 60_000;
+  // The film's own rules for a replacement (last-look.mjs main): its hour, its line, no title already on screen, nothing of the days after.
+  const replaced = replacedStory(timeline.captions ?? [], about.match(/\d{4}/)?.[0]), names = ownNames(about), titles = t.video.filter((v) => v.url).map((v) => v.sourceTitle);
+  const early = (v, c) => responseEarly([{ ...v, url: c.url, sourceTitle: c.sourceTitle, sourcePageUrl: c.sourcePageUrl }], timeline.captions ?? []).length;
   const options = (v, used) => [...(v.spares ?? []).map((s) => ({ ...s, sourceTitle: s.sourceTitle ?? s.title })), ...mod.fromBank(bank, sentences.get(String(v.id)) ?? "", used)]
-    .filter((c, i, all) => c.url && !c.ai && !used.has(c.url) && all.findIndex((x) => x.url === c.url) === i);
-  const r = await mod.lineFirst(t, { sentences, looks: [], options, over: () => Date.now() > until, shows: (l, c) => ask("shows", showsLine, l, c), judge: (l, c) => ask("belongs", belongs, l, c) });
+    .filter((c, i, all) => c.url && !c.ai && !used.has(c.url) && !isReplacement(c, replaced, Number(v.start), names) && !early(v, c) && mod.rightFor(c, mod.lineOf(v, sentences, timeline.captions))
+      && !mod.sameTitle(c.sourceTitle, titles) && all.findIndex((x) => x.url === c.url) === i);
+  // The film's own drawing for a line left without a true picture.
+  const draw = (ids) => {
+    const ex = explainWeakShots(t.video, { captions: timeline.captions, points: timeline.mapPoints, only: ids });
+    for (const d of ex.drawn) {
+      const v = t.video.find((x) => String(x.id) === d.id), card = ex.video.find((x) => String(x.id) === d.id);
+      if (!v || !card) continue;
+      for (const k of Object.keys(v)) delete v[k];
+      Object.assign(v, card); delete v.eyes;
+    }
+    return ex.drawn.map((d) => d.id);
+  };
+  const r = await mod.lineFirst(t, { sentences, looks: [], options, draw, over: () => Date.now() > until, shows: (l, c) => ask("shows", showsLine, l, c), judge: (l, c) => ask("belongs", belongs, l, c) });
+  const last = mod.finalCheck(t, bank);
+  console.log(name, "last check of the cut:", last.found, last.changed.slice(0, 8).map((c) => `${c.id} ${c.why}`).join("; "));
   results[name] = { stats: r.stats, video: t.video };
   console.log(name, JSON.stringify(r.stats), `${[...cache.values()].length} answers asked, ${errors} failed, ${t.video.filter((v) => v.url && v.eyes?.fits).length} passed pictures`);
 }
