@@ -314,11 +314,11 @@ async function passesItemCheck(candidate, deps) {
 /** A still fills the 16:9 frame by a cover crop and a slow move, so it must be sharp at full width (owner, 21 Nov 2026). */
 export const MIN_STILL_WIDTH = 1600;
 /**
- * The film's own bank: a still from this width (the width render/sharpen/detail.mjs calls sharp). A page of an official
- * report is rendered 1597 to 1599 px wide, and the 1600 floor dropped 11 of the 26 pictures of the Buffalo Creek bank
- * before any line saw them (film run 53099089402, 1 Jan 2027).
+ * The film's own bank: a still from this width. Its pictures were checked one by one and are of the very event, so a small
+ * true one stands (2 Jan 2027: 1600, then 1440, dropped the 1927 flood photographs at 1024 px and the Old River diagram at
+ * 959 px, up to a fifth of a bank). 960 is twice enlarged at most on a 1920 screen.
  */
-export const MIN_BANK_STILL_WIDTH = 1440;
+export const MIN_BANK_STILL_WIDTH = 960;
 /** Footage is native 1080p or better (mission M3: every shot native ≥1080p). */
 export const MIN_VIDEO_WIDTH = 1920;
 /**

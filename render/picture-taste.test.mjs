@@ -511,3 +511,12 @@ test("real black bars in a finished file are still unfilled after the second, fu
     });
   } catch (error) { rmSync(dir, { recursive: true, force: true }); throw error; }
 });
+
+test("contentBox: a white sky on one side is the picture; paper margins and a ruled strip are borders", () => {
+  const w = 64, h = 36, tone = (x, y) => 60 + ((x * 7 + y * 13) % 120);
+  const box = (f) => contentBox(Uint8Array.from({ length: w * h }, (_, i) => f(i % w, Math.floor(i / w))), w, h, { floor: 0.15 });
+  // A treeline under an overcast sky: flat white above a broken edge.
+  assert.equal(box((x, y) => (y < 8 + (x % 9) ? 255 : tone(x, y))).trimmed, false);
+  assert.equal(box((x, y) => (x < 10 || x >= 54 ? 255 : tone(x, y))).trimmed, true);
+  assert.equal(box((x, y) => (y >= 28 ? 0 : tone(x, y))).trimmed, true);
+});

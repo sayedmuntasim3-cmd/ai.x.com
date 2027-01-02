@@ -185,7 +185,8 @@ export function applyVisualPlan(video, plan, o = {}) {
     if (to - from < (m.graphic.data?.kind==="reviewModel"?3.2:PLAN.least)) { skip("too short"); continue; }
     // The film's title card is never covered: run 51599706635 drew "eleven people" over it, and the title came at 191 s.
     if (taken.some((v) => !(m.written && ownCard(v) && v.start >= from - 0.05 && v.end <= to + 0.05) && isDesigned(v))) {
-      const room = cinemaIn(m) && m.limit === undefined ? besideDesigned(out, m.at, earliest) : null;
+      // A script's own drawing waits for the card too, instead of being dropped (Old River @4-8 lost drawings here).
+      const room = (cinemaIn(m) || m.written) && m.limit === undefined ? besideDesigned(out, m.at, earliest) : null;
       if (!room) { skip("another designed shot there"); continue; }
       Object.assign(m, room); moments.splice(moments.indexOf(m) + 1, 0, m); continue;
     }

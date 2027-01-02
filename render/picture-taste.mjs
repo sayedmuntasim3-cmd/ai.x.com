@@ -172,6 +172,34 @@ export function straightSide(mask, w, h, b) {
 const BAND_SLACK = 2;
 
 /**
+ * Whether the bands are a border somebody drew: two opposite ones of one tone (both white or both dark), or one that
+ * keeps its depth on 95 % of its lines. Pure.
+ * @param {Uint8Array} gray @param {Uint8Array} mask @param {number} w @param {number} h @param {{ top: number, bottom: number, left: number, right: number }} band
+ */
+export function drawnSides(gray, mask, w, h, band) {
+  const sides = {
+    top: { lines: w, reach: h, at: (/** @type {number} */ x, /** @type {number} */ d) => d * w + x },
+    bottom: { lines: w, reach: h, at: (/** @type {number} */ x, /** @type {number} */ d) => (h - 1 - d) * w + x },
+    left: { lines: h, reach: w, at: (/** @type {number} */ y, /** @type {number} */ d) => y * w + d },
+    right: { lines: h, reach: w, at: (/** @type {number} */ y, /** @type {number} */ d) => y * w + (w - 1 - d) },
+  };
+  const white = (/** @type {keyof typeof sides} */ name) => {
+    const s = sides[name];
+    let light = 0, all = 0;
+    for (let l = 0; l < s.lines; l += 1) if (mask[s.at(l, 0)]) { all += 1; if (gray[s.at(l, 0)] >= VOID_WHITE) light += 1; }
+    return light * 2 > all;
+  };
+  const ruled = (/** @type {keyof typeof sides} */ name) => {
+    const s = sides[name], depths = [];
+    for (let l = 0; l < s.lines; l += 1) { let d = 0; while (d < s.reach && mask[s.at(l, d)]) d += 1; depths.push(d); }
+    const mid = [...depths].sort((a, b) => a - b)[depths.length >> 1];
+    return mid > 0 && depths.filter((d) => Math.abs(d - mid) <= 1).length >= depths.length * 0.95;
+  };
+  for (const [a, b] of /** @type {const} */ ([["left", "right"], ["top", "bottom"]])) if (band[a] && band[b] && white(a) === white(b)) return true;
+  return /** @type {const} */ (["top", "bottom", "left", "right"]).some((name) => band[name] && ruled(name));
+}
+
+/**
  * How deep a straight border band runs on each side: the commonest depth of the border mask along that side (within a pixel),
  * or 0 when fewer than half of the lines agree and few touch the border at all (a patch of shadow, a wandering horizon), or Infinity
  * for a ragged edge that borders almost every line (a stitched mosaic). Pure.
@@ -244,6 +272,11 @@ export function contentBox(gray, w, h, o = {}) {
   // the picture's edge made the shedding loop above cut a quarter of a full-frame archive photograph away (run 50332059096: SC0002-2,
   // SC0005-1 and 20 more were "unfilled" at 27-74 % though the frames fill the picture). Only a bar or a paper border is a band.
   const band = bandDepths(mask, w, h);
+  // A border somebody drew has a partner of the same tone on the opposite side (bars, paper margins), or, alone, is ruled
+  // straight across (a caption strip). One flat side with a broken edge is the picture's own white sky or dark water
+  // (2 Jan 2027: the frame rule refused 101 of 732 bank photographs, the damaged blowout preventer, the robot's screen
+  // and the Old River structure itself among them; of 20 looked at, nearly all were whole).
+  if (!drawnSides(gray, mask, w, h, band)) return whole;
   x0 = Math.min(x0, band.left + BAND_SLACK); y0 = Math.min(y0, band.top + BAND_SLACK);
   x1 = Math.max(x1, w - band.right - BAND_SLACK); y1 = Math.max(y1, h - band.bottom - BAND_SLACK);
   const box = { x: x0 / w, y: y0 / h, w: (x1 - x0) / w, h: (y1 - y0) / h, trimmed: x0 > 0 || y0 > 0 || x1 < w || y1 < h, void: total / (w * h) };
