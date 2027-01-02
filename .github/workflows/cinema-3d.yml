@@ -92,6 +92,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
+      max-parallel: 10 # machines are shared
       matrix:
         part: ${{ fromJSON(needs.ground.outputs.plan) }}
     steps:
@@ -156,3 +157,14 @@ jobs:
         env:
           PLACE: ${{ inputs.clipsRun && inputs.place || fromJSON(needs.ground.outputs.ask || '{}').place }}
         run: node render/cinema/keep.mjs "$PLACE" clips
+
+  # This branch's clips store themselves: once joined, main (the only place the bank trusts) is asked to keep them.
+  hand-over:
+    needs: join
+    if: always() && needs.join.result == 'success' && !inputs.clipsRun && github.ref == 'refs/heads/claude/deepwater-night-inside'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run cinema-3d.yml -R "$GITHUB_REPOSITORY" --ref main -f place=deepwater-horizon -f clipsRun=${{ github.run_id }}
