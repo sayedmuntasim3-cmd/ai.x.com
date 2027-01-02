@@ -10,6 +10,7 @@ on:
       shots: { description: "Shot numbers or ids, comma separated", type: string, default: "1,2,3,4" }
       parts: { description: "Parts per shot (never more than 6 runners at once)", type: string, default: "6" }
       samples: { description: "Samples per pixel", type: string, default: "12" }
+      stills: { description: "Only one still of each shot (to look at)", type: boolean, default: false }
       clipsRun: { description: "Only store the finished clips of this earlier run; nothing is rendered", type: string, default: "" }
   # Before the file is on main, a session's branch asks by changing its request file.
   push:
@@ -33,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install -q pillow
       - id: plan
-        env: { SHOTS: "${{ inputs.shots || '1,2,3,4' }}", PARTS: "${{ inputs.parts || '6' }}" }
+        env: { SHOTS: "${{ inputs.shots || '1,2,3,4' }}", PARTS: "${{ inputs.stills && '1' || inputs.parts || '6' }}" }
         run: python3 render/cinema/failure_clips.py plan "$SEQ" "$SHOTS" "$PARTS" >> "$GITHUB_OUTPUT"
 
   shoot:
@@ -54,7 +55,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxfixes3 libxxf86vm1 > /dev/null
           pip install -q bpy==4.3.0 "numpy<2" pillow
       - name: Shoot
-        env: { FRAMES: "${{ matrix.frames }}", SAMPLES: "${{ inputs.samples || '12' }}" }
+        env: { FRAMES: "${{ inputs.stills && 'stills' || matrix.frames }}", SAMPLES: "${{ inputs.samples || '12' }}" }
         run: |
           # Which script draws this kind of structure is the delivery's own choice (it also checks the spec).
           SCRIPT=$(python -c 'import json,sys; sys.path.insert(0, "render/cinema"); from failure_delivery import select_renderer as pick; print(pick(json.load(open(sys.argv[1]))))' "render/cinema/failures/$SEQ.json")
@@ -64,7 +65,7 @@ jobs:
 
   join:
     needs: shoot
-    if: always() && needs.shoot.result != 'skipped'
+    if: always() && needs.shoot.result != 'skipped' && !inputs.stills
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

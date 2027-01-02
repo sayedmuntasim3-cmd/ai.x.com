@@ -1,0 +1,42 @@
+{
+ "id": "cut-truss-bridge",
+ "title": "Pulled and pushed members of a truss bridge",
+ "kind": "truss bridge",
+ "cause": "how it works",
+ "cutaway": true,
+ "model": "truss-bridge",
+ "schematic": true,
+ "measures": {
+  "panels": 8,
+  "panel": 4,
+  "depth": 5,
+  "deckHeight": 7
+ },
+ "names": {
+  "deck": "Deck",
+  "truss": "Steel truss",
+  "pier": "Pier",
+  "pulled": "Pulled",
+  "pushed": "Pushed",
+  "joint": "Joint",
+  "plate": "Gusset plate"
+ },
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 6
+  },
+  {
+   "id": "pull",
+   "seconds": 6
+  },
+  {
+   "id": "push",
+   "seconds": 6
+  },
+  {
+   "id": "joint",
+   "seconds": 6
+  }
+ ]
+}

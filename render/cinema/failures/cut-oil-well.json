@@ -1,0 +1,43 @@
+{
+ "id": "cut-oil-well",
+ "title": "An oil well under the sea",
+ "kind": "offshore oil well",
+ "cause": "how it works",
+ "cutaway": true,
+ "model": "oil-well",
+ "schematic": true,
+ "measures": {
+  "seaDepth": 9,
+  "reservoirDepth": 31
+ },
+ "names": {
+  "sea": "Sea",
+  "seabed": "Sea floor",
+  "rock": "Rock layers",
+  "oil": "Oil and gas",
+  "casing": "Steel casing",
+  "cement": "Cement",
+  "mud": "Mud weighs down",
+  "pressure": "Pressure pushes up",
+  "bop": "Valve stack",
+  "rams": "Rams shut"
+ },
+ "shots": [
+  {
+   "id": "layers",
+   "seconds": 6
+  },
+  {
+   "id": "casing",
+   "seconds": 6
+  },
+  {
+   "id": "mud",
+   "seconds": 6
+  },
+  {
+   "id": "bop",
+   "seconds": 6
+  }
+ ]
+}

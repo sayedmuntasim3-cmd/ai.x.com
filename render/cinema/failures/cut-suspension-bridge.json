@@ -1,0 +1,42 @@
+{
+ "id": "cut-suspension-bridge",
+ "title": "How a suspension bridge carries its load",
+ "kind": "suspension bridge",
+ "cause": "how it works",
+ "cutaway": true,
+ "model": "suspension-bridge",
+ "schematic": true,
+ "measures": {
+  "mainSpan": 36,
+  "sideSpan": 14,
+  "towerHeight": 19,
+  "deckHeight": 5,
+  "sagLow": 7.4
+ },
+ "names": {
+  "deck": "Deck",
+  "tower": "Tower",
+  "cable": "Main cable",
+  "hanger": "Hanger",
+  "anchorage": "Anchorage",
+  "load": "Load"
+ },
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 6
+  },
+  {
+   "id": "hanger",
+   "seconds": 6
+  },
+  {
+   "id": "cable",
+   "seconds": 6
+  },
+  {
+   "id": "tower",
+   "seconds": 6
+  }
+ ]
+}

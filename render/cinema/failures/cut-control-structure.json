@@ -1,0 +1,40 @@
+{
+ "id": "cut-control-structure",
+ "title": "A river, its control structure and the lower river",
+ "kind": "river control structure",
+ "cause": "how it works",
+ "cutaway": true,
+ "model": "control-structure",
+ "schematic": true,
+ "measures": {
+  "riverLevel": 6.2,
+  "lowerLevel": 1.0
+ },
+ "names": {
+  "river": "River",
+  "structure": "Control structure",
+  "lower": "Lower river",
+  "drop": "The drop",
+  "gates": "Gates",
+  "scour": "Scour hole",
+  "piles": "Piles"
+ },
+ "shots": [
+  {
+   "id": "whole",
+   "seconds": 6
+  },
+  {
+   "id": "drop",
+   "seconds": 6
+  },
+  {
+   "id": "gates",
+   "seconds": 6
+  },
+  {
+   "id": "scour",
+   "seconds": 6
+  }
+ ]
+}
