@@ -5,7 +5,6 @@
 import { SCENES } from "./explain-scenes.mjs";
 import { inDigits } from "../engine/src/spoken-digits.mjs";
 import { DENIED, amount, clocked, dateSaid } from "./explain-general.mjs";
-import { whyNoFailure } from "./failure-clips.mjs";
 
 /** Per scene, what may be put on it. s: words, n: a number, b: yes/no, a list: one of these. A "!" needs it. */
 export const PARAMS = /** @type {Record<string, Record<string, any>>} */ ({
@@ -118,10 +117,7 @@ export function namedDrawings(drawings, sentences, facts = "") {
     if (i < 0) { no("not said"); continue; }
     const why = whyRefused(d, sentences[i].text, facts);
     if (why) { no(why); continue; }
-    // A stored 3D shot of the failure: refused on its own, so the flat drawing of the entry still stands.
-    const not3d = d.failure ? whyNoFailure(d.failure, sentences[i].text, facts) : "";
-    if (not3d) no(`3D shot: ${not3d}`);
-    told.set(i, not3d ? { ...d, failure: undefined } : d);
+    told.set(i, d);
   }
   return { told, refused };
 }

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { runBankFile } from "../scripts/run-bank.mjs";
 import { SEQUENCE, applySequences, planSequences } from "./explain-sequences.mjs";
-import { FAILURES, FAILURE_LABEL, failureFilter, failureUrl } from "./failure-clips.mjs";
 import { GENERAL, planGeneral } from "./explain-general.mjs";
 import { acceptedMoments, unrelatedWalkwaySource } from "./graphics/walkway-sources.mjs";
 /**
@@ -1808,9 +1807,8 @@ export async function renderFilm(o) {
   // An impact sound carries a camera shake on the hit (engine/src/impact-shake.mjs): put on the shot before it is drawn.
   // Retention: no stretch over 20 s without a pattern break (engine/src/film-motion.mjs breakLongPatterns).
   { const broken = breakLongPatterns(t.video, { sfx: t.sfx ?? [], duration: t.durationSeconds }); t.video.splice(0, t.video.length, ...broken.video); if (broken.added.length) warnings.push(`pattern breaks: ${broken.added.length} long stretch(es) given a ${broken.added.map((b) => b.transition).join("/")} at ${broken.added.map((b) => b.at + " s").join(", ")}.`); }
-  // The breaks above add moves of their own: the limit is held again (Willow Island 53097949687: 11 in 218 s, the limit 10). Also in
-  // the parts and the join: they make the same breaks on the same one plan, so they cut the same moves (the plan holds no breaks).
-  capTransitions(t.video, t.durationSeconds);
+  // The breaks above add moves of their own: the limit is held again (Willow Island 53097949687: 11 in 218 s, the limit 10).
+  if (!o.canonical && !o.joinParts) capTransitions(t.video, t.durationSeconds);
   { softenGraphicHits(t.sfx ?? [], t.video); const shaken = shakeOnImpacts(t.video, t.sfx ?? []); t.video.splice(0, t.video.length, ...shaken.video); if (shaken.report.added) warnings.push(`impact shake: ${shaken.report.added} hit(s) given a camera shake on the hit.`); }
   // 1. Picture: one cached segment per shot, rendered in parallel.
   /** @type {string[]} */
@@ -2343,22 +2341,6 @@ export async function renderFilm(o) {
         /** @type {any} */ (stats).cinemaShots = (/** @type {any} */ (stats).cinemaShots ?? 0) + 1;
       } catch (error) {
         warnings.push(`${v.id}: the 3D reconstruction could not be fetched (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
-      }
-    }
-    // A stored 3D shot of the moment of failure (render/failure-clips.mjs) plays on the line the visuals file names it for.
-    // It is a drawing, and counts as one. The cards of one sentence play it on from where the last one stopped.
-    const stored = designed && type === "card" && !mapped ? v.graphic?.data?.failure : null;
-    if (stored) {
-      try {
-        const clip = await fetchClip(await failureUrl(stored.sequence, stored.shot));
-        input = ["-i", clip];
-        chain.push(failureFilter({ frames: v.frames, fps: t.fps, width: t.width, height: t.height }, v.graphic.data, /** @type {any} */ (FAILURES)[stored.sequence].seconds));
-        if (font) chain.push(`drawtext=expansion=none:textfile='${escPath(writeText(FAILURE_LABEL, "failure-label"))}':fontfile='${escPath(font)}':fontcolor=white@0.72:fontsize=${Math.round(H * 0.019)}:shadowcolor=black@0.6:shadowx=1:shadowy=1:x=w-tw-${Math.round(H * 0.04)}:y=${Math.round(bar + H * 0.04)}`);
-        mapped = true;
-        stats.designedShots += 1;
-        log(`3D failure shot: ${stored.sequence} "${stored.shot}" on ${v.id}.`);
-      } catch (error) {
-        warnings.push(`${v.id}: the stored 3D shot ${stored.sequence} "${stored.shot}" could not be fetched (${error instanceof Error ? error.message.slice(0, 160) : error}); the flat drawing stands in.`);
       }
     }
     // BIG-9: a mechanism shot shows its rendered 3D reconstruction when one rendered and passed the animation

@@ -413,14 +413,14 @@ export function planGeneral(words, o = {}) {
     // "Think of a pipe that freezes": what follows is still about the pipe.
     if (ASIDE.test(s.text)) { aside = 2; return null; }
     if (aside > 0) { aside -= 1; return null; }
-    if (!own.told.get(i)?.failure && (o.taken ?? []).some((x) => s.start < x.end + GENERAL.gap && x.start < s.end + GENERAL.gap)) return null;
+    if ((o.taken ?? []).some((x) => s.start < x.end + GENERAL.gap && x.start < s.end + GENERAL.gap)) return null;
     const named = own.told.get(i);
     if (named) {
       if (named.scene === "none") return null;
       const cues = named.actions.map((/** @type {any} */ x) => ({ a: x.a, index: s.text.toLowerCase().indexOf(String(x.word).toLowerCase()) }));
       // What the story's tank or wave holds, when the line does not say it: the same reading the rules make of the whole story.
       const stuff = /^g(?:Tank|Flood)$/.test(named.scene) && !named.g?.stuff && /\bmolasses\b/i.test(whole) ? { stuff: "Molasses" } : {};
-      return { scene: named.scene, a: cues[0].a, at: cues[0].index, g: { ...stuff, ...named.g }, cues, named: true, failure: named.failure };
+      return { scene: named.scene, a: cues[0].a, at: cues[0].index, g: { ...stuff, ...named.g }, cues, named: true };
     }
     return sentenceShows(s.text, whole);
   });
@@ -435,11 +435,10 @@ export function planGeneral(words, o = {}) {
     const first = told[i];
     if (!first) continue;
     let last = i;
-    const alone = Boolean(first.failure) || /^g(?:Size|Bars|Time|Chain|Date|Clock|People)$/.test(first.scene);
+    const alone = /^g(?:Size|Bars|Time|Chain|Date|Clock|People)$/.test(first.scene);
     for (let j = i + 1; !alone && j < S.length; j += 1) {
       if (photo(j) || S[j].end - S[i].start > GENERAL.most || !free(S[j].start, S[j].end)) break;
       const t = told[j];
-      if (t?.failure) break;
       if (t && t.scene === first.scene) { last = j; continue; }
       if (t || S[j].end - S[last].end > GENERAL.quiet) break;
     }
@@ -521,7 +520,7 @@ export function planGeneral(words, o = {}) {
       if (first.scene === "gReport") { papers.push({ kind: g.kind, year: g.year ?? 0 }); g.before = papers.slice(-4, -1); }
       // A year, a time and a count each have more than one picture: taken in turn, so the next one never looks like the last.
       g.look = visit % 3;
-      out.push({ ...(first.failure ? { failure: first.failure } : {}), scene: first.scene, start, end, holes: [], cues, marks: [...S.slice(i + 1, last + 1).map((s) => s.start), ...cues.map((c) => c.at - 0.15)], text: S.slice(i, last + 1).map((s) => s.text).join(" "), general: true, facts: { g, visit } });
+      out.push({ scene: first.scene, start, end, holes: [], cues, marks: [...S.slice(i + 1, last + 1).map((s) => s.start), ...cues.map((c) => c.at - 0.15)], text: S.slice(i, last + 1).map((s) => s.text).join(" "), general: true, facts: { g, visit } });
     }
     i = last;
   }

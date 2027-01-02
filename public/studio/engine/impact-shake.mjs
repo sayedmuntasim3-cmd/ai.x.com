@@ -43,10 +43,6 @@ export function shakeOnImpacts(video, sfx) {
     if (!shot) { skipped.push({ token: String(h.token), at, why: "no picture under the hit" }); continue; }
     if (isKitCard(shot)) { skipped.push({ token: String(h.token), at, why: GRAPHIC_HIT }); continue; }
     const rel = cut ? 0 : Math.round((at - Number(shot.start)) * 1000) / 1000;
-    // A shake beside the hit (the edit's own, on a word) that serves no hit of its own is moved onto this one: a second shake
-    // within a second is never added, and "near it" is a miss (run 53217443717: a shake 0.68 s after the boom at 246.32 s).
-    const idle = (shot.shakes ?? []).findIndex((/** @type {number} */ s) => Math.abs(s - rel) < IMPACT_SHAKE.gap && !hits.some((x) => Math.abs(Number(shot.start) + s - Number(x.start)) <= IMPACT_SHAKE.window));
-    if (idle >= 0) { shot.shakes = shot.shakes.map((/** @type {number} */ s, /** @type {number} */ i) => (i === idle ? rel : s)).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b); added += 1; continue; }
     if ((shot.shakes ?? []).some((/** @type {number} */ s) => Math.abs(s - rel) < IMPACT_SHAKE.gap)) { skipped.push({ token: String(h.token), at, why: "a shake already sits within 1 s in the shot" }); continue; }
     shot.shakes = [...(shot.shakes ?? []), rel].sort((a, b) => a - b);
     added += 1;
