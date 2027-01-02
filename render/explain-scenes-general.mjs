@@ -288,6 +288,20 @@ ${tag("lT", 1180, 300, d.g?.thing)}`,
 $$('.du').forEach((n,i)=>{const q=Math.max(0,f-.3-i*.02);n.setAttribute('r',10+q*90);n.setAttribute('cy',770-q*(60+i*9));n.style.opacity=String(Math.min(.55,q*2)*(1-q*.4));});`,
     },
     // How far: two places and the distance the voice gives.
+    // A route with the places the voice names, one after another. Not to scale: the order is the voice's.
+    gStops: {
+      title: "Along the way", about: /(?!)/,
+      actions: { go: act("", [800, 450, 1]) },
+      svg: (d) => {
+        const L = (d.g?.stops ?? []).slice(0, 6), X = (/** @type {number} */ i) => 250 + i * (1100 / Math.max(1, L.length - 1)), Y = (/** @type {number} */ i) => 450 + (i % 2 ? 90 : -60);
+        const path = L.map((/** @type {any} */ _, /** @type {number} */ i) => i ? `S${X(i) - 120} ${Y(i)} ${X(i)} ${Y(i)}` : `M${X(0)} ${Y(0)}`).join("");
+        return `${dark}<path d="${path}" fill="none" stroke="#11486b" stroke-width="64" stroke-linecap="round"/><path d="${path}" fill="none" stroke="url(#water)" stroke-width="34" stroke-linecap="round"/><path class="rs" d="${path}" fill="none" stroke="#d6f6ff" stroke-width="7" stroke-dasharray="20 40"/>${L.map((/** @type {any} */ n, /** @type {number} */ i) => {
+          const ty = Y(i) + (i % 2 ? 104 : -72);
+          return `<g id="st${i}" opacity="0"><circle cx="${X(i)}" cy="${Y(i)}" r="30" fill="${C.amber}" stroke="#071522" stroke-width="8"/><text x="${Math.max(230, Math.min(1370, X(i)))}" y="${ty}" text-anchor="middle" style="font:800 ${n.name.length > 12 ? 40 : 50}px var(--text);fill:#f1eadb;paint-order:stroke;stroke:#071522;stroke-width:10px">${e(n.name)}</text></g>`;
+        }).join("")}`;
+      },
+      draw: `(D.g.stops||[]).slice(0,6).forEach((n,i)=>O('st'+i,ease('out',seg(t,n.at,n.at+.7))));$$('.rs').forEach((q)=>{q.style.strokeDashoffset=String(-t*90);});`,
+    },
     gRoute: {
       title: "How far", about: /(?!)/,
       actions: { go: act("The distance", [800, 450, 1]) },
@@ -397,6 +411,26 @@ S('lk',l*(1-s),130);X('cut',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.m
       svg: (d) => {
         const y = Number(d.g?.year), seen = (d.g?.years ?? [y]).map(Number), before = [...seen].reverse().find((v) => v !== y);
         const v = (Number(d.visit) || 0) % 3, kind = v === 1 && before ? "gap" : v === 2 ? "card" : "road", big = (/** @type {number} */ x, /** @type {number} */ at, /** @type {any} */ t, id = "", size = 220, color = "#f1eadb") => `<text ${id ? `id="${id}"` : ""} x="${x}" y="${at}" text-anchor="middle" style="font:800 ${size}px var(--display);fill:${color}">${e(t)}</text>`;
+        const line = (d.g?.events ?? []).slice(0, 4);
+        if (line.length > 1) {
+          const order = [...line].sort((a, b) => a.year - b.year), X = (/** @type {number} */ k) => line.length === 2 ? 470 + k * 660 : 300 + k * (1000 / (line.length - 1)), bars = line.filter((/** @type {any} */ n) => n.share).length > 1;
+          const who = (/** @type {any} */ t, /** @type {number} */ x, /** @type {number} */ y) => t ? `<text x="${x}" y="${y}" text-anchor="middle" style="font:700 ${t.length > 16 ? 32 : 40}px var(--text);fill:#c5d3dc">${e(t)}</text>` : "";
+          const icon = (/** @type {string} */ k, /** @type {number} */ x, /** @type {number} */ y) => {
+            const P = (/** @type {string} */ d, /** @type {string} */ fill) => `<path d="${d}" fill="${fill}"/>`, L = (/** @type {string} */ d, /** @type {string} */ c, w = 14) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+            const art = k === "fire" ? P("M0 -120C70 -55 75 -10 55 25C40 55 -40 55 -55 25C-75 -12 -40 -45 -30 -75C-15 -50 -5 -50 0 -120Z", C.red) + P("M0 -45C35 -10 35 20 18 34C5 44 -18 42 -26 28C-34 8 -8 -8 0 -45Z", C.amber)
+              : k === "cut" ? P("M-110 -30H-42L-22 45H-110Z", "#a98a66") + P("M42 -30H110V45H22Z", "#a98a66") + P("M-38 -12H38L22 45H-22Z", "url(#water)") + L("M-10 -110L30 -50", "#cfd6d6") + P("M18 -62L55 -45 40 -18 12 -40Z", "#cfd6d6")
+              : k === "law" ? P("M-100 -50L0 -110 100 -50Z", "#f1eadb") + [-75, -25, 25, 75].map((c) => P(`M${c - 10} -40h20v70h-20Z`, "#cfd6d6")).join("") + P("M-110 30H110V48H-110Z", "#f1eadb")
+              : k === "paper" ? P("M-65 -115H35L70 -80V45H-65Z", "#f1eadb") + [-75, -45, -15, 15].map((r) => L(`M-40 ${r}H45`, "#11304a", 9)).join("")
+              : k === "fall" ? P("M-110 45V-35L-70 -55V45Z", "#a7b2b6") + P("M110 45V-35L70 -55V45Z", "#a7b2b6") + P("M-62 -40L0 -5 -14 16 -70 -18Z", "#cfd6d6") + P("M62 -30L8 22 26 40 74 -8Z", "#7c8a92")
+              : k === "build" ? L("M-70 45V-110H80M-70 -75L-35 -110M50 -110V-65", C.amber, 12) + P("M28 -65H72V-30H28Z", "#cfd6d6") + P("M-20 45V5H60V45ZM90 45V15H120V45Z", "#a7b2b6")
+              : "";
+            return art ? `<g transform="translate(${x} ${y})">${art}</g>` : "";
+          };
+          return `${dark}<rect x="170" y="${bars ? 600 : 470}" width="1260" height="14" rx="7" fill="url(#steel)"/>${line.map((/** @type {any} */ n, /** @type {number} */ i) => {
+            const k = order.indexOf(n), x = X(k), base = bars ? 600 : 470;
+            return `<g id="ev${i}" opacity="0">${bars ? (n.share ? `<rect id="bar${i}" data-h="${Math.round(n.share * 340 / Math.max(...line.map((/** @type {any} */ m) => m.share)))}" x="${x - 62}" y="${base}" width="124" height="0" fill="url(#water)" stroke="#8fe6ff" stroke-width="4"/><text x="${x}" y="${base - 18 - Math.round(n.share * 340 / Math.max(...line.map((/** @type {any} */ m) => m.share)))}" text-anchor="middle" style="font:800 58px var(--display);fill:${C.amber}">${n.share}%</text>` : "") : icon(n.deed, x, base - 90)}<circle cx="${x}" cy="${base + 7}" r="26" fill="${C.amber}"/>${big(x, base + (bars ? 90 : 130), n.year, "", bars ? 66 : 100)}${who(n.who, x, base + (bars ? 142 : 188))}</g>`;
+          }).join("")}`;
+        }
         if (kind === "road") {
           const ticks = Array.from({ length: 61 }, (_, i) => y - 45 + i).map((w) => { const x = 800 + (w - y) * 70, ten = w % 10 === 0; return `<path d="M${x} 600v${ten ? 70 : 34}" stroke="#f1eadb" stroke-width="${ten ? 8 : 4}"/>${ten ? `<text x="${x}" y="720" text-anchor="middle" style="font:800 46px var(--text);fill:#9fb8c8">${w}</text>` : ""}`; }).join("");
           return `${dark}<rect x="0" y="584" width="${W}" height="18" fill="url(#steel)"/><g id="road">${ticks}</g><path d="M800 590V470" stroke="${C.amber}" stroke-width="12"/><path d="M772 560L800 598 828 560Z" fill="${C.amber}"/><circle cx="800" cy="470" r="20" fill="${C.amber}"/>${big(800, 420, y, "num")}${tag("lD", 800, 190, d.g?.day, "middle", C.amber)}`;
@@ -411,6 +445,7 @@ S('lk',l*(1-s),130);X('cut',{'stroke-dasharray':'1','stroke-dashoffset':1-Math.m
 <g id="card">${box(480, 220, 640, 370, "#f1eadb", 50)}<rect x="480" y="220" width="640" height="92" fill="${C.red}"/><path d="M600 190v66M1000 190v66" stroke="#f1eadb" stroke-width="20" stroke-linecap="round"/>${big(800, 522, y, "num", 220, "#0a1926")}</g>${tag("lD", 800, 130, d.g?.day, "middle", C.amber)}`;
       },
       draw: `const y=Number(D.g.year),a=P('at',Math.min(3.2,D.span*.6)),num=document.getElementById('num');
+if(document.getElementById('ev0')){(D.g.events||[]).slice(0,4).forEach((n,i)=>{const at=i?n.at:(cue('at')||{at:0}).at,k=ease('out',seg(t,at,at+.9));O('ev'+i,k);const b=document.getElementById('bar'+i);if(b){const h=+b.dataset.h*k;b.setAttribute('y',600-h);b.setAttribute('height',h);}});return;}
 if(document.getElementById('road')){const now=y-40*(1-a);X('road',{transform:'translate('+((y-now)*70+(a>=1?Math.sin(t*.8)*6:0))+' 0)'});num.textContent=String(Math.round(now));O('num',a>0?1:0);}
 else if(document.getElementById('arc')){O('was',a>0?1:0);X('arc',{'stroke-dasharray':'1','stroke-dashoffset':1-ease('out',seg(a,.2,.8))});O('now',ease('out',seg(a,.6,.9)));O('lV',ease('out',seg(a,.7,1)));}
 else{const w=260+1080*.8*a+ (a>=1?Math.min(40,t*6):0);X('fill',{width:Math.max(0,w-200)});X('dot',{cx:w});X('card',{transform:'translate(800 405) scale('+(.7+.3*a+.012*t/Math.max(1,D.span)*4)+') translate(-800 -405)'});O('card',Math.min(1,a*3));num.textContent=String(Math.round(y-40*(1-a)));}
