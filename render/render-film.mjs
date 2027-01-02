@@ -1657,7 +1657,10 @@ export async function renderFilm(o) {
     const spoken = t.captions.flatMap((/** @type {any} */ c) => c.words ?? []), topic = t.video.find((/** @type {any} */ v) => v.filmTopic)?.filmTopic ?? "", never = /** @type {any} */ (t).visualPlan?.never;
     const own = planSequences(spoken, { topic, never });
     // Where no prepared scene has a story to tell, the general drawings show what single sentences say happens (render/explain-general.mjs).
-    const general = never?.includes(SEQUENCE.template) ? [] : planGeneral(spoken, { topic, taken: own });
+    // A drawing the script's visuals file names for a sentence comes before the word rules (render/named-drawings.mjs).
+    const plan = /** @type {any} */ (t).visualPlan, /** @type {any[]} */ refused = [];
+    const general = never?.includes(SEQUENCE.template) ? [] : planGeneral(spoken, { topic, taken: own, drawings: plan?.drawings, facts: plan?.factsText, refused });
+    if (plan?.drawings?.length) log(`Named drawings: ${plan.drawings.length} in the visuals file, ${refused.length} refused${refused.length ? ` (${refused.map((r) => `${r.scene} "${r.quote.slice(0, 40)}": ${r.why}`).join("; ")})` : ""}.`);
     const found = [...own, ...general].sort((a, b) => a.start - b.start);
     const sq = applySequences(t.video, found, { fps: t.fps, duration: t.durationSeconds, requests, perFilm: GENERAL.perFilm });
     if (sq.placed.length) t.video.splice(0, t.video.length, ...sq.video);

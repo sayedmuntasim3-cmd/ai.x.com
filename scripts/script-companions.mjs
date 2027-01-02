@@ -4,7 +4,7 @@
  * but not what was prepared with them: its fact table and its hand-matched pictures and drawings (docs/voices/v5/<name>.facts.md,
  * <name>.visuals.json). Only the test runs had them. The words are compared, so any part of a script (its first two
  * minutes, say) finds them, and another text finds nothing.
- *   node scripts/script-companions.mjs --script script.txt [--dir docs/voices/v5]
+ *   node scripts/script-companions.mjs --script script.txt [--dir <folder>]
  */
 import { copyFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -39,6 +39,9 @@ export function bringCompanions(file, dir) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = (/** @type {string} */ k, /** @type {string} */ d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
-  const r = bringCompanions(arg("--script", "script.txt"), arg("--dir", "docs/voices/v5"));
+  // The newest scripts first; an older folder only when the newer one does not hold these words.
+  const dirs = arg("--dir", "") ? [arg("--dir", "")] : ["docs/voices/v5", "docs/voices/v6"];
+  let r = { name: /** @type {string | null} */ (null), copied: /** @type {string[]} */ ([]) };
+  for (const dir of dirs) { r = bringCompanions(arg("--script", "script.txt"), dir); if (r.copied.length) break; }
   console.log(r.name ? `The voice reads our script ${r.name}: ${r.copied.join(", ") || "nothing more to bring"}` : "Not one of our prepared scripts: nothing to bring.");
 }

@@ -2,6 +2,7 @@
 // kind of structure each; these are chosen by what a sentence SAYS HAPPENS: water under or over something, ground cut or sliding, a crack,
 // rust, a load, a hanging deck, columns, pressure, wind, a level, a size, amounts, a span of time. Code only, from the voice's own words.
 // A wrong drawing is worse than none: a sentence that denies, supposes, asks or compares gets nothing.
+import { namedDrawings } from "./named-drawings.mjs";
 import { wordSentences } from "../engine/src/screen-beats.mjs";
 
 export const GENERAL = Object.freeze({
@@ -21,7 +22,7 @@ export const NUMBERS = /^g(?:Date|Clock|People|Time|Size|Bars)$/;
 
 const ASIDE = /^(?:(?:and|but|now|so),? )?(?:picture|imagine|think of|consider|suppose)\b|\b(?:it is|it's|it was|is|was|just) (?:a bit )?like (?:a|an|the)\b|\blike (?:a|an) \w+ (?:on|in|of)\b|^(?:now,? )?(?:twist|take|bend|hold|put|try|fill) (?:a|an|the|your)\b|\bin your (?:kitchen|bathroom|home|house)\b|\b(?:paperclip|spaghetti|straw|bottle of soda|sponge|deck of cards)\b/i;
 const UNSURE = /\?["”']?$|\b(?:if|imagine|suppose|whether|would|could|might|may|should|can|another|to happen|whenever|the story went|also wrong|attempt(?:ed|s)?|tried to|trying to plug|perhaps|theory|myth|rumou?r|legend|unless|worried|feared|fear|risk|threatened|someone|somebody|nobody|no one|not a|in this film|you will|let'?s)\b/i;
-const DENIED = /\b(?:not|never|no|without|neither|nor|cannot|stopped|ceased|prevented?|avoided)\b|n['’]t\b/i;
+export const DENIED = /\b(?:not|never|no|without|neither|nor|cannot|stopped|ceased|prevented?|avoided)\b|n['’]t\b/i;
 
 const WATER = String.raw`(?:water|flood(?:water)?s?|river|lake|rain(?:water)?|reservoir|sea|tide|current|waves?)`;
 const GROUND = String.raw`(?:rock|soil|sand|earth|clay|hillside|hill|bank|ground|foundation|dirt|gravel|shale|slope|abutment|levee|riverbed|river bed|bed|channel|crater|hole|spillway)`;
@@ -397,20 +398,33 @@ export function timelineEntry(/** @type {string} */ t) {
 /**
  * The general drawings of a film, as sequences for `applySequences`: sentences that show the same thing one after another share one
  * drawing; nothing stands where another explanation already is.
- * @param {any[]} words @param {{ taken?: { start: number, end: number }[], topic?: string }} [o]
+ * @param {any[]} words @param {{ taken?: { start: number, end: number }[], topic?: string, drawings?: any[], facts?: string,
+ *   refused?: any[] }} [o] `drawings`: what the script's visuals file names per sentence, taken before the rules
  */
 export function planGeneral(words, o = {}) {
   const S = wordSentences(words);
   const whole = `${o.topic ?? ""} ${S.map((s) => s.text).join(" ")}`;
   const timeAt = (/** @type {any} */ s, /** @type {number} */ index) => (s.words.find((/** @type {any} */ k) => k.from + k.text.length > index) ?? s.words[0]).start;
   let aside = 0;
-  const told = S.map((s) => {
+  const own = namedDrawings(o.drawings ?? [], S, o.facts ?? "");
+  o.refused?.push(...own.refused);
+  const told = S.map((s, i) => {
     // "Think of a pipe that freezes": what follows is still about the pipe.
     if (ASIDE.test(s.text)) { aside = 2; return null; }
     if (aside > 0) { aside -= 1; return null; }
     if ((o.taken ?? []).some((x) => s.start < x.end + GENERAL.gap && x.start < s.end + GENERAL.gap)) return null;
+    const named = own.told.get(i);
+    if (named) {
+      if (named.scene === "none") return null;
+      const cues = named.actions.map((/** @type {any} */ x) => ({ a: x.a, index: s.text.toLowerCase().indexOf(String(x.word).toLowerCase()) }));
+      // What the story's tank or wave holds, when the line does not say it: the same reading the rules make of the whole story.
+      const stuff = /^g(?:Tank|Flood)$/.test(named.scene) && !named.g?.stuff && /\bmolasses\b/i.test(whole) ? { stuff: "Molasses" } : {};
+      return { scene: named.scene, a: cues[0].a, at: cues[0].index, g: { ...stuff, ...named.g }, cues, named: true };
+    }
     return sentenceShows(s.text, whole);
   });
+  // "none" in the file: this line stays a photograph, and no drawing runs on over it.
+  const photo = (/** @type {number} */ k) => own.told.get(k)?.scene === "none";
   /** @type {any[]} */ const out = [];
   /** @type {number[]} */ const years = [];
   /** @type {{ kind: string, year: number }[]} */ const papers = [];
@@ -422,7 +436,7 @@ export function planGeneral(words, o = {}) {
     let last = i;
     const alone = /^g(?:Size|Bars|Time|Chain|Date|Clock|People)$/.test(first.scene);
     for (let j = i + 1; !alone && j < S.length; j += 1) {
-      if (S[j].end - S[i].start > GENERAL.most || !free(S[j].start, S[j].end)) break;
+      if (photo(j) || S[j].end - S[i].start > GENERAL.most || !free(S[j].start, S[j].end)) break;
       const t = told[j];
       if (t && t.scene === first.scene) { last = j; continue; }
       if (t || S[j].end - S[last].end > GENERAL.quiet) break;
@@ -433,6 +447,7 @@ export function planGeneral(words, o = {}) {
       const t = told[k];
       if (!t) continue;
       for (const [key, v] of Object.entries(t.g)) if ((v || v === 0) && (g[key] === undefined || g[key] === "")) g[key] = v;
+      for (const c of t.cues?.slice(1) ?? []) if (!cues.some((q) => q.a === c.a)) cues.push({ a: c.a, at: timeAt(S[k], c.index) });
       if (!cues.some((c) => c.a === t.a)) cues.push({ a: t.a, at: timeAt(S[k], t.at) });
       if (t.second !== undefined) {
         cues.push({ a: "b", at: Math.max(timeAt(S[k], t.second), cues[0].at + .8) });
@@ -449,14 +464,16 @@ export function planGeneral(words, o = {}) {
     }
     // A dated line starts a history: the dated lines after it go on the same timeline, with at most one undated line of the same matter between.
     /** @type {any[]} */ const events = [];
-    const head = first.scene === "gDate" ? timelineEntry(S[i].text) : null;
+    // A dated line the file names keeps the file's who and deed.
+    const entry = (/** @type {number} */ k) => (told[k]?.named ? { year: told[k].g.year, who: told[k].g.who ?? "", deed: told[k].g.deed ?? "", share: told[k].g.share ?? 0 } : timelineEntry(S[k].text));
+    const head = first.scene === "gDate" ? entry(i) : null;
     if (head) {
       events.push({ ...head, at: 0 });
       const matter = content(S[i].text);
       for (let j = i + 1, bare = 0; j < S.length && events.length < 4; j += 1) {
         const s = S[j];
-        if (s.end - start > GENERAL.more || told[j] && told[j].scene !== "gDate" || !free(s.start, s.end) || ASIDE.test(s.text) || /\?["”']?$/.test(s.text)) break;
-        const e = timelineEntry(s.text), words = content(s.text);
+        if (photo(j) || s.end - start > GENERAL.more || told[j] && told[j].scene !== "gDate" || !free(s.start, s.end) || ASIDE.test(s.text) || /\?["”']?$/.test(s.text)) break;
+        const e = entry(j), words = content(s.text);
         if (e) { if (!events.some((q) => q.year === e.year)) events.push({ ...e, at: +(timeAt(s, 0) - start).toFixed(2) }); last = j; bare = 0; }
         else if (bare++ || ![...words].some((w) => matter.has(w)) && !/^(?:it|that|this|they|he|she|so|the)\b/i.test(s.text)) break;
         for (const w of words) matter.add(w);
@@ -466,7 +483,7 @@ export function planGeneral(words, o = {}) {
     // The voice goes on about the same thing: the drawing goes on too, on a new camera.
     for (let j = last + 1; !alone && j < S.length; j += 1) {
       const s = S[j];
-      if (told[j] || S[j].end - start > GENERAL.stay || !free(s.start, s.end) || ASIDE.test(s.text) || /\?["”']?$/.test(s.text)) break;
+      if (photo(j) || told[j] || S[j].end - start > GENERAL.stay || !free(s.start, s.end) || ASIDE.test(s.text) || /\?["”']?$/.test(s.text)) break;
       if (!STILL[first.scene]?.test(s.text) && !/^(?:and |but |so )?(?:it|that|this|they|each|both|then)\b/i.test(s.text)) break;
       last = j;
     }
@@ -475,7 +492,7 @@ export function planGeneral(words, o = {}) {
     const idea = content(S.slice(i, last + 1).map((s) => s.text).join(" "));
     for (let j = last + 1, bare = 0; !alone && j < S.length; j += 1) {
       const s = S[j];
-      if (told[j] || s.end - start > GENERAL.more || !free(s.start, s.end) || ASIDE.test(s.text) || TURN.test(s.text)) break;
+      if (photo(j) || told[j] || s.end - start > GENERAL.more || !free(s.start, s.end) || ASIDE.test(s.text) || TURN.test(s.text)) break;
       const words = content(s.text);
       if (![...words].some((w) => idea.has(w)) && !STILL[first.scene]?.test(s.text) && !/^(?:it|that|this|they|each|both)\b/i.test(s.text)) break;
       const add = brings(s.text);
@@ -492,7 +509,7 @@ export function planGeneral(words, o = {}) {
     // A short sentence lends the drawing the next quiet seconds, so that it can be read.
     let end = S[last].end;
     const next = told.findIndex((t, k) => k > last && t), limit = Math.min(next < 0 ? Infinity : S[next].start - GENERAL.gap, ...(o.taken ?? []).filter((x) => x.start >= end).map((x) => x.start - GENERAL.gap));
-    if (end - start < GENERAL.least + 1) end = Math.max(end, Math.min(start + GENERAL.least + 1, limit, S[Math.min(last + 1, S.length - 1)].end));
+    if (end - start < GENERAL.least + 1) end = Math.max(end, Math.min(start + GENERAL.least + 1, limit, S[photo(last + 1) ? last : Math.min(last + 1, S.length - 1)].end));
     // A year, a time, a count or a size is a picture of a number: never two of them near each other, and one kind not twice in a minute.
     const crowded = NUMBERS.test(first.scene) && !(g.events?.length > 1) && out.some((q) => NUMBERS.test(q.scene) && start - q.end < (q.scene === first.scene ? GENERAL.sameNumber : GENERAL.anyNumber));
     if (end - start >= GENERAL.least && !crowded) {
