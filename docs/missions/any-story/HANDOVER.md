@@ -29,3 +29,15 @@ with offset 0, __seek at 12 %, 55 %, 97 % of span, tiled with ffmpeg. Browser te
 ## Still plain
 gates and water split change little; silt shows an empty river until its word; year and clock drawings show only the ground
 before their word.
+
+## Handover, 2 Jan (after #932, #933, #934): the next session starts here
+
+State: replay developed 24.2 %, held-out 18.6 %, old river 19 %. Of 100 undrawn held-out lines: 27 a scene exists, 14 a scene is missing, 59 nothing to draw. The film's own small brain as chooser failed (3 of 12 false). Word rules are at their end.
+
+Lead's order (2 Jan), not started:
+1. The script's visuals file (docs/voices/v5/*.visuals.json) may name, per sentence, an existing general scene with its parameters; the film uses it before the word rules, after a strict check (each named thing, number and action is in the sentence or the facts file, else refused and logged). First grep how the film reads visuals.json today and extend that path.
+2. docs/missions/any-story/VISUALS-PROMPT.md: one copy-ready page a strong model follows to make that file for any new story (scene catalogue with what each needs, when to answer "none", nothing invented), plus one command that checks a file.
+3. Follow it for old river, i35w and molasses; measure the share; read 30 against their lines, 0 false wanted.
+4. Merge; then the Old River @4-8 film if its replay is 30 % or more and the full Deepwater film is not being judged.
+
+Where things are: rules and planGeneral in render/explain-general.mjs (STILL is exported, the scene/action list is its keys with SCENES from render/explain-scenes.mjs); a sequence is {scene, start, end, holes, cues, marks, text, general, facts:{g, visit}}; the film joins them in render/render-film.mjs near "planGeneral(spoken". Replay: words at 0.4 s each, 5 s plain photos, planSequences + planGeneral through applySequences with perFilm GENERAL.perFilm. Experiment: local/draw-choose-bench.mjs.
