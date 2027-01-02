@@ -62,23 +62,26 @@ const plain = (/** @type {string} */ t) => t.toLowerCase().replace(/[^a-z0-9]+/g
 /**
  * Where the story turns. Null times for a film in which nothing is said to happen: then no picture is held back by its time.
  * `whole`: the full script, when the captions are only a part of it (a test of a few minutes): the part is placed in the story.
- * @param {any[]} captions @param {string} [whole] @returns {{ eventAt: number | null, afterAt: number | null, year: number | null }}
+ * @param {any[]} captions @param {string} [whole] @returns {{ eventAt: number | null, afterAt: number | null, year: number | null, old?: boolean }}
  */
 export function storyTimes(captions, whole = "") {
   const s = sentences(captions);
   const end = Number(s.at(-1)?.end ?? 0);
   const all = whole ? sentences(whole.split(/(?<=[.?!]["')\]]?)\s+|\n\s*\n/).map((text) => ({ start: 0, end: 0, text: text.trim() })).filter((c) => c.text)) : s;
   const year = firstYear(all.slice(0, 40).map((x) => x.text).join(" "));
+  // A story of long ago: no year of our own age is told beside it at the start ("built in 1928, it fell in 2007" is not one).
+  const old = year !== null && year < OLD_STORY && all.slice(0, 40).every((x) => (firstYear(x.text) ?? 0) < OLD_STORY);
+  const age = old ? { old } : {};
   // Not in the first fifth: there a collapse is the opening's, or an older story told for comparison.
   const from = whole ? Math.floor(all.length * 0.2) : s.findIndex((x) => x.start >= Math.max(OPENING, end * 0.2));
   const t = turns(all, from < 0 ? all.length : from);
-  if (t.event < 0) return { eventAt: null, afterAt: null, year };
-  if (!whole) return { eventAt: s[t.event].start, afterAt: s[t.after]?.start ?? end, year };
+  if (t.event < 0) return { eventAt: null, afterAt: null, year, ...age };
+  if (!whole) return { eventAt: s[t.event].start, afterAt: s[t.after]?.start ?? end, year, ...age };
   // The part's sentences, found in the whole: its first sentence at or past a turn is where the part turns.
   const where = s.map((x) => ({ start: x.start, at: all.findIndex((y) => plain(y.text) === plain(x.text)) })).filter((x) => x.at >= 0);
-  if (!where.length) return { eventAt: null, afterAt: null, year };
+  if (!where.length) return { eventAt: null, afterAt: null, year, ...age };
   const at = (/** @type {number} */ turn) => where.find((x) => x.at >= turn)?.start ?? end + 1;
-  return { eventAt: at(t.event), afterAt: at(t.after), year };
+  return { eventAt: at(t.event), afterAt: at(t.after), year, ...age };
 }
 
 /** The thing burning, falling or just fallen, with the people taken out of it. */
@@ -88,8 +91,13 @@ const LATER = /\b(?:controlled (?:burn|fire|oil)|oil spill|spill response|slick|
 /** Harm a place can still show years later: a later photograph is "afterwards" only with one of these, else it is a view of the place. */
 const HARM = /\b(?:damaged?|destroyed|disaster|aftermath|failure|failed)\b/i;
 /** The picture says itself that it is from before. */
-const EARLIER = /\b(?:before (?:the )?(?:construction|collapse|failure|flood|disaster|fire)|under construction|during construction|being built)\b/i;
-const DRAWN = /\b(?:diagram|schematic|drawing|figure|cutaway|cross[- ]section|plan of)\b/i;
+const EARLIER = /\b(?:before (?:the )?(?:construction|collapse|failure|flood|disaster|fire)|before it (?:broke|burst|failed|collapsed|fell)|under construction|during construction|being built)\b/i;
+const DRAWN = /\b(?:diagram|schematic|drawing|figure|cutaway|cross[- ]section|plan of|map of)\b/i;
+/** A photograph taken while the thing was still failing, by its own title. */
+const FAILING = /\b(?:dam break|embankment leak)\b/i;
+/** A story from before this year, shown by a photograph of so many years later (a new bridge, today's river), shows another time. */
+const OLD_STORY = 1950, MUCH_LATER = 40;
+const OF_TODAY = /\b(?:today|nowadays|to this day|still (?:stands?|there|be seen|visible)|memorial|museum|years later|a century later|visitors?|modern|historical marker)\b/i;
 const EXPLICIT_DATE = /\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\.? \d{1,2},? ((?:19|20)\d\d)\b|\b((?:19|20)\d\d)-\d\d-\d\d\b/i;
 
 /** 0 could be from before, 1 the event itself, 2 afterwards. @param {any} p a picture's record @param {number | null} year the event's */
@@ -111,7 +119,18 @@ export function pictureStage(p, year) {
   const old = /\b(?:january|february|march|april|may|june|july|august|september|october|november|december),? ((?:19|20)\d\d)\b/i.exec(text);
   if (old && Number(old[1]) < year) return 0;
   if (dated > year) return HARM.test(text) ? 2 : 0;
-  return dated === year ? 2 : 0;
+  if (dated !== year) return 0;
+  return FAILING.test(title) && !/\bafter\b/i.test(text) ? 1 : 2;
+}
+
+/** A much later photograph in an old story, under a line that does not speak of today. @param {any} p @param {string} title @param {string} line @param {{ year: number | null, old?: boolean }} times */
+function ofAnotherAge(p, title, line, times) {
+  const year = times.year;
+  if (!times.old || !year || p?.aiGenerated || p?.library || p?.kind === "report-figure" || DRAWN.test(title) || /\bmaps?\b/i.test(title)) return false;
+  if (Number(/^\d{4}/.exec(String(p?.year ?? ""))?.[0] ?? 0) < year + MUCH_LATER) return false;
+  // A title that names a year of the story's time is a picture of that time, sent in later.
+  if ([...title.matchAll(/\b(1[789]\d\d|20\d\d)\b/g)].some((m) => Number(m[1]) < year + MUCH_LATER)) return false;
+  return !OF_TODAY.test(line);
 }
 
 /** Words of a line that name the event itself. */
@@ -171,6 +190,8 @@ export function offItsTime(p, line, start, times) {
   const said = String(line ?? "");
   const named = NAMED_ONLY.find((n) => n.shows.test(n.titleOnly ? title : record));
   if (named && !named.line.test(said)) return named.kind;
+  // In the opening too: the end told first is still that age.
+  if (ofAnotherAge(p, title, said, times)) return "a picture of another age";
   if (times.eventAt === null || start < OPENING) return "";
   const place = start < times.eventAt ? 0 : start < Number(times.afterAt) ? 1 : 2;
   const stage = pictureStage(p, times.year);
