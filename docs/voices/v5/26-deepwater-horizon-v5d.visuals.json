@@ -2256,6 +2256,127 @@
      "text": "of water"
     }
    }
+  },
+  {
+   "quote": "At fourteen minutes past ten",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "Great job guys",
+     "by": "BP drilling manager, 10:14"
+    }
+   }
+  },
+  {
+   "quote": "If the cement and seals are good",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Cement holds"
+      },
+      {
+       "label": "Seals hold"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Anderson told him not to worry",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "I've got this.",
+     "by": "Jason Anderson, about 6 p.m."
+    }
+   }
+  },
+  {
+   "quote": "It was to be his last shift",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "His plan",
+     "items": [
+      {
+       "year": "1",
+       "label": "Last shift"
+      },
+      {
+       "year": "2",
+       "label": "Fly out"
+      },
+      {
+       "year": "3",
+       "label": "Teach"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "convinced that something was not right",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "something wasn't right",
+     "by": "Wyman Wheeler, as recalled"
+    }
+   }
+  },
+  {
+   "quote": "According to BP witnesses, Anderson said",
+   "source": "S1",
+   "seconds": 8,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Bladder effect",
+     "to": [
+      "Anderson, say BP witnesses",
+      "No sound basis"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "One gauge said pressure",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Which one?",
+     "items": [
+      {
+       "label": "Drill pipe",
+       "value": 0.8,
+       "text": "Pressure",
+       "tone": "red"
+      },
+      {
+       "label": "Kill line",
+       "value": 0.02,
+       "text": "Zero",
+       "tone": "cyan"
+      }
+     ]
+    }
+   }
   }
  ],
  "pictures": [
@@ -2828,6 +2949,30 @@
    "quote": "On the Deepwater Horizon, the people in the room chose",
    "show": [
     "Calm water over the sunken rig"
+   ]
+  },
+  {
+   "quote": "Every engineering system has a moment like that",
+   "show": [
+    "Discoverer-clear-leader"
+   ]
+  },
+  {
+   "quote": "A result that means stopping, losing time",
+   "show": [
+    "Development-driller-2"
+   ]
+  },
+  {
+   "quote": "new rules were not enough on their own",
+   "show": [
+    "Development-driller-3"
+   ]
+  },
+  {
+   "quote": "It had too few engineers and rules",
+   "show": [
+    "Discoverer-inspiraton-fleet"
    ]
   }
  ],
