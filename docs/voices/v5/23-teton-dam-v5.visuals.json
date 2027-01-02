@@ -1,2584 +1,2614 @@
 {
- "structure": "earth-dam",
- "never": [
-  "grout-curtain",
-  "curtain",
-  "seal",
-  "quakes",
-  "key",
-  "spring",
-  "stage",
-  "notch",
-  "storage"
- ],
- "most": {
-  "key-trench": 2,
-  "reservoir-filling": 1
- },
- "script": "23-teton-dam-v5.txt",
- "moments": [
-  {
-   "quote": "The design was an earth fill dam",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "A giant bank",
-     "steps": [
-      "Soil and rock",
-      "Core in middle",
-      "Very wide base"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,70 L152,70",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0
-      },
-      {
-       "kind": "path",
-       "d": "M22,70 L72,28 L88,28 L138,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "path",
-       "d": "M76,28 L84,28 L94,70 L66,70 Z",
-       "tone": "red",
-       "step": 1,
-       "w": 0.9,
-       "fill": 0.45,
-       "label": {
-        "text": "Fine core",
-        "x": 80,
-        "y": 22,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "arrow",
-       "x1": 24,
-       "y1": 75,
-       "x2": 136,
-       "y2": 75,
-       "tone": "paper",
-       "step": 2,
-       "w": 1.0,
-       "label": {
-        "text": "1,700 ft base",
-        "x": 44,
-        "y": 80,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M146,28 L146,70",
-       "tone": "steel",
-       "step": 1,
-       "w": 0.6,
-       "label": {
-        "text": "305 ft",
-        "x": 146,
-        "y": 22,
-        "anchor": "middle"
-       }
+  "structure": "earth-dam",
+  "never": [
+    "grout-curtain",
+    "curtain",
+    "seal",
+    "quakes",
+    "key",
+    "spring",
+    "stage",
+    "notch",
+    "storage"
+  ],
+  "most": {
+    "key-trench": 2,
+    "reservoir-filling": 1
+  },
+  "script": "23-teton-dam-v5.txt",
+  "moments": [
+    {
+      "quote": "The design was an earth fill dam",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "A giant bank",
+          "steps": [
+            "Soil and rock",
+            "Core in middle",
+            "Very wide base"
+          ],
+          "parts": [
+            {
+              "kind": "path",
+              "d": "M8,70 L152,70",
+              "tone": "orange",
+              "step": 0,
+              "w": 1
+            },
+            {
+              "kind": "path",
+              "d": "M22,70 L72,28 L88,28 L138,70 Z",
+              "tone": "orange",
+              "step": 0,
+              "w": 1,
+              "fill": 0.35
+            },
+            {
+              "kind": "path",
+              "d": "M76,28 L84,28 L94,70 L66,70 Z",
+              "tone": "red",
+              "step": 1,
+              "w": 0.9,
+              "fill": 0.45,
+              "label": {
+                "text": "Fine core",
+                "x": 80,
+                "y": 22,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "arrow",
+              "x1": 24,
+              "y1": 75,
+              "x2": 136,
+              "y2": 75,
+              "tone": "paper",
+              "step": 2,
+              "w": 1,
+              "label": {
+                "text": "1,700 ft base",
+                "x": 44,
+                "y": 80,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M146,28 L146,70",
+              "tone": "steel",
+              "step": 1,
+              "w": 0.6,
+              "label": {
+                "text": "305 ft",
+                "x": 146,
+                "y": 22,
+                "anchor": "middle"
+              }
+            }
+          ],
+          "flows": []
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "The plan called for rows of holes",
-   "source": "S3",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Three rows planned",
-     "steps": [
-      "Downstream row first",
-      "Then upstream row",
-      "Center row last"
-     ],
-     "parts": [
-      {
-       "kind": "rect",
-       "x": 10,
-       "y": 20,
-       "width": 140,
-       "height": 52,
-       "tone": "steel",
-       "step": 0,
-       "fill": 0.12,
-       "label": {
-        "text": "Seen from above",
-        "x": 80,
-        "y": 14,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "circle",
-       "cx": 30,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 42,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 54,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 66,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 78,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 90,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 102,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 114,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 126,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 30,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 42,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 54,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 66,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 78,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 90,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 102,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 114,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 126,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 36,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 2,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 48,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 2,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 60,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 2,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 72,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 2,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 84,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 2,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 96,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 2,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 108,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 2,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 120,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 2,
-       "fill": 0.7
-      },
-      {
-       "kind": "path",
-       "d": "M27,58 L28,58",
-       "tone": "orange",
-       "step": 0,
-       "w": 0.8,
-       "label": {
-        "text": "First",
-        "x": 20,
-        "y": 59,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M27,34 L28,34",
-       "tone": "orange",
-       "step": 1,
-       "w": 0.8,
-       "label": {
-        "text": "Second",
-        "x": 20,
-        "y": 35,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M134,46 L140,46",
-       "tone": "paper",
-       "step": 2,
-       "w": 0.8,
-       "label": {
-        "text": "Last",
-        "x": 142,
-        "y": 47,
-        "anchor": "start"
-       }
+    },
+    {
+      "quote": "The plan called for rows of holes",
+      "source": "S3",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "Three rows planned",
+          "steps": [
+            "Downstream row first",
+            "Then upstream row",
+            "Center row last"
+          ],
+          "parts": [
+            {
+              "kind": "rect",
+              "x": 10,
+              "y": 20,
+              "width": 140,
+              "height": 52,
+              "tone": "steel",
+              "step": 0,
+              "fill": 0.12,
+              "label": {
+                "text": "Seen from above",
+                "x": 80,
+                "y": 14,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "circle",
+              "cx": 30,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 42,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 54,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 66,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 78,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 90,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 102,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 114,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 126,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 30,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 42,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 54,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 66,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 78,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 90,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 102,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 114,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 126,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 36,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 2,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 48,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 2,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 60,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 2,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 72,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 2,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 84,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 2,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 96,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 2,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 108,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 2,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 120,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 2,
+              "fill": 0.7
+            },
+            {
+              "kind": "path",
+              "d": "M27,58 L28,58",
+              "tone": "orange",
+              "step": 0,
+              "w": 0.8,
+              "label": {
+                "text": "First",
+                "x": 20,
+                "y": 59,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M27,34 L28,34",
+              "tone": "orange",
+              "step": 1,
+              "w": 0.8,
+              "label": {
+                "text": "Second",
+                "x": 20,
+                "y": 35,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M134,46 L140,46",
+              "tone": "paper",
+              "step": 2,
+              "w": 0.8,
+              "label": {
+                "text": "Last",
+                "x": 142,
+                "y": 47,
+                "anchor": "start"
+              }
+            }
+          ],
+          "flows": []
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "So they dug deep slots into both walls",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "The key trenches",
-     "steps": [
-      "Slot in rock",
-      "Steep sides",
-      "Filled with silt"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,26 L58,26 L70,68 L90,68 L102,26 L152,26 L152,80 L8,80 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.9,
-       "fill": 0.3
-      },
-      {
-       "kind": "path",
-       "d": "M58,26 L102,26 L90,68 L70,68 Z",
-       "tone": "orange",
-       "step": 2,
-       "w": 1.0,
-       "fill": 0.45,
-       "label": {
-        "text": "Loess soil",
-        "x": 80,
-        "y": 40,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "arrow",
-       "x1": 112,
-       "y1": 28,
-       "x2": 112,
-       "y2": 66,
-       "tone": "paper",
-       "step": 1,
-       "w": 1.0,
-       "label": {
-        "text": "70 ft deep",
-        "x": 128,
-        "y": 48,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M70,72 L90,72",
-       "tone": "paper",
-       "step": 1,
-       "w": 1.2,
-       "label": {
-        "text": "30 ft floor",
-        "x": 80,
-        "y": 78,
-        "anchor": "middle"
-       }
+    },
+    {
+      "quote": "So they dug deep slots into both walls",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "The key trenches",
+          "steps": [
+            "Slot in rock",
+            "Steep sides",
+            "Filled with silt"
+          ],
+          "parts": [
+            {
+              "kind": "path",
+              "d": "M8,26 L58,26 L70,68 L90,68 L102,26 L152,26 L152,80 L8,80 Z",
+              "tone": "steel",
+              "step": 0,
+              "w": 0.9,
+              "fill": 0.3
+            },
+            {
+              "kind": "path",
+              "d": "M58,26 L102,26 L90,68 L70,68 Z",
+              "tone": "orange",
+              "step": 2,
+              "w": 1,
+              "fill": 0.45,
+              "label": {
+                "text": "Loess soil",
+                "x": 80,
+                "y": 40,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "arrow",
+              "x1": 112,
+              "y1": 28,
+              "x2": 112,
+              "y2": 66,
+              "tone": "paper",
+              "step": 1,
+              "w": 1,
+              "label": {
+                "text": "70 ft deep",
+                "x": 128,
+                "y": 48,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M70,72 L90,72",
+              "tone": "paper",
+              "step": 1,
+              "w": 1.2,
+              "label": {
+                "text": "30 ft floor",
+                "x": 80,
+                "y": 78,
+                "anchor": "middle"
+              }
+            }
+          ],
+          "flows": []
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "on the right side of the canyon, workers found large open fissures",
-   "source": "S6",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Caves in rock",
-     "steps": [
-      "Open cracks found",
-      "Some were caves",
-      "Not grouted"
-     ],
-     "parts": [
-      {
-       "kind": "rect",
-       "x": 8,
-       "y": 14,
-       "width": 144,
-       "height": 66,
-       "tone": "steel",
-       "step": 0,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M24,34 C40,24 58,40 78,32 C70,44 44,40 24,34 Z",
-       "tone": "red",
-       "step": 1,
-       "w": 1.0,
-       "fill": 0.55,
-       "label": {
-        "text": "11 x 100 ft",
-        "x": 50,
-        "y": 22,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M56,62 C76,50 108,70 138,54 C126,72 84,74 56,62 Z",
-       "tone": "red",
-       "step": 2,
-       "w": 1.0,
-       "fill": 0.55,
-       "label": {
-        "text": "9 x 190 ft",
-        "x": 112,
-        "y": 44,
-        "anchor": "middle"
-       }
+    },
+    {
+      "quote": "on the right side of the canyon, workers found large open fissures",
+      "source": "S6",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "Caves in rock",
+          "steps": [
+            "Open cracks found",
+            "Some were caves",
+            "Not grouted"
+          ],
+          "parts": [
+            {
+              "kind": "rect",
+              "x": 8,
+              "y": 14,
+              "width": 144,
+              "height": 66,
+              "tone": "steel",
+              "step": 0,
+              "fill": 0.2
+            },
+            {
+              "kind": "path",
+              "d": "M24,34 C40,24 58,40 78,32 C70,44 44,40 24,34 Z",
+              "tone": "red",
+              "step": 1,
+              "w": 1,
+              "fill": 0.55,
+              "label": {
+                "text": "11 x 100 ft",
+                "x": 50,
+                "y": 22,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M56,62 C76,50 108,70 138,54 C126,72 84,74 56,62 Z",
+              "tone": "red",
+              "step": 2,
+              "w": 1,
+              "fill": 0.55,
+              "label": {
+                "text": "9 x 190 ft",
+                "x": 112,
+                "y": 44,
+                "anchor": "middle"
+              }
+            }
+          ],
+          "flows": []
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "Now hold two numbers side by side",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "datachart",
-    "data": {
-     "title": "Water let out",
-     "items": [
-      {
-       "label": "Fontenelle",
-       "value": 17000,
-       "text": "17,000 cfs"
-      },
-      {
-       "label": "Teton main",
-       "value": 3400,
-       "text": "3,400 cfs"
-      },
-      {
-       "label": "Teton backup",
-       "value": 850,
-       "text": "850 cfs"
+    },
+    {
+      "quote": "Now hold two numbers side by side",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "datachart",
+        "data": {
+          "title": "Water let out",
+          "items": [
+            {
+              "label": "Fontenelle",
+              "value": 17000,
+              "text": "17,000 cfs"
+            },
+            {
+              "label": "Teton main",
+              "value": 3400,
+              "text": "3,400 cfs"
+            },
+            {
+              "label": "Teton backup",
+              "value": 850,
+              "text": "850 cfs"
+            }
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "The reservoir passed one foot a day",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "datachart",
-    "data": {
-     "title": "Rise per day",
-     "items": [
-      {
-       "label": "Design rule",
-       "value": 1,
-       "text": "1 ft"
-      },
-      {
-       "label": "Then allowed",
-       "value": 2,
-       "text": "2 ft"
-      },
-      {
-       "label": "Mid April",
-       "value": 3,
-       "text": "over 3 ft"
-      },
-      {
-       "label": "Twice later",
-       "value": 4,
-       "text": "over 4 ft"
+    },
+    {
+      "quote": "The reservoir passed one foot a day",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "datachart",
+        "data": {
+          "title": "Rise per day",
+          "items": [
+            {
+              "label": "Design rule",
+              "value": 1,
+              "text": "1 ft"
+            },
+            {
+              "label": "Then allowed",
+              "value": 2,
+              "text": "2 ft"
+            },
+            {
+              "label": "Mid April",
+              "value": 3,
+              "text": "over 3 ft"
+            },
+            {
+              "label": "Twice later",
+              "value": 4,
+              "text": "over 4 ft"
+            }
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "On June third, two small springs appeared",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Springs appear",
-     "steps": [
-      "On the right",
-      "Below the dam",
-      "Water is clear"
-     ],
-     "parts": [
-      {
-       "kind": "rect",
-       "x": 8,
-       "y": 30,
-       "width": 24,
-       "height": 40,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.25,
-       "label": {
-        "text": "Lake",
-        "x": 20,
-        "y": 52,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "rect",
-       "x": 32,
-       "y": 30,
-       "width": 12,
-       "height": 40,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.45,
-       "label": {
-        "text": "Dam",
-        "x": 38,
-        "y": 25,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M46,70 L150,70",
-       "tone": "steel",
-       "step": 0,
-       "w": 1.0
-      },
-      {
-       "kind": "circle",
-       "cx": 96,
-       "cy": 66,
-       "r": 3,
-       "tone": "cyan",
-       "step": 1,
-       "fill": 0.7,
-       "label": {
-        "text": "600 ft",
-        "x": 96,
-        "y": 56,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "circle",
-       "cx": 126,
-       "cy": 66,
-       "r": 3,
-       "tone": "cyan",
-       "step": 1,
-       "fill": 0.7,
-       "label": {
-        "text": "900 ft",
-        "x": 126,
-        "y": 56,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "arrow",
-       "x1": 46,
-       "y1": 40,
-       "x2": 126,
-       "y2": 40,
-       "tone": "paper",
-       "step": 2,
-       "w": 1.0,
-       "label": {
-        "text": "Downstream",
-        "x": 92,
-        "y": 32,
-        "anchor": "middle"
-       }
+    },
+    {
+      "quote": "On June third, two small springs appeared",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "Springs appear",
+          "steps": [
+            "On the right",
+            "Below the dam",
+            "Water is clear"
+          ],
+          "parts": [
+            {
+              "kind": "rect",
+              "x": 8,
+              "y": 30,
+              "width": 24,
+              "height": 40,
+              "tone": "cyan",
+              "step": 0,
+              "fill": 0.25,
+              "label": {
+                "text": "Lake",
+                "x": 20,
+                "y": 52,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "rect",
+              "x": 32,
+              "y": 30,
+              "width": 12,
+              "height": 40,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.45,
+              "label": {
+                "text": "Dam",
+                "x": 38,
+                "y": 25,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M46,70 L150,70",
+              "tone": "steel",
+              "step": 0,
+              "w": 1
+            },
+            {
+              "kind": "circle",
+              "cx": 96,
+              "cy": 66,
+              "r": 3,
+              "tone": "cyan",
+              "step": 1,
+              "fill": 0.7,
+              "label": {
+                "text": "600 ft",
+                "x": 96,
+                "y": 56,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "circle",
+              "cx": 126,
+              "cy": 66,
+              "r": 3,
+              "tone": "cyan",
+              "step": 1,
+              "fill": 0.7,
+              "label": {
+                "text": "900 ft",
+                "x": 126,
+                "y": 56,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "arrow",
+              "x1": 46,
+              "y1": 40,
+              "x2": 126,
+              "y2": 40,
+              "tone": "paper",
+              "step": 2,
+              "w": 1,
+              "label": {
+                "text": "Downstream",
+                "x": 92,
+                "y": 32,
+                "anchor": "middle"
+              }
+            }
+          ],
+          "flows": []
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "saw muddy water pouring from the rock",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Muddy water",
-     "steps": [
-      "Leak in rock",
-      "Water is muddy",
-      "Soil is moving"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,18 L22,18 L44,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Right wall",
-        "x": 20,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M152,18 L138,18 L116,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Left wall",
-        "x": 140,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M24,24 L136,24 L116,70 L44,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "circle",
-       "cx": 39,
-       "cy": 62,
-       "r": 4,
-       "tone": "red",
-       "step": 1,
-       "fill": 0.7,
-       "label": {
-        "text": "15 ft above river",
-        "x": 48,
-        "y": 82,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M42,64 C54,68 60,70 74,72",
-       "tone": "orange",
-       "step": 1,
-       "w": 2.4,
-       "label": {
-        "text": "Muddy flow",
-        "x": 66,
-        "y": 56,
-        "anchor": "middle"
-       }
+    },
+    {
+      "quote": "saw muddy water pouring from the rock",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "Muddy water",
+          "steps": [
+            "Leak in rock",
+            "Water is muddy",
+            "Soil is moving"
+          ],
+          "parts": [
+            {
+              "kind": "path",
+              "d": "M8,18 L22,18 L44,70 L8,70 Z",
+              "tone": "steel",
+              "step": 0,
+              "w": 0.8,
+              "fill": 0.2,
+              "label": {
+                "text": "Right wall",
+                "x": 20,
+                "y": 13,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M152,18 L138,18 L116,70 L152,70 Z",
+              "tone": "steel",
+              "step": 0,
+              "w": 0.8,
+              "fill": 0.2,
+              "label": {
+                "text": "Left wall",
+                "x": 140,
+                "y": 13,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M24,24 L136,24 L116,70 L44,70 Z",
+              "tone": "orange",
+              "step": 0,
+              "w": 1,
+              "fill": 0.35
+            },
+            {
+              "kind": "circle",
+              "cx": 39,
+              "cy": 62,
+              "r": 4,
+              "tone": "red",
+              "step": 1,
+              "fill": 0.7,
+              "label": {
+                "text": "15 ft above river",
+                "x": 48,
+                "y": 82,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M42,64 C54,68 60,70 74,72",
+              "tone": "orange",
+              "step": 1,
+              "w": 2.4,
+              "label": {
+                "text": "Muddy flow",
+                "x": 66,
+                "y": 56,
+                "anchor": "middle"
+              }
+            }
+          ],
+          "flows": [
+            {
+              "d": "M42,64 C54,68 60,70 80,72",
+              "step": 1,
+              "tone": "orange",
+              "speed": 0.6,
+              "w": 2
+            }
+          ]
+        }
       }
-     ],
-     "flows": [
-      {
-       "d": "M42,64 C54,68 60,70 80,72",
-       "step": 1,
-       "tone": "orange",
-       "speed": 0.6,
-       "w": 2.0
+    },
+    {
+      "quote": "a wet spot appeared on the face of the dam",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "A wet spot",
+          "steps": [
+            "On the face",
+            "Starts to flow",
+            "Tunnel inside"
+          ],
+          "parts": [
+            {
+              "kind": "path",
+              "d": "M8,18 L22,18 L44,70 L8,70 Z",
+              "tone": "steel",
+              "step": 0,
+              "w": 0.8,
+              "fill": 0.2,
+              "label": {
+                "text": "Right wall",
+                "x": 20,
+                "y": 13,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M152,18 L138,18 L116,70 L152,70 Z",
+              "tone": "steel",
+              "step": 0,
+              "w": 0.8,
+              "fill": 0.2,
+              "label": {
+                "text": "Left wall",
+                "x": 140,
+                "y": 13,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M24,24 L136,24 L116,70 L44,70 Z",
+              "tone": "orange",
+              "step": 0,
+              "w": 1,
+              "fill": 0.35
+            },
+            {
+              "kind": "circle",
+              "cx": 44,
+              "cy": 40,
+              "r": 5,
+              "tone": "cyan",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 46,
+              "cy": 40,
+              "r": 10,
+              "tone": "red",
+              "step": 2,
+              "fill": 0.6,
+              "label": {
+                "text": "6 ft hole",
+                "x": 74,
+                "y": 38,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M58,56 L104,56",
+              "tone": "paper",
+              "step": 2,
+              "w": 0.6,
+              "label": {
+                "text": "35 ft deep",
+                "x": 82,
+                "y": 52,
+                "anchor": "middle"
+              }
+            }
+          ],
+          "flows": []
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "a wet spot appeared on the face of the dam",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "A wet spot",
-     "steps": [
-      "On the face",
-      "Starts to flow",
-      "Tunnel inside"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,18 L22,18 L44,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Right wall",
-        "x": 20,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M152,18 L138,18 L116,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Left wall",
-        "x": 140,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M24,24 L136,24 L116,70 L44,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "circle",
-       "cx": 44,
-       "cy": 40,
-       "r": 5,
-       "tone": "cyan",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 46,
-       "cy": 40,
-       "r": 10,
-       "tone": "red",
-       "step": 2,
-       "fill": 0.6,
-       "label": {
-        "text": "6 ft hole",
-        "x": 74,
-        "y": 38,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M58,56 L104,56",
-       "tone": "paper",
-       "step": 2,
-       "w": 0.6,
-       "label": {
-        "text": "35 ft deep",
-        "x": 82,
-        "y": 52,
-        "anchor": "middle"
-       }
+    },
+    {
+      "quote": "A second leak had appeared higher up",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "A second leak",
+          "steps": [
+            "Higher up",
+            "Near the wall",
+            "This one clear"
+          ],
+          "parts": [
+            {
+              "kind": "path",
+              "d": "M8,18 L22,18 L44,70 L8,70 Z",
+              "tone": "steel",
+              "step": 0,
+              "w": 0.8,
+              "fill": 0.2,
+              "label": {
+                "text": "Right wall",
+                "x": 20,
+                "y": 13,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M152,18 L138,18 L116,70 L152,70 Z",
+              "tone": "steel",
+              "step": 0,
+              "w": 0.8,
+              "fill": 0.2,
+              "label": {
+                "text": "Left wall",
+                "x": 140,
+                "y": 13,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M24,24 L136,24 L116,70 L44,70 Z",
+              "tone": "orange",
+              "step": 0,
+              "w": 1,
+              "fill": 0.35
+            },
+            {
+              "kind": "circle",
+              "cx": 39,
+              "cy": 60,
+              "r": 3,
+              "tone": "red",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 34,
+              "cy": 44,
+              "r": 3.5,
+              "tone": "cyan",
+              "step": 1,
+              "fill": 0.7,
+              "label": {
+                "text": "130 ft below top",
+                "x": 66,
+                "y": 45,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M34,44 C40,52 42,60 46,68",
+              "tone": "cyan",
+              "step": 2,
+              "w": 1.4
+            }
+          ],
+          "flows": []
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "A second leak had appeared higher up",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "A second leak",
-     "steps": [
-      "Higher up",
-      "Near the wall",
-      "This one clear"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,18 L22,18 L44,70 L8,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Right wall",
-        "x": 20,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M152,18 L138,18 L116,70 L152,70 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.8,
-       "fill": 0.2,
-       "label": {
-        "text": "Left wall",
-        "x": 140,
-        "y": 13,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M24,24 L136,24 L116,70 L44,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.35
-      },
-      {
-       "kind": "circle",
-       "cx": 39,
-       "cy": 60,
-       "r": 3,
-       "tone": "red",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 34,
-       "cy": 44,
-       "r": 3.5,
-       "tone": "cyan",
-       "step": 1,
-       "fill": 0.7,
-       "label": {
-        "text": "130 ft below top",
-        "x": 66,
-        "y": 45,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M34,44 C40,52 42,60 46,68",
-       "tone": "cyan",
-       "step": 2,
-       "w": 1.4
+    },
+    {
+      "quote": "At eleven fifty-five, the crest of the dam sagged",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "timeline",
+        "data": {
+          "items": [
+            {
+              "year": "11:30",
+              "label": "Dozers lost"
+            },
+            {
+              "year": "11:57",
+              "label": "Breach"
+            }
+          ],
+          "active": 1
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "At eleven fifty-five, the crest of the dam sagged",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "timeline",
-    "data": {
-     "items": [
-      {
-       "year": "11:30",
-       "label": "Dozers lost"
-      },
-      {
-       "year": "11:57",
-       "label": "Breach"
+    },
+    {
+      "quote": "The site was a canyon about twelve miles",
+      "source": "S4",
+      "seconds": 6,
+      "graphic": {
+        "template": "geomap",
+        "data": {
+          "lat": 43.909,
+          "lon": -111.541,
+          "label": "Teton Dam",
+          "context": "12 miles from Rexburg",
+          "span": 0.45,
+          "rivers": [
+            [
+              {
+                "lat": 43.909,
+                "lon": -111.541
+              },
+              {
+                "lat": 43.915,
+                "lon": -111.672
+              },
+              {
+                "lat": 43.873,
+                "lon": -111.748
+              },
+              {
+                "lat": 43.75,
+                "lon": -111.98
+              },
+              {
+                "lat": 43.72,
+                "lon": -112.126
+              },
+              {
+                "lat": 43.492,
+                "lon": -112.034
+              },
+              {
+                "lat": 43.19,
+                "lon": -112.345
+              },
+              {
+                "lat": 42.78,
+                "lon": -112.858
+              }
+            ]
+          ],
+          "places": [
+            {
+              "lat": 43.826,
+              "lon": -111.79,
+              "name": "Rexburg"
+            }
+          ]
+        }
       }
-     ],
-     "active": 1
-    }
-   }
-  },
-  {
-   "quote": "The site was a canyon about twelve miles",
-   "source": "S4",
-   "seconds": 6,
-   "graphic": {
-    "template": "geomap",
-    "data": {
-     "lat": 43.909,
-     "lon": -111.541,
-     "label": "Teton Dam",
-     "context": "12 miles from Rexburg",
-     "span": 0.45,
-     "rivers": [
-      [
-       {
-        "lat": 43.909,
-        "lon": -111.541
-       },
-       {
-        "lat": 43.915,
-        "lon": -111.672
-       },
-       {
-        "lat": 43.873,
-        "lon": -111.748
-       },
-       {
-        "lat": 43.75,
-        "lon": -111.98
-       },
-       {
-        "lat": 43.72,
-        "lon": -112.126
-       },
-       {
-        "lat": 43.492,
-        "lon": -112.034
-       },
-       {
-        "lat": 43.19,
-        "lon": -112.345
-       },
-       {
-        "lat": 42.78,
-        "lon": -112.858
-       }
-      ]
-     ],
-     "places": [
-      {
-       "lat": 43.826,
-       "lon": -111.79,
-       "name": "Rexburg"
+    },
+    {
+      "quote": "Out of the canyon, it spread about eight miles",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "geomap",
+        "data": {
+          "lat": 43.909,
+          "lon": -111.541,
+          "label": "Teton Dam",
+          "context": "The flood's path",
+          "span": 0.5,
+          "rivers": [
+            [
+              {
+                "lat": 43.909,
+                "lon": -111.541
+              },
+              {
+                "lat": 43.915,
+                "lon": -111.672
+              },
+              {
+                "lat": 43.873,
+                "lon": -111.748
+              },
+              {
+                "lat": 43.75,
+                "lon": -111.98
+              },
+              {
+                "lat": 43.72,
+                "lon": -112.126
+              },
+              {
+                "lat": 43.492,
+                "lon": -112.034
+              },
+              {
+                "lat": 43.19,
+                "lon": -112.345
+              },
+              {
+                "lat": 42.78,
+                "lon": -112.858
+              }
+            ]
+          ],
+          "places": [
+            {
+              "lat": 43.915,
+              "lon": -111.672,
+              "name": "Wilford"
+            },
+            {
+              "lat": 43.873,
+              "lon": -111.748,
+              "name": "Sugar City"
+            },
+            {
+              "lat": 43.826,
+              "lon": -111.79,
+              "name": "Rexburg"
+            }
+          ],
+          "route": [
+            {
+              "lat": 43.909,
+              "lon": -111.541
+            },
+            {
+              "lat": 43.915,
+              "lon": -111.672
+            },
+            {
+              "lat": 43.873,
+              "lon": -111.748
+            },
+            {
+              "lat": 43.75,
+              "lon": -111.98
+            }
+          ],
+          "flow": true
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "Out of the canyon, it spread about eight miles",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "geomap",
-    "data": {
-     "lat": 43.909,
-     "lon": -111.541,
-     "label": "Teton Dam",
-     "context": "The flood's path",
-     "span": 0.5,
-     "rivers": [
-      [
-       {
-        "lat": 43.909,
-        "lon": -111.541
-       },
-       {
-        "lat": 43.915,
-        "lon": -111.672
-       },
-       {
-        "lat": 43.873,
-        "lon": -111.748
-       },
-       {
-        "lat": 43.75,
-        "lon": -111.98
-       },
-       {
-        "lat": 43.72,
-        "lon": -112.126
-       },
-       {
-        "lat": 43.492,
-        "lon": -112.034
-       },
-       {
-        "lat": 43.19,
-        "lon": -112.345
-       },
-       {
-        "lat": 42.78,
-        "lon": -112.858
-       }
-      ]
-     ],
-     "places": [
-      {
-       "lat": 43.915,
-       "lon": -111.672,
-       "name": "Wilford"
-      },
-      {
-       "lat": 43.873,
-       "lon": -111.748,
-       "name": "Sugar City"
-      },
-      {
-       "lat": 43.826,
-       "lon": -111.79,
-       "name": "Rexburg"
+    },
+    {
+      "quote": "About seventy miles down, it reached American Falls",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "geomap",
+        "data": {
+          "lat": 42.78,
+          "lon": -112.858,
+          "label": "American Falls",
+          "context": "Reservoir catches it",
+          "span": 1.6,
+          "rivers": [
+            [
+              {
+                "lat": 43.909,
+                "lon": -111.541
+              },
+              {
+                "lat": 43.915,
+                "lon": -111.672
+              },
+              {
+                "lat": 43.873,
+                "lon": -111.748
+              },
+              {
+                "lat": 43.75,
+                "lon": -111.98
+              },
+              {
+                "lat": 43.72,
+                "lon": -112.126
+              },
+              {
+                "lat": 43.492,
+                "lon": -112.034
+              },
+              {
+                "lat": 43.19,
+                "lon": -112.345
+              },
+              {
+                "lat": 42.78,
+                "lon": -112.858
+              }
+            ]
+          ],
+          "places": [
+            {
+              "lat": 43.19,
+              "lon": -112.345,
+              "name": "Blackfoot"
+            },
+            {
+              "lat": 43.492,
+              "lon": -112.034,
+              "name": "Idaho Falls"
+            },
+            {
+              "lat": 43.826,
+              "lon": -111.79,
+              "name": "Rexburg"
+            }
+          ]
+        }
       }
-     ],
-     "route": [
-      {
-       "lat": 43.909,
-       "lon": -111.541
-      },
-      {
-       "lat": 43.915,
-       "lon": -111.672
-      },
-      {
-       "lat": 43.873,
-       "lon": -111.748
-      },
-      {
-       "lat": 43.75,
-       "lon": -111.98
+    },
+    {
+      "quote": "The panel found two ways it could have started",
+      "source": "S3",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "Two possible paths",
+          "steps": [
+            "Both in trench",
+            "Under the soil",
+            "Or through it"
+          ],
+          "parts": [
+            {
+              "kind": "path",
+              "d": "M8,26 L58,26 L70,68 L90,68 L102,26 L152,26 L152,82 L8,82 Z",
+              "tone": "steel",
+              "step": 0,
+              "w": 0.9,
+              "fill": 0.3
+            },
+            {
+              "kind": "path",
+              "d": "M58,26 L102,26 L90,68 L70,68 Z",
+              "tone": "orange",
+              "step": 0,
+              "w": 1,
+              "fill": 0.45
+            },
+            {
+              "kind": "path",
+              "d": "M20,74 C50,70 110,70 140,74",
+              "tone": "cyan",
+              "step": 1,
+              "w": 2,
+              "label": {
+                "text": "Under the trench",
+                "x": 80,
+                "y": 81,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M62,46 C74,40 90,52 98,44",
+              "tone": "paper",
+              "step": 2,
+              "w": 2,
+              "label": {
+                "text": "Through the soil",
+                "x": 80,
+                "y": 18,
+                "anchor": "middle"
+              }
+            }
+          ],
+          "flows": []
+        }
       }
-     ],
-     "flow": true
-    }
-   }
-  },
-  {
-   "quote": "About seventy miles down, it reached American Falls",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "geomap",
-    "data": {
-     "lat": 42.78,
-     "lon": -112.858,
-     "label": "American Falls",
-     "context": "Reservoir catches it",
-     "span": 1.6,
-     "rivers": [
-      [
-       {
-        "lat": 43.909,
-        "lon": -111.541
-       },
-       {
-        "lat": 43.915,
-        "lon": -111.672
-       },
-       {
-        "lat": 43.873,
-        "lon": -111.748
-       },
-       {
-        "lat": 43.75,
-        "lon": -111.98
-       },
-       {
-        "lat": 43.72,
-        "lon": -112.126
-       },
-       {
-        "lat": 43.492,
-        "lon": -112.034
-       },
-       {
-        "lat": 43.19,
-        "lon": -112.345
-       },
-       {
-        "lat": 42.78,
-        "lon": -112.858
-       }
-      ]
-     ],
-     "places": [
-      {
-       "lat": 43.19,
-       "lon": -112.345,
-       "name": "Blackfoot"
-      },
-      {
-       "lat": 43.492,
-       "lon": -112.034,
-       "name": "Idaho Falls"
-      },
-      {
-       "lat": 43.826,
-       "lon": -111.79,
-       "name": "Rexburg"
+    },
+    {
+      "quote": "And the grout curtain had windows in it",
+      "source": "S3",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "Windows in curtain",
+          "steps": [
+            "Two outer rows",
+            "Center row unfinished",
+            "Water gets through"
+          ],
+          "parts": [
+            {
+              "kind": "rect",
+              "x": 10,
+              "y": 20,
+              "width": 140,
+              "height": 52,
+              "tone": "steel",
+              "step": 0,
+              "fill": 0.12,
+              "label": {
+                "text": "Seen from above",
+                "x": 80,
+                "y": 14,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "circle",
+              "cx": 30,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 42,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 54,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 66,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 78,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 90,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 102,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 114,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 126,
+              "cy": 58,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 30,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 42,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 54,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 66,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 78,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 90,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 102,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 114,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 126,
+              "cy": 34,
+              "r": 2.4,
+              "tone": "orange",
+              "step": 0,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 36,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 48,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 60,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 108,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "circle",
+              "cx": 120,
+              "cy": 46,
+              "r": 2.4,
+              "tone": "paper",
+              "step": 1,
+              "fill": 0.7
+            },
+            {
+              "kind": "path",
+              "d": "M72,46 L96,46",
+              "tone": "red",
+              "step": 1,
+              "w": 0.6,
+              "label": {
+                "text": "Gap",
+                "x": 97,
+                "y": 42,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "arrow",
+              "x1": 84,
+              "y1": 78,
+              "x2": 84,
+              "y2": 24,
+              "tone": "cyan",
+              "step": 2,
+              "w": 1
+            }
+          ],
+          "flows": []
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "The panel found two ways it could have started",
-   "source": "S3",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Two possible paths",
-     "steps": [
-      "Both in trench",
-      "Under the soil",
-      "Or through it"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,26 L58,26 L70,68 L90,68 L102,26 L152,26 L152,82 L8,82 Z",
-       "tone": "steel",
-       "step": 0,
-       "w": 0.9,
-       "fill": 0.3
-      },
-      {
-       "kind": "path",
-       "d": "M58,26 L102,26 L90,68 L70,68 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.45
-      },
-      {
-       "kind": "path",
-       "d": "M20,74 C50,70 110,70 140,74",
-       "tone": "cyan",
-       "step": 1,
-       "w": 2.0,
-       "label": {
-        "text": "Under the trench",
-        "x": 80,
-        "y": 81,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M62,46 C74,40 90,52 98,44",
-       "tone": "paper",
-       "step": 2,
-       "w": 2.0,
-       "label": {
-        "text": "Through the soil",
-        "x": 80,
-        "y": 18,
-        "anchor": "middle"
-       }
+    },
+    {
+      "quote": "A well-designed earth dam protects its core",
+      "source": "S3",
+      "seconds": 6,
+      "graphic": {
+        "template": "mechanism",
+        "data": {
+          "title": "What Teton lacked",
+          "steps": [
+            "Core holds water",
+            "Filters catch soil",
+            "Missing where needed"
+          ],
+          "parts": [
+            {
+              "kind": "path",
+              "d": "M8,70 L152,70",
+              "tone": "orange",
+              "step": 0,
+              "w": 1
+            },
+            {
+              "kind": "path",
+              "d": "M22,70 L72,28 L88,28 L138,70 Z",
+              "tone": "orange",
+              "step": 0,
+              "w": 1,
+              "fill": 0.2
+            },
+            {
+              "kind": "path",
+              "d": "M76,28 L84,28 L94,70 L66,70 Z",
+              "tone": "red",
+              "step": 0,
+              "w": 0.9,
+              "fill": 0.45,
+              "label": {
+                "text": "Core",
+                "x": 80,
+                "y": 22,
+                "anchor": "middle"
+              }
+            },
+            {
+              "kind": "path",
+              "d": "M86,30 L98,70 L106,70 L90,30 Z",
+              "tone": "red",
+              "step": 2,
+              "w": 0.6,
+              "fill": 0.12,
+              "label": {
+                "text": "No filter here",
+                "x": 126,
+                "y": 40,
+                "anchor": "middle"
+              }
+            }
+          ],
+          "flows": []
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "And the grout curtain had windows in it",
-   "source": "S3",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "Windows in curtain",
-     "steps": [
-      "Two outer rows",
-      "Center row unfinished",
-      "Water gets through"
-     ],
-     "parts": [
-      {
-       "kind": "rect",
-       "x": 10,
-       "y": 20,
-       "width": 140,
-       "height": 52,
-       "tone": "steel",
-       "step": 0,
-       "fill": 0.12,
-       "label": {
-        "text": "Seen from above",
-        "x": 80,
-        "y": 14,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "circle",
-       "cx": 30,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 42,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 54,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 66,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 78,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 90,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 102,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 114,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 126,
-       "cy": 58,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 30,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 42,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 54,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 66,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 78,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 90,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 102,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 114,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 126,
-       "cy": 34,
-       "r": 2.4,
-       "tone": "orange",
-       "step": 0,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 36,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 48,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 60,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 108,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "circle",
-       "cx": 120,
-       "cy": 46,
-       "r": 2.4,
-       "tone": "paper",
-       "step": 1,
-       "fill": 0.7
-      },
-      {
-       "kind": "path",
-       "d": "M72,46 L96,46",
-       "tone": "red",
-       "step": 1,
-       "w": 0.6,
-       "label": {
-        "text": "Gap",
-        "x": 97,
-        "y": 42,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "arrow",
-       "x1": 84,
-       "y1": 78,
-       "x2": 84,
-       "y2": 24,
-       "tone": "cyan",
-       "step": 2,
-       "w": 1.0
+    },
+    {
+      "quote": "Thirteen thousand head of livestock were lost",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "datachart",
+        "data": {
+          "title": "Livestock lost",
+          "items": [
+            {
+              "label": "All lost",
+              "value": 13000,
+              "text": "13,000"
+            },
+            {
+              "label": "One feed lot",
+              "value": 6000,
+              "text": "over 6,000"
+            }
+          ]
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "A well-designed earth dam protects its core",
-   "source": "S3",
-   "seconds": 6,
-   "graphic": {
-    "template": "mechanism",
-    "data": {
-     "title": "What Teton lacked",
-     "steps": [
-      "Core holds water",
-      "Filters catch soil",
-      "Missing where needed"
-     ],
-     "parts": [
-      {
-       "kind": "path",
-       "d": "M8,70 L152,70",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0
-      },
-      {
-       "kind": "path",
-       "d": "M22,70 L72,28 L88,28 L138,70 Z",
-       "tone": "orange",
-       "step": 0,
-       "w": 1.0,
-       "fill": 0.2
-      },
-      {
-       "kind": "path",
-       "d": "M76,28 L84,28 L94,70 L66,70 Z",
-       "tone": "red",
-       "step": 0,
-       "w": 0.9,
-       "fill": 0.45,
-       "label": {
-        "text": "Core",
-        "x": 80,
-        "y": 22,
-        "anchor": "middle"
-       }
-      },
-      {
-       "kind": "path",
-       "d": "M86,30 L98,70 L106,70 L90,30 Z",
-       "tone": "red",
-       "step": 2,
-       "w": 0.6,
-       "fill": 0.12,
-       "label": {
-        "text": "No filter here",
-        "x": 126,
-        "y": 40,
-        "anchor": "middle"
-       }
+    },
+    {
+      "quote": "In September of nineteen seventy-one, a group of plaintiffs",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "timeline",
+        "data": {
+          "items": [
+            {
+              "year": "1964",
+              "label": "Approved"
+            },
+            {
+              "year": "1971",
+              "label": "Lawsuit"
+            },
+            {
+              "year": "1973",
+              "label": "Trial"
+            }
+          ],
+          "active": 1
+        }
       }
-     ],
-     "flows": []
-    }
-   }
-  },
-  {
-   "quote": "Thirteen thousand head of livestock were lost",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "datachart",
-    "data": {
-     "title": "Livestock lost",
-     "items": [
-      {
-       "label": "All lost",
-       "value": 13000,
-       "text": "13,000"
-      },
-      {
-       "label": "One feed lot",
-       "value": 6000,
-       "text": "over 6,000"
+    },
+    {
+      "quote": "Clearing started in February of nineteen seventy-two",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "timeline",
+        "data": {
+          "items": [
+            {
+              "year": "1972",
+              "label": "Clearing"
+            },
+            {
+              "year": "1973",
+              "label": "River diverted"
+            }
+          ],
+          "active": 0
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "In September of nineteen seventy-one, a group of plaintiffs",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "timeline",
-    "data": {
-     "items": [
-      {
-       "year": "1964",
-       "label": "Approved"
-      },
-      {
-       "year": "1971",
-       "label": "Lawsuit"
-      },
-      {
-       "year": "1973",
-       "label": "Trial"
+    },
+    {
+      "quote": "Another was nine feet wide in places",
+      "source": "S6",
+      "seconds": 6,
+      "graphic": {
+        "template": "datachart",
+        "data": {
+          "title": "Caves, in length",
+          "items": [
+            {
+              "label": "First cave",
+              "value": 100,
+              "text": "100 ft"
+            },
+            {
+              "label": "Second cave",
+              "value": 190,
+              "text": "190 ft"
+            }
+          ]
+        }
       }
-     ],
-     "active": 1
-    }
-   }
-  },
-  {
-   "quote": "Clearing started in February of nineteen seventy-two",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "timeline",
-    "data": {
-     "items": [
-      {
-       "year": "1972",
-       "label": "Clearing"
-      },
-      {
-       "year": "1973",
-       "label": "River diverted"
+    },
+    {
+      "quote": "By nine o'clock, when Robison arrived",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "timeline",
+        "data": {
+          "items": [
+            {
+              "year": "7:30",
+              "label": "Muddy water"
+            },
+            {
+              "year": "9:00",
+              "label": "Flow doubles"
+            },
+            {
+              "year": "9:30",
+              "label": "Wet spot"
+            }
+          ],
+          "active": 1
+        }
       }
-     ],
-     "active": 0
-    }
-   }
-  },
-  {
-   "quote": "Another was nine feet wide in places",
-   "source": "S6",
-   "seconds": 6,
-   "graphic": {
-    "template": "datachart",
-    "data": {
-     "title": "Caves, in length",
-     "items": [
-      {
-       "label": "First cave",
-       "value": 100,
-       "text": "100 ft"
-      },
-      {
-       "label": "Second cave",
-       "value": 190,
-       "text": "190 ft"
+    },
+    {
+      "quote": "At its peak, more than a million cubic feet",
+      "source": "S4",
+      "seconds": 6,
+      "graphic": {
+        "template": "datachart",
+        "data": {
+          "title": "Cubic feet a second",
+          "items": [
+            {
+              "label": "Planned outlet",
+              "value": 3400,
+              "text": "3,400"
+            },
+            {
+              "label": "The flood",
+              "value": 1000000,
+              "text": "over 1 million"
+            }
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "By nine o'clock, when Robison arrived",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "timeline",
-    "data": {
-     "items": [
-      {
-       "year": "7:30",
-       "label": "Muddy water"
-      },
-      {
-       "year": "9:00",
-       "label": "Flow doubles"
-      },
-      {
-       "year": "9:30",
-       "label": "Wet spot"
+    },
+    {
+      "quote": "a wall of water fifteen feet high",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "geomap",
+        "data": {
+          "lat": 43.873,
+          "lon": -111.748,
+          "label": "Sugar City",
+          "context": "About one o'clock",
+          "span": 0.45,
+          "rivers": [
+            [
+              {
+                "lat": 43.909,
+                "lon": -111.541
+              },
+              {
+                "lat": 43.915,
+                "lon": -111.672
+              },
+              {
+                "lat": 43.873,
+                "lon": -111.748
+              },
+              {
+                "lat": 43.75,
+                "lon": -111.98
+              },
+              {
+                "lat": 43.72,
+                "lon": -112.126
+              },
+              {
+                "lat": 43.492,
+                "lon": -112.034
+              },
+              {
+                "lat": 43.19,
+                "lon": -112.345
+              },
+              {
+                "lat": 42.78,
+                "lon": -112.858
+              }
+            ]
+          ],
+          "places": [
+            {
+              "lat": 43.909,
+              "lon": -111.541,
+              "name": "Teton Dam"
+            }
+          ]
+        }
       }
-     ],
-     "active": 1
-    }
-   }
-  },
-  {
-   "quote": "At its peak, more than a million cubic feet",
-   "source": "S4",
-   "seconds": 6,
-   "graphic": {
-    "template": "datachart",
-    "data": {
-     "title": "Cubic feet a second",
-     "items": [
-      {
-       "label": "Planned outlet",
-       "value": 3400,
-       "text": "3,400"
-      },
-      {
-       "label": "The flood",
-       "value": 1000000,
-       "text": "over 1 million"
+    },
+    {
+      "quote": "about three hundred and twenty-two million dollars",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "datachart",
+        "data": {
+          "title": "Federal money for victims",
+          "items": [
+            {
+              "label": "Asked for first",
+              "value": 200,
+              "text": "$200 million"
+            },
+            {
+              "label": "Paid by 1987",
+              "value": 322,
+              "text": "$322 million"
+            }
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "a wall of water fifteen feet high",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "geomap",
-    "data": {
-     "lat": 43.873,
-     "lon": -111.748,
-     "label": "Sugar City",
-     "context": "About one o'clock",
-     "span": 0.45,
-     "rivers": [
-      [
-       {
-        "lat": 43.909,
-        "lon": -111.541
-       },
-       {
-        "lat": 43.915,
-        "lon": -111.672
-       },
-       {
-        "lat": 43.873,
-        "lon": -111.748
-       },
-       {
-        "lat": 43.75,
-        "lon": -111.98
-       },
-       {
-        "lat": 43.72,
-        "lon": -112.126
-       },
-       {
-        "lat": 43.492,
-        "lon": -112.034
-       },
-       {
-        "lat": 43.19,
-        "lon": -112.345
-       },
-       {
-        "lat": 42.78,
-        "lon": -112.858
-       }
-      ]
-     ],
-     "places": [
-      {
-       "lat": 43.909,
-       "lon": -111.541,
-       "name": "Teton Dam"
+    },
+    {
+      "quote": "within days there were more than five thousand a day",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "datachart",
+        "data": {
+          "title": "Volunteers in Rexburg",
+          "items": [
+            {
+              "label": "June 9",
+              "value": 1500,
+              "text": "1,500"
+            },
+            {
+              "label": "Days later",
+              "value": 5000,
+              "text": "over 5,000"
+            }
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "about three hundred and twenty-two million dollars",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "datachart",
-    "data": {
-     "title": "Federal money for victims",
-     "items": [
-      {
-       "label": "Asked for first",
-       "value": 200,
-       "text": "$200 million"
-      },
-      {
-       "label": "Paid by 1987",
-       "value": 322,
-       "text": "$322 million"
+    },
+    {
+      "quote": "Some estimates ran as high as two billion",
+      "source": "S4",
+      "seconds": 6,
+      "graphic": {
+        "template": "datachart",
+        "data": {
+          "title": "Damage, two estimates",
+          "items": [
+            {
+              "label": "Official count",
+              "value": 400,
+              "text": "$400 million"
+            },
+            {
+              "label": "Highest estimate",
+              "value": 2000,
+              "text": "$2 billion"
+            }
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "within days there were more than five thousand a day",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "datachart",
-    "data": {
-     "title": "Volunteers in Rexburg",
-     "items": [
-      {
-       "label": "June 9",
-       "value": 1500,
-       "text": "1,500"
-      },
-      {
-       "label": "Days later",
-       "value": 5000,
-       "text": "over 5,000"
+    },
+    {
+      "quote": "In nineteen seventy-eight, Congress passed the Reclamation",
+      "source": "S4",
+      "seconds": 6,
+      "graphic": {
+        "template": "timeline",
+        "data": {
+          "items": [
+            {
+              "year": "1977",
+              "label": "Review ordered"
+            },
+            {
+              "year": "1978",
+              "label": "Safety act"
+            },
+            {
+              "year": "1979",
+              "label": "Guidelines"
+            }
+          ],
+          "active": 1
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "Some estimates ran as high as two billion",
-   "source": "S4",
-   "seconds": 6,
-   "graphic": {
-    "template": "datachart",
-    "data": {
-     "title": "Damage, two estimates",
-     "items": [
-      {
-       "label": "Official count",
-       "value": 400,
-       "text": "$400 million"
-      },
-      {
-       "label": "Highest estimate",
-       "value": 2000,
-       "text": "$2 billion"
+    },
+    {
+      "quote": "For years, farmers and local leaders wanted a dam",
+      "source": "S4",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "The promise",
+          "to": [
+            "Dry-summer water",
+            "Flood control",
+            "Electricity"
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "In nineteen seventy-eight, Congress passed the Reclamation",
-   "source": "S4",
-   "seconds": 6,
-   "graphic": {
-    "template": "timeline",
-    "data": {
-     "items": [
-      {
-       "year": "1977",
-       "label": "Review ordered"
-      },
-      {
-       "year": "1978",
-       "label": "Safety act"
-      },
-      {
-       "year": "1979",
-       "label": "Guidelines"
+    },
+    {
+      "quote": "a group of plaintiffs, including Trout Unlimited",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "Against the dam",
+          "to": [
+            "Trout Unlimited",
+            "Sierra Club",
+            "Environmental Council"
+          ]
+        }
       }
-     ],
-     "active": 1
-    }
-   }
-  },
-  {
-   "quote": "For years, farmers and local leaders wanted a dam",
-   "source": "S4",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "The promise",
-     "to": [
-      "Dry-summer water",
-      "Flood control",
-      "Electricity"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "a group of plaintiffs, including Trout Unlimited",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "Against the dam",
-     "to": [
-      "Trout Unlimited",
-      "Sierra Club",
-      "Environmental Council"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "The main contract went to the Morrison-Knudsen",
-   "source": "S1",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "callout",
-    "data": {
-     "value": "39.5",
-     "text": "for the main contract",
-     "sub": "",
-     "prefix": "$",
-     "suffix": " million"
-    }
-   }
-  },
-  {
-   "quote": "The job did not run perfectly smoothly",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "Work stops",
-     "to": [
-      "A strike",
-      "Hard winter",
-      "Rain"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "Some parts of it were fairly tight",
-   "source": "S2",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "gauges",
-    "data": {
-     "title": "Water through the rock",
-     "items": [
-      {
-       "label": "Tight parts",
-       "value": 0.12,
-       "text": "A little",
-       "tone": "cyan"
-      },
-      {
-       "label": "Cracked parts",
-       "value": 0.88,
-       "text": "Large volumes",
-       "tone": "red"
+    },
+    {
+      "quote": "The main contract went to the Morrison-Knudsen",
+      "source": "S1",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "callout",
+        "data": {
+          "value": "39.5",
+          "text": "for the main contract",
+          "sub": "",
+          "prefix": "$",
+          "suffix": " million"
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "It also had a weakness. Loess washes away",
-   "source": "S3",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "gauges",
-    "data": {
-     "title": "Loess, the core soil",
-     "items": [
-      {
-       "label": "Holding water",
-       "value": 0.88,
-       "text": "Very good",
-       "tone": "cyan"
-      },
-      {
-       "label": "Against flowing water",
-       "value": 0.08,
-       "text": "Very poor",
-       "tone": "red"
+    },
+    {
+      "quote": "The job did not run perfectly smoothly",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "Work stops",
+          "to": [
+            "A strike",
+            "Hard winter",
+            "Rain"
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "Here was a material that stops water well",
-   "source": "S3",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "A risky mix",
-     "from": "Fragile soil",
-     "to": [
-      "Narrow trench",
-      "Cracked rock"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "sent the Bureau a memo",
-   "source": "S1",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "quote",
-    "data": {
-     "quote": "of immediate concern",
-     "by": "Geological Survey memo, 1973"
-    }
-   }
-  },
-  {
-   "quote": "Two years later, the Bureau's chief engineer",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "The lesson of Fontenelle",
-     "from": "Bad foundation",
-     "to": [
-      "Fill slowly",
-      "Keep control"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "The contractor building the power plant had to test",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "Why start early",
-     "from": "Turbine tests",
-     "to": [
-      "Lake must fill",
-      "No main outlet"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "Then the winter brought heavy snow",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "Why fill faster",
-     "from": "Heavy snow",
-     "to": [
-      "Spring runoff",
-      "Small outlet"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "But in May, the water in some of them",
-   "source": "S2",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "trace",
-    "data": {
-     "title": "Water in the wells",
-     "points": [
-      [
-       0,
-       0.1
-      ],
-      [
-       0.25,
-       0.16
-      ],
-      [
-       0.5,
-       0.32
-      ],
-      [
-       0.7,
-       0.55
-      ],
-      [
-       0.85,
-       0.76
-      ],
-      [
-       1,
-       0.96
-      ]
-     ],
-     "from": "Early May",
-     "to": "Early June",
-     "marks": [],
-     "tone": "orange"
-    }
-   }
-  },
-  {
-   "quote": "The readings were taken twice a week",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "How the numbers traveled",
-     "from": "Read twice weekly",
-     "to": [
-      "Sent monthly",
-      "Denver"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "Stephen Wade, a public affairs officer",
-   "source": "S1",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "quote",
-    "data": {
-     "quote": "We have a problem at the Teton Dam",
-     "by": "Phone call, 9:30 a.m."
-    }
-   }
-  },
-  {
-   "quote": "Even then, the project supervisors did not believe",
-   "source": "S1",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "trace",
-    "data": {
-     "title": "The muddy leak",
-     "points": [
-      [
-       0,
-       0.3
-      ],
-      [
-       0.3,
-       0.36
-      ],
-      [
-       0.6,
-       0.48
-      ],
-      [
-       1,
-       0.62
-      ]
-     ],
-     "from": "7:30 a.m.",
-     "to": "9:00 a.m.",
-     "marks": [],
-     "tone": "orange"
-    }
-   }
-  },
-  {
-   "quote": "He later told Time magazine that",
-   "source": "S8",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "quote",
-    "data": {
-     "quote": "that darn hole started growing, quite slowly at first",
-     "by": "Dale Howard, eyewitness"
-    }
-   }
-  },
-  {
-   "quote": "At about ten forty-three, the project office alerted",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "Project office",
-     "to": [
-      "Madison County sheriff",
-      "Fremont County sheriff"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "Project staff tried to reach civil defense",
-   "source": "S1",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "barriers",
-    "data": {
-     "title": "",
-     "items": [
-      {
-       "label": "Phone lines",
-       "held": false
-      },
-      {
-       "label": "Radio",
-       "held": false
-      },
-      {
-       "label": "Warning plan",
-       "held": false
+    },
+    {
+      "quote": "Some parts of it were fairly tight",
+      "source": "S2",
+      "seconds": 6.5,
+      "graphic": {
+        "template": "gauges",
+        "data": {
+          "title": "Water through the rock",
+          "items": [
+            {
+              "label": "Tight parts",
+              "value": 0.12,
+              "text": "A little",
+              "tone": "cyan"
+            },
+            {
+              "label": "Cracked parts",
+              "value": 0.88,
+              "text": "Large volumes",
+              "tone": "red"
+            }
+          ]
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "The reservoir was now draining straight into the dam",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "The path is open",
-     "from": "Reservoir",
-     "to": [
-      "Through the dam",
-      "Canyon"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "Two minutes later, the reservoir broke",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "span",
-    "data": {
-     "value": 2,
-     "text": "minutes to the break"
-    }
-   }
-  },
-  {
-   "quote": "he told listeners",
-   "source": "S9",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "quote",
-    "data": {
-     "quote": "The whole north side is caving in",
-     "by": "Don Ellis, station KRXK"
-    }
-   }
-  },
-  {
-   "quote": "set off more than two hundred landslides",
-   "source": "S5",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "callout",
-    "data": {
-     "value": 200,
-     "text": "or more landslides",
-     "sub": ""
-    }
-   }
-  },
-  {
-   "quote": "about eighty percent of the buildings",
-   "source": "S6",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "callout",
-    "data": {
-     "value": 80,
-     "text": "of buildings there damaged",
-     "sub": "",
-     "suffix": "%"
-    }
-   }
-  },
-  {
-   "quote": "The rest of the eleven include people",
-   "source": "S11",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "Eleven dead",
-     "to": [
-      "Drowned",
-      "Died after evacuation",
-      "Other causes"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "testified that the site was poorly chosen",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "Curry's testimony",
-     "from": "Through the rock",
-     "to": [
-      "Around the curtain",
-      "Into the dam"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "It feeds on itself, and by the time",
-   "source": "S3",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "trace",
-    "data": {
-     "title": "A leak that grows",
-     "points": [
-      [
-       0,
-       0.02
-      ],
-      [
-       0.3,
-       0.05
-      ],
-      [
-       0.55,
-       0.13
-      ],
-      [
-       0.75,
-       0.32
-      ],
-      [
-       0.88,
-       0.6
-      ],
-      [
-       1,
-       1
-      ]
-     ],
-     "from": "A few grains",
-     "to": "A tunnel",
-     "marks": [
-      {
-       "x": 0.76,
-       "text": "Now visible"
+    },
+    {
+      "quote": "It also had a weakness. Loess washes away",
+      "source": "S3",
+      "seconds": 6.5,
+      "graphic": {
+        "template": "gauges",
+        "data": {
+          "title": "Loess, the core soil",
+          "items": [
+            {
+              "label": "Holding water",
+              "value": 0.88,
+              "text": "Very good",
+              "tone": "cyan"
+            },
+            {
+              "label": "Against flowing water",
+              "value": 0.08,
+              "text": "Very poor",
+              "tone": "red"
+            }
+          ]
+        }
       }
-     ],
-     "tone": "red"
-    }
-   }
-  },
-  {
-   "quote": "The first was under the trench",
-   "source": "S3",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "Path one: below",
-     "from": "Open joints",
-     "to": [
-      "Loess above",
-      "Carried away"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "In a narrow trench with steep walls, the rock",
-   "source": "S3",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "Path two: arching",
-     "from": "Rock carries weight",
-     "to": [
-      "Soil stays loose",
-      "Crack opens"
-     ],
-     "row": true
-    }
-   }
-  },
-  {
-   "quote": "The panel said too much was expected",
-   "source": "S1",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "quote",
-    "data": {
-     "quote": "adequate defenses against these circumstances were not included in the design",
-     "by": "The independent panel"
-    }
-   }
-  },
-  {
-   "quote": "The panel concluded that filling slowly",
-   "source": "S3",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "gauges",
-    "data": {
-     "title": "If filled slowly",
-     "items": [
-      {
-       "label": "Time",
-       "value": 0.62,
-       "text": "Maybe more",
-       "tone": "cyan"
-      },
-      {
-       "label": "Same failure",
-       "value": 0.85,
-       "text": "Still likely",
-       "tone": "red"
+    },
+    {
+      "quote": "Here was a material that stops water well",
+      "source": "S3",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "A risky mix",
+          "from": "Fragile soil",
+          "to": [
+            "Narrow trench",
+            "Cracked rock"
+          ],
+          "row": true
+        }
       }
-     ]
-    }
-   }
-  },
-  {
-   "quote": "it found places where water had crossed",
-   "source": "S1",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "Found underneath",
-     "to": [
-      "Water over cap",
-      "Ungrouted joint",
-      "Wet seams"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "The Bureau had the information it needed",
-   "source": "S1",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "quote",
-    "data": {
-     "quote": "A safe dam could have been built at the site.",
-     "by": "The Interior group"
-    }
-   }
-  },
-  {
-   "quote": "Government auditors added their own findings",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "The auditors",
-     "to": [
-      "Cracks not sealed",
-      "Few site visits",
-      "No outside check"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "Some had seen pieces of it. A geological team",
-   "source": "S2",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "Three warnings",
-     "to": [
-      "The geologists",
-      "The wells",
-      "Fontenelle"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "paid more than seven thousand five hundred claims",
-   "source": "S1",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "callout",
-    "data": {
-     "value": 7500,
-     "text": "or more claims paid",
-     "sub": ""
-    }
-   }
-  },
-  {
-   "quote": "Church members gave more than a million hours",
-   "source": "S1",
-   "seconds": 5.5,
-   "graphic": {
-    "template": "callout",
-    "data": {
-     "value": 1,
-     "text": "hours given, or more",
-     "sub": "",
-     "suffix": " million"
-    }
-   }
-  },
-  {
-   "quote": "Since then, the Bureau has adopted regular reviews",
-   "source": "S4",
-   "seconds": 6,
-   "graphic": {
-    "template": "links",
-    "data": {
-     "title": "",
-     "from": "What changed",
-     "to": [
-      "Regular reviews",
-      "Emergency plans",
-      "Practice exercises"
-     ]
-    }
-   }
-  },
-  {
-   "quote": "But they built a dam that depended on those",
-   "source": "S3",
-   "seconds": 6.5,
-   "graphic": {
-    "template": "barriers",
-    "data": {
-     "title": "",
-     "items": [
-      {
-       "label": "Grout",
-       "held": false
-      },
-      {
-       "label": "Key trench",
-       "held": false
-      },
-      {
-       "label": "Second defense",
-       "held": false
+    },
+    {
+      "quote": "sent the Bureau a memo",
+      "source": "S1",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "quote",
+        "data": {
+          "quote": "of immediate concern",
+          "by": "Geological Survey memo, 1973"
+        }
       }
-     ]
+    },
+    {
+      "quote": "Two years later, the Bureau's chief engineer",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "The lesson of Fontenelle",
+          "from": "Bad foundation",
+          "to": [
+            "Fill slowly",
+            "Keep control"
+          ],
+          "row": true
+        }
+      }
+    },
+    {
+      "quote": "The contractor building the power plant had to test",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "Why start early",
+          "from": "Turbine tests",
+          "to": [
+            "Lake must fill",
+            "No main outlet"
+          ],
+          "row": true
+        }
+      }
+    },
+    {
+      "quote": "Then the winter brought heavy snow",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "Why fill faster",
+          "from": "Heavy snow",
+          "to": [
+            "Spring runoff",
+            "Small outlet"
+          ],
+          "row": true
+        }
+      }
+    },
+    {
+      "quote": "But in May, the water in some of them",
+      "source": "S2",
+      "seconds": 6.5,
+      "graphic": {
+        "template": "trace",
+        "data": {
+          "title": "Water in the wells",
+          "points": [
+            [
+              0,
+              0.1
+            ],
+            [
+              0.25,
+              0.16
+            ],
+            [
+              0.5,
+              0.32
+            ],
+            [
+              0.7,
+              0.55
+            ],
+            [
+              0.85,
+              0.76
+            ],
+            [
+              1,
+              0.96
+            ]
+          ],
+          "from": "Early May",
+          "to": "Early June",
+          "marks": [],
+          "tone": "orange"
+        }
+      }
+    },
+    {
+      "quote": "The readings were taken twice a week",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "How the numbers traveled",
+          "from": "Read twice weekly",
+          "to": [
+            "Sent monthly",
+            "Denver"
+          ],
+          "row": true
+        }
+      }
+    },
+    {
+      "quote": "Stephen Wade, a public affairs officer",
+      "source": "S1",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "quote",
+        "data": {
+          "quote": "We have a problem at the Teton Dam",
+          "by": "Phone call, 9:30 a.m."
+        }
+      }
+    },
+    {
+      "quote": "Even then, the project supervisors did not believe",
+      "source": "S1",
+      "seconds": 6.5,
+      "graphic": {
+        "template": "trace",
+        "data": {
+          "title": "The muddy leak",
+          "points": [
+            [
+              0,
+              0.3
+            ],
+            [
+              0.3,
+              0.36
+            ],
+            [
+              0.6,
+              0.48
+            ],
+            [
+              1,
+              0.62
+            ]
+          ],
+          "from": "7:30 a.m.",
+          "to": "9:00 a.m.",
+          "marks": [],
+          "tone": "orange"
+        }
+      }
+    },
+    {
+      "quote": "He later told Time magazine that",
+      "source": "S8",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "quote",
+        "data": {
+          "quote": "that darn hole started growing, quite slowly at first",
+          "by": "Dale Howard, eyewitness"
+        }
+      }
+    },
+    {
+      "quote": "At about ten forty-three, the project office alerted",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "Project office",
+          "to": [
+            "Madison County sheriff",
+            "Fremont County sheriff"
+          ]
+        }
+      }
+    },
+    {
+      "quote": "Project staff tried to reach civil defense",
+      "source": "S1",
+      "seconds": 6.5,
+      "graphic": {
+        "template": "barriers",
+        "data": {
+          "title": "",
+          "items": [
+            {
+              "label": "Phone lines",
+              "held": false
+            },
+            {
+              "label": "Radio",
+              "held": false
+            },
+            {
+              "label": "Warning plan",
+              "held": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "quote": "The reservoir was now draining straight into the dam",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "The path is open",
+          "from": "Reservoir",
+          "to": [
+            "Through the dam",
+            "Canyon"
+          ],
+          "row": true
+        }
+      }
+    },
+    {
+      "quote": "Two minutes later, the reservoir broke",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "span",
+        "data": {
+          "value": 2,
+          "text": "minutes to the break"
+        }
+      }
+    },
+    {
+      "quote": "he told listeners",
+      "source": "S9",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "quote",
+        "data": {
+          "quote": "The whole north side is caving in",
+          "by": "Don Ellis, station KRXK"
+        }
+      }
+    },
+    {
+      "quote": "set off more than two hundred landslides",
+      "source": "S5",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "callout",
+        "data": {
+          "value": 200,
+          "text": "or more landslides",
+          "sub": ""
+        }
+      }
+    },
+    {
+      "quote": "about eighty percent of the buildings",
+      "source": "S6",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "callout",
+        "data": {
+          "value": 80,
+          "text": "of buildings there damaged",
+          "sub": "",
+          "suffix": "%"
+        }
+      }
+    },
+    {
+      "quote": "The rest of the eleven include people",
+      "source": "S11",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "Eleven dead",
+          "to": [
+            "Drowned",
+            "Died after evacuation",
+            "Other causes"
+          ]
+        }
+      }
+    },
+    {
+      "quote": "testified that the site was poorly chosen",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "Curry's testimony",
+          "from": "Through the rock",
+          "to": [
+            "Around the curtain",
+            "Into the dam"
+          ],
+          "row": true
+        }
+      }
+    },
+    {
+      "quote": "It feeds on itself, and by the time",
+      "source": "S3",
+      "seconds": 6.5,
+      "graphic": {
+        "template": "trace",
+        "data": {
+          "title": "A leak that grows",
+          "points": [
+            [
+              0,
+              0.02
+            ],
+            [
+              0.3,
+              0.05
+            ],
+            [
+              0.55,
+              0.13
+            ],
+            [
+              0.75,
+              0.32
+            ],
+            [
+              0.88,
+              0.6
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "from": "A few grains",
+          "to": "A tunnel",
+          "marks": [
+            {
+              "x": 0.76,
+              "text": "Now visible"
+            }
+          ],
+          "tone": "red"
+        }
+      }
+    },
+    {
+      "quote": "The first was under the trench",
+      "source": "S3",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "Path one: below",
+          "from": "Open joints",
+          "to": [
+            "Loess above",
+            "Carried away"
+          ],
+          "row": true
+        }
+      }
+    },
+    {
+      "quote": "In a narrow trench with steep walls, the rock",
+      "source": "S3",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "Path two: arching",
+          "from": "Rock carries weight",
+          "to": [
+            "Soil stays loose",
+            "Crack opens"
+          ],
+          "row": true
+        }
+      }
+    },
+    {
+      "quote": "The panel said too much was expected",
+      "source": "S1",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "quote",
+        "data": {
+          "quote": "adequate defenses against these circumstances were not included in the design",
+          "by": "The independent panel"
+        }
+      }
+    },
+    {
+      "quote": "The panel concluded that filling slowly",
+      "source": "S3",
+      "seconds": 6.5,
+      "graphic": {
+        "template": "gauges",
+        "data": {
+          "title": "If filled slowly",
+          "items": [
+            {
+              "label": "Time",
+              "value": 0.62,
+              "text": "Maybe more",
+              "tone": "cyan"
+            },
+            {
+              "label": "Same failure",
+              "value": 0.85,
+              "text": "Still likely",
+              "tone": "red"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "quote": "it found places where water had crossed",
+      "source": "S1",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "Found underneath",
+          "to": [
+            "Water over cap",
+            "Ungrouted joint",
+            "Wet seams"
+          ]
+        }
+      }
+    },
+    {
+      "quote": "The Bureau had the information it needed",
+      "source": "S1",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "quote",
+        "data": {
+          "quote": "A safe dam could have been built at the site.",
+          "by": "The Interior group"
+        }
+      }
+    },
+    {
+      "quote": "Government auditors added their own findings",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "The auditors",
+          "to": [
+            "Cracks not sealed",
+            "Few site visits",
+            "No outside check"
+          ]
+        }
+      }
+    },
+    {
+      "quote": "Some had seen pieces of it. A geological team",
+      "source": "S2",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "Three warnings",
+          "to": [
+            "The geologists",
+            "The wells",
+            "Fontenelle"
+          ]
+        }
+      }
+    },
+    {
+      "quote": "paid more than seven thousand five hundred claims",
+      "source": "S1",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "callout",
+        "data": {
+          "value": 7500,
+          "text": "or more claims paid",
+          "sub": ""
+        }
+      }
+    },
+    {
+      "quote": "Church members gave more than a million hours",
+      "source": "S1",
+      "seconds": 5.5,
+      "graphic": {
+        "template": "callout",
+        "data": {
+          "value": 1,
+          "text": "hours given, or more",
+          "sub": "",
+          "suffix": " million"
+        }
+      }
+    },
+    {
+      "quote": "Since then, the Bureau has adopted regular reviews",
+      "source": "S4",
+      "seconds": 6,
+      "graphic": {
+        "template": "links",
+        "data": {
+          "title": "",
+          "from": "What changed",
+          "to": [
+            "Regular reviews",
+            "Emergency plans",
+            "Practice exercises"
+          ]
+        }
+      }
+    },
+    {
+      "quote": "But they built a dam that depended on those",
+      "source": "S3",
+      "seconds": 6.5,
+      "graphic": {
+        "template": "barriers",
+        "data": {
+          "title": "",
+          "items": [
+            {
+              "label": "Grout",
+              "held": false
+            },
+            {
+              "label": "Key trench",
+              "held": false
+            },
+            {
+              "label": "Second defense",
+              "held": false
+            }
+          ]
+        }
+      }
     }
-   }
-  }
- ]
+  ],
+  "drawings": [
+    {"quote":"On June fifth, nineteen seventy-six, the Teton","scene":"gBreach","actions":[{"a":"break","word":"failed"}],"g":{"kind":"earth","thing":"Dam"}},
+    {"quote":"For about a month, water in the wells beside","scene":"gLevel","actions":[{"a":"up","word":"rising"}],"g":{"water":"water"}},
+    {"quote":"In places, the water in the wells had climbed","scene":"gLevel","actions":[{"a":"up","word":"climbed"}],"g":{"water":"water"}},
+    {"quote":"It would stand three hundred and five feet tall","scene":"gSize","actions":[{"a":"show","word":"three hundred and five"}],"g":{"value":"three hundred and five feet","feet":305,"dir":"high","thing":"Dam"}},
+    {"quote":"In the middle sat a core of fine soil","scene":"gLayers","actions":[{"a":"pile","word":"core of fine soil"},{"a":"core","word":"packed tight"}],"g":{"thing":"Dam","core":true}},
+    {"quote":"If water can run under it, or around","scene":"gUnder","actions":[{"a":"in","word":"run under"}],"g":{"water":"Water","thing":"Dam"}},
+    {"quote":"On March twenty-third, the Bureau allowed two feet","scene":"gLevel","actions":[{"a":"up","word":"allowed"}],"g":{"value":"two feet a day","water":"reservoir"}},
+    {"quote":"The reservoir passed one foot a day on April","scene":"gLevel","actions":[{"a":"up","word":"passed"}],"g":{"value":"one foot a day","water":"reservoir"}},
+    {"quote":"By April fourteenth, it was rising more than three","scene":"gLevel","actions":[{"a":"up","word":"rising"}],"g":{"value":"three feet a day","water":"reservoir"}},
+    {"quote":"From the middle of May into June, it broke","scene":"gLevel","actions":[{"a":"up","word":"rose"}],"g":{"value":"four feet","water":"reservoir"}},
+    {"quote":"The readings were taken twice a week, but","scene":"gTime","actions":[{"a":"run","word":"once a month"}],"g":{"n":1,"unit":"month","value":"once a month"}},
+    {"quote":"The first was under the trench","scene":"gUnder","actions":[{"a":"in","word":"under the trench"}],"g":{"water":"water","thing":"trench"}},
+    {"quote":"In those loose zones, water pressure could force open","scene":"gCrack","actions":[{"a":"crack","word":"open a crack"},{"a":"grow","word":"start to flow"}],"g":{"thing":"Soil","flaw":"Crack"}},
+    {"quote":"It carries a few grains away","scene":"gCut","actions":[{"a":"run","word":"carries"},{"a":"cut","word":"grains away"}],"g":{"water":"water"}},
+    {"quote":"Now the gap is wider, so more water gets","scene":"gCut","actions":[{"a":"run","word":"gets through"},{"a":"cut","word":"takes more sand"}],"g":{"water":"water","thing":"sand"}},
+    {"quote":"A trickle becomes a tunnel","scene":"gCut","actions":[{"a":"cut","word":"tunnel"}],"g":{"water":"water"}},
+    {"quote":"Out of the canyon, it spread about eight miles","scene":"gFlood","actions":[{"a":"come","word":"moved across"}],"g":{"stuff":"water","place":"valley"}},
+    {"quote":"It hit the town of Wilford and wiped it","scene":"gFlood","actions":[{"a":"hit","word":"hit the town"}],"g":{"stuff":"water","place":"Wilford"}},
+    {"quote":"At about one o'clock, a wall of water fifteen","scene":"gFlood","actions":[{"a":"hit","word":"struck"}],"g":{"stuff":"water","place":"Sugar City"}},
+    {"quote":"Fifty years later she remembered her mother putting","scene":"none"},
+    {"quote":"On the edge of town, the flood ran through","scene":"gFlood","actions":[{"a":"come","word":"ran through"}],"g":{"stuff":"water","place":"lumber yard"}},
+    {"quote":"Behind it, the fast draining set off more than","scene":"gSlide","actions":[{"a":"move","word":"landslides"}],"g":{"thing":"canyon walls"}},
+    {"quote":"Operators opened its outlets all the way to empty","scene":"gGates","actions":[{"a":"open","word":"opened"}],"g":{"water":"Water"}},
+    {"quote":"In January of nineteen seventy-three, a team from","scene":"gReport","actions":[{"a":"say","word":"sent"}],"g":{"kind":"Memo","by":"Geological Survey","year":1973}},
+    {"quote":"It said the safety of the Teton Dam","scene":"gReport","actions":[{"a":"say","word":"said"}],"g":{"kind":"Memo","warn":true}},
+    {"quote":"In early March of nineteen seventy-six, Robison wrote","scene":"gReport","actions":[{"a":"say","word":"wrote"}],"g":{"kind":"Letter","by":"Robison","year":1976}},
+    {"quote":"The Interior group found problems in the ground","scene":"gReport","actions":[{"a":"say","word":"found"}],"g":{"kind":"Findings","by":"Interior"}},
+    {"quote":"Government auditors added their own findings","scene":"gReport","actions":[{"a":"say","word":"findings"}],"g":{"kind":"Findings","by":"Government auditors"}}
+  ]
 }
