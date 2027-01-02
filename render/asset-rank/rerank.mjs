@@ -975,9 +975,9 @@ export function refusal(c, score, world = {}) {
  * What the candidate's own frame shows before it is chosen (the 64x36 gray tile rank.py keeps): a black or empty frame, or a
  * picture that sits small inside a black or white border. The same tests the critic runs on the finished film (picture-taste.mjs:
  * the clean box under MIN_FILLED), so a shot is not chosen to fail the gate later. Empty text = fine, or no tile to look at.
- * @param {{ gray?: string | null } | null | undefined} img
+ * @param {{ gray?: string | null } | null | undefined} img @param {{ own?: boolean }} [o]
  */
-export function frameFault(img) {
+export function frameFault(img, o = {}) {
   if (!img?.gray) return "";
   const gray = new Uint8Array(Buffer.from(img.gray, "base64"));
   const w = 64, h = 36;
@@ -988,7 +988,8 @@ export function frameFault(img) {
   if (mean < 14 && sd < 12) return "frame: black";
   if (sd < 3 && (mean < 30 || mean > 235)) return "frame: empty";
   const box = contentBox(gray, w, h, { floor: 0.15 });
-  if (box.trimmed && box.w * box.h < MIN_FILLED) return `frame: fills ${Math.round(box.w * box.h * 100)}%`;
+  // The film's own checked picture is never refused for its borders: the render crops them or frames it.
+  if (!o.own && box.trimmed && box.w * box.h < MIN_FILLED) return `frame: fills ${Math.round(box.w * box.h * 100)}%`;
   return "";
 }
 
@@ -1060,6 +1061,11 @@ function sameVisual(a, b) {
     sameMosaic(a.c.title, b.c.title) || samePictureRecord(a.c, b.c);
 }
 
+/** Seconds after which one of the event's own pictures may stand a second time where a page would stand. */
+export const RETURN_AFTER = 90;
+/** A page or figure of a report: words and lines on paper. @param {{ title?: string | null }} c */
+export const isPage = (c) => /(^|:\s*)(report )?figure\b|\bpage \d+\b/i.test(String(c?.title ?? ""));
+
 /**
  * Choose in film order (a picture is used at most once in the whole film, whatever the window): the best-scoring candidate not used, and not a near copy of a pick, within the
  * repeat window; colour, scale and era of the shot before it settle the near-ties. @template {{ id: string }} C
@@ -1097,6 +1103,17 @@ export function chooseSequence(shots, windowSeconds = Infinity) {
       if (near.some(u => sameVisual(u, x))) continue;
       best = total; pick = x; note = extra;
       break;
+    }
+    // A true picture of the event may come back once, RETURN_AFTER seconds on, rather than give the line to a report's
+    // page (Hyatt film 52329050440: 23 lines lost their right photograph to the 600 s window).
+    if (pick && isPage(pick.c)) {
+      const back = options.find(({ x }) => {
+        const own = /** @type {any} */ (x.c);
+        if (isPage(own) || own.ai || own.aiGenerated || isBorrowed(x.c) || !(own.source === "topic-bank" || realArchive(own))) return false;
+        const uses = used.filter((u) => sameVisual(u, x));
+        return uses.length === 1 && Math.abs(uses[0].at - s.start) >= RETURN_AFTER && x.total > /** @type {any} */ (pick).total;
+      });
+      if (back) { pick = back.x; best = back.total; note = back.extra; }
     }
     if (pick) {
       const previous = prev;
@@ -1859,7 +1876,7 @@ export async function rerankRun(o) {
       const strange = Boolean(s.named && !s.ownLine && !aboutIt && stock);
       if (c.borrowed && !generalFits(c, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
       if (bankOnly.has(c.id) && offItsLine({ title: c.title, caption: c.caption }, `${s.heard ?? ""} ${s.sentence ?? ""}`)) continue;
-      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || (isReplacement(c, replaced, Number(s.start), replacedNames) ? "what was built afterwards" : "") || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id]) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
+      const why = (strange && (low || saysName(`${s.heard ?? ""} ${s.sentence ?? ""}`, s.names ?? [])) ? "off-subject" : "") || refusal(c, score, world) || (isReplacement(c, replaced, Number(s.start), replacedNames) ? "what was built afterwards" : "") || shortHandClip(c, Number(s.end) - Number(s.start)) || frameFault(ans.images?.[c.id], { own: c.source === "topic-bank" }) || notFootage(c.title, s.queries ?? [s.query ?? ""], realArchive(c)) || strangerAsSubject(`${s.heard ?? ""} ${s.sentence ?? ""}`, c.title) || recordRefusal(c, s) || (low ? "low relevance" : "");
       if (why === "off-world") { const k = /** @type {any} */ (score)?.offWhy || "?"; offWinners[k] = (offWinners[k] ?? 0) + 1; }
       // It passed every gate and only misses the line floor: kept apart, for a shot nothing fits (nearChoice).
       const close = why === "low relevance" && lineSimilarity(sim, atS.pos) >= (stock ? NEAR_STOCK_FLOOR : NEAR_FLOOR);

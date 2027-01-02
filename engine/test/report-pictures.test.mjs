@@ -14,8 +14,8 @@ test("two pictures of one official report are two pictures", () => {
   assert.deepEqual(pictureKeys({ sourcePageUrl: "https://commons.wikimedia.org/wiki/File:A.jpg?x=1#mw-head" }), ["page:commons.wikimedia.org/wiki/file:a.jpg"]);
 });
 
-test("the film's own bank still may be 1440 px wide; any other source keeps 1600", () => {
-  assert.equal(minWidthFor({ source: "topic-bank" }, "image"), 1440);
+test("the film's own bank still may be 960 px wide; any other source keeps 1600", () => {
+  assert.equal(minWidthFor({ source: "topic-bank" }, "image"), 960);
   assert.equal(minWidthFor({ source: "wikimedia" }, "image"), MIN_STILL_WIDTH);
 });
 

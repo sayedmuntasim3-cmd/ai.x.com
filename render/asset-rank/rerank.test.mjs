@@ -717,3 +717,23 @@ test("cap: a record its own words refuse takes no place under the cap", () => {
   assert.deepEqual(kept.map((x) => x.id), ["own"]);
   assert.equal(why["another subject"], 30);
 });
+
+test("chooseSequence: one of the event's own pictures returns once after 90 s rather than give a line to a report page", () => {
+  const shot = (start, ...ids) => ({ start, ranked: ids.map(([id, title, total]) => ({ c: { id, title, source: "topic-bank" }, total })) });
+  const photo = ["a", "The walkway after the fall", 9], page = ["p", "Figure 5.3", 5];
+  const ids = (rows) => rows.map((x) => x?.c.id ?? null);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(100, photo, page)], 600)), ["a", "a"]);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(60, photo, page)], 600)), ["a", "p"]);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(100, photo, page), shot(300, photo, page)], 600)), ["a", "a", "p"]);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(100, photo, ["b", "The atrium", 5])], 600)), ["a", "b"]);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(100, photo)], 600)), ["a", null]);
+});
+
+test("frameFault: the film's own picture is not refused for its borders; a black one still is", async () => {
+  const { frameFault } = await import("./rerank.mjs");
+  const tile = (f) => ({ gray: Buffer.from(Array.from({ length: 64 * 36 }, (_, i) => f(i % 64, Math.floor(i / 64)))).toString("base64") });
+  const boxed = tile((x, y) => (x < 12 || x >= 52 ? 0 : 60 + ((x * 7 + y * 13) % 120)));
+  assert.match(frameFault(boxed), /^frame: fills/);
+  assert.equal(frameFault(boxed, { own: true }), "");
+  assert.equal(frameFault(tile(() => 0), { own: true }), "frame: black");
+});
