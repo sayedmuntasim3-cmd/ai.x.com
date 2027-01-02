@@ -56,7 +56,7 @@ tacoma v6 21.7 %, hyatt v5 24.3 %, oroville v6 24.4 %. Way of work: list each sc
 `--list`, look at one sheet of stills (a new browser page per still). The Old River @4-8 film waits for full film run 53238680121 to end.
 
 ## 2 Jan: Johnstown, Teton, Silver Bridge done
-Replay before -> after: johnstown v5 16.8 -> 23.5 %, teton v5 17.1 -> 24.3 %, silver v6 20.2 -> 22.0 % (0 refused; none padded to 30 %).
+Replay before -> after: johnstown v5 16.8 -> 23.5 %, teton v5 17.1 -> 24.3 %, silver v6 20.2 -> 23.8 % (0 refused; none padded to 30 %).
 Still to do by replay: st francis v5 21.6 %, tacoma v6 21.7 %, hyatt v5 24.3 %, oroville v6 24.4 %.
 Seen on stills: gSize with a size of a few feet draws only the person; gDate after an earlier year writes the gap between them,
 which can differ from the sentence's rounded "forty years later". Do not name either case.
