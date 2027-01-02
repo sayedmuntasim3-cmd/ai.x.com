@@ -12,7 +12,7 @@
 // Set ZUPONA_OWN_BRAIN_URL and ZUPONA_JUDGE_SEE_URL to their /v1 addresses.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { judgeUrls, twoJudges, showsLine, joined, JOINED_FROM } from "../../../../render/frame-judge-two.mjs";
 import { smallPicture } from "../../../../render/asset-rank/own-eyes.mjs";
 import { frameOf } from "../../../../render/last-look.mjs";
@@ -209,7 +209,7 @@ async function runExam() {
   for (const line of [...table("story:"), ...table("fault:")]) console.log(line);
   const outAt = process.argv.indexOf("--out");
   if (outAt > 0 && process.argv[outAt + 1]) {
-    mkdirSync(new URL(".", new URL(`file://${process.argv[outAt + 1]}`)), { recursive: true });
+    mkdirSync(dirname(process.argv[outAt + 1]) || ".", { recursive: true });
     writeFileSync(process.argv[outAt + 1], JSON.stringify({ set: exam.set, variant, ranAt: new Date().toISOString(), results }, null, 1));
   }
 }
