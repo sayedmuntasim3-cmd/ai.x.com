@@ -14,11 +14,26 @@ import sys
 import time
 
 from PIL import Image, ImageDraw, ImageFont
-from earth_dam_spec import validate
+from earth_dam_spec import validate as validate_dam
+from hanging_walkway_spec import validate as validate_walkway
+from ship_pier_spec import validate as validate_ship_pier
 
 HERE = Path(__file__).resolve().parent
 LABEL = "SCHEMATIC  /  TIME COMPRESSED"
 BUDGET = 15 * 60
+
+
+def select_renderer(spec):
+    if spec.get("kind") == "earth dam":
+        validate_dam(spec)
+        return "earth_dam_failure.py"
+    if spec.get("kind") == "hanging walkway":
+        validate_walkway(spec)
+        return "walkway_failure.py"
+    if spec.get("kind") == "ship striking bridge pier":
+        validate_ship_pier(spec)
+        return "ship_pier_failure.py"
+    raise ValueError("fallback: unsupported failure sequence")
 
 
 def prepare(spec, frames_dir, output, fps, expected_size, deadline):
@@ -80,10 +95,10 @@ def main():
     receipt={"ok":False,"schematic":True,"budgetSeconds":BUDGET,"fpsSampled":o.fps,"size":o.size}
     try:
         spec=json.loads(o.spec.read_text())
-        validate(spec)
+        renderer=select_renderer(spec)
         frames=o.rendered_frames or o.out/"frames"
         if not o.rendered_frames:
-            bounded(["blender","-b","--factory-startup","--python",str(HERE/"earth_dam_failure.py"),"--",
+            bounded(["blender","-b","--factory-startup","--python",str(HERE/renderer),"--",
                             "--spec",str(o.spec),"--out",str(frames),"--fps",str(o.fps),"--size",o.size,"--samples",str(o.samples)],
                             timeout=BUDGET-120)
         receipt["frames"]=prepare(spec,frames,o.out/"shots",o.fps,tuple(map(int,o.size.split("x"))),start+BUDGET)

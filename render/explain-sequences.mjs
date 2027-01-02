@@ -216,7 +216,7 @@ export function cameras(q, cuts, visit = 0) {
 /** A drawing of a bare number (a year, an hour, a crowd, a span) gives way to a real photograph that was matched to those words. */
 const NUMBER_CARD = /^g(?:Date|Clock|People|Time)$/;
 const matched = (/** @type {any} */ v) => v.still && fitsForReal(v) && Boolean(v.bankLine || v.eyes?.fits === true);
-const plain = (/** @type {any} */ v) => !(v.coldOpen || v.chapterTitle || v.locked || v.owner || v.shotType === "title" || v.comment || v.graphic?.data?.cinema || v.visualPlan && v.graphic?.template === "cinema");
+const plain = (/** @type {any} */ v) => !(v.coldOpen || v.chapterTitle || v.locked || v.owner || v.shotType === "title" || v.comment || v.graphic?.data?.cinema || v.graphic?.data?.failure || v.visualPlan && v.graphic?.template === "cinema");
 const designed = (/** @type {any} */ v) => Boolean(v) && v.type !== "black" && Boolean(templateOf(v) || v.type === "card") && !isStill(v) && !overPicture(v);
 
 /**
@@ -242,7 +242,8 @@ export function applySequences(video, sequences, o = {}) {
     return { q, k, score };
   });
   const best = ranked.reduce((a,b) => b.score > (a?.score ?? 0) ? b : a, /** @type {typeof ranked[number] | undefined} */ (undefined));
-  const order = best ? [best, ...ranked.filter(r => r !== best)] : ranked;
+  // A stored 3D shot of the failure is the best drawing there is: it takes its sentence first, and the prepared ones go round it.
+  const order = [...ranked].sort((a, b) => Number(Boolean(b.q.failure)) - Number(Boolean(a.q.failure)) || Number(b === best) - Number(a === best));
   order.forEach(({ q: q0, k }) => {
     const skip = (/** @type {string} */ why) => left.push({ scene: q0.scene, at: q0.start, why });
     // Keep source footage on the lead-in to the next illustration, or return
@@ -269,7 +270,7 @@ export function applySequences(video, sequences, o = {}) {
     const edge = (/** @type {number} */ t) => free.flat().find((e) => Math.abs(e - t) < 1 / fps) ?? snap(t);
     const cuts = [...new Set([q.start, ...free.flatMap(([a, b]) => shotCuts(a, b, q.marks).map(edge)), q.end])].sort((a, b) => a - b);
     const shots = cameras(q, cuts, placed.filter(p => p.scene === q.scene && p.at < q.start).length), id = `EX${k + 1}`, span = q.end - q.start;
-    const spec = { scene: q.scene, sequence: id, span, shots, cues: q.cues.map((/** @type {any} */ c) => ({ ...c, at: Math.max(0, c.at - q.start) })), ...(q.facts ?? {}), ...(q.sides ? { flip: q.flip, sides: q.sides, slide: q.slide } : {}) };
+    const spec = { scene: q.scene, sequence: id, span, shots, cues: q.cues.map((/** @type {any} */ c) => ({ ...c, at: Math.max(0, c.at - q.start) })), ...(q.facts ?? {}), ...(q.sides ? { flip: q.flip, sides: q.sides, slide: q.slide } : {}), ...(q.failure ? { failure: q.failure } : {}) };
     const next = out.flatMap((v) => {
       /** @type {any[]} */
       let parts = [{ ...v }];
