@@ -1,0 +1,21 @@
+{
+  "drawings": [
+    {"quote":"One side of the deck rose while the other","scene":"gWind","actions":[{"a":"twist","word":"rose"}],"g":{"thing":"deck"}},
+    {"quote":"About an hour later, the main span of the","scene":"gWind","actions":[{"a":"fall","word":"tore itself apart"}],"g":{"thing":"main span"}},
+    {"quote":"On windy days, the deck rolled in long, slow","scene":"gWind","actions":[{"a":"move","word":"rolled"}],"g":{"thing":"deck"}},
+    {"quote":"It rose and fell by several feet","scene":"gWind","actions":[{"a":"move","word":"rose and fell"}],"g":{}},
+    {"quote":"The motion nobody had seen, the one that would","scene":"gWind","actions":[{"a":"twist","word":"twisting"}],"g":{}},
+    {"quote":"It moves up and down, in the long waves","scene":"gWind","actions":[{"a":"move","word":"up and down"}],"g":{}},
+    {"quote":"Instead, it begins to twist around its own center","scene":"gWind","actions":[{"a":"twist","word":"twist"}],"g":{}},
+    {"quote":"One edge goes up while the other goes down","scene":"gWind","actions":[{"a":"twist","word":"goes up"}],"g":{}},
+    {"quote":"At first the twist is small","scene":"gWind","actions":[{"a":"twist","word":"twist"}],"g":{}},
+    {"quote":"Then, with every swing, it grows","scene":"gWind","actions":[{"a":"twist","word":"grows"}],"g":{}},
+    {"quote":"The roadway tilts, one side high in the air","scene":"gWind","actions":[{"a":"twist","word":"tilts"}],"g":{"thing":"roadway"}},
+    {"quote":"A chunk of the deck breaks off and falls","scene":"gWind","actions":[{"a":"fall","word":"falls"}],"g":{"thing":"deck"}},
+    {"quote":"When wind hits a shallow, solid deck like Tacoma's","scene":"gWind","actions":[{"a":"blow","word":"wind hits"}],"g":{"thing":"deck"}},
+    {"quote":"And the new flow pushes on the deck in","scene":"gWind","actions":[{"a":"blow","word":"pushes"},{"a":"twist","word":"twists"}],"g":{"thing":"deck"}},
+    {"quote":"The motion grew without limit, until the steel gave","scene":"gWind","actions":[{"a":"twist","word":"grew"},{"a":"fall","word":"gave way"}],"g":{}},
+    {"quote":"The air hits the raised edge from below and","scene":"gWind","actions":[{"a":"blow","word":"hits"},{"a":"twist","word":"pushes it higher"}],"g":{}},
+    {"quote":"In nineteen forty-one, a federal commission published its report","scene":"gReport","actions":[{"a":"say","word":"published"}],"g":{"kind":"Report","by":"federal commission","year":1941}}
+  ]
+}
