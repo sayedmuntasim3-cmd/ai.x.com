@@ -30,6 +30,7 @@ def mat(name, colour, rough=.65, metal=0.0, glow=0.0, noise=0.0, scale=1.0, alph
     if glow:
         b.inputs["Emission Color"].default_value = c
         b.inputs["Emission Strength"].default_value = glow
+        m.cycles.emission_sampling = "NONE"      # the lamps light the scene; this is only what the eye sees
     if noise:
         pos = n.new("ShaderNodeNewGeometry").outputs["Position"]
         tex = n.new("ShaderNodeTexNoise"); tex.inputs["Scale"].default_value = scale; tex.inputs["Detail"].default_value = 5.0
@@ -220,10 +221,12 @@ def run(spec_check, build):
     spec = json.loads(Path(o.spec).read_text()); spec_check(spec)
     w, h = map(int, o.size.split("x")); out = Path(o.out); out.mkdir(parents=True, exist_ok=True)
     sc = reset_scene(dict(samples=o.samples, width=w, height=h, fps=o.fps))
-    sc.cycles.max_bounces = 3; sc.cycles.diffuse_bounces = 1; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 2
+    sc.cycles.max_bounces = 2; sc.cycles.diffuse_bounces = 1; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 2
     sc.cycles.use_denoising = True; sc.cycles.denoiser = "OPENIMAGEDENOISE"; sc.cycles.seed = 5; sc.cycles.use_animated_seed = False
-    sc.cycles.volume_step_rate = 2.5; sc.cycles.volume_max_steps = 128; sc.cycles.sample_clamp_indirect = 3.0
+    sc.cycles.volume_step_rate = 6.0; sc.cycles.volume_max_steps = 48; sc.cycles.volume_bounces = 0; sc.cycles.sample_clamp_indirect = 3.0
     sc.render.use_persistent_data = True
+    # Flat sky, water and dark stop early; edges and steel get the full count. The fixed seed keeps grain still.
+    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .04; sc.cycles.adaptive_min_samples = 4
     if o.threads:
         sc.render.threads_mode = "FIXED"; sc.render.threads = o.threads
     sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"

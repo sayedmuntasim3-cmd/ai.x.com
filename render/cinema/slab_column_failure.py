@@ -100,13 +100,23 @@ def build(spec):
     gx = np.linspace(deck_x0, deck_x1, nx + 1); gy = np.linspace(deck_y0, deck_y1, ny + 1)
     X, Y = np.meshgrid(gx, gy)
     V = np.stack((X, Y, np.zeros_like(X)), -1).reshape(-1, 3)
+
+    def ragged(a, x):
+        return .72 + .1 * np.sin(5 * a + x) + .07 * np.sin(11 * a + x * 1.7)
+    for x in xs_col:                        # pull the grid onto each punching ring, so its edge is not a staircase
+        for y in ys_col[:-1]:
+            dx, dy = V[:, 0] - x, V[:, 1] - y
+            r, a = np.hypot(dx, dy), np.arctan2(dy, dx)
+            near = np.abs(r - ragged(a, x)) < step * .5
+            k = ragged(a[near], x) / np.maximum(r[near], 1e-6)
+            V[near, 0], V[near, 1] = x + dx[near] * k, y + dy[near] * k
     cx, cy = (gx[:-1] + gx[1:]) / 2, (gy[:-1] + gy[1:]) / 2
     CX, CY = np.meshgrid(cx, cy)
     cone = np.zeros(CX.shape, bool)
     columns = [(x, y) for x in xs_col for y in ys_col[:-1]]
     for (x, y) in columns:
         a = np.arctan2(CY - y, CX - x)
-        cone |= np.hypot(CX - x, CY - y) < .72 + .1 * np.sin(5 * a + x) + .07 * np.sin(11 * a + y)
+        cone |= np.hypot(CX - x, CY - y) < ragged(a, x)
     pool = (7.0, 17.0, -17.0, -9.0)
     in_pool = (CX > pool[0]) & (CX < pool[1]) & (CY > pool[2]) & (CY < pool[3])
     idx = np.arange((nx + 1) * (ny + 1)).reshape(ny + 1, nx + 1)
@@ -124,7 +134,7 @@ def build(spec):
     fresh = mat("broken concrete", "#D6CBB4", .95, noise=.35, scale=11)
     slab = sheet("pool deck slab", quads[~cone & ~in_pool], concrete, fresh, deck_top, t_slab)
     finish = sheet("pavers", quads[~cone & ~in_pool], pavers, pavers, 0.0, .14)
-    caps = sheet("punched cones", quads[cone], fresh, fresh, deck_top, t_slab)
+    caps = sheet("punched cones", quads[cone], concrete, fresh, deck_top, t_slab)
     capfin = sheet("cone pavers", quads[cone], pavers, pavers, 0.0, .14)
 
     order = {c: .15 + .16 * math.hypot(c[0] - K[0], c[1] - K[1]) / bay + .03 * ((i * 7) % 5) for i, c in enumerate(columns)}
@@ -166,7 +176,7 @@ def build(spec):
         for k in (-.33, 0.0, .33):
             for horizontal in (True, False):
                 pts = [(c[0] + u, c[1] + k) if horizontal else (c[0] + k, c[1] + u) for u in np.linspace(-2.6, 2.6, 27)]
-                cu = bpy.data.curves.new("top bar", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = .014; cu.bevel_resolution = 2
+                cu = bpy.data.curves.new("top bar", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = .022; cu.bevel_resolution = 1
                 sp = cu.splines.new("POLY"); sp.points.add(len(pts) - 1); cu.materials.append(steel)
                 o = bpy.data.objects.new("top bar", cu); bpy.context.scene.collection.objects.link(o)
                 bar_lines.append((o, sp, np.array(pts), c))
@@ -178,7 +188,7 @@ def build(spec):
                 continue
             f = field(pts[:, 0], pts[:, 1], state)
             r = np.hypot(pts[:, 0] - c[0], pts[:, 1] - c[1])
-            z = under + t_slab * .6 - depth * f * np.clip((r - .25) / 1.8, 0, 1)
+            z = under + t_slab * .6 - depth * f * np.clip((r - .45) / .6, 0, 1)
             z = np.maximum(z, under - gh + .3)
             sp.points.foreach_set("co", np.column_stack((pts, z, np.ones(len(pts)))).astype(np.float32).reshape(-1))
 
@@ -305,6 +315,7 @@ def build(spec):
                  lamp((SX, 2.2, under - .5), 0, (.85, .92, 1.0), .3)]
 
     # ------------------------------------------------------------------------------- dust, rubble
+    grains = Bits(concrete, 220, 21, (K[0], K[1], under - .45), (1.0, 1.0, .25), (.5, .5, .15), (.008, .045), 1.05, 2.6, under - gh + .05, 2.2)
     gdust = puffs(14, puff_mat("garage dust", (.66, .62, .55), .18), 21)
     dust = puffs(46, puff_mat("collapse dust", (.62, .58, .52), .16), 22)
     rubble = Bits(concrete, 420, 23, (.5, 13, 2.0), (28, 9, 1.5), (6, 7, 5), (.35, 1.9), 1.1, 2.4, -.1)
@@ -352,7 +363,7 @@ def build(spec):
                 l.data.energy = 30
         work_light.data.energy = 70 if shot == 3 else 0
         for o in tube_obs:
-            o.hide_render = shot == 5 or shot == 4 and s > 2.5
+            o.hide_render = shot >= 4
         # section: weight on top, water finding its way down to the steel
         for o in sec + sec_cracks:
             o.hide_render = shot != 2
@@ -379,19 +390,14 @@ def build(spec):
             for c in root.children:
                 c.hide_render = shot != 2 or s < .4
         chunks.at(s, shot == 3)
+        grains.at(s, shot == 3)          # grit raining off the break: a cloud in front of the lens costs minutes a frame
         for i, o in enumerate(gdust):
-            age = s - (1.25 + (i % 5) * .22) if shot == 3 else (s - (.4 + (i % 7) * .45) if shot == 4 else -1)
+            age = s - (.4 + (i % 7) * .45) if shot == 4 else -1
             o.hide_render = age < 0
             if not o.hide_render:
-                if shot == 3:
-                    a = i * 2.4
-                    r = .25 + .75 * (1 - math.exp(-age * 1.4))
-                    o.location = (K[0] + math.cos(a) * (.8 + age * .25), K[1] + math.sin(a) * (.8 + age * .25), under - .3 - age * .28)
-                    o.scale = (r, r, r * .75)
-                else:
-                    c = columns[(i * 5) % len(columns)]
-                    r = .8 + 3.0 * (1 - math.exp(-age))
-                    o.location = (c[0], min(3.0, c[1] + (i % 3)), -.6 + age * .45); o.scale = (r, r, r * .6)
+                c = columns[(i * 5) % len(columns)]
+                r = .8 + 3.0 * (1 - math.exp(-age))
+                o.location = (c[0], min(3.0, c[1] + (i % 3)), -.6 + age * .45); o.scale = (r, r, r * .6)
         # the building comes down: the middle first, then the east part leans west and follows; the west part stays
         falling = shot == 5
         for i, l in enumerate(site_light):

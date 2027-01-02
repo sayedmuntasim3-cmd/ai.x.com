@@ -402,7 +402,7 @@ def truss(spec):
         [(0, -215, -335, 88, 0, 0, 22, 34), (5.5, -150, -312, 66, 6, 0, 22, 36)],
         [(0, x - 95, -175, 66, x, -11, 24, 40), (2.6, x - 22, -52, 38, x, -11, 30, 45), (5.5, x - 2.6, N.y - 8.6, N.z + .2, x - .2, N.y, N.z - .85, 38)],
         [(0, x - 2.6, N.y - 8.6, N.z + .2, x - .2, N.y, N.z - .85, 38), (5.5, x + 1.2, N.y - 7.4, N.z - .5, x, N.y, N.z - 1.0, 40)],
-        [(0, x - 4.6, N.y - 3.4, N.z + .55, x - .6, N.y - .1, N.z - 1.15, 52), (5.5, x - 4.4, N.y - 2.1, N.z + .35, x - .75, N.y - .2, N.z - 1.2, 55)],
+        [(0, x - 3.6, N.y - 1.5, N.z + .95, x - .95, N.y - .35, N.z - 1.3, 46), (5.5, x - 3.1, N.y - .95, N.z + .92, x - 1.05, N.y - .42, N.z - 1.35, 48)],
         [(0, x + 2.4, N.y - 5.4, N.z - .5, x - .45, N.y, N.z - 1.15, 45), (2.5, x + 2.9, N.y - 5.9, N.z - .7, x - .45, N.y, N.z - 1.3, 45),
          (5.5, x + 4.0, N.y - 9.5, N.z - 1.6, x - .3, N.y, N.z - 1.9, 40)],
         [(0, -118, -232, 34, -6, 0, 20, 32), (2.4, -122, -240, 36, -6, 0, 14, 32), (5.5, -158, -292, 60, -4, 0, 10, 33)],
@@ -418,7 +418,7 @@ def eyebar(spec):
     L, W, T, hole, limb = d["eyebarLengthM"], d["eyebarWidthM"], d["eyebarThicknessM"], d["eyeHoleM"] / 2, d["eyeLimbM"]
     R = hole + limb
     m = base_mats()
-    silver = mat("aluminium paint", "#A9AFB2", .5, .55, noise=.2, scale=.9)
+    silver = mat("aluminium paint", "#B4BABD", .5, .18, noise=.2, scale=.9)
     brace = mat("aluminium paint bracing", "#868E93", .55, .5, noise=.2, scale=.9)
     concrete = mat("stone piers", "#9A9386", .9, noise=.25, scale=.3)
     asphalt = mat("roadway", "#43464A", .85, noise=.12, scale=.4)
@@ -597,8 +597,8 @@ def eyebar(spec):
         o = empty(f"inner link {y}", tuple(joint + Vector((0, y, 0)))); b.make(o); inner.append(o)
     b = Builder("pin C13N")
     pin_m = mat("pin steel", "#5C646A", .35, .85, noise=.15, scale=20)
-    b.tube(pin_m, (0, -.18, 0), (0, .24, 0), hole * .985, 32, caps=True)
-    b.tube(pin_m, (0, .215, 0), (0, .245, 0), hole * .7, 6, caps=True)
+    b.tube(pin_m, (0, -.18, 0), (0, .118, 0), hole * .985, 32, caps=True)
+    b.tube(pin_m, (0, .11, 0), (0, .135, 0), hole * .62, 6, caps=True)
     beam(b, brace, (0, -.04, -hole), (0, -.04, -(joint.z - top_z)), .13)
     pin = empty("pin", tuple(joint)); b.make(pin)
 
@@ -616,7 +616,7 @@ def eyebar(spec):
     crack_pts = [(-up) * (hole + limb * i / 12) + ax * jag[i] for i in range(13)]
     y_face = y330 + T / 2 + .0015
     stain = ribbon("rust stain", rust, crack_pts[:5], [.035, .028, .018, .009, .002], y_face - .0004)
-    cracks = [ribbon(f"crack {n_}", black, crack_pts[:n_], [.0065 * (1 - i / n_) + .0012 for i in range(n_)], y_face + .0006) for n_ in range(2, 14)]
+    cracks = [ribbon(f"crack {n_}", black, crack_pts[:n_], [.011 * (1 - i / n_) + .002 for i in range(n_)], y_face + .0006) for n_ in range(2, 14)]
     faces_ = []
     for sgn in (1, -1):
         faces_.append(ribbon("break face", face_m, [(-up) * (hole + limb * i / 12) + ax * (jag[i] + .0) for i in range(13)], [.007] * 13, y_face + .001))
