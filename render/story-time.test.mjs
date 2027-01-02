@@ -66,3 +66,35 @@ test("a later picture stands under an earlier line only when its own record make
   assert.notEqual(out(hull, "April 22, 2010", "report", "Men ran to the lifeboats.", 90), "");
   assert.notEqual(out(hull, "April 22, 2010", "report", "The wreck of an older rig is a warning.", 90), "");
 });
+
+// Johnstown test film (2 Jan 2027): the bank list dropped the photograph's year, so the ruins of 1889 stood under the days before the flood.
+test("a photograph of the ruins does not stand before the flood, once the bank says its year", async () => {
+  const { bankFillList } = await import("../engine/src/topic-banks.mjs");
+  const [e] = bankFillList([{ id: "x", file: "x.jpg", kind: "photo", source: "loc", title: "The Johnstown calamity. In the path of ruin", licence: "PUBLIC-DOMAIN", year: "1889" }], "johnstown-flood");
+  assert.equal(e.year, "1889");
+  const times = { eventAt: 600, afterAt: 700, year: 1889, old: true };
+  assert.equal(offItsTime(e, "The town went about its work.", 300, times), "aftermath before it happens");
+  assert.equal(offItsTime(e, "The town lay in ruin.", 760, times), "");
+  assert.equal(pictureStage({ title: "Teton Dam Break", year: "1976" }, 1976), 1);
+  assert.equal(pictureStage({ title: "The lake behind the South Fork Dam before it broke", year: "1889" }, 1889), 0);
+});
+
+test("a story of long ago takes no photograph of our own age, unless the line speaks of today", () => {
+  const river = { title: "Conemaugh River in Johnstown 20260725", year: "2026" };
+  const told = [{ start: 0, end: 5, text: "In eighteen eighty nine a dam stood above Johnstown." }];
+  const times = storyTimes(told);
+  assert.equal(times.old, true);
+  assert.equal(offItsTime(river, "The river ran low that spring.", 30, times), "a picture of another age");
+  assert.equal(offItsTime(river, "Today the river runs quietly.", 30, times), "");
+  assert.equal(offItsTime({ title: "Johnstown 1889 after the great flood", year: "2007" }, "The river ran low that spring.", 30, times), "");
+  assert.equal(storyTimes([{ start: 0, end: 5, text: "The bridge opened in 1928." }, { start: 5, end: 9, text: "It fell in 2007." }]).old, undefined);
+});
+
+test("a hand-picked quiet view of our own age keeps no date, so it still stands before the blast", async () => {
+  const { bankFillList, BANK_TOPICS } = await import("../engine/src/topic-banks.mjs");
+  const pick = /** @type {any} */ (BANK_TOPICS.find((t) => t.id === "deepwater-horizon")).picks[0];
+  const asset = (/** @type {string} */ id, /** @type {string} */ sourceUrl) => ({ id, file: `${id}.jpg`, kind: "photo", source: "wikimedia", title: "The sea off Louisiana", licence: "PUBLIC-DOMAIN", year: "2010", sourceUrl });
+  const [quiet, plain] = bankFillList([asset("a", pick[2]), asset("b", "https://commons.wikimedia.org/wiki/File:Other.jpg")], "deepwater-horizon");
+  assert.equal(quiet.year, undefined);
+  assert.equal(plain.year, "2010");
+});

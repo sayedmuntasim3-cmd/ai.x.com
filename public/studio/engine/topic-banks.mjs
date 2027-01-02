@@ -705,7 +705,7 @@ export const BANK_TOPICS = Object.freeze([
     // "South fork" alone is half the rivers of America: the film of 24 Dec wore a Big South Fork camp site, and its bank held Virginia, Oregon and California dams.
     mustSay: ["johnstown", "south fork dam", "south fork hunting", "south fork fishing", "south fork club", "conemaugh", "cambria iron", "woodvale", "clara barton", "lakebed"],
     // Another Johnstown; a 1950s diner postcard and a Civil War handbill that only share the name.
-    refuse: ["johnstown, n.y", "johnstown, n. y", "johnstown, new york", "tops diner", "amalgamationists"],
+    refuse: ["johnstown, n.y", "johnstown, n. y", "johnstown, new york", "tops diner", "amalgamationists", "conemaugh river lake", "conemaugh river dam"],
     things: ["earthen dam", "spillway", "flood wave", "Stone Bridge", "South Fork club"],
     // Quiet pictures with no person in them (looked at one by one), for the lines that name somebody; a film showed photographs twice.
     picks: [
@@ -1039,7 +1039,7 @@ export function bankFillList(assets, topicId, filmText = "") {
     .filter(({ elsewhere }) => !elsewhere || !film || film.includes(shortPlace(elsewhere)))
     // So is one of the same kind of thing and not of this story.
     .sort((x, y) => Number(Boolean(x.elsewhere)) - Number(Boolean(y.elsewhere)) || Number(x.a?.kindOnly === true) - Number(y.a?.kindOnly === true))
-    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), ...(/** @type {any} */ (r).borrowed ? { borrowed: /** @type {any} */ (r).borrowed } : {}), ...(drawingSays(topicId, r.sourcePageUrl) ? { says: drawingSays(topicId, r.sourcePageUrl) } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
+    .map(({ a, r, elsewhere }) => ({ ...(elsewhere ? { elsewhere } : {}), ...(/** @type {any} */ (r).borrowed ? { borrowed: /** @type {any} */ (r).borrowed } : {}), ...(drawingSays(topicId, r.sourcePageUrl) ? { says: drawingSays(topicId, r.sourcePageUrl) } : {}), url: r.mediaUrl, still: true, title: r.title, caption: r.caption, source: "topic-bank", sourcePageUrl: r.sourcePageUrl, creator: r.creator, licence: r.license ?? r.licence?.name ?? null, ...(r.year ? { year: r.year } : {}), origin: String(a?.source ?? ""), photo: String(a?.source ?? "") !== "report-archive" && a?.smallDocument !== true, document: a?.smallDocument === true, width: r.width, height: r.height }));
 }
 
 /**
@@ -1130,6 +1130,10 @@ function ownNamesOf(topicId) {
   return [...new Set([seed?.title, ...(seed?.aliases ?? []), seed?.sharedName?.name, town, topicId.replace(/-/g, " ")].map((n) => plain(n).trim()).filter(Boolean))];
 }
 
+/** A seed's own hand pick of our own age: a person looked at it and took it as a quiet view, so its date holds it back from no line. @param {string} topicId @param {any} asset */
+const quietPick = (topicId, asset) => Number(asset?.year) >= 1950
+  && Boolean(/** @type {any} */ (BANK_TOPICS.find((t) => t.id === topicId))?.picks?.some((/** @type {any[]} */ p) => p[2] === asset?.sourceUrl));
+
 /**
  * One bank asset as the engine's MediaResult, so the whole picture path (licence filter, page
  * verifier, ranking, pick) treats it like any other free archive's result.
@@ -1164,6 +1168,8 @@ export function bankMediaResult(asset, o) {
     width: Number(asset?.width) || null,
     height: Number(asset?.height) || null,
     bankTopic: topic,
+    // When the archive says the picture was made: without it a photograph of the ruins passed as one from before (engine/src/story-time.mjs).
+    ...(asset?.year && !quietPick(topic, asset) ? { year: String(asset.year) } : {}),
     // The builder's own verdict on provenance (#233): a report figure or a newspaper page whose own record names
     // the event. Carried through so the eyes are not asked to re-earn it (bankTrusted below).
     bankTrusted: asset?.bankTrusted === true,

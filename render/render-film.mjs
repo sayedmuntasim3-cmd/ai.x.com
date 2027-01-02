@@ -1502,7 +1502,8 @@ export async function guardTimeline(t, o) {
     /** @type {any} */ (sum).borrowed = { found: lf.found, changed: lf.changed.length, left: lf.left.length };
   }
   // After every pass that picks: no picture from a later time than its line, no protest or curiosity the sentence does not name.
-  { const tt = picturesToTheirTime(t.video, { bank: wholeBank, captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, keep: repicked,
+  // A picture a person matched to its line stays, as in the last look (finalCheck).
+  { const tt = picturesToTheirTime(t.video, { bank: wholeBank, captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, keep: [...repicked, ...t.video.filter((/** @type {any} */ v) => v.planned).map((/** @type {any} */ v) => String(v.id))],
       draw: (ids) => { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film, only: ids }); if (ex.drawn.length) t.video.splice(0, t.video.length, ...ex.video); return ex.drawn.map((d) => d.id); } });
     if (tt.found) log(`Out of their time: ${tt.found} picture(s) of a later time or not named by the line; now ${["bank", "drawing", "wide", "held", "words"].map((by) => `${tt.changed.filter((c) => c.by === by).length} ${by}`).join(", ")} (happens at ${tt.times.eventAt === null ? "none" : Math.round(tt.times.eventAt)} s).`);
     if (tt.exempt.length) log(`Later pictures kept, true by their own record: ${tt.exempt.map((x) => `${x.id} ${x.kind} "${x.title.slice(0, 50)}"`).join("; ")}.`);
