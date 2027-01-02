@@ -96,12 +96,12 @@ export const FAILURE_LABEL = "SCHEMATIC · TIME COMPRESSED";
 
 /**
  * One card's part of a stored shot: the whole clip is fitted to the sentence's drawing (never faster than 1.25x, never
- * slower than half speed, then its last picture holds), and this card starts where its offset stands in it.
+ * slower than 2.5x, then its last picture holds: a held picture counts against the film as a freeze), and this card starts where its offset stands in it.
  * @param {{ frames: number, fps: number, width: number, height: number }} s @param {{ span?: number, offset?: number }} data
  * @param {number} clipSeconds
  */
 export function failureFilter(s, data, clipSeconds) {
   const need = s.frames / s.fps, span = Number(data.span) || need;
-  const ratio = Math.min(2, Math.max(0.8, span / clipSeconds));
+  const ratio = Math.min(2.5, Math.max(0.8, span / clipSeconds));
   return `setpts=(PTS-STARTPTS)*${ratio.toFixed(5)},fps=${s.fps},tpad=stop_mode=clone:stop_duration=${Math.ceil(span)},trim=start=${Math.max(0, Number(data.offset) || 0).toFixed(3)},setpts=PTS-STARTPTS,scale=${s.width}:${s.height}:flags=lanczos,setsar=1`;
 }
