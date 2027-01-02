@@ -8,6 +8,8 @@ export const GENERAL = Object.freeze({
   least: 3.6, most: 20, gap: 1, quiet: 5.5,
   /** A drawing stays while the next sentences are still about it: so long at most. */
   stay: 15,
+  /** With a new figure or name at a sentence it goes on longer, through one sentence without one at most. */
+  more: 32,
   /** Seconds between two number drawings, and between two of the same kind. */
   anyNumber: 14, sameNumber: 45,
   /** Share of the film all explanations together may take. */
@@ -307,6 +309,23 @@ const STILL = /** @type {Record<string, RegExp>} */ ({
   gSplit: /\b(?:water|percent|river|share|flow)\w*/i, gWell: /\b(?:well|drill|mud|cement|casing|pipe|rock|oil|gas|bottom)\w*/i, gRoute: /\b(?:miles?|river|down|valley|water|town)\b/i,
 });
 
+/** Words too common to show that two sentences speak of one thing. */
+const COMMON = /^(?:that|this|these|those|there|their|they|them|then|than|with|from|into|onto|over|under|about|after|before|would|could|should|were|was|have|been|what|when|where|which|while|because|every|each|some|more|most|much|many|other|only|just|also|still|even|back|down|first|second|next|last|long|large|little|same|very|made|make|took|take|come|came|went|going|years?|time|days?|people|thing|things|place|never|nothing|something|nobody|called|knew|know|story|feet|foot|miles?|percent|about|around|almost|nearly)$/i;
+const content = (/** @type {string} */ t) => new Set((t.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !COMMON.test(w)).map((w) => w.replace(/(?:ing|ed|es|s)$/, "")));
+/** Where the story leaves the idea it was on: a question, another date or place in time, an announced new subject. */
+const TURN = /\?["”']?$|^(?:(?:and|but|so),? )?(?:in|by|on|after|before|during) (?:the )?(?:\d{4}\b|\w+ of \d{4}|(?:january|february|march|april|may|june|july|august|september|october|november|december)\b|nineteen|eighteen|twenty)|^(?:here is|this is|meanwhile|today|tonight|years later|now,|there (?:was|is) (?:one|a|another) (?:man|woman)|a generation|then came)\b/i;
+
+/**
+ * The one new thing a sentence brings to a drawing that stays: a figure with its unit, or a name of two words or more; in the voice's words.
+ * @param {string} t
+ */
+export function brings(t) {
+  const figure = re(String.raw`\b(?:(?:about|nearly|almost|more than|less than|at least|over|only|some|around) )?(?:${NUMBER})(?: (?:hundred|thousand|million|billion))?(?: of)? (?:percent|(?:square |cubic )?(?:feet|foot|miles?|meters?)|inches|inch|kilometers?|tons?|pounds|gallons|barrels|gates|piles|bolts|rivets|eyebars|floors|stories|homes|houses|people|workers|places|days|hours|minutes|months|weeks|megawatts|degrees)\b`).exec(t);
+  if (figure && !/\b(?:tenth|half|quarter|third|hundredth|fraction|part) of $/i.test(t.slice(0, figure.index))) return figure[0];
+  const name = /(?<=[a-z,;] )(?:the )?((?:[A-Z][a-z]+\.? (?:of |de )?){1,3}[A-Z][a-z]+)\b/.exec(t)?.[1] ?? "";
+  return /^(?:The|A|An|But|And|So|If|In|On|By|At) /.test(name) || name.length > 34 ? "" : name;
+}
+
 const FOLK = "(?:people|men|women|workers|children|residents|passengers|sailors|miners|families|guests|students|victims)";
 const COUNT = new RegExp(`\\b(?:(?:about|nearly|almost|more than|at least|over|some) )?(${NUMBER}) (?:(?:other|more) )?(${FOLK})\\b`, "i");
 
@@ -398,6 +417,25 @@ export function planGeneral(words, o = {}) {
       if (!STILL[first.scene]?.test(s.text) && !/^(?:and |but |so )?(?:it|that|this|they|each|both|then)\b/i.test(s.text)) break;
       last = j;
     }
+    // The same idea is still being told and each sentence gives something to add: the drawing stays and takes it on.
+    /** @type {{ at: number, text: string }[]} */ const notes = [];
+    const idea = content(S.slice(i, last + 1).map((s) => s.text).join(" "));
+    for (let j = last + 1, bare = 0; !alone && j < S.length; j += 1) {
+      const s = S[j];
+      if (told[j] || s.end - start > GENERAL.more || !free(s.start, s.end) || ASIDE.test(s.text) || TURN.test(s.text)) break;
+      const words = content(s.text);
+      if (![...words].some((w) => idea.has(w)) && !STILL[first.scene]?.test(s.text) && !/^(?:it|that|this|they|each|both)\b/i.test(s.text)) break;
+      const add = brings(s.text);
+      if (!add) { for (const w of words) idea.add(w); if (STILL[first.scene]?.test(s.text)) { bare = 0; last = j; } else if (bare++) break; continue; }
+      bare = 0; last = j;
+      for (const w of words) idea.add(w);
+    }
+    // What each sentence the drawing stays through adds to it: its figure or its name, on the word that says it.
+    for (let k = i + 1; !alone && k <= last; k += 1) {
+      const add = told[k] ? "" : brings(S[k].text);
+      if (add && !notes.some((n) => n.text === add)) notes.push({ at: timeAt(S[k], S[k].text.indexOf(add)), text: add });
+    }
+    if (notes.length) g.notes = notes.map((n) => ({ at: +(n.at - start).toFixed(2), text: n.text }));
     // A short sentence lends the drawing the next quiet seconds, so that it can be read.
     let end = S[last].end;
     const next = told.findIndex((t, k) => k > last && t), limit = Math.min(next < 0 ? Infinity : S[next].start - GENERAL.gap, ...(o.taken ?? []).filter((x) => x.start >= end).map((x) => x.start - GENERAL.gap));

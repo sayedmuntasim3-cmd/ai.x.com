@@ -1,33 +1,31 @@
-# Drawings for any story: handover (1 Jan 2027)
+# Drawings for any story: handover (2 Jan 2027)
 
 ## State
-PR #911 (branch claude/any-story-drawings) is open, not merged. The merge was refused by the permission system, for the
-worker and for the lead: it waits for the owner's own yes. Do not merge it another way. Production not checked, no film run.
+PR #911 and #925 are merged. Production checked after #925: build green on the owner's Cloudflare, site and tools page open with no errors.
+Old River @4-8, run 53208184904 (main with #911 and #923, before #925): 8.6/10 (without house-rule scores 8.0), not Ready.
+animation 4.1 (before: 0.7; 18 % maps, diagrams and animation, target 35-55), pictures 6, thumbnail 7.1.
 
-Done since the first report:
-- Year, clock, people, span and amount drawings redone: each moves, and takes turns between two or three looks.
-- A year, hour, crowd or span drawing gives way to a real still photograph matched to those words (`matched` in
-  render/explain-sequences.mjs). Replay has no photographs, so the shares below do not include this; on a film they will be lower
-  where such photographs exist.
-- Titles and the caption band no longer cover the drawings; a general drawing's second look zooms in only a little.
-- 30 random drawings read against their lines after the join with #887: 30 true (two weak: a bridge "bounced" shown with wind;
-  "of 1,100 residents, 314 died" shows the 1,100).
+## Lead's next order (2 Jan), in this order
+1. List every drawing planned and lost in run 53208184904 with its reason, repair wrong losses. Known from its log:
+   placed 4 (gChannel 63 s, gDate 85 s, gCut 203 s, gDate 221 s); left 3: gDate 0 s (film's opening), gDate 161 s and 192 s
+   ("a title or a filmed shot stands there"). Not yet checked: whether those two losses are right.
+2. A scene runs on over the next sentences of the same idea, with something new at each sentence; no stretching over other things.
+   Code: planGeneral in render/explain-general.mjs (`STILL`, `GENERAL.stay`, `most`, `quiet`). Measure that alone, held-out apart.
+3. History and decision lines: place map with route, river or structure over the years, who-decided timeline with true dates.
+   No bare text cards. 0 false in 30 read.
+Merge in parts. A film run only when the replay shows 30 % or more on Old River.
 
-## Handed over
-A fresh session has this work now, with the lead's order: one joined sheet of every general scene (begin, middle, end), redo the
-weakest. Head ee317308 joins main; engine and preview checks were green on it, the platform check had not finished. The preview
-was not opened in a browser on this head.
+## Replay shares (%), after #925
+hyatt 24, tacoma 20, st francis 21, teton 17, silver 18, i35w 13, surfside 29, molasses 14, oroville 23, johnstown 17,
+old river 19, deepwater 30, willow 38, buffalo 38, skyway 46. Developed 23.8, held-out 18.0.
+Developed: silver surfside oroville hyatt deepwater stfrancis willow tacoma. Held-out: teton i35w molasses johnstown oldriver buffalo skyway.
 
-## Numbers
-Per story, before → after, in PLAN.md. On main with #887: developed 11.1 → 24.8 %, held-out 7.8 → 18.5 %.
-The joint and tank drawings were written from i35w and molasses lines, so those two stories are no longer blind for them.
+## How to measure and look
+No script in the repository. Replay: each story's latest script in docs/voices, words at 2.5 a second, 5 s plain photos,
+planSequences + planGeneral through applySequences (perFilm GENERAL.perFilm). Stills: EXPLAIN_SCENE.html for a card's data
+with offset 0, __seek at 12 %, 55 %, 97 % of span, tiled with ffmpeg. Browser tests need the installed Chromium
+(/opt/pw-browsers/chromium as executablePath); after `npm test` restore render/__pycache__.
 
-## Not done
-- Target 30 to 40 % not reached.
-- Still plain to a hard viewer: to-scale "along", silt, water split, gates (they change little from start to end).
-- After the merge: production check, then one film of Old River (@4-8) when the Master Boss calls.
-- Next drawings if wanted: reports and warnings as a timeline, a flow share from "X of Y". See PLAN.md.
-
-## Replay
-No script is in the repository; the measure is: each story's latest script in docs/voices, words at 2.5 a second,
-5 s plain pictures with the rule drawings in place, then planSequences + planGeneral through applySequences.
+## Still plain
+gates and water split change little; silt shows an empty river until its word; year and clock drawings show only the ground
+before their word.
