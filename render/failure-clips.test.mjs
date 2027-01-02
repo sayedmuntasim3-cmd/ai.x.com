@@ -34,3 +34,12 @@ test("the clip's address and the part one card plays", async () => {
   assert.match(f, /setpts=\(PTS-STARTPTS\)\*2\.00000/);
   assert.match(f, /trim=start=4\.000/);
 });
+
+test("Hyatt's visuals file places the walkway's five stored shots, none refused, and the dam is not told by it", () => {
+  const plan = JSON.parse(read("27-hyatt-regency-walkway-v5.visuals.json"));
+  const r = replay(read("27-hyatt-regency-walkway-v5.txt"), { never: plan.never, drawings: plan.drawings, facts: read("27-hyatt-regency-walkway-v5.facts.md") });
+  const shots = r.video.filter((v) => v.graphic?.data?.failure).map((v) => v.graphic.data.failure.shot);
+  assert.deepEqual([...new Set(shots)].sort(), ["connection", "deform", "loadpath", "pullthrough", "whole"]);
+  assert.deepEqual(r.refused, []);
+  assert.match(whyNoFailure({ sequence: "hanging-walkway", shot: "pullthrough" }, "The nut slipped through the opening.", read("23-teton-dam-v5.facts.md")), /doubled load/);
+});

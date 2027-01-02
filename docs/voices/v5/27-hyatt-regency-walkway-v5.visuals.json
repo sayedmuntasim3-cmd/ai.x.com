@@ -1090,8 +1090,12 @@
   }
  ],
   "drawings": [
+    {"quote":"The nut slipped through the opening","scene":"gHang","actions":[{"a":"snap","word":"slipped through"}],"g":{},"failure":{"sequence":"hanging-walkway","shot":"pullthrough"}},
+    {"quote":"As the load grew, the beam bent","scene":"gCrack","actions":[{"a":"crack","word":"split open"}],"g":{"thing":"beam","material":"steel"},"failure":{"sequence":"hanging-walkway","shot":"deform"}},
+    {"quote":"It hung from the same rod, below","scene":"gHang","actions":[{"a":"load","word":"hung from the same rod"}],"g":{"support":"rod"},"failure":{"sequence":"hanging-walkway","shot":"loadpath"}},
+    {"quote":"It is made of two steel channels","scene":"gJoint","actions":[{"a":"join","word":"welded"}],"g":{"thing":"steel channels"},"failure":{"sequence":"hanging-walkway","shot":"connection"}},
     {"quote":"At seven oh five that Friday evening, the fourth-floor","scene":"gHang","actions":[{"a":"fall","word":"fell onto"}],"g":{"thing":"walkway","roof":true,"chain":false}},
-    {"quote":"Engineers had to hang three walkways across that open","scene":"gHang","actions":[{"a":"hang","word":"hang"}],"g":{"thing":"walkways","support":"rod","roof":true,"chain":false}},
+    {"quote":"Engineers had to hang three walkways across that open","scene":"gHang","actions":[{"a":"hang","word":"hang"}],"g":{"thing":"walkways","support":"rod","roof":true,"chain":false},"failure":{"sequence":"hanging-walkway","shot":"whole"}},
     {"quote":"The rod began at the roof, passed through a","scene":"gHang","actions":[{"a":"hang","word":"began at the roof"}],"g":{"thing":"walkway","support":"rod","roof":true,"chain":false}},
     {"quote":"A nut under the second-floor beam held the second-floor","scene":"gHang","actions":[{"a":"hang","word":"held"}],"g":{"thing":"walkway","roof":true,"chain":false}},
     {"quote":"The plans said a walkway should carry one hundred","scene":"gLoad","actions":[{"a":"bear","word":"carry"}],"g":{"thing":"walkway","load":"one hundred pounds"}},

@@ -23,6 +23,20 @@ export const FAILURES = Object.freeze({
       outflow: /\b(?:reservoir|water|flood)\b.*\b(?:rush\w*|pour\w*|burst|discharg\w+|through|down the valley|broke)\b/i,
     }),
   }),
+  "hanging-walkway": Object.freeze({
+    kind: "hanging walkway",
+    cause: "the nut pulled through the box beam under a doubled load",
+    // Both halves of the cause: a nut that pulled through, and a load that was doubled.
+    tells: /^(?=[\s\S]*\bpull\w* through\b)(?=[\s\S]*\bdoubl\w+)/i,
+    seconds: 5.5,
+    shots: Object.freeze({
+      whole: /\bwalkways?\b.*\b(?:hang\w*|hung|float\w*|across|atrium)\b|\b(?:hang\w*|hung)\b.*\bwalkways?\b/i,
+      connection: /\b(?:box|channels?|welded|weld|seam|hole|nut|washer)\b/i,
+      loadpath: /\b(?:same rod|second rod|two rods|hung from the (?:same )?rod|doubled the load|twice the load|goes up through)\b/i,
+      deform: /\b(?:beam|seam|weld)\b.*\b(?:bent|bend\w*|split|opened|deform\w*)\b|\b(?:bent|split)\b.*\b(?:beam|seam|weld)\b/i,
+      pullthrough: /\b(?:pull\w*|slip\w*) through\b/i,
+    }),
+  }),
 });
 
 const NAME = "failure-";
