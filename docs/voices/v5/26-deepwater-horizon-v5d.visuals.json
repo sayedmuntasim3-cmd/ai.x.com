@@ -2709,6 +2709,474 @@
    "show": [
     "Gas rising outside the casing"
    ]
+  },
+  {
+   "quote": "Its most powerful tool was the blind shear ram, a",
+   "show": [
+    "The blowout preventer laid on the deck"
+   ]
+  },
+  {
+   "quote": "The blind shear ram could not fully close on pipe",
+   "show": [
+    "ROV Deepwater Horizon BOP"
+   ]
+  },
+  {
+   "quote": "So who was responsible?",
+   "show": [
+    "Oath at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "Thousands of rig workers were idle.",
+   "show": [
+    "A row of platform rigs on the horizon"
+   ]
+  }
+ ],
+ "drawings": [
+  {
+   "quote": "At about nine forty-five, mud began shooting out of the",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "burst",
+     "word": "shooting"
+    }
+   ],
+   "g": {
+    "thing": "Well",
+    "stuff": "mud"
+   }
+  },
+  {
+   "quote": "On the night of April twentieth, there were about one",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "people"
+    }
+   ],
+   "g": {
+    "n": 126,
+    "value": "one hundred and twenty-six"
+   }
+  },
+  {
+   "quote": "Deepwater Horizon was drilling a well called Macondo, in about",
+   "scene": "gPlace",
+   "actions": [
+    {
+     "a": "show",
+     "word": "Macondo"
+    }
+   ],
+   "g": {
+    "place": "Macondo",
+    "near": "Louisiana",
+    "far": "forty miles"
+   }
+  },
+  {
+   "quote": "The oil and gas want to rush up.",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "push",
+     "word": "rush"
+    }
+   ],
+   "g": {
+    "thing": "Well",
+    "stuff": "oil and gas",
+    "gas": true
+   }
+  },
+  {
+   "quote": "The weight of that column of mud pushes back against",
+   "scene": "gWell",
+   "actions": [
+    {
+     "a": "mud",
+     "word": "pushes"
+    }
+   ],
+   "g": {
+    "stuff": "mud"
+   }
+  },
+  {
+   "quote": "As long as the mud is heavy enough, the oil",
+   "scene": "gWell",
+   "actions": [
+    {
+     "a": "mud",
+     "word": "heavy"
+    }
+   ],
+   "g": {
+    "stuff": "mud"
+   }
+  },
+  {
+   "quote": "But a kick that goes unnoticed grows.",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "rise",
+     "word": "grows"
+    }
+   ],
+   "g": {
+    "thing": "Well",
+    "stuff": "gas",
+    "gas": true
+   }
+  },
+  {
+   "quote": "When the drilling is finished, the well is sealed so",
+   "scene": "gWell",
+   "actions": [
+    {
+     "a": "cement",
+     "word": "sealed"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "Then the heavy mud is replaced with lighter seawater.",
+   "scene": "gWell",
+   "actions": [
+    {
+     "a": "mud",
+     "word": "replaced"
+    }
+   ],
+   "g": {
+    "stuff": "seawater"
+   }
+  },
+  {
+   "quote": "A mechanical seal at the top of the casing is",
+   "scene": "gWell",
+   "actions": [
+    {
+     "a": "cement",
+     "word": "seal"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "The heavy mud is a barrier.",
+   "scene": "gWell",
+   "actions": [
+    {
+     "a": "mud",
+     "word": "mud"
+    }
+   ],
+   "g": {
+    "stuff": "mud"
+   }
+  },
+  {
+   "quote": "For a blowout to happen, all of them have to",
+   "scene": "gChain",
+   "actions": [
+    {
+     "a": "a",
+     "word": "blowout"
+    },
+    {
+     "a": "b",
+     "word": "fail"
+    }
+   ],
+   "g": {
+    "steps": [
+     "blowout",
+     "fail"
+    ]
+   }
+  },
+  {
+   "quote": "The crew had had to bring it under control.",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "hold",
+     "word": "control"
+    }
+   ],
+   "g": {
+    "thing": "Well",
+    "stuff": "gas",
+    "gas": true
+   }
+  },
+  {
+   "quote": "The plan had allowed fifty-one days and about ninety-six million",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "days"
+    }
+   ],
+   "g": {
+    "n": 51,
+    "unit": "day",
+    "value": "fifty-one days"
+   }
+  },
+  {
+   "quote": "BP chose a design for the final casing that left",
+   "scene": "gWell",
+   "actions": [
+    {
+     "a": "drill",
+     "word": "casing"
+    }
+   ],
+   "g": {
+    "stuff": "gas"
+   }
+  },
+  {
+   "quote": "The rig had gone seven years of drilling without a",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "years"
+    }
+   ],
+   "g": {
+    "n": 7,
+    "unit": "year",
+    "value": "seven years"
+   }
+  },
+  {
+   "quote": "At about five o'clock, the test began.",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "five"
+    }
+   ],
+   "g": {
+    "h": 5,
+    "value": "five o'clock",
+    "part": "pm",
+    "m": 0
+   }
+  },
+  {
+   "quote": "You reduce the pressure inside the well below the pressure",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "push",
+     "word": "reduce"
+    }
+   ],
+   "g": {
+    "thing": "Well",
+    "stuff": "pressure"
+   }
+  },
+  {
+   "quote": "If they are not, oil and gas leak in, and",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "rise",
+     "word": "builds"
+    }
+   ],
+   "g": {
+    "thing": "Well",
+    "stuff": "oil and gas",
+    "gas": true
+   }
+  },
+  {
+   "quote": "The pressure built back up.",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "rise",
+     "word": "built"
+    }
+   ],
+   "g": {
+    "thing": "Pipe",
+    "stuff": "pressure"
+   }
+  },
+  {
+   "quote": "It built back up again.",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "rise",
+     "word": "built"
+    }
+   ],
+   "g": {
+    "thing": "Pipe",
+    "stuff": "pressure"
+   }
+  },
+  {
+   "quote": "At about six o'clock, a tool pusher named Jason Anderson",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "six"
+    }
+   ],
+   "g": {
+    "h": 6,
+    "value": "six o'clock",
+    "part": "pm",
+    "m": 0
+   }
+  },
+  {
+   "quote": "At seven o'clock, the visitors and the rig's leaders met",
+   "scene": "gClock",
+   "actions": [
+    {
+     "a": "at",
+     "word": "seven"
+    }
+   ],
+   "g": {
+    "h": 7,
+    "value": "seven o'clock",
+    "part": "pm",
+    "m": 0
+   }
+  },
+  {
+   "quote": "We watched it for thirty minutes and we had no",
+   "scene": "gTime",
+   "actions": [
+    {
+     "a": "run",
+     "word": "thirty"
+    }
+   ],
+   "g": {
+    "n": 30,
+    "unit": "minute",
+    "value": "thirty minutes"
+   }
+  },
+  {
+   "quote": "It was an assistant driller, Steve Curtis, on the rig",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "send",
+     "word": "Curtis"
+    }
+   ],
+   "g": {
+    "from": "Steve Curtis",
+    "to": "Ezell",
+    "what": "rig floor"
+   }
+  },
+  {
+   "quote": "The separator was quickly overwhelmed.",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "burst",
+     "word": "overwhelmed"
+    }
+   ],
+   "g": {
+    "thing": "Separator",
+    "stuff": "gas",
+    "gas": true
+   }
+  },
+  {
+   "quote": "That alarm had been set so that it would not",
+   "scene": "gMessage",
+   "actions": [
+    {
+     "a": "stop",
+     "word": "not"
+    }
+   ],
+   "g": {
+    "from": "gas detectors",
+    "to": "alarm"
+   }
+  },
+  {
+   "quote": "Eleven men were missing.",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "missing"
+    }
+   ],
+   "g": {
+    "n": 11,
+    "value": "Eleven"
+   }
+  },
+  {
+   "quote": "One hundred and fifteen people survived.",
+   "scene": "gPeople",
+   "actions": [
+    {
+     "a": "count",
+     "word": "survived"
+    }
+   ],
+   "g": {
+    "n": 115,
+    "value": "One hundred and fifteen"
+   }
+  },
+  {
+   "quote": "The crew's own closing of valves had come too late.",
+   "scene": "gWell",
+   "actions": [
+    {
+     "a": "mud",
+     "word": "valves"
+    }
+   ],
+   "g": {}
+  },
+  {
+   "quote": "The test worked.",
+   "scene": "gPressure",
+   "actions": [
+    {
+     "a": "hold",
+     "word": "test"
+    }
+   ],
+   "g": {
+    "thing": "Well",
+    "stuff": "pressure"
+   }
   }
  ]
 }
