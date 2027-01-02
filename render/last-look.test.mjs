@@ -291,3 +291,15 @@ test("every picture is judged as it stands before any replacement is tried", asy
     frame: async (v) => v.url, judge: async (_s, image) => { asked.push(image); return { fits: false, sees: "", why: "0% sure of yes" }; } });
   assert.deepEqual(asked.slice(0, 3).sort(), video.map((v) => v.url).sort());
 });
+
+test("the last check takes off a protest, a press line-up and a map the line does not speak of, whatever step brought them", async () => {
+  const { finalCheck } = await import("./last-look.mjs");
+  const shot = (id, start, title) => ({ id, type: "clip", url: `https://x/${id}.jpg`, sourceTitle: title, start, end: start + 4, frames: 120 });
+  const video = [shot("a", 0, "A drilling rig at sea"), shot("p", 4, "DrJohnOilProtest30May2010"), shot("q", 8, "National and local media photograph President Barack Obama"),
+    shot("m", 12, "Ship Island Inundation Map"), shot("w", 16, "Map of the Gulf of Mexico")];
+  const captions = [[0, "The rig stood at sea."], [4, "He cut the raft free."], [8, "Nobody had a knife."], [12, "Its engineer called it a dead ship."], [16, "It sat miles off the coast."]]
+    .map(([start, text]) => ({ start, end: start + 4, text }));
+  const tt = finalCheck({ video, captions, fps: 30 }, []);
+  assert.deepEqual(tt.changed.map((c) => `${c.id} ${c.why}`).sort(), ["m flood-map", "p protest", "q press"]);
+  assert.equal(video[4].url, "https://x/w.jpg");
+});
