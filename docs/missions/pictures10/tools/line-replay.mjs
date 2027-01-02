@@ -15,9 +15,10 @@ const timeline = JSON.parse(readFileSync(timelineFile, "utf8"));
 const said = (v) => (timeline.captions ?? []).filter((c) => Number(c.start) < Number(v.end) && Number(c.end) > Number(v.start)).map((c) => c.text).join(" ");
 const sentences = new Map(timeline.video.map((v) => [String(v.id), said(v)]).filter((x) => x[1]));
 const bank = bankFillList(JSON.parse(readFileSync(manifestFile, "utf8")).assets, topic, [...sentences.values()].join(" "));
+let errors = 0;
 const cache = new Map();
 const once = (key, f) => cache.get(key) ?? cache.set(key, f()).get(key);
-const ask = async (kind, fn, line, c) => once(`${kind}|${line}|${c.url}`, async () => fn({ line, title: String(c.sourceTitle ?? c.title ?? ""), about }, await neu.frameOf({ ...c, sourceIn: c.sourceIn ?? 0, start: c.start ?? 0, end: c.end ?? 3 }), two).catch(() => null));
+const ask = async (kind, fn, line, c) => once(`${kind}|${line}|${c.url}`, async () => fn({ line, title: String(c.sourceTitle ?? c.title ?? ""), about }, await neu.frameOf({ ...c, sourceIn: c.sourceIn ?? 0, start: c.start ?? 0, end: c.end ?? 3 }), two).catch((e) => { if (errors++ < 5) console.log(`judge call failed (${kind}, ${String(c.url).slice(0, 80)}): ${e.message}`); return null; }));
 const results = {};
 for (const [name, mod] of [["old", old], ["new", neu]]) {
   const t = structuredClone(timeline);
@@ -26,7 +27,7 @@ for (const [name, mod] of [["old", old], ["new", neu]]) {
     .filter((c, i, all) => c.url && !c.ai && !used.has(c.url) && all.findIndex((x) => x.url === c.url) === i);
   const r = await mod.lineFirst(t, { sentences, looks: [], options, over: () => Date.now() > until, shows: (l, c) => ask("shows", showsLine, l, c), judge: (l, c) => ask("belongs", belongs, l, c) });
   results[name] = { stats: r.stats, video: t.video };
-  console.log(name, JSON.stringify(r.stats));
+  console.log(name, JSON.stringify(r.stats), `${[...cache.values()].length} answers asked, ${errors} failed, ${t.video.filter((v) => v.url && v.eyes?.fits).length} passed pictures`);
 }
 mkdirSync(out, { recursive: true });
 const changed = results.old.video.map((v, i) => ({ id: v.id, line: sentences.get(String(v.id)), old: v, neu: results.new.video[i] })).filter((x) => x.old.url !== x.neu.url);

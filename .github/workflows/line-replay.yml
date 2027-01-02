@@ -38,7 +38,7 @@ jobs:
       - name: Replay
         run: |
           node docs/missions/pictures10/tools/line-replay.mjs saved/out/film.timeline.json saved/manifest.json deepwater-horizon "the Deepwater Horizon oil rig disaster of 2010" render/last-look-before.mjs run/replay
-          pip install -q pillow && python3 -I docs/missions/pictures10/tools/line-sheet.py run/replay run/replay/sheet.jpg
+          pip install -q pillow && python3 docs/missions/pictures10/tools/line-sheet.py run/replay run/replay/sheet.jpg
       - uses: actions/upload-artifact@v4
         if: always()
         with:
