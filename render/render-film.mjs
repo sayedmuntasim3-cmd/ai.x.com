@@ -1496,7 +1496,8 @@ export async function guardTimeline(t, o) {
   { const tt = picturesToTheirTime(t.video, { bank: wholeBank, captions: t.captions, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, keep: repicked,
       draw: (ids) => { const ex = explainWeakShots(t.video, { captions: t.captions, points: /** @type {any} */ (t).mapPoints, keep: repicked, film, only: ids }); if (ex.drawn.length) t.video.splice(0, t.video.length, ...ex.video); return ex.drawn.map((d) => d.id); } });
     if (tt.found) log(`Out of their time: ${tt.found} picture(s) of a later time or not named by the line; now ${["bank", "drawing", "wide", "held", "words"].map((by) => `${tt.changed.filter((c) => c.by === by).length} ${by}`).join(", ")} (happens at ${tt.times.eventAt === null ? "none" : Math.round(tt.times.eventAt)} s).`);
-    /** @type {any} */ (sum).outOfTime = { found: tt.found, changed: tt.changed, times: tt.times }; }
+    if (tt.exempt.length) log(`Later pictures kept, true by their own record: ${tt.exempt.map((x) => `${x.id} ${x.kind} "${x.title.slice(0, 50)}"`).join("; ")}.`);
+    /** @type {any} */ (sum).outOfTime = { found: tt.found, changed: tt.changed, times: tt.times, exempt: tt.exempt }; }
   // The cards that pass just made are offered the general footage too (the first offer came before them).
   putGeneral();
   const cards = plainCardShare(t.video);

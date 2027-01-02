@@ -127,6 +127,33 @@ const NAMED_ONLY = [
   { kind: "machine", shows: /^\s*(?:excavator|bulldozer|demolition)\b/i, line: /\b(?:excavat\w*|bulldoz\w*|demoli\w*)\b/i },
 ];
 
+/** A record that says whose face it is: "<Name> testifies", "<Name> sworn in", "portrait of <Name>". The name's last word. */
+const NAMES = /^(?:(?:Captain|Chief|Admiral|Senator|Dr\.?|Mr\.?|Ms\.?) )?((?:[A-Z][\w'.-]+ )+[A-Z][\w'-]+),? (?:testifies|testifying|testified|is sworn|sworn)\b|^[Pp]ortrait of (?:(?:Captain|Chief) )?((?:[A-Z][\w'.-]+ )+[A-Z][\w'-]+)/;
+/** A report's drawing of the thing itself shows no moment; one of what was done afterwards does. */
+const THING = /\b(?:wells?|rig|casing|cement|blowout preventer|machine|dam|bridge|tank|pipe|reactor|shaft|structure)\b/i;
+const AFTERWARDS = /\b(?:burn\w*|fire|damaged?|spill\w*|capping|containment|relief|recover\w*|sunken|wreck\w*|collapsed?|after\w*)\b/i;
+const WRECK = /\b(?:burned[- ]out|wreck\w*)\b/i;
+const OF_THE_WRECK = /\b(?:wreck\w*|burned[- ]out|sank|sinking|went down|rolled over)\b/i;
+
+/**
+ * The three pictures of a later date that tell no lie under an earlier line, by what their own record says, else "".
+ * @param {any} p a picture's record @param {string} line the whole sentence @param {number} place 0 before the event, 1 during, 2 after
+ * @returns {"" | "named portrait" | "report drawing" | "the wreck"}
+ */
+export function exemptFromTime(p, line, place) {
+  const title = String(p?.sourceTitle ?? p?.title ?? "").replace(/_+/g, " "), caption = String(p?.caption ?? "").slice(0, 250), said = String(line ?? "");
+  const who = NAMES.exec(title);
+  if (who) {
+    const last = String(who[1] ?? who[2]).split(" ").at(-1) ?? "";
+    if (new RegExp(`(?<![\\w'-])${last.replace(/[.]/g, "\\.")}(?![\\w-])`).test(said)) return "named portrait";
+  }
+  // A drawing by its own words, not a report's photograph and not "figure, page 1".
+  if ((p?.origin === "report" || p?.kind === "report-figure") && /\b(?:diagram|schematic|drawing|cutaway|cross[- ]section)\b/i.test(`${title} ${caption}`)
+    && THING.test(`${title} ${caption}`) && !AFTERWARDS.test(title)) return "report drawing";
+  if (place >= 1 && WRECK.test(title) && OF_THE_WRECK.test(said)) return "the wreck";
+  return "";
+}
+
 /**
  * Why this picture may not stand under this line, else "".
  * @param {any} p the picture's record (title or sourceTitle, caption, categories, year, kind) @param {string} line the whole sentence
@@ -141,7 +168,7 @@ export function offItsTime(p, line, start, times) {
   if (times.eventAt === null || start < OPENING) return "";
   const place = start < times.eventAt ? 0 : start < Number(times.afterAt) ? 1 : 2;
   const stage = pictureStage(p, times.year);
-  if (stage <= place) return "";
+  if (stage <= place || exemptFromTime(p, said, place)) return "";
   // Until the story has reached what followed, nothing of afterwards may stand, whatever office or agency the line mentions: the crew's night is not a press
   // conference. Only a line on the inquiry may show the inquiry itself.
   if (stage === 2 && place < 2) return INQUIRY.test(said) && INQUIRY.test(record) ? "" : "aftermath before it happens";

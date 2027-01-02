@@ -51,3 +51,18 @@ test("a later job finds the whole script in the run folder", async () => {
   assert.equal(scriptOfRun({}, kept), "the whole story");
   assert.equal(scriptOfRun({}, `${kept}.missing`), "");
 });
+
+test("a later picture stands under an earlier line only when its own record makes it true there", () => {
+  const times = { eventAt: 100, afterAt: 200, year: 2010 };
+  const out = (title, caption, origin, line, start = 90) => offItsTime({ title, caption, origin, year: "2010" }, line, start, times);
+  const portrait = "Miles Ezell sworn in at the Deepwater Horizon hearing";
+  assert.equal(out(portrait, "", "wikimedia", "At twenty past nine, Ezell called the drill floor."), "");
+  assert.notEqual(out(portrait, "", "wikimedia", "At twenty past nine, the phone rang."), "");
+  assert.notEqual(out("Oath at the Deepwater Horizon hearing", "", "wikimedia", "Ezell called the drill floor."), "");
+  assert.equal(out("The bottom of the Macondo well", "Joint investigation drawing of the shoe track, July 2011.", "report", "Cement seals the bottom."), "");
+  assert.notEqual(out("ROV Deepwater Horizon BOP", "Camera picture of the leak, April 22, 2010.", "wikimedia", "They closed a ram."), "");
+  const hull = "The burned-out Deepwater Horizon rig low in the water";
+  assert.equal(out(hull, "April 22, 2010", "report", "The rig rolled over and sank.", 150), "");
+  assert.notEqual(out(hull, "April 22, 2010", "report", "Men ran to the lifeboats.", 90), "");
+  assert.notEqual(out(hull, "April 22, 2010", "report", "The wreck of an older rig is a warning.", 90), "");
+});
