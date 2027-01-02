@@ -55,14 +55,14 @@ test("DVIDS skips items marked copyrighted or courtesy, and items without a full
 
 test("DVIDS search request has the shape the API accepts (type[] list, valid sort, key as api_key)", async () => {
   const f = fakeFetch({ "image:1": asset("image:1") });
-  await run(f.fetch, { DVIDS_API_KEY: "k" });
+  await run(f.fetch, { DVIDS_API_KEY: "key-k" });
   const u = new URL(f.urls[0] ?? "");
   assert.equal(u.origin + u.pathname, "https://api.dvidshub.net/search");
   assert.deepEqual(u.searchParams.getAll("type[]"), ["image", "video"]);
   assert.equal(u.searchParams.get("q"), "hoover dam");
   assert.equal(u.searchParams.get("sort"), "score", "sort=relevance is not a DVIDS value (400)");
   assert.ok(["date", "publishdate", "timestamp", "score", "rating"].includes(u.searchParams.get("sort") ?? ""));
-  assert.equal(u.searchParams.get("api_key"), "k");
+  assert.equal(u.searchParams.get("api_key"), "key-k");
   assert.ok(Number(u.searchParams.get("max_results")) <= 50);
   const a = new URL(f.urls[1] ?? "");
   assert.equal(a.pathname, "/asset");

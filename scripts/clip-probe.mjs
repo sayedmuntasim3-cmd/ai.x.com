@@ -9,6 +9,7 @@
  *
  *   node scripts/clip-probe.mjs --script docs/voices/v2/12-teton-dam-v2.txt --every 4 [--json out.json]
  */
+import { cleanDvidsKey } from "../engine/src/open-archives-lib.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import { classifyLicense, MIN_VIDEO_WIDTH } from "../engine/src/documentary-media-fetch.mjs";
 import { internetArchiveProvider, nasaProvider, pexelsProvider, pixabayProvider, wikimediaProvider } from "../engine/src/film-media.mjs";
@@ -153,7 +154,7 @@ if (process.argv.includes("--shapes")) {
       console.log(`IA ${d.identifier}: ${thumbs.length} thumbnails, e.g. ${thumbs.slice(0, 4).map((f) => `${f.name} ${f.width ?? "?"}x${f.height ?? "?"}`).join(" | ")} ... ${thumbs.slice(-2).map((f) => f.name).join(" | ")}; mp4: ${mp4.map((f) => `${f.name} ${f.width}x${f.height} ${Math.round(Number(f.size) / 1e6)} MB ${f.length}s fmt=${f.format}`).join(" | ")}`);
     }
   } catch (e) { console.log(`IA thumbs: ${e.message}`); }
-  const key = String(process.env.DVIDS_API_KEY ?? "").trim();
+  const key = cleanDvidsKey(process.env.DVIDS_API_KEY);
   console.log(`DVIDS key shape: length ${key.length}, ${/^key-[a-z0-9]+$/i.test(key) ? "key-xxxx form" : /^[A-Za-z0-9]+$/.test(key) ? "letters and digits only" : "other characters inside"}`);
   if (key) {
     try {
