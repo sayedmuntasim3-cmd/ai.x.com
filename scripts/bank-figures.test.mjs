@@ -56,3 +56,10 @@ test("a photograph its source serves on its side is stood upright by a note on i
   const turned = JSON.stringify(BANK_TOPICS).match(/photos\/1312\/\d+\/2000w_q95\.jpg#turn=270/g) ?? [];
   assert.deepEqual([...new Set(turned.map((u) => u.split("/")[2]))].sort(), ["1098142", "1098145", "1098147"]);
 });
+
+test("a grown bank fetches again a picture it holds from before its note to turn", async () => {
+  const { standUp } = await import("./build-bank.mjs");
+  const picks = [{ id: "a", fileUrl: "https://x/a.jpg#turn=270" }, { id: "b", fileUrl: "https://x/b.jpg" }];
+  assert.deepEqual(standUp([{ id: "a" }, { id: "b" }], picks).map((x) => x.id), ["b"]);
+  assert.deepEqual(standUp([{ id: "a", turned: true }], picks).map((x) => x.id), ["a"]);
+});
