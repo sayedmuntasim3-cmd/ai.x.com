@@ -40,7 +40,7 @@ test("another pressure description names the forces without case readings", () =
 test("each section renders all its actions on one seekable clock", () => {
   for (const [scene,definition] of Object.entries(SCENES)) {
     if (!scene.startsWith("pressure")) continue;
-    const cues = Object.keys(definition.actions).map((a,i)=>({a,at:i*1.5}));
+    const cues = Object.keys(definition.actions).map((a,i,all)=>({a,at:i*Math.min(1.5,29/all.length)}));
     const html = EXPLAIN_SCENE.html({scene,span:30,offset:0,cues,shots:[{from:0,to:30,x:800,y:450,z:1}]},
       {width:1600,height:900,seconds:30,fps:30});
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];

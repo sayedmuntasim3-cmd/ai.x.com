@@ -678,9 +678,10 @@ test("the eyes also look at the pictures the fill put in, and a refused one give
 
 test("the eyes have time for every shot of a long film, and a picture is fetched once, ahead of them", async () => {
   const { lookBudgetMs, pictureAhead } = await import("./rerank.mjs");
-  assert.equal(lookBudgetMs(100), 12 * 60_000, "a short film keeps the old 12 minutes");
+  assert.equal(lookBudgetMs(60), 12 * 60_000, "a short film keeps the old 12 minutes");
   // Old River: 390 pictures and 13 re-picks at 4.3 s a look.
   assert.ok(lookBudgetMs(535) > 403 * 4300);
+  assert.ok(lookBudgetMs(311) > 20 * 60_000 + 311 * 4300, "the reading by words and a look at every shot both fit (Deepwater)");
   assert.equal(lookBudgetMs(535, { ZUPONA_LOOK_BUDGET_MS: "5000" }), 5000);
   /** @type {string[]} */
   const got = [];
@@ -715,4 +716,37 @@ test("cap: a record its own words refuse takes no place under the cap", () => {
   const kept = capCandidates(list, { sentence: "The flood came.", queries: ["flood"] }, {}, 5, why, null, (x) => (/Keokuk/.test(x.title) ? "another subject" : ""));
   assert.deepEqual(kept.map((x) => x.id), ["own"]);
   assert.equal(why["another subject"], 30);
+});
+
+test("chooseSequence: one of the event's own pictures returns once after 90 s rather than give a line to a report page", () => {
+  const shot = (start, ...ids) => ({ start, ranked: ids.map(([id, title, total]) => ({ c: { id, title, source: "topic-bank" }, total })) });
+  const photo = ["a", "The walkway after the fall", 9], page = ["p", "Figure 5.3", 5];
+  const ids = (rows) => rows.map((x) => x?.c.id ?? null);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(100, photo, page)], 600)), ["a", "a"]);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(60, photo, page)], 600)), ["a", "p"]);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(100, photo, page), shot(300, photo, page)], 600)), ["a", "a", "p"]);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(100, photo, ["b", "The atrium", 5])], 600)), ["a", "b"]);
+  assert.deepEqual(ids(chooseSequence([shot(0, photo), shot(100, photo)], 600)), ["a", null]);
+});
+
+test("frameFault: the film's own picture is not refused for its borders; a black one still is", async () => {
+  const { frameFault } = await import("./rerank.mjs");
+  const tile = (f) => ({ gray: Buffer.from(Array.from({ length: 64 * 36 }, (_, i) => f(i % 64, Math.floor(i / 64)))).toString("base64") });
+  const boxed = tile((x, y) => (x < 12 || x >= 52 ? 0 : 60 + ((x * 7 + y * 13) % 120)));
+  assert.match(frameFault(boxed), /^frame: fills/);
+  assert.equal(frameFault(boxed, { own: true }), "");
+  assert.equal(frameFault(tile(() => 0), { own: true }), "frame: black");
+});
+
+test("refusalSampler keeps a picture to look at for the reasons a count cannot judge", async () => {
+  const { refusalSampler } = await import("./rerank.mjs");
+  const x = refusalSampler(2), c = (n) => ({ title: `t${n}`, previewUrl: `u${n}` });
+  x.add("too small", { id: "a" }, c(1));
+  x.add("off-world", { id: "a", sentence: "The dam broke." }, c(1));
+  x.add("off-world", { id: "a" }, c(2));
+  x.add("off-world", { id: "b" }, c(1));
+  x.add("off-world", { id: "b" }, c(2));
+  x.add("off-world", { id: "c" }, c(3));
+  assert.deepEqual(x.rows.map((r) => [r.shot, r.title]), [["a", "t1"], ["b", "t2"]]);
+  assert.equal(x.rows[0].line, "The dam broke.");
 });

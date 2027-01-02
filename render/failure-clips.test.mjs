@@ -31,7 +31,7 @@ test("the clip's address and the part one card plays", async () => {
   assert.match(await failureUrl("earth-dam", "cavity", { fetch: bank }), /cinema-failure-earth-dam\/.*cavity-ab\.mp4$/);
   await assert.rejects(failureUrl("earth-dam", "break", { fetch: bank }), /not stored/);
   const f = failureFilter({ frames: 90, fps: 30, width: 1920, height: 1080 }, { span: 13, offset: 4 }, 5.5);
-  assert.match(f, /setpts=\(PTS-STARTPTS\)\*2\.00000/);
+  assert.match(f, /setpts=\(PTS-STARTPTS\)\*2\.36364/);
   assert.match(f, /trim=start=4\.000/);
 });
 
@@ -42,4 +42,14 @@ test("Hyatt's visuals file places the walkway's five stored shots, none refused,
   assert.deepEqual([...new Set(shots)].sort(), ["connection", "deform", "loadpath", "pullthrough", "whole"]);
   assert.deepEqual(r.refused, []);
   assert.match(whyNoFailure({ sequence: "hanging-walkway", shot: "pullthrough" }, "The nut slipped through the opening.", read("23-teton-dam-v5.facts.md")), /doubled load/);
+});
+
+test("each ship sequence is shown only for its own bridge; Skyway's script places four shots", () => {
+  const r3 = (/** @type {string} */ f) => readFileSync(new URL(`../docs/voices/v3/${f}`, import.meta.url), "utf8");
+  const plan = JSON.parse(r3("34-sunshine-skyway.visuals.json"));
+  const r = replay(r3("34-sunshine-skyway.txt"), { drawings: plan.drawings, facts: r3("34-sunshine-skyway.facts.md") });
+  const shots = r.video.filter((v) => v.graphic?.data?.failure).map((v) => v.graphic.data.failure.shot);
+  assert.deepEqual([...new Set(shots)].sort(), ["contact", "deck-drop", "off-channel", "pier-failure"]);
+  assert.deepEqual(r.refused, []);
+  assert.match(whyNoFailure({ sequence: "ship-key-bridge", shot: "contact" }, "Then it struck the anchor pier.", r3("34-sunshine-skyway.facts.md")), /Key Bridge/);
 });

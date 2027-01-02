@@ -1,0 +1,10 @@
+{
+  "script": "34-sunshine-skyway.txt",
+  "drawings": [
+    {"quote":"The bridge was the Sunshine Skyway","scene":"gLoad","actions":[{"a":"bear","word":"Skyway"}],"g":{"thing":"Sunshine Skyway"},"failure":{"sequence":"ship-skyway","shot":"whole"}},
+    {"quote":"The wind pushed the ship out of the channel","scene":"gWind","actions":[{"a":"blow","word":"wind pushed"}],"g":{"thing":"ship"},"failure":{"sequence":"ship-skyway","shot":"off-channel"}},
+    {"quote":"Then it struck the anchor pier","scene":"gLoad","actions":[{"a":"bend","word":"struck"}],"g":{"thing":"anchor pier"},"failure":{"sequence":"ship-skyway","shot":"contact"}},
+    {"quote":"The column broke","scene":"gCrack","actions":[{"a":"snap","word":"broke"}],"g":{"thing":"column"},"failure":{"sequence":"ship-skyway","shot":"pier-failure"}},
+    {"quote":"Then the long arm fell","scene":"gLoad","actions":[{"a":"break","word":"fell"}],"g":{"thing":"arm"},"failure":{"sequence":"ship-skyway","shot":"deck-drop"}}
+  ]
+}

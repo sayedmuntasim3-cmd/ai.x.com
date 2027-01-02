@@ -1,0 +1,35 @@
+name: People probe
+
+# Footage of people at work for the general bank, searched with the studio's own free Pixabay key. Looking only.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/pictures-boss12]
+    paths:
+      - ".github/workflows/people-probe.yml"
+      - "docs/missions/pictures10/tools/people-probe.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Search and make the sheets
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: |
+          node docs/missions/pictures10/tools/people-probe.mjs run/people
+          pip install -q pillow && python3 docs/missions/pictures10/tools/people-sheet.py run/people
+      - uses: actions/upload-artifact@v4
+        with:
+          name: people
+          path: |
+            run/people/*.jpg
+            run/people/people.json

@@ -1249,13 +1249,19 @@ var nara = async (ctx) => {
   }
   return out;
 };
+// A stored secret often carries more than the key: quotes, "api_key=", a line end, or the key without its "key-". DVIDS answers all of these "API
+// key is not in a valid format". Only the shape is repaired; the key itself is never logged.
+export const cleanDvidsKey = (raw) => {
+  const k = String(raw ?? "").trim().replace(/^DVIDS_API_KEY\s*=\s*/i, "").replace(/^["']+|["']+$/g, "").replace(/^api_key\s*=\s*/i, "").replace(/[\s"']+/g, "");
+  return !k || k.startsWith("key-") ? k : `key-${k}`;
+};
 // DVIDS: all media is produced by the US DoD or a federal agency and is public domain "unless other
 // copyright status is indicated" (api.dvidshub.net/docs/copyright). The search returns only a small
 // thumbnail, so the top hits go through the Asset API for the full-resolution file. A video contributes
 // its full-resolution frame capture (a still), not the clip.
 var DVIDS_NOT_FREE = /©|\bcopyright(ed)?\b|all rights reserved|used with permission|reprinted|\bcourtesy\b|licensed|shutterstock|getty/i;
 var dvids = async (ctx) => {
-  const key = String(ctx.env.DVIDS_API_KEY ?? "").trim();
+  const key = cleanDvidsKey(ctx.env.DVIDS_API_KEY);
   const search = await ctx.http.json(
     `https://api.dvidshub.net/search?${qs({ q: ctx.query, "type[]": ["image", "video"], max_results: Math.min(50, ctx.perSource * 2 + 4), sort: "score", sortdir: "desc", api_key: key })}`
   );

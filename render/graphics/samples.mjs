@@ -9,6 +9,7 @@ export const SAMPLES = /** @type {const} */ ([
   ["kinetic", { text: "The river that built an empire also buried it" }],
   ["counter", { before: "By 1850, the city held", value: 2300000, after: "people", label: "London census" }],
   ["lowerThird", { name: "Isambard Kingdom Brunel", role: "Engineer, Great Western Railway" }],
+  ["placeview", { view: "deepwater-rig-night", label: "Drill floor", spot: { x: 0.54, y: 0.53, w: 0.16, h: 0.2 } }],
   ["quote", { quote: "I have not failed. I've just found ten thousand ways that won't work.", by: "Thomas Edison" }],
   ["chapter", { number: 2, title: "The Long Winter" }],
   ["datestamp", { date: "17 March 1974", label: "The last inspection", accent: "#FF6A1A" }],

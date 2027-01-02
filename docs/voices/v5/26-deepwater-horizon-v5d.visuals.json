@@ -2256,6 +2256,314 @@
      "text": "of water"
     }
    }
+  },
+  {
+   "quote": "At fourteen minutes past ten",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "Great job guys",
+     "by": "BP drilling manager, 10:14"
+    }
+   }
+  },
+  {
+   "quote": "If the cement and seals are good",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "barriers",
+    "data": {
+     "title": "",
+     "items": [
+      {
+       "label": "Cement holds"
+      },
+      {
+       "label": "Seals hold"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "Anderson told him not to worry",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "I've got this.",
+     "by": "Jason Anderson, about 6 p.m."
+    }
+   }
+  },
+  {
+   "quote": "It was to be his last shift",
+   "source": "S1",
+   "seconds": 9,
+   "graphic": {
+    "template": "timeline",
+    "data": {
+     "title": "His plan",
+     "items": [
+      {
+       "year": "1",
+       "label": "Last shift"
+      },
+      {
+       "year": "2",
+       "label": "Fly out"
+      },
+      {
+       "year": "3",
+       "label": "Teach"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "convinced that something was not right",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "something wasn't right",
+     "by": "Wyman Wheeler, as recalled"
+    }
+   }
+  },
+  {
+   "quote": "According to BP witnesses, Anderson said",
+   "source": "S1",
+   "seconds": 8,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Bladder effect",
+     "to": [
+      "Anderson, say BP witnesses",
+      "No sound basis"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "One gauge said pressure",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "gauges",
+    "data": {
+     "title": "Which one?",
+     "items": [
+      {
+       "label": "Drill pipe",
+       "value": 0.8,
+       "text": "Pressure",
+       "tone": "red"
+      },
+      {
+       "label": "Kill line",
+       "value": 0.02,
+       "text": "Zero",
+       "tone": "cyan"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "quote": "That is what they were holding back",
+   "source": "S1",
+   "seconds": 9,
+   "graphic": {
+    "template": "depth",
+    "data": {
+     "layers": [
+      {
+       "kind": "water",
+       "text": "Sea",
+       "part": 2
+      },
+      {
+       "kind": "rock",
+       "text": "Rock",
+       "part": 4
+      },
+      {
+       "kind": "pay",
+       "text": "Oil and gas, under pressure",
+       "part": 1.4
+      }
+     ],
+     "hole": 0.95,
+     "fluid": ""
+    }
+   }
+  },
+  {
+   "quote": "The cement job was designed by Halliburton",
+   "source": "S1",
+   "seconds": 6,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Halliburton",
+     "to": [
+      "Designed the cement job"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "could have checked",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Cement job",
+     "to": [
+      "Bond log: not run"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "the best performing rig",
+   "source": "S1",
+   "seconds": 7,
+   "graphic": {
+    "template": "quote",
+    "data": {
+     "quote": "the best performing rig",
+     "by": "BP manager, per commission"
+    }
+   }
+  },
+  {
+   "quote": "Jason Anderson, Dale Burkeen",
+   "source": "S1",
+   "seconds": 9,
+   "graphic": {
+    "template": "people",
+    "data": {
+     "value": 11,
+     "text": "men did not come home"
+    }
+   }
+  },
+  {
+   "quote": "Two BP supervisors on the rig were charged",
+   "source": "S1",
+   "seconds": 8,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Manslaughter charges",
+     "to": [
+      "Two BP supervisors",
+      "Later dropped"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "The sociologist Diane Vaughan",
+   "source": "S1",
+   "seconds": 8,
+   "graphic": {
+    "template": "links",
+    "data": {
+     "title": "",
+     "from": "Normalization of deviance",
+     "to": [
+      "Challenger",
+      "Deepwater Horizon"
+     ]
+    }
+   }
+  },
+  {
+   "quote": "He went to his cabin",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "placeview",
+    "data": {
+     "view": "deepwater-rig-night",
+     "label": "Living quarters",
+     "spot": {
+      "x": 0.735,
+      "y": 0.53,
+      "w": 0.18,
+      "h": 0.2
+     }
+    }
+   }
+  },
+  {
+   "quote": "At the lifeboats, there was shouting",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "placeview",
+    "data": {
+     "view": "deepwater-rig-night",
+     "label": "Lifeboats",
+     "spot": {
+      "x": 0.665,
+      "y": 0.655,
+      "w": 0.17,
+      "h": 0.12
+     }
+    }
+   }
+  },
+  {
+   "quote": "The last group climbed into a life raft",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "placeview",
+    "data": {
+     "view": "deepwater-rig-night",
+     "label": "Life raft",
+     "spot": {
+      "x": 0.7,
+      "y": 0.74,
+      "w": 0.15,
+      "h": 0.14
+     }
+    }
+   }
+  },
+  {
+   "quote": "a tool pusher named Jason Anderson",
+   "source": "S1",
+   "seconds": 5,
+   "graphic": {
+    "template": "placeview",
+    "data": {
+     "view": "deepwater-rig-night",
+     "label": "Drill floor",
+     "spot": {
+      "x": 0.54,
+      "y": 0.53,
+      "w": 0.16,
+      "h": 0.2
+     }
+    }
+   }
   }
  ],
  "pictures": [
@@ -2733,6 +3041,126 @@
    "show": [
     "A row of platform rigs on the horizon"
    ]
+  },
+  {
+   "quote": "Because the easy oil was gone.",
+   "show": [
+    "A row of platform rigs on the horizon"
+   ]
+  },
+  {
+   "quote": "It saved time, and a fee of about a hundred",
+   "show": [
+    "A helicopter in a grey sky"
+   ]
+  },
+  {
+   "quote": "How did your negative test go?",
+   "show": [
+    "Miles Ezell sworn in at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "It went good, Anderson said.",
+   "show": [
+    "Miles Ezell sworn in at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "Mayday, mayday, mayday.",
+   "show": [
+    "Flames over the Deepwater Horizon at night, close view"
+   ]
+  },
+  {
+   "quote": "This is the Deepwater Horizon.",
+   "show": [
+    "Flames over the Deepwater Horizon at night, close view"
+   ]
+  },
+  {
+   "quote": "Do you trust me?",
+   "show": [
+    "Daun Winslow testifies at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "He and another crew member coaxed the man down and",
+   "show": [
+    "Daun Winslow testifies at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "On the third try, he dragged himself free.",
+   "show": [
+    "Miles Ezell sworn in at the Deepwater Horizon hearing"
+   ]
+  },
+  {
+   "quote": "By half past eleven, the managers had taken a final",
+   "show": [
+    "A rescue basket is hauled up to the helicopter"
+   ]
+  },
+  {
+   "quote": "But there was still one more weapon.",
+   "show": [
+    "The recovered blowout preventer standing on deck"
+   ]
+  },
+  {
+   "quote": "The last line of defense had a weakness that matched",
+   "show": [
+    "ROV Deepwater Horizon BOP"
+   ]
+  },
+  {
+   "quote": "Was that enough?",
+   "show": [
+    "The recovered blowout preventer standing on deck"
+   ]
+  },
+  {
+   "quote": "The data told the truth.",
+   "show": [
+    "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."
+   ]
+  },
+  {
+   "quote": "The warnings were there to be read.",
+   "show": [
+    "Drawing of the Macondo well and closed blowout preventer: spacer pumped in to push drilling mud up the riser, and the set-up intended for the negative pressure test."
+   ]
+  },
+  {
+   "quote": "On the Deepwater Horizon, the people in the room chose",
+   "show": [
+    "Calm water over the sunken rig"
+   ]
+  },
+  {
+   "quote": "Every engineering system has a moment like that",
+   "show": [
+    "Discoverer-clear-leader"
+   ]
+  },
+  {
+   "quote": "A result that means stopping, losing time",
+   "show": [
+    "Development-driller-2"
+   ]
+  },
+  {
+   "quote": "new rules were not enough on their own",
+   "show": [
+    "Development-driller-3"
+   ]
+  },
+  {
+   "quote": "It had too few engineers and rules",
+   "show": [
+    "Discoverer-inspiraton-fleet"
+   ]
   }
  ],
  "drawings": [
@@ -3177,6 +3605,48 @@
     "thing": "Well",
     "stuff": "pressure"
    }
+  }
+ ],
+ "people": [
+  {
+   "name": "Randy Ezell",
+   "short": "Ezell",
+   "role": "Senior toolpusher",
+   "where": "On board that night",
+   "colour": "#ffc861"
+  },
+  {
+   "name": "Jason Anderson",
+   "short": "Anderson",
+   "role": "Toolpusher",
+   "where": "On the drill floor",
+   "colour": "#7fd6ff"
+  },
+  {
+   "name": "Dewey Revette",
+   "short": "Revette",
+   "role": "Driller",
+   "where": "In the drill shack",
+   "colour": "#ff9d7a"
+  },
+  {
+   "name": "Wyman Wheeler",
+   "short": "Wheeler",
+   "role": "Toolpusher",
+   "where": "Going off shift",
+   "colour": "#b6e59a"
+  },
+  {
+   "name": "Andrea Fleytas",
+   "short": "Fleytas",
+   "role": "Dynamic positioning officer",
+   "where": "On the bridge"
+  },
+  {
+   "name": "Mike Williams",
+   "short": "Williams",
+   "role": "Electronics technician",
+   "where": "On board that night"
   }
  ]
 }

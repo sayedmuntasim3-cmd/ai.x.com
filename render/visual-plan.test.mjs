@@ -1149,3 +1149,12 @@ test("review and delivery exclude late starts, spent source frames and invalid d
   assert.equal(tail.seconds,1);
   for(const seconds of [undefined,NaN,0,Infinity,10]) assert.equal(fates({...receipt,seconds})[0].fate,"unverified");
 });
+
+test("a script's drawing whose line runs into a designed shot waits for it instead of being dropped", () => {
+  const video = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, type: "clip", url: `u${i}`, start: i * 5, end: i * 5 + 5, frames: 150 }));
+  Object.assign(video[8], { type: "card", url: null, shotType: "diagram", map: { lat: 1, lon: 2 }, locked: true });
+  const words = say("the sand rolls along the bottom", 42);
+  const r = applyVisualPlan(video, { moments: [{ quote: "the sand rolls along the bottom", graphic: { template: "mechanism", data: { title: "Sand" } } }] }, { captions: [{ words }] });
+  assert.equal(r.placed.length, 1, JSON.stringify(r.left));
+  assert.equal(r.placed[0].at, 45);
+});

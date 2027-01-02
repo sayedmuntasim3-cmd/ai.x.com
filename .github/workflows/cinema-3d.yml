@@ -17,8 +17,9 @@ on:
       clipsRun: { description: "Only store the finished clips of this earlier run in the bank; nothing is rendered", type: string, default: "" }
   # A session's own branch asks for a render by changing its request file (the form above needs the file on main).
   push:
-    branches: ["claude/pensive-hawking-gogriu", "claude/cinema-deepwater"]
-    paths: [".github/cinema-request.json"]
+    # main: only stores the finished clips of the run named in .github/cinema-keep.json (nothing is rendered there by a push).
+    branches: ["claude/pensive-hawking-gogriu", "claude/cinema-deepwater", "main"]
+    paths: [".github/cinema-request.json", ".github/cinema-keep.json"]
 
 permissions:
   contents: read
@@ -31,7 +32,7 @@ concurrency:
 
 jobs:
   ground:
-    if: ${{ !inputs.clipsRun }}
+    if: ${{ !inputs.clipsRun && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs:
@@ -92,7 +93,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 10 # machines are shared
+      max-parallel: 10 # the account has 20 machines; checks and merges of others must not stand still
       matrix:
         part: ${{ fromJSON(needs.ground.outputs.plan) }}
     steps:
@@ -145,17 +146,28 @@ jobs:
   # The clips go where every film finds them. The site takes a bank only from main, by GitHub's own identity.
   keep:
     needs: [ground, join]
-    if: always() && (needs.join.result == 'success' || inputs.clipsRun) && github.ref == 'refs/heads/main'
+    if: always() && (needs.join.result == 'success' || inputs.clipsRun || github.event_name == 'push') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 350
     permissions: { contents: read, actions: read, id-token: write }
     steps:
       - uses: actions/checkout@v4
+      - name: Which run's clips
+        id: which
+        env:
+          RUN: ${{ inputs.clipsRun }}
+          GH_TOKEN: ${{ github.token }}
+          PLACE: ${{ inputs.clipsRun && inputs.place || fromJSON(needs.ground.outputs.ask || '{}').place }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then RUN=$(jq -r .run .github/cinema-keep.json); PLACE=$(jq -r .place .github/cinema-keep.json); fi
+          echo "run=${RUN:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"; echo "place=$PLACE" >> "$GITHUB_OUTPUT"
+          # A run that is still filming is waited for, so a merge before it ends still stores its clips.
+          while [ -n "$RUN" ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .status)" != completed ]; do sleep 300; done
       - uses: actions/download-artifact@v4
-        with: { name: cinema-clips, path: clips, run-id: "${{ inputs.clipsRun || github.run_id }}", github-token: "${{ github.token }}" }
+        with: { name: cinema-clips, path: clips, run-id: "${{ steps.which.outputs.run }}", github-token: "${{ github.token }}" }
       - name: Into the bank
         env:
-          PLACE: ${{ inputs.clipsRun && inputs.place || fromJSON(needs.ground.outputs.ask || '{}').place }}
+          PLACE: ${{ steps.which.outputs.place }}
         run: node render/cinema/keep.mjs "$PLACE" clips
 
   # This branch's clips store themselves: once joined, main (the only place the bank trusts) is asked to keep them.

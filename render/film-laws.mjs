@@ -70,6 +70,7 @@ export const PRIMARY_EM = Object.freeze({
   document: 7.2,
   diagram: 4.6,
   lowerThird: 5.4,
+  placeview: 5.4,
   map: 4.6,
   chart: 4.6,
 });

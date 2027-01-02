@@ -31,8 +31,8 @@ import { SAMPLES } from "./samples.mjs";
 const F = { width: 1920, height: 1080, fps: 30, seconds: 4 };
 
 test("templates: every one makes a self-contained page with a seek function and no CSS animation", () => {
-  // 18 designed templates before BIG-11; the date stamp makes 19 (the count guards against a template added without a sample).
-  assert.equal(Object.keys(TEMPLATES).length, 19);
+  // 18 designed templates before BIG-11; the date stamp makes 19, the place view 20 (the count guards against a template added without a sample).
+  assert.equal(Object.keys(TEMPLATES).length, 20);
   for (const [name, data] of SAMPLES) {
     const html = /** @type {any} */ (TEMPLATES[name]).html(data, F);
     assert.match(html, /window\.__seek=function\(t\)/, name);
@@ -601,4 +601,13 @@ test("timed drawings reject empty, frozen and label-only motion and repair cache
     await assert.rejects(verifyDiagramMotion(file,{...spec,frames:25}),/incomplete/);
     await assert.rejects(verifyDiagramMotion(file,{...spec,data:{actionAt:2}}),/outside/);
   }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("a named person keeps one look: his colour, the role and place once, then only the short name", async () => {
+  const { TEMPLATES } = await import("./templates.mjs");
+  const f = { width: 1280, height: 720, fps: 30, seconds: 5 };
+  const first = TEMPLATES.lowerThird.html({ name: "Randy Ezell", role: "Senior toolpusher", where: "On the drill floor", colour: "#ffd589" }, f);
+  const later = TEMPLATES.lowerThird.html({ name: "Ezell", role: "Senior toolpusher", where: "On the drill floor", colour: "#ffd589", small: true }, f);
+  assert.ok(first.includes("On the drill floor") && first.includes("#ffd589"));
+  assert.ok(!later.includes('class="where"') && !later.includes('class="role"') && later.includes("#ffd589"));
 });

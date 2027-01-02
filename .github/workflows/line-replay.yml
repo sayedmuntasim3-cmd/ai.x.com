@@ -1,0 +1,47 @@
+name: Line replay
+
+# The saved Deepwater film's "show the line" step, old code against new, on the two free judges. No key, no quota.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/pictures-boss12]
+    paths:
+      - ".github/workflows/line-replay.yml"
+      - "docs/missions/pictures10/tools/line-replay.mjs"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: bash .github/scripts/install.sh ffmpeg
+      - name: The saved film and the old code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p saved && gh run download 53238680121 -R "$GITHUB_REPOSITORY" -n voice-1acb4c34-a54d-4303-874b-d7c61b564d97-film -D saved
+          curl -sSf -o saved/manifest.json https://ai-x-com.sayedmuntasim3.workers.dev/api/banks/deepwater-horizon/manifest.json
+          git show origin/main:render/last-look.mjs > render/last-look-before.mjs
+      - name: Fetch and start the two judges
+        run: bash scripts/own-models.sh start brain see
+      - name: Replay
+        run: |
+          node docs/missions/pictures10/tools/line-replay.mjs saved/out/film.timeline.json saved/manifest.json deepwater-horizon "the Deepwater Horizon oil rig disaster of 2010" render/last-look-before.mjs run/replay
+          pip install -q pillow && python3 docs/missions/pictures10/tools/line-sheet.py run/replay run/replay/sheet.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: line-replay
+          path: run/replay
+          retention-days: 14

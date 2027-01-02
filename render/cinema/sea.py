@@ -20,6 +20,7 @@ import deep as D
 import more
 import ptest
 import night
+import nightb
 from parts import Drops, Streaks, Liquid, Puddle, wet_mat, lit_mat, flicker, haze_all, fog_all, moon
 
 
@@ -192,7 +193,7 @@ def preventer(sc, lib, shot):
     return alive
 
 
-SCENES = {"burning": burning, "blowout": blowout, "mile": mile, "well": well, "preventer": preventer, **more.SCENES, **ptest.SCENES, **night.SCENES}
+SCENES = {"burning": burning, "blowout": blowout, "mile": mile, "well": well, "preventer": preventer, **more.SCENES, **ptest.SCENES, **night.SCENES, **nightb.SCENES}
 
 
 def setup(a, shot):

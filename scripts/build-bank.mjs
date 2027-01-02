@@ -19,6 +19,7 @@
  * studio's R2 through the Worker's bank routes with STUDIO_TOKEN, index last so a reader never sees a
  * half bank. Nothing here touches a film: this is a build step.
  */
+import { cleanDvidsKey } from "../engine/src/open-archives-lib.mjs";
 import { showsScene } from "../engine/src/bank-lines.mjs";
 import { harvestOwnReports } from "./bank-reports.mjs";
 import { bankCaption } from "../engine/src/bank-captions.mjs";
@@ -589,10 +590,11 @@ export async function harvestNara(topic, o, stats) {
  */
 export async function harvestDvids(topic, o, stats) {
   // Trimmed: a stored secret with a line end is answered "API key is not in a valid format", as a wrong key is.
-  const key = String(process.env.DVIDS_API_KEY ?? "").trim();
+  const stored = String(process.env.DVIDS_API_KEY ?? "");
+  const key = cleanDvidsKey(stored);
   if (!key) { stats.errors.push("dvids: DVIDS_API_KEY not set, skipped"); return []; }
-  // DVIDS public keys begin "key-": another value in the secret is not something this request can mend.
-  if (!key.startsWith("key-")) stats.errors.push("dvids: the stored DVIDS_API_KEY does not begin with key-, as DVIDS public keys do");
+  // Yes or no only: never the key or its length (the log is public).
+  console.log(`  dvids: the stored key begins with key-: ${stored.trim().startsWith("key-") ? "yes" : "no"}`);
   /** @type {any[]} */
   const found = [];
   for (const q of topicQueries(topic, 4)) {
@@ -747,6 +749,16 @@ export async function reportPicks(topicId, data) {
     `${topicId}-p${createHash("sha1").update(`${d.doc} ${page} ${crop}`).digest("hex").slice(0, 10)}`,
     `${d.doc}#page=${page}${turn === 90 ? "&turn=90" : ""}`, `${d.item}#page=${page}&n=${i + 1}`, d.year, crop, caption, `${caption}. ${d.report}, page ${page} of the PDF.`, d.agency,
   ]));
+}
+
+/**
+ * The ffmpeg filter for a source that serves its own photograph on its side: "#turn=270" on the file's address is a quarter
+ * turn anticlockwise, "#turn=90" clockwise. Looked at by eye, never guessed: DVIDS sends such a file with no camera mark.
+ * @param {string} url
+ */
+export function turnFilter(url) {
+  const turn = /#turn=(90|270)$/.exec(url)?.[1];
+  return turn ? (turn === "90" ? "transpose=1" : "transpose=2") : "";
 }
 
 /** One page of a report PDF as a JPEG (poppler's pdftoppm; the report is downloaded once a build). @param {string} url @param {string} dir @param {string} name @param {any} stats */
@@ -1454,6 +1466,13 @@ export async function fetchAsset(asset, dir, o, stats) {
       const isVideo = /^video\//.test(type) || /\.(mp4|webm|ogv|mov)(\?|$)/i.test(candidate);
       // A library's TIFF master (LOC's HABS/HAER sheets have no large JPEG): made a JPEG here, then handled like any picture.
       if (/\.tiff?$/i.test(candidate) && !isVideo && (await hasFfmpeg())) buf = (await cropImage(buf, "scale='min(2600,iw)':-2", { maxBytes: MAX_SOURCE_BYTES }))?.buf ?? buf;
+      const turn = turnFilter(candidate);
+      if (turn && !isVideo) {
+        const stood = await cropImage(buf, turn, { maxBytes: MAX_SOURCE_BYTES });
+        // Never kept on its side: without the turn the picture is left out of this build.
+        if (!stood) { asset.lost = "could not be turned upright"; continue; }
+        buf = stood.buf;
+      }
       let probe = isVideo ? null : probeImage(buf);
       if (!probe && !isVideo) { stats.refusedNotPicture += 1; return null; }
       if (isVideo && buf.length > MAX_UPLOAD_BYTES) { stats.refusedSize += 1; continue; }
@@ -1681,6 +1700,7 @@ async function buildOne(o, seed) {
     clearTimeout(timer);
     if (got === null) { searchCut = true; ask.catch(() => {}); console.log(`  ${name}: left behind at ${left === most ? `its ${Math.round(most / 60_000)} minutes` : "the search deadline"} (downloading what was found)`); return; }
     const list = got;
+    (stats.counts ??= {})[name] = (stats.counts[name] ?? 0) + list.length;
     into.push(...list);
     console.log(`  ${name}: ${list.length} candidates (${into === harvested ? `${harvested.length} so far, ` : ""}${minutesSince(began)} min)`);
   };
@@ -2015,6 +2035,17 @@ export const STOP_SAVE_MS = 3 * 60_000;
 /** The topics films are made of (v5 scripts and the owner's own films): their banks grow to this many assets. */
 export const GROW_TOPICS = new Set(["deepwater-horizon", "teton-dam", "johnstown-flood", "st-francis-dam", "old-river-control", "oroville-dam"]);
 /** 1000 assets is about 0.9 GB a bank (Deepwater: 365 assets, 317 MB on 28 Dec); the other topics keep the --limit. */
+/**
+ * The sources that gave nothing and said why: broken, not empty. DVIDS refused its key in five builds before anyone read that far.
+ * @param {Record<string, number>} counts candidates each source gave @param {string[]} errors
+ */
+export function brokenSources(counts, errors) {
+  return Object.keys(counts).filter((name) => {
+    const words = name.replace(/-/g, " ");
+    return counts[name] === 0 && errors.some((e) => e.startsWith(`${words}:`) || e.startsWith(`${words} "`) || e.startsWith(`${words} footage`) || e.startsWith(`${name}:`) || e.startsWith(`${name} "`));
+  }).sort();
+}
+
 export const GROW_MOST = 1000;
 /** The most a bank keeps of what its seed asks beside the event's name (`extraQueries`, `generalQueries`): its own room. */
 export const ASKED_MOST = 160;
@@ -2325,6 +2356,8 @@ async function main() {
     console.log(`  refused: ${stats.refusedLicence} licence, ${stats.refusedSmall} small, ${stats.refusedDuplicate} duplicate, ${stats.refusedLogo} logo, ${stats.refusedSize} oversized, ${stats.refusedNotPicture} not a picture, ${stats.refusedUnrelated} unrelated`);
     for (const x of (stats.samples ?? []).filter((/** @type {any} */ y) => y.kind !== "unrelated").slice(0, 25)) console.log(`    refused ${x.kind}: ${x.title} (${x.detail})`);
     for (const e of manifest.errors) console.log(`  ! ${e}`);
+    const broken = brokenSources(stats.counts ?? {}, stats.errors);
+    if (broken.length) console.log(`  SOURCES BROKEN: ${broken.join(", ")}`);
     console.log(`  ${topic.id}: built in ${minutesSince(began)} min`);
     // Stored at once: a run that is stopped later keeps every finished topic. The index takes all of this run's banks each time.
     if (o.upload) {

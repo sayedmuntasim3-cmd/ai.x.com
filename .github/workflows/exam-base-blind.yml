@@ -1,0 +1,39 @@
+name: Exam base blind
+
+# The base question of the two judges on the blind 200 pairs, once: the lines variant already ran there.
+# It is read with the rule "base yes AND lines sum >= -6", fixed before this run. No key, no quota.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/pictures-boss12]
+    paths:
+      - ".github/workflows/exam-base-blind.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  blind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: bash .github/scripts/install.sh ffmpeg
+      - name: Fetch and start the two judges
+        run: bash scripts/own-models.sh start brain see
+      - name: Blind exam shard ${{ matrix.shard }}, base
+        run: |
+          [ -n "${ZUPONA_OWN_BRAIN_URL:-}" ] && [ -n "${ZUPONA_JUDGE_SEE_URL:-}" ] || { echo "::error::A judge did not start."; exit 1; }
+          node docs/missions/pictures10/tools/judge-bench.mjs --exam --blind --variant base --shard "${{ matrix.shard }}/4" --out "run/blind-${{ matrix.shard }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base-blind-${{ matrix.shard }}
+          path: run/blind-*.json

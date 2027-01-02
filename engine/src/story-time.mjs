@@ -121,7 +121,13 @@ const SAYS_LATER = /\b(?:spill\w*|slick|clean(?:ed|ing)?[- ]up|responders?|memor
 const INQUIRY = /\b(?:commission|hearings?|testif\w*|inquiry|inquest)\b/i;
 /** Opinion and curiosities: only the sentence that names them. */
 const NAMED_ONLY = [
-  { kind: "protest", shows: /\bprotest\w*\b/i, line: /\b(?:protest\w*|demonstrat(?:ion|ors?|ed)|boycott\w*|rall(?:y|ies)|angry|anger|outrage\w*)\b/i },
+  { kind: "protest", shows: /protest/i, line: /\b(?:protest\w*|demonstrat(?:ion|ors?|ed)|boycott\w*|rall(?:y|ies)|angry|anger|outrage\w*)\b/i },
+  // Reporters and their cameras are not what a line speaks of, unless it speaks of them or of what was told to them.
+  { kind: "press", titleOnly: true, shows: /\b(?:media (?:photograph\w*|interview\w*|gather\w*)|(?:press|news) (?:conference|briefing)|press photographers?|photographers photograph\w*)\b/i,
+    line: /\b(?:press|reporters?|media|journalists?|news|briefing|conference|president|officials?|announc\w+)\b/i },
+  // A map shows where; a flood map shows a flood.
+  { kind: "flood-map", titleOnly: true, shows: /\b(?:inundation |flood (?:hazard |zone )?)map\b/i, line: /\b(?:flood\w*|surge|inundat\w+)\b/i },
+  { kind: "map", titleOnly: true, shows: /\bmap\b/i, line: /\b(?:maps?|miles?|coast\w*|shore\w*|spread\w*|area|region|waters?|gulf|river|valley|town|city|county|state|north|south|east|west|louisiana|mississippi|alabama|florida|texas)\b/i },
   { kind: "cartoon", shows: /\b(?:cartoons?|caricatures?)\b/i, line: /\bcartoon\w*\b/i },
   { kind: "airship", shows: /\b(?:airship|blimp|zeppelin|dirigible)\b/i, line: /\b(?:airship|blimp|zeppelin|dirigible)\b/i },
   { kind: "machine", shows: /^\s*(?:excavator|bulldozer|demolition)\b/i, line: /\b(?:excavat\w*|bulldoz\w*|demoli\w*)\b/i },
@@ -163,7 +169,7 @@ export function offItsTime(p, line, start, times) {
   const title = String(p?.sourceTitle ?? p?.title ?? "").replace(/_+/g, " ");
   const record = `${title} ${String(p?.caption ?? "").slice(0, 250)} ${(p?.categories ?? []).join(" | ")}`;
   const said = String(line ?? "");
-  const named = NAMED_ONLY.find((n) => n.shows.test(record));
+  const named = NAMED_ONLY.find((n) => n.shows.test(n.titleOnly ? title : record));
   if (named && !named.line.test(said)) return named.kind;
   if (times.eventAt === null || start < OPENING) return "";
   const place = start < times.eventAt ? 0 : start < Number(times.afterAt) ? 1 : 2;

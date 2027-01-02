@@ -80,7 +80,7 @@ test("the opening, a title and the owner's own picture are never covered", () =>
 
 test("a scene's page holds one script that parses, whatever is said in it", () => {
   for (const [scene, s] of Object.entries(SCENES)) {
-    const cues = Object.keys(s.actions).map((a, i) => ({ a, at: i }));
+    const cues = Object.keys(s.actions).map((a, i, all) => ({ a, at: i * Math.min(1, 29 / all.length) }));
     const html = EXPLAIN_SCENE.html({ scene, sequence: "EX1", span: 30, offset: 0, cues, shots: [{ from: 0, to: 30, x: 800, y: 450, z: 1 }], sides: ["West side", "East side"], slide: true }, { width: 1280, height: 720, seconds: 5, fps: 30 });
     for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new Function(m[1]), scene);
   }

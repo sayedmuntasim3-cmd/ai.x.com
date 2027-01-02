@@ -65,7 +65,7 @@ import { MASTER, PAUSES, sidechainOptions, curtainWindows, deepestDuckDb, gainPl
 import { critique, designedMoments, measureFilm, measurePicture } from "./critic.mjs";
 import { measureAgents } from "./film-agents.mjs";
 import { isReportPage, onPhoto, pagePhoto } from "./page-photo.mjs";
-import { MIN_FILLED, contentBox, holdOverCards, insideBars, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip } from "./picture-taste.mjs";
+import { MIN_FILLED, contentBox, holdOverCards, insideBars, measureTaste, ownOverlayCorners, prepareStill, showsPerson, grayOf, tiltedStrip, plainCard, standAsPicture } from "./picture-taste.mjs";
 import { clipLogo, cropAway } from "./clip-logo.mjs";
 import { unmarkedStock } from "../engine/src/logo-source.mjs";
 import { captureShotPlan,shotFates,trackDrawings,drawingSummary } from "./shot-fates.mjs";
@@ -120,7 +120,9 @@ import { picturesToTheirTime } from "./story-time.mjs";
 import { seatOrdered } from "../engine/src/ordered-pictures.mjs";
 import { loadOrdered, rehomeDisplaced } from "./ordered-pictures.mjs";
 import { isPressPage, pressPagesToTheirLines } from "./press-pages.mjs";
-import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames } from "../engine/src/named-people.mjs";
+import { keepNamesTrue, shotsUnderNames, showsPeople, recordNames, sentencesOf } from "../engine/src/named-people.mjs";
+import { applyCast, castFilm } from "../engine/src/casting.mjs";
+import { nameCards } from "./people.mjs";
 import { recoveryCard, damMaterial, designFill, dropUntrueDrawings, capMechanisms, drawingSubject } from "./design-fill.mjs";
 import { landNumbers } from "../engine/src/sync-snap.mjs";
 import { holdingCurve, holdingVerdict, renderedAttention, timelineHoldEvents } from "../engine/src/retention-proxy.mjs";
@@ -1450,6 +1452,9 @@ export async function guardTimeline(t, o) {
     if (on.slides.length || on.repeats.length || on.numbers.length || on.dials) log(`On the picture: ${on.slides.length} slide card(s) and ${on.numbers.length} number card(s) past five set on a picture (${on.alone.length} with no true picture play it alone), ${on.repeats.length} repeated figure(s) removed, ${on.dials} dial card(s) without a real reading, ${on.kept.length} kept for want of a picture.`);
     /** @type {any} */ (sum).onPicture = { slides: on.slides.length, numbers: on.numbers.length, repeats: on.repeats.length, dials: on.dials, alone: on.alone.length, kept: on.kept.length }; }
   applyNamedPeople(t, { bank: wholeBank, bad, refuse: repairOpts.refuse, accept: repairOpts.accept, log, sum });
+  // One person, one look (render/people.mjs): the visuals file's people get their name card on the shot that says them.
+  if (/** @type {any} */ (t).visualPlan?.people?.length) { const who = nameCards(t.video, /** @type {any} */ (t).visualPlan.people, t.captions.flatMap((/** @type {any} */ c) => c.words ?? []));
+    log(`People: ${who.length} name card(s) (${who.slice(0, 8).map((x) => `${x.name} ${x.at.toFixed(0)} s`).join("; ")}).`); }
   // A drawing stays to the end of its sentence, not giving way to a photo half-way through the line.
   { const st = stayToSentenceEnd(t.video, { captions: t.captions, fps: t.fps });
     if (st.held.length) { t.video.splice(0, t.video.length, ...st.video); log(`Drawings held to the end of their sentence: ${st.held.length} (+${st.held.reduce((n, x) => n + x.by, 0).toFixed(1)} s; ${st.held.slice(0, 6).map((x) => x.id).join(", ")}).`); }
@@ -1523,7 +1528,18 @@ const neighbourPicture = (video, i, tried, who) => [-1, 1, -2, 2, -3, 3].map((d)
  * @param {any} t @param {{ bank?: any[], bad?: Set<string>, refuse?: (u: string) => boolean, accept?: (c: any) => boolean, log: (m: string) => void, sum?: any }} o
  */
 function applyNamedPeople(t, o) {
-  const r = keepNamesTrue(t.video, { captions: t.captions, bank: o.bank ?? [], bad: o.bad, refuse: o.refuse, accept: o.accept, put: (v, e) => holdBankPicture(v, e) });
+  // Casting first: one decision per person for the whole film (true photos, or the fixed sign), engine/src/casting.mjs.
+  const spoken = sentencesOf(t.captions);
+  const usable = (o.bank ?? []).filter((e) => !o.bad?.has(String(e.url ?? e.mediaUrl ?? "")) && !o.refuse?.(String(e.url ?? e.mediaUrl ?? "")) && (!o.accept || o.accept(e)));
+  const casting = castFilm({ sentences: spoken, bank: usable, known: t.visualPlan?.people ?? [] });
+  const bad = new Set([...(o.bad ?? []), ...casting.exclude]);
+  if (casting.cast.length) {
+    if (t.visualPlan || casting.people.length) t.visualPlan = { ...t.visualPlan, people: casting.people, cast: casting.cast };
+    const put = applyCast(t.video, spoken, casting.cast, { bank: usable, put: (v, e) => holdBankPicture(v, e) });
+    o.log(`Casting: ${casting.cast.map((c) => `${c.name} ${c.mode === "photos" ? `${c.found} true` : "sign"}`).join("; ")}; ${put.placed} anchor(s) placed, ${put.recropped} return(s) reframed.`);
+    if (o.sum) o.sum.casting = casting.cast.map((c) => ({ name: c.name, kind: c.kind, mode: c.mode, mentions: c.mentions, stretches: c.stretches, found: c.found, anchor: c.anchor }));
+  }
+  const r = keepNamesTrue(t.video, { captions: t.captions, bank: o.bank ?? [], bad, refuse: o.refuse, accept: o.accept, put: (v, e) => holdBankPicture(v, e) });
   if (!r.under && !r.changed.length) return;
   o.log(`Named people: ${r.under} shot(s) under ${r.people.length} named person(s), ${r.rollShots} under a reading of the dead; ${r.changed.length} showed other people and took a quiet picture (${r.changed.slice(0, 8).map((x) => `${x.id} "${x.from.slice(0, 30)}" -> "${x.to.slice(0, 30)}"`).join("; ")}), ${r.left.length} found none free (${r.left.slice(0, 6).map((x) => x.id).join(", ")}).`);
   if (o.sum) o.sum.namedPeople = { under: r.under, changed: r.changed.length, left: r.left.length };
@@ -1628,7 +1644,7 @@ export async function renderFilm(o) {
     const ds = dropSlivers(t.video);
     if (ds.given.length) { t.video.splice(0, t.video.length, ...ds.video); log(`Picture clock: ${ds.given.length} shot(s) under 0.2 s given to the shot beside them (${ds.given.slice(0, 6).map((g) => `${g.id} ${g.frames} frame(s)`).join(", ")}).`); }
   }
-  if (!o.canonical && !o.joinParts) { const longer = readingTime(t.video, t.fps); if (longer.length) log(`Cards: ${longer.length} given the time to be read (${longer.slice(0, 6).join(", ")}).`); }
+  if (!o.canonical && !o.joinParts) { const longer = readingTime(t.video, t.fps, { stand: (/** @type {any} */ v, /** @type {any} */ donor) => { if (!plainCard(v)) return false; standAsPicture(v, donor); return true; } }); if (longer.length) log(`Cards: ${longer.length} given the time to be read or their picture (${longer.slice(0, 6).join(", ")}).`); }
   // The last look at every label (engine/src/label-proof.mjs): a name, place, date or number stays only on a picture whose own
   // record proves it, and the names of the dead are read over the event's own picture. A part only takes labels off.
   { const pl = proveLabels(t.video, { lock: o.lock ?? null, captions: t.captions, bank: o.bank ?? [], ...(!o.canonical && !o.joinParts ? { hold: (/** @type {any} */ v, /** @type {any} */ donor) => holdPicture(v, donor, "the names of the dead: the event's own picture") } : {}) });

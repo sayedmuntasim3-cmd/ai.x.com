@@ -40,9 +40,9 @@ def air(density=0.0012, colour=(0.65, 0.75, 0.9), lo=(-150, -130, 0.5), hi=(150,
     b.box(mat, lo, hi); b.make()
 
 
-def sea_and_rig(lib, shot, sky):
+def sea_and_rig(lib, shot, sky, rack=True):
     W.sky(os.path.join(lib, "qwantani_moonrise_puresky.hdr"), sky, shot.get("turn", 0), (0.45, 0.62, 1.0))
-    root, lamps = R.build(**R.CITED, detail=True)
+    root, lamps = R.build(**R.CITED, detail=True, rack=rack)
     sea = W.sea_mat(deep=(0.002, 0.008, 0.013), rough=0.11)
     at = W.ocean(sea, wind=shot.get("wind", 5.0), height=0.7)
     R.lamp("SUN", (0, 0, 500), 0.16, (0.45, 0.6, 1.0), aim=(300, 200, 0))

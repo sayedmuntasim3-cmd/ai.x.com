@@ -6,6 +6,17 @@ const SAID = "(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|tw
 const RUN = new RegExp(`\\b${SAID}(?:[\\s-]+(?:and[\\s-]+)?${SAID})*\\b`, "gi");
 
 /**
+ * A time of day said as two numbers after a word of time ("at about nine forty-nine") is 9:49, never their sum (a card of the
+ * Deepwater film of 2 Jan 2027 read "at about 58, it ignited"). "a seven forty-seven" has no word of time and is left alone.
+ */
+const CLOCK = /\b((?:at|about|around|by|until|till|before|after|since|past)\s+)(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(?:(?:oh[\s-]+)(one|two|three|four|five|six|seven|eight|nine)|(ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)|(twenty|thirty|forty|fifty)(?:[\s-]+(one|two|three|four|five|six|seven|eight|nine))?)\b(?![\s-]+(?:hundred|thousand|million|billion))/gi;
+/** @param {string} text */
+const clocks = (text) => text.replace(CLOCK, (_, cue, h, oh, teen, ten, one) => {
+  const n = (/** @type {string | undefined} */ w) => (w ? spokenValue([w.toLowerCase()])?.value ?? 0 : 0);
+  return `${cue}${n(h)}:${String(oh ? n(oh) : teen ? n(teen) : n(ten) + n(one)).padStart(2, "0")}`;
+});
+
+/**
  * A narration written out for the voice ("two thousand two hundred and nine people") with its numbers in digits
  * ("2,209 people"), so a toll, a distance or a year can be read off it. "one" alone stays a word. Pure.
  * @param {string} text
@@ -13,7 +24,7 @@ const RUN = new RegExp(`\\b${SAID}(?:[\\s-]+(?:and[\\s-]+)?${SAID})*\\b`, "gi");
 export function inDigits(text) {
   // "2,200 and nine" is one number heard in two pieces (Johnstown film, 30 Dec 2026): 2,209, not 2,200 and 9.
   // "seventy\u2011three" (a non-breaking hyphen from a word processor) is one number, not 70 and 3 (Challenger film, 30 Dec 2026).
-  return joinAndNumbers(String(text ?? "")).replace(/(?<=[a-z])[\u2010\u2011\u2012](?=[a-z])/gi, "-").replace(RUN, (run, at, all) => {
+  return clocks(joinAndNumbers(String(text ?? ""))).replace(/(?<=[a-z])[\u2010\u2011\u2012](?=[a-z])/gi, "-").replace(RUN, (run, at, all) => {
     // "80 billion" is already a number: its "billion" read alone made 80 into 1,000,000,000 (Teton film, 23 Dec 2026).
     // So is a spoken decimal ("five point five million"), on both sides of its point.
     if (/\d[\s-]$/.test(all.slice(0, at)) && /^(?:hundred|thousand|million|billion)/i.test(run)) return run;

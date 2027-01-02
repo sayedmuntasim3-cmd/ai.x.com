@@ -25,3 +25,7 @@ test("both scenes render", () => {
     assert.match(html, /<svg/);
   }
 });
+
+test("no drawing leaves the seek early: what follows it moves the camera and adds the notes", () => {
+  for (const [name, scene] of Object.entries(SCENES)) assert.doesNotMatch(String(scene.draw), /\breturn;/, name);
+});

@@ -134,26 +134,29 @@ export function proveLabels(video, o) {
   /** @type {{ id: string, at: number, text: string }[]} */ const removed = [];
   /** @type {string[]} */ const kept = [];
   /** @type {{ id: string, to: string }[]} */ const memorials = [];
-  if (!lock.phrases?.length && !lock.entities?.length) return { removed, kept, memorials };
+  // A film with no topic lock (a typed topic no pack holds: the Deepwater film of 2 Jan 2027 put "Andrea Fleytas" on a rescue
+  // boat's crew) still takes a person or a place off a picture that does not name them. Figures need the lock to be judged.
+  const bare = !lock.phrases?.length && !lock.entities?.length;
+  const named = (/** @type {any} */ m) => m?.kind === "lowerThird" || m?.kind === "place" || m?.kind === "quote";
   const byUrl = new Map((o.bank ?? []).map((e) => [String(e?.url ?? ""), e]));
   const recordOf = (/** @type {string} */ url) => { const e = byUrl.get(url); return { sourceTitle: e?.title ?? e?.sourceTitle ?? fileName(url), caption: e?.caption }; };
   for (const v of video ?? []) {
     const r = ownRecord(v);
     const took = (/** @type {string} */ text) => removed.push({ id: String(v.id ?? ""), at: Number(v.start), text });
     if (v.type === "clip") {
-      const title = judgeTitle(v, r, lock);
+      const title = bare && !["person", "place"].includes(v.third?.kind) ? null : judgeTitle(v, r, lock);
       if (title) took(title); else if (v.title && !String(v.title).endsWith("?")) kept.push(`${v.id}: ${v.title}`);
-      if (v.moment) {
+      if (v.moment && (!bare || named(v.moment))) {
         const had = v.moment.kind, text = judgeMoment(v, r, lock);
         if (text) took(text); else if (had !== "diagram" && had !== "title") kept.push(`${v.id}: ${had} ${figureWords(v.moment.data) || v.moment.data?.name || (v.moment.data?.items ?? []).map((/** @type {any} */ x) => x.text).join(" / ")}`.trim());
       }
-    } else if (v.backdrop && (v.counter || /\d/.test(String(v.text ?? "")) && !v.graphic)) {
+    } else if (!bare && v.backdrop && (v.counter || /\d/.test(String(v.text ?? "")) && !v.graphic)) {
       // A number card over a picture: the card stays, on plain ground.
       const b = recordOf(String(v.backdrop));
       if (!figureShown(String(v.text ?? ""), b, lock)) { took(`${v.text} (card backdrop)`); delete v.backdrop; delete v.backdropIn; }
     }
   }
-  if (!o.hold) return { removed, kept, memorials };
+  if (!o.hold || bare) return { removed, kept, memorials };
   const stills = (o.bank ?? []).filter((e) => e?.url && !/\.(mp4|webm|ogv|mov)(\?|$)/i.test(e.url) && memorial({ sourceTitle: e.title ?? e.sourceTitle, caption: e.caption }, lock));
   let next = 0;
   for (const call of rollCalls(o.captions ?? [])) {

@@ -110,3 +110,9 @@ For the next one (hanging walkway, ship and pier, bridge member, concrete column
 4. In a script's visuals file add `"failure":{"sequence":"<name>","shot":"<id>"}` to that sentence's drawing entry;
    `node scripts/check-visuals.mjs <script>.txt --list` shows `[3D <shot>]` or why it was refused (the flat drawing stays).
 Shots 5 and 6 of the dam later: `gh workflow run failure-3d.yml -f sequence=earth-dam -f shots=5,6`, then name them in Teton's file.
+
+## 2 Jan: Old River @4-8 on main, run 53270791351
+Scorecard 8.4 (before 8.6), without house rules 7.9. animation 7.6 (4.1; 38 % maps and drawings, target 35-55), pictures 6,
+hook 8.8, thumbnail 7.1, sync 10, motion 4 (8.8). Named drawings in the window: gChannel x2 scenes, gSilt, gSplit, gCut, gDate on
+screen; two gRoute fell in the film's opening and one gChannel "next to other cards" (both by rule).
+Motion 4 came from the dated timeline (gDate): its draw returned before the camera and notes, so it froze 3 x 3 s. Fixed.

@@ -104,3 +104,16 @@ test("W16: a broken hook answer is not stored", async () => {
   assert.equal(r.status, 422);
   assert.equal(env.FILMS.m.size, 0);
 });
+
+test("how-they-show: show and check are stored apart, listed with ?study=, asked once", async () => {
+  const env = mkEnv(); let calls = 0;
+  const show = { people: [], noPicture: [], repeats: [], howPlace: "map", howTime: "card", recreations: { used: "no", labelled: "no-recreations", labelText: "" }, first30: [], betterThanZoom: [] };
+  const f = async () => { calls++; return gem(show); };
+  assert.equal((await call(env, "POST", { videoId: "rj-G_gmFWtE", kind: "show" }, f)).status, 200);
+  assert.equal((await (await call(env, "POST", { videoId: "rj-G_gmFWtE", kind: "show" }, f)).json()).cached, true);
+  assert.equal((await call(env, "POST", { videoId: "rj-G_gmFWtE", kind: "check" }, f)).status, 422);
+  assert.equal(calls, 2);
+  const all = await (await call(env, "GET", null, f, "key", "?study=show&all=1")).json();
+  assert.equal(all.records[0].source, "gemini-video-show");
+  assert.deepEqual((await (await call(env, "GET", null, f)).json()).watched, []);
+});

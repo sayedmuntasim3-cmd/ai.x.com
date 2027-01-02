@@ -5,6 +5,27 @@
 import { DEFAULT_BANK_BASE_URL, bankFileUrl, bankManifestUrl } from "../engine/src/topic-banks.mjs";
 
 /**
+ * A ship takes a bridge's pier away. Each spec draws ONE bridge's own shape (NTSB figures), so the story must name that
+ * bridge: no other bridge is shown as it. @param {string} bridge @param {RegExp} named
+ */
+function shipStrike(bridge, named) {
+  return Object.freeze({
+    kind: "ship striking bridge pier",
+    cause: `a ship struck a pier of ${bridge}`,
+    tells: new RegExp(`^(?=[\\s\\S]*${named.source})(?=[\\s\\S]*\\b(?:struck|hit|rammed)\\b[\\s\\S]{0,60}\\b(?:pier|column|support)\\b)`, "i"),
+    seconds: 5.5,
+    shots: Object.freeze({
+      whole: /\b(?:bridge|Skyway|spans?|piers?)\b/i,
+      "off-channel": /\b(?:out of|left|off) (?:the |its )?(?:shipping |navigation\w* )?channel\b/i,
+      contact: /\b(?:struck|hit|rammed)\b.*\b(?:pier|column|support)\b|\b(?:pier|column|support)\b.*\b(?:struck|hit|rammed)\b/i,
+      "pier-failure": /\b(?:pier|column|support)\b.*\b(?:broke|failed|gave way|crushed|collapsed)\b/i,
+      "deck-drop": /\b(?:arm|spans?|roadway|deck|truss)\b.*\b(?:fell|collapsed|dropped|tore)\b|\b(?:fell|collapsed)\b.*\b(?:arm|spans?|roadway|deck|truss)\b/i,
+      gap: /\b(?:gap|missing section|still standing|stayed standing)\b/i,
+    }),
+  });
+}
+
+/**
  * Per sequence: the kind of structure, the CAUSE, the words by which a story tells of that cause (line or facts), and per
  * shot the words the line itself must say (its moment). `seconds` is each stored clip's length.
  */
@@ -23,6 +44,8 @@ export const FAILURES = Object.freeze({
       outflow: /\b(?:reservoir|water|flood)\b.*\b(?:rush\w*|pour\w*|burst|discharg\w+|through|down the valley|broke)\b/i,
     }),
   }),
+  "ship-skyway": shipStrike("the Sunshine Skyway", /\bSunshine Skyway\b/i),
+  "ship-key-bridge": shipStrike("the Francis Scott Key Bridge", /\bKey Bridge\b/i),
   "hanging-walkway": Object.freeze({
     kind: "hanging walkway",
     cause: "the nut pulled through the box beam under a doubled load",
@@ -73,12 +96,12 @@ export const FAILURE_LABEL = "SCHEMATIC · TIME COMPRESSED";
 
 /**
  * One card's part of a stored shot: the whole clip is fitted to the sentence's drawing (never faster than 1.25x, never
- * slower than half speed, then its last picture holds), and this card starts where its offset stands in it.
+ * slower than 2.5x, then its last picture holds: a held picture counts against the film as a freeze), and this card starts where its offset stands in it.
  * @param {{ frames: number, fps: number, width: number, height: number }} s @param {{ span?: number, offset?: number }} data
  * @param {number} clipSeconds
  */
 export function failureFilter(s, data, clipSeconds) {
   const need = s.frames / s.fps, span = Number(data.span) || need;
-  const ratio = Math.min(2, Math.max(0.8, span / clipSeconds));
+  const ratio = Math.min(2.5, Math.max(0.8, span / clipSeconds));
   return `setpts=(PTS-STARTPTS)*${ratio.toFixed(5)},fps=${s.fps},tpad=stop_mode=clone:stop_duration=${Math.ceil(span)},trim=start=${Math.max(0, Number(data.offset) || 0).toFixed(3)},setpts=PTS-STARTPTS,scale=${s.width}:${s.height}:flags=lanczos,setsar=1`;
 }
