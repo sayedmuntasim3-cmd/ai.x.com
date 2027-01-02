@@ -794,6 +794,13 @@ export async function prepareStill(o) {
   return { mode: "blur-fill", plate: base, filter: null, content, trimmed: box.trimmed };
 }
 
+/** A plain card made into its neighbour's picture, held and moving. @param {any} v @param {any} donor */
+export function standAsPicture(v, donor) {
+  Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, ...heldFootage(donor, v), held: true, motion: "push", text: "", title: "", kinetic: false });
+  wearRecord(v, donor);
+  delete v.relevance;
+}
+
 /**
  * Plain text cards (white words on an empty black ground) become the nearest picture held, moving (owner's rule: never an empty
  * black card as filler). The donor is the nearest picture shot, the one before first; the words stay in the captions. A card with
@@ -809,9 +816,7 @@ export function holdOverCards(video, o = {}) {
     let donor = null;
     for (let d = 1; d < video.length && !donor; d += 1) donor = [video[i - d], video[i + d]].find(pictured) ?? null;
     if (!donor) return;
-    Object.assign(v, { type: "clip", url: donor.url, sourcePageUrl: donor.sourcePageUrl ?? null, licence: donor.licence ?? null, ...heldFootage(donor, v), held: true, motion: "push", text: "", title: "", kinetic: false });
-    wearRecord(v, donor);
-    delete v.relevance;
+    standAsPicture(v, donor);
     out.push(String(v.id));
   });
   return out;

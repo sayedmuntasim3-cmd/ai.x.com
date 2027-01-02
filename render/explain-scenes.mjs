@@ -255,12 +255,12 @@ ${(d.g?.notes ?? []).map((/** @type {any} */ n, /** @type {number} */ i) => { co
 <text class="cap" id="cap" x="88" y="${rail+73}"></text><text class="nt" x="1512" y="${rail+72}" text-anchor="end">Schematic</text></svg>`,
       seek: `${HELP}
 const P=(a,s)=>{const c=cue(a);return c&&t>=c.at?ease('out',seg(t,c.at,c.at+s)):0;},G=(a)=>Boolean(cue(a)&&cue(a).ghost);
-${isPressure(d.scene)?scene.draw:"{"+scene.draw+"}"}
+${isPressure(d.scene)&&d.scene!=="pressureRig"?scene.draw:"{"+scene.draw+"}"}
 (D.g&&D.g.notes||[]).forEach((n,i,all)=>{const e=document.getElementById('say'+i),next=all[i+1];if(e)e.setAttribute('opacity',String(next&&t>=next.at?0:ease('out',seg(t,n.at,n.at+.6))));});
 let sh=D.shots[0];for(const s of D.shots)if(t>=s.from-1e-6)sh=s;
 const u=seg(t,sh.from,sh.to),z=sh.z*(1+.07*ease('inOut',u)),hw=${W / 2}/z,hh=${(rail-top)/2}/z,cx=Math.max(hw,Math.min(${W}-hw,sh.x+16*Math.sin(t*.5))),cy=Math.max(hh,Math.min(${H}-hh,sh.y+(D.scene==="deepWell" && sh.z===1 ? 100 : 0)));
 $('#cam').setAttribute('transform','translate(${W / 2} ${(rail+top)/2}) scale('+z+') translate('+(-cx)+' '+(-cy)+')');
-if(${isPressure(d.scene)}){
+if(${isPressure(d.scene) && d.scene !== "pressureRig"}){
  $('.kk').textContent=context?(current==='count'?'IN MEMORY':current==='aboard'?'ON BOARD':inSet('visit record')?'THE VISIT':'OFFSHORE'):bottle?'PRESSURE':stack?'BLOWOUT PREVENTER':desk?'THE TEST':'WELL CONTROL';
  $('.nt').textContent=bottle?'Analogy':'Schematic';
  const view=(a)=>{
