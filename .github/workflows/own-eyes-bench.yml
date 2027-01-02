@@ -64,6 +64,25 @@ jobs:
           name: own-brain-bench
           path: run/own-brain-bench.json
 
+  # Experiment: our own brain chooses drawings for the lines the word rules leave (local/draw-choose-bench.mjs).
+  drawings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Start our own planning brain
+        run: time bash scripts/own-models.sh start brain
+      - name: Choose drawings on the held-out stories
+        run: node local/draw-choose-bench.mjs --minutes 25
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: draw-choose
+          path: run/draw-choose.json
+
   # Looks once at every AI illustration of the banks (local/ai-pool-looks.mjs); the artifacts are merged into
   # engine/data/ai-pool-looks.json. By hand, or a commit whose message says [library].
   library:
