@@ -91,3 +91,27 @@ surface, hull, fragment and steel motions are procedural illustrations rather
 than a measured hydrodynamic or structural solution. No score, threshold,
 general scene selection or real-film runs were changed; lead owns actual film
 tests and any integration decision.
+
+## Verified native review clips
+
+[1 · Whole](key-bridge/clips/01-whole.mp4) ·
+[2 · Off-channel](key-bridge/clips/02-off-channel.mp4) ·
+[3 · Contact](key-bridge/clips/03-contact.mp4) ·
+[4 · Pier failure](key-bridge/clips/04-pier-failure.mp4) ·
+[5 · Deck drop](key-bridge/clips/05-deck-drop.mp4) ·
+[6 · Gap](key-bridge/clips/06-gap.mp4) ·
+[Source, join and decode receipt](receipt.json).
+
+Primary sequence: all 264 source samples natively rendered at 1920 × 1080
+(8 samples of motion per second), 6/6 unchanged Cinema QC passes; the
+encoded clips each decode to 131 frames at 24 fps, 32.75 s total. All six
+stored native-raster H.264 review copies decode without errors. The
+review copies are bitrate-limited for Git review, not the original
+high-bitrate bank output. No resizing/upscaling was used. The original
+native render took 1156.45 s (19 min 16 s), outside the existing 900 s
+online budget; offline review is intentional. The subsequent native
+preparation, join and verification took 229.78 s with the original
+900 s bounded delivery unchanged. Alternate-profile proof consists of six
+native stills, not a second full motion render. 13 new spec/geometry/dispatch
+tests, 5 dam and 8 walkway spec tests passed locally. No claim about CI,
+actual film performance or audience retention is made.

@@ -1,0 +1,191 @@
+{
+  "primaryNativeRender": {
+    "frames": 264,
+    "renderSeconds": 1156.45,
+    "size": [
+      1920,
+      1080
+    ],
+    "fps": 8,
+    "schematic": true
+  },
+  "primaryStills": {
+    "frames": 6,
+    "renderSeconds": 467.63,
+    "size": [
+      1920,
+      1080
+    ],
+    "fps": 8,
+    "schematic": true
+  },
+  "alternateStills": {
+    "frames": 6,
+    "renderSeconds": 385.22,
+    "size": [
+      1920,
+      1080
+    ],
+    "fps": 8,
+    "schematic": true
+  },
+  "nativeJoin": {
+    "ok": true,
+    "schematic": true,
+    "budgetSeconds": 900,
+    "fpsSampled": 8,
+    "size": "1920x1080",
+    "frames": 264,
+    "clips": {
+      "whole": {
+        "ok": true,
+        "why": "",
+        "file": "whole-97a0bfe249.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 8636183,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "off-channel": {
+        "ok": true,
+        "why": "",
+        "file": "off-channel-cda8c528b2.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 11414434,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "contact": {
+        "ok": true,
+        "why": "",
+        "file": "contact-62bfa08c5a.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 7047708,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "pier-failure": {
+        "ok": true,
+        "why": "",
+        "file": "pier-failure-6d1c23ec02.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 10139701,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "deck-drop": {
+        "ok": true,
+        "why": "",
+        "file": "deck-drop-df4f51d5bc.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 10830830,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      },
+      "gap": {
+        "ok": true,
+        "why": "",
+        "file": "gap-0161dd3043.mp4",
+        "seconds": 5.5,
+        "frames": 44,
+        "bytes": 7602167,
+        "decodedSeconds": 5.458333,
+        "decodedFrames": 131
+      }
+    },
+    "elapsedSeconds": 229.78
+  },
+  "storedReviewClips": {
+    "whole": {
+      "file": "01-whole.mp4",
+      "bytes": 435227,
+      "sha256": "de0594fa2e4fc4378dcec67d047c92668480c7ed4ec2b4f71a65d37a5efea941",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "r_frame_rate": "24/1",
+        "duration": "5.458333",
+        "nb_read_frames": "131"
+      },
+      "sourceJoinClip": "whole-97a0bfe249.mp4"
+    },
+    "off-channel": {
+      "file": "02-off-channel.mp4",
+      "bytes": 382885,
+      "sha256": "084ac57b62c5226b7d22f5a011607d7d7f7680dc572afb027910be1b925cc2e8",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "r_frame_rate": "24/1",
+        "duration": "5.458333",
+        "nb_read_frames": "131"
+      },
+      "sourceJoinClip": "off-channel-cda8c528b2.mp4"
+    },
+    "contact": {
+      "file": "03-contact.mp4",
+      "bytes": 449891,
+      "sha256": "cd7b519e74396220edb643ec5de667b9f7b80459306fdea2576b420f11f1ff1f",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "r_frame_rate": "24/1",
+        "duration": "5.458333",
+        "nb_read_frames": "131"
+      },
+      "sourceJoinClip": "contact-62bfa08c5a.mp4"
+    },
+    "pier-failure": {
+      "file": "04-pier-failure.mp4",
+      "bytes": 390050,
+      "sha256": "0a9f93c2f2c17280dd63e5a075701ac8d890826acca9f939bcd4353263a9c2d9",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "r_frame_rate": "24/1",
+        "duration": "5.458333",
+        "nb_read_frames": "131"
+      },
+      "sourceJoinClip": "pier-failure-6d1c23ec02.mp4"
+    },
+    "deck-drop": {
+      "file": "05-deck-drop.mp4",
+      "bytes": 410996,
+      "sha256": "080ab7d09e6fa06e5f39f617eab0ad596d8f34dd9eb5e8449a9704a37dc8596f",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "r_frame_rate": "24/1",
+        "duration": "5.458333",
+        "nb_read_frames": "131"
+      },
+      "sourceJoinClip": "deck-drop-df4f51d5bc.mp4"
+    },
+    "gap": {
+      "file": "06-gap.mp4",
+      "bytes": 456430,
+      "sha256": "2a098a32223397de5d1c0f733750887a730550cc7a1d1fecac1c67e7aec6db11",
+      "probe": {
+        "width": 1920,
+        "height": 1080,
+        "r_frame_rate": "24/1",
+        "duration": "5.458333",
+        "nb_read_frames": "131"
+      },
+      "sourceJoinClip": "gap-0161dd3043.mp4"
+    }
+  },
+  "sourceFilter": "nlmeans=s=10:p=3:r=5,hqdn3d=7:5:14:10 (per shot, native raster)",
+  "tests": {
+    "shipSpecGeometryDispatch": 13,
+    "damSpec": 5,
+    "walkwaySpec": 8
+  },
+  "scope": "standalone primary sequence, alternate stills only, no whole film",
+  "runtimeQualification": "Offline render exceeds existing 900 s online delivery budget. The separate native-frame preparation/join ran within the unmodified budget."
+}
