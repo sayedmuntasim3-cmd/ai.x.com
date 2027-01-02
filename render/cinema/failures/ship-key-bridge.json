@@ -1,0 +1,27 @@
+{
+  "id": "ship-pier-key-bridge",
+  "kind": "ship striking bridge pier",
+  "part": "bridge pier and supported spans",
+  "cause": "vessel impact removes support",
+  "schematic": true,
+  "title": "Continuous through-truss — loss of pier support (schematic)",
+  "bridge": {"type":"continuous-through-truss", "pier":"four-column-rigid-frame", "spanM":365.76, "sideSpanM":219.9132, "clearanceM":56.388, "totalM":2769.4128, "channelM":213.36, "deckWidthM":19.5, "pierWidthM":17.0, "approachSpanM":88.0},
+  "ship": {"type":"containership", "lengthM":299.9, "breadthM":48.2, "draftM":12.2, "freeboardM":13.2},
+  "dimensionSources": {
+    "spanM":"NTSB DCA24MM031 Bridge Protection Systems Group Chair factual report p.21 (1200 ft main span); https://data.ntsb.gov/Docket/Document/docBLOB?FileExtension=pdf&FileName=Bridge+Protection+Systems+Group+Chairman%27s+Factual+Report%27-Rel.pdf&ID=18419216",
+    "sideSpanM":"NTSB DCA24MM031 preliminary report p.19 (721.5 ft back spans); https://data.ntsb.gov/Docket/Document/docBLOB?FileExtension=pdf&FileName=DCA24MM031_PreliminaryReport+3-Rel.pdf&ID=17620690",
+    "clearanceM":"NTSB MIR-25-40 §1.5.1 (185 ft vertical clearance); https://www.ntsb.gov/investigations/AccidentReports/Reports/MIR2540.pdf",
+    "totalM":"NTSB MIR-25-40 §1.5.1 (about 9086 ft between abutments)",
+    "channelM":"NTSB MIR-25-40 §1.5.1 (700 ft channel width)",
+    "deckWidthM":"schematic width for four lanes; not a measured dimension",
+    "pierWidthM":"schematic frame/cap width; not a survey",
+    "approachSpanM":"schematic repeated approach bays; not exact pier spacing",
+    "lengthM":"NTSB MIR-25-40 Table 2 (299.9 m)",
+    "breadthM":"NTSB MIR-25-40 Table 2 (48.2 m)",
+    "draftM":"NTSB MIR-25-40 Table 2 (12.2 m)",
+    "freeboardM":"schematic hull freeboard, not measured"
+  },
+  "facts":["A containership left the navigational channel and struck a supporting concrete pier.","The impact exceeded the lateral capacity of the pier columns, removing support from the continuous through-truss.","The supported spans collapsed and portions fell onto the ship and into the water."],
+  "shots":[{"id":"whole","seconds":5.5,"say":["bridge across the bay"]},{"id":"off-channel","seconds":5.5,"say":["ship outside the channel"]},{"id":"contact","seconds":5.5,"say":["bow struck the pier"]},{"id":"pier-failure","seconds":5.5,"say":["pier lost its support"]},{"id":"deck-drop","seconds":5.5,"say":["bridge spans fell"]},{"id":"gap","seconds":5.5,"say":["gap in the bridge"]}],
+  "aliases":[]
+}
