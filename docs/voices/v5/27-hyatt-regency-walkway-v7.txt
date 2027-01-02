@@ -1,0 +1,133 @@
+At seven oh five on a Friday evening, two walkways crowded with people fell into a hotel dance floor in Kansas City. One hundred fourteen people died. An engineer named Daniel Duncan had seen the drawings, and they had been approved. So how did a steel connection give way under just over half the load it was supposed to carry?
+
+The answer is on paper. Keep your eye on one steel rod in those drawings. Follow it down from the roof, and watch where it ends.
+
+The hotel was the Hyatt Regency Kansas City, at Crown Center. The building had a forty-story tower, a function block, and a large open atrium between them. The engineers who planned it wanted three walkways to seem to float in the air across that space, at the second, third, and fourth floors. The fourth-floor walkway hung directly above the second-floor walkway. The third-floor walkway was offset to the side, on its own set of hangers.
+
+Nothing holds them from below. So what does?
+
+Think of a shelf hanging on a long threaded bar, with a nut screwed on underneath. The shelf stays up only as long as it cannot slip down past that nut. How does a walkway like this hang? Steel rods drop from the roof framing. The rods pass through steel crossbeams that carry the floor. Under each beam, a nut and a washer hold the beam up on the threaded rod.
+
+The beam itself is hollow. It is made of two steel channels, each eight inches tall, welded toe to toe along their edges to form a box. The rod passes through a hole drilled through both channels. That hole sits right at the welded seam. Remember that hole. On the night of the collapse, everything came down to it. The walkway floor was a concrete deck laid on steel stringers, and the stringers rested on the box beams.
+
+Each walkway had to carry a crowd as well as itself, and people would trust it with their lives. The plans allowed one hundred pounds of people on every square foot of floor. Engineers call that the live load. The weight of the walkway is the dead load. And all of it had to pass through those small nuts.
+
+The contract drawings showed one hanger rod at each connection. There were three box beams under each walkway, and a rod connection at each end of every beam. The rod began at the roof, passed through a beam on the fourth floor, and kept going down to a beam on the second floor. A nut under the fourth-floor beam held the fourth-floor walkway. A nut under the second-floor beam held the second-floor walkway. The second floor did not hang from the fourth floor. It hung from the same rod, below it.
+
+That was the plan on paper. But the plan already had a flaw, long before anyone stood on it.
+
+In nineteen eighty-two, government engineers at the National Bureau of Standards took short pieces of that box beam into their laboratory, and broke them. The original one-rod connection reached only about sixty percent of the strength the Kansas City building code required. It was short of the code from the first drawing. The beam had no stiffeners, the extra plates that spread a heavy point load across thin steel. And the hole for the rod was cut through the weld between the two channels, the weakest place in the beam.
+
+A weak drawing can still be caught.
+
+Before steel is cut, the fabricator makes shop drawings: detailed plans that show how each piece will be made. Those drawings go back to the engineer for review. The review is the last gate before the steel is made. So the question that matters is not only what the drawings said. It is who read them, and what they checked.
+
+Many hands shared the work. The structural engineer was a firm called Gillum-Colaco, led by Jack Gillum. Gillum put his professional seal on the structural drawings as engineer of record. The project engineer in day-to-day charge of the structural work was Daniel Duncan. The steel fabricator was Havens Steel Company. The owner was Crown Center Redevelopment, part of the Hallmark family of companies.
+
+Gillum and Duncan. Remember those two names.
+
+Work began in March nineteen seventy-eight, and it moved fast. Design and construction ran side by side. The walkways went up in the summer of nineteen seventy-nine. By late September, concrete had been poured on all three. Then came glass handrails, sprinkler pipes, lights, and carpet.
+
+That autumn, the building sent a warning.
+
+Part of the atrium roof collapsed one October morning, while concrete was being poured over its steel beams. The roof failure was traced to poor construction workmanship. The owner and the architect asked Gillum's firm to look over the whole atrium. Gillum told the owner's representative that he would personally look at every connection in the hotel. Here was the chance to find the flaw.
+
+The firm reported back. In its report, Duncan's team said: "we then checked the suspended bridges and found them to be satisfactory."
+
+The review never covered the box beams or their connections. The flaw was still there, and the check had rolled straight past it.
+
+Those were years of famous roof failures. In June of nineteen seventy-nine, the roof of Kemper Arena, across town, caved in during a storm. The Hyatt's owner wanted to be sure its own hotel was safe. The engineers gave that assurance, and on July first, nineteen eighty, the hotel opened.
+
+For about a year, nothing happened. Crowds walked those walkways, looked down over the rail, and went home. Then came a Friday.
+
+Friday, July seventeenth, nineteen eighty-one, was the night of a weekly tea dance in the atrium. People began arriving at three in the afternoon. By four thirty, the seats on the first floor were full, and guests were finding places on the terraces and on the walkways above. By seven o'clock, the crowd in the atrium was estimated at fifteen hundred to two thousand people. So the walkways that had never really been checked were now full of people, watching the dancers.
+
+At four minutes past seven, the band came back from its break and started to play for a dance contest. One minute later, the second-floor and fourth-floor walkways fell.
+
+A reporter for a local television station, Micheal Mahoney, was on the mezzanine above the dance floor with his cameraman. He heard a sound out of place. "Pop, pop!" he remembered. Then came a silence. "You didn't hear a thing," he said. "For three, four, maybe even five seconds. And then the chaos started." The fourth-floor walkway dropped a few inches and stopped. Then it fell onto the second-floor walkway below. Both walkways, with everyone on them, came down onto the crowd on the lobby floor. The third-floor walkway, which hung to the side, stayed up.
+
+What had broken? Not a rod. Not a roof.
+
+It was the fourth-floor connection. The box beam split along the weld where its two channels met. The hole at that seam opened up, and the nut and washer on the hanger rod pulled through it. For a moment, the nut caught on the top of the beam. Then that part failed too, and the walkway dropped. When one connection on the fourth floor lost its support, the load shifted to the others. They had no reserve strength to take it. One after another, the other connections failed, and the whole system came down.
+
+Under all that steel and concrete, people were still alive.
+
+The first call for help reached the Kansas City Fire Department at seven oh eight. By seven fifty-two, more than one hundred firefighters and emergency workers were at work. The work was slow and hard. The fire department's jacks could not lift the tons of concrete and steel. The hotel's doors were taken off so heavy equipment could get inside. Cranes were brought in from a nearby construction company, and their booms were pushed in through the lobby. Volunteers brought cutting tools, generators, and heavy jacks.
+
+Then a second danger rose from the floor. The falling walkways had torn sprinkler pipes, and water poured into the lobby where people were trapped. It took about forty-eight minutes to shut the water off.
+
+Mark Williams was pinned under the wreckage. He later remembered trying to keep his head above the water: "The water started to rise on the floors. Trying to get my head up and I'm starting to breathe water in."
+
+An eleven-year-old boy named Dalton Grant was trapped in a pocket of debris with his mother. Rescuers broke into their cavity around two in the morning. At four thirty, the last survivor was lifted out. Then the work became a recovery. At seven forty-five, when the last span came up, thirty-one bodies came out with it.
+
+Doctor Joseph Waeckerle had run the city's emergency medical service for ten years. He was working out after a twelve-hour hospital shift when the call came that evening. He helped direct the medical response. Police officer Vince Ortega was on patrol about a mile away and was the first officer at the hotel. "As soon as I opened the door, I saw people screaming, moaning and groaning and hurt," he said. Hospitals needed blood, and hundreds of donors lined up through the night. Survivors and other guests dug through the debris with their bare hands before heavy equipment arrived.
+
+One hundred fourteen people did not get out alive. More than two hundred were hurt. The youngest was an eleven-year-old girl named Pam Coffey. She had come to the dance with her father, and he died too.
+
+Her name belongs in this story as much as any engineer's. And her family, like many others, would ask the same thing. Why did the fourth floor break first, under a crowd it should have held?
+
+Four days after the collapse, two engineers from the National Bureau of Standards arrived in Kansas City. The mayor, Richard Berkley, asked them to find the most probable cause. Their lead investigator was Edward Pfrang.
+
+They had suspects. The first was the crowd. Had the walkways simply been packed too full? The team studied television tape of the dance, taken just before the fall. They estimated no more than about sixty-three people on the second and fourth walkways together, and that was a generous upper limit.
+
+The second suspect was the dancing. Could people swaying to the band have shaken the steel apart? No. It concluded that the dynamic effect of people walking or dancing was not significant compared with the static load.
+
+The third was bad steel, or a slow crack that had grown unseen. The team tested the wreckage, and built copies of the beams to break in the laboratory. They found no sign of fatigue. The steel failed from overload, not from a slow crack growing over time. The bureau looked closely at the welds, including the long seam along the box beam and the small tack welds inside it. It found differences from beam to beam, but those differences did not start the failure.
+
+So the crowd was not huge, the dancing hardly mattered, and the steel had not cracked with age. What was left?
+
+In the laboratory, they loaded a copy of the beam until it failed. The nut and washer pushed up under the bottom of the box. The beam bent, the welded seam split open, and the nut slipped through. In the real walkway, all six fourth-floor rods had pulled clean through their beams.
+
+Then came the number nobody wanted to see. A connection built to the Kansas City code should have held about sixty-eight thousand pounds before breaking. The real ones, on average, held about eighteen thousand six hundred. That is about twenty-seven percent. On the night of the dance, the busiest connection carried about twenty-one thousand four hundred pounds. It did not take an enormous crowd. With so little margin, any one of the six could have gone first.
+
+But that still left a gap. The one-rod plan was weak, at about sixty percent. Why was the real walkway so much closer to breaking than that? Something had changed between the drawing and the building. The investigators went back to the paper.
+
+In early nineteen seventy-nine, Havens Steel prepared its shop drawings. They were dated between January seventh and February ninth. One drawing was numbered thirty. It showed the hanger rods for the walkways. The change appeared there.
+
+On the design drawings, each rod was one long piece, from the roof all the way down to the second floor. To build it that way, the steel company would have had to cut threads along the whole lower length, so a nut could be screwed all the way up to the fourth floor. Those threads could easily be damaged while the walkway was lifted into place.
+
+So Havens proposed something simpler. Cut the rod in two. One set would run from the roof to the fourth-floor beams. A second set would run from the fourth-floor beams down to the second-floor beams. The two pieces would sit four inches apart on the fourth-floor beam.
+
+It sounds like nothing. A change for the sake of the workers. To see what it did, picture two people hanging from one rope.
+
+You grip the rope. Below you, your friend grips the same rope. Your hands hold only you. Now your friend lets go of the rope, and grabs your ankles instead. Neither of you weighs one pound more. But your hands are holding both of you.
+
+That is what happened to the fourth floor. In the old plan, the rods carried the second-floor walkway directly from the roof. In the new plan, the second-floor walkway hung from the fourth floor, so the fourth-floor beams had to carry both walkways. The load on the fourth-floor connections roughly doubled. Those beams had been weak under one walkway. Now they carried two.
+
+So who saw this? Duncan knew about the change. A court later found that he told a technician the new arrangement was "basically the same as the one rod concept." He approved the shop drawings. So did Gillum. The drawings were signed in February nineteen seventy-nine. Investigators searched for a calculation of the new loads. They found none.
+
+Then how could two licensed engineers let it pass? Duncan said he expected the fabricator to design the connections. But his drawings did not say that, and they did not include the load information that Havens would have needed to design them. So Havens prepared its shop drawings on the basis that the connections shown on the design drawings had already been designed by the structural engineer. Each side believed the other one had done the work.
+
+There was one more safety net. Gillum's firm had an internal rule: special connections got a detailed check during shop drawing review. That check did not happen. A technician did the first check; the licensed engineers signed off on the package. Nobody put the two rods and the doubled load together on paper.
+
+In February nineteen eighty-two, the bureau announced its answer. There were two causes. The original connection was far too weak. And the change during construction had doubled the load on it.
+
+The third-floor walkway proved the point. It hung on its own rods, and nothing had been hung beneath it. It stayed up. Without the rod change, that third floor would have been the weakest of the three. The change made the fourth floor the weak point instead.
+
+So the walkways were not brought down by the dancing, or by the crowd alone. They were brought down by the weight of a second walkway that should never have been hanging from them.
+
+Knowing why was one thing. Who would answer for it?
+
+In December nineteen eighty-three, a grand jury finished its investigation and brought no criminal charges. For the families, it could have ended there. It did not.
+
+In February nineteen eighty-four, the Missouri Board for Architects, Professional Engineers and Land Surveyors filed a complaint against Daniel Duncan, Jack Gillum, and their firm. The hearing lasted twenty-seven days. The findings ran to four hundred forty-two pages, and they named it gross negligence, misconduct, and unprofessional conduct. On February second, nineteen eighty-six, the board revoked the engineering licenses of Duncan and Gillum and the firm's certificate of authority. Their appeals failed.
+
+Gillum had a defense. The shop drawings, he said, had been prepared by the steel company's own engineer. Did his seal really cover them? In nineteen eighty-eight, the Missouri Court of Appeals gave its answer. Yes. The engineer of record is responsible for the whole project, shop drawings included. A professional engineer may hand the design work to someone else. He may not hand over the responsibility. And the court called Duncan's conduct a conscious indifference to professional duty.
+
+That ruling changed how American engineering teaches responsibility. A shop drawing is not the steel company's private business. The engineer's seal covers it. When a design is unclear, nobody may assume that someone else has checked it.
+
+The hotel did not stay closed for long. It reopened on October first, nineteen eighty-one. The second-floor walkway was rebuilt on columns, standing on the floor instead of hanging from the roof. The other hanging walkways were removed.
+
+The money took years. More than three hundred lawsuits were filed, and at least one hundred forty million dollars was paid to victims and their families.
+
+Healing took longer. It was not until November of twenty fifteen that Kansas City dedicated a memorial, in Hospital Hill Park, across from the old hotel. Survivors and families had raised money for it for about a decade. The sculpture is called "Sending Love." It is twenty-four feet tall, and its base carries the names of the one hundred fourteen people who died. At the dedication, family members read the names aloud.
+
+Kansas City also created a department to review building plans. Rescue crews changed how they handle disasters with many victims. And engineering students still open this case, and learn how a drawing can pass through many hands and be checked by none.
+
+It is tempting to look for a villain in this story. There is no single one. There is a connection detail that was never calculated, a shop drawing that was treated as a formality, and a check that was promised and not done. Gillum himself later said the flaw was the kind any first-year engineering student could have found, if anyone had checked it. But nobody did the sum.
+
+A seal on a drawing is a promise that someone looked. At the Hyatt, the seal was there, the drawing was there, and the load was written nowhere. The mistake was small enough to fit on one sheet of paper.
+
+So the next time you sign your name under someone else's work, ask the one question that was not asked here. Did anybody actually look?
+
+Thirteen years before this night, a bridge over the Ohio River fell at rush hour. There, too, people asked whether anyone could have seen it coming. That is the next story.
