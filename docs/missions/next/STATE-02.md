@@ -17,8 +17,9 @@ A 40-pair look after that: none wrong, a few borderline. Drawings restored where
 | Oroville | 40 | 23 -> 38 % |
 | Molasses | 15 | 23 -> 28 % |
 
-NOT done: no film reaches 60 %. The banks lack the pictures; Part 2 (new pictures) needs commons.wikimedia.org and upload.wikimedia.org,
-which this session's network refused (ask the owner to allow them, and the archive hosts of Part 2).
+NOT done: no film reaches 60 %. The banks lack the pictures; Part 2 (new pictures) is not done. The owner has since allowed
+commons.wikimedia.org and upload.wikimedia.org, but Commons answered this session 429 (rate limit on its shared address) on every try.
+Other archive hosts of Part 2 are still refused by the network. Do Part 2 from a session Commons answers, or through the bank build.
 Next: Part 2, starting with Silver Bridge, Molasses, Tacoma, I-35W, Hyatt; then pick again.
 Missing most: Silver (collapse, rescue, eyebar, investigation; one real photo), Tacoma (1940 film as video), I-35W (intact truss, gusset plates),
 Hyatt (walkways intact, rescue, people), Molasses (victims, court, tank leaks), all others: people named in the script and the warnings.
