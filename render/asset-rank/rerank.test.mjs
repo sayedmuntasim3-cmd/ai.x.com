@@ -678,9 +678,10 @@ test("the eyes also look at the pictures the fill put in, and a refused one give
 
 test("the eyes have time for every shot of a long film, and a picture is fetched once, ahead of them", async () => {
   const { lookBudgetMs, pictureAhead } = await import("./rerank.mjs");
-  assert.equal(lookBudgetMs(100), 12 * 60_000, "a short film keeps the old 12 minutes");
+  assert.equal(lookBudgetMs(60), 12 * 60_000, "a short film keeps the old 12 minutes");
   // Old River: 390 pictures and 13 re-picks at 4.3 s a look.
   assert.ok(lookBudgetMs(535) > 403 * 4300);
+  assert.ok(lookBudgetMs(311) > 20 * 60_000 + 311 * 4300, "the reading by words and a look at every shot both fit (Deepwater)");
   assert.equal(lookBudgetMs(535, { ZUPONA_LOOK_BUDGET_MS: "5000" }), 5000);
   /** @type {string[]} */
   const got = [];
